@@ -40,6 +40,12 @@ export const HAPPINESS = {
     heardWasher: -1,
     /** And for the karaoke machine. */
     heardKaraoke: -1,
+    /** Who they were married to had a room next door: see ostranders.ts. It counts once, */
+    quarreled: -1,
+    /** and so does it that they hadn't, */
+    keptApart: 1,
+    /** or, for others, that they were woken by it. */
+    heardQuarrel: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -50,6 +56,10 @@ export const HAPPINESS = {
     sawBrokenFloor: -1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
+    /** They were sent to a room that somebody else has: see wrongHook.ts. It counts once. */
+    wrongRoom: -1,
+    /** Somebody who was came into theirs, and nobody has said sorry. */
+    strangerCameIn: -2,
     /** A mouse in their room, once for each time in `panic` that it was there. */
     mouse: -1,
     /** It was out again in no time. */
@@ -66,12 +76,21 @@ export const HAPPINESS = {
     dogWalked: 1,
     /** They smelled the skunk, on a player or in the lobby. It counts once. */
     smelledSkunk: -1,
+    /** They walked into another room, as theirs had no number: see astray.ts. It counts once. */
+    lostWay: -1,
+    /** Somebody who was lost walked in on them. It counts once. */
+    strangerIn: -1,
+    /** They were locked in their bathroom for long, or not: see lockedIn.ts. */
+    stuckLong: -1,
+    letOutSoon: 1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
     /** They froze while the fire was low: see cold.ts. It counts once. */
     wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
+    /** They had reserved a room, and got another: see reservation.ts. */
+    notReserved: -2,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,
@@ -84,6 +103,8 @@ export const HAPPINESS = {
     expectedMore: -1,
     /** They waited for hours in a lobby with nothing wrong: see earlyGuest.ts. */
     likedLobby: 1,
+    /** They had to sit in at the desk for a room that they booked: see sitIn.ts. */
+    satIn: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

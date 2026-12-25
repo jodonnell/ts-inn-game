@@ -41,12 +41,17 @@ export const COLD_ASKS = [
   ...(["wearsFourTowels", "seesTheirBreath", "wearsTheCurtains"] as const),
 ] as const satisfies readonly LineId[]
 const WANTS = Object.keys(ASKS) as readonly Want[]
+/** And who wants it as somebody else has got one: see ostranders.ts. */
+const ASKS_TOO: Partial<Record<Want, LineId>> = {
+  ...{ towel: "asksForHisTowel", coffee: "asksForHisCoffee" },
+  sheets: "asksForHisSheets",
+}
 
 /** What somebody asks for who says this on the phone, if anything. */
 const askedForIn = (line: LineId): Want | undefined =>
   COLD_ASKS.some((each) => each === line)
     ? "towel"
-    : WANTS.find((what) => ASKS[what] === line)
+    : WANTS.find((what) => ASKS[what] === line || ASKS_TOO[what] === line)
 
 /** What a tap at the phone does while it rings. */
 export type PhoneTap = Readonly<{ kind: "answerPhone" }>
@@ -81,10 +86,12 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   isChilly = false,
 ): T => {
   const { rings, ...phone } = state.phone
-  const what = phone.calls.find(({ by }) => by === rings?.by)?.what
+  const call = phone.calls.find(({ by }) => by === rings?.by)
+  const what = call?.what
   if (!rings || !what) return state
-  const line =
-    isChilly && what === "towel"
+  const line = call.envies
+    ? (ASKS_TOO[what] ?? ASKS[what])
+    : isChilly && what === "towel"
       ? COLD_ASKS[rings.since % COLD_ASKS.length]
       : ASKS[what]
   const talk = { guest: rings.by, line, since }
@@ -164,8 +171,11 @@ export const stepPhone = (
     return drawn.value
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
-  /** What a guest may call about: never what the last one wanted. */
-  const mayWant = ({ room, craving }: Guest) => {
+  /** How long after their last call they may ring again. Nothing keeps who envies somebody. */
+  const apartFor = ({ envies }: Call) =>
+    envies ? 0 : isChilly ? cold.apart : undefined
+  /** What a guest may call about: never what the last one wanted, but for who envies them. */
+  const mayWant = ({ room, craving }: Guest, { envies }: Call) => {
     const isBlocked = isToiletBlocked(guests, room)
     // Nobody asks for a towel that players have no way to bring.
     const towels = Object.values(after.towels)
@@ -176,7 +186,7 @@ export const stepPhone = (
     const hasToilet = room !== null && toiletOf(world, room) !== undefined
     return WANTS.filter(
       (what) =>
-        (isChilly ? what === "towel" : what !== last) &&
+        (isChilly ? what === "towel" : envies || what !== last) &&
         (what !== "towel" || towels > wanted(what)) &&
         (what !== "sheets" || after.laundry.sheets > wanted(what)) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
@@ -289,8 +299,8 @@ export const stepPhone = (
     const others = calls.flatMap(({ by }) => (by === call.by ? [] : (by ?? [])))
     const able = guests.filter(
       (guest) =>
-        canCall(guest, now, config, isChilly ? cold.apart : undefined) &&
-        mayWant(guest).length > 0 &&
+        canCall(guest, now, config, apartFor(call)) &&
+        mayWant(guest, call).length > 0 &&
         (call.by === undefined || call.by === guest.id) &&
         !others.includes(guest.id),
     )
@@ -303,7 +313,7 @@ export const stepPhone = (
     }
     const { id: by } = caller
     // Who tries again wants the same, unless somebody else has asked for it since.
-    const wanted = mayWant(caller)
+    const wanted = mayWant(caller, call)
     let { what } = call
     if (what === undefined || !wanted.includes(what)) {
       const drawn = randomBelow(random, wanted.length)
@@ -314,7 +324,10 @@ export const stepPhone = (
         continue
       }
     }
-    const known = { ...call, by, what }
+    // Something else they want for themselves.
+    const { envies: _, ...own } = call
+    void _
+    const known = { ...(what === call.what ? call : own), by, what }
     calls = calls.map((each) => (each === call ? known : each))
     rings = { by, since: step }
     break

@@ -51,6 +51,8 @@ export const swapPlayers = (state: GameState): GameState => {
     linen: swappedAll(state.linen),
     luggage: swappedAll(state.luggage),
     cart: state.cart && carriedBy(state.cart),
+    oldKeys: swappedAll(state.oldKeys),
+    numbers: swappedAll(state.numbers),
     players: [
       { ...two, id: one.id },
       { ...one, id: two.id },

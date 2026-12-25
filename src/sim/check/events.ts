@@ -5,6 +5,7 @@ import type {
   Bat,
   Dog,
   Goose,
+  LockedIn,
   GooseState,
   Arrivals,
   Call,
@@ -19,6 +20,7 @@ import type {
   Troubles,
   Visit,
 } from "../state"
+import type { Mark } from "../oldKeys"
 import { frontDoorOf } from "../visitor"
 import type { World } from "../world"
 import {
@@ -68,9 +70,10 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "lockedIn"
   | ("singersGo" | "batComesBy" | "dogComesOn")
 > => {
-  const { isPlace, isWay, isThrough } = placesIn(world)
+  const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const isMouseOf = ({
     sits,
     breath,
@@ -187,10 +190,11 @@ export const eventsIn = (
       by: maybe(isId),
       what: maybe(isWant),
       missed: maybe(whole(1, config.phone.tries - 1)),
+      envies: maybe(isTrue),
     }),
-    ({ by, what, missed }) =>
+    ({ by, what, missed, envies }) =>
       by === undefined
-        ? what === undefined && missed === undefined
+        ? what === undefined && missed === undefined && envies === undefined
         : what !== undefined,
   )
   const isPhone = where(
@@ -205,7 +209,7 @@ export const eventsIn = (
   )
 
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
-  const isArrivals = ({ day, came, due }: Arrivals) => {
+  const isArrivals = ({ day, came, due, named = [], met }: Arrivals) => {
     const { onFirst, later, ...first } = config.arrivals
     const rooms = Object.keys(world.guestRooms).length
     const most = day > 0 ? rooms + later.extra.to - 1 : onFirst - came
@@ -216,6 +220,8 @@ export const eventsIn = (
         : { ...first, comes: { ...first.comes, to: config.firstDay.quiet } }
     return (
       due.length <= Math.max(0, most) &&
+      named.length <= due.length &&
+      (met === undefined || met.length > 0) &&
       (day > 0 || came <= onFirst) &&
       due.every((at) => isIn(comes, at - day * MINUTES_PER_DAY)) &&
       due.every((at, i) => i === 0 || at - due[i - 1] >= apart)
@@ -232,8 +238,16 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       due: listOf(recordOf({ id: isEvent, at: isMinute })),
       seen: setOf(isEvent),
+      reservation: maybe(
+        recordOf<NonNullable<Troubles["reservation"]>>({
+          ...{ room: isGuestRoom, sold: maybe(isTrue) },
+        }),
+      ),
+      bookedAt: maybe(isMinute),
+      hurry: maybe(isTrue),
+      stuckAt: maybe(isMinute),
     }),
-    ({ day, due }) => {
+    ({ day, due, bookedAt, stuckAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
       return (
         idsOf(due).size === due.length &&
@@ -241,10 +255,21 @@ export const eventsIn = (
           const { comes } = LATER_EVENTS.find((each) => each.id === id)!
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
-        due.every(({ at }) => dayOf(at, config) === day)
+        due.every(({ at }) => dayOf(at, config) === day) &&
+        [bookedAt, stuckAt].every(
+          (at) => at === undefined || dayOf(at, config) === day,
+        )
       )
     },
   )
+
+  const isLockedIn = recordOf<LockedIn>({
+    guest: isId,
+    door: isId,
+    since: isStep,
+    mark: keyOf<Mark>({ moon: 0, star: 0, heart: 0, clover: 0 }),
+    jams: maybe(isStep),
+  })
 
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
@@ -294,6 +319,8 @@ export const eventsIn = (
         day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
+        named: maybe(setOf(keyOf(config.named))),
+        met: maybe(setOf(keyOf(config.named))),
       }),
       isArrivals,
     ),
@@ -303,6 +330,7 @@ export const eventsIn = (
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),
     bat: orNull(isBat),
+    lockedIn: orNull(isLockedIn),
     phone: isPhone,
     maid: isMaid,
   }

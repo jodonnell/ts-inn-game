@@ -7,10 +7,13 @@ import { NO_EXTRAS } from "@/src/sim/extras"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import { luggageSizeOf } from "@/src/sim/luggage"
+import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
+import { numberIdOf } from "@/src/sim/numbers"
+import { OLD_KEYS } from "@/src/sim/oldKeys"
 import { isWithin } from "@/src/sim/reach"
 import type {
+  Call,
   FixtureState,
   GameState,
   Guest,
@@ -76,6 +79,81 @@ const looseByRoom = (
   withThingsPlaced(loose, (id, lying) =>
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(id) })),
   )
+
+/*
+ * Of luggage, old keys and the numbers of rooms there can be some twenty at once. So each
+ * is a row in a save: the room it lies in and where in it, or who else has it.
+ */
+type ThingRow = readonly unknown[]
+
+const toRow = (at: RoomPlace | Whereabouts): ThingRow =>
+  "room" in at ? [at.room, at.x, at.y] : [at]
+
+const ofRow = (row: unknown): unknown => {
+  const [room, x, y] = asList(row, 1, 3)
+  return x === undefined && y === undefined ? room : { room, x, y }
+}
+
+/** The row of each of these, in their order, or 0 for one that isn't there. */
+const rowsInOrder = (
+  ids: readonly string[],
+  things: Readonly<Record<string, RoomPlace | Whereabouts>>,
+) =>
+  Object.keys(things).length > 0
+    ? ids.map((id) => (Object.hasOwn(things, id) ? toRow(things[id]) : 0))
+    : undefined
+
+/** The numbers of all guest rooms, by their ids. */
+const numbersOf = ({ guestRooms }: World) =>
+  Object.keys(guestRooms).sort().map(numberIdOf)
+
+/** The luggage of each guest who has any, by their id: each piece is `h1` or `s2`, and its row. */
+const luggageToSave = (
+  luggage: Readonly<Record<string, RoomPlace | Whereabouts>>,
+) =>
+  Object.entries(luggage).reduce<Record<string, ThingRow[]>>(
+    (all, [id, at]) => {
+      const { kind, number, owner } = pieceOf(id)!
+      const piece = [`${kind[0]}${number}`, ...toRow(at)]
+      return { ...all, [owner]: [...(all[owner] ?? []), piece] }
+    },
+    {},
+  )
+
+/** The same pieces again, by their ids. */
+const luggageOfSave = (saved: unknown) =>
+  Object.fromEntries(
+    Object.entries(asRecord(saved === undefined ? {} : saved)).flatMap(
+      ([owner, pieces]) =>
+        asList(pieces).map((each) => {
+          const [piece, ...row] = asList(each, 2, 4)
+          const [, kind, number] =
+            /^([hs])([1-9]\d*)$/.exec(String(piece)) ?? []
+          if (kind === undefined) throw new Error("No luggage")
+          const id = `${kind === "h" ? "holdall" : "suitcase"}-${number}-${owner}`
+          return [id, ofRow(row)]
+        }),
+    ),
+  )
+
+/** A call as when it comes, or, once that is known, who calls for what, and all else. */
+const callToRow = ({ at, by, what, missed, envies }: Call) =>
+  by === undefined ? at : [at, by, what, missed ?? 0, ...(envies ? [1] : [])]
+
+const callOfRow = (saved: unknown) => {
+  if (typeof saved === "number") return { at: saved }
+  const [at, by, what, missed, envies] = asList(saved, 4, 5)
+  return {
+    ...{ at, by, what },
+    ...(missed !== 0 && { missed }),
+    ...(envies !== undefined && { envies: envies === 1 }),
+  }
+}
+
+const phoneOfSave = (saved: unknown) => {
+  const phone = asRecord(saved)
+  return { ...phone, calls: asList(phone.calls).map(callOfRow) }
+}
 
 /** Without what is where it belongs, as most things are: that keeps codes short. */
 const notPutAway = (litter: GameState["litter"]) =>
@@ -269,6 +347,9 @@ const CAN_BE_SO = [
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
   ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
+  ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
+  ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
+  ...(["strangerCameIn", "wrongRoom"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -478,6 +559,55 @@ const ofList = (
     ),
   )
 
+/** So much each character of a number tells in the list of cobwebs. */
+const BASE = 36
+
+/**
+ * The list of cobwebs. When those that were swept are back is one text for all of them, as
+ * that takes the most: so many characters for each, with how much later than the first
+ * minute given it is, or 0 for one that isn't swept. Those half swept come after it.
+ */
+const websToSave = (world: World, webs: GameState["webs"]) => {
+  const ids = websOf(world)
+  const list = ids.map((id) => (Object.hasOwn(webs, id) ? webs[id] : null))
+  if (list.every((web) => web === null)) return undefined
+  const times = list.map((web) => (web && "backAt" in web ? web.backAt : null))
+  const known = times.flatMap((time) => time ?? [])
+  const least = Math.min(...known, Infinity) - 1
+  const later = times.map((time) => (time === null ? 0 : time - least))
+  const wide = Math.max(...later).toString(BASE).length
+  const text = later
+    .map((each) => each.toString(BASE).padStart(wide, "0"))
+    .join("")
+  const begun = list.flatMap((web, i) =>
+    web && !("backAt" in web) ? [[i, web]] : [],
+  )
+  return [known.length > 0 ? least : 0, text, ...begun]
+}
+
+const websOfSave = (world: World, saved: unknown) => {
+  if (saved === undefined) return {}
+  const ids = websOf(world)
+  const [least, text, ...begun] = asList(saved)
+  if (!Number.isInteger(least) || typeof text !== "string" || text === "")
+    throw new Error("No cobwebs")
+  // An inn with others than that is another version of saves.
+  const wide = text.length / ids.length
+  if (!Number.isInteger(wide) || !/^[0-9a-z]+$/.test(text))
+    throw new Error("Other cobwebs")
+  const swept = ids.flatMap((id, i) => {
+    const later = parseInt(text.slice(i * wide, (i + 1) * wide), BASE)
+    return later === 0 ? [] : [[id, { backAt: (least as number) + later }]]
+  })
+  const half = begun.map((each) => {
+    const [i, web] = asList(each, 2)
+    const id = ids[i as number] as string | undefined
+    if (id === undefined) throw new Error("No such cobweb")
+    return [id, web]
+  })
+  return Object.fromEntries([...swept, ...half]) as unknown
+}
+
 /** What is in the laundry, but for what is as at first. */
 const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
   const { lent: _, ...first } = firstLaundry(CONFIG)
@@ -562,13 +692,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
-  phone: {
-    ...state.phone,
-    // Of most calls there is only to say when they come.
-    calls: state.phone.calls.map((call) =>
-      Object.keys(call).length === 1 ? call.at : call,
-    ),
-  },
   bat: state.bat
     ? {
         ...state.bat,
@@ -603,9 +726,14 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
   troubles: troublesByLetter(state.troubles),
-  webs: listOf(websOf(world), state.webs, (web) =>
-    "backAt" in web ? web.backAt : web,
+  wrongHook: state.wrongHook ?? undefined,
+  phone: { ...state.phone, calls: state.phone.calls.map(callToRow) },
+  lockedIn: state.lockedIn ?? undefined,
+  oldKeys: rowsInOrder(
+    OLD_KEYS,
+    looseByRoom(world, state.oldKeys, () => CONFIG.lockedIn.keySize),
   ),
+  webs: websToSave(world, state.webs),
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
@@ -640,9 +768,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ),
   ),
   luggage: orNothing(
-    looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
+    luggageToSave(
+      looseByRoom(world, state.luggage, (id) => luggageSizeOf(id, CONFIG)),
+    ),
   ),
   cart: cartToSave(world, state),
+  numbers: rowsInOrder(
+    numbersOf(world),
+    looseByRoom(world, state.numbers, () => CONFIG.numbers.size),
+  ),
+  wrongNumbers: orNothing(state.wrongNumbers),
   laundry: orNothing(laundryToSave(state.laundry)),
 })
 
@@ -823,12 +958,6 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
-      phone: {
-        ...asRecord(state.phone),
-        calls: asList(asRecord(state.phone).calls).map((call) =>
-          typeof call === "number" ? { at: call } : call,
-        ),
-      },
       bat: batInInn(world, state.bat),
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
@@ -844,17 +973,19 @@ export const placedInInn =
       }),
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
-      webs: ofList(websOf(world), state.webs, (said) =>
-        typeof said === "number" ? { backAt: said } : said,
-      ),
+      webs: websOfSave(world, state.webs),
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
+      lockedIn: state.lockedIn ?? null,
+      oldKeys: thingsInInn(ofList(OLD_KEYS, state.oldKeys, ofRow)),
+      phone: phoneOfSave(state.phone),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
       extras: state.extras ?? NO_EXTRAS,
+      wrongHook: state.wrongHook ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       troubles: troublesOfLetters(state.troubles),
       cans: {
@@ -865,11 +996,13 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       linen: thingsInInn(state.linen),
-      luggage: thingsInInn(state.luggage),
+      luggage: thingsInInn(luggageOfSave(state.luggage)),
       cart:
         state.cart === undefined
           ? cartAtHome(world, CONFIG)
           : thingsInInn({ cart: state.cart }).cart,
+      numbers: thingsInInn(ofList(numbersOf(world), state.numbers, ofRow)),
+      wrongNumbers: state.wrongNumbers ?? {},
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

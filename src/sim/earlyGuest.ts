@@ -1,4 +1,4 @@
-import { broughtBy, freeByEvening, newcomer } from "./arrivals"
+import { newcomer, roomsFreeOn, withLuggageOf } from "./arrivals"
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { upFromSeat } from "./days"
@@ -61,7 +61,7 @@ export const bringEarly = (
   const { arrivals, step } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
-  if (!world.wayOut || freeByEvening(world, state, today, config).length === 0)
+  if (!world.wayOut || roomsFreeOn(world, state, today, config).length === 0)
     return state
   // As those are drawn who come during a step
   const before = { ...state, step: step - 1 }
@@ -75,10 +75,7 @@ export const bringEarly = (
     ...{ ...state, random },
     guests: [...state.guests, { ...guest, craving, early: { until } }],
     arrivals: { ...arrivals, came: arrivals.came + 1 },
-    luggage: {
-      ...state.luggage,
-      ...broughtBy(guest, world, state.random, config),
-    },
+    luggage: withLuggageOf(world, state, guest, config),
   }
 }
 
@@ -103,6 +100,7 @@ type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "visit" | "players" | "guests" | "fixtures")
   | ("litter" | "bags" | "towels" | "cups" | "linen" | "webs" | "boards")
+  | "numbers"
 >
 
 /** Somebody at the desk, who sits down once they were answered, or have stood there for long enough. */

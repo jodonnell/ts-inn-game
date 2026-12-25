@@ -35,6 +35,18 @@ export type LineId =
   | "asksForPromised"
   /** Asked by one who was answered while their room is made ready. */
   | "asksIfReady"
+  /** Asked by who offers more for a room that is reserved: see reservation.ts. */
+  | "bidsForRoom"
+  /** The same in short, */
+  | "bidsAgain"
+  /** and as it isn't for sale. */
+  | "wantedItMore"
+  /** Asked by who has reserved a room on a later day, */
+  | "asksForReserved"
+  | "asksForReservedAgain"
+  /** and said as it is sold, with another to be had or none. */
+  | "takesOther"
+  | "hasToldEverybody"
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
@@ -113,6 +125,27 @@ export type LineId =
   | "toiletRunsOver"
   | "waterEverywhere"
   | "bringAMop"
+  /** Shouted by one who is locked in, of the mark on the lock: see lockedIn.ts. */
+  | "moonOnLock"
+  | "starOnLock"
+  | "heartOnLock"
+  | "cloverOnLock"
+  /** And of an old key that doesn't fit. */
+  | "wrongKey"
+  /** What else they shout in there: at first, */
+  | "stuckHello"
+  | "stuckWashing"
+  /** then, */
+  | "stuckHearsYou"
+  | "stuckSoap"
+  /** and in the end. */
+  | "stuckLivesHere"
+  | "stuckMeeting"
+  | "stuckTowels"
+  /** And as they are out: soon, late, or by themselves. */
+  | "outSoon"
+  | "outAtLast"
+  | "doorGaveWay"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -133,6 +166,10 @@ export type LineId =
   | "sawBat"
   | "batOut"
   | "batOutAtOnce"
+  /** Said by one who has walked into another room for theirs, */
+  | "isNotMyRoom"
+  /** and shouted by who has that room: see astray.ts. */
+  | "isMyRoom"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /**
@@ -163,6 +200,18 @@ export type LineId =
   | "goodbyeUnhappy"
   /** Said as they go, by one whom nobody served as they checked out. */
   | "leavesKey"
+  /** And by one in a hurry, who hangs their key on a wrong hook: see wrongHook.ts. */
+  | "leavesInAHurry"
+  /** Said by who was sent to the room of somebody else, with them in it, or not, */
+  | "bedIsTaken"
+  | "roomIsTaken"
+  /** and by those to a player on their way back, and at the desk. */
+  | "talksAtDesk"
+  | "wasInWrongRoom"
+  | "wantsAnother"
+  /** Shouted at them by who has it, and said to a player who is sorry. */
+  | "whoAreYou"
+  | "acceptsSorry"
   /** Said in passing, by how they feel: see passingBy.ts. */
   | "isMiserable"
   | "regretsComing"
@@ -323,6 +372,49 @@ export type LineId =
   | "heldDoorForYou"
   | "hasBadBack"
   | "overDeadBody"
+  /** Said by who has booked the same room as another: see doubleBooked.ts. */
+  | "bookedRoom"
+  /** What they show for it, */
+  | "proofNapkin"
+  | "proofLetter"
+  | "proofPostcard"
+  | "proofOtherInn"
+  | "proofLastYear"
+  | "proofWetInk"
+  /** what they say as they get it, and if they don't: who is wrong, and who is right. */
+  | "getsClaim"
+  | "concedes"
+  | "sitsDown"
+  /** By who sits in at the desk for it, to a player, */
+  | "sitsIn"
+  /** shouted at everybody there, */
+  | "chantsRoom"
+  | "chantsWhen"
+  | "chantsFloor"
+  | "chantsKnees"
+  /** and as they give that up in the evening. */
+  | "endsSitIn"
+  /** Said by Neil and Carla Ostrander, see named.ts and ostranders.ts: at the desk, through
+   * the wall, in passing, as they leave, and by her on the phone. */
+  | "neilArrives"
+  | "carlaArrives"
+  | "neilTurnedAway"
+  | "carlaTurnedAway"
+  | "hearsHerNotSleeping"
+  | "snoreIsOpinion"
+  | "toStopCoughing"
+  | "toStopWhistling"
+  | "neilComplains"
+  | "carlaComplains"
+  | "neilIsPleased"
+  | "carlaIsPleased"
+  | "neilLeaves"
+  | "carlaLeaves"
+  | "neilLeavesCross"
+  | "carlaLeavesCross"
+  | "asksForHisTowel"
+  | "asksForHisCoffee"
+  | "asksForHisSheets"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -339,14 +431,26 @@ export type ChoiceId =
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
+  /** To who was sent to a wrong room, or had them walk in: see wrongHook.ts. */
+  | "sorryForThat"
   /** To who has reserved a room: see visit.ts. */
   | "rightAway"
   | "welcomeIn"
+  /** To who offers more for a room that is reserved, */
+  | "sellRoom"
+  | "keepReserved"
+  /** and to who has reserved it, once it is sold: see reservation.ts. */
+  | "offerInstead"
+  | "admitSold"
   | "bringTowel"
   | "seeToIt"
   | "bringCoffee"
   | "bringSheets"
   | "onMyWay"
+  /** To who has booked the same room as another. */
+  | "showProof"
+  | "roomIsYours"
+  | "notYourRoom"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -417,6 +521,14 @@ export type Condition =
   | "masterIsFree"
   | "mustStay"
   | "mayLeave"
+  /** Of a room that is reserved, for who offers more for it, */
+  | "isForSale"
+  /** and for who has reserved it. */
+  | "isKept"
+  | "isSold"
+  | "hasInstead"
+  /** Nobody has the key of the room that they say they booked. */
+  | "claimedIsFree"
 
 export type Line = Readonly<{
   /**
@@ -490,11 +602,44 @@ const COMES_EARLY: Answered = {
   ],
 }
 
+/** Which proof they show, and how they take it, is up to `replyOf` in talking.ts. */
+const SHOW_PROOF = { id: "showProof", next: "proofNapkin" } as const
+const BOOKED_ROOM: Answered = { choices: [SHOW_PROOF] }
+const SHOWS_PROOF: Answered = {
+  choices: [
+    { id: "roomIsYours", next: "getsClaim", when: "claimedIsFree" },
+    { id: "notYourRoom", next: "concedes" },
+  ],
+}
+const SITS_IN: Answered = {
+  choices: [
+    SHOW_PROOF,
+    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
+    { id: "offerRoom", next: "willWait", when: "hasRoom" },
+    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
+  ],
+}
+
 const COMPLAINT: Answered = {
   choices: [
     { id: "roomIsReady", next: "willLookAgain", when: "isReady" },
     { id: "getItReady", next: "willWaitUntilReady", when: "isNotReady" },
     { id: "offerOther", next: "willWait", when: "hasOther" },
+  ],
+}
+
+const BIDS: Answered = {
+  choices: [
+    { id: "sellRoom", next: "willWait", when: "isForSale" },
+    { id: "keepReserved", next: "wantedItMore" },
+  ],
+}
+
+const ASKS_FOR_RESERVED: Answered = {
+  choices: [
+    { id: "rightAway", next: "willWait", when: "isKept" },
+    { id: "offerInstead", next: "takesOther", when: "hasInstead" },
+    { id: "admitSold", next: "hasToldEverybody", when: "isSold" },
   ],
 }
 
@@ -553,6 +698,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   waitsForKey: plain(26),
   asksForPromised: { ...NEEDS_ROOM, sentences: [35] },
   asksIfReady: { ...COMPLAINT, sentences: [29] },
+  bidsForRoom: { ...BIDS, sentences: [23, 19, 28] },
+  bidsAgain: { ...BIDS, sentences: [15] },
+  wantedItMore: { ...plain(9, 20), outcome: "turnAway" },
+  asksForReserved: { ...ASKS_FOR_RESERVED, sentences: [17, 33, 27] },
+  asksForReservedAgain: { ...ASKS_FOR_RESERVED, sentences: [24] },
+  takesOther: plain(29, 17),
+  hasToldEverybody: { ...plain(30, 15), outcome: "turnAway" },
   willWaitUntilReady: plain(10, 14, 35),
   willLookAgain: { ...plain(10, 35), outcome: "sendBack" },
   isBetter: plain(19, 27, 23),
@@ -605,6 +757,21 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   toiletRunsOver: criedOut(30),
   waterEverywhere: criedOut(34),
   bringAMop: criedOut(27),
+  moonOnLock: criedOut(29),
+  starOnLock: criedOut(33),
+  heartOnLock: criedOut(31, 9),
+  cloverOnLock: criedOut(30, 12),
+  wrongKey: criedOut(11, 22),
+  stuckHello: criedOut(6, 31),
+  stuckWashing: criedOut(32),
+  stuckHearsYou: criedOut(29),
+  stuckSoap: criedOut(31),
+  stuckLivesHere: criedOut(17, 22),
+  stuckMeeting: criedOut(32),
+  stuckTowels: criedOut(34),
+  outSoon: shouted(19, 21),
+  outAtLast: shouted(16, 18),
+  doorGaveWay: shouted(21, 24),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
@@ -621,6 +788,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   sawBat: { ...plain(22), isShouted: true, isPanicked: true },
   batOut: shouted(10, 22),
   batOutAtOnce: shouted(15, 30),
+  isNotMyRoom: plain(3, 34),
+  isMyRoom: shouted(23, 7),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   introducesDog: plain(18, 32),
   thanksForWalk: plain(25, 9),
@@ -638,6 +807,17 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goodbye: plain(10, 8),
   goodbyeUnhappy: plain(25, 6),
   leavesKey: plain(21, 42),
+  leavesInAHurry: plain(21, 20),
+  bedIsTaken: shouted(29),
+  roomIsTaken: plain(27),
+  talksAtDesk: plain(9, 12),
+  wasInWrongRoom: {
+    sentences: [27, 24],
+    choices: [{ id: "sorryForThat", next: "wantsAnother" }],
+  },
+  wantsAnother: { ...NEEDS_ROOM, sentences: [19, 13] },
+  whoAreYou: shouted(29),
+  acceptsSorry: plain(20, 23),
   isMiserable: plain(25),
   regretsComing: plain(37),
   longsToLeave: plain(32),
@@ -842,4 +1022,60 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   heldDoorForYou: shouted(25),
   hasBadBack: shouted(26),
   overDeadBody: shouted(26),
+  bookedRoom: { ...BOOKED_ROOM, sentences: [33, 14] },
+  proofNapkin: { ...SHOWS_PROOF, sentences: [29, 31, 30] },
+  proofLetter: { ...SHOWS_PROOF, sentences: [29, 31, 24] },
+  proofPostcard: { ...SHOWS_PROOF, sentences: [23, 31, 37] },
+  proofOtherInn: { ...SHOWS_PROOF, sentences: [28, 36, 31] },
+  proofLastYear: { ...SHOWS_PROOF, sentences: [22, 35, 34] },
+  proofWetInk: { ...SHOWS_PROOF, sentences: [28, 31, 36] },
+  getsClaim: plain(31, 27),
+  concedes: plain(3, 28),
+  sitsDown: plain(34, 29),
+  sitsIn: { ...SITS_IN, sentences: [20, 36] },
+  chantsRoom: shouted(28),
+  chantsWhen: shouted(31),
+  chantsFloor: shouted(39),
+  chantsKnees: shouted(31),
+  endsSitIn: plain(21, 31),
+  neilArrives: { ...NEEDS_ROOM, sentences: [39, 36, 28, 36] },
+  carlaArrives: { ...NEEDS_ROOM, sentences: [42, 37, 44] },
+  neilTurnedAway: { ...plain(22, 28), outcome: "turnAway" },
+  carlaTurnedAway: { ...plain(20, 17), outcome: "turnAway" },
+  hearsHerNotSleeping: { ...plain(35), isShouted: "everywhere" },
+  snoreIsOpinion: { ...plain(44), isShouted: "everywhere" },
+  toStopCoughing: { ...plain(27), isShouted: "everywhere" },
+  toStopWhistling: { ...plain(45), isShouted: "everywhere" },
+  neilComplains: plain(38),
+  carlaComplains: plain(36, 9),
+  neilIsPleased: plain(37, 18),
+  carlaIsPleased: plain(43, 17),
+  neilLeaves: plain(20, 21),
+  carlaLeaves: plain(38, 31),
+  neilLeavesCross: plain(37, 34),
+  carlaLeavesCross: plain(29, 38),
+  asksForHisTowel: {
+    sentences: [41, 29],
+    choices: [
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  asksForHisCoffee: {
+    sentences: [37, 36],
+    choices: [
+      { id: "bringCoffee", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  asksForHisSheets: {
+    sentences: [39, 31],
+    choices: [
+      { id: "bringSheets", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
 }

@@ -1358,6 +1358,68 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
 - Who came far too early sits on in the lobby while it reeks, as they have no room to go up to. Default: so.
 
+## The reservation
+
+- It may come from Sunday on. The room is one that is free by that evening, and is drawn shortly before 6 AM. Default: so.
+- Who offers more comes at 2 PM and pays double for one night. Who has reserved it comes at 5 PM for three nights at the
+  usual price, which a player learns from the answer that turns the offer down. Default: so.
+- To sell it pays best if there is another room for whoever has reserved it: they take it, and give two stars less. Is
+  that too good? Default: as it is, to be seen in play.
+- They are offered any free room, a ready one first, and the master bedroom too, at its own price. Default: so.
+- Who offers more takes no other room at the desk, but does if a player hands them the key of one. Default: so.
+- Whoever goes without a room costs nothing but what they would have paid. Default: so, as with all others.
+
+## Two who have booked the same room
+
+Event 39 of the briefs for later days.
+
+- They come between 10 AM and 1 PM, from Sunday on. If no room is free they wait for one until 4 PM, and then don't come
+  that day. Default: so.
+- They come in place of the last new guest of that day, so that one more than usual asks for a room. Default: so.
+- They never claim the master bedroom, as it goes by another name. Default: so.
+- Who is right has something that looks odd and says this inn, that room and today. What the other shows looks fine, and
+  is for another inn or last year, or its ink is still wet. There are three of each. Players find out by reading, and
+  nothing in the inn has to be looked up. More of them, or some that need a look at a book on the desk? Default: later.
+- The game doesn't say whether a choice was right, but the wrong guest gives up at once, and the right one sits down on the
+  floor. Default: so.
+- The wrong one, once given the room, is a guest like any other, and pays. Default: so.
+- With nobody to decide, both sit in after 2 hours, or 75 seconds. A sit-in ends as they get any room, and costs a star
+  then. At 7 PM they give up and leave, and nothing is paid. Default: so.
+- Others who wait at the desk lose patience twice as fast during it. It wakes nobody and bothers nobody in the lobby.
+  Default: so.
+- Not on a day with a reserved room, as both keep one from all others. Default: so.
+
+## A guest who is locked in
+
+- It comes from Sunday on, and begins between 9 AM and 3 PM with one who is up in their room alone, stays the night and has nothing else on. A player
+  who is in that room, or looks in, holds it up, as they would see the guest jump into the bathroom. If it can happen to
+  nobody by 5 PM, nobody gets locked in that day. Default: so.
+- The mark is on the lock, on the side of the bedroom, and on one of four old keys: a moon, a star, a heart or a clover, each
+  with a colour. The guest shouts which it is too, so one player can look for it while another asks. Default: so.
+- The keys lie in the lobby, the hallway, the supply closet and the managers' room, one in each. The right one can be right
+  beside the managers. Default: so.
+- One carries a key as one does a cup, so one at a time. A wrong one is stuck for 4 seconds, and stays in hand. Default: so.
+- Out within 75 minutes (47 seconds) they are pleased, which is a star more. After 150 minutes it costs them a star. After 240
+  the door gives way by itself. Default: so.
+- They come to no harm and want for nothing in there. Who goes in to them disturbs nobody. Default: so.
+- Nobody else minds the shouting, or wakes from it, as it is by day. Should neighbors? Default: no.
+- Once the door is open, the other keys are gone from wherever they are, also from a hand. Default: so.
+
+## The numbers of the rooms
+
+- From Sunday on, all numbers fall off the doors between 10 AM and 2 PM, also those of closed rooms. Not on a day with
+  another event about who gets which room, or goes there. Default: so.
+- Players aren't told where a number goes, as they know, or can look it up: the door that a key fits glows for whoever
+  has that key while its number is off. The keys of rooms with a guest are with the guest. Default: so.
+- A number can be hung on a wrong door, and falls off as soon as anybody opens or shuts that. Nothing else says that it is
+  wrong. Default: so.
+- A guest is mistaken once on each way to their room, and never once all other rooms have their numbers, or their own
+  hangs. They don't knock or need a key for the wrong room. Default: so.
+- Being lost costs a guest a star, and so does somebody lost in their room, each once a stay. Default: so.
+- Numbers that nobody hangs up are back on their doors at 4 AM, with no word of who did it. Default: so.
+- Sally leaves them in the hallway. One that lies in a guest room which she makes up she hangs on its own door. Guests don't mind them on the floor more or less than other things. Default: so.
+- A number goes in no basket: with several in there nobody could say which of them to hang up. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.
@@ -1809,3 +1871,26 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   no star, and drives it back. A tip for it? Default: none.
 - By itself it is gone after four and a half hours, nearly three minutes of play. Default: so.
 - Its sounds are the squeak of the mouse and a rustle, and lamps click as doors do. Default: so, until it has its own.
+- (Ostranders) They come once in a game, from Sunday on. On a day that begins with no free room they don't come, and may
+  the next time it is their turn. Not on a day with a reserved room, or with two who have booked the same. Default: so.
+- (Ostranders) Neil always comes first, and both stay for one night. With only one free room she gets there too late, and
+  is turned away with a line of her own, and he sleeps in peace. Default: so.
+- (Ostranders) Near is next to each other on one side of the hallway, or doors at most 6 tiles apart across it: 5 and 3, 3
+  and 1, 4 and 2, 5 and 4, 3 and 2. All others are far. Default: so.
+- (Ostranders) They quarrel from 8 PM to 6 AM, every 10 minutes, and players can't hush them or move them. Each shout wakes
+  a sleeper next door to either of them with a chance of 20 in 100. Should there be a way to end it? Default: no.
+- (Ostranders) It costs the two one star each, and one for whoever it wakes. Being kept apart gives each of them one.
+  Default: so.
+- (Ostranders) Neil calls for a towel once both have settled in, so that there is something for her to envy. She rings for
+  the same towel, coffee or sheets, and for nothing else that he has. Default: so.
+- (Wrong hook) From Sunday on. It needs a guest who checks out and another who stays on, so on some of its days nothing
+  comes of it. Not on a day with one of the other events about who gets which room. Default: so.
+- (Wrong hook) A guest goes by the tag of the key if a player has told them that they have that room, before it was taken or
+  with it in hand, and else by the hook it was on. So who finds the key of the room that they have promised can give it out,
+  and who takes any key from a hook without a word gets it wrong. Who has promised another room, sees the tag and still gives
+  it out gets it wrong too, and has to hang it on its own hook first. Default: so, to be seen in play.
+- (Wrong hook) On screen only the tag and the empty hook tell of it. The hints, which only screen readers tell, speak of
+  "the hook of Room 3" and not of "the Room 3 key". Default: so, as they would lie otherwise.
+- (Wrong hook) Walking into somebody's room costs the new guest a star, and who was in it two, which a player gets back by
+  saying sorry beside them. They stay up for that for two hours, 75 seconds. Default: so.
+- (Wrong hook) If who has the room is out, there is nobody to wake, and only the new guest minds. Default: so.

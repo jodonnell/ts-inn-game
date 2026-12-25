@@ -3,6 +3,7 @@ import { cartOnFloor, onCart } from "../cart"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
+import { bathroomDoorOf } from "../lockedIn"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
 import { hasExtraOn } from "../extras"
@@ -18,6 +19,8 @@ import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
 import { amountFor, moneyOf, tipFor } from "../money"
+import { numberIdOf } from "../numbers"
+import { OLD_KEYS } from "../oldKeys"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
@@ -28,7 +31,7 @@ import { towelIdsOf } from "../towels"
 import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
-import { middleOf, type World } from "../world"
+import { findRoom, middleOf, type World } from "../world"
 import { idsOf } from "./is"
 import { isOutForMouse } from "./likely"
 
@@ -74,6 +77,17 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
     // Sally answers a little after a player has begun to speak.
     (state.maid.here?.says?.since ?? 0) <= step + config.replySteps
+  )
+}
+
+/** Each with a name is there once, and only once they have come. */
+const areNamesRight: Rule = (_, { guests, arrivals }) => {
+  const { named = [], met = [] } = arrivals
+  const there = guests.flatMap(({ name }) => name ?? [])
+  return (
+    areAllDifferent(there) &&
+    there.every((name) => met.includes(name)) &&
+    !named.some((name) => met.includes(name))
   )
 }
 
@@ -174,6 +188,26 @@ const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
 /** The cat only lies on a bed that is made. */
 const isCatRight: Rule = (_, { cat, fixtures }) =>
   cat?.on === undefined || fixtures[cat.on].done
+/**
+ * Only who is locked in is stuck, in their bathroom, behind a shut door, and all of the old
+ * keys are about then.
+ */
+const isLockRight: Rule = (world, { step, guests, doors, lockedIn, oldKeys }) =>
+  Object.keys(oldKeys).length === (lockedIn ? OLD_KEYS.length : 0) &&
+  Object.keys(oldKeys).every((id) => OLD_KEYS.some((key) => key === id)) &&
+  guests.filter(({ plan }) => plan === "stuck").length === (lockedIn ? 1 : 0) &&
+  (lockedIn === null ||
+    guests.some(
+      ({ id, plan, room, place }) =>
+        plan === "stuck" &&
+        id === lockedIn.guest &&
+        room !== null &&
+        bathroomDoorOf(world, room)?.id === lockedIn.door &&
+        world.guestRooms[room].bathroom === findRoom(world, place) &&
+        !doors[lockedIn.door] &&
+        lockedIn.since <= (lockedIn.jams ?? step) &&
+        (lockedIn.jams ?? lockedIn.since) <= step,
+    ))
 
 /** One phone, which rings for one guest or has one on it, if there is any. */
 const isPhoneRight: Rule = (world, state, config) => {
@@ -304,6 +338,22 @@ const isLuggageRight: Rule = (world, { luggage, guests }, config) => {
   )
 }
 
+/** There is one number of each guest room, and those on wrong doors are off their own. */
+const areNumbersRight: Rule = (world, { numbers, wrongNumbers }) => {
+  const known = Object.keys(world.guestRooms).map(numberIdOf)
+  const off = [
+    ...Object.keys(numbers),
+    ...Object.values(wrongNumbers).map(numberIdOf),
+  ]
+  return (
+    areAllDifferent(off) &&
+    off.every((id) => known.includes(id)) &&
+    Object.entries(wrongNumbers).every(
+      ([door, room]) => door !== room && off.includes(numberIdOf(door)),
+    )
+  )
+}
+
 /** There is a cart in an inn that has one, with no more on it than it holds. */
 const isCartRight: Rule = (world, state, config) =>
   (state.cart !== null) === (world.cart !== undefined) &&
@@ -351,6 +401,7 @@ const isLaundryRight: Rule = (world, state, config) => {
 /** Only who is there carries anything, and no more than they can. The cart takes both hands. */
 const areHandsRight: Rule = (_, state, config) => {
   const { litter, bags, towels, cups, linen, luggage, cart } = state
+  const { oldKeys, numbers } = state
   const { players, maid } = state
   // What guests have of their own can be several pieces: see `isLuggageRight`.
   const ofOthers = Object.fromEntries(
@@ -360,7 +411,7 @@ const areHandsRight: Rule = (_, state, config) => {
   )
   const pusher = cart?.kind === "carried" ? cart.by : null
   const carriers = new Set([
-    ...[litter, bags, towels, cups, linen, ofOthers]
+    ...[...[litter, bags, towels, cups, linen, ofOthers], oldKeys, numbers]
       .flatMap((all) => Object.values<Whereabouts>(all))
       .flatMap((at) => (at.kind === "carried" ? [at.by] : [])),
     ...(pusher === null ? [] : [pusher]),
@@ -425,6 +476,18 @@ const suiteOf = ({ guestRooms }: World, room: string): string[] => [
  * Nobody has or is to get a closed room, cleans it or is shut in, nor is luggage or its cart, and
  * its door is shut.
  */
+/** One key at most is on a wrong hook, whose own is with the guest of that room. */
+const isWrongHookRight: Rule = (_, { wrongHook, keys }) => {
+  if (!wrongHook) return true
+  const [own, theirs] = [keys[wrongHook.key], keys[wrongHook.hook]]
+  return (
+    wrongHook.key !== wrongHook.hook &&
+    (own === "rack" || own.kind === "player") &&
+    theirs !== "rack" &&
+    theirs.kind === "guest"
+  )
+}
+
 const areClosedRoomsRight: Rule = (world, state, config) => {
   const { players, guests, maid } = state
   const everybody = [...players, ...guests, ...(maid.here ? [maid.here] : [])]
@@ -491,8 +554,8 @@ const isCoffeeRight: Rule = ({ coffee }, state, config) =>
   (state.fixtures[coffee.machine].cups ?? 0) <= cupsHeld(state, config)
 
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
-  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
+  ...[areEventsInTime, isWindInTime, areIdsTheirOwn, areNamesRight],
+  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime, isLockRight],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[
     areThingsOfInn,
@@ -500,8 +563,9 @@ const RULES: readonly Rule[] = [
     isCartRight,
     isLaundryRight,
     areHandsRight,
+    areNumbersRight,
   ],
-  ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
+  ...[areTakingsRight, areKeysRight, isWrongHookRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
   ...[isCatRight, isDogRight],
 ]

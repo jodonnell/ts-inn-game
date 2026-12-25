@@ -29,7 +29,7 @@ import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type { Fire, GameState, Payment } from "./state"
+import type { Fire, GameState, Payment, WrongHook } from "./state"
 import type { World } from "./world"
 
 /*
@@ -110,6 +110,11 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       ),
     ),
     paidUp: whole(-1, MOST_DAYS),
+    wrongHook: orNull(
+      recordOf<WrongHook>({
+        ...{ key: isGuestRoom, hook: isGuestRoom, told: maybe(isId) },
+      }),
+    ),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),

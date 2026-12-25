@@ -15,6 +15,7 @@ import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
+import { dropNumbers } from "@/src/sim/numbers"
 import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
@@ -243,6 +244,30 @@ describe("the hints", () => {
       ...{ kind: "giveKey", room: "1", isMaster: true },
     })
     expect(hudFor(gameWith({ ann }, { guests: [] }))?.tap).toBeNull()
+  })
+
+  it("name the hook of a key that hangs on a wrong one, and where it sends them", () => {
+    const keys = { ...ON_RACK, "room-1": { kind: "guest", id: "bo" } } as const
+    const wrongHook = { key: "room-3", hook: "room-1" }
+    const there: Guest = {
+      ...{ ...guest, id: "bo", plan: "stay", room: "room-1" },
+      doing: "sleeping",
+    }
+    const tapWith = (change: Partial<GameState>, place = BY_HOOK_1) => {
+      const all = { keys, wrongHook, guests: [there, guest], ...change }
+      return hudFor(gameWith({ ann: { place } }, all))
+    }
+    const room = { room: "1", isMaster: true }
+    const hand = { keys: { ...keys, "room-3": annHas } }
+    expect(tapWith({})?.tap).toEqual({ kind: "takeFromHook", ...room })
+    expect(tapWith({})?.marks).toMatchObject([{ kind: "hook", id: "room-1" }])
+    expect(tapWith(hand)?.tap).toEqual({ kind: "hangOnHook", ...room })
+    expect(tapWith(hand, BY_HOOK_3)?.tap).toEqual({
+      ...{ kind: "returnKey", room: "3", isMaster: false },
+    })
+    expect(tapWith(hand, BY_GUEST)?.tap).toEqual({
+      ...{ kind: "sendWithKey", ...room },
+    })
   })
 
   it("name the key to take, put back or give", () => {
@@ -588,6 +613,30 @@ describe("the hints", () => {
     })
     expect(hudWith(IN_HALLWAY, "none", "clean")?.tap).toEqual({
       ...{ kind: "putDown", thing: "cleanLinen" },
+    })
+  })
+
+  it("say which number of a room it is that lies there or is in hand", () => {
+    const { hallwayEntrance: place } = innWorld.guestRooms["room-3"]
+    const { size } = CONFIG.numbers
+    const [x, y] = [place.x - size.width / 2, place.y - size.height / 2]
+    const hudWith = (at: GameState["numbers"][string]) =>
+      hudFor(gameWith({ ann: { place } }, { numbers: { "number-room-3": at } }))
+    expect(hudWith({ kind: "floor", x, y })).toMatchObject({
+      tap: { kind: "takeNumber", room: "3" },
+      marks: [{ kind: "litter", id: "number-room-3" }],
+    })
+    const {
+      id,
+      x: left,
+      y: top,
+      width,
+      height,
+    } = innWorld.rooms.hallway.doors.find(({ to }) => to.room === "room-3")!
+    const area = { x: left, y: top, width, height }
+    expect(hudWith({ kind: "carried", by: "ann" })).toMatchObject({
+      tap: { kind: "hangNumber", room: "3" },
+      marks: [{ kind: "door", id, area }],
     })
   })
 
@@ -1646,6 +1695,25 @@ describe("the news of a room that is repaired", () => {
     expect(after(9)).toEqual(both(["4"]))
     expect(after(60)).toEqual(both([]))
     expect(after(0, day + 1)).toEqual(both(["5"]))
+  })
+})
+
+describe("the news of the numbers that have fallen off", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const numbersAt = 2 * DAY + 12 * 60
+  const after = (minutes: number) => {
+    const due = [{ id: "room-numbers", at: numbersAt }]
+    const troubles = { random: 1, day: 2, due, seen: ["room-numbers"] }
+    const state = at(gameWith(places, { troubles }), numbersAt + minutes)
+    const { numbers } = dropNumbers(innWorld, state, CONFIG)
+    const now = minutes < 0 ? state : { ...state, numbers }
+    return ["ann", "bob"].map((id) => hudFor(now, id)?.isClattering)
+  }
+
+  it("tells who can't see it of the noise, for a little while", () => {
+    expect(after(-1)).toEqual([false, false])
+    expect(after(1)).toEqual([false, true])
+    expect(after(60)).toEqual([false, false])
   })
 })
 

@@ -1,6 +1,7 @@
 import type { Object3D } from "three"
 import { isReserved } from "@/src/sim/reserved"
 import type { GameState, KeyHolder } from "@/src/sim/state"
+import { hookWith } from "@/src/sim/wrongHook"
 import type { Crowd } from "./crowd"
 import { secondsOf, type Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
@@ -58,15 +59,14 @@ export const createKeyRacks = (
     rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
     for (const hook of onWall) racks.set(hook.room, rack)
   }
-  /** The signs at the keys of rooms that are reserved, for as long as they are. */
-  const reservedSigns = hooks
-    .filter(({ room }) => world.guestRooms[room].reservedOn !== undefined)
-    .map((hook) => {
-      const shape = reservedSign(hook, reserved)
-      const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
-      racks.get(hook.room)!.add(mesh)
-      return { room: hook.room, mesh }
-    })
+  /** The signs at the keys, each seen for as long as the room is reserved. */
+  const reservedSigns = hooks.map((hook) => {
+    const shape = reservedSign(hook, reserved)
+    const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
+    mesh.visible = false
+    racks.get(hook.room)!.add(mesh)
+    return { room: hook.room, mesh }
+  })
   return {
     /** Whether the rack is drawn that the key of a room hangs on. */
     isSeen: (room: string) => isDrawn(racks.get(room)!),
@@ -110,10 +110,13 @@ export const createKeyViews = (
     const { current } = frame
     const seconds = secondsOf(frame, config)
     for (const { hook, mesh, flight } of keys) {
+      /** Where it hangs if it does, which may be on the hook of another room. */
+      const hungOn = hookWith(current, hook.room)
+      const { x, y, z } = hooks.find(({ room }) => room === hungOn)!
       /** Where it is with them, if that can be seen, and which way it faces. */
       const heldBy = (holder: KeyHolder) => {
         if (holder === "rack") {
-          const at = { x: hook.x, y: hook.y, z: hook.z + 0.1 }
+          const at = { x, y, z: z + 0.1 }
           return isRackSeen(hook.room) ? { at, turn: 0 } : null
         }
         const at = crowd.keyOf(holder)

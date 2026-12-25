@@ -34,7 +34,10 @@ export type LaterEvent = Readonly<{
   start: (world: World, state: GameState, config: Config) => GameState
   /** What a game needs that begins shortly before it, to try it out: see laterDay.ts. */
   tryOut?: Readonly<{
-    /** It begins so many minutes of the clock before the event, if not the usual ones. */
+    /**
+     * It begins so many minutes of the clock before the event, if not the usual ones. Less
+     * than 0 is after it, for one whose first hours have little to see.
+     */
     before?: number
     /** Changes the inn as that game begins, such as who stays in it. */
     prepare?: (world: World, state: GameState, config: Config) => GameState

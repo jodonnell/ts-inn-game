@@ -41,6 +41,7 @@ type Around = Pick<
   | "cups"
   | "linen"
   | "luggage"
+  | "numbers"
 >
 
 /** Whether a guest has a room, but hasn't settled in there yet. */

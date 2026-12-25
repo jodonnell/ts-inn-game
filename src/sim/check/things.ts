@@ -69,9 +69,12 @@ export const thingsIn = (
   | "bags"
   | "towels"
   | "cups"
+  | "oldKeys"
   | "linen"
   | "luggage"
   | "cart"
+  | "numbers"
+  | "wrongNumbers"
   | "laundry"
   | "webs"
   | "boards"
@@ -255,9 +258,15 @@ export const thingsIn = (
       count: whole(1, MOST_IN_LIST),
     }),
     cups: isLoose(() => config.coffee.cupSize),
+    oldKeys: isLoose(() => config.lockedIn.keySize),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     luggage: isLuggage,
     cart: orNull(isCart),
+    numbers: isLoose(() => config.numbers.size),
+    wrongNumbers: areOf(
+      new Set(Object.keys(world.guestRooms)),
+      (data): data is string => isGuestRoom(data),
+    ),
     laundry: isLaundry,
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),

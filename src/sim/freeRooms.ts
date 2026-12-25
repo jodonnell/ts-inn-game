@@ -9,9 +9,14 @@ import type { World } from "./world"
  * Which rooms a guest could have.
  */
 
+/** Whether a guest has a room, and doesn't only say that they booked it. */
+export const isHad = (guests: readonly Guest[], room: string) =>
+  guests.some((guest) => guest.room === room && guest.plan !== "leave")
+
 /**
  * Whether a guest has a room, or one other than some guest. Who leaves doesn't
- * any more, though it is still known which they had.
+ * any more, though it is still known which they had. Whose room two say they booked is
+ * theirs until that is settled.
  */
 export const isTaken = (
   guests: readonly Guest[],
@@ -19,8 +24,10 @@ export const isTaken = (
   exceptBy?: string,
 ) =>
   guests.some(
-    (guest) =>
-      guest.room === room && guest.plan !== "leave" && guest.id !== exceptBy,
+    ({ id, room: has, claims, plan }) =>
+      (has === room || (claims !== undefined && claims.room === room)) &&
+      plan !== "leave" &&
+      id !== exceptBy,
   )
 
 /** What tells which rooms are kept, and which are closed or about to be. */
@@ -30,8 +37,25 @@ export type WhenOpen = When & Givable
 type Rooms = WhenOpen &
   Pick<
     GameState,
-    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
+    | "guests"
+    | "fixtures"
+    | "litter"
+    | "bags"
+    | "towels"
+    | "cups"
+    | "linen"
+    | "numbers"
   >
+
+/** Whether a room is there to be given to anybody: nobody has it, nor is it kept. */
+const isFreeIn = (
+  world: World,
+  state: WhenOpen & Pick<GameState, "guests">,
+  room: string,
+): boolean =>
+  !isTaken(state.guests, room) &&
+  canBeGiven(world, state, room) &&
+  !isReserved(world, state, room)
 
 /** A room that a guest could have instead of theirs, at once, if there is one. */
 export const otherRoomFor = (world: World, state: Rooms): string | null =>
@@ -47,14 +71,28 @@ export const otherRoomFor = (world: World, state: Rooms): string | null =>
  * master bedroom, which has an answer of its own. One that is ready comes first.
  */
 export const roomToOffer = (world: World, state: Rooms): string | null => {
-  if (!isTaken(state.guests, ROOM_5) && canBeGiven(world, state, ROOM_5))
-    return null
+  if (isFreeIn(world, state, ROOM_5)) return null
   const free = roomsToGiveIn(world, state).filter(
-    (room) => room !== MASTER_BEDROOM && !isTaken(state.guests, room),
+    (room) => room !== MASTER_BEDROOM && isFreeIn(world, state, room),
   )
   const ready = free.find((room) => wrongIn(world, state, room) === null)
   return ready ?? free[0] ?? null
 }
+
+/** The room for who has reserved one that is sold: any that is free, a ready one first. */
+export const roomInstead = (world: World, state: Rooms): string | null => {
+  const free = roomsToGiveIn(world, state).filter((room) =>
+    isFreeIn(world, state, room),
+  )
+  const ready = free.find((room) => wrongIn(world, state, room) === null)
+  return ready ?? free[0] ?? null
+}
+
+/** The room that is reserved, for who offers more. */
+export const roomForSale = (
+  _: World,
+  { troubles }: Pick<GameState, "troubles">,
+): string | null => troubles.reservation?.room ?? null
 
 /** Whether no room is left for anybody. */
 export const isFull = (

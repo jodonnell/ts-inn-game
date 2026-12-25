@@ -1,3 +1,4 @@
+import { oldKeyShape } from "./oldKeys"
 import {
   Color,
   DataTexture,
@@ -31,6 +32,7 @@ import { makeBed } from "./beds"
 import { createCamera } from "./camera"
 import { cupInHand } from "./coffee"
 import type { Frame } from "./frame"
+import { lyingNumber } from "./doorSigns"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
 import { bagShape, bigBagShape } from "./bins"
@@ -230,8 +232,13 @@ const lyingShapes = (
     bigBag: () => bigBagShape(areaRound(config.bigBagSize, config)),
     cup: () => cupInHand(),
     emptyCup: () => cupInHand(true),
+    number: () => lyingNumber({ color: 0, label: "" }),
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
+    moonKey: () => oldKeyShape("moonKey"),
+    starKey: () => oldKeyShape("starKey"),
+    heartKey: () => oldKeyShape("heartKey"),
+    cloverKey: () => oldKeyShape("cloverKey"),
   }
 }
 

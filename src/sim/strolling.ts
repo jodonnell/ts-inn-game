@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { doorTapOf, isInDoorway, isBoardedUp, passageTowards } from "./doors"
+import { doorTapOf, isInDoorway, isBarred, passageTowards } from "./doors"
 import type { Around } from "./guests"
 import type { Walked } from "./mud"
 import type { GameState, Guest } from "./state"
@@ -127,11 +127,14 @@ export const lengthOfWay = (
  * front of one door after another and then through it to in front of it on the
  * other side. A closed door takes them a step to open, and if they opened it, a step
  * to shut behind them, once nobody stands in it. Where no way leads, or a door on it
- * is boarded up, they stay where they are.
+ * is boarded up or locked, they stay where they are.
  */
 export const walkToGoal = (
   world: World,
-  around: Pick<Around, "doors" | "players" | "guests" | "maid" | "closedRooms">,
+  around: Pick<
+    Around,
+    "doors" | "players" | "guests" | "maid" | "closedRooms" | "lockedIn"
+  >,
   { place: from, through }: Pick<Guest, "place" | "through">,
   goal: Place,
   config: Config,
@@ -142,8 +145,7 @@ export const walkToGoal = (
   const door = world.rooms[through.from].doors.find(
     ({ to }) => to.room === through.to,
   )!
-  if (isBoardedUp(world, around, door.id))
-    return { ...still, through: undefined }
+  if (isBarred(world, around, door.id)) return { ...still, through: undefined }
   const beyond = placeOf(world.rooms, door.to)
   if (!doors[door.id]) {
     const opened = { ...doors, [door.id]: true }

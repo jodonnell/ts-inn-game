@@ -3,6 +3,7 @@ import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { doorOf } from "@/src/sim/doors"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
@@ -11,17 +12,20 @@ import {
   forgottenOf,
   litterIn,
   luggageIn,
+  oldKeysIn,
   rubbishOf,
   type TidiedInto,
 } from "@/src/sim/litter"
+import { roomOfNumber } from "@/src/sim/numbers"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
+import { goesToWith } from "@/src/sim/wrongHook"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
+import { nameOf, numberOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
@@ -52,9 +56,9 @@ export type Mark =
 
 /** What lies on the floor of a room, with this id. */
 const lyingIn = (world: World, state: GameState, room: string, id: string) =>
-  [...litterIn(world, state, room), ...luggageIn(world, state, room)].find(
-    (thing) => thing.id === id,
-  )
+  [litterIn, luggageIn, oldKeysIn]
+    .flatMap((lies) => lies(world, state, room))
+    .find((thing) => thing.id === id)
 
 const cartMark = (state: GameState, config: Config): Mark | null => {
   const area = cartOnFloor(state, config)
@@ -139,6 +143,7 @@ export const tapMarkOf = (
       return { kind: "guest", id: tap.guest }
     }
     case "hush":
+    case "apologize":
     case "giveTowel":
     case "giveSheets":
     case "giveCoffee":
@@ -172,6 +177,13 @@ export const tapMarkOf = (
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
+    case "tryKey":
+    case "askAtDoor":
+    case "keyIsStuck": {
+      const { door: id } = state.lockedIn!
+      const door = here.doors.find((each) => each.id === id)!
+      return { kind: "door", id, area: door }
+    }
     case "door": {
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }
@@ -180,6 +192,11 @@ export const tapMarkOf = (
       const lamp = lampAt(world, tap.room, player.place)
       const area = { ...lamp, width: 0, height: 0 }
       return { kind: "lamp", id: tap.room, area }
+    }
+    case "hangNumber": {
+      const { id } = doorOf(world, tap.room)!
+      const door = here.doors.find((each) => each.id === id)!
+      return { kind: "door", id, area: areaOf(door) }
     }
     // Where it lies now
     case "pickUp": {
@@ -209,21 +226,30 @@ export const hintFor = (
       const room = isTheirs
         ? MASTER_BEDROOM
         : keyToGive(state, player.id, tap.guest, kept)
-      return room === null
+      const goesTo = room && goesToWith(state, room, tap.guest)
+      return room === null || goesTo === null
         ? { kind: "talk" }
-        : { kind: "giveKey", ...nameOf(world, room) }
+        : goesTo === room
+          ? { kind: "giveKey", ...nameOf(world, room) }
+          : { kind: "sendWithKey", ...nameOf(world, goesTo) }
     }
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {
       const here = roomAt(world, player.place)
       const { kind } = lyingIn(world, state, here, tap.id)!
-      return { kind: "pickUp", thing: kind }
+      return kind === "number"
+        ? { kind: "takeNumber", room: numberOf(world, roomOfNumber(tap.id)) }
+        : { kind: "pickUp", thing: kind }
     }
     case "lamp":
       return { kind: tap.lights ? "lightLamps" : "putOutLamps" }
     case "putDown":
-      return { kind: tap.kind, thing: tap.thing }
+      return tap.thing === "number"
+        ? { kind: "dropNumber", room: numberOf(world, roomOfNumber(tap.id)) }
+        : { kind: tap.kind, thing: tap.thing }
+    case "hangNumber":
+      return { kind: tap.kind, room: numberOf(world, roomOfNumber(tap.id)) }
     case "putBack":
       return { kind: tap.kind, thing: tap.thing }
     case "tidyAway":
@@ -235,8 +261,12 @@ export const hintFor = (
       return { kind: tap.kind, thing: isOne ? tap.thing : "several" }
     }
     case "takeKey":
-    case "returnKey":
-      return { kind: tap.kind, ...nameOf(world, tap.room) }
+    case "returnKey": {
+      const isOdd = state.wrongHook?.hook === tap.room
+      const odd = { takeKey: "takeFromHook", returnKey: "hangOnHook" } as const
+      const kind = isOdd ? odd[tap.kind] : tap.kind
+      return { kind, ...nameOf(world, tap.room) }
+    }
     default:
       return { kind: tap.kind }
   }

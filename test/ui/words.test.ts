@@ -646,6 +646,20 @@ it("has English and Spanish side by side, each in its own words", () => {
 describe("the words of hints", () => {
   const [en, es] = LOCALES.map(createWords)
 
+  it("name the number of a room that is off its door", () => {
+    const kinds = ["takeNumber", "dropNumber", "hangNumber"] as const
+    expect(kinds.map((kind) => en.tap({ kind, room: "3" }))).toEqual([
+      "Pick up the number 3",
+      "Put down the number 3",
+      "Hang the number 3 on this door",
+    ])
+    expect(kinds.map((kind) => es.tap({ kind, room: "3" }))).toEqual([
+      "Recoger el número 3",
+      "Dejar el número 3",
+      "Colgar el número 3 en esta puerta",
+    ])
+  })
+
   it("say what a tap does, and with which room", () => {
     expect([
       en.tap({ kind: "talk" }),
@@ -672,6 +686,26 @@ describe("the words of hints", () => {
       es.tap({ kind: "closeDoor" }),
       es.tap({ kind: "answerPhone" }),
     ]).toEqual(["Abrir la puerta", "Cerrar la puerta", "Contestar el teléfono"])
+  })
+
+  it("say what is done with a key on a wrong hook, and to say sorry", () => {
+    const kinds = ["takeFromHook", "hangOnHook", "sendWithKey"] as const
+    const hintsIn = (words: typeof en) => [
+      ...kinds.map((kind) => words.tap({ kind, room: "3", isMaster: false })),
+      words.tap({ kind: "apologize" }),
+    ]
+    expect(hintsIn(en)).toEqual([
+      "Take the key from the hook of Room 3",
+      "Hang the key on the hook of Room 3",
+      "Send them to Room 3 with this key",
+      "Say sorry",
+    ])
+    expect(hintsIn(es)).toEqual([
+      "Tomar la llave del gancho de la habitación 3",
+      "Colgar la llave en el gancho de la habitación 3",
+      "Mandarle a la habitación 3 con esta llave",
+      "Pedir perdón",
+    ])
   })
 
   it("say which room is the master bedroom, whatever it has to do with", () => {
@@ -1139,6 +1173,9 @@ describe.each([
       "Somebody came home singing, and woke them up.",
       "The washer rattled, and woke them up.",
       "Somebody sang karaoke in the lobby, and woke them up.",
+      "They could hear the one they used to be married to through the wall.",
+      "They slept far away from the one they used to be married to.",
+      "A quarrel next door woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "There were cobwebs wherever they looked.",
@@ -1151,6 +1188,10 @@ describe.each([
       "The bat was led out of their room in no time.",
       "A goose bit them.",
       "Something, or somebody, smelled of skunk.",
+      "Their door had no number, so they walked into another room.",
+      "Another guest took their room for their own.",
+      "They were locked in their bathroom for hours.",
+      "Somebody let them out of their bathroom in no time.",
       "What they asked for came late, or not at all.",
       "They froze, as the fire was left to burn down.",
       "They came for a coffee, and the machine was empty.",
@@ -1191,6 +1232,9 @@ describe.each([
       "Alguien volvió cantando y le despertó.",
       "El traqueteo de la lavadora le despertó.",
       "Alguien cantó en el karaoke del vestíbulo y le despertó.",
+      "Oían a su ex a través de la pared.",
+      "Durmieron bien lejos de su ex.",
+      "Una pelea en la habitación de al lado les despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había telarañas por todas partes.",
@@ -1203,6 +1247,10 @@ describe.each([
       "Sacaron al murciélago de su habitación enseguida.",
       "Le mordió un ganso.",
       "Algo, o alguien, olía a mofeta.",
+      "Su puerta no tenía número y se metió en otra habitación.",
+      "Otro huésped se metió en su habitación creyendo que era la suya.",
+      "Pasó horas sin poder salir del baño.",
+      "Le abrieron la puerta del baño enseguida.",
       "Lo que pidió llegó tarde o no llegó.",
       "Pasó mucho frío, porque nadie echó leña al fuego.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
@@ -1252,6 +1300,9 @@ describe.each([
           "heardSinging",
           "heardWasher",
           "heardKaraoke",
+          "quarreled",
+          "keptApart",
+          "heardQuarrel",
           "ignored",
           "sawLitter",
           "sawCobwebs",
@@ -1260,6 +1311,7 @@ describe.each([
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse"],
         ...["bat", "batOutAtOnce", "gooseBit", "smelledSkunk"],
+        ...["lostWay", "strangerIn", "stuckLong", "letOutSoon"],
         ...["lateWish", "wasCold", "noCoffee"],
         ...["madeUp", "notMadeUp", "expectedMore"],
         ...["luggageSoon", "luggageLate", "carriedLuggage"],

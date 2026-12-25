@@ -2,15 +2,17 @@ import { cartLeftBy, tapCart } from "./cart"
 import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
+import { ruleAgainst, ruleFor } from "./claims"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
-import { tapKey, withoutKeysOf } from "./keys"
+import { withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
+import { tapLock } from "./lockedIn"
 import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
@@ -32,6 +34,7 @@ import {
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import type { World } from "./world"
+import { acceptSorry, tapHook, tellOfRoom } from "./wrongHook"
 
 /*
  * What comes of all that the players of a step did to what others can use too.
@@ -46,6 +49,7 @@ type Shared = Pick<
   GameState,
   | "players"
   | "keys"
+  | "wrongHook"
   | "litter"
   | "bins"
   | "cans"
@@ -55,6 +59,8 @@ type Shared = Pick<
   | "linen"
   | "luggage"
   | "cart"
+  | "numbers"
+  | "wrongNumbers"
   | "laundry"
   | "doors"
   | "guests"
@@ -74,6 +80,8 @@ type Shared = Pick<
   | "cat"
   | "bat"
   | "dog"
+  | "lockedIn"
+  | "oldKeys"
 >
 
 /**
@@ -93,6 +101,7 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, bat } = state
+  const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -119,7 +128,10 @@ export const settle = (
           // With both hands full they have the key hung on its hook.
           const taker = hasSuitcase(current, player.id) ? null : player.id
           return payBill(
-            answer(current, did.guest, "given"),
+            answer(
+              did.room ? tellOfRoom(current, did.guest, did.room) : current,
+              ...([did.guest, "given"] as const),
+            ),
             ...([did.guest, taker, step + 1, config, kept] as const),
           )
         }
@@ -127,6 +139,16 @@ export const settle = (
           return answer(current, did.guest, "told")
         case "unanswered":
           return ignore(answer(current, did.guest, "none"), did.guest, config)
+        case "ruleFor":
+          return {
+            ...current,
+            guests: ruleFor(current.guests, did.guest, step + 1),
+          }
+        case "ruleAgainst":
+          return {
+            ...current,
+            guests: ruleAgainst(current.guests, did.guest, step + 1),
+          }
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":
@@ -137,6 +159,11 @@ export const settle = (
           return {
             ...current,
             guests: askToHush(current.guests, did, step + 1),
+          }
+        case "apologize":
+          return {
+            ...current,
+            guests: acceptSorry(current.guests, did, step + 1),
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
@@ -156,6 +183,7 @@ export const settle = (
         case "throwAway":
         case "takeOut":
         case "dump":
+        case "hangNumber":
         case "stripBed":
         case "giveSheets":
         case "leaveSheets":
@@ -199,6 +227,10 @@ export const settle = (
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
           return shooCat(current, did, state, config)
+        case "tryKey":
+        case "askAtDoor":
+        case "keyIsStuck":
+          return tapLock(current, did, player.id, step + 1, config)
         case "payMortgage":
           return payEvening(current, did.day, config)
         case "buy":
@@ -212,14 +244,15 @@ export const settle = (
             cart: cartLeftBy(world, current, player, config),
           }
         default:
-          return { ...current, keys: tapKey(current.keys, did, player) }
+          return tapHook(current, did, player)
       }
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart, bat },
+      ...{ luggage, cart, bat, wrongHook, lockedIn, oldKeys },
+      ...{ numbers, wrongNumbers },
       ...(earned && { earned }),
       ...(cat && { cat }),
       ...(state.dog && { dog: state.dog }),

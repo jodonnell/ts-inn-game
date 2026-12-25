@@ -20,6 +20,7 @@ import type { Work } from "./jobs"
 import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
+import type { LockTap } from "./lockedIn"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
@@ -36,6 +37,7 @@ import {
 } from "./talking"
 import { workInStep } from "./tools"
 import type { World } from "./world"
+import { saysSorryTo, type ApologyTap } from "./wrongHook"
 
 /*
  * What one player does in a step: they walk, talk, work or read, and act from where that
@@ -81,8 +83,10 @@ export type Did =
   | BasketFullTap
   | NeedsHandsTap
   | DoorTap
+  | LockTap
   | PhoneTap
   | HushTap
+  | ApologyTap
   | CalmTap
   | ChatTap
   | CartTap
@@ -191,11 +195,13 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
+  const says = {
+    ...{ hush: saysHush, apologize: saysSorryTo },
+    callDog: saysCome,
+  } as const
   const acts =
-    tap.kind === "hush"
-      ? saysHush(pressed, state.step)
-      : tap.kind === "callDog"
-        ? saysCome(pressed, state.step)
-        : pressed
+    tap.kind === "hush" || tap.kind === "apologize" || tap.kind === "callDog"
+      ? says[tap.kind](pressed, state.step)
+      : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

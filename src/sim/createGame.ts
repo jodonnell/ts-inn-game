@@ -91,6 +91,8 @@ export const createGame = (
     linen: {},
     luggage: {},
     cart: cartAtHome(world, CONFIG),
+    numbers: {},
+    wrongNumbers: {},
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,
@@ -101,6 +103,7 @@ export const createGame = (
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),
+    wrongHook: null,
     doors: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
         room.doors.map(({ id }) => [id, false]),
@@ -120,6 +123,8 @@ export const createGame = (
     maid: { random: seedRandom(~seed - 1), day: -1 },
     // And another for what goes wrong
     troubles: { random: seedRandom(~seed - 2), day: -1, due: [], seen: [] },
+    lockedIn: null,
+    oldKeys: {},
     payments: [],
     takenBefore: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },

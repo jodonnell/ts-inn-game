@@ -1,6 +1,7 @@
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
+import { withoutBooking } from "@/src/sim/setOff"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 
@@ -22,7 +23,12 @@ export const withRoomsLet = (
   if (!guest || room === undefined) return state
   const { answer: _, kept: __, ...waited } = guest
   void [_, __]
-  const goes: Guest = { ...waited, plan: "walk", room, waited: 0 }
+  const goes: Guest = {
+    ...withoutBooking(waited),
+    plan: "walk",
+    room,
+    waited: 0,
+  }
   return {
     ...state,
     keys: { ...state.keys, [room]: { kind: "guest", id: guest.id } },

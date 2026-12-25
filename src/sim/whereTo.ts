@@ -16,7 +16,10 @@ import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
 import { isRunning, type Machine, type Shelf } from "./laundry"
 import { strippedIn } from "./linen"
+import { keysCarriedBy } from "./keys"
+import { hasItsNumber } from "./numbers"
 import { isClosed } from "./openRooms"
+import { oldKeyOf } from "./oldKeys"
 import { isRailBare } from "./towels"
 import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
@@ -24,7 +27,8 @@ import { roomAt, type World } from "./world"
 /*
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
- * to the fuse box while the power is out.
+ * to the fuse box while the power is out, and with the key of a room to its door while the
+ * number is off that.
  */
 
 /**
@@ -61,6 +65,8 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: "can", id: room }]
     case "dump":
       return [{ kind: "dumpster", id: room }]
+    // Players are to know themselves where that is.
+    case "hangNumber":
     case "canFull":
     case "binFull":
       return []
@@ -179,6 +185,39 @@ const toFuseBox = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
+/** The way to the door that is locked with a guest behind it, for who has an old key. */
+const toLock = (
+  world: World,
+  state: GameState,
+  { id }: Player,
+  here: string,
+): WhereTo | null => {
+  const { lockedIn, guests } = state
+  if (!lockedIn || oldKeyOf(state, id) === undefined) return null
+  const room = guests.find((guest) => guest.id === lockedIn.guest)?.room
+  if (!room) return null
+  const door = here === room ? lockedIn.door : doorTowards(world, here, [room])
+  return { goals: [], door }
+}
+
+/**
+ * The door that a key in hand fits, or the one towards it, while the number is off that:
+ * it is how to find out where a number goes. Else nobody is told what a key is for.
+ */
+const toDoorOfKey = (
+  world: World,
+  state: GameState,
+  { id }: Player,
+  here: string,
+): WhereTo => {
+  const room = keysCarriedBy(state.keys, id).find(
+    (each) => !hasItsNumber(state, each),
+  )
+  return room === undefined
+    ? NOWHERE
+    : { goals: [], door: doorTowards(world, here, [room]) }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -196,7 +235,14 @@ export const whereItGoes = (
   if (homes.length > 0 || isPushing)
     return { goals: [], door: doorTowards(world, here, homes) }
   if (all.length === 0)
-    return isToBeMended(state, config) ? toFuseBox(world, state, here) : NOWHERE
+    return isToBeMended(state, config)
+      ? toFuseBox(world, state, here)
+      : toDoorOfKey(world, state, player, here)
+  const lock = toLock(world, state, player, here)
+  if (lock) return lock
+  // Of a number, players are to find out themselves where it goes.
+  if (all.every((id) => Object.hasOwn(state.numbers, id)))
+    return toDoorOfKey(world, state, player, here)
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Several things may go in one machine, or in one bin.

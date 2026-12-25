@@ -1,4 +1,5 @@
 import { hasBetterBed } from "./betterBeds"
+import { isClaimant, isTrueProof, PROOF_LINES, refuseRival } from "./claims"
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
@@ -16,8 +17,11 @@ import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keysCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
+import { ownLineOf } from "./named"
+import { turnedAwayFor } from "./ostranders"
 import { distanceSquared } from "./reach"
-import { isReserved } from "./reserved"
+import { isKept, isKeptFor, isReserved } from "./reserved"
+import { withoutBooking } from "./setOff"
 import { shared, replaced, withChanged } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
@@ -29,10 +33,14 @@ import { canBeGiven } from "./openRooms"
 import {
   isTaken,
   otherRoomFor,
+  roomForSale,
+  roomInstead,
   roomToOffer,
   isFull,
+  isHad,
   type WhenOpen,
 } from "./freeRooms"
+import { goesToWith, hookWith } from "./wrongHook"
 import {
   bodyOf,
   isTalkedTo,
@@ -49,22 +57,43 @@ export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
 /**
  * What ending a conversation can do to its guest, and what answering them
  * does: they have been answered, told that the player will be right with them,
- * or were left with no answer.
+ * or were left with no answer. Or it is said whether the room is theirs that they and
+ * another have booked: see claims.ts.
  */
 export type Outcome = Readonly<{
-  kind: NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered"
+  kind:
+    | NonNullable<Line["outcome"]>
+    | "answered"
+    | "told"
+    | "unanswered"
+    | "ruleFor"
+    | "ruleAgainst"
   guest: string
+  /** The room that an answer has named to them, as theirs. */
+  room?: string
 }>
 
 /** The answers that name a room, and which that is as they are given. */
 export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
   ...{ offerOther: otherRoomFor, offerRoom: roomToOffer },
+  ...{ offerInstead: roomInstead, sellRoom: roomForSale },
 }
 
 /** Those that always name the same room, with what a night in it costs. */
 export const FIXED_OFFERS = {
   ...{ offerRoom5: ROOM_5, offerMaster: MASTER_BEDROOM },
 } as const satisfies Partial<Record<SaidId, string>>
+
+/** The room that an answer gives a guest to know as theirs, if any. */
+const roomNamedBy = (
+  world: World,
+  state: GameState,
+  choice: SaidId,
+): string | null => {
+  if (choice === "letThemChoose") return MASTER_BEDROOM
+  const fixed: Partial<Record<SaidId, string>> = FIXED_OFFERS
+  return fixed[choice] ?? OFFERS[choice]?.(world, state) ?? null
+}
 
 /**
  * Whether a condition of an answer to a guest is met. A room is free if nobody
@@ -94,10 +123,27 @@ const isSo = (
   if (condition === "room5IsFree")
     return (
       !isTaken(state.guests, ROOM_5, guestId) &&
-      canBeGiven(world, state, ROOM_5)
+      canBeGiven(world, state, ROOM_5) &&
+      !isReserved(world, state, ROOM_5)
     )
   if (condition === "hasRoom") return roomToOffer(world, state) !== null
   const guest = state.guests.find(({ id }) => id === guestId)
+  if (condition === "isForSale")
+    return guest?.bids !== undefined && isKept(state, guest.bids)
+  if (
+    condition === "isKept" ||
+    condition === "isSold" ||
+    condition === "hasInstead"
+  ) {
+    const isTheirs = guest !== undefined && isKeptFor(state, guest)
+    if (condition === "isKept") return isTheirs
+    if (condition === "isSold") return !isTheirs
+    return !isTheirs && roomInstead(world, state) !== null
+  }
+  if (condition === "claimedIsFree")
+    return (
+      guest?.claims !== undefined && !isHad(state.guests, guest.claims.room)
+    )
   if (guest?.plan !== "complain" || guest.room === null) return false
   const isReady = wrongIn(world, state, guest.room) === null
   switch (condition) {
@@ -209,7 +255,10 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
-const asSaidBy = ({ cameLater, wet }: Guest, line: LineId): LineId => {
+const asSaidBy = (guest: Guest, line: LineId): LineId => {
+  const { cameLater, wet } = guest
+  const own = ownLineOf(guest, line)
+  if (own) return own
   if (!cameLater) return line
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
@@ -218,13 +267,22 @@ const asSaidBy = ({ cameLater, wet }: Guest, line: LineId): LineId => {
 
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
-  const { plan, moved, wrong, answer } = guest
+  const { plan, moved, wrong, answer, bids, reserves } = guest
+  const { sentTo } = guest
+  if (sentTo && plan !== "walk") return "talksAtDesk"
+  if (plan === "wait" && guest.wrongRoom && !answer) return "wasInWrongRoom"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (isWaitingSeated(guest)) return "waitsSeated"
   if (guest.early && plan === "wait" && !answer) return "needsRoomEarly"
+  if (guest.claims && answer !== "given")
+    return guest.claims.sitsIn ? "sitsIn" : "bookedRoom"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
+  if (plan === "wait" && reserves !== undefined)
+    return answer ? "asksForReservedAgain" : "asksForReserved"
+  if (plan === "wait" && bids !== undefined && answer !== "letDown")
+    return isAgain ? "bidsAgain" : "bidsForRoom"
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
   if (plan === "wait" && mood === "angry") return "needsRoomAngry"
   // Who hears it for the first time still hears why they came.
@@ -244,7 +302,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * What a guest says first when someone starts talking to them. Thanks for a key
  * are only for the way to its room.
  */
-const greetingOf = (guest: Guest, config: Config): LineId =>
+export const greetingOf = (guest: Guest, config: Config): LineId =>
   asSaidBy(guest, firstOf(guest, config))
 
 /**
@@ -252,18 +310,20 @@ const greetingOf = (guest: Guest, config: Config): LineId =>
  * the desk.
  */
 const setOff = (
-  { answer: _, kept: __, early: ___, ...guest }: Guest,
+  { early: _, ...guest }: Guest,
   plan: "walk" | "leave" = "walk",
 ): Guest => {
-  void [_, __, ___]
-  return { ...guest, plan }
+  void _
+  return { ...withoutBooking(guest), plan }
 }
 
-type Handover = Pick<GameState, "keys" | "guests" | "closedRooms">
+type Handover = Pick<GameState, "keys" | "guests" | "closedRooms" | "wrongHook">
 
 /**
  * The room whose key a player's tap at a guest would give them: the first that the
- * player carries, if the guest wants a room, which nobody has, and is neither kept nor closed.
+ * player carries, if the guest wants a room, which nobody has, and is neither closed nor
+ * kept for anybody else. That goes by the key, also if it hung on the hook of another: see
+ * `hookWith`.
  */
 export const keyToGive = (
   { keys, guests, closedRooms }: Handover,
@@ -278,12 +338,15 @@ export const keyToGive = (
       guest.plan === "complain" ||
       isWaitingSeated(guest))
   if (!isForOne) return null
+  const { reserves, claims } = guest
   return (
     keysCarriedBy(keys, playerId).find(
       (room) =>
-        !kept.includes(room) &&
+        // Who has booked one takes no other, unless they have sat in for it.
+        (!claims || claims.sitsIn || claims.room === room) &&
+        (!kept.includes(room) || reserves === room) &&
         !closedRooms.includes(room) &&
-        !isTaken(guests, room),
+        !(claims?.room === room ? isHad(guests, room) : isTaken(guests, room)),
     ) ?? null
   )
 }
@@ -306,10 +369,12 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
     ? upFromSeat(setOff(guest))
     : setOff(guest)
   void _
+  const goesTo = goesToWith(state, room, guest.id)
   const settled: Guest = {
     ...before,
     room,
     ...(hasBetterBed(state, room) && { fineBed: true }),
+    ...(goesTo !== room && { sentTo: goesTo }),
     moved: guest.room !== null,
   }
   return {
@@ -320,6 +385,7 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
       [room]: holder,
     },
     guests: replaced(guests, guest, settled),
+    ...(hookWith(state, room) !== room && { wrongHook: null }),
   }
 }
 
@@ -342,7 +408,12 @@ export const startTalk = <
   const guest = state.guests.find(({ id }) => id === guestId)
   const others = state.players.filter(({ id }) => id !== playerId)
   if (!guest || isTalkedTo(others, guestId)) return state
-  const given = handKey(state, playerId, guest, kept)
+  const handed = handKey(state, playerId, guest, kept)
+  // Who gets another room leaves that one to whoever has it, or still wants it.
+  const isSettled = isClaimant(guest) && isHad(handed.guests, guest.claims.room)
+  const given = isSettled
+    ? { ...handed, guests: refuseRival(handed.guests, guest, since) }
+    : handed
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
   const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
@@ -424,7 +495,8 @@ export const speakUp = <
   }, state)
 
 /** Whether a guest loses patience and leaves while nobody answers them. */
-const isImpatient = ({ plan }: Guest) => plan === "wait" || plan === "checkOut"
+const isImpatient = ({ plan, claims }: Guest) =>
+  (plan === "wait" && !claims?.sitsIn) || plan === "checkOut"
 
 /** What a guest in each mood calls out, if anything. */
 const CALLS = {
@@ -471,7 +543,11 @@ export const answer = <T extends Pick<GameState, "guests">>(
   guestId: string,
   given: NonNullable<Guest["answer"]>,
 ): T =>
-  state.guests.some(({ id, answer }) => id === guestId && answer !== given)
+  // Who has left the desk in the same step is past that.
+  state.guests.some(
+    ({ id, answer, plan }) =>
+      id === guestId && answer !== given && plan !== "leave",
+  )
     ? {
         ...state,
         guests: withChanged(state.guests, guestId, (guest) => ({
@@ -484,7 +560,8 @@ export const answer = <T extends Pick<GameState, "guests">>(
 /**
  * The state after those who wait for the key of a room they were offered have
  * noticed whether there is still one to have. Once others have them all, they
- * want an answer again, and once a room is free, they wait for its key as before.
+ * want an answer again, and once a room is free, they wait for its key as before. A room
+ * that is reserved is there for who has done so.
  */
 export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
   world: World,
@@ -492,22 +569,27 @@ export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
   when: WhenOpen,
 ): T => {
   const { guests, players } = state
-  const [from, to] = isFull(world, guests, when)
-    ? (["given", "letDown"] as const)
-    : (["letDown", "given"] as const)
+  const isNoneLeft = isFull(world, guests, when)
+  const answerOf = (guest: Guest) =>
+    isNoneLeft && !isKeptFor(when, guest)
+      ? (["given", "letDown"] as const)
+      : (["letDown", "given"] as const)
   return {
     ...state,
     guests: shared(
       guests,
-      guests.map((guest) =>
-        guest.plan === "wait" &&
-        guest.answer === from &&
-        // Who came far too early sits down to wait for one: see earlyGuest.ts.
-        !guest.early &&
-        !isTalkedTo(players, guest.id)
+      guests.map((guest) => {
+        const [from, to] = answerOf(guest)
+        return guest.plan === "wait" &&
+          guest.answer === from &&
+          // The room that they booked is kept for them.
+          (!guest.claims || guest.claims.sitsIn) &&
+          // Who came far too early sits down to wait for one: see earlyGuest.ts.
+          !guest.early &&
+          !isTalkedTo(players, guest.id)
           ? { ...guest, answer: to }
-          : guest,
-      ),
+          : guest
+      }),
     ),
   }
 }
@@ -597,6 +679,16 @@ const GOODBYES = {
   ...{ happy: "goodbyeHappy", plain: "goodbye", unhappy: "goodbyeUnhappy" },
 } as const satisfies Record<ReturnType<typeof feelingOf>, LineId>
 
+/** The line that asking for a proof leads to, in place of that of their own. */
+const SHOWN = DIALOGUE.bookedRoom.choices[0].next
+
+/** What it does to say something to who has booked the same room as another. */
+const doneBy = (picked: ChoiceId) => {
+  if (picked === "showProof") return null
+  if (picked === "roomIsYours") return "ruleFor"
+  return picked === "notYourRoom" ? "ruleAgainst" : "answered"
+}
+
 /**
  * What a guest says to an answer that leads to a line. Who comes in by day and is
  * turned away from a full inn doesn't blame anybody.
@@ -614,8 +706,13 @@ const replyOf = (
     guest.cameLater &&
     isFull(world, state.guests, state)
   )
-    return "turnedAwayFull"
-  if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
+    return turnedAwayFor(state.guests, guest) ?? "turnedAwayFull"
+  const { claims } = guest
+  if (claims && next === SHOWN) return PROOF_LINES[claims.proof]
+  if (claims && next === "concedes" && isTrueProof(claims.proof))
+    return "sitsDown"
+  if (next === "goodbye")
+    return asSaidBy(guest, GOODBYES[feelingOf(guest, config)])
   return asSaidBy(guest, next)
 }
 
@@ -719,10 +816,14 @@ export const stepTalk = (
     }
     const room = OFFERS[picked.id]?.(world, state)
     const said = { choice: picked.id, since, ...(room && { room }) }
-    const answered = { kind: "answered", guest: talk.guest } as const
+    const kind = isByPhone ? null : doneBy(picked.id)
+    const named = roomNamedBy(world, state, picked.id)
     return {
       player: { ...player, talk: next, said },
-      outcome: isByPhone ? null : answered,
+      outcome: kind && {
+        ...{ kind, guest: talk.guest },
+        ...(named && { room: named }),
+      },
     }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {

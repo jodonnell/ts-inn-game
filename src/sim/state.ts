@@ -10,8 +10,9 @@ import type {
   Bothers,
   Memories,
 } from "./guestState"
-import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
+import type { BedId, ExtraId, InnItemId, ItemId, NameId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
+import type { Mark } from "./oldKeys"
 import type { Reason } from "./stays"
 import type { Place, Rect } from "./world"
 
@@ -256,6 +257,12 @@ export type BoardState = Readonly<{ work: number }> | "mended"
 export type Visit =
   Readonly<{ told: number }> | Readonly<{ served: number; alone?: true }>
 
+/**
+ * Whose key hangs on whose hook, both by the names of the rooms. The one who was `told` last
+ * that they have the room of the key goes by its tag: it is missing if nobody was.
+ */
+export type WrongHook = Readonly<{ key: string; hook: string; told?: string }>
+
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
@@ -474,6 +481,8 @@ export type Call = Readonly<{
   by?: string
   what?: Want
   missed?: number
+  /** They only want it because somebody else has got it: see ostranders.ts. */
+  envies?: true
 }>
 
 /** The phone at the front desk: see phone.ts. */
@@ -546,6 +555,43 @@ export type Troubles = Readonly<{
   due: readonly Readonly<{ id: string; at: number }>[]
   /** The ids of all that came since each could last come again, the last one last. */
   seen: readonly string[]
+  /**
+   * The room that somebody has reserved for that day: see reservation.ts. It is `sold`
+   * once a player has let somebody else have it who pays more. It is missing if there is
+   * none, and once whoever has reserved it has got a room, or gone.
+   */
+  reservation?: Readonly<{ room: string; sold?: true }>
+  /**
+   * Since when two are to come who have booked the same room: see doubleBooked.ts. They
+   * do as soon as one is free. It is missing if none do, and once they have.
+   */
+  bookedAt?: number
+  /**
+   * The next guest to check out on that day hangs their key on a wrong hook: see
+   * wrongHook.ts. It is missing if nobody does, and once somebody has.
+   */
+  hurry?: true
+  /**
+   * Since when a guest is to get locked in: see lockedIn.ts. One is as soon as it can happen
+   * to anybody. It is missing if none is to, and once one has been.
+   */
+  stuckAt?: number
+}>
+
+/** The guest who is locked in their bathroom: see lockedIn.ts. */
+export type LockedIn = Readonly<{
+  /** Who it is, and the door that won't open, by their ids. */
+  guest: string
+  door: string
+  /** The step of the first state in which they are. */
+  since: number
+  /** What is on the lock, and on the old key that fits: see oldKeys.ts. */
+  mark: Mark
+  /**
+   * The step of the first state in which another was stuck in it, the last time. It is
+   * missing until one has been.
+   */
+  jams?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -556,6 +602,10 @@ export type Arrivals = Readonly<{
   came: number
   /** When each of the others does, in minutes since the game's first midnight, in order. */
   due: readonly number[]
+  /** Who of them has a name, in the order they come: the first to come. It is missing if nobody has. */
+  named?: readonly NameId[]
+  /** Who with a name has come on any day, as each does once. It is missing until somebody has. */
+  met?: readonly NameId[]
 }>
 
 /**
@@ -631,6 +681,16 @@ export type GameState = Readonly<{
   luggage: Readonly<Record<string, Luggage>>
   /** It is null in an inn that has none. */
   cart: Cart | null
+  /**
+   * The number of every guest room that is off its door, by its id, in hand or on a floor:
+   * see numbers.ts. There are none at first.
+   */
+  numbers: Readonly<Record<string, Loose>>
+  /**
+   * The guest rooms whose doors have the number of another room on them, each with that
+   * other room. There are none at first.
+   */
+  wrongNumbers: Readonly<Record<string, string>>
   laundry: Laundry
   fire: Fire
   /** It is null until it goes out for the first time: see power.ts. */
@@ -656,6 +716,11 @@ export type GameState = Readonly<{
   boards: Readonly<Record<string, BoardState>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
+  /**
+   * The key of a room that hangs on the hook of another, or that a player has taken from
+   * there: see wrongHook.ts. It is null while each is where it belongs.
+   */
+  wrongHook: WrongHook | null
   /** Whether each door is open, by its id. One door is listed in both rooms. */
   doors: Readonly<Record<string, boolean>>
   /** In every room, oldest first. */
@@ -663,6 +728,10 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null while nobody is. */
+  lockedIn: LockedIn | null
+  /** The old keys that lie about meanwhile, by their ids. There are none at other times. */
+  oldKeys: Readonly<Record<string, Loose>>
   /**
    * Until when two of the guests may still go out together, in minutes since the game's
    * first midnight. It is missing but for a while on some evenings: see twoSingers.ts.

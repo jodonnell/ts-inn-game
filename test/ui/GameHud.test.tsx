@@ -242,6 +242,24 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "Something clattered in the hallway."],
+    ["es", "Algo cayó con estrépito en el pasillo."],
+  ] as const)(
+    "tells who is elsewhere of a noise in the hallway: %s",
+    async (locale, text) => {
+      const ann = { place: IN_LOBBY }
+      const numbersAt = 2 * DAY + 12 * 60
+      const due = [{ id: "room-numbers", at: numbersAt }]
+      const troubles = { random: 1, day: 2, due, seen: ["room-numbers"] }
+      const lies = { kind: "floor", ...IN_HALLWAY } as const
+      const numbers = { "number-room-1": lies }
+      const state = gameWith({ ann }, { troubles, numbers, guests: [] })
+      await mount(at(state, numbersAt + 1), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
     ["en", "Room 4 is repaired. It's filthy."],
     ["es", "La habitación 4 está reparada. Está sucísima."],
   ] as const)(

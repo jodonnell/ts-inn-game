@@ -148,6 +148,7 @@ export const GameHud = ({
         skunkIn={hud.skunkIn}
         checkedOut={hud.checkedOut}
         stormGotInto={hud.stormGotInto}
+        isClattering={hud.isClattering}
         repaired={hud.repaired}
         isLate={hud.isLate}
         words={words}

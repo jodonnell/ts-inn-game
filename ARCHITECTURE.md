@@ -59,10 +59,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
-  and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  begins (`due`), and what has been `seen`. The mouse that comes in by the front door, as late on the first day, never does
+  on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
-  `batComesBy` and `dogComesOn`.
+  `batComesBy` and `dogComesOn`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -78,7 +78,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     start: startGeyser, // (world, state, config) => state
     // Only for games begun to try it out, and may be left out, as each of the two may
     tryOut: {
-      before: 120, // how long before it they begin, in minutes of the clock; else 30
+      before: 120, // how long before it they begin, in minutes of the clock; else 30. Less than 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
     },
   }
@@ -105,6 +105,34 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   round, and say what is wrong: litter, no coffee, cobwebs, and broken boards near their seat. They mind each only if it is
   still so an hour later, and like the place if nothing is. After three hours that counts as a long wait, and they are at
   the desk like others.
+- **Two who have booked the same room** come in together on some later days (`doubleBooked.ts`), or as soon after
+  that as a room is free: `bookedAt` in `troubles` says that they are still to. They are guests like all others who come by day, but for
+  `claims`: the room, which nobody else can have meanwhile, and what they have to show for it (`PROOFS` in `claims.ts`
+  says which of it holds, and to players only its words do). A player who says whose the room is, or gives one of them its
+  key, has decided. Who is wrong and isn't given it leaves. Who is right sits in at the desk (`sitIn.ts`), and so do both if
+  nobody decides in time: until they get a room, that one or another, or until the evening. Whoever waits beside them
+  loses patience twice as fast.
+- **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
+  game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
+  all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
+- **A key on the wrong hook** (`wrongHook.ts`) is what comes of it if the next guest to check out is in a `hurry`: the key of a room that is free again hangs on the
+  hook of one that somebody else has, best of one who is asleep. `wrongHook` in the state has whose key hangs on whose hook,
+  and `keys` still who has it. Its tag and the empty hook show it, and for screen readers the hints, which speak of the hook. A player
+  puts it right by hanging it where it belongs. If they give it to a guest instead, that one goes by its tag if a player has
+  told them that room (`told`). Else they have the key of the free room but are `sentTo` the other one, and walk in on who is there. They hand the key in at the desk (`wrongRoom`), and wait for
+  a room as at first. Who was walked in on (`strangerCameIn`) stays up for a while, minds nobody who comes in, and is
+  over it once a player has said sorry (`apologize`). It rights itself once the key of that hook is back or either room
+  can't be given, and who is on their way to a room that has become free goes to their own instead.
+- **A guest who is locked in** their bathroom (`lockedIn.ts`) is `stuck` there, and `lockedIn` in the state has who, behind
+  which door, and the mark on its lock. Four old keys lie about in the rooms that are nobody's (`oldKeys.ts`), one with that
+  mark. They are carried like cups, but only `oldKeysIn` has them, and not `litterIn`: nobody minds them, and Sally leaves
+  them alone. One that doesn't fit gets stuck for a moment. The guest shouts all over the inn, worse as time goes on, and
+  names the mark in between or to who asks at the door. After four hours the door gives way.
+- **The numbers of the guest rooms** (`numbers.ts`) all fall off at once, and lie about in the hallway until players hang
+  them up again. `numbers` in the state has those that are off, carried and put down like bags, in no basket, and `wrongNumbers` the
+  doors with one of another room, which falls off as soon as somebody uses the door. The key of a room shows whoever has it
+  which door it fits (`whereTo.ts`). On the way to a room without its number a guest walks into another first
+  (`astray.ts`, and `astray` in the state), and whoever stays there shouts, or wakes. In the morning all are back.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -380,6 +408,18 @@ Who is sprayed `reeks` (`reek.ts`) until that wears off, or is scrubbed off in a
 them. If it sprays indoors that room has `fumes` (`stench.ts`) for hours, less long with the front door open, and nobody
 sits in the lobby while it does. Who smells either minds it once a stay. All of the smell is drawn as one set of puffs
 (`skunkView.ts` in `src/render/`).
+
+### The reservation
+
+On some later days a room is reserved from the morning on: `troubles.reservation` in the state names it. A card on its door
+and a sign at its key say so, and nobody else is offered it, gets its key or comes for it (`isKept` in `reserved.ts`).
+`reservation.ts` has who comes: at 2 PM a guest who `bids`, and pays double for one night there, and at 5 PM the one who
+`reserves` it, for three. Both are guests like all others but for that field and what they say at the desk. A player who
+sells the room makes it `sold`, until the bidder goes without it. Then whoever has reserved it takes another, which they
+mind (`notReserved`), or goes. It is over once they have a room, or are gone.
+
+The room is drawn shortly before players get up (`reserveRoom`), and one fewer comes in on that day. `?event=reservation`
+begins an hour before the first of the two comes, in an inn without guests.
 
 ### When all goes wrong at once
 

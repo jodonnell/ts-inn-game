@@ -10,7 +10,7 @@ import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
 import { asSeen } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
-import { litterIn, luggageIn } from "@/src/sim/litter"
+import { litterIn, luggageIn, oldKeysIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
@@ -26,6 +26,7 @@ import { isBellRung } from "./bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
+import { createNumberEars } from "./sounds/numbers"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -39,6 +40,7 @@ export type Sound =
   | "rumble"
   | "buzz"
   | "rustle"
+  | "clatter"
   | "unlatch"
   | "latch"
   | "slam"
@@ -152,6 +154,8 @@ export const createEars = ({
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
+
+  const hearNumbers = createNumberEars({ listener, play, config })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
   const isNear = (place: Place, id: string) => {
@@ -326,7 +330,9 @@ export const createEars = ({
     const reveal = revealed(last, state)
     if (reveal) play(reveal)
     const lying = (then: GameState) =>
-      litterIn(world, then, room).length + luggageIn(world, then, room).length
+      [litterIn, luggageIn, oldKeysIn].flatMap((lies) =>
+        lies(world, then, room),
+      ).length
     if (lying(state) < lying(last)) play("rustle")
     // With those of guests who look out at the children, once one sees that
     const [was, now] = [last, state].map((each) => asSeen(world, each, config))
@@ -350,6 +356,7 @@ export const createEars = ({
     hearDog(last, state)
     hearSkunk(last, state)
     hearDrain(last, state)
+    hearNumbers(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
