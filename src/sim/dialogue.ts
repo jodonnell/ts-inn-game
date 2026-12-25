@@ -166,6 +166,8 @@ export type LineId =
   | "fiveMoreMinutes"
   | "hasBusToCatch"
   | "willBeDirtyTomorrow"
+  /** The same on a morning on which the garbage truck is still to come. */
+  | "isGarbageDay"
   /** The first thing she says to a player once she works full days, and short ones again. */
   | "worksFullDays"
   | "worksShortDays"
@@ -297,11 +299,17 @@ export type HushId = "keepItDown"
 
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
- * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The last is what they say
+ * power has gone out: see mouseOut.ts, wind.ts and blackout.ts. The first is for the garbage
+ * truck, see garbage.ts, and the last is what they say
  * once the children have left: see morningAfter.ts.
  */
 export type OwnWordId =
-  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
+  | "waitOneMore"
+  | "andStayOut"
+  | "theDoor"
+  | "andStayShut"
+  | "theLights"
+  | "neverAgain"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -552,6 +560,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   fiveMoreMinutes: plain(20),
   hasBusToCatch: plain(24),
   willBeDirtyTomorrow: plain(35),
+  isGarbageDay: plain(22, 23),
   // From the front door to behind the desk too
   worksFullDays: shouted(31, 30, 26),
   worksShortDays: shouted(31, 40, 29),

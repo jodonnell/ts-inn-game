@@ -186,6 +186,7 @@ export const es: Language = {
     fiveMoreMinutes: ["Cinco minutitos más."],
     hasBusToCatch: ["Se me va el autobús."],
     willBeDirtyTomorrow: ["Mañana seguirá sucio, cielo."],
+    isGarbageDay: ["Hoy pasa la basura, cielo.", "Unos minutos más."],
     worksFullDays: [
       "Así que ahora jornada completa.",
       "No voy a ir más rápido, cielo.",
@@ -337,6 +338,7 @@ export const es: Language = {
     safeTravels: "¡Que tenga un buen viaje!",
     keepItDown: "¡Chis! Hay gente durmiendo.",
     andStayOut: "¡Y no vuelvas!",
+    waitOneMore: "¡Espere! ¡Queda una más!",
     theLights: "¡La luz! …¡Los fusibles!",
     neverAgain: "Nunca. Más.",
     theDoor: "¡LA PUERTA!",

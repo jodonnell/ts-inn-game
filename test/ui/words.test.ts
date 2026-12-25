@@ -338,6 +338,13 @@ it("has a player see off a mouse that they got out of the inn", () => {
   ).toEqual(["And stay out!", "¡Y no vuelvas!"])
 })
 
+it("has a player call after the garbage truck, and Sally remind them of it", () => {
+  const all = LOCALES.map(createWords)
+  expect(all.map((each) => each.choice("waitOneMore", null))).toEqual([
+    ...["Wait! There's one more!", "¡Espere! ¡Queda una más!"],
+  ])
+})
+
 it("has a player know what to do when the lights go out", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("theLights", null)),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
-import { minutesAt, playStepAt } from "@/src/sim/clock"
+import { minutesAt, playStepAt, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { GRUMBLES } from "@/src/sim/grumbling"
 import { type Inputs } from "@/src/sim/input"
@@ -70,6 +70,20 @@ describe("talking to Sally", () => {
     ["goes home", leaving, GRUMBLES.leaving],
   ] as const)("gets a line that fits when she %s", (_, state, lines) => {
     expect(lines).toContain(saysOf(press(state))?.line)
+  })
+
+  it("gets told of the garbage truck until it has been, but not twice in a row", () => {
+    const now = timeOf(working, CONFIG)
+    const { day } = working.troubles
+    const lineWith = (truckAt: number, state = working) =>
+      saysOf(press({ ...state, troubles: { random: 0, day, truckAt } }))?.line
+    expect(lineWith(now + 5)).toBe("isGarbageDay")
+    expect(GRUMBLES.working).toContain(lineWith(now - 5))
+    // Nor on the evening before
+    expect(GRUMBLES.working).toContain(lineWith(now + 24 * 60))
+    const says = { line: "isGarbageDay", since: 0 } as const
+    const maid = { ...working.maid, here: { ...working.maid.here!, says } }
+    expect(GRUMBLES.working).toContain(lineWith(now + 5, { ...working, maid }))
   })
 
   it("gets another line than the last time", () => {

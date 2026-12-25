@@ -79,7 +79,7 @@ export const stepTrouble = (
     at !== undefined &&
     now >= at &&
     timeOf({ step: step - 1, playFrom }, config) < at
-  const state = isNow(truckAt) ? emptyBigBins(after) : after
+  const state = isNow(truckAt) ? emptyBigBins(world, after) : after
   if (isNow(cutAt)) return cutPower(state)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
   if (!isNow(rain?.until) || !isPowerOut(state)) return state

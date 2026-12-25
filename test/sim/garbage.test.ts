@@ -193,6 +193,22 @@ describe("the garbage truck", () => {
     expect(played(later).at(-1)!.dumpsters).toEqual({ [STREET]: 1 })
   })
 
+  it("has who comes too late with a bag call after it, and nobody else", () => {
+    const [ann] = before().players
+    const bob = { ...ann, id: "bob" }
+    const saidWith = (bags: GameState["bags"]) => {
+      const states = played(before({ players: [ann, bob], bags }))
+      const emptied = states.findIndex(({ dumpsters }) => !dumpsters[STREET])
+      expect(states[emptied - 1].players.some(({ said }) => said)).toBe(false)
+      expect(stateOf(states[emptied], world)).toBe(states[emptied])
+      return states[emptied].players.map(({ said }) => said?.choice)
+    }
+    const byBob = { kind: "carried", by: "bob" } as const
+    expect(saidWith({ [BAG]: byBob })).toEqual([undefined, "waitOneMore"])
+    expect(saidWith({ [BIG]: byBob })).toEqual([undefined, "waitOneMore"])
+    expect(saidWith({})).toEqual([undefined, undefined])
+  })
+
   it("doesn't come on another day", () => {
     const none = before({ troubles: { random: 1, day } })
     expect(played(none).at(-1)!.dumpsters).toEqual(none.dumpsters)

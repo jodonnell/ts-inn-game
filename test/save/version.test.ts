@@ -1014,6 +1014,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "humsAgain",
       "isBetter",
       "isBetterToday",
+      "isGarbageDay",
       "isMiserable",
       "isNoBother",
       "isOnHerBreak",

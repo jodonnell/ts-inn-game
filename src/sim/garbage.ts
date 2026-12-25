@@ -1,7 +1,9 @@
-import { MINUTES_PER_DAY, todayOf, weekdayOf } from "./clock"
+import { dayOf, MINUTES_PER_DAY, timeOf, todayOf, weekdayOf } from "./clock"
 import type { Config } from "./config"
-import { isHeldBy, without } from "./loose"
+import { heldOf, isHeldBy, without } from "./loose"
+import { nearestSays } from "./mouseOut"
 import type { GameState } from "./state"
+import { middleOf, type World } from "./world"
 
 /*
  * The big bin in the street. From the later days on it fills up with every bag that is
@@ -25,11 +27,40 @@ export const truckOn = (
     ? day * MINUTES_PER_DAY + comesAt
     : undefined
 
+/** Whether the truck is still to come on the day of a state. */
+export const isTruckToCome = (
+  state: Pick<GameState, "step" | "playFrom" | "troubles">,
+  config: Config,
+): boolean => {
+  const { truckAt } = state.troubles
+  const now = timeOf(state, config)
+  return (
+    truckAt !== undefined &&
+    now < truckAt &&
+    dayOf(now, config) === dayOf(truckAt, config)
+  )
+}
+
+/** The players, of whom the nearest to the big bin with a bag still in hand calls out. */
+const callAfterTruck = (
+  world: World,
+  { step, players, bags }: Pick<GameState, "step" | "players" | "bags">,
+): GameState["players"] => {
+  const late = players.filter(({ id }) => heldOf(bags, id) !== undefined)
+  const [bin] = Object.values(world.rooms).flatMap(
+    ({ dumpster }) => dumpster ?? [],
+  )
+  if (late.length === 0 || !bin) return players
+  const said = nearestSays(late, middleOf(bin), "waitOneMore", step)
+  return players.map(
+    (player) => said.find(({ id }) => id === player.id) ?? player,
+  )
+}
+
 /** The state as the truck has just been. */
-export const emptyBigBins = <T extends Pick<GameState, "dumpsters">>(
-  state: T,
-): T => ({
+export const emptyBigBins = (world: World, state: GameState): GameState => ({
   ...state,
+  players: callAfterTruck(world, state),
   dumpsters: Object.fromEntries(
     Object.keys(state.dumpsters).map((room) => [room, 0]),
   ),
