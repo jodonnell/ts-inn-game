@@ -91,7 +91,8 @@ const mudBlownIn = (
     .reduce(withPatch, mud)
 }
 
-const isAtFrontDoor = (world: World, { through }: Guest) => {
+/** Whether a guest is in the front door, or about to go through it. */
+export const isAtFrontDoor = (world: World, { through }: Guest) => {
   const [lobby, street] = [world.desk, world.wayOut!].map((each) =>
     roomAt(world, each),
   )

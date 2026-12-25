@@ -234,6 +234,24 @@ describe("the power on a later day", () => {
   })
 })
 
+describe("the goose on a later day", () => {
+  const { goose: rules } = CONFIG.troubles
+
+  it("is about on some days on which nothing else goes wrong, as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.flatMap(({ troubles }) => (troubles.goose ? troubles : []))
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { rain, mouseAt, goose, day } of all) {
+      expect([rain, mouseAt]).toEqual([undefined, undefined])
+      const from = goose!.from - day * DAY
+      expect(from).toBeGreaterThanOrEqual(rules.from.from)
+      expect(from).toBeLessThan(rules.from.to)
+    }
+  })
+})
+
 describe("a mouse on a later day", () => {
   const { mouse: rules } = CONFIG.troubles
   const day = 2
@@ -259,7 +277,8 @@ describe("a mouse on a later day", () => {
       expect(comes).toBeLessThan(rules.comes.to)
     }
     const calm = days.filter(
-      ({ troubles }) => !troubles.rain && troubles.mouseAt === undefined,
+      ({ troubles: { rain, mouseAt, goose } }) =>
+        !rain && mouseAt === undefined && !goose,
     )
     expect(calm.length).toBeGreaterThan(days.length / 4)
   })

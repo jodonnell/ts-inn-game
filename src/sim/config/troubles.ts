@@ -36,5 +36,16 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The goose that comes back, if the front door is left open: see gooseReturns.ts. */
+    goose: {
+      /** It is out there on so many days of a hundred, without rain or a mouse, */
+      percent: 15,
+      /** from one of these times on, in minutes after midnight, */
+      // 9 AM to 2 PM, so that there are hours left to forget the door in
+      from: { from: 9 * 60, to: 14 * 60 },
+      /** and comes in once the front door has stood open for so many minutes. */
+      // 38 seconds
+      comesAfter: 60,
+    },
   },
 }

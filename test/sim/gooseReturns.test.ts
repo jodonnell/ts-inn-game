@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
 import { bringBackGoose, isLooseGoose } from "@/src/sim/goose"
@@ -151,5 +152,90 @@ describe("the goose that comes back", () => {
     const start = quiet({ grudge: { kind: "guest", id: "long-gone" } })
     const bitten = until(bringBackGoose(world, start, CONFIG), isBitten)
     expect(bitten.grudge!.kind).toBe("player")
+  })
+})
+
+describe("a day on which it is out there", () => {
+  const { goose: rules } = CONFIG.troubles
+  const HOUR_OPEN = stepsIn(rules.comesAfter, CONFIG)
+  const waiting = (
+    isOpen: boolean,
+    changes: Partial<GameState> = {},
+  ): GameState => {
+    const start = quiet(changes)
+    return {
+      ...start,
+      doors: { ...start.doors, [FRONT_DOOR]: isOpen },
+      arrivals: { day: SUNDAY, came: 0, due: [] },
+      troubles: { random: 0, day: SUNDAY, goose: { from: NOON } },
+    }
+  }
+  const played = (start: GameState, steps: number) => {
+    let state = start
+    for (let i = 0; i < steps; i += 1) state = step(state)
+    return state
+  }
+  const shut = (state: GameState): GameState => ({
+    ...state,
+    doors: { ...state.doors, [FRONT_DOOR]: false },
+  })
+
+  it("has it come once the front door has stood open for an hour", () => {
+    const before = played(waiting(true), HOUR_OPEN - 2)
+    expect(before.goose).toBe("gone")
+    expect(stateOf(before, world)).toBe(before)
+    const after = played(before, 4)
+    expect(isLooseGoose(after.goose)).toBe(true)
+    // It is over with that for the day.
+    expect(after.troubles).toEqual({ random: 0, day: SUNDAY })
+  })
+
+  it("has it stay away for as long as somebody shuts that in time", () => {
+    const nearly = played(waiting(true), HOUR_OPEN - 5)
+    const closed = step(shut(nearly))
+    const again = {
+      ...closed,
+      doors: { ...closed.doors, [FRONT_DOOR]: true },
+    }
+    expect(played(again, HOUR_OPEN - 5).goose).toBe("gone")
+    expect(played(waiting(false), HOUR_OPEN + 5).goose).toBe("gone")
+  })
+
+  it("counts from when it is there, and not in the evening any more", () => {
+    const early = waiting(true)
+    const from = NOON + rules.comesAfter / 2
+    const later = {
+      ...early,
+      troubles: { ...early.troubles, goose: { from } },
+    }
+    expect(played(later, HOUR_OPEN + 5).goose).toBe("gone")
+    const { leavesAt } = CONFIG.goose
+    const evening = at(waiting(true), SUNDAY * DAY + leavesAt - HOUR / 2)
+    expect(played(evening, 2 * HOUR_OPEN).goose).toBe("gone")
+  })
+
+  it("has guests leave the front door open behind them, which they shut else", () => {
+    const goes = withGuests(walker({ plan: "goOut" }))
+    const isOut = ({ guests: [guest] }: GameState) => guest.plan === "out"
+    const out = until(waiting(false, goes), isOut)
+    expect(played(out, SECOND).doors[FRONT_DOOR]).toBe(true)
+    const calm = { ...waiting(false, goes), troubles: quiet().troubles }
+    expect(played(until(calm, isOut), SECOND).doors[FRONT_DOOR]).toBe(false)
+  })
+
+  it("must be on the day it is drawn for, by a door that has been open since", () => {
+    const state = played(waiting(true), 5)
+    expect(state.troubles.goose!.openSince).toBeLessThan(state.step)
+    expect(stateOf(state, world)).toBe(state)
+    for (const goose of [
+      { from: NOON + DAY },
+      { from: NOON, openSince: state.step + 1 },
+    ]) {
+      const troubles = { ...state.troubles, goose }
+      expect(stateOf({ ...state, troubles }, world)).toBeNull()
+    }
+    const rain = { from: NOON, until: NOON + HOUR }
+    const wet = { ...state, troubles: { ...state.troubles, rain } }
+    expect(stateOf(wet, world)).toBeNull()
   })
 })
