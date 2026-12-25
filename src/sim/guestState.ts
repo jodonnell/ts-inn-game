@@ -431,6 +431,11 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
+  /**
+   * They have found somebody who walks in their sleep in their bed. It is missing until
+   * they have, and stays.
+   */
+  foundInBed?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
 }>

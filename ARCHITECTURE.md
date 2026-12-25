@@ -59,7 +59,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from Sunday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
+  begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, more comes as days go on, and at times two on a day: how often is in `config/troubles.ts`.
@@ -74,10 +74,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     dry: true, // may be left out; it then comes on days with planned weather too
     notWith: ["mouse"], // may be left out; either of two may say it
     start: startGeyser, // (world, state, config) => state
-    // Only for games begun to try it out, and may be left out, as each of the two may
+    // Only for games begun to try it out, and may be left out, as each of the three may
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30
       prepare: fillRooms, // (world, state, config) => state, as they begin
+      inBed: true, // players are in bed by then, for what comes in the night
     },
   }
   ```
@@ -329,6 +330,17 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The sleepwalker
+
+At about 2 AM on some later nights a guest who sleeps gets up without waking (`sleepwalking.ts`): `sleepwalks` in what
+they are `doing` says how far that has come. They go off along the hallway to a room where somebody sleeps: one whose
+door is open, or else the furthest, whose door takes them a while. They get into the bed there. Whoever has it finds
+them and makes a scene, which costs both of them happiness, and the sleepwalker goes home awake.
+They follow a player who is beside them, and once that has brought them near their own door, and it is open, they go back
+to bed and shut it. A player who runs near them, or shuts a door there, wakes them.
+While they are about, the night goes by no faster than the day (`isNight` in `bedtime.ts`), so who is in bed is told of it
+and can get up. With empty hands the doors on the way to them glow, and in the hallway that of their room (`whereTo.ts`).
 
 ### When all goes wrong at once
 

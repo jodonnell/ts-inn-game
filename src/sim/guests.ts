@@ -2,6 +2,7 @@ import {
   isInBed,
   isOffFeet,
   isRising,
+  isSleepwalking,
   isUpset,
   wayToBed,
   wayToDesk,
@@ -237,8 +238,8 @@ const stepGuest = (
     return changeTo(rise(world, state, guest, guest.doing, config))
   if (!isWalking(guest, state, config)) return state
   if (isStoppedShort(world, state, guest, config)) return state
-  // They have run already: see panic.ts.
-  if (isInScene(guest.doing)) return state
+  // They have run already, or walked in their sleep: see panic.ts and sleepwalking.ts.
+  if (isInScene(guest.doing) || isSleepwalking(guest.doing)) return state
 
   // Who has settled in goes to bed first, if there is one.
   const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null

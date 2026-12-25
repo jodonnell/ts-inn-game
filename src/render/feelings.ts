@@ -200,6 +200,28 @@ export const panic = (moment: Moment): Stance => {
   }
 }
 
+/** Asleep on their feet: both arms held out ahead, their head to one side, and swaying. */
+export const sleepwalk = (moment: Moment): Stance => {
+  const sways = sway(moment, 0.35)
+  const body = { lean: 0.02, twist: 0, roll: 0.04 * sways, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * 0.15,
+        y: 0.9 + 0.03 * signOf(side) * sways,
+        z: 0.5,
+      }),
+      0.6,
+    ),
+    body,
+    head: { turn: 0, nod: 0.14, tilt: 0.16 + 0.05 * sways },
+    // As good as shut
+    face: { eyes: 0.08, brows: 0.3, worry: 0, smile: 0.1, open: 0.12 },
+  }
+}
+
 /** Bitten from behind: they hop, with both hands on their bum, and yelp. */
 export const yowch = (moment: Moment): Stance => {
   const hops = 2.2

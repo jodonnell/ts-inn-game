@@ -145,7 +145,7 @@ const GET_GOING = 0.12
 const LIFT = 0.18
 
 /** What they do with their arms and their face while they walk, too. */
-const RUNS_SO: readonly PoseName[] = ["panic", "yowch", "aghast"]
+const RUNS_SO: readonly PoseName[] = ["panic", "yowch", "aghast", "sleepwalk"]
 
 export type Actor = Readonly<{
   /**

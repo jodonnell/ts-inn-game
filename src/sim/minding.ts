@@ -1,4 +1,4 @@
-import { isAsleep, isUpset } from "./beds"
+import { isAsleep, isSleepwalking, isUpset } from "./beds"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
@@ -100,6 +100,7 @@ export const isLooking = (
   guest: Guest,
 ) =>
   !isAsleep(guest) &&
+  !isSleepwalking(guest.doing) &&
   !isOut(guest) &&
   !guest.tipsy &&
   !isInStreet(world, guest.place) &&

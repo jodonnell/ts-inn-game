@@ -226,6 +226,7 @@ export const createWords = (locale: Locale) => {
     /** Said to who is in bed, while the other player is still up. */
     bedWaiting: (name: string) =>
       i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),
+    bedDisturbed: () => i18n.t("bedDisturbed"),
     getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */

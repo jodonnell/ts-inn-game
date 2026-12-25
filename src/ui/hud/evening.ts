@@ -19,6 +19,7 @@ import {
 } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
+import { strayOf } from "@/src/sim/sleepwalking"
 import { stepsIn } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
@@ -173,9 +174,10 @@ export const shopFor = (
 /**
  * - reading: they have the report on the day open, or what comes after it
  * - waiting: they are in bed, and somebody else isn't
+ * - disturbed: a guest is about in their sleep, and the night waits for that
  * - night: everybody is, and it goes by
  */
-export type InBedHud = "reading" | "waiting" | "night"
+export type InBedHud = "reading" | "waiting" | "disturbed" | "night"
 
 export const inBedFor = (
   state: GameState,
@@ -183,6 +185,7 @@ export const inBedFor = (
 ): InBedHud | null => {
   if (inBed === undefined) return null
   if (reads !== undefined) return "reading"
+  if (strayOf(state)) return "disturbed"
   return isNight(state) ? "night" : "waiting"
 }
 
