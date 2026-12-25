@@ -4,6 +4,7 @@ import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
+import { isGood } from "./goods"
 import { litterIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -117,7 +118,8 @@ export const stepMinding = (
       const isSeen =
         isLooking(world, after, guest) &&
         litterIn(world, after, roomAt(world, guest.place), config).some(
-          (lying) => isMinded(world, after, guest, lying, config),
+          (lying) =>
+            !isGood(lying.id) && isMinded(world, after, guest, lying, config),
         )
       if (!isSeen) return seesLitter > 0 ? others : guest
       if (seesLitter + 1 < config.minds.steps)

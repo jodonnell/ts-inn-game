@@ -202,6 +202,7 @@ const findProblems = (
     desk,
     wayOut,
     smokingSpot,
+    goods = [],
     counter,
     phone,
     fuseBox,
@@ -349,6 +350,7 @@ const findProblems = (
   checkMarker("Desk", desk)
   if (wayOut) checkMarker("Way out", wayOut)
   if (smokingSpot) checkMarker("Smoking spot", smokingSpot)
+  goods.forEach((good, index) => checkMarker(`Good thing ${index + 1}`, good))
   if (counter) {
     checkRoomExists("Counter", counter.room)
     checkSize("Counter, behind it", counter.behind)
@@ -448,6 +450,9 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     desk: placeOf(rooms, plan.desk),
     ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),
     ...(smokingSpot && { smokingSpot: placeOf(rooms, smokingSpot) }),
+    ...(plan.goods && {
+      goods: plan.goods.map((good) => placeOf(rooms, good)),
+    }),
     ...(counter && {
       counter: {
         room: counter.room,

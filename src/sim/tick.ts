@@ -7,6 +7,7 @@ import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
+import { stepGoods } from "./goods"
 import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "./input"
@@ -135,6 +136,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepTroubles,
+  stepGoods,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,

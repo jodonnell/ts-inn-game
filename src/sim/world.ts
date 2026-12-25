@@ -342,6 +342,8 @@ export type InnPlan = Readonly<{
   wayOut?: MarkerRef
   /** Where Sally smokes, out front. She only comes to an inn that has one. */
   smokingSpot?: MarkerRef
+  /** Where the good things stand, in the order of `GOODS` in goods.ts, if it has any. */
+  goods?: readonly MarkerRef[]
   /** The one at the desk, if it has any. */
   counter?: Counter
   /** The telephone, on the front desk, if there is one. */
@@ -413,6 +415,7 @@ export type World = Readonly<{
   desk: Place
   wayOut?: Place
   smokingSpot?: Place
+  goods?: readonly Place[]
   counter?: Counter
   /** The telephone on the front desk. */
   phone?: Rect

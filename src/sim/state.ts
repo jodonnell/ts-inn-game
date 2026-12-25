@@ -460,6 +460,15 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When the bank's valuer does, on a day with neither. It is missing if he doesn't. */
+  valuerAt?: number
+}>
+
+/** The valuer whom the bank sends, on the day on which he comes: see valuer.ts. */
+export type Valuer = Readonly<{
+  day: number
+  /** The next of the good things' places that he goes to, counted from 0. */
+  stop: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -507,7 +516,8 @@ export type GameState = Readonly<{
   cans: Readonly<Record<string, number>>
   /**
    * Every bag taken out of a bin, and every big one out of a can, by its id: see
-   * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first.
+   * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first. The good things of
+   * the inn are among them, on the day on which they are set out: see goods.ts.
    */
   bags: Readonly<Record<string, Loose>>
   /**
@@ -558,6 +568,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is missing on all days but his. */
+  valuer?: Valuer
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

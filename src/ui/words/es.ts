@@ -494,6 +494,11 @@ export const es: Language = {
     reserved: "Reservada",
   },
   pickUp: {
+    goldClock: "Recoger el reloj de oro",
+    vase: "Recoger el jarrón",
+    candlestick: "Recoger el candelabro",
+    bust: "Recoger el busto",
+    gramophone: "Recoger el gramófono",
     towels: "Recoger las toallas",
     pillow: "Recoger la almohada",
     bottle: "Recoger la botella",
@@ -518,6 +523,11 @@ export const es: Language = {
     wetTowels: "Recoger las toallas mojadas",
   },
   putDown: {
+    goldClock: "Dejar el reloj de oro",
+    vase: "Dejar el jarrón",
+    candlestick: "Dejar el candelabro",
+    bust: "Dejar el busto",
+    gramophone: "Dejar el gramófono",
     towels: "Dejar las toallas",
     pillow: "Dejar la almohada",
     bottle: "Dejar la botella",

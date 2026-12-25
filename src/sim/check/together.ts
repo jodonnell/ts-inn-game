@@ -1,6 +1,7 @@
 import { newGuestId } from "../arrivals"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
+import { isGood } from "../goods"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { MASTER_BEDROOM } from "../dialogue"
 import { doorOf } from "../doors"
@@ -242,7 +243,10 @@ const areThingsOfInn: Rule = (world, state, config) => {
   const linenIds = linenIdsOf(world, config)
   const towelIds = towelIdsOf(config)
   return (
-    Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
+    Object.keys(bags).every(
+      (id) =>
+        isIdOf(id, bagIds, step) || (isGood(id) && state.valuer !== undefined),
+    ) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id))

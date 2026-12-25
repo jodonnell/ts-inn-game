@@ -1,6 +1,8 @@
 /* What goes wrong on later days, by chance: see troubles.ts. */
 
 export const TROUBLES = {
+  /** How much room each of the good things takes up on a floor: see goods.ts. */
+  goodSize: { width: 1400, height: 1200 },
   troubles: {
     /** None on a day before this one, counted from the first, which is 0. */
     // Sunday. On Saturday the children leave, two rooms close and everybody checks out.
@@ -35,6 +37,14 @@ export const TROUBLES = {
       /** at one of these times, in minutes after midnight. */
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
+    },
+    /** The valuer whom the bank sends: see valuer.ts. */
+    valuer: {
+      /** He comes on so many days of a hundred, with neither rain nor a mouse, */
+      percent: 12,
+      /** at one of these times, in minutes after midnight. */
+      // Once players have been up for a while, and well before the evening
+      comes: { from: 10 * 60, to: 15 * 60 },
     },
   },
 }

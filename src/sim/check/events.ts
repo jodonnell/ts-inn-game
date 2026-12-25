@@ -1,5 +1,6 @@
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
+import { GOODS } from "../goods"
 import type {
   Goose,
   GooseState,
@@ -12,6 +13,7 @@ import type {
   Power,
   Phone,
   Troubles,
+  Valuer,
   Visit,
 } from "../state"
 import { frontDoorOf } from "../visitor"
@@ -59,6 +61,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "valuer"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,12 +171,14 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      valuerAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, valuerAt }) =>
+      [rain, mouseAt, valuerAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, valuerAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
   )
@@ -204,6 +209,11 @@ export const eventsIn = (
     ({ here, shift }) => here === undefined || shift !== undefined,
   )
 
+  const isValuer = recordOf<Valuer>({
+    day: whole(0, MOST_DAYS),
+    stop: whole(0, GOODS.length),
+  })
+
   return {
     mice: perId(
       Object.entries(world.guestRooms).flatMap(([room, { mouse }]) =>
@@ -223,6 +233,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    valuer: maybe(isValuer),
     phone: isPhone,
     maid: isMaid,
   }

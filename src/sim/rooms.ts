@@ -99,6 +99,10 @@ const lobby: RoomPlan = {
     "manager-room-door": { x: 3, y: 6 },
     "hallway-door": { x: 3, y: 10 },
     "front-door": { x: 12, y: 5.5 },
+    // For the good things: clear of doors, of the coffee machine and of the desk
+    "by-games": { x: 12.7, y: 12 },
+    "by-settee": { x: 10.5, y: 12.7 },
+    "by-window": { x: 2.5, y: 12 },
   },
   doors: [
     { ...box(2, 4, 2, 1), to: { room: "manager-room", marker: "entrance" } },
@@ -190,6 +194,9 @@ const hallway: RoomPlan = {
     "supply-closet-door": { x: 45, y: 8 },
     "room-2-door": { x: 30, y: 8 },
     "room-4-door": { x: 13, y: 8 },
+    // For the good things: against the wall, clear of all doors
+    "past-room-1": { x: 35, y: 7 },
+    "past-room-3": { x: 21.5, y: 7 },
   },
   doors: [
     { ...box(8, 6, 2, 1), to: { room: "room-5", marker: "entrance" } },
@@ -1032,6 +1039,14 @@ export const innPlanWith = (
     desk: { room: "lobby", marker: "desk" },
     wayOut: { room: "street", marker: "way-out" },
     smokingSpot: { room: "street", marker: "smoking-spot" },
+    // Those in the lobby, and then down the hallway
+    goods: [
+      { room: "lobby", marker: "by-games" },
+      { room: "lobby", marker: "by-settee" },
+      { room: "lobby", marker: "by-window" },
+      { room: "hallway", marker: "past-room-1" },
+      { room: "hallway", marker: "past-room-3" },
+    ],
     counter: {
       room: "lobby",
       // Not right at the wall, where one reaches for keys and the manager's door

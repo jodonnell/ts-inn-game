@@ -496,6 +496,11 @@ export const en: Language = {
     reserved: "Reserved",
   },
   pickUp: {
+    goldClock: "Pick up the gold clock",
+    vase: "Pick up the vase",
+    candlestick: "Pick up the candlestick",
+    bust: "Pick up the bust",
+    gramophone: "Pick up the gramophone",
     towels: "Pick up the towels",
     pillow: "Pick up the pillow",
     bottle: "Pick up the bottle",
@@ -520,6 +525,11 @@ export const en: Language = {
     wetTowels: "Pick up the wet towels",
   },
   putDown: {
+    goldClock: "Put down the gold clock",
+    vase: "Put down the vase",
+    candlestick: "Put down the candlestick",
+    bust: "Put down the bust",
+    gramophone: "Put down the gramophone",
     towels: "Put down the towels",
     pillow: "Put down the pillow",
     bottle: "Put down the bottle",
