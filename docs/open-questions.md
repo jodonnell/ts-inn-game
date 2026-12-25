@@ -1281,6 +1281,26 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
 - A day before doesn't change what comes on the next, so it can rain on two in a row, or on none for a week. Default: so.
 - SAVE_VERSION 89, no upgrade. Default: so.
 
+## The séance
+
+- On 12 days of a hundred, with neither rain nor a mouse, two to four guests hold a séance in the lobby, from between 6:30
+  and 7:15 PM on, for two and a half hours of the clock. If too few are free they try for an hour, and else there is none.
+  Default: so.
+- What makes the noises is a set of wind-up teeth on a broken floorboard, in a room that is nobody's. They turn out to
+  belong to whoever is shown them. It is never a ghost. Default: so.
+- The fuses first work loose 25 seconds after guests set out, and then 12 to 20 seconds after somebody has pushed them back
+  in. There are 15 seconds for that. Hard enough alone, or too hard? Default: so, to be seen in play.
+- If they come out, the power fails with the strike and the dark of the first day, though it is dry. The strike is that of
+  the storm, as that moment is made of it. Another start for it? Default: later.
+- The power is back by itself 45 minutes of the clock later, if nobody sees to the fuse box. Default: so.
+- Who was there thinks a star less of the inn, says that they want another room, and dares not go up for an hour. They
+  aren't given another one: nobody changes rooms in the game yet. Should they? Default: later.
+- A séance that goes well, or ends with the teeth, is worth a star more. Default: so.
+- Whoever has the teeth can use doors, serve at the desk and work, but take nothing else. They can't be put down, and are
+  back on their board once who has them leaves, is bitten or goes to bed. Default: so.
+- It goes on while both players sleep, so to go to bed then is to let the fuses fail. Default: so.
+- SAVE_VERSION 90, no upgrade. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

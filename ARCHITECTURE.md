@@ -61,7 +61,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   trouble are the ones of the first day. How hard it rains, on any day, is up to `weather.ts`, and whoever asks about rain
   asks that. Only what is the storm's own, its lightning and the rooms it closes, asks `storm.ts` or the day. In some of
   that rain the power fails (`cutAt`), and is back at the latest as it is over. On some dry days a mouse comes in by the
-  front door (`mouseAt`), as late on the first day. No more than that goes wrong on a day.
+  front door (`mouseAt`), as late on the first day, and on others guests hold a séance (`seanceAt`). No more than that goes wrong on a day.
+- **On some later evenings guests hold a séance** in the lobby (`seance.ts`), `seance` in the state while it lasts. A few of
+  them get a seat each and stay in it. Meanwhile the fuses work loose now and then: a job at the fuse box of its own, to be
+  done in time, or the power fails and frightens who is there. The noises come from wind-up teeth (`teeth.ts`), which a player can
+  take and show them. It takes itself out of the state as it ends, so it is apart from the other rules of a step. In a
+  development build `?event=seance`, with `&day=3` for a day of its own, begins a game shortly before one (`laterDay.ts`).
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
