@@ -1387,6 +1387,8 @@ and those of the stars in `src/sim/config/happiness.ts`. None of them has been p
 - The cart holds 4 pieces, is a fifth slower than walking, and can be pushed with a key in hand. Default: so.
 - People walk through the cart, as they do through each other. Default: so, or it could shut somebody in.
 - As it is no furniture any more, one can also walk through it on the first day, when it can't be moved yet. Default: so.
+- Who stands right behind the cart can have a part of the key in their hand hidden by its hoop. Default: so, as it can be
+  pushed away.
 - E with the cart takes off what goes to this room first, then puts on what is in reach, then uses doors, and leaves the
   cart only where there is nothing else to do. Default: so.
 - On their last day guests ask for their luggage 90 minutes of the clock (56 seconds) before they go, with a note for all
