@@ -21,6 +21,7 @@ import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { roomToOffer } from "@/src/sim/freeRooms"
 import { counterOf, isAtFrontDesk } from "@/src/sim/standing"
+import { allDone } from "./allDone"
 
 const { comes, apart } = CONFIG.arrivals
 const STREET = roomAt(world, world.wayOut!)
@@ -422,9 +423,7 @@ describe("somebody new at the desk", () => {
     expect(linesOf(moved.slice(-1))).toEqual(["reassignedToday"])
     // Or the same, made up meanwhile
     const ready = {
-      fixtures: Object.fromEntries(
-        Object.keys(back.fixtures).map((id) => [id, { done: true, work: 0 }]),
-      ),
+      fixtures: allDone(back.fixtures),
       litter: Object.fromEntries(
         Object.keys(back.litter).map((id) => [id, { kind: "putAway" }]),
       ),

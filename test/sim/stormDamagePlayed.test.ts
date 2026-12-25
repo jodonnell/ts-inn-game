@@ -17,6 +17,7 @@ import { dusted } from "../dusted"
 import { playUntil } from "./sallysDay"
 import { DAY, HOUR, minutesOf } from "./saturday"
 import { PRESS } from "./states"
+import { allDone } from "./allDone"
 
 /*
  * The storm gets into two guest rooms on Saturday, played from the day before by somebody who
@@ -43,9 +44,7 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
     mice: Object.fromEntries(
       Object.keys(state.mice).map((room) => [room, "gone"]),
     ),
-    fixtures: Object.fromEntries(
-      Object.keys(state.fixtures).map((id) => [id, { done: true, work: 0 }]),
-    ),
+    fixtures: allDone(state.fixtures),
     litter: Object.fromEntries(
       Object.keys(state.litter).map((id) => [id, { kind: "putAway" }]),
     ),

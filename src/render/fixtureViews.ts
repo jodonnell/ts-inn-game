@@ -23,6 +23,9 @@ import { aged, seedOf } from "./wear"
 /** How far the middle of a laptop is ahead of the hips of who works at it. */
 const LAPTOP_AHEAD = 0.4
 
+/** How many ways the coffee machine looks that isn't empty. */
+const LEVELS = 4
+
 /** Builds all of it, and shows it as it is now. */
 export const createFixtureViews = (
   { world, config, roomOf, materialOf, meshOf }: Stage,
@@ -36,16 +39,23 @@ export const createFixtureViews = (
     const area = areaOf(fixture, config)
     const own = materialOf(map)
     const isOld = conditionIn(map).furniture === "worn"
-    const shapeOf = (isFull: boolean) => {
-      const shapes = coffeeMachine(area, isFull)
+    const shapeOf = (share: number) => {
+      const shapes = coffeeMachine(area, share)
       return join(isOld ? aged(shapes, seedOf(area), { isOdd: false }) : shapes)
     }
-    const empty = meshOf(shapeOf(false), `${id}: empty`, own)
-    const full = meshOf(shapeOf(true), `${id}: full`, own)
-    roomOf(map).group.add(empty, full)
+    /** One for each quarter of its coffee that is left, from none on. */
+    const looks = Array.from({ length: LEVELS + 1 }, (_, i) => {
+      const left =
+        i === 0 ? "empty" : i === LEVELS ? "full" : `${i} of ${LEVELS}`
+      return meshOf(shapeOf(i / LEVELS), `${id}: ${left}`, own)
+    })
+    roomOf(map).group.add(...looks)
     shown.push(({ fixtures: states }) => {
-      empty.visible = !states[id].done
-      full.visible = states[id].done
+      const { cups = 0 } = states[id]
+      const level = Math.ceil((LEVELS * cups) / config.coffee.holds)
+      looks.forEach((look, i) => {
+        look.visible = i === level
+      })
     })
   }
   for (const [map, { fixtures }] of Object.entries(world.rooms)) {

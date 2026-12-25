@@ -8,6 +8,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { keepPromises, toldTo } from "@/src/sim/talking"
 import { at, DAY, HOUR } from "./saturday"
 import { otherRoomFor } from "@/src/sim/freeRooms"
+import { allDone } from "./allDone"
 
 const NOON = 12 * HOUR
 const game = createGame(world, { seed: 1, players: ["ann"] })
@@ -32,9 +33,7 @@ const inn = (minutes: number, taken: readonly string[] = []): GameState => {
           taken.includes(room) ? { kind: "guest", id: room } : "rack",
         ]),
       ),
-      fixtures: Object.fromEntries(
-        Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
-      ),
+      fixtures: allDone(game.fixtures),
       litter: Object.fromEntries(
         Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
       ),

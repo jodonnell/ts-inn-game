@@ -11,7 +11,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
 import type { Place } from "@/src/sim/world"
-import { dyingForOne, isMade, withCoffee } from "./coffeeTime"
+import { cupsIn, dyingForOne, isMade, withCoffee, withCups } from "./coffeeTime"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, awakeSince, onlyResting, outOfBed } from "./tired"
@@ -92,18 +92,29 @@ describe("the coffee machine, for who brings a cup up", () => {
     expect(tapOf(full)?.kind).toBe("putDown")
   })
 
-  it("gives two players one each, and never runs out", () => {
-    const start = inn({ ann: BY_MACHINE, bob: BY_MACHINE })
-    let state = start
-    for (let i = 0; i < 20; i += 1) {
+  it("gives two players one each, for as long as there are any", () => {
+    let state = inn({ ann: BY_MACHINE, bob: BY_MACHINE })
+    for (let left = CONFIG.coffee.holds; left >= 2; left -= 2) {
+      expect(cupsIn(state)).toBe(left)
+      expect(tapOf(state)).toEqual({ kind: "pourCoffee" })
       state = step({ ...state, cups: {} }, { ann: PRESS, bob: PRESS })
       const by = Object.values(state.cups).map(
         (cup) => cup.kind === "carried" && cup.by,
       )
       expect(by).toEqual(["ann", "bob"])
-      expect(isMade(state)).toBe(true)
-      expect(tapOf({ ...state, cups: {} })).toEqual({ kind: "pourCoffee" })
+      state = { ...state, cups: {} }
     }
+  })
+
+  it("gives the last cup to one of two who take it at once, and then is empty", () => {
+    const start = withCups(inn({ ann: BY_MACHINE, bob: BY_MACHINE }), 1)
+    const state = step(start, { ann: PRESS, bob: PRESS })
+    expect(state.cups).toEqual(cupOf("ann"))
+    expect(isMade(state)).toBe(false)
+    const bob = state.players[1]
+    const { tap, hold } = interactionsOf(world, state, bob, CONFIG)
+    expect(tap).toBeNull()
+    expect(hold?.type).toBe("coffee")
   })
 
   it("gives one also when many are left about, in place of the oldest", () => {
@@ -126,6 +137,24 @@ describe("the coffee machine, for who brings a cup up", () => {
     expect(tapOf(start)).toEqual({ kind: "returnCup" })
     const back = step(start, { ann: PRESS })
     expect(back.cups).toEqual({})
+  })
+
+  it("has a cup that is brought back again, but never more than it holds", () => {
+    const { holds } = CONFIG.coffee
+    const start = inn({ ann: BY_MACHINE })
+    /** Presses E and lets go, as holding it at an empty machine makes coffee. */
+    const press = (state: GameState) => step(step(state, { ann: PRESS }))
+    for (const cups of [1, holds]) {
+      const poured = press(withCups(start, cups))
+      expect(cupsIn(poured)).toBe(cups - 1)
+      const back = press(poured)
+      expect(back.cups).toEqual({})
+      expect(cupsIn(back)).toBe(cups)
+    }
+    // Others have made more since.
+    const late = press({ ...start, cups: cupOf("ann") })
+    expect(late.cups).toEqual({})
+    expect(cupsIn(late)).toBe(holds)
   })
 })
 

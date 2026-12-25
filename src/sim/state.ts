@@ -96,6 +96,8 @@ export type FixtureState = Readonly<{
    * that there is none on it: see linen.ts. It is missing for any other bed.
    */
   linen?: "used" | "none"
+  /** How many cups are left in a coffee machine: see pot.ts. It is missing if none is. */
+  cups?: number
 }>
 
 /** Mud on the floor, to clean away. It never blocks walking. */

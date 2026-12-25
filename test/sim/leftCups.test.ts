@@ -7,7 +7,7 @@ import { litterIn } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
-import { isMade, wanting, withCoffee } from "./coffeeTime"
+import { cupsIn, wanting, withCoffee } from "./coffeeTime"
 import { EAGER, guestIn, untilSo } from "./downstairs"
 import { frozenTick } from "./frozen"
 import { HOUR } from "./saturday"
@@ -70,7 +70,7 @@ describe("the cup of who had a coffee in the lobby", () => {
       expect(tapOf(there)).toEqual({ kind: "returnCup" })
       const back = press(there)
       expect(back.cups).toEqual({})
-      expect(isMade(back)).toBe(isThere)
+      expect(cupsIn(back)).toBe(cupsIn(there))
     }
   })
 

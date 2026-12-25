@@ -36,6 +36,7 @@ import {
   STORMY_NIGHT,
 } from "./helpers/innView"
 import { spotIn } from "./helpers/newGame"
+import { allDone } from "../test/sim/allDone"
 
 /*
  * What the game is about stands out from what is behind it at every hour: each
@@ -353,12 +354,7 @@ test("where what one holds goes stands out at every hour", async ({ page }) => {
         // With nothing left to do, as that has such a line too
         const tidy: GameState = {
           ...{ ...empty, litter: putAway },
-          fixtures: Object.fromEntries(
-            Object.keys(empty.fixtures).map((id) => [
-              id,
-              { done: true, work: 0 },
-            ]),
-          ),
+          fixtures: allDone(empty.fixtures),
           bins: Object.fromEntries(
             Object.keys(empty.bins).map((room) => [room, 0]),
           ),

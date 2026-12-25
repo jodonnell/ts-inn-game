@@ -1298,3 +1298,11 @@ The plan is `docs/outer-loop-plan.md`.
 - (2.3) Sally sees to these rooms by herself, but takes about a day for each, and mops their mud last. Default: so.
 - (2.3) The note is there for 12 seconds from 6 AM on, one for each room, for everybody and with no sound. Default: so.
 - (2.3) SAVE_VERSION 81, no upgrade. Default: so.
+- (3.1a) A cup of coffee that is brought back goes back into the machine, also into an empty one, which then has one cup.
+  If it is full it takes the cup, and the coffee is poured away. Default: so.
+- (3.1a) If a cup is brought back to an empty machine just as somebody makes coffee there, it has that one cup, and the
+  work on the new pot is lost: three seconds at most. Default: so.
+- (3.1a) No more can be made while there is any left. Default: so.
+- (3.1a) The coffee in the machine and the beans on top sink with each cup. There is no number to read. Default: so.
+- (3.1a) What is left in the evening is gone in the morning, as before. Default: so.
+- (3.1a) SAVE_VERSION 82, no upgrade. Default: so.

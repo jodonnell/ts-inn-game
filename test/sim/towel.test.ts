@@ -17,6 +17,7 @@ import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
 import { PRESS, guestOf, playerOf, withGuest } from "./states"
+import { allDone } from "./allDone"
 
 const { playerHalfSize: half } = CONFIG
 const CLOSET = "supply-closet"
@@ -51,9 +52,7 @@ const wanting = (...somebody: Somebody[]): GameState => {
     {
       ...{ ...game, mud: [], mice: { [ROOM]: "gone" }, ...dusted(world) },
       phone: { ...game.phone, day: 0 },
-      fixtures: Object.fromEntries(
-        Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
-      ),
+      fixtures: allDone(game.fixtures),
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({

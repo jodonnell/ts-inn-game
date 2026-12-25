@@ -12,6 +12,7 @@ import {
   minutesOf,
   NOBODY_COMES,
 } from "./saturday"
+import { allDone } from "./allDone"
 
 /*
  * Days on which Sally has the inn to herself, with some rooms to be made up.
@@ -28,9 +29,7 @@ export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
     ),
-    fixtures: Object.fromEntries(
-      Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
-    ),
+    fixtures: allDone(game.fixtures),
     litter: Object.fromEntries(
       Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
     ),

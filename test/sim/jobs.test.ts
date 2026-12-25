@@ -329,7 +329,7 @@ describe("the jobs of the inn", () => {
     },
   )
 
-  it("fill the empty coffee machine while E is held, and it stays full", () => {
+  it("fill the empty coffee machine while E is held, and then it gives a cup", () => {
     const { lobby } = innWorld.rooms
     const machine = lobby.fixtures.find(({ type }) => type === "coffee")!
     const place = {
@@ -343,7 +343,14 @@ describe("the jobs of the inn", () => {
     const almost = after(start, machine.workSteps - 1)
     expect(almost.fixtures[machine.id].done).toBe(false)
     const full = after(start, machine.workSteps)
-    expect(full.fixtures[machine.id]).toEqual({ done: true, work: 0 })
-    expect(after(full, 5).fixtures[machine.id]).toEqual({ done: true, work: 0 })
+    expect(full.fixtures[machine.id]).toEqual({
+      ...{ done: true, work: 0, cups: CONFIG.coffee.holds },
+    })
+    // Another press pours one.
+    const poured = after(full, 5)
+    expect(poured.fixtures[machine.id]).toEqual({
+      ...{ done: true, work: 0, cups: CONFIG.coffee.holds - 1 },
+    })
+    expect(Object.values(poured.cups)).toEqual([{ kind: "carried", by: "ann" }])
   })
 })

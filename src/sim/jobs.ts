@@ -4,6 +4,7 @@ import type { Config } from "./config"
 import { isBroken } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
+import { freshPot } from "./pot"
 import { shared } from "./shared"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
@@ -235,11 +236,12 @@ export const stepJobs = (
   worked: readonly string[],
   config: Config,
 ): Jobs => {
-  const stepFixture = ({ id, workSteps }: Fixture): FixtureState => {
+  const stepFixture = ({ id, type, workSteps }: Fixture): FixtureState => {
     const fixture = fixtures[id]
     if (fixture.done) return fixture
     const work = workAfter(worked, id, fixture.work)
-    if (work >= workSteps) return { done: true, work: 0 }
+    if (work >= workSteps)
+      return type === "coffee" ? freshPot(config) : { done: true, work: 0 }
     return work === fixture.work ? fixture : { ...fixture, work }
   }
   const stepMud = (patch: Mud): Mud => {

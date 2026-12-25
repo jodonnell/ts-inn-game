@@ -9,15 +9,14 @@ import type { Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { createStage, standsFor, watch } from "./atWork"
 import { shownIn } from "./looking"
+import { allDone } from "../sim/allDone"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
 const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
 /** Every bed is made, and nothing lies about: that comes first. */
 const start: GameState = {
   ...game,
-  fixtures: Object.fromEntries(
-    Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
-  ),
+  fixtures: allDone(game.fixtures),
   litter: Object.fromEntries(
     Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
   ),

@@ -15,12 +15,20 @@ export const dyingForOne = (minutes: number): Pick<Guest, "craving"> => ({
   craving: { level: coffee.full, at: minutes, rises: coffee.rises.from },
 })
 
-/** The game with coffee made for the day, or an empty machine. */
-export const withCoffee = (state: GameState, isMade = true): GameState => ({
+/** The game with so many cups of coffee in the machine: as many as it holds, or none. */
+export const withCups = (state: GameState, cups: number): GameState => ({
   ...state,
-  fixtures: { ...state.fixtures, [MACHINE]: { done: isMade, work: 0 } },
+  fixtures: {
+    ...state.fixtures,
+    [MACHINE]: cups > 0 ? { done: true, work: 0, cups } : EMPTY,
+  },
 })
+const EMPTY = { done: false, work: 0 }
+/** The game with coffee just made, or an empty machine. */
+export const withCoffee = (state: GameState, isMade = true): GameState =>
+  withCups(state, isMade ? coffee.holds : 0)
 export const isMade = ({ fixtures }: GameState) => fixtures[MACHINE].done
+export const cupsIn = ({ fixtures }: GameState) => fixtures[MACHINE].cups ?? 0
 
 type Start = NonNullable<Parameters<typeof morning>[0]>
 

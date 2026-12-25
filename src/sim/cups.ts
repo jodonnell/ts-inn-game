@@ -1,18 +1,19 @@
 import { timeAfter } from "./clock"
 import type { Config } from "./config"
 import { heldOf, without, firstFree } from "./loose"
+import { withCupBack, withCupTaken } from "./pot"
 import { seatWith } from "./seats"
 import { withChanged } from "./shared"
-import type { GameState } from "./state"
+import type { FixtureState, GameState } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
 import type { Fixture, Place, World } from "./world"
 
 /*
  * The coffee that guests ask for on the phone. A player pours a cup at the machine in
- * the lobby, where there always is one once coffee is made, and brings it up to whoever
- * asked. Like towels, cups are kept while they are in hand or lie about, `mostOut` at
+ * the lobby, for as long as there are any (see pot.ts), and brings it up to whoever asked.
+ * Like towels, cups are kept while they are in hand or lie about, `mostOut` at
  * most: with so many about, the oldest that lies somewhere is the next. One that goes to
- * a guest or back to the machine is gone.
+ * a guest or back to the machine is gone. What was in it goes back too, if there is room.
  *
  * Who had a coffee in the lobby leaves their empty cup beside their seat, one for each
  * seat at most. A player clears it away to the machine. It can wait: nobody minds it.
@@ -82,8 +83,7 @@ export type CupTap =
 
 /**
  * The coffee machine, if it is in this room, with what a tap there does for a player
- * who has nothing in hand but maybe a cup. One can be poured whenever coffee is
- * made.
+ * who has nothing in hand but maybe a cup. One can be poured whenever there is coffee.
  */
 export const machineIn = (
   world: World,
@@ -121,11 +121,26 @@ export const serveTapOf = (
 const withoutCupOf = (cups: Cups, playerId: string): Cups =>
   without(cups, cupOf(cups, playerId))
 
+type Tapped = Pick<GameState, "cups" | "guests" | "fixtures">
+
+/** The same with something done to the coffee machine. */
+const withMachine = <T extends Tapped>(
+  { coffee }: World,
+  state: T,
+  change: (machine: FixtureState) => FixtureState,
+): T => ({
+  ...state,
+  fixtures: {
+    ...state.fixtures,
+    [coffee!.machine]: change(state.fixtures[coffee!.machine]),
+  },
+})
+
 /**
  * The state after a player's tap with a cup or for one, in the step after `step`. It
- * changes nothing if someone settled before them has brought one.
+ * changes nothing if someone settled before them has brought one, or taken the last.
  */
-export const tapCup = <T extends Pick<GameState, "cups" | "guests">>(
+export const tapCup = <T extends Tapped>(
   world: World,
   state: T,
   tap: CupTap,
@@ -136,14 +151,19 @@ export const tapCup = <T extends Pick<GameState, "cups" | "guests">>(
   const { cups, guests } = state
   if (tap.kind === "pourCoffee") {
     const id = nextCup(cups, config)
-    if (id === undefined) return state
+    const machine = world.coffee && state.fixtures[world.coffee.machine]
+    if (id === undefined || !machine?.done) return state
     return {
-      ...state,
+      ...withMachine(world, state, withCupTaken),
       cups: { ...without(cups, id), [id]: { kind: "carried", by: playerId } },
     }
   }
-  if (tap.kind === "returnCup")
-    return { ...state, cups: withoutCupOf(cups, playerId) }
+  if (tap.kind === "returnCup") {
+    const back = { ...state, cups: withoutCupOf(cups, playerId) }
+    return hasCup(state, playerId)
+      ? withMachine(world, back, (machine) => withCupBack(machine, config))
+      : back
+  }
   const isWanted = guests.some(
     ({ id, wants }) => id === tap.guest && wants?.what === "coffee",
   )

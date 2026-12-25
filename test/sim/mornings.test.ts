@@ -15,6 +15,7 @@ import { calmInn as world } from "../calmInn"
 import { stayingFriday } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { PRESS } from "./states"
+import { allDone } from "./allDone"
 
 const HOUR = 60
 const DAY = 24 * HOUR
@@ -335,12 +336,7 @@ describe("the walk-in", () => {
       const settled = withGuest(settledAt(minutes), FREE, {
         ...{ plan: "inspect", place, alarm: DAY + 7 * HOUR },
       })
-      const ready = Object.fromEntries(
-        Object.keys(settled.fixtures).map((id) => [
-          id,
-          { done: true, work: 0 },
-        ]),
-      )
+      const ready = allDone(settled.fixtures)
       const litter = Object.fromEntries(
         Object.keys(settled.litter).map((id) => [id, { kind: "putAway" }]),
       ) as GameState["litter"]

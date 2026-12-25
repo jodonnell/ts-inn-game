@@ -185,7 +185,7 @@ describe("what players judge a room by", () => {
     expect(bedParts()).toEqual(["bed-1: pillow, made", "bed-1: stripped"])
   })
 
-  it("is whether there is coffee in the lobby", () => {
+  it("is how much coffee there is in the lobby", () => {
     const { id } = innWorld.rooms.lobby.fixtures.find(
       ({ type }) => type === "coffee",
     )!
@@ -193,10 +193,21 @@ describe("what players judge a room by", () => {
     const { scene, show } = sceneOf(start)
     expect(shownIn(scene)).toContain(`${id}: empty`)
     expect(shownIn(scene)).not.toContain(`${id}: full`)
-    const fixtures = { ...start.fixtures, [id]: { done: true, work: 0 } }
-    show(still({ ...start, fixtures }), "ann")
-    expect(shownIn(scene)).not.toContain(`${id}: empty`)
-    expect(shownIn(scene)).toContain(`${id}: full`)
+    const { holds } = CONFIG.coffee
+    const looks = Array.from({ length: holds }, (_, i) => {
+      const machine = { done: true, work: 0, cups: i + 1 }
+      show(
+        still({ ...start, fixtures: { ...start.fixtures, [id]: machine } }),
+        "ann",
+      )
+      const shown = shownIn(scene).filter((name) => name.startsWith(`${id}: `))
+      expect(shown).toHaveLength(1)
+      return shown[0]
+    })
+    expect(looks).not.toContain(`${id}: empty`)
+    expect(looks.at(-1)).toBe(`${id}: full`)
+    // Each cup less is to be seen.
+    expect(new Set(looks).size).toBe(holds)
   })
 
   it("is what lies on its floor, until it is picked up", () => {

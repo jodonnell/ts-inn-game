@@ -190,7 +190,8 @@ Who wants a coffee enough comes down for one, by the same rules (`coffee.ts`): w
 the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As they begin to fill their `cup`, all of
 it happens in that one step: they want none for hours, and are a little less tired. Who finds none says so, and minds
 once a stay (`noCoffee`). With a hangover they come down for this alone. The machine is empty as each day begins, until a
-player makes coffee, and then there is enough for everybody until the next: guests, and players at any time. Nobody
+player makes coffee. Then it has so many `cups` (`pot.ts`), one less with each that a guest or a player takes, and with the
+last it is empty again. One that a player brings back goes in again, if there is room. Nobody
 goes before 7:30 AM (`from`), nor before 10 AM on the first day (`firstFrom`), for players to have had the time to make it.
 What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
 keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or

@@ -8,6 +8,7 @@ import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
 import { asleepSince } from "./tired"
 import { dusted } from "../dusted"
+import { allDone } from "./allDone"
 
 /*
  * The inn on Saturday, a morning on which nearly everybody checks out, without
@@ -85,9 +86,7 @@ export const fridayNight = (
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
     ),
-    fixtures: Object.fromEntries(
-      Object.keys(game.fixtures).map((each) => [each, { done: true, work: 0 }]),
-    ),
+    fixtures: allDone(game.fixtures),
     litter: Object.fromEntries(
       Object.keys(game.litter).map((each) => [each, { kind: "putAway" }]),
     ),

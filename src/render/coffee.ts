@@ -15,7 +15,7 @@ import {
 
 /*
  * The lobby's coffee machine, on a low cupboard with its back to the north. One
- * sees from afar whether there is coffee: by the beans on top, and by the pot.
+ * sees from afar how much coffee there is: by the beans on top, and by the pot.
  */
 
 export const COFFEE = 0x3a2114
@@ -30,13 +30,15 @@ const CHINA = 0xf6f2e8
 const TOP = 0.52
 const HEAD = { bottom: TOP + 0.28, top: TOP + 0.4 }
 
-/** Something turned that is glass, with coffee in it up to `level` if full. */
+/** How high the coffee in the pot stands if it is full, and the beans on top. */
+const FULL = 0.1
+
+/** Something turned that is glass, with as large a share of its coffee in it. */
 const vessel = (
   spot: Readonly<{ x: number; z: number }>,
   bottom: number,
   profile: readonly Corner[],
-  level: number,
-  isFull: boolean,
+  share: number,
 ) => {
   const at = (part: readonly Corner[], color: number) =>
     glazed(
@@ -47,10 +49,15 @@ const vessel = (
         14,
       ),
     )
-  if (!isFull) return [at(profile, GLASS)]
+  if (share <= 0) return [at(profile, GLASS)]
+  const level = FULL * share
+  const next = profile.findIndex(([, up]) => up >= level)
+  const [[fromOut, fromUp], [toOut, toUp]] = [profile[next - 1], profile[next]]
+  const part = (level - fromUp) / (toUp - fromUp)
+  const edge: Corner = [fromOut + part * (toOut - fromOut), level]
   return [
-    at(profile.slice(0, level + 1), COFFEE),
-    at(profile.slice(level), GLASS),
+    at([...profile.slice(0, next), edge], COFFEE),
+    at([edge, ...profile.slice(toUp > level ? next : next + 1)], GLASS),
   ]
 }
 
@@ -142,10 +149,8 @@ const cup = (x: number, z: number) =>
     ),
   )
 
-export const coffeeMachine = (
-  area: Area,
-  isFull: boolean,
-): BufferGeometry[] => {
+/** The machine with such a share of its coffee left, from 0 to 1. */
+export const coffeeMachine = (area: Area, share: number): BufferGeometry[] => {
   const x = area.x + 0.46
   const z = area.z + 0.1
   const [width, depth] = [0.42, 0.5]
@@ -183,7 +188,7 @@ export const coffeeMachine = (
         [0.085, 0.18],
         [0, 0.18],
       ],
-      ...([2, isFull] as const),
+      share,
     ),
     // Its handle, to the right
     block(
@@ -200,7 +205,7 @@ export const coffeeMachine = (
         [0.135, 0.1],
         [0.135, 0.12],
       ],
-      ...([2, isFull] as const),
+      share,
     ),
     spindle(
       { x: middle, z: z + 0.22 },

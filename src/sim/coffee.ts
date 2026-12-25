@@ -13,7 +13,8 @@ import { levelAt, refreshed } from "./meters"
 import { numberIn, randomBelow } from "./random"
 import { seatWith, type Seat } from "./seats"
 import { shared } from "./shared"
-import type { FixtureState, GameState, Guest } from "./state"
+import { EMPTY, withCupTaken } from "./pot"
+import type { GameState, Guest } from "./state"
 import { isFetchingCoffee } from "./stays"
 import { minutesToWalk } from "./ways"
 import type { World } from "./world"
@@ -29,9 +30,9 @@ import { lineSteps } from "./speech"
  * for one too, and for nothing else. They go one at a time, so
  * that no two are ever at it.
  *
- * The machine is empty every morning, until a player makes coffee. Then there is
- * enough for everybody until the next day. Who finds it empty says so, and minds, but
- * once a stay.
+ * The machine is empty every morning, until a player makes coffee. Then there are so
+ * many cups in it, and with the last one it is empty again: see pot.ts. Who finds it empty
+ * says so, and minds, but once a stay.
  */
 
 /** What they say in front of an empty machine, */
@@ -144,9 +145,6 @@ type Around = Pick<
 >
 type Served = Readonly<{ guest: Guest; random: number }>
 
-/** An empty machine, as at first and every morning. */
-const EMPTY: FixtureState = { done: false, work: 0 }
-
 /** Somebody at the machine who fills a cup. */
 const takeCup = (
   world: World,
@@ -233,7 +231,7 @@ export const stepCoffee = (
   const isNewDay = dayOf(now, config) > dayOf(before, config)
   const { done } = fixtures[id]
   // Who makes coffee just then goes on.
-  const machine = isNewDay && done ? EMPTY : fixtures[id]
+  let machine = isNewDay && done ? EMPTY : fixtures[id]
   const next = guests.map((each): Guest => {
     const isDrunkUp = each.cup !== undefined && now >= each.cup
     const guest = isDrunkUp ? withoutCup(each) : each
@@ -246,6 +244,7 @@ export const stepCoffee = (
         ...([world, { guest, random }, step, now, config] as const),
       )
       random = served.random
+      machine = withCupTaken(machine)
       return served.guest
     }
     return busyUntil === undefined

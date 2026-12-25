@@ -459,6 +459,20 @@ describe("stateOf", () => {
     expect(read(copy({ ...game, reopensOn: nowhere }))).toBeNull()
   })
 
+  it("takes as many cups in the coffee machine as it holds, and none in an empty one", () => {
+    const { machine } = innWorld.coffee!
+    const { holds } = CONFIG.coffee
+    const having = (state: object, id = machine) =>
+      read(copy({ ...game, fixtures: { ...game.fixtures, [id]: state } }))
+    for (const cups of [1, holds])
+      expect(having({ done: true, work: 0, cups })).not.toBeNull()
+    for (const cups of [undefined, 0, holds + 1, 1.5, "2"])
+      expect(having({ done: true, work: 0, cups })).toBeNull()
+    expect(having({ done: false, work: 1 })).not.toBeNull()
+    expect(having({ done: false, work: 0, cups: 1 })).toBeNull()
+    expect(having({ done: true, work: 0, cups: 1 }, "bed-3")).toBeNull()
+  })
+
   it("takes what a player owns if the shop has it, once each", () => {
     const owning = (owns: unknown) =>
       read({ ...game, players: [{ ...ann, owns }, bob] })

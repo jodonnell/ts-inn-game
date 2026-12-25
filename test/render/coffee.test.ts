@@ -3,9 +3,11 @@ import { Box3, Color, Vector3 } from "three"
 import { COFFEE, coffeeMachine } from "@/src/render/coffee"
 import { join } from "@/src/render/shapes"
 
+/** Between the pot and the beans on top */
+const POT_BELOW = 0.8
 const area = { x: 3, z: 5, width: 1, depth: 1 }
-const build = (isFull: boolean) => {
-  const shape = join(coffeeMachine(area, isFull))
+const build = (share: number) => {
+  const shape = join(coffeeMachine(area, share))
   const places = shape.getAttribute("position")
   const colors = shape.getAttribute("color")
   const coffee = new Color(COFFEE)
@@ -21,10 +23,11 @@ const build = (isFull: boolean) => {
 
 describe("the coffee machine", () => {
   it.each([
-    ["empty", false],
-    ["full", true],
-  ])("stands on the floor in its place when %s", (_, isFull) => {
-    const { box, corners } = build(isFull)
+    ["empty", 0],
+    ["half full", 0.5],
+    ["full", 1],
+  ])("stands on the floor in its place when %s", (_, share) => {
+    const { box, corners } = build(share)
     expect(box.min.y).toBeCloseTo(0)
     // No higher than people
     expect(box.max.y).toBeLessThan(1.43)
@@ -35,11 +38,24 @@ describe("the coffee machine", () => {
     expect(corners.length / 3).toBeLessThan(2200)
   })
 
-  it("has coffee in it only when it is full, and is as big either way", () => {
-    const [empty, full] = [build(false), build(true)]
+  it("has coffee in it only when it is not empty, and is as big either way", () => {
+    const [empty, full] = [build(0), build(1)]
     expect(empty.corners.some(({ isCoffee }) => isCoffee)).toBe(false)
     expect(full.corners.some(({ isCoffee }) => isCoffee)).toBe(true)
     expect(full.box.min.distanceTo(empty.box.min)).toBeCloseTo(0)
     expect(full.box.max.distanceTo(empty.box.max)).toBeCloseTo(0)
+  })
+
+  it("has its coffee stand lower the less there is", () => {
+    /** How high it stands in the pot, which is below the beans. */
+    const levelAt = (share: number) => {
+      const heights = build(share)
+        .corners.filter(({ isCoffee, at }) => isCoffee && at.y < POT_BELOW)
+        .map(({ at }) => at.y)
+      return Math.max(...heights)
+    }
+    const levels = [0.25, 0.5, 0.75, 1].map(levelAt)
+    for (const [i, level] of levels.entries())
+      if (i > 0) expect(level).toBeGreaterThan(levels[i - 1] + 0.01)
   })
 })

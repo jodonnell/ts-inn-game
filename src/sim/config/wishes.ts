@@ -5,6 +5,8 @@ export const WISHES = {
   // 1000 to a percent. After a cup they want another in 6 to 12 hours, and any
   // morning. Who found none looks again after about an hour or more.
   coffee: {
+    /** How many cups there are in it once coffee is made, for guests and players. */
+    holds: 4,
     /** How many poured by players can be about at once, and how wide each is. */
     mostOut: 3,
     // 8 by 8 px

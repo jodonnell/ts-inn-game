@@ -24,6 +24,7 @@ import { quietInn as world } from "../quietInn"
 import { isFullyClean } from "@/src/sim/faults"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { allDone } from "./allDone"
 
 const ROOMS = Object.keys(world.guestRooms)
 const without = (...rooms: readonly string[]) =>
@@ -57,9 +58,7 @@ const inn = (
       taken.includes(room) ? { kind: "guest", id: `guest of ${room}` } : "rack",
     ]),
   ),
-  fixtures: Object.fromEntries(
-    Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
-  ),
+  fixtures: allDone(game.fixtures),
   litter: Object.fromEntries(
     Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
   ),

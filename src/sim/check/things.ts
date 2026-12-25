@@ -170,10 +170,13 @@ export const thingsIn = (
         done: isBoolean,
         work: whole(0, workSteps - 1),
         linen: maybe(keyOf({ used: 0, none: 0 })),
+        cups: maybe(whole(1, config.coffee.holds)),
       }),
       // Only a bed has linen, and a used one isn't made before it is stripped.
-      ({ done, work, linen }) =>
+      // There is coffee in a machine for as long as there are cups of it.
+      ({ done, work, linen, cups }) =>
         !(done && work > 0) &&
+        (cups !== undefined) === (type === "coffee" && done) &&
         (linen === undefined || (type === "bed" && !done)) &&
         !(linen === "used" && work > 0),
     )
