@@ -39,9 +39,7 @@ export const createVeilView = (headOf: (id: string) => Object3D | null) => {
       if (veil.parent !== wearer) wearer.add(veil)
       veil.visible = head !== null
     },
-    dispose() {
-      veil.geometry.dispose()
-      veil.material.dispose()
-    },
+    // Its shape is freed with all others of the scene.
+    dispose: () => veil.material.dispose(),
   }
 }

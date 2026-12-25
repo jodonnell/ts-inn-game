@@ -55,9 +55,7 @@ export const createRingView = (world: World, config: Config) => {
       ring.position.set(x, y, z)
       ring.rotation.y = isCalm ? 0.8 : (2 * Math.PI * seconds) / TURNS
     },
-    dispose() {
-      ring.geometry.dispose()
-      ring.material.dispose()
-    },
+    // Its shape is freed with all others of the scene.
+    dispose: () => ring.material.dispose(),
   }
 }

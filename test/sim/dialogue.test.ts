@@ -70,6 +70,10 @@ describe("the dialogue", () => {
       // By who has reserved a room: see stepEnding.test.ts
       ...["hasReservation", "helpsHimself", "wontMind", "getsTheKids"],
       "sleptWell",
+      // By those who are there for a wedding: see wedding.test.ts
+      ...["weddingAsks", "weddingSeat", "weddingMud", "weddingFire"],
+      ...["weddingCoffee", "weddingBegins", "weddingRing"],
+      ...["weddingWed", "weddingNotReady", "weddingRuined"],
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
