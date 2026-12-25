@@ -161,6 +161,19 @@ type Rule<When> = (
   when: When,
 ) => Partial<GameState>
 
+/** The state with these changes, or the same if it is so already: most rules change nothing. */
+const withChanges = (
+  state: GameState,
+  changes: Partial<GameState>,
+): GameState => {
+  if (changes === state) return state
+  for (const field in changes) {
+    const key = field as keyof GameState
+    if (changes[key] !== state[key]) return { ...state, ...changes }
+  }
+  return state
+}
+
 const follow = <When>(
   rules: readonly Rule<When>[],
   world: World,
@@ -169,7 +182,7 @@ const follow = <When>(
   when: When,
 ): GameState =>
   rules.reduce(
-    (now, rule) => ({ ...now, ...rule(world, now, config, when) }),
+    (now, rule) => withChanges(now, rule(world, now, config, when)),
     state,
   )
 

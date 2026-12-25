@@ -1,9 +1,10 @@
 /** The new list or record, or the old one if everything in it is the same. */
 export const shared = <T extends object>(old: T, next: T): T => {
-  const before = new Map<string, unknown>(Object.entries(old))
-  const after = Object.entries(next)
-  return after.length === before.size &&
-    after.every(([key, value]) => before.get(key) === value)
+  if (old === next) return old
+  // By their keys alone, as nearly every rule asks this in each step
+  const keys = Object.keys(next) as (keyof T)[]
+  return keys.length === Object.keys(old).length &&
+    keys.every((key) => Object.hasOwn(old, key) && old[key] === next[key])
     ? old
     : next
 }

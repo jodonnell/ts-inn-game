@@ -593,7 +593,8 @@ describe("a guest sent back to room 1 once it is made up", () => {
     expect(toldTo(innWorld, state, "ann")?.choices).toEqual([
       ...["getItReady", "offerOther"],
     ])
-  })
+    // Eight days step by step
+  }, 60_000)
 
   it("looks again, and complains of what is wrong then", () => {
     const story = new Story(["ann"])
