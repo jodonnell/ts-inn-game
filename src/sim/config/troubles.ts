@@ -41,16 +41,16 @@ export const TROUBLES = {
       /** It does on so many days of a hundred, on none of which either of those comes, */
       percent: 12,
       /** from one of these times on, in minutes after midnight, */
-      // Once most are back for the evening, and before players can go to bed
-      begins: { from: 17 * 60 + 30, to: 18 * 60 + 30 },
+      // Once work is over, and before players can go to bed
+      begins: { from: 18 * 60, to: 18 * 60 + 45 },
       /** and for so many minutes. */
       // Nearly 2 minutes
       lasts: 180,
       /** So many can shower at once without it turning cold, */
       atOnce: 2,
       /** each for so many minutes. */
-      // 19 seconds
-      showers: 30,
+      // 28 seconds
+      showers: 45,
       /** Who asks goes without an answer after so many, or after being told to wait, */
       // 28 seconds
       patience: 45,

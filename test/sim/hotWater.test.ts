@@ -16,7 +16,7 @@ import { stepTroubles } from "@/src/sim/troubles"
 import { isStuck } from "@/src/sim/walking"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
-import { PRESS } from "./states"
+import { PRESS, withGuest } from "./states"
 
 const { hotWater: rules } = CONFIG.troubles
 const day = 2
@@ -142,6 +142,17 @@ describe("an evening on which the hot water runs short", () => {
     const states = playUntil(before(1), waterStarted)
     expect(states.at(-1)!.players[0].said?.choice).toBe("hotWaterForTwo")
   })
+  it("has who sits in the lobby come up for it, and who is to go out late ask first", () => {
+    const [seat] = world.seats
+    const start = withGuest(before(2), "guest-0", {
+      ...{ plan: "sit", doing: "sitting", seat: seat.id, place: seat.down },
+      busyUntil: until,
+    })
+    const later = { outing: { at: from + rules.patience + 120, lasts: 60 } }
+    const both = withGuest(start, "guest-1", later)
+    expect(playUntil(both, areAllAsking).length).toBeGreaterThan(1)
+  })
+
   it("lets two shower at a time, who are told that they may", () => {
     let state = answered(asking, "guest-0", "mayShower")
     state = answered(state, "guest-1", "mayShower")

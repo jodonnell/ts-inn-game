@@ -14,31 +14,38 @@ import type { Stage } from "./stage"
 const CHINA = 0xfdfbf6
 const STEAM = 0xf4f7f7
 
-/** The curtain drawn along the open side of a bath, on its rail. */
+/** The curtain drawn along the open side of a bath and round its end, on its rail. */
 const drawnCurtain = ({ x, z, width, depth }: Area): BufferGeometry => {
   const [bottom, top] = [0.32, 1.62]
   const [from, to] = [z + 0.12, z + depth - 0.06]
-  const east = x + width - 0.03
+  const [west, east] = [x + 0.04, x + width - 0.03]
+  const long = to - from
+  const all = long + east - west
+  /** Where it hangs so far along, and so far out from there. */
+  const at = (far: number, out: number): readonly [number, number] =>
+    far < long ? [east + out, from + far] : [east - (far - long), to + out]
   return join([
     polished(
       rod(
         [
           [east, top, from],
-          [east, top, to],
+          [east, top, to - 0.06],
+          [east - 0.06, top, to],
+          [west, top, to],
         ],
         ...([0.016, BRASS] as const),
       ),
     ),
     surface(
-      96,
+      128,
       4,
-      (u, v) => [
-        east + (0.02 + 0.02 * (1 - v)) * Math.sin(u * 12 * 2 * Math.PI),
-        bottom + v * (top - bottom),
-        to - u * (to - from),
-      ],
+      (u, v) => {
+        const out = (0.02 + 0.02 * (1 - v)) * Math.sin(u * 16 * 2 * Math.PI)
+        const [across, along] = at(all * (1 - u), out)
+        return [across, bottom + v * (top - bottom), along]
+      },
       (u, v) =>
-        v < 0.2 ? 0x8c9457 : Math.floor(u * 24) % 2 === 0 ? CHINA : 0xe9f0f0,
+        v < 0.2 ? 0x8c9457 : Math.floor(u * 32) % 2 === 0 ? CHINA : 0xe9f0f0,
     ),
   ])
 }

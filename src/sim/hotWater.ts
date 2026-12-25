@@ -14,7 +14,7 @@ import type { Place, World } from "./world"
 
 /*
  * An evening on which the hot water runs short: see troubles.ts for when. Whoever is up in
- * their room comes out to their door to ask whether they may shower, one of each room. So
+ * their room, or sits in the lobby, comes out to their door to ask whether they may shower, one of each room. So
  * players go from door to door and tell them who may, and who is to wait. Who hears nothing
  * for long goes anyway. As long as few enough do at once, all is well. With one too many it
  * turns ice cold, and all of them come out in their towels to complain. It ends by itself.
@@ -81,6 +81,10 @@ const goesBack = (guest: Guest): Guest => {
 /** Somebody who has a time from which they wait, shower or complain. */
 const showering = ({ shower }: Guest): NonNullable<Guest["shower"]> => shower!
 
+/** How long before they go out somebody still asks: for a shower after a while of waiting. */
+const beforeOuting = ({ troubles: { hotWater } }: Config) =>
+  hotWater.patience + hotWater.showers
+
 /** Whether somebody up in their room is to come out now, to ask. */
 const isToAsk = (
   world: World,
@@ -95,8 +99,8 @@ const isToAsk = (
   guest.room !== null &&
   guest.shower?.on !== today &&
   guest.seat === undefined &&
-  // They are to go out, or down to work.
-  guest.outing === undefined &&
+  // They are to go out before they could be done with it, or down to work.
+  now + beforeOuting(config) <= (guest.outing?.at ?? Infinity) &&
   !isWorkTime(guest, now) &&
   !isUpset(guest.doing) &&
   restingAt(guest, now, config) !== "sleeping" &&
@@ -132,6 +136,14 @@ export const stepShowers = (
       void _
       return { ...guest, shower }
     }
+    // Who only sits in the lobby comes up for it, but for who has a coffee.
+    const isIdle =
+      guest.plan === "sit" &&
+      guest.cup === undefined &&
+      guest.shower?.on !== day &&
+      !isWorkTime(guest, now)
+    if (isShort && !isLastCall && isIdle)
+      return { ...guest, busyUntil: Math.floor(now) }
     if (isToAskNow(around, guest)) {
       const going = headOut(guest, "toAsk")
       return going.plan === "toAsk"
