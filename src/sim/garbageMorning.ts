@@ -12,8 +12,8 @@ import type { World } from "./world"
  */
 
 /** How long before the truck it begins, in minutes of the clock. */
-// 47 seconds
-const BEFORE = 75
+// A minute: enough for one player to bring the big bag out, if they go straight for it
+const BEFORE = 100
 
 /** What waits for it: so many bags in the big can, and in the big bin already. */
 const WAITING = { inCan: 5, inBigBin: 3 }

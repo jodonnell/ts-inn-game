@@ -20,11 +20,11 @@ describe("a game that begins before the garbage truck comes", () => {
     expect(Object.values(state.cans)[0]).toBeGreaterThan(1)
   })
 
-  it("has the truck come in under a minute, but not at once", () => {
+  it("has the truck come in about a minute", () => {
     let now = state
     while (isTruckToCome(now, CONFIG)) now = tick(world, now, {})
     const seconds = (now.step - state.step) / CONFIG.stepsPerSecond
-    expect(seconds).toBeGreaterThan(20)
-    expect(seconds).toBeLessThan(60)
+    expect(seconds).toBeGreaterThan(45)
+    expect(seconds).toBeLessThan(75)
   })
 })
