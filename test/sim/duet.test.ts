@@ -5,6 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import type { Inputs } from "@/src/sim/input"
+import { laterDay } from "@/src/sim/laterDay"
 import { innWorld as world } from "@/src/sim/rooms"
 import { SONG } from "@/src/sim/singing"
 import { lineSteps } from "@/src/sim/speech"
@@ -312,6 +313,20 @@ describe("two who go out together on a later day", () => {
     }
     expect(outOf(busy(singersAt + 10))).toHaveLength(2)
     expect(outOf(busy(singersAt + rules.within))).toEqual([])
+  })
+
+  it.each([1, 2, 3])("can be tried out in an inn with others: %i", (seed) => {
+    const options = { seed, players: ["ann"], event: "two-singers" }
+    const begun = laterDay(world, options)
+    expect(stateOf(begun, world)).toBe(begun)
+    const [{ at: due }] = begun.troubles.due
+    const goes = play(
+      begun,
+      (state) =>
+        outOf(state).length > 0 || minutesOf(state) > due + rules.within,
+    ).at(-1)!
+    expect(outOf(goes)).toHaveLength(2)
+    expect(goes.guests.length).toBeGreaterThan(2)
   })
 
   it("may go for a while, which a save keeps", () => {

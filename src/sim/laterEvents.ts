@@ -6,7 +6,7 @@ import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { sendSkunk } from "./skunk"
-import { awaitTwoToGo } from "./twoSingers"
+import { awaitTwoToGo, withEveryRoomTaken } from "./twoSingers"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -34,6 +34,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 19 * 60, to: 20 * 60 },
     dry: true,
     start: awaitTwoToGo,
+    tryOut: { prepare: withEveryRoomTaken },
   },
   {
     id: EARLY_GUEST,

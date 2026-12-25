@@ -1296,7 +1296,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   guest at most one star, once a stay. Default: so.
 - Any two of the guests can go, whatever they are here for, if a third stays. If there are none within an hour, nothing
   happens on that day. Both have a hangover afterwards. Default: so.
-- `?event=two-singers` begins before they go out, so to hear them one goes to bed, or waits, until the next morning. Default: so.
+- `?event=two-singers` has somebody in every room, and begins before they go out, so to hear them one goes to bed, or waits, until the next morning. Default: so.
 
 ## A freezing evening
 

@@ -1,4 +1,5 @@
-import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
+import { bedOf, spotInBed } from "./beds"
+import { dayOf, MINUTES_PER_DAY, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { isKeptByMouse } from "./mice"
 import { offWork } from "./outings"
@@ -68,5 +69,44 @@ export const stepTwoSingers = (state: GameState, config: Config): GameState => {
           ? goes(guest, first, backAt + apart)
           : guest,
     ),
+  }
+}
+
+/**
+ * An inn with somebody asleep in every room, who are all there to rest for a while yet: for
+ * two to be able to go, and others to wake.
+ */
+export const withEveryRoomTaken = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const today = todayOf(state, config)
+  const checksOut = today + 2
+  const alarm = checksOut * MINUTES_PER_DAY + config.wakeToCheckOut.to
+  // Nothing of what else they were here for: no work, and no party the night before
+  const there = state.guests.map(
+    ({ worksHere: _, hungover: __, ...guest }): Guest => {
+      void [_, __]
+      return { ...{ ...guest, checksOut, alarm }, purpose: "rest" }
+    },
+  )
+  const others = Object.keys(world.guestRooms).flatMap((room, i): Guest[] => {
+    const bed = bedOf(world, room)
+    if (!bed || there.some((guest) => guest.room === room)) return []
+    const like = there[i % there.length]
+    const look = 1 + ((like.look + 2 * i) % (config.arrivals.looks - 1))
+    const place = spotInBed(bed, 0)
+    return [{ ...like, id: `sleeper-${room}-1`, look, room, place }]
+  })
+  return {
+    ...state,
+    guests: [...there, ...others],
+    keys: {
+      ...state.keys,
+      ...Object.fromEntries(
+        others.map(({ id, room }) => [room, { kind: "guest", id } as const]),
+      ),
+    },
   }
 }
