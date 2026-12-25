@@ -158,6 +158,7 @@ export const settle = (
         case "leaveTowel":
         case "takeUsedTowels":
         case "hangTowels":
+        case "giveKeepsake":
         case "pourCoffee":
         case "returnCup":
         case "giveCoffee":

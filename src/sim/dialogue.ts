@@ -103,6 +103,16 @@ export type LineId =
   /** Said as she lays out her belongings, with the first and the last: see priscilla.ts. */
   | "givesAllAway"
   | "helpYourselves"
+  /** The same by who takes one of them, */
+  | "ifSheInsists"
+  | "saidToTakeOne"
+  | "wouldHaveWantedIt"
+  /** and by her in the morning, who wants it all back. */
+  | "wantsItBack"
+  | "missesHerThings"
+  | "hasOneBack"
+  | "hasAllBack"
+  | "leavesTheRest"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -502,6 +512,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseComes: screamed(24),
   givesAllAway: plain(35),
   helpYourselves: plain(25, 18),
+  wantsItBack: plain(40, 38),
+  missesHerThings: plain(41),
+  hasOneBack: plain(34),
+  hasAllBack: plain(17, 29),
+  leavesTheRest: plain(32, 22),
+  ifSheInsists: plain(21),
+  saidToTakeOne: plain(24),
+  wouldHaveWantedIt: plain(32),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),

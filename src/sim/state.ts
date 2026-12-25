@@ -475,6 +475,12 @@ export type Priscilla = Readonly<{
   since: number
   /** How many she has laid out so far. It is missing once she is done with that. */
   lays?: number
+  /** The ids of those who have gone to help themselves, in that order. */
+  took: readonly string[]
+  /** It is the morning after, and she wants all of it back. It is missing until then. */
+  wants?: true
+  /** She has said so. It is missing until she has. */
+  asked?: true
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */

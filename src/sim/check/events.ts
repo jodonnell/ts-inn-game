@@ -187,6 +187,9 @@ export const eventsIn = (
     guest: isId,
     since: isMinute,
     lays: maybe(whole(0, KEEPSAKES.length - 1)),
+    took: where(setOf(isId), ({ length }) => length <= config.keepsakes.takers),
+    wants: maybe(isTrue),
+    asked: maybe(isTrue),
   })
 
   const isSmoking: Is<"onWay" | number> = (data) =>

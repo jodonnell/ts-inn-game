@@ -96,7 +96,13 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice"
+  | "step"
+  | "playFrom"
+  | "players"
+  | "guests"
+  | "mice"
+  | "keepsakes"
+  | "priscilla"
 >
 
 /**
@@ -123,8 +129,23 @@ const isHelped = (
 }
 
 /**
+ * Whether somebody's belongings lie in a room who wants them back now: whoever took them
+ * knows that they are to be fetched.
+ */
+const isToBeFetched = (
+  world: World,
+  { keepsakes, priscilla }: Around,
+  room: string,
+) =>
+  priscilla?.wants === true &&
+  Object.values(keepsakes).some(
+    (thing) => thing.kind === "floor" && isInSuite(world, room, thing),
+  )
+
+/**
  * Whether a guest minds nobody who comes into their room now: a player talks to
- * them there, so they aren't alone, or they were helped, or are about to be.
+ * them there, so they aren't alone, or they were helped, or are about to be, or have
+ * something that is wanted back.
  */
 export const isAtEase = (
   world: World,
@@ -133,7 +154,8 @@ export const isAtEase = (
   config: Config,
 ): boolean =>
   isTalkedTo(after.players, id) ||
-  (room !== null && isHelped(world, after, room, config))
+  (room !== null &&
+    (isHelped(world, after, room, config) || isToBeFetched(world, after, room)))
 
 /** Whether it is time for a guest to go out or down, so that they are off. */
 const isOff = (

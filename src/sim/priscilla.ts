@@ -1,27 +1,42 @@
 import { isBothered, isKeptByMouse } from "./mice"
-import { dayOf, timeOf } from "./clock"
+import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import type { LineId } from "./dialogue"
 import { KEEPSAKES, keepsakeIdOf } from "./keepsakes"
+import { heldOf } from "./loose"
 import { shared, withChanged } from "./shared"
+import { withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
 import type { GameState, Guest, Loose, Priscilla } from "./state"
+import { isStayingOn } from "./stays"
 import { isStuckIn } from "./walking"
-import { middleOf, roomAt, type Place, type World } from "./world"
+import { distance, middleOf, roomAt, type Place, type World } from "./world"
 
 /*
  * Priscilla Oake, 81, has come here to die, as she does every year, and is in excellent
  * health. On some evenings a guest turns out to be her: she walks out of her room and lays
- * her belongings in a row in the hallway, for anybody to have.
+ * her belongings in a row in the hallway, for anybody to have. A few other guests come out
+ * one after another and carry one home each. Players can put things out of their sight.
+ *
+ * In the morning she stands by her door, as surprised as anybody, and wants all of it back
+ * by ten. Players hand it over to her. Either way it is over then.
  *
  * Whoever is about this has the plan to potter: they walk to a place (`pottersTo`), see to
  * it there, and go home. If anything comes between, they are simply done with it.
  */
 
+/** What they say who take one, by turns. */
+export const TAKES_ONE = [
+  ...(["ifSheInsists", "saidToTakeOne", "wouldHaveWantedIt"] as const),
+] as const satisfies readonly LineId[]
+
 /** What is said about it. */
 export const OF_KEEPSAKES = [
   ...(["givesAllAway", "helpYourselves"] as const),
+  ...(["wantsItBack", "missesHerThings", "hasOneBack"] as const),
+  ...(["hasAllBack", "leavesTheRest"] as const),
+  ...TAKES_ONE,
 ] as const satisfies readonly LineId[]
 
 type Settled = Guest & Readonly<{ room: string }>
@@ -132,11 +147,13 @@ const begin = (world: World, state: GameState, config: Config): GameState => {
   if (!first) return { ...state, troubles }
   return {
     ...{ ...state, troubles },
-    priscilla: { guest: her.id, since: Math.floor(now), lays: 0 },
+    priscilla: { guest: her.id, since: Math.floor(now), lays: 0, took: [] },
     guests: withChanged(state.guests, her.id, (guest) => ({
       ...guest,
       // She has them back first.
       checksOut: Math.max(guest.checksOut, today + 2),
+      // However late she went to bed
+      alarm: (today + 1) * MINUTES_PER_DAY + config.keepsakes.wantsFrom,
       pottersTo: first,
     })),
   }
@@ -176,15 +193,201 @@ const layOut = (world: World, state: GameState, config: Config): GameState => {
   }
 }
 
+/** What lies in the hallway outside a room, with where one has to stand to pick it up. */
+const lyingOutside = (
+  world: World,
+  { keepsakes }: GameState,
+  room: string,
+  { keepsakes: { size } }: Config,
+): readonly Readonly<{ id: string; at: Place }>[] => {
+  const hallway = roomAt(world, outsideOf(world, room))
+  return Object.entries(keepsakes).flatMap(([id, thing]) => {
+    if (thing.kind !== "floor") return []
+    const at = {
+      x: thing.x + Math.floor(size.width / 2),
+      y: thing.y + Math.floor(size.height / 2),
+    }
+    return roomAt(world, at) === hallway ? [{ id, at }] : []
+  })
+}
+
+/** The state with another guest on their way to help themselves, if it is time for one. */
+const sendTaker = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const { priscilla, guests } = state
+  if (!priscilla || priscilla.lays !== undefined) return state
+  const { takers, takenAfter, takenEvery, takenUntil } = config.keepsakes
+  const { took, since } = priscilla
+  const passed = timeOf(state, config) - since
+  if (
+    took.length >= takers ||
+    passed < takenAfter + took.length * takenEvery ||
+    passed >= takenUntil ||
+    guests.some(({ pottersTo }) => pottersTo)
+  )
+    return state
+  for (const guest of guests) {
+    if (guest.id === priscilla.guest || took.includes(guest.id)) continue
+    if (!isIdle(state, guest)) continue
+    const door = outsideOf(world, guest.room)
+    const [nearest] = lyingOutside(world, state, guest.room, config).toSorted(
+      (one, other) => distance(one.at, door) - distance(other.at, door),
+    )
+    if (!nearest) continue
+    return {
+      ...state,
+      priscilla: { ...priscilla, took: [...took, guest.id] },
+      guests: withChanged(guests, guest.id, (each) => ({
+        ...each,
+        pottersTo: nearest.at,
+      })),
+    }
+  }
+  return state
+}
+
+/** The state after a step in which others see to what they came for, or put it down. */
+const takeHome = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const { priscilla, step } = state
+  if (!priscilla) return state
+  return state.guests.reduce((now, guest) => {
+    const { id, plan, pottersTo } = guest
+    const [held] = heldOf(now.keepsakes, id) ?? []
+    if (held !== undefined) {
+      const isOnTheirWay = plan === "goUp" || guest.through !== undefined
+      return isOnTheirWay
+        ? now
+        : {
+            ...now,
+            keepsakes: {
+              ...now.keepsakes,
+              [held]: lyingAt(guest.place, config),
+            },
+          }
+    }
+    const isThere =
+      id !== priscilla.guest &&
+      plan === "potter" &&
+      pottersTo !== undefined &&
+      !guest.through &&
+      isAt(guest, pottersTo) &&
+      guest.room !== null
+    if (!isThere) return now
+    const found = lyingOutside(world, now, guest.room!, config).find(({ at }) =>
+      isAt(guest, at),
+    )
+    const home = goingHome(guest)
+    // Somebody was quicker.
+    if (!found)
+      return { ...now, guests: withChanged(now.guests, id, () => home) }
+    const line = TAKES_ONE[priscilla.took.indexOf(id) % TAKES_ONE.length]
+    return {
+      ...now,
+      keepsakes: { ...now.keepsakes, [found.id]: { kind: "carried", by: id } },
+      guests: withChanged(now.guests, id, () => ({
+        ...home,
+        says: { line, since: step },
+      })),
+    }
+  }, state)
+}
+
+/** The state without any of it, given what has come of it for her, if she is there. */
+const isOver = (
+  { priscilla, keepsakes: _, ...state }: GameState,
+  end: Guest["keepsakes"],
+  config: Config,
+): GameState => {
+  void _
+  const line = end === "back" ? "hasAllBack" : "leavesTheRest"
+  const { checksOut } =
+    state.guests.find(({ id }) => id === priscilla?.guest) ?? {}
+  const wakes = config.wakeToCheckOut.from
+  return {
+    ...{ ...state, keepsakes: {} },
+    guests: state.guests.map((guest) => {
+      const her = guest.pottersTo ? leaveIt(guest) : guest
+      return end === undefined || guest.id !== priscilla?.guest
+        ? her
+        : {
+            ...{ ...her, keepsakes: end, says: { line, since: state.step } },
+            // Hers has rung.
+            alarm: checksOut! * MINUTES_PER_DAY + wakes,
+          }
+    }),
+  }
+}
+
+/** Somebody for whom there is nothing more to see to. */
+const leaveIt = (guest: Guest): Guest =>
+  guest.plan === "potter" ? goingHome(guest) : withoutErrand(guest)
+
+/** The state after a step of the morning, in which she waits to have it all back. */
+const askBack = (world: World, state: GameState, config: Config): GameState => {
+  const { priscilla, keepsakes, step } = state
+  if (!priscilla) return state
+  const { guest: id, since, lays, wants, asked } = priscilla
+  const her = state.guests.find((guest) => guest.id === id)
+  const isGone = !her || !isStayingOn(her) || her.room === null
+  const isAllBack = lays === undefined && Object.keys(keepsakes).length === 0
+  if (isGone || (isAllBack && !wants)) return isOver(state, undefined, config)
+  const { wantsFrom, wantsUntil, nagsEvery } = config.keepsakes
+  const minute =
+    timeOf(state, config) - (dayOf(since, config) + 1) * MINUTES_PER_DAY
+  if (!wants)
+    return minute < wantsFrom
+      ? state
+      : { ...state, priscilla: { ...priscilla, wants: true } }
+  if (isAllBack) return isOver(state, "back", config)
+  if (minute >= wantsUntil) return isOver(state, "lost", config)
+  const withHer = (changed: Guest, about = priscilla): GameState => ({
+    ...{ ...state, priscilla: about },
+    guests: withChanged(state.guests, id, () => changed),
+  })
+  const door = outsideOf(world, her.room!)
+  if (!her.pottersTo)
+    return her.plan === "stay" && !her.abed && !isBothered(her.doing)
+      ? withHer({ ...her, pottersTo: door })
+      : state
+  if (her.plan !== "potter" || !isAt(her, door)) return state
+  if (!asked)
+    return withHer(
+      { ...her, says: { line: "wantsItBack", since: step } },
+      { ...priscilla, asked: true },
+    )
+  return her.says || step % nagsEvery !== 0
+    ? state
+    : withHer({ ...her, says: { line: "missesHerThings", since: step } })
+}
+
 /** The state at the end of a step, with what she and others have done about it. */
 export const stepPriscilla = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  if (!state.priscilla && state.troubles.keepsakesAt === undefined) return state
-  const begun = begin(world, state, config)
+  const silent = {
+    ...state,
+    guests: shared(
+      state.guests,
+      state.guests.map((guest) =>
+        withoutSaid(guest, OF_KEEPSAKES, state.step, config),
+      ),
+    ),
+  }
+  if (!state.priscilla && state.troubles.keepsakesAt === undefined)
+    return silent
+  const begun = begin(world, silent, config)
   const guests = begun.guests.map((guest) => setOff(begun, guest))
   const off = { ...begun, guests: shared(state.guests, guests) }
-  return layOut(world, off, config)
+  const laid = layOut(world, off, config)
+  const taken = takeHome(world, sendTaker(world, laid, config), config)
+  return askBack(world, taken, config)
 }

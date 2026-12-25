@@ -98,6 +98,8 @@ export const isReason = keyOf<Reason>({
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
+    keepsakesBack: 0,
+    keepsakesLost: 0,
   },
 })
 
@@ -264,6 +266,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawBrokenFloor: maybe(isTrue),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
+    keepsakes: maybe(keyOf({ back: 0, lost: 0 })),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     mouseSteps: maybe(whole(0, mostMouseSteps(config))),

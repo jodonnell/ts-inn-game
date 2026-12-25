@@ -404,4 +404,9 @@ export type Memories = Readonly<{
   sawBrokenFloor?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
+  /**
+   * They gave their belongings away, and had all of them back in time, or not: see
+   * priscilla.ts. It is missing until then, and stays.
+   */
+  keepsakes?: "back" | "lost"
 }>

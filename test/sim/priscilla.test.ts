@@ -5,12 +5,18 @@ import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { KEEPSAKES, keepsakeIdOf } from "@/src/sim/keepsakes"
 import { innWorld as world } from "@/src/sim/rooms"
+import { TAKES_ONE } from "@/src/sim/priscilla"
 import { priscillasEvening, stagedEvening } from "@/src/sim/staged"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
 import { distance, roomAt } from "@/src/sim/world"
+import { interactionsOf } from "@/src/sim/interaction"
+import { startleGuests } from "@/src/sim/intruding"
+import { happinessOf, reasonsOf } from "@/src/sim/stays"
+import { whereItGoes } from "@/src/sim/whereTo"
 import { at, minutesOf } from "./saturday"
+import { PRESS } from "./states"
 
 const { keepsakes: rules, troubles } = CONFIG
 const HALLWAY = "hallway"
@@ -136,5 +142,240 @@ describe("the evening on which a guest gives her belongings away", () => {
     ).at(-1)!
     expect(later.priscilla).toBeUndefined()
     expect(later.keepsakes).toEqual({})
+  })
+})
+
+describe("the guests who help themselves", () => {
+  const start = priscillasEvening(world, { seed: 1, players: ["ann"] })
+  const holders = ({ keepsakes }: GameState) =>
+    Object.values(keepsakes).flatMap((at) =>
+      at.kind === "carried" ? [at.by] : [],
+    )
+  const roomsWithThem = ({ keepsakes }: GameState) =>
+    Object.values(keepsakes).flatMap((at) =>
+      at.kind === "floor" && roomAt(world, at) !== HALLWAY
+        ? [roomAt(world, at)]
+        : [],
+    )
+  const states = untilSo(
+    start,
+    (state) => roomsWithThem(state).length === rules.takers,
+    300,
+  )
+  const done = states.at(-1)!
+
+  it("come out one at a time, pick one up and carry it home", () => {
+    for (const state of states)
+      expect(holders(state).length).toBeLessThanOrEqual(1)
+    const carrying = states.find((state) => holders(state).length > 0)!
+    const [id] = holders(carrying)
+    const taker = carrying.guests.find((guest) => guest.id === id)!
+    expect(id).not.toBe(carrying.priscilla!.guest)
+    expect(roomAt(world, taker.place)).toBe(HALLWAY)
+    expect(TAKES_ONE).toContain(taker.says?.line)
+    expect(stateOf(carrying, world)).toBe(carrying)
+  })
+
+  it("take one each, and leave some where they lie", () => {
+    const rooms = roomsWithThem(done)
+    expect(new Set(rooms).size).toBe(rooms.length)
+    expect(rooms).not.toContain(ownerOf(done).room)
+    expect(lyingIn(done)).toHaveLength(KEEPSAKES.length)
+    expect(rooms.length).toBeLessThan(KEEPSAKES.length)
+  })
+
+  it("find nothing if players have put it all away", () => {
+    const out = states.find(
+      (state) => lyingIn(state).length === KEEPSAKES.length,
+    )!
+    const own = world.playerStarts[0]
+    const keepsakes = Object.fromEntries(
+      Object.keys(out.keepsakes).map((id) => [
+        id,
+        { kind: "floor", x: own.x - 800, y: own.y - 700 } as const,
+      ]),
+    )
+    const later = untilSo(
+      { ...out, keepsakes },
+      (state) => minutesOf(state) > minutesOf(done),
+      300,
+    )
+    for (const state of later) expect(holders(state)).toEqual([])
+    expect(later.at(-1)!.guests.map(({ plan }) => plan)).not.toContain("potter")
+  })
+
+  it("turn back if somebody was quicker, and put down what they can't take home", () => {
+    const setOut = states.find(({ guests, priscilla }) =>
+      guests.some(
+        ({ id, plan }) => plan === "potter" && id !== priscilla!.guest,
+      ),
+    )!
+    const taker = setOut.guests.find(
+      ({ id, plan }) => plan === "potter" && id !== setOut.priscilla!.guest,
+    )!
+    const gone = { ...setOut, keepsakes: {} }
+    const back = untilSo(
+      gone,
+      ({ guests }) => guests.find(({ id }) => id === taker.id)!.plan === "stay",
+      60,
+    )
+    expect(back.every((state) => holders(state).length === 0)).toBe(true)
+    const carrying = states.find((state) => holders(state).length > 0)!
+    const guests = carrying.guests.map((guest) =>
+      guest.id === holders(carrying)[0]
+        ? { ...guest, plan: "bringKey" as const, doing: undefined }
+        : guest,
+    )
+    const next = tick(world, { ...carrying, guests }, {})
+    expect(holders(next)).toEqual([])
+    expect(lyingIn(next)).toHaveLength(lyingIn(carrying).length + 1)
+  })
+})
+
+describe("the morning after", () => {
+  const start = priscillasEvening(world, { seed: 1, players: ["ann"] })
+  const tomorrow = (start.troubles.day + 1) * MINUTES_PER_DAY
+  const states = untilSo(
+    start,
+    (state) =>
+      state.priscilla?.wants === true && ownerOf(state).plan === "potter",
+    15 * 60,
+  )
+  const asks = untilSo(
+    states.at(-1)!,
+    (state) => ownerOf(state).says?.line === "wantsItBack",
+    60,
+  ).at(-1)!
+  const owner = ownerOf(asks)
+  const [ann] = asks.players
+  const [ID] = Object.keys(asks.keepsakes)
+  /** Ann is beside her, with one of her things in hand. */
+  const withOne = (state: GameState): GameState => ({
+    ...state,
+    players: [{ ...ann, place: ownerOf(state).place }],
+    keepsakes: {
+      ...state.keepsakes,
+      [ID]: { kind: "carried", by: ann.id },
+    },
+  })
+  const memoriesOf = (state: GameState) =>
+    state.guests.find(({ id }) => id === owner.id)!
+
+  it("has her stand by her door, and want it all back", () => {
+    const from = states.findIndex(({ priscilla }) => priscilla?.wants)
+    expect(minutesOf(states[from])).toBeGreaterThanOrEqual(
+      tomorrow + rules.wantsFrom,
+    )
+    expect(minutesOf(asks)).toBeLessThan(tomorrow + rules.wantsUntil - 90)
+    expect(owner.place).toEqual(world.guestRooms[owner.room!].hallwayEntrance)
+    expect(Object.keys(asks.keepsakes)).toHaveLength(KEEPSAKES.length)
+    for (const state of states.filter((_, i) => i % 500 === 0))
+      expect(stateOf(state, world)).toBe(state)
+    expect(stateOf(asks, world)).toBe(asks)
+    const read = readSave(writeSave(asks), { world })
+    expect(read).toEqual({ ok: true, state: asks })
+  })
+
+  it("has a press beside her hand one over, but not the evening before", () => {
+    const state = withOne(asks)
+    const [player] = state.players
+    const { tap } = interactionsOf(world, state, player, CONFIG)
+    expect(tap).toEqual({ kind: "giveKeepsake", id: ID, guest: owner.id })
+    const next = tick(world, state, { ann: PRESS })
+    expect(Object.keys(next.keepsakes)).toHaveLength(KEEPSAKES.length - 1)
+    expect(next.keepsakes[ID]).toBeUndefined()
+    expect(ownerOf(next).says?.line).toBe("hasOneBack")
+    const { wants: _, ...before } = state.priscilla!
+    void _
+    const early = { ...state, priscilla: before }
+    const then = interactionsOf(world, early, player, CONFIG).tap
+    expect(then?.kind).not.toBe("giveKeepsake")
+  })
+
+  it("shows where what is in hand goes, and with empty hands where there is more", () => {
+    const state = withOne(asks)
+    const [player] = state.players
+    expect(whereItGoes(world, state, player, CONFIG).goals).toEqual([
+      { kind: "guest", id: owner.id },
+    ])
+    const inLobby = { ...player, place: world.desk }
+    const empty = { ...asks, players: [inLobby] }
+    const { door } = whereItGoes(world, empty, inLobby, CONFIG)
+    expect(door).toBe("hallway/lobby")
+    const nothing = { ...empty, keepsakes: {} }
+    expect(whereItGoes(world, nothing, inLobby, CONFIG).door).toBeNull()
+  })
+
+  it("pleases her once she has the last of it back, and is over", () => {
+    const keepsakes = { [ID]: asks.keepsakes[ID] }
+    const next = tick(world, withOne({ ...asks, keepsakes }), { ann: PRESS })
+    expect(next.priscilla).toBeUndefined()
+    const her = memoriesOf(next)
+    expect(reasonsOf(her, CONFIG)).toContain("keepsakesBack")
+    expect(happinessOf(her)).toBe(
+      happinessOf(owner) + CONFIG.stars.keepsakesBack,
+    )
+    expect(her.says?.line).toBe("hasAllBack")
+    expect(stateOf(next, world)).toBe(next)
+    const home = untilSo(next, (state) => memoriesOf(state).plan === "stay", 60)
+    expect(roomAt(world, memoriesOf(home.at(-1)!).place)).toBe(owner.room)
+  })
+
+  it("costs if anything is missing by the time she said, and is over too", () => {
+    const states = untilSo(
+      { ...asks, players: [{ ...ann, place: world.playerStarts[0] }] },
+      ({ priscilla }) => !priscilla,
+      200,
+    )
+    const next = states.at(-1)!
+    expect(minutesOf(next)).toBeGreaterThanOrEqual(tomorrow + rules.wantsUntil)
+    expect(next.keepsakes).toEqual({})
+    const her = memoriesOf(next)
+    expect(reasonsOf(her, CONFIG)).toContain("keepsakesLost")
+    expect(her.says?.line).toBe("leavesTheRest")
+    expect(stateOf(next, world)).toBe(next)
+  })
+
+  it("has those who took one mind nobody who comes for it, but only then", () => {
+    const [taker, at] = asks.guests.flatMap((guest) => {
+      const thing = Object.values(asks.keepsakes).find(
+        (each) => each.kind === "floor" && roomAt(world, each) === guest.room,
+      )
+      return thing ? [guest] : []
+    })
+    void at
+    const { room } = taker
+    const { interiorEntrance, hallwayEntrance } = world.guestRooms[room!]
+    const awake = {
+      ...asks,
+      guests: asks.guests.map((guest) =>
+        guest.id === taker.id
+          ? {
+              ...{ ...guest, plan: "stay" as const, doing: "reading" as const },
+              place: world.guestRooms[room!].guestDestination,
+            }
+          : guest,
+      ),
+    }
+    const comeIn = (state: GameState) => {
+      const before = {
+        ...state,
+        players: [{ ...ann, place: hallwayEntrance }],
+      }
+      const after = {
+        ...state,
+        players: [{ ...ann, place: interiorEntrance }],
+      }
+      return startleGuests(world, before.players, after, CONFIG)
+    }
+    expect(comeIn(awake)).toBe(awake.guests)
+    expect(comeIn({ ...awake, keepsakes: {} })).not.toBe(awake.guests)
+  })
+
+  it("is over with nothing said if she has gone", () => {
+    const guests = asks.guests.filter(({ id }) => id !== owner.id)
+    const next = tick(world, { ...asks, guests }, {})
+    expect(next.priscilla).toBeUndefined()
+    expect(next.keepsakes).toEqual({})
   })
 })
