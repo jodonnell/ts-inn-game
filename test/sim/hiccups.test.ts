@@ -64,6 +64,16 @@ describe("a guest with the hiccups", () => {
     expect(stateOf(last, world)).toBe(last)
   })
 
+  it("comes down however soon they would go to bed", () => {
+    const start = evening()
+    const [first, ...others] = start.guests
+    const guests = [{ ...first, trait: "ordinary" as const }, ...others]
+    const isSitting = (now: GameState) => hiccuper(now)?.plan === "sit"
+    const latest = hiccupsAt + HOUR
+    const states = until(world, { ...start, guests }, isSitting, { latest })
+    expect(hiccuper(states.at(-1)!)!.id).toBe(first.id)
+  })
+
   it("hiccups again and again, until it is over by itself, and goes back up", () => {
     const states = until(world, seated(), (now) => !hiccuper(now), {
       latest: hiccupsAt + rules.lasts + HOUR,

@@ -50,6 +50,8 @@ const setOff = (
 ): Guest => {
   // They calm down first, and then see whether there is still time.
   if (isUpset(guest.doing)) return guest
+  // With the hiccups they go down however late it is: see hiccups.ts.
+  if (guest.hiccups) return { ...headOut(guest, "goSit"), seat: seat.id }
   if (!isFree(around, guest, now, config)) return withoutSeat(guest)
   const isForCoffee =
     wantsCoffee(world, guest, now, config) &&

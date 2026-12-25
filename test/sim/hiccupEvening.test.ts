@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { hiccupEvening } from "@/src/sim/hiccupEvening"
 import { isHiccuping } from "@/src/sim/hiccups"
 import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
 import { HOUR, minutesOf, until } from "./saturday"
 
 describe("a game that begins on an evening with the hiccups", () => {
@@ -16,7 +17,9 @@ describe("a game that begins on an evening with the hiccups", () => {
     expect(start.players.map(({ id }) => id)).toEqual(players)
     expect(dayOf(minutesOf(start), CONFIG)).toBe(CONFIG.troubles.fromDay)
     expect(start.guests.length).toBeGreaterThan(1)
-    const states = until(world, start, (now) => now.guests.some(isHiccuping), {
+    const isSitting = ({ guests }: GameState) =>
+      guests.some((guest) => isHiccuping(guest) && guest.plan === "sit")
+    const states = until(world, start, isSitting, {
       latest: minutesOf(start) + 2 * HOUR,
     })
     expect(stateOf(states.at(-1)!, world)).toBe(states.at(-1))
