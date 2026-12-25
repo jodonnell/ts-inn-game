@@ -97,7 +97,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
   next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
   before it is drawn who comes on it, or at once if it is paid for after that. It is filthy: the only way mud gets into
-  a guest room. Sally mops it there only while no guest is in.
+  a guest room, but for a hen party. Sally mops it there only while no guest is in.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest
@@ -282,7 +282,10 @@ them apart, is in `config/bookings.ts`. A yes keeps a room for them (`bookings.k
 whose guest leaves by then. `isReserved` tells of it wherever it matters, so nobody else is offered it, and its key
 stays on its hook, with a sign, until they are there. One less is drawn of those who come that day, and `stepBooked` in `arrivals.ts` has
 them come. They are guests like all others then, but for `booked`, which says who they are. The room is kept until they have one, or have left, or
-until their day is over.
+until their day is over. What each does besides goes by the rules that there are, with numbers of their own: the hen party
+is here to party, so they go out on the evening they come (`goesOutAtOnce` in `waking.ts`), and sing on their way back. They are louder
+than one alone, and say good night in front of their door, which wakes who sleeps next door too. As they go down to check out, their
+room is left as filthy as one that the storm has been in (`withFilth` in `reopening.ts`). One guest stands for all three.
 What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
 them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
 of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the

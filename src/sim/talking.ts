@@ -1,5 +1,5 @@
-import { roomAskedFor, roomBookedFor } from "./booked"
-import { CONFIG, type Config } from "./config"
+import { COMES_FOR_ROOM, roomAskedFor, roomBookedFor } from "./booked"
+import { CONFIG, type CallerId, type Config } from "./config"
 import {
   DIALOGUE,
   MASTER_BEDROOM,
@@ -217,11 +217,12 @@ const TODAY: Partial<Record<LineId, LineId>> = {
   ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
 }
 /** The same by one of them who has phoned the day before. */
-const BOOKED: Partial<Record<LineId, LineId>> = {
-  ...{ needsRoom: "hasBooked", turnedAway: "turnedAwayBooked" },
+const saidByBooked = (who: CallerId, line: LineId): LineId | undefined => {
+  if (line === "needsRoom") return COMES_FOR_ROOM[who]
+  return line === "turnedAway" ? "turnedAwayBooked" : undefined
 }
 const asSaidBy = ({ cameLater, booked }: Guest, line: LineId): LineId =>
-  (booked && BOOKED[line]) ?? (cameLater && TODAY[line]) ?? line
+  (booked && saidByBooked(booked, line)) ?? (cameLater && TODAY[line]) ?? line
 
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {

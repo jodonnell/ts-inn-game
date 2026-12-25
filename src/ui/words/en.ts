@@ -221,9 +221,18 @@ export const en: Language = {
       "I'm in bed by ten, and I'd pay {{bill}}.",
       "Could you keep a room for me?",
     ],
+    hensAsk: [
+      "Hi! GIRLS, SHH! My sister's getting married!",
+      "Three of us, one room, one night: {{bill}}.",
+      "We'll be in late. Have you got one tomorrow?",
+    ],
     comesTomorrow: ["Wonderful.", "See you tomorrow, then."],
     asksElsewhere: ["A pity.", "I'll ask somewhere else."],
     hasBooked: ["I phoned yesterday.", "You were keeping a room for me."],
+    hensArrive: [
+      "We phoned! One room, for the three of us.",
+      "The others are still singing in the taxi.",
+    ],
     turnedAwayBooked: [
       "But I phoned!",
       "And here I thought you wrote it down.",

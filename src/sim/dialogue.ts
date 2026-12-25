@@ -181,10 +181,12 @@ export type LineId =
   | "thanksOnPhone"
   /** The same by who phones from outside for a room, and to a yes or no: see bookings.ts. */
   | "plannerAsks"
+  | "hensAsk"
   | "comesTomorrow"
   | "asksElsewhere"
   /** Said at the desk by one of them the next day, and if there is no room after all. */
   | "hasBooked"
+  | "hensArrive"
   | "turnedAwayBooked"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
@@ -595,9 +597,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   thanksOnPhone: { ...plain(16, 12), isByPhone: true },
   plannerAsks: { ...ASKS_FOR_TOMORROW, sentences: [40, 35, 29] },
+  hensAsk: { ...ASKS_FOR_TOMORROW, sentences: [44, 38, 44] },
   comesTomorrow: { ...plain(10, 23), isByPhone: true },
   asksElsewhere: { ...plain(12, 25), isByPhone: true },
   hasBooked: { ...NEEDS_ROOM, sentences: [19, 31] },
+  hensArrive: { ...NEEDS_ROOM, sentences: [41, 41] },
   turnedAwayBooked: { ...plain(15, 36), outcome: "turnAway" },
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),

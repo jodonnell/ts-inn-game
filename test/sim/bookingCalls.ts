@@ -1,4 +1,4 @@
-import { CONFIG, type Config } from "@/src/sim/config"
+import { CONFIG, type CallerId, type Config } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
@@ -20,15 +20,9 @@ const { bookings: rules, playerHalfSize: half } = CONFIG
 export const ROOMS = Object.keys(world.guestRooms)
 
 /** The config in which somebody asks on every day, and always the same one. */
-export const everyDay = (who = Object.keys(rules.callers)[0]): Config => ({
+export const everyDay = (who: CallerId = "planner"): Config => ({
   ...CONFIG,
-  bookings: {
-    ...rules,
-    percent: 100,
-    callers: Object.fromEntries(
-      Object.entries(rules.callers).filter(([id]) => id === who),
-    ) as unknown as Config["bookings"]["callers"],
-  },
+  bookings: { ...rules, percent: 100, who: [who] },
 })
 
 const { behind } = world.counter!
@@ -150,3 +144,46 @@ export const answered = (
         ? { ann: { ...NO_INPUT, choice } }
         : {},
   })
+
+export const bookedIn = (state: GameState): Guest | undefined =>
+  state.guests.find(({ booked }) => booked !== undefined)
+
+/**
+ * The next day, a moment before somebody comes who has booked this room, with Ann across
+ * the desk from where they are to stand, and its key in her hand.
+ */
+export const dayOfBooking = (
+  who: CallerId,
+  room: string,
+  guests: readonly Guest[] = [],
+): GameState => {
+  const start = evening({ guests })
+  const comes = 2 * DAY + rules.comes.from
+  return at(
+    {
+      ...start,
+      bookings: { ...start.bookings, day: 1, kept: { who, room, at: comes } },
+      keys: { ...start.keys, [room]: { kind: "player", id: "ann" } },
+      players: [{ id: "ann", place: { x: world.desk.x, y: BY_PHONE.y } }],
+    },
+    comes - 1,
+  )
+}
+
+/** Every state from then until they have moved in, with Ann off to where she is in nobody's way. */
+export const movedIn = (
+  who: CallerId,
+  room: string,
+  guests?: readonly Guest[],
+): GameState => {
+  const waits = when(
+    dayOfBooking(who, room, guests),
+    (state) => bookedIn(state)?.plan === "wait",
+  )
+  const goes = when(waits, (state) => bookedIn(state)?.plan === "walk", {
+    inputs: () => ({ ann: PRESS }),
+  })
+  const place = world.rooms["manager-room"].markers.entrance
+  const away = { ...goes, players: [{ id: "ann", place }] }
+  return when(away, (state) => bookedIn(state)?.plan === "stay")
+}

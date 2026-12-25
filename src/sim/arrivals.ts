@@ -158,7 +158,10 @@ const newcomer = (
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
   const others = guests.filter(({ cameLater }) => cameLater)
-  const personality = pick(
+  const { nights: books, nature = {} } = booked
+    ? config.bookings.callers[booked]
+    : {}
+  const anyPersonality = pick(
     unlike(
       Object.keys(config.personalities) as PersonalityId[],
       others.map((each) => each.personality),
@@ -166,18 +169,19 @@ const newcomer = (
   )
   const { traits, random: afterTrait } = traitsFor(1, random, config)
   random = afterTrait
-  const purpose = pick(
+  const anyPurpose = pick(
     unlike(
       Object.keys(config.purposes) as PurposeId[],
       others.map((each) => each.purpose),
     ),
   )
-  const [trait] = traits
+  // All is drawn for each, so that the rest is the same whoever comes.
+  const { trait = traits[0], purpose = anyPurpose } = nature
+  const { personality = anyPersonality } = nature
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
   const stays = draw(nights)
-  const checksOut =
-    today + (booked ? config.bookings.callers[booked].nights : stays)
+  const checksOut = today + (books ?? stays)
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),

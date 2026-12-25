@@ -1,9 +1,10 @@
+import type { PersonalityId, PurposeId, TraitId } from "./guests"
 import type { TimeRange } from "./ranges"
 
 /* Who phones for a room for the next day, and what they are like. */
 
 /** Everybody who may phone: see bookings.ts. */
-export type CallerId = "planner"
+export type CallerId = "planner" | "henParty"
 
 /** What is so of one of them, whoever it is on that day. */
 export type Caller = Readonly<{
@@ -11,11 +12,42 @@ export type Caller = Readonly<{
   pays: number
   /** For how many nights they come. */
   nights: number
+  /** What they are like, where it is always the same. All else is drawn as for anybody. */
+  nature?: Readonly<{
+    personality?: PersonalityId
+    trait?: TraitId
+    purpose?: PurposeId
+  }>
+  /**
+   * There are several who come home singing: how likely that wakes who sleeps behind a
+   * door they pass, in percent, in place of `wakes` in talk.ts. They say good night in
+   * front of their own as well, for all to hear whose doors are within so many tiles.
+   */
+  sings?: Readonly<{
+    wakes: Readonly<{ loudly: number; softly: number }>
+    doorTiles: number
+  }>
+  /** How many things and patches of mud lie on the floor of their room once they go. */
+  leaves?: Readonly<{ strewn: TimeRange; mud: TimeRange }>
 }>
 
 const CALLERS: Readonly<Record<CallerId, Caller>> = {
   // Nothing is wrong with them.
-  planner: { pays: 120, nights: 1 },
+  planner: {
+    ...{ pays: 120, nights: 1 },
+    nature: { personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+  },
+  // Three in one room. They are out from 8 or 10 PM to 1 or 3 AM.
+  henParty: {
+    ...{ pays: 300, nights: 1 },
+    nature: {
+      ...{ personality: "easygoing", trait: "partyAnimal", purpose: "party" },
+    },
+    // Twice as likely and more. Each room has one or two whose doors are so near.
+    sings: { wakes: { loudly: 85, softly: 30 }, doorTiles: 14 },
+    // More than in a room that the storm has been in
+    leaves: { strewn: { from: 6, to: 9 }, mud: { from: 3, to: 6 } },
+  },
 }
 
 export const BOOKINGS = {
@@ -33,6 +65,8 @@ export const BOOKINGS = {
     /** Between which times they come on the next day. */
     // Check-out is over by 11 AM, which leaves an hour to make up the room.
     comes: { from: 12 * 60, to: 17 * 60 } satisfies TimeRange,
+    /** Any of these does, as likely as another. */
+    who: ["planner", "henParty"] satisfies CallerId[] as readonly CallerId[],
     callers: CALLERS,
   },
 }

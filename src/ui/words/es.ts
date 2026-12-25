@@ -218,9 +218,18 @@ export const es: Language = {
       "A las diez ya duermo, y pagaría {{bill}}.",
       "¿Podría guardarme una habitación?",
     ],
+    hensAsk: [
+      "¡Hola! ¡CHICAS, SHHH! ¡Se casa mi hermana!",
+      "Tres, una habitación, una noche: {{bill}}.",
+      "Volveremos tarde. ¿Tiene una para mañana?",
+    ],
     comesTomorrow: ["Estupendo.", "Pues hasta mañana."],
     asksElsewhere: ["Qué lástima.", "Preguntaré en otro sitio."],
     hasBooked: ["Llamé ayer.", "Me guardaba usted una habitación."],
+    hensArrive: [
+      "¡Llamamos ayer! Una habitación para tres.",
+      "Las otras siguen cantando en el taxi.",
+    ],
     turnedAwayBooked: [
       "¡Pero si llamé!",
       "Y yo creyendo que lo había apuntado.",

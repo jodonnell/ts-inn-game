@@ -1003,6 +1003,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "headHurts",
       "heldDoorForYou",
       "helpsHimself",
+      "hensArrive",
+      "hensAsk",
       "hums",
       "humsAgain",
       "isBetter",

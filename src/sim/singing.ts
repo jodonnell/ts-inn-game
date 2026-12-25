@@ -6,7 +6,7 @@ import { numberIn, randomBelow } from "./random"
 import { nearestInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Player, Tipsy } from "./state"
-import { isInStreet, roomAt, type Place, type World } from "./world"
+import { distance, isInStreet, roomAt, type Place, type World } from "./world"
 import { lineSteps } from "./speech"
 import { bodyOf } from "./standing"
 
@@ -163,21 +163,48 @@ const roomsPassed = (
     return isPassed ? [room] : []
   })
 
-/** Which rooms are sung at in a step, by the voice of who passes them. */
-const voicesAt = (
+/** The guest rooms whose doors are near that of another, along the same hallway. */
+const roomsNear = (
+  { guestRooms }: World,
+  own: string,
+  tiles: number,
+  { unitsPerTile }: Config,
+): readonly string[] => {
+  const { hallwayEntrance: from } = guestRooms[own]
+  return Object.keys(guestRooms).filter(
+    (room) =>
+      room !== own &&
+      distance(from, guestRooms[room].hallwayEntrance) <= tiles * unitsPerTile,
+  )
+}
+
+/**
+ * Which rooms are sung at in a step, and how likely that wakes who sleeps there, in
+ * percent: by the voice of who passes them. Those who have booked as several are louder,
+ * and say good night in front of their own door.
+ */
+const wakesAt = (
   world: World,
   before: GameState["guests"],
   after: GameState["guests"],
-): ReadonlyMap<string, keyof typeof SONG> =>
+  config: Config,
+): ReadonlyMap<string, number> =>
   new Map(
-    after.flatMap(({ id, tipsy, place, room }) => {
+    after.flatMap(({ id, tipsy, place, room, booked }) => {
       const was = before.find((each) => each.id === id)
       const voice = tipsy?.voice
+      if (!was || !voice) return []
       const here = roomAt(world, place)
-      if (!was || !voice || roomAt(world, was.place) !== here) return []
-      return roomsPassed(world, here, room, was.place, place).map(
-        (passed) => [passed, voice] as const,
-      )
+      const sings = booked && config.bookings.callers[booked].sings
+      const { wakes } = sings ?? config.singing
+      const isGoingIn = here === room && roomAt(world, was.place) !== here
+      const heard =
+        isGoingIn && sings
+          ? roomsNear(world, room, sings.doorTiles, config)
+          : roomAt(world, was.place) === here
+            ? roomsPassed(world, here, room, was.place, place)
+            : []
+      return heard.map((each) => [each, wakes[voice]] as const)
     }),
   )
 
@@ -220,16 +247,15 @@ export const stepSinging = (
   { step, players, guests, random: drawnBefore }: Around,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
-  const voices = voicesAt(world, before, guests)
+  const wakes = wakesAt(world, before, guests, config)
   let random = drawnBefore
   const next = guests.map((guest) => {
     const { tipsy, place, room } = guest
-    const voice = voices.get(room ?? "")
-    if (voice && room !== null && isAsleep(guest)) {
+    const percent = wakes.get(room ?? "")
+    if (percent !== undefined && room !== null && isAsleep(guest)) {
       const drawn = randomBelow(random, 100)
       random = drawn.random
-      const wakes = drawn.value < config.singing.wakes[voice]
-      if (!wakes) return guest
+      if (drawn.value >= percent) return guest
       return wakeUp(guest, isSomebodyIn(world, players, room), step)
     }
     if (!tipsy) return guest

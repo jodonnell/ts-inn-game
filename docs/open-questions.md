@@ -1388,3 +1388,19 @@ The plan is `docs/outer-loop-plan.md`.
 - (5.1) The price is told as "I'd pay 60", for a stay that wins 4 stars. It goes up and down by their stars as for all.
   Default: so.
 - (5.1) SAVE_VERSION 86, no upgrade. Default: so.
+- (5.2) One guest stands for all three: she asks for the room, has its bed, and is all that one sees of them. She says that
+  the others are still in the taxi. What is missing for three: more than one guest per call who come in together, talk as
+  one at the desk and get one key; one bill for one room, as each guest pays for their own; and beds for three, as a room
+  has one, and others of a room would have to share its desk and wait for each other. Three to look at but one
+  in the rules may be enough. Default: later.
+- (5.2) They go out between 8 and 10 PM and are back between 1 and 3 AM, as all who are here to party. Default: so.
+- (5.2) They wake who sleeps behind a door that they pass with 85% and not 35%, and also those in the next rooms as
+  they come to their own door, however few they passed. Asked to keep it down they wake nobody, but players are mostly in bed by
+  then. Default: so.
+- (5.2) The song has the same words and the one voice of any other. Default: later.
+- (5.2) The room is a ruin from the moment they go down to check out: six to eight things on the floor, three to five patches of mud,
+  used sheets and towels. A player who stands in the room then sees it appear, as with used sheets now. Default: so.
+- (5.2) Not counted yet: a room for 50 earns 100 more by them, and each neighbor who wakes pays 10 less, or 18 in the master bedroom.
+  So yes may be right nearly always, unless the room can't be made up in time for the next guest. That is 5.4. Default:
+  the numbers of the plan.
+- (5.2) SAVE_VERSION is still 86, as nobody has played with it. Default: so.

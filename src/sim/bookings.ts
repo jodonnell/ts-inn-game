@@ -1,6 +1,6 @@
 import { CALLER } from "./booked"
 import { MINUTES_PER_DAY, dayOf, minutesIntoDay, timeOf } from "./clock"
-import type { CallerId, Config } from "./config"
+import type { Config } from "./config"
 import { roomToKeep } from "./freeRooms"
 import { isOnPhone } from "./phone"
 import { numberIn, randomBelow } from "./random"
@@ -32,16 +32,15 @@ export const isOnLine = ({
 const planCall = (
   { kept, random: before }: Bookings,
   day: number,
-  { bookings: { percent, calls, callers } }: Config,
+  { bookings: { percent, calls, who: all } }: Config,
 ): Bookings => {
   const chance = randomBelow(before, 100)
-  const ids = Object.keys(callers) as CallerId[]
-  const who = randomBelow(chance.random, ids.length)
+  const who = randomBelow(chance.random, all.length)
   const minute = numberIn(calls, who.random)
   const at = day * MINUTES_PER_DAY + minute.value
   return {
     ...{ random: minute.random, day },
-    ...(chance.value < percent && { call: { at, who: ids[who.value] } }),
+    ...(chance.value < percent && { call: { at, who: all[who.value] } }),
     ...(kept && { kept }),
   }
 }

@@ -15,6 +15,13 @@ type Booked = Pick<GameState, "bookings">
 /** What each says on the phone, as somebody answers. */
 export const ASKS_TO_BOOK = {
   planner: "plannerAsks",
+  henParty: "hensAsk",
+} as const satisfies Record<CallerId, LineId>
+
+/** And at the desk, as they come for their room. */
+export const COMES_FOR_ROOM = {
+  planner: "hasBooked",
+  henParty: "hensArrive",
 } as const satisfies Record<CallerId, LineId>
 
 /** The room that whoever is on the phone would get, if anybody is. */
