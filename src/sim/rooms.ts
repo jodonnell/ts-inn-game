@@ -958,7 +958,10 @@ const kitchen: RoomPlan = {
   scenery: {
     rugs: [{ ...box(2, 2.5, 8, 0.9), kind: "runner" }],
     standing: [],
-    hanging: [{ x: 1, y: 3.7, facing: "east", width: 1, kind: "notes" }],
+    hanging: [
+      { x: 1, y: 3.7, facing: "east", width: 1, kind: "shelf" },
+      { x: 8.75, y: 1, facing: "south", width: 0.9, kind: "notes" },
+    ],
     onTop: [
       { x: 10.35, y: 4.4, kind: "mug" },
       { x: 10.65, y: 4.6, kind: "mug" },
