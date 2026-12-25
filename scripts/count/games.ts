@@ -1,5 +1,7 @@
+import { PLAYERS as SEATS } from "@/src/session/together"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
+import { NO_INPUT } from "@/src/sim/input"
 import { amountFor, eveningBill, moneyOf, sumOf } from "@/src/sim/money"
 import { isTaken } from "@/src/sim/freeRooms"
 import { isRunning, type Machine } from "@/src/sim/laundry"
@@ -13,6 +15,9 @@ import { tick } from "@/src/sim/tick"
 import { isRailBare } from "@/src/sim/towels"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { Bot, type Does, type Habits } from "./bot"
+
+/** Who plays, by the id that somebody alone has in the game, so that it opens there. */
+const ME = SEATS[1]
 
 /*
  * Whole games, from the first morning to the evening of a day, by the rules alone: the bot
@@ -75,7 +80,7 @@ export type Evening = Readonly<{
 /** In steps. A day that takes longer never ends, as the bot is stuck. */
 const LONGEST_DAY = 1.5 * CONFIG.stepsPerDay
 
-type Day = Readonly<{
+export type Day = Readonly<{
   /** As the shop opens in the evening, and as the bill was still to pay. */
   state: GameState
   before: GameState
@@ -104,7 +109,7 @@ const isStalled = (state: GameState, config: Config): boolean => {
 }
 
 /** Plays on until the shop opens in the evening. */
-const playDay = (
+export const playDay = (
   begun: GameState,
   bot: Bot,
   seed: number,
@@ -116,7 +121,7 @@ const playDay = (
     if (pageOf(state.players[0]) === "mortgage") before = state
     const was = state.guests
     const input = bot.play(state, seed, () => null)
-    state = tick(inn, state, { me: input }, config)
+    state = tick(inn, state, { [ME]: input }, config)
     gaveUp += state.guests.filter(
       ({ id, says }) =>
         says?.line === "givesUp" &&
@@ -132,6 +137,35 @@ const playDay = (
   return { state, before, bot, gaveUp, stalled }
 }
 
+type Buys = Parameters<Bot["play"]>[2]
+/** Shops until the player says goodnight. */
+const shutShop = (
+  { state: open, bot }: Day,
+  seed: number,
+  buys: Buys,
+  config: Config,
+): GameState => {
+  let state = open
+  while (pageOf(state.players[0]) === "shop")
+    state = tick(
+      ...([inn, state, { [ME]: bot.play(state, seed, buys) }] as const),
+      config,
+    )
+  return state
+}
+
+/** The morning after a day on which nothing is bought, as the player gets up. */
+export const morningAfter = (
+  day: Day,
+  seed: number,
+  config: Config = CONFIG,
+): GameState => {
+  let state = shutShop(day, seed, () => null, config)
+  while (state.players[0].inBed !== undefined)
+    state = tick(inn, state, { [ME]: NO_INPUT }, config)
+  return state
+}
+
 export type Watch = (failed: Readonly<Record<string, number>>) => void
 
 /** The first day, which is the same whatever is bought later. */
@@ -141,7 +175,7 @@ export const beginGame = (
   config: Config = CONFIG,
 ): Day =>
   playDay(
-    createGame(inn, { seed, players: ["me"] }),
+    createGame(inn, { seed, players: [ME] }),
     ...([new Bot(habits, seed, config), seed, config] as const),
   )
 
@@ -199,7 +233,7 @@ export const playOn = (
   let left = [...plan.buys]
   for (let day = 0; ; day += 1) {
     const bought: string[] = []
-    const buys = (_: GameState, choices: readonly string[]): string | null => {
+    const buys: Buys = (_, choices) => {
       for (const [i, want] of left.entries()) {
         const found = choices.find(
           (each) => each === want || each.startsWith(`${want}:`),
@@ -214,12 +248,7 @@ export const playOn = (
       }
       return null
     }
-    let { state } = today
-    while (pageOf(state.players[0]) === "shop")
-      state = tick(
-        ...([inn, state, { me: today.bot.play(state, seed, buys) }] as const),
-        config,
-      )
+    const state = shutShop(today, seed, buys, config)
     evenings.push(eveningOf(day, today, { kept: state, bought }, config))
     watch(today.bot.failed)
     if (day === lastDay) return evenings

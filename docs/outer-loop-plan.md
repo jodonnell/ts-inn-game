@@ -128,7 +128,7 @@ thing that can be felt the next morning, by a number that is in `CONFIG` already
       everybody would buy first gets dearer.
       _Growing now beats hoarding, and money runs short. But relief isn't paid back in money: that waits for what a person
       makes of it. See below._
-- [ ] 4.2 **A save code from Saturday morning**, so that nobody has to play the first day again to try this.
+- [x] 4.2 **A save code from Saturday morning**, so that nobody has to play the first day again to try this.
 
 #### What the count says
 
@@ -207,7 +207,17 @@ A good player spends 57% of the day on what must be done with three rooms, 73% w
 from 3.1 to 2.6 and 2.5, which costs most of what a room brings in. That depends on the order in which the bot
 works: it sweeps the cobwebs in the rooms last, and those are what guests mind most.
 
-**Stop here and play it.** Five days are about 45 minutes.
+**Stop here and play it.** Five days are about 45 minutes. To start on Saturday at 6 AM, after a decent Friday, with $128 and
+nothing bought:
+
+1. This plays Friday and copies the code, in some 10 seconds:
+   `npm run in-turn -- node scripts/count/run.mjs saturday 3 | tail -1 | pbcopy`. Without `| tail -1 | pbcopy` it also says what
+   the inn is like that morning.
+2. `npm run dev`, and open the address that it prints.
+3. "Bring in a game from another computer", paste the code, "Bring it in", and then "Continue". If a game alone is saved in that
+   browser already, it asks first, as this one takes its place.
+
+The code is for one player. It gets old whenever `SAVE_VERSION` rises: then make it again.
 
 ## What to look for as you play
 
