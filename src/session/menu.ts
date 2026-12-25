@@ -367,6 +367,17 @@ export const createMenu = ({
     playAlone() {
       if (view.kind === "main") startOrAsk()
     },
+    /** Plays on from a state that is only to try something out, and saves none of it. */
+    rehearse(from: GameState) {
+      const players = { [PLAYERS[1]]: controls }
+      const game = createLocalGame({ seed: seed(), from, players })
+      isSaved = false
+      const nobody = { isLost: false, friend: null, news: null }
+      play(
+        { kind: "playing", seat: 1, game, ...nobody },
+        { keep: () => false, hasMoved: () => false },
+      )
+    },
     /** Says yes to a new game in place of the saved one. */
     startAnew() {
       if (view.kind !== "anew") return
