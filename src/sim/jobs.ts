@@ -5,6 +5,7 @@ import { isBroken } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { freshPot } from "./pot"
+import { basinWithRing, RING_JOB } from "./ring"
 import { shared } from "./shared"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
@@ -12,13 +13,14 @@ import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
  * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
- * box, a cobweb, or a floorboard.
+ * box, a drain with a ring in it, a cobweb, or a floorboard.
  */
 export type Job = Rect &
   Readonly<{
     id: string
     type:
-      Fixture["type"] | "mud" | "toilet" | "fire" | "fuses" | "web" | "board"
+      | Fixture["type"]
+      | ("mud" | "toilet" | "fire" | "fuses" | "ring" | "web" | "board")
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -104,6 +106,21 @@ const fusesIn = (
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
 
+/** The basin that a ring is down the drain of, if it is in this room. It isn't one while that is up. */
+const drainsIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  { ring: { workSteps } }: Config,
+): Job[] => {
+  const at = basinWithRing(world, state)
+  if (!state.ring || state.ring.up !== undefined) return []
+  if (at?.bathroom !== room) return []
+  const { x, y, width, height } = at.basin
+  const { work } = state.ring
+  return [{ x, y, width, height, id: RING_JOB, type: "ring", workSteps, work }]
+}
+
 /** The cobwebs that hang in a room. */
 const websIn = (
   { rooms }: World,
@@ -151,7 +168,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, its drain, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -171,6 +188,7 @@ export const jobsIn = (
   ...toiletsIn(world, state, room, config),
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
+  ...drainsIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -192,14 +210,17 @@ export const workOn = (
     mud,
     webs,
     boards,
+    ring,
   }: Pick<
     GameState,
-    "fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards"
+    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
+    | "ring"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
   if (id === FUSES) return workOnFuses({ power })
+  if (id === RING_JOB) return ring?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

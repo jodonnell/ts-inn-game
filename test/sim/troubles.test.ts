@@ -234,6 +234,25 @@ describe("the power on a later day", () => {
   })
 })
 
+describe("a ring on a later day", () => {
+  const { ring: rules } = CONFIG.troubles
+
+  it("is lost on some days without other trouble, about as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.ringAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(rules.percent * 0.6)
+    expect(share).toBeLessThan(rules.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const comes = troubles.ringAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(rules.comes.from)
+      expect(comes).toBeLessThan(rules.comes.to)
+    }
+    expect(rules.comes.to).toBeLessThan(CONFIG.ring.until)
+  })
+})
+
 describe("a mouse on a later day", () => {
   const { mouse: rules } = CONFIG.troubles
   const day = 2

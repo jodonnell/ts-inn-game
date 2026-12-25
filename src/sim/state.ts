@@ -460,6 +460,19 @@ export type Troubles = Readonly<{
   cutAt?: number
   /** When a mouse comes in, on a day without rain. It is missing if none does. */
   mouseAt?: number
+  /** When somebody's ring goes down a drain. It is missing if none does, or one has. */
+  ringAt?: number
+}>
+
+/** A guest's ring that is down the drain of their basin: see ring.ts. */
+export type Ring = Readonly<{
+  /** The guest whose it is, and the step of the first state in which it is there. */
+  by: string
+  since: number
+  /** How many steps of work the drain has had. */
+  work: number
+  /** The step of the first state in which it is up, to be caught. It is missing if it isn't. */
+  up?: number
 }>
 
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
@@ -558,6 +571,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null while none is down a drain. */
+  ring: Ring | null
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

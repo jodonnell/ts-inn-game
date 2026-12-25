@@ -17,6 +17,7 @@ import { isReserved } from "../reserved"
 import { amountFor, moneyOf } from "../money"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
+import { basinOf } from "../ring"
 import { seatWith } from "../seats"
 import type { GameState, Power, Whereabouts } from "../state"
 import { isDownstairs, isFetchingCoffee } from "../stays"
@@ -140,6 +141,20 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (wants?.work ?? 0) < stepsToUnblock(state, guest, config)
     )
   })
+}
+
+/** A ring is in the drain of who is there, and has not been for longer than it can be. */
+const isRingRight: Rule = (world, { step, ring, guests }) => {
+  if (!ring) return true
+  const guest = guests.find(({ id }) => id === ring.by)
+  return (
+    guest !== undefined &&
+    guest.room !== null &&
+    basinOf(world, guest.room) !== undefined &&
+    ring.since <= step &&
+    (ring.up ?? ring.since) >= ring.since &&
+    (ring.up ?? ring.since) <= step
+  )
 }
 
 /** Only an open door is left so. */
@@ -307,8 +322,9 @@ const areTakingsRight: Rule = (_, state, config) => {
     moneyOf(state) >= 0 &&
     payers.size === payments.length &&
     payments.every(
-      ({ paidAt, amount, fullPrice, stars }) =>
-        paidAt <= step && amount === amountFor(fullPrice, stars, config),
+      ({ paidAt, amount, fullPrice, stars, reasons }) =>
+        paidAt <= step &&
+        amount === amountFor(fullPrice, stars, config, reasons),
     ) &&
     guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
   )
@@ -396,7 +412,7 @@ const RULES: readonly Rule[] = [
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight, isRingRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

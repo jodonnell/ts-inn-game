@@ -51,6 +51,7 @@ export const isLikely = (guest: Guest) => {
   const hasAsked = guest.wants !== undefined || guest.lateWish === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
+  if (guest.ring && room === null) return false
   if (hasAsked && (room === null || guest.calledAt === undefined)) return false
   if (wasHere && guest.cameLater) return false
   if (plan === "comeIn")

@@ -14,6 +14,7 @@ import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
+import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
 import type { GameState, Player } from "./state"
 import {
@@ -55,6 +56,7 @@ export type Did =
   | HushTap
   | CalmTap
   | ChatTap
+  | CatchTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>

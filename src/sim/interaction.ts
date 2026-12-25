@@ -22,6 +22,7 @@ import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
+import { catchTapOf, type CatchTap } from "./ring"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -70,6 +71,7 @@ export type TapTarget =
   | CalmTap
   | ChatTap
   | BedtimeTap
+  | CatchTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -273,6 +275,8 @@ export const canAct = (
  * it, though not from behind the counter. During the opening scene interact only asks
  * to skip that: see scene.ts.
  *
+ * A ring that has come up is caught ahead of all else: see ring.ts.
+ *
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
  *
@@ -286,6 +290,9 @@ export const interactionsOf = (
   config: Config,
 ): Interactions => {
   if (!canAct(state, player)) return { tap: null, hold: null }
+  // It is only up for a moment, so nothing else gets in the way of that press.
+  const caught = catchTapOf(world, state, player.place, config)
+  if (caught) return { tap: caught, hold: null }
   const tap = tapTarget(world, state, player, config)
   // The stove stands beside the rack, where a key is to be had at once.
   const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"

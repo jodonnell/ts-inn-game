@@ -36,5 +36,12 @@ export const TROUBLES = {
       // While guests are up, to see it
       comes: { from: 9 * 60, to: 18 * 60 },
     },
+    /** The wedding ring that goes down a drain: see ring.ts for the rest of it. */
+    ring: {
+      /** It does on so many days of a hundred, on which nothing else goes wrong, */
+      percent: 15,
+      /** from one of these times on, once a guest is in their room, in minutes after midnight. */
+      comes: { from: 9 * 60, to: 16 * 60 },
+    },
   },
 }

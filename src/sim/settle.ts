@@ -12,6 +12,7 @@ import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
 import type { GameState } from "./state"
+import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
 import {
   answer,
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "ring"
 >
 
 /**
@@ -79,7 +81,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras } = state
+  const { extras, ring } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -121,6 +123,8 @@ export const settle = (
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
+        case "catchRing":
+          return catchRing(world, current, step + 1, config)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
@@ -181,7 +185,7 @@ export const settle = (
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
-      ...{ closedRooms, reopensOn, innOwns, extras },
+      ...{ closedRooms, reopensOn, innOwns, extras, ring },
       players: stepped.map(({ player }) => player),
     },
   )

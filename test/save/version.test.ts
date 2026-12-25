@@ -269,6 +269,7 @@ const SHAPE = [
   "guests[][12].outing.at: number",
   "guests[][12].outing.lasts: number",
   "guests[][12].passed: boolean",
+  "guests[][12].ring: string",
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
@@ -472,6 +473,11 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "ring.by: string",
+  "ring.since: number",
+  "ring.up: number",
+  "ring.work: number",
+  "ring: null",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -491,6 +497,7 @@ const SHAPE = [
   "troubles.rain.from: number",
   "troubles.rain.until: number",
   "troubles.random: number",
+  "troubles.ringAt: number",
   "visit.alone: boolean",
   "visit.served: number",
   "visit.told: number",
@@ -889,8 +896,14 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  // A ring is to go down a drain, and is up there, and another is back.
+  const ringComes: GameState = {
+    ...{ ...known, troubles: { ...known.troubles, ringAt: DAY } },
+    ring: { by: known.guests[0].id, since: 1, work: 1, up: 2 },
+    guests: known.guests.map((each) => ({ ...each, ring: "back" })),
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, ringComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +936,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -988,6 +1001,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsCobwebSweptLate",
       "getsCoffee",
       "getsCoffeeLate",
+      "getsRingBack",
       "getsSheets",
       "getsSheetsLate",
       "getsTheKids",
@@ -1042,6 +1056,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "muchToSee",
       "mustNotBeLate",
       "nearlyAsleep",
+      "needsPlunger",
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
@@ -1060,6 +1075,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "ringIsGone",
+      "ringWentDown",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
@@ -1083,6 +1100,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stubbedMyToe",
       "thanksOnPhone",
       "thereAreMore",
+      "thereItIs",
+      "thirtyYears",
       "toBackOfLine",
       "toiletRunsOver",
       "toiletWorks",

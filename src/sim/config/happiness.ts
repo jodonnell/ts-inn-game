@@ -61,6 +61,9 @@ export const HAPPINESS = {
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: 1,
     notMadeUp: -1,
+    /** Their ring was got out of the drain, or is gone for good: see ring.ts. */
+    ringBack: 1,
+    ringLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,
