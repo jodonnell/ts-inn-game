@@ -11,6 +11,7 @@ import {
   HOUR,
   minutesOf,
   NOBODY_COMES,
+  NO_TROUBLE,
 } from "./saturday"
 import { allDone } from "./allDone"
 
@@ -25,6 +26,7 @@ export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
   const game = createGame(world, { seed, players: ["ann"] })
   const empty: GameState = {
     ...{ ...game, guests: [], mud: [], ...NOBODY_COMES, ...ALL_REPAIRED },
+    troubles: { ...NO_TROUBLE.troubles, day },
     keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
