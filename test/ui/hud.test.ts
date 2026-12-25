@@ -1295,6 +1295,13 @@ describe("the bell of the plaque", () => {
     expect(isShaking(at(later, waits))).toBe(false)
     expect(isShaking(at(later + 1, isImpatient))).toBe(true)
     expect(isShaking(at(2 * later + 1, isImpatient))).toBe(false)
+    // Or it is stuck, and rings by itself.
+    const stuck = (step: number) => ({
+      ...gameWith({ ann }, { step, guests: [] }),
+      bell: { since: 5 * later },
+    })
+    expect(isShaking(stuck(5 * later - 1))).toBe(false)
+    expect(isShaking(stuck(5 * later + 1))).toBe(true)
     // It has rung before they came into the game.
     expect(bell()(at(2, waits))).toBe(false)
   })

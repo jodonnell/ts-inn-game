@@ -1,5 +1,5 @@
 import type { Frame } from "@/src/render/frame"
-import { isBellRung } from "@/src/session/bell"
+import { isBellRung, stuckRingOf } from "@/src/session/bell"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -243,7 +243,12 @@ export const createHud = (
   return () => {
     const frame = pictures.latest()?.frame
     if (frame?.current === seen) return hud
-    if (seen && frame && isBellRung(seen, frame.current, CONFIG))
+    if (
+      seen &&
+      frame &&
+      (isBellRung(seen, frame.current, CONFIG) ||
+        stuckRingOf(seen, frame.current, CONFIG) > 0)
+    )
       rungAt = frame.current.step
     seen = frame?.current
     const now = frame && hudOf(world, frame, playerId, CONFIG)

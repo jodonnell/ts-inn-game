@@ -16,6 +16,7 @@ import { createClockViews } from "./clocks"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { createPhoneView } from "./deskPhone"
+import { createStuckBellView } from "./stuckBell"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
@@ -151,6 +152,7 @@ export const createInnScene = (
   inn.add(mice.group, geese.group, flood.group)
 
   const showPhone = createPhoneView(stage, crowd.handsetOf)
+  const showStuckBell = createStuckBellView(stage)
   const showMachines = createMachineViews(stage)
   const looseThings = createLooseThings(stage, crowd.keyOf, props)
 
@@ -287,6 +289,7 @@ export const createInnScene = (
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
+      showStuckBell?.(frame, reducedMotion)
       showKeys(frame, map)
       looseThings.show(current, shown, map)
       light.showGlows(frame, shown, reducedMotion, now)
