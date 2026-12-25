@@ -998,13 +998,21 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const).flatMap(
-        (job) => [words.job(job), words.working(job)],
-      ),
+      ...(
+        [
+          "mud",
+          "bed",
+          "coffee",
+          "toilet",
+          "fire",
+          "fuses",
+          "looseFuses",
+        ] as const
+      ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
-          ...(["greet", "calm", "hush"] as const),
+          ...(["greet", "calm", "hush", "takeTeeth", "showTeeth"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
@@ -1110,6 +1118,8 @@ describe.each([
       "The mouse was chased out of their room in no time.",
       "They saw a mouse running about the inn.",
       "A goose bit them.",
+      "The lights went out during their séance.",
+      "They held a séance, and it went well.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1149,6 +1159,8 @@ describe.each([
       "Echaron al ratón de su habitación enseguida.",
       "Vio un ratón suelto por la posada.",
       "Le mordió un ganso.",
+      "Se fue la luz en plena sesión de espiritismo.",
+      "Su sesión de espiritismo salió bien.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1195,6 +1207,7 @@ describe.each([
           "doorLeftOpen",
         ],
         ...["mouse", "mouseGoneAtOnce", "sawMouse", "gooseBit"],
+        ...["sawGhost", "goodSeance"],
         ...["lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const

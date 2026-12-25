@@ -45,6 +45,7 @@ import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
 import { stepStormDamage } from "./stormDamage"
+import { stepSeance } from "./seance"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepSleepers } from "./waking"
@@ -232,10 +233,12 @@ const stepPlay = (
     ...walked,
     players: shared(state.players, seeOff(world, state.mice, walked)),
   }
-  return follow(AFTER_WALKING, world, seenOff, config, {
+  const followed = follow(AFTER_WALKING, world, seenOff, config, {
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
+  // Apart from these, as it takes itself out of the state once it is over
+  return stepSeance(world, followed, worked, config)
 }
 
 /**

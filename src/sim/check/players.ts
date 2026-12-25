@@ -44,7 +44,7 @@ const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
-  ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
+  ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0, theFuses: 0 },
   neverAgain: 0,
 }
 /** All that a player can have over their head. */

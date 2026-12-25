@@ -10,6 +10,7 @@ import { answersWithInteract, interactionsOf } from "./interaction"
 import type { KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
+import type { TeethTap } from "./teeth"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, type PageDeed } from "./report"
@@ -54,6 +55,7 @@ export type Did =
   | PhoneTap
   | HushTap
   | CalmTap
+  | TeethTap
   | ChatTap
   | Outcome
   | PageDeed

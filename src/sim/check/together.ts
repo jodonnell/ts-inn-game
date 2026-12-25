@@ -70,6 +70,33 @@ const areEventsInTime: Rule = (_, state, config) => {
   )
 }
 
+/**
+ * Who sits in a séance is there, each once, with no other seat than theirs, and whoever
+ * has the teeth plays. It is held with the power on.
+ */
+const isSeanceRight: Rule = (
+  world,
+  { seance, guests, players, power, step },
+) => {
+  if (!seance) return true
+  const { circle, since, loose, teeth } = seance
+  return (
+    since <= step &&
+    (loose?.since ?? 0) <= step &&
+    !(power && "out" in power) &&
+    areAllDifferent(circle.map(({ guest }) => guest)) &&
+    circle.every(({ guest: id, seat }) => {
+      const guest = guests.find((each) => each.id === id)
+      return (
+        guest !== undefined &&
+        seatWith(world, seat) !== undefined &&
+        (guest.seat === undefined || guest.seat === seat)
+      )
+    }) &&
+    (teeth.by === undefined || players.some(({ id }) => id === teeth.by))
+  )
+}
+
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
@@ -396,7 +423,7 @@ const RULES: readonly Rule[] = [
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight],
+  ...[areRepairsRight, areExtrasRight, isCoffeeRight, isSeanceRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

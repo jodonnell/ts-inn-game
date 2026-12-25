@@ -100,6 +100,20 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
+  /** Said by one in a séance, in turns: see seance.ts. */
+  | "isAnybodyThere"
+  | "somethingChatters"
+  | "thatWasMyKnee"
+  | "askWhereTheSpoonsAre"
+  | "holdsMyHand"
+  /** The same as the lights flicker, */
+  | "itHearsUs"
+  /** shouted once they are out, and said a while after, */
+  | "itIsInTheRoom"
+  | "wantsAnotherRoom"
+  /** as they see what haunted them, and if nothing did in the end. */
+  | "areThoseMine"
+  | "sheSaidGoodnight"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** And said through their door once they are rid of it, and if that was at once. */
@@ -301,7 +315,12 @@ export type HushId = "keepItDown"
  * once the children have left: see morningAfter.ts.
  */
 export type OwnWordId =
-  "andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain"
+  | "andStayOut"
+  | "theDoor"
+  | "andStayShut"
+  | "theLights"
+  | "theFuses"
+  | "neverAgain"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -498,6 +517,16 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
+  isAnybodyThere: plain(17, 21),
+  somethingChatters: plain(38),
+  thatWasMyKnee: plain(19, 24),
+  askWhereTheSpoonsAre: plain(43),
+  holdsMyHand: plain(36),
+  itHearsUs: shouted(29),
+  itIsInTheRoom: shouted(34),
+  wantsAnotherRoom: plain(23, 35),
+  areThoseMine: plain(3, 28),
+  sheSaidGoodnight: plain(31, 27),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),

@@ -301,3 +301,26 @@ describe("a mouse on a later day", () => {
     }
   })
 })
+
+describe("a séance on a later day", () => {
+  const { seance } = CONFIG.troubles
+
+  it("comes on some days with nothing else, about as often as it says", () => {
+    const days = [1, 2, 3, 4, 5, 6].flatMap((seed) => drawnOn(seed))
+    const all = days.filter(({ troubles }) => troubles.seanceAt !== undefined)
+    const share = (100 * all.length) / days.length
+    expect(share).toBeGreaterThan(seance.percent * 0.6)
+    expect(share).toBeLessThan(seance.percent * 1.4)
+    for (const { troubles } of all) {
+      expect(troubles.rain ?? troubles.mouseAt).toBeUndefined()
+      const comes = troubles.seanceAt! - troubles.day * DAY
+      expect(comes).toBeGreaterThanOrEqual(seance.comes.from)
+      expect(comes).toBeLessThan(seance.comes.to)
+    }
+  })
+
+  it("is over with the lights back before that day is", () => {
+    const { comes, tries, lasts, darkFor } = seance
+    expect(comes.to + tries + lasts + darkFor).toBeLessThan(DAY)
+  })
+})

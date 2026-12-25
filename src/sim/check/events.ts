@@ -11,6 +11,7 @@ import type {
   Maid,
   Power,
   Phone,
+  Seance,
   Troubles,
   Visit,
 } from "../state"
@@ -59,6 +60,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "seance"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -168,14 +170,37 @@ export const eventsIn = (
       rain: maybe(where(isShift, ({ from, until }) => from < until)),
       cutAt: maybe(isMinute),
       mouseAt: maybe(isMinute),
+      seanceAt: maybe(isMinute),
+      lightsBackAt: maybe(isMinute),
     }),
-    ({ day, rain, cutAt, mouseAt }) =>
-      (rain === undefined || mouseAt === undefined) &&
+    ({ day, rain, cutAt, mouseAt, seanceAt, lightsBackAt }) =>
+      [rain, mouseAt, seanceAt].filter((each) => each !== undefined).length <=
+        1 &&
       (cutAt === undefined ||
         (rain !== undefined && cutAt >= rain.from && cutAt < rain.until)) &&
-      [rain?.from, rain?.until, mouseAt].every(
+      [rain?.from, rain?.until, mouseAt, seanceAt, lightsBackAt].every(
         (at) => at === undefined || dayOf(at, config) === day,
       ),
+  )
+
+  /** The fuses work loose in it, so it isn't held in an inn without any. */
+  const isSeance = where(
+    recordOf<Seance>({
+      random: isRandom,
+      since: isStep,
+      until: isMinute,
+      circle: listOf(recordOf({ guest: isId, seat: isId })),
+      next: whole(0, MOST_STEPS + config.troubles.seance.fuses.first),
+      loose: maybe(
+        recordOf({
+          since: isStep,
+          work: whole(0, config.troubles.seance.fuses.workSteps - 1),
+        }),
+      ),
+      teeth: recordOf<Seance["teeth"]>({ at: isPlace, by: maybe(isId) }),
+      shownTo: maybe(isId),
+    }),
+    ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
   )
 
   const isSmoking: Is<"onWay" | number> = (data) =>
@@ -223,6 +248,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    seance: maybe(isSeance),
     phone: isPhone,
     maid: isMaid,
   }

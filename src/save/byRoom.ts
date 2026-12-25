@@ -401,6 +401,15 @@ const fixturesInInn = ({ rooms }: World, saved: unknown) => {
   )
 }
 
+/** A saved séance, with the place of what makes its noises on the map again. */
+const withTeethInInn = (world: World, seance: Record<string, unknown>) => {
+  const teeth = asRecord(seance.teeth)
+  return {
+    ...seance,
+    teeth: { ...teeth, at: inInn(world, teeth.at as RoomPlace) },
+  }
+}
+
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -435,6 +444,13 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
+  seance: state.seance && {
+    ...state.seance,
+    teeth: {
+      ...state.seance.teeth,
+      at: byRoom(world, state.seance.teeth.at),
+    },
+  },
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -661,6 +677,9 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
+      ...(state.seance !== undefined && {
+        seance: withTeethInInn(world, asRecord(state.seance)),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

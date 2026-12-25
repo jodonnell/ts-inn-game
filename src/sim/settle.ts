@@ -11,6 +11,7 @@ import { payEvening } from "./money"
 import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
+import { tapTeeth } from "./teeth"
 import type { GameState } from "./state"
 import type { Stepped, Did } from "./stepPlayer"
 import {
@@ -61,6 +62,7 @@ type Shared = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "seance"
 >
 
 /**
@@ -121,6 +123,9 @@ export const settle = (
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
+        case "takeTeeth":
+        case "showTeeth":
+          return tapTeeth(current, did, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
@@ -182,6 +187,7 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras },
+      ...(state.seance && { seance: state.seance }),
       players: stepped.map(({ player }) => player),
     },
   )

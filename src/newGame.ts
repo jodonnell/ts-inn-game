@@ -15,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
+import { isEvent, laterDay } from "./sim/laterDay"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -58,6 +59,22 @@ const seatOf = (text: string | null): Seat | null =>
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/**
+ * With `?event=seance`, and `&day=3` for a day of its own, a development build begins new
+ * games shortly before that event of a later day. It is missing otherwise.
+ */
+const beginLater = () => {
+  const event = searchParams().get("event")
+  if (import.meta.env.MODE === "production" || !event || !isEvent(event))
+    return undefined
+  const day = searchParams().get("day")
+  return (players: readonly string[]) =>
+    laterDay(innWorld, {
+      ...{ seed: newSeed(), players, event },
+      ...(day && { day: Number(day) }),
+    })
+}
 
 type ShowGameOptions = Readonly<{
   game: Game
@@ -208,6 +225,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
+    begin: beginLater(),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -235,6 +253,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
+      begin: beginLater(),
       controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {

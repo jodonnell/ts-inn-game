@@ -11,6 +11,7 @@ import { MOUSE_SCREAMS } from "@/src/sim/mice"
 import { MINDS } from "@/src/sim/minding"
 import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
+import { SEANCE_LINES } from "@/src/sim/seance"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
@@ -53,6 +54,7 @@ describe("the dialogue", () => {
       ...SHOUTS,
       ...FLOOD_SHOUTS,
       ...SURPRISES,
+      ...SEANCE_LINES,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye

@@ -1,6 +1,7 @@
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { goesOn } from "./laundry"
+import { beginSeance } from "./seance"
 import { bringMouse } from "./pileUp"
 import { cutPower, isPowerOut } from "./power"
 import { numberIn, randomBelow } from "./random"
@@ -19,11 +20,17 @@ import type { World } from "./world"
 const drawFor = (
   day: number,
   drawnBefore: number,
-  { troubles: { rain, powerCut, mouse } }: Config,
+  { troubles: { rain, powerCut, mouse, seance } }: Config,
 ): Troubles => {
   const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= rain.percent + mouse.percent)
+  const others = rain.percent + mouse.percent
+  if (chance.value >= others + seance.percent)
     return { random: chance.random, day }
+  if (chance.value >= others) {
+    const comes = numberIn(seance.comes, chance.random)
+    const seanceAt = day * MINUTES_PER_DAY + comes.value
+    return { random: comes.random, day, seanceAt }
+  }
   if (chance.value >= rain.percent) {
     const comes = numberIn(mouse.comes, chance.random)
     const mouseAt = day * MINUTES_PER_DAY + comes.value
@@ -65,7 +72,7 @@ export const stepTrouble = (
   config: Config,
 ): GameState => {
   const { step, playFrom, troubles } = state
-  const { rain, cutAt, mouseAt } = troubles
+  const { rain, cutAt, mouseAt, seanceAt, lightsBackAt } = troubles
   const now = timeOf(state, config)
   const isNow = (at: number | undefined) =>
     at !== undefined &&
@@ -73,6 +80,10 @@ export const stepTrouble = (
     timeOf({ step: step - 1, playFrom }, config) < at
   if (isNow(cutAt)) return cutPower(state)
   if (isNow(mouseAt)) return bringMouse(world, state, config)
-  if (!isNow(rain?.until) || !isPowerOut(state)) return state
+  const { tries } = config.troubles.seance
+  if (seanceAt !== undefined && now >= seanceAt && now < seanceAt + tries)
+    return beginSeance(world, state, config)
+  const isBack = isNow(rain?.until) || isNow(lightsBackAt)
+  if (!isBack || !isPowerOut(state)) return state
   return { ...state, power: { back: step }, laundry: goesOn(state, config) }
 }

@@ -740,6 +740,16 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins shortly before an event of a later day, if asked to", async () => {
+    const address = "/?new&e2e=1&event=seance&day=3"
+    window.history.replaceState(null, "", address)
+    await start()
+    const { troubles, players } = stateNow()!
+    expect(troubles.day).toBe(3)
+    expect(troubles.seanceAt).toBeDefined()
+    expect(players).toHaveLength(1)
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false

@@ -23,6 +23,7 @@ import { nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
+import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
 import { hushTapOf, type HushTap } from "./singing"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
@@ -70,6 +71,7 @@ export type TapTarget =
   | CalmTap
   | ChatTap
   | BedtimeTap
+  | TeethTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -178,10 +180,22 @@ const tapTarget = (
   const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
+  // Both hands are needed for them, as they bite.
+  if (state.seance?.teeth.by === player.id) {
+    const show = showTeethTapOf(world, state, place, config)
+    if (show) return show
+    const doors = world.rooms[room].doors.flatMap((door) => {
+      const tap = doorTapOf(world, door, state, config)
+      return tap ? [{ ...door, tap }] : []
+    })
+    return nearestInReach(place, doors, config)?.tap ?? null
+  }
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0
   /** Also with sheets or towels in hand, there is one free for the others. */
   const isLaundry = hasOnlyLaundry(state, player.id)
+  const teeth = isEmpty ? takeTeethTapOf(world, state, place, config) : null
+  if (teeth) return teeth
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve

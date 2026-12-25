@@ -18,7 +18,14 @@ export type Job = Rect &
   Readonly<{
     id: string
     type:
-      Fixture["type"] | "mud" | "toilet" | "fire" | "fuses" | "web" | "board"
+      | Fixture["type"]
+      | "mud"
+      | "toilet"
+      | "fire"
+      | "fuses"
+      | "looseFuses"
+      | "web"
+      | "board"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -26,6 +33,9 @@ export type Job = Rect &
     /** Its room is under water, and it is worked on from anywhere in there. */
     floods?: true
   }>
+
+/** The id of the job that fuses are which work loose in a séance: see seance.ts. */
+export const LOOSE_FUSES = "loose-fuses"
 
 /** The id of the job that the blocked toilet of a guest room is. */
 export const toiletIdOf = (room: string) => `toilet-${room}`
@@ -90,16 +100,24 @@ const firesIn = (
   ]
 }
 
-/** The fuse box, if it is in this room and the power is out. */
+/** The fuse box, if it is in this room and the power is out, or the fuses are loose. */
 const fusesIn = (
   world: World,
   state: GameState,
   room: string,
-  { power: { workSteps } }: Config,
+  { power: { workSteps }, troubles: { seance } }: Config,
 ): Job[] => {
   const { fuseBox } = world
-  if (!fuseBox || !isPowerOut(state)) return []
+  const loose = state.seance?.loose
+  if (!fuseBox || (!isPowerOut(state) && !loose)) return []
   if (roomAt(world, middleOf(fuseBox)) !== room) return []
+  if (loose && !isPowerOut(state))
+    return [
+      {
+        ...{ ...fuseBox, id: LOOSE_FUSES, type: "looseFuses" },
+        ...{ workSteps: seance.fuses.workSteps, work: loose.work },
+      },
+    ]
   const work = workOnFuses(state)
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
@@ -192,14 +210,17 @@ export const workOn = (
     mud,
     webs,
     boards,
+    seance,
   }: Pick<
     GameState,
-    "fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards"
+    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
+    | "seance"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
   if (id === FUSES) return workOnFuses({ power })
+  if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0
