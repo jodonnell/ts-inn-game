@@ -23,7 +23,7 @@ const menu = {
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
   ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
   ...{ getCode: vi.fn(), enterSaveCode: vi.fn(), bringIn: vi.fn() },
-  ...{ isOnline: () => false, open() {}, dispose() {} },
+  ...{ isOnline: () => false, open() {}, rehearse: vi.fn(), dispose() {} },
 } satisfies Menu
 
 /** What goes down on the player's device, once it is looked at. */
