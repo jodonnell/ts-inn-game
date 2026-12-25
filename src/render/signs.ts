@@ -18,8 +18,8 @@ export const PLUNGER = { handle: 0xb07a45, cup: 0xa8322a }
 const CUP = { china: 0x3f86ad, coffee: 0x5a3220, steam: 0xb9a78c }
 /** Of a full bin */
 const BIN = { tin: 0x7a8a8c, rim: 0x4e5c5e, paper: 0xb9a78c, bottle: 0x3f7a4c }
-/** Of clean sheets, and what they are tied with */
-const SHEETS = { cloth: 0x9fb6c4, band: 0x3f86ad }
+/** Of clean sheets */
+const SHEETS = { cloth: 0x9fb6c4, stripe: 0x3f86ad }
 /** Of a cobweb, and the bed under it */
 const WEB = { thread: 0x6f7f88, bed: 0x3f86ad }
 
@@ -213,14 +213,15 @@ export const webSign = (place: SignPlace): BufferGeometry[] =>
     [[-0.1, 0.12, 0.5, 0.12], 0.025, WEB.bed],
   ])
 
-/** A sign with a folded sheet on it. */
+/** A sign with a stack of folded sheets on it, with a stripe at their folds. */
 export const sheetsSign = (place: SignPlace): BufferGeometry[] =>
-  pictureSign(place, [
-    [[-0.32, 0.14, 0.64, 0.16], 0.025, SHEETS.cloth],
-    [[-0.32, 0.32, 0.64, 0.16], 0.025, SHEETS.cloth],
-    [[-0.32, 0.5, 0.64, 0.16], 0.025, SHEETS.cloth],
-    [[-0.08, 0.14, 0.16, 0.52], 0.03, SHEETS.band],
-  ])
+  pictureSign(
+    place,
+    [0.14, 0.34, 0.54].flatMap((bottom): Shape[] => [
+      [[-0.34, bottom, 0.68, 0.13], 0.02, SHEETS.cloth],
+      [[0.22, bottom, 0.12, 0.13], 0.025, SHEETS.stripe],
+    ]),
+  )
 
 /** A sign of enamel with a name on it, a word to a line. */
 export const nameSign = (name: string, place: SignPlace): BufferGeometry[] => {
