@@ -83,9 +83,10 @@ export const seatWith = (
     : [...seats, ...spots].find((seat) => seat.id === id)
 
 /** How far, in tiles, a spot to stand at is from the next, */
-const APART = 1.4
+// Five fit beside the kitchen's door so, on the free floor of the lobby.
+const APART = 1
 /** and from doors, from ways through the room, and from where others stand for something. */
-const CLEAR = { doors: 2, ways: 0.7, others: 1.1 }
+const CLEAR = { doors: 1.2, ways: 0.7, others: 1.1 }
 
 /**
  * Where people can stand about in a room, clear of what stands there and of each other,
