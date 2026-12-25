@@ -21,7 +21,14 @@ import { tick } from "@/src/sim/tick"
 import { WRAPPERS } from "@/src/sim/wrappers"
 import { bringSnow } from "@/src/sim/snowballs"
 import { blownTo, WIND } from "@/src/sim/wind"
-import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
+import {
+  at,
+  DAY,
+  HOUR,
+  fridayNight,
+  stayingFriday,
+  until,
+} from "../sim/saturday"
 import { MACHINE, wanting } from "../sim/coffeeTime"
 import {
   EAGER,
@@ -31,6 +38,7 @@ import {
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { aTowel, towelsOf } from "../sim/towelsOf"
+import { NINE, stormyMorning, untilStormy } from "../sim/stormyDay"
 import { playTogether } from "./stories"
 
 /** A scene that one of two has asked to skip. */
@@ -269,6 +277,7 @@ const SHAPE = [
   "guests[][12].cameLater: boolean",
   "guests[][12].checkOutAt: number",
   "guests[][12].cookies: boolean",
+  "guests[][12].coopedUp: boolean",
   "guests[][12].cup: number",
   "guests[][12].decided: number",
   "guests[][12].disturbed: boolean",
@@ -284,6 +293,7 @@ const SHAPE = [
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
   "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].fedUp: number",
   "guests[][12].fineBed: boolean",
   "guests[][12].goodSeance: boolean",
   "guests[][12].gooseBit: string",
@@ -322,6 +332,7 @@ const SHAPE = [
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
   "guests[][12].seesLitter: number",
+  "guests[][12].shelters: boolean",
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
@@ -580,6 +591,10 @@ const SHAPE = [
   "step: number",
   "stormHit.room-4: number",
   "stormHit.room-5: number",
+  "stormIn.due[]: number",
+  "stormIn.from: number",
+  "stormIn.random: number",
+  "stormIn.until: number",
   "takenBefore: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
@@ -1044,6 +1059,35 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  // One stands about in the lobby, and somebody comes in for shelter.
+  const crowds = untilStormy(stormyMorning({ due: [NINE + 1] }), ({ guests }) =>
+    guests.some(({ shelters, plan }) => shelters && plan === "sit"),
+  ).at(-1)!
+  const [stands] = innWorld.spots!
+  const crowded: GameState = {
+    ...crowds,
+    guests: crowds.guests.map((guest) =>
+      guest.shelters
+        ? {
+            ...guest,
+            ...{ plan: "stand", doing: undefined },
+            ...{ seat: stands.id, place: stands.down },
+          }
+        : guest,
+    ),
+  }
+  // They complain at the desk, some of them in vain.
+  const [stranger, ...others] = crowds.guests
+  const complains: GameState = {
+    ...{ ...crowds, stormIn: { ...crowds.stormIn!, due: [DAY] } },
+    guests: [
+      {
+        ...{ ...stranger, plan: "protest", doing: undefined, fedUp: 1 },
+        ...{ busyUntil: NINE + HOUR, seat: stands.id, coopedUp: true },
+      },
+      ...others,
+    ],
+  }
   const seances: readonly GameState[] = [
     {
       ...known,
@@ -1102,7 +1146,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   }))
   const states = [
     ...[mouseComes, byTrain, clocksBack, ...smoky, ...drivenOut],
-    ...[...seances, snowed],
+    ...[...seances, snowed, crowds, crowded, complains],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -1161,6 +1205,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "angryInRoom",
       "anybodyCouldWalkIn",
       "areThoseMine",
       "askWhereTheSpoonsAre",
@@ -1177,6 +1222,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "beFirmWithIt",
       "bringAMop",
       "buysSnack",
       "callsOut",
@@ -1188,12 +1234,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "checksOutAgain",
       "chewsGum",
       "choosesMaster",
+      "coffeeWouldHelp",
       "coldAndTired",
       "comeBackLater",
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
       "couldHaveSlept",
+      "countedTheBoards",
       "didItBite",
       "doYouMind",
       "doesNobodyTidy",
@@ -1242,6 +1290,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hasBusToCatch",
       "hasReservation",
       "headHurts",
+      "heardOfHisBoat",
       "heldDoorForYou",
       "helpsHimself",
       "holdsMyHand",
@@ -1310,10 +1359,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "overDeadBody",
       "paidForABed",
       "putsFeetUp",
+      "readFireNotice",
       "reassigned",
       "reassignedToday",
       "regretsComing",
       "runsToTrain",
+      "saidJustAShower",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
@@ -1333,6 +1384,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "smellsGood",
       "smokeEverybodyOut",
       "snowballHitMe",
+      "socksAreLouder",
       "somebodyCouldTrip",
       "somethingChatters",
       "stillThere",
@@ -1355,6 +1407,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "upSinceFiveTwice",
       "waitsForKey",
       "wallClockIsSlow",
+      "wantsAnotherSky",
       "wantsLuggage",
       "wantsLuggageNow",
       "wantsLuggageStill",
@@ -1386,6 +1439,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wontMind",
       "worksFullDays",
       "worksShortDays",
+      "wouldRatherBeWet",
       "yawns",
       "youShouldSeeWhatTheyLeave",
     ],
@@ -1486,8 +1540,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "leave",
       "out",
       "outside",
+      "protest",
       "return",
       "sit",
+      "stand",
       "stay",
       "wait",
       "walk",

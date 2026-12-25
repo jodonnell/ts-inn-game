@@ -120,7 +120,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The weather** follows from the step alone (`storm.ts`): the storm of the first day (`CONFIG.storm`), and after it the
   spells of rain in `CONFIG.weather`, each from when to when, how strong, with lightning or not, and when that puts the
   power out. So far it rains on Sunday, and there is a thunderstorm on Tuesday. All that is wet, drawn or heard goes by
-  `stormStrengthAt` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
+  `rainIn` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
   as the rain is over if nobody has seen to it. The bill of the evening before says what is to come (`forecastFor`).
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
@@ -373,6 +373,20 @@ before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and d
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.
+
+### A day on which nobody goes out
+
+On some later days it storms all day: the event `storm-in`, on days without planned weather, and `stormIn` in the state until it
+is over. How hard it rains then is that and the planned weather together (`rainIn` in `storm.ts`), without lightning. Whoever has no work to go to calls off their outing or
+walk, and soon wants to get out of their room. People from the street come in for shelter besides (`stormIn.ts`): guests
+like others, but with `shelters`, who never have a room, pay nothing, and are drawn from random numbers of the storm's
+own. They bring mud and take the seats, and leave once it is over. With no seat free one stands about, at one of the
+`spots` that `seats.ts` works out from the lobby.
+Everybody in the lobby gets fed up (`fedUp.ts`), faster on their feet, and says so on the way there. A coffee ends that for
+as long as it lasts: any player can hand one to anybody there, asked for or not. Once one has had enough, all who nearly
+have go to the desk with them and shout (`toProtest`, `protest`), with a ring of the bell. Each keeps their seat meanwhile, and
+goes back to it with a coffee, or once a player has talked them down, which doesn't last as long. If nobody listens they give up:
+who stays here is less happy, once a stay (`coopedUp`), and the others go out in the rain.
 
 ### Doors left open, and what they say in passing
 

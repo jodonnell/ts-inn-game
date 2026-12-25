@@ -10,6 +10,7 @@ import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
 import { isKeptByMouse } from "./mice"
+import { isStormedIn } from "./storm"
 import { comingIn } from "./mud"
 import { bedtimeOf } from "./meters"
 import { isHereToParty, isWorkday, outingOn } from "./purposes"
@@ -225,19 +226,22 @@ export const goForWalk = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "guests" | "mice" | "innOwns" | "random"
+  "step" | "playFrom" | "guests" | "mice" | "innOwns" | "random" | "stormIn"
 >
 
 /** One who stays in, once it is time for them to go, if they still can. */
 const setOut = (
   guest: Guest,
-  { mice }: Around,
+  around: Around,
   now: number,
   config: Config,
 ): Guest => {
+  const { mice } = around
   const { outing } = guest
   if (!outing || now < outing.at) return guest
   const day = dayOf(now, config)
+  if (isStormedIn(around, now) && !isWorkday(guest, day, config))
+    return stayingIn(guest, day)
   if (isTooLate(guest, now, day, config)) return stayingIn(guest, day)
   // They have their sleep first, and see to a mouse in their room. Nobody goes
   // while theirs is to come either, as players could miss it then.
@@ -251,7 +255,7 @@ const setOut = (
 
 /** One who is out. In the rain they get wet, and leave a little mud as they come in. */
 const comeHome = (
-  inn: Pick<GameState, "innOwns">,
+  inn: Pick<GameState, "innOwns" | "stormIn">,
   guest: Guest,
   step: number,
   now: number,

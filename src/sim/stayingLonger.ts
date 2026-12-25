@@ -30,3 +30,17 @@ export const allStayThen = (_: World, state: GameState): GameState => ({
     leavingOn(guest, Math.max(guest.checksOut, state.troubles.day + 1)),
   ),
 })
+
+/** The same, and nobody has work to go to, or was at a party. */
+export const allStayIdle = (world: World, state: GameState): GameState => {
+  const staying = allStayThen(world, state)
+  return {
+    ...staying,
+    guests: staying.guests.map(
+      ({ worksHere: _, hungover: __, ...guest }, i) => {
+        void [_, __]
+        return { ...guest, purpose: i % 2 === 0 ? "vacation" : "rest" }
+      },
+    ),
+  }
+}

@@ -6,6 +6,7 @@ import {
   type SnowWordId,
   type HushId,
   TimeId,
+  type SootheId,
   type KindWordId,
   type OwnWordId,
   type LineId,
@@ -41,8 +42,10 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ haveANiceDay: 0, haveANiceEvening: 0, sleepWell: 0 },
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
-const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
 const TIME: Readonly<Record<TimeId, 0>> = { clocksWentBack: 0 }
+const HUSH: Readonly<Record<HushId | SootheId, 0>> = {
+  ...{ keepItDown: 0, willTellTheWeather: 0 },
+}
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
 }

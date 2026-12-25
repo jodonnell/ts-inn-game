@@ -55,7 +55,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const { step, playFrom, power, smoke, pileUp, visit, stormHit } = state
-  const { snowFight } = state
+  const { snowFight, stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
@@ -65,6 +65,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     (smoke === null || smoke.since <= step) &&
     (pileUp === undefined || pileUp <= step) &&
     (snowFight === undefined || snowFight.since <= step) &&
+    (stormIn === null || stormIn.from <= now) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
@@ -163,6 +164,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
         (goes) => goes === undefined || dayOf(goes, config) === decided,
       ) &&
       (!guest.cameLater ||
+        guest.shelters ||
         (newIds.has(guest.id) && cameOn >= 0 && cameOn <= today)) &&
       (!guest.hungover || isHangoverTime(now, config)) &&
       // Who begins again has by then.

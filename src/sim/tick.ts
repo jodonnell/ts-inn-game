@@ -22,6 +22,7 @@ import { stepFire, stepJobs, type Work } from "./jobs"
 import { withBedsMade } from "./linen"
 import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
+import { stepFedUp } from "./fedUp"
 import { stepFirstDay } from "./firstDay"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
@@ -57,6 +58,7 @@ import { stepTrouble, stepTroubles } from "./troubles"
 import { stepSnow } from "./snowballs"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
+import { stepStormIn } from "./stormIn"
 import { stepStormDamage } from "./stormDamage"
 import { stepSeance } from "./seance"
 import { stepSitting } from "./sitting"
@@ -154,6 +156,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
   stepArrivals,
+  stepStormIn,
 ]
 
 /** And what happens after they have walked, with the step counted. These are in order too. */
@@ -200,6 +203,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
+  (world, state, config) => ({ guests: stepFedUp(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   (world, state, config, { before }) =>
     stepParrot(world, before, state, config),

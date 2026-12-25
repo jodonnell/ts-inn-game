@@ -1786,3 +1786,32 @@ it("has every player say they are done with it once the children have left", () 
   ])
   expect(saidAt(says + 200)).toEqual([])
 })
+
+describe("the news of people who complain of a day indoors", () => {
+  const isNews = (plan: Guest["plan"], playerId: string) =>
+    hudFor(
+      gameWith(
+        { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+        { guests: [{ ...guest, plan, place: innWorld.desk }] },
+      ),
+      playerId,
+    )?.isFedUpAtDesk
+
+  it("tells whoever can't see them at the desk", () => {
+    expect(isNews("protest", "ann")).toBe(true)
+    expect(isNews("protest", "bob")).toBe(false)
+    expect(isNews("toProtest", "ann")).toBe(false)
+  })
+
+  it("marks who can be talked down from where one stands", () => {
+    const hud = hudFor(
+      gameWith(
+        { ann: { place: innWorld.desk } },
+        { guests: [{ ...guest, plan: "protest", place: innWorld.desk }] },
+      ),
+    )
+    expect(hud).toMatchObject({
+      ...{ tap: { kind: "soothe" }, marks: [{ kind: "guest", id: guest.id }] },
+    })
+  })
+})

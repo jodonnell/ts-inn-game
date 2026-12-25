@@ -1,13 +1,15 @@
 import { minutesAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { randomBelow, seedRandom } from "./random"
+import type { GameState } from "./state"
 
 /*
  * The storm that is still going when the game opens, lasts the whole first day
- * and clears in the night after it, and the rain of later days. Everything about it
+ * and clears in the night after it, and the rain planned for later days. Everything about it
  * follows from the step of play alone (see `playStepAt`), so it is the same on every
  * screen without anything being sent. During the opening scene the storm is at its
- * worst, with lightning from scene.ts.
+ * worst, with lightning from scene.ts. Only a storm that is an event of a later day is in
+ * the state, so whoever asks how hard it rains asks `rainIn`.
  */
 
 /** Some hours of rain on a later day, by minutes after the game's first midnight. */
@@ -56,6 +58,34 @@ export const stormStrengthAt = (
   return Math.max(
     eased((over - now) / (over - clearsFrom)),
     ...config.weather.map((spell) => strengthIn(spell, now)),
+  )
+}
+
+type Stormy = Pick<GameState, "stormIn">
+
+/**
+ * Whether it storms on a day on which nobody goes out for that, but to work, at a time in
+ * minutes since the game's first midnight: see stormIn.ts.
+ */
+export const isStormedIn = ({ stormIn }: Stormy, now: number): boolean =>
+  stormIn !== null && now >= stormIn.from && now < stormIn.until
+
+/**
+ * How hard it rains in a state after some steps of play, from 0 to 1 as in the storm: also
+ * in one that lasts all day, which has no lightning. The step may be between two steps.
+ */
+export const rainIn = (
+  { stormIn }: Stormy,
+  step: number,
+  config: Config = CONFIG,
+): number => {
+  const planned = stormStrengthAt(step, config)
+  if (!stormIn) return planned
+  const now = minutesAt(step, config)
+  const { from, until } = stormIn
+  return Math.max(
+    planned,
+    eased(Math.min(now - from, until - now) / config.stormIn.fades),
   )
 }
 

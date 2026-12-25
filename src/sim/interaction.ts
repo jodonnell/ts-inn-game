@@ -39,6 +39,7 @@ import { canBeGiven } from "./openRooms"
 import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
+import { sootheTapOf, type SootheTap } from "./fedUp"
 import { hushTapOf, type HushTap } from "./singing"
 import { hushFightTapOf, throwTapOf, type SnowTap } from "./snowTaps"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
@@ -109,6 +110,7 @@ export type TapTarget =
   | HushTap
   | TellTimeTap
   | SnowTap
+  | SootheTap
   | GreetTap
   | CalmTap
   | ChatTap
@@ -276,9 +278,11 @@ const tapTarget = (
   if (phone) return phone
   const room = roomAt(world, place)
   const guest = nearest(place, guestsFor(world, state, player, config))
-  const hush = hushTapOf(world, state, place, config)
   const isPushing = hasCart(state, player.id)
   const tell = player.talk ? null : tellTimeTapOf(world, state, place, config)
+  const hush =
+    sootheTapOf(world, state, place, config) ??
+    hushTapOf(world, state, place, config)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
   const hasTeeth = state.seance?.teeth.by === player.id

@@ -43,7 +43,7 @@ export const HOPEFUL = {
 export const newGuestId = (came: number) => `guest-${came}`
 
 /** When so many come on a day, in order, each at least so long after the one before. */
-const drawTimes = (
+export const drawTimes = (
   day: number,
   count: number,
   { comes, apart }: Readonly<{ comes: TimeRange; apart: number }>,
@@ -77,7 +77,15 @@ export const arrivalsFor = (
 
 type Around = Pick<
   GameState,
-  | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
+  | (
+      | "step"
+      | "playFrom"
+      | "guests"
+      | "arrivals"
+      | "innOwns"
+      | "stormIn"
+      | "random"
+    )
   | "luggage"
 > &
   Givable
@@ -137,12 +145,12 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
  * Somebody who comes in now, with all drawn that they are like: another personality
  * and another reason than others who came in during play and are still there.
  */
-const newcomer = (
+export const newcomer = (
   place: Place,
   state: Around,
   config: Config,
 ): Readonly<{ guest: Guest; random: number }> => {
-  const { step, playFrom, guests, arrivals, innOwns } = state
+  const { step, playFrom, guests, arrivals, innOwns, stormIn } = state
   const { random: drawnBefore } = state
   const { tired, later } = config.arrivals
   const playStep = playStepAt({ step: step + 1, playFrom })
@@ -157,7 +165,9 @@ const newcomer = (
     return drawn.value
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
-  const others = guests.filter(({ cameLater }) => cameLater)
+  const others = guests.filter(
+    ({ cameLater, shelters }) => cameLater && !shelters,
+  )
   const personality = pick(
     unlike(
       Object.keys(config.personalities) as PersonalityId[],
@@ -190,7 +200,9 @@ const newcomer = (
     ...{ place, plan: "comeIn" },
     ...(hasUpgrade(state, "deskCookies") && { cookies: true }),
   }
-  const outside = comingIn({ innOwns }, guest, playStep, config, random)
+  const outside = comingIn(
+    ...([{ innOwns, stormIn }, guest, playStep, config, random] as const),
+  )
   const settled = settleWork([outside.guest], outside.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config, at)
   const all = settleRestless(thirsty.guests, thirsty.random, config)

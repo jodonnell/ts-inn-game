@@ -8,7 +8,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
+import { rainIn, strikesOf } from "@/src/sim/storm"
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
@@ -138,7 +138,7 @@ export const createInnLight = (
     const stormy = madeOut(
       inStorm(
         litBy(daylightAt(minuteOfDayAt(played, config)), now.around),
-        stormStrengthAt(played, config),
+        rainIn(current, played, config),
         flash,
         lit * now.around,
         clockAt(played, config).night,

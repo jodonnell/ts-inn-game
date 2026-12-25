@@ -70,6 +70,7 @@ const isWalking = (guest: Guest, { players }: Around, { goose }: Config) => {
     plan === "comeBack" ||
     plan === "getCoffee" ||
     plan === "goSit" ||
+    plan === "toProtest" ||
     plan === "goUp" ||
     plan === "getOut" ||
     plan === "goIn" ||
@@ -154,7 +155,12 @@ const goalOf = (
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
-  if (plan === "comeIn" || plan === "return" || plan === "bringKey")
+  if (
+    plan === "comeIn" ||
+    plan === "return" ||
+    plan === "bringKey" ||
+    plan === "toProtest"
+  )
     return spotAtDesk(world, state, config)
   return room === null ? null : world.guestRooms[room].guestDestination
 }
@@ -211,6 +217,7 @@ const ARRIVED = {
   comeBack: "stay",
   getCoffee: "atMachine",
   goSit: "sit",
+  toProtest: "protest",
   goUp: "stay",
   getOut: "outside",
   goIn: "stay",
@@ -260,17 +267,20 @@ const stepGuest = (
     isThereYet && Object.hasOwn(ARRIVED, plan)
       ? ARRIVED[plan as keyof typeof ARRIVED]
       : plan
+  const isAtSpot =
+    plan === "goSit" && seatWith(world, guest.seat)?.kind === "spot"
   const { through: _, ...rest } = guest
   void _
   const moved: Guest = {
     ...rest,
     ...(through && { through }),
     place,
-    plan: place === goal ? arrived : plan,
+    plan: place === goal ? (isAtSpot ? "stand" : arrived) : plan,
     // To go on with their day from there
     ...((plan === "comeBack" || plan === "goIn") &&
       place === goal && { doing: "toBed" as const }),
     ...(plan === "goSit" &&
+      !isAtSpot &&
       place === goal && {
         place: seatWith(world, guest.seat)!.down,
         doing: "sitting" as const,

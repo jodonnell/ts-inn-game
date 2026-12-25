@@ -383,6 +383,14 @@ const doneByGuest = (
       towards: nearestTo(place, rivals),
     }
   }
+  if (plan === "protest") {
+    const isLoud = says && !isSaidBy(says, state.step, config)
+    const { counter } = world
+    return {
+      ...{ ...STANDING, pose: isLoud ? "scold" : "cross" },
+      towards: counter ? edgeOf(counter.behind, place) : null,
+    }
+  }
   if (isAtFrontDesk(guest)) {
     const isCross = plan === "complain" || moodOf(guest, config) !== "calm"
     const pose = isCross ? "cross" : wet ? "shiver" : "stand"

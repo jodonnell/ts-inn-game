@@ -6,6 +6,7 @@ import type { ShooTap } from "./cat"
 import { saysTime, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
 import type { DoorTap } from "./doors"
+import { saysSoothing, type SootheTap } from "./fedUp"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "./input"
@@ -86,6 +87,7 @@ export type Did =
   | HushTap
   | TellTimeTap
   | SnowTap
+  | SootheTap
   | CalmTap
   | TeethTap
   | ChatTap
@@ -203,6 +205,8 @@ export const stepPlayer = (
       ? saysHush(pressed, step)
       : tap.kind === "tellTime"
         ? saysTime(pressed, step)
-        : pressed
+        : tap.kind === "soothe"
+          ? saysSoothing(pressed, step)
+          : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

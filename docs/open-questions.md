@@ -1351,6 +1351,25 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - A guest who is hit is a star less happy, once a stay. Default: so.
 - Half of the snowballs leave slush, up to 8 patches at once. It is mopped like mud, and its hint says mud too. Default: so.
 
+### A day on which nobody goes out
+
+- It is one of the events of later days, never on one with planned rain or thunder, and brings its own storm, from about
+  7 AM to between 6 and 7:30 PM. A mouse, smoke, a snowball fight or a séance don't come on that day. Default: so.
+- The bill of the evening before says nothing of it, as that only knows the planned weather. Should it? Default: later.
+- The inn has five guests at most, for six seats. So five or six people from the street come in for shelter between 8:30 AM
+  and noon. They have no room, pay nothing and aren't in the report. Should they tip for a coffee, or ask for a free
+  room? Default: neither.
+- Guests of the inn who work go out all the same. All others stay in, also who is here to party, until it is over. Default:
+  so.
+- One in a seat has had enough after three hours without a coffee, one who stands after half of that. A coffee that a player
+  brings lasts for 45 minutes and takes them back to the start. Talked down at the desk, they are back in two thirds of
+  the time. Default: so, to be seen in play.
+- If nobody listens for an hour and a quarter they give up, and it costs each guest of the inn a star, once a stay.
+  Default: so.
+- Who never drinks coffee does so from then on, once a player has handed them one. Default: so.
+- It rains as hard as in the storm of the first day, but without lightning, as that is part of its story. Default: so.
+- With six from the street and four of the inn, two of them can look alike, as there are eight looks. Default: so.
+
 ## The game from day to day
 
 The plan is `docs/outer-loop-plan.md`.

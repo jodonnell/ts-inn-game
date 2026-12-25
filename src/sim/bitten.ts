@@ -172,6 +172,9 @@ const goUp = (world: World, guest: Guest): Guest => {
   const isDown =
     guest.plan === "goSit" ||
     guest.plan === "sit" ||
+    guest.plan === "stand" ||
+    guest.plan === "toProtest" ||
+    guest.plan === "protest" ||
     guest.plan === "getCoffee" ||
     guest.plan === "atMachine"
   // Who is in a doorway gets through it first.
@@ -182,6 +185,12 @@ const goUp = (world: World, guest: Guest): Guest => {
     guest.plan === "sit"
       ? (seatWith(world, seat)?.beside ?? guest.place)
       : guest.place
+  // Who only came in for shelter has no room to go up to.
+  if (guest.shelters) {
+    const { doing: ___, ...outside } = up
+    void ___
+    return { ...outside, place, plan: "leave" }
+  }
   return { ...up, place, plan: "goUp", doing: "toBed" }
 }
 

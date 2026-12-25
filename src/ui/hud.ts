@@ -89,6 +89,8 @@ export type Hud = Readonly<{
   luggageDown: readonly string[]
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
+  /** People complain there of a day indoors, where this player can't see them. */
+  isFedUpAtDesk: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -180,6 +182,9 @@ export const hudOf = (
     isNewAtDesk: current.guests.some(
       (guest) =>
         isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
+    ),
+    isFedUpAtDesk: current.guests.some(
+      ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),

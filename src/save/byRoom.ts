@@ -542,6 +542,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
   smoke: state.smoke ?? undefined,
+  stormIn: state.stormIn ?? undefined,
   troubles: {
     ...state.troubles,
     due: orNothing(state.troubles.due),
@@ -794,6 +795,7 @@ export const placedInInn =
       extras: state.extras ?? NO_EXTRAS,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       smoke: state.smoke ?? null,
+      stormIn: state.stormIn ?? null,
       troubles: { ...NO_TROUBLES, ...asRecord(state.troubles) },
       cans: {
         ...emptyIn(world, "can"),

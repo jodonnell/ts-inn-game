@@ -6,6 +6,7 @@ import type { Config } from "./config"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
+import { soothe } from "./fedUp"
 import { handle } from "./handling"
 import { tapKey, withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
@@ -147,6 +148,11 @@ export const settle = (
           return {
             ...current,
             ...throwBack(current, did, player, step + 1, config),
+          }
+        case "soothe":
+          return {
+            ...current,
+            guests: soothe(current.guests, did, step + 1, config),
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }

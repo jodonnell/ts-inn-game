@@ -4,7 +4,8 @@ import { bringMouse } from "./pileUp"
 import { startSeance } from "./seance"
 import { beginSmoke } from "./smoke"
 import { bringSnow } from "./snowballs"
-import { allLeaveThen, allStayThen } from "./stayingLonger"
+import { allLeaveThen, allStayIdle, allStayThen } from "./stayingLonger"
+import { startStormIn } from "./stormIn"
 import { startTrain } from "./train"
 import { hasUpgrade } from "./upgrades"
 
@@ -77,5 +78,18 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
         players: state.players.map((each) => ({ ...each, place: desk })),
       }),
     },
+  },
+  {
+    id: "storm-in",
+    ...{ weight: 1, fromDay: 2 },
+    // As players are up and most guests aren't
+    comes: { from: 6 * 60 + 30, to: 7 * 60 + 30 },
+    // It brings its own storm,
+    dry: true,
+    // and all of these have to do with who is in the lobby, or with its front door.
+    notWith: ["mouse", "smoke", "seance", "snowball-fight"],
+    start: startStormIn,
+    // From when it storms, for people to come in for shelter within two minutes
+    tryOut: { before: -30, prepare: allStayIdle },
   },
 ]

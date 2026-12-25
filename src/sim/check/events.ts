@@ -13,6 +13,7 @@ import type {
   Maid,
   Power,
   Smoke,
+  StormIn,
   Snowball,
   SnowFight,
   Phone,
@@ -67,7 +68,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
-  | ("seance" | "seanceBy" | "lightsBackAt")
+  | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | "snowFight"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
@@ -240,6 +241,17 @@ export const eventsIn = (
     },
   )
 
+  const isStormIn = where(
+    recordOf<StormIn>({
+      ...{ random: isRandom, from: isMinute, until: isMinute },
+      due: listOf(isMinute),
+    }),
+    ({ from, until, due }) =>
+      from < until &&
+      due.length < config.stormIn.shelter.to &&
+      [until, ...due].every((at) => dayOf(at, config) === dayOf(from, config)),
+  )
+
   /** The fuses work loose in it, so it isn't held in an inn without any. */
   const isSeance = where(
     recordOf<Seance>({
@@ -307,6 +319,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    stormIn: orNull(isStormIn),
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),
     phone: isPhone,

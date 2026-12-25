@@ -561,6 +561,14 @@ describe("rain", () => {
     expect(rainFor("cid", [when(1)])).toEqual([inside])
   })
 
+  it("is heard in a storm that is no planned weather too", () => {
+    const noon = 3 * 24 * 60 + 12 * 60
+    const dry = when(Math.round(stepAt(noon)))
+    expect(rainFor("ann", [dry])).toEqual([0])
+    const storm = { random: 1, from: noon - 300, until: noon + 300, due: [] }
+    expect(rainFor("ann", [{ ...dry, stormIn: storm }])).toEqual([1])
+  })
+
   it("gets louder for whoever walks out, and softer as they come in", () => {
     const outside = gameWith({ ...apart, cid: { place: IN_STREET } })
     const states = [when(1), { ...outside, step: 2 }, when(3)]

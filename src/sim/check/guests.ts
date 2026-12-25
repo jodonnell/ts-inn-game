@@ -10,6 +10,7 @@ import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import type { HourOff } from "../guestState"
+import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
@@ -71,8 +72,17 @@ const isPlan = keyOf<Guest["plan"]>({
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
-  ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
   ...{ getOut: 0, outside: 0, goIn: 0 },
+  ...{
+    goSit: 0,
+    sit: 0,
+    stand: 0,
+    toProtest: 0,
+    protest: 0,
+    goUp: 0,
+    getCoffee: 0,
+    atMachine: 0,
+  },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -113,6 +123,7 @@ export const isReason = keyOf<Reason>({
     bathrobes: 0,
     expectedMore: 0,
     hourEarly: 0,
+    coopedUp: 0,
   },
 })
 
@@ -201,6 +212,8 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     }),
     cup: maybe(isMinute),
     noCoffee: maybe(isTrue),
+    coopedUp: maybe(isTrue),
+    fedUp: maybe(whole(1, mostFedUp(config))),
     hungover: maybe(isTrue),
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
@@ -248,6 +261,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
+    shelters: maybe(isTrue),
     room: orNull(isGuestRoom),
     fineBed: maybe(isTrue),
     asked: isBoolean,
@@ -331,8 +345,12 @@ const isLikelyIn = (world: World, config: Config) => {
   }
   /** Who sits, or gets up from there, is in their seat. */
   const isWhereTheySit = (guest: Guest) => {
-    if (!isInSeat(guest)) return true
-    const down = seatWith(world, guest.seat)?.down
+    const { plan } = guest
+    const { kind, down } = seatWith(world, guest.seat) ?? {}
+    // One stands at a spot, and never sits there.
+    if (plan === "stand" && kind !== "spot") return false
+    if (plan === "sit" && kind === "spot") return false
+    if (plan !== "stand" && !isInSeat(guest)) return true
     return guest.place.x === down?.x && guest.place.y === down.y
   }
   const isAtMachine = ({ x, y }: Place) =>

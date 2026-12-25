@@ -4,7 +4,7 @@ import { mayBegin } from "./disasters"
 import { powerBack } from "./outage"
 import { cutPower, isPowerOut } from "./power"
 import type { GameState } from "./state"
-import { stormStrengthAt, type Spell } from "./storm"
+import { rainIn, type Spell } from "./storm"
 
 /*
  * What the weather of later days does to the inn, besides the mud: see mud.ts. A
@@ -59,7 +59,7 @@ export const stepWeather = (state: GameState, config: Config): GameState => {
     return cutPower(state)
   if (state.lightsBackAt !== undefined) return withLightsBack(state, config)
   // Lightning goes on for as long as it is out, so it isn't to outlast the rain.
-  const isDry = stormStrengthAt(playStepAt(state), config) === 0
+  const isDry = rainIn(state, playStepAt(state), config) === 0
   return isPowerOut(state) && isDry
     ? { ...state, ...powerBack(state, config) }
     : state

@@ -53,6 +53,7 @@ export type TapHint =
         | "tellTime"
         | "throwSnow"
         | "hushFight"
+        | "soothe"
         | "goToBed"
         | "shoo"
         | TowelTap["kind"]
@@ -329,6 +330,7 @@ export type Language = Readonly<{
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
   newAtDesk: string
+  fedUpAtDesk: string
   checkedOut: string
   stormGotInto: string
   /** In the morning after it was paid for. */

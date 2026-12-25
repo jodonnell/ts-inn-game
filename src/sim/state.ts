@@ -552,6 +552,17 @@ export type Seance = Readonly<{
   shownTo?: string
 }>
 
+/** A storm that lasts all day, in which nobody goes out: see stormIn.ts. */
+export type StormIn = Readonly<{
+  /** The state of its own random number generator. */
+  random: number
+  /** From when until when it storms, in minutes since the game's first midnight. */
+  from: number
+  until: number
+  /** When each of those does who are still to come in for shelter, in the same, in order. */
+  due: readonly number[]
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -660,6 +671,8 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /** It is null on all days on which it doesn't storm so, and once it is over. */
+  stormIn: StormIn | null
   /** It is missing while there is none. */
   seance?: Seance
   /** Until when guests try to begin one, as there were too few of them. Missing if none do. */
