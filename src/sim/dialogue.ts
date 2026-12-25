@@ -156,6 +156,11 @@ export type LineId =
   /** And by one who begins again, once they were asked to keep it down. */
   | "singsSoftly"
   | "singsSoftlyOn"
+  /** Sung by the choir in the lobby, line after line: see choir.ts. */
+  | "choirBegins"
+  | "choirGoesOn"
+  | "choirSwells"
+  | "choirEnds"
   /** Said by them as a player asks that. */
   | "saysSorry"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
@@ -544,6 +549,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsGoodNight: { ...plain(30, 28), sung: { phrase: 3 } },
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
+  choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
+  choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
+  choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },
+  choirEnds: { ...plain(21, 33), sung: { phrase: 3 } },
   saysSorry: plain(14),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),

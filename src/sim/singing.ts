@@ -193,7 +193,7 @@ export const isShoutedAtSong = (line: LineId): boolean =>
  * Somebody who was asleep, and sits up and shouts: at whoever is there, if anybody
  * is, to get out.
  */
-const wakeUp = (
+export const wakeBySong = (
   guest: Guest,
   isSomebodyThere: boolean,
   step: number,
@@ -230,7 +230,7 @@ export const stepSinging = (
       random = drawn.random
       const wakes = drawn.value < config.singing.wakes[voice]
       if (!wakes) return guest
-      return wakeUp(guest, isSomebodyIn(world, players, room), step)
+      return wakeBySong(guest, isSomebodyIn(world, players, room), step)
     }
     if (!tipsy) return guest
     if (roomAt(world, place) === room) return calmedDown(guest)

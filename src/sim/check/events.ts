@@ -1,6 +1,9 @@
+import { CHOIR_SONG, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type {
+  Choir,
+  Singer,
   Goose,
   GooseState,
   Arrivals,
@@ -59,6 +62,7 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | "choir"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -160,6 +164,32 @@ export const eventsIn = (
     )
   }
 
+  const isSinger = where(
+    recordOf<Singer>({
+      id: isId,
+      place: isPlace,
+      look: whole(0, config.arrivals.looks - 1),
+      way: maybe(isWay),
+      out: maybe(isTrue),
+    }),
+    ({ id }) => isSingerId(id, config),
+  )
+  const isChoir = where(
+    recordOf<Choir>({
+      random: isRandom,
+      since: isStep,
+      singers: listOf(isSinger),
+      says: maybe(isSaid),
+      woke: whole(0, MOST_IN_LIST),
+      ends: maybe(isStep),
+    }),
+    ({ singers, says }) =>
+      frontDoorOf(world) !== undefined &&
+      singers.length > 0 &&
+      idsOf(singers).size === singers.length &&
+      (says === undefined || CHOIR_SONG.some((line) => line === says.line)),
+  )
+
   /** All that is drawn for a day is on it. */
   const isTroubles = where(
     recordOf<Troubles>({
@@ -223,6 +253,7 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    choir: maybe(isChoir),
     phone: isPhone,
     maid: isMaid,
   }

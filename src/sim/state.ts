@@ -445,6 +445,33 @@ export type Maid = Readonly<{
   }>
 }>
 
+/** One who sings in the choir. */
+export type Singer = Readonly<{
+  id: string
+  place: Place
+  /** What they look like, as for a guest. */
+  look: number
+  /** The corners of their way, the next one first. It is missing while they stand. */
+  way?: readonly Place[]
+  /** They are on their way out for good, or wait in the street for the others. */
+  out?: true
+}>
+
+/** The choir that rehearses in the lobby: see choir.ts. */
+export type Choir = Readonly<{
+  /** Its own random number generator, so that it changes nothing else that is drawn. */
+  random: number
+  /** The step in which it came. */
+  since: number
+  singers: readonly Singer[]
+  /** What it sings, since the step it began. It is missing before its first line. */
+  says?: Readonly<{ line: LineId; since: number }>
+  /** How many guests it has woken. */
+  woke: number
+  /** Since which step all of them are out. It is missing until then. */
+  ends?: number
+}>
+
 /** What goes wrong on a later day: see troubles.ts. */
 export type Troubles = Readonly<{
   /** The state of its own random number generator. */
@@ -493,6 +520,8 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is missing while there is none: see choir.ts. */
+  choir?: Choir
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**

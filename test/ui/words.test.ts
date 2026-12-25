@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { CHOIR_SONG } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
@@ -297,7 +298,7 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
 
 it("shows what is sung as notes, for as long as its phrase of the tune", () => {
   const sung = lineIds.filter((id) => DIALOGUE[id].sung)
-  expect(sung).toEqual([...SONG.loudly, ...SONG.softly])
+  expect(sung).toEqual([...SONG.loudly, ...SONG.softly, ...CHOIR_SONG])
   for (const id of sung) {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))

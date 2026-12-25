@@ -181,6 +181,19 @@ export const en: Language = {
       "♪ …so good night, little door… ♪",
       "♪ …good night, good night… ♪",
     ],
+    choirBegins: [
+      "♪ O wake, the morning's here ♪",
+      "♪ and nobody may sleep now ♪",
+    ],
+    choirGoesOn: [
+      "♪ O see, the sun is rising ♪",
+      "♪ the basses came in early ♪",
+    ],
+    choirSwells: [
+      "♪ Rejoice, rejoice, all sleepers ♪",
+      "♪ we have eleven verses ♪",
+    ],
+    choirEnds: ["♪ A-a-a-a-a-a-a-men ♪", "♪ and once more from the top ♪"],
     saysSorry: ["Shhh… sorry!"],
     ohMyBack: ["Oh, my back."],
     goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],

@@ -3,6 +3,7 @@ import { expect, it } from "vitest"
 import { SAVE_VERSION, writeSave } from "@/src/save/format"
 import { isRising, isUpset } from "@/src/sim/beds"
 import { isBroken } from "@/src/sim/disrepair"
+import { sendChoir } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
@@ -170,6 +171,21 @@ const SHAPE = [
   "boards[].work: number",
   "boards[]: string",
   "cans.supply-closet: number",
+  "choir.ends: number",
+  "choir.random: number",
+  "choir.says.line: string",
+  "choir.says.since: number",
+  "choir.since: number",
+  "choir.singers[].id: string",
+  "choir.singers[].look: number",
+  "choir.singers[].out: boolean",
+  "choir.singers[].place.room: string",
+  "choir.singers[].place.x: number",
+  "choir.singers[].place.y: number",
+  "choir.singers[].way[].room: string",
+  "choir.singers[].way[].x: number",
+  "choir.singers[].way[].y: number",
+  "choir.woke: number",
   "closedRooms[]: string",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -889,8 +905,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...known,
     troubles: { ...known.troubles, mouseAt: DAY },
   }
+  const { choir } = sendChoir(innWorld, known, CONFIG)
+  const [one, ...others] = choir!.singers
+  const rehearses: GameState = {
+    ...known,
+    choir: {
+      ...{ ...choir!, ends: step, says: { line: "choirBegins", since: step } },
+      singers: [{ ...one, out: true }, ...others],
+    },
+  }
   const states = [
-    ...[rainy, mouseComes],
+    ...[rainy, mouseComes, rehearses],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[boardedUp, paidFor, equipped, longDays, coffeeDay],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
@@ -923,7 +948,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 89,
+    version: 90,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -958,6 +983,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "charmingPlace",
       "checksOut",
       "checksOutAgain",
+      "choirBegins",
+      "choirEnds",
+      "choirGoesOn",
+      "choirSwells",
       "choosesMaster",
       "coldAndTired",
       "comeBackLater",

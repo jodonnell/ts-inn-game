@@ -178,6 +178,19 @@ export const es: Language = {
     ],
     singsSoftly: ["♪ …ay, la luna… en mi zapato… ♪", "♪ …la luna, la luna… ♪"],
     singsSoftlyOn: ["♪ …buenas noches, puertecita… ♪", "♪ …noches, noches… ♪"],
+    choirBegins: [
+      "♪ Despertad, que ya es de día ♪",
+      "♪ y que nadie duerma ya ♪",
+    ],
+    choirGoesOn: [
+      "♪ Ved, el sol está saliendo ♪",
+      "♪ el tenor llegó temprano ♪",
+    ],
+    choirSwells: [
+      "♪ Alegraos, dormilones ♪",
+      "♪ que nos quedan once estrofas ♪",
+    ],
+    choirEnds: ["♪ A-a-a-a-a-a-a-mén ♪", "♪ y otra vez desde el principio ♪"],
     saysSorry: ["Shhh… ¡perdón!"],
     ohMyBack: ["Ay, mi espalda."],
     goesAsFastAsSheCan: ["Voy todo lo rápido que puedo, cielo."],
