@@ -320,8 +320,11 @@ export type Wind = Readonly<{ blows: number; again?: number; over?: number }>
 export type Power =
   Readonly<{ out: number; work: number }> | Readonly<{ back: number }>
 
-/** What guests call about: a towel or a coffee to be brought, or a blocked toilet. */
-export type Want = "towel" | "toilet" | "coffee"
+/**
+ * What guests call about: a towel or a coffee to be brought, a blocked toilet, or a full
+ * bin.
+ */
+export type Want = "towel" | "toilet" | "coffee" | "bin"
 
 /**
  * What a guest wants, and since when: the step they said so. `work` is how many

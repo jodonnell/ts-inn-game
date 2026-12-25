@@ -6,6 +6,7 @@ import {
   doNotDisturbSign,
   doorName,
   doorSigns,
+  fullBinSign,
   frontDoorSign,
   makeUpRoomSign,
   wantsCoffeeSign,
@@ -55,6 +56,7 @@ export const createDoorSignViews = (
       "wants a towel": wantsTowelSign(door),
       "toilet is blocked": blockedToiletSign(door),
       "wants a coffee": wantsCoffeeSign(door),
+      "bin is full": fullBinSign(door),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
     for (const card of DOOR_CARDS) {

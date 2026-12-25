@@ -165,6 +165,7 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
   "bins.room-1: number",
+  "bins.room-3: number",
   "bins.room-5: number",
   "boards[].work: number",
   "boards[]: string",
@@ -903,7 +904,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 85,
+    version: 86,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -961,6 +962,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getOut",
       "getOutAgain",
       "getOutNow",
+      "getsBinEmptied",
+      "getsBinEmptiedLate",
       "getsCoffee",
       "getsCoffeeLate",
       "getsTheKids",
@@ -1034,6 +1037,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassignedToday",
       "regretsComing",
       "sawMouse",
+      "saysBinIsFull",
       "saysHello",
       "saysSorry",
       "saysToiletBlocked",

@@ -227,6 +227,12 @@ export const es: Language = {
     ],
     toiletWorks: ["¡Ah, ya funciona!", "Muchísimas gracias."],
     toiletWorksLate: ["Ah, ya funciona.", "Pues ha tardado lo suyo."],
+    saysBinIsFull: [
+      "Hola, llamo de la habitación {{room}}.",
+      "¿Podrían vaciarme la papelera?",
+    ],
+    getsBinEmptied: ["¡Ah, mucho mejor!", "Muchísimas gracias."],
+    getsBinEmptiedLate: ["Ah, la papelera.", "Ya me había hecho al olor."],
     findsRoomMadeUp: ["¡Ay, qué bonito está todo!"],
     findsRoomNotMadeUp: ["Aquí no ha pasado nadie…"],
     isThatToLieThere: ["¿Eso tiene que estar ahí tirado?"],

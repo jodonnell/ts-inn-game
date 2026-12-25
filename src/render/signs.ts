@@ -16,6 +16,8 @@ export const PLUNGER = { handle: 0xb07a45, cup: 0xa8322a }
 
 /** The cup on another, what is in it, and its steam. */
 const CUP = { china: 0x3f86ad, coffee: 0x5a3220, steam: 0xb9a78c }
+/** Of a full bin */
+const BIN = { tin: 0x7a8a8c, rim: 0x4e5c5e, paper: 0xb9a78c, bottle: 0x3f7a4c }
 
 /** How thick the strokes of a letter are, if it is 1 tall. */
 const STROKE = 0.17
@@ -181,6 +183,15 @@ export const cupSign = (place: SignPlace): BufferGeometry[] =>
     [[0.16, 0.27, 0.12, 0.16], 0.015, CUP.china],
     [[-0.16, 0.56, 0.05, 0.16], 0.015, CUP.steam],
     [[0.01, 0.56, 0.05, 0.16], 0.015, CUP.steam],
+  ])
+
+/** A sign with a bin on it that is too full. */
+export const binSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.2, 0.12, 0.4, 0.38], 0.02, BIN.tin],
+    [[-0.25, 0.48, 0.5, 0.06], 0.025, BIN.rim],
+    [[-0.17, 0.54, 0.16, 0.12], 0.015, BIN.paper],
+    [[0.02, 0.54, 0.13, 0.17], 0.015, BIN.bottle],
   ])
 
 /** A sign of enamel with a name on it, a word to a line. */

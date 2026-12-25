@@ -55,4 +55,7 @@ export const isPerson = recordOf<Person>({
 })
 
 /** What a guest can ask for. */
-export const isWant = keyOf<Want>({ towel: 0, toilet: 0, coffee: 0 })
+export const isWant = keyOf<Want>({
+  ...{ towel: 0, toilet: 0, coffee: 0 },
+  bin: 0,
+})

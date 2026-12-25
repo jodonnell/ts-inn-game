@@ -230,6 +230,12 @@ export const en: Language = {
     ],
     toiletWorks: ["Oh, it works again!", "Thank you so much."],
     toiletWorksLate: ["Oh, it works again.", "That took a while."],
+    saysBinIsFull: [
+      "Hello, I'm in Room {{room}}.",
+      "Could somebody empty my bin?",
+    ],
+    getsBinEmptied: ["Oh, much better!", "Thank you so much."],
+    getsBinEmptiedLate: ["Oh, the bin.", "I'd got used to the smell."],
     findsRoomMadeUp: ["Oh, how lovely!"],
     findsRoomNotMadeUp: ["Nobody has been in here…"],
     isThatToLieThere: ["Is that meant to be lying there?"],

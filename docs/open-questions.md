@@ -1241,10 +1241,19 @@ Asked for on 2026-12-24, as guests in the lobby took no notice of the door that 
   evening, and every other day one more, who may have to be turned away. They stay for a night or two, so that rooms are
   soon free again. The numbers are `arrivals.later` in `src/sim/config/guests.ts`. Default: so.
 - Eight to ten calls come a day in place of four to six. It is `callsPerDay` in `src/sim/config/wishes.ts`. Default: so.
-- They still only ask for towels, coffee and a blocked toilet. More kinds of wishes? Default: later.
+- They also call about what is wrong with their room: see "More to ask for on later days" below. Default: so.
 - The save code of an inn that nobody cleans can now be some 2100 characters long on the second day, more than the 2000
   that some chat apps take. That of a game played well gets there after ten days or so, as all that guests have ever paid
   is in it. Should payments of days that are over become one sum? Default: later.
+
+## More to ask for on later days
+
+- A guest calls about a full bin, and it is full from then on, whatever was in it before. So their word is always true.
+  Default: so.
+- Any bag that is taken out of it does, whoever does it, and they thank from wherever they are in the room. Default: so.
+- Each thing to ask for is as likely as another, but never the same twice in a row, and there are as many calls a day as
+  before. So there are fewer calls for towels, coffee and toilets. Default: so.
+- SAVE_VERSION 86, no upgrade. Default: so.
 
 ## The game from day to day
 

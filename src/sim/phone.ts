@@ -29,7 +29,7 @@ import { heardFar } from "./hearing"
 /** What guests call about, and what they say then. */
 const ASKS = {
   ...{ towel: "asksForTowel", toilet: "saysToiletBlocked" },
-  coffee: "asksForCoffee",
+  ...{ coffee: "asksForCoffee", bin: "saysBinIsFull" },
 } as const satisfies Record<Want, LineId>
 const WANTS = Object.keys(ASKS) as readonly Want[]
 
@@ -108,7 +108,7 @@ const canCall = (
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests")
-  | ("towels" | "laundry")
+  | ("towels" | "laundry" | "bins")
 >
 
 /**
@@ -124,9 +124,9 @@ export const stepPhone = (
   before: Phone,
   after: Around,
   config: Config,
-): Pick<GameState, "phone" | "players" | "guests"> => {
+): Pick<GameState, "phone" | "players" | "guests" | "bins"> => {
   const { step } = after
-  let { guests, players } = after
+  let { guests, players, bins } = after
   let { random, day, calls, rings, last } = after.phone
   if (!world.phone) return after
   const { fromDay, callsPerDay, comes, until } = config.phone
@@ -155,6 +155,7 @@ export const stepPhone = (
         what !== last &&
         (what !== "towel" || towels > wanted) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
+        (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
         // Some never drink any.
         (what !== "coffee" ||
           (craving !== undefined && world.coffee !== undefined)),
@@ -215,6 +216,8 @@ export const stepPhone = (
         wants: { what, since: step },
         calledAt: Math.floor(now),
       })
+      if (what === "bin" && caller.room !== null)
+        bins = { ...bins, [caller.room]: config.binHolds }
       last = what
       calls = calls.filter(({ by }) => by !== caller.id)
     }
@@ -273,7 +276,7 @@ export const stepPhone = (
     ...(last && { last }),
   }
   return {
-    guests,
+    ...{ guests, bins },
     players: shared(after.players, players),
     phone: shared(after.phone, rings ? { ...phone, rings } : phone),
   }

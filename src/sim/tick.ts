@@ -33,6 +33,7 @@ import { stepMice } from "./panic"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
+import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -119,6 +120,9 @@ const follow = <When>(
 const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (world, state, config, { worked }) => ({
     guests: stepToilets(world, state, worked, config),
+  }),
+  (world, state, config) => ({
+    guests: stepRoomWishes(world, state, config),
   }),
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
