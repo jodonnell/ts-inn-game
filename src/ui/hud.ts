@@ -36,10 +36,12 @@ import {
 import {
   chompedIn,
   bangedIn,
+  woofIn,
   checkedOutFor,
   checkingOutFor,
   luggageDownFor,
   repairedFor,
+  skunkInFor,
   stormGotIntoFor,
 } from "./hud/news"
 import {
@@ -88,6 +90,8 @@ export type Hud = Readonly<{
   luggageDown: readonly string[]
   /** Somebody new waits for a room where this player can't see them. */
   isNewAtDesk: boolean
+  /** Where there is a skunk that this player can't see, if there is one. */
+  skunkIn: "street" | "inn" | null
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -116,6 +120,8 @@ export type Hud = Readonly<{
   chomped: readonly Person[]
   /** The front door, for the bang as the wind throws it open. */
   banged: Rect | null
+  /** Where the dog barks, for the word for it. */
+  woofs: Place | null
   /** Everyone else in their room who is listening to a guest. */
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
@@ -178,6 +184,7 @@ export const hudOf = (
       (guest) =>
         isNewAtDesk(guest) && guest.answer !== "given" && !isSeen(guest.place),
     ),
+    skunkIn: skunkInFor(world, current, isSeen),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     repaired: repairedFor(world, current, config),
@@ -216,6 +223,7 @@ export const hudOf = (
         ],
     chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),
+    woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.
     talking: othersHere(({ talk, said }) => Boolean(talk && !said)),
     away: othersHere(({ away }) => Boolean(away && !scene)),

@@ -8,6 +8,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
+import { snowIn } from "@/src/sim/cold"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
@@ -146,12 +147,13 @@ export const createInnLight = (
     lights.follow(daylight, within)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : secondsOf(frame, config)
-    shine.follow(daylight, seconds, within)
+    const snow = snowIn(current, config)(played)
+    shine.follow(daylight, seconds, within, snow)
     const wet = wetnessAt(played, config)
     // With reduced motion, no drop would come down.
     shine.wet(wet, isCalm ? 0 : wet)
     shine.burn(seconds, isFireLow(current, config))
-    surroundings.follow(daylight, seconds)
+    surroundings.follow(daylight, seconds, snow)
     shine.lightScreens(phone)
     screens.forEach((screen) => {
       screen.visible = phone > 0
@@ -169,11 +171,13 @@ export const createInnLight = (
       maps: bathroom === undefined ? [map] : [map, bathroom],
     }),
   )
+  /** Those whose lamps are off now. Their bulbs and the light in the air are too. */
+  let unlit: readonly string[] = []
   /** The rooms that are dark, in one, and all that are in view. */
   let darkRooms = ""
   const showDark = (state: GameState, shown: readonly string[]) => {
     const { guests } = state
-    const dark = suites
+    const asleep = suites
       .filter(({ map }) => {
         // Every room is as dark then, once the lamps have failed.
         if (isPowerOut(state) && blackoutOf(state, config) !== "failing")
@@ -184,12 +188,16 @@ export const createInnLight = (
         return staying.length > 0 && staying.every(isAsleep)
       })
       .flatMap(({ maps }) => maps)
+    // And those whose lamps players have put out, for a bat
+    const dark = [...new Set([...asleep, ...(state.bat?.dark ?? [])])]
     const now = [...dark, "", ...shown].join()
     if (now === darkRooms) return
     darkRooms = now
     const inView = dark.filter((map) => shown.includes(map))
     lights.darken(inView.map((map) => world.rooms[map]))
-    for (const map of suites.flatMap(({ maps }) => maps)) {
+    const seenTo = [...suites.flatMap(({ maps }) => maps), ...unlit, ...dark]
+    unlit = dark
+    for (const map of new Set(seenTo)) {
       const isDark = dark.includes(map)
       for (const air of airOf.get(map) ?? []) air.visible = !isDark
       roomOf(map).group.traverse((object) => {

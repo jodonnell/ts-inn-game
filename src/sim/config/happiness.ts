@@ -56,10 +56,20 @@ export const HAPPINESS = {
     mouseGoneAtOnce: 1,
     /** They saw one about in the inn, other than that in their room. It counts once. */
     sawMouse: -1,
+    /** A bat in their room, once for each time in `bat.fear`, and out again at once. */
+    bat: -1,
+    batOutAtOnce: 1,
     /** The goose has bitten them. */
     gooseBit: -1,
+    /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
+    heardDog: -1,
+    dogWalked: 1,
+    /** They smelled the skunk, on a player or in the lobby. It counts once. */
+    smelledSkunk: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
+    /** They froze while the fire was low: see cold.ts. It counts once. */
+    wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
@@ -72,6 +82,8 @@ export const HAPPINESS = {
     carriedLuggage: -1,
     /** On top of all else that bothered them, for who pays for a better bed. Once. */
     expectedMore: -1,
+    /** They waited for hours in a lobby with nothing wrong: see earlyGuest.ts. */
+    likedLobby: 1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

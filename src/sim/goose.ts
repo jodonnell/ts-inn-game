@@ -116,11 +116,14 @@ type Around = Readonly<{
 }>
 
 /** All that it can get to, straight across the open floor too. */
-const waysFrom = (floor: Floor, doors: GameState["doors"], place: Place) =>
-  reachedFrom(floor, doors, floor.cellAt(place), [], 0, Infinity, 0)
+export const waysFrom = (
+  floor: Floor,
+  doors: GameState["doors"],
+  place: Place,
+) => reachedFrom(floor, doors, floor.cellAt(place), [], 0, Infinity, 0)
 
 /** All doors open that it can open: all but those that are boarded up. */
-const allOpen = (world: World, state: GameState): GameState["doors"] =>
+export const allOpen = (world: World, state: GameState): GameState["doors"] =>
   Object.fromEntries(
     Object.keys(state.doors).map((id) => [id, !isBoardedUp(world, state, id)]),
   )
@@ -181,7 +184,7 @@ const choose = (
 }
 
 /** The way up to the first shut door on it, and which that is. */
-const upToDoor = (
+export const upToDoor = (
   floor: Floor,
   doors: GameState["doors"],
   end: Reached,

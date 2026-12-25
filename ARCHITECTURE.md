@@ -59,8 +59,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
-  begins (`due`), and what has been `seen`. So far it is a mouse that comes in by the front door, as late on the first day,
+  begins (`due`), and what has been `seen`. One is a mouse that comes in by the front door, as late on the first day,
   and never on a day with planned weather (`weather.ts`): its entry says `dry`. That weather is no event of the list.
+  What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
+  `batComesBy` and `dogComesOn`.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry to `LATER_EVENTS` in `laterEvents.ts`:
@@ -94,6 +96,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is.
+- **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
+  down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
+  end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.
+- **Who comes far too early** (`earlyGuest.ts`), at 7:30 AM, is a new guest like others, and one of those that the day has
+  room for. If no room will be free by the evening they stay away. They ring at the desk, and sit down in the lobby if
+  nobody has a key for them (`early`, with `sit` and no room). A player can give them one there. Meanwhile they look
+  round, and say what is wrong: litter, no coffee, cobwebs, and broken boards near their seat. They mind each only if it is
+  still so an hour later, and like the place if nothing is. After three hours that counts as a long wait, and they are at
+  the desk like others.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -240,6 +251,11 @@ guest asleep behind a door that they pass in the hallway can wake from it, by ch
 little, once a stay (`heardSinging`). A song is heard further than talk, through every shut door on the way, by the
 first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
 one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
+On some later days two guests go out in the evening, as soon as two can (`twoSingers.ts`), and are back the next morning.
+Two who were at the same party (`duet`, with the id of the other and when they are back) come home one behind the other
+and sing the lines in turns (`duet.ts`). Each wakes others more easily. If only one of them was asked, they begin again a
+few seconds later, for as long as the other still sings and no player walks beside them. Once both are quiet at the same
+time they stay so, and each stops in their own room at the latest.
 The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
 and still have their room and key. Nobody goes while a mouse is in their room, or is
 still to come: they go late then, or not at all, as does who sleeps past it.
@@ -329,6 +345,41 @@ with their day. They do so at their bedtime too. The mouse is gone for good in t
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
 Until then no noise wakes them and nobody disturbs them.
+
+### The bat
+
+On some later evenings a bat comes to the bedroom of a guest who is in (`bat.ts`). What the guest does is what they do for a
+mouse, by `stepScene` in `panic.ts`: what is a mouse's or a bat's own, such as what they scream and what it costs, is in
+`fears.ts`. The bat flies about the lamps of its room (`flyToLight`). While those are out it goes to the nearest room that
+is lit (`isLampLit` in `bats.ts`), by the ways of the mouse, so through open doors only. The street is always lit, and there
+it is gone. Who runs near it, or another guest who shouts, drives it back, further from the street. While it is about, and
+only then, E by a lamp puts out all of its room, or lights them again: `GameState.bat` keeps which are out, so all are lit
+once it has gone. It goes by itself after a few hours, unseen if it can, or as everybody is in bed.
+Its event only has it wait for somebody to be in their room (`batComesBy`). Tests use `bringBat` to have one at once.
+
+### The dog
+
+`dog` in the state is there while a guest has theirs with them (`dog.ts`). He gets about on the floor of the mouse. What he
+`does` is where he wants to be: by his owner until they have settled in, at rest in their room, on somebody else's bed for
+a nap, by the player who leads him, or out of the inn once his owner has gone. Any shut door on the way there he `barks`
+at, until it is opened or he has got it open himself after a while, so he is never stuck. After half of that everybody in
+earshot minds it, once a stay (`heardDog`), and may wake. He doesn't push past a player in a doorway, and gives up on a nap
+for that. A bed that he has been on is used, or rumpled if somebody has the room, and his paws leave mud as he comes in
+from the street. A walk out there makes his owner happier (`dogWalked`), and him sleep for hours. Owners shut no door
+behind them while he is there, and mind neither that theirs is open nor who comes in for him.
+
+### The skunk
+
+On some later days a skunk comes up the street and sits down by the front door (`skunk.ts`). `GameState.skunk` is missing
+while there is none. It follows whoever has rubbish in hand, or some that lies about, by open doors and slower than one
+walks: led to the far end of the street it is gone, and in the evening it goes by itself. There is always something in a
+bin as it comes. A player who runs near it, or shuts a door there, gives it a fright. It warns them first, and sprays
+all players near it if they run on or it has another soon after. Guests shut doors softly. By a front door that stands
+open it comes in after a while.
+Who is sprayed `reeks` (`reek.ts`) until that wears off, or is scrubbed off in any bath, sooner with help. No guest talks to
+them. If it sprays indoors that room has `fumes` (`stench.ts`) for hours, less long with the front door open, and nobody
+sits in the lobby while it does. Who smells either minds it once a stay. All of the smell is drawn as one set of puffs
+(`skunkView.ts` in `src/render/`).
 
 ### When all goes wrong at once
 

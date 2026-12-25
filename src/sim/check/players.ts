@@ -2,10 +2,12 @@ import { longestCeremony } from "../ceremony"
 import type { Config } from "../config"
 import {
   DIALOGUE,
+  type DogWordId,
   type GooseWordId,
   type HushId,
   type KindWordId,
   type OwnWordId,
+  type SkunkWordId,
   type LineId,
   type SaidId,
 } from "../dialogue"
@@ -39,9 +41,14 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ haveANiceDay: 0, haveANiceEvening: 0, sleepWell: 0 },
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
-const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
+const HUSH: Readonly<Record<HushId | DogWordId, 0>> = {
+  ...{ keepItDown: 0, comeHereDog: 0 },
+}
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
+}
+const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
+  ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
@@ -50,6 +57,7 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
   ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH, ...OWN_WORDS, ...GOOSE_WORDS },
+  ...SKUNK_WORDS,
 }
 
 /** Whether data is a player in this inn. */
@@ -83,6 +91,12 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
         left: whole(1, config.goose.yelpSteps),
         moveX: isMove,
         moveY: isMove,
+      }),
+    ),
+    reeks: maybe(
+      recordOf({
+        left: whole(1, config.skunk.reekSteps),
+        work: whole(0, config.skunk.washSteps - 1),
       }),
     ),
     reads: maybe(whole(0, longestCeremony(config))),

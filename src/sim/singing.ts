@@ -3,6 +3,7 @@ import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { hearsAtNight } from "./earplugs"
+import { joinsIn, otherOf, turnOf } from "./duet"
 import { isSomebodyIn, toldToGetOut } from "./intruding"
 import { numberIn, randomBelow } from "./random"
 import { nearestInReach } from "./reach"
@@ -20,7 +21,7 @@ import { bodyOf } from "./standing"
  *
  * A player beside them can ask them to keep it down. That is no talk, so both walk
  * on. They say sorry, and few of them begin again, softly, until they are asked
- * once more.
+ * once more. Two who come home together sing in turns: see duet.ts.
  */
 
 /** The lines of their song, in order, and those once they sing softly. */
@@ -114,9 +115,12 @@ const keepQuiet = (
   { hushed = 0, again }: Tipsy,
   step: number,
   config: Config,
+  other?: Guest,
 ): Guest => {
-  if (step === hushed + config.replySteps)
-    return { ...guest, says: { line: "saysSorry", since: step } }
+  if (step === hushed + config.replySteps) {
+    const line = other?.tipsy?.voice ? "isTheOther" : "saysSorry"
+    return { ...guest, says: { line, since: step } }
+  }
   return again !== undefined && step >= hushed + again
     ? singOn({ ...guest, tipsy: { voice: "softly" } }, "softly", step, config)
     : guest
@@ -142,11 +146,28 @@ const singOn = (
   }
 }
 
+/** The same for one of two, who sing it in turns. */
+const singInTurn = (
+  world: World,
+  guest: Guest,
+  other: Guest,
+  step: number,
+  config: Config,
+): Guest => {
+  const { last, isTheirs } = turnOf(world, guest, other, step, config)
+  if (!isTheirs) return guest
+  const lines: readonly LineId[] = SONG.loudly
+  const at = last ? lines.indexOf(last.line) : -1
+  return {
+    ...guest,
+    says: { line: lines[(at + 1) % lines.length], since: step },
+  }
+}
+
 type Around = Pick<
   GameState,
   "step" | "playFrom" | "players" | "guests" | "random" | "innOwns"
 >
-
 /** The guest rooms whose doors somebody has just passed, but for their own. */
 const roomsPassed = (
   { rooms, guestRooms }: World,
@@ -168,20 +189,23 @@ const roomsPassed = (
     return isPassed ? [room] : []
   })
 
-/** Which rooms are sung at in a step, by the voice of who passes them. */
+/** Which rooms are sung at in a step, and how likely that is to wake who is there. */
 const voicesAt = (
   world: World,
   before: GameState["guests"],
   after: GameState["guests"],
-): ReadonlyMap<string, keyof typeof SONG> =>
+  { singing: { wakes, duet } }: Config,
+): ReadonlyMap<string, number> =>
   new Map(
-    after.flatMap(({ id, tipsy, place, room }) => {
+    after.flatMap((guest) => {
+      const { id, tipsy, place, room } = guest
       const was = before.find((each) => each.id === id)
       const voice = tipsy?.voice
       const here = roomAt(world, place)
       if (!was || !voice || roomAt(world, was.place) !== here) return []
+      const percent = otherOf(after, guest) ? duet.wakes : wakes[voice]
       return roomsPassed(world, here, room, was.place, place).map(
-        (passed) => [passed, voice] as const,
+        (passed) => [passed, percent] as const,
       )
     }),
   )
@@ -228,15 +252,14 @@ export const stepSinging = (
 ): Pick<GameState, "guests" | "random"> => {
   const { step, players, guests } = state
   const now = timeOf(state, config)
-  const voices = voicesAt(world, before, guests)
+  const voices = voicesAt(world, before, guests, config)
   let { random } = state
   const next = guests.map((guest) => {
     const { tipsy, place, room } = guest
-    const voice = voices.get(room ?? "")
-    if (voice && room !== null && isAsleep(guest)) {
+    const percent = voices.get(room ?? "")
+    if (percent !== undefined && room !== null && isAsleep(guest)) {
       const drawn = randomBelow(random, 100)
       random = drawn.random
-      const percent = config.singing.wakes[voice]
       const wakes = drawn.value < hearsAtNight(state, percent, now, config)
       if (!wakes) return guest
       const isSomebodyThere = isSomebodyIn(world, players, room)
@@ -244,10 +267,15 @@ export const stepSinging = (
     }
     if (!tipsy) return guest
     if (roomAt(world, place) === room) return calmedDown(guest)
-    if (!tipsy.voice) return keepQuiet(guest, tipsy, step, config)
-    return isSinging(world, guest)
-      ? singOn(guest, tipsy.voice, step, config)
-      : guest
+    const other = otherOf(guests, guest)
+    if (!tipsy.voice)
+      return other && joinsIn(world, { players }, guest, other, step, config)
+        ? withoutSong({ ...guest, tipsy: { voice: "loudly" } })
+        : keepQuiet(guest, tipsy, step, config, other)
+    if (!isSinging(world, guest)) return guest
+    return other
+      ? singInTurn(world, guest, other, step, config)
+      : singOn(guest, tipsy.voice, step, config)
   })
   return { guests: shared(guests, next), random }
 }

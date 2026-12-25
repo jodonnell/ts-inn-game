@@ -86,11 +86,13 @@ describe("what goes wrong on later days", () => {
     expect(miceOn(drawnOn(2))).not.toEqual(miceOn(drawnOn(1)))
   })
 
-  it("has something on some days and nothing on others", () => {
+  it("has something on most days, and nothing only on some with planned weather", () => {
     const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
     const quiet = days.filter(({ troubles }) => troubles.due.length === 0)
-    expect(quiet.length).toBeGreaterThan(5)
     expect(quiet.length).toBeLessThan(days.length / 2)
+    // What is left to be seen waits for a dry day then.
+    for (const { troubles } of quiet)
+      expect(forecastFor(troubles.day, CONFIG)).not.toBeNull()
   })
 
   it("can be told the evening before", () => {

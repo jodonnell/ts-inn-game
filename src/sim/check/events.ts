@@ -2,6 +2,8 @@ import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
+  Bat,
+  Dog,
   Goose,
   GooseState,
   Arrivals,
@@ -12,6 +14,8 @@ import type {
   Maid,
   Power,
   Phone,
+  Fumes,
+  Skunk,
   Troubles,
   Visit,
 } from "../state"
@@ -52,6 +56,10 @@ export const eventsIn = (
   | (
       | "mice"
       | "goose"
+      | "bat"
+      | "dog"
+      | "skunk"
+      | "fumes"
       | "power"
       | "wind"
       | "visit"
@@ -60,18 +68,30 @@ export const eventsIn = (
       | "maid"
     )
   | "troubles"
+  | ("singersGo" | "batComesBy" | "dogComesOn")
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
-  const { sits, breath } = config.mouse
-  const isMouse = recordOf<Mouse>({
-    place: isPlace,
-    random: isRandom,
-    way: maybe(isWay),
-    flees: maybe(isTrue),
-    sits: whole(0, Math.max(sits.to, breath.to)),
-  })
+  const isMouseOf = ({
+    sits,
+    breath,
+  }: Pick<Config["mouse"], "sits" | "breath">) =>
+    recordOf<Mouse>({
+      place: isPlace,
+      random: isRandom,
+      way: maybe(isWay),
+      flees: maybe(isTrue),
+      sits: whole(0, Math.max(sits.to, breath.to)),
+    })
+  const isMouse = isMouseOf(config.mouse)
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
+
+  const isBat = recordOf<Bat>({
+    flies: isMouseOf(config.bat.wings),
+    until: isMinute,
+    dark: setOf(keyOf(world.rooms)),
+    seenBy: setOf(isId),
+  })
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -95,6 +115,47 @@ export const eventsIn = (
       (data.door === undefined || doorIds.has(data.door)))
   const doorIds = idsOf(
     Object.values(world.rooms).flatMap(({ doors }) => doors),
+  )
+
+  const { paws, pawsEvery, speed } = config.dog
+  const isDog = where(
+    recordOf<Dog>({
+      place: isPlace,
+      owner: isId,
+      random: isRandom,
+      does: keyOf<Dog["does"]>({
+        ...{ heels: 0, homes: 0, rests: 0, roams: 0, naps: 0 },
+        ...{ led: 0, leaves: 0 },
+      }),
+      until: maybe(isMinute),
+      room: maybe(keyOf(world.guestRooms)),
+      leader: maybe(isId),
+      out: maybe(whole(1, MOST_STEPS)),
+      content: maybe(isMinute),
+      way: maybe(isWay),
+      barks: maybe(recordOf({ door: isId, since: isStep })),
+      paws: maybe(whole(1, Math.max(paws.dry, paws.wet))),
+      sinceMud: whole(0, pawsEvery * config.unitsPerTile + speed),
+    }),
+    ({ does, barks, leader, room }) =>
+      frontDoorOf(world) !== undefined &&
+      (does === "led") === (leader !== undefined) &&
+      (does !== "naps" || room !== undefined) &&
+      (barks === undefined || doorIds.has(barks.door)),
+  )
+
+  const isSkunk = where(
+    recordOf<Skunk>({
+      place: isPlace,
+      does: keyOf<Skunk["does"]>({
+        ...{ comes: 0, sits: 0, follows: 0, warns: 0, sprays: 0, leaves: 0 },
+        enters: 0,
+      }),
+      since: isStep,
+      way: maybe(isWay),
+      sprayed: maybe(isStep),
+    }),
+    () => frontDoorOf(world) !== undefined,
   )
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
@@ -218,6 +279,13 @@ export const eventsIn = (
       ),
     ),
     goose: isGoose,
+    skunk: maybe(isSkunk),
+    fumes: maybe(
+      recordOf<Fumes>({
+        room: keyOf(world.rooms),
+        left: whole(1, config.skunk.fumesSteps),
+      }),
+    ),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),
@@ -230,6 +298,11 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
+    singersGo: maybe(isMinute),
+    batComesBy: maybe(isMinute),
+    dogComesOn: maybe(whole(0, MOST_DAYS)),
+    dog: maybe(isDog),
+    bat: orNull(isBat),
     phone: isPhone,
     maid: isMaid,
   }

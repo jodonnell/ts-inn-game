@@ -10,6 +10,7 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { createBatView } from "./bat"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createCartView } from "./cartView"
@@ -52,7 +53,9 @@ import { createSwings } from "./swinging"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
+import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
+import { createSkunkView } from "./skunkView"
 import { createMice } from "./mice"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
@@ -156,8 +159,18 @@ export const createInnScene = (
   const showDrips = createDripsView(stage, crowd.standingAt)
   const mice = createMice(world, config, personMaterial)
   const geese = createGeese(world, config, personMaterial)
+  const bat = createBatView(world, config, material)
+  const dogs = createDogs(world, config, personMaterial)
+  const skunk = createSkunkView(world, config, personMaterial)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  inn.add(mice.group, geese.group, flood.group)
+  inn.add(
+    mice.group,
+    geese.group,
+    bat.group,
+    dogs.group,
+    skunk.group,
+    flood.group,
+  )
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -198,6 +211,7 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...(state.maid.here ? [state.maid.here] : []),
+      ...(state.dog ? [state.dog] : []),
     ].map(({ place }) => ({
       ...toSpace(place, person.height, config),
       reach: person.reach,
@@ -306,6 +320,9 @@ export const createInnScene = (
       showFixtures(drawn)
       mice.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
+      bat.show(frame, shown, seconds, reducedMotion)
+      dogs.show(frame, shown, seconds, reducedMotion)
+      skunk.show(frame, shown, seconds, reducedMotion)
       showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
@@ -349,7 +366,18 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, mice, geese, goalMarks, leaves, flood, glint],
+        ...[
+          crowd,
+          children,
+          mice,
+          geese,
+          dogs,
+          skunk,
+          goalMarks,
+          leaves,
+          flood,
+          glint,
+        ],
       ]
       for (const each of all) {
         each.dispose()

@@ -1,6 +1,7 @@
 import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
+import { snowIn } from "@/src/sim/cold"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { isCutToBlack } from "@/src/sim/ending"
@@ -45,6 +46,7 @@ export type Sound =
   | "patter"
   | "goose"
   | "chomp"
+  | "bark"
   | "yelp"
   | "birds"
   | "voice"
@@ -144,9 +146,9 @@ export const createEars = ({
 
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
-  const { hearMice, hearGoose, hearBites } = createAnimalEars({
-    ...{ listener, play, config },
-  })
+  const { hearMice, hearBat, hearGoose, hearBites, ...others } =
+    createAnimalEars({ listener, play, config })
+  const { hearDog, hearSkunk } = others
   const { floodHeard, hearDrain } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -289,8 +291,10 @@ export const createEars = ({
     const isDark = blackoutOf(state, config) === "black"
     const isSilent = isBlack || isDark
     const weather = isSilent ? 0 : weatherIn(state)
-    const outdoors = outdoorsAt(playStepAt(state), config)
-    loop("rain", weather * stormStrengthAt(playStepAt(state), config))
+    const played = playStepAt(state)
+    const snow = snowIn(state, config)(played)
+    const outdoors = outdoorsAt(played, config, snow)
+    loop("rain", weather * stormStrengthAt(played, config))
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))
@@ -338,10 +342,13 @@ export const createEars = ({
       play(now.doors[door] ? opens : shuts)
     }
     hearMice(last, state)
+    hearBat(last, state)
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
     hearGoose(last, state)
+    hearDog(last, state)
+    hearSkunk(last, state)
     hearDrain(last, state)
     hearBites(last, state)
     if (isBellRung(last, state, config)) {

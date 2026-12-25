@@ -1,4 +1,5 @@
 import type { Config } from "@/src/sim/config"
+import { sinceBark } from "@/src/sim/dog"
 import { isLooseGoose } from "@/src/sim/goose"
 import { isLoose } from "@/src/sim/mice"
 import type { GameState } from "@/src/sim/state"
@@ -9,8 +10,14 @@ import type { Heard, Listener } from "./listener"
 const HEARS_MICE: Heard = { loud: 2, silent: 9 }
 /** How many steps a mouse's feet patter for, and then again as it runs on. */
 export const PATTER_EVERY = 6
+/** A bat over everybody's heads, which squeaks every so many steps, and flutters. */
+const HEARS_BAT: Heard = { loud: 3, silent: 14, throughWalls: 0.3 }
+export const SQUEAKS_EVERY = 34
+const FLUTTERS_EVERY = 9
 /** The goose is loud. */
 const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
+/** And so is the dog: it is to be heard that he wants something, wherever he is. */
+const HEARS_DOG: Heard = { loud: 4, silent: 34, throughWalls: 0.45 }
 /** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
 export const HONK_EVERY = 0.72
 /** How many steps are between two bangs at a door. */
@@ -47,7 +54,10 @@ type AnimalEarsOptions = Readonly<{
   config: Config
 }>
 
-/** The mice, and the goose with whom it bites. */
+/** After how many steps the skunk stamps again. */
+const STAMPS_EVERY = 6
+
+/** The mice, a bat, the dog, the skunk, and the goose with whom it bites. */
 export const createAnimalEars = ({
   listener: { loudnessAt },
   play,
@@ -66,6 +76,23 @@ export const createAnimalEars = ({
       )
       if (now > then) play("patter", { loudness })
     }
+  }
+
+  const hearBat = (last: GameState, state: GameState) => {
+    if (!state.bat) return
+    const { flies, dark } = state.bat
+    const loudness = loudnessAt(state, flies.place, HEARS_BAT)
+    const isDue = (every: number) =>
+      Math.floor(state.step / every) > Math.floor(last.step / every)
+    if (loudness > 0) {
+      const isFright = flies.flees && last.bat && !last.bat.flies.flees
+      if (isFright || isDue(SQUEAKS_EVERY)) play("squeak", { loudness })
+      if (isDue(FLUTTERS_EVERY)) play("rustle", { loudness: 0.4 * loudness })
+    }
+    // The lamps, which players see to
+    const before = last.bat?.dark ?? []
+    if (dark.some((room) => !before.includes(room))) play("latch")
+    if (before.some((room) => !dark.includes(room))) play("unlatch")
   }
 
   /** How loud the goose, or whom it bites, is at a place. */
@@ -111,5 +138,30 @@ export const createAnimalEars = ({
     }
   }
 
-  return { hearMice, hearGoose, hearBites }
+  const hearDog = (last: GameState, state: GameState) => {
+    const { dog } = state
+    if (!dog || state.step <= last.step) return
+    const since = sinceBark(dog, state.step, config)
+    // Of a few states at once, the last still hears it.
+    if (since === null || since >= state.step - last.step) return
+    const loudness = loudnessAt(state, dog.place, HEARS_DOG)
+    if (loudness > 0) play("bark", { loudness })
+  }
+
+  /** The skunk, which stamps its feet, and hisses as a goose does as it sprays. */
+  const hearSkunk = (last: GameState, state: GameState) => {
+    const { skunk } = state
+    if (!skunk) return
+    const loudness = loudnessAt(state, skunk.place, HEARS_MICE)
+    if (loudness === 0) return
+    const [then, now] = [last, state].map(({ step }) =>
+      Math.floor(step / STAMPS_EVERY),
+    )
+    if (skunk.does === "warns" && now > then) play("patter", { loudness })
+    if (skunk.does === "sprays" && last.skunk?.does !== "sprays")
+      play("goose", { loudness, syllable: CALL.hisses })
+  }
+
+  const hears = { hearMice, hearBat, hearGoose, hearBites }
+  return { ...hears, hearDog, hearSkunk }
 }

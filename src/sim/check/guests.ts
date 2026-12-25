@@ -11,13 +11,15 @@ import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
-import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
+import { BAT, MOUSE } from "../fears"
+import { isInScene, isUpForMouse } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
 import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import { WRAPPERS } from "../wrappers"
+import type { Early } from "../guestState"
 import type {
   Doing,
   Errand,
@@ -95,7 +97,12 @@ export const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
+    bat: 0,
+    batOutAtOnce: 0,
+    smelledSkunk: 0,
     gooseBit: 0,
+    heardDog: 0,
+    dogWalked: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -106,6 +113,8 @@ export const isReason = keyOf<Reason>({
     cookies: 0,
     bathrobes: 0,
     expectedMore: 0,
+    likedLobby: 0,
+    wasCold: 0,
   },
 })
 
@@ -207,6 +216,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         lasts: whole(0, MINUTES_PER_DAY),
       }),
     ),
+    duet: maybe(
+      recordOf<NonNullable<Guest["duet"]>>({ with: isId, back: isMinute }),
+    ),
     walked: maybe(isTrue),
     shift: maybe(isShift),
     wants: maybe(
@@ -225,6 +237,20 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     cookies: maybe(isTrue),
     bathrobes: maybe(isTrue),
     leavesMess: maybe(isTrue),
+    early: maybe(
+      recordOf<Early>({
+        until: isMinute,
+        told: maybe(
+          recordOf<NonNullable<Early["told"]>>({
+            litter: maybe(isMinute),
+            coffee: maybe(isMinute),
+            webs: maybe(isMinute),
+            boards: maybe(isMinute),
+          }),
+        ),
+      }),
+    ),
+    likedLobby: maybe(isTrue),
     calledAt: maybe(isMinute),
     awaitsLuggage: maybe(isStep),
     asksDown: maybe(isStep),
@@ -275,6 +301,10 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
+    wasCold: maybe(isTrue),
+    heardDog: maybe(isTrue),
+    dogWalked: maybe(isTrue),
+    smelledSkunk: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
@@ -292,7 +322,13 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     doorLeftOpen: maybe(isTrue),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
-    mouseSteps: maybe(whole(0, mostMouseSteps(config))),
+    mouseSteps: maybe(whole(0, MOUSE.mostSteps(config))),
+    bat: maybe(
+      recordOf<NonNullable<Guest["bat"]>>({
+        steps: whole(0, BAT.mostSteps(config)),
+        outAt: maybe(isStep),
+      }),
+    ),
     through: maybe(isThrough),
   })
 }
@@ -334,12 +370,15 @@ const isLikelyIn = (world: World, config: Config) => {
     return (
       isWhereTheyStay({ ...guest, room }) &&
       !(isForDesk && wayToDesk(world, room) === null) &&
-      !(isUpForMouse(doing) && !world.guestRooms[room].mouse)
+      !(isUpForMouse(doing) && !guest.bat && !world.guestRooms[room].mouse)
     )
   }
-  /** Nobody is out for a mouse, or calms down, before it has frightened them. */
-  const isFrightenedRight = ({ doing, mouseSteps }: Guest) =>
-    mouseSteps !== undefined || !isInScene(doing) || doing === "toDoor"
+  /** Nobody is out for a mouse or a bat, or calms down, before it has frightened them. */
+  const isFrightenedRight = ({ doing, mouseSteps, bat }: Guest) =>
+    mouseSteps !== undefined ||
+    bat !== undefined ||
+    !isInScene(doing) ||
+    doing === "toDoor"
   /** Only who is drunk sings, and that ends as they come into their room. */
   const isSungRight = ({ says, tipsy, place, room }: Guest) => {
     if (tipsy && findRoom(world, place) === room) return false

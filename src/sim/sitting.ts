@@ -1,14 +1,17 @@
-import { isUpset } from "./beds"
+import { isRising, isUpset } from "./beds"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
 import { timeAfter } from "./clock"
+import { chillyFor } from "./cold"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
 import { goForWalk } from "./outings"
 import { numberIn, randomBelow } from "./random"
 import {
+  hasTimeByFire,
   hasTimeFor,
   isFree,
   isWorkTime,
+  latestByFire,
   latestIn,
   nextFor,
   type Around,
@@ -16,8 +19,9 @@ import {
 import { seatWith, type Seat } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
+import { isReeking } from "./stench"
 import { minutesToWalk } from "./ways"
-import type { World } from "./world"
+import { roomAt, type World } from "./world"
 
 /*
  * Guests who stay in by day come down now and then to sit in the lobby for a while,
@@ -50,6 +54,7 @@ const setOff = (
 ): Guest => {
   // They calm down first, and then see whether there is still time.
   if (isUpset(guest.doing)) return guest
+  if (isReeking(around, roomAt(world, world.desk))) return withoutSeat(guest)
   if (!isFree(around, guest, now, config)) return withoutSeat(guest)
   const isForCoffee =
     wantsCoffee(world, guest, now, config) &&
@@ -59,7 +64,8 @@ const setOff = (
   const isForSeat =
     !isForCoffee &&
     !guest.hungover &&
-    hasTimeFor(world, guest, seat, now, config)
+    (hasTimeFor(world, guest, seat, now, config) ||
+      hasTimeByFire(world, around, guest, seat, now, config))
   return isForCoffee || isForSeat
     ? { ...headOut(guest, isForCoffee ? "getCoffee" : "goSit"), seat: seat.id }
     : withoutSeat(guest)
@@ -80,6 +86,7 @@ const goOn = (
   const next = nextFor(world, around, guest, now, config)
   if (next.does === "goesOut") return goForWalk(guest, now, config, random)
   if (next.does !== "comesDown") return { guest, random }
+  if (isReeking(around, roomAt(world, world.desk))) return { guest, random }
   const drawn = randomBelow(random, next.seats.length)
   const seat = next.seats[drawn.value]
   return {
@@ -95,6 +102,7 @@ const goOn = (
  */
 const sitsUntil = (
   world: World,
+  around: Around,
   guest: Guest,
   seat: Seat,
   now: number,
@@ -102,6 +110,8 @@ const sitsUntil = (
   random: number,
 ): Readonly<{ until: number; random: number }> => {
   const { lobby, worksHere } = config
+  const byFire = latestByFire(world, around, guest, seat, now, config)
+  if (byFire >= now) return { until: byFire, random }
   const latest = latestIn(world, guest, seat, now, config)
   // With a hangover they are only there for that.
   const { cup = guest.hungover && Math.floor(now) } = guest
@@ -121,6 +131,7 @@ const sitsUntil = (
 /** Somebody who sits there, until it is time to go back up. */
 const sitOn = (
   world: World,
+  around: Around,
   guest: Guest,
   seat: Seat,
   now: number,
@@ -129,13 +140,15 @@ const sitOn = (
 ): Drawn => {
   const { busyUntil, ...others } = guest
   if (busyUntil === undefined) {
-    const drawn = sitsUntil(world, guest, seat, now, config, random)
+    const drawn = sitsUntil(world, around, guest, seat, now, config, random)
     return {
       guest: { ...guest, busyUntil: drawn.until },
       random: drawn.random,
     }
   }
-  if (now < busyUntil) return { guest, random }
+  const chilly = chillyFor(around, config) ?? -1
+  const isTooCold = !guest.shift && chilly >= config.troubles.cold.leaveAfter
+  if (now < busyUntil && !isTooCold) return { guest, random }
   // To go on with their day from there, once they are back
   return {
     guest: withoutCup({
@@ -166,8 +179,10 @@ export const stepSitting = (
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)
+    // Who waits for a room has rules of their own: see earlyGuest.ts.
+    if (guest.room === null || isRising(guest.doing)) return { guest, random }
     if (guest.plan === "sit" && seat)
-      return sitOn(world, guest, seat, now, config, random)
+      return sitOn(world, around, guest, seat, now, config, random)
     if (guest.plan !== "stay") return { guest, random }
     if (isOnBreak(guest, now)) {
       const drawn = numberIn(config.worksHere.breaks, random)

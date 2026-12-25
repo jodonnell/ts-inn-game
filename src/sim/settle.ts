@@ -1,7 +1,9 @@
 import { cartLeftBy, tapCart } from "./cart"
+import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import type { Config } from "./config"
+import { callDog, letDogGo } from "./dog"
 import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
@@ -11,6 +13,7 @@ import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
 import { plead } from "./mice"
 import { payEvening } from "./money"
+import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
@@ -69,6 +72,8 @@ type Shared = Pick<
   | "innOwns"
   | "extras"
   | "cat"
+  | "bat"
+  | "dog"
 >
 
 /**
@@ -87,7 +92,7 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, bat } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -106,7 +111,10 @@ export const settle = (
             kept,
           )
         case "answerPhone":
-          return takeCall(current, player.id, step + 1)
+          return takeCall(
+            ...([current, player.id, step + 1] as const),
+            chillyFor(state, config) !== undefined,
+          )
         case "answered": {
           // With both hands full they have the key hung on its hook.
           const taker = hasSuitcase(current, player.id) ? null : player.id
@@ -132,8 +140,14 @@ export const settle = (
           }
         case "calm":
           return { ...current, guests: plead(current.guests, did, step + 1) }
+        case "callDog":
+          return callDog(state, current, player.id, config)
+        case "letDogGo":
+          return letDogGo(current, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
+        case "lamp":
+          return { ...current, bat: seeToLamps(current.bat, did) }
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -205,9 +219,10 @@ export const settle = (
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       ...{ cans, cups, linen, laundry, fixtures, maid, spent, paidUp, visit },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
-      ...{ luggage, cart },
+      ...{ luggage, cart, bat },
       ...(earned && { earned }),
       ...(cat && { cat }),
+      ...(state.dog && { dog: state.dog }),
       players: stepped.map(({ player }) => player),
     },
   )

@@ -6,19 +6,27 @@ import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { freshPot } from "./pot"
 import { shared } from "./shared"
+import { washesIn, workOnWash } from "./reek"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /**
  * Something to work on: a fixture of the world, mud, a toilet, the fire, the fuse
- * box, a cobweb, or a floorboard.
+ * box, a cobweb, a floorboard, or somebody whom the skunk has sprayed.
  */
 export type Job = Rect &
   Readonly<{
     id: string
     type:
-      Fixture["type"] | "mud" | "toilet" | "fire" | "fuses" | "web" | "board"
+      | Fixture["type"]
+      | "mud"
+      | "toilet"
+      | "fire"
+      | "fuses"
+      | "web"
+      | "board"
+      | "wash"
     /** How much work it takes: as many steps as one person with nothing that helps. */
     workSteps: number
     /** How much it has had. */
@@ -152,7 +160,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its mud, its cobwebs, and its broken boards.
+ * its fire, its fuse box, who is to wash, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -172,6 +180,7 @@ export const jobsIn = (
   ...toiletsIn(world, state, room, config),
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
+  ...washesIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -193,14 +202,18 @@ export const workOn = (
     mud,
     webs,
     boards,
+    players,
   }: Pick<
     GameState,
-    "fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards"
+    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
+    | "players"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
   if (id === FUSES) return workOnFuses({ power })
+  const washed = workOnWash({ players }, id)
+  if (washed !== undefined) return washed
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0
@@ -272,18 +285,4 @@ export const stepJobs = (
       mud.map(stepMud).filter(({ work }) => work < config.mudWorkSteps),
     ),
   }
-}
-
-/** The fire after a step that began at `state`, by what was worked on. */
-export const stepFire = (
-  state: Pick<GameState, "step" | "playFrom" | "fire">,
-  worked: readonly Work[],
-  now: number,
-  config: Config,
-): GameState["fire"] => {
-  const { fire } = state
-  if (!isFireLow(state, config)) return fire
-  const work = workAfter(worked, FIRE, fire.work)
-  if (work >= config.fire.workSteps) return { fed: Math.floor(now), work: 0 }
-  return work === fire.work ? fire : { ...fire, work }
 }

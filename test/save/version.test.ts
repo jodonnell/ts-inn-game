@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { SAVE_VERSION, writeSave } from "@/src/save/format"
+import { awaitBat, bringBat } from "@/src/sim/bat"
 import { isRising, isUpset } from "@/src/sim/beds"
 import { brokenIn } from "@/src/sim/boards"
 import { isBroken } from "@/src/sim/disrepair"
@@ -10,6 +11,7 @@ import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { sendSkunk } from "@/src/sim/skunk"
 import { innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -28,7 +30,9 @@ import {
   NEVER,
   untilSo,
 } from "../sim/downstairs"
+import { beforeEarly, isSeated, playedUntil } from "../sim/earlyMorning"
 import { partyNight, singerOf } from "../sim/party"
+import { nightOfTwo } from "../sim/twoSingers"
 import { aTowel, towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
 
@@ -115,7 +119,10 @@ const numbers = () => {
     rates: Object.values(traits).map(({ rises, falls }) => [rises, falls]),
     patience: Object.fromEntries(patience) as unknown,
     ...{ mouseSits: [mouse.sits, mouse.breath], dashSteps: panic.dashSteps },
+    batSits: [CONFIG.bat.wings.sits, CONFIG.bat.wings.breath],
     yelpSteps: CONFIG.goose.yelpSteps,
+    fumesSteps: CONFIG.skunk.fumesSteps,
+    ...{ reekSteps: CONFIG.skunk.reekSteps, washSteps: CONFIG.skunk.washSteps },
     mouseCostsMore: panic.costsMoreAfter,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
@@ -179,6 +186,18 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.room: string",
   "bags.big-bag-supply-closet-0.x: number",
   "bags.big-bag-supply-closet-0.y: number",
+  "bat.dark[]: string",
+  "bat.flies.place.room: string",
+  "bat.flies.place.x: number",
+  "bat.flies.place.y: number",
+  "bat.flies.random: number",
+  "bat.flies.sits: number",
+  "bat.flies.way[].room: string",
+  "bat.flies.way[].x: number",
+  "bat.flies.way[].y: number",
+  "bat.seenBy[]: string",
+  "bat.until: number",
+  "batComesBy: number",
   "bins.room-1: number",
   "bins.room-3: number",
   "bins.room-5: number",
@@ -201,6 +220,25 @@ const SHAPE = [
   "cups.cup-1.room: string",
   "cups.cup-1.x: number",
   "cups.cup-1.y: number",
+  "dog.barks.door: string",
+  "dog.barks.since: number",
+  "dog.content: number",
+  "dog.does: string",
+  "dog.leader: string",
+  "dog.out: number",
+  "dog.owner: string",
+  "dog.paws: number",
+  "dog.place.room: string",
+  "dog.place.x: number",
+  "dog.place.y: number",
+  "dog.random: number",
+  "dog.room: string",
+  "dog.sinceMud: number",
+  "dog.until: number",
+  "dog.way[].room: string",
+  "dog.way[].x: number",
+  "dog.way[].y: number",
+  "dogComesOn: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
@@ -227,6 +265,8 @@ const SHAPE = [
   "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.cups: number",
   "fixtures.coffee-machine.done: boolean",
+  "fumes.left: number",
+  "fumes.room: string",
   "goose.after.id: string",
   "goose.after.kind: string",
   "goose.does: string",
@@ -251,6 +291,8 @@ const SHAPE = [
   "guests[][12].answer: string",
   "guests[][12].asksDown: number",
   "guests[][12].awaitsLuggage: number",
+  "guests[][12].bat.outAt: number",
+  "guests[][12].bat.steps: number",
   "guests[][12].bitten.back.room: string",
   "guests[][12].bitten.back.x: number",
   "guests[][12].bitten.back.y: number",
@@ -275,6 +317,13 @@ const SHAPE = [
   "guests[][12].doing: string",
   "guests[][12].doorLeft: number",
   "guests[][12].doorLeft: string",
+  "guests[][12].duet.back: number",
+  "guests[][12].duet.with: string",
+  "guests[][12].early.told.boards: number",
+  "guests[][12].early.told.coffee: number",
+  "guests[][12].early.told.litter: number",
+  "guests[][12].early.told.webs: number",
+  "guests[][12].early.until: number",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
   "guests[][12].helpedAt: number",
@@ -482,6 +531,8 @@ const SHAPE = [
   "players[].place.x: number",
   "players[].place.y: number",
   "players[].reads: number",
+  "players[].reeks.left: number",
+  "players[].reeks.work: number",
   "players[].said.choice: string",
   "players[].said.room: string",
   "players[].said.since: number",
@@ -496,6 +547,16 @@ const SHAPE = [
   "power: null",
   "random: number",
   "reopensOn.room-5: number",
+  "singersGo: number",
+  "skunk.does: string",
+  "skunk.place.room: string",
+  "skunk.place.x: number",
+  "skunk.place.y: number",
+  "skunk.since: number",
+  "skunk.sprayed: number",
+  "skunk.way[].room: string",
+  "skunk.way[].x: number",
+  "skunk.way[].y: number",
   "spent.mortgage: number",
   "spent.shop: number",
   "spent.wages: number",
@@ -804,6 +865,8 @@ it("has a new version whenever older saves may not fit any more", () => {
     EAGER,
   ).slice(-2)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
+  // Two come home together.
+  const two = nightOfTwo(innWorld, { players: ["ann"] })
   // And somebody new comes in from the street.
   const start = createGame(innWorld, { seed: 1, players: ["ann"] })
   const comesIn = until(
@@ -964,8 +1027,73 @@ it("has a new version whenever older saves may not fit any more", () => {
       seen: ["mouse"],
     },
   }
+  const singersGo: GameState = { ...known, singersGo: DAY }
+  const seated = playedUntil(beforeEarly(), isSeated).at(-1)!
+  const told = { litter: DAY, coffee: DAY, webs: DAY, boards: DAY }
+  const early = {
+    ...seated,
+    guests: seated.guests.map((guest) =>
+      guest.early
+        ? {
+            ...guest,
+            early: { ...guest.early, told },
+            likedLobby: true as const,
+          }
+        : guest,
+    ),
+  }
+  const freezing: GameState = {
+    ...known,
+    guests: known.guests.map((guest) => ({ ...guest, wasCold: true })),
+  }
+  const batComes = awaitBat(innWorld, known, CONFIG)
+  // It flies about the lamps of a room, and others are out.
+  const withBat = bringBat(innWorld, known, CONFIG)
+  const dark = { ...withBat, bat: { ...withBat.bat!, dark: ["hallway"] } }
+  const bats = until(innWorld, dark, ({ bat }) => bat?.flies.way !== undefined)
+  const ledOut: GameState = {
+    ...{ ...known, bat: { ...withBat.bat!, seenBy: [known.guests[0].id] } },
+    guests: known.guests.map((guest) => ({
+      ...guest,
+      bat: { steps: 1, outAt: step },
+    })),
+  }
+  // Somebody has their dog there, or is to bring one.
+  const dogComes: GameState = { ...known, dogComesOn: 1 }
+  const barking: GameState = {
+    ...known,
+    dog: {
+      ...{ place, owner: known.guests[0].id, random: 1, does: "rests" },
+      ...{ until: DAY, way: [place], sinceMud: 0, paws: 1 },
+      barks: { door: street.id, since: known.step },
+    },
+  }
+  const [walker] = known.players
+  const walksDog: GameState = {
+    ...barking,
+    guests: known.guests.map((each) => ({
+      ...each,
+      ...{ heardDog: true, dogWalked: true },
+    })),
+    dog: {
+      ...{ ...barking.dog!, does: "led", room: "room-1" },
+      ...{ leader: walker.id, out: 1, content: DAY },
+    },
+  }
+  const skunk = sendSkunk(innWorld, known).skunk!
+  const skunkComes: GameState = {
+    ...known,
+    skunk: { ...skunk, way: [skunk.place], sprayed: known.step },
+    fumes: { room: "lobby", left: 1 },
+    guests: known.guests.map((guest) => ({ ...guest, smelledSkunk: true })),
+    players: known.players.map((player) => ({
+      ...player,
+      reeks: { left: 1, work: 0 },
+    })),
+  }
   const states = [
-    mouseComes,
+    ...[mouseComes, singersGo, early, freezing, batComes, ...bats, ledOut],
+    ...[dogComes, barking, walksDog, skunkComes],
     ...[dusted, ...linens, washing, ...maids, ...cuts, windy, flooded],
     ...[
       boardedUp,
@@ -979,7 +1107,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[closing, bothering, snacked, gumDay, parroting, purring],
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
-    ...[comesIn, atWork, ...coffees, ...rested, ...sung],
+    ...[comesIn, atWork, ...coffees, ...rested, ...sung, two],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
     ...[askedToSkip(), ...playTogether().history, inBed, shops, kept],
@@ -1038,10 +1166,19 @@ it("has a new version whenever older saves may not fit any more", () => {
       "asksToShutDoor",
       "assigned",
       "assignedToday",
+      "bat",
+      "batComes",
+      "batInMyHair",
+      "batLovesMyLamp",
+      "batOut",
+      "batOutAtOnce",
+      "boardIsLoose",
       "bringAMop",
+      "burnMyCoat",
       "buysSnack",
       "callsOut",
       "callsOutAngry",
+      "canFeelMyToes",
       "cannotSeeMyHand",
       "charmingPlace",
       "checksOut",
@@ -1053,10 +1190,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "complaint",
       "complaintAgain",
       "couldDoWithCoffee",
+      "countsCobwebs",
       "didItBite",
       "doYouMind",
       "doesNobodyTidy",
       "doneForToday",
+      "dontLetItGoOut",
+      "dontMindMe",
       "dontWaitUp",
       "dontYouKnock",
       "doorAgain",
@@ -1100,19 +1240,25 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hasBusToCatch",
       "hasReservation",
       "headHurts",
+      "hearsDog",
       "heldDoorForYou",
       "helpsHimself",
       "hums",
       "humsAgain",
+      "iCanTasteIt",
+      "introducesDog",
       "isBetter",
       "isBetterToday",
       "isMiserable",
       "isNoBother",
       "isOnHerBreak",
       "isThatAGoose",
+      "isThatASkunk",
+      "isThatDecor",
       "isThatToLieThere",
       "isThatYou",
       "isTheDarkExtra",
+      "isTheOther",
       "isTooBright",
       "isWettest",
       "justWhatINeeded",
@@ -1139,11 +1285,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "mouseOutAtOnce",
       "muchToSee",
       "mustNotBeLate",
+      "mustacheIsFrozen",
+      "myTeaIsSolid",
       "nearlyAsleep",
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
       "needsRoomByDay",
+      "needsRoomEarly",
       "needsRoomImpatient",
       "needsRoomToday",
       "nightIsYoung",
@@ -1151,21 +1300,29 @@ it("has a new version whenever older saves may not fit any more", () => {
       "noIWas",
       "noRush",
       "nobodyBeforeCoffee",
+      "notMovingTillSpring",
       "notMyLuggage",
+      "notOneCobweb",
+      "notSleepingInThere",
+      "notSoClose",
       "notTiredYet",
       "ohMyBack",
       "onlyWantedOne",
       "overDeadBody",
+      "putOutTheLight",
+      "putWoodOnTheFire",
       "putsFeetUp",
       "reassigned",
       "reassignedToday",
       "regretsComing",
+      "sawBat",
       "sawMouse",
       "saysBinIsFull",
       "saysCobweb",
       "saysHello",
       "saysSorry",
       "saysToiletBlocked",
+      "seesTheirBreath",
       "settledIn",
       "settledInToday",
       "sings",
@@ -1176,11 +1333,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsSoftlyOn",
       "sleptWell",
       "smellsGood",
+      "smellsNoCoffee",
       "somebodyCouldTrip",
       "stillThere",
       "stopShoving",
       "stretchesLegs",
       "stubbedMyToe",
+      "thanksForWalk",
       "thanksOnPhone",
       "thereAreMore",
       "toBackOfLine",
@@ -1194,6 +1353,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
+      "waitsSeated",
       "wantsLuggage",
       "wantsLuggageNow",
       "wantsLuggageStill",
@@ -1202,13 +1362,17 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wasNotMyCoffee",
       "wasOnLastPage",
       "waterEverywhere",
+      "wearsFourTowels",
+      "wearsTheCurtains",
       "whatAreYouDoing",
       "whatDidIMiss",
       "whatDidItCost",
+      "whatIsThatSmell",
       "whatKindOfInn",
       "whatThe",
       "whatWasThat",
       "whoIsBreathingOnMe",
+      "whoLetTheFireOut",
       "whoTurnedOffTheLights",
       "whoseAreThese",
       "whoseHandIsThis",
@@ -1222,6 +1386,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "wontMind",
       "worksFullDays",
       "worksShortDays",
+      "writesItDown",
       "yawns",
       "youShouldSeeWhatTheyLeave",
     ],
@@ -1245,11 +1410,22 @@ it("has a new version whenever older saves may not fit any more", () => {
       backToSleepMinutes: 10,
       closeSteps: 14,
       inspectSteps: 72,
+      batSits: [
+        { from: 1, to: 8 },
+        { from: 10, to: 20 },
+      ],
       mouseSits: [
         { from: 10, to: 40 },
         { from: 6, to: 14 },
       ],
-      ...{ dashSteps: 140, mouseCostsMore: 150, yelpSteps: 24 },
+      ...{
+        dashSteps: 140,
+        mouseCostsMore: 150,
+        reekSteps: 2400,
+        fumesSteps: 3000,
+        washSteps: 80,
+        yelpSteps: 24,
+      },
       longWaitSteps: 2400,
       keptWaitingMinutes: 240,
       singsAgainAfter: { from: 80, to: 160 },

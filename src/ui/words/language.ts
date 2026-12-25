@@ -48,8 +48,12 @@ export type TapHint =
         | "calm"
         | "chat"
         | "hush"
+        | "callDog"
+        | "letDogGo"
         | "goToBed"
         | "shoo"
+        | "lightLamps"
+        | "putOutLamps"
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -316,6 +320,8 @@ export type Language = Readonly<{
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
+  /** Where a skunk is that one can't see. */
+  skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   checkedOut: string
   stormGotInto: string
@@ -361,6 +367,8 @@ export type Language = Readonly<{
   /** As the goose bites somebody */
   chomp: string
   bang: string
+  /** As a very big dog barks */
+  woof: string
   away: string
   asleep: string
   /** That it is late enough to go to bed. */

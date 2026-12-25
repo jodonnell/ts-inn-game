@@ -1,4 +1,4 @@
-/* The mouse and the goose, and what guests do about a mouse. */
+/* The mouse, the goose and the skunk, and what guests do about a mouse. */
 
 export const CREATURES = {
   /** What a guest does about a mouse in their room: see panic.ts. */
@@ -65,6 +65,40 @@ export const CREATURES = {
     // About half a second
     breath: { from: 6, to: 14 },
   },
+  /** A bat that flies to the light: see bat.ts. Distances are in tiles. */
+  bat: {
+    /** How it gets about, in place of what the mouse does by these names. */
+    // 160 px a second and 260. It hardly ever hangs still.
+    wings: {
+      ...{ speed: 800, fleeSpeed: 1300 },
+      ...{ sits: { from: 1, to: 8 }, breath: { from: 10, to: 20 } },
+    },
+    /** How near a lamp it flies about it, and a player can reach to put it out */
+    lampTiles: 2,
+    /** How far it flits about in one go */
+    flits: 4,
+    /** How near a guest has to be to see it */
+    seenTiles: 6,
+    /** How near who runs or shouts frightens it, and how far back it flies */
+    scaredTiles: 6,
+    backTiles: 14,
+    /**
+     * After how many minutes it finds its own way out, and for how many more it waits for
+     * nobody to see that.
+     */
+    // Nearly three minutes, and half a one
+    lasts: 270,
+    waits: 45,
+    /** What its guest does about it, in place of what `panic` has for a mouse. */
+    fear: {
+      // A minute, as it has to be led out with the lamps
+      lasts: 100,
+      // 50 seconds, 80, and over two minutes
+      atOnceMinutes: 80,
+      costsAfter: 130,
+      costsMoreAfter: 210,
+    },
+  },
   /**
    * How the goose gets about, and what its bite does: see goose.ts and bitten.ts. It
    * goes so far in a step in each mood, and distances are in tiles.
@@ -126,5 +160,108 @@ export const CREATURES = {
     runsSteps: 200,
     // 5 seconds
     hidesSteps: 100,
+  },
+  /** The dog that a guest brings: see dog.ts. */
+  dog: {
+    /** How far he goes in a step, and beside somebody who walks */
+    // 130 px a second
+    speed: 650,
+    besideSpeed: 450,
+    /** How near he keeps to somebody, and from where on he hurries after them, in tiles */
+    besideTiles: 1.2,
+    hurriesTiles: 2.5,
+    /** After how many steps he looks again for his way */
+    looksSteps: 10,
+    /** When he barks, in steps, over and over, and for how many his mouth is open */
+    // Twice in a row every 2 seconds
+    barks: { at: [8, 17], every: 40, lasts: 7 },
+    /** For how many steps he barks at a door until he has got it open himself */
+    // 12 seconds
+    opensAfter: 240,
+    /** For how many minutes of the clock he rests between two looks round */
+    // 50 to 95 seconds
+    rests: { from: 80, to: 150 },
+    /** From when on he sleeps until the morning instead, and until when, in minutes of the day */
+    sleeps: { from: 21 * 60, until: 7 * 60 },
+    /** And how long he naps on a bed that isn't his */
+    // 12 to 25 seconds
+    naps: { from: 20, to: 40 },
+    /** For how many steps he is to be outside for it to be a walk, */
+    // 8 seconds
+    walkSteps: 160,
+    /** how long he rests after one, in minutes, */
+    // 3 minutes 45, nearly half of a day
+    contentFor: 360,
+    /** and after how many he has had enough of being led about without. */
+    // 56 seconds
+    ledFor: 90,
+    /**
+     * For how many steps he barks before anybody minds, how many tiles away they do,
+     * through two shut doors at most, and how many of a hundred who sleep wake from it
+     */
+    // 6 seconds
+    mindsAfter: 120,
+    heardTiles: 20,
+    wakes: 60,
+    /** How many patches of mud his paws leave as he has come in, and from the rain */
+    paws: { dry: 3, wet: 6 },
+    /** How far apart those are, in tiles */
+    pawsEvery: 2,
+  },
+  /**
+   * The skunk by the front door: see skunk.ts. It goes so far in a step, and distances
+   * are in tiles.
+   */
+  skunk: {
+    /** No faster than somebody who waits for it now and then */
+    // 32 px a second
+    followSpeed: 160,
+    // 80 px a second
+    speed: 400,
+    /** After how many steps it looks again for something to eat */
+    looksSteps: 10,
+    /** From how far off it smells that, by the way there */
+    smellsTiles: 3.5,
+    /** How near it goes to it */
+    staysTiles: 1.2,
+    /** How near to the front door it sits */
+    sitsTiles: 1.7,
+    /** How near to the end of the street it has been led off */
+    offTiles: 3,
+    /** At which minute of the day it has had enough */
+    leavesAt: 19 * 60 + 15,
+    /** After how many steps somebody who watches it says what it is after, and how often */
+    // 3 seconds, and half a minute
+    hungrySteps: 60,
+    hungryEvery: 600,
+    /** How near somebody who runs frightens it, or a door that is shut on it, and who
+     * is sprayed */
+    frightTiles: 4,
+    /** For how many steps it warns, and for how many of them it does no more than that */
+    // 6 seconds, and one
+    warnSteps: 120,
+    graceSteps: 20,
+    /** For how many steps it sprays, and after how many it can again */
+    // 1.5 seconds, and half a minute
+    spraySteps: 30,
+    refillSteps: 600,
+    /** For how many steps somebody reeks, and how many it takes to wash that off */
+    // 2 minutes, which is a bit more than 3 hours of the clock, and 4 seconds
+    reekSteps: 2400,
+    washSteps: 80,
+    /** How near to them guests smell it, and after how many steps they ask again for air */
+    reekTiles: 3,
+    asksEvery: 160,
+    /** For how many steps the room reeks that it has sprayed in, and how many of them a
+     * step counts for with a door open to the street */
+    // 4 hours of the clock
+    fumesSteps: 3000,
+    airs: 4,
+    /** After how many steps by an open front door it comes in, and how far */
+    // 10 seconds
+    curiousSteps: 200,
+    entersTiles: 3,
+    /** How near to it guests see what it is */
+    seenTiles: 3,
   },
 }

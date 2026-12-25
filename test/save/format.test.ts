@@ -104,13 +104,22 @@ it("says which version of saves it is, and where everybody is by their room", ()
     earned: ___________________,
     parrot: ____________________,
     cat: _____________________,
+    singersGo: ______________________,
+    batComesBy: _______________________,
+    bat: ________________________,
+    dogComesOn: _________________________,
+    skunk: __________________________,
+    fumes: ___________________________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
   void [__________, ___________, ____________, _____________, ______________]
   void [_______________, ________________, _________________]
   void [__________________, ___________________]
-  void [____________________, _____________________]
+  void [____________________, _____________________, ______________________]
+  void [_______________________, ________________________]
+  void [_________________________, __________________________]
+  void ___________________________
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -203,7 +212,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
           ]
         }),
     ),
-  } satisfies Record<keyof typeof there, unknown>)
+    // No guest of theirs has a dog.
+  } satisfies Record<Exclude<keyof typeof there, "dog">, unknown>)
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {

@@ -6,7 +6,11 @@ import {
   type Loop,
   type Sound,
 } from "@/src/session/sounds"
-import { HONK_EVERY, PATTER_EVERY } from "@/src/session/sounds/animals"
+import {
+  HONK_EVERY,
+  PATTER_EVERY,
+  SQUEAKS_EVERY,
+} from "@/src/session/sounds/animals"
 import {
   CHILDREN_SECONDS,
   GUST_SECONDS,
@@ -26,6 +30,7 @@ import {
   createGame,
   type GameState,
   type Goose,
+  type Skunk,
   type Guest,
   type Mouse,
   type Player,
@@ -951,6 +956,60 @@ describe("thunder", () => {
   })
 })
 
+it("hears the dog bark twice in a row, less so through walls", () => {
+  const place = innWorld.desk
+  const { every, at } = CONFIG.dog.barks
+  const barking = (step: number) =>
+    gameWith(
+      { ann: { place }, bob: { place: IN_ROOM_1 } },
+      {
+        step,
+        dog: {
+          ...{ place, owner: "gus", random: 1, does: "homes", sinceMud: 0 },
+          barks: { door: "hallway/lobby", since: 1 },
+        },
+      },
+    )
+  const [near, behind] = ["ann", "bob"].map((playerId) => {
+    const heard: number[] = []
+    const listen = createEars({
+      ...{ world: innWorld, playerId, config: STILL, hush() {} },
+      play(sound, how) {
+        if (sound === "bark") heard.push(how!.loudness!)
+      },
+      loop() {},
+    })
+    for (let step = 0; step < every; step += 1) listen(barking(1 + step))
+    return heard
+  })
+  expect(near).toEqual(at.map(() => 1))
+  for (const loudness of behind) expect(loudness).toBeLessThan(0.5)
+})
+
+describe("the skunk", () => {
+  const place = innWorld.desk
+  const about = (step: number, does?: Skunk["does"]): GameState => ({
+    ...{ ...createGame(innWorld, { seed: 1, players: ["ann"] }), step },
+    players: [{ id: "ann", place }],
+    ...(does && { skunk: { place, does, since: 1 } }),
+  })
+  const heardAs = (does: Skunk["does"]) =>
+    heardBy("ann", [
+      about(0),
+      ...Array.from({ length: 30 }, (_, i) => about(i + 1, does)),
+    ])
+      .flat()
+      .filter((sound) => sound === "patter" || sound === "goose")
+
+  it("stamps its feet as a warning, and hisses once as it sprays", () => {
+    const stamps = heardAs("warns")
+    expect(stamps.length).toBeGreaterThan(1)
+    expect(new Set(stamps)).toEqual(new Set(["patter"]))
+    expect(heardAs("sprays")).toEqual(["goose"])
+    expect(heardAs("sits")).toEqual([])
+  })
+})
+
 describe("the goose", () => {
   const { place } = { place: innWorld.desk }
   const about = (
@@ -1034,6 +1093,45 @@ describe("the goose", () => {
       { ...open, players: [{ ...open.players[0], ...near.ann }] },
     ])
     expect(heard.flat()).toContain("slam")
+  })
+})
+
+describe("a bat", () => {
+  const { hallwayEntrance: HERE } = innWorld.guestRooms["room-1"]
+  const batty = (step: number, change: Partial<Mouse> = {}, dark = [""]) =>
+    gameWith(
+      { ann: { place: HERE } },
+      {
+        step,
+        bat: {
+          flies: { ...{ place: HERE, random: 1, sits: 0 }, ...change },
+          ...{ until: 1000, seenBy: [] },
+          dark: dark.filter((room) => room !== ""),
+        },
+      },
+    )
+  const steps = Array.from({ length: 4 * SQUEAKS_EVERY }, (_, i) => i + 1)
+
+  it("squeaks now and then and flutters, and squeaks at once in a fright", () => {
+    const calm = heardBy(
+      "ann",
+      steps.map((step) => batty(step)),
+    ).flat()
+    const squeaks = calm.filter((sound) => sound === "squeak").length
+    expect(squeaks).toBeGreaterThanOrEqual(3)
+    expect(squeaks).toBeLessThanOrEqual(5)
+    expect(calm).toContain("rustle")
+    const at = 1
+    const fright = heardBy("ann", [batty(at), batty(at + 1, { flees: true })])
+    expect(fright.flat()).toContain("squeak")
+  })
+
+  it("has lamps click as they are put out and lit, but not as it is gone", () => {
+    const out = batty(2, {}, ["hallway"])
+    expect(heardBy("ann", [batty(1), out]).flat()).toContain("latch")
+    expect(heardBy("ann", [out, batty(3)]).flat()).toContain("unlatch")
+    const gone = { ...batty(3), bat: null }
+    expect(heardBy("ann", [out, gone]).flat()).not.toContain("unlatch")
   })
 })
 

@@ -1286,6 +1286,77 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 94, no upgrade. Default: so.
+- On some dry days two guests go out together between 7 and 8 PM and come home the next
+  morning at 6:10 to 6:25 AM, singing in turns. Late at night, when others do, players are mostly in bed and could do nothing
+  about it. Default: so.
+- If only one of the two is hushed, they begin again after 4 seconds, unless a player is within 2 tiles. Hushed within that
+  time, both are quiet for good. There is no reward for it besides guests who sleep on. Default: so.
+- They wake each guest whose door they pass on 60 of a hundred times each, and not 35 as one alone. It still costs each
+  guest at most one star, once a stay. Default: so.
+- Any two of the guests can go, whatever they are here for, if a third stays. If there are none within an hour, nothing
+  happens on that day. Both have a hangover afterwards. Default: so.
+- `?event=two-singers` has somebody in every room, and begins before they go out, so to hear them one goes to bed, or waits, until the next morning. Default: so.
+
+## A freezing evening
+
+- On some later days without planned rain or thunder it freezes from between 3 and 4 PM for five hours, so until about
+  when players may go to bed. It never does on a day on which two go out to sing, as nobody leaves a good fire. Default: so.
+- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of
+  180. So it takes four goes or so to keep it up. Default: so.
+- By a good fire nobody rings the desk, for whatever reason. Calls that were due come later that day, or not at all. Default: so.
+- Who is up in their room comes down to the free seat nearest to the stove, while there are any. The others stay up
+  there, and lack nothing. Who works, has a hangover or waits for something they asked for doesn't come. Default: so.
+- With a low fire they go back up after 15 minutes, and somebody rings for a towel every 30, in place of all else that they
+  may call about. Nobody rings while there is no clean towel to bring, as ever. Default: so.
+- Who is up in the inn while the fire has been low for an hour and a half in a row minds it: one star, once a stay. A good
+  fire gives no star. Should it? Default: no.
+- One of them shouts about a low fire every 16 seconds, which wakes nobody. That and the snow say what is wrong: no note
+  does. Default: so.
+- It snows in spring, then. None of it stays on the ground. Default: so.
+
+## The dog
+
+- He comes on some later days, also with planned rain, with the next new guest from a time between 9 AM and 1 PM on. If nobody new comes after that, there is no dog that day. He stays for as many nights as his
+  owner does. Default: so.
+- His name is Tiny, "Chiquitín" in Spanish, and he is always the same dog. Default: so.
+- Nobody can shut him in or out: he opens any door by himself after 12 seconds of barking. After 6 seconds it costs who
+  hears it a star, once a stay, up to 20 tiles away and through two shut doors, so half of the inn. Default: so.
+- He goes up on beds with nobody in the room about every two to three hours of the clock, unless he has been for a walk. In
+  a free room the bed is to be stripped and washed, and in that of a guest who is out only made. Default: so.
+- 8 seconds in the street are a walk. After it he rests for 6 hours, and his owner gives a star more, once a stay.
+  Default: so.
+- Other doors can't be shut to keep him out for good, only for as long as he barks at them. What keeps him in is a player in
+  the doorway, a walk, or the open door of his owner, without which he barks. Default: so.
+- He sleeps from 9 PM to 7 AM, but still barks if somebody shuts the door of his owner. Default: so.
+- His owner doesn't mind who comes into their room, for whatever they come, as he is mostly in there. Default: so.
+- E at him calls him also with something in hand, and lets him go only with empty hands and nothing else to use.
+  Default: so.
+- He walks through people and the maid, and neither the goose nor a mouse takes notice of him. Default: so.
+- `docs/writers-room.md` is on no branch that this was built from, so its voice couldn't be read. Default: the words follow
+  those that the game has.
+- Door closers from the shop leave the door of his owner open while he is there, or he would bark at it all day. He shuts
+  no other, so he may have to bark to get out of a room again. Default: so.
+- He doesn't go for a bed with the cat on it, and otherwise the two take no notice of each other. Default: so.
+
+## The skunk
+
+- The skunk's food is rubbish: a bag, or anything that goes in a bin, in hand or on a floor. The inn has no other food yet.
+  Should what a kitchen makes do as well, once there is one? Default: rubbish only.
+- It comes on some later days without planned weather, between 8 AM and 3 PM, and not on the one on which a guest brings the
+  dog. While he stays he takes no notice of it, nor it of him. Default: so.
+- One fright is forgiven: it warns for 6 seconds, and sprays at the next one, or if somebody runs on for a second.
+  Then it has nothing left for half a minute. Default: so.
+- It is led off once it is near the big bin. A bag thrown in there before that is nothing to follow any more, and it goes
+  back to the door. Default: so.
+- Guests frighten it with nothing, and aren't sprayed themselves. They only smell it. Default: so.
+- One washes in the bath of any guest room, also of one with a guest in, who minds that as ever. There is no bath of the
+  manager's own. Otherwise it wears off after about 3 hours of the clock. Default: so.
+- Who reeks can still take calls, but no guest talks to them in person, so nobody is given a key by them. Default: so.
+- A lobby that it has sprayed in reeks for 4 hours of the clock, or for one with the front door open. Who waits at the desk
+  stays there. Default: so.
+- Whoever smells it is a star less happy, once a stay. Default: so.
+- It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
+- Who came far too early sits on in the lobby while it reeks, as they have no room to go up to. Default: so.
 
 ## The game from day to day
 
@@ -1707,3 +1778,34 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Karaoke) It is silent on the first evening, on which it can be bought already: that has its own ending. Default: so.
 - (Karaoke) It has no sound of its own yet, nor has the washer. Default: later.
 - SAVE_VERSION 92 for all of these together, as they come as one, with no upgrade. Default: so.
+
+## The guest who comes too early (event 11)
+
+- They come on some later days without planned weather, always at 7:30 AM. Default: so.
+- They speak of what is wrong first, and mind it only an hour later (37 seconds). Each of the four things costs a star.
+  Default: so.
+- Of the boards only those within 4 tiles of their seat count, as mending all of the lobby takes one player 36 seconds.
+  Cobwebs and litter count in all of it. Mud doesn't, as nobody minds it elsewhere either. Default: so.
+- A lobby with nothing wrong gets a star more. Default: so.
+- After three hours they don't leave, but ask at the desk again, with a long wait on their mind. Default: so.
+- If no room will be free by the evening they don't come. If one is free at 7:30, they can have it at once. Default: so.
+- "Not yet. Please have a seat." is an answer only to them, and comes before turning them away. Default: so.
+- They have luggage like others, and it stands in the lobby until they have a room. Default: so.
+- With all seats taken they stay at the desk, and lose patience there as others do. Default: so.
+- In a game begun with `?event=early-guest` all who sleep there check out that day, for a room to be free. Default: so.
+
+## The bat
+
+- It comes on some later days without planned weather, but never with a freezing evening, on which guests are at the fire and
+  not in their rooms. Default: so.
+- It comes between 6:30 and 7:30 PM, not in the middle of the night: players can go to bed from 8 PM on, and would never meet
+  it. If no guest is in their room, it waits for one for an hour and a half, and else doesn't come. Default: so.
+- Lamps can be put out only while it is about, all of a room at once, with E within two tiles of one. As a rule for every day
+  it would be in the way of doors and beds. Default: so.
+- A room in which all sleep is dark to it, and so is every room in a power cut. The street never is. Default: so.
+- Its guest stays in the hallway until it is out of their room. They don't leave the inn or ask for another room. Default: so.
+- That costs a star after 81 seconds and another after 131. Out within 50 it pleases them. Default: so, to be seen in play.
+- Once it is out of the room, leading it out of the front door brings nothing but peace. Others who see it shriek, which costs
+  no star, and drives it back. A tip for it? Default: none.
+- By itself it is gone after four and a half hours, nearly three minutes of play. Default: so.
+- Its sounds are the squeak of the mouse and a rustle, and lamps click as doors do. Default: so, until it has its own.

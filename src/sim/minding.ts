@@ -50,6 +50,16 @@ const isStillToSettle = ({ plan }: Guest) =>
   plan === "return" ||
   plan === "complain"
 
+/** Whether something that lies there is a player's doing, and not a guest's. */
+export const isLitter = (
+  world: World,
+  around: Pick<Around, "step" | "playFrom" | "visit">,
+  lying: Lying,
+  config: Config,
+) =>
+  // One of them had it.
+  lying.kind !== "emptyCup" && !isTheirs(world, around, lying.id, config)
+
 /**
  * Whether a guest minds something that lies in the room they are in. In their own
  * room and its bathroom they don't mind the things that belong there, which they
@@ -65,11 +75,9 @@ const isMinded = (
 ) => {
   const { minds, unitsPerTile } = config
   const { room, place } = guest
-  // One of them had it.
-  if (lying.kind === "emptyCup") return false
   // It was in their own hands a moment ago.
   if (lying.id === guest.snack?.left) return false
-  if (isTheirs(world, around, lying.id, config)) return false
+  if (!isLitter(world, around, lying, config)) return false
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (room === null || !isInSuite(world, room, place)) return true
   const isOwn = world.rooms[room].litter.some(({ id }) => id === lying.id)
@@ -137,7 +145,8 @@ export const stepMinding = (
       const guest = withoutSaid(
         ...([each, [...MINDS, MINDS_LUGGAGE], step, config] as const),
       )
-      if (guest.sawLitter) return guest
+      // Who waits for a room in the lobby takes longer over it: see earlyGuest.ts.
+      if (guest.sawLitter || guest.early) return guest
       const { seesLitter = 0, ...others } = guest
       const looks = isLooking(world, after, guest)
       const seesLuggage = looks && isLuggageMinded(world, after, guest, config)

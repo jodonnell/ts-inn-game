@@ -267,7 +267,8 @@ const CAN_BE_SO = [
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),
   ...(["disturbed", "wantedQuiet", "heardSinging", "heardWasher"] as const),
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
-  ...(["leavesMess", "tellsOfDoor", "passed"] as const),
+  ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
+  ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
 ] satisfies readonly (keyof Guest)[]
 
 /** The same of a guest, with that as a number, if anything is so. */
@@ -568,6 +569,17 @@ export const placedByRoom = (world: World, state: GameState) => ({
       Object.keys(call).length === 1 ? call.at : call,
     ),
   },
+  bat: state.bat
+    ? {
+        ...state.bat,
+        flies: withPlaces(state.bat.flies, (place) => byRoom(world, place)),
+      }
+    : undefined,
+  ...(state.dog && {
+    dog: withPlaces(state.dog, (place) => byRoom(world, place)),
+  }),
+  skunk:
+    state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -666,6 +678,14 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
+
+/** The bat of a save, where it is in this inn, or null if there is none. */
+const batInInn = (world: World, bat: unknown) => {
+  if (typeof bat !== "object" || bat === null) return null
+  const flies = asRecord((bat as Readonly<{ flies?: unknown }>).flies)
+  const placed = withPlaces(flies as Placed, (place) => inInn(world, place))
+  return { ...bat, flies: placed }
+}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -809,6 +829,15 @@ export const placedInInn =
           typeof call === "number" ? { at: call } : call,
         ),
       },
+      bat: batInInn(world, state.bat),
+      ...(state.dog !== undefined && {
+        dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
+          inInn(world, at),
+        ),
+      }),
+      ...(state.skunk !== undefined && {
+        skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
+      }),
       mud: mudOfRows(world, state.mud).flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

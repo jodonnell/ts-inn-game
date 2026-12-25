@@ -47,6 +47,7 @@ export type Around = Pick<
   | "mud"
   | "wind"
   | "goose"
+  | "dog"
   | "power"
   | "closedRooms"
   | "innOwns"
@@ -185,6 +186,14 @@ const rise = (
   if (doing.from === "seat") {
     const { seat, ...up } = guest
     const place = seatWith(world, seat)?.beside ?? guest.place
+    // Who waited there for a room has the key of one now, or asks at the desk again.
+    if (guest.plan === "sit") {
+      const { doing: _, ...waited } = up
+      void _
+      // Or fetches a coffee, and comes back to their seat.
+      if (guest.early) return { ...waited, seat, place, plan: "getCoffee" }
+      return { ...waited, place, plan: guest.room === null ? "comeIn" : "walk" }
+    }
     return { ...up, doing: doing.then, place }
   }
   const room = guest.room!
@@ -246,7 +255,12 @@ const stepGuest = (
   const goal = way?.beside ?? goalOf(world, state, guest, config)
   if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
-  const { place, through, doors } = walked
+  const { place, doors } = walked
+  // Who has the dog with them shuts no door on him: see dog.ts.
+  const through =
+    walked.through?.shut && state.dog?.owner === guest.id
+      ? { ...walked.through, shut: false }
+      : walked.through
   if (plan === "leave" && place === goal) return { ...state, guests: gone() }
   const isThereYet = !isToPutDown(world, state, guest)
   const arrived =

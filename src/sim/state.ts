@@ -62,6 +62,11 @@ export type Player = Readonly<{
    */
   bitten?: Readonly<{ left: number; moveX: -1 | 0 | 1; moveY: -1 | 0 | 1 }>
   /**
+   * The skunk has sprayed them: for how many steps they still reek, and how many steps of
+   * work it has had to wash that off: see reek.ts. It is missing otherwise.
+   */
+  reeks?: Readonly<{ left: number; work: number }>
+  /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
    */
@@ -126,6 +131,18 @@ export type Mouse = Readonly<{
   sits: number
 }>
 
+/** The bat that is about on an evening: see bat.ts. */
+export type Bat = Readonly<{
+  /** Where it is, and flies to. It gets about as a mouse does, but in the air. */
+  flies: Mouse
+  /** When it finds its own way out, in minutes since the game's first midnight. */
+  until: number
+  /** The rooms whose lamps players have put out for it. They are lit once it is gone. */
+  dark: readonly string[]
+  /** The ids of the guests who have shrieked at it, but for those whose room it was in. */
+  seenBy: readonly string[]
+}>
+
 /** Somebody in the inn, by their id. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
 
@@ -162,8 +179,63 @@ export type Goose = Readonly<{
   door?: string
 }>
 
+/** The enormous dog of a guest: see dog.ts. */
+export type Dog = Readonly<{
+  place: Place
+  /** Whose he is, by the guest's id. They may have left already. */
+  owner: string
+  /** His own random number generator, so that he changes nothing else that is drawn. */
+  random: number
+  /**
+   * He keeps by his owner, goes to their room and rests there, or leaves the inn once
+   * they have. Between two rests he has a look round, for a bed to nap on. Or a player
+   * leads him.
+   */
+  does: "heels" | "homes" | "rests" | "roams" | "naps" | "led" | "leaves"
+  /**
+   * Until when he rests, naps or lets himself be led, in minutes since the game's first
+   * midnight.
+   */
+  until?: number
+  /** The guest room with the bed that he goes to, or is on. */
+  room?: string
+  /** Who leads him. */
+  leader?: string
+  /** For how many steps he has been outside with them. It is missing before that. */
+  out?: number
+  /** Until when he has had enough of a walk, once he has been for one. */
+  content?: number
+  /** The corners of his way, the next one first. It is missing while he has none. */
+  way?: readonly Place[]
+  /** The shut door that he barks at, and since which step. It is missing if he doesn't. */
+  barks?: Readonly<{ door: string; since: number }>
+  /** How many patches of mud his paws still leave. It is missing once they are clean. */
+  paws?: number
+  /** How far he has gone since he left the last. */
+  sinceMud: number
+}>
+
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
+
+/** The skunk that sits by the front door: see skunk.ts. */
+export type Skunk = Readonly<{
+  place: Place
+  /**
+   * It comes, and sits down. By an open front door it enters after a while. It follows something to eat, and goes back once there is
+   * none. From who runs near it, or shuts a door, it gets a fright: it warns them, and
+   * then it sprays. At last it leaves.
+   */
+  does: "comes" | "sits" | "enters" | "follows" | "warns" | "sprays" | "leaves"
+  /** The step of the first state in which it does. */
+  since: number
+  /** The corners of its way, the next one first. It is missing while it has none. */
+  way?: readonly Place[]
+  /** The step of the first state in which it last sprayed. It is missing until it has. */
+  sprayed?: number
+}>
+
+export type Fumes = Readonly<{ room: string; left: number }>
 
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
@@ -507,6 +579,17 @@ export type GameState = Readonly<{
   /** The mouse of every guest room that gets one, by the room's name. */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
+  /** It is null while there is none. */
+  bat: Bat | null
+  /** It is missing while no guest has one with them. */
+  dog?: Dog
+  /** It is missing while there is none about: see skunk.ts. */
+  skunk?: Skunk
+  /**
+   * The room that it has sprayed in last, and for how many steps that still reeks. It is
+   * missing while none does: see stench.ts.
+   */
+  fumes?: Fumes
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -580,6 +663,21 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
+  /**
+   * Until when two of the guests may still go out together, in minutes since the game's
+   * first midnight. It is missing but for a while on some evenings: see twoSingers.ts.
+   */
+  singersGo?: number
+  /**
+   * Until when a bat may still come, in minutes since the game's first midnight, as soon as
+   * somebody is in their room. It is missing but for a while on some evenings: see bat.ts.
+   */
+  batComesBy?: number
+  /**
+   * The day on which the next new guest is to bring a dog, counted as a guest's days are.
+   * It is missing on others, and once he is there: see dog.ts.
+   */
+  dogComesOn?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

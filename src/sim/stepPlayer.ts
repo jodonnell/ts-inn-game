@@ -1,9 +1,11 @@
+import type { LampTap } from "./bats"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { goToBed, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
 import type { Config } from "./config"
+import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
@@ -85,6 +87,8 @@ export type Did =
   | ChatTap
   | CartTap
   | ShooTap
+  | LampTap
+  | DogTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -187,6 +191,11 @@ export const stepPlayer = (
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }
   }
-  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  const acts =
+    tap.kind === "hush"
+      ? saysHush(pressed, state.step)
+      : tap.kind === "callDog"
+        ? saysCome(pressed, state.step)
+        : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

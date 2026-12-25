@@ -102,16 +102,16 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice"
+  "step" | "playFrom" | "players" | "guests" | "mice" | "bat" | "dog"
 >
 
 /**
- * Whether a room has a mouse in it, or its guest is out of there for that, or somebody
+ * Whether a room has a mouse or a bat in it, or its guest is out of there for that, or somebody
  * chased it out a little while ago.
  */
 const isHelped = (
   world: World,
-  { step, guests, mice }: Around,
+  { step, guests, mice, bat }: Around,
   room: string,
   config: Config,
 ) => {
@@ -119,18 +119,22 @@ const isHelped = (
   const mouse = mice[room]
   return (
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
+    (bat !== null && isInSuite(world, room, bat.flies.place)) ||
     guests.some(
-      ({ room: theirs, doing, helpedAt }) =>
+      ({ room: theirs, doing, helpedAt, bat }) =>
         theirs === room &&
         (isInScene(doing) ||
-          (helpedAt !== undefined && step < helpedAt + lasts)),
+          [helpedAt, bat?.outAt].some(
+            (at) => at !== undefined && step < at + lasts,
+          )),
     )
   )
 }
 
 /**
  * Whether a guest minds nobody who comes into their room now: a player talks to
- * them there, so they aren't alone, or they were helped, or are about to be.
+ * them there, so they aren't alone, or they were helped, or are about to be. Or they have a
+ * dog with them, and their door open for him.
  */
 export const isAtEase = (
   world: World,
@@ -139,6 +143,7 @@ export const isAtEase = (
   config: Config,
 ): boolean =>
   isTalkedTo(after.players, id) ||
+  after.dog?.owner === id ||
   (room !== null && isHelped(world, after, room, config))
 
 /** Whether it is time for a guest to go out or down, so that they are off. */

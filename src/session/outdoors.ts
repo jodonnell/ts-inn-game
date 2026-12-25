@@ -52,17 +52,19 @@ const breezeAt = (step: number, { stepsPerSecond }: Config) => {
   return LULL + ((1 - LULL) * (1 + sum / BREEZE_SECONDS.length)) / 2
 }
 
-/** How loud what goes on by itself is, after some steps of play. */
+/** How loud what goes on by itself is, after some steps of play, if it snows so hard. */
 export const outdoorsAt = (
   step: number,
   config: Config = CONFIG,
+  snow = 0,
 ): Readonly<{ air: number; crickets: number; birds: number }> => {
   const rain = stormStrengthAt(step, config)
   const dry = 1 - rain
   const { night } = clockAt(step, config)
   return {
     air: dry * breezeAt(step, config),
-    crickets: dry * night,
+    // They have better things to do in the snow.
+    crickets: dry * night * (1 - snow),
     birds: rain > TOO_WET ? 0 : dry * (1 - night),
   }
 }

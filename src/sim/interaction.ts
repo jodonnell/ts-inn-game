@@ -1,3 +1,4 @@
+import { lampTapOf, type LampTap } from "./bats"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { luggageToTakeIn } from "./bringing"
 import {
@@ -10,6 +11,7 @@ import {
 import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
+import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
@@ -107,11 +109,13 @@ export type TapTarget =
   | GreetTap
   | CalmTap
   | ChatTap
+  | DogTap
   | BedtimeTap
   | CartTap
   | BasketFullTap
   | NeedsHandsTap
   | ShooTap
+  | LampTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -144,7 +148,7 @@ const hooksFor = (
 
 /**
  * The guests that a tap would talk to. Who talks already can only give their
- * guest a key, unless they have just turned them away.
+ * guest a key, unless they have just turned them away. Nobody talks to who reeks.
  */
 const guestsFor = (
   world: World,
@@ -156,7 +160,7 @@ const guestsFor = (
   const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
   const taps = talkTapsFrom(world, { ...state, players }, place, config)
-  if (!talk) return [...taps, ...visitor]
+  if (!talk) return player.reeks ? visitor : [...taps, ...visitor]
   const kept = keptRoomsOf(world, state)
   const guests = taps.filter(
     ({ tap: { guest } }) =>
@@ -252,7 +256,8 @@ const keptBackTapOf = (
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
  * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
- * empty hands: the nearest of them. What is in hand is put down when there is nothing else to tap, all of it
+ * empty hands, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
+ * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
  *
@@ -341,12 +346,17 @@ const tapTarget = (
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
   const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
   const cats = catsIn(world, state, room)
+  const dog = player.talk ? [] : dogIn(world, state, player.id, room, config)
   const near = [
     ...[...doors, ...stock, ...can, ...machine, ...beds, ...sally],
-    ...[...cart, ...cats],
+    ...[...cart, ...cats, ...dog],
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
+  const lamp = player.talk ? null : lampTapOf(world, state, place, config)
+  if (lamp) return lamp
+  const letGo = isEmpty && !player.talk ? letGoTapOf(state, player.id) : null
+  if (letGo) return letGo
   // Beside the guest who talks to them, a press is to answer.
   if (isEmpty || isByTheirGuest(world, state, player, config)) return null
   // Nor is linen dropped by who is about to make a bed with it.
