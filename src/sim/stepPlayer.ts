@@ -76,7 +76,8 @@ export const stepPlayer = (
   }
   const player = comeBack(before)
   if (player.reads !== undefined) {
-    return { ...stepReader(state, rest(player), input, config), worked: null }
+    const read = stepReader(world, state, rest(player), input, config)
+    return { ...read, worked: null }
   }
   if (player.inBed !== undefined) {
     return { player: stepInBed(state, player, input), worked: null, did: [] }

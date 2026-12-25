@@ -1,6 +1,6 @@
 /* What guests pay, what the inn costs, and the report on it. */
 
-/** What the shop sells: see shop.ts. */
+/** What the shop sells to each player for themselves: see shop.ts. */
 export type ItemId = "runningShoes"
 
 // Room 1 is the master bedroom
@@ -34,10 +34,21 @@ export const MONEY = {
    */
   // From Sunday
   mortgage: { perDay: 100, climbs: 25, climbsFrom: 2 },
-  /** What each thing in the shop costs, and does. */
+  /** What each thing costs that the shop sells to a player, and does. */
   shop: {
     /** For walking and running */
     runningShoes: { price: 200, percentFaster: 15 },
+  },
+  /**
+   * What it costs to repair the first room that the storm has closed, and the second,
+   * whichever they are: see repairs.ts. And how many things and patches of mud lie on
+   * the floor of each as it is open again: any of these.
+   */
+  // More than any guest leaves
+  repair: {
+    prices: [150, 250],
+    strewn: { from: 4, to: 6 },
+    mud: { from: 2, to: 4 },
   },
   /** How the report on a day is revealed before that: see ceremony.ts. */
   // 5 seconds with two guests, and 11 with a full inn

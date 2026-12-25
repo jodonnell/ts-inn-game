@@ -3,7 +3,7 @@
  * has those for each language.
  */
 
-import type { ItemId } from "./config"
+import type { WareId } from "./shop"
 
 /** Something a guest says. */
 export type LineId =
@@ -256,7 +256,7 @@ export type ChoiceId =
   | PageChoiceId
 
 /** What is done on the pages that come at the end of the day: see report.ts. */
-export type PageChoiceId = "goOn" | "payMortgage" | "goodNight" | ItemId
+export type PageChoiceId = "goOn" | "payMortgage" | "goodNight" | WareId
 
 /** Something kind that a player says with nothing else to do: see kindWords.ts. */
 export type KindWordId =

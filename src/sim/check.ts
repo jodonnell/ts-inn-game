@@ -16,6 +16,7 @@ import {
   isStep,
   isMinute,
   isRandom,
+  isDay,
 } from "./check/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
@@ -75,6 +76,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     paidUp: whole(-1, MOST_DAYS),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
+    reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

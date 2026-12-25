@@ -88,6 +88,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   in the morning if nobody slept there. What of other rooms lies in it goes back to its place, sheets and towels to their
   shelves, and bags and cups are thrown away. `stormHit` in the state has when that was: it happens once to a room, and
   the news of it goes by that. It doesn't wait for players who are away: they are moved out into the hallway.
+- **The shop** (`shop.ts`) has things for one player, once each, and things for the inn, which are bought once for all.
+  `waresFor` lists what it has for a player now, each of a `kind`, and each is picked by an id of its own.
+- **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
+  names its room, and as one is bought nobody in the shop can press anything for a moment, so nobody buys the next by
+  mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
+  next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),
+  before it is drawn who comes on it, or at once if it is paid for after that. It is filthy: the only way mud gets into
+  a guest room. Sally mops it there only while no guest is in.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest

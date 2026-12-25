@@ -532,6 +532,11 @@ export type GameState = Readonly<{
    * room's name. It gets into each once, and there are none at first: see stormDamage.ts.
    */
   stormHit: Readonly<Record<string, number>>
+  /**
+   * The day as which each guest room is open again whose repair has been paid, by the
+   * room's name. It stays here, as each is repaired once: see repairs.ts.
+   */
+  reopensOn: Readonly<Record<string, number>>
   phone: Phone
   maid: Maid
   /** Oldest first. */

@@ -95,6 +95,18 @@ const LARGEST_BILL: GameState = {
   })),
 }
 
+/** The shop with all that it can have, and too little money for any of it. */
+const FULLEST_SHOP: GameState = {
+  ...SAVED,
+  step: stepAt(24 + 22),
+  players: SAVED.players.map((each) => ({ ...each, page: "shop", inBed: 1 })),
+  ...{
+    closedRooms: ["room-4", "room-5"],
+    stormHit: { "room-4": 0, "room-5": 0 },
+  },
+  spent: { ...SAVED.spent, mortgage: 100 },
+}
+
 /** It is all in the window, and its paper doesn't scroll, as the keys can't do that. */
 const expectToFit = async (page: Page, width: number, height: number) => {
   for (const each of [report(page), report(page).getByRole("button")]) {
@@ -159,6 +171,36 @@ for (const [width, height] of [
     await expect(report(page)).toContainText("Hipoteca de mañana")
     await expectToFit(page, width, height)
     await expectLetterToFit(page, width, height)
+  })
+
+  test(`the fullest shop fits in a window of ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.setViewportSize({ width, height })
+    await openSaved(page, "&locale=es", FULLEST_SHOP)
+    await expect(report(page)).toContainText("Zapatillas de correr")
+    await expect(report(page)).toContainText("Reparar la habitación 4")
+    for (const box of await report(page).getByRole("button").all()) {
+      const { x, y, ...size } = (await box.boundingBox())!
+      expect(x).toBeGreaterThanOrEqual(8)
+      expect(y).toBeGreaterThanOrEqual(8)
+      expect(x + size.width).toBeLessThanOrEqual(width - 8)
+      expect(y + size.height).toBeLessThanOrEqual(height - 8)
+    }
+    // Nothing of one thing is over another.
+    const isInside = await report(page)
+      .locator(".item")
+      .evaluateAll((items) =>
+        items.map((item) => {
+          const own = item.getBoundingClientRect()
+          return [...item.children].every((child) => {
+            const { top, bottom } = child.getBoundingClientRect()
+            return top >= own.top - 0.5 && bottom <= own.bottom + 0.5
+          })
+        }),
+      )
+    expect(isInside).toEqual([true, true])
   })
 }
 

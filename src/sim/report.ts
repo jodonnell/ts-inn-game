@@ -1,5 +1,5 @@
 import { ceremonyOf, dayPaid, paidOn } from "./ceremony"
-import { CONFIG, type Config, type ItemId } from "./config"
+import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
@@ -7,7 +7,8 @@ import type { GameState, Payment, Player } from "./state"
 import { answersWithInteract } from "./interaction"
 import { sumOf } from "./money"
 import { roomsToGiveIn } from "./openRooms"
-import { buyableFor, itemsIn } from "./shop"
+import { repairIdOf } from "./repairs"
+import { buyableFor, itemsIn, type WareId } from "./shop"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
@@ -65,14 +66,18 @@ const CLOSES: Readonly<Record<PageId, PageChoiceId>> = {
   mortgage: "payMortgage",
   shop: "goodNight",
 }
-const PAGE_CHOICES: readonly string[] = [
-  ...Object.values(CLOSES),
-  ...itemsIn(CONFIG),
-]
 
-/** Whether it is picked on such a page, and is no answer to a guest. */
-export const isPageChoice = (choice: string): choice is PageChoiceId =>
-  PAGE_CHOICES.includes(choice)
+/** Whether it can be picked on such a page at any time, and is no answer to a guest. */
+export const isPageChoice = (
+  { guestRooms }: Pick<World, "guestRooms">,
+  choice: string,
+): choice is PageChoiceId => {
+  const all: readonly string[] = [
+    ...[...Object.values(CLOSES), ...itemsIn(CONFIG)],
+    ...Object.keys(guestRooms).map(repairIdOf),
+  ]
+  return all.includes(choice)
+}
 
 /** The page that somebody has open, if any. */
 export const pageOf = ({ reads, page }: Player): PageId | null =>
@@ -111,14 +116,14 @@ export const askedOf = (
   }
   if (player.reads !== 0) return { line: page, choices: [] }
   // What closes it is first, as that is marked: nothing is bought by mistake.
-  const items = page === "shop" ? buyableFor(state, player, config) : []
-  return { line: page, choices: [CLOSES[page], ...items] }
+  const wares = page === "shop" ? buyableFor(world, state, player, config) : []
+  return { line: page, choices: [CLOSES[page], ...wares.map(({ id }) => id)] }
 }
 
 /** What they do on a page that others share in, for `settle` in tick.ts. */
 export type PageDeed =
   | Readonly<{ kind: "payMortgage"; day: number }>
-  | Readonly<{ kind: "buy"; item: ItemId }>
+  | Readonly<{ kind: "buy"; ware: WareId; day: number }>
 
 /**
  * A step of someone who has a page open: all they can do is close it, buy something
@@ -126,7 +131,8 @@ export type PageDeed =
  * something else.
  */
 export const stepReader = (
-  state: Pick<GameState, "playFrom" | "payments" | "spent">,
+  world: World,
+  state: GameState,
   player: Player,
   { choice, interactPressed }: PlayerInput,
   config: Config,
@@ -141,8 +147,9 @@ export const stepReader = (
   }
   if (reads > 0) return stays(reads - 1)
   if (page === "shop") {
-    const item = buyableFor(state, player, config).find((id) => id === choice)
-    if (item) return { player, did: [{ kind: "buy", item }] }
+    const wares = buyableFor(world, state, player, config)
+    const ware = wares.find(({ id }) => id === choice)?.id
+    if (ware) return { player, did: [{ kind: "buy", ware, day }] }
   }
   if (choice !== CLOSES[page ?? "report"]) return { player, did: [] }
   const opened = (page: Player["page"]) => ({

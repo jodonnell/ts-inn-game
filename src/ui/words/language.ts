@@ -272,6 +272,9 @@ export type Language = Readonly<{
   shop: Texts<ShopId>
   /** What each thing in it does. */
   aboutItem: Texts<ItemId>
+  /** The repair of a closed room, and what comes of it. */
+  repairRoom: string
+  aboutRepair: string
   missing: string
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
@@ -281,6 +284,8 @@ export type Language = Readonly<{
   newAtDesk: string
   checkedOut: string
   stormGotInto: string
+  /** In the morning after it was paid for. */
+  repaired: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string

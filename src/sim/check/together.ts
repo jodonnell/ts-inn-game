@@ -340,12 +340,28 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
   )
 }
 
+/**
+ * What is repaired has been closed by the storm, and is closed until the day on which it
+ * is open again: the next one at the latest.
+ */
+const areRepairsRight: Rule = (_, state, config) => {
+  const { reopensOn, closedRooms, stormHit } = state
+  const today = dayOf(timeOf(state, config), config)
+  return Object.entries(reopensOn).every(
+    ([room, day]) =>
+      Object.hasOwn(stormHit, room) &&
+      day <= today + 1 &&
+      closedRooms.includes(room) === day > today,
+  )
+}
+
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, isTalkRight, areInBedRight],
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
+  areRepairsRight,
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

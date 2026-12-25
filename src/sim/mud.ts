@@ -14,7 +14,7 @@ import {
 /*
  * Who comes in from the rain has mud on their shoes. They leave a few patches of
  * it in the lobby, on their way in from the front door. Few of them leave one more,
- * somewhere along the hallway. There is none in guest rooms, on the street, or in
+ * somewhere along the hallway. They leave none in guest rooms, on the street, or in
  * a doorway, and nobody leaves any on their way out. Nor does any lie over other
  * mud: what would is not left at all, and not made up for further on.
  */

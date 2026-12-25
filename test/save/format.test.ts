@@ -7,6 +7,7 @@ import {
   writeSave,
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
+import { todayOf } from "@/src/sim/clock"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
   createGame,
@@ -92,10 +93,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
     pileUp: __________,
     closedRooms: ___________,
     stormHit: ____________,
+    reopensOn: _____________,
     ...there
   } = apart
   void [_, __, ___, ____, _____, ______, _______, ________, _________]
-  void [__________, ___________, ____________]
+  void [__________, ___________, ____________, _____________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -461,6 +463,20 @@ it("keeps when the storm got into a room, and says nothing of it until it has", 
   expect(saved.state).toHaveProperty("stormHit", state.stormHit)
 })
 
+it("says on which day a repaired room is open again, once any is paid for", () => {
+  const room = Object.keys(innWorld.guestRooms).find((each) =>
+    game.guests.every((guest) => guest.room !== each),
+  )!
+  const state = {
+    ...{ ...game, closedRooms: [room], stormHit: { [room]: game.step } },
+    reopensOn: { [room]: todayOf(game, CONFIG) + 1 },
+  }
+  expect(savedGame().state).not.toHaveProperty("reopensOn")
+  const saved = JSON.parse(writeSave(state)) as { state: unknown }
+  expect(saved.state).toHaveProperty("reopensOn", state.reopensOn)
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
 it("says how full the big can is, and nothing of it while it is empty", () => {
   const savedOf = (state: GameState) =>
     (JSON.parse(writeSave(state)) as { state: object }).state
@@ -674,8 +690,10 @@ it.each([
   78,
   // The last in which the storm got into no room
   79,
+  // The last in which no closed room could be repaired
+  80,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(80)
+  expect(SAVE_VERSION).toBe(81)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

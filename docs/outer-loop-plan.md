@@ -68,7 +68,7 @@ Saturday evening: enough for one room, or for some relief, but not for both.
       A room only closes once nobody is in it, its bathroom or its doorway, with its door shut and its key on the hook. No
       state with a player shut in is taken. What belongs to other rooms or to nobody (bags, towels, sheets, cups) goes back
       where it belongs, or an open room could never be clean again. A note tells players what happened.
-- [ ] 2.3 **Repair them in the shop**, one after the other. A room is open the next morning, but filthy, so it has to be made
+- [x] 2.3 **Repair them in the shop**, one after the other. A room is open the next morning, but filthy, so it has to be made
       up before it earns anything.
 
 ### Things that save you

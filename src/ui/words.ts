@@ -104,6 +104,8 @@ export const createWords = (locale: Locale) => {
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
     item: (id: ItemId) => i18n.t(`choice.${id}`),
     aboutItem: (id: ItemId) => i18n.t(`aboutItem.${id}`, CONFIG.shop[id]),
+    repairRoom: (room: string) => i18n.t("repairRoom", { room }),
+    aboutRepair: () => i18n.t("aboutRepair"),
     /** How much more money something in the shop takes. */
     missing: (amount: number) => i18n.t("missing", { amount: money(amount) }),
     payMortgage: (amount: number) =>
@@ -114,6 +116,7 @@ export const createWords = (locale: Locale) => {
     newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
+    repaired: (room: string) => i18n.t("repaired", { room }),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {

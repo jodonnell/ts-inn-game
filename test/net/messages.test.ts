@@ -58,6 +58,7 @@ it("reads an input and its number", () => {
     "payMortgage",
     "goodNight",
     "runningShoes",
+    ...Object.keys(innWorld.guestRooms).map((room) => `repair:${room}`),
   ]) {
     const answer = { ...input, choice }
     expect(inputIn({ ...message, input: answer })?.input).toEqual(answer)
@@ -71,6 +72,7 @@ it("reads no input that is malformed", () => {
     { kind: "input", number: 3 },
     { ...message, input: { moveX: 5 } },
     { ...message, input: { ...input, choice: "x" } },
+    { ...message, input: { ...input, choice: "repair:lobby" } },
     { ...message, input: { ...input, choice: "x".repeat(100_000) } },
     ...[undefined, 0, -1, 1.5, "3", 2 ** 60].map((number) => ({
       ...message,

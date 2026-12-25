@@ -37,6 +37,29 @@ const Shoe = () => (
   </svg>
 )
 
+/** A hammer over a board with a nail in it, for a repair. */
+const Hammer = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M6 78H144V102H6Z" fill="#c08a4a" strokeWidth="5" />
+      <path d="M20 90H62M84 90H130" stroke="#8a5a2a" strokeWidth="4" />
+      <path d="M34 78V58M25 57H43" fill="none" strokeWidth="7" />
+      <path d="M66 34L136 58L132 71L62 47Z" fill="#85262c" strokeWidth="5" />
+      <path
+        d="M50 12L72 18L62 56L40 50L43 38L32 33L35 21L47 24Z"
+        fill="#b9b2a4"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
+/** What it is called, and what it does. */
+const textsOf = (item: ItemHud, words: Words) =>
+  item.kind === "repair"
+    ? { name: words.repairRoom(item.room), about: words.aboutRepair() }
+    : { name: words.item(item.id), about: words.aboutItem(item.id) }
+
 type ItemProps = Readonly<{
   item: ItemHud
   isMarked: boolean
@@ -45,7 +68,9 @@ type ItemProps = Readonly<{
 }>
 
 const Item = ({ item, isMarked, words, controls }: ItemProps) => {
-  const { id, price, isOwned, missing, canBuy } = item
+  const { id, price, missing, canBuy } = item
+  const { name, about } = textsOf(item, words)
+  const isOwned = item.kind === "own" && item.isOwned
   const button = useRef<HTMLButtonElement>(null)
   // The one with the focus is always the marked one.
   useLayoutEffect(() => {
@@ -54,15 +79,15 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
   const label = isOwned ? words.shop("yours") : words.money(price)
   return (
     <div className="item" style={{ height: units(HIGH) }}>
-      <Shoe />
-      <dt>{words.item(id)}</dt>
-      <dd className="about">{words.aboutItem(id)}</dd>
+      {item.kind === "repair" ? <Hammer /> : <Shoe />}
+      <dt>{name}</dt>
+      <dd className="about">{about}</dd>
       {missing > 0 && <dd className="missing">{words.missing(missing)}</dd>}
       <dd className="price">
         <button
           ref={button}
           type="button"
-          aria-label={`${words.item(id)}, ${label}`}
+          aria-label={`${name}, ${label}`}
           aria-disabled={!canBuy}
           onFocus={() => controls.pointAt(id)}
           onClick={canBuy ? () => controls.choose(id) : undefined}

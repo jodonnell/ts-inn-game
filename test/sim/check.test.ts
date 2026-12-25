@@ -435,6 +435,30 @@ describe("stateOf", () => {
       expect(hit(each)).toBeNull()
   })
 
+  it("takes the day on which a repaired room is open again, if it is shut until then", () => {
+    const [room] = Object.keys(innWorld.guestRooms)
+    const today = todayOf(game, CONFIG)
+    const repaired = (
+      day: unknown,
+      closedRooms: readonly string[],
+      stormHit: object = { [room]: game.step },
+    ) => {
+      const reopensOn = { [room]: day }
+      return read(copy({ ...game, stormHit, closedRooms, reopensOn }))
+    }
+    expect(repaired(today + 1, [room])).not.toBeNull()
+    expect(repaired(today, [])).not.toBeNull()
+    // It would be open by now, or isn't yet, or opens later than the next day.
+    expect(repaired(today, [room])).toBeNull()
+    expect(repaired(today + 1, [])).toBeNull()
+    expect(repaired(today + 2, [room])).toBeNull()
+    expect(repaired("soon", [room])).toBeNull()
+    // Nothing is repaired that the storm hasn't got into.
+    expect(repaired(today + 1, [room], {})).toBeNull()
+    const nowhere = { attic: today + 1 }
+    expect(read(copy({ ...game, reopensOn: nowhere }))).toBeNull()
+  })
+
   it("takes what a player owns if the shop has it, once each", () => {
     const owning = (owns: unknown) =>
       read({ ...game, players: [{ ...ann, owns }, bob] })
@@ -453,10 +477,10 @@ describe("stateOf", () => {
     expect(read({ ...state, [field]: "x" })).toBeNull()
     // No bag has been taken out of a bin yet, and no towel out of the
     // closet, nor a coffee poured, nor a bed stripped, nor a cobweb swept or a floorboard repaired,
-    // nor has the storm got in anywhere.
+    // nor has the storm got in anywhere, or a room been repaired.
     const isNoneYet = [
       ...["bags", "towels", "cups", "linen", "webs", "boards"],
-      "stormHit",
+      ...["stormHit", "reopensOn"],
     ].includes(field)
     if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })

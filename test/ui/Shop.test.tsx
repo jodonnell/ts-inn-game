@@ -144,4 +144,71 @@ describe("the shop over the game", () => {
     expect(dialog().textContent).toContain("Zapatillas de correr")
     expect(screen.getByRole("button", { name: "Buenas noches" })).not.toBeNull()
   })
+
+  describe("with closed rooms", () => {
+    const [first, second] = ["room-4", "room-5"]
+    const [cheap, dear] = CONFIG.repair.prices
+    const closed = (
+      money: number,
+      reopensOn: GameState["reopensOn"] = {},
+      change: Partial<Player> = {},
+    ): GameState => ({
+      ...{ ...game(money, change), closedRooms: [first, second], reopensOn },
+      spent: {
+        ...{ mortgage: 0, wages: 0 },
+        shop: Object.hasOwn(reopensOn, first) ? cheap : 0,
+      },
+    })
+    const repair = () => screen.getByRole("button", { name: /^Repair/ })
+
+    it("sells the repair of the first of them, and says what comes of it", async () => {
+      const { show } = await mount(closed(cheap))
+      expect(dialog().textContent).toContain("Repair Room 4")
+      expect(dialog().textContent).toContain(
+        "It opens tomorrow morning, filthy.",
+      )
+      expect(repair().textContent).toBe("$150")
+      expect(dialog().textContent).toContain("Running shoes")
+      fireEvent.click(repair())
+      expect(await show(closed(cheap))).toBe("repair:room-4")
+    })
+
+    it("then offers the next, but not to a press meant for the first", async () => {
+      const money = cheap + dear
+      const { show } = await mount(closed(money))
+      fireEvent.click(repair())
+      expect(await show(closed(money))).toBe("repair:room-4")
+      const paid = { [first]: 1 }
+      await show(closed(money, paid, { reads: CONFIG.closeSteps }))
+      expect(repair().getAttribute("aria-label")).toBe("Repair Room 5, $250")
+      expect(repair().getAttribute("aria-disabled")).toBe("true")
+      fireEvent.click(repair())
+      expect(await show(closed(money, paid, { reads: 1 }))).toBeNull()
+      expect(await show(closed(money, paid))).toBeNull()
+      expect(document.activeElement).toBe(leave())
+      fireEvent.click(repair())
+      expect(await show(closed(money, paid))).toBe("repair:room-5")
+    })
+
+    it("says how much is missing for it", async () => {
+      await mount(closed(cheap - 40))
+      expect(dialog().textContent).toContain("You need $40 more.")
+      expect(repair().getAttribute("aria-disabled")).toBe("true")
+    })
+
+    it("sells no repair once all are paid for, or none is closed", async () => {
+      const { show } = await mount(game(1000))
+      expect(screen.queryByRole("button", { name: /^Repair/ })).toBeNull()
+      await show(closed(1000, { [first]: 1, [second]: 1 }))
+      expect(screen.queryByRole("button", { name: /^Repair/ })).toBeNull()
+    })
+
+    it("is in Spanish too", async () => {
+      await mount(closed(cheap), "es")
+      expect(dialog().textContent).toContain("Reparar la habitación 4")
+      expect(dialog().textContent).toContain(
+        "Abre mañana por la mañana, sucia.",
+      )
+    })
+  })
 })

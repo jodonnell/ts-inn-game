@@ -15,7 +15,8 @@ import { isOn, type Place, type World } from "./world"
  * The storm gets into some rooms, each on a day that the world has for it: see
  * `closesOn`. Such a room closes with nobody in it, as soon as that is so on that day:
  * once its last guest has checked out, or in the morning if nobody slept there. It is
- * boarded up from then on: see openRooms.ts. What belongs elsewhere isn't lost in it.
+ * boarded up from then on, until it is repaired: see openRooms.ts and repairs.ts. What
+ * belongs elsewhere isn't lost in it.
  */
 
 /** Where everybody is who could be shut in. */

@@ -7,13 +7,14 @@ import { isInDoorway, pressDoor } from "@/src/sim/doors"
 import { isFullyClean } from "@/src/sim/faults"
 import { hasSheets, strippedIn } from "@/src/sim/linen"
 import { carriedBy } from "@/src/sim/litter"
-import { SALLY } from "@/src/sim/housework"
+import { isGuestIn, SALLY } from "@/src/sim/housework"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isInStreet, middleOf, roomAt } from "@/src/sim/world"
 import { isStuckIn } from "@/src/sim/walking"
 import { SERVED } from "../ending"
+import { NEVER } from "./downstairs"
 import { frozenTick } from "./frozen"
 import { DAY, HOUR, minutesOf } from "./saturday"
 import {
@@ -23,6 +24,7 @@ import {
   withAllLying,
   withMess,
 } from "./sallysDay"
+import { asleepSince, atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
 
 const { firstDay, comes, goes, speed } = CONFIG.maid
@@ -309,6 +311,92 @@ describe("mud", () => {
     const firstDone = states.findIndex((state) => isClean(state, "room-1"))
     expect(states[firstDone].mud).toEqual(mud)
   })
+})
+
+describe("mud in a guest room", () => {
+  const [room] = Object.keys(world.guestRooms)
+  const { guestDestination } = world.guestRooms[room]
+  const patch = {
+    ...{ ...CONFIG.mudPatch, id: "mud-in-room", work: 0 },
+    ...guestDestination,
+  }
+  const elsewhere = { ...patch, id: "mud-in-lobby", ...world.desk }
+  const morning = emptyInn(firstDay, 9 * HOUR)
+  const noon = firstDay * DAY + 12 * HOUR
+  const [walkIn] = createGame(world, { seed: 1, players: ["ann"] }).guests
+  /** Somebody who stays there for days, and has no plans for this one. */
+  const guest: Guest = {
+    ...onlyResting(outOfBed(walkIn)),
+    ...{ ...atEase, ...awakeSince(minutesOf(morning)), decided: firstDay },
+    ...{ room, plan: "stay", doing: "reading", place: guestDestination },
+    ...{ wet: false, waited: 0, checksOut: firstDay + 3 },
+  }
+  const away = {
+    ...{ plan: "out", doing: undefined, place: world.wayOut! },
+    busyUntil: firstDay * DAY + 18 * HOUR,
+  } as const satisfies Partial<Guest>
+  /** Every state until then, in none of which anybody wants to get out of their room. */
+  const playOn = (start: GameState, minutes: number) => {
+    const states = [start]
+    while (minutesOf(states.at(-1)!) < minutes)
+      states.push(tick(world, states.at(-1)!, {}, NEVER))
+    return states
+  }
+  /** The inn with them in it, as it goes on from there. */
+  const withGuest = (state: GameState, change: Partial<Guest> = {}) => {
+    const guests = [
+      JSON.parse(JSON.stringify({ ...guest, ...change })) as Guest,
+    ]
+    const keys = { ...state.keys, [room]: { kind: "guest", id: guest.id } }
+    const next = { ...state, guests, keys } as GameState
+    expect(stateOf(next, world)).toBe(next)
+    return next
+  }
+  const isThere = ({ mud }: GameState, id = patch.id) =>
+    mud.some((each) => each.id === id)
+  const hallway = roomAt(world, world.guestRooms[room].hallwayEntrance)
+  const isIn = ({ maid }: GameState, where = room) =>
+    maid.here !== undefined && roomAt(world, maid.here.place) === where
+
+  it.each<[string, Partial<Guest>]>([
+    ["awake", {}],
+    ["asleep", asleepSince(minutesOf(morning))],
+  ])("waits while its guest is in, %s, and other mud doesn't", (_, change) => {
+    const mud = [patch, elsewhere]
+    const states = playOn(withGuest({ ...morning, mud }, change), noon)
+    expect(states.every((state) => isGuestIn(world, state, room))).toBe(true)
+    expect(states.some((state) => isIn(state))).toBe(false)
+    expect(isThere(states.at(-1)!)).toBe(true)
+    expect(isThere(states.at(-1)!, elsewhere.id)).toBe(false)
+  })
+
+  const whileOut = playOn(withGuest({ ...morning, mud: [patch] }, away), noon)
+
+  it("is mopped while its guest is out", () => {
+    expect(isThere(whileOut.at(-1)!)).toBe(false)
+  })
+
+  it.each<[string, (state: GameState) => boolean]>([
+    ["on her way", (state) => isIn(state, hallway)],
+    ["mopping it", ({ maid }) => maid.here?.busy?.id === patch.id],
+  ])(
+    "is left as its guest comes back with her %s, and done once they are out",
+    (_, isNow) => {
+      const now = whileOut.find(isNow)!
+      const back = { ...now, mud: [...now.mud, elsewhere] }
+      const later = playOn(withGuest(back), minutesOf(now) + HOUR).slice(1)
+      // She has earned a cigarette if she was in there, as with a room to make up.
+      const smokes = later.findIndex(({ maid }) => maid.here?.smokes)
+      const mops = later.findIndex(({ maid }) => maid.here?.busy)
+      const wasIn = isIn(now)
+      expect(smokes >= 0 && (mops < 0 || smokes < mops)).toBe(wasIn)
+      const last = later.at(-1)!
+      expect(isIn(last)).toBe(false)
+      expect(isThere(last)).toBe(true)
+      const gone = playOn(withGuest(last, away), noon + 2 * HOUR)
+      expect(isThere(gone.at(-1)!)).toBe(false)
+    },
+  )
 })
 
 describe("smoking", () => {

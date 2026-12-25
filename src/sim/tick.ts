@@ -33,6 +33,7 @@ import { stepMice } from "./panic"
 import { stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { turnRestless } from "./restless"
+import { stepReopening } from "./reopening"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import { stepSinging } from "./singing"
@@ -128,6 +129,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepMice,
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
+  // As the day begins, for those who come to be drawn for its rooms too
+  stepReopening,
   stepArrivals,
 ]
 

@@ -85,7 +85,7 @@ export const stateIn = (message: unknown): Answer | null => {
 
 /** An answer to a guest, "I'll be right with you", or what closes a page. */
 const isChoice = (choice: string) =>
-  isPageChoice(choice) ||
+  isPageChoice(innWorld, choice) ||
   choice === "rightWithYou" ||
   Object.values(DIALOGUE).some(({ choices }) =>
     choices.some(({ id }) => id === choice),

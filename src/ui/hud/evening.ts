@@ -7,7 +7,8 @@ import {
   mortgageOn,
   wagesOf,
 } from "@/src/sim/money"
-import { buyableFor, hasItem, itemsIn } from "@/src/sim/shop"
+import type { RepairId } from "@/src/sim/repairs"
+import { buyableFor, waresFor } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { stepsIn } from "@/src/sim/clock"
@@ -96,15 +97,17 @@ export const mortgageFor = (
   }
 }
 
-/** Something in the shop. */
-export type ItemHud = Readonly<{
-  id: ItemId
-  price: number
-  isOwned: boolean
-  /** How much more money it takes to buy it. */
-  missing: number
-  canBuy: boolean
-}>
+/** Something in the shop, with the number of the room if it is a repair. */
+export type ItemHud = (
+  | Readonly<{ kind: "own"; id: ItemId; isOwned: boolean }>
+  | Readonly<{ kind: "repair"; id: RepairId; room: string }>
+) &
+  Readonly<{
+    price: number
+    /** How much more money it takes to buy it. */
+    missing: number
+    canBuy: boolean
+  }>
 
 export type ShopHud = Readonly<{
   money: number
@@ -113,6 +116,7 @@ export type ShopHud = Readonly<{
 }>
 
 export const shopFor = (
+  world: World,
   state: GameState,
   player: Player,
   config: Config,
@@ -120,15 +124,16 @@ export const shopFor = (
   if (pageOf(player) !== "shop") return null
   const money = moneyOf(state)
   const canClose = player.reads === 0
-  const buyable = buyableFor(state, player, config)
-  const items = itemsIn(config).map((id): ItemHud => {
-    const { price } = config.shop[id]
-    const isOwned = hasItem(player, id)
-    return {
-      ...{ id, price, isOwned },
-      missing: isOwned ? 0 : Math.max(0, price - money),
-      canBuy: canClose && buyable.includes(id),
+  const buyable = buyableFor(world, state, player, config)
+  const items = waresFor(world, state, player, config).map((ware): ItemHud => {
+    const isOwned = ware.kind === "own" && ware.isOwned
+    const about = {
+      missing: isOwned ? 0 : Math.max(0, ware.price - money),
+      canBuy: canClose && buyable.some(({ id }) => id === ware.id),
     }
+    return ware.kind === "repair"
+      ? { ...ware, ...about, room: numberOf(world, ware.room) }
+      : { ...ware, ...about }
   })
   return { money, items, canClose }
 }

@@ -43,6 +43,7 @@ import {
   MUD,
   pictureOf,
 } from "./inn"
+import { at, DAY } from "../sim/saturday"
 import { askedAt } from "../sim/heard"
 import { lyingOnly } from "../sim/lying"
 import { heardAt } from "@/src/sim/hearing"
@@ -232,6 +233,19 @@ describe("what is shown over the game", () => {
       const ann = { place: IN_HALLWAY }
       const stormHit = { "room-4": 7 }
       await mount(gameWith({ ann }, { stormHit, step: 8 }), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
+    ["en", "Room 4 is repaired. It's filthy."],
+    ["es", "La habitación 4 está reparada. Está sucísima."],
+  ] as const)(
+    "tells in the morning that a room is repaired: %s",
+    async (locale, text) => {
+      const ann = { place: IN_HALLWAY }
+      const state = gameWith({ ann }, { reopensOn: { "room-4": 1 } })
+      await mount(at(state, DAY + CONFIG.bedtime.wakeAt), locale)
       expect(document.querySelector(".news")!.textContent).toBe(text)
     },
   )

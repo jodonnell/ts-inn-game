@@ -1,5 +1,6 @@
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
+import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import type { Rect, World } from "@/src/sim/world"
@@ -54,8 +55,11 @@ export const checkedOutFor = (
       ...{ room: numberOf(world, room), amount, stars },
     }))
 
-/** How long the news stays that the storm has got into a room, as it is a lot to take in. */
-const STORM_SECONDS = 12
+/**
+ * How long the news stays that the storm has got into a room, or that one is repaired, as
+ * it is a lot to take in.
+ */
+const ROOM_SECONDS = 12
 
 /** The rooms that the storm has just got into. */
 export const stormGotIntoFor = (
@@ -64,8 +68,24 @@ export const stormGotIntoFor = (
   { stepsPerSecond }: Config,
 ): string[] =>
   Object.entries(stormHit)
-    .filter(([, hit]) => step < hit + STORM_SECONDS * stepsPerSecond)
+    .filter(([, hit]) => step < hit + ROOM_SECONDS * stepsPerSecond)
     .map(([room]) => numberOf(world, room))
+
+/** The rooms whose repair is done, for as long after all get up on that day. */
+export const repairedFor = (
+  world: World,
+  state: GameState,
+  config: Config,
+): string[] => {
+  const now = timeOf(state, config)
+  return Object.entries(state.reopensOn)
+    .filter(([, day]) => {
+      const told = day * MINUTES_PER_DAY + config.bedtime.wakeAt
+      const steps = stepsIn(now - told, config)
+      return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
+    })
+    .map(([room]) => numberOf(world, room))
+}
 
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */
 export const checkingOutFor = (

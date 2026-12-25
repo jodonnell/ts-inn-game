@@ -446,10 +446,14 @@ export const taskOf = (
       ? laundryInHand(world, state, own, config)
       : taskFor(world, state, held, own, config)
   if (own !== undefined) return nextIn(world, state, own, config)
-  // Nobody mops behind boards, or where some are about to be.
+  // Nobody mops behind boards, or where some are about to be, nor around a guest.
   const mud = state.mud.find((patch) => {
     const suite = suiteOf(world, roomAt(world, middleOf(patch)))
-    return suite === undefined || canBeGiven(world, state, suite, config)
+    return (
+      suite === undefined ||
+      (canBeGiven(world, state, suite, config) &&
+        !isGuestIn(world, state, suite))
+    )
   })
   if (!mud) return laundryTask(world, state, undefined, config)
   return {

@@ -1430,6 +1430,31 @@ describe("the news of who has checked out", () => {
   })
 })
 
+describe("the news of a room that is repaired", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const day = 2
+  const reopensOn = { "room-4": day, "room-5": day + 1 }
+  /** So many seconds after they get up on a day. */
+  const after = (seconds: number, on = day) => {
+    const up = at(
+      gameWith(places, { reopensOn }),
+      on * DAY + CONFIG.bedtime.wakeAt,
+    )
+    const step = up.step + seconds * CONFIG.stepsPerSecond
+    const state = { ...up, step }
+    return ["ann", "bob"].map((id) => hudFor(state, id)?.repaired)
+  }
+
+  it("tells everybody as they get up on that day, for long enough to read", () => {
+    const both = (rooms: readonly string[]) => [rooms, rooms]
+    expect(after(-1)).toEqual(both([]))
+    expect(after(0)).toEqual(both(["4"]))
+    expect(after(9)).toEqual(both(["4"]))
+    expect(after(60)).toEqual(both([]))
+    expect(after(0, day + 1)).toEqual(both(["5"]))
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>

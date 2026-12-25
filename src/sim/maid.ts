@@ -7,6 +7,7 @@ import {
   nextRoom,
   SALLY,
   spotFor,
+  suiteOf,
   taskOf,
   type Task,
 } from "./housework"
@@ -160,6 +161,17 @@ const putDown = (
   ),
 })
 
+/** Whether she is in a guest room, or on her way through its door, with its guest back in it. */
+const isInTheWay = (
+  world: World,
+  state: GameState,
+  { place, through }: Here,
+): boolean =>
+  [roomAt(world, place), through?.to].some((room) => {
+    const own = room === undefined ? undefined : suiteOf(world, room)
+    return own !== undefined && isGuestIn(world, state, own)
+  })
+
 /** The state after a step of hers at the inn, or null once she is gone. */
 const stepHere = (
   world: World,
@@ -175,12 +187,14 @@ const stepHere = (
 ): GameState => {
   const held = carriedBy(state, SALLY)
   const { room, ...others } = before
-  // With a room done, or its guest back in it, she has earned a cigarette.
+  // With a room done, or its guest back in it, she has earned a cigarette. So she has if
+  // she only mopped there.
   const isOver =
-    room !== undefined &&
-    (held === undefined
-      ? !canGoOnIn(world, state, room, config)
-      : isGuestIn(world, state, room))
+    room !== undefined
+      ? held === undefined
+        ? !canGoOnIn(world, state, room, config)
+        : isGuestIn(world, state, room)
+      : held === undefined && isInTheWay(world, state, before)
   const here: Here = isOver ? { ...others, smokes: "onWay" } : before
   const isLate = now >= until
   const isLastRoom = now >= until - config.maid.windsDown

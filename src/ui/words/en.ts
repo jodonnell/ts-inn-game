@@ -339,6 +339,8 @@ export const en: Language = {
   ],
   shop: { title: "The shop", have: "You have", yours: "Yours" },
   aboutItem: { runningShoes: "You move {{percentFaster}}% faster." },
+  repairRoom: "Repair Room {{room}}",
+  aboutRepair: "It opens tomorrow morning, filthy.",
   missing: "You need {{amount}} more.",
   reason: {
     couldChoose: "They could choose their room.",
@@ -370,6 +372,7 @@ export const en: Language = {
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
   stormGotInto:
     "The storm got into Room {{room}}. It's closed until it's repaired.",
+  repaired: "Room {{room}} is repaired. It's filthy.",
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",

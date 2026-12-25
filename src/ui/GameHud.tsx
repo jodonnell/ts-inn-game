@@ -146,6 +146,7 @@ export const GameHud = ({
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
         stormGotInto={hud.stormGotInto}
+        repaired={hud.repaired}
         isLate={hud.isLate}
         words={words}
       />

@@ -336,6 +336,8 @@ export const es: Language = {
   ],
   shop: { title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
   aboutItem: { runningShoes: "Te mueves un {{percentFaster}} % más rápido." },
+  repairRoom: "Reparar la habitación {{room}}",
+  aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",
   reason: {
     couldChoose: "Pudo elegir su habitación.",
@@ -369,6 +371,7 @@ export const es: Language = {
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
   stormGotInto:
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
+  repaired: "La habitación {{room}} está reparada. Está sucísima.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",

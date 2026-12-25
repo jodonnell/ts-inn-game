@@ -1285,3 +1285,16 @@ The plan is `docs/outer-loop-plan.md`.
 - (2.2) A mouse in there slips out into the hallway as it closes. Default: so.
 - (2.2) The note is there for 12 seconds, one for each room, for everybody and with no sound. Default: so.
 - (2.2) SAVE_VERSION 80, no upgrade. Default: so.
+- (2.3) A paid room opens as the next day begins, at 4 AM. Paid for on the evening's page after that, as the other
+  player is still up, it opens at once, but the guests of that day were drawn without it. Default: so.
+- (2.3) Sally doesn't mop in a guest's room while they are in it. If they come back while she does, she leaves and smokes,
+  as with a room she makes up. If she was only on her way there, she goes on to something else. Default: so.
+- (2.3) As a repair is bought, nobody in the shop can press anything for 0.7 seconds, so that a double click doesn't buy
+  the second room too. Default: so.
+- (2.3) Once both are paid for, the shop has no line about repairs any more, not even that they are to come. Default: so.
+- (2.3) Four or five things lie on the floor of a room that opens again, and two or three patches of mud, besides its used
+  bed and towels. It is `repair` in `src/sim/config/money.ts`. Default: so.
+- (2.3) Mud doesn't keep a room from being given, as before. The bed and the things on the floor do. Default: so.
+- (2.3) Sally sees to these rooms by herself, but takes about a day for each, and mops their mud last. Default: so.
+- (2.3) The note is there for 12 seconds from 6 AM on, one for each room, for everybody and with no sound. Default: so.
+- (2.3) SAVE_VERSION 81, no upgrade. Default: so.
