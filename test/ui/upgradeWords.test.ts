@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { innItemsIn } from "@/src/sim/shop"
+import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import { createWords, LOCALES } from "@/src/ui/words"
 
 /*
- * What the shop says of each thing that the inn can buy.
+ * What the shop says of each thing that a player or the inn can buy.
  */
 
-describe.each(LOCALES)("the words for things for the inn in %s", (locale) => {
+describe.each(LOCALES)("the words for things in the shop in %s", (locale) => {
   const words = createWords(locale)
-  const all = innItemsIn(CONFIG)
+  const all = [...itemsIn(CONFIG), ...innItemsIn(CONFIG)]
 
   it.each(all)("say what %s is called and does, with all its numbers", (id) => {
     for (const text of [words.item(id), words.aboutItem(id)]) {

@@ -303,6 +303,7 @@ export const es: Language = {
     payMortgage: "Pagar {{amount}}",
     goodNight: "Buenas noches",
     runningShoes: "Zapatillas de correr",
+    keyRing: "Llavero grande",
     bigCoffeeMachine: "Cafetera más grande",
     doorClosers: "Cierrapuertas",
     tipJar: "Bote de propinas",
@@ -367,6 +368,7 @@ export const es: Language = {
   },
   aboutItem: {
     runningShoes: "Te mueves un {{percentFaster}} % más rápido.",
+    keyRing: "Llevas todas las llaves que quieras.",
     bigCoffeeMachine: "Hace {{holds}} tazas en vez de {{before}}.",
     doorClosers: "Las puertas abiertas se cierran solas.",
     tipJar: "Quien da 5 estrellas deja ${{tip}} más.",

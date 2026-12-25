@@ -1374,4 +1374,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Door closers) A player who is further away in the same room doesn't keep it open. Default: so.
 - (Tip jar) The tip is in what a guest pays, so the report has it in "They paid $15 more", and not by itself. What they
   say that they pay at the desk is without it. Whoever brought the children on the first day tips too. Default: so.
+- (Key ring) It holds the keys of all rooms. It is one player's own, like the shoes, and each can buy one. Default: so.
+- (Key ring) Who has several keys gives a guest the first, by the number of its room, that the guest can have, and not the
+  one that they have just offered. The hint for screen readers says which. Should an offer decide it? Default: later.
 - SAVE_VERSION 86 for all of these together, as they come as one, with no upgrade. Default: so.

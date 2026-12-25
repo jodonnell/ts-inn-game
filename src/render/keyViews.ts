@@ -77,6 +77,22 @@ export const createKeyRacks = (
   }
 }
 
+/** How far each more key in one hand is from the one before, and turned from it. */
+const FAN = { x: 0.045, y: -0.02, turn: 0.3 }
+
+/** How many keys come before this one in the hand of who has both. */
+const placeOnRing = ({ keys }: Pick<GameState, "keys">, room: string) => {
+  const holder = keys[room]
+  if (holder === "rack") return 0
+  const all = Object.keys(keys).filter((each) => {
+    const other = keys[each]
+    return (
+      other !== "rack" && other.kind === holder.kind && other.id === holder.id
+    )
+  })
+  return all.indexOf(room)
+}
+
 export const createKeyViews = (
   { config, inn, meshOf }: Stage,
   hooks: Hooks,
@@ -101,8 +117,17 @@ export const createKeyViews = (
           return isRackSeen(hook.room) ? { at, turn: 0 } : null
         }
         const at = crowd.keyOf(holder)
+        const place = placeOnRing(current, hook.room)
         // Towards the camera
-        return at && { at, turn: Math.PI / 4 }
+        return (
+          at && {
+            at: {
+              ...{ x: at.x + place * FAN.x, y: at.y + place * FAN.y },
+              z: at.z - place * FAN.x,
+            },
+            turn: Math.PI / 4 - place * FAN.turn,
+          }
+        )
       }
       const held = heldBy(current.keys[hook.room])
       mesh.visible = held !== null

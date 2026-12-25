@@ -4,7 +4,7 @@ import { pressDoor } from "./doors"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { handle } from "./handling"
-import { tapKey, withoutKeyOf } from "./keys"
+import { tapKey, withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { plead } from "./mice"
 import { payEvening } from "./money"
@@ -165,15 +165,15 @@ export const settle = (
           return payEvening(current, did.day, config)
         case "buy":
           return buy(world, current, player.id, did, config)
-        // They hang up their key, and put down what they carry.
+        // They hang up their keys, and put down what they carry.
         case "leave":
           return {
             ...current,
-            keys: withoutKeyOf(current.keys, player.id),
+            keys: withoutKeysOf(current.keys, player.id),
             ...withoutLitterOf(world, current, player, config),
           }
         default:
-          return { ...current, keys: tapKey(current.keys, did, player.id) }
+          return { ...current, keys: tapKey(current.keys, did, player) }
       }
     },
     {

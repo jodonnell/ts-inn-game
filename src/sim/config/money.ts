@@ -1,7 +1,7 @@
 /* What guests pay, what the inn costs, and the report on it. */
 
 /** What the shop sells to each player for themselves: see shop.ts. */
-export type ItemId = "runningShoes"
+export type ItemId = "runningShoes" | "keyRing"
 /** And what it sells to the inn, for all of them. */
 export type InnItemId = "bigCoffeeMachine" | "doorClosers" | "tipJar"
 
@@ -54,6 +54,8 @@ export const MONEY = {
   shop: {
     /** For walking and running */
     runningShoes: { price: 200, percentFaster: 15 },
+    /** For more than one key at a time: see keys.ts */
+    keyRing: { price: 50 },
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: INN_SHOP,

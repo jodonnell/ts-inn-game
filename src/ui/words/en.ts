@@ -306,6 +306,7 @@ export const en: Language = {
     payMortgage: "Pay {{amount}}",
     goodNight: "Goodnight",
     runningShoes: "Running shoes",
+    keyRing: "Big key ring",
     bigCoffeeMachine: "Bigger coffee machine",
     doorClosers: "Door closers",
     tipJar: "Tip jar",
@@ -370,6 +371,7 @@ export const en: Language = {
   },
   aboutItem: {
     runningShoes: "You move {{percentFaster}}% faster.",
+    keyRing: "You carry as many keys as you like.",
     bigCoffeeMachine: "Holds {{holds}} cups instead of {{before}}.",
     doorClosers: "Doors left open shut themselves.",
     tipJar: "Who gives 5 stars leaves ${{tip}} more.",

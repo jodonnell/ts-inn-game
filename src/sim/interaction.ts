@@ -82,12 +82,12 @@ export type Interactions = Readonly<{
 const hooksFor = (
   world: World,
   state: GameState,
-  { id, place }: Player,
+  player: Player,
   config: Config,
 ) =>
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
-    const isHere = keySlot.room === roomAt(world, place)
-    const tap = isHere ? keyTapAt(state.keys, room, id) : null
+    const isHere = keySlot.room === roomAt(world, player.place)
+    const tap = isHere ? keyTapAt(state.keys, room, player) : null
     const isKept = isReserved(world, state, room) && !isKeyWanted(state, config)
     const staysThere =
       tap?.kind === "takeKey" &&

@@ -1,7 +1,7 @@
 import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
-import { keyCarriedBy } from "./keys"
+import { canTakeKey } from "./keys"
 import { withLinenUsed } from "./linen"
 import { amountFor, tipFor } from "./money"
 import { patienceOf } from "./personalities"
@@ -30,12 +30,15 @@ export const billOf = (guest: Guest, config: Config = CONFIG): number =>
 
 /**
  * The state once a guest who checks out has paid and leaves. A player who takes
- * their key has it in hand, unless they carry another, or the room is one of those kept
+ * their key has it in hand, unless they can carry no other, or the room is one of those kept
  * now: then it goes on its hook, as it does with no player. It changes nothing for
  * anyone else.
  */
 export const payBill = <
-  T extends Pick<GameState, "keys" | "guests" | "payments" | "innOwns">,
+  T extends Pick<
+    GameState,
+    "keys" | "players" | "guests" | "payments" | "innOwns"
+  >,
 >(
   state: T,
   guestId: string,
@@ -50,13 +53,12 @@ export const payBill = <
   const { answer: _, ...leaving } = guest
   void _
   const { room } = guest
+  const player = state.players.find(({ id }) => id === playerId)
   const canTake =
-    playerId !== null &&
-    !kept.includes(room) &&
-    keyCarriedBy(keys, playerId) === undefined
+    player !== undefined && !kept.includes(room) && canTakeKey(keys, player)
   const stars = starsOf(guest, config)
   const amount = billOf(guest, config) + tipFor(state, stars, config)
-  const holder: KeyHolder = canTake ? { kind: "player", id: playerId } : "rack"
+  const holder: KeyHolder = canTake ? { kind: "player", id: player.id } : "rack"
   return {
     ...state,
     keys: { ...keys, [room]: holder },

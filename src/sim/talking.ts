@@ -12,7 +12,7 @@ import {
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
-import { keyCarriedBy } from "./keys"
+import { keysCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { distanceSquared } from "./reach"
 import { isReserved } from "./reserved"
@@ -242,8 +242,8 @@ const setOff = (
 type Handover = Pick<GameState, "keys" | "guests" | "closedRooms">
 
 /**
- * The room whose key a player's tap at a guest would give them: the one the
- * player carries, if the guest wants a room and nobody has that one, nor is it kept or closed.
+ * The room whose key a player's tap at a guest would give them: the first that the
+ * player carries, if the guest wants a room, which nobody has, and is neither kept nor closed.
  */
 export const keyToGive = (
   { keys, guests, closedRooms }: Handover,
@@ -252,15 +252,15 @@ export const keyToGive = (
   kept: readonly string[] = [],
 ): string | null => {
   const plan = guests.find(({ id }) => id === guestId)?.plan
-  const room = keyCarriedBy(keys, playerId)
-  if ((plan !== "wait" && plan !== "complain") || room === undefined) {
-    return null
-  }
-  const isToBeHad =
-    !kept.includes(room) &&
-    !closedRooms.includes(room) &&
-    !isTaken(guests, room)
-  return isToBeHad ? room : null
+  if (plan !== "wait" && plan !== "complain") return null
+  return (
+    keysCarriedBy(keys, playerId).find(
+      (room) =>
+        !kept.includes(room) &&
+        !closedRooms.includes(room) &&
+        !isTaken(guests, room),
+    ) ?? null
+  )
 }
 
 /**
