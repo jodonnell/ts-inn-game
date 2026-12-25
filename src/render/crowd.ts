@@ -106,6 +106,8 @@ export type Crowd = Readonly<{
    * would be, as what else they carry is held by it.
    */
   keyOf: (who: Who) => Vector3 | null
+  /** The same for whatever they carry, also if they have put their key away. */
+  handOf: (who: Who) => Vector3 | null
   /** Where a player who is on the phone has its handset, and which way they face. */
   handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player is drawn who can be seen, and which way they face. */
@@ -462,6 +464,18 @@ export const createCrowd = (
 
   const inHand = { left: new Vector3(), right: new Vector3() }
 
+  /** Where a key is in the hand of someone who can be seen on their feet, or would be. */
+  const handOf = (who: Who) => {
+    const member = members.get(nameOf(who))
+    if (!member?.figure.mesh.visible || member.offFeet.isLying) return null
+    const { figure, inRight } = member
+    figure.mesh.updateWorldMatrix(true, true)
+    const at = (side: Side) => keyIn(figure, side, inHand[side])
+    return at("left")
+      .clone()
+      .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
+  }
+
   return {
     ...{ group, spares: pool.spares },
     show(frame, playerId, maps, reducedMotion) {
@@ -520,21 +534,8 @@ export const createCrowd = (
       )
       return { ...handing, walking }
     },
-    keyOf(who) {
-      const member = members.get(nameOf(who))
-      if (
-        !member?.figure.mesh.visible ||
-        member.offFeet.isLying ||
-        !member.isKeyOut
-      )
-        return null
-      const { figure, inRight } = member
-      figure.mesh.updateWorldMatrix(true, true)
-      const at = (side: Side) => keyIn(figure, side, inHand[side])
-      return at("left")
-        .clone()
-        .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
-    },
+    keyOf: (who) => (members.get(nameOf(who))?.isKeyOut ? handOf(who) : null),
+    handOf,
     handsetOf(id) {
       const member = members.get(nameOf({ kind: "player", id }))
       if (!member?.figure.mesh.visible) return null

@@ -52,6 +52,7 @@ import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToddler } from "./toddler"
+import { buyAnew, stepThief, stepThiefWaits } from "./thief"
 import { stepToilets } from "./toilets"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepWishes } from "./wishes"
@@ -145,6 +146,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // While the doors are as players have left them, too
   (world, state, config, { before }) =>
     stepSleepwalk(world, before, state, config),
+  // Before anything else that has them leave their room
+  stepThief,
   stepSitting,
   stepCoffee,
   stepDays,
@@ -210,6 +213,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepStormDamage,
   stepTrouble,
   stepBrokenBed,
+  (_, state, config, { before }) => buyAnew(before.guests, state, config),
 ]
 
 /**
@@ -264,7 +268,7 @@ const stepPlay = (
     ...{ before: state, pressed: called.doors, atRest: about.guests },
     ...{ worked, minutes },
   })
-  return stepBedWaits(world, after, config)
+  return stepThiefWaits(stepBedWaits(world, after, config), config)
 }
 
 /**

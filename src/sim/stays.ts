@@ -30,6 +30,7 @@ export type Reason =
   | "gooseBit"
   | "toddlerBack"
   | "toddlerLate"
+  | "accused"
   | "lateWish"
   | "noCoffee"
   | "madeUp"
@@ -55,7 +56,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardWasher, heardKaraoke, noCoffee } = guest
   const { doorLeftOpen, luggageCame, foundInBed, newBed } = guest
-  const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit } = guest
+  const { sawCobwebs, sawBrokenFloor, sawMouse, gooseBit, accused } = guest
   const { longWaitSteps, stars, innShop } = config
   const mouseCosts = mouseCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -83,6 +84,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [guest.toddler === "back" && "toddlerBack", stars.toddlerBack],
     [guest.toddler === "late" && "toddlerLate", stars.toddlerLate],
+    [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
@@ -159,12 +161,13 @@ export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
 export const isFetchingCoffee = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "getCoffee" || plan === "atMachine"
 
-/** Whether a guest has come down to the lobby for a while, or is on the way. */
+/** Whether a guest has come down to the lobby or the supply closet, or is on the way. */
 export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
   const { plan } = guest
   return (
     isFetchingCoffee(guest) ||
     plan === "goSit" ||
+    plan === "goSteal" ||
     plan === "sit" ||
     plan === "goUp"
   )

@@ -12,6 +12,7 @@ import type { Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
+import { NO_LOOT, type Loot } from "../loot"
 import { isInScene, isUpForMouse, mostMouseSteps } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
@@ -73,7 +74,7 @@ const isPlan = keyOf<Guest["plan"]>({
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0, takesBed: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
-  ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
+  ...{ goSit: 0, goSteal: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -102,6 +103,7 @@ export const isReason = keyOf<Reason>({
     gooseBit: 0,
     toddlerBack: 0,
     toddlerLate: 0,
+    accused: 0,
     lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -172,6 +174,25 @@ const doingBy = (config: Config) => {
     data === "noticed" || isStep(data)
   return { isDoing, isTipsy, isDoorLeft }
 }
+
+const isLoot = keyOf(NO_LOOT)
+/** Nobody is a thief with more than they take, or both on their way to it and with it. */
+const isThief = ({ thief }: Config) =>
+  where(
+    recordOf<NonNullable<Guest["thief"]>>({
+      took: recordOf<Readonly<Record<Loot, number>>>({
+        towel: whole(0, thief.most.towel),
+        sheets: whole(0, thief.most.sheets),
+        mug: whole(0, thief.most.mug),
+      }),
+      nextAt: isMinute,
+      goes: maybe(isLoot),
+      carries: maybe(isLoot),
+      caught: maybe(isTrue),
+    }),
+    ({ goes, carries, caught }) =>
+      !(goes && carries) && !(caught && (goes ?? carries)),
+  )
 
 /** Whether data is the fields of a guest, whatever they say together. */
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
@@ -293,6 +314,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
     toddler: maybe(keyOf({ back: 0, late: 0 })),
+    accused: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
       recordOf<NonNullable<Guest["bitten"]>>({
@@ -317,6 +339,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         came: keyOf({ soon: 0, late: 0, never: 0 }),
       }),
     ),
+    thief: maybe(isThief(config)),
     mouseSteps: maybe(whole(0, mostMouseSteps(config))),
     through: maybe(isThrough),
   })

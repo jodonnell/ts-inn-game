@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY } from "./clock"
 import type { GameState, Guest } from "./state"
-import type { World } from "./world"
+import { placeOf, type World } from "./world"
 
 /*
  * What the inn needs for games that begin shortly before an event, to try it out: see
@@ -17,3 +17,23 @@ export const stayOn = (_: World, state: GameState): GameState => ({
     }),
   })),
 })
+
+/**
+ * Guests stay on, and none is off to work or out for the night. Players are in the hallway,
+ * in front of the supply closet, to see who comes by.
+ */
+export const byTheCloset = (world: World, state: GameState): GameState => {
+  const closet = Object.values(world.rooms).find(({ furniture }) =>
+    furniture.some(({ kind }) => kind === "towels"),
+  )
+  const place = closet && placeOf(world.rooms, closet.doors[0].to)
+  const { guests, players } = stayOn(world, state)
+  return {
+    ...state,
+    guests: guests.map(({ hungover: _, worksHere: __, ...guest }): Guest => {
+      void [_, __]
+      return { ...guest, purpose: "rest" }
+    }),
+    ...(place && { players: players.map((each) => ({ ...each, place })) }),
+  }
+}

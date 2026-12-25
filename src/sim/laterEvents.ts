@@ -2,8 +2,9 @@ import { startBrokenBed } from "./brokenBed"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { startSleepwalk } from "./sleepwalking"
+import { startThief } from "./thief"
 import { startToddler } from "./toddler"
-import { stayOn } from "./tryingOut"
+import { byTheCloset, stayOn } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 
 /*
@@ -48,5 +49,12 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     notWith: ["sleepwalker"],
     start: startBrokenBed,
     tryOut: { before: 10, prepare: stayOn },
+  },
+  {
+    id: "thief",
+    ...{ weight: 1, fromDay: 2 },
+    comes: { from: 9 * 60, to: 13 * 60 },
+    start: startThief,
+    tryOut: { prepare: byTheCloset },
   },
 ]

@@ -7,7 +7,8 @@ import type { GameState, Payment } from "./state"
 /*
  * What the inn has: all that guests have paid, and machines earned, less what has been spent. The mortgage
  * is due each evening, and before it what Sally is paid for each day from her first on.
- * What there isn't enough for is added to the next day's.
+ * What a thief has left with is bought anew at once: see thief.ts. What there isn't enough for
+ * is added to the next day's.
  */
 
 /** What a guest pays who gives so many stars, in whole numbers: more or less than the price. */
@@ -50,7 +51,7 @@ export const moneyOf = ({
   takenBefore +
   sumOf(payments) +
   (earned?.inAll ?? 0) -
-  (spent.mortgage + spent.shop + spent.wages)
+  (spent.mortgage + spent.shop + spent.wages + (spent.stolen ?? 0))
 
 type Takings = Pick<GameState, "step" | "playFrom" | "payments" | "takenBefore">
 

@@ -74,4 +74,19 @@ export const TROUBLES = {
     // One in three or so who are passed do
     wakes: 1,
   },
+  /** The guest who takes things of the inn to their room: see thief.ts. */
+  thief: {
+    /** They go for one between these times, in minutes after midnight, */
+    hours: { from: 8 * 60, to: 22 * 60 },
+    /** again after one of so many minutes, */
+    // 19 to 38 seconds
+    every: { from: 30, to: 60 },
+    /** and not if they are to go out within so many. */
+    lasts: 60,
+    /** They want no more than so many of each. */
+    most: { towel: 3, mug: 2, sheets: 1 },
+    /** What it costs to buy another of what they leave with. */
+    // $41 at most: nearly a night in a room
+    price: { towel: 6, mug: 4, sheets: 15 },
+  },
 }

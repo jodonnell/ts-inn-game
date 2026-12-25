@@ -20,7 +20,12 @@ import { FLOOD_SHOUTS } from "@/src/sim/pileUp"
 import { SHOUTS } from "@/src/sim/outage"
 import { SURPRISES } from "@/src/sim/surprise"
 import { QUARREL } from "@/src/sim/quarrel"
-import { DOOR_REMARKS, PORTRAIT_REMARKS, REMARKS } from "@/src/sim/passingBy"
+import {
+  DOOR_REMARKS,
+  EXCUSES,
+  PORTRAIT_REMARKS,
+  REMARKS,
+} from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { MUMBLES } from "@/src/sim/sleepwalking"
 
@@ -79,8 +84,7 @@ describe("the dialogue", () => {
       ...WOKEN_BY_NOISE,
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
-      ...DOOR_REMARKS,
-      ...PORTRAIT_REMARKS,
+      ...[...DOOR_REMARKS, ...PORTRAIT_REMARKS, ...EXCUSES],
       // By Sally, the maid
       ...[...Object.values(GRUMBLES).flat(), "whatDidIMiss"],
       ...Object.values(OF_EXTRAS).flatMap(({ given, taken }) => [given, taken]),
@@ -92,6 +96,8 @@ describe("the dialogue", () => {
       // At the children: see uproar.test.ts
       ...[...CRIES, ...LOOKS_AT_THEM],
       ...QUARREL,
+      // By a guest who is stopped: see confronting.test.ts
+      ...["whatIsIt", "isCaught", "goodbyeWithLoot"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

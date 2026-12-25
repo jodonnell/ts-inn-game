@@ -1,4 +1,5 @@
 import { isInSeat, isSleepwalking, isUpset } from "@/src/sim/beds"
+import { lootInHand, type Loot } from "@/src/sim/loot"
 import { childrenAt } from "@/src/sim/children"
 import { playStepAt, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
@@ -187,6 +188,7 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   settledInToday: "relief",
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
+  ...{ isInsulted: "cross", isCaught: "slump" },
 }
 
 /** Where the nearest of some people is, but for players whose window is gone. */
@@ -454,6 +456,16 @@ const appalledBy = (
   }
 }
 
+const STOLEN = {
+  ...{ towel: "towel", sheets: "cleanLinen", mug: "cup" },
+} as const satisfies Record<Loot, Carried>
+
+/** What a guest who is a thief has in hand. */
+const stolenBy = (guest: Guest): Carried | null => {
+  const loot = lootInHand(guest)
+  return loot ? STOLEN[loot] : null
+}
+
 /** What someone has in hand besides a key, if anything. */
 const heldBy = (world: World, state: GameState, id: string) => {
   const held = carriedBy(state, id)
@@ -510,8 +522,9 @@ export const deedOf = (
           config,
         )
       : STANDING
-    // Their own luggage, on their way in or out
-    return { ...doing, holdsKey, holds: heldBy(world, state, id) }
+    // Their own luggage, on their way in or out, or what a thief has
+    const holds = heldBy(world, state, id) ?? (guest ? stolenBy(guest) : null)
+    return { ...doing, holdsKey, holds }
   }
   const player = state.players.find((each) => each.id === id)
   if (player && isInUproar) {

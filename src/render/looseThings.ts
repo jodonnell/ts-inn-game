@@ -4,6 +4,7 @@ import type { Config } from "@/src/sim/config"
 import { isUsedCup } from "@/src/sim/cups"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
+import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
 import type {
   GameState,
@@ -75,8 +76,8 @@ export const spotOn = (
 
 export const createLooseThings = (
   { world, config, inn, material, meshOf, materialOf }: Stage,
-  /** Where a key is in the hand of someone who can be seen: see `Crowd`. */
-  keyOf: Crowd["keyOf"],
+  /** Where a key would be in the hand of someone who can be seen: see `Crowd`. */
+  handOf: Crowd["handOf"],
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
   {
     hooks,
@@ -165,11 +166,14 @@ export const createLooseThings = (
         baskets.set(player.id, mesh)
         inn.add(mesh)
       }
-      const hand = keyOf({ kind: "player", id: player.id })
+      const hand = handOf({ kind: "player", id: player.id })
       mesh.visible = hand !== null
       if (hand) mesh.position.copy(hand).add(BASKET_FROM_HAND)
     }
   }
+
+  /** The guests who are thieves, by their ids: only those carry more than luggage. */
+  let thieves: readonly string[] = []
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -202,7 +206,7 @@ export const createLooseThings = (
     }
     const hand =
       at.kind === "carried" &&
-      keyOf({ kind: holderOf(mesh.name, at.by), id: at.by })
+      handOf({ kind: holderOf(mesh.name, at.by), id: at.by })
     mesh.visible = Boolean(hand)
     if (!hand) return
     mesh.material = material
@@ -213,10 +217,11 @@ export const createLooseThings = (
       .add(index === undefined ? fromHand : placeInBasket(index, inBasket))
   }
 
-  /** Who has something with this id in hand, of whom guests only have their own luggage. */
+  /** Who has something with this id in hand, of whom guests have their own luggage, or are thieves. */
   const holderOf = (id: string, by: string) => {
     if (by === SALLY) return "maid"
-    return pieceOf(id)?.owner === by ? "guest" : "player"
+    const isGuests = pieceOf(id)?.owner === by || thieves.includes(by)
+    return isGuests ? "guest" : "player"
   }
 
   /** What there can be several of, all of one shape. */
@@ -313,6 +318,26 @@ export const createLooseThings = (
     }
   }
 
+  /** The state with what thieves have in hand among all else that is carried. */
+  const withStolen = (state: GameState): GameState =>
+    state.guests.reduce((all, guest): GameState => {
+      const loot = lootInHand(guest)
+      if (!loot) return all
+      const id = `taken by ${guest.id}`
+      const at = { kind: "carried", by: guest.id, is: "clean" } as const
+      switch (loot) {
+        case "towel":
+          return {
+            ...all,
+            towels: { ...all.towels, [id]: { ...at, count: 1 } },
+          }
+        case "sheets":
+          return { ...all, linen: { ...all.linen, [id]: at } }
+        case "mug":
+          return { ...all, cups: { ...all.cups, [id]: at } }
+      }
+    }, state)
+
   /** All that there can be several of, and is now. */
   const looseIn = (state: GameState): readonly LooseThings[] => [
     {
@@ -349,7 +374,9 @@ export const createLooseThings = (
       showThing(mesh, thing.id, state.litter[thing.id], thing, maps, own)
     }
     const onCart = piecesOn(state)
-    for (const each of looseIn(state)) showLoose(each, maps, own, onCart)
+    thieves = state.guests.filter(({ thief }) => thief).map(({ id }) => id)
+    for (const each of looseIn(withStolen(state)))
+      showLoose(each, maps, own, onCart)
   }
 
   /** Everything of these that lies on a floor. */

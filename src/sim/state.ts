@@ -9,6 +9,7 @@ import type {
   Speech,
   Bothers,
   Memories,
+  Thieving,
 } from "./guestState"
 import type { BedId, ExtraId, InnItemId, ItemId } from "./config"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
@@ -386,6 +387,9 @@ export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb" | "sheets"
  */
 export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
+/** What a guest who is a thief takes: see loot.ts. */
+export type Loot = "towel" | "sheets" | "mug"
+
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
   /**
@@ -410,6 +414,7 @@ export type Guest = Readonly<{ id: string }> &
   Calls &
   Speech &
   Bothers &
+  Thieving &
   Memories
 
 /**
@@ -649,6 +654,11 @@ export type GameState = Readonly<{
    * first midnight. It is missing but on such a night on which nobody was in bed in time.
    */
   bedWaits?: number
+  /**
+   * Until when one of the guests is to be a thief as soon as one can be, in minutes since
+   * the game's first midnight. It is missing but on such a day: see thief.ts.
+   */
+  thiefWaits?: number
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**
@@ -702,7 +712,13 @@ export type GameState = Readonly<{
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What of that has been spent since the game began, and on what: see money.ts. */
-  spent: Readonly<{ mortgage: number; shop: number; wages: number }>
+  spent: Readonly<{
+    mortgage: number
+    shop: number
+    wages: number
+    /** To buy anew what a thief has left with. It is missing until one has. */
+    stolen?: number
+  }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number
 }>

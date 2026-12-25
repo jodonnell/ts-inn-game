@@ -3,7 +3,7 @@ import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
-import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
+import type { Wrong, Doing, Loot, Outing, Shift, Wish, Tipsy } from "./state"
 
 /*
  * What the state holds of a guest, by what it is about. In the state, and in a save, it is
@@ -137,7 +137,8 @@ export type Doings = Readonly<{
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
    * seat in the lobby, to sit there, and up again: see sitting.ts. On the way there
-   * they may fetch a coffee from the machine: see coffee.ts. On their last
+   * they may fetch a coffee from the machine: see coffee.ts. A thief goes for something
+   * of the inn, and up again with it: see thief.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
@@ -155,6 +156,7 @@ export type Doings = Readonly<{
     | "getCoffee"
     | "atMachine"
     | "goSit"
+    | "goSteal"
     | "sit"
     | "goUp"
     | "return"
@@ -360,6 +362,23 @@ export type Bothers = Readonly<{
   helpedAt?: number
 }>
 
+/** What they take of the inn. */
+export type Thieving = Readonly<{
+  /**
+   * They are a thief: what they have in their room, and from when on they go for more,
+   * in minutes since the game's first midnight. It is missing for all others.
+   */
+  thief?: Readonly<{
+    took: Readonly<Record<Loot, number>>
+    nextAt: number
+    /** What they are on their way to take, and then what they have in hand. */
+    goes?: Loot
+    carries?: Loot
+    /** A player has caught them, and they take nothing any more. */
+    caught?: true
+  }>
+}>
+
 /** What has moved their happiness for good: see stays.ts. */
 export type Memories = Readonly<{
   /** There were cookies at the desk as they came. It is missing if there were none. */
@@ -440,6 +459,8 @@ export type Memories = Readonly<{
    * they have, and stays.
    */
   foundInBed?: true
+  /** A player has asked whether they are a thief, and they aren't. It is missing otherwise. */
+  accused?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
   /**

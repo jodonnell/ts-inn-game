@@ -1757,3 +1757,23 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
   75 seconds. If somebody has them by the hand, they have twice as long. Default: so.
 - (42) They leave 8 muddy prints at most, in the lobby and the hallway. They wake nobody, and have no laugh of their own to
   be heard yet: only their guest's shouts are. Default: so.
+
+## Thief (event 46)
+
+- One of the guests is a thief on some days, from Sunday on, whatever the weather. It
+  is settled between 9 AM and 1 PM who, by chance, among those who are awake in their rooms. Never is it somebody who works
+  from the lobby, or is here to party. If nobody can be one by the end of that day, none is. Default: so.
+- They take towels, sheets and mugs from the coffee machine, at most 3, 1 and 2 of them, between 8 AM and 10 PM, half an hour to
+  an hour apart. The last towel and the last sheets stay on their shelves, so that players can always go on. Mugs are never
+  short: there is no count of them in the game. Default: so.
+- Nothing is said of it before players see somebody with a towel, or an emptier shelf. The thief has an excuse for it in
+  passing. Should Sally or the report give a hint? Default: no.
+- As soon as anything is missing, every guest who walks about or sits in the lobby is marked and can be asked, so that
+  the mark tells nobody apart. It also tells that something is up. Default: so. In their rooms nobody can be asked.
+- The first answer is the harmless one, as it is marked, so pressing E twice insults nobody.
+- Being asked for nothing costs a star, once a stay. The thief who is caught gives everything back at once, onto the
+  shelves without a walk, stays on, and pays as ever. Default: so. A tip or a fine would be easy to add.
+- Who isn't caught checks out as they planned, a day or more later. They then carry the first of it in hand, and say that
+  they haven't taken a thing: the last chance to ask them. If they get away, the inn pays 6 for a towel, 15 for sheets and
+  4 for a mug, at once and never more than it has. No page says so yet: only the money is less. Should the report?
+  Default: no, to be decided.

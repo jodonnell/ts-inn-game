@@ -14,6 +14,7 @@ import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf, binHoldsOf, luggageIn } from "../litter"
 import { canHold, kindsHeldBy, type Carrier, type LooseKind } from "../loose"
 import { pieceOf } from "../luggage"
+import { lootOf } from "../loot"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { isReserved } from "../reserved"
@@ -331,7 +332,10 @@ const isCartRight: Rule = (world, state, config) =>
 
 /** There are enough sheets and towels for all that are without. */
 const isLaundryRight: Rule = (world, state, config) => {
-  const { towels, linen, laundry } = state
+  const { towels, linen, laundry, guests } = state
+  // A thief may have some of them: see thief.ts.
+  const taken = (loot: "towel" | "sheets") =>
+    guests.reduce((sum, guest) => sum + lootOf(guest)[loot], 0)
   const { washer, dryer } = laundry
   const now = timeOf(state, config)
   // What is in a machine was brought there by somebody all at once.
@@ -345,6 +349,7 @@ const isLaundryRight: Rule = (world, state, config) => {
   /** All that are on no bed. */
   const sheets =
     laundry.sheets +
+    taken("sheets") +
     Object.keys(linen).length +
     (washer?.sheets ?? 0) +
     (dryer?.sheets ?? 0)
@@ -352,7 +357,7 @@ const isLaundryRight: Rule = (world, state, config) => {
   const allTowels = [
     ...Object.values(towels).map(({ count }) => count),
     ...Object.values(laundry.lent),
-    ...[washer?.towels ?? 0, dryer?.towels ?? 0],
+    ...[washer?.towels ?? 0, dryer?.towels ?? 0, taken("towel")],
   ].reduce((sum, count) => sum + count, laundry.towels)
   return (
     // A machine is done after as long as it runs.

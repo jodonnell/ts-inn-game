@@ -66,6 +66,7 @@ export const eventsIn = (
   | "toddlerWaits"
   | "brokenBed"
   | "bedWaits"
+  | "thiefWaits"
 > => {
   const { isPlace, isWay, isThrough } = placesIn(world)
   const { sits, breath } = config.mouse
@@ -277,6 +278,7 @@ export const eventsIn = (
     troubles: isTroubles,
     brokenBed: orNull(isBrokenBed),
     bedWaits: maybe(isMinute),
+    thiefWaits: maybe(isMinute),
     phone: isPhone,
     maid: isMaid,
   }

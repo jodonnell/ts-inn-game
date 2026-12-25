@@ -174,7 +174,7 @@ export const createInnScene = (
 
   const hooks = hooksIn(stage, roomNames)
   const cart = createCartView(stage, crowd.pusherOf)
-  const looseThings = createLooseThings(stage, crowd.keyOf, props, {
+  const looseThings = createLooseThings(stage, crowd.handOf, props, {
     ...{ hooks, piecesOn: cart.piecesOn },
   })
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)

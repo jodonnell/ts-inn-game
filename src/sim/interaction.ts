@@ -9,6 +9,7 @@ import {
 } from "./cart"
 import { catsIn, type ShooTap } from "./cat"
 import type { Config } from "./config"
+import { askTapOf } from "./confronting"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
@@ -255,8 +256,8 @@ const keptBackTapOf = (
  * nothing is put down beside them by
  * mistake.
  *
- * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
+ * Then come the rack, guests, and one who sings, or whom to ask about what is missing, who has soon
+ * walked on, and so hides no door for long. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, in the evening the bed that players sleep in, one with the cat on it, and Sally with
  * empty hands: the nearest of them. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
@@ -335,6 +336,8 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
+  const ask = askTapOf(world, state, player, config)
+  if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []
