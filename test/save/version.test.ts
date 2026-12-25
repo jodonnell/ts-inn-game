@@ -140,6 +140,11 @@ const numbers = () => {
       ...{ apart: arrivals.apart, later: arrivals.later },
     },
     looks: arrivals.looks,
+    boughtHolds: {
+      bins: CONFIG.innShop.biggerBins.holds,
+      coffee: CONFIG.innShop.bigCoffeeMachine.holds,
+      spares: CONFIG.innShop.spareLinen.spares,
+    },
   }
 }
 
@@ -1124,7 +1129,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{
         mindsSteps: 40,
         shabbyLooks: 60,
-        towelsOut: 8,
+        towelsOut: 9,
         cupsOut: 3,
         canHolds: 8,
       },
@@ -1140,6 +1145,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         ...{ washes: 120, dries: 60 },
       },
       sallysCoffee: [180, 60],
+      boughtHolds: { bins: 5, coffee: 8, spares: 4 },
       looks: 9,
       mudEvery: 6000,
       mudPatches: 4,

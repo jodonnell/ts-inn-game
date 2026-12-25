@@ -80,7 +80,8 @@ export const CHORES = {
   /** The towels that guests ask for on the phone: see towels.ts. */
   towel: {
     /** How many can be out of the closet at once, lying about or in hand. */
-    mostOut: 8,
+    // All of five rails and of the shelves with the spare ones to buy, one by one
+    mostOut: 9,
     /** How wide and deep one is that lies on a floor, folded. */
     // 20 by 14 px
     size: { width: 2000, height: 1400 },

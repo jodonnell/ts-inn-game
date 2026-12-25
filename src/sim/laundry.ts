@@ -95,7 +95,7 @@ export type NoShelfTap = Readonly<{
 export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
 type Stocked = Carriables &
-  Pick<GameState, "step" | "playFrom" | "power" | "laundry">
+  Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "innOwns">
 type Around = Stocked & Pick<GameState, "fixtures">
 
 /** What time it is for the machines, which stands still for them while the power is out. */
@@ -359,7 +359,7 @@ const tapMachine = <T extends Stocked>(
     state.towels,
   )
   const load = state.laundry[machine]
-  const linenIds = linenIdsOf(world, config)
+  const linenIds = linenIdsOf(world, state, config)
     .filter((id) => !Object.hasOwn(linen, id))
     .slice(0, load?.sheets ?? 0)
   const towelId = nextTowelId({ towels: others }, config)

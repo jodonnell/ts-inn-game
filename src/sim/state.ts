@@ -477,7 +477,7 @@ export type GameState = Readonly<{
   litter: Readonly<Record<string, Whereabouts>>
   /**
    * How many things are in the bin of each room that has one, by the room's
-   * name: from none to `binHolds`.
+   * name: from none to as many as `binHoldsOf` says.
    */
   bins: Readonly<Record<string, number>>
   /**

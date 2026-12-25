@@ -139,8 +139,10 @@ export const thingsIn = (
     Object.entries(data).every(
       ([room, count]) => isGuestRoom(room) && isStock(count) && count > 0,
     )
+  /** With the spare ones to buy, which not every inn has: see together.ts. */
+  const mostSheets = linenIdsOf(world, { innOwns: ["spareLinen"] }, config)
   const isLaundry = recordOf<Laundry>({
-    ...{ sheets: whole(0, linenIdsOf(world, config).length), towels: isStock },
+    ...{ sheets: whole(0, mostSheets.length), towels: isStock },
     lent: isLent,
     ...{ washer: orNull(isLoad), dryer: orNull(isLoad) },
   })
@@ -210,7 +212,8 @@ export const thingsIn = (
     litter: perId(litter.map((thing) => [thing.id, isWhereabouts(thing)])),
     bins: perId(
       Object.entries(world.rooms).flatMap(([room, { bin }]) =>
-        bin ? [[room, whole(0, config.binHolds)]] : [],
+        // With the bigger ones, which not every inn has: see together.ts.
+        bin ? [[room, whole(0, config.innShop.biggerBins.holds)]] : [],
       ),
     ),
     cans: perId(

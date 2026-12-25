@@ -1409,4 +1409,20 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.5) What is bought helps from the next step on, also with a job half done. Default: so.
 - (3.5) The things on a shelf are in the order of their prices, so the basket now comes before the running shoes. What is
   bought still goes to the end. Default: so.
-- (3.5) No new SAVE_VERSION, as the state is the same. Default: so.
+- (3.5) The doormat hardly ever helps as the game is now: it rains only until early on Saturday, and the shop first opens
+  on Friday night. Default: sold as asked. Take it out of the shop, or let it rain on later days too?
+- (3.5) The better mop hardly does either: from Saturday on, the only new mud is in a room that has just been repaired,
+  two or three patches each. Worth 60? Default: as asked, to be seen in play.
+- (3.5) A guest leaves two or three things behind, and a bin holds three, so bigger ones save a way with a bag only where
+  more has come together, as in a room just repaired. Worth 40? Default: as asked, to be seen in play.
+- (3.5) The phone's cord isn't drawn, and nobody is held back at its end: the call is over there, as before. With the long
+  one the doors to the hallway and to the manager's room are near enough, but a call still ends at any door. Default: so.
+- (3.5) Bigger trash cans look the same as before, but as much lies lower in them, and they are full with five things.
+  Default: so.
+- (3.5) The doormat lies on the rug inside the front door. Mud is as much as it was for who is on their way in as it is
+  bought. The one more patch that few leave in the hallway stays. Default: so.
+- (3.5) The spare linen is on its shelves at once, and doesn't wait for the morning. Up to nine sheets fit there now, the
+  last on top of the shelves. Default: so.
+- (3.5) Nine towels can be out of the closet at once, and not eight, for there to be one of each rail and all spare ones.
+  Default: so, also without the spare linen.
+- (3.5) No new SAVE_VERSION, as the state is the same, and older saves fit. Default: so.

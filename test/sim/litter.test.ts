@@ -450,6 +450,32 @@ describe("rubbish and the bins", () => {
     })
   })
 
+  it("takes more once the inn has bigger ones, in every room and from anybody", () => {
+    const { holds } = CONFIG.innShop.biggerBins
+    expect(holds).toBeGreaterThan(CONFIG.binHolds)
+    const inHand = { "room-1": "tray-1", "room-3": "bottle-1" } as const
+    const ELSEWHERE = innWorld.rooms.lobby.markers["front-door"]
+    for (const [room, id] of Object.entries(inHand)) {
+      const withIn = (count: number): GameState => ({
+        ...withBins(
+          holding(gameOf({ ann: ELSEWHERE, bob: besideBin(room) }), {
+            bob: id,
+          }),
+          { [room]: count },
+        ),
+        innOwns: ["biggerBins"],
+      })
+      const start = withIn(CONFIG.binHolds)
+      const next = frozenTick(innWorld, start, pressing("bob"))
+      expect(next.bins[room]).toBe(CONFIG.binHolds + 1)
+      expect(next.litter[id]).toEqual(putAway)
+      // It is full in the end as well.
+      const full = withIn(holds)
+      const { tap } = interactionsOf(innWorld, full, full.players[1], CONFIG)
+      expect(tap).toEqual({ kind: "binFull", room })
+    }
+  })
+
   it("takes no pillow, which is put down instead", () => {
     const start = holding(gameOf({ ann: besideBin("room-1") }), {
       ann: "pillow-1",

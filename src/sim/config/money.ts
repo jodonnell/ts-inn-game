@@ -3,7 +3,14 @@
 /** What the shop sells to each player for themselves: see shop.ts. */
 export type ItemId = "goodBroom" | "betterMop" | "basket" | "runningShoes"
 /** And what it sells to the inn, for all of them. */
-export type InnItemId = "properPlunger" | "fuseLabels" | "bigCoffeeMachine"
+export type InnItemId =
+  | "longCord"
+  | "properPlunger"
+  | "fuseLabels"
+  | "biggerBins"
+  | "doormat"
+  | "spareLinen"
+  | "bigCoffeeMachine"
 
 // Room 1 is the master bedroom
 const ROOM_PRICES: Readonly<Record<string, number>> = {
@@ -49,10 +56,18 @@ export const MONEY = {
   },
   /** What each thing costs that it sells to the inn, and does. */
   innShop: {
+    /** How far from the phone someone can go who is on it, in place of `cordTiles` in wishes.ts */
+    longCord: { price: 20, tiles: 8 },
     /** How much work anybody does in a step then, instead of 1: at toilets, see tools.ts, */
     properPlunger: { price: 30, work: 2 },
     /** and at the fuse box. */
     fuseLabels: { price: 30, work: 2 },
+    /** How many things a bin holds, in place of `binHolds` in chores.ts */
+    biggerBins: { price: 40, holds: 5 },
+    /** How many patches of mud who comes in from the rain leaves, in place of `mudPatches` in chores.ts */
+    doormat: { price: 40, patches: 2 },
+    /** How many sheets and towels there are besides those in the rooms, in place of `spares` in chores.ts */
+    spareLinen: { price: 50, spares: 4 },
     /** How many cups there are in it once coffee is made, in place of `holds` in wishes.ts */
     bigCoffeeMachine: { price: 80, holds: 8 },
   },

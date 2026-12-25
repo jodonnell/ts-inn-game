@@ -270,6 +270,41 @@ describe("a call", () => {
     expect(playerOf(step(away)).talk).toBeUndefined()
   })
 
+  it("lasts as far as the cord goes, which is further once the inn has a long one", () => {
+    const { unitsPerTile, innShop } = CONFIG
+    const { talk } = playerOf(taken)
+    /** Whether it goes on for who is so many tiles to the right of the phone. */
+    const lastsAt = (tiles: number, innOwns: GameState["innOwns"] = []) => {
+      const { x, y } = middleOf(PHONE)
+      const place = { x: x + Math.round(tiles * unitsPerTile), y }
+      expect(roomAt(world, place)).toBe("lobby")
+      // It is the inn's, so it doesn't matter who else is about.
+      const players = [
+        { id: "ann", place, talk },
+        { id: "bob", place: world.rooms["room-1"].markers.entrance },
+      ]
+      const next = step({ ...taken, innOwns, players })
+      return playerOf(next).talk !== undefined
+    }
+    const { tiles } = innShop.longCord
+    expect(tiles).toBeGreaterThan(rules.cordTiles)
+    expect(lastsAt(rules.cordTiles - 0.1)).toBe(true)
+    expect(lastsAt(rules.cordTiles + 0.1)).toBe(false)
+    expect(lastsAt(tiles - 0.1, ["longCord"])).toBe(true)
+    expect(lastsAt(tiles + 0.1, ["longCord"])).toBe(false)
+  })
+
+  it("ends at any door of the lobby, also with a long cord", () => {
+    const { talk } = playerOf(taken)
+    for (const { to } of world.rooms.lobby.doors) {
+      if (!to) continue
+      const place = world.rooms[to.room].markers[to.marker]
+      const players = [{ id: "ann", place, talk }]
+      const next = step({ ...taken, innOwns: ["longCord"], players })
+      expect(playerOf(next).talk).toBeUndefined()
+    }
+  })
+
   it("isn't put off with Q, as it says nothing to who is far away", () => {
     const now = asked(taken)
     const same = step(now, { ann: { ...NO_INPUT, choice: "rightWithYou" } })

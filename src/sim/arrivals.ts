@@ -75,7 +75,7 @@ export const arrivalsFor = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "guests" | "arrivals" | "random"
+  "step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random"
 > &
   Givable
 
@@ -136,7 +136,7 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
  */
 const newcomer = (
   place: Place,
-  { step, playFrom, guests, arrivals, random: drawnBefore }: Around,
+  { step, playFrom, guests, arrivals, innOwns, random: drawnBefore }: Around,
   config: Config,
 ): Readonly<{ guest: Guest; random: number }> => {
   const { tired, later } = config.arrivals
@@ -184,7 +184,7 @@ const newcomer = (
     restless: { level: 0, at, rises: 0 },
     ...{ place, plan: "comeIn" },
   }
-  const outside = comingIn(guest, playStep, config, random)
+  const outside = comingIn({ innOwns }, guest, playStep, config, random)
   const settled = settleWork([outside.guest], outside.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config, at)
   const all = settleRestless(thirsty.guests, thirsty.random, config)

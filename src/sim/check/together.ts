@@ -10,7 +10,7 @@ import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { isInSuite } from "../intruding"
 import { linenIdsOf, strippedIn } from "../linen"
-import { bagIdOf, bigBagIdOf } from "../litter"
+import { bagIdOf, bigBagIdOf, binHoldsOf } from "../litter"
 import { canHold, kindsHeldBy, type Carrier, type LooseKind } from "../loose"
 import { isKeptByMouse } from "../mice"
 import { isTaken } from "../freeRooms"
@@ -227,9 +227,9 @@ const isIdOf = (id: string, firsts: readonly string[], step: number) =>
     )
   })
 
-/** What comes and goes has an id that such a thing can have. */
+/** What comes and goes has an id that such a thing can have, and no bin or shelf is overfull. */
 const areThingsOfInn: Rule = (world, state, config) => {
-  const { step, bags, towels, cups, linen } = state
+  const { step, bags, bins, towels, cups, linen, laundry } = state
   /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
   const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
     ...(bin ? [bagIdOf(room, 0)] : []),
@@ -239,13 +239,15 @@ const areThingsOfInn: Rule = (world, state, config) => {
     ...cupIdsOf(config),
     ...world.seats.map(({ id }) => usedCupIdOf(id)),
   ]
-  const linenIds = linenIdsOf(world, config)
+  const linenIds = linenIdsOf(world, state, config)
   const towelIds = towelIdsOf(config)
   return (
     Object.keys(bags).every((id) => isIdOf(id, bagIds, step)) &&
     Object.keys(linen).every((id) => linenIds.includes(id)) &&
+    laundry.sheets <= linenIds.length &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
-    Object.keys(cups).every((id) => cupIds.includes(id))
+    Object.keys(cups).every((id) => cupIds.includes(id)) &&
+    Object.values(bins).every((count) => count <= binHoldsOf(state, config))
   )
 }
 

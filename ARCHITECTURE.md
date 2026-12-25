@@ -99,6 +99,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Some of it makes a job quicker** (`tools.ts`): a broom and a mop for who has them, a plunger and the labels in the fuse
   box for whoever does that job. How much work a job takes stays the same. `workInStep` says how much of it a player
   does in each step: one, or two with such a thing. Two at one job add up, each with what they have.
+- **Some of it is more of what there is**, for the inn. One function each says what holds now, by `innOwns`, and
+  everything that asks goes by it: `cordTilesOf` in `talking.ts` (how far a call reaches, though never through a door),
+  `binHoldsOf` in `litter.ts`, `patchesOf` in `mud.ts` (drawn as somebody comes in) and `sparesOf` in `linen.ts`. The
+  spare sheets and towels come to their shelves as they are paid for. `check/things.ts` takes the most that there can ever
+  be, and `check/together.ts` only as much as goes with what the inn has.
 - **A closed room is repaired from the shop** (`repairs.ts`), one at a time in the order of the world. The id of a repair
   names its room, and in that moment nobody buys the next by mistake. `reopensOn` in the state has the day as which each such room is open again, and stays: the price of the
   next goes by how many there are, and the note in the morning by the day. It opens as that day begins (`reopening.ts`),

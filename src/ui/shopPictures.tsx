@@ -182,6 +182,111 @@ const LabelledFuses = () => (
   </svg>
 )
 
+/** A red telephone, with a long cord that curls away from it. */
+const LongCord = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      {(["#2b1a12", "#f0be57"] as const).map((color, i) => (
+        <path
+          key={color}
+          d="M84 84Q104 104 112 84Q116 70 104 72Q94 76 106 86Q124 98 130 78Q134 62 122 64Q112 68 122 78Q138 86 142 66V34"
+          fill="none"
+          stroke={color}
+          strokeWidth={i ? 5 : 13}
+        />
+      ))}
+      <path d="M22 46H78L92 98H8Z" fill="#85262c" strokeWidth="5" />
+      <circle cx="50" cy="72" r="17" fill="#fff6dc" strokeWidth="5" />
+      <circle cx="50" cy="72" r="5" fill="#2b1a12" stroke="none" />
+      <path
+        d="M4 40Q2 16 24 12H76Q98 16 96 40L76 44L72 32H28L24 44Z"
+        fill="#85262c"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
+/** A tall green trash can with a brass rim, heaped with paper and a bottle. */
+const TrashCan = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M88 44L96 8L108 11L100 46Z" fill="#5f9a63" strokeWidth="5" />
+      <path
+        d="M40 44L36 26L50 14L64 22L78 12L90 26L86 46Z"
+        fill="#fff6dc"
+        strokeWidth="5"
+      />
+      <path
+        d="M50 16L56 30L48 40M78 14L72 32"
+        fill="none"
+        stroke="#b9a78c"
+        strokeWidth="4"
+      />
+      <path d="M34 48H116L106 105H44Z" fill="#3f5e4a" strokeWidth="5" />
+      <path d="M28 40H122V54H28Z" fill="#f0be57" strokeWidth="5" />
+      <path
+        d="M58 66L62 94M75 66V94M92 66L88 94"
+        fill="none"
+        stroke="#7fa088"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
+/** A bristly mat with a border, and two muddy footprints on it. */
+const Doormat = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M26 24H124L146 92H4Z" fill="#c08a4a" strokeWidth="5" />
+      <path
+        d="M36 34H114L129 82H21Z"
+        fill="none"
+        stroke="#85262c"
+        strokeWidth="6"
+      />
+      <path
+        d="M8 93V102M24 93V102M40 93V102M56 93V102M72 93V102M88 93V102M104 93V102M120 93V102M138 93V102"
+        fill="none"
+        stroke="#8a5a2c"
+        strokeWidth="5"
+      />
+      <g fill="#4a2f1f" stroke="none">
+        <ellipse cx="60" cy="50" rx="10" ry="12" />
+        <ellipse cx="59" cy="70" rx="8" ry="6" />
+        <ellipse cx="90" cy="46" rx="10" ry="11" />
+        <ellipse cx="92" cy="65" rx="8" ry="6" />
+      </g>
+    </g>
+  </svg>
+)
+
+/** Sheets and towels, folded one on another. */
+const Linen = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      {(
+        [
+          [80, "#fff6dc"],
+          [56, "#3f86ad"],
+          [32, "#fff6dc"],
+          [8, "#d98a7c"],
+        ] as const
+      ).map(([y, color]) => (
+        <g key={y}>
+          <path
+            d={`M26 ${y}H124Q136 ${y + 12} 124 ${y + 24}H26Q14 ${y + 12} 26 ${y}Z`}
+            fill={color}
+            strokeWidth="5"
+          />
+          <path d={`M40 ${y + 12}H126`} fill="none" strokeWidth="3" />
+        </g>
+      ))}
+    </g>
+  </svg>
+)
+
 /** A hammer over a board with a nail in it, for a repair. */
 const Hammer = () => (
   <svg viewBox="0 0 150 110" aria-hidden="true">
@@ -341,8 +446,12 @@ export const WARE_PICTURES: Readonly<
   betterMop: Mop,
   runningShoes: Shoe,
   basket: Basket,
+  longCord: LongCord,
   properPlunger: Plunger,
   fuseLabels: LabelledFuses,
+  biggerBins: TrashCan,
+  doormat: Doormat,
+  spareLinen: Linen,
   bigCoffeeMachine: CoffeeMachine,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,

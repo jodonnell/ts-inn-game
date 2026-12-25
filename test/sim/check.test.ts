@@ -98,6 +98,38 @@ describe("stateOf", () => {
     }
   })
 
+  it("takes a bigger bin with as much as that holds, if the inn has them", () => {
+    const { holds } = CONFIG.innShop.biggerBins
+    const having = (fill: number, innOwns: GameState["innOwns"]) =>
+      read(copy({ ...state, innOwns, bins: { ...state.bins, "room-3": fill } }))
+    expect(having(holds, ["biggerBins"])).not.toBeNull()
+    expect(having(holds + 1, ["biggerBins"])).toBeNull()
+    expect(having(CONFIG.binHolds + 1, [])).toBeNull()
+  })
+
+  it("takes as many sheets on their shelf, and about, as the inn has", () => {
+    const beds = Object.keys(innWorld.guestRooms).length
+    const { spares } = CONFIG.linen
+    const { spares: more } = CONFIG.innShop.spareLinen
+    const lying = {
+      kind: "floor",
+      ...inRoom("hallway", { x: 30_000, y: 25_000 }),
+      is: "clean",
+    }
+    const withSheets = (count: number, innOwns: GameState["innOwns"]) => {
+      const laundry = { ...state.laundry, sheets: count }
+      return read(copy({ ...state, innOwns, laundry }))
+    }
+    const withOne = (number: number, innOwns: GameState["innOwns"]) =>
+      read(copy({ ...state, innOwns, linen: { [`linen-${number}`]: lying } }))
+    for (const having of [withSheets, withOne]) {
+      expect(having(beds + spares, [])).not.toBeNull()
+      expect(having(beds + spares + 1, [])).toBeNull()
+      expect(having(beds + more, ["spareLinen"])).not.toBeNull()
+      expect(having(beds + more + 1, ["spareLinen"])).toBeNull()
+    }
+  })
+
   it("takes a big can with anything from nothing to as much as it holds", () => {
     for (const count of [0, CONFIG.canHolds]) {
       const filled = { ...state, cans: { "supply-closet": count } }

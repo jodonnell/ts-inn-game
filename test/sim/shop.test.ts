@@ -146,6 +146,27 @@ describe("a thing for the inn in the shop", () => {
     expect(moneyOf(bought)).toBe(2 * machine)
   })
 
+  it("brings more sheets and towels to their shelves if it is linen, once", () => {
+    const { price: costs, spares } = CONFIG.innShop.spareLinen
+    const buy = { ...NO_INPUT, choice: "spareLinen" }
+    const start = shopping(3 * costs, IDS)
+    // Some of the others are about: they are in the dryer.
+    const dryer = { sheets: 1, towels: 1, until: 0 }
+    const shelves = { sheets: 1, towels: 0 }
+    const state: GameState = {
+      ...start,
+      laundry: { ...start.laundry, ...shelves, dryer },
+    }
+    const bought = step(state, { ann: buy, bob: buy })
+    expect(moneyOf(bought)).toBe(2 * costs)
+    const more = spares - CONFIG.linen.spares
+    expect(more).toBeGreaterThan(0)
+    expect(bought.laundry).toEqual({
+      ...{ ...state.laundry, sheets: 1 + more, towels: more },
+    })
+    expect(stateOf(bought, inn)).toBe(bought)
+  })
+
   it("isn't sold without the money, nor before the shop has opened", () => {
     const poor = shopping(machine - 1)
     expect(askedIn(poor)?.choices).toContain("goodNight")

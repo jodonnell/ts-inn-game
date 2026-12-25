@@ -293,6 +293,19 @@ describe("a trash can", () => {
     expect(tapOf(state)?.kind).toBe("binFull")
   })
 
+  it("takes all of a basket in a bigger bin that would be full else", () => {
+    const start = {
+      ...basketAt({
+        litter: all(ids, carried("ann")),
+        bins: { [ROOM]: CONFIG.binHolds - 1 },
+      }),
+      innOwns: ["biggerBins" as const],
+    }
+    const state = go(start, ROOM, "throwAway")
+    expect(state.bins[ROOM]).toBe(CONFIG.binHolds - 1 + ids.length)
+    expect(heldIn(state)).toEqual([])
+  })
+
   it("takes no more in all from two in one step", () => {
     const start = inn(
       { ann: { at: NOWHERE }, bob: { at: NOWHERE } },

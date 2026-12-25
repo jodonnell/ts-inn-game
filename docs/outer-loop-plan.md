@@ -98,7 +98,7 @@ thing that can be felt the next morning, by a number that is in `CONFIG` already
 
 - [x] 3.4 **The shop has shelves**, as no page holds all of this: for you, for the inn, Sally, and repairs. One sees on each
       whether there is something new that can be paid for. Everything is on offer from the start, to be saved up for.
-- [ ] 3.5 **Eight small things.** All of one kind: a price, and one number that changes.
+- [x] 3.5 **Eight small things.** All of one kind: a price, and one number that changes.
 
 | To buy                 | Price | For     | What it does                                              |
 | ---------------------- | ----- | ------- | --------------------------------------------------------- |

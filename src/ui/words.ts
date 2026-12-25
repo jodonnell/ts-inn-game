@@ -64,6 +64,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = { en, es }
 export const localeOf = (language: string | null | undefined): Locale =>
   language?.split("-")[0] === "es" ? "es" : "en"
 
+/** The number that a thing for the inn changes, as it is without it. */
+const BEFORE: Readonly<Partial<Record<ItemId | InnItemId, number>>> = {
+  longCord: CONFIG.phone.cordTiles,
+  biggerBins: CONFIG.binHolds,
+  doormat: CONFIG.mudPatches,
+  spareLinen: CONFIG.linen.spares,
+  bigCoffeeMachine: CONFIG.coffee.holds,
+}
+
 const twoDigits = (value: number) => String(value).padStart(2, "0")
 
 /** The words for what is in the game's state, in one language. */
@@ -117,7 +126,7 @@ export const createWords = (locale: Locale) => {
     aboutItem: (id: ItemId | InnItemId) =>
       i18n.t(`aboutItem.${id}`, {
         ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
-        before: CONFIG.coffee.holds,
+        before: BEFORE[id],
       }),
     aboutExtra: (id: ExtraId) =>
       i18n.t(`aboutItem.${id}`, { ...CONFIG.maid.extras[id] }),

@@ -351,6 +351,13 @@ export type PlaceTap =
   | CanFullTap
   | DumpTap
 
+/** How many things a bin of the inn holds, as it is now. */
+export const binHoldsOf = (
+  { innOwns }: Pick<GameState, "innOwns">,
+  { binHolds, innShop }: Config,
+): number =>
+  innOwns.includes("biggerBins") ? innShop.biggerBins.holds : binHolds
+
 /**
  * The places of a room that are for what somebody has in hand, each with what a
  * tap beside it does: a bed of its own room for the pillow, the rail of their
@@ -360,16 +367,16 @@ export type PlaceTap =
  */
 export const placesFor = (
   world: World,
-  state: Pick<GameState, "bins" | "cans" | "bags">,
+  state: Pick<GameState, "bins" | "cans" | "bags" | "innOwns">,
   id: string,
   room: string,
-  { binHolds, canHolds }: Config,
+  config: Config,
 ): (Rect & Readonly<{ tap: PlaceTap }>)[] => {
   const { bins, cans, bags } = state
   const { bin, dumpster, can, rail, fixtures, furniture } = world.rooms[room]
   if (Object.hasOwn(bags, id)) {
     const tap: PlaceTap =
-      cans[room] < canHolds
+      cans[room] < config.canHolds
         ? { kind: "putInCan", id, room }
         : { kind: "canFull", room }
     return [
@@ -385,7 +392,7 @@ export const placesFor = (
   if (isRubbish(kind)) {
     if (!bin) return []
     const tap: PlaceTap =
-      bins[room] < binHolds
+      bins[room] < binHoldsOf(state, config)
         ? { kind: "throwAway", id, thing: kind, room }
         : { kind: "binFull", room }
     return [{ ...bin, tap }]
@@ -463,14 +470,14 @@ export const forgottenOf = (
  */
 export const throwAway = (
   world: World,
-  { litter, bins }: Pick<GameState, "litter" | "bins">,
+  { litter, bins, innOwns }: Pick<GameState, "litter" | "bins" | "innOwns">,
   { room }: ThrowAwayTap,
   playerId: string,
   config: Config,
 ): Pick<GameState, "litter" | "bins"> => {
   const thrown = rubbishOf(world, { litter }, playerId).slice(
     0,
-    config.binHolds - bins[room],
+    binHoldsOf({ innOwns }, config) - bins[room],
   )
   return {
     litter: withPutAway(litter, thrown),

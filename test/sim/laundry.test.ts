@@ -106,6 +106,30 @@ it("starts with a few spare sheets and towels on the shelves, and empty machines
   })
 })
 
+it("has an id for each sheet with more spare ones, so that the last can be taken too", () => {
+  const { spares: more } = CONFIG.innShop.spareLinen
+  const beds = Object.keys(world.guestRooms).length
+  const lying = { kind: "floor", ...BY_BED, is: "used" } as const
+  const linen = Object.fromEntries(
+    Array.from({ length: beds + more - 1 }, (_, i) => [
+      `linen-${i + 1}`,
+      lying,
+    ]),
+  )
+  const start = inn(
+    { ann: BY_LINENS },
+    { sheets: 1, towels: more },
+    { linen, innOwns: ["spareLinen"] },
+  )
+  expect(isFine(start)).toBe(true)
+  const taken = press(start, "ann")
+  expect(Object.keys(taken.linen)).toHaveLength(beds + more)
+  expect(taken.laundry.sheets).toBe(0)
+  expect(isFine(taken)).toBe(true)
+  // And back it goes, with nothing lost.
+  expect(press(taken, "ann").laundry.sheets).toBe(1)
+})
+
 it("has sheets and towels replaced in a room, both in hand at once all the way", () => {
   // What a guest has left: a used bed, and used towels on the rail.
   let state = inn({ ann: BY_BED })

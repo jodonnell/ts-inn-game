@@ -345,6 +345,38 @@ describe("the shop over the game", () => {
   ]
   const OF_INN: readonly [Locale, InnItemId, string, string][] = [
     [
+      ...(["en", "longCord", "Long phone cord"] as const),
+      "The phone reaches 8 tiles instead of 3.",
+    ],
+    [
+      ...(["es", "longCord", "Cable largo de teléfono"] as const),
+      "El teléfono llega a 8 baldosas, no a 3.",
+    ],
+    [
+      ...(["en", "biggerBins", "Bigger trash cans"] as const),
+      "Each holds 5 things instead of 3.",
+    ],
+    [
+      ...(["es", "biggerBins", "Papeleras más grandes"] as const),
+      "En cada una caben 5 cosas y no 3.",
+    ],
+    [
+      ...(["en", "doormat", "Doormat"] as const),
+      "Guests leave 2 patches of mud, not 4.",
+    ],
+    [
+      ...(["es", "doormat", "Felpudo"] as const),
+      "Dejan 2 manchas de barro en vez de 4.",
+    ],
+    [
+      ...(["en", "spareLinen", "Spare linen"] as const),
+      "4 spare sheets and towels instead of 2.",
+    ],
+    [
+      ...(["es", "spareLinen", "Ropa blanca de sobra"] as const),
+      "4 sábanas y toallas de más, no 2.",
+    ],
+    [
       ...(["en", "properPlunger", "Proper plunger"] as const),
       "Toilets and floods take half as long.",
     ],
@@ -398,6 +430,7 @@ describe("the shop over the game", () => {
     it("says what it does and costs, and sells it", async () => {
       const { show } = await mount(game(price))
       open("For the inn")
+      expect(machine()).not.toBeNull()
       expect(dialog().textContent).toContain("Holds 8 cups instead of 4.")
       expect(machine().textContent).toBe(`$${price}`)
       fireEvent.click(machine())
@@ -417,6 +450,7 @@ describe("the shop over the game", () => {
     it("says how much is missing for it", async () => {
       await mount(game(price - 10))
       open("For the inn")
+      expect(machine()).not.toBeNull()
       expect(dialog().textContent).toContain("You need $10 more.")
       expect(machine().getAttribute("aria-disabled")).toBe("true")
     })
@@ -424,7 +458,7 @@ describe("the shop over the game", () => {
     it("is in Spanish too", async () => {
       await mount(game(price), "es")
       open("Para la posada")
-      expect(dialog().textContent).toContain("Cafetera más grande")
+      expect(buttonOf("Cafetera más grande")).not.toBeNull()
       expect(dialog().textContent).toContain("Hace 8 tazas en vez de 4.")
     })
   })

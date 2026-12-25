@@ -18,6 +18,7 @@ import {
 } from "./linen"
 import {
   allCarriedBy,
+  binHoldsOf,
   hasOnlyLaundry,
   isRubbish,
   kindOf,
@@ -396,7 +397,7 @@ const nextIn = (
             tapped(world, { kind: "takeOut", room: own }, now, place, config),
         }
       : undefined
-  const isBinFull = state.bins[own] >= config.binHolds
+  const isBinFull = state.bins[own] >= binHoldsOf(state, config)
   if (emptyBin && isBinFull && lying.some(({ thing }) => isRubbish(thing.kind)))
     return emptyBin
   const isLaundry = ({ id }: Lying) =>

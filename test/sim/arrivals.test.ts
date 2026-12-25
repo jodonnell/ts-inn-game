@@ -263,6 +263,17 @@ describe("the way in", () => {
     for (const patch of mud) expect(roomAt(world, middleOf(patch))).toBe(LOBBY)
   })
 
+  it("leaves less of it over a doormat that was there as they came in", () => {
+    const mat = { innOwns: ["doormat" as const] }
+    const { patches } = CONFIG.innShop.doormat
+    const start = before()
+    expect(mudOf({ ...start, ...mat }).length).toBeLessThanOrEqual(patches)
+    expect(mudOf(start).length).toBeGreaterThan(patches)
+    // Who is on their way in by then still leaves as much as before.
+    const came = until(world, start, planIs("comeIn")).at(-1)!
+    expect(mudOf({ ...came, ...mat })).toEqual(mudOf(start))
+  })
+
   it("is dry on a day without any", () => {
     const start = at(before(), DAY + comes.from)
     const due = [DAY + comes.from + 1]

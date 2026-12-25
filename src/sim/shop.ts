@@ -67,6 +67,7 @@ type Shop = Pick<
   | "reopensOn"
   | "innOwns"
   | "extras"
+  | "laundry"
 >
 
 /** Everything for one player that it ever has. */
@@ -193,6 +194,18 @@ const heldBack = (
     each.page === "shop" ? { ...each, reads: closeSteps } : each,
   )
 
+/** The laundry once there are more spare sheets and towels, which come to their shelves. */
+const withMoreSpares = (
+  { laundry }: Pick<GameState, "laundry">,
+  { linen, innShop }: Config,
+): GameState["laundry"] => {
+  const more = innShop.spareLinen.spares - linen.spares
+  return {
+    ...laundry,
+    ...{ sheets: laundry.sheets + more, towels: laundry.towels + more },
+  }
+}
+
 /** The same with what a player has bought on the evening of a day, but not yet paid for. */
 const withWare = <T extends Shop>(
   state: T,
@@ -217,6 +230,9 @@ const withWare = <T extends Shop>(
     case "inn":
       return {
         ...state,
+        ...(ware.id === "spareLinen" && {
+          laundry: withMoreSpares(state, config),
+        }),
         innOwns: [...state.innOwns, ware.id],
         players: heldBack(state.players, config),
       }
