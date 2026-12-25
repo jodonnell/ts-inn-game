@@ -47,9 +47,10 @@ describe("a game on this computer", () => {
     players: Record<string, InputSource>,
     scene = false,
     from?: GameState,
+    arrange?: (state: GameState) => GameState,
   ) => {
     const game = createLocalGame({
-      ...{ seed: 7, players, scene, from },
+      ...{ seed: 7, players, scene, from, arrange },
       now: () => now,
       scheduleFrame: (callback) => {
         frames.push(callback)
@@ -84,6 +85,17 @@ describe("a game on this computer", () => {
     game.start()
     frame(STEP_MS)
     expect(game.getFrame().current).toMatchObject({ step: 1, playFrom: 1 })
+  })
+
+  it("is arranged once, as play begins, and not in the opening scene", () => {
+    const arrange = vi.fn((state: GameState) => ({ ...state, tips: 8 }))
+    const players = { ana: playerWho({ interactPressed: true }) }
+    const game = newGame(players, true, undefined, arrange)
+    game.start()
+    expect(arrange).not.toHaveBeenCalled()
+    for (let i = 0; i < 3; i += 1) frame(STEP_MS)
+    expect(arrange).toHaveBeenCalledTimes(1)
+    expect(game.getFrame().current.tips).toBe(8)
   })
 
   describe("whose player hits F in the opening scene", () => {

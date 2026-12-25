@@ -45,6 +45,28 @@ const drawFor = (
   return { ...drawn, random: after.random, cutAt: from + after.value }
 }
 
+/** The events that can be asked for by name, and which time says when each begins. */
+const BEGINS = { "nap-convention": "napAt" } as const satisfies Readonly<
+  Record<string, keyof Troubles>
+>
+export type EventId = keyof typeof BEGINS
+export const isEvent = (id: string): id is EventId => Object.hasOwn(BEGINS, id)
+
+/** The state with an event that begins in a moment, in place of all else on that day. */
+export const broughtOn = (
+  state: GameState,
+  event: EventId,
+  config: Config,
+): GameState => {
+  const now = timeOf(state, config)
+  const { random } = state.troubles
+  const troubles: Troubles = {
+    ...{ random, day: dayOf(now, config) },
+    [BEGINS[event]]: Math.floor(now) + 2,
+  }
+  return { ...state, troubles }
+}
+
 /** What goes wrong by the end of a step, which is drawn anew as a day begins. */
 export const stepTroubles = (
   _: World,

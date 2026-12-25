@@ -10,7 +10,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { stormStrengthAt } from "@/src/sim/storm"
 import { tick } from "@/src/sim/tick"
-import { stepTroubles } from "@/src/sim/troubles"
+import { broughtOn, stepTroubles } from "@/src/sim/troubles"
 import { weatherIn } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
@@ -231,6 +231,23 @@ describe("the power on a later day", () => {
       { ...troubles, cutAt: troubles.rain.until },
     ])
       expect(stateOf({ ...now, troubles: wrong }, world)).toBeNull()
+  })
+})
+
+describe("an event that is asked for", () => {
+  it("begins within a few minutes, on any day, and nothing else goes wrong", () => {
+    for (const day of [1, 4]) {
+      const rain = { from: day * DAY + 600, until: day * DAY + 900 }
+      const noon = {
+        ...at(fridayNight(world), day * DAY + 13 * HOUR),
+        troubles: { random: 1, day, rain },
+      }
+      const state = broughtOn(noon, "nap-convention", CONFIG)
+      expect(stateOf(state, world)).toBe(state)
+      expect(state.troubles.rain).toBeUndefined()
+      expect(state.nap).toBeUndefined()
+      expect(played(state, 5).at(-1)!.nap).toBeDefined()
+    }
   })
 })
 

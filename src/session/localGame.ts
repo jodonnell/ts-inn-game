@@ -49,6 +49,8 @@ type LocalGameOptions = LoopTime &
     scene?: boolean
     /** A saved game to go on with, instead of a new one. */
     from?: GameState
+    /** Changes the state once, as play has begun: for trying things out. */
+    arrange?: (state: GameState) => GameState
     /** It goes on while the page is hidden, as somebody else plays in it too. */
     keepsGoing?: boolean
     /** Where each player's input comes from, by player id. */
@@ -60,6 +62,7 @@ export const createLocalGame = ({
   seed,
   scene,
   from,
+  arrange,
   players,
   ...time
 }: LocalGameOptions): Game => {
@@ -72,6 +75,7 @@ export const createLocalGame = ({
       .map(({ id }) => [id, { ...NO_INPUT, away: "forGood" as const }]),
   )
   let previous = current
+  let isArranged = arrange === undefined
   const watchers = createWatchers(() => current)
   const sources = Object.values(players)
 
@@ -103,6 +107,10 @@ export const createLocalGame = ({
         ]),
       )
       skipsScene = false
+      if (arrange && !isArranged && current.playFrom !== null) {
+        current = arrange(current)
+        isArranged = true
+      }
       previous = current
       current = tick(innWorld, current, { ...gone, ...taken })
       watchers.tell(current)
