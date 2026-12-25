@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import type { Mesh, OrthographicCamera, Scene } from "three"
 import { startGame } from "@/src/newGame"
-import { stepsIn } from "@/src/sim/clock"
+import { stepsIn, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
@@ -181,6 +181,11 @@ describe("startGame", () => {
     window.dispatchEvent(new KeyboardEvent(type, { code }))
   /** Every sound that started. The rain is heard in every game. */
   const heardBesidesRain = () => Howl.started.filter((name) => name !== "rain")
+  /** The choir is to come on that day, and soon. */
+  const expectChoirOn = (day: number, state: GameState) => {
+    expect(todayOf(state, CONFIG)).toBe(day)
+    expect(state.troubles.choirAt).toBeGreaterThan(timeOf(state, CONFIG))
+  }
   /** Skips the opening scene, as a player does. */
   const skipScene = async () => {
     send("keydown", "KeyE")
@@ -740,6 +745,25 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
   })
 
+  it("begins shortly before an event of a later day, if asked to", async () => {
+    const address = "/?new&e2e=1&event=choir&day=3"
+    window.history.replaceState(null, "", address)
+    await start()
+    expectChoirOn(3, stateNow()!)
+    expect(stateNow()!.players).toHaveLength(1)
+  })
+
+  it("begins as ever in what is built for players, whatever is asked", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=choir")
+    await start()
+    await vi.waitFor(() =>
+      expect(document.querySelector("canvas")).not.toBeNull(),
+    )
+    await skipScene()
+    expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false
@@ -1024,6 +1048,16 @@ describe("startGame", () => {
       await deliver()
       expect(screen.getByRole("status").textContent).toMatch(/older version/)
       host.close()
+    })
+
+    it("begins shortly before an event for both, if asked to", async () => {
+      const address = "/?new&e2e=1&seat=1&event=choir"
+      window.history.replaceState(null, "", address)
+      await start()
+      await openOther(2)
+      await vi.waitFor(() => expect(stateNow()).toBeDefined())
+      expectChoirOn(CONFIG.troubles.fromDay, stateNow()!)
+      expect(stateNow()!.players).toHaveLength(2)
     })
 
     it("leaves the seat when the game is stopped", async () => {
