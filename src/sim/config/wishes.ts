@@ -83,4 +83,23 @@ export const WISHES = {
     // The furthest bed is 55 tiles away, behind two doors.
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
+  /** The breakfast that guests order once the kitchen is open: see breakfast.ts. */
+  // First guesses, not played yet
+  breakfast: {
+    /** Who goes to sleep from this time on orders for the next morning, */
+    ordersFrom: 19 * 60,
+    /** so many of them out of 100. */
+    percent: 80,
+    /** By when they want it, in minutes after midnight, in steps of so many. */
+    // 7 to 9:30 AM, which is a minute and a half of play
+    by: { from: 7 * 60, to: 9 * 60 + 31 },
+    every: 15,
+    /** Who has to go to work wants it before this. */
+    byForWork: 8 * 60,
+    /** They are up so many minutes before that, */
+    wakesBefore: 45,
+    /** and so many after it they give up on it. */
+    // 38 seconds
+    givesUpAfter: 60,
+  },
 }

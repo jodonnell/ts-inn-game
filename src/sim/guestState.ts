@@ -3,7 +3,15 @@ import type { LineId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
-import type { Wrong, Doing, Outing, Shift, Wish, Tipsy } from "./state"
+import type {
+  Breakfast,
+  Doing,
+  Outing,
+  Shift,
+  Tipsy,
+  Wish,
+  Wrong,
+} from "./state"
 
 /*
  * What the state holds of a guest, by what it is about. In the state, and in a save, it is
@@ -268,7 +276,7 @@ export type AtDesk = Readonly<{
   kept?: number
 }>
 
-/** What they ask for on the phone. */
+/** What they ask for on the phone, or have ordered. */
 export type Calls = Readonly<{
   /**
    * What they have asked for on the phone, until it is done or they go down
@@ -280,6 +288,8 @@ export type Calls = Readonly<{
    * game's first midnight. They don't call again for a while. It is missing until then.
    */
   calledAt?: number
+  /** What they have ordered for breakfast, until they get it or give up on it. */
+  breakfast?: Breakfast
 }>
 
 /** What they say with nobody talking to them. */

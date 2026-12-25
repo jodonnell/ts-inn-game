@@ -18,6 +18,8 @@ import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import type {
+  Breakfast,
+  Dish,
   Doing,
   Errand,
   Guest,
@@ -209,6 +211,12 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         }),
         ({ what, work }) => work === undefined || what === "toilet",
       ),
+    ),
+    breakfast: maybe(
+      recordOf<Breakfast>({
+        what: keyOf<Dish>({ toast: 0, eggs: 0, both: 0 }),
+        by: isMinute,
+      }),
     ),
     lateWish: maybe(isTrue),
     madeUp: maybe(isTrue),

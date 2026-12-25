@@ -72,13 +72,14 @@ export const payBill = <
 }
 
 /**
- * Someone who stays, once it is time for them to go down. What they still want
- * can't be brought any more then, and it is as if it had come too late.
+ * Someone who stays, once it is time for them to go down, and they have had the breakfast
+ * that they ordered, or have given up on it. What else they still want can't be brought any more then, and it is as if it had come too late.
  */
 const goDown = (guest: Guest, now: number): Guest => {
-  const { plan, checkOutAt } = guest
+  const { plan, checkOutAt, breakfast } = guest
   if (plan !== "stay" || checkOutAt === undefined || now < checkOutAt)
     return guest
+  if (breakfast) return guest
   const going = headOut(guest, "bringKey")
   if (going.plan !== "bringKey") return going
   const { wants, ...left } = going

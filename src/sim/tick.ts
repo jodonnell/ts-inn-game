@@ -4,6 +4,7 @@ import { CONFIG, type Config } from "./config"
 import { stepCheckOuts } from "./checkingOut"
 import { timeAfter } from "./clock"
 import { stepBoards } from "./boards"
+import { stepBreakfast } from "./breakfast"
 import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
@@ -157,6 +158,10 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepPhone(world, before.phone, state, config),
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
+  // After the meters, which tell who has just gone to sleep
+  (_, state, config, { before }) => ({
+    guests: stepBreakfast(before.guests, state, config),
+  }),
   (_, state, config, { before }) => ({
     guests: turnRestless(before.guests, state, config),
   }),

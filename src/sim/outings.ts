@@ -236,9 +236,9 @@ const setOut = (
   if (!outing || now < outing.at) return guest
   const day = dayOf(now, config)
   if (isTooLate(guest, now, day, config)) return stayingIn(guest, day)
-  // They have their sleep first, and see to a mouse in their room. Nobody goes
-  // while theirs is to come either, as players could miss it then.
-  if (guest.abed || isKeptByMouse(mice, guest)) {
+  // They have their sleep and their breakfast first, and see to a mouse in their room.
+  // Nobody goes while theirs is to come either, as players could miss it then.
+  if (guest.abed || guest.breakfast || isKeptByMouse(mice, guest)) {
     const { again } = config.outings
     const lasts = Math.max(0, outing.lasts - again)
     return { ...guest, outing: { at: outing.at + again, lasts } }

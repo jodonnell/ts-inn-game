@@ -1,4 +1,5 @@
 import { newGuestId } from "../arrivals"
+import { hasGivenUpOn } from "../breakfast"
 import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { cupIdsOf, usedCupIdOf } from "../cups"
@@ -140,6 +141,18 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (wants?.work ?? 0) < stepsToUnblock(state, guest, config)
     )
   })
+}
+
+/** Breakfast comes out of an open kitchen, tomorrow at the latest, and isn't long overdue. */
+const areOrdersRight: Rule = (_, state, config) => {
+  const now = timeOf(state, config)
+  return state.guests.every(
+    ({ breakfast }) =>
+      !breakfast ||
+      (isKitchenOpen(state, config) &&
+        dayOf(breakfast.by, config) <= dayOf(now, config) + 1 &&
+        !hasGivenUpOn(breakfast, now, config)),
+  )
 }
 
 /** Only an open door is left so. */
@@ -415,6 +428,7 @@ const RULES: readonly Rule[] = [
   ...[areThingsOfInn, isLaundryRight, areHandsRight],
   ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, isKitchenRight],
+  areOrdersRight,
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

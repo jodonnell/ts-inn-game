@@ -329,6 +329,15 @@ export type Want = "towel" | "toilet" | "coffee"
  */
 export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
+/** What guests can have for breakfast. */
+export type Dish = "toast" | "eggs" | "both"
+
+/**
+ * The breakfast that a guest has ordered, and by when, in minutes since the game's first
+ * midnight: see breakfast.ts.
+ */
+export type Breakfast = Readonly<{ what: Dish; by: number }>
+
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
   /**

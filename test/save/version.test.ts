@@ -228,6 +228,8 @@ const SHAPE = [
   "guests[][12].bitten.way[].room: string",
   "guests[][12].bitten.way[].x: number",
   "guests[][12].bitten.way[].y: number",
+  "guests[][12].breakfast.by: number",
+  "guests[][12].breakfast.what: string",
   "guests[][12].busyUntil: number",
   "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
@@ -862,7 +864,12 @@ it("has a new version whenever older saves may not fit any more", () => {
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
   const equipped: GameState = { ...known, innOwns: ["bigCoffeeMachine"] }
-  const cooking: GameState = { ...known, kitchen: { opensOn: 1 } }
+  const cooking: GameState = {
+    ...{ ...known, kitchen: { opensOn: 1 } },
+    guests: known.guests.map((each) => ({
+      ...{ ...each, breakfast: { what: "both", by: DAY } },
+    })),
+  }
   const longDays: GameState = {
     ...{ ...sally, extras: { fullDays: [1], coffeeBreaks: [] } },
     maid: { ...sally.maid, tells: ["fullDays"] },
@@ -905,7 +912,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 86,
+    version: 87,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

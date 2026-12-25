@@ -1,4 +1,5 @@
 import { isInBed, isRising, isUpset } from "./beds"
+import { isUpForBreakfast } from "./breakfast"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -173,7 +174,9 @@ const getUp = (
   if (isForWork && tiredness >= config.tiredness.sleepsThrough)
     return { guest: stayingIn(guest, today), random: drawnBefore }
   const isDue =
-    (alarm !== undefined && isStayingOn(guest) && now >= alarm) || isForWork
+    (alarm !== undefined && isStayingOn(guest) && now >= alarm) ||
+    isForWork ||
+    (abed && isUpForBreakfast(guest, now, config))
   if (!isDue && !(abed && isRested(guest, now, config)))
     return { guest, random: drawnBefore }
   const left = numberIn(config.tiredness.sleptBadly, drawnBefore)
