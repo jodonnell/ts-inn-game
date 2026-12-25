@@ -143,13 +143,21 @@ it("says which version of saves it is, and where everybody is by their room", ()
     guests: apart.guests.map((each) => {
       const { tired, restless, craving, ...guest } = each
       const others = Object.entries(butUsual(guest, usualGuest)).filter(
-        ([field]) => !inRow.includes(field),
+        ([field, value]) => !inRow.includes(field) && value !== true,
       )
+      const isAnySo = Object.values(guest).includes(true)
       return [
-        ...[...rowOf(each), Object.fromEntries(others)],
+        ...rowOf(each),
+        {
+          ...Object.fromEntries(others),
+          // What is so of them is one number: see below.
+          ...(isAnySo && { is: expect.any(Number) as unknown }),
+        },
         ...[tired.level, tired.at, tired.rises, tired.falls],
-        ...[restless.level, restless.at, restless.rises],
-        ...(craving ? [craving.level, craving.at, craving.rises] : []),
+        ...[restless.level, restless.at - tired.at, restless.rises],
+        ...(craving
+          ? [craving.level, craving.at - tired.at, craving.rises]
+          : []),
       ]
     }),
     // Mud is in the room its middle is in, and so is what lies on a floor. What it
@@ -229,6 +237,32 @@ it("keeps nothing of what is put away, which it is again", () => {
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
+it("says in one number all that is so of a guest", () => {
+  const isSo = { asked: true, sawMouse: true, sawLitter: true } as const
+  const state: GameState = {
+    ...game,
+    guests: game.guests.map((guest) => ({ ...guest, ...isSo })),
+  }
+  type Saved = ReturnType<typeof savedGame>
+  const { guests } = (JSON.parse(writeSave(state)) as Saved).state
+  for (const row of guests) {
+    for (const field of Object.keys(isSo))
+      expect(row[12]).not.toHaveProperty(field)
+    expect(row[12]).toHaveProperty("is", expect.any(Number))
+  }
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("says of a call that nobody has made yet only when it comes", () => {
+  const calls = [{ at: DAY }, { at: DAY + HOUR, by: "guest-1" }]
+  const state = { ...game, phone: { ...game.phone, calls } }
+  const saved = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.state.phone.calls).toEqual([DAY, calls[1]])
+  // The guest who calls isn't there, but for that it is the same game.
+  const known = { ...state, phone: { ...state.phone, calls: [calls[0]] } }
+  expect(readSave(writeSave(known))).toEqual({ ok: true, state: known })
+})
+
 it("leaves out what is as usual, and has it again", () => {
   type Saved = Readonly<{ state: Readonly<Record<string, unknown>> }>
   const { state } = JSON.parse(writeSave(game)) as Saved
@@ -239,7 +273,7 @@ it("leaves out what is as usual, and has it again", () => {
   for (const field of ["wet", "sinceMud", "waited"])
     expect(sleeper).not.toHaveProperty(field)
   // But what isn't usual is there, also if it is nothing.
-  expect(walkIn).toMatchObject({ wet: true, waited: null })
+  expect(walkIn).toMatchObject({ waited: null })
   expect(state.doors).toEqual({})
   // Of keys, whose guest is in their room, there is nothing to say.
   expect(state.keys).toEqual({})
@@ -810,7 +844,7 @@ it.each([
   91,
   // The last in which nothing went wrong by chance
   92,
-  // The last in which the mouse wasn't picked from a list
+  // The last with a name for each thing that is so of a guest, and for each event
   93,
 ])("refuses a save of version %i", (version) => {
   expect(SAVE_VERSION).toBe(94)
@@ -882,6 +916,10 @@ it.each<[string, object]>([
       [savedGame().state.guests[0].with(12, null)],
       [savedGame().state.guests[0].with(12, ["wet"])],
       [savedGame().state.guests[0].with(12, { plan: "wait" })],
+      // What is so of them is one whole number, of things that can be.
+      ...[null, "1", 0, -1, 0.5, 2 ** 53, true].map((is) => [
+        savedGame().state.guests[0].with(12, { is }),
+      ]),
     ],
     mud: [
       ...[undefined, null, {}, [null], [5], [{}], [[]]],
