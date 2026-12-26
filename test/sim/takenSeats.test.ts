@@ -70,7 +70,8 @@ describe("a guest who goes to a seat in the lobby", () => {
     "%s leaves that of somebody of a story to them",
     (_, [start, seats]) => {
       const { before, after } = untilSeated(start(), seats)
-      const had = got(seats, before)
+      // Somebody may sit there already, and stay where they are.
+      const had = before.guests.flatMap(({ seat }) => seat ?? [])
       const [seat] = got(seats, after).filter((each) => !had.includes(each))
       const taken = untilSeated(withHelenIn(before, seat), seats, 1).after
       expect(got(seats, taken)).not.toContain(seat)
