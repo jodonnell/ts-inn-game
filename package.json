@@ -5,7 +5,6 @@
   "main": "electron/main.js",
   "scripts": {
     "test": "scripts/in-turn.sh vitest run",
-    "test:left": "scripts/in-turn.sh vitest run $(cat scripts/github/leftToPc.txt)",
     "test:changed": "scripts/in-turn.sh --quick vitest run --changed",
     "test:related": "scripts/in-turn.sh --quick vitest related --run",
     "test:e2e": "scripts/in-turn.sh playwright test",

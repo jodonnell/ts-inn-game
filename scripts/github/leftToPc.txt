@@ -1,9 +1,0 @@
-test/render/feedingFire.test.ts
-test/save/version.test.ts
-test/session/firstMorning.test.ts
-test/session/online.test.ts
-test/sim/laterDay.test.ts
-test/sim/mornings.test.ts
-test/sim/repairs.test.ts
-test/sim/sitting.test.ts
-test/sim/story.test.ts
