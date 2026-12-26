@@ -64,6 +64,22 @@ export const stockOf = (
   return { wood: inAll("wood") - wood, metal: inAll("metal") - metal }
 }
 
+/** What is kept once some of it is spent. */
+export const spend = (
+  { junkSpent }: Pick<GameState, "junkSpent">,
+  { wood, metal }: Stock,
+): Pick<GameState, "junkSpent"> => {
+  const before = junkSpent ?? { wood: 0, metal: 0, paid: 0 }
+  if (wood + metal === 0) return { ...(junkSpent && { junkSpent }) }
+  return {
+    junkSpent: {
+      ...before,
+      wood: before.wood + wood,
+      metal: before.metal + metal,
+    },
+  }
+}
+
 /**
  * How many blows land from one state to the next, on whatever is hit then. That goes by the
  * time alone, so it is seen and heard at once, and for everybody.

@@ -11,10 +11,10 @@ import {
 } from "@/src/sim/money"
 import {
   buyableFor,
-  isBought,
   isWorthALook,
   leavesFor,
-  priceOf,
+  missingFor,
+  type Missing,
   type ShelfId,
   type Ware,
 } from "@/src/sim/shop"
@@ -170,8 +170,8 @@ type Shown<W> = W extends Readonly<{ kind: "wing" }> ? W & AboutWing : W
 /** Something in the shop, with the number of the room if it is a repair. */
 export type ItemHud = Shown<Ware> &
   Readonly<{
-    /** How much more money it takes to buy it. */
-    missing: number
+    /** How much more it takes to buy it. */
+    missing: Missing
     canBuy: boolean
   }>
 
@@ -202,7 +202,7 @@ export const shopFor = (
   const buyable = buyableFor(world, state, player, config)
   const itemOf = (ware: Ware): ItemHud => {
     const about = {
-      missing: isBought(ware) ? 0 : Math.max(0, priceOf(ware) - money),
+      missing: missingFor(world, state, ware, config),
       canBuy: canClose && buyable.some(({ id }) => id === ware.id),
     }
     if (ware.kind === "wing") {
@@ -223,7 +223,7 @@ export const shopFor = (
     return {
       ...{ id, from: leaves.indexOf(its[0]), pages: its.length },
       hasNews: its.some(({ wares }) =>
-        wares.some((ware) => isWorthALook(state, player, ware, config)),
+        wares.some((ware) => isWorthALook(world, state, player, ware, config)),
       ),
     }
   })

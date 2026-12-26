@@ -173,12 +173,14 @@ export const MONEY = {
   betterBed: { price: 70, perNight: 15 },
   /**
    * What it costs to repair the first room that the storm has closed, and the second,
-   * whichever they are: see repairs.ts. And how many things and patches of mud lie on
+   * whichever they are, besides wood and metal: see cellar.ts here. A room that is boarded
+   * up in a wing costs money alone: see repairs.ts. And how many things and patches of mud lie on
    * the floor of each as it is open again: any of these.
    */
   // More than any guest leaves
   repair: {
-    prices: [60, 100],
+    prices: [40, 70],
+    boardedUp: 100,
     strewn: { from: 4, to: 6 },
     mud: { from: 2, to: 4 },
   },

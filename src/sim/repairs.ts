@@ -1,10 +1,12 @@
 import type { Config } from "./config"
+import type { Stock } from "./junk"
 import type { GameState } from "./state"
 import type { World } from "./world"
 
 /*
- * The rooms that the storm has closed are repaired one after the other, in the order of
- * the world: see shop.ts, where that is paid. A room is open again as the next day begins:
+ * Closed rooms are repaired one after the other, in the order of the world: see shop.ts,
+ * where that is paid. Those that the storm has closed cost wood and metal from the cellar
+ * besides (see junk.ts), and those boarded up in a wing money alone. A room is open again as the next day begins:
  * see reopening.ts.
  */
 
@@ -12,8 +14,15 @@ import type { World } from "./world"
 export type RepairId = `repair:${string}`
 export const repairIdOf = (room: string): RepairId => `repair:${room}`
 
-/** The repair of a room, and what it costs. */
-export type Repair = Readonly<{ id: RepairId; room: string; price: number }>
+/** The repair of a room, and what it costs: money, and wood and metal, of which there may be none. */
+export type Repair = Readonly<{
+  id: RepairId
+  room: string
+  price: number
+  needs: Stock
+}>
+
+const NOTHING: Stock = { wood: 0, metal: 0 }
 
 type Repairs = Pick<GameState, "closedRooms" | "reopensOn">
 
@@ -21,13 +30,16 @@ type Repairs = Pick<GameState, "closedRooms" | "reopensOn">
 export const nextRepair = (
   { guestRooms }: Pick<World, "guestRooms">,
   { closedRooms, reopensOn }: Repairs,
-  { repair: { prices } }: Config,
+  { repair: { prices, boardedUp }, cellar: { repairs } }: Config,
 ): Repair | null => {
   const room = Object.keys(guestRooms).find(
     (each) => closedRooms.includes(each) && !Object.hasOwn(reopensOn, each),
   )
   if (room === undefined) return null
-  const before = Object.keys(reopensOn).length
-  const price = prices[Math.min(before, prices.length - 1)]
-  return { id: repairIdOf(room), room, price }
+  const id = repairIdOf(room)
+  const isStorms = (each: string) => guestRooms[each].closesOn !== undefined
+  if (!isStorms(room)) return { id, room, price: boardedUp, needs: NOTHING }
+  const before = Object.keys(reopensOn).filter(isStorms).length
+  const ofIts = <T>(all: readonly T[]) => all[Math.min(before, all.length - 1)]
+  return { id, room, price: ofIts(prices), needs: ofIts(repairs) }
 }

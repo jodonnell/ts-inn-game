@@ -18,6 +18,7 @@ import {
   type Hand,
   type HireId,
 } from "./hiring"
+import { spend, stockOf, type Stock } from "./junk"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -105,10 +106,12 @@ type Shop = Pick<
   | "handyman"
   | "cleaners"
   | "maid"
+  | "junk"
+  | "junkSpent"
 >
 
 /** What there is on its shelves goes by this. */
-type Stock = Pick<
+type Sold = Pick<
   Shop,
   | "closedRooms"
   | "reopensOn"
@@ -150,7 +153,7 @@ const byPrice = <T extends Readonly<{ price: number }>>(
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
   world: World,
-  state: Stock,
+  state: Sold,
   player: Player,
   config: Config,
 ): readonly Ware[] => {
@@ -238,7 +241,7 @@ const shelfOf = ({ kind }: Ware): ShelfId =>
  */
 export const leavesFor = (
   world: World,
-  state: Stock,
+  state: Sold,
   player: Player,
   config: Config,
 ): readonly Leaf[] => {
@@ -264,22 +267,43 @@ export const leavesFor = (
 export const priceOf = (ware: Ware): number =>
   ware.kind === "extra" || ware.kind === "hire" ? 0 : ware.price
 
+/** What there is too little of for something. */
+export type Missing = Stock & Readonly<{ money: number }>
+
+/** How much more money it takes than there is, and wood and metal: none once it is bought. */
+export const missingFor = (
+  world: World,
+  state: Shop,
+  ware: Ware,
+  config: Config,
+): Missing => {
+  const { wood, metal } = stockOf(world, state, config)
+  const needs = ware.kind === "repair" ? ware.needs : { wood: 0, metal: 0 }
+  return {
+    money: isBought(ware) ? 0 : Math.max(0, priceOf(ware) - moneyOf(state)),
+    wood: Math.max(0, needs.wood - wood),
+    metal: Math.max(0, needs.metal - metal),
+  }
+}
+
+/** Whether it isn't bought yet, and there is all that it takes. */
+const canPay = (...of: Parameters<typeof missingFor>): boolean =>
+  !isBought(of[2]) && Object.values(missingFor(...of)).every((n) => n === 0)
+
 /**
  * Whether its shelf says that there is something for them: there is the money for it now.
  * There always is for what is paid by the day, so that is only new on its first evening.
  */
 export const isWorthALook = (
-  state: Pick<
-    Shop,
-    "payments" | "takenBefore" | "earned" | "tips" | "rewards" | "spent"
-  >,
+  world: World,
+  state: Shop,
   player: Player,
   ware: Ware,
-  { maid }: Config,
+  config: Config,
 ): boolean =>
   ware.kind === "extra" || ware.kind === "hire"
-    ? !ware.isAgreed && player.inBed === maid.firstDay
-    : !isBought(ware) && ware.price <= moneyOf(state)
+    ? !ware.isAgreed && player.inBed === config.maid.firstDay
+    : canPay(world, state, ware, config)
 
 /** What of that they can buy now. */
 export const buyableFor = (
@@ -288,8 +312,8 @@ export const buyableFor = (
   player: Player,
   config: Config,
 ): readonly Ware[] =>
-  waresFor(world, state, player, config).filter(
-    (ware) => !isBought(ware) && priceOf(ware) <= moneyOf(state),
+  waresFor(world, state, player, config).filter((ware) =>
+    canPay(world, state, ware, config),
   )
 
 /**
@@ -352,6 +376,7 @@ const withWare = <T extends Shop>(
       return {
         ...state,
         reopensOn: { ...state.reopensOn, [ware.room]: day + 1 },
+        ...spend(state, ware.needs),
         players: heldBack(state.players, config),
       }
     case "wing":

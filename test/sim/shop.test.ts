@@ -229,7 +229,7 @@ describe("the shelves of the shop", () => {
   const lit = (state: GameState, id = "ann") => {
     const player = state.players.find((each) => each.id === id)!
     const news = leavesIn(state, id).filter(({ wares }) =>
-      wares.some((ware) => isWorthALook(state, player, ware, CONFIG)),
+      wares.some((ware) => isWorthALook(innWorld, state, player, ware, CONFIG)),
     )
     return [...new Set(news.map(({ shelf }) => shelf))]
   }

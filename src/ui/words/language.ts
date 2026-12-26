@@ -6,6 +6,7 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
+import type { Stock } from "@/src/sim/junk"
 import type { ServeTap } from "@/src/sim/serving"
 import type { ShelfId } from "@/src/sim/shop"
 import type {
@@ -446,6 +447,10 @@ export type Language = Readonly<{
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
+  /** The same if it takes wood and metal besides. */
+  aboutRepairWith: string
+  /** So much of what the junk in the cellar gives. */
+  stock: Texts<keyof Stock>
   missing: string
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>

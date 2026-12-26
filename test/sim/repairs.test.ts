@@ -7,6 +7,7 @@ import { extrasIn } from "@/src/sim/extras"
 import { LYLE } from "@/src/sim/hiring"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
+import { stockOf, type Stock } from "@/src/sim/junk"
 import { litterIn } from "@/src/sim/litter"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { moneyOf } from "@/src/sim/money"
@@ -18,6 +19,7 @@ import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
+import { DUG } from "./dug"
 import { frozenTick } from "./frozen"
 import { WING } from "./grownInn"
 import { emptyInn, playUntil } from "./sallysDay"
@@ -49,8 +51,8 @@ const { markers } = world.rooms["manager-room"]
 const repair = (room: string) => `repair:${room}`
 
 /**
- * The evening after the storm, with everybody in the shop and this much money. The inn
- * has all else that the shop has for it.
+ * The evening after the storm, with everybody in the shop, this much money, and the cellar
+ * empty. The inn has all else that the shop has for it.
  */
 const shopping = (
   money: number,
@@ -64,6 +66,7 @@ const shopping = (
     closedRooms: CLOSING,
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
     kitchen: { opensOn: DAY_CLOSED },
+    junk: DUG,
     wings: { [WING]: { opensOn: DAY_CLOSED + 1 + CONFIG.wing.buildDays } },
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
@@ -187,6 +190,69 @@ describe("the repair of a room in the shop", () => {
   it("lets them go to sleep afterwards", () => {
     const bought = rested(step(shopping(cheap), { ann: repair(first) }))
     expect(isNight(step(bought, { ann: "goodNight" }))).toBe(true)
+  })
+})
+
+describe("the wood and metal that a repair costs besides", () => {
+  const [needs, more] = CONFIG.cellar.repairs
+  const LOTS = 1000
+  /** The same evening, with only so much left of what there was. */
+  const withStock = (left: Stock, ids?: readonly string[]) => {
+    const start = shopping(LOTS, ids)
+    const { wood, metal } = stockOf(world, start, CONFIG)
+    const spent = { wood: wood - left.wood, metal: metal - left.metal, paid: 0 }
+    return { ...start, junkSpent: spent }
+  }
+
+  it("is taken from what the junk gave, for each of the two its own", () => {
+    const start = shopping(LOTS)
+    const { wood, metal } = stockOf(world, start, CONFIG)
+    const one = step(start, { ann: repair(first) })
+    expect(stockOf(world, one, CONFIG)).toEqual({
+      wood: wood - needs.wood,
+      metal: metal - needs.metal,
+    })
+    const both = step(rested(one), { ann: repair(second) })
+    expect(stockOf(world, both, CONFIG)).toEqual({
+      wood: wood - needs.wood - more.wood,
+      metal: metal - needs.metal - more.metal,
+    })
+    // Money goes as before.
+    expect(moneyOf(both)).toBe(LOTS - cheap - dear)
+  })
+
+  it("has to be there, all of both", () => {
+    expect(choicesOf(withStock(needs))).toContain(repair(first))
+    for (const left of [
+      { ...needs, wood: needs.wood - 1 },
+      { ...needs, metal: needs.metal - 1 },
+      { wood: 0, metal: 0 },
+    ]) {
+      const start = withStock(left)
+      expect(choicesOf(start)).not.toContain(repair(first))
+      const same = step(start, { ann: repair(first) })
+      expect(moneyOf(same)).toBe(LOTS)
+      expect(stockOf(world, same, CONFIG)).toEqual(left)
+    }
+  })
+
+  it("is paid once by two who buy it at once, or one after the other", () => {
+    const start = withStock(needs, ["ann", "bob"])
+    const gone = { wood: 0, metal: 0 }
+    const atOnce = step(start, { ann: repair(first), bob: repair(first) })
+    expect(stockOf(world, atOnce, CONFIG)).toEqual(gone)
+    const late = step(step(start, { bob: repair(first) }), {
+      ann: repair(first),
+    })
+    expect(stockOf(world, late, CONFIG)).toEqual(gone)
+    expect(late.reopensOn).toEqual(atOnce.reopensOn)
+    expect(moneyOf(late)).toBe(LOTS - cheap)
+  })
+
+  it("can be dug up for both, with some left over", () => {
+    const { wood, metal } = stockOf(world, shopping(0), CONFIG)
+    expect(wood).toBeGreaterThan(needs.wood + more.wood)
+    expect(metal).toBeGreaterThan(needs.metal + more.metal)
   })
 })
 
@@ -428,10 +494,10 @@ describe("from the shop to the next guest", () => {
 
 it("is closed by the storm, repaired from the shop, and open for good, all in play", () => {
   const evening = shopping(1000)
-  const { payments } = evening
+  const { payments, junk } = evening
   const place = markers["by-bed"]
   const start: GameState = {
-    ...{ ...emptyInn(DAY_CLOSED, 9 * HOUR), stormHit: {}, payments },
+    ...{ ...emptyInn(DAY_CLOSED, 9 * HOUR), stormHit: {}, payments, junk },
     players: [{ id: "ann", place }],
   }
   /** She goes to bed in the evening, buys one repair, and closes all pages. */

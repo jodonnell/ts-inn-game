@@ -19,5 +19,14 @@ export const CELLAR = {
       // 16 seconds
       bedframe: { workSteps: 320, wood: 2, metal: 2 },
     },
+    /**
+     * What the repair of the first room that the storm has closed takes besides money, and
+     * that of the second: see repairs.ts.
+     */
+    // With what is left over to sell, that is all that there is.
+    repairs: [
+      { wood: 12, metal: 2 },
+      { wood: 24, metal: 6 },
+    ],
   },
 }

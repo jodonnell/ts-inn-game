@@ -47,7 +47,10 @@ const pictureOf = (item: ItemHud) => {
 const textsOf = (item: ItemHud, words: Words) => {
   switch (item.kind) {
     case "repair":
-      return { name: words.repairRoom(item.room), about: words.aboutRepair() }
+      return {
+        name: words.repairRoom(item.room),
+        about: words.aboutRepair(item.needs),
+      }
     case "wing":
       return item.isFloor
         ? { name: words.floor(), about: words.aboutFloor(item) }
@@ -124,7 +127,7 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
         >
           {label}
         </button>
-        {missing > 0 && (
+        {Object.values(missing).some((amount) => amount > 0) && (
           <span className="missing">{words.missing(missing)}</span>
         )}
       </dd>

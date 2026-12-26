@@ -142,6 +142,7 @@ type Shared = Pick<
   | "brokenBed"
   | "noVacancy"
   | "junk"
+  | "junkSpent"
 >
 
 /**
@@ -462,6 +463,7 @@ export const settle = (
       },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore, junk },
       ...(wings && { wings }),
+      ...(state.junkSpent && { junkSpent: state.junkSpent }),
       ...{
         luggage,
         cart,

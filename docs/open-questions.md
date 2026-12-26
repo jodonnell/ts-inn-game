@@ -2839,3 +2839,9 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   can't be pasted with one either.
 - Saves can have up to 4 million characters and codes up to 1 million, which is five times and more than twice what 1000
   full rooms take. Default: so.
+
+## The junk cellar
+
+- (3.1) Should all that is built cost wood and metal? Default: only the repairs of the rooms that the storm closes. Rooms that are
+  boarded up in a wing or on a floor above cost money alone ($100, as before), and so do the wings and floors themselves, as there
+  isn't enough in the first cellar for more. The storm's rooms are still repaired first.
