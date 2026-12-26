@@ -2351,6 +2351,34 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.7) Raw eggs fry low, ready ones sizzle higher from that moment on, and burnt ones hardly do. The toaster is heard in the
   lobby too, the pan only a little. Default: so.
 
+## The menu
+
+What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while nobody could be asked.
+
+- It is a page of its own in the shop, "The menu", beside "For you" and "For the inn", there from the evening on which the
+  kitchen is bought. What is bought is made there the next day. Default: so.
+- Two of the seven are tools, more trays and the heat lamp, as much of what goes wrong with many orders is too few trays and
+  food that gets cold. Default: so.
+- Supper is ordered in the afternoon by who is in their room then, not on the phone or at the desk: a slip is on the wall,
+  and that is all. Should they come to the desk for it? Default: no.
+- A guest has one order at a time, so who still waits for their breakfast orders no supper. Default: so.
+- Who eats out in the evening orders none if it would come after they leave, and nor does who checks out. Default: so.
+- An order that never comes counts as before, and no more with supper: once for a stay, however many. Default: so.
+- Juice is cold, and so is a sandwich, and neither gets worse by standing. Beside something hot, that has to be hot.
+  Default: so.
+- Soup is four bowls. Once it is done it stays good in its pot, also overnight. Default: so.
+- Bacon goes in only beside eggs that have been on for a while, for the two to be done together, and there is none alone.
+  Default: so.
+- The sandwich is made on the tray, and nothing can be taken out of it again but all of it, in the trash can. Default: so.
+- Pancakes and soup burn like eggs, each in a pan or pot of its own that is carried to the trash can. Default: so.
+- A lamp on the counter gets a tray no hotter: it goes on cooling from there once it is taken. Default: so.
+- At night a hungry guest eats toast and eggs only, as before. Should they find the soup? Default: no.
+- The kitchen is a tile deeper to the front. A room of a saved game that is open there loses nothing by it. Default: so.
+- In the tree, what comes later can be looked at with the mouse or a finger. The arrow keys only go to what can be bought.
+  Should they stop there too? Default: no.
+- Five tastes go by personality, and no guest of a story has one of their own. Should Dot or the Ostranders always want the
+  same? Default: no, until their lines speak of it.
+
 ## Animals of later days
 
 - (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day
