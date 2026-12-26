@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import type { YardPicture } from "@/src/render/yard/yardView"
+import type { YardPicture } from "@/src/render/yard/picture"
 import { createControls } from "@/src/session/controls"
 import { ARENAS } from "@/src/sim/yard/arena"
 import { YARD } from "@/src/sim/yard/numbers"
@@ -18,7 +18,6 @@ beforeEach(() => vi.clearAllMocks())
 
 const pictureOf = (yard: Yard, now = 1): YardPicture => ({
   arena: ARENAS.front,
-  minute: 0,
   ...{ yard, now, pixelsPerTile: 50, size: { width: 800, height: 600 } },
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),
   placeOf: () => ({ x: 1, y: 0, z: 1 }),

@@ -6,9 +6,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react"
-import type { YardPicture } from "@/src/render/yard/yardView"
-import type { Controls } from "@/src/session/controls"
-import type { Pocket } from "@/src/session/yard/pocket"
+import type { YardPicture } from "@/src/render/yard/picture"
+import type { MenuControls } from "@/src/session/devices"
 import type { FriendNews } from "@/src/session/room"
 import type { Yard } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
@@ -19,30 +18,21 @@ import { handsOf, type Hands } from "../raid/hands"
 import { RaidHands } from "../raid/RaidHands"
 import { RaidSigns } from "../raid/RaidSigns"
 import { raidSayingIn } from "../raid/saying"
-import { freedShare, StreetHud } from "../town/StreetHud"
-import { streetHudOf, type StreetHud as StreetHudState } from "../town/townHud"
-import { TOWN_WORDS } from "../town/townWords"
-import { TOWN } from "@/src/sim/town/theMap"
-import type { Pictures } from "@/src/shared/ui/pictures"
-import { useEachPicture } from "@/src/shared/ui/pictures"
-import type { Words } from "../words"
+import type { MenuWords } from "@/src/shared/ui/menuWords"
 import type { Locale } from "@/src/shared/ui/locale"
+import { Bar, Over, type YardPictures } from "./Over"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
 import { LINES, YARD_WORDS, type LineKind } from "./yardWords"
 import "./yard.css"
-
-export type YardPictures = Pictures<YardPicture>
 
 /** A fight as one player sees it. */
 export type YardPlaying = Readonly<{
   playerId: string
   pictures: YardPictures
-  controls: Controls
+  controls: MenuControls
   friend?: string | null
   news?: FriendNews | null
   menu?: GameMenuOptions
-  /** What one does with what one finds, in the street: see pocket.ts. */
-  pocket?: Pocket
 }>
 
 type Shown = Readonly<{
@@ -50,9 +40,6 @@ type Shown = Readonly<{
   saying: readonly Saying[]
   /** Only where one goes out. */
   hands: Hands | null
-  /** What there is besides the fight, in the street. */
-  street: StreetHudState | null
-  minute: number
 }>
 
 /** One sees only what is before one there, and finds things to fight with. */
@@ -69,72 +56,17 @@ const createShown = (pictures: YardPictures, id: string) => {
     const picture = pictures.latest()
     if (!picture) return null
     const now = Math.floor(picture.now)
-    const { yard, town } = picture
+    const { yard } = picture
     const hud = yardHudOf(yard, now, id)
-    const minute = Math.floor(picture.minute / 5) * 5
     const next = hud && {
-      ...{ hud, saying: sayingNow(picture, now, id), minute },
+      ...{ hud, saying: sayingNow(picture, now, id) },
       hands: isOut(yard) ? handsOf(yard.fighters[id]) : null,
-      street: town?.night
-        ? streetHudOf(TOWN, yard, town, { step: now, minute }, id)
-        : null,
     }
     const nextText = JSON.stringify(next)
     if (nextText === text) return last
     text = nextText
     return (last = next)
   }
-}
-
-/** Keeps what is in it over somebody's head, without React in each picture. */
-const Over = ({
-  pictures,
-  id,
-  up,
-  children,
-}: Readonly<{
-  pictures: YardPictures
-  id: string
-  /** How high over the ground, in tiles. */
-  up: number
-  children: ReactNode
-}>) => {
-  const ref = useRef<HTMLDivElement>(null)
-  useEachPicture(pictures, ({ placeOf, toScreen }) => {
-    const element = ref.current
-    if (!element) return
-    const place = placeOf(id)
-    element.style.visibility = place ? "visible" : "hidden"
-    if (!place) return
-    const { x, y } = toScreen({ ...place, y: up })
-    element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`
-  })
-  return (
-    <div ref={ref} className="yard-over">
-      {children}
-    </div>
-  )
-}
-
-/** A bar that fills up: how far, from 0 to 1, or null for none. */
-const Bar = ({
-  pictures,
-  kind,
-  share,
-}: Readonly<{
-  pictures: YardPictures
-  kind: string
-  share: (picture: YardPicture) => number | null
-}>) => {
-  const ref = useRef<HTMLDivElement>(null)
-  useEachPicture(pictures, (picture) => {
-    const element = ref.current
-    if (!element) return
-    const now = share(picture)
-    element.hidden = now === null
-    if (now !== null) element.style.setProperty("--share", `${now}`)
-  })
-  return <div ref={ref} className={`yard-bar ${kind}`} hidden />
 }
 
 const SHOUTED: Partial<Record<LineKind, string>> = {
@@ -156,31 +88,12 @@ const Hearts = ({
   </span>
 )
 
-/** Over the head of the baker: what they say, and how far they are freed. */
-const BakerSays = ({
-  locale,
-  pictures,
-  says,
-}: Readonly<{
-  locale: Locale
-  pictures: YardPictures
-  says: StreetHudState["baker"]
-}>) => {
-  const lines = says && TOWN_WORDS[locale].baker[says.does]
-  return (
-    <Over {...{ pictures, id: "baker" }} up={1.85}>
-      {says && lines && (
-        <p className="yard-line baker">{lines[says.line % lines.length]}</p>
-      )}
-      <Bar {...{ pictures, kind: "helps", share: freedShare }} />
-    </Over>
-  )
-}
-
 type YardHudProps = Readonly<{
   locale: Locale
-  words: Words
+  words: MenuWords
   playing: YardPlaying
+  /** Shows what there is besides the fight, in the street. */
+  street?: (() => ReactNode) | null
   isLost?: boolean
   onMenu?: (isOpen: boolean) => void
 }>
@@ -189,7 +102,8 @@ type YardHudProps = Readonly<{
 export const YardHud = ({
   locale,
   words,
-  playing: { playerId, pictures, controls, friend, menu, pocket },
+  playing: { playerId, pictures, controls, friend, menu },
+  street = null,
   isLost = false,
   onMenu,
 }: YardHudProps) => {
@@ -240,7 +154,7 @@ export const YardHud = ({
   return (
     <>
       <div
-        className={shown.street ? "yard-hud in-street" : "yard-hud"}
+        className={street ? "yard-hud in-street" : "yard-hud"}
         inert={isOpen}
       >
         <div ref={hurtRef} className="yard-hurt" />
@@ -317,16 +231,7 @@ export const YardHud = ({
             />
           </Over>
         ))}
-        {shown.street && (
-          <>
-            <StreetHud
-              {...{ locale, pictures, playerId, pocket }}
-              hud={shown.street}
-              minute={shown.minute}
-            />
-            <BakerSays {...{ locale, pictures }} says={shown.street.baker} />
-          </>
-        )}
+        {street?.()}
         <div className="yard-says" aria-live="polite">
           {hud.coming !== null && (
             <h2 key={hud.coming}>

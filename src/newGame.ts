@@ -17,9 +17,9 @@ import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import {
-  createFightControls,
-  type FightControls,
-} from "./session/yard/fightControls"
+  createStreetControls,
+  type StreetControls,
+} from "./session/yard/streetControls"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { isBellRung } from "./sim/bell"
@@ -184,7 +184,7 @@ type ShowGameOptions = Readonly<{
   playerId: string
   controls: Controls
   /** The same, and what the player does in a fight: see sim/yard/. */
-  fight: FightControls
+  fight: StreetControls
   gate: Gate
   /** What it is drawn in. */
   container: HTMLElement
@@ -422,7 +422,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     createMouse(),
     createGamepad(),
   ])
-  const fight = createFightControls(controls)
+  const fight = createStreetControls(controls)
   const gate = createGate(fight)
   const memory = createMemory()
   // For it to be there as play begins. Without it, a game does without.

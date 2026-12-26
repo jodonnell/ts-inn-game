@@ -1,0 +1,92 @@
+import { useMemo, useSyncExternalStore, type ComponentProps } from "react"
+import type { StreetPicture } from "@/src/render/yard/yardView"
+import type { Pocket } from "@/src/session/yard/pocket"
+import type { Locale } from "@/src/shared/ui/locale"
+import type { PicturesSeen } from "@/src/shared/ui/pictures"
+import { TOWN } from "@/src/sim/town/theMap"
+import { Bar, Over } from "../yard/Over"
+import { YardHud, type YardPlaying } from "../yard/YardHud"
+import { freedShare, StreetHud } from "./StreetHud"
+import { streetHudOf, type StreetHud as StreetHudState } from "./townHud"
+import { TOWN_WORDS } from "./townWords"
+
+/** The street, or any other fight, as one player sees it. */
+export type StreetPlaying = Omit<YardPlaying, "pictures"> &
+  Readonly<{
+    pictures: PicturesSeen<StreetPicture>
+    /** What one does with what one finds, in the street: see pocket.ts. */
+    pocket?: Pocket
+  }>
+
+type Shown = Readonly<{ hud: StreetHudState; minute: number }>
+
+/** What is shown, which stays the same thing for as long as nothing of it changes. */
+const createShown = (pictures: PicturesSeen<StreetPicture>, id: string) => {
+  let last: Shown | null = null
+  let text = ""
+  return () => {
+    const picture = pictures.latest()
+    if (!picture?.town?.night) return null
+    const { yard, town } = picture
+    const step = Math.floor(picture.now)
+    const minute = Math.floor(picture.minute / 5) * 5
+    const next = {
+      hud: streetHudOf(TOWN, yard, town, { step, minute }, id),
+      minute,
+    }
+    const nextText = JSON.stringify(next)
+    if (nextText === text) return last
+    text = nextText
+    return (last = next)
+  }
+}
+
+/** Over the head of the baker: what they say, and how far they are freed. */
+const BakerSays = ({
+  locale,
+  pictures,
+  says,
+}: Readonly<{
+  locale: Locale
+  pictures: PicturesSeen<StreetPicture>
+  says: StreetHudState["baker"]
+}>) => {
+  const lines = says && TOWN_WORDS[locale].baker[says.does]
+  return (
+    <Over {...{ pictures, id: "baker" }} up={1.85}>
+      {says && lines && (
+        <p className="yard-line baker">{lines[says.line % lines.length]}</p>
+      )}
+      <Bar {...{ pictures, kind: "helps", share: freedShare }} />
+    </Over>
+  )
+}
+
+/** Everything over a fight, and over the street in which it is, if it is out there. */
+export const StreetYardHud = ({
+  playing,
+  ...more
+}: Omit<ComponentProps<typeof YardHud>, "playing" | "street"> &
+  Readonly<{ playing: StreetPlaying }>) => {
+  const { pictures, playerId, pocket } = playing
+  const { locale } = more
+  const getShown = useMemo(
+    () => createShown(pictures, playerId),
+    [pictures, playerId],
+  )
+  const shown = useSyncExternalStore(pictures.watch, getShown)
+  return (
+    <YardHud
+      {...{ playing, ...more }}
+      street={
+        shown &&
+        (() => (
+          <>
+            <StreetHud {...{ locale, pictures, playerId, pocket, ...shown }} />
+            <BakerSays {...{ locale, pictures }} says={shown.hud.baker} />
+          </>
+        ))
+      }
+    />
+  )
+}

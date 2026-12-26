@@ -4,7 +4,7 @@ import { ARENAS } from "@/src/sim/yard/arena"
 import { createControls } from "@/src/session/controls"
 import { createGamepad } from "@/src/session/gamepad"
 import { createKeyboard } from "@/src/session/keyboard"
-import { createFightControls } from "@/src/session/yard/fightControls"
+import { createStreetControls } from "@/src/session/yard/streetControls"
 import type { Night } from "@/src/sim/town/state"
 import { quietYard } from "../../sim/yard/play"
 
@@ -32,7 +32,7 @@ const open: Pick<
 let night: typeof open
 let pads: Pad[]
 let controls: ReturnType<typeof createControls>
-let fight: ReturnType<typeof createFightControls>
+let fight: ReturnType<typeof createStreetControls>
 const key = (code: string, repeat = false) => {
   for (const type of repeat ? ["keydown"] : ["keydown", "keyup"])
     window.dispatchEvent(
@@ -61,7 +61,7 @@ beforeEach(() => {
   pads = [padWith([])]
   const pad = { gamepads: () => pads, hasFocus: () => true }
   controls = createControls([createKeyboard(), createGamepad(pad)])
-  fight = createFightControls(controls, pad)
+  fight = createStreetControls(controls, pad)
   fight.begin({
     aimAt: () => null,
     look: () => ({

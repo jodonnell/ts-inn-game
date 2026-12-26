@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ARENAS } from "@/src/sim/yard/arena"
 import { createControls } from "@/src/session/controls"
 import { createGamepad } from "@/src/session/gamepad"
@@ -282,4 +282,19 @@ describe("in a fight", () => {
     expect(controls.isFastForward!()).toBe(true)
     expect(fight.isFastForward!()).toBe(false)
   })
+})
+
+it("leaves the keys to a window over the fight while that is open", () => {
+  const taken = vi.fn(() => ({ choice: "take 2", isWay: true }))
+  fight.dispose()
+  fight = createFightControls(controls, {
+    ...{ gamepads: () => pads, hasFocus: () => true, now: () => time },
+    opened: { update: () => {}, take: taken },
+  })
+  fight.begin({
+    aimAt,
+    look: () => ({ arena: ARENAS.front, yard, id: "ann" }),
+  })
+  key("keydown", "KeyD")
+  expect(take()).toMatchObject({ moveX: 0, moveY: 0, choice: "take 2" })
 })

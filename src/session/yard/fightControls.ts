@@ -3,11 +3,9 @@ import { helpedAim } from "@/src/sim/yard/aimHelp"
 import type { Arena } from "@/src/sim/yard/arena"
 import type { FightingInput, FightInput } from "@/src/sim/yard/input"
 import { YARD } from "@/src/sim/yard/numbers"
-import type { Night } from "@/src/sim/town/state"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
 import type { InputSource } from "@/src/session/devices"
-import { createPocket, type Pocket } from "./pocket"
 import {
   createFightKeys,
   createFightPad,
@@ -23,7 +21,6 @@ export type FightEyes = Readonly<{
     arena: Arena
     yard: Yard
     id: string
-    night?: Night
   }> | null
 }>
 
@@ -34,7 +31,22 @@ const LOOKS_AHEAD_MS = 400
 /** For so many steps a click still wants to shoot. A pistol is ready again by then. */
 const CLICK_STEPS = YARD.pistol.every - 1
 
-type FightOptions = PadOptions & Readonly<{ now?: () => number }>
+/**
+ * Something that takes the keys and the buttons for itself while it is open, such as a
+ * cupboard that one goes through. It hears of them before the fight does.
+ */
+export type Window = Readonly<{
+  /** Looks at the gamepads again. */
+  update: () => void
+  /**
+   * What is chosen in it in the next step, or null while it isn't open. `isWay` says that
+   * the directions of a gamepad's cross are held, which walk elsewhere.
+   */
+  take: () => Readonly<{ choice: string | null; isWay: boolean }> | null
+}>
+
+export type FightOptions = PadOptions &
+  Readonly<{ now?: () => number; opened?: Window }>
 
 export type FightControls = Omit<InputSource, "takeInput"> &
   Readonly<{
@@ -45,8 +57,6 @@ export type FightControls = Omit<InputSource, "takeInput"> &
     live: () => FightingInput
     /** What aims: the mouse has a pointer of its own, and a stick has none. */
     aimsBy: () => "mouse" | "stick"
-    /** What one does with what one has found: see pocket.ts. */
-    pocket: Pocket
     dispose: () => void
   }>
 
@@ -57,7 +67,7 @@ export type FightControls = Omit<InputSource, "takeInput"> &
  */
 export const createFightControls = (
   base: InputSource,
-  { now = () => performance.now(), ...pads }: FightOptions = {},
+  { now = () => performance.now(), opened, ...pads }: FightOptions = {},
 ): FightControls => {
   let eyes: FightEyes | null = null
   let aimsBy: "mouse" | "stick" = "mouse"
@@ -85,7 +95,6 @@ export const createFightControls = (
     now,
   )
   const pad = createFightPad(pads)
-  const pocket = createPocket(() => eyes?.look(), pads)
 
   /** Where they aim now. */
   const aimNow = (): number => {
@@ -119,7 +128,7 @@ export const createFightControls = (
       base.update()
       if (!eyes) return
       pad.update()
-      pocket.update()
+      opened?.update()
       if (pad.aims() !== null) turnedAt = now()
       if (pad.aims() !== null || pad.walks() !== null) moves("stick")
       if (pad.held().has("run")) runsByPad = true
@@ -138,7 +147,7 @@ export const createFightControls = (
       clicked = Math.max(0, clicked - 1)
       const seen = eyes.look()
       const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
-      const taken = pocket.take()
+      const taken = opened?.take()
       if (taken) {
         // A is for what the mark is on, Y for all of it, and B leaves it.
         for (const each of ["act", "reload", "swap"] as const)
@@ -190,9 +199,7 @@ export const createFightControls = (
       }
     },
     aimsBy: () => aimsBy,
-    pocket,
     dispose() {
-      pocket.dispose()
       keys.dispose()
       pad.dispose()
     },

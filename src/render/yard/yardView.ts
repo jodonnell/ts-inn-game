@@ -16,7 +16,7 @@ import { playedTown } from "@/src/sim/town/map/played"
 import { townOn } from "@/src/sim/town/map/town"
 import type { StreetState } from "@/src/sim/town/state"
 import { arenaOf } from "@/src/sim/town/arenaOf"
-import { ARENAS, type Arena } from "@/src/sim/yard/arena"
+import { ARENAS } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
@@ -54,6 +54,7 @@ import { createDrawnTime } from "./drawnTime"
 import type { Looks } from "./looks"
 import { createEffects } from "./effects"
 import { createFlying, createMarks, GUN } from "./flying"
+import type { YardPicture } from "./picture"
 import { createPlaces } from "./places"
 
 const UNITS = 3200
@@ -84,23 +85,13 @@ const BUILDS = 12
 /** and so long while something else is seen: people are still at the inn. */
 const BUILDS_ASIDE = 3
 
-/** A picture of the fight that was drawn, for what is over it. */
-export type YardPicture = Readonly<{
-  arena: Arena
-  yard: Yard
-  /** What else there is of a night in the town, and how late it is: see `minuteOf`. */
-  town?: StreetState["town"]
-  minute: number
-  /** Of the window. */
-  size: Readonly<{ width: number; height: number }>
-  /** The moment that is drawn, in steps. */
-  now: number
-  /** Where somebody or something is in the window. */
-  toScreen: (point: SpacePoint) => ScreenPoint
-  pixelsPerTile: number
-  /** Where a fighter or a guest is drawn, in tiles, by their id. */
-  placeOf: (id: string) => SpacePoint | undefined
-}>
+/** A picture of the street, or of any other fight, that was drawn. */
+export type StreetPicture = YardPicture &
+  Readonly<{
+    /** What else there is of a night in the town, and how late it is: see `minuteOf`. */
+    town?: StreetState["town"]
+    minute: number
+  }>
 
 export type MinuteOf = (state: StreetState) => number
 
@@ -118,7 +109,7 @@ type Options = Readonly<{
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
   container: HTMLElement
-  onDraw?: (picture: YardPicture) => void
+  onDraw?: (picture: StreetPicture) => void
   onHappening?: (what: Happening) => void
   /** What is heard of a town: a dog, or a shutter. */
   onHeard?: (what: Heard) => void

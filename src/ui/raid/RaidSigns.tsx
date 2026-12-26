@@ -1,7 +1,7 @@
 import { useRef } from "react"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import { heardFrom } from "@/src/sim/raid/hearing"
-import type { YardPictures } from "../yard/YardHud"
+import type { YardPictures } from "../yard/Over"
 import type { Locale } from "@/src/shared/ui/locale"
 import { LINES } from "../yard/yardWords"
 import { sayingOf } from "./saying"

@@ -4,7 +4,7 @@ import { GameHud, type Playing } from "./GameHud"
 import { ReportWarmUp } from "./ReportWarmUp"
 import { StartScreen, type Start } from "./StartScreen"
 import { TownHud } from "./town/TownHud"
-import { YardHud, type YardPlaying } from "./yard/YardHud"
+import { StreetYardHud, type StreetPlaying } from "./town/StreetYardHud"
 import { createWords, type Words } from "./words"
 import type { Locale } from "@/src/shared/ui/locale"
 
@@ -18,7 +18,7 @@ export type AppProps = Readonly<{
   /** The game under the UI, or null while there is none, as the notice says. */
   playing: Playing | null
   /** The fight under the UI, in place of a game at the inn. */
-  yard?: YardPlaying | null
+  yard?: StreetPlaying | null
   /** Told as each piece of what was brought home from the town is counted up. */
   onCount?: (piece: "piece" | "all") => void
   notice: Notice | null
@@ -73,7 +73,7 @@ export const App = ({
         />
       )}
       {yard && (
-        <YardHud
+        <StreetYardHud
           {...{ locale, words }}
           playing={yard}
           isLost={notice?.kind === "lost"}

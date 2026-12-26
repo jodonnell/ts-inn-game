@@ -12,6 +12,9 @@ export type Pictures<P> = Readonly<{
   watch: (listener: () => void) => () => void
 }>
 
+/** Pictures for who only looks at them. */
+export type PicturesSeen<P> = Omit<Pictures<P>, "show">
+
 export const createPictures = <P>(): Pictures<P> => {
   let latest: P | null = null
   const listeners = new Set<() => void>()
@@ -33,7 +36,7 @@ export const createPictures = <P>(): Pictures<P> => {
  * each drawing. It is for moving elements along with the game without rendering.
  */
 export const useEachPicture = <P>(
-  pictures: Pictures<P>,
+  pictures: PicturesSeen<P>,
   listener: (picture: P) => void,
 ) =>
   useLayoutEffect(() => {

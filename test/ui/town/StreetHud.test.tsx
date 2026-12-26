@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
-import type { YardPicture } from "@/src/render/yard/yardView"
+import type { StreetPicture } from "@/src/render/yard/yardView"
 import { createControls } from "@/src/session/controls"
 import type { Mark } from "@/src/session/yard/pocket"
 import { arenaOf } from "@/src/sim/town/arenaOf"
@@ -11,7 +11,7 @@ import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { createPictures } from "@/src/shared/ui/pictures"
 import { createWords } from "@/src/ui/words"
-import { YardHud } from "@/src/ui/yard/YardHud"
+import { StreetYardHud } from "@/src/ui/town/StreetYardHud"
 import { TOWN_WORDS } from "@/src/ui/town/townWords"
 import { begun, withTown } from "../../sim/town/days"
 
@@ -36,17 +36,20 @@ const out = (
   const state = goOut(first, town ?? first.town!)
   return withTown(state, { night: { ...state.town!.night!, ...more } })
 }
-const pictureOf = (state: WholeState, minute = 1300): YardPicture => ({
+const pictureOf = (state: WholeState, minute = 1300): StreetPicture => ({
   arena: arenaOf("street"),
   ...{ yard: state.yard!, town: state.town, minute, now: state.step + 500 },
   ...{ pixelsPerTile: 50, size: { width: 800, height: 600 } },
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),
   placeOf: () => ({ x: 1, y: 0, z: 1 }),
 })
-const mount = (state: WholeState, pictures = createPictures<YardPicture>()) => {
+const mount = (
+  state: WholeState,
+  pictures = createPictures<StreetPicture>(),
+) => {
   if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
-    <YardHud
+    <StreetYardHud
       {...{ locale: "en", words: createWords("en") }}
       playing={{
         ...{ playerId: "ann", pictures, controls: createControls([]), pocket },
@@ -106,7 +109,7 @@ it("keeps the mark for home clear of what is written, wherever that is", () => {
       const isIt = this.classList.contains("yard-own")
       return isIt ? (written as DOMRect) : new DOMRect()
     })
-  const pictures = createPictures<YardPicture>()
+  const pictures = createPictures<StreetPicture>()
   // Home is far off, up and to the left.
   const toScreen = () => ({ x: -4000, y: -3000 })
   pictures.show({ ...pictureOf(out()), toScreen })

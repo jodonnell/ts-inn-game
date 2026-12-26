@@ -1,15 +1,15 @@
 import {
   createYardView,
   type MinuteOf,
-  type YardPicture,
+  type StreetPicture,
   type YardScreen,
 } from "@/src/render/yard/yardView"
 import type { Looks } from "@/src/render/yard/looks"
 import { rainOn } from "@/src/render/town/sky"
-import type { Controls } from "@/src/session/controls"
+import type { MenuControls } from "@/src/session/devices"
 import type { Game } from "@/src/session/localGame"
 import type { StreetState } from "@/src/sim/town/state"
-import type { FightControls } from "@/src/session/yard/fightControls"
+import type { StreetControls } from "@/src/session/yard/streetControls"
 import { createPictures } from "@/src/shared/ui/pictures"
 import { arenaOf } from "@/src/sim/town/arenaOf"
 import { createRaidAudio, type RaidAudio } from "../raid/raidAudio"
@@ -26,8 +26,8 @@ type YardOptions = Readonly<{
   minuteOf?: MinuteOf
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
-  fight: FightControls
-  controls: Controls
+  fight: StreetControls
+  controls: MenuControls
   container: HTMLElement
   /** In which language what is written in a town is. */
   locale: Locale
@@ -54,7 +54,7 @@ export const showYard = ({
   minuteOf,
   forStreet,
 }: YardOptions) => {
-  const pictures = createPictures<YardPicture>()
+  const pictures = createPictures<StreetPicture>()
   const { classList } = document.documentElement
   let isByStick = false
   let audio: ReturnType<typeof createYardAudio> | null = null

@@ -5,13 +5,13 @@ import {
   type CSSProperties,
   type RefObject,
 } from "react"
-import type { YardPicture } from "@/src/render/yard/yardView"
+import type { StreetPicture } from "@/src/render/yard/yardView"
 import type { Mark, Pocket } from "@/src/session/yard/pocket"
 import { FOUND } from "@/src/sim/town/gives"
 import { NIGHT } from "@/src/sim/town/numbers"
 import type { LootId } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
-import type { Pictures } from "@/src/shared/ui/pictures"
+import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
 import { atEdge, type Box } from "./edge"
@@ -20,7 +20,7 @@ import type { Open, StreetHud as StreetHudState } from "./townHud"
 import { TOWN_WORDS, type TownWords } from "./townWords"
 import "./town.css"
 
-type Shown = Pictures<YardPicture>
+type Shown = PicturesSeen<StreetPicture>
 
 const UNITS = 3200
 /** All that is written over the street and stays where it is: marks keep clear of it. */
@@ -67,7 +67,7 @@ const EdgeMark = ({
   writtenRef: RefObject<readonly Box[]>
   kind: "home" | "bag"
   label: string
-  at: (picture: YardPicture) => Readonly<{ x: number; y: number }> | null
+  at: (picture: StreetPicture) => Readonly<{ x: number; y: number }> | null
 }>) => {
   const ref = useRef<HTMLDivElement>(null)
   const arrow = useRef<HTMLElement>(null)
@@ -308,7 +308,7 @@ export const StreetHud = ({
 }
 
 /** For how far the baker is out of what they are shut into, from 0 to 1. */
-export const freedShare = ({ town }: YardPicture): number | null => {
+export const freedShare = ({ town }: StreetPicture): number | null => {
   const baker = town?.night?.baker
   return baker?.does === "waits" && baker.helped > 0
     ? baker.helped / NIGHT.baker.helped
