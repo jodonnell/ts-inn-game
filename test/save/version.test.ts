@@ -31,6 +31,7 @@ import { tick } from "@/src/sim/tick"
 import { WRAPPERS } from "@/src/sim/wrappers"
 import { bringSnow } from "@/src/sim/snowballs"
 import { blownTo, WIND } from "@/src/sim/wind"
+import { roomAt, type Place } from "@/src/sim/world"
 import {
   at,
   DAY,
@@ -232,16 +233,38 @@ const numbers = () => {
   }
 }
 
+/** The same, with every place in it counted from the corner of its room. */
+const fromCorner = (room: string, data: unknown): unknown => {
+  if (Array.isArray(data)) return data.map((each) => fromCorner(room, each))
+  if (typeof data !== "object" || data === null) return data
+  const { x, y } = innWorld.rooms[room]
+  return Object.fromEntries(
+    Object.entries(data).map(([key, value]) => [
+      key,
+      key === "x"
+        ? value - x
+        : key === "y"
+          ? value - y
+          : fromCorner(room, value),
+    ]),
+  )
+}
+
+const spotOf = (place: Place) => {
+  const room = roomAt(innWorld, place)
+  return { room, at: fromCorner(room, place) }
+}
+
 /**
- * The place of each room in the inn and its size, and a hash of all that people
- * can't walk through.
+ * The size of each room, and a hash of all that people can't walk through. Where a room is
+ * in the inn makes no difference to a save.
  */
 const rooms = () =>
   Object.fromEntries(
     Object.entries(innWorld.rooms).map(([name, room]) => {
-      const { x, y, width, height, walls, furniture, fixtures, junk } = room
-      const solid = hashOf([walls, furniture, fixtures, ...(junk ?? [])])
-      return [name, `${width} x ${height} at ${x}, ${y}, ${solid}`]
+      const { width, height, walls, furniture, fixtures, junk } = room
+      const solid = [walls, furniture, fixtures, ...(junk ?? [])]
+      return [name, `${width} x ${height}, ${hashOf(fromCorner(name, solid))}`]
     }),
   )
 
@@ -2496,34 +2519,38 @@ it("has a new version whenever older saves may not fit any more", () => {
       plans: plansIn(states),
       numbers: numbers(),
       ...{ rooms: rooms(), runDown: runDown() },
-      ...{ guestRooms: Object.keys(guestRooms), desk, counter, wayOut },
+      guestRooms: Object.keys(guestRooms),
+      counter: fromCorner(counter!.room, counter),
+      ...{ desk: spotOf(desk), wayOut: spotOf(wayOut!) },
       seats: seats.map(({ id }) => id),
-      coffee,
+      coffee: { ...coffee, beside: spotOf(coffee!.beside) },
     },
     "Would an older save be refused now, or does a save say something in " +
       "another way? Or would somebody in it be stuck in a wall or furniture, or " +
       "wait at the wrong place? If so, raise SAVE_VERSION in src/save/format.ts: " +
       "older saves are refused, not upgraded, and players have some, so rather " +
-      "change it so that they still fit. A room that has only moved needs " +
-      "nothing, as saves keep places by room. And does anything new say " +
+      "change it so that they still fit. And does anything new say " +
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
     shape: SHAPE,
     runDown: ["54, 59892cdbf83c", "61, 75e91f3ffd3c"],
     counter: {
-      behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
-      front: { height: 3200, width: 41600, x: 166400, y: 54400 },
+      behind: { height: 6400, width: 22400, x: 3200, y: 16000 },
+      front: { height: 3200, width: 41600, x: 3200, y: 25600 },
       room: "lobby",
     },
-    desk: { x: 179200, y: 56320 },
-    wayOut: { x: 228160, y: 35200 },
+    desk: { room: "lobby", at: { x: 16000, y: 27520 } },
+    wayOut: { room: "street", at: { x: 36160, y: 9600 } },
     guestRooms: ["room-1", "room-2", "room-3", "room-4", "room-5"],
     seats: [
       ...["settee-1", "settee-2", "armchair-1", "armchair-2"],
       ...["games-1", "games-2"],
     ],
-    coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
+    coffee: {
+      machine: MACHINE,
+      beside: { room: "lobby", at: { x: 43199, y: 24000 } },
+    },
     numbers: {
       valuerSteps: [100, 400],
       wantsOut: [100_000, { from: 180, to: 480 }],
@@ -2662,23 +2689,23 @@ it("has a new version whenever older saves may not fit any more", () => {
       "walk",
     ]) as unknown,
     rooms: {
-      cellar: "44800 x 32000 at 137600, 80000, 2491f955898c",
-      hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
-      lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
-      kitchen: "38400 x 19200 at 179200, 73600, c89c38c795a7",
-      "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
-      "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",
-      "room-3-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",
-      "room-1": "57600 x 51200 at 108800, 0, 4be1b34bcb22",
-      "room-1-bathroom": "19200 x 41600 at 108800, 0, c972d3659003",
-      "room-5": "48000 x 51200 at 0, 0, 273595813559",
-      "room-5-bathroom": "19200 x 41600 at 0, 0, 5c8b85687d58",
-      "room-2": "48000 x 32000 at 70400, 64000, fd090052ba93",
-      "room-2-bathroom": "19200 x 41600 at 70400, 48000, cb9667fb2753",
-      "room-4": "48000 x 32000 at 16000, 64000, c5b65df152f4",
-      "room-4-bathroom": "19200 x 41600 at 16000, 48000, ec3d023818ea",
-      street: "41600 x 16000 at 192000, 25600, 42f0da679ddf",
-      "supply-closet": "38400 x 19200 at 124800, 64000, 4aa967386721",
+      cellar: "44800 x 32000, 05d271c1ad38",
+      hallway: "166400 x 35200, d8d1a9867ddd",
+      lobby: "51200 x 48000, 92281ba83dbb",
+      kitchen: "38400 x 19200, ff6fc6281b45",
+      "manager-room": "32000 x 32000, 48e4075cf1ca",
+      "room-3": "48000 x 51200, 7c606a496489",
+      "room-3-bathroom": "19200 x 41600, 5c8b85687d58",
+      "room-1": "57600 x 51200, c9fbfe3072e9",
+      "room-1-bathroom": "19200 x 41600, 5c8b85687d58",
+      "room-5": "48000 x 51200, 273595813559",
+      "room-5-bathroom": "19200 x 41600, 5c8b85687d58",
+      "room-2": "48000 x 32000, 3187021550ae",
+      "room-2-bathroom": "19200 x 41600, 5c8b85687d58",
+      "room-4": "48000 x 32000, 54991940d39d",
+      "room-4-bathroom": "19200 x 41600, 5c8b85687d58",
+      street: "41600 x 16000, 7b83c9d8ede7",
+      "supply-closet": "38400 x 19200, beb8ab3fa63c",
     },
   })
 })
