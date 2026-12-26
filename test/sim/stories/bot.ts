@@ -55,7 +55,7 @@ const isBusy = ({ stories, players, phone, guests, wedding }: GameState) =>
   wedding !== null
 
 /** What it does before a step, by being beside whoever it is about. */
-const acted = (state: GameState, { picks, gives, finds }: Bot): GameState => {
+export const acted = (state: GameState, { picks, gives, finds }: Bot): GameState => {
   const [player] = state.players
   if (player.talk || player.away || player.inBed !== undefined) return state
   const { id } = player
@@ -97,7 +97,7 @@ const acted = (state: GameState, { picks, gives, finds }: Bot): GameState => {
 }
 
 /** What it says, once it can. */
-const inputOf = (state: GameState, bot: Bot): PlayerInput => {
+export const inputOf = (state: GameState, bot: Bot): PlayerInput => {
   const { dropsOut, opens } = bot
   const [{ talk, away }] = state.players
   const isAsked =

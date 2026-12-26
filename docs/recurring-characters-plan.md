@@ -394,7 +394,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 12 All six
 
-- [ ] 12.1 **A bot plays six weeks** in many games, with choices drawn by chance. Every story ends in each, no beat waits for longer than a week
+- [x] 12.1 **A bot plays six weeks** in many games, with choices drawn by chance. Every story ends in each, no beat waits for longer than a week
       while its story may go on, and no two get in each other's way.
 - [ ] 12.2 **Play it.** Is it noticed that something follows from what one did? Is there time for it beside the work? Does one look forward to
       somebody coming back?

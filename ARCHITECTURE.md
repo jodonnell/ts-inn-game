@@ -112,7 +112,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   or something among the staff. `beats.ts` picks the beat of a day from what was done in those before it, and knows no
   story by name; `list.ts` has all there are. A beat takes the place of the second event of its day (`today.ts`), begins
   as `troubles.due` says, and none comes twice. How many go on at a time, and how long a beat waits for what it needs, is in
-  `config/stories.ts`, as are the numbers of each story.
+  `config/stories.ts`, as are the numbers of each story. A story that has begun goes on before another begins. A beat that is
+  `isBooked` comes on its very day, and keeps events away that don't go with it.
   - `stories` in the state (`memory.ts`) has the beats that came, on which day, and what players did in each (`did`).
     While a beat isn't `over` nothing follows it, so every story has to end each of its beats by itself, whatever players do.
   - **Who comes** is either a guest with a name, let in by `guestCalled` or `comeIn` in `visits.ts`, with a nature from
@@ -122,6 +123,16 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     `toTell` says that line as they are talked to. `answers.ts` tells the story what was answered, and that nobody did.
     Calls on the phone are in `calls.ts`, and things that are left in a room in `things.ts`.
   - **What stays** hangs on the board behind the desk (`board.ts`, drawn in `storyBoard.ts`).
+  - **What lies about for a story** (`things.ts`, `keepsakes.ts`) is a keepsake that players carry, keep behind the desk, give
+    back or throw away.
+  - **What Sally and Lyle tell** (`staff.ts`) is in `stories.tells` until somebody asks them. Their quarrels as they meet are in
+    `quarrels.ts`, his offer in `offer.ts`, and how it ends for them in `bothEnds.ts`.
+  - **Ida Thripp's room** (`panel.ts`) is one of those that are open, and what she remembers of it goes by how the inn is
+    built: near the phone or not, on the sunny side or not. A new room has clues by itself. Her case is in `suitcase.ts`.
+  - **The letters of the bank** (`letters.ts`) are worked out for each evening from the beats and from what is owed. What is
+    taken off the mortgage is in `relief.ts`. Its director goes round as the inspector does (`inspector.isFromBank`), and is
+    drawn and heard as one of the cast.
+  - **What Dot Marsh says** (`dot.ts`, `hints.ts`) has a line for each beat of all stories, or the type check fails.
 - **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.
   Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
   **To try a beat**, ask for it as for an event: `?event=affair-3`. Its `tryOut` has what was done before it, by more names if

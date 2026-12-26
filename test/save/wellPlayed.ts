@@ -92,6 +92,10 @@ const withEveningOver = (state: GameState): GameState => {
 /** How often they see to it all, in steps. */
 const EVERY = 5 * CONFIG.stepsPerSecond
 
+/** What is due seen to, all at once. */
+export const seenTo = (state: GameState): GameState =>
+  withEveningOver(withAllDone(withBillsPaid(withOpenRoomsLet(state))))
+
 /** Every state of it, one after another. A night is over in a few. */
 export function* wellPlayedGame(seed: number): Generator<GameState> {
   let state = createGame(world, { seed, players: ["p1", "p2"] })
@@ -101,6 +105,6 @@ export function* wellPlayedGame(seed: number): Generator<GameState> {
     state = tick(world, state, {})
     if (state.step < next) continue
     next = state.step + EVERY
-    state = withEveningOver(withAllDone(withBillsPaid(withOpenRoomsLet(state))))
+    state = seenTo(state)
   }
 }
