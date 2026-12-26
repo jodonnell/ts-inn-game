@@ -1,47 +1,56 @@
 # Playing the inn by hand
 
 Played on 2026-12-26 in a browser on a cloud VM, by somebody who only looked, listened and pressed keys.
-**This is a first version: two games of the three are played, the second up to the afternoon of its fourth day.**
-What is still to come: the last of game 2, the game with two windows, and more events and stories, all with the
-`main` that has the new kitchen, seats, stove and check-in. What is said here is of the `main` of the morning.
+Three games of four days: a newcomer's, one played with care, and one with two windows for two players.
+After that a look at the kitchen, the wing, the floor above and some stories, with money from Shift+M.
 
-## The answer so far
+## The answer
 
-- **Is it manageable?** The first day yes. The second day just about. From the third day not alone: the phone, the desk
-  and the luggage take all the time there is, and rooms, cobwebs and floorboards get none. Both games couldn't pay the
-  bank on Sunday evening, the one of the newcomer and the one that was played with care.
-- **Is it fun?** Very, whenever something happens to somebody: the children, Bob, the ring, the lost guest in the wardrobe,
-  the box with the mother. The words are the best of the game. The errands between them are less so.
-- **Until when?** Until Sunday noon. Then guests leave one star whatever one does, and there is no money to buy the help
-  that would change it.
+- **Alone, is it manageable?** Friday yes. Saturday just about. From Sunday on no: phone, desk and luggage take all the
+  time there is, and rooms, cobwebs and floorboards get none.
+- **For two?** Yes. With one at the desk and one in the rooms, the inn was clean before noon each day, and the bank was
+  paid in full on Monday. It was too quiet at times.
+- **Is the money fair?** No. All three games fell short on Sunday evening: they took in $20, $20 and $0. Alone, no
+  game got out of debt again.
+- **Is it fun?** Very, whenever something happens to somebody. The words are the best of the game. The errands between
+  are less so.
+- **One more day?** For two, yes, each evening. Alone until Sunday, and then only to see what the guests are up to.
+
+The same kind of guest shows it best. Who stayed in Room 2 from Friday to Monday paid $80 and one star with one player,
+and $225 and four stars with two.
 
 ## The ten things most worth changing
 
-1. **There are more errands than time from the third day on.** On the second day of game 2 the phone rang nine times
-   between 9:50 and 21:21, some every 45 real seconds. Each errand takes 20 to 45 seconds, mostly walking. Fewer calls
-   for a single player would do most, or a second thing that may be done on the same walk.
-2. **Sunday can't be paid.** Both games took in $20 on Sunday, from one guest, as the others stayed until Monday. The
-   bill was $150. After that the shop is closed to who owes the bank, just when help is needed. Let some guests pay by
-   the night, or let the mortgage start to climb later.
-3. **Long stays end in one star.** Rooms 1, 2 and 4 of game 2 had every call answered but one, and left $248 of the $620
-   that the report had promised. Small annoyances (cobwebs, boards, open doors) add up over days and nothing takes them
-   away again. Let a good deed wipe out a bad one, or count only the last day.
-4. **Guests give the wrong reason for a room they turn down.** Three times "there was still stuff on the floor" or "the
-   bed wasn't made" was not so: the cat lay on a made bed ([picture](playtest-hands/cat-on-bed.jpg)), the towels were in the wash, and a sock of that
-   room lay in the lobby behind the stove. Let them say what it is, and don't count what lies elsewhere.
-5. **Guests at the desk leave after 20 to 30 seconds**, and the way from Room 3 takes 8 to 10. Whoever strips a bed or
-   holds a suitcase when the bell goes often comes too late. A guest worth $180 who had booked by phone left like that.
-   Those who booked should wait longer.
-6. **Who brings at night what was asked for is shouted at.** "Get out of my room!" came for the luggage that they had
-   asked for at 21:59, brought at 23:27, and it seems for a towel, too.
-7. **E does something else than what is meant** when things lie close together. A bin can't be emptied while a towel lies
-   beside it ([picture](playtest-hands/bin-behind-litter.jpg)), the shelf can't be reached while Sally stands there, and a cup before the dryer goes first.
-8. **What a room still lacks isn't said.** The newcomer was told on three evenings that the master bedroom wasn't made
-   up. It only lacked towels. One word more would do: "The master bedroom has no clean towels."
-9. **The pillow behind the desk** ([picture](playtest-hands/pillow-behind-desk.jpg)) can only be picked up from one spot below the key rack. Standing on it
-   nothing happens, as E is kept for guests there. It lay there for two days.
-10. **Nothing glows with laundry in hand while the washer runs** ([picture](playtest-hands/nothing-glows.jpg)). A newcomer stands there with it. That
-    it may be put on the floor is the one thing to know.
+1. **Sunday can't be paid, and there is no way back.** Most guests stay until Monday, so Sunday brings $20 or nothing,
+   and the bill is $150. Who owes the bank can buy nothing and repair no room. Game 2 owed $116, $43 and then $189. For
+   Wednesday $429 was due, with $230 to come in at the very best. I would have somebody check out each Sunday, have the
+   mortgage climb from Tuesday on, and let who is in debt still repair a room.
+2. **Alone there are more errands than time from the third day on.** On the second day of game 2 the phone rang nine
+   times, and some calls came 45 real seconds apart. Each errand takes 20 to 45 seconds, mostly walking. I would have fewer
+   calls and walk-ins for one player than for two.
+3. **Long stays end in one star.** Rooms 1, 2 and 4 of game 2 had nearly every call answered and left $248 of the $620
+   that the report had promised. Cobwebs, boards, noise and open doors add up over the days, and nothing takes them away
+   again. I would let a good deed wipe out a bad one, or count only the last day or two.
+4. **The storm closes one or two rooms on Saturday morning**, before anybody can have done anything against it. That
+   leaves three rooms to pay for five, and wood for a repair costs a player alone 1.5 minutes of holding E, which they don't have.
+   I would close one at the most, and not in the first three days for a player alone.
+5. **Guests at the desk leave after 20 to 45 seconds**, and the way from Room 3 takes 8 to 10. Whoever strips a bed or is
+   on the phone as the bell goes comes too late. A guest worth $180, who had booked by phone, left like that. I would
+   have those who booked wait much longer, and nobody get cross while one is on the phone.
+6. **Guests give the wrong reason for a room they turn down.** Three times "there was still stuff on the floor" or "the bed
+   wasn't made" was not so: the cat lay on a made bed ([picture](playtest-hands/cat-on-bed.jpg)), the towels were in the
+   wash, and a sock of that room lay in the lobby behind the stove. Let them say what it is.
+7. **E does something else than what is meant** when things are close together. A bin can't be emptied while a towel lies
+   beside it ([picture](playtest-hands/bin-behind-litter.jpg)), the shelf can't be reached while Sally stands there, the
+   first thing on the floor goes before the washer, and in the kitchen one makes toast in place of taking a tray.
+8. **It is silent where a word is needed.** The key of a room with RESERVED on it can't be taken, and nothing says so. "The
+   master bedroom isn't made up" came three evenings in a row, when it only lacked towels. A walk-in whom one has
+   promised a room waits for a key that can't be taken with a suitcase in hand.
+9. **Who brings what was asked for is shouted at.** "Get out of my room!" came for luggage they had asked for, for a towel, and
+   as one unblocked the toilet they had phoned about. Let them grumble, but not that.
+10. **For two it is all or nothing.** On Saturday nobody came or phoned between 11:10 and 15:40, nearly three real minutes, and
+    on Sunday morning it was the same. Then from 16:00 the phone rang every 40 seconds and seven suitcases stayed in the lobby
+    until ten. I would spread that.
 
 ## Funny or good, and should stay
 
@@ -52,6 +61,15 @@ What is still to come: the last of game 2, the game with two windows, and more e
   [wardrobe of another room](playtest-hands/snoring-wardrobe.jpg). The best of all searches, as sound and picture lead there.
 - The [ring](playtest-hands/ring.jpg) in the drain. One always knows what to do.
 - The [box on the desk](playtest-hands/box-on-desk.jpg), and "Somebody's mother is on the floor". Who it is for [glows](playtest-hands/mothers-box.jpg).
+- The [walking washer](playtest-hands/washer-in-hallway.jpg). "Get it against the wall! Pull the plug!" Two can catch it, one hardly. Nobody says
+  where it stands once it has stopped, though, and without it there are no towels.
+- The caller who waits [in the wrong lobby](playtest-hands/wrong-lobby.jpg). "There's only me." One asks what they see and hear, and finds out: "You're at
+  the Old Mill." A riddle that is solved by listening.
+- "I booked Room 2 for today. Weeks ago! I had it LAMINATED!" ([picture](playtest-hands/laminated.jpg)) "Of last year, all right. The traffic!"
+- The bank's last letter: "We have financed chicken coops with better managers and cleaner sheets. No regards, the bank."
+- The kitchen. [Slips on the wall](playtest-hands/breakfast-slips.jpg) say room, dish and time at a glance. "There you are. I nearly ate the pillow."
+- "So it's 50 a night." as they take the key, and yes or no at the desk. Both are clearer than what was there in the morning.
+- The sleepwalker at two in the morning. "…And a trout. Is this my stop?"
 - "MY LUGGAGE! Did you SELL it?", "Clean sheets? Don't ask.", "I'd got used to the smell.", the letters of the bank.
 - The [cart](playtest-hands/cart.jpg) for luggage with numbers of the rooms on it. Nothing tells that it can be used, though.
 - The [guests who fight](playtest-hands/two-at-the-desk.jpg) over the master bedroom, the [soaked one](playtest-hands/soaked-guest.jpg), the [power](playtest-hands/power-out.jpg) and the [flood](playtest-hands/flood.jpg).
@@ -79,6 +97,20 @@ What is still to come: the last of game 2, the game with two windows, and more e
 
 It bought running shoes and linen, then broom, hammer, door closers and cookies. On Sunday a room number fell off a door
 ([picture](playtest-hands/number-off-door.jpg)), and guests walked into each other's rooms: funny, once one knows why.
+
+From Monday afternoon on it was played with the `main` of the afternoon.
+
+### Game 3: two windows, one at the desk and one in the rooms
+
+| Day         | Taken in | Money after the bill and the shop | Stars      | Mood                                                                                                         |
+| ----------- | -------- | --------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| 2, Saturday | $336     | $138                              | 5, 4, 3, 3 | All done by noon. Then the one at the desk is bored for hours, while the other breaks up beds in the cellar. |
+| 3, Sunday   | $0       | $0, owes $12                      | none       | Four rooms ready, and nobody checks out. Too quiet until eleven, too much after four.                        |
+| 4, Monday   | $255     | $12, all paid, Room 5 repaired    | 4, 2       | The washer walks out of the closet. Good fun.                                                                |
+| 5, Tuesday  | $123     | $0, owes $87                      | 2          | A storm, no light, and somebody who waits in the wrong lobby. Great. Four guests went before they had a key. |
+
+Of the guests who were lost there, about half were the fault of the tools, see below. With two it feels like a different and better game.
+They wait for each other with the report and the bill. That works, and it says that the other is still reading.
 
 ## Bugs
 
