@@ -22,11 +22,12 @@ const doingOf = (
 }
 
 const asGuest = (who: Townsperson, step: number): Guest => {
-  const { id, look, place, seat, bar, says } = who
+  const { id, look, place, seat, bar, says, tipsy } = who
   return {
     ...{ ...AS_GUEST, id, look, place, bar, room: null },
     ...(seat !== undefined && { seat }),
     ...(says && step >= says.since && { says }),
+    ...(tipsy && { tipsy }),
     ...doingOf(who, step),
   }
 }

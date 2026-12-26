@@ -11,7 +11,8 @@ import { isSaidBy } from "./speech"
 import { isReeking } from "./stench"
 import { isStormedIn } from "./storm"
 import { walkToGoal } from "./strolling"
-import { distance, roomAt, type Place, type World } from "./world"
+import { askToHush, keepQuiet, singOn, type HushTap } from "./singing"
+import { distance, isInStreet, roomAt, type Place, type World } from "./world"
 
 /*
  * People from the town, who come into the bar for a drink. In the evening they come in from the
@@ -179,10 +180,18 @@ const isTimeToGo = (
   )
 }
 
-/** Somebody who gets up from their seat to go home, */
-const getUp = (who: Townsperson, since: number): Townsperson => ({
+const isDrunk = ({ bar }: Townsperson, config: Config) =>
+  (bar.had ?? 0) >= config.bar.drunkFrom
+
+/** Somebody who gets up from their seat to go home, drunk or not, */
+const getUp = (
+  who: Townsperson,
+  since: number,
+  config: Config,
+): Townsperson => ({
   ...{ ...who, does: "rises", since },
   bar: settledUp(who.bar),
+  ...(isDrunk(who, config) && { tipsy: { voice: "loudly" } }),
 })
 
 /** or who goes from where they are. */
@@ -217,21 +226,22 @@ const sitOn = (
     case "inVain": {
       const isAlone = whoIsInBar(world, state).length === 0
       const line = isAlone ? TOWN_LINES.nobody : TOWN_LINES.waited
-      const goes = saying(getUp(who, step), line, step)
+      const goes = saying(getUp(who, step, config), line, step)
       return { who: goes, doors, random, was: "vain" }
     }
     case "hadEnough": {
       const was = who.bar.had ? { was: "pleased" as const } : {}
-      // Such as that they were only warming up
-      if (who.says && !isSaidBy(who.says, step, config))
-        return { who: getUp(who, step), doors, random, ...was }
-      const drawn = randomBelow(random, TOWN_LINES.leaves.length)
       const isKept = isKeptHome(state, world.bar!, now, config)
+      // Such as that they were only warming up
+      const isSaying = who.says && !isSaidBy(who.says, step, config)
+      if (isSaying || (isDrunk(who, config) && !isKept))
+        return { who: getUp(who, step, config), doors, random, ...was }
+      const drawn = randomBelow(random, TOWN_LINES.leaves.length)
       const line = isKept
         ? TOWN_LINES.notTonight
         : TOWN_LINES.leaves[drawn.value]
       return {
-        ...{ who: saying(getUp(who, step), line, step), doors },
+        ...{ who: saying(getUp(who, step, config), line, step), doors },
         ...{ random: drawn.random, ...was },
       }
     }
@@ -251,6 +261,21 @@ const rise = (
   return { who: { ...goHome(who, step), place }, doors, random }
 }
 
+/** Who is drunk a line further in their song, or quiet, as they were asked to be. */
+const sing = (
+  world: World,
+  who: Townsperson,
+  step: number,
+  config: Config,
+): Townsperson => {
+  const { tipsy, says, place } = who
+  if (!tipsy || isInStreet(world, place)) return who
+  if (!tipsy.voice) return keepQuiet(who, tipsy, step, config)
+  const isSaying = says && !isSaidBy(says, step, config)
+  return isSaying ? who : singOn(who, tipsy.voice, step, config)
+}
+
+/** On their way home. Who sings is slower. */
 const leave = (
   world: World,
   state: GameState,
@@ -258,10 +283,27 @@ const leave = (
   random: number,
   config: Config,
 ): Turn => {
+  const paced = who.tipsy
+    ? { ...config, guestSpeed: config.singing.speed }
+    : config
   const { moved, isThere, doors } = walk(
-    ...([world, state, who, world.wayOut!, config] as const),
+    ...([world, state, who, world.wayOut!, paced] as const),
   )
-  return { who: isThere ? null : moved, doors, random }
+  const goes = isThere ? null : sing(world, moved, state.step, config)
+  return { who: goes, doors, random }
+}
+
+/** The bar once a player has asked somebody from the town to keep it down. */
+export const hushTown = (
+  bar: GameState["bar"],
+  tap: HushTap,
+  since: number,
+): GameState["bar"] => {
+  if (!bar?.town) return bar
+  const people = askToHush(bar.town.people, tap, since)
+  return people === bar.town.people
+    ? bar
+    : { ...bar, town: { ...bar.town, people } }
 }
 
 const TURNS = { comes: comeIn, sits: sitOn, rises: rise, leaves: leave }

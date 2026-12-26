@@ -36,6 +36,7 @@ import { meetOwner } from "./shoe"
 import { apologize } from "./shoeSorry"
 import { buy } from "./shop"
 import { askToHush } from "./singing"
+import { hushTown } from "./townspeople"
 import { tapTeeth } from "./teeth"
 import { hushFight, throwBack } from "./snowTaps"
 import { takeHold } from "./spareBed"
@@ -279,6 +280,7 @@ export const settle = (
           return {
             ...current,
             guests: askToHush(current.guests, did, step + 1),
+            bar: hushTown(current.bar, did, step + 1),
           }
         case "scare":
         case "water":

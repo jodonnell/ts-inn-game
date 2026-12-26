@@ -45,7 +45,6 @@ import type {
   Outing,
   Rising,
   Sleepwalking,
-  Tipsy,
   Upset,
   Wish,
   Wrong,
@@ -53,7 +52,7 @@ import type {
 import { isDownstairs, type Reason } from "../stays"
 import { hidingPlaces } from "../vanished"
 import { findRoom, isInStreet, roomAt, type Place, type World } from "../world"
-import { visitIn } from "./bar"
+import { tipsyIn, visitIn } from "./bar"
 import {
   type Is,
   MOST_STEPS,
@@ -269,19 +268,7 @@ const doingBy = (config: Config) => {
     isFleeing(data) ||
     isAsleepAbout(data)
 
-  const { again, wakes } = config.singing
-  /** They sing, or were asked not to. Who has begun again doesn't once more. */
-  const isTipsy = where(
-    recordOf<Tipsy>({
-      voice: maybe(keyOf(wakes)),
-      hushed: maybe(isStep),
-      again: maybe(whole(again.after.from, again.after.to - 1)),
-    }),
-    (tipsy) =>
-      (tipsy.voice === undefined) === (tipsy.hushed !== undefined) &&
-      !(tipsy.voice === "softly" && tipsy.again !== undefined),
-  )
-
+  const isTipsy = tipsyIn(config)
   const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
     data === "noticed" || isStep(data)
   const isExpected = (data: unknown): data is NonNullable<Guest["expects"]> =>

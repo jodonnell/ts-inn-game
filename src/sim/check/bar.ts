@@ -1,5 +1,13 @@
 import type { Config } from "../config"
-import type { Bar, Drink, Glass, Guest, Town, Townsperson } from "../state"
+import type {
+  Bar,
+  Drink,
+  Glass,
+  Guest,
+  Tipsy,
+  Town,
+  Townsperson,
+} from "../state"
 import type { World } from "../world"
 import {
   areOf,
@@ -35,6 +43,19 @@ export const visitIn = ({ bar }: Config): Is<NonNullable<Guest["bar"]>> => {
   )
 }
 
+/** Whether data is how somebody sings, or was asked not to. Who has begun again doesn't once more. */
+export const tipsyIn = ({ singing: { again, wakes } }: Config): Is<Tipsy> =>
+  where(
+    recordOf<Tipsy>({
+      voice: maybe(keyOf(wakes)),
+      hushed: maybe(isStep),
+      again: maybe(whole(again.after.from, again.after.to - 1)),
+    }),
+    (tipsy) =>
+      (tipsy.voice === undefined) === (tipsy.hushed !== undefined) &&
+      !(tipsy.voice === "softly" && tipsy.again !== undefined),
+  )
+
 /** Whether data is those from the town. */
 const townIn = (world: World, config: Config): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
@@ -50,7 +71,7 @@ const townIn = (world: World, config: Config): Is<Town> => {
       seat: maybe(keyOf(Object.fromEntries(seats))),
       bar: visitIn(config),
       says: maybe(isSaid),
-      with: maybe(isId),
+      ...{ tipsy: maybe(tipsyIn(config)), with: maybe(isId) },
     }),
     ({ does, seat, bar }) =>
       (does === "comes" || (does === "leaves") === (seat === undefined)) &&
