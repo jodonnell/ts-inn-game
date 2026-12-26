@@ -1397,6 +1397,9 @@ const brokenBedInInn = (world: World, saved: unknown) => {
   return { ...saved, spare: inInn(world, spare) }
 }
 
+/** How far from its corner anything that lies on a floor surely is, however small */
+const ON_THING = CONFIG.unitsPerTile / 4
+
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
 
@@ -1504,6 +1507,23 @@ export const placedInInn =
         ) ?? place
       )
     }
+    /**
+     * Where something lies: right there, unless junk that is left or a rail of the cellar is
+     * on it now, as that room has changed. Then it is as near as anybody can stand.
+     */
+    const lyingSpot = (at: RoomPlace): Place => {
+      const place = inInn(world, at)
+      if (at.room !== world.cellar) return place
+      const { furniture, junk: all = [] } = world.rooms[at.room]
+      const on = { x: place.x + ON_THING, y: place.y + ON_THING }
+      const isUnder = [
+        ...furniture,
+        ...all.filter(({ id }) => junk[id] !== "gone"),
+      ].some((each) => isWithin(on, each))
+      if (!isUnder) return place
+      const { x, y } = standingSpot(at.room, on)
+      return { ...place, x: x - ON_THING, y: y - ON_THING }
+    }
     const thingsInInn = (things: unknown) =>
       Object.fromEntries(
         Object.entries(
@@ -1512,7 +1532,7 @@ export const placedInInn =
           id,
           at.room === undefined
             ? at
-            : { kind: "floor", ...inInn(world, at as RoomPlace) },
+            : { kind: "floor", ...lyingSpot(at as RoomPlace) },
         ]),
       )
     const withPlace = <T extends Placed>(each: T) => ({

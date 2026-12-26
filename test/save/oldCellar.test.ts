@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import { isStuckIn } from "@/src/sim/walking"
-import { box, roomAt } from "@/src/sim/world"
+import { box, roomAt, type Place, type Rect } from "@/src/sim/world"
 
 /*
  * A game that was saved while the cellar was on the same level as the supply closet: two players
@@ -90,6 +90,39 @@ describe("a game saved before the cellar had stairs", () => {
           isStuckIn(world, read.doors, ann.place, CONFIG, read.junk),
           `${place.x / TILE}, ${place.y / TILE}`,
         ).toBe(false)
+      }
+  })
+
+  it("has nothing that lies or stands there be under what is in the way", () => {
+    const inside = ({ x, y }: Place, area: Rect) =>
+      x > area.x &&
+      x < area.x + area.width &&
+      y > area.y &&
+      y < area.y + area.height
+    for (const junk of DUG)
+      for (const place of spotsOnFloor(0.51, 1)) {
+        const read = open(
+          withState({
+            ...{ junk, ...NOTHING_SPENT },
+            litter: { "wrapper-1": place },
+            linen: { "linen-1": { ...place, is: "used" } },
+            cart: { ...place, kind: "floor" },
+          }),
+        )
+        const solid = [
+          ...room.furniture,
+          ...room.junk!.filter(({ id }) => read.junk[id] !== "gone"),
+        ]
+        const { litter, linen, cart } = read
+        for (const thing of [litter["wrapper-1"], linen["linen-1"], cart]) {
+          if (thing?.kind !== "floor") throw new Error("It lies nowhere")
+          const on = { x: thing.x + TILE / 4, y: thing.y + TILE / 4 }
+          expect(roomAt(world, on)).toBe(CELLAR)
+          expect(
+            solid.some((each) => inside(on, each)),
+            `${place.x / TILE}, ${place.y / TILE}`,
+          ).toBe(false)
+        }
       }
   })
 })
