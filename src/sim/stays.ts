@@ -339,6 +339,7 @@ export const hasOpinion = (guest: Guest, config: Config): boolean =>
 /** The stars a guest would give now. */
 export const starsOf = (guest: Guest, config: Config): number => {
   const { least, most } = config.stars
+  if (guest.named && config.named[guest.named].isPleased) return most
   return Math.min(Math.max(happinessOf(guest, config), least), most)
 }
 

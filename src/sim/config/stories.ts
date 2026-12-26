@@ -67,6 +67,12 @@ export const STORIES = {
          * be up, and how many there are between what they say to each other.
          */
         ...{ keysAsked: 45, gordonIsUp: 12, talksEvery: 25 },
+        regulars: {
+          /** When and every how many days one of them comes once it is over, */
+          ...{ comes: 15 * 60, every: 7 },
+          /** and how many days later Bianca does, once, and how late she gets up. */
+          ...{ biancaAfter: 4, biancaWakes: 9 * 60 + 30 },
+        },
       },
       /** By when what is left of his visit is settled, on the day after, in minutes after midnight. */
       settledBy: 22 * 60,

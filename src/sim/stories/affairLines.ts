@@ -94,6 +94,13 @@ export type AffairLineId =
   | "helenGoesOn"
   | "helenDrivesHome"
   | "gordonDrivesBehind"
+  | "gordonAsUsual"
+  | "gordonLeavesAgain"
+  | "helenAsUsual"
+  | "helenLeavesAgain"
+  | "biancaIsGuest"
+  | "biancaIsOff"
+  | "biancaSlept"
 
 /** What a player can answer to them, which no other line has. */
 export type AffairChoiceId =
@@ -185,6 +192,13 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "helenGoesOn",
   "helenDrivesHome",
   "gordonDrivesBehind",
+  "gordonAsUsual",
+  "gordonLeavesAgain",
+  "helenAsUsual",
+  "helenLeavesAgain",
+  "biancaIsGuest",
+  "biancaIsOff",
+  "biancaSlept",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -375,4 +389,11 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   helenGoesOn: plain(21),
   helenDrivesHome: plain(25, 9),
   gordonDrivesBehind: plain(13),
+  gordonAsUsual: { ...NEEDS_ROOM, sentences: [21, 26] },
+  gordonLeavesAgain: plain(24),
+  helenAsUsual: { ...NEEDS_ROOM, sentences: [25, 22] },
+  helenLeavesAgain: plain(33),
+  biancaIsGuest: { ...NEEDS_ROOM, sentences: [23, 27] },
+  biancaIsOff: plain(27, 15),
+  biancaSlept: plain(12, 17),
 }

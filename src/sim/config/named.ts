@@ -26,6 +26,8 @@ export type Named = Readonly<{
   look?: number
   /** Whether they come only once in a game. */
   once?: true
+  /** Whether all stars are theirs to give, whatever was wrong. */
+  isPleased?: true
 }>
 
 const PEOPLE: Readonly<Record<NamedId, Named>> = {

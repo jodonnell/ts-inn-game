@@ -78,4 +78,20 @@ export const STORY_OWN_LINES: Readonly<
   buyerTwo: {
     ...{ needsRoom: "buyerTwoArrives", needsRoomAngry: "buyerTwoArrives" },
   },
+  gordonRegular: {
+    ...{ needsRoom: "gordonAsUsual", needsRoomAngry: "gordonAsUsual" },
+    ...{ goodbye: "gordonLeavesAgain", goodbyeHappy: "gordonLeavesAgain" },
+    goodbyeUnhappy: "gordonLeavesAgain",
+  },
+  helenRegular: {
+    ...{ needsRoom: "helenAsUsual", needsRoomAngry: "helenAsUsual" },
+    ...{ goodbye: "helenLeavesAgain", goodbyeHappy: "helenLeavesAgain" },
+    goodbyeUnhappy: "helenLeavesAgain",
+  },
+  bianca: {
+    ...{ needsRoom: "biancaIsGuest", needsRoomAngry: "biancaIsGuest" },
+    settledIn: "biancaIsOff",
+    ...{ goodbye: "biancaSlept", goodbyeHappy: "biancaSlept" },
+    goodbyeUnhappy: "biancaSlept",
+  },
 }

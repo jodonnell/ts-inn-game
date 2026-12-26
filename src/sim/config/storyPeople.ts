@@ -19,13 +19,16 @@ export type StoryPersonId =
   | "helenAlone"
   | "helenRested"
   | "helenBusiness"
+  | "gordonRegular"
+  | "helenRegular"
+  | "bianca"
   | "buyerOne"
   | "buyerTwo"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = { gordon: 14, bianca: 15, helen: 16 } as const
 
-const { gordon, helen } = STORY_LOOKS
+const { gordon, helen, bianca } = STORY_LOOKS
 
 export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   /** Gordon Pell, who sells conservatories, on his first visit. */
@@ -96,5 +99,20 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   buyerTwo: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1 },
+  },
+  /** Whichever of the two still comes. */
+  gordonRegular: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: gordon },
+  },
+  helenRegular: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: helen },
+  },
+  /** With nobody to consult. */
+  bianca: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: bianca },
+    ...{ once: true, isPleased: true },
   },
 }

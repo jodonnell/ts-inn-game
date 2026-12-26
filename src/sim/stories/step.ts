@@ -2,6 +2,7 @@ import type { Config } from "../config"
 import type { GameState } from "../state"
 import type { World } from "../world"
 import { answerInAffair, stepAffair, unheardInAffair } from "./affair"
+import { stepRegulars } from "./affairRegulars"
 import { stepCalls } from "./calls"
 import { answersIn, stepAsking } from "./answers"
 
@@ -25,5 +26,5 @@ export const stepStories = (
     (now, line) => unheardInAffair(now, line, config),
     called,
   )
-  return stepAffair(world, before, given, config)
+  return stepRegulars(world, stepAffair(world, before, given, config), config)
 }

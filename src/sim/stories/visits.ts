@@ -36,6 +36,7 @@ export const comeIn = (
     config,
   )
   const guest: Guest = { ...comes, ...about }
+  const isOnce = config.named[who].once
   return {
     ...{ ...state, random, guests: [...state.guests, guest] },
     luggage: withLuggageOf(world, state, guest, config),
@@ -43,6 +44,7 @@ export const comeIn = (
       ...arrivals,
       came: arrivals.came + 1,
       due: arrivals.due.slice(0, -1),
+      ...(isOnce && { met: [...(arrivals.met ?? []), who] }),
     },
   }
 }
