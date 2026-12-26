@@ -1,0 +1,64 @@
+# The bar: plan
+
+A bar is the inn's next big thing to buy after the kitchen. It gives players something to do between 5 and 11 PM, when little
+goes on now, and it brings in cash for who works at it.
+
+**Status:** being built, stage by stage. Each stage leaves the game whole.
+
+## Rules
+
+- **It adds and never punishes.** No bar, no barkeeper or nobody awake costs no stars. Guests look in and go up again.
+- **Seen and heard, not told.** What a guest wants is a picture over them. That they wait too long is how they drum.
+- **Made by hand.** Each drink is a small thing of its own to do. Glasses are used, stand about and are washed.
+- **Whom to serve another is the player's choice.** Drink pays, and is what makes the night loud.
+- **Nothing new where the game has it.** Singing on the way home, hangovers with their coffee, curves and naps are used as they are.
+- **It costs nothing while it isn't there.** No time per step while it isn't bought or is empty.
+
+## The passage
+
+The lobby's front door leads to a passage, and the kitchen and the bar are off that. All in tiles of the map:
+
+| Room    | Corner   | Size    | Doors                                                    |
+| ------- | -------- | ------- | -------------------------------------------------------- |
+| Passage | (59, 23) | 19 by 7 | lobby at x 61, kitchen at x 61, bar at x 74              |
+| Kitchen | (56, 29) | 12 by 6 | as it was, but 6 tiles further to the front              |
+| Bar     | (72, 29) | 14 by 9 | in its back wall, which is the front wall of the passage |
+
+- The front door opens on a short landing. The kitchen is straight ahead, and the passage goes off to the right to the bar.
+- **A third door** fits at x 69, between the two, with a room up to 4 wide behind it, or at the passage's right end.
+- **Why not closer:** the cellar is to the left, and the stairwell and Room 7 to the right. A tall back wall hides some 2.5
+  tiles behind it and to its left, so rooms side by side in front of the passage need a gap between them.
+- **The way to the kitchen is 6 tiles longer**, each way: 1.6 seconds walking and 1 running, or 2.6 and 1.6 minutes of the inn's
+  time. Breakfast stays hot for 45.
+
+What isn't bought is boarded up: the lobby's door while neither is, and then the door of the one that isn't.
+
+## The bar
+
+$500 in the evening's shop, open from the next day. From 5 PM until 11 PM guests come down one after another.
+
+| Drink    | What one does                                                   | Price |
+| -------- | --------------------------------------------------------------- | ----- |
+| Whiskey  | Take the bottle and pour: hold E, the quickest                  | $7    |
+| Beer     | Hold E at the tap and let go when it is full: early is half a   | $6    |
+|          | glass, late runs over and has to be mopped                      |       |
+| Cocktail | Hold E and shake for a while                                    | $11   |
+
+- **Glasses:** 6. One is taken from the rack as a drink is made, stands before the guest, and is washed up at the bar's sink.
+- **Pay:** in cash as the drink is handed over, with a tip that is best for a quick and well poured one.
+- **Aim:** some $60 to $100 in an evening for who works at it. A room brings $50 to $90 a night. To be counted.
+- **Drinks a guest has:** one to four. From the second on they are loud and tip more, and after that they sway, sing on the way
+  home, and wake up hung over.
+- **"Last one"** is a tap at a guest who waits for another. They grumble a little and go up when that is empty.
+
+## Stages
+
+1. **The passage,** with the kitchen off it. Saves of before go on, with all that was in the kitchen in it.
+2. **The bar to buy,** and its look.
+3. **Guests, drinks, glasses and pay.**
+4. **What drink does,** and "last one".
+5. **Fitting in:** events, power cut, fire, sounds, Spanish, `?event=bar`, counting, pictures.
+
+## Chosen without asking
+
+These are in `open-questions.md` as well, under "The bar".
