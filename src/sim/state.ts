@@ -1737,7 +1737,7 @@ export type GameState = Readonly<{
   handyman?: Handyman
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
-  /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */
+  /** What guests paid before those, in all, and what was cheated: see `sumUpTakings` in money.ts. */
   takenBefore: number
   /** Oldest first. It is missing until there is one. */
   rewards?: readonly Tip[]
