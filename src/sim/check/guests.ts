@@ -275,7 +275,9 @@ const doingBy = (config: Config) => {
 
   const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
     data === "noticed" || isStep(data)
-  return { isDoing, isTipsy, isDoorLeft }
+  const isExpected = (data: unknown): data is NonNullable<Guest["expects"]> =>
+    data === "now" || isStep(data)
+  return { isDoing, isTipsy, isDoorLeft, isExpected }
 }
 
 const isHiccups = recordOf<Hiccups>({
@@ -305,7 +307,7 @@ const isThief = ({ thief }: Config) =>
 /** Whether data is the fields of a guest, whatever they say together. */
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
-  const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
+  const { isDoing, isTipsy, isDoorLeft, isExpected } = doingBy(config)
   const isSaidOf = recordOf<NonNullable<Guest["says"]>>({
     ...SAID,
     room: maybe(isGuestRoom),
@@ -409,6 +411,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         were: setOf(isMeal),
       }),
     ),
+    expects: maybe(isExpected),
     promised: maybe(isWant),
     onCall: maybe(recordOf({ by: isId, what: isWant, since: isStep })),
     tells: maybe(recordOf({ by: isId, also: maybe(isWant) })),

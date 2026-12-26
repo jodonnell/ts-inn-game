@@ -97,6 +97,13 @@ export type LineId =
   | "getOutAgain"
   /** And by one who is still awake, as somebody is still there. */
   | "stillThere"
+  /**
+   * Said in place of those from bed, by who is brought the towel they asked for, or whom
+   * somebody sees to otherwise, or just has: see awaited.ts.
+   */
+  | "wakesForTowel"
+  | "wakesForHelp"
+  | "wakesOnceDone"
   /** Shouted from bed by one whom a singer has woken: see singing.ts. */
   | "triesToSleep"
   | "asksTheTime"
@@ -1358,6 +1365,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOut: shouted(24),
   getOutAgain: shouted(19),
   stillThere: shouted(20),
+  wakesForTowel: plain(20, 8),
+  wakesForHelp: plain(20, 25),
+  wakesOnceDone: plain(15, 27),
   triesToSleep: shouted(33),
   asksTheTime: shouted(30),
   stopThatClock: shouted(38),

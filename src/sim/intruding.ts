@@ -62,9 +62,25 @@ export const isSomebodyIn = (
 ): boolean =>
   players.some(({ away, place }) => !away && isInSuite(world, room, place))
 
-/** What a guest who was asleep shouts first at whoever is there. */
-export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
-  woken === 0 ? "getOut" : "getOutAgain"
+/** What a guest who was asleep says to who has woken them over what they asked for. */
+export const thanksFromBed = ({
+  expects,
+  wants,
+}: Pick<Guest, "expects" | "wants">): LineId => {
+  if (expects !== "now") return "wakesOnceDone"
+  return wants?.what === "towel" ? "wakesForTowel" : "wakesForHelp"
+}
+
+/**
+ * What a guest who was asleep shouts first at whoever is there, or says if they have asked
+ * for somebody to come.
+ */
+export const toldToGetOut = (
+  guest: Pick<Guest, "woken" | "expects" | "wants">,
+): LineId => {
+  if (guest.expects !== undefined) return thanksFromBed(guest)
+  return (guest.woken ?? 0) === 0 ? "getOut" : "getOutAgain"
+}
 
 /**
  * Whether a guest expects somebody to come in: they have called for something, or wait

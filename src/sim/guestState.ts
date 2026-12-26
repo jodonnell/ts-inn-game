@@ -496,6 +496,12 @@ export type Calls = Readonly<{
   asksDown?: number
   /** What they have ordered for breakfast, until they get it or give up on it. */
   breakfast?: Breakfast
+  /**
+   * They mind nobody who comes in: `now` while somebody of their room waits for anything
+   * they asked for, and then the step since which nobody does, for a while: see awaited.ts.
+   * It is missing otherwise.
+   */
+  expects?: "now" | number
 }>
 
 /** What they say with nobody talking to them. */

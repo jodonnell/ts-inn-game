@@ -618,6 +618,7 @@ const SHAPE = [
   "guests[][12].early.told.litter: number",
   "guests[][12].early.told.webs: number",
   "guests[][12].early.until: number",
+  "guests[][12].expects: string",
   "guests[][12].fedUp: number",
   "guests[][12].foundAsleep[]: number",
   "guests[][12].freedAt: number",
