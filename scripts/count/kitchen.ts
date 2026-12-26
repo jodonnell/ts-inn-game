@@ -9,6 +9,7 @@ import type { GameState } from "@/src/sim/state"
 import type { Habits } from "./bot"
 import { ME, morningAfter, playDay, type Meals } from "./games"
 import { Bot } from "./bot"
+import { WINGS } from "./chef"
 import { paidOn } from "@/src/sim/ceremony"
 import { starsOf } from "@/src/sim/stays"
 import { sumOf } from "@/src/sim/money"
@@ -54,18 +55,9 @@ const inKitchen = (
   const closed = all.filter(
     (room) => !open.includes(room) && !taken.includes(room),
   )
-  const wings = Object.fromEntries(
-    Object.keys(inn.wings ?? {}).map((name) => [
-      name,
-      { opensOn: 1, isOpen: true as const },
-    ]),
-  )
-  const isGrown = Object.values(inn.wings ?? {}).some(({ hallway }) =>
-    Object.hasOwn(inn.rooms, hallway),
-  )
   return {
     ...morning,
-    ...(isGrown && { wings }),
+    wings: WINGS,
     closedRooms: closed.slice(0, all.length - rooms),
     innOwns: [...morning.innOwns, "kitchen"],
     kitchen: {

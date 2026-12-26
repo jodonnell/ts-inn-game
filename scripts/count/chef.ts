@@ -37,12 +37,12 @@ const dishesOf = (menu: readonly MenuId[]): readonly Dish[] => {
 const DAY = 4
 
 /** The wings that the inn has grown by. */
-const WINGS = Object.fromEntries(
+export const WINGS = Object.fromEntries(
   Object.entries(inn.wings ?? {})
     .filter(([, { guestRooms }]) =>
       guestRooms.every((room) => Object.hasOwn(inn.guestRooms, room)),
     )
-    .map(([name]) => [name, { opensOn: 0, isOpen: true as const }]),
+    .map(([name]) => [name, { opensOn: 1, isOpen: true as const }]),
 )
 
 /** The morning of a day on which every room is taken, and so many want breakfast. */
