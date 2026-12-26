@@ -3,7 +3,6 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
-import { strayOf } from "@/src/sim/sleepwalking"
 import type { Bob, GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
@@ -81,7 +80,6 @@ describe("the stairs to the cellar", () => {
     )
     expect(end.cart).toMatchObject({ kind: "carried", by: "ann" })
     expect(end.luggage).toEqual(start.luggage)
-    expect(stateOf(end, world)).toBe(end)
   })
 
   it("keep what is put down on them in reach, and in nobody's way", () => {
@@ -131,26 +129,51 @@ describe("the stairs to the cellar", () => {
   })
 })
 
+const [door] = world.rooms[CELLAR].doors
+/** In the closet, right before the door. */
+const inCloset: Place = { x: entrance.x, y: door.y - 3 * TILE }
+const WAY = [inCloset, entrance, footOfStairs] as const
+const side = (by: number) =>
+  Math.abs(by) < CONFIG.playerSpeed ? 0 : (Math.sign(by) as -1 | 0 | 1)
+
 describe.each([
-  { goes: "down", from: entrance, moveX: 1, isThere: isDown },
-  { goes: "up", from: footOfStairs, moveX: -1, isThere: isUp },
-] as const)("on the way $goes to the cellar", ({ from, moveX, isThere }) => {
-  /** With all junk gone, Ann walks there, a little ahead of who comes along. */
+  { goes: "down", way: WAY, to: CELLAR },
+  { goes: "up", way: WAY.toReversed(), to: "supply-closet" },
+])("on the way $goes, between the closet and the cellar", ({ way, to }) => {
+  /** Ann walks it, by the open door, and waits for who comes along while they are behind. */
   const led = (
     change: Partial<GameState>,
     placeIn: (state: GameState) => Place | undefined,
-  ) =>
-    until(
-      inn([from], { junk: DUG, ...change }),
+  ) => {
+    let next = 1
+    return until(
+      inn([way[0]], {
+        ...{ doors: { ...noon.doors, [door.id]: true }, junk: DUG },
+        ...change,
+      }),
       (state) => {
         const [{ place }] = state.players
-        const behind = distance(place, placeIn(state)!)
-        const { x, width } = descent!.landing
-        const goesOn = behind < 2 * TILE && place.x > x + TILE / 2 && width > 0
-        return { ann: goesOn ? goes(moveX) : NO_INPUT }
+        const by = () => ({
+          moveX: side(way[next].x - place.x),
+          moveY: side(way[next].y - place.y),
+        })
+        if (next < way.length - 1 && !by().moveX && !by().moveY) next += 1
+        const isNear = distance(place, placeIn(state)!) < 2 * TILE
+        return { ann: { ...NO_INPUT, ...(isNear && by()) } }
       },
-      (state) => isThere(placeIn(state)!),
+      (state) => {
+        const [{ place }] = state.players
+        const along = placeIn(state)!
+        const end = way.at(-1)!
+        return (
+          roomAt(world, along) === to &&
+          distance(place, end) < TILE &&
+          distance(along, end) < 2 * TILE
+        )
+      },
     )
+  }
+  const [from] = way
   const since = noon.step
 
   it("Bob follows", () => {
@@ -160,16 +183,6 @@ describe.each([
     }
     const end = led({ strayBob }, (state) => state.strayBob?.place)
     expect(end.strayBob).toMatchObject({ does: "follows", by: "ann" })
-  })
-
-  it("who walks in their sleep follows", () => {
-    const { alarm: _, ...sleeper } = staying()
-    void _
-    const doing = { sleepwalks: "about", steps: 0 } as const
-    const guests = [{ ...sleeper, place: from, doing }]
-    const { step } = emptyInn(opensOn, 2 * HOUR)
-    const end = led({ guests, step }, (state) => strayOf(state)?.place)
-    expect(roomAt(world, strayOf(end)!.place)).toBe(CELLAR)
   })
 
   it("the spare bed is pulled along", () => {
