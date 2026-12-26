@@ -56,9 +56,9 @@ import { askedAt } from "../sim/heard"
 import { lyingOnly } from "../sim/lying"
 import { heardAt } from "@/src/sim/hearing"
 
-/** The answers with which one offers Room 5 and the master bedroom, with their prices. */
-const ROOM_5 = createWords("en").choice("offerRoom5", null)
-const MASTER = createWords("en").choice("offerMaster", null)
+/** What there is to say to who asks for a room. */
+const YES = createWords("en").choice("weHaveRoom", null)
+const NO = createWords("en").choice("noRoomTonight", null)
 
 /** As in the game, but with a guest at the desk who isn't the first. */
 const gameWith: typeof gameOf = (players, change = {}) => {
@@ -329,131 +329,30 @@ describe("what is shown over the game", () => {
     },
   )
 
-  it.each([
-    ["en", "0 wood and 0 metal"],
-    ["es", "0 de madera y 0 de metal"],
-  ] as const)(
-    "has a note in the cellar with the wood and metal there is: %s",
-    async (locale, text) => {
-      const { entrance } = innWorld.rooms[innWorld.cellar!].markers
-      const down = gameWith({ ann: { place: entrance } })
-      await mount(down, locale)
-      const note = () => document.querySelector(".stock")
-      expect(note()!.textContent).toBe(text)
-      await show(gameWith({ ann: { place: IN_HALLWAY } }))
-      expect(note()).toBeNull()
-    },
-  )
-
-  it.each([
-    ["en", ["07:15", "Room 3", "toast and eggs"], "late"],
-    ["es", ["07:15", "Habitación 3", "tostadas y huevos"], "tarde"],
-  ] as const)(
-    "has a note with what is ordered for breakfast: %s",
-    async (locale, texts, late) => {
-      const ann = { place: IN_HALLWAY }
-      const [guest] = gameWith({}).guests
-      const by = DAY + 7 * 60 + 15
-      const breakfast = { what: "both", by } as const
-      const eater = { ...guest, plan: "stay", room: "room-3", breakfast }
-      const state = gameWith(
-        { ann },
-        { kitchen: { opensOn: 1 }, guests: [eater as typeof guest] },
-      )
-      await mount(at(state, by - 30), locale)
-      const line = () => document.querySelector(".breakfast li")!
-      expect([...line().children].map((each) => each.textContent)).toEqual(
-        texts,
-      )
-      await show(at(state, by + 10))
-      expect([...line().children].map((each) => each.textContent)).toEqual([
-        ...texts,
-        late,
-      ])
-      await show(at({ ...state, guests: [guest] }, by + 10))
-      expect(document.querySelector(".breakfast")).toBeNull()
-    },
-  )
-
-  it.each([
-    ["en", ["On your tray: hot"], ["On your tray: cold"]],
-    ["es", ["En tu bandeja: caliente"], ["En tu bandeja: frío"]],
-  ] as const)(
-    "says whether a tray in hand is hot: %s",
-    async (locale, hot, cold) => {
-      const lines = () =>
-        [...document.querySelectorAll(".breakfast li")].map(
-          ({ textContent }) => textContent,
-        )
-      const state = gameWith({ ann: { place: IN_HALLWAY } }, { step: 5000 })
-      const having = (since: number): GameState => ({
-        ...{ ...state, kitchen: { opensOn: 0 } },
+  it("has no note about breakfast: the kitchen shows all of it by itself", async () => {
+    const { markers } = innWorld.rooms[innWorld.kitchen!]
+    const [guest] = gameWith({}).guests
+    const breakfast = { what: "both", by: DAY + 7 * 60 } as const
+    const eater = { ...guest, plan: "stay", room: "room-3", breakfast }
+    const state = gameWith(
+      { ann: { place: markers.entrance } },
+      {
+        kitchen: {
+          ...{ opensOn: 1, eggs: 1, sink: CONFIG.breakfast.trays - 1 },
+          left: { toast: 0, eggs: 1 },
+        },
         trays: {
           "breakfast-tray-1": {
-            ...{ kind: "carried", by: "ann", eggs: "good", since },
+            ...{ kind: "carried", by: "ann", eggs: "good", since: 1 },
           },
         },
-      })
-      await mount(having(4990), locale)
-      expect(lines()).toEqual(hot)
-      await show(having(0))
-      expect(lines()).toEqual(cold)
-    },
-  )
-
-  it.each([
-    ["en", "There is no clean tray left: wash up."],
-    ["es", "No queda ninguna bandeja limpia: hay que fregar."],
-  ] as const)(
-    "says in the kitchen that all trays are to be washed up: %s",
-    async (locale, text) => {
-      const place = innWorld.rooms[innWorld.kitchen!].markers.entrance
-      const kitchen = { opensOn: 0, sink: CONFIG.breakfast.trays }
-      await mount(gameWith({ ann: { place } }, { kitchen }), locale)
-      expect(document.querySelector(".breakfast p")?.textContent).toBe(text)
-    },
-  )
-
-  it.each([
-    ["en", "Hang up the key first: a tray takes both hands."],
-    ["es", "Primero cuelga la llave: la bandeja ocupa las dos manos."],
-  ] as const)(
-    "says in the kitchen why a tray can't be taken with a key: %s",
-    async (locale, text) => {
-      const place = innWorld.rooms[innWorld.kitchen!].markers.entrance
-      const state = gameWith({ ann: { place } }, { kitchen: { opensOn: 0 } })
-      const keys = {
-        ...state.keys,
-        "room-1": { kind: "player", id: "ann" },
-      } as const
-      await mount({ ...state, keys }, locale)
-      expect(document.querySelector(".breakfast p")?.textContent).toBe(text)
-    },
-  )
-
-  it.each([
-    ["en", ["toast: burnt!", "eggs: cooking"], "E Throw away the burnt toast"],
-    [
-      "es",
-      ["tostadas: ¡se han quemado!", "huevos: haciéndose"],
-      "E Tirar lo que se ha quemado: tostadas",
-    ],
-  ] as const)(
-    "says on the note how far breakfast is, in the kitchen: %s",
-    async (locale, texts, hint) => {
-      const { furniture } = innWorld.rooms[innWorld.kitchen!]
-      const { x, y, width, height } = furniture.find(
-        ({ kind }) => kind === "toaster",
-      )!
-      const { playerHalfSize } = CONFIG
-      const place = { x: x + width / 2, y: y + height + playerHalfSize + 1 }
-      const kitchen = { opensOn: 0, toast: 1, eggs: 4990 }
-      await mount(gameWith({ ann: { place } }, { step: 5000, kitchen }), locale)
-      const lines = [...document.querySelectorAll(".breakfast li")]
-      expect(lines.map((each) => each.textContent)).toEqual(texts)
-      expect(hints()).toEqual([hint])
-    },
-  )
+        guests: [eater as typeof guest],
+      },
+    )
+    await mount(at(state, DAY + 7 * 60 + 10), "en")
+    expect(document.querySelectorAll(".note")).toHaveLength(0)
+    expect(document.body.textContent).not.toMatch(/breakfast|toast|eggs/i)
+  })
 
   it.each([
     [
@@ -598,6 +497,30 @@ describe("what is shown over the game", () => {
       await show({ ...quiet, step: 2 })
       expect(isShaking()).toBe(false)
     })
+
+    it.each([
+      ["en", "0 wood and 0 metal"],
+      ["es", "0 de madera y 0 de metal"],
+    ] as const)(
+      "has a sign with the wood and metal under it in the cellar: %s",
+      async (locale, text) => {
+        const { entrance } = innWorld.rooms[innWorld.cellar!].markers
+        await mount(gameWith({ ann: { place: entrance } }), locale)
+        const told = () =>
+          [...document.querySelectorAll(".clock > .read-out")].map(
+            (each) => each.textContent,
+          )
+        const signs = () =>
+          document.querySelectorAll(".clock > [aria-hidden] .stock")
+        expect(told()[1]).toBe(text)
+        expect(signs()).toHaveLength(1)
+        // Pictures and numbers, and no words
+        expect(signs()[0].textContent).toBe("00")
+        await show(gameWith({ ann }))
+        expect(told()).toHaveLength(1)
+        expect(signs()).toHaveLength(0)
+      },
+    )
 
     it("is in Spanish too", async () => {
       await mount(gameWith({ ann }), "es")
@@ -1489,7 +1412,7 @@ describe("what is shown over the game", () => {
   })
 
   describe("what a player answers", () => {
-    const answer = createWords("en").choice("offerRoom5", null)
+    const answer = createWords("en").choice("weHaveRoom", null)
     const { stepsPerCharacter: PER } = CONFIG.sentence
     /** Ann has just answered, and the guest goes on to what comes of it. */
     const answered = (steps: number) => {
@@ -1498,7 +1421,7 @@ describe("what is shown over the game", () => {
         line: "willWait",
         since: 0,
       } as const
-      const said = { choice: "offerRoom5", since: 0 } as const
+      const said = { choice: "weHaveRoom", since: 0 } as const
       const state = gameWith({
         ann: { place: BY_GUEST, talk, said },
         bob: { place: IN_LOBBY },
@@ -1607,9 +1530,8 @@ describe("what is shown over the game", () => {
         .getByRole("heading", { name: "Guest" })
         .closest("section")!
       expect(within(answers).queryByText(/That storm flooded/)).toBeNull()
-      // The four answers, and Q
-      expect(screen.getAllByRole("button")).toHaveLength(5)
-      expect(marked()).toEqual([ROOM_5])
+      expect(screen.getAllByRole("button")).toHaveLength(2)
+      expect(marked()).toEqual([YES])
       expect(screen.queryByRole("button", { name: "Continue" })).toBeNull()
       expect(answers.classList.contains("note")).toBe(false)
       // Beside their head, on the side away from the guest, whose words are
@@ -1686,20 +1608,13 @@ describe("what is shown over the game", () => {
       expect(aloud()).toBe("Here's my key, and 180 for the room.")
     })
 
-    it("has the number that picks it on each answer, and Q under them", async () => {
+    it("has the number that picks it on each answer, and no Q to who asks for a room", () => {
       const onButtons = () =>
         screen.getAllByRole("button").map((each) => each.textContent)
-      expect(onButtons()).toEqual([
-        `1${ROOM_5}`,
-        `2${MASTER}`,
-        "3You can choose.",
-        "4I'm sorry, we have no room.",
-        "QI'll be right with you.",
-      ])
-      expect(button("I'll be right with you.").ariaKeyShortcuts).toBe("Q")
+      expect(onButtons()).toEqual([`1${YES}`, `2${NO}`])
       // Screen readers are told it as a key, not as part of the answer.
-      expect(button(ROOM_5).ariaKeyShortcuts).toBe("1")
-      expect(button("You can choose.").ariaKeyShortcuts).toBe("3")
+      expect(button(YES).ariaKeyShortcuts).toBe("1")
+      expect(button(NO).ariaKeyShortcuts).toBe("2")
     })
 
     it("marks the choice at the cursor, which a mouse or Tab moves", async () => {
@@ -1708,18 +1623,9 @@ describe("what is shown over the game", () => {
       fireEvent.pointerMove(no)
       expect(controls.cursor()).toBe("noRoomTonight")
       expect(marked()).toEqual(["I'm sorry, we have no room."])
-      act(() => button(ROOM_5).focus())
-      expect(controls.cursor()).toBe("offerRoom5")
-      expect(marked()).toEqual([ROOM_5])
-    })
-
-    it("says they'll be right with the guest with a click on Q, which marks nothing", async () => {
-      await tell("needsRoom")
-      const later = button("I'll be right with you.")
-      expect(fireEvent.mouseDown(later)).toBe(false)
-      fireEvent.click(later)
-      expect(marked()).toEqual([ROOM_5])
-      expect(controls.takeInput(told("needsRoom")).choice).toBe("rightWithYou")
+      act(() => button(YES).focus())
+      expect(controls.cursor()).toBe("weHaveRoom")
+      expect(marked()).toEqual([YES])
     })
 
     it("has one answer to the first guest, and no Q", async () => {
@@ -1751,14 +1657,6 @@ describe("what is shown over the game", () => {
       ])
     })
 
-    it("says it in Spanish too", async () => {
-      await mount(telling("needsRoom"), "es")
-      expect(
-        screen.getByRole("button", { name: "Enseguida estoy con usted." })
-          .ariaKeyShortcuts,
-      ).toBe("Q")
-    })
-
     it("picks a choice with a click, without giving it focus", async () => {
       const no = button("I'm sorry, we have no room.")
       expect(fireEvent.mouseDown(no)).toBe(false)
@@ -1767,9 +1665,7 @@ describe("what is shown over the game", () => {
     })
 
     describe("with Tab and Enter", () => {
-      const yes = ROOM_5
-      const master = MASTER
-      const no = "I'm sorry, we have no room."
+      const [yes, no] = [YES, NO]
       const step = async () => {
         let choice: string | null = null
         await act(async () => {
@@ -1791,9 +1687,9 @@ describe("what is shown over the game", () => {
       })
 
       it.each([
-        ["answerDown", "Enter", master, "offerMaster"],
+        ["answerDown", "Enter", no, "noRoomTonight"],
         ["answerUp", "Enter", no, "noRoomTonight"],
-        ["answerDown", " ", master, "offerMaster"],
+        ["answerDown", " ", no, "noRoomTonight"],
       ] as const)(
         "picks the one marked, after %s: %j",
         async (way, key, label, id) => {
@@ -1831,7 +1727,7 @@ describe("what is shown over the game", () => {
         fireEvent.pointerDown(button(yes))
         expect(marked()).toEqual([yes])
         fireEvent.click(button(yes))
-        expect(await step()).toBe("offerRoom5")
+        expect(await step()).toBe("weHaveRoom")
       })
     })
 
@@ -1844,7 +1740,7 @@ describe("what is shown over the game", () => {
     })
 
     it("never leaves focus on a button of the next line", async () => {
-      button(ROOM_5).focus()
+      button(YES).focus()
       await tell("willWait")
       expect(document.activeElement).toBe(document.body)
     })
@@ -1877,6 +1773,26 @@ describe("what is shown over the game", () => {
           .getAllByRole("button")
           .map((each) => within(each).getByText(/ /).textContent)
 
+      it("can be told that they'll be right with them by a click on Q, which marks nothing", async () => {
+        await see(ready)
+        const later = button("I'll be right with you.")
+        expect(later.ariaKeyShortcuts).toBe("Q")
+        expect(later.textContent).toBe("QI'll be right with you.")
+        const before = marked()
+        expect(fireEvent.mouseDown(later)).toBe(false)
+        fireEvent.click(later)
+        expect(marked()).toEqual(before)
+        const now = toldTo(innWorld, ready, "ann")
+        expect(controls.takeInput(now).choice).toBe("rightWithYou")
+      })
+
+      it("has Q in Spanish too", async () => {
+        cleanup()
+        await mount(ready, "es")
+        const later = button("Enseguida estoy con usted.")
+        expect(later.ariaKeyShortcuts).toBe("Q")
+      })
+
       it("shows what was wrong, and the answers there are once they ask", async () => {
         await see({ ...state, step: 0 })
         expect(aloud()).toMatch(/the bed wasn't made,$/)
@@ -1885,7 +1801,7 @@ describe("what is shown over the game", () => {
         expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "I'll get it ready.",
-          "Room 2 is ready now.",
+          "I'll find you another room.",
         ])
       })
 
@@ -1897,7 +1813,7 @@ describe("what is shown over the game", () => {
         expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "Your room is ready now.",
-          "Room 2 is ready now.",
+          "I'll find you another room.",
         ])
         expect(marked()).toEqual(["Your room is ready now."])
         // For whoever got to it with Tab

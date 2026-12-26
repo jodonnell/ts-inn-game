@@ -54,6 +54,14 @@ const stillNeeded = (
   )
 }
 
+/** Whether a repair still takes wood or metal. */
+export const isStockNeeded = (
+  ...of: Parameters<typeof stillNeeded>
+): boolean => {
+  const { wood, metal } = stillNeeded(...of)
+  return wood + metal > 0
+}
+
 /** What the shop takes of the wood and metal, which is all that no repair needs, and for how much. */
 export type Sale = Readonly<{ sells: Stock; pays: number }>
 

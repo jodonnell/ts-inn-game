@@ -33,6 +33,11 @@ export type Connection = Readonly<{
    * window can tell. It stays near 0 unless the network can't keep up.
    */
   waiting: () => number
+  /**
+   * Lets the other side know that this window is there, though something holds it up
+   * for so long that it can't by itself. It may be called as often as one likes.
+   */
+  stillHere: () => void
   /** Whatever comes is unchecked. Listen right away, to miss nothing. */
   onMessage: (listener: (message: unknown) => void) => void
   /** Called once, when the other side goes or either side closes the link. */

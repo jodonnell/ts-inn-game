@@ -35,6 +35,7 @@ import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createTaxiEars } from "./sounds/taxi"
+import { createKitchenEars } from "./sounds/kitchen"
 import { createMunchEars } from "./sounds/munching"
 import { createKnockEars } from "./sounds/knock"
 import { createNumberEars } from "./sounds/numbers"
@@ -68,6 +69,8 @@ export type Sound =
   | "cluck"
   | "cackle"
   | "splat"
+  /** It throws up its toast. */
+  | "toaster"
   /** A thump of the washer that walks, or of a box that falls. */
   | "clunk"
   /** A blow on junk of wood, and on that of iron, and how it falls apart. */
@@ -114,6 +117,10 @@ export type Loop =
   | "flood"
   /** A swarm of bees, while there is one. */
   | "bees"
+  /** Raw eggs in the pan, */
+  | "frying"
+  /** and what they sound like from when they are ready. */
+  | "sizzle"
   /** The teeth that make the noises of a séance. */
   | "chatter"
   /** The guests in the bar, the tune of its jukebox, */
@@ -211,6 +218,9 @@ const createEarsIn = ({
   const hearBox = createBoxEars({ world, listener, play, config })
   const hearKnock = createKnockEars(listener, play)
   const hearMunching = createMunchEars(listener, play)
+  const { panHeard, hearKitchen } = createKitchenEars({
+    ...{ world, listener, play, config },
+  })
   const hearSign = createSignEars({ world, listener, play })
   const hearJunk = createJunkEars({ world, listener, play, config })
 
@@ -383,6 +393,9 @@ const createEarsIn = ({
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))
     loop("bees", isSilent ? 0 : beesHeard(state))
+    const pan = isSilent || isNight(state) ? null : panHeard(state)
+    loop("frying", pan?.frying ?? 0)
+    loop("sizzle", pan?.sizzle ?? 0)
     loop("chatter", isSilent ? 0 : teethHeard(state))
     const inBar = barHeard(state)
     for (const name of ["murmur", "tune", "pour", "shaker"] as const)
@@ -445,6 +458,7 @@ const createEarsIn = ({
     hearBox(last, state)
     hearKnock(last, state)
     if (state.step !== last.step) hearMunching(state)
+    hearKitchen(last, state)
     hearSign(last, state)
     hearJunk(last, state)
     hearBar(last, state)

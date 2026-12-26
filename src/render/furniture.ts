@@ -41,7 +41,7 @@ import {
   type Corner,
 } from "./shapes"
 
-import { cooker, sink, toaster, trayShelf } from "./kitchen"
+import { cooker, rack, sink, toaster, trash, trayShelf } from "./kitchen"
 import { stored } from "./stored"
 import { stove } from "./stove"
 import { linens, towelShelves } from "./supplies"
@@ -725,7 +725,7 @@ const table = (area: Area) => {
 const KEPT: readonly Piece[] = [
   ...(["bin", "can", "dumpster", "rail", "toilet", "bath", "basin"] as const),
   ...(["stove", "games", "washer", "dryer"] as const),
-  ...(["trays", "toaster", "cooker", "sink"] as const),
+  ...(["trays", "toaster", "cooker", "sink", "rack", "trash"] as const),
   ...(["bottles", "barsink", "counter", "stool"] as const),
   ...(["bartable", "jukebox"] as const),
   "stored",
@@ -772,7 +772,7 @@ export const FURNITURE: Readonly<
     can: bagCan,
   },
   ...{ rail: towelRail, linens, towels: towelShelves, washer, dryer },
-  ...{ trays: trayShelf, toaster, cooker, sink },
+  ...{ trays: trayShelf, toaster, cooker, sink, rack, trash },
   ...{ bottles, barsink: barSink, counter: barCounter, stool },
   ...{ bartable: barTable, jukebox },
   ...{ "writing-desk": writingDesk, "desk-chair": deskChair },

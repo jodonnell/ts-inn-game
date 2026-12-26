@@ -217,10 +217,13 @@ describe("the controls", () => {
 
   describe("while the player is asked something", () => {
     const [first, second, third, last] = [
-      ...(["offerRoom5", "offerMaster"] as const),
-      ...(["letThemChoose", "noRoomTonight"] as const),
+      ...(["weHaveRoom", "haveASeat"] as const),
+      ...(["giveBooked", "noRoomTonight"] as const),
     ]
-    const asked = () => controls.takeInput(told("needsRoom"))
+    /** More answers than there are at once, to go through. */
+    const choices = [first, second, third, last]
+    const question = { line: "needsRoom", choices } as const
+    const asked = () => controls.takeInput(question)
     const tap = (action: Action, device = keyboard) => {
       device.press(action)
       device.letGo(action)
@@ -280,7 +283,7 @@ describe("the controls", () => {
     })
 
     it("leaves interact for what is in reach, and answers with the rest", () => {
-      const asked = { ...told("needsRoom"), interactActs: true }
+      const asked = { ...question, interactActs: true }
       controls.takeInput(asked)
       keyboard.press("interact")
       const acts = { interactPressed: true, choice: null }

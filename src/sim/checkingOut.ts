@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { trayOf } from "./cooking"
+import { areHandsFull } from "./cooking"
 import { headOut } from "./days"
 import { canTakeKey } from "./keys"
 import { isHoldingOut } from "./holdingOut"
@@ -24,25 +24,42 @@ import { isTrainDue, withoutTrain } from "./train"
  * without having paid, or pays twice, as only `payBill` has them leave a room.
  */
 
+/** How many nights a guest pays for: some of those with a name have one for free. */
+const nightsPaidBy = (
+  { cameOn, checksOut, named: name }: Guest,
+  { named }: Config,
+): number =>
+  Math.max(checksOut - cameOn - ((name && named[name].nightsFree) ?? 0), 0)
+
+/** What so many nights cost a guest in a room. */
+const priceOfNights = (
+  { fineBed, booked, bids }: Guest,
+  room: string,
+  nights: number,
+  { roomPrices, betterBed, bookings, troubles }: Config,
+): number => {
+  const perNight = roomPrices[room] + (fineBed ? betterBed.perNight : 0)
+  // Who has phoned pays as they said, but as much as anybody for what they eat.
+  const agreed = booked === undefined ? 100 : bookings.callers[booked].pays
+  const percent = bids === room ? troubles.reservation.bidsPercent : agreed
+  return Math.round((nights * perNight * percent) / 100)
+}
+
+/** What one night costs a guest in their room: nothing for who has all of them for free. */
+export const nightOf = (guest: Guest, room: string, config: Config): number =>
+  nightsPaidBy(guest, config) === 0 ? 0 : priceOfNights(guest, room, 1, config)
+
 /**
  * What all the nights of a guest cost, in the room they have, if any, and what they ate,
  * less what they were paid to go. Who has offered more for it pays that: see
  * reservation.ts.
  */
-export const fullPriceOf = (
-  { room, cameOn, checksOut, fineBed, booked, bids, ate, ...guest }: Guest,
-  { roomPrices, betterBed, bookings: { callers }, named, ...config }: Config,
-): number => {
+export const fullPriceOf = (guest: Guest, config: Config): number => {
+  const { room, ate } = guest
   const eaten = ate?.costs ?? 0
   if (room === null) return eaten
-  const perNight = roomPrices[room] + (fineBed ? betterBed.perNight : 0)
-  // Who has phoned pays as they said, but as much as anybody for what they eat.
-  const agreed = booked === undefined ? 100 : callers[booked].pays
-  const { bidsPercent } = config.troubles.reservation
-  const percent = bids === room ? bidsPercent : agreed
-  const free = (guest.named && named[guest.named].nightsFree) ?? 0
-  const paidFor = Math.max(checksOut - cameOn - free, 0)
-  const nights = Math.round((paidFor * perNight * percent) / 100)
+  const paidFor = nightsPaidBy(guest, config)
+  const nights = priceOfNights(guest, room, paidFor, config)
   const paidToGo = guest.wontLeave === "paid" ? config.wontLeave.pays : 0
   return Math.max(0, nights - paidToGo) + eaten
 }
@@ -88,7 +105,7 @@ export const payBill = <
   const canTake =
     player !== undefined &&
     // Which takes both hands
-    trayOf(state, player.id) === undefined &&
+    !areHandsFull(state, player.id) &&
     !kept.includes(room) &&
     canTakeKey(keys, player)
   const stars = starsOf(guest, config)

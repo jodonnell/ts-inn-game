@@ -836,6 +836,7 @@ const SHAPE = [
   "kitchen.left.eggs: number",
   "kitchen.left.toast: number",
   "kitchen.opensOn: number",
+  "kitchen.rack: number",
   "kitchen.sink: number",
   "kitchen.toast: number",
   "kitchen.work: number",
@@ -1234,6 +1235,11 @@ const SHAPE = [
   "trays.breakfast-tray-4.used: boolean",
   "trays.breakfast-tray-4.x: number",
   "trays.breakfast-tray-4.y: number",
+  "trays.pan.eggs: string",
+  "trays.pan.room: string",
+  "trays.pan.since: number",
+  "trays.pan.x: number",
+  "trays.pan.y: number",
   "trevor.flees: boolean",
   "trevor.place.room: string",
   "trevor.place.x: number",
@@ -1773,7 +1779,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...{
       ...known,
       kitchen: {
-        ...{ opensOn: 1, toast: 1, eggs: 1, sink: 1, work: 1 },
+        ...{ opensOn: 1, toast: 1, eggs: 1, sink: 1, rack: 1, work: 1 },
         eaten: { "breakfast-tray-3": { room: "room-1", until: 1 } },
       },
       bar: { opensOn: 1 },
@@ -1787,6 +1793,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       },
       "breakfast-tray-4": { ...lying, used: true },
       "breakfast-tray-2": { ...lying, eggs: "burnt", since: 1 },
+      pan: { ...lying, eggs: "burnt", since: 1 },
     },
     guests: known.guests.map((each) => ({
       ...{ ...each, breakfast: { what: "both", by: DAY } },
@@ -2571,7 +2578,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ priscilla }) => !priscilla,
     CONFIG,
   ).at(-1)!
+  const instead = {
+    choice: "offerInstead",
+    since: step,
+    room: "room-2",
+  } as const
+  const offers: GameState = {
+    ...known,
+    players: known.players.map((player) => ({ ...player, said: instead })),
+  }
   const states = [
+    offers,
     ...[
       ...[mouseComes, booked, gooseIsOut, gooseWaits, gooseIsBack, henned],
       ...[homeward, ...swarming, raccoonComes, rubbishMouse, percyComes],
@@ -2807,7 +2824,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       cellar: "44800 x 32000, 05d271c1ad38",
       hallway: "166400 x 35200, d8d1a9867ddd",
       lobby: "51200 x 48000, a07b2d7602cf",
-      kitchen: "38400 x 19200, ff6fc6281b45",
+      kitchen: "38400 x 19200, 70e1eaa31754",
       bar: "44800 x 28800, 2f1b95952393",
       passage: "60800 x 22400, 948918844bf5",
       "manager-room": "32000 x 32000, 48e4075cf1ca",

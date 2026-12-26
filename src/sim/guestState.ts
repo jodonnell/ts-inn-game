@@ -439,7 +439,7 @@ export type AtDesk = Readonly<{
    * once someone has, `told` once someone said they'll be right with them, and
    * `none` once someone walked off from their question without either. It is
    * missing until somebody has talked to them about it, and again once they set
-   * off for a room. It is `letDown` for one who was offered a room, and waits
+   * off for a room. It is `letDown` for one who was promised a room, and waits
    * for its key, for as long as others have all rooms: see `keepPromises` in
    * talking.ts.
    */
