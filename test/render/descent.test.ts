@@ -3,6 +3,8 @@ import {
   DirectionalLight,
   Mesh,
   MeshLambertMaterial,
+  PointLight,
+  ShaderLib,
   Vector3,
   type Object3D,
   type ShaderMaterial,
@@ -283,5 +285,52 @@ describe("around such a room", () => {
     const { x, y, z } = key.target.position
     expect({ x, y, z }).toEqual(toSpace(middleOf(floor), -DEEP))
     dispose()
+  })
+})
+
+describe("the light in such a room", () => {
+  const { hall } = pitInn.rooms
+  const lights = createLights([[hall, pit], [pit, hall], [hall]])
+  const material = new MeshLambertMaterial()
+  lights.light(material)
+  const { vertexShader, fragmentShader } = ShaderLib.lambert
+  const shader = {
+    uniforms: {} as Record<string, { value: number }>,
+    ...{ vertexShader, fragmentShader },
+  }
+  material.onBeforeCompile(shader as never, undefined as never)
+  afterAll(() => lights.dispose())
+  const day = daylightAt(12 * 60)
+  const lampLight = () =>
+    lights.group.children
+      .filter((each) => each instanceof PointLight)
+      .reduce((sum, { intensity }) => sum + intensity, 0)
+
+  it("falls in from above as its door opens, while there are lamps on", () => {
+    lights.moveTo([pit, hall])
+    lights.follow(day)
+    lights.openTo(() => 0)
+    const shut = lampLight()
+    lights.openTo(() => 0.5)
+    const ajar = lampLight()
+    lights.openTo(() => 1)
+    expect(ajar).toBeGreaterThan(shut)
+    expect(lampLight()).toBeGreaterThan(ajar)
+    lights.follow({ ...day, lamps: 0 })
+    lights.openTo(() => 1)
+    expect(lampLight()).toBe(0)
+  })
+
+  it("is less the further down one looks from above, and only then", () => {
+    const { uGloom } = shader.uniforms
+    lights.moveTo([hall, pit])
+    lights.follow(day, undefined, 1)
+    expect(uGloom.value).toBeGreaterThan(0.5)
+    expect(uGloom.value).toBeLessThan(1)
+    lights.follow(day, undefined, 0)
+    expect(uGloom.value).toBe(0)
+    lights.moveTo([hall])
+    lights.follow(day, undefined, 1)
+    expect(uGloom.value).toBe(0)
   })
 })
