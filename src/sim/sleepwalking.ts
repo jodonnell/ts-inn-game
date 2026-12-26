@@ -137,8 +137,9 @@ const leaderOf = (
       ({ away, inBed, place: theirs }) =>
         !away &&
         inBed === undefined &&
-        // Nobody is led out into the street in their pyjamas.
+        // Nobody is led out into the street in their pyjamas, nor down to the cellar.
         !isInStreet(world, theirs) &&
+        roomAt(world, theirs) !== world.cellar &&
         distance(theirs, place) <= sleepwalk.followTiles * unitsPerTile &&
         inView.includes(roomAt(world, theirs)),
     )

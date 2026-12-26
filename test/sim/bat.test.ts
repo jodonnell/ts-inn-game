@@ -205,8 +205,10 @@ describe("the lamps while a bat is about", () => {
     return interactionsOf(world, state, player, CONFIG).tap
   }
   const start = withBat()
+  // No bat gets out into the street, nor down to the cellar.
   const indoors = Object.entries(world.rooms).filter(
-    ([, { lamps, floors }]) => lamps.length > 0 && floors[0].kind !== "street",
+    ([, { lamps, floors }]) =>
+      lamps.length > 0 && !["street", "cellar"].includes(floors[0].kind),
   )
 
   it.each(indoors.map(([room]) => room))(

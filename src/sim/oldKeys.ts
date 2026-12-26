@@ -38,13 +38,13 @@ type Around = Pick<
   "step" | "playFrom" | "doors" | "closedRooms" | "kitchen"
 >
 
-/** The rooms that all players can go in and out of now, but for the street. */
+/** The rooms that all players can go in and out of now, but for the street and the cellar. */
 const openRoomsOf = (
   world: World,
   state: Around,
   config: Config,
 ): readonly string[] => {
-  const { rooms, guestRooms, wayOut } = world
+  const { rooms, guestRooms, wayOut, cellar } = world
   const ofGuests = Object.entries(guestRooms).flatMap(
     ([room, { bathroom }]) => [room, bathroom],
   )
@@ -52,6 +52,7 @@ const openRoomsOf = (
   return Object.keys(rooms).filter(
     (room) =>
       room !== street &&
+      room !== cellar &&
       !ofGuests.includes(room) &&
       !isClosed(world, state, room, config),
   )

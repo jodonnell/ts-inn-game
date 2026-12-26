@@ -3,13 +3,20 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { lampTapOf } from "@/src/sim/bats"
+import { scatterKeys } from "@/src/sim/oldKeys"
+import { floorOf } from "@/src/sim/scurrying"
+import { startSleepwalk } from "@/src/sim/sleepwalking"
 import { isClosed } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { closetOf } from "@/src/sim/washer"
+import { distance, middleOf, roomAt } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { emptyInn } from "./sallysDay"
-import { at, DAY, HOUR } from "./saturday"
+import { emptyInn, playUntil } from "./sallysDay"
+import { at, DAY, HOUR, minutesOf } from "./saturday"
+import { beforeWalk, walkerOf } from "./sleepwalkNight"
 
 /*
  * The junk cellar, in front of the supply closet: see cellar.ts.
@@ -89,5 +96,89 @@ describe("the cellar", () => {
     expect(bin).toBeUndefined()
     const { doors } = createGame(world, { seed: 1, players: ["ann"] })
     expect(doors[door.id] ?? false).toBe(false)
+  })
+})
+
+describe("nobody but players", () => {
+  const { entrance } = world.rooms[CELLAR].markers
+  const middle = middleOf(world.rooms[CELLAR].floors[0])
+  const isDown = (place: Parameters<typeof roomAt>[1]) =>
+    roomAt(world, place) === CELLAR
+  const day = Math.max(opensOn, CONFIG.maid.firstDay)
+  const open = { ...emptyInn(day, 12 * HOUR) }
+  const wide = { ...open, doors: { ...open.doors, [door.id]: true } }
+
+  it("goes down to clean, whatever players have left there", () => {
+    const lying = { kind: "floor", x: middle.x, y: middle.y } as const
+    const size = { width: 2400, height: 1200 }
+    const [rubbish] = Object.keys(open.litter)
+    const start: GameState = {
+      ...wide,
+      mud: [{ id: "mud", ...middle, ...size, work: 0 }],
+      litter: { ...open.litter, [rubbish]: lying },
+      linen: { "linen-1": { ...lying, is: "used" } },
+    }
+    const states = playUntil(start, minutesOf(start) + 3 * HOUR)
+    expect(states.some(({ maid }) => maid.here)).toBe(true)
+    for (const state of states)
+      expect(state.maid.here && isDown(state.maid.here.place)).not.toBe(true)
+    // There it is still.
+    const { mud, linen } = states.at(-1)!
+    expect(mud).toHaveLength(1)
+    expect(linen["linen-1"]).toMatchObject(lying)
+  })
+
+  it("runs or flies there, nor through its door", () => {
+    const { cells, cellAt } = floorOf(world, CONFIG)
+    expect(cells.some(({ room, at }) => room === CELLAR || isDown(at))).toBe(
+      false,
+    )
+    expect(cells.some((cell) => cell.door === door.id)).toBe(false)
+    // What is after somebody down there gets as far as the door.
+    for (const place of [entrance, middle]) {
+      const { at: end, room } = cells[cellAt(place)]
+      expect(room).toBe(door.to.room)
+      expect(distance(end, beforeDoor)).toBeLessThan(CONFIG.unitsPerTile)
+    }
+  })
+
+  it("has to look for a key there", () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const { oldKeys } = scatterKeys(world, open, CONFIG, seed)
+      for (const key of Object.values(oldKeys))
+        expect(key.kind === "floor" && isDown(key)).toBe(false)
+    }
+  })
+
+  it("follows a player down there in their sleep", () => {
+    const config = {
+      ...CONFIG,
+      cellar: { ...CONFIG.cellar, opensOn: 0 },
+      // However far off they are
+      sleepwalk: { ...CONFIG.sleepwalk, followTiles: 9 },
+    }
+    const night = startSleepwalk(world, beforeWalk(entrance), config)
+    let state: GameState = {
+      ...night,
+      guests: night.guests.map((guest) =>
+        guest === walkerOf(night) ? { ...guest, place: beforeDoor } : guest,
+      ),
+      doors: { ...night.doors, [door.id]: true },
+    }
+    expect(walkerOf(state)).toBeDefined()
+    for (let i = 0; i < 20 * CONFIG.stepsPerSecond; i += 1) {
+      state = tick(world, state, {}, config)
+      expect(state.guests.some(({ place }) => isDown(place))).toBe(false)
+    }
+  })
+
+  it("is let out by its bulb, which no bat sees", () => {
+    const bat = {
+      flies: { place: beforeDoor, random: 1, sits: 1 },
+      dark: [],
+    } as unknown as GameState["bat"]
+    const [{ x, y }] = world.rooms[CELLAR].lamps
+    const under = { x, y: y + CONFIG.unitsPerTile }
+    expect(lampTapOf(world, { bat }, under, CONFIG)).toBeNull()
   })
 })

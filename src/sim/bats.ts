@@ -53,6 +53,8 @@ export const lampTapOf = (
 ): LampTap | null => {
   if (!bat || isInStreet(world, from)) return null
   const room = roomAt(world, from)
+  // None gets down to the cellar.
+  if (room === world.cellar) return null
   const lamps = world.rooms[room].lamps
     .map(({ x, y }) => ({ x, y, width: 0, height: 0 }))
     .filter((lamp) => isNear(from, lamp, lampTiles * unitsPerTile))

@@ -97,10 +97,14 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
           found.set(keyOf(at), { at, room, ...(door && { door }) })
       }
   }
+  const { cellar } = world
   for (const [name, room] of Object.entries(world.rooms)) {
+    // Nothing goes down to the cellar.
+    if (name === cellar) continue
     for (const floor of room.floors) lay(floor, name)
-    for (const { doorway, id } of room.doors)
-      if (doorway) lay(doorway, findRoom(world, doorway) ?? name, id)
+    for (const { doorway, id, to } of room.doors)
+      if (doorway && to.room !== cellar)
+        lay(doorway, findRoom(world, doorway) ?? name, id)
   }
   const isFree = (place: Place) => {
     const cell = found.get(keyOf(place))
@@ -138,18 +142,24 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
     ...found.get(key)!,
     isByWall: steps.get(key)!.length < 8,
   }))
+  const nearestTo = (place: Place) =>
+    cells.reduce(
+      (best, { at }, number) =>
+        distance(at, place) < distance(cells[best].at, place) ? number : best,
+      0,
+    )
+  /** The way to who is in the cellar ends before its door. */
+  const comesTo = (place: Place) => {
+    const [door] = cellar === undefined ? [] : world.rooms[cellar].doors
+    const isDown = door && roomAt(world, place) === cellar
+    return isDown ? world.rooms[door.to.room].markers[door.to.marker] : place
+  }
   return {
     cells,
     beside: keys.map((key) =>
       steps.get(key)!.map(({ to, far }) => ({ to: numbers.get(to)!, far })),
     ),
-    cellAt: (place) =>
-      numbers.get(keyOf(place)) ??
-      cells.reduce(
-        (best, { at }, number) =>
-          distance(at, place) < distance(cells[best].at, place) ? number : best,
-        0,
-      ),
+    cellAt: (place) => numbers.get(keyOf(place)) ?? nearestTo(comesTo(place)),
     has: (place) => numbers.has(keyOf(place)),
     doorsToStreet: countDoors(world),
   }

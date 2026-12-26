@@ -58,10 +58,10 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
 
 ### 1 A place to go
 
-- [ ] 1.1 **The cellar is a room** of the world, with a door from the supply closet that is shut for good. Many rules go through all
+- [x] 1.1 **The cellar is a room** of the world, with a door from the supply closet that is shut for good. Many rules go through all
       rooms of the inn (litter, cobwebs, broken boards, mice, bats), so check each of them, and leave the cellar out where it
       doesn't belong. `isClosed` in `openRooms.ts` is the place to ask, as for the kitchen.
-- [ ] 1.2 **The door opens on Saturday morning,** for all players, with a note. It is shut before that in every kind of game.
+- [x] 1.2 **The door opens on Saturday morning,** for all players, with a note. It is shut before that in every kind of game.
 - [ ] 1.3 **It looks like a cellar:** stone walls, one bare bulb, and steps drawn at the door.
 
 ### 2 Junk
