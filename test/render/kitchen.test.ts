@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
-import type { Mesh, Scene, ShaderMaterial } from "three"
+import { Box3, type Mesh, type Scene, type ShaderMaterial } from "three"
+import { areaOf } from "@/src/render/areas"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { PAN, trayIdsOf } from "@/src/sim/cooking"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Kitchen } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { shownIn } from "./looking"
@@ -26,6 +27,9 @@ const seen = (change: Partial<GameState> = {}) => {
   return shownIn(scene as Scene)
 }
 
+/** How much of a shape is drawn. */
+const drawnOf = ({ geometry }: Mesh) => geometry.drawRange.count
+
 describe("the kitchen", () => {
   it("has the trays on their shelf that are nowhere else", () => {
     const onShelf = (trays: GameState["trays"]) =>
@@ -41,6 +45,50 @@ describe("the kitchen", () => {
         name.endsWith("in the sink"),
       ).length
     expect([inSink(), inSink(1), inSink(2)]).toEqual([0, 1, 2])
+  })
+
+  it("has them lie in the water, with more foam for each", () => {
+    const { scene } = inn()
+    const { x, z, width } = areaOf(
+      world.rooms[world.kitchen!].furniture.find(
+        ({ kind }) => kind === "sink",
+      )!,
+      CONFIG,
+    )
+    const foam = [1, 2, 3].map((sink) => {
+      seen({ kitchen: { opensOn: 0, sink } })
+      const tray = new Box3().setFromObject(
+        find(scene, `tray ${sink} in the sink`),
+      )
+      expect(tray.min.x).toBeGreaterThan(x)
+      expect(tray.max.x).toBeLessThan(x + width)
+      expect(tray.min.z).toBeGreaterThan(z)
+      // Flat, or nearly
+      expect(tray.max.y - tray.min.y).toBeLessThan(0.15)
+      return drawnOf(find(scene, "foam on the water") as Mesh)
+    })
+    expect(foam[0]).toBeGreaterThan(0)
+    expect(foam).toEqual([...new Set(foam)].toSorted((a, b) => a - b))
+    expect(seen()).not.toContain("foam on the water")
+  })
+
+  it("has as much food on the counter as is left, up to a full basket and carton", () => {
+    const { scene } = inn()
+    const drawn = (left?: Kitchen["left"]) => {
+      const names = seen({ kitchen: { opensOn: 0, ...(left && { left }) } })
+      return ["slices of bread", "eggs in their carton"].map((name) =>
+        names.includes(name) ? drawnOf(find(scene, name) as Mesh) : 0,
+      )
+    }
+    const [bread, eggs] = drawn({ toast: 1, eggs: 1 })
+    expect(bread).toBeGreaterThan(0)
+    expect(eggs).toBeGreaterThan(0)
+    expect(drawn({ toast: 3, eggs: 0 })).toEqual([3 * bread, 0])
+    expect(drawn({ toast: 0, eggs: 4 })).toEqual([0, 4 * eggs])
+    const full = drawn()
+    expect(drawn({ toast: 100, eggs: 100 })).toEqual(full)
+    expect(full[0]).toBeGreaterThan(6 * bread)
+    expect(full[1]).toBeGreaterThan(6 * eggs)
   })
 
   it("has those on the rack that were", () => {

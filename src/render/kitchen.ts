@@ -3,6 +3,15 @@ import { MADE_ON, PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
+import {
+  basketShape,
+  cartonShape,
+  drawSome,
+  dropsOn,
+  eggsInCarton,
+  foamOn,
+  slicesInBasket,
+} from "./dishes"
 import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
@@ -104,6 +113,9 @@ export const trayShelf = (area: Area): BufferGeometry[] => [
 
 const TOASTER = { width: 0.44, depth: 0.26, height: 0.24 }
 
+/** How far from its middle the bread and the eggs stand. */
+const BESIDE = 0.51
+
 /** On a cupboard: rounded and shiny, with a slot for each of two slices. */
 export const toaster = (area: Area): BufferGeometry[] => {
   const { x, z } = middleOn(area)
@@ -118,15 +130,14 @@ export const toaster = (area: Area): BufferGeometry[] => {
         ...([COUNTER + height + 0.018, 0.006, IRON, 0] as const),
       ),
     ),
-    // Its lever, and a loaf beside it
+    // Its lever
     block(
       { x: x + width / 2, z: z - 0.03, width: 0.04, depth: 0.06 },
       ...([COUNTER + 0.16, 0.03, IRON, 0.008] as const),
     ),
-    block(
-      { x: area.x + 0.1, z: area.z + 0.2, width: 0.32, depth: 0.2 },
-      ...([COUNTER, 0.16, 0xa9713a, 0.06] as const),
-    ),
+    // What it is made of, on both sides
+    basketShape().translate(x - BESIDE, COUNTER, z),
+    cartonShape().translate(x + BESIDE, COUNTER, z),
   ]
 }
 
@@ -194,7 +205,12 @@ export const cooker = (area: Area): BufferGeometry[] => {
   ]
 }
 
-const SINK = { width: 0.76, depth: 0.46 }
+const SINK = { width: 0.8, depth: 0.56, rim: 0.05 }
+/** The water in it, and how high that is. */
+const WATER = {
+  ...{ width: SINK.width - 2 * SINK.rim, depth: SINK.depth - 2 * SINK.rim },
+  up: COUNTER + 0.055,
+}
 
 /** A basin let into the worktop, with a tap behind it. */
 export const sink = (area: Area): BufferGeometry[] => {
@@ -209,10 +225,10 @@ export const sink = (area: Area): BufferGeometry[] => {
     glazed(
       block(
         {
-          ...{ x: rim.x + 0.05, z: rim.z + 0.05 },
-          ...{ width: width - 0.1, depth: depth - 0.1 },
+          ...{ x: rim.x + SINK.rim, z: rim.z + SINK.rim },
+          ...{ width: WATER.width, depth: WATER.depth },
         },
-        ...([COUNTER + 0.045, 0.01, 0x8fb8c8, 0] as const),
+        ...([WATER.up - 0.01, 0.01, 0x7fb0c4, 0] as const),
       ),
     ),
     polished(
@@ -282,6 +298,8 @@ export const trash = (area: Area): BufferGeometry[] => {
     [0, height - 0.1],
   ]
   const lid: Corner[] = [
+    // Its underside is what is seen of it, as it is up.
+    [0, 0],
     [radius, 0],
     [radius, 0.03],
     [0.6 * radius, 0.07],
@@ -406,10 +424,10 @@ export const leftOnTray = (): BufferGeometry =>
       ...([YOLK.good, 7] as const),
     ),
     ...[
-      [-0.16, 0.05],
-      [-0.12, -0.08],
-      [-0.02, -0.11],
-      [0.05, 0.1],
+      [-0.18, 0.07],
+      [-0.15, 0.1],
+      [-0.2, -0.02],
+      [0.06, -0.06],
     ].map(([x, z]) => ball({ x, z }, PLATE + 0.022, 0.014, 0x8a5a2a)),
   ])
 
@@ -430,6 +448,13 @@ export const crumbsShape = (): BufferGeometry => {
   )
 }
 
+/** How each dish in the sink lies on the ones before. */
+const PILED = [
+  { turn: 0.05, right: 0.01, tilt: 0.05 },
+  { turn: -0.09, right: -0.02, tilt: -0.04 },
+  { turn: 0.07, right: 0.015, tilt: 0.05 },
+]
+
 /** What is being made in the kitchen, the pan, and the trays on their shelf and beside the sink. */
 export const createKitchenView = (
   stage: Stage,
@@ -443,14 +468,14 @@ export const createKitchenView = (
   const own = materialOf(kitchen)
   const { furniture } = world.rooms[kitchen]
   const { group } = roomOf(kitchen)
-  const add = (shapes: readonly BufferGeometry[], name: string) => {
-    const mesh = meshOf(join(shapes), name, own)
+  const add = (shape: BufferGeometry, name: string) => {
+    const mesh = meshOf(shape, name, own)
     mesh.visible = false
     group.add(mesh)
     return mesh
   }
   const range = furniture.find(({ kind }) => kind === MADE_ON.eggs)
-  const pan = add([panShape()], "pan on the cooker")
+  const pan = add(panShape(), "pan on the cooker")
   if (range) {
     const { x, z } = middleOn(areaOf(range, config))
     pan.position.set(x, PAN.up, z)
@@ -473,7 +498,7 @@ export const createKitchenView = (
   const trays = Array.from({ length: config.breakfast.trays }, (_, i) => {
     if (!shelf) return []
     const { x, z } = middleOn(areaOf(shelf, config))
-    const mesh = add([trayShape()], `tray ${i + 1} on its shelf`)
+    const mesh = add(trayShape(), `tray ${i + 1} on its shelf`)
     mesh.position.set(x, COUNTER + 0.07 * i, z)
     return [mesh]
   }).flat()
@@ -482,21 +507,44 @@ export const createKitchenView = (
     if (!basin) return []
     const { x, z } = middleOn(areaOf(basin, config))
     const name = `tray ${i + 1} in the sink`
-    const mesh = add([trayShape(), leftOnTray()], name)
-    // Each leans in it on one side
-    mesh.position.set(x - 0.1 + 0.1 * i, COUNTER + 0.2, z + 0.02)
-    mesh.rotation.set(0, 0, 1.1)
-    mesh.scale.setScalar(0.7)
+    const mesh = add(join([trayShape(), leftOnTray()]), name)
+    // On top of each other, not quite straight, the lowest of them half under water
+    const { turn, right, tilt } = PILED[i % PILED.length]
+    mesh.position.set(x + right, WATER.up - 0.02 + 0.055 * i, z)
+    mesh.rotation.set(tilt, turn, -tilt)
+    mesh.scale.setScalar(0.72)
     return [mesh]
   }).flat()
+  const foam = foamOn(WATER, config.breakfast.trays)
+  const suds = add(foam.shape, "foam on the water")
+  if (basin) {
+    const { x, z } = middleOn(areaOf(basin, config))
+    suds.position.set(x, WATER.up, z)
+  }
+  const [bread, eggs] = [slicesInBasket(), eggsInCarton()]
+  const food = [
+    { course: "toast", all: bread, x: -BESIDE, name: "slices of bread" },
+    { course: "eggs", all: eggs, x: BESIDE, name: "eggs in their carton" },
+  ] as const
+  const stores = food.map(({ course, all, x: off, name }) => {
+    const mesh = add(all.shape, name)
+    if (grill) {
+      const { x, z } = middleOn(areaOf(grill, config))
+      mesh.position.set(x + off, COUNTER, z)
+    }
+    return { course, all, mesh }
+  })
   const drainer = furniture.find(({ kind }) => kind === "rack")
   const onRack = Array.from({ length: config.breakfast.trays }, (_, i) => {
     if (!drainer) return []
     const { x, z } = middleOn(areaOf(drainer, config))
-    const mesh = add([trayShape()], `tray ${i + 1} on the rack`)
-    // Each on its long side, leaning back
-    mesh.position.set(x, COUNTER + 0.36, z - 0.2 + 0.18 * i)
-    mesh.rotation.set(1.3, 0, 0)
+    const mesh = add(
+      join([trayShape(), dropsOn(TRAY, PLATE + 0.02)]),
+      `tray ${i + 1} on the rack`,
+    )
+    // Each on its long side, leaning far back, not to hide the slips on the wall
+    mesh.position.set(x, COUNTER + 0.27, z - 0.11 + 0.11 * i)
+    mesh.rotation.set(0.85, 0, 0)
     return [mesh]
   }).flat()
   const showSlips = createSlipsView(stage, kitchen)
@@ -510,6 +558,14 @@ export const createKitchenView = (
     inSink.forEach((mesh, i) => {
       mesh.visible = i < toWash
     })
+    suds.visible = toWash > 0
+    drawSome(foam, toWash)
+    const { left: rest } = state.kitchen ?? {}
+    for (const { course, all, mesh } of stores) {
+      const count = rest?.[course] ?? all.most
+      mesh.visible = grill !== undefined && count > 0
+      drawSome(all, count)
+    }
     const washed = state.kitchen?.rack ?? 0
     onRack.forEach((mesh, i) => {
       mesh.visible = i < washed
