@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { areaIn } from "./areas"
 
 /*
  * Two windows only play together if both have the same rules, and send each other the
@@ -9,8 +10,15 @@ import { fileURLToPath } from "node:url"
  * raise it, and it never clashes in a merge. vite.config.ts builds it in.
  */
 
-/** Where the rules are, what is sent, and what each window makes of it. */
-const FOLDERS = ["src/sim", "src/net", "src/session"] as const
+/** Where the rules are, what is sent, and what each window makes of it, in each area. */
+const FOLDERS = ["sim", "net", "session"]
+
+/** Whether both have to have the same of it, by its path from the root. */
+export const isOfRules = (path: string): boolean => {
+  const [top, ...rest] = path.replaceAll("\\", "/").split("/")
+  const [folder] = areaIn(rest.join("/")).path.split("/")
+  return top === "src" && FOLDERS.includes(folder) && /\.tsx?$/.test(path)
+}
 
 type File = Readonly<{ path: string; text: string }>
 
@@ -32,13 +40,9 @@ export const versionOf = (files: readonly File[]): string => {
 export const rulesVersion = (): string => {
   const root = fileURLToPath(new URL(".", import.meta.url))
   return versionOf(
-    FOLDERS.flatMap((folder) =>
-      readdirSync(join(root, folder), { recursive: true, encoding: "utf8" })
-        .filter((name) => /\.tsx?$/.test(name))
-        .map((name) => ({
-          path: `${folder}/${name}`,
-          text: readFileSync(join(root, folder, name), "utf8"),
-        })),
-    ),
+    readdirSync(join(root, "src"), { recursive: true, encoding: "utf8" })
+      .map((name) => `src/${name}`)
+      .filter(isOfRules)
+      .map((path) => ({ path, text: readFileSync(join(root, path), "utf8") })),
   )
 }

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { rulesVersion, versionOf } from "@/rulesVersion"
+import { isOfRules, rulesVersion, versionOf } from "@/rulesVersion"
 import { VERSION } from "@/src/net/hello"
 
 const FILES = [
@@ -31,4 +31,16 @@ it("is the same on every computer, in whatever order it lists its files", () => 
 it("is what a window says hello with", () => {
   expect(VERSION).toBe(rulesVersion())
   expect(VERSION).toMatch(/^[0-9a-f]{12}$/)
+})
+
+it("goes by the rules, what is sent and what is made of it, in every area", () => {
+  const areas = ["", "shared/", "outside/combat/", "outside/town/", "game/"]
+  for (const area of areas) {
+    for (const folder of ["sim", "net", "session"])
+      expect(isOfRules(`src/${area}${folder}/deep/x.ts`)).toBe(true)
+    for (const folder of ["ui", "render", "save"])
+      expect(isOfRules(`src/${area}${folder}/sim/x.ts`)).toBe(false)
+  }
+  expect(isOfRules("src/newGame.ts")).toBe(false)
+  expect(isOfRules("src/sim/notes.md")).toBe(false)
 })
