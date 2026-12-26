@@ -13,6 +13,8 @@ import { pickBeat } from "@/src/sim/stories/beats"
 import { letterOn } from "@/src/sim/stories/letters"
 import { STORY_BEATS } from "@/src/sim/stories/list"
 import type { StoryStep } from "@/src/sim/stories/story"
+import { renamed } from "@/src/sim/stories/visits"
+import { tick } from "@/src/sim/tick"
 import { stepTroubles } from "@/src/sim/troubles"
 import { at, DAY, HOUR, minutesOf } from "../saturday"
 import {
@@ -57,6 +59,33 @@ describe("Prudence Tull, who writes the letters", () => {
     expect(namedIn(third, "prudence")!.toTell).toBe("prudenceReadsCoops")
     expect(["goSit", "sit"]).toContain(namedIn(third, "prudence")!.plan)
     isRight(third)
+  })
+
+  it("stays up in her room for as long as she still waits for something", () => {
+    const { reads, goesDownFor } = CONFIG.stories.bank
+    const at = TODAY * DAY + reads - 30
+    const craving = { level: 0, at, rises: CONFIG.coffee.rises.from }
+    const wish = { calledAt: at, craving }
+    const there = settledIn(come, "prudence", "room-1", reads - 1, wish)
+    const { step } = there
+    let state = renamed(there, "prudence", {
+      wants: { what: "coffee", since: step },
+    })
+    isRight(state)
+    const until = TODAY * DAY + reads + goesDownFor / 2
+    while (minutesOf(state) < until) {
+      state = tick(world, state, {})
+      expect(namedIn(state, "prudence")!.plan).toBe("stay")
+      isRight(state)
+    }
+    // Once she has it, she goes all the same.
+    const guests = state.guests.map(({ wants: _, ...guest }) => {
+      void _
+      return guest
+    })
+    const down = playedFor({ ...state, guests }, 5)
+    expect(["goSit", "sit"]).toContain(namedIn(down, "prudence")!.plan)
+    isRight(down)
   })
 
   it.each([
