@@ -20,6 +20,9 @@ import {
   type PlaceTap,
   type TidiedInto,
 } from "./litter"
+import { BOX } from "./boxOnDesk"
+import { givenAway } from "./keepsakes"
+import { CHILD, childAt } from "./mothersBox"
 import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
 import { isOrderOn, waitingIn } from "./serving"
 import type { Course, GameState, Player, Tray, Want } from "./state"
@@ -81,6 +84,8 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
     case "dump":
       return [{ kind: "dumpster", id: room }]
     // Players are to know themselves where that is.
+    case "setOnDesk":
+      return [{ kind: "desk", id: room }]
     case "hangNumber":
     case "canFull":
     case "bigBinFull":
@@ -205,7 +210,7 @@ const goalsFor = (
     roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
-  if (Object.hasOwn(state.keepsakes, id))
+  if (Object.hasOwn(state.keepsakes, id) && id !== BOX)
     return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
     const { is } = state.linen[id]
@@ -270,7 +275,7 @@ const toKeepsakes = (
   here: string,
 ): WhereTo => {
   if (!priscilla?.wants) return NOWHERE
-  const rooms = Object.values(keepsakes).flatMap((thing) =>
+  const rooms = Object.values(givenAway(keepsakes)).flatMap((thing) =>
     thing.kind === "floor" ? [roomAt(world, thing)] : [],
   )
   const isHere = rooms.length === 0 || rooms.includes(here)
@@ -424,6 +429,16 @@ const toOwner = (
   }
 }
 
+/** The way to whose mother is in the box, once they are there for it: see mothersBox.ts. */
+const toChild = (world: World, state: GameState, here: string): WhereTo => {
+  const lobby = roomAt(world, world.desk)
+  const isInView = roomsInView(world, state.doors, here).includes(lobby)
+  return {
+    goals: isInView ? [{ kind: "guest", id: CHILD }] : [],
+    door: here === lobby ? null : doorTowards(world, here, [lobby]),
+  }
+}
+
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -469,6 +484,8 @@ export const whereItGoes = (
     }
   }
   if (hasWantedShoe(state, player)) return toOwner(world, state, here, config)
+  if (all.includes(BOX) && childAt(world, state, config)?.does === "waits")
+    return toChild(world, state, here)
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Several things may go in one machine, or in one bin.

@@ -1001,6 +1001,12 @@ export type Kitchen = Readonly<{
   /** How many trays are in the sink, and how many steps of work the next has had. */
   sink?: number
   work?: number
+  /**
+   * What somebody has eaten in the night of what is for breakfast, and in the morning after
+   * how much is left for that: see cheese.ts. They are missing if there is enough.
+   */
+  gone?: Readonly<Record<Course, number>>
+  left?: Readonly<Record<Course, number>>
 }>
 
 /** The guest who is locked in their bathroom: see lockedIn.ts. */
@@ -1299,6 +1305,87 @@ export type Shoe = Readonly<{
   /** Since when they are on their way home, with it or without. It is missing until then. */
   left?: number
   /** What they last said out front, or are about to, since the step it begins. */
+  says?: Guest["says"]
+}>
+
+/** The box that somebody has left on the desk, and whose mother is in it: see mothersBox.ts. */
+export type MothersBox = Readonly<{
+  /**
+   * Until when a guest who checks out may leave it, in minutes since the game's first
+   * midnight. It is there only until then, and nothing else is.
+   */
+  waits?: number
+  /** What who left it looks like, as a guest's `look`. */
+  look?: number
+  /**
+   * When they ring next, in minutes since the game's first midnight, and how often nobody
+   * heard them out. Both are missing once somebody has, or they have given up.
+   */
+  ringsAt?: number
+  missed?: number
+  /** The step in which that was. It is missing until then. */
+  told?: number
+  /** For how many steps she has lain on a floor since, or been out in the street. */
+  cold?: number
+  /** They have been asked to wait longer for her. It is missing if they haven't. */
+  asked?: true
+  /** Since when they are on their way home with her. It is missing until then. */
+  left?: number
+  /** What they last said in the lobby, or are about to, since the step it begins. */
+  says?: Guest["says"]
+}>
+
+/** Somebody who looks for his wife at night: see bob.ts. */
+export type Bob = Readonly<{
+  look: number
+  /** The guest who is his wife. */
+  wife: string
+  place: Place
+  /** The door that he walks through, as guests do. */
+  through?: Guest["through"]
+  does: "waits" | "goes" | "knocks" | "follows" | "lies" | "goesIn" | "leaves"
+  /** The step since which he does. */
+  since: number
+  /** The room that he is off to, knocks at or goes into. */
+  to?: string
+  /** Those at which he has knocked. */
+  tried: readonly string[]
+  /** The player who has him along. */
+  by?: string
+  /** When she rings the desk, as in `OtherLobby`. */
+  ringsAt?: number
+  missed?: number
+  says?: Guest["says"]
+}>
+
+/** Another inn, whose lobby somebody is in who thinks that they are here: see otherLobby.ts. */
+export type OtherInn = "mill" | "lighthouse" | "stag"
+
+/** Somebody who waits in the lobby for somebody in that of another inn: see otherLobby.ts. */
+export type OtherLobby = Readonly<{
+  /** Where who rings is. */
+  inn: OtherInn
+  /** What the one who waits looks like, and the one who rings. */
+  looks: readonly number[]
+  /** From which step on the first comes in to wait. */
+  since: number
+  /**
+   * When the other rings next, in minutes since the game's first midnight, and how often
+   * nobody gave them an answer since. Both are missing once they have one, or have given up.
+   */
+  ringsAt?: number
+  missed?: number
+  /** How often they were told of a wrong inn. It is missing if they weren't. */
+  lost?: number
+  /** Who waits has been told that the other will be found, and waits longer. */
+  asked?: true
+  /** The step in which the other knew where they were. It is missing until then. */
+  found?: number
+  /** That in which both were in the lobby, */
+  met?: number
+  /** or in which the first had had enough. */
+  left?: number
+  /** What who waits last said, or is about to, since the step it begins. */
   says?: Guest["says"]
 }>
 
@@ -1601,6 +1688,14 @@ export type GameState = Readonly<{
   thiefWaits?: number
   /** It is null while nobody misses any. */
   shoe: Shoe | null
+  /** It is missing but on a day on which somebody leaves it: see mothersBox.ts. */
+  mother?: MothersBox
+  /** It is missing but on a day on which two wait for each other: see otherLobby.ts. */
+  otherLobby?: OtherLobby
+  /** It is missing but on an evening on which somebody looks for his wife: see bob.ts. */
+  strayBob?: Bob
+  /** When one can read what he wrote about the inn, in minutes since the game's first midnight. */
+  bobWrites?: number
   /** It is missing but for an evening and the morning after it, now and then. */
   priscilla?: Priscilla
   /**
@@ -1673,7 +1768,7 @@ export type GameState = Readonly<{
   cleaners?: Readonly<Partial<Record<CleanerId, Cleaner>>>
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
-  /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */
+  /** What guests paid before those, in all, and what was cheated: see `sumUpTakings` in money.ts. */
   takenBefore: number
   /** Oldest first. It is missing until there is one. */
   rewards?: readonly Tip[]

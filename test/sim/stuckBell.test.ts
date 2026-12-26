@@ -13,7 +13,7 @@ import { middleOf, type Place } from "@/src/sim/world"
 import { stayOf } from "@/src/sim/stays"
 import { BELL_SHOUTS } from "@/src/sim/stuckBellHeard"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR, NOBODY_COMES } from "./saturday"
+import { at, DAY, HOUR, minutesOf, NOBODY_COMES } from "./saturday"
 import { guestOf, HOLD, PRESS, withGuest } from "./states"
 import { atEase, awakeSince, outOfBed } from "./tired"
 
@@ -291,6 +291,20 @@ describe("who comes to the desk with a wish while it rings", () => {
       const state = goOn(withGuest(sits, GUEST, change), 2 * rules.asks.every)
       expect(guestOf(state, GUEST).asks).toBeUndefined()
     }
+  })
+
+  it("doesn't come if they want something meanwhile that was asked for by phone", () => {
+    const setsOff = until(alone, ({ asks }) => asks !== undefined)
+    expect(guestOf(setsOff, GUEST).plan).toBe("stay")
+    const wants = { what: "towel", since: setsOff.step } as const
+    const calledAt = Math.floor(minutesOf(setsOff))
+    let state = withGuest(setsOff, GUEST, { wants, calledAt })
+    for (let i = 0; i < 2 * CONFIG.riseSteps; i += 1) {
+      state = goOn(state, 1)
+      expect(guestOf(state, GUEST).plan).toBe("stay")
+      expect(stateOf(state, world)).toBe(state)
+    }
+    expect(guestOf(state, GUEST).asks).toBeUndefined()
   })
 
   it("doesn't come once it is free", () => {

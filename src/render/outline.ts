@@ -47,26 +47,32 @@ export type Outline = Readonly<{
 /** A corner of a triangle: across and down in dots, and towards the camera. */
 type Corner = Readonly<{ x: number; y: number; depth: number }>
 
-/** Calls back for each dot of a triangle, with how near the camera it is there. */
+/** Goes over each dot of a triangle, and keeps how near the camera it is there if that is nearer. */
 const fill = (
-  [a, b, c]: readonly [Corner, Corner, Corner],
-  draw: (column: number, row: number, depth: number) => void,
+  thing: Float32Array,
+  columns: number,
+  a: Corner,
+  b: Corner,
+  c: Corner,
 ) => {
-  const size = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)
+  const [acrossB, downB] = [b.x - a.x, b.y - a.y]
+  const [acrossC, downC] = [c.x - a.x, c.y - a.y]
+  const size = acrossB * downC - acrossC * downB
   if (Math.abs(size) < 1e-9) return
-  const [xs, ys] = [
-    [a.x, b.x, c.x],
-    [a.y, b.y, c.y],
-  ]
-  for (let y = Math.ceil(Math.min(...ys)); y <= Math.max(...ys); y += 1) {
-    for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x += 1) {
-      const ofB = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / size
-      const ofC = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / size
+  const [nearerB, nearerC] = [b.depth - a.depth, c.depth - a.depth]
+  const left = Math.ceil(Math.min(a.x, b.x, c.x))
+  const right = Math.max(a.x, b.x, c.x)
+  const bottom = Math.max(a.y, b.y, c.y)
+  for (let y = Math.ceil(Math.min(a.y, b.y, c.y)); y <= bottom; y += 1) {
+    const down = y - a.y
+    for (let x = left; x <= right; x += 1) {
+      const across = x - a.x
+      const ofB = (across * downC - acrossC * down) / size
+      const ofC = (acrossB * down - across * downB) / size
       if (ofB < 0 || ofC < 0 || ofB + ofC > 1) continue
-      draw(
-        ...([x, y] as const),
-        a.depth + ofB * (b.depth - a.depth) + ofC * (c.depth - a.depth),
-      )
+      const at = y * columns + x
+      const depth = a.depth + ofB * nearerB + ofC * nearerC
+      if (depth > thing[at]) thing[at] = depth
     }
   }
 }
@@ -102,10 +108,7 @@ export const outlineOf = (shape: BufferGeometry): Outline => {
   }
   const { count } = index ?? places
   for (let i = 0; i < count; i += 3) {
-    fill([corner(i), corner(i + 1), corner(i + 2)], (column, row, depth) => {
-      const at = row * columns + column
-      thing[at] = Math.max(thing[at], depth)
-    })
+    fill(thing, columns, corner(i), corner(i + 1), corner(i + 2))
   }
 
   // The nearest dot of the thing in each column first, and then along each row
@@ -139,7 +142,8 @@ export const outlineOf = (shape: BufferGeometry): Outline => {
         if (from < 0) continue
         const far = (x - column) ** 2 + (from - row) ** 2
         if (far >= least) continue
-        ;[least, nearest] = [far, from * columns + x]
+        least = far
+        nearest = from * columns + x
       }
       if (nearest < 0) continue
       away[at] = Math.min(OUTLINE_REACH, Math.sqrt(least) / DOTS_PER_TILE)

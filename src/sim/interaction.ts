@@ -57,6 +57,10 @@ import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { isAwaited } from "./reservation"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
+import { childTapOf, type ChildTap } from "./mothersBox"
+import { catchEaterTapOf } from "./cheese"
+import { bobTapOf, knockTapOf, type BobTap } from "./bob"
+import { waiterTapOf, type WaiterTap } from "./otherLobby"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import { sorryTapOf, type SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
@@ -172,6 +176,9 @@ export type TapTarget =
   | TeethTap
   | SpareTap
   | ShoeTap
+  | ChildTap
+  | WaiterTap
+  | BobTap
   | SorryTap
 
 /**
@@ -403,6 +410,8 @@ const tapTarget = (
   if (spare) return spare
   const owner = ownerTapOf(world, state, player, config)
   if (owner?.kind === "giveShoe") return owner
+  const child = childTapOf(world, state, player, config)
+  if (child?.kind === "giveBox") return child
   const sorry = sorryTapOf(world, state, player, config)
   if (sorry) return sorry
   const givesBack = giveKeepsakeTapOf(world, state, player, config)
@@ -472,6 +481,13 @@ const tapTarget = (
   const quieten = hushFightTapOf(world, state, place, config)
   if (quieten) return quieten
   if (owner) return owner
+  if (child) return child
+  const waiter = waiterTapOf(world, state, player, config)
+  if (waiter) return waiter
+  const eater = catchEaterTapOf(world, state, player, config)
+  if (eater) return eater
+  const knock = knockTapOf(world, state, player, config)
+  if (knock) return knock
   const ask = askTapOf(world, state, player, config)
   if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {
@@ -511,7 +527,9 @@ const tapTarget = (
   const flip = player.talk ? null : flipSignTapOf(world, state, place, config)
   const area = world.vacancy?.switch
   const signSwitch = flip && area ? [{ ...area, tap: flip }] : []
+  const bob = player.talk ? null : bobTapOf(world, state, player, config)
   const near = [
+    ...(bob ? [bob] : []),
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
     ...[...beds, ...sally, ...cart, ...cats, ...forEggs, ...dog],
     ...[...hideouts, ...valuer, ...inspector, ...signSwitch],

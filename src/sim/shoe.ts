@@ -2,6 +2,7 @@ import { saidAside } from "./aside"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { ShoeWordId } from "./dialogue"
+import { freeLook } from "./looks"
 import { isHeldBy } from "./loose"
 import { isClosed } from "./openRooms"
 import { randomBelow } from "./random"
@@ -249,7 +250,6 @@ export const missShoe = (
   config: Config,
 ): GameState => {
   const { guests } = state
-  const { looks } = config.arrivals
   const open = Object.keys(world.guestRooms).filter(
     (room) => !isClosed(world, state, room),
   )
@@ -260,15 +260,10 @@ export const missShoe = (
   if (state.shoe || shoes.length === 0) return state
   // As good as by chance, as nobody knows the step
   const which = randomBelow(state.step, shoes.length)
-  // Nobody who is there looks like them, unless all looks are taken.
-  const all = Array.from({ length: looks }, (_, look) => look)
-  const free = all.filter((look) => guests.every((each) => each.look !== look))
-  const from = free.length > 0 ? free : all
-  const looksLike = randomBelow(which.random, from.length)
   return {
     ...state,
     shoe: {
-      ...{ id: shoes[which.value].id, look: from[looksLike.value] },
+      ...{ id: shoes[which.value].id, look: freeLook(state, config) },
       ringsAt: Math.floor(timeOf(state, config)),
     },
   }

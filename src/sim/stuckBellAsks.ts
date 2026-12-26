@@ -146,6 +146,11 @@ export const stepBellAsks = (
       const asks = wishes[around.step % wishes.length]
       return setOff(guest, asks)
     }
+    // They got a wish on the phone meanwhile, and one is enough.
+    if (guest.asks && guest.wants)
+      return guest.plan === "goAsk" || guest.plan === "ask"
+        ? goUp(guest)
+        : withoutAsking(guest)
     if (!guest.asks || guest.plan === "goAsk") return guest
     if (guest.plan === "ask")
       return waitForAnswer(world, around, guest, now, config)

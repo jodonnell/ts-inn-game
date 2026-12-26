@@ -3,6 +3,7 @@ import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
 import type { World } from "@/src/sim/world"
 import { Breakfast } from "./Breakfast"
+import { Cheated } from "./Cheated"
 import { Conversation } from "./Conversation"
 import { Floating, overManager } from "./Floating"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
@@ -150,6 +151,11 @@ export const GameHud = ({
         isNewAtDesk={hud.isNewAtDesk}
         skunkIn={hud.skunkIn}
         isShoeWaitedFor={hud.isShoeWaitedFor}
+        isMotherWaitedFor={hud.isMotherWaitedFor}
+        isMotherOnFloor={hud.isMotherOnFloor}
+        bob={hud.bob}
+        isEatenInKitchen={hud.isEatenInKitchen}
+        isLobbyWaitedIn={hud.isLobbyWaitedIn}
         checkedOut={hud.checkedOut}
         stormGotInto={hud.stormGotInto}
         inspecting={hud.inspecting}
@@ -207,6 +213,9 @@ export const GameHud = ({
       {over}
       {isReading && !isOpen && (
         <Evening hud={hud} words={words} controls={controls} friend={friend} />
+      )}
+      {hud.inBed && !hud.mortgage && !hud.shop && !isOpen && (
+        <Cheated controls={controls} words={words} />
       )}
       {menu && isOpen && (
         <GameMenu

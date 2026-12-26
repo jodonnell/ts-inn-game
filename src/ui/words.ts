@@ -16,7 +16,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Finding } from "@/src/sim/state"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { ShelfId } from "@/src/sim/shop"
-import type { Dish } from "@/src/sim/state"
+import type { Course, Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
@@ -221,6 +221,15 @@ export const createWords = (locale: Locale) => {
     luggageDown: (room: string) => i18n.t("luggageDown", { room }),
     skunkIn: (where: "street" | "inn") => i18n.t(`skunkIn.${where}`),
     shoeWaitedFor: () => i18n.t("shoeWaitedFor"),
+    motherWaitedFor: () => i18n.t("motherWaitedFor"),
+    motherOnFloor: () => i18n.t("motherOnFloor"),
+    bobKnocks: () => i18n.t("bobKnocks"),
+    bobLies: () => i18n.t("bobLies"),
+    bobWrote: () => i18n.t("bobWrote"),
+    eatsInKitchen: () => i18n.t("eatsInKitchen"),
+    foodLeft: (left: Readonly<Record<Course, number>>) =>
+      i18n.t("foodLeft", left),
+    waitsInLobby: () => i18n.t("waitsInLobby"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
     fedUpAtDesk: () => i18n.t("fedUpAtDesk"),
@@ -379,6 +388,7 @@ export const createWords = (locale: Locale) => {
     },
     saveProblem: (problem: SaveProblem) => i18n.t(`saveProblem.${problem}`),
     codeProblem: (problem: BringInProblem) => i18n.t(`codeProblem.${problem}`),
+    fileProblem: (problem: BringInProblem) => i18n.t(`fileProblem.${problem}`),
     /** Says it of "your friend" if they gave no name. */
     friend: (id: FriendId, name: string) =>
       i18n.t(`friend.${id}`, {

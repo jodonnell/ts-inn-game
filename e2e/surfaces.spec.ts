@@ -4,7 +4,8 @@ import { lampSpots } from "@/src/render/windowsAndLamps"
 import { RAIL } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../test/quietInn"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   ALL_LIGHT,
   BEHIND_DESK,
@@ -61,7 +62,7 @@ const inBathroom = inside("room-1-bathroom")
 const IN_BATHROOM = spotIn("room-1-bathroom", 4.4, 9.6)
 
 // Together, as each page is slow to get ready.
-test("rooms have dark boards or tiles, under plastered and panelled walls", async ({
+test("rooms have dark boards or tiles, under plastered and panelled walls @draws", async ({
   page,
 }) => {
   await openEmptyPage(page)
@@ -135,7 +136,7 @@ const meanOf = (values: readonly number[]) =>
   values.reduce((sum, each) => sum + each, 0) / values.length
 
 for (const isGood of [true, false]) {
-  test(`patterns stay still as the view moves along with a player, ${isGood ? "mended" : "worn"}`, async ({
+  test(`patterns stay still as the view moves along with a player, ${isGood ? "mended" : "worn"} @draws`, async ({
     page,
   }) => {
     // Small, as that is the hardest, and too narrow for the hallway to fit
@@ -174,7 +175,7 @@ for (const isGood of [true, false]) {
   })
 }
 
-test("the seams of boards are lines and not dots", async ({ page }) => {
+test("the seams of boards are lines and not dots @draws", async ({ page }) => {
   // Large enough for a seam to be as thin as a pixel
   const size = { width: 900, height: 750 }
   await openEmptyPage(page, size)
@@ -203,7 +204,9 @@ const floorAround = (look: Look, { x, z }: SpacePoint) => {
   }
 }
 
-test("varnish catches the light of lamps and windows", async ({ page }) => {
+test("varnish catches the light of lamps and windows @draws", async ({
+  page,
+}) => {
   // Small, as so much light is slow to draw
   const size = { width: 560, height: 350 }
   await openEmptyPage(page, size)

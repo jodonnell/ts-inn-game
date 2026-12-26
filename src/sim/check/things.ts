@@ -123,17 +123,18 @@ export const thingsIn = (
     const isPutAway = recordOf<Extract<Whereabouts, { kind: "putAway" }>>({
       kind: keyOf({ putAway: 0 }),
     })
-    const isToReplace = (data: unknown) =>
-      recordOf<Extract<Whereabouts, { kind: "used" }>>({
-        kind: keyOf({ used: 0 }),
-      })(data) ||
-      recordOf<Extract<Whereabouts, { kind: "inWash" }>>({
-        kind: keyOf({ inWash: 0 }),
-      })(data)
+    const isUsed = recordOf<Extract<Whereabouts, { kind: "used" }>>({
+      kind: keyOf({ used: 0 }),
+    })
+    const isInWash = recordOf<Extract<Whereabouts, { kind: "inWash" }>>({
+      kind: keyOf({ inWash: 0 }),
+    })
+    const isToReplace = (data: unknown) => isUsed(data) || isInWash(data)
+    // Most of them are put away.
     return (data): data is Whereabouts =>
+      isPutAway(data) ||
       isLying(data) ||
       isCarried(data) ||
-      isPutAway(data) ||
       (thing.kind === "towels" && isToReplace(data))
   }
   /** Bags, towels, cups or linen of one of these sizes by their ids, which no thing of the inn has. */
@@ -264,7 +265,7 @@ export const thingsIn = (
     backAt: isMinute,
   })
   const isWeb: Is<WebState> = (data): data is WebState =>
-    isSwept(data) || isGone(data)
+    isGone(data) || isSwept(data)
 
   const isBegun = recordOf<Exclude<BoardState, string>>({
     work: whole(1, config.board.workSteps - 1),

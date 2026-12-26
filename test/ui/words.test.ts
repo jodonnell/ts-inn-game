@@ -1214,6 +1214,7 @@ it("has every word in both languages, none of them the same", () => {
       ]),
       ...SAVE_PROBLEM_IDS.map(words.saveProblem),
       ...CODE_PROBLEM_IDS.map(words.codeProblem),
+      ...CODE_PROBLEM_IDS.map(words.fileProblem),
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),

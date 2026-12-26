@@ -177,6 +177,14 @@ const arrived = ({ passed: _, ...guest }: Guest): Guest => {
   return says && isRemark(says.line) ? silent : guest
 }
 
+/** The guests, with the walk over of who has something else to do than to go on with it. */
+export const endWalks = (guests: GameState["guests"]): GameState["guests"] => {
+  const isOver = (guest: Guest) => guest.passed && !isOnAWalk(guest)
+  // At most times there is nobody.
+  if (!guests.some(isOver)) return guests
+  return guests.map((guest) => (isOver(guest) ? arrived(guest) : guest))
+}
+
 /**
  * The guests at the end of a step, some of them with something to say to a
  * player they have just come near. Nothing else they say is cut short for it.
@@ -192,8 +200,9 @@ export const stepPassing = (
   return shared(
     guests,
     guests.map((each) => {
-      const was = before.guests.find(({ id }) => id === each.id)
-      const isOver = each.passed && was?.plan !== each.plan
+      const isOver =
+        each.passed &&
+        before.guests.find(({ id }) => id === each.id)?.plan !== each.plan
       const guest = isOver ? arrived(each) : each
       if (!isOnAWalk(guest) || guest.passed || guest.tipsy) return guest
       if (guest.trainAt !== undefined) return guest

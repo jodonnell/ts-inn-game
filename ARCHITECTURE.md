@@ -101,6 +101,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
   `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
   saves of players to keep, new ones go to its end.
+
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
@@ -825,6 +826,54 @@ hours and a half whose it is comes by. Where they are follows from the step (`ow
 guests that are drawn and heard. They wait out front, longer if asked to, and pay for the shoe, or leave without.
 What they pay is one of the `tips` in the state, apart from what guests pay for their stay.
 
+Those who ring from outside and come by, and are no guests, share a few rules: when they ring (`outsideCall.ts`), how they
+walk in through the front door, wait in the lobby and leave (`stranger.ts`, by the step alone), and that nothing that is
+done with guests is for them (`outsiders.ts`). `strangersSeen.ts` adds those in the lobby to the guests that are drawn.
+
+### The box on the desk
+
+Somebody checks out in a hurry and leaves a box on the front desk (`mothersBox.ts`, `stepBox.ts`). `mother` in the state is
+missing but while that is so. The box is kept among `keepsakes`, but is none of Priscilla's (`givenAway`): it is carried and
+put down as those are, and can be set on the desk again (`boxOnDesk.ts`), the only furniture on which a loose thing lies.
+Whoever stands at the counter shoves it along a little in each step, so where it lies is the only count, until it falls off.
+They ring: it is their mother. From then on the steps are counted (`cold`) in which she lies on a floor or is out in the street.
+Two hours later they come into the lobby, wait, longer if asked to, and pay a tip if she is handed to them, a small one
+if she lay about for too long. If not, they take her wherever she is, and pay nothing.
+
+### The other lobby
+
+Somebody waits in the lobby (`otherLobby.ts`, `stepOtherLobby.ts`) for somebody who rings from the lobby, as they say, of
+another inn. `otherLobby` in the state is missing but while that is so. Which of three inns it is is drawn as it begins, and
+each has lines of its own for what can be seen and heard there (`LINES_OF`). Which answer is right is in the dialogue: the
+choices of those lines lead to `readsTheSign` or `signSaysNo`, and the step goes by which of them has been said. They ring
+again until somebody has told them where they are. Who waits gets worried, can be calmed once, and leaves at last. Both stand
+where `stranger.ts` has them, one on each side of the way in, and pay as they meet, less if one was sent astray.
+
+### Bob
+
+On some later evenings somebody in a good suit comes in who looks for his wife (`bob.ts`, `stepBob.ts`). `strayBob` in the
+state is missing but while he is there, and `wife` in it is the guest who is his, drawn as he comes. He is no guest, but
+walks as they do (`walkToGoal`), so his place is in the state and in saves by its room. On his own he goes to the nearest
+door that he hasn't knocked at (`tried`), but never to hers, and wakes who sleeps there. When none is left, or it is late, he
+lies down in front of hers until the morning, and she is less happy (`bobLost`). A player can take him along (`by`), and with
+him beside them a tap at a door has him knock there, once at each. At hers she claims him (`bobBack`). She rings the desk
+too, by `outsideCall.ts`, and says which room she has. Either way his review can be read the morning after (`bobWrites`). It
+is for reading only, and doesn't count for the stars of the inn.
+
+### The night cheese
+
+On some later evenings, once the kitchen is open, a guest is hungry (`cheese.ts`). `cheese` on the guest says how far they
+are with it, and stays as what came of it. They potter down to the kitchen, eat at the cabinet, and go back to bed. What
+they have eaten is `gone` from the kitchen in the state. Out of that and the orders, the next morning has what is `left`:
+each dish that is begun takes one of it (`cooking.ts`), and with none left there is nothing to begin. `left` is dropped, and
+so there is no end to food again, once nobody waits for breakfast any more.
+
+Whoever catches them at it can send them to bed, and nothing is gone, or let them eat, and they pay. On their way back
+they lose crumbs up to their door, which are mud with an id of its own (`isCrumbs`), so they are saved and mopped up as mud
+is. Afterwards players can ask them, and have them pay or go without their own breakfast.
+
+An entry of `LATER_EVENTS` says with `needs` that it isn't drawn while the kitchen isn't open: see `possibleOn`.
+
 ### Sally
 
 Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on
@@ -887,6 +936,7 @@ them is drawn by chance. `staffIn` (`staff.ts`) is whoever of the staff is there
 
 It is boarded up like a closed room until the inn owns it. `kitchen` in the state is null until then, and has the day it
 opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever goes by them does too.
+
 - **Orders** (`breakfast.ts`): who falls asleep in the evening may want `breakfast` by a time, drawn from the step they fall
   asleep in. They are up before that, and stay in their room until they have it or give up on it.
 - **Cooking** (`cooking.ts`): the state has only the step in which toast or eggs were begun, and how far they are follows
@@ -898,7 +948,7 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
   and what it costs for their bill (`ate`).
 - **Washing up** (`washingUp.ts`): a tray is among the `eaten` until the guest has finished, then lies used by their door, then
   is in the `sink`, and once that is worked on, back on the shelf.
-The note with the orders is worked out in `src/ui/hud/kitchen.ts`.
+  The note with the orders is worked out in `src/ui/hud/kitchen.ts`.
 
 ### Happiness
 
@@ -966,6 +1016,9 @@ starts higher. Which guests find them is worked out from the step in which it ha
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
   the text of a save, with one character for each of the pieces that most lengthen it (`pieces.ts`), packed.
+  A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
+- Codes and files can come from anybody. So what is longer than an inn of 1000 rooms could make is refused before it is
+  read, and a code is unpacked in small parts, as a short one can unpack to a thousand times its length.
 - A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
   more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
   never overwritten without asking.
@@ -979,8 +1032,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. Cobwebs and floorboards are a list each, with a value for every
-  one of the inn, in the order of their ids. A code stays under the 2000 characters that a chat app takes
-  for ten days and more, also that of a full inn that nobody cleans: `test/save/longGames.test.ts` checks both.
+  one of the inn, in the order of their ids. How long a code gets has no limit to keep to, so nothing new needs
+  packing for it. `test/save/longGames.test.ts` checks that games of ten days come back as they were.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 
@@ -1037,6 +1090,7 @@ starts higher. Which guests find them is worked out from the step in which it ha
     npm run dev          the game, at http://localhost:5173/
     npm run test         unit tests (Vitest)
     npm run test:e2e     browser tests (Playwright, headless). Leave the computer alone meanwhile
+                         :draws runs those that look at the picture alone, :undrawn the others
     npm run typecheck
     npm run build        into dist/
     npm run deploy       puts a build on the `deploy` branch, for the live site

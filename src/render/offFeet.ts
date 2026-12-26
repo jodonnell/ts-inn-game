@@ -12,6 +12,7 @@ import {
   wayToBed,
   wayToDesk,
 } from "@/src/sim/beds"
+import { BOB } from "@/src/sim/bob"
 import type { Config } from "@/src/sim/config"
 import { isNapper } from "@/src/sim/naps"
 import { isOnFloor } from "@/src/sim/onTheFloor"
@@ -312,7 +313,8 @@ export const createRest = (world: World, config: Config) => {
       seance?.circle.some((each) => each.guest === guest?.id) ?? false
     sitUp(was, guest, passing, isInCircle)
     const isOnMat = isNapper(id)
-    const isFallen = !guest && onFloorIn(frame.current, id) !== undefined
+    const isFallen =
+      id === BOB || (!guest && onFloorIn(frame.current, id) !== undefined)
     const floor = isOnMat ? MAT_HEIGHT : isFallen ? 0 : null
     const down = lowered(lyingOf(id, guest, frame, was, isCalm), floor)
     const appals = isCalm ? 0 : ANGER.up

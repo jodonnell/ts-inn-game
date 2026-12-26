@@ -153,7 +153,7 @@
 - (4.2b) Whoever hosts a friend's copy is the first manager in it, and looks like it: the two change clothes, but not places or keys. Default: so.
 - (4.2b) The friend is told that either of them can host the game again if their own browser has it saved. Whether the host's has too, they can't know. Default: so, as it nearly always has.
 - (4.2b) Nothing in the lobby says whether the game is a new one or goes on. Should it, for the friend? Default: not yet.
-- (4.3) A save code is 350 to 710 characters, which fits in one chat message. Offer it as a file too? Default: no, it's short enough to paste.
+- (4.3) A save code is 350 to 710 characters, which fits in one chat message. Offer it as a file too? Default: no, it's short enough to paste. **Settled 2026-12-26: yes, see "A saved game as a file" below.**
 - (4.3) The game stays on the first computer as well, so it can go on in both places, and the two then differ. Take it away there? Default: no, as a code that got lost would lose the game.
 - (4.3) A code is of the moment it is made, and can be used as often as one likes, also to go back to that moment. Default: fine, a save was never a secret.
 - (4.3) Bringing in a code always asks if a game of the same kind is saved, also if it is the very same one at the same time. Default: so, as it's one press more and never a surprise.
@@ -1092,7 +1092,7 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - With the wind's mud, the longest save code of a full inn that nobody cleans has close to 1900 characters, which is its
   goal instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere, as the
   mud of the wind does: a save says whose they are, and not where each patch lies.
-  Default: so.
+  Default: so. **Settled 2026-12-26: codes have no limit any more, see "A saved game as a file" below.**
 
 ## The mouse in Room 3
 
@@ -1393,8 +1393,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 - On some later days without planned rain or thunder it freezes from between 3 and 4 PM for five hours, so until about
   when players may go to bed. It never does on a day on which two go out to sing, as nobody leaves a good fire. Default: so.
-- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of
-  180. So it takes four goes or so to keep it up. Default: so.
+- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 180. So it takes four goes or so to keep it up. Default: so.
 - By a good fire nobody rings the desk, for whatever reason. Calls that were due come later that day, or not at all. Default: so.
 - Who is up in their room comes down to the free seat nearest to the stove, while there are any. The others stay up
   there, and lack nothing. Who works, has a hangover or waits for something they asked for doesn't come. Default: so.
@@ -2074,6 +2073,7 @@ the Mac.
   Should rain, power cuts or mice come back on later days? Then these are worth having. Default: no, and not built.
   **Since the merge into `night-merge` they do:** rain on Sunday, thunder and a power cut on Tuesday, and a mouse on some dry
   days. So the umbrella stand, the generator and the mousetraps would now change something. They still aren't built.
+
 - (Upgrades) For the same reasons two of the eight small things of 3.5 do nothing as the game is now: the doormat, and the
   labels in the fuse box. The better mop has only the mud of repaired rooms and what is left from Friday. Default: not
   touched, as they are built elsewhere. **Since that merge both do something:** on Sunday and Tuesday.
@@ -2523,8 +2523,7 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - With all 54 events codes got up to 2203 characters long. So a code has one character for some 1200 pieces of a save now:
   names of fields, words, starts of places, and all that guests say or mind and that is sold (`src/save/pieces.ts`). It starts
   with INN4. Codes with INN3 are still read, as what they are short for hasn't changed. The longest was 1936 characters in
-  some fifty games of ten days, looked at every 30 seconds: that inn had bought all there is from the start. In others it was
-  1897. Default: so.
+  some fifty games of ten days, looked at every 30 seconds: that inn had bought all there is from the start. In others it was 1897. Default: so.
 
 ## The guest who comes too early (event 11)
 
@@ -2763,3 +2762,60 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Ramona costs $40 a day, works from 9 AM to 5 PM, and only in the wing. She is always in time, never smokes and never
   quarrels, and says a line now and then. She can't be spoken to. Default: so.
 - Without Ramona, Sally does the rooms of the wing too, after all others. Default: so.
+
+## The box on the desk (docs/tails-from-events.md, 2)
+
+- It is worth 15 if she lay on a floor or was out in the street for less than 20 seconds since the call, and else 5. If they
+  have to fetch her themselves, nothing. To ignore it costs no more than that. Default: so.
+- They ring 20 minutes after the box is left, up to three times, and come by 2 hours after the call, also if nobody ever took
+  it. They wait for an hour, and once 45 minutes more. Default: so.
+- Whoever stands at the counter shoves the box off it in some 10 seconds. Default: so.
+- It never comes on the day of the shoe, as both are somebody who rings and comes by for a thing. Default: so.
+- The line of the report for tips is now about "people who didn't stay", for this, the shoe and others like them. Default: so.
+
+## The other lobby (docs/tails-from-events.md, 4)
+
+- It is worth 15 if they are told the right inn at once, and 8 if they were sent to read a wrong sign first. If nobody finds
+  out, who waits leaves after 2 and a half hours, or 45 minutes later if somebody calmed them, and it costs nothing. Default: so.
+- The inns are always the same three, and so are their clues. Who knows them needs only one. More inns are more lines, three or
+  four each. Default: three.
+- It never comes on the day of the shoe or the box. Default: so.
+
+## Bob (docs/tails-from-events.md, 1)
+
+- His bad review comes either way, as a note on the morning after. It doesn't count for the stars of the inn, as those are to
+  stay as they are. Default: only to read.
+- His wife is happier by 1 if he is brought to her, and less so by 1 if he sleeps on the floor. Whoever is woken by a knock
+  minds it as any other time they are woken, also if a player had him knock there. Default: so.
+- He doesn't come if everybody is in bed by then. If they go to bed later, with him still about, he goes on by himself.
+  Default: so.
+- She says her room on the phone. Without a free hand for that, one tries the doors. Default: so.
+- He has the look of one of three guests who wear a suit, and none of his own. Default: so.
+
+## The night cheese (docs/tails-from-events.md, 3)
+
+- One portion of toast and one of eggs are gone, so one or two who have ordered go without. What burns is lost as well.
+  Default: so.
+- There is no more to be bought that morning. Default: so, as the shop only delivers for the next day.
+- Who has eaten can be told to go without their own breakfast, and doesn't mind. To have it on the bill costs them 1
+  happiness, and to be let eat brings 1. Default: so.
+- Crumbs are to be mopped up like mud, and guests mind them as much. Default: so.
+- Only a tap at who it was asks about it, and there is none at others. So the mark at them gives it away to who didn't
+  follow the crumbs. Default: so, as the thief already has players ask around.
+- It isn't drawn at all until the kitchen is open, so no day is lost to it. Default: so.
+
+## A saved game as a file
+
+- Save codes have no limit on their length any more, as the inn is to grow up to 1000 rooms. What packs them stays, so that
+  the codes that players have still open. What a new feature adds needs no packing. Default: so.
+- A file holds the same text as a code, and is a `.txt`, so that chat apps, mail and phones take it, and it can be opened and
+  pasted as a code. An ending of its own would look nicer, but some phones don't let one choose such a file. Default: so.
+- It is called "Innsane, Friday, Spring 13.txt", in the language of the game. Two of the same day get a number from the
+  browser. Should the time be in it too? Default: no, as no name can have a colon on Windows.
+- Over 2000 characters, the screen says that a code is too long for some chat messages, and offers the file first. No inn
+  has such a code often yet. Default: so.
+- A file can be dropped anywhere on the page while a game is brought in, but on no other screen. Default: so.
+- A gamepad can't open the choice of a file, as browsers ask for a key, a click or a touch for that. Default: so, as a code
+  can't be pasted with one either.
+- Saves can have up to 4 million characters and codes up to 1 million, which is five times and more than twice what 1000
+  full rooms take. Default: so.

@@ -20,6 +20,13 @@ export const stayOn = (_: World, state: GameState): GameState => ({
   })),
 })
 
+/** The same, in an inn whose kitchen is open. */
+export const withKitchen = (world: World, state: GameState): GameState => ({
+  ...stayOn(world, state),
+  innOwns: [...state.innOwns, "kitchen"],
+  kitchen: { opensOn: 1 },
+})
+
 /** Guests stay on, and none is off to work or out for the night. */
 const atLeisure = (world: World, state: GameState): GameState => ({
   ...state,

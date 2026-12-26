@@ -16,6 +16,7 @@ import chop from "@/assets/sfx/chop.wav"
 import clang from "@/assets/sfx/clang.wav"
 import clunk from "@/assets/sfx/clunk.wav"
 import crash from "@/assets/sfx/crash.wav"
+import knock from "@/assets/sfx/knock.wav"
 import goose from "@/assets/sfx/goose.wav"
 import clatter from "@/assets/sfx/clatter.wav"
 import drain from "@/assets/sfx/drain.wav"
@@ -134,6 +135,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   chop: { src: chop, volume: 0.55, patience: 100 },
   clang: { src: clang, volume: 0.45, patience: 100 },
   crash: { src: crash, volume: 0.85, patience: 150 },
+  // Three raps on a door, made by scripts/make-knock.mjs
+  knock: { src: knock, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so

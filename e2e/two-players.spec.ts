@@ -83,7 +83,7 @@ const quietPicture = async (pages: readonly Page[]) => {
   }
 }
 
-test("two windows play together", async ({ context }) => {
+test("two windows play together @draws", async ({ context }) => {
   await keepQuality(context)
   // It waits for lightning to pass.
   const one = await openSeat(context, 1)

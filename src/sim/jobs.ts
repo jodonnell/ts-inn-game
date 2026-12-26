@@ -476,6 +476,17 @@ export const workAfter = (
   return done > 0 ? before + done : Math.max(0, before - 1)
 }
 
+/** All fixtures of each world, listed once, as they never change. */
+const allFixtures = new WeakMap<World, readonly Fixture[]>()
+
+const fixturesOf = (world: World): readonly Fixture[] => {
+  const known =
+    allFixtures.get(world) ??
+    Object.values(world.rooms).flatMap(({ fixtures }) => fixtures)
+  allFixtures.set(world, known)
+  return known
+}
+
 /**
  * The jobs after one step, given what each person worked on. What each of them did is
  * added, and a job nobody worked on loses a step of work.
@@ -500,15 +511,16 @@ export const stepJobs = (
     const work = workAfter(worked, patch.id, patch.work)
     return work === patch.work ? patch : { ...patch, work }
   }
+  const all = fixturesOf(world)
+  const isSame =
+    Object.keys(fixtures).length === all.length &&
+    all.every((fixture) => stepFixture(fixture) === fixtures[fixture.id])
   return {
-    fixtures: shared(
-      fixtures,
-      Object.fromEntries(
-        Object.values(world.rooms).flatMap((room) =>
-          room.fixtures.map((fixture) => [fixture.id, stepFixture(fixture)]),
+    fixtures: isSame
+      ? fixtures
+      : Object.fromEntries(
+          all.map((fixture) => [fixture.id, stepFixture(fixture)]),
         ),
-      ),
-    ),
     mud: shared(
       mud,
       mud.map(stepMud).filter(({ work }) => work < config.mudWorkSteps),

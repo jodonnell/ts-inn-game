@@ -16,6 +16,7 @@ import { stepBeeScare, stepStings } from "./beeScare"
 import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepJunk } from "./junk"
+import { stepCheese } from "./cheese"
 import { stepBreakfast } from "./breakfast"
 import { stepChoir } from "./choir"
 import { sleepOn, stepBedWaits, stepBrokenBed } from "./brokenBed"
@@ -59,7 +60,7 @@ import { stepInspector } from "./inspector"
 import { stepLockedIn, stepStuck } from "./lockedIn"
 import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
-import { sumUpTakings } from "./money"
+import { sumUpTakings, withCheats } from "./money"
 import { stepPorter } from "./porter"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
@@ -76,7 +77,7 @@ import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
 import { stepParrot } from "./parrot"
-import { stepPassing } from "./passingBy"
+import { endWalks, stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { stepRaccoon } from "./raccoon"
 import { stepPriscilla } from "./priscilla"
@@ -87,8 +88,11 @@ import { stepReservation } from "./reservation"
 import { stepReopening } from "./reopening"
 import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
-import { shared } from "./shared"
+import { shared, withChanges } from "./shared"
 import { stepSlipping } from "./slipping"
+import { stepBob } from "./stepBob"
+import { stepBox } from "./stepBox"
+import { stepOtherLobby } from "./stepOtherLobby"
 import { stepShoe } from "./stepShoe"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
@@ -187,19 +191,6 @@ type Rule<When> = (
   config: Config,
   when: When,
 ) => Partial<GameState>
-
-/** The state with these changes, or the same if it is so already: most rules change nothing. */
-const withChanges = (
-  state: GameState,
-  changes: Partial<GameState>,
-): GameState => {
-  if (changes === state) return state
-  for (const field in changes) {
-    const key = field as keyof GameState
-    if (changes[key] !== state[key]) return { ...state, ...changes }
-  }
-  return state
-}
 
 const follow = <When>(
   rules: readonly Rule<When>[],
@@ -401,7 +392,47 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     guests: stepOnTheFloor(world, before, state, config),
   }),
   (_, state, config, { before }) => buyAnew(before.guests, state, config),
+  // After all that may have somebody turn round
+  (_, state) => ({ guests: endWalks(state.guests) }),
 ]
+
+/** What is shared once whoever hauls a bed, waits, or has something to say has had their turn. */
+const talkedAfter = <T extends ReturnType<typeof settle>>(
+  world: World,
+  before: GameState,
+  done: T,
+  config: Config,
+): T => {
+  const now = before.step + 1
+  const hauled = haul(world, before.players, done, config)
+  const settled = withChanges<ReturnType<typeof settle>>(done, hauled) as T
+  const promised = keepPromises(world, settled, before)
+  const kept = keptRoomsOf(world, before)
+  const asked = speakUp(world, promised, now, config, kept)
+  return callOut(world, asked, now, config)
+}
+
+/** The state with what players did to what is shared. */
+const withSettled = (
+  world: World,
+  before: GameState,
+  done: ReturnType<typeof settle>,
+  config: Config,
+): GameState => {
+  // `settle` says whether the sign is off, and leaves it out if a player has just lit it.
+  const { noVacancy: _, ...others } = before
+  void _
+  return { ...others, ...talkedAfter(world, before, done, config) }
+}
+
+/** The state with the players as they are after a step in which they did nothing to it. */
+const withPlayers = (state: GameState, stepped: readonly Stepped[]) =>
+  withChanges<GameState>(state, {
+    players: shared(
+      state.players,
+      stepped.map(({ player }) => player),
+    ),
+  })
 
 /**
  * One step of play. Everyone chooses what to do from the state as the step began, so their order
@@ -428,36 +459,25 @@ const stepPlay = (
   )
   const now = state.step + 1
   const minutes = timeAfter(state, config)
-  const done = settle(world, state, stepped, config)
-  const settled = { ...done, ...haul(world, state.players, done, config) }
-  const promised = keepPromises(world, settled, state)
-  const kept = keptRoomsOf(world, state)
-  const asked = speakUp(world, promised, now, config, kept)
-  // `settle` says whether the sign is off, and leaves it out if a player has just lit it.
-  const { noVacancy: _, ...others } = state
-  void _
-  const called: GameState = {
-    ...others,
-    ...callOut(world, asked, now, config),
-  }
+  const called = stepped.some(({ did }) => did.length > 0)
+    ? withSettled(world, state, settle(world, state, stepped, config), config)
+    : talkedAfter(world, state, withPlayers(state, stepped), config)
   const jobs = stepJobs(world, called, worked, config)
-  const acted = {
-    ...withBedsMade(world, called, called.fixtures, jobs.fixtures, worked),
-    ...jobs,
-    fire: stepFire(state, worked, minutes, config),
-  }
+  const acted = withChanges<GameState>(
+    withBedsMade(world, called, called.fixtures, jobs.fixtures, worked),
+    { ...jobs, fire: stepFire(state, worked, minutes, config) },
+  )
   const tidied = withGoodsPutAway(acted, config)
   const about = follow(BEFORE_WALKING, world, tidied, config, {
     ...{ before: state, worked },
   })
-  const walked = {
-    ...{ ...about, ...stepGuests(world, about, config), step: now },
+  const walked = withChanges<GameState>(about, {
+    ...{ ...stepGuests(world, about, config), step: now },
     cups: withCupsLeft(world, state.guests, about, config),
-  }
-  const seenOff = {
-    ...walked,
+  })
+  const seenOff = withChanges<GameState>(walked, {
     players: shared(state.players, seeOff(world, state.mice, walked)),
-  }
+  })
   // Before their tiredness is turned, as whoever is woken isn't asleep any more
   const sung = stepChoir(world, seenOff, config)
   const pressed = called.doors
@@ -475,7 +495,11 @@ const stepPlay = (
   const parked = stepWalker(world, dried, worked, config)
   const held = stepSeance(world, parked, worked, config)
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
-  return stepPriscilla(world, stepRoused(waited, config), config)
+  const boxed = stepBox(world, state, waited, config)
+  const met = stepOtherLobby(world, state, boxed, config)
+  const looked = stepBob(world, state, met, config)
+  const fed = stepCheese(world, looked, config)
+  return stepPriscilla(world, stepRoused(fed, config), config)
 }
 
 /**
@@ -485,7 +509,9 @@ const stepPlay = (
  */
 export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   if (was.playFrom === null) return stepScene(was, inputs, config)
-  const { world, state } = grow(before, was, config)
+  // Also where players can do nothing else, as in the night
+  const cheated = withCheats(was, inputs, config)
+  const { world, state } = grow(before, cheated, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)

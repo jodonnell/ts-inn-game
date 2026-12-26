@@ -122,6 +122,8 @@ const PAYS_PERCENT: Readonly<Record<number, number>> = {
 }
 
 export const MONEY = {
+  /** What the inn is given for each press of the cheat: see `withCheats` in money.ts. */
+  cheatGives: 1000,
   /**
    * What a night in each room costs, by the name of its map. The words in
    * src/ui/words.ts name them too.

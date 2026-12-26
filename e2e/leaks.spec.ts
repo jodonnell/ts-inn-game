@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import { bucketIdsOf } from "@/src/sim/buckets"
 import { CONFIG } from "@/src/sim/config"
 import { leakSpots } from "@/src/sim/leaks"

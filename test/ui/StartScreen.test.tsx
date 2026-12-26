@@ -8,6 +8,7 @@ import {
 } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import type { RoomView } from "@/src/session/room"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { App } from "@/src/ui/App"
@@ -23,6 +24,7 @@ const menu = {
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
   ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
   ...{ getCode: vi.fn(), enterSaveCode: vi.fn(), bringIn: vi.fn() },
+  bringInFile: vi.fn(),
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
 
@@ -375,6 +377,7 @@ describe("with a saved game", () => {
 
 describe("the code of a saved game", () => {
   const code = "INN1-abc_DEF"
+  const at = { step: 0, playFrom: null }
 
   it.each([
     [
@@ -388,7 +391,7 @@ describe("the code of a saved game", () => {
       "Traer una partida de otro ordenador",
     ],
   ] as const)("says what it is for, in %s", (locale, title, there) => {
-    show({ kind: "code", code }, locale)
+    show({ kind: "code", code, at }, locale)
     expect(screen.getByRole("heading").textContent).toBe(title)
     // What to press on the other computer is named as it is there.
     expect(document.querySelector("form")?.textContent).toContain(there)
@@ -400,7 +403,7 @@ describe("the code of a saved game", () => {
   ] as const)("is copied, which it says, in %s", async (locale, name, said) => {
     const writeText = vi.fn(async () => {})
     vi.stubGlobal("navigator", { clipboard: { writeText } })
-    show({ kind: "code", code }, locale)
+    show({ kind: "code", code, at }, locale)
     expect(document.activeElement).toBe(button(name))
     await act(async () => fireEvent.click(button(name)))
     expect(writeText).toHaveBeenCalledExactlyOnceWith(code)
@@ -414,7 +417,7 @@ describe("the code of a saved game", () => {
     "can be copied by hand instead, in %s",
     async (locale, name, label) => {
       vi.stubGlobal("navigator", {})
-      show({ kind: "code", code }, locale)
+      show({ kind: "code", code, at }, locale)
       await act(async () => fireEvent.click(button(name)))
       expect(field(label).value).toBe(code)
       expect(document.activeElement).toBe(field(label))
@@ -423,8 +426,84 @@ describe("the code of a saved game", () => {
     },
   )
 
+  /** Presses it, and gives each file that is downloaded: its name and what is in it. */
+  const downloads = async (name: string) => {
+    const blobs = new Map<string, Blob>()
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      const url = `blob:${blobs.size}`
+      blobs.set(url, blob as Blob)
+      return url
+    })
+    const files: { name: string; blob: Blob }[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      files.push({ name: this.download, blob: blobs.get(this.href)! })
+    })
+    await act(async () => fireEvent.click(button(name)))
+    vi.restoreAllMocks()
+    return Promise.all(
+      files.map(async ({ name, blob }) => ({ name, text: await blob.text() })),
+    )
+  }
+
+  it.each([
+    [
+      ...["en", "Download as a file", "Innsane, Friday, Spring 13.txt"],
+      /^Look for the file in your downloads/,
+    ],
+    [
+      ...["es", "Descargar como archivo"],
+      ...["Innsane, Viernes, 13 de primavera.txt"],
+      /^Busca el archivo en tus descargas/,
+    ],
+  ] as const)(
+    "can be downloaded as a file with the day in its name, in %s",
+    async (locale, name, file, said) => {
+      show({ kind: "code", code, at }, locale)
+      expect(await downloads(name)).toEqual([{ name: file, text: code }])
+      expect(screen.getByText(said).getAttribute("aria-live")).toBe("polite")
+    },
+  )
+
+  it("has the day that the game has come to in the name of its file", async () => {
+    const { stepsPerDay } = CONFIG
+    show({ kind: "code", code, at: { step: stepsPerDay, playFrom: 0 } })
+    const [{ name }] = await downloads("Download as a file")
+    expect(name).toBe("Innsane, Saturday, Spring 14.txt")
+  })
+
+  /** Many a chat app takes no more than this in a message. */
+  const MESSAGE = 2000
+
+  it.each([
+    ["en", "Download as a file", "Copy the code", /too long for some chat/],
+    ["es", "Descargar como archivo", "Copiar el código", /demasiado largo/],
+  ] as const)(
+    "says that a long one may not fit in a message, and offers the file first, in %s",
+    async (locale, file, copy, text) => {
+      const writeText = vi.fn(async () => {})
+      vi.stubGlobal("navigator", { clipboard: { writeText } })
+      const long = code.padEnd(MESSAGE + 1, "A")
+      show({ kind: "code", code: long, at }, locale)
+      const note = screen.getByText(text)
+      expect(document.activeElement).toBe(button(file))
+      expect(button(file).getAttribute("aria-describedby")).toBe(note.id)
+      expect(screen.getAllByRole("button")[0]).toBe(button(file))
+      // It can still be copied.
+      await act(async () => fireEvent.click(button(copy)))
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(long)
+    },
+  )
+
+  it("says nothing of that as long as it fits", () => {
+    show({ kind: "code", code: code.padEnd(MESSAGE, "A"), at })
+    expect(screen.queryByText(/too long/)).toBeNull()
+    expect(document.activeElement).toBe(button("Copy the code"))
+  })
+
   it("can be left for the screen before", () => {
-    show({ kind: "code", code })
+    show({ kind: "code", code, at })
     fireEvent.click(button("Back"))
     expect(menu.goBack).toHaveBeenCalledOnce()
   })
@@ -435,7 +514,7 @@ describe("the code of a saved game", () => {
   ] as const)(
     "isn't there where the browser can't make it, in %s",
     (locale, text) => {
-      show({ kind: "code", code: null }, locale)
+      show({ kind: "code", code: null, at }, locale)
       expect(screen.getByText(text)).toBeDefined()
       // Only the one that goes back
       expect(screen.getAllByRole("button")).toHaveLength(1)
@@ -517,6 +596,110 @@ describe("bringing in a game", () => {
     },
   )
 
+  const file = new File(["INN1-abc"], "a game.txt")
+  const fileInput = () =>
+    document.querySelector<HTMLInputElement>('input[type="file"]')!
+
+  it.each([
+    ["en", "Choose a file"],
+    ["es", "Elegir un archivo"],
+  ] as const)("takes a file that is chosen, in %s", (locale, name) => {
+    show({ kind: "bringIn" }, locale)
+    const open = vi.spyOn(fileInput(), "click")
+    fireEvent.click(button(name))
+    expect(open).toHaveBeenCalledOnce()
+    const setValue = vi.spyOn(fileInput(), "value", "set")
+    fireEvent.change(fileInput(), { target: { files: [file] } })
+    expect(menu.bringInFile).toHaveBeenCalledExactlyOnceWith(file)
+    // Else the browser says nothing if the same one is chosen again.
+    expect(setValue).toHaveBeenCalledExactlyOnceWith("")
+  })
+
+  it("takes no file if none is chosen after all", () => {
+    show({ kind: "bringIn" })
+    fireEvent.change(fileInput(), { target: { files: [] } })
+    expect(menu.bringInFile).not.toHaveBeenCalled()
+  })
+
+  it("has the keys and a screen reader pass by what the browser needs for it", async () => {
+    show({ kind: "bringIn" })
+    expect(fileInput().hidden).toBe(true)
+    button("Choose a file").focus()
+    down = ["down"]
+    await pause()
+    expect(document.activeElement).toBe(button("Back"))
+  })
+
+  const drag = (files: File[], types = ["Files"]) => ({
+    dataTransfer: { files, types },
+  })
+  const place = () => document.querySelector(".drop")!
+
+  it("takes a file that is dropped anywhere, and shows that it would", () => {
+    show({ kind: "bringIn" })
+    // The browser would open it in place of the game otherwise.
+    expect(fireEvent.dragOver(document.body, drag([]))).toBe(false)
+    expect(place().className).toContain("is-over")
+    fireEvent.dragLeave(document.body, { relatedTarget: null })
+    expect(place().className).not.toContain("is-over")
+    fireEvent.dragOver(document.body, drag([]))
+    expect(fireEvent.drop(document.body, drag([file]))).toBe(false)
+    expect(place().className).not.toContain("is-over")
+    expect(menu.bringInFile).toHaveBeenCalledExactlyOnceWith(file)
+  })
+
+  it("leaves a text that is dropped to the field", () => {
+    show({ kind: "bringIn" })
+    const text = drag([], ["text/plain"])
+    expect(fireEvent.dragOver(field("Save code"), text)).toBe(true)
+    expect(place().className).not.toContain("is-over")
+    expect(fireEvent.drop(field("Save code"), text)).toBe(true)
+    expect(menu.bringInFile).not.toHaveBeenCalled()
+  })
+
+  it("takes no dropped file on any other screen", () => {
+    const { next } = show({ kind: "bringIn" })
+    next({ kind: "main" })
+    fireEvent.drop(document.body, drag([file]))
+    expect(menu.bringInFile).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["notACode", "en", /^That is no file of a saved game/],
+    ["notACode", "es", /^Ese archivo no es de una partida guardada/],
+    ["damaged", "en", /^This file is incomplete or damaged\. Download it/],
+    ["damaged", "es", /^Este archivo está incompleto o dañado\. Descárgalo/],
+    ["newer", "en", /^This file .* newer version.*Refresh the page/],
+    ["newer", "es", /^Este archivo .* más nueva.*Recarga la página/],
+    ["older", "en", /^This file .* older version/],
+    ["older", "es", /^Este archivo .* versión anterior/],
+    ["unsupported", "en", /^This browser can't open the file/],
+    ["unsupported", "es", /^Este navegador no puede abrir el archivo/],
+    ["notKept", "en", /^The file is right, but this browser can't save/],
+    ["notKept", "es", /^El archivo es correcto, pero en este navegador/],
+  ] as const)(
+    "says what is wrong with a file: %s, in %s",
+    (problem, locale, text) => {
+      show({ kind: "bringIn", problem, isFile: true }, locale)
+      expect(screen.getByRole("alert").textContent).toMatch(text)
+      // The code isn't what is wrong.
+      const code = field(locale === "en" ? "Save code" : "Código de la partida")
+      expect(code.getAttribute("aria-invalid")).toBe("false")
+      expect(code.getAttribute("aria-describedby")).toBeNull()
+    },
+  )
+
+  it("says it again if the next file is as wrong", () => {
+    const wrong = () =>
+      ({ kind: "bringIn", problem: "notACode", isFile: true }) as const
+    const { next } = show(wrong())
+    fireEvent.change(fileInput(), { target: { files: [file] } })
+    // A screen reader only reads out what comes anew.
+    expect(screen.queryByRole("alert")).toBeNull()
+    next(wrong())
+    expect(screen.getByRole("alert")).toBeDefined()
+  })
+
   it("can be given up for the screen before", () => {
     show({ kind: "bringIn" })
     fireEvent.click(button("Back"))
@@ -554,6 +737,15 @@ describe("bringing in a game", () => {
       ])
     },
   )
+
+  it.each([
+    ["en", "In the file: Friday, Spring 13 05:47"],
+    ["es", "En el archivo: Viernes, 13 de primavera 05:47"],
+  ] as const)("says so if it is that of a file, in %s", (locale, there) => {
+    show({ kind: "takeOver", save: saved, brought, isFile: true }, locale)
+    const lines = [...document.querySelectorAll("p")]
+    expect(lines.at(-1)?.textContent).toBe(there)
+  })
 
   it("names the game with a friend if it is that one", () => {
     const save = { ok: true, state: gameAt(75, ["p1", "p2"]) } as const

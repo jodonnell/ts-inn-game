@@ -1,3 +1,4 @@
+import { BOX, deskForBox, type SetOnDeskTap } from "./boxOnDesk"
 import { bucketsIn } from "./buckets"
 import { CONFIG, type Config } from "./config"
 import { isUsedCup } from "./cups"
@@ -15,7 +16,7 @@ import {
   type Carrier,
   type Size,
 } from "./loose"
-import { keepsakeOf, type Keepsake } from "./keepsakes"
+import { keepsakeOf, type Kept } from "./keepsakes"
 import { luggageKindOf, luggageSizeOf, type LuggageKind } from "./luggage"
 import { doorsToHangOn, type HangNumberTap } from "./numbers"
 import type { OldKeyId } from "./oldKeys"
@@ -63,7 +64,7 @@ export type Carried =
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
-  | Keepsake
+  | Kept
   | LuggageKind
   | OldKeyId
   | "number"
@@ -165,6 +166,7 @@ export type LitterTap =
   | DumpTap
   | HangNumberTap
   | BigBinFullTap
+  | SetOnDeskTap
 
 const LINEN_KINDS = {
   ...{ used: "usedLinen", wet: "wetLinen", clean: "cleanLinen" },
@@ -340,6 +342,33 @@ const looseIn = (
     }),
   )
 
+const allLitterIn = (
+  world: World,
+  state: Pick<GameState, "litter"> & Loosely,
+  room: string,
+  config: Config,
+): readonly Lying[] => [
+  ...lyingIn(world, state.litter, room, config, () =>
+    [...thingsIn(world).values()].flatMap(({ thing }): Lying[] => {
+      const at = state.litter[thing.id]
+      return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
+    }),
+  ),
+  ...TIDIED_KINDS.flatMap((kind) => looseIn(world, state, kind, room, config)),
+]
+
+/** What lay in the rooms that were asked for, by the things that lay there at first. */
+const tidied = new WeakMap<
+  GameState["litter"],
+  Readonly<{
+    world: World
+    config: Config
+    /** All the others then: it holds only for the same. */
+    all: Loosely
+    byRoom: Map<string, readonly Lying[]>
+  }>
+>()
+
 /**
  * What lies on the floor of a room now, wherever it lay at first: the things
  * of the inn in order, and then bags, towels, cups, trays and linen in the order they were
@@ -351,16 +380,21 @@ export const litterIn = (
   room: string,
   config: Config = CONFIG,
 ): Lying[] => {
-  const all = { ...state, luggage: {}, oldKeys: {}, buckets: {} }
-  return [
-    ...lyingIn(world, state.litter, room, config, () =>
-      [...thingsIn(world).values()].flatMap(({ thing }): Lying[] => {
-        const at = state.litter[thing.id]
-        return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
-      }),
-    ),
-    ...TIDIED_KINDS.flatMap((kind) => looseIn(world, all, kind, room, config)),
-  ]
+  // None of the kinds that are tidied up asks for the others.
+  const all = state as typeof state & Loosely
+  let known = tidied.get(state.litter)
+  if (
+    known?.world !== world ||
+    known.config !== config ||
+    TIDIED_KINDS.some((kind) => known?.all[kind] !== all[kind])
+  ) {
+    known = { world, config, all, byRoom: new Map() }
+    tidied.set(state.litter, known)
+  }
+  const { byRoom } = known
+  const lying = byRoom.get(room) ?? allLitterIn(world, all, room, config)
+  byRoom.set(room, lying)
+  return [...lying]
 }
 
 const NONE: Loosely = {
@@ -499,6 +533,7 @@ export type PlaceTap =
   | DumpTap
   | HangNumberTap
   | BigBinFullTap
+  | SetOnDeskTap
 
 /** How many things a bin of the inn holds, as it is now. */
 export const binHoldsOf = (
@@ -529,6 +564,7 @@ export const placesFor = (
   const { bin, dumpster, can, rail, fixtures, furniture } = world.rooms[room]
   // Put down anywhere, and never thrown away
   if (isGood(id)) return []
+  if (id === BOX) return deskForBox(world, room)
   if (Object.hasOwn(bags, id)) {
     const tap: PlaceTap =
       cans[room] < config.canHolds

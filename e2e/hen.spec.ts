@@ -13,7 +13,7 @@ const beside = (across: number, down = 0) => ({
   y: desk.y + down * TILE,
 })
 
-test("a hen is about, with eggs, without a shader made anew", async ({
+test("a hen is about, with eggs, without a shader made anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)

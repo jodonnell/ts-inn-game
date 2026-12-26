@@ -11,6 +11,7 @@ import { buildWorld } from "@/src/sim/buildWorld"
 
 const actual =
   await vi.importActual<typeof import("@/src/sim/rooms")>("@/src/sim/rooms")
+export const { innWith } = actual
 export const innPlan = quietOf(actual.innPlan)
 const inn = buildWorld(innPlan)
 const door = inn.guestRooms["room-3"].hallwayEntrance

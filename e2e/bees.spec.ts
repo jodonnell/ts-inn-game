@@ -15,7 +15,7 @@ test("bees come in, in a game that begins just before", async ({ page }) => {
     .toBe(true)
 })
 
-test("bees are drawn without a shader made anew", async ({ page }) => {
+test("bees are drawn without a shader made anew @draws", async ({ page }) => {
   const programs = await countPrograms(page)
   await openEmptyPage(page)
   const place = insideFrontDoor(innWorld)!

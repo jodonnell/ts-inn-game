@@ -32,7 +32,15 @@ import { CONFIG, type Config } from "./config"
 import { trayIdsOf } from "./cooking"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type { Fire, GameState, Kitchen, Payment, WrongHook, Tip } from "./state"
+import type {
+  Course,
+  Fire,
+  GameState,
+  Kitchen,
+  Payment,
+  WrongHook,
+  Tip,
+} from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
 
@@ -65,6 +73,12 @@ const bedsOf = (world: World) =>
       return bed ? [[bed.id, 0]] : []
     }),
   )
+
+/** So many portions of each that breakfast is made of. */
+const isFood = recordOf<Readonly<Record<Course, number>>>({
+  toast: whole(0, 100),
+  eggs: whole(0, 100),
+})
 
 /** Whether it is something that the parrot repeats. */
 const isRepeated: Is<LineId> = (data): data is LineId =>
@@ -190,6 +204,8 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ),
         sink: maybe(whole(1, config.breakfast.trays)),
         work: maybe(whole(1, config.breakfast.washing.workSteps - 1)),
+        gone: maybe(isFood),
+        left: maybe(isFood),
       }),
     ),
     extras: recordOf<GameState["extras"]>({
