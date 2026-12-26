@@ -174,7 +174,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height })
     const fits = async (text: string | RegExp) => {
       await expect(page.locator(".start").getByText(text)).toBeVisible()
-      const all = page.locator(".start :is(button, p, input)")
+      const all = page.locator(".start :is(button, p, input:not([hidden]))")
       for (const each of await all.all()) {
         const box = (await each.boundingBox())!
         expect(box.x).toBeGreaterThanOrEqual(12)
