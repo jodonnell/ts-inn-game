@@ -1,7 +1,7 @@
 import { dayOf, timeAfter, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { LATER_EVENTS } from "./laterEvents"
-import { pickAsked, pickEvents } from "./pickEvents"
+import { pickAsked, pickEvents, possibleOn } from "./pickEvents"
 import type { GameState, Troubles } from "./state"
 import type { World } from "./world"
 
@@ -14,7 +14,7 @@ import type { World } from "./world"
  * drawn: it comes on set days, whatever else does, see garbage.ts.
  */
 
-type Around = Pick<GameState, "step" | "playFrom" | "troubles">
+type Around = Pick<GameState, "step" | "playFrom" | "troubles" | "kitchen">
 
 /** What of an earlier day goes on into this one: what a plumber has done, see plumber.ts. */
 const lastingOn = (
@@ -26,30 +26,39 @@ const lastingOn = (
 })
 
 /** What a day brings, given what those before it did. */
-const drawFor = (day: number, troubles: Troubles, config: Config): Troubles =>
+const drawFor = (
+  day: number,
+  { troubles, kitchen }: Pick<GameState, "troubles" | "kitchen">,
+  config: Config,
+): Troubles =>
   day < config.troubles.fromDay
     ? troubles
     : {
-        ...pickEvents(LATER_EVENTS, day, troubles, config),
+        ...pickEvents(
+          ...([possibleOn(LATER_EVENTS, kitchen, day), day] as const),
+          ...([troubles, config] as const),
+        ),
         ...{ ...lastingOn(day, troubles), day },
       }
 
 /** What goes wrong by the end of a step, which is drawn anew as a day begins. */
 export const stepTroubles = (
   _: World,
-  { step, playFrom, troubles }: Around,
+  { step, playFrom, troubles, kitchen }: Around,
   config: Config,
 ): Pick<GameState, "troubles"> => {
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
   return {
     troubles:
-      today <= troubles.day ? troubles : drawFor(today, troubles, config),
+      today <= troubles.day
+        ? troubles
+        : drawFor(today, { troubles, kitchen }, config),
   }
 }
 
 /** What the next day will bring, for whoever tells of it the evening before. */
 export const comingTomorrow = (
-  { step, playFrom, troubles }: Around,
+  { step, playFrom, troubles, kitchen }: Around,
   config: Config,
 ): Troubles["due"] => {
   const tomorrow = todayOf({ step, playFrom }, config) + 1
@@ -57,7 +66,7 @@ export const comingTomorrow = (
   if (troubles.day === tomorrow) return troubles.due
   return tomorrow < config.troubles.fromDay
     ? []
-    : drawFor(tomorrow, troubles, config).due
+    : drawFor(tomorrow, { troubles, kitchen }, config).due
 }
 
 /**
