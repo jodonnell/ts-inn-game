@@ -14,6 +14,7 @@ import { amountFor } from "@/src/sim/money"
 import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
+import { innWorld as stormyInn } from "@/src/sim/rooms"
 import { MASTER_BEDROOM, type ChoiceId, type LineId } from "@/src/sim/dialogue"
 import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
@@ -1858,21 +1859,60 @@ describe("the news that the cellar is open", () => {
 describe("how much wood and metal there is", () => {
   const cellar = innWorld.rooms[innWorld.cellar!]
   const [piece] = cellar.junk!
-  const state = gameWith(
-    { ann: { place: cellar.markers.entrance }, bob: { place: IN_LOBBY } },
-    { junk: { [piece.id]: "gone" } },
+  const { wood, metal } = CONFIG.cellar.junk[piece.kind]
+  const places = {
+    ann: { place: cellar.markers.entrance },
+    bob: { place: IN_LOBBY },
+  }
+  const none = { wood: 0, metal: 0 }
+  /**
+   * What Ann sees down in the cellar, and Bob in the lobby. It is the inn as it is, as the
+   * storm gets into no room of the quiet one.
+   */
+  const seenWith = (change: Partial<GameState>) => {
+    const state = gameWith(places, change)
+    return ["ann", "bob"].map(
+      (id) => hudOf(stormyInn, pictureOf(state, id).frame, id, CONFIG)?.stock,
+    )
+  }
+  const junk = { [piece.id]: "gone" } as const
+  const junkSpent = { wood, metal, paid: 0 }
+  /** Every room that the storm closes is paid for. */
+  const reopensOn = Object.fromEntries(
+    Object.entries(stormyInn.guestRooms)
+      .filter(([, { closesOn }]) => closesOn !== undefined)
+      .map(([room]) => [room, 2]),
   )
 
-  it("is seen by who is down in the cellar, and by nobody else", () => {
-    const { wood, metal } = CONFIG.cellar.junk[piece.kind]
-    expect(hudFor(state, "ann")?.stock).toEqual({ wood, metal })
-    expect(hudFor(state, "bob")?.stock).toBeNull()
+  it("is only seen in the cellar until something there is broken up", () => {
+    expect(seenWith({})).toEqual([none, null])
+    const begun = { [piece.id]: { work: 1 } }
+    expect(seenWith({ junk: begun })).toEqual([none, null])
   })
 
-  it("isn't seen by who has fallen asleep there", () => {
-    const [ann, ...others] = state.players
-    const asleep = { ...state, players: [{ ...ann, inBed: 1 }, ...others] }
-    expect(hudFor(asleep, "ann")?.stock).toBeNull()
+  it("is seen everywhere while there is any", () => {
+    const some = { wood, metal }
+    expect(seenWith({ junk })).toEqual([some, some])
+    expect(seenWith({ junk, reopensOn })).toEqual([some, some])
+  })
+
+  it("is seen everywhere once it is used up, for as long as a repair needs any", () => {
+    expect(seenWith({ junk, junkSpent })).toEqual([none, none])
+    const [paid] = Object.entries(reopensOn)
+    expect(
+      seenWith({ junk, junkSpent, reopensOn: Object.fromEntries([paid]) }),
+    ).toEqual([none, none])
+    expect(seenWith({ junk, junkSpent, reopensOn })).toEqual([none, null])
+  })
+
+  it("isn't seen by who has fallen asleep", () => {
+    const state = gameWith(places, { junk })
+    const asleep = {
+      ...state,
+      players: state.players.map((each) => ({ ...each, inBed: 1 })),
+    }
+    for (const id of ["ann", "bob"])
+      expect(hudFor(asleep, id)?.stock).toBeNull()
   })
 })
 

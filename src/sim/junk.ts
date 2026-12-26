@@ -64,6 +64,10 @@ export const stockOf = (
   return { wood: inAll("wood") - wood, metal: inAll("metal") - metal }
 }
 
+/** Whether there has ever been any wood or metal, as each piece that is broken up gives some. */
+export const hasHadStock = ({ junk }: WithJunk): boolean =>
+  Object.values(junk).includes("gone")
+
 /** Whether there is any wood or metal, or still something that gives some. */
 export const isAnyLeft = (
   world: World,
