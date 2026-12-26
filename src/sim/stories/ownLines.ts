@@ -175,4 +175,14 @@ export const STORY_OWN_LINES: Readonly<
     ...{ goodbye: "idaPaysLight", goodbyeHappy: "idaPaysLight" },
     goodbyeUnhappy: "idaPaysLight",
   },
+  prudence: {
+    ...{ needsRoom: "prudenceArrives", needsRoomAngry: "prudenceArrives" },
+    ...{ goodbye: "prudenceLeaves", goodbyeHappy: "prudenceLeaves" },
+    goodbyeUnhappy: "prudenceLeaves",
+  },
+  prudenceWrites: {
+    ...{ needsRoom: "prudenceMovesIn", needsRoomAngry: "prudenceMovesIn" },
+    ...{ goodbye: "prudenceIsDone", goodbyeHappy: "prudenceIsDone" },
+    goodbyeUnhappy: "prudenceIsDone",
+  },
 }

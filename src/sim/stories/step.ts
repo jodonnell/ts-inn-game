@@ -3,6 +3,7 @@ import type { GameState } from "../state"
 import type { World } from "../world"
 import { answerInAffair, stepAffair, unheardInAffair } from "./affair"
 import { stepRegulars } from "./affairRegulars"
+import { answerInBank, stepBank, withLetters } from "./bank"
 import { stepCalls } from "./calls"
 import { answerInIda, stepIda } from "./ida"
 import {
@@ -23,15 +24,19 @@ export const stepStories = (
   given: GameState,
   config: Config,
 ): GameState => {
-  const state = withFirstVisit(given, config)
+  const state = withLetters(withFirstVisit(given, config), config)
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
     (now, answer) =>
-      answerInIda(
-        answerInSally(
-          answerInOstranders(
-            answerInAffair(world, now, answer, config),
+      answerInBank(
+        answerInIda(
+          answerInSally(
+            answerInOstranders(
+              answerInAffair(world, now, answer, config),
+              answer,
+            ),
             answer,
+            config,
           ),
           answer,
           config,
@@ -50,5 +55,6 @@ export const stepStories = (
   const divorce = stepOstrandersStory(world, affair, config)
   const staff = stepSally(world, divorce, config)
   const ida = stepIda(world, staff, config)
-  return stepRegulars(world, ida, config)
+  const bank = stepBank(world, ida, config)
+  return stepRegulars(world, bank, config)
 }

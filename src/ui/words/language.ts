@@ -1,3 +1,4 @@
+import type { LetterId } from "@/src/sim/stories/letters"
 import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
@@ -406,7 +407,7 @@ type Said<Id extends string> = Readonly<Record<Id, Sentences>>
 /** The most letters in what the bank writes, for it to fit beside or under the bill. */
 export const LONGEST_LETTER = 150
 
-/** What the bank writes to who can't pay all of the mortgage, and how it signs that. */
+/** What the bank writes, above all to who can't pay all of the mortgage, and how it signs that. */
 export type Letter = Readonly<{ text: string; signed: string }>
 
 /** Every word in one language. Leaving any of it out is a type error. */
@@ -423,7 +424,7 @@ export type Language = Readonly<{
   forecast: Texts<Forecast>
   bankWrites: string
   /** On the first evening in a row, the second, and all after that. */
-  letters: readonly [Letter, Letter, Letter]
+  bankLetters: Readonly<Record<LetterId, Letter>>
   shop: Texts<ShopId>
   /** What each of its shelves is for, and how one is called with something new to pay for. */
   shelf: Texts<ShelfId>

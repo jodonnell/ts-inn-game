@@ -2,7 +2,7 @@ import { MINUTES_PER_DAY, dayOf, timeOf } from "../clock"
 import type { Config } from "../config"
 import type { GameState, Troubles } from "../state"
 import type { World } from "../world"
-import { pickBeat, timeOfBeat } from "./beats"
+import { bookedOn, pickBeat, timeOfBeat } from "./beats"
 import { STORY_BEATS } from "./list"
 import type { BeatId } from "./memory"
 import type { Inn } from "./story"
@@ -19,6 +19,13 @@ type Due = Troubles["due"][number]
 export const dueOf = (id: BeatId, day: number): Due => {
   const beat = STORY_BEATS.find((each) => each.id === id)!
   return { id, at: day * MINUTES_PER_DAY + timeOfBeat(beat, day) }
+}
+
+/** The events that can't come on a day, as it is kept for a beat that doesn't go with them. */
+export const notOnDayOf = (inn: Inn): readonly string[] => {
+  const past = inn.state.stories?.beats
+  if (!past) return []
+  return bookedOn(STORY_BEATS, inn.day, past, inn)?.notWith ?? []
 }
 
 /** The beat of a day that brings these events, if they let one come. */

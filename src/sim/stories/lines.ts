@@ -6,6 +6,12 @@ import {
 } from "./affairLines"
 
 import {
+  BANK_LINES,
+  BANK_OPENINGS,
+  type BankChoiceId,
+  type BankLineId,
+} from "./bankLines"
+import {
   OSTRANDERS_LINES,
   OSTRANDERS_OPENINGS,
   type OstrandersChoiceId,
@@ -30,24 +36,30 @@ import {
  */
 
 export type StoryLineId =
-  AffairLineId | IdaLineId | OstrandersLineId | StaffLineId
+  AffairLineId | BankLineId | IdaLineId | OstrandersLineId | StaffLineId
 export type StoryChoiceId =
-  AffairChoiceId | IdaChoiceId | OstrandersChoiceId | StaffChoiceId
+  | AffairChoiceId
+  | BankChoiceId
+  | IdaChoiceId
+  | OstrandersChoiceId
+  | StaffChoiceId
 
 // A save code has a character for each, by its place here: new stories go to the end.
 export const STORY_LINES = {
   ...AFFAIR_LINES,
-  ...IDA_LINES,
   ...OSTRANDERS_LINES,
   ...STAFF_LINES,
+  ...IDA_LINES,
+  ...BANK_LINES,
 }
 
 /** Those that aren't answers to anything. */
 export const STORY_OPENINGS: readonly StoryLineId[] = [
   ...AFFAIR_OPENINGS,
-  ...IDA_OPENINGS,
   ...OSTRANDERS_OPENINGS,
   ...STAFF_OPENINGS,
+  ...IDA_OPENINGS,
+  ...BANK_OPENINGS,
 ]
 
 /** Whether a line is one of these. */

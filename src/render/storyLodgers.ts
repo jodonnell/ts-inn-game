@@ -165,4 +165,71 @@ export const STORY_LODGERS: readonly Lodger[] = [
     night: 0xe6d9ea,
     day: longCoat(0x7d6a8f, 0xb98a3e, 0x4a3a2c),
   },
+  {
+    // Prudence Tull: red hair in a tight knot with two pens in it, and everything buttoned up
+    head: {
+      ...{ skin: 0xf3d3bf, size: [0.325, 0.36, 0.31], pear: -0.02 },
+      lumps: [
+        [1, -0.4, 0.3, 0.03, 0.05],
+        [-1, -0.4, 0.3, 0.03, 0.05],
+      ],
+      ...{ eye: 0.162, pupil: 0.17 },
+      mouth: { wide: 0.09, open: 0.12, hang: 0.01 },
+      teeth: [[0, 0.09, 0.05, 0]],
+    },
+    top: (head) => [
+      ...brows(head, softBrow(0.226, -0.02), 0.012),
+      ...(
+        [
+          [-0.85, 0.55, 0, 0.085],
+          [-0.35, 0.95, 0, 0.09],
+          [0.35, 0.95, 0, 0.09],
+          [0.85, 0.55, 0, 0.085],
+          [0, 1.05, -0.3, 0.14],
+        ] as const
+      ).map(([x, up, z, size]) =>
+        lump(
+          head.on([x, up, z], 0.004),
+          ...([[size, 0.8 * size, size], 0x9c3f24] as const),
+          { sides: 10, rings: 7 },
+        ),
+      ),
+      ...[-1, 1].map((side) =>
+        rod(
+          [
+            head.on([-0.5 * side, 1, -0.3], 0.17),
+            head.on([0.5 * side, 1, -0.3], 0.1),
+          ],
+          ...([0.012, side > 0 ? 0x2f5aa8 : 0xe8c33c, 6] as const),
+        ),
+      ),
+    ],
+    night: 0xc9d6c0,
+    day: plainClothes(0x3c4f45, 0x2c3a33, 0xe9e2d0),
+  },
+  {
+    // Mr. Crewe: tall, bald and pale, with a chain that a watch hangs on
+    head: {
+      ...{ skin: 0xdcc7b4, size: [0.31, 0.385, 0.31], pear: 0.02 },
+      lumps: [
+        [1, -0.65, 0.2, 0.05, 0.07],
+        [-1, -0.65, 0.2, 0.05, 0.07],
+      ],
+      ...{ eye: 0.142, pupil: 0.15 },
+      mouth: { wide: 0.13, open: 0.11, hang: 0.06 },
+      teeth: [[0, 0.08, 0.05, 0]],
+    },
+    top: (head) => [
+      ...brows(head, scratchyBrow, 0.02),
+      ...[-1, 1].map((side) =>
+        lump(
+          head.on([0.98 * side, -0.05, -0.1], 0.006),
+          ...([[0.05, 0.1, 0.09], 0x8f8c88] as const),
+          { sides: 8, rings: 6 },
+        ),
+      ),
+    ],
+    night: 0x777b88,
+    day: longCoat(0x23242b, 0x1b1c22, 0x111114),
+  },
 ]

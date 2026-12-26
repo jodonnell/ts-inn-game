@@ -1,3 +1,5 @@
+import type { LetterId } from "@/src/sim/stories/letters"
+import { bankLettersEn } from "@/src/ui/words/bankLetters"
 import { describe, expect, it } from "vitest"
 import { es as spanish } from "@/src/ui/words/es"
 import { CHOIR_SONG } from "@/src/sim/choir"
@@ -70,15 +72,22 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…—]$/)
   })
 
-  it("have three letters from the bank, of up to three short sentences each", () => {
-    const letters = [1, 2, 3].map(words.letter)
-    expect(new Set(letters.map(({ text }) => text)).size).toBe(3)
+  it("have letters from the bank, of up to three sentences each, all of which fit", () => {
+    const ids = Object.keys(bankLettersEn) as LetterId[]
+    // The third is a Wednesday, which is the longest day.
+    const letters = ids.map((id) => words.letter({ id, day: 3 }))
+    expect(new Set(letters.map(({ text }) => text)).size).toBe(ids.length)
     for (const { text, signed } of letters) {
-      expect(text.match(/[.?!](?=\s|$)/g)!.length).toBeLessThanOrEqual(3)
+      expect(text.match(/(?<!\bMr)[.?!](?=\s|$)/g)!.length).toBeLessThanOrEqual(
+        3,
+      )
       expect(text.length).toBeLessThanOrEqual(LONGEST_LETTER)
-      expect(signed).toMatch({ en: /the bank$/i, es: /el banco$/i }[locale])
+      const by = { en: /the bank$|Tull$/i, es: /el banco$|Tull$/i }[locale]
+      expect(signed).toMatch(by)
+      expect(text).not.toContain("{{")
     }
-    expect(words.letter(4)).toEqual(letters[2])
+    const { signed } = words.letter({ id: "cruel1", isSigned: true })
+    expect(signed).toMatch(/Tull$/)
   })
 
   it("have a player say they'll be right with a guest, in a sentence that fits over a head", () => {

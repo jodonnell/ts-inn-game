@@ -444,8 +444,14 @@ export const inspectorSays = (
   isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
-  const { place, says } = inspector ?? {}
-  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+  const { place, says, isFromBank } = inspector ?? {}
+  if (
+    isFromBank ||
+    !place ||
+    !says ||
+    step < says.since ||
+    isSaidBy(says, step, config)
+  )
     return []
   const about = { ...ABOUT_NOBODY, bill: inspections.at(-1)?.fine ?? 0 }
   return isSeen(place) ? [{ by: INSPECTOR_THERE, ...says, about }] : []

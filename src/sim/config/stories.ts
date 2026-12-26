@@ -48,6 +48,23 @@ export const STORIES = {
       /** and when, and every how many days, they come once they are friends. */
       regulars: { comes: 14 * 60 + 30, every: 7 },
     },
+    /** The bank: see stories/bank.ts. */
+    bank: {
+      /** The first day on which Prudence Tull may come, */
+      fromDay: 7,
+      /** when she reads from her draft, */
+      reads: 19 * 60,
+      /** and for how long she tries to get a seat for it in the lobby, */
+      goesDownFor: 20,
+      /** how many days after the letter that tells of him the director comes, */
+      comesIn: 2,
+      /** when he asks about the file, and when he gives up, */
+      ...{ asks: 19 * 60, leaves: 22 * 60 + 30 },
+      /** and what he pays for a name. */
+      pays: 200,
+      /** After so many days her novel is stuck. */
+      stuckAfter: 2,
+    },
     /** Ida Thripp: see stories/ida.ts. */
     ida: {
       /** What she had saved, which is in her suitcase, */

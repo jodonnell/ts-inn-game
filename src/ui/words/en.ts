@@ -1,4 +1,6 @@
 import { affairEn } from "./affair"
+import { bankEn } from "./bank"
+import { bankLettersEn } from "./bankLetters"
 import { idaEn } from "./ida"
 import { ostrandersEn } from "./ostranders"
 import { staffEn } from "./staff"
@@ -1110,6 +1112,7 @@ export const en: Language = {
       "Here. Have it all back.",
     ],
     ...affairEn.line,
+    ...bankEn.line,
     ...idaEn.line,
     ...ostrandersEn.line,
     ...staffEn.line,
@@ -1132,6 +1135,7 @@ export const en: Language = {
   },
   choice: {
     ...affairEn.choice,
+    ...bankEn.choice,
     ...idaEn.choice,
     ...ostrandersEn.choice,
     ...staffEn.choice,
@@ -1325,20 +1329,7 @@ export const en: Language = {
     thunderstorm: "A thunderstorm tomorrow.",
   },
   bankWrites: "A letter from the bank",
-  letters: [
-    {
-      text: "We hear that you can't pay us all of it tonight. It happens to the best of inns. Kindly send the rest tomorrow.",
-      signed: "Warm regards, the bank",
-    },
-    {
-      text: "Short again. We took yesterday for a slip, and now suspect that it was a habit. Do find our money.",
-      signed: "Regards, the bank",
-    },
-    {
-      text: "We have financed chicken coops with better managers and cleaner sheets. Your inn is a dump, and so is your bookkeeping. Pay up.",
-      signed: "No regards, the bank",
-    },
-  ],
+  bankLetters: bankLettersEn,
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },
     takeBack: "Take back",

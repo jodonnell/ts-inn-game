@@ -49,6 +49,8 @@ export const isStoryLine: Is<StoryLineId> = (data): data is StoryLineId =>
 
 export const isBeat = oneOf<BeatId>(BEAT_IDS)
 
+const isRudeness: Is<1 | 2 | 3> = (data): data is 1 | 2 | 3 => whole(1, 3)(data)
+
 /** What is checked of the stories of many days. */
 export const storiesIn = (world: World, config: Config): Is<Stories> => {
   const { isPlace, isThrough } = placesIn(world)
@@ -82,6 +84,7 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
         on: maybe(isDay),
       }),
     ),
+    letters: maybe(isRudeness),
     joan: maybe(isId),
     tells: maybe(
       where(

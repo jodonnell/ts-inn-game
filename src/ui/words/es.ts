@@ -1,4 +1,6 @@
 import { affairEs } from "./affair"
+import { bankEs } from "./bank"
+import { bankLettersEs } from "./bankLetters"
 import { idaEs } from "./ida"
 import { ostrandersEs } from "./ostranders"
 import { staffEs } from "./staff"
@@ -1158,6 +1160,7 @@ export const es: Language = {
       "Tome, se lo devuelvo todo.",
     ],
     ...affairEs.line,
+    ...bankEs.line,
     ...idaEs.line,
     ...ostrandersEs.line,
     ...staffEs.line,
@@ -1180,6 +1183,7 @@ export const es: Language = {
   },
   choice: {
     ...affairEs.choice,
+    ...bankEs.choice,
     ...idaEs.choice,
     ...ostrandersEs.choice,
     ...staffEs.choice,
@@ -1373,20 +1377,7 @@ export const es: Language = {
     thunderstorm: "Mañana habrá tormenta.",
   },
   bankWrites: "Una carta del banco",
-  letters: [
-    {
-      text: "Nos dicen que esta noche no puede pagarlo todo. Le pasa a la mejor de las posadas. Tenga la bondad de enviar el resto mañana.",
-      signed: "Un cordial saludo, el banco",
-    },
-    {
-      text: "Otra vez falta dinero. Lo de ayer nos pareció un despiste, y ahora sospechamos que es una costumbre. Haga el favor de encontrarlo.",
-      signed: "Saludos, el banco",
-    },
-    {
-      text: "Hemos financiado gallineros mejor llevados y con sábanas más limpias. Tu posada es una pocilga, y tus cuentas también. Paga ya.",
-      signed: "Sin saludos, el banco",
-    },
-  ],
+  bankLetters: bankLettersEs,
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
     takeBack: "Anular",

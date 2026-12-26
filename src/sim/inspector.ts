@@ -200,6 +200,25 @@ const withVerdict = (
   }
 }
 
+/** Whether they have seen all that they look at, and are back at the desk. */
+export const isInspected = (
+  world: World,
+  state: GameState,
+  config: Config,
+): boolean => {
+  const { inspector } = state
+  const desk = turnAtDesk(world)
+  return (
+    !!inspector &&
+    !!desk &&
+    !inspector.through &&
+    !inspector.stalled &&
+    inspector.writes === undefined &&
+    isAt(inspector.place, desk) &&
+    nextRoomOf(world, state, config) === undefined
+  )
+}
+
 /** The state after a step of the inspector's, once everybody else has done theirs. */
 export const stepInspector = (
   world: World,
@@ -253,7 +272,9 @@ export const stepInspector = (
   if (room === undefined)
     return through || !isAt(place, desk)
       ? walk(desk)
-      : withVerdict(state, inspector, config)
+      : inspector.isFromBank
+        ? state
+        : withVerdict(state, inspector, config)
   const spot = spotIn(world, room)
   if (through || !isAt(place, spot)) return walk(spot)
   const { looks = 0, ...rest } = inspector

@@ -924,6 +924,8 @@ export type Inspector = Readonly<{
   through?: Guest["through"]
   /** The rooms they have looked at, in that order. */
   seen: readonly string[]
+  /** It is the director of the bank, who costs no fine and is seen as himself: see stories/bank.ts. */
+  isFromBank?: true
   /** For how many steps they have looked around where they have stopped. It is missing while they walk. */
   looks?: number
   /** What they have written down, each once: see `notedId` in inspector.ts. */

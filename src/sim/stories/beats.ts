@@ -39,6 +39,8 @@ export type Beat<Inn, Id extends string, Deed extends string> = Readonly<{
   needs?: (inn: Inn) => boolean
   /** What it waits for as long as it takes. */
   only?: (inn: Inn) => boolean
+  /** Its day is known: it comes on the first that it can, whatever else there is. */
+  isBooked?: true
   /** The events that are never on the same day: see laterEvents.ts. */
   notWith?: readonly string[]
 }>
@@ -131,6 +133,19 @@ const openOf = <Inn, Id extends string, Deed extends string>(
       .filter((story) => !isWaiting(beats, story, past, inn)),
   )
 
+/** The beat that a day has been kept for, if any. */
+export const bookedOn = <Inn, Id extends string, Deed extends string>(
+  beats: readonly Beat<Inn, Id, Deed>[],
+  day: number,
+  past: readonly Past<Id, Deed>[],
+  inn: Inn,
+): Beat<Inn, Id, Deed> | undefined =>
+  beats.find((beat) => {
+    if (!beat.isBooked) return false
+    const from = awaitedFrom(beat, past, inn)
+    return from !== null && day >= from
+  })
+
 /**
  * The beat that a day has, if any: of those that could come the one that has waited
  * longest, or the first listed of these. One that doesn't go with the events of that day
@@ -144,6 +159,8 @@ export const pickBeat = <Inn, Id extends string, Deed extends string>(
   { mostOpen, waits, inARow }: BeatRules,
   events: readonly string[] = [],
 ): Beat<Inn, Id, Deed> | undefined => {
+  const booked = bookedOn(beats, day, past, inn)
+  if (booked) return booked
   const isBusy = Array.from({ length: inARow }, (_, i) => day - 1 - i).every(
     (each) => past.some((beat) => beat.day === each),
   )

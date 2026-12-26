@@ -89,7 +89,9 @@ const STORM_NEXT =
   Math.max(...CONFIG.weather.map(({ from }) => Math.floor(from / (24 * 60)))) -
   1
 /** What the bank writes in Spanish on each evening in a row, and on which it is longest. */
-const LETTERS = [1, 2, 3].map((n) => createWords("es").letter(n).text)
+const LETTERS = (["plain1", "plain2", "plain3"] as const).map(
+  (id) => createWords("es").letter({ id }).text,
+)
 const lengths = LETTERS.map(({ length }) => length)
 const LONGEST = lengths.indexOf(Math.max(...lengths))
 /**

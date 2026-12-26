@@ -41,6 +41,8 @@ export type StoryPersonId =
   | "idaPacked"
   | "idaPoor"
   | "idaLight"
+  | "prudence"
+  | "prudenceWrites"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = {
@@ -48,9 +50,11 @@ export const STORY_LOOKS = {
   bianca: 15,
   helen: 16,
   ida: 17,
+  prudence: 18,
+  crewe: 19,
 } as const
 
-const { gordon, helen, bianca, ida } = STORY_LOOKS
+const { gordon, helen, bianca, ida, prudence } = STORY_LOOKS
 
 export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   /** Gordon Pell, who sells conservatories, on his first visit. */
@@ -136,6 +140,15 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   idaLight: {
     ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
     ...{ nights: 1, look: ida },
+  },
+  /** Prudence Tull, who writes for the bank, and once she writes a novel. */
+  prudence: {
+    ...{ personality: "ordinary", trait: "ordinary", purpose: "work" },
+    ...{ nights: 1, look: prudence },
+  },
+  prudenceWrites: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "work" },
+    ...{ nights: 7, look: prudence },
   },
   /** Helen Pell, who has been told that he isn't there, */
   helen: {

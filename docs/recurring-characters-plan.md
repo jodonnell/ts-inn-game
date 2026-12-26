@@ -377,10 +377,10 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 10 The bank
 
-- [ ] 10.1 **Prudence stays,** and reads from her draft, by which letters the inn has had.
-- [ ] 10.2 **Three kinds of letters,** in English and Spanish, and the one with something between the lines.
-- [ ] 10.3 **Mr. Crewe comes,** by the rules of the health inspector, never on a day with him or the valuer.
-- [ ] 10.4 **The endings change the mortgage** from the next evening on, also on the page with the bill. Count it again after that.
+- [x] 10.1 **Prudence stays,** and reads from her draft, by which letters the inn has had.
+- [x] 10.2 **Three kinds of letters,** in English and Spanish, and the one with something between the lines.
+- [x] 10.3 **Mr. Crewe comes,** by the rules of the health inspector, never on a day with him or the valuer.
+- [x] 10.4 **The endings change the mortgage** from the next evening on, also on the page with the bill. Count it again after that.
 - [ ] 10.5 **A bot plays every way through it.**
 
 ### 11 The taxi driver

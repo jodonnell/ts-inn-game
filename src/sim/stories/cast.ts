@@ -28,7 +28,7 @@ export const castOf = ({ stories }: Has, who: CastId): CastMember | undefined =>
 const LOOKS: Readonly<Record<CastId, number>> = {
   ...{ bianca: STORY_LOOKS.bianca, helen: STORY_LOOKS.helen },
   gordon: STORY_LOOKS.gordon,
-  ida: STORY_LOOKS.ida,
+  ...{ ida: STORY_LOOKS.ida, crewe: STORY_LOOKS.crewe },
 }
 
 /** One of them as a guest, whose id is who they are. */

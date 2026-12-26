@@ -612,6 +612,7 @@ export const eventsIn = (
     place: isPlace,
     through: maybe(isThrough),
     seen: setOf(keyOf(world.rooms)),
+    isFromBank: maybe(isTrue),
     looks: maybe(whole(1, looksSteps - 1)),
     noted: setOf(isId),
     writes: maybe(whole(1, writesSteps)),

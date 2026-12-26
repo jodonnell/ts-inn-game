@@ -1,7 +1,7 @@
 import { dayOf, timeAfter, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { LATER_EVENTS } from "./laterEvents"
-import { beatDue, beginBeat, dueOf } from "./stories/today"
+import { beatDue, beginBeat, dueOf, notOnDayOf } from "./stories/today"
 import { STORY_BEATS } from "./stories/list"
 import { pickAsked, pickEvents, possibleOn } from "./pickEvents"
 import type { GameState, Troubles } from "./state"
@@ -36,7 +36,10 @@ const drawFor = (
   const { troubles } = state
   if (day < config.troubles.fromDay) return troubles
   const inn = { world, state, day, config }
-  const events = possibleOn(LATER_EVENTS, state.kitchen, day)
+  const without = notOnDayOf(inn)
+  const events = possibleOn(LATER_EVENTS, state.kitchen, day).filter(
+    ({ id }) => !without.includes(id),
+  )
   return {
     ...pickEvents(events, day, troubles, config, (ids) => beatDue(inn, ids)),
     ...{ ...lastingOn(day, troubles), day },
