@@ -16,6 +16,20 @@ it("has a toaster that pops at once, briefly, and is silent at its end", () => {
     expect(Math.abs(each)).toBeLessThan(0.01)
 })
 
+it("has a knife that comes down on a board again and again, in a loop", () => {
+  const samples = listenTo("chopping")
+  expect(peakOf(samples)).toBeGreaterThan(0.3)
+  expect(peakOf(samples)).toBeLessThan(0.95)
+  const loudness = loudnessOf(samples)
+  const half = Math.max(...loudness) / 2
+  const blows = loudness.filter(
+    (each, i) => each > half && (loudness[i - 1] ?? 0) <= half,
+  )
+  expect(blows.length).toBeGreaterThanOrEqual(6)
+  for (const each of [samples[0], ...samples.slice(-RATE / 100)])
+    expect(Math.abs(each)).toBeLessThan(0.02)
+})
+
 describe.each(["frying", "sizzle"] as const)("the loop of %s", (name) => {
   const samples = listenTo(name)
 

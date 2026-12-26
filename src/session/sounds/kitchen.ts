@@ -9,6 +9,8 @@ import type { Heard, Listener } from "./listener"
 const HEARS_PAN: Heard = { loud: 4, silent: 13, throughWalls: 0.3 }
 /** The toaster is what one waits for, also from the lobby. */
 const HEARS_TOASTER: Heard = { loud: 6, silent: 20, throughWalls: 0.5 }
+/** Less than the pan, and only in there. */
+const HEARS_KNIFE: Heard = { loud: 3, silent: 11 }
 const HEARS_TRASH: Heard = { loud: 4, silent: 14 }
 /** How much burnt eggs still sizzle. */
 const BURNT = 0.4
@@ -76,5 +78,13 @@ export const createKitchenEars = ({
       if (loudness > 0) play("splat", { loudness })
     }
   }
-  return { panHeard, hearKitchen }
+  /** How loud the chef chops, where he stands. */
+  const choppingHeard = (state: GameState) => {
+    const { busy, place } = state.chef?.here ?? {}
+    return place && busy?.id === "chop" && placeIn(state)
+      ? loudnessAt(state, place, HEARS_KNIFE)
+      : 0
+  }
+
+  return { panHeard, choppingHeard, hearKitchen }
 }
