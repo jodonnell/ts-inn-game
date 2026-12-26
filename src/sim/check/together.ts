@@ -40,6 +40,7 @@ import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
 import { BOX } from "../boxOnDesk"
 import { CHILD } from "../mothersBox"
+import { CALLS } from "../otherLobby"
 import { isOutsider } from "../outsiders"
 import { OWNER } from "../shoe"
 import type {
@@ -146,13 +147,17 @@ const areEventsInTime: Rule = (_, state, config) => {
     (state.clocks?.day ?? 0) <= today &&
     (state.clocks?.all ?? []).every(({ rings = 0 }) => rings <= step) &&
     (state.priscilla?.since ?? 0) <= now &&
-    [state.shoe, state.mother].every(
+    // They answer a little after a player has spoken, as Sally does.
+    [state.shoe, state.mother, state.otherLobby].every(
       (each) =>
-        (each?.told ?? 0) <= step &&
         (each?.left ?? 0) <= step &&
         (each?.says?.since ?? 0) <= step + config.replySteps,
     ) &&
-    // They answer a little after a player has spoken, as Sally does.
+    [
+      ...[state.shoe?.told, state.mother?.told],
+      ...[state.otherLobby?.since, state.otherLobby?.found],
+      state.otherLobby?.met,
+    ].every((since = 0) => since <= step) &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
@@ -395,6 +400,10 @@ const isBrokenBedRight: Rule = (_, state) => {
 const isShoeCall = ({ phone, shoe }: GameState) =>
   phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
 
+/** Or for who is in another lobby: see otherLobby.ts. */
+const isLobbyCall = ({ phone, otherLobby }: GameState) =>
+  phone.rings?.by === CALLS && otherLobby?.ringsAt !== undefined
+
 /** Or for who has left a box: see mothersBox.ts. */
 const isMothersCall = ({ phone, mother }: GameState) =>
   phone.rings?.by === CHILD && mother?.ringsAt !== undefined
@@ -433,6 +442,7 @@ const isPhoneRight: Rule = (world, state, config) => {
         rings.by === CALLER ||
         isShoeCall(state) ||
         isMothersCall(state) ||
+        isLobbyCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
@@ -480,7 +490,8 @@ const isTalkRight: Rule = (_, state, config) => {
         // That they are is held against who phones: see `areBookingsRight`.
         id === CALLER ||
         (id === OWNER && state.shoe !== null) ||
-        (id === CHILD && state.mother?.look !== undefined),
+        (id === CHILD && state.mother?.look !== undefined) ||
+        (id === CALLS && state.otherLobby !== undefined),
     ) &&
     // They are only ever on the phone.
     players

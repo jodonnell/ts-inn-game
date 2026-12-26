@@ -19,6 +19,8 @@ type Caller = Readonly<{
   again: number
   /** and never from so many minutes after midnight on. */
   until: number
+  /** They ring again until they have been given an answer, and not only heard out. */
+  isToBeAnswered?: boolean
 }>
 
 /** From when on they ring, and how often nobody has heard them out. */
@@ -27,7 +29,7 @@ export type Ringing = Readonly<{ ringsAt?: number; missed?: number }>
 type Line = Pick<GameState, "phone" | "players">
 
 /** Whether they ring, or are on the phone with somebody. */
-const isOnLine = ({ phone, players }: Line, id: string) =>
+export const isOnLine = ({ phone, players }: Line, id: string) =>
   phone.rings?.by === id || players.some(({ talk }) => talk?.guest === id)
 
 /**
@@ -35,7 +37,7 @@ const isOnLine = ({ phone, players }: Line, id: string) =>
  * call: they still ring or are to, somebody has just heard them out, or they give up.
  */
 export const stepOutsideCall = (
-  { id, tries, again, until }: Caller,
+  { id, tries, again, until, isToBeAnswered }: Caller,
   ringing: Ringing,
   before: GameState,
   state: GameState,
@@ -49,7 +51,8 @@ export const stepOutsideCall = (
     theirs && step >= theirs.since + stepsIn(config.phone.ringMinutes, config)
   const phone: Phone = isOver ? silent : state.phone
   const talk = players.find((player) => player.talk?.guest === id)?.talk
-  if (talk && isAsked(talk, step, config)) return { phone, call: "heard" }
+  if (talk && !isToBeAnswered && isAsked(talk, step, config))
+    return { phone, call: "heard" }
   if (isOnLine({ players, phone }, id)) return { phone, call: ringing }
   // Nobody has heard them out.
   if (isOnLine(before, id)) {

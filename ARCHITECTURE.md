@@ -840,6 +840,15 @@ They ring: it is their mother. From then on the steps are counted (`cold`) in wh
 Two hours later they come into the lobby, wait, longer if asked to, and pay a tip if she is handed to them, a small one
 if she lay about for too long. If not, they take her wherever she is, and pay nothing.
 
+### The other lobby
+
+Somebody waits in the lobby (`otherLobby.ts`, `stepOtherLobby.ts`) for somebody who rings from the lobby, as they say, of
+another inn. `otherLobby` in the state is missing but while that is so. Which of three inns it is is drawn as it begins, and
+each has lines of its own for what can be seen and heard there (`LINES_OF`). Which answer is right is in the dialogue: the
+choices of those lines lead to `readsTheSign` or `signSaysNo`, and the step goes by which of them has been said. They ring
+again until somebody has told them where they are. Who waits gets worried, can be calmed once, and leaves at last. Both stand
+where `stranger.ts` has them, one on each side of the way in, and pay as they meet, less if one was sent astray.
+
 ### Sally
 
 Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on

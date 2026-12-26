@@ -51,6 +51,8 @@ in the trash. Who stands at the counter shoves her off it.
 
 ### ★ 4. I'm in the lobby (small)
 
+**Built** (`?event=other-lobby`): see "The other lobby" in ARCHITECTURE.md. It is one of three inns, and one clue may fit two.
+
 - **What happens:** somebody phones from the lobby, they say. It's the lobby of another inn. Whoever waits for them is at
   your desk, and gets more worried by the minute.
 - **Rules:** the phone, answers to pick from, and patience at the desk.

@@ -2758,3 +2758,11 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Whoever stands at the counter shoves the box off it in some 10 seconds. Default: so.
 - It never comes on the day of the shoe, as both are somebody who rings and comes by for a thing. Default: so.
 - The line of the report for tips is now about "people who didn't stay", for this, the shoe and others like them. Default: so.
+
+## The other lobby (docs/tails-from-events.md, 4)
+
+- It is worth 15 if they are told the right inn at once, and 8 if they were sent to read a wrong sign first. If nobody finds
+  out, who waits leaves after 2 and a half hours, or 45 minutes later if somebody calmed them, and it costs nothing. Default: so.
+- The inns are always the same three, and so are their clues. Who knows them needs only one. More inns are more lines, three or
+  four each. Default: three.
+- It never comes on the day of the shoe or the box. Default: so.

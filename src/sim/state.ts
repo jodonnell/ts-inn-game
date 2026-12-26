@@ -1307,6 +1307,37 @@ export type MothersBox = Readonly<{
   says?: Guest["says"]
 }>
 
+/** Another inn, whose lobby somebody is in who thinks that they are here: see otherLobby.ts. */
+export type OtherInn = "mill" | "lighthouse" | "stag"
+
+/** Somebody who waits in the lobby for somebody in that of another inn: see otherLobby.ts. */
+export type OtherLobby = Readonly<{
+  /** Where who rings is. */
+  inn: OtherInn
+  /** What the one who waits looks like, and the one who rings. */
+  looks: readonly number[]
+  /** From which step on the first comes in to wait. */
+  since: number
+  /**
+   * When the other rings next, in minutes since the game's first midnight, and how often
+   * nobody gave them an answer since. Both are missing once they have one, or have given up.
+   */
+  ringsAt?: number
+  missed?: number
+  /** How often they were told of a wrong inn. It is missing if they weren't. */
+  lost?: number
+  /** Who waits has been told that the other will be found, and waits longer. */
+  asked?: true
+  /** The step in which the other knew where they were. It is missing until then. */
+  found?: number
+  /** That in which both were in the lobby, */
+  met?: number
+  /** or in which the first had had enough. */
+  left?: number
+  /** What who waits last said, or is about to, since the step it begins. */
+  says?: Guest["says"]
+}>
+
 /** What somebody paid for something other than their stay, and in which step. */
 export type Tip = Readonly<{ amount: number; paidAt: number }>
 
@@ -1606,6 +1637,8 @@ export type GameState = Readonly<{
   shoe: Shoe | null
   /** It is missing but on a day on which somebody leaves it: see mothersBox.ts. */
   mother?: MothersBox
+  /** It is missing but on a day on which two wait for each other: see otherLobby.ts. */
+  otherLobby?: OtherLobby
   /** It is missing but for an evening and the morning after it, now and then. */
   priscilla?: Priscilla
   /**

@@ -1,5 +1,6 @@
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import { childAt } from "@/src/sim/mothersBox"
+import { waiterAt } from "@/src/sim/otherLobby"
 import { ownerAt, ownerDoes } from "@/src/sim/shoe"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
@@ -304,6 +305,18 @@ export const isMotherWaitedFor = (
 ): boolean => {
   const child = childAt(world, state, config)
   return child?.does === "waits" && !isSeen(child.place)
+}
+
+/** Whether somebody waits there for who is in another lobby, and hasn't been found yet. */
+export const isLobbyWaitedIn = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  const waiter = waiterAt(world, state, config)
+  const isLost = state.otherLobby?.found === undefined
+  return waiter?.does === "waits" && isLost && !isSeen(waiter.place)
 }
 
 /** Whether she lies on a floor, but for who sees her there. Until somebody rings, it is a box. */

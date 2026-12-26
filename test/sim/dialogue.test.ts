@@ -1,3 +1,4 @@
+import { LINES_OF } from "@/src/sim/otherLobby"
 import { PORTERS_LINES } from "@/src/sim/porter"
 import { BELL_SHOUTS } from "@/src/sim/stuckBellHeard"
 import { ABOUT_SHOWER } from "@/src/sim/hotWater"
@@ -148,6 +149,10 @@ describe("the dialogue", () => {
       ...["breakfastIsCold", "givesUpOnBreakfast"],
       ...["leftShoe", "cameForShoe", "waitsForShoe"],
       ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
+      // By who waits in a lobby, and who is in another: see otherLobby.test.ts
+      ...Object.values(LINES_OF).flatMap(({ first, again }) => [first, again]),
+      ...["meetsInLobby", "worriesInLobby", "staysInLobby", "leavesLobby"],
+      ...["isInAnother", "findsThem", "wasHereAllAlong"],
       // By whose mother is in a box: see mothersBox.test.ts
       ...["leftBox", "cameForBox", "waitsForBox"],
       ...["getsBox", "getsBoxCold", "fetchesMother"],

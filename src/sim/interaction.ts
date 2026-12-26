@@ -58,6 +58,7 @@ import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { isAwaited } from "./reservation"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import { childTapOf, type ChildTap } from "./mothersBox"
+import { waiterTapOf, type WaiterTap } from "./otherLobby"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import { sorryTapOf, type SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
@@ -174,6 +175,7 @@ export type TapTarget =
   | SpareTap
   | ShoeTap
   | ChildTap
+  | WaiterTap
   | SorryTap
 
 /**
@@ -477,6 +479,8 @@ const tapTarget = (
   if (quieten) return quieten
   if (owner) return owner
   if (child) return child
+  const waiter = waiterTapOf(world, state, player, config)
+  if (waiter) return waiter
   const ask = askTapOf(world, state, player, config)
   if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {

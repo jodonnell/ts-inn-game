@@ -739,4 +739,24 @@ export const TROUBLES = {
     tip: 15,
     tipIfCold: 5,
   },
+  /** Two who wait for each other, each in the lobby of another inn: see otherLobby.ts. */
+  otherLobby: {
+    /** The one who isn't here rings so many minutes after the other has come in, */
+    ringsAfter: 20,
+    /** up to so often, so many minutes after nobody gave them an answer, or a wrong one, */
+    tries: 4,
+    again: 15,
+    /** and never from then on. */
+    until: 20 * 60,
+    /** Who waits gets worried after so many minutes, */
+    worriesAfter: 75,
+    /** and leaves after so many, or so many more if they are told to wait. */
+    waits: 150,
+    waitsLonger: 45,
+    /** The other is there so many minutes after they know where they are. */
+    comesAfter: 30,
+    /** What they pay once they have met, and if one was sent astray before. */
+    tip: 15,
+    tipIfLost: 8,
+  },
 }

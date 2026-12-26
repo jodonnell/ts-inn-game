@@ -108,7 +108,10 @@ export const isOnPhone = ({ talk }: Pick<Player, "talk">): boolean =>
  * `since`. It changes nothing if someone settled before them has.
  */
 export const takeCall = <
-  T extends Pick<GameState, "players" | "guests" | "phone" | "bookings">,
+  T extends Pick<
+    GameState,
+    "players" | "guests" | "phone" | "bookings" | "otherLobby"
+  >,
 >(
   state: T,
   playerId: string,
@@ -125,7 +128,7 @@ export const takeCall = <
   const booking = who && ASKS_TO_BOOK[who]
   const line: LineId | undefined =
     rings && isOutsider(rings.by)
-      ? firstLineOf(rings.by)
+      ? firstLineOf(rings.by, state)
       : (booking ?? asked ?? (caller && !call ? ASKS_DOWN : undefined))
   if (!rings || !line) return state
   const talk = { guest: rings.by, line, since }

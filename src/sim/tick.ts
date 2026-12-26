@@ -88,6 +88,7 @@ import { stepScene } from "./scene"
 import { shared } from "./shared"
 import { stepSlipping } from "./slipping"
 import { stepBox } from "./stepBox"
+import { stepOtherLobby } from "./stepOtherLobby"
 import { stepShoe } from "./stepShoe"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
@@ -470,7 +471,8 @@ const stepPlay = (
   const held = stepSeance(world, parked, worked, config)
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
   const boxed = stepBox(world, state, waited, config)
-  return stepPriscilla(world, stepRoused(boxed, config), config)
+  const met = stepOtherLobby(world, state, boxed, config)
+  return stepPriscilla(world, stepRoused(met, config), config)
 }
 
 /**

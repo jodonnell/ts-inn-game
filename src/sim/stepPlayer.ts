@@ -44,6 +44,7 @@ import { saysHush, type HushTap } from "./singing"
 import { saysInSnow, type SnowTap } from "./snowTaps"
 import { pace, type SpareTap } from "./spareBed"
 import type { ChildTap } from "./mothersBox"
+import type { WaiterTap } from "./otherLobby"
 import type { OwnerTap } from "./shoe"
 import type { SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
@@ -134,6 +135,7 @@ export type Did =
   | SpareTap
   | OwnerTap
   | ChildTap
+  | WaiterTap
   | SorryTap
   | Outcome
   | PageDeed

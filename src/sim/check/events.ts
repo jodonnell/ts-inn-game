@@ -9,6 +9,7 @@ import { inRowBy } from "../envy"
 import { stepsToFree } from "../stuckBell"
 import { GOODS } from "../goods"
 import { roomOfShoe } from "../shoe"
+import { LINES_OF } from "../otherLobby"
 import { KEEPSAKES } from "../keepsakes"
 import type {
   Bookings,
@@ -53,6 +54,7 @@ import type {
   Seance,
   Toddler,
   MothersBox,
+  OtherLobby,
   Shoe,
   Priscilla,
   Troubles,
@@ -152,7 +154,14 @@ export const eventsIn = (
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
   | "roused"
-  | ("thiefWaits" | "shoe" | "mother" | "priscilla" | "priscillaWaits")
+  | (
+      | "thiefWaits"
+      | "shoe"
+      | "mother"
+      | "otherLobby"
+      | "priscilla"
+      | "priscillaWaits"
+    )
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const isMouseOf = ({
@@ -862,6 +871,31 @@ export const eventsIn = (
             : ringsAt === undefined && missed === undefined),
   )
 
+  const { waits, waitsLonger, again } = config.otherLobby
+  const mostLost = Math.ceil((waits + waitsLonger) / again)
+  /** One waits until the other is found and has come, or until they have had enough. */
+  const isOtherLobby = where(
+    recordOf<OtherLobby>({
+      inn: keyOf(LINES_OF),
+      looks: listOf(whole(0, config.arrivals.looks - 1)),
+      since: isStep,
+      ringsAt: maybe(isMinute),
+      missed: maybe(whole(1, config.otherLobby.tries - 1)),
+      lost: maybe(whole(1, mostLost)),
+      asked: maybe(isTrue),
+      found: maybe(isStep),
+      met: maybe(isStep),
+      left: maybe(isStep),
+      says: maybe(isSaid),
+    }),
+    ({ looks, ringsAt, missed, found, met, left }) =>
+      looks.length === 2 &&
+      (ringsAt !== undefined || missed === undefined) &&
+      ((found ?? left) === undefined || ringsAt === undefined) &&
+      (found === undefined || left === undefined) &&
+      (met === undefined || found !== undefined),
+  )
+
   const isPriscilla = recordOf<Priscilla>({
     guest: isId,
     since: isMinute,
@@ -1028,6 +1062,7 @@ export const eventsIn = (
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),
     mother: maybe(isMother),
+    otherLobby: maybe(isOtherLobby),
     priscilla: maybe(isPriscilla),
     priscillaWaits: maybe(isMinute),
     phone: isPhone,
