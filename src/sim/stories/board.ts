@@ -43,11 +43,15 @@ export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
     .map((line) => ({ kind: "postcard", line }))
 }
 
-/** Where it hangs, on the wall to the left of who stands behind the counter. */
+/**
+ * Where it hangs, on the wall to the left of who stands behind the counter: beside the
+ * certificate of the inspector, see certificate.ts in src/render.
+ */
 export const boardIn = ({ counter }: World): Rect | undefined => {
   if (!counter) return undefined
   const { x, y, height } = counter.behind
-  return { x, y: y + height / 2, width: 2, height: height / 2 }
+  const from = Math.round((3 * height) / 4)
+  return { x, y: y + from, width: 2, height: 2 * Math.round(height / 5) }
 }
 
 /** What a tap does there, if there is anything to read. */
