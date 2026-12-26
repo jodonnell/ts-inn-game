@@ -6,8 +6,11 @@ import { CONFIG } from "@/src/sim/config"
 import { STORY_LOOKS } from "@/src/sim/config/storyPeople"
 import { doorOf } from "@/src/sim/doors"
 import { startleGuests } from "@/src/sim/intruding"
+import { NO_INPUT } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { giveKeepsakeTapOf, thingIdOf } from "@/src/sim/keepsakes"
 import { asSeen } from "@/src/sim/uproar"
-import { roomAt } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { tick } from "@/src/sim/tick"
 import { at, DAY } from "../saturday"
 import { asleepSince } from "../tired"
@@ -199,5 +202,101 @@ describe("Bianca", () => {
     const him = guests.find(({ named }) => named === "smith")!
     expect(him.says?.line).toBe("itsABrochure")
     expect(him.doing).toMatchObject({ upset: 0 })
+  })
+})
+
+describe("the earring", () => {
+  const { bianca, settledBy } = CONFIG.stories.affair
+  const room = "room-5"
+  const EARRING = thingIdOf("earring")
+  let left: GameState
+  beforeAll(() => {
+    const visited = playedUntil(
+      settledIn(begun("affair-1"), "smith", room, bianca.comes - 1),
+      (state) => castIn(state, "bianca")?.does === "visits",
+      90,
+    )
+    left = playedUntil(
+      at(visited, 9 * DAY + bianca.comes + bianca.stays),
+      (state) => castIn(state, "bianca")?.does === "leaves",
+      90,
+    )
+  })
+  /** The same with a player who has it in hand, and stands there. */
+  const heldAt = (place: Place): GameState => ({
+    ...standingAt(left, place),
+    keepsakes: { [EARRING]: { kind: "carried", by: "ann" } },
+  })
+  const tapped = (state: GameState) => {
+    const press = { ann: { ...NO_INPUT, interactPressed: true } }
+    return tick(world, state, press)
+  }
+  const tapOf = (state: GameState) =>
+    interactionsOf(world, state, state.players[0], CONFIG).tap
+  const didIn = (state: GameState) => beatIn(state, "affair-1")!.did
+
+  it("is left on the floor of his room, where it can be picked up", () => {
+    const at = left.keepsakes[EARRING]
+    if (at?.kind !== "floor") throw new Error("It isn't there")
+    expect(roomAt(world, at)).toBe(room)
+    expect(stateOf(left, world)).toBe(left)
+    expect(tapOf(standingAt(left, { x: at.x, y: at.y }))).toEqual({
+      ...{ kind: "pickUp", id: EARRING },
+    })
+  })
+
+  it("is given to him, who pays for that", () => {
+    const him = namedIn(left, "smith")!
+    const near = heldAt(him.place)
+    expect(tapOf(near)).toMatchObject({ kind: "giveThing", guest: him.id })
+    const after = tapped(near)
+    expect(after.keepsakes).toEqual({})
+    expect(didIn(after)).toEqual(["earringGiven"])
+    expect(after.rewards).toMatchObject([{ amount: pay.earring }])
+    expect(namedIn(after, "smith")?.says?.line).toBe("smithGetsEarring")
+    expect(stateOf(after, world)).toBe(after)
+  })
+
+  it("is kept at the desk, or thrown out", () => {
+    const { counter } = world
+    const behind = { ...middleOf(counter!.behind) }
+    expect(didIn(tapped(heldAt(behind)))).toEqual(["earringKept"])
+    const { bin } = world.rooms[room]
+    const byBin = heldAt({ x: bin!.x + bin!.width / 2, y: bin!.y })
+    // Out of reach of him
+    const alone = { ...byBin, guests: [] }
+    expect(tapOf(alone)).toMatchObject({ kind: "binThing" })
+    const after = tapped(alone)
+    expect(after.keepsakes).toEqual({})
+    expect(didIn(after)).toEqual(["earringBinned"])
+  })
+
+  it("is at the desk by the next evening, wherever it was left", () => {
+    const next = 10 * DAY + settledBy
+    for (const state of [left, heldAt(world.desk)]) {
+      const later = tick(world, at(state, next), {})
+      expect(later.keepsakes).toEqual({})
+      expect(beatIn(later, "affair-1")).toMatchObject({
+        ...{ did: ["earringKept"], over: true },
+      })
+    }
+  })
+
+  it("is none of the things that Priscilla Oake gave away", () => {
+    const held = heldAt(world.desk)
+    const her = held.guests[0]
+    const priscilla = {
+      guest: her.id,
+      since: 0,
+      wants: true as const,
+      took: [],
+    }
+    const given = giveKeepsakeTapOf(
+      world,
+      { ...standingAt(held, her.place), priscilla },
+      standingAt(held, her.place).players[0],
+      CONFIG,
+    )
+    expect(given).toBeNull()
   })
 })

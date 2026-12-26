@@ -19,8 +19,10 @@ export const STORIES = {
     affair: {
       /** What Gordon Pell pays, */
       pay: {
-        /** for a bad memory. */
+        /** for a bad memory, */
         silence: 20,
+        /** and for an earring that he says is his. */
+        earring: 10,
       },
       /** When Bianca comes, for how long she asks at the desk, and how long she stays up there. */
       bianca: { comes: 19 * 60, asks: 4, stays: 120, within: 180 },

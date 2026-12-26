@@ -25,6 +25,7 @@ import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
+import { giveThingTapOf, placesForThing, type ThingTap } from "./stories/things"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import type { KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -136,6 +137,7 @@ export type TapTarget =
   | SwapSheetsTap
   | LaundryTap
   | GiveKeepsakeTap
+  | ThingTap
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
@@ -372,7 +374,8 @@ const tapTarget = (
   const forEggs = deskForEggs(world, player, room)
   if (isBehindCounter(world, place)) {
     const eggs = nearestInReach(place, forEggs, config)?.tap
-    return guest?.tap ?? hush ?? tell ?? eggs ?? thrown
+    const [kept] = placesForThing(world, state, player, room)
+    return guest?.tap ?? hush ?? tell ?? eggs ?? kept?.tap ?? thrown
   }
   // Both hands are needed for them, as they bite.
   if (hasTeeth) {
@@ -407,6 +410,8 @@ const tapTarget = (
   if (sorry) return sorry
   const givesBack = giveKeepsakeTapOf(world, state, player, config)
   if (givesBack) return givesBack
+  const handsOver = giveThingTapOf(world, state, player, config)
+  if (handsOver) return handsOver
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -444,6 +449,7 @@ const tapTarget = (
       ...placesFor(world, state, id, room, config),
       ...cartForHeld(world, state, id, room, config),
     ]),
+    ...placesForThing(world, state, player, room),
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...(isEmpty ? wardrobeToOpenIn(world, state, room) : []),
     ...(hasRoom("linen") ? toStripIn(world, state, room) : []),

@@ -164,6 +164,7 @@ export const tapMarkOf = (
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
     }
     case "throwAway":
+    case "binThing":
     case "binFull":
     case "takeOut":
       return {
@@ -239,6 +240,7 @@ export const tapMarkOf = (
     case "serveBreakfast":
     case "notOrdered":
     case "giveKeepsake":
+    case "giveThing":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":
@@ -318,6 +320,7 @@ export const tapMarkOf = (
       return { kind: "litter", id: egg.id, area: eggArea(egg, config) }
     }
     case "leaveEggs":
+    case "keepThing":
       return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
     default:
       return {

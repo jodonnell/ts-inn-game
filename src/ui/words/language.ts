@@ -28,6 +28,7 @@ import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
+import type { ThingTap } from "@/src/sim/stories/things"
 import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -103,6 +104,7 @@ export type TapHint =
         | "giveShoe"
         | "askToWait"
         | "giveKeepsake"
+        | ThingTap["kind"]
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]

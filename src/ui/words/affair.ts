@@ -25,6 +25,11 @@ export const affairEn: Words = {
     biancaLeaves: ["He cried.", "It's extra."],
     biancaNoShow: ["Nobody there? Fine.", "I bill for that too."],
     itsABrochure: ["It's a brochure!", "For a conservatory!"],
+    smithGetsEarring: [
+      "That's mine.",
+      "I wear it at weekends.",
+      "Here's ten. We never spoke.",
+    ],
   },
   choice: {
     ofCourse: "Of course.",
@@ -47,6 +52,11 @@ export const affairEs: Words = {
     biancaLeaves: ["Ha llorado.", "Eso se cobra aparte."],
     biancaNoShow: ["¿No está? Muy bien.", "Eso también lo cobro."],
     itsABrochure: ["¡Es un folleto!", "¡De un invernadero!"],
+    smithGetsEarring: [
+      "Es mío.",
+      "Me lo pongo los fines de semana.",
+      "Tome, diez. No hemos hablado.",
+    ],
   },
   choice: {
     ofCourse: "Por supuesto.",

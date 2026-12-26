@@ -1,3 +1,4 @@
+import { ofPriscilla, storyThingOf } from "./keepsakes"
 import { bedOf, isInBed } from "./beds"
 import { isToBeMended } from "./blackout"
 import { goesTo } from "./bringing"
@@ -205,6 +206,7 @@ const goalsFor = (
     roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
+  if (storyThingOf(id)) return () => []
   if (Object.hasOwn(state.keepsakes, id))
     return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
@@ -270,7 +272,7 @@ const toKeepsakes = (
   here: string,
 ): WhereTo => {
   if (!priscilla?.wants) return NOWHERE
-  const rooms = Object.values(keepsakes).flatMap((thing) =>
+  const rooms = Object.values(ofPriscilla(keepsakes)).flatMap((thing) =>
     thing.kind === "floor" ? [roomAt(world, thing)] : [],
   )
   const isHere = rooms.length === 0 || rooms.includes(here)

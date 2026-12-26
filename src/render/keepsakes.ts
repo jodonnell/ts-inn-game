@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import type { Keepsake } from "@/src/sim/keepsakes"
+import type { Kept } from "@/src/sim/keepsakes"
 import {
   ball,
   block,
@@ -242,9 +242,27 @@ const candlestick = () => {
   ]
 }
 
-const SHAPES: Readonly<Record<Keepsake, () => BufferGeometry[]>> = {
+/** A drop of green glass on a hoop, larger than life: one could look for it for a month. */
+const earring = () => [
+  polished(
+    rod(
+      [
+        [-0.05, 0.03, -0.04],
+        [0, 0.05, -0.09],
+        [0.05, 0.03, -0.04],
+        [0, 0.03, 0],
+        [-0.05, 0.03, -0.04],
+      ],
+      ...([0.014, BRASS] as const),
+    ),
+  ),
+  glazed(ball({ x: 0, z: 0.06 }, 0.045, 0.05, 0x2f9e6e)),
+]
+
+const SHAPES: Readonly<Record<Kept, () => BufferGeometry[]>> = {
   ...{ teapot, hatbox, clock, portrait, silverCandlestick: candlestick },
+  earring,
 }
 
-export const keepsakeShape = (kind: Keepsake): BufferGeometry =>
+export const keepsakeShape = (kind: Kept): BufferGeometry =>
   join(SHAPES[kind]())

@@ -15,7 +15,7 @@ import {
 } from "three"
 import type { Config } from "@/src/sim/config"
 import { GOODS, type GoodKind } from "@/src/sim/goods"
-import { KEEPSAKES, type Keepsake } from "@/src/sim/keepsakes"
+import { KEEPSAKES, STORY_THINGS, type Kept } from "@/src/sim/keepsakes"
 import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
 import type { LuggageKind } from "@/src/sim/luggage"
 import type { GameState } from "@/src/sim/state"
@@ -241,8 +241,11 @@ const lyingShapes = (
     GOODS.map(({ kind }) => [kind, () => goodShape(kind)]),
   ) as Record<GoodKind, () => BufferGeometry>
   const ofPriscilla = Object.fromEntries(
-    KEEPSAKES.map((kind) => [kind, () => keepsakeShape(kind)]),
-  ) as Record<Keepsake, () => BufferGeometry>
+    [...KEEPSAKES, ...STORY_THINGS].map((kind) => [
+      kind,
+      () => keepsakeShape(kind),
+    ]),
+  ) as Record<Kept, () => BufferGeometry>
   return {
     ...{ ...ofGuests, ...ofInn },
     bag: () => bagShape(areaRound(config.bagSize, config)),

@@ -21,6 +21,7 @@ import {
   withCue,
   withoutCue,
 } from "./cast"
+import { keepAll, withThing } from "./things"
 import { endBeat, underWay, withDeed } from "./deeds"
 import type { Inn, StoryBeat } from "./story"
 import { comeIn } from "./visits"
@@ -139,7 +140,7 @@ const stepBianca = (
     case "visits":
       return isHome && !isLate(state, her, bianca.stays, config)
         ? state
-        : doing(state, her, "leaves")
+        : doing(withThing(state, "earring", her.place, config), her, "leaves")
     case "leaves": {
       const isDown = roomAt(world, her.place) === roomAt(world, world.desk)
       const now =
@@ -162,6 +163,6 @@ export const stepAffair = (
   const until =
     smith && (smith.day + 1) * MINUTES_PER_DAY + config.stories.affair.settledBy
   return until !== undefined && now >= until
-    ? endBeat(state, "affair-1")
+    ? endBeat(keepAll(state, ["earring"]), "affair-1")
     : state
 }

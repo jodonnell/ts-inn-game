@@ -316,7 +316,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 - [x] 2.3 **Bianca comes and goes.** She is no guest of the inn, but drawn and heard like one, as the friends of the
       surprise party are. _The riskiest item:_ she goes into a guest's room and shuts the door, and has to get out again if he
       goes out, falls asleep or is woken, or if the room is on fire. Whoever walks in finds them standing, dressed, over a brochure.
-- [ ] 2.4 **The earring** lies in his room the next day. It is carried and put down as the keepsakes are, and can be given, kept or
+- [x] 2.4 **The earring** lies in his room the next day. It is carried and put down as the keepsakes are, and can be given, kept or
       thrown out. One that is left anywhere is at the desk by the next morning.
 
 ### 3 Mrs. Pell phones

@@ -15,7 +15,7 @@ import {
   type Carrier,
   type Size,
 } from "./loose"
-import { keepsakeOf, type Keepsake } from "./keepsakes"
+import { keepsakeOf, type Kept } from "./keepsakes"
 import { luggageKindOf, luggageSizeOf, type LuggageKind } from "./luggage"
 import { doorsToHangOn, type HangNumberTap } from "./numbers"
 import type { OldKeyId } from "./oldKeys"
@@ -63,7 +63,7 @@ export type Carried =
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
-  | Keepsake
+  | Kept
   | LuggageKind
   | OldKeyId
   | "number"

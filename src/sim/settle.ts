@@ -55,6 +55,7 @@ import { showRound } from "./valuer"
 import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { handOver } from "./stories/things"
 import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
 import { catchToddler } from "./toddler"
@@ -133,6 +134,7 @@ type Shared = Pick<
   | "toddler"
   | "brokenBed"
   | "noVacancy"
+  | "stories"
 >
 
 /**
@@ -384,6 +386,10 @@ export const settle = (
         case "takeEgg":
         case "leaveEggs":
           return tapEgg(current, did, player.id, config)
+        case "giveThing":
+        case "keepThing":
+        case "binThing":
+          return handOver(current, did, player.id, step + 1, config)
         case "showToSeat":
           return showToSeat(current, did, step + 1)
         case "takeRing":
@@ -460,6 +466,7 @@ export const settle = (
         keepsakes,
       },
       ...(rewards && { rewards }),
+      ...(state.stories && { stories: state.stories }),
       ...(earned && { earned }),
       ...{ tips, party, power },
       ...(cat && { cat }),

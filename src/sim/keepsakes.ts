@@ -17,14 +17,42 @@ export const KEEPSAKES = [
 ] as const
 export type Keepsake = (typeof KEEPSAKES)[number]
 
+/** What is left in the inn in a story of many days, and carried just like them: see stories/things.ts. */
+export const STORY_THINGS = ["earring"] as const
+export type StoryThing = (typeof STORY_THINGS)[number]
+
+/** All that is kept among them. */
+export type Kept = Keepsake | StoryThing
+
 const PREFIX = "keepsake-"
 
 /** There is one of each, so what it is makes its id. */
-export const keepsakeIdOf = (kind: Keepsake): string => `${PREFIX}${kind}`
+export const keepsakeIdOf = (kind: Kept): string => `${PREFIX}${kind}`
+export const thingIdOf = (thing: StoryThing): string => keepsakeIdOf(thing)
 
 /** What one is by its id, or undefined for anything else. */
-export const keepsakeOf = (id: string): Keepsake | undefined =>
-  KEEPSAKES.find((kind) => keepsakeIdOf(kind) === id)
+export const keepsakeOf = (id: string): Kept | undefined =>
+  [...KEEPSAKES, ...STORY_THINGS].find((kind) => keepsakeIdOf(kind) === id)
+
+/** What is left in a story, by its id, or undefined for what she gave away, or anything else. */
+export const storyThingOf = (id: string): StoryThing | undefined =>
+  STORY_THINGS.find((thing) => thingIdOf(thing) === id)
+
+/** What she has given away, without what is left in a story. */
+export const ofPriscilla = (
+  keepsakes: GameState["keepsakes"],
+): GameState["keepsakes"] =>
+  Object.fromEntries(
+    Object.entries(keepsakes).filter(([id]) => storyThingOf(id) === undefined),
+  )
+
+/** And only what is left in a story. */
+export const ofStories = (
+  keepsakes: GameState["keepsakes"],
+): GameState["keepsakes"] =>
+  Object.fromEntries(
+    Object.entries(keepsakes).filter(([id]) => storyThingOf(id) !== undefined),
+  )
 
 /** What a tap beside her does in the morning, with one of them in hand. */
 export type GiveKeepsakeTap = Readonly<{
@@ -41,7 +69,7 @@ export const giveKeepsakeTapOf = (
   { id: playerId, place }: Player,
   config: Config,
 ): GiveKeepsakeTap | null => {
-  const [id] = heldOf(keepsakes, playerId) ?? []
+  const [id] = heldOf(ofPriscilla(keepsakes), playerId) ?? []
   if (id === undefined || !priscilla?.wants) return null
   const her = guests.find((guest) => guest.id === priscilla.guest)
   return her && isInTalkingReach(world, place, her, config)

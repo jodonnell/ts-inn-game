@@ -16,6 +16,7 @@ export type AffairLineId =
   | "biancaLeaves"
   | "biancaNoShow"
   | "itsABrochure"
+  | "smithGetsEarring"
 
 /** What a player can answer to them, which no other line has. */
 export type AffairChoiceId = "ofCourse" | "noGossip"
@@ -29,6 +30,7 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "biancaLeaves",
   "biancaNoShow",
   "itsABrochure",
+  "smithGetsEarring",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -48,4 +50,5 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   biancaLeaves: plain(11, 20),
   biancaNoShow: plain(19, 21),
   itsABrochure: { ...plain(16, 19), isShouted: true },
+  smithGetsEarring: plain(7, 32, 29),
 }

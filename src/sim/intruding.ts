@@ -5,6 +5,7 @@ import type { Config } from "./config"
 import { plungingIn } from "./erupting"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
+import { ofPriscilla } from "./keepsakes"
 import { roomWithRing } from "./ring"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
@@ -171,7 +172,7 @@ const isToBeFetched = (
   room: string,
 ) =>
   priscilla?.wants === true &&
-  Object.values(keepsakes).some(
+  Object.values(ofPriscilla(keepsakes)).some(
     (thing) => thing.kind === "floor" && isInSuite(world, room, thing),
   )
 

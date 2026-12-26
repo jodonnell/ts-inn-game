@@ -1,0 +1,166 @@
+import type { Config } from "../config"
+import { deskOf } from "../eggs"
+import { storyThingOf, thingIdOf, type StoryThing } from "../keepsakes"
+import { heldOf, isHeldBy, without } from "../loose"
+import { withChanged } from "../shared"
+import { isInTalkingReach } from "../standing"
+import type { GameState, Guest, Player } from "../state"
+import { roomAt, type Place, type Rect, type World } from "../world"
+import { withDeed } from "./deeds"
+import type { BeatId, DeedId } from "./memory"
+import type { LineId } from "../dialogue"
+
+/*
+ * What is left in the inn in a story, for players to give to somebody, keep at the desk or
+ * throw out. Until then it is carried and put down as what Priscilla Oake gives away is, with
+ * which it is kept in the state: see keepsakes.ts. What is still about in the end is at the
+ * desk.
+ */
+
+/** What a tap does with one of them in hand. */
+export type ThingTap =
+  | Readonly<{ kind: "giveThing"; id: string; guest: string }>
+  | Readonly<{ kind: "keepThing"; id: string }>
+  | Readonly<{ kind: "binThing"; id: string; room: string }>
+
+/** What comes of one of them, by the beat in which it lies about. */
+type About = Readonly<{
+  beat: BeatId
+  kept: DeedId
+  binned: DeedId
+  /** Who takes it, by who they are, what they say to it and what they pay. */
+  takers: Partial<
+    Record<
+      NonNullable<Guest["named"]>,
+      Readonly<{
+        did: DeedId
+        says: LineId
+        pays?: (config: Config) => number
+      }>
+    >
+  >
+}>
+
+const ABOUT: Readonly<Record<StoryThing, About>> = {
+  earring: {
+    ...{ beat: "affair-1", kept: "earringKept", binned: "earringBinned" },
+    takers: {
+      smith: {
+        ...{ did: "earringGiven", says: "smithGetsEarring" },
+        pays: ({ stories }) => stories.affair.pay.earring,
+      },
+    },
+  },
+}
+
+/** One of them that a player has in hand. */
+const heldBy = (
+  { keepsakes }: Pick<GameState, "keepsakes">,
+  { id }: Player,
+): Readonly<{ id: string; thing: StoryThing }> | undefined => {
+  const [held] = heldOf(keepsakes, id) ?? []
+  const thing = held === undefined ? undefined : storyThingOf(held)
+  return thing && { id: thingIdOf(thing), thing }
+}
+
+/** That tap beside somebody who takes it. */
+export const giveThingTapOf = (
+  world: World,
+  state: GameState,
+  player: Player,
+  config: Config,
+): ThingTap | null => {
+  const held = heldBy(state, player)
+  if (!held) return null
+  const { takers } = ABOUT[held.thing]
+  const who = state.guests.find(
+    (guest) =>
+      guest.named !== undefined &&
+      takers[guest.named] !== undefined &&
+      isInTalkingReach(world, player.place, guest, config),
+  )
+  return who ? { kind: "giveThing", id: held.id, guest: who.id } : null
+}
+
+/** Where else it can go in a room: to the desk, or in the bin. */
+export const placesForThing = (
+  world: World,
+  state: GameState,
+  player: Player,
+  room: string,
+): (Rect & Readonly<{ tap: ThingTap }>)[] => {
+  const held = heldBy(state, player)
+  if (!held) return []
+  const { id } = held
+  const desk = roomAt(world, world.desk) === room && deskOf(world)
+  const { bin } = world.rooms[room]
+  return [
+    ...(desk ? [{ ...desk, tap: { kind: "keepThing", id } as const }] : []),
+    ...(bin ? [{ ...bin, tap: { kind: "binThing", id, room } as const }] : []),
+  ]
+}
+
+type Handed = Pick<GameState, "keepsakes" | "guests" | "stories" | "rewards">
+
+/** The state after such a tap, if the player still has it. What is said to it is from `since`. */
+export const handOver = <T extends Handed>(
+  state: T,
+  tap: ThingTap,
+  playerId: string,
+  since: number,
+  config: Config,
+): T => {
+  const { keepsakes, guests, rewards = [] } = state
+  const thing = storyThingOf(tap.id)
+  const isTheirs =
+    Object.hasOwn(keepsakes, tap.id) && isHeldBy(keepsakes[tap.id], playerId)
+  if (!thing || !isTheirs) return state
+  const { beat, kept, binned, takers } = ABOUT[thing]
+  const gone = { ...state, keepsakes: without(keepsakes, tap.id) }
+  if (tap.kind === "keepThing") return withDeed(gone, beat, kept)
+  if (tap.kind === "binThing") return withDeed(gone, beat, binned)
+  const taker = guests.find(({ id }) => id === tap.guest)?.named
+  const taken = taker && takers[taker]
+  if (!taken) return state
+  const amount = taken.pays?.(config)
+  const given = {
+    ...gone,
+    guests: withChanged(guests, tap.guest, (guest) => ({
+      ...guest,
+      says: { line: taken.says, since },
+    })),
+    ...(amount && { rewards: [...rewards, { amount, paidAt: since }] }),
+  }
+  return withDeed(given, beat, taken.did)
+}
+
+/** The state with one of them on the floor where somebody stands, unless it is there already. */
+export const withThing = (
+  state: GameState,
+  thing: StoryThing,
+  { x, y }: Place,
+  { keepsakes: { size } }: Config,
+): GameState => ({
+  ...state,
+  keepsakes: {
+    ...state.keepsakes,
+    [thingIdOf(thing)]: {
+      kind: "floor",
+      x: x - Math.floor(size.width / 2),
+      y: y - Math.floor(size.height / 2),
+    },
+  },
+})
+
+/** The state with these at the desk, if they are still about. */
+export const keepAll = (
+  state: GameState,
+  things: readonly StoryThing[],
+): GameState =>
+  things.reduce((now, thing) => {
+    const id = thingIdOf(thing)
+    if (!Object.hasOwn(now.keepsakes, id)) return now
+    const { beat, kept } = ABOUT[thing]
+    const keepsakes = without(now.keepsakes, id)
+    return withDeed({ ...now, keepsakes }, beat, kept)
+  }, state)

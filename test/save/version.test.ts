@@ -2874,6 +2874,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "smellsNoCoffee",
       "smithArrives",
       "smithAsks",
+      "smithGetsEarring",
       "smithLeaves",
       "smithPays",
       "smithSighs",
