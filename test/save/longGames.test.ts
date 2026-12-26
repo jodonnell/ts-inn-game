@@ -88,7 +88,7 @@ const ALL_BOUGHT: Partial<GameState> = {
     ...innItemsIn(CONFIG),
     ...Object.keys(innWorld.guestRooms).map(bedIdOf),
   ],
-  kitchen: { opensOn: 0 },
+  ...{ kitchen: { opensOn: 0 }, bar: { opensOn: 0 } },
 }
 
 it(

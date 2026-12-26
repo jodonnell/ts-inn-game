@@ -62,6 +62,7 @@ import {
   work,
   workInSeat,
 } from "./seatPoses"
+import { drum, pourDrink, pullTap, shake, sipAtBar, sitAtBar } from "./barPoses"
 import type { Stance } from "./stance"
 
 /*
@@ -119,6 +120,8 @@ const POSES = {
   ...{ work },
   // In a seat in the lobby
   ...{ sitBack, readInSeat, workInSeat },
+  // On both sides of the counter in the bar
+  ...{ pullTap, pourDrink, shake, sitAtBar, drum, sipAtBar },
   // On the floor in front of the desk, until they get a room
   ...{ sitIn, chant },
 } as const satisfies Record<string, (moment: Moment) => Stance>

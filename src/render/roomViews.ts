@@ -27,6 +27,7 @@ import {
   hooksIn,
   type RoomNames,
 } from "./keyViews"
+import { createBarView } from "./barView"
 import { createKitchenView } from "./kitchen"
 import type { InnLights } from "./lights"
 import { createLockViews } from "./lockView"
@@ -120,6 +121,8 @@ export function* roomViewsOf(
   const machines = createMachineViews(stage, map)
   const kitchen = createKitchenView(stage, map)
   yield
+  const bar = createBarView(stage, map, crowd)
+  yield
   const junk = createJunkView(stage, map)
   yield
   const showTime = createClockViews(stage, map)
@@ -196,6 +199,7 @@ export function* roomViewsOf(
       mouse?.show(frame, shown, seconds, isCalm)
       machines?.show(frame, shown, isCalm)
       kitchen?.show(frame, shown, isCalm)
+      bar?.show(frame, shown, isCalm)
       junk?.show(frame, shown, isCalm)
       stuckDoor.show(current)
       showPhone?.(frame, isCalm)
@@ -214,7 +218,7 @@ export function* roomViewsOf(
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {
-      for (const each of [machines, kitchen, junk, mouse, flood])
+      for (const each of [machines, kitchen, bar, junk, mouse, flood])
         each?.dispose()
     },
   }

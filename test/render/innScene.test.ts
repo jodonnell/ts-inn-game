@@ -130,9 +130,9 @@ describe("the inn's scene", () => {
 
     inn.show(still(state), "ann")
     // With the walls it shares with the hallway, the manager's room and the
-    // street apart, and what is on each. The kitchen's door is boarded up.
+    // street apart, and what is on each. The passage's door is boarded up.
     const shared = [
-      ...["hallway/lobby", "kitchen/lobby"],
+      ...["hallway/lobby", "lobby/passage"],
       ...["lobby/manager-room", "lobby/street"],
     ]
     expect(shownIn(inn.scene)).toEqual(
@@ -148,7 +148,7 @@ describe("the inn's scene", () => {
         "coffee-machine: empty",
         // On its own walls, and on two that it shares
         ...["cobwebs", "cobwebs", "cobwebs", "boards"],
-        ...["door kitchen/lobby", "frame", "leaf", "planks kitchen/lobby"],
+        ...["door lobby/passage", "frame", "leaf", "planks lobby/passage"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),

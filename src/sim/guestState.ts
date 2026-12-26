@@ -13,6 +13,7 @@ import type { Place } from "./world"
 import type {
   Breakfast,
   Doing,
+  Drink,
   Loot,
   Meal,
   Outing,
@@ -765,6 +766,21 @@ export type Memories = Readonly<{
   snowed?: true
   /** The toddler they look after ran off, and was brought back, or came back late. */
   toddler?: "back" | "late"
+  /**
+   * They have come down to the bar on this day, for at most so many drinks, and had some:
+   * see barVisits.ts. There they wait for one since a step, or drink one until a time, in
+   * minutes. It is missing for all others.
+   */
+  bar?: Readonly<{
+    day: number
+    most: number
+    had?: number
+    wants?: Drink
+    since?: number
+    until?: number
+  }>
+  /** They had so much in the bar on an evening that it gave them a hangover. */
+  drank?: true
   /** Their Bob was brought to them, or lay in the hallway all night: see bob.ts. */
   bob?: "back" | "lost"
   /**

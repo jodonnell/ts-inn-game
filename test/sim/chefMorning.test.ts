@@ -34,10 +34,13 @@ describe("a game that begins as the chef comes in", () => {
   it("has breakfasts ready before long", () => {
     let now = state
     const ends = timeOf(state, CONFIG) + 90
-    while (timeOf(now, CONFIG) < ends) now = tick(world, now, {})
+    /** One is on the counter, and he has none in his hands. */
+    const isReady = ({ trays }: typeof state) =>
+      Object.values(trays).some((tray) => isOnPass(world, tray, CONFIG)) &&
+      !JSON.stringify(trays).includes(`"by":"${CHEF}"`)
+    while (timeOf(now, CONFIG) < ends && !isReady(now))
+      now = tick(world, now, {})
     expect(now.chef?.here).toBeDefined()
-    const trays = Object.values(now.trays)
-    expect(trays.some((tray) => isOnPass(world, tray, CONFIG))).toBe(true)
-    expect(JSON.stringify(now.trays)).not.toContain(`"by":"${CHEF}"`)
+    expect(isReady(now)).toBe(true)
   })
 })

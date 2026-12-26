@@ -17,5 +17,9 @@ const all = (condition: Condition): RoomCondition => ({
 export const WORN = all("worn")
 export const GOOD = all("good")
 
-/** How a room is kept, by its name: the whole inn is run down for now. */
-export const conditionOf: (room: string) => RoomCondition = () => WORN
+/** What is built anew for the inn, rather than as run down as all else. */
+const NEW: readonly string[] = ["bar"]
+
+/** How a room is kept, by its name: the whole inn is run down for now, but for that. */
+export const conditionOf = (room: string): RoomCondition =>
+  NEW.includes(room) ? GOOD : WORN

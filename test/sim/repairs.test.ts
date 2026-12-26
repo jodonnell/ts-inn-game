@@ -66,6 +66,7 @@ const shopping = (
     closedRooms: CLOSING,
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
     kitchen: { opensOn: DAY_CLOSED },
+    bar: { opensOn: DAY_CLOSED },
     junk: DUG,
     wings: { [WING]: { opensOn: DAY_CLOSED + 1 + CONFIG.wing.buildDays } },
     players: ids.map((id, i) => ({

@@ -2374,6 +2374,37 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - Another plan (`claude/menu`) makes the kitchen a tile deeper, with a counter along that wall too. Only `rooms.ts` says where
   the pass and the stool are, so they can move, or a part of that counter can be the pass.
 
+## The bar
+
+Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
+
+- It costs 480, not 500, as the portrait costs 500 and is to be the dearest thing in the shop, for nothing. Default: so.
+- Who goes to the kitchen walks 6 tiles more each way. Default: so. Nearer, the rooms or their doors would hide each other.
+- Guests come from 5 to 10 PM, and it closes at 11. The way down from their rooms takes up to an hour of the inn's time.
+  Default: so.
+- With a player in the bar guests come four times as often, and wait a bit longer. Default: so, or a player who only
+  looks in would find it empty.
+- Who still waits for a towel or the like comes down too, but only while a player is there: otherwise nobody could bring it to
+  them. Default: so. Without them hardly anybody came in a real week.
+- In a small inn few guests are free in the evening. With the bot that tends the bar beside all else (4 games, bar from Friday),
+  it takes $27 to 51 an evening, and up to $138 with a full house on a free evening. Default: left at that. Guests from the
+  town, who come in from the street only for a drink, would fill it from the first evening on.
+- Who gets nothing goes up again and says so once if nobody was there, and minds nothing. Default: so.
+- Not only children and who works on the next day stay away, but also who has a hangover or hiccups, or has something planned
+  that evening. All real guests are grown up. Default: so.
+- One drink is loud from the second on, and drunk from the third. Who is woken by a drunk minds it as they mind any singing, so
+  serving many rounds can cost stars, though the bar itself never does. Default: so, as it is the player's choice.
+- "Last one" is a tap at a guest who has had one, with empty hands. They grumble, and it costs nothing. Default: so.
+- A beer that has run over is still a full glass, paid in full: the puddle is the punishment. Default: so.
+- There is no tray to carry: two glasses, one in each hand, are the most. They are drawn on a small one. Default: so.
+- Whoever leaves the bar with glasses in hand leaves them in its sink. Default: so, or they would be all over the inn.
+- With a key, a call or a thing in hand no drink is made. Default: so, as in the kitchen.
+- The jukebox plays by itself while guests are there, but not in a power cut or while the record of the inn does. Could a player
+  put a coin in? Default: later.
+- The dartboard is only there to look at. Default: later.
+- The bar and the passage have no cobwebs or broken boards, as they have just been done up. Default: so.
+- With the bar's door open its wall hides a strip of the passage's floor in front. Default: so.
+
 ## Animals of later days
 
 - (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day

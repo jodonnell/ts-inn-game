@@ -62,6 +62,10 @@ export type TapHint =
         | "bigBinFull"
         | "hangBack"
         | "answerPhone"
+        | "serveDrink"
+        | "lastOne"
+        | "clearGlass"
+        | "toBarSink"
         | "greet"
         | "calm"
         | "catchRing"
@@ -520,6 +524,7 @@ export type Language = Readonly<{
   repaired: string
   /** On the morning on which it opens. */
   kitchenNew: string
+  barNew: string
   wingNew: string
   cellarNew: string
   floorNew: string

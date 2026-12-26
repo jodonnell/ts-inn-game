@@ -29,11 +29,12 @@ const states = playUntil(early(), MORNING * DAY + goes)
 const there = states.filter(hereIn)
 
 describe("a morning of the chef on which nobody wants breakfast", () => {
-  it("begins when he is due, and leads him through the lobby into the kitchen", () => {
+  it("begins when he is due, and leads him through the lobby and the passage into the kitchen", () => {
     expect(minutesOf(there[0])).toBeCloseTo(MORNING * DAY + comes, 0)
     const rooms = there.map(roomOf)
     const ways = rooms.filter((room, i) => room !== rooms[i - 1])
-    expect(ways).toEqual(["street", "lobby", KITCHEN, "lobby", "street"])
+    const way = ["street", "lobby", world.passage!]
+    expect(ways).toEqual([...way, KITCHEN, ...way.toReversed()])
   })
 
   it("has him sit down on the stool for a coffee, and then go home early", () => {

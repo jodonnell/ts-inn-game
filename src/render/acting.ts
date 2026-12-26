@@ -17,8 +17,16 @@ const HOLDING = armTowards("left", { x: 0.38, y: 1.01, z: 0 }, 0.2)
 /** A tray is held before the belly with both. */
 const holdingTray = (side: Side) =>
   armTowards(side, { x: side === "left" ? 0.27 : -0.27, y: 0.6, z: 0.3 }, 0.7)
+/** The same with a tray of glasses, which is held up over the counter. */
+const GLASSES_UP = 0.36
+const holdingGlasses = (side: Side) =>
+  armTowards(
+    side,
+    { x: side === "left" ? 0.24 : -0.24, y: 0.6 + GLASSES_UP, z: 0.3 },
+    0.9,
+  )
 /** Where the middle of its underside is, from their feet, and how far ahead. */
-export const TRAY_AT = { up: 0.6, ahead: 0.52 }
+export const TRAY_AT = { up: 0.6, ahead: 0.52, glasses: GLASSES_UP }
 
 export const mix = (from: Stance, to: Stance, share: number): Stance =>
   share >= 1
@@ -127,8 +135,8 @@ export type Reach = Readonly<{
 /** What someone is doing, as far as it can be seen. */
 export type Doing = Readonly<{
   pose: PoseName
-  /** The hand with a key in it, or both under a tray. */
-  carrying: Side | "both" | null
+  /** The hand with a key in it, or both under a tray, or under one of glasses. */
+  carrying: Side | "both" | "glasses" | null
   isWalking: boolean
   /** How many tiles they have come, ever. It only counts while they walk. */
   walked: number
@@ -184,6 +192,7 @@ export const createActor = (): Actor => {
   const lifted = { left: 0, right: 0 }
   /** What they hold up, or did last, is a tray. */
   let hasTray = false
+  let hasGlasses = false
 
   return {
     act(doing, seconds, isCalm) {
@@ -229,12 +238,22 @@ export const createActor = (): Actor => {
       }
 
       const arms = { ...shown.arms }
-      if (carrying) hasTray = carrying === "both"
+      if (carrying) {
+        hasGlasses = carrying === "glasses"
+        hasTray = carrying === "both"
+      }
       for (const side of SIDES) {
-        const to = carrying === side || carrying === "both" ? 1 : 0
+        const to =
+          carrying === side || carrying === "both" || carrying === "glasses"
+            ? 1
+            : 0
         lifted[side] = nearing(lifted[side], to, passed, LIFT)
         const up = smooth(lifted[side])
-        const holding = hasTray ? holdingTray(side) : HOLDING
+        const holding = hasGlasses
+          ? holdingGlasses(side)
+          : hasTray
+            ? holdingTray(side)
+            : HOLDING
         if (up === 1) arms[side] = holding
         else if (up > 0) arms[side] = mixParts(arms[side], holding, up)
       }

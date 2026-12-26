@@ -2,7 +2,7 @@ import { Mesh, type BufferGeometry } from "three"
 import { isCrumbs } from "@/src/sim/cheese"
 import { isYolk } from "@/src/sim/slipping"
 import { isGeyserPuddle } from "@/src/sim/erupting"
-import { isRoofPuddle } from "@/src/sim/mud"
+import { isRoofPuddle, isSpill } from "@/src/sim/mud"
 import type { GameState, Mud } from "@/src/sim/state"
 import { isSlush } from "@/src/sim/snowballs"
 import { middleOf, roomAt } from "@/src/sim/world"
@@ -67,12 +67,13 @@ export const createMudView = (stage: Stage) => {
       !isYolk(each) &&
       !isGeyserPuddle(each) &&
       !isRoofPuddle(each) &&
+      !isSpill(each) &&
       !isSlush(each) &&
       !isCrumbs(each)
     showMud(here.filter(isMud))
     showYolks(here.filter(isYolk))
     showGeyserPuddles(here.filter(isGeyserPuddle))
-    showRoofPuddles(here.filter(isRoofPuddle))
+    showRoofPuddles(here.filter((each) => isRoofPuddle(each) || isSpill(each)))
     showSlush(here.filter(isSlush))
     showCrumbs(here.filter(isCrumbs))
   }
