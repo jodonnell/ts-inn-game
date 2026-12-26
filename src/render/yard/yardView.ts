@@ -9,7 +9,7 @@ import {
 import type { PlayerInput } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
@@ -24,6 +24,7 @@ import {
   PLAINEST,
   QUALITY_STEPS,
 } from "../quality"
+import { createRaidView, type RaidView } from "../raid/raidView"
 import type { SpacePoint } from "../space"
 import { createSurfaces } from "../surfaces"
 import { createArenaScene } from "./arenaScene"
@@ -133,9 +134,12 @@ export const createYardView = ({
   const surfaces = createSurfaces(stillHere)
   const scene = new Scene()
   scene.background = new Color(NIGHT)
-  const ground = createArenaScene(arena, surfaces.material)
+  /** Where one goes out and sees only what is before one. */
+  const raid = first.raid ? createRaidView(arena, surfaces.material) : null
+  const ground =
+    raid?.ground ?? createArenaScene(ARENAS.front, surfaces.material)
   stillHere()
-  const cast = createCast(surfaces, players)
+  const cast = createCast(surfaces, players, first.raid !== undefined)
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
   const flying = createFlying(arena, effects.drip)
@@ -147,6 +151,7 @@ export const createYardView = ({
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
   )
+  raid?.cover(scene)
   const camera = createYardCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
   const quality = createQualityWatch()
@@ -207,7 +212,8 @@ export const createYardView = ({
     heldUntil = at + ms
   }
   const happen = (what: Happening, at: number) => {
-    effects.happen(what)
+    const isUnseen = raid && "x" in what && !raid.isInSight(what)
+    if (!isUnseen) effects.happen(what)
     if (what.kind === "shot") {
       cast.kick(what.by)
       const light = muzzles.get(what.by)
@@ -283,6 +289,7 @@ export const createYardView = ({
     if (yard.seed !== seed) {
       ;({ seed } = yard)
       places = createPlaces()
+      raid?.forget()
       middle = null
     }
     for (const what of watch(yard, current.step)) happen(what, at)
@@ -300,6 +307,7 @@ export const createYardView = ({
     const inTiles = ({ x, y }: Point): SpacePoint => ({
       ...{ x: x / UNITS, y: 0, z: y / UNITS },
     })
+    const viewers: Parameters<RaidView["look"]>[0][number][] = []
     for (const [id, fighter] of Object.entries(yard.fighters)) {
       const place = placeOfFighter(
         id,
@@ -313,6 +321,9 @@ export const createYardView = ({
       if (isOwn) own = place
       const aim = isOwn ? (input.fight?.aim ?? fighter.aim) : fighter.aim
       const seen: Fighter = fighter
+      const viewer = { id, ...place, aim, stands: fighter.stands ?? null }
+      if (isOwn) viewers.unshift(viewer)
+      else if (!fighter.away) viewers.push(viewer)
       cast.showFighter(id, seen, spot, aim, now, moving)
       marks.showRing(id, spot.x, spot.z, !fighter.away)
       if (isOwn) {
@@ -334,9 +345,16 @@ export const createYardView = ({
           light.intensity - (MUZZLE.bright * seconds) / MUZZLE.fades,
         )
     }
+    raid?.look(viewers, now, seconds)
+    raid?.keep(yard.foes)
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
       const place = places(id, was.foes[id] ?? foe, foe, ahead, passed)
+      const share = raid?.shown(id, place) ?? 1
+      if (share === 0) {
+        cast.hide(id)
+        continue
+      }
       drawnFoes.set(id, place)
       const spot = inTiles(place)
       shown.set(id, spot)
@@ -348,6 +366,7 @@ export const createYardView = ({
         moving,
         ground.size.width,
         ground.size.depth,
+        share,
       )
       if (foe.does === "runs" && Math.random() < seconds * 18)
         effects.dust(spot.x, spot.z)
@@ -355,9 +374,17 @@ export const createYardView = ({
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
     flying.showShots(yard, current.step, now)
-    flying.showSpits(yard, now, moving, foeAt)
+    const known = raid
+      ? {
+          ...yard,
+          foes: Object.fromEntries(
+            Object.entries(yard.foes).filter(([id]) => drawnFoes.has(id)),
+          ),
+        }
+      : yard
+    flying.showSpits(known, now, moving, foeAt)
     flying.showPuddles(yard, now)
-    flying.showLanes(yard, now, foeAt)
+    flying.showLanes(known, now, foeAt)
     const shaken = effects.show(moving, motion.matches)
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
@@ -421,6 +448,7 @@ export const createYardView = ({
       cancelAnimationFrame(nextFrame)
       canvas.removeEventListener("webglcontextrestored", takeIn)
       finish?.dispose()
+      raid?.dispose()
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
       renderer.dispose()

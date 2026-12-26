@@ -45,6 +45,19 @@ describe("how far one sees all round", () => {
     expect(sees).toBeLessThan(face + 1)
   })
 
+  it("shows a wall whole that one looks along", () => {
+    const wall = box(10, 21, 20, 3)
+    const ground = { ...GROUND, things: [wall] }
+    const rays = createRays().cast(ground, FROM, REACH)
+    // Each spot of its face, a hair into it, is seen by all rays around it.
+    for (let x = 21; x < 29.5; x += 0.05) {
+      const { far } = towards(rays, { x: x * TILE, y: 21.01 * TILE })
+      const turn = Math.atan2(1.01, x - 20) / (2 * Math.PI)
+      for (const by of [-1, 0, 1, 2])
+        expect(rays[Math.floor(turn * RAYS) + by]).toBeGreaterThan(far)
+    }
+  })
+
   it("is the same as the rules say", () => {
     const rays = createRays().cast(GROUND, FROM, REACH)
     let checked = 0

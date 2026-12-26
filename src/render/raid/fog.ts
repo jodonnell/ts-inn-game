@@ -33,7 +33,7 @@ const MOST = 2
 const REACH = Math.ceil(RAID.sight.careful.far / UNITS) + 1
 
 /** How bright and how colourful what isn't seen is, from none to as it would be. */
-const UNSEEN = { unknown: 0.24, known: 0.42, color: 0.22 }
+const UNSEEN = { unknown: 0.42, known: 0.68, color: 0.3 }
 /** It is moonlight that is left. */
 const TINT = [0.7, 0.82, 1.12]
 

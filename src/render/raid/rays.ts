@@ -18,8 +18,8 @@ const SIN = Float64Array.from({ length: RAYS }, (_, i) =>
 )
 
 /**
- * One sees so far into what is in the way, in tiles: its face, and not what is behind it.
- * What isn't deeper than `SMALL` is seen whole.
+ * One sees so deep into what is in the way, in tiles, straight through its face: that, and
+ * not what is behind it. What isn't deeper than `SMALL` along one's look is seen whole.
  */
 const INTO = 0.55
 const SMALL = 1.7
@@ -50,17 +50,22 @@ export const createRays = () => {
     for (let at = Math.ceil((middle + from) * share); at <= last; at += 1) {
       const ray = at & (RAYS - 1)
       const [cos, sin] = [COS[ray], SIN[ray]]
-      let [enters, leaves] = [0, Infinity]
+      let [enters, leaves, straight] = [0, Infinity, 1]
       if (cos !== 0) {
-        enters = Math.max(enters, (cos > 0 ? left : right) / cos)
+        const at = (cos > 0 ? left : right) / cos
+        if (at > enters) [enters, straight] = [at, Math.abs(cos)]
         leaves = Math.min(leaves, (cos > 0 ? right : left) / cos)
       }
       if (sin !== 0) {
-        enters = Math.max(enters, (sin > 0 ? top : bottom) / sin)
+        const at = (sin > 0 ? top : bottom) / sin
+        if (at > enters) [enters, straight] = [at, Math.abs(sin)]
         leaves = Math.min(leaves, (sin > 0 ? bottom : top) / sin)
       }
       if (enters > leaves) continue
-      const sees = leaves - enters < SMALL ? leaves : enters + INTO
+      const sees =
+        leaves - enters < SMALL
+          ? leaves
+          : Math.min(leaves, enters + INTO / straight)
       if (sees < far[ray]) far[ray] = sees
     }
   }
