@@ -3,34 +3,115 @@
 > I wonder if it should be a bit more of an extraction shooter like Duckov. Maybe the cone of vision, fog of war.
 
 One sees what is in front of one, hears the rest, and goes home with a full backpack and a beating heart. This is what one
-sees, hears and fights with. The loop is in [town-plan.md](town-plan.md), and the place in `town-map.md`.
+sees, hears and fights with. The loop is in [town-plan.md](town-plan.md), and the place in [town-map.md](town-map.md).
 
-## For who builds the loop: what one has with one
+**To try it:** `?event=town`. Go out by the front door in the evening. There is no `?event=raid` any more: the town has all
+of it. `?event=yard` and `?event=stroll` have none of it, and there one sees everything, as before.
 
-**Settled**, in `src/sim/raid/kit.ts`. All that somebody has found to fight with is one plain thing, a `Kit`:
+| Keys                | Gamepad              | What it does                                                  |
+| ------------------- | -------------------- | ------------------------------------------------------------- |
+| WASD                | left stick           | Walk, which hardly anybody hears                              |
+| Shift               | press the left stick | Run. By gamepad until the stick is let go                     |
+| Mouse               | right stick, trigger | Look, aim, shoot                                              |
+| Q, or the wheel     | Y                    | The other weapon: the pistol, or the one found                |
+| X                   | right bumper         | Has the next one from the backpack as the one found           |
+| F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
+| Space, right button | B, left trigger      | Roll                                                          |
 
-```ts
-type Kit = {
-  arms: { kind: "shotgun" | "nailer" | "mop"; loaded: number }[] // each kind once at most
-  shells: number // rounds in no weapon, for the shotgun
-  nails: number // and for the nail gun
-  bandages: number
-}
-```
+All of it is in `src/sim/raid/`, drawn by `src/render/raid/` and told by `src/ui/raid/`. All numbers of feel are in
+`src/sim/raid/numbers.ts`, and those here are what they were when this was written.
 
-| Function                | What it does                                                                                   |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| `kitOf(fighter)`        | All of it, whole, with the rounds that are in the weapons. `NO_KIT` for who has nothing        |
-| `withoutKit(fighter)`   | The same player with nothing left but the pistol                                               |
-| `withKit(fighter, kit)` | The same player with this too. Of a weapon that they have already, they only get the rounds    |
-| `added(one, other)`     | Two of them as one, by the same rule                                                           |
-| `isEmpty(kit)`          | Whether there is nothing in it                                                                 |
-| `isKit(data)`           | In `src/sim/raid/check.ts`: whether data from outside is one. For a bag in a state of the town |
+## Seeing
 
-- **The pistol is no part of it.** It is always there, and always has rounds. So `withoutKit` leaves nobody stuck.
-- Who goes down for good leaves `kitOf(fighter)` in the bag and goes on as `withoutKit(fighter)`. Who gets to the bag is
-  given `withKit(fighter, bag.kit)`. Nothing is lost on the way, and a kit goes through JSON as it is.
-- Also what is found by searching is given like that: a shotgun with two rounds in it and four more is
-  `{ ...NO_KIT, arms: [{ kind: "shotgun", loaded: 2 }], shells: 4 }`.
-- Going down and being helped up takes nothing away: only `withoutKit` does.
-- It lies on the fighter as `found.kit`. The rest of `found`, such as what is in hand, is nobody else's concern.
+- A cone by where one aims, 50 degrees to each side and 11 tiles far, and 2.2 tiles around oneself. Whoever stands still for
+  a second sees 15.5 tiles far, but only 30 degrees to each side.
+- Walls, houses and tall things are in the way, and low ones aren't. Glass isn't either, though it stops shots. So doorways
+  and windows let a slice through both ways. In a house one sees all of the room, and not the next one.
+- With two, each sees what either sees.
+- What isn't in sight is darker and nearly grey, and a little lighter if one has been there. It shows the place, but nobody in
+  it. Who leaves the cone fades in a quarter of a second.
+- **Chosen:** puddles, the light over a bag, and spits and shots in the air stay visible out of sight, as being hurt by
+  something that wasn't drawn isn't fair. Who shot isn't. The baker and what they say are seen only in sight.
+- **Hidden by drawing only.** The session gives everything to everybody. Only the help that a stick gets with its aim goes by
+  how far one can see, or it would point at who isn't seen.
+- **How:** each solid material asks for each dot of the picture whether it is seen: how far one sees in 2048 directions is
+  worked out for each picture, in one row of a texture for each player. No pass more, and no shader more while walking.
+  A material that comes into the street has to go through `raid.cover` before it is first drawn.
+
+## Who is about
+
+- They see by a cone too, 55 degrees to each side and 9 tiles far. They aren't sure at once: right before them it takes a
+  quarter of a second, and at the end of their sight a second and a half. Whoever dozes takes nearly twice as long.
+- They hear by distance, and through a wall two thirds as far:
+
+| Noise                 | Heard for |
+| --------------------- | --------- |
+| Walking               | 1.8 tiles |
+| Swinging the mop      | 2         |
+| Nail gun              | 3.5       |
+| Rolling               | 4         |
+| Running               | 8.5       |
+| Calling for a manager | 14        |
+| Pistol                | 18        |
+| Shotgun               | 27        |
+
+- What they are at is a mood: dozing, wandering, listening, looking for what they heard, chasing, and going to where they last
+  saw somebody. After 25 seconds at most they give up and go back to where they were.
+- One sees it by how they stand and by a sign: `z z`, a yellow `?`, a red `!`.
+- **A hit on who knows of nobody counts three times.** So one from the pistol does what three do, and one with the mop is
+  enough for most.
+- They run after one faster than one walks (78 percent of the pace in the yard) and slower than one runs (115 percent).
+- **Behind the luggage:** pushes their suitcases before them, which take all shots from there. They turn slowly, so one gets
+  round them, and a mop pushes the suitcases aside for a moment.
+- **The one who wants the manager:** calls out as soon as they see somebody, and all within 14 tiles come to look. Whoever is
+  quick, or is never seen, has it quiet. Calling takes them a moment, in which they can be stopped.
+
+## Hearing
+
+- Suitcases on wheels, shuffling, snoring and muttering, from the side that it is on, 7 to 11 tiles far.
+- For who can't hear: soft marks around the player, five at most, towards the loudest who aren't in sight. They only tell one
+  of sixteen directions.
+- In the bots' games nearly nobody was hurt by somebody whom they had neither seen nor heard before: 0.0 to 0.2 hearts a trip.
+
+## What one fights with
+
+| What     | Holds   | How it is                                                                          |
+| -------- | ------- | ---------------------------------------------------------------------------------- |
+| Pistol   | 10      | Always there, and never out of rounds                                              |
+| Shotgun  | 2       | Seven at once, 6.5 tiles far. Everybody hears it. Nearly two seconds to load       |
+| Nail gun | 12      | Quiet, exact and quick, and does little to who is awake                            |
+| Mop      |         | Hits all before one, pushes them far. No rounds, no noise                          |
+| Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
+| Shells   | 6 found | Go into one's pockets, and take up no place                                        |
+| Nails    | 24      | The same                                                                           |
+
+- **They are things as all others**, in `FOUND` in `src/sim/town/gives.ts`. The shotgun and the nail gun take two places in the
+  backpack, and the mop one. A weapon always has rounds lying beside it. A second one of the same kind doesn't fit.
+- **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/sim/town/arming.ts`) gives everybody
+  just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
+  for them.
+- **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next night, where they
+  take their places. They aren't sold, and aren't shared. A bandage that comes home goes on the shelf, as before.
+- **Who goes down for good leaves all of it in their bag**, with the rounds. Whoever fetches it has them back. Being helped up
+  costs nothing. The pistol is no part of any of this, so nobody is ever stuck.
+
+## How hard it is
+
+By bots that fetch one thing and look into three cupboards on the way (`test/sim/raid/bots.ts`), twelve nights each, alone, with
+the pistol only. The careful one walks and looks about, the hasty one runs and shoots at everybody.
+
+| What they fetch            | Careful: home, hearts lost | Hasty: home, hearts lost |
+| -------------------------- | -------------------------- | ------------------------ |
+| Trout, near the inn        | 12 of 12, 0.2              | 12, 0.4                  |
+| Flour, at the bakery       | 12, 0.3                    | 11, 1.8                  |
+| Medicine, at the chemist's | 11, 0.8                    | 12, 0.9                  |
+| Painting, in the hotel     | 9, 3.9                     | 2, 5.7                   |
+
+So near the inn even running is no great danger, which is meant for the first nights. The danger of a part of the town and
+who is there are in `src/sim/town/drawn.ts`: some 60 guests a night alone, more for two.
+
+## What it costs
+
+On a computer without a graphics card, so only the shares say something: a step of the whole street with two players and 89
+guests takes 0.4 ms (1.4 at worst), and what the browser works out for a picture 3 ms at worst. Drawn by the processor, a
+picture takes no longer than one of `?event=stroll`, which has no cone.
