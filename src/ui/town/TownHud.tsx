@@ -5,17 +5,17 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react"
-import { FOUND, WARES } from "@/src/sim/town/gives"
+import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import type { WholeState } from "@/src/game/sim/state"
 import type { Act } from "@/src/sim/town/acts"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "../Floating"
 import type { Pictures } from "../pictures"
 import type { Locale } from "@/src/shared/ui/locale"
-import { RARITY_COLORS } from "./rarity"
+import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
 import { homeHudOf, newsOf, type HomeHud } from "@/src/game/ui/homeHud"
-import { TOWN_WORDS, type TownWords } from "./townWords"
-import "./town.css"
+import { TOWN_WORDS, type TownWords } from "@/src/outside/town/ui/townWords"
+import "@/src/outside/town/ui/town.css"
 
 /** What is over the inn that has to do with the town. There is nothing in the usual game. */
 

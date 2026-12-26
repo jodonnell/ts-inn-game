@@ -3,8 +3,8 @@ import { expect, it } from "vitest"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { nightInYard } from "@/src/game/sim/tryOut"
-import { YARD } from "@/src/sim/yard/numbers"
-import { doing } from "../../sim/yard/play"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import { doing } from "../../outside/combat/sim/yard/play"
 import { openBoth as openWindows, pass } from "./windows"
 
 /* Two windows fight over a link that takes its time. */

@@ -3,14 +3,18 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { stateOf } from "@/src/game/sim/check"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
-import { NIGHT } from "@/src/sim/town/numbers"
-import type { LootId } from "@/src/sim/town/place"
-import { NO_ROUNDS, outfitted, roundsOf } from "@/src/sim/raid/kit"
-import { TOWN } from "@/src/sim/town/theMap"
-import { stepStreet } from "@/src/sim/town/stepStreet"
-import { farBetween } from "@/src/sim/yard/geometry"
-import { at, withFighter, withNight } from "./field"
-import { DAY } from "@/src/sim/town/hours"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
+import type { LootId } from "@/src/outside/town/sim/place"
+import {
+  NO_ROUNDS,
+  outfitted,
+  roundsOf,
+} from "@/src/outside/combat/sim/raid/kit"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import { stepStreet } from "@/src/outside/town/sim/stepStreet"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { at, withFighter, withNight } from "../../outside/town/sim/field"
+import { DAY } from "@/src/outside/town/sim/hours"
 import { after, atTime, begun, minuteOf, until, withAt, withTown } from "./days"
 
 const press = { ...NO_INPUT, interactPressed: true }

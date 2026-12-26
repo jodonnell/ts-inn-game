@@ -15,7 +15,7 @@ import {
 } from "@/src/shared/sim/is"
 import { placesIn } from "@/src/sim/check/places"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { isFound, isRounds } from "@/src/sim/raid/check"
+import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
   isLoot,
@@ -23,14 +23,14 @@ import {
   isPack,
   isYardOfTown,
   listed,
-} from "@/src/sim/town/check"
-import { LOOT, MEALS, WARES } from "@/src/sim/town/gives"
-import { LINES } from "@/src/sim/town/lines"
-import type { LootId } from "@/src/sim/town/place"
-import type { Kept } from "@/src/sim/town/state"
+} from "@/src/outside/town/sim/check"
+import { LOOT, MEALS, WARES } from "@/src/outside/town/sim/gives"
+import { LINES } from "@/src/outside/town/sim/lines"
+import type { LootId } from "@/src/outside/town/sim/place"
+import type { Kept } from "@/src/outside/town/sim/state"
 import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
-import { isFoughtBy } from "@/src/sim/yard/check"
+import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import type { Housemate, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */

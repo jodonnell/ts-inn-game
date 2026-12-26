@@ -1,9 +1,9 @@
 import { createGame } from "@/src/sim/state"
-import { NIGHTS } from "@/src/sim/town/map/town"
-import { firstStroll } from "@/src/sim/town/stroll"
+import { NIGHTS } from "@/src/outside/town/sim/map/town"
+import { firstStroll } from "@/src/outside/town/sim/stroll"
 import type { World } from "@/src/sim/world"
-import { chance } from "@/src/sim/yard/chance"
-import { firstYard } from "@/src/sim/yard/create"
+import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { firstYard } from "@/src/outside/combat/sim/yard/create"
 import type { WholeState } from "./state"
 
 /*

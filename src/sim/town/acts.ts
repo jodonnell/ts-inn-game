@@ -7,7 +7,7 @@ import { dayOf } from "../clock"
 import type { Player } from "../state"
 import type { WholeState } from "@/src/game/sim/state"
 import { findRoom, type Place, type World } from "../world"
-import { farBetween } from "../yard/geometry"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   BREAD,
   MEALS,
@@ -15,9 +15,9 @@ import {
   WARES,
   type MealId,
   type WareId,
-} from "./gives"
-import { DAY } from "./hours"
-import { lineOf, type HeardId, type LineId } from "./lines"
+} from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import type { Town } from "@/src/game/sim/state"
 

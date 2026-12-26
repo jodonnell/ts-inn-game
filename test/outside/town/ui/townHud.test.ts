@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest"
+import { FOUND } from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { LINES, type LineId } from "@/src/outside/town/sim/lines"
+import { TILE } from "@/src/outside/town/sim/place"
+import type { Bag } from "@/src/outside/town/sim/state"
+import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
+import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
+import { withFighter, withNight } from "../sim/field"
+
+const LOCALES = ["en", "es"] as const
+
+describe("the words of the town", () => {
+  it.each(LOCALES)("has all parts of each line in %s", (locale) => {
+    const { lines } = TOWN_WORDS[locale]
+    for (const id of Object.keys(LINES) as LineId[])
+      expect([id, lines[id].length]).toEqual([id, LINES[id].pages])
+  })
+
+  it.each(LOCALES)("has a name in %s for each place of the map", (locale) => {
+    const { places } = TOWN_WORDS[locale]
+    for (const { id } of [...TOWN.buildings, ...TOWN.parts])
+      expect(places).toHaveProperty(id)
+  })
+})
+
+/** Out in the street, on the first night. */
+const out = () =>
+  beginStreet(TOWN, {
+    ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns: [] },
+    players: [{ id: "ann", meals: [] }],
+  })
+const standingAt = (street: Street, x: number, y: number) =>
+  withFighter(street, { x, y })
+const seen = ({ yard, night }: Street, minute = DAY.opens) =>
+  streetHudOf(TOWN, yard, { nights: 0, night }, { step: 0, minute }, "ann")
+const bag: Bag = {
+  ...{ x: 40 * TILE, y: 12 * TILE, owner: "ann" },
+  ...{ what: ["wood"], foes: [] },
+}
+
+describe("what is over the street", () => {
+  // One that somebody can stand before, to the south of it
+  const spot = TOWN.spots.find(({ always }) => always === "medicine")!
+  const beside = (street: Street) =>
+    standingAt(street, spot.x + spot.width / 2, spot.y + spot.height + TILE / 2)
+
+  it("says what E does here: nothing, or search, or free somebody", () => {
+    expect(seen(out()).prompt).toBeNull()
+    expect(seen(beside(out())).prompt).toBe("search")
+    const { baker } = TOWN.people
+    expect(seen(standingAt(out(), baker.x, baker.y + TILE)).prompt).toBe("free")
+  })
+
+  it("tells of a bag beside one, and of a backpack that nothing fits into", () => {
+    const state = withNight(standingAt(out(), bag.x, bag.y), { bags: [bag] })
+    expect(seen(state).prompt).toBe("fetchBag")
+    const tins = Array.from({ length: 8 }, () => "tins" as const)
+    expect(seen(withNight(state, { packs: { ann: tins } })).prompt).toBe(
+      "bagIsFull",
+    )
+  })
+
+  it("shows what is uncovered in what one looks into, and only how many more there are", () => {
+    const state = withNight(beside(out()), {
+      searches: { ann: { spot: spot.id, since: 0 } },
+      lies: { [spot.id]: ["wood", null, "silver", "tins"] },
+      uncovered: { [spot.id]: { shown: 3, took: 7 } },
+      packs: { ann: ["flour"] },
+    })
+    const { open, prompt } = seen(state)
+    expect(prompt).toBeNull()
+    expect(open!.there).toEqual([
+      { what: "wood", fits: true },
+      { what: null },
+      { what: "silver", fits: true },
+      { isCovered: true },
+    ])
+    // Not what it is, but that it is being uncovered
+    expect(JSON.stringify(open!.there)).not.toContain("tins")
+    expect(open!.share).toBeGreaterThan(0)
+    expect(open).toMatchObject({ used: FOUND.flour.size, most: 8 })
+  })
+
+  it("warns before it gets light", () => {
+    expect(seen(out(), DAY.opens).isDawnNear).toBe(false)
+    expect(seen(out(), DAY.warns + 1).isDawnNear).toBe(true)
+  })
+})
+
+it("knows where in the town something is", () => {
+  const { baker } = TOWN.people
+  expect(placeNameOf(TOWN, baker)).toBe("bakery")
+  const [part] = TOWN.parts
+  const { x, y, height } = part.area
+  expect(placeNameOf(TOWN, { x: x + TILE, y: y + height / 2 })).toBe(part.id)
+  expect(placeNameOf(TOWN, { x: -TILE, y: 0 })).toBeNull()
+})

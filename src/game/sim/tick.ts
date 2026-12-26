@@ -2,7 +2,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
 import { tick as tickInn } from "@/src/sim/tick"
 import { stepTown } from "@/src/sim/town/step"
-import { stepYard } from "@/src/sim/town/stepYard"
+import { stepYard } from "@/src/outside/town/sim/stepYard"
 import type { World } from "@/src/sim/world"
 import type { WholeState } from "./state"
 

@@ -1,15 +1,15 @@
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
 import type { Config } from "@/src/sim/config"
 import { actOf, type Act } from "@/src/sim/town/acts"
-import { isArm } from "@/src/sim/town/arming"
+import { isArm } from "@/src/outside/town/sim/arming"
 import { TOWN_CONFIG } from "@/src/sim/town/config"
-import { FOUND, LOOT } from "@/src/sim/town/gives"
-import { DAY } from "@/src/sim/town/hours"
-import { lineOf, type HeardId, type LineId } from "@/src/sim/town/lines"
-import type { LootId, TownMap } from "@/src/sim/town/place"
-import type { Bag } from "@/src/sim/town/state"
+import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
+import type { LootId, TownMap } from "@/src/outside/town/sim/place"
+import type { Bag } from "@/src/outside/town/sim/state"
 import { nightMinute } from "@/src/sim/town/step"
-import { TOWN } from "@/src/sim/town/theMap"
+import { TOWN } from "@/src/outside/town/sim/theMap"
 import {
   findRoom,
   isInStreet,
@@ -17,7 +17,7 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
-import { placeNameOf, worthOf } from "@/src/ui/town/townHud"
+import { placeNameOf, worthOf } from "@/src/outside/town/ui/townHud"
 
 /* What is to be shown over the inn that has to do with the town, worked out from the state. */
 

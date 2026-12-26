@@ -37,22 +37,6 @@ const STILL_AT: Readonly<Record<string, string>> = {
   "ui/town/TownHud": "game/ui/TownHud",
   "ui/App": "game/ui/App",
   "ui/index": "game/ui/index",
-  "sim/yard/": "outside/combat/sim/yard/",
-  "sim/raid/": "outside/combat/sim/raid/",
-  "sim/town/": "outside/town/sim/",
-  "render/yard/yardView": "outside/town/render/yardView",
-  "render/yard/streetScene": "outside/town/render/streetScene",
-  "render/yard/leftThings": "outside/town/render/leftThings",
-  "render/yard/": "outside/combat/render/yard/",
-  "render/raid/": "outside/combat/render/raid/",
-  "render/town/": "outside/town/render/",
-  "session/yard/pocket": "outside/town/session/pocket",
-  "session/yard/": "outside/combat/session/",
-  "ui/yard/showYard": "outside/town/ui/showYard",
-  "ui/yard/": "outside/combat/ui/yard/",
-  "ui/raid/": "outside/combat/ui/raid/",
-  "ui/town/": "outside/town/ui/",
-  "session/yard/streetControls": "outside/town/session/streetControls",
 }
 
 const placeIn = (path: string) => {

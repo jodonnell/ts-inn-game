@@ -1,0 +1,498 @@
+import type { LootId } from "@/src/outside/town/sim/place"
+import type { MealId, WareId } from "@/src/outside/town/sim/gives"
+import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
+import type { Freed } from "@/src/outside/town/sim/state"
+import type { Locale } from "@/src/shared/ui/locale"
+
+/*
+ * All that is said and written about the town, at the inn and in the street. It is kept apart
+ * from the words of the inn, as the yard's are.
+ */
+
+type Doing = Freed["does"]
+
+export type TownWords = Readonly<{
+  /** Each line in its parts: see lines.ts in sim/town. */
+  lines: Readonly<Record<LineId, readonly string[]>>
+  /** What the baker says out there, by what they are doing. */
+  baker: Readonly<Record<Doing, readonly string[]>>
+  bakerName: string
+  loot: Readonly<Record<LootId, string>>
+  /** What each is good for. */
+  uses: Readonly<Record<LootId, string>>
+  heard: string
+  tasks: Readonly<Record<HeardId, string>>
+  /** Where something is, by the id of a building of the map or a part of it. */
+  places: Readonly<Record<string, string>>
+  somewhere: string
+  bag: (place: string) => string
+  friendsBag: (place: string) => string
+  oneChance: string
+  stock: string
+  wares: Readonly<Record<WareId, string>>
+  price: (dollars: number, needs: readonly string[]) => string
+  meals: Readonly<Record<MealId, string>>
+  /** What E does. */
+  does: Readonly<{
+    talk: string
+    goOn: string
+    end: string
+    buy: (ware: string) => string
+    cannotBuy: string
+    takeBread: string
+    giveBread: string
+    eat: (meal: string) => string
+    rest: string
+    search: string
+    fetchBag: string
+    free: string
+    bagIsFull: string
+  }>
+  opensAt: string
+  isOpen: string
+  waitsForFriend: (seconds: number) => string
+  friendWaits: (seconds: number) => string
+  resting: string
+  carriesBread: string
+  wantsBread: string
+  pack: string
+  empty: string
+  unknown: string
+  take: string
+  takeAll: string
+  leave: string
+  places_: (used: number, most: number) => string
+  worth: (dollars: number) => string
+  home: string
+  yourSuitcase: string
+  friendsSuitcase: string
+  dawn: string
+  leaving: string
+  leavingSomebody: string
+  goHome: string
+  keys: readonly (readonly [string, string])[]
+  news: Readonly<{
+    home: string
+    dawn: string
+    down: string
+    nothing: string
+    baker: string
+    left: (place: string) => string
+    total: (dollars: number) => string
+  }>
+  trophy: string
+}>
+
+export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
+  en: {
+    lines: {
+      patientAsks: [
+        "Don't get up. I certainly can't.",
+        "I went out for some air last night, and somebody in a bathrobe asked me where breakfast was. With their teeth.",
+        "The chemist down the street had something for it. White box, green cross, top shelf. If you happen to be out there.",
+      ],
+      patientWaits: [
+        "The chemist, down the street. I'd go myself, but look at me.",
+      ],
+      patientGets: [
+        "You went out there? For me? I only asked to be polite.",
+        "Give it a night or two. I'll be on my feet again, and you'll be on my bill for once.",
+      ],
+      patientBetter: ["Better. I counted all of my toes this morning."],
+      patientUp: [
+        "Look at that. Both feet, on a floor, by choice.",
+        "This is for you. Don't argue, I've seen what your soup costs.",
+      ],
+      tellerTells: [
+        "I don't sleep. So I listen. Do you know what one hears at night in this town?",
+        "Knocking. From the bakery on the square. Three times, a pause, three times. The others don't knock. They just lean.",
+        "Somebody is shut in there. I'd have gone, but I'm on holiday.",
+      ],
+      bakerThanks: [
+        "So it was you. I had made my peace with the rye, you know.",
+        "Nine nights in a bakehouse. One learns a lot about oneself. Mostly that one is out of butter.",
+        "I don't do speeches. I do bread. Go and look in the kitchen.",
+      ],
+      bakerTells: [
+        "One more thing, since you will go out there anyway.",
+        "Across the avenue there's the Grand Hotel. They ordered brioche every Sunday and never once looked at the price.",
+        "Whatever they had, it's still in there. So is whoever has never checked out. Eat something first.",
+      ],
+      bakerBakes: ["It rises, or it doesn't. Don't stare at it."],
+      bakerHasNoFlour: [
+        "No flour. I can bake you a very small amount of nothing.",
+      ],
+      bakerRests: ["I have been up since four. This is my evening."],
+    },
+    baker: {
+      waits: [
+        "Three knocks. That's me. The rest is them.",
+        "We're closed!",
+        "Is there anybody out there who chews with their mouth shut?",
+      ],
+      follows: [
+        "After you.",
+        "I've left the oven on. In March.",
+        "Is it far? It never used to be far.",
+        "Walk like a customer.",
+      ],
+      ducks: [
+        "I'm a sack of flour. I'm a sack of flour.",
+        "Not the hands! I need the hands!",
+        "Tell me when it's over.",
+      ],
+      flees: ["No. No, thank you!", "I'm better off with the rye!"],
+      hides: ["Tomorrow. Come back tomorrow.", "I'm not here."],
+    },
+    bakerName: "Basil",
+    loot: {
+      medicine: "Medicine",
+      flour: "Sack of flour",
+      wood: "Wood",
+      metal: "Scrap metal",
+      money: "Money",
+      bottle: "Good bottle",
+      tins: "Tinned peaches",
+      bandage: "Bandage",
+      cartridges: "Cartridges",
+      coffee: "Real coffee",
+      silver: "Silver",
+      painting: "Painting",
+      trophy: "Stuffed trout",
+      ...{ mop: "Mop", nailer: "Nail gun", shotgun: "Shotgun" },
+      ...{ nails: "Nails", shells: "Shells" },
+    },
+    uses: {
+      medicine: "for whoever is hurt",
+      flour: "a day of bread",
+      wood: "for a larger backpack",
+      metal: "for a larger magazine",
+      money: "",
+      bottle: "for the bar",
+      tins: "for the kitchen",
+      bandage: "two hearts if you are hurt, or one more next night",
+      cartridges: "three rounds more, next night",
+      coffee: "guests pay more for bread with it",
+      silver: "sells well",
+      painting: "sells very well",
+      trophy: "for the lobby. It looks at you.",
+      mop: "hits all who are before you, and nobody hears it",
+      nailer: "quiet, and good at a distance",
+      shotgun: "one of these is enough. All of the street hears it.",
+      nails: "for the nail gun",
+      shells: "for the shotgun",
+    },
+    heard: "What I've heard",
+    tasks: {
+      medicine:
+        "Medicine for a guest who is hurt. The chemist down the street has it.",
+      baker: "Somebody knocks at night in the bakery on the square.",
+      villa:
+        "Good things in the Grand Hotel, across the avenue. And somebody in it.",
+    },
+    places: {
+      inn: "right outside the inn",
+      innStreet: "in our street",
+      bakery: "at the bakery",
+      chemist: "at the chemist's",
+      wash: "at the wash house",
+      undertaker: "at the undertaker's",
+      hardware: "at the hardware shop",
+      church: "at the church",
+      cemetery: "in the cemetery",
+      park: "in the park",
+      lido: "at the lido",
+      petrol: "at the petrol station",
+      school: "at the school",
+      cinema: "at the cinema",
+      station: "at the station",
+      fair: "at the fair",
+      hotel: "at the Grand Hotel",
+      square: "on the square",
+      longStreet: "in the long street",
+      row: "among the houses past the square",
+      lane: "in the lane behind the inn",
+      fairLane: "on the way to the fair",
+      churchLane: "in the lane by the church",
+      avenue: "on the avenue",
+      towpath: "on the towpath",
+    },
+    somewhere: "out there",
+    bag: (place) => `Your suitcase lies ${place}, with all in it.`,
+    friendsBag: (place) => `The other suitcase lies ${place}.`,
+    oneChance: "There is one chance to get it back: the next night out.",
+    stock: "On the shelf",
+    wares: {
+      magazine: "Larger magazine",
+      backpack: "Larger backpack",
+    },
+    price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
+    meals: { soup: "soup", pancakes: "pancakes" },
+    does: {
+      talk: "Talk",
+      goOn: "Go on",
+      end: "Right",
+      buy: (ware) => `Buy: ${ware}`,
+      cannotBuy: "You haven't got what it takes",
+      takeBread: "Take a loaf",
+      giveBread: "Serve the bread",
+      eat: (meal) => `Eat the ${meal} yourself, for the night`,
+      rest: "Lie down until the evening",
+      search: "Search",
+      fetchBag: "Take it all back",
+      free: "Hold to get them out",
+      bagIsFull: "Your backpack is full",
+    },
+    opensAt: "Out by the front door from 20:00",
+    isOpen: "It's dark. Out by the front door, whenever you like.",
+    waitsForFriend: (seconds) =>
+      `Waiting for the other. Out in ${seconds} s all the same.`,
+    friendWaits: (seconds) =>
+      `The other is at the front door. You both go in ${seconds} s.`,
+    resting: "Resting. Any step gets you up.",
+    carriesBread: "A loaf in hand, for whoever asks for it",
+    wantsBread: "Is that bread I smell?",
+    pack: "Backpack",
+    empty: "Nothing left",
+    unknown: "Not searched yet",
+    take: "take or put back",
+    takeAll: "take all",
+    leave: "leave",
+    places_: (used, most) => `${used} of ${most} places`,
+    worth: (dollars) => `$${dollars}`,
+    home: "Home",
+    yourSuitcase: "Your suitcase",
+    friendsSuitcase: "Your friend's",
+    dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
+    leaving: "In you go",
+    leavingSomebody: "Stay in the door to leave without them",
+    goHome: "What you have counts once you are through the inn's door",
+    keys: [
+      ["WASD", "walk, which hardly anybody hears"],
+      ["Shift", "run"],
+      ["Mouse", "look, aim and shoot"],
+      ["Space / right button", "roll"],
+      ["R", "reload"],
+      ["E", "search, help, free"],
+      ["Q / wheel", "other weapon"],
+      ["X", "next one from the backpack"],
+      ["F", "bandage"],
+    ],
+    news: {
+      home: "Home",
+      dawn: "It got light",
+      down: "You wake up in your own bed. Nobody says how.",
+      nothing: "Empty hands. All of them your own, though.",
+      baker: "Basil came home with you.",
+      left: (place) =>
+        `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next night out.`,
+      total: (dollars) => `Worth $${dollars} in all`,
+    },
+    trophy: "Did that fish just wink at me?",
+  },
+  es: {
+    lines: {
+      patientAsks: [
+        "No se levante. Yo desde luego no puedo.",
+        "Anoche salí a tomar el aire, y alguien en albornoz me preguntó por el desayuno. Con los dientes.",
+        "En la farmacia de esta calle tenían algo para esto. Caja blanca, cruz verde, estante de arriba. Si por casualidad pasa por allí.",
+      ],
+      patientWaits: ["La farmacia, calle abajo. Iría yo, pero míreme."],
+      patientGets: [
+        "¿Ha salido ahí fuera? ¿Por mí? Yo solo lo dije por educación.",
+        "Deme una noche o dos. Volveré a estar en pie, y por una vez le pagaré yo de más.",
+      ],
+      patientBetter: ["Mejor. Esta mañana me he contado todos los dedos."],
+      patientUp: [
+        "Mire. Los dos pies, en el suelo, y porque quiero.",
+        "Esto es para usted. No discuta, ya he visto lo que cuesta la sopa.",
+      ],
+      tellerTells: [
+        "No duermo. Así que escucho. ¿Sabe lo que se oye de noche en este pueblo?",
+        "Golpes. En la panadería de la plaza. Tres, una pausa, tres. Los otros no llaman. Solo se apoyan.",
+        "Hay alguien encerrado allí. Habría ido, pero estoy de vacaciones.",
+      ],
+      bakerThanks: [
+        "Así que fue usted. Yo ya había hecho las paces con el centeno.",
+        "Nueve noches en un obrador. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
+        "No se me dan los discursos. Se me da el pan. Vaya a mirar en la cocina.",
+      ],
+      bakerTells: [
+        "Otra cosa, ya que va a salir de todos modos.",
+        "Al otro lado de la avenida está el Gran Hotel. Pedían brioche todos los domingos y nunca miraron el precio.",
+        "Lo que tenían sigue dentro. Y también quien nunca dejó la habitación. Coma algo antes.",
+      ],
+      bakerBakes: ["Sube, o no sube. No se le queda mirando."],
+      bakerHasNoFlour: [
+        "No hay harina. Puedo hornearle una cantidad muy pequeña de nada.",
+      ],
+      bakerRests: ["Llevo en pie desde las cuatro. Esto es mi noche."],
+    },
+    baker: {
+      waits: [
+        "Tres golpes. Ese ruido es mío. El resto es de ellos.",
+        "¡Está cerrado!",
+        "¿Hay alguien ahí fuera que mastique con la boca cerrada?",
+      ],
+      follows: [
+        "Usted primero.",
+        "Me dejé el horno encendido. En marzo.",
+        "¿Está lejos? Antes no estaba lejos.",
+        "Ande como si fuera a comprar.",
+      ],
+      ducks: [
+        "Soy un saco de harina. Soy un saco de harina.",
+        "¡Las manos no! ¡Necesito las manos!",
+        "Avíseme cuando acabe.",
+      ],
+      flees: ["No. ¡No, gracias!", "¡Estaba mejor con el centeno!"],
+      hides: ["Mañana. Vuelva mañana.", "No hay nadie."],
+    },
+    bakerName: "Basilio",
+    loot: {
+      medicine: "Medicina",
+      flour: "Saco de harina",
+      wood: "Madera",
+      metal: "Chatarra",
+      money: "Dinero",
+      bottle: "Buena botella",
+      tins: "Melocotón en lata",
+      bandage: "Venda",
+      cartridges: "Cartuchos",
+      coffee: "Café de verdad",
+      silver: "Plata",
+      painting: "Cuadro",
+      trophy: "Trucha disecada",
+      ...{ mop: "Fregona", nailer: "Clavadora", shotgun: "Escopeta" },
+      ...{ nails: "Clavos", shells: "Cartuchos de escopeta" },
+    },
+    uses: {
+      medicine: "para quien está herido",
+      flour: "pan para un día",
+      wood: "para una mochila más grande",
+      metal: "para un cargador más grande",
+      money: "",
+      bottle: "para el bar",
+      tins: "para la cocina",
+      bandage: "dos corazones si te hieren, o uno más la próxima noche",
+      cartridges: "tres balas más, la próxima noche",
+      coffee: "con él pagan más por el pan",
+      silver: "se vende bien",
+      painting: "se vende muy bien",
+      trophy: "para el vestíbulo. Te mira.",
+      mop: "da a todos los que tienes delante, y nadie la oye",
+      nailer: "silenciosa, y buena de lejos",
+      shotgun: "con uno basta. La oye toda la calle.",
+      nails: "para la clavadora",
+      shells: "para la escopeta",
+    },
+    heard: "Lo que he oído",
+    tasks: {
+      medicine:
+        "Medicina para quien está herido. La hay en la farmacia, calle abajo.",
+      baker: "Alguien da golpes de noche en la panadería de la plaza.",
+      villa:
+        "Cosas buenas en el Gran Hotel, al otro lado de la avenida. Y alguien dentro.",
+    },
+    places: {
+      inn: "justo delante de la posada",
+      innStreet: "en nuestra calle",
+      bakery: "en la panadería",
+      chemist: "en la farmacia",
+      wash: "en la lavandería",
+      undertaker: "en la funeraria",
+      hardware: "en la ferretería",
+      church: "en la iglesia",
+      cemetery: "en el cementerio",
+      park: "en el parque",
+      lido: "en la piscina",
+      petrol: "en la gasolinera",
+      school: "en la escuela",
+      cinema: "en el cine",
+      station: "en la estación",
+      fair: "en la feria",
+      hotel: "en el Gran Hotel",
+      square: "en la plaza",
+      longStreet: "en la calle larga",
+      row: "entre las casas pasada la plaza",
+      lane: "en el callejón detrás de la posada",
+      fairLane: "camino de la feria",
+      churchLane: "en el callejón de la iglesia",
+      avenue: "en la avenida",
+      towpath: "en el camino del canal",
+    },
+    somewhere: "ahí fuera",
+    bag: (place) => `Tu maleta está ${place}, con todo dentro.`,
+    friendsBag: (place) => `La otra maleta está ${place}.`,
+    oneChance:
+      "Hay una sola ocasión de recuperarla: la próxima noche que se salga.",
+    stock: "En la despensa",
+    wares: {
+      magazine: "Cargador más grande",
+      backpack: "Mochila más grande",
+    },
+    price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
+    meals: { soup: "la sopa", pancakes: "las tortitas" },
+    does: {
+      talk: "Hablar",
+      goOn: "Seguir",
+      end: "Bien",
+      buy: (ware) => `Comprar: ${ware}`,
+      cannotBuy: "No tienes lo que hace falta",
+      takeBread: "Coger un pan",
+      giveBread: "Servir el pan",
+      eat: (meal) => `Comerte ${meal}, para la noche`,
+      rest: "Echarte hasta la tarde",
+      search: "Registrar",
+      fetchBag: "Recuperarlo todo",
+      free: "Mantener para sacar a quien está dentro",
+      bagIsFull: "Tu mochila está llena",
+    },
+    opensAt: "Desde las 20:00 se sale por la puerta principal",
+    isOpen: "Ya es de noche. Sal por la puerta principal cuando quieras.",
+    waitsForFriend: (seconds) =>
+      `Esperando a tu pareja. En ${seconds} s salís igualmente.`,
+    friendWaits: (seconds) =>
+      `Tu pareja está en la puerta. En ${seconds} s salís los dos.`,
+    resting: "Descansando. Un paso y te levantas.",
+    carriesBread: "Un pan en la mano, para quien lo pida",
+    wantsBread: "¿Huele a pan?",
+    pack: "Mochila",
+    empty: "No queda nada",
+    unknown: "Sin registrar",
+    take: "coger o devolver",
+    takeAll: "coger todo",
+    leave: "dejarlo",
+    places_: (used, most) => `${used} de ${most} sitios`,
+    worth: (dollars) => `$${dollars}`,
+    home: "Casa",
+    yourSuitcase: "Tu maleta",
+    friendsSuitcase: "La de tu amigo",
+    dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
+    leaving: "Adentro",
+    leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
+    goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",
+    keys: [
+      ["WASD", "andar, que casi nadie lo oye"],
+      ["Mayús", "correr"],
+      ["Ratón", "mirar, apuntar y disparar"],
+      ["Espacio / botón derecho", "rodar"],
+      ["R", "recargar"],
+      ["E", "registrar, ayudar, liberar"],
+      ["Q / rueda", "la otra arma"],
+      ["X", "la siguiente de la mochila"],
+      ["F", "vendarse"],
+    ],
+    news: {
+      home: "En casa",
+      dawn: "Amaneció",
+      down: "Despiertas en tu cama. Nadie dice cómo.",
+      nothing: "Las manos vacías. Pero las dos son tuyas.",
+      baker: "Basilio ha venido contigo.",
+      left: (place) =>
+        `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima noche que salgas.`,
+      total: (dollars) => `Todo junto vale $${dollars}`,
+    },
+    trophy: "¿Ese pez me acaba de guiñar un ojo?",
+  },
+}

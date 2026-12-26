@@ -4,7 +4,7 @@ import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
 import { gameRules } from "@/src/game/session/rules"
 import type { SeatView } from "@/src/shared/session/seat"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import type { FightingInput } from "@/src/sim/yard/input"
+import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import type { WholeState } from "@/src/game/sim/state"
 import { createFakeNetwork } from "../../shared/net/fakeNetwork"
 

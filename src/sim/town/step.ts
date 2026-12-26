@@ -16,13 +16,13 @@ import {
   withHeld,
   withoutTheirCalls,
 } from "./home"
-import { DAY } from "./hours"
+import { DAY } from "@/src/outside/town/sim/hours"
 import { comeHome, goOut } from "@/src/game/sim/leaving"
-import { stepLeaving } from "./leaving"
-import { NIGHT } from "./numbers"
+import { stepLeaving } from "@/src/outside/town/sim/leaving"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { Town } from "@/src/game/sim/state"
-import { stepStreet } from "./stepStreet"
-import { TOWN } from "./theMap"
+import { stepStreet } from "@/src/outside/town/sim/stepStreet"
+import { TOWN } from "@/src/outside/town/sim/theMap"
 
 /*
  * A step of a game in which there is a town: outside, or at the inn, which goes by its own

@@ -4,7 +4,10 @@ import { GameHud, type Playing } from "./GameHud"
 import { ReportWarmUp } from "./ReportWarmUp"
 import { StartScreen, type Start } from "./StartScreen"
 import { TownHud } from "./town/TownHud"
-import { StreetYardHud, type StreetPlaying } from "./town/StreetYardHud"
+import {
+  StreetYardHud,
+  type StreetPlaying,
+} from "@/src/outside/town/ui/StreetYardHud"
 import { createWords, type Words } from "./words"
 import type { Locale } from "@/src/shared/ui/locale"
 

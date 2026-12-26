@@ -23,7 +23,7 @@ import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
 import {
   createStreetControls,
   type StreetControls,
-} from "./session/yard/streetControls"
+} from "@/src/outside/town/session/streetControls"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { isBellRung } from "./sim/bell"
@@ -56,7 +56,7 @@ import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
 import { createWords } from "./ui/words"
 import { localeOf } from "@/src/shared/ui/locale"
-import { showYard } from "./ui/yard/showYard"
+import { showYard } from "@/src/outside/town/ui/showYard"
 
 declare global {
   interface Window {

@@ -1,4 +1,4 @@
-import type { Looks } from "@/src/render/yard/looks"
+import type { Looks } from "@/src/outside/combat/render/yard/looks"
 import { BAKER } from "@/src/render/baker"
 import { LODGERS } from "@/src/render/lodgers"
 import { luggageShape } from "@/src/render/luggage"

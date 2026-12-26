@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { PLACES } from "@/src/sim/town/map/places"
+import { PLACES } from "@/src/outside/town/sim/map/places"
 import { test } from "./helpers/drawing"
 import { startNewGame } from "./helpers/newGame"
 import { countPrograms } from "./helpers/programs"

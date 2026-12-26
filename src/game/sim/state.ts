@@ -1,10 +1,10 @@
 import type { GameState } from "@/src/sim/state"
-import type { MealId, WareId } from "@/src/sim/town/gives"
-import type { HeardId, LineId } from "@/src/sim/town/lines"
-import type { LootId } from "@/src/sim/town/place"
-import type { Bag, Kept, Night } from "@/src/sim/town/state"
+import type { MealId, WareId } from "@/src/outside/town/sim/gives"
+import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
+import type { LootId } from "@/src/outside/town/sim/place"
+import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
 import type { Place } from "@/src/sim/world"
-import type { Yard } from "@/src/sim/yard/state"
+import type { Yard } from "@/src/outside/combat/sim/yard/state"
 
 /*
  * The whole game: the inn, and what there may be outside. Here is also what has come of the

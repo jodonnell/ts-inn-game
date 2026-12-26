@@ -1,25 +1,29 @@
 import { dayOf, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
-import { hasRounds, NO_ROUNDS, roundsOf } from "@/src/sim/raid/kit"
+import {
+  hasRounds,
+  NO_ROUNDS,
+  roundsOf,
+} from "@/src/outside/combat/sim/raid/kit"
 import type { Player } from "@/src/sim/state"
-import { isArm } from "@/src/sim/town/arming"
-import { leftBehind } from "@/src/sim/town/bags"
+import { isArm } from "@/src/outside/town/sim/arming"
+import { leftBehind } from "@/src/outside/town/sim/bags"
 import {
   FOUND,
   KIT_IDS,
   LOOT,
   placesIn,
   type KitId,
-} from "@/src/sim/town/gives"
-import { comesIn } from "@/src/sim/town/leaving"
-import type { LootId } from "@/src/sim/town/place"
+} from "@/src/outside/town/sim/gives"
+import { comesIn } from "@/src/outside/town/sim/leaving"
+import type { LootId } from "@/src/outside/town/sim/place"
 import { besideBeds } from "@/src/sim/town/places"
-import type { Night } from "@/src/sim/town/state"
-import { beginStreet } from "@/src/sim/town/stepStreet"
-import { TOWN } from "@/src/sim/town/theMap"
+import type { Night } from "@/src/outside/town/sim/state"
+import { beginStreet } from "@/src/outside/town/sim/stepStreet"
+import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { World } from "@/src/sim/world"
-import { chance } from "@/src/sim/yard/chance"
+import { chance } from "@/src/outside/combat/sim/yard/chance"
 import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street in the evening, and back home. */

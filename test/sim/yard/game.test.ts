@@ -3,10 +3,10 @@ import { stateOf } from "@/src/game/sim/check"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
-import { ARENAS } from "@/src/sim/yard/arena"
+import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
 import { nightInYard } from "@/src/game/sim/tryOut"
-import { YARD } from "@/src/sim/yard/numbers"
-import { doing } from "./play"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import { doing } from "../../outside/combat/sim/yard/play"
 
 const players = ["ann", "bob"]
 const first = nightInYard(innWorld, { seed: 3, players })

@@ -1,13 +1,13 @@
 import { foreseeInn } from "@/src/session/foresight"
 import { innRules } from "@/src/session/innRules"
-import { foreseenFrame } from "@/src/session/yard/foresight"
+import { foreseenFrame } from "@/src/outside/combat/session/foresight"
 import type { Rules } from "@/src/shared/session/rules"
 import { innWorld } from "@/src/sim/rooms"
 import { stateOf } from "../sim/check"
 import type { WholeState } from "../sim/state"
 import { tick } from "../sim/tick"
-import { isSearchChoice } from "@/src/sim/town/searching"
-import { FIGHTING } from "@/src/sim/yard/input"
+import { isSearchChoice } from "@/src/outside/town/sim/searching"
+import { FIGHTING } from "@/src/outside/combat/sim/yard/input"
 
 /** The inn with all that there can be outside, in one game. */
 export const gameRules: Rules<WholeState> = {

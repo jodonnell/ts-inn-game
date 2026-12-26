@@ -7,10 +7,10 @@ import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { actOf, BAKER, placeOfTalker, waresAt } from "@/src/sim/town/acts"
 import { withHousemates } from "@/src/sim/town/home"
-import { BREAD, RECOVERY, WARES } from "@/src/sim/town/gives"
-import { DAY } from "@/src/sim/town/hours"
+import { BREAD, RECOVERY, WARES } from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
 import { bakesAt, besideBeds, lobbySeats } from "@/src/sim/town/places"
-import type { LineId } from "@/src/sim/town/lines"
+import type { LineId } from "@/src/outside/town/sim/lines"
 import { findRoom } from "@/src/sim/world"
 import {
   after,

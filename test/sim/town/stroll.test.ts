@@ -4,11 +4,11 @@ import { innWorld } from "@/src/sim/rooms"
 import { tick } from "@/src/game/sim/tick"
 import type { WholeState } from "@/src/game/sim/state"
 import { strollInTown } from "@/src/game/sim/tryOut"
-import { arenaIn } from "@/src/sim/town/arenaOf"
-import { farBetween } from "@/src/sim/yard/geometry"
-import { YARD } from "@/src/sim/yard/numbers"
-import type { Fighter, Yard } from "@/src/sim/yard/state"
-import { doing } from "../yard/play"
+import { arenaIn } from "@/src/outside/town/sim/arenaOf"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
+import { doing } from "../../outside/combat/sim/yard/play"
 
 const TILE = 3200
 const begin = (more: { isQuiet?: boolean; players?: string[] } = {}) =>
