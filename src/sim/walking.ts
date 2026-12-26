@@ -21,11 +21,38 @@ const spanAround = (start: number, size: number, config: Config): Span => ({
 const isWithin = (value: number, { from, to }: Span) =>
   value > from && value < to
 
-const spansOf = (rects: readonly Rect[], config: Config) =>
+type Blocked = Readonly<{ x: Span; y: Span }>
+
+const spansOf = (rects: readonly Rect[], config: Config): Blocked[] =>
   rects.map((rect) => ({
     x: spanAround(rect.x, rect.width, config),
     y: spanAround(rect.y, rect.height, config),
   }))
+
+/**
+ * What blocks walking by where it is, in strips of the inn along each axis. A step asks only
+ * for what is in its own strip, so that it takes no longer in a bigger inn.
+ */
+type Strips = Readonly<{ x: Strip; y: Strip }>
+type Strip = ReadonlyMap<number, readonly Blocked[]>
+const STRIP = 2048
+const stripAt = (value: number) => Math.floor(value / STRIP)
+
+const stripsOf = (all: readonly Blocked[]): Strips => {
+  const along = (axis: "x" | "y"): Strip => {
+    const strips = new Map<number, Blocked[]>()
+    for (const wall of all) {
+      const { from, to } = wall[axis]
+      for (let at = stripAt(from); at <= stripAt(to); at += 1) {
+        const strip = strips.get(at)
+        if (strip) strip.push(wall)
+        else strips.set(at, [wall])
+      }
+    }
+    return strips
+  }
+  return { x: along("x"), y: along("y") }
+}
 
 /** Everything in a room that blocks walking. */
 const blockedSpans = (room: RoomMap, config: Config) =>
@@ -68,11 +95,11 @@ const spansFor = (world: World, doors: GameState["doors"], config: Config) => {
       ),
     )
   const things = rooms.flatMap((room) => [...room.furniture, ...room.fixtures])
-  return spansOf([...walls, ...things], config)
+  return stripsOf(spansOf([...walls, ...things], config))
 }
 
 /** By world, and then by which doors are open: it is the same every step. */
-const known = new WeakMap<World, Map<string, ReturnType<typeof spansOf>>>()
+const known = new WeakMap<World, Map<string, Strips>>()
 
 /**
  * What was found last for these very doors. They are never written to, and stay
@@ -80,14 +107,13 @@ const known = new WeakMap<World, Map<string, ReturnType<typeof spansOf>>>()
  */
 const lastFor = new WeakMap<
   GameState["doors"],
-  Readonly<{ world: World; config: Config; spans: ReturnType<typeof spansOf> }>
+  Readonly<{ world: World; config: Config; spans: Strips }>
 >()
 
 const blockedIn = (world: World, doors: GameState["doors"], config: Config) => {
   const last = lastFor.get(doors)
   if (last?.world === world && last.config === config) return last.spans
-  const byDoors =
-    known.get(world) ?? new Map<string, ReturnType<typeof spansOf>>()
+  const byDoors = known.get(world) ?? new Map<string, Strips>()
   known.set(world, byDoors)
   const key = `${config.playerHalfSize} ${Object.keys(doors)
     .filter((id) => doors[id])
@@ -114,18 +140,30 @@ export const isStuckIn = (
   { x, y }: Point,
   config: Config,
 ) =>
-  blockedIn(world, doors, config).some(
+  (blockedIn(world, doors, config).x.get(stripAt(x)) ?? []).some(
     (wall) => isWithin(x, wall.x) && isWithin(y, wall.y),
   )
 
-/** Where a walk along one axis ends, given the spans that lie across it. */
-const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
-  spans.reduce((end, { from, to }) => {
+/** Where a walk along one axis ends, by what is solid on the line it goes along. */
+const walkAxis = (
+  { x, y }: Point,
+  axis: "x" | "y",
+  change: number,
+  blocked: Strips,
+) => {
+  const [start, line, across] =
+    axis === "x" ? ([x, y, "y"] as const) : ([y, x, "x"] as const)
+  if (change === 0) return start
+  let end = start + change
+  for (const wall of blocked[across].get(stripAt(line)) ?? []) {
+    if (!isWithin(line, wall[across])) continue
+    const { from, to } = wall[axis]
     // Someone already inside a span stays where they are.
-    if (change > 0 && start < to) return Math.min(end, Math.max(start, from))
-    if (change < 0 && start > from) return Math.max(end, Math.min(start, to))
-    return end
-  }, start + change)
+    if (change > 0 && start < to) end = Math.min(end, Math.max(start, from))
+    if (change < 0 && start > from) end = Math.max(end, Math.min(start, to))
+  }
+  return end
+}
 
 /**
  * The player after one step of walking. The walls of every room are in the way,
@@ -145,16 +183,8 @@ export const walk = (
   )
   const { place } = player
   const blocked = blockedIn(world, doors, config)
-  const x = walkAxis(
-    place.x,
-    moveX * distance,
-    blocked.filter((wall) => isWithin(place.y, wall.y)).map((wall) => wall.x),
-  )
-  const y = walkAxis(
-    place.y,
-    moveY * distance,
-    blocked.filter((wall) => isWithin(x, wall.x)).map((wall) => wall.y),
-  )
+  const x = walkAxis(place, "x", moveX * distance, blocked)
+  const y = walkAxis({ x, y: place.y }, "y", moveY * distance, blocked)
   return x === place.x && y === place.y
     ? player
     : { ...player, place: { ...place, x, y } }

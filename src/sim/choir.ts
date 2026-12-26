@@ -47,6 +47,8 @@ const idOf = (number: number) => `choir-${number + 1}`
 
 /** Whether one of a choir can have this id. */
 export const isSingerId = (id: string, { choir: { members } }: Config) =>
+  // Nearly all who are asked about are guests.
+  id.startsWith("choir-") &&
   Array.from({ length: members }, (_, number) => idOf(number)).includes(id)
 
 /** All that they say or sing. */

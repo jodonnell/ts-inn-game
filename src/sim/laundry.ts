@@ -284,10 +284,11 @@ const machinesIn = (
   config: Config,
 ): Spot<MachineTap>[] =>
   ALL_MACHINES.flatMap((machine) => {
+    const pieces = piecesIn(world, room, machine)
+    // Most rooms have none, and then it doesn't matter what is in hand.
+    if (pieces.length === 0) return []
     const tap = machineTapOf(state, machine, by, config)
-    return tap
-      ? piecesIn(world, room, machine).map((piece) => ({ ...piece, tap }))
-      : []
+    return tap ? pieces.map((piece) => ({ ...piece, tap })) : []
   })
 
 /** How many beds or rails of open rooms need clean ones, now or once they are stripped. */
@@ -365,10 +366,10 @@ export const stockIn = (
   }
   return [
     ...(["towels", "linens"] as const).flatMap((shelf) => {
+      const pieces = piecesIn(world, room, shelf)
+      if (pieces.length === 0) return []
       const tap = tapAt(shelf)
-      return tap
-        ? piecesIn(world, room, shelf).map((piece) => ({ ...piece, tap }))
-        : []
+      return tap ? pieces.map((piece) => ({ ...piece, tap })) : []
     }),
     ...machinesIn(world, state, by, room, config),
   ]
