@@ -38,13 +38,17 @@ export const isOnLine = ({ phone, players }: Line, id: string) =>
  */
 export const stepOutsideCall = (
   { id, tries, again, until, isToBeAnswered }: Caller,
-  ringing: Ringing,
+  { ringsAt, missed = 0 }: Ringing,
   before: GameState,
   state: GameState,
   config: Config,
 ): Readonly<{ phone: Phone; call: Ringing | "heard" | "givesUp" }> => {
   const { step, players } = state
   const now = timeOf(state, config)
+  const ringing: Ringing = {
+    ...(ringsAt !== undefined && { ringsAt }),
+    ...(missed > 0 && { missed }),
+  }
   const { rings, ...silent }: Phone = state.phone
   const theirs = rings?.by === id ? rings : undefined
   const isOver =
@@ -56,9 +60,8 @@ export const stepOutsideCall = (
   if (isOnLine({ players, phone }, id)) return { phone, call: ringing }
   // Nobody has heard them out.
   if (isOnLine(before, id)) {
-    const missed = (ringing.missed ?? 0) + 1
-    const ringsAt = Math.floor(now) + again
-    return { phone, call: missed < tries ? { missed, ringsAt } : "givesUp" }
+    const next = { missed: missed + 1, ringsAt: Math.floor(now) + again }
+    return { phone, call: next.missed < tries ? next : "givesUp" }
   }
   const midnight = dayOf(now, config) * MINUTES_PER_DAY
   if (now >= midnight + until) return { phone, call: "givesUp" }
@@ -67,7 +70,7 @@ export const stepOutsideCall = (
     !players.some(isOnPhone) &&
     !state.guests.some(({ onCall }) => onCall) &&
     !state.guests.some(({ plan }) => plan === "wait")
-  return isFree && now >= (ringing.ringsAt ?? 0)
+  return isFree && now >= (ringsAt ?? 0)
     ? { phone: { ...phone, rings: { by: id, since: step } }, call: ringing }
     : { phone, call: ringing }
 }
