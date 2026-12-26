@@ -27,6 +27,7 @@ import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung, stuckRingOf } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
+import { createBarEars } from "./sounds/bar"
 import { createBedEars } from "./sounds/bed"
 import { createBoxEars } from "./sounds/box"
 import { createCues } from "./sounds/cues"
@@ -93,6 +94,8 @@ export type Sound =
   | "snore"
   | "horn"
   | "sigh"
+  /** A glass that is put down or taken up */
+  | "clink"
   | "titleRise"
   | "title"
 
@@ -113,6 +116,12 @@ export type Loop =
   | "bees"
   /** The teeth that make the noises of a séance. */
   | "chatter"
+  /** The guests in the bar, the tune of its jukebox, */
+  | "murmur"
+  | "tune"
+  /** and a drink that is poured or shaken there. */
+  | "pour"
+  | "shaker"
   /** The air outdoors when it doesn't rain, */
   | "air"
   /** and the crickets on such a night. */
@@ -195,6 +204,9 @@ const createEarsIn = ({
     ...{ world, listener, play, config },
   })
 
+  const { barHeard, hearBar } = createBarEars({
+    ...{ world, listener, play, config },
+  })
   const hearNumbers = createNumberEars({ listener, play, config })
   const hearBox = createBoxEars({ world, listener, play, config })
   const hearKnock = createKnockEars(listener, play)
@@ -372,6 +384,9 @@ const createEarsIn = ({
     loop("flood", isSilent ? 0 : floodHeard(state))
     loop("bees", isSilent ? 0 : beesHeard(state))
     loop("chatter", isSilent ? 0 : teethHeard(state))
+    const inBar = barHeard(state)
+    for (const name of ["murmur", "tune", "pour", "shaker"] as const)
+      loop(name, isSilent ? 0 : inBar[name])
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
@@ -432,6 +447,7 @@ const createEarsIn = ({
     if (state.step !== last.step) hearMunching(state)
     hearSign(last, state)
     hearJunk(last, state)
+    hearBar(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearGeyser(last, state)
     hearDrips(last, state)

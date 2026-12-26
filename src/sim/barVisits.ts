@@ -1,6 +1,6 @@
-import { isBarOpen, isBarSeat, whoIsInBar } from "./bar"
+import { isBarOpen, isBarSeat, isBarTime, whoIsInBar } from "./bar"
 import { getUp, headOut } from "./days"
-import { MINUTES_PER_DAY, dayOf, minutesIntoDay, timeAfter } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { isHangoverTime } from "./hangovers"
 import { getTipsy } from "./singing"
@@ -44,11 +44,8 @@ const hasTimeForDrink = (guest: Guest, now: number, config: Config) =>
 
 /** Whether nobody can be served any more: it is late, or everybody who could sleeps. */
 const isShut = ({ players }: State, now: number, config: Config): boolean => {
-  const { bar } = config
-  const minute = minutesIntoDay(now, config)
   return (
-    minute >= bar.closes ||
-    minute < bar.opens ||
+    !isBarTime(now, config) ||
     players.every(({ inBed, away }) => inBed !== undefined || away)
   )
 }

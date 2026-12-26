@@ -1,4 +1,4 @@
-import { todayOf } from "./clock"
+import { minutesIntoDay, todayOf } from "./clock"
 import type { Config } from "./config"
 import type { GameState, Player } from "./state"
 import { roomAt, type World } from "./world"
@@ -15,6 +15,13 @@ export type BarBought = Pick<GameState, "bar" | "step" | "playFrom">
 /** Whether it is open, which it is from the day on that it was bought for. */
 export const isBarOpen = (state: BarBought, config: Config): boolean =>
   state.bar !== undefined && todayOf(state, config) >= state.bar.opensOn
+
+/** Whether it is the time of day at which guests come there. */
+export const isBarTime = (now: number, config: Config): boolean => {
+  const { opens, closes } = config.bar
+  const minute = minutesIntoDay(now, config)
+  return minute >= opens && minute < closes
+}
 
 /** Whether a seat, by its id, is one of the bar. */
 export const isBarSeat = (
