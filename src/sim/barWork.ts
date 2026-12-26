@@ -2,10 +2,10 @@ import { whoIsInBar } from "./bar"
 import { barStationsIn, jobIdOf, type Station } from "./barStations"
 import { MINUTES_PER_DAY, timeAfter, todayOf } from "./clock"
 import type { Config } from "./config"
+import { drinkersIn, withDrinker } from "./drinkers"
 import { workAfter, type Work } from "./jobs"
 import { withEarned } from "./money"
 import { spillAt, withPatch } from "./mud"
-import { withChanged } from "./shared"
 import type { LineId } from "./dialogue"
 import type { Bar, Drink, GameState, Glass, Guest, Player } from "./state"
 import { middleOf, type World } from "./world"
@@ -167,13 +167,10 @@ const stepWashing = (
   )
 }
 
-/** Who drinks at a seat, by its id. */
-const isDrunkFrom = (guests: readonly Guest[], seat: string) =>
-  guests.some(
-    (guest) =>
-      guest.seat === seat &&
-      guest.plan === "sit" &&
-      guest.bar?.until !== undefined,
+/** Whether somebody drinks at a seat, by its id. */
+const isDrunkFrom = (state: State, seat: string) =>
+  drinkersIn(state).some(
+    (each) => each.seat === seat && each.bar?.until !== undefined,
   )
 
 /** The glasses once who had them has gone, or has drunk up. */
@@ -189,7 +186,7 @@ const leftBehind = (world: World, state: State): State => {
       const isEmpty =
         at.kind === "seat" &&
         drink !== undefined &&
-        !isDrunkFrom(state.guests, at.seat)
+        !isDrunkFrom(state, at.seat)
       if (!isGone && !isEmpty) return [id, glass]
       isSame = false
       return [id, isGone ? { at: { kind: "sink" as const } } : EMPTY(glass)]
@@ -242,16 +239,19 @@ const saidOver = ({ half }: Glass, had: number, { bar }: Config): LineId => {
 }
 
 /** Somebody who has been told that, and grumbles. */
-const cutOff = (guest: Guest, step: number): Guest => {
-  if (!guest.bar?.had) return guest
-  const { wants: _, since: __, ...visit } = guest.bar
-  void [_, __]
-  return {
-    ...guest,
-    bar: { ...visit, most: guest.bar.had },
-    says: { line: "barCutOff", since: step + 1 },
-  }
-}
+const cutOff = <T extends Pick<GameState, "guests" | "bar">>(
+  state: T,
+  id: string,
+  step: number,
+): T =>
+  withDrinker(state, id, ({ wants: _, since: __, ...visit }) => {
+    void [_, __]
+    if (!visit.had) return null
+    return {
+      bar: { ...visit, most: visit.had },
+      says: { line: "barCutOff", since: step + 1 },
+    }
+  })
 
 /** What somebody pays for a glass who has waited so many minutes for it, with the tip. */
 export const paidFor = (
@@ -288,32 +288,28 @@ const serve = <T extends Tapped>(
   before: Pick<GameState, "step" | "playFrom">,
   config: Config,
 ): T => {
-  const { bar, guests } = state
-  const guest = guests.find((each) => each.id === id)
-  const glass = bar?.glasses?.[glassId]
-  if (!bar || !glass?.drink || guest?.bar?.wants !== glass.drink) return state
-  if (guest.seat === undefined) return state
-  const { wants: _, since: __, ...visit } = guest.bar
-  void [_, __]
-  const had = (visit.had ?? 0) + 1
+  const who = drinkersIn(state).find((each) => each.id === id)
+  const glass = state.bar?.glasses?.[glassId]
+  if (!glass?.drink || who?.bar?.wants !== glass.drink) return state
+  if (who.seat === undefined) return state
+  const had = (who.bar.had ?? 0) + 1
   const now = Math.floor(timeAfter(before, config))
   const until = now + config.bar.drinks[glass.drink].lasts
-  const pays = paidFor(
-    glass,
-    waitedFor(guest, before.step, config),
-    had,
-    config,
-  )
-  const at = { kind: "seat", seat: guest.seat } as const
-  return {
-    ...state,
-    earned: withEarned(state, pays, todayOf(before, config)),
-    bar: { ...bar, glasses: { ...bar.glasses, [glassId]: { ...glass, at } } },
-    guests: withChanged(guests, id, (each) => ({
-      ...each,
+  const waited = waitedFor(who, before.step, config)
+  const pays = paidFor(glass, waited, had, config)
+  const at = { kind: "seat", seat: who.seat } as const
+  const served = withDrinker(state, id, ({ wants: _, since: __, ...visit }) => {
+    void [_, __]
+    return {
       bar: { ...visit, had, until },
       says: { line: saidOver(glass, had, config), since: before.step + 1 },
-    })),
+    }
+  })
+  const bar = served.bar!
+  return {
+    ...served,
+    earned: withEarned(state, pays, todayOf(before, config)),
+    bar: { ...bar, glasses: { ...bar.glasses, [glassId]: { ...glass, at } } },
   }
 }
 
@@ -326,13 +322,7 @@ export const tapBar = <T extends Tapped>(
   config: Config,
 ): T => {
   const { bar } = state
-  if (tap.kind === "lastOne")
-    return {
-      ...state,
-      guests: withChanged(state.guests, tap.guest, (guest) =>
-        cutOff(guest, before.step),
-      ),
-    }
+  if (tap.kind === "lastOne") return cutOff(state, tap.guest, before.step)
   if (!bar?.glasses) return state
   if (tap.kind === "serveDrink") return serve(state, tap, before, config)
   if (tap.kind === "clearGlass") {

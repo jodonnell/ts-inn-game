@@ -1102,6 +1102,8 @@ export type Townsperson = Readonly<{
   /** The seat they sit in or go to. They find it as they come into the bar. */
   seat?: string
   bar: NonNullable<Guest["bar"]>
+  /** What they say, and since which step. */
+  says?: Readonly<{ line: LineId; since: number }>
 }>
 
 /** What is served there. */

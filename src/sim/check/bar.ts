@@ -18,7 +18,7 @@ import {
   whole,
   type Is,
 } from "./is"
-import { placesIn } from "./places"
+import { isSaid, placesIn } from "./places"
 
 /** Whether data is what somebody has in the bar on an evening. */
 export const visitIn = ({ bar }: Config): Is<NonNullable<Guest["bar"]>> => {
@@ -49,6 +49,7 @@ const townIn = (world: World, config: Config): Is<Town> => {
       since: isStep,
       seat: maybe(keyOf(Object.fromEntries(seats))),
       bar: visitIn(config),
+      says: maybe(isSaid),
     }),
     ({ does, seat, bar }) =>
       (does === "comes" || (does === "leaves") === (seat === undefined)) &&

@@ -65,3 +65,22 @@ export const playUntil = (
   return states
 }
 export const last = (states: readonly GameState[]) => states.at(-1)!
+
+/** Somebody from the town who waits at the first stool, behind which ann stands. */
+export const waitingFromTown = (
+  change: Partial<Townsperson> = {},
+  start: GameState = emptyEvening({ minutes: opens + 60 }),
+): GameState => {
+  const [seat] = world.barSeats!
+  const who: Townsperson = {
+    ...{ id: "town-1-1", look: CONFIG.bar.town.looks.from, seat: seat.id },
+    ...{ place: seat.down, does: "sits", since: start.step },
+    bar: { day: SATURDAY, most: 3, wants: "whiskey", since: start.step },
+    ...change,
+  }
+  const town = {
+    ...{ random: 1, day: SATURDAY, came: 1, people: [who] },
+    next: SATURDAY * DAY + opens + 2 * 60,
+  }
+  return { ...start, bar: { ...start.bar!, town } }
+}

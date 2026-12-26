@@ -2,6 +2,7 @@ import { isBarOpen } from "./bar"
 import { barStationsIn, jobIdOf, workOnBar } from "./barStations"
 import { cleanGlasses, glassesOf, glassToWash, type BarTap } from "./barWork"
 import type { Config } from "./config"
+import { drinkersIn } from "./drinkers"
 import { isSpill } from "./mud"
 import { isInReach, isNear, nearest } from "./reach"
 import { seatWith } from "./seats"
@@ -68,10 +69,11 @@ const tapOf = (
   const bar = state.bar!
   const { serveReach, hands } = config.bar
   const held = glassesOf(bar, playerId)
-  const waiting = state.guests.flatMap((guest) => {
+  const sitting = drinkersIn(state)
+  const waiting = sitting.flatMap((guest) => {
     const glass = held.find(({ drink }) => drink && drink === guest.bar?.wants)
     const seat = seatWith(world, guest.seat)
-    if (!glass || !seat || guest.plan !== "sit") return []
+    if (!glass || !seat) return []
     const at = pointAt(seat.down)
     const tap = {
       kind: "serveDrink",
@@ -85,10 +87,10 @@ const tapOf = (
   const sink = barStationsIn(world).find(({ id }) => id === "glasses")
   if (held.length > 0 && sink && isInReach(place, sink, config))
     return { kind: "toBarSink" }
-  const more = state.guests.flatMap((guest) => {
+  const more = sitting.flatMap((guest) => {
     const { had = 0, most = 0 } = guest.bar ?? {}
     const seat = seatWith(world, guest.seat)
-    if (had === 0 || had >= most || !seat || guest.plan !== "sit") return []
+    if (had === 0 || had >= most || !seat) return []
     const at = pointAt(seat.down)
     const tap = { kind: "lastOne", guest: guest.id } as const
     return isNear(place, at, serveReach) ? [{ ...at, tap }] : []
