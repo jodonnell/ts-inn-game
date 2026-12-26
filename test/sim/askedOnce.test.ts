@@ -1,8 +1,11 @@
 import { expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { litterIn, luggageIn } from "@/src/sim/litter"
 import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
+import { middleOf, roomAt } from "@/src/sim/world"
+import { lyingAt, OWNER, SUITCASE } from "./withLuggage"
 
 /*
  * What there is more of in a bigger inn is gone through once, and not again while it is as it
@@ -52,4 +55,29 @@ it("says who has what as soon as it is so", () => {
   const litter = { ...game.litter, [id]: held }
   expect(allHeldOf(litter, ANN.id)).toEqual([[id, held]])
   expect(allHeldOf(litter, "bob")).toEqual([])
+})
+
+it("goes once through all things for what lies in a room", () => {
+  const { all: litter, seen } = watched(game.litter)
+  const { all: luggage, seen: seenLuggage } = watched({
+    [SUITCASE]: lyingAt(SUITCASE, world.desk),
+  })
+  const state = { ...game, litter, luggage }
+  const lobby = roomAt(world, world.desk)
+  expect(looksAgain(seen, () => litterIn(world, state, "room-3", CONFIG))).toBe(
+    0,
+  )
+  expect(
+    looksAgain(seenLuggage, () => luggageIn(world, state, lobby, CONFIG)),
+  ).toBe(0)
+  expect(luggageIn(world, state, lobby).map(({ id }) => id)).toEqual([SUITCASE])
+})
+
+it("says what lies in a room as soon as it does", () => {
+  const at = lyingAt(SUITCASE, world.desk)
+  const lobby = roomAt(world, middleOf(world.counter!.front))
+  const isThere = (luggage: typeof game.luggage) =>
+    luggageIn(world, { luggage }, lobby).length === 1
+  expect(isThere({ [SUITCASE]: at })).toBe(true)
+  expect(isThere({ [SUITCASE]: { kind: "carried", by: OWNER } })).toBe(false)
 })
