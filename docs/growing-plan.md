@@ -8,15 +8,16 @@ adds somebody to look after them, and what players do changes as the inn grows.
 
 ## Step 1: the east wing
 
-- [ ] 1.1 **A wing is data.** `wings` in `rooms.ts` lists each wing: where it joins the inn, its hallway, and its rooms,
-      with those that are boarded up as it opens. The map always has it. Until it is open, `isClosed` says so of all its
-      rooms, as it does of the kitchen and of rooms that the storm got into.
-- [ ] 1.2 **It is bought in the shop**, on the shelf for repairs. Building takes two days. Its door off the lobby is
+- [x] 1.1 **A wing is data.** `WINGS` in `rooms.ts` lists each wing: where it joins the inn, its hallway, and its rooms,
+      with those that are boarded up as it opens. The inn before that has none of its rooms: once a wing is open, the
+      world itself is a bigger one (`worldOf` in `wings.ts`), so no other rule needs to know about wings.
+- [x] 1.2 **It is bought in the shop**, on the shelf for repairs. Building takes two days. Its door off the lobby is
       boarded up until then, with a sheet over it and a note of the day on which it opens while they build.
-- [ ] 1.3 **Five rooms, 6 to 10.** Rooms 6, 7 and 8 open filthy, and are made up as any. Rooms 9 and 10 are boarded up, and
+- [x] 1.3 **Five rooms, 6 to 10.** Rooms 6, 7 and 8 open filthy, and are made up as any. Rooms 9 and 10 are boarded up, and
       repaired one after the other, as Rooms 4 and 5 are. _The user's numbers: 3 open, 2 boarded up._
-- [ ] 1.4 **Ten keys.** The wing has a rack of its own, on the wall to the left behind the desk.
-- [ ] 1.5 **A cleaner for the wing**, hired by the day as Lyle is. She makes up whole rooms, but only those of the wing.
+- [x] 1.4 **Ten keys.** The wing has a rack of its own, on the wall to the left behind the desk.
+- [x] 1.5 **A cleaner for the wing**, hired by the day as Lyle is: Ramona. She makes up whole rooms, but only those of the
+      wing.
 
 ## Decided
 

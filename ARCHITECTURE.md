@@ -854,6 +854,21 @@ is hired she has something to say about it, as of her extras (`tells`), and on t
 nothing else until noon (`gloat` in `grumbling.ts`).
 In the shop he is on the shelf of the staff, after what Sally can have (`kind: "hire"` in `waresFor`).
 
+### Wings, and who cleans them
+
+A wing is bought on the same shelf from the second evening on, and is built for some days (`wings.ts`). `innWorld` has no
+rooms of it, only what there is to know of each wing (`world.wings`), from the list `WINGS` in `rooms.ts`. `worldOf(world,
+state)` is the inn as a state has it: the same as long as no wing is open, and else a bigger one, which is made once. `tick`
+puts the new rooms into the state in the first step of the day on which a wing opens, and goes on in the bigger world. All
+that keeps a world for longer than a state asks `worldOf` again: the view builds its scene anew, and what is between two
+states is only drawn if both are of one world (`inOneWorld`). So rules never ask whether a room is built. A new wing is one
+more entry in `WINGS`, with prices for its rooms, a wall for its keys, and somebody to clean it.
+
+Who cleans a wing is hired by the day like Lyle (`hiring.ts`), from the evening before it opens on. They have an entry by
+their id in `CONFIG.cleaners` and one in the state (`cleaners`), and make up the rooms of their wing by the same housework as
+Sally (`cleaners.ts`, `housework.ts`), each as a `Worker` of their own pace. They come and go on the minute, so nothing about
+them is drawn by chance. `staffIn` (`staff.ts`) is whoever of the staff is there now, for all that people are in the way of.
+
 ### The kitchen
 
 It is boarded up like a closed room until the inn owns it. `kitchen` in the state is null until then, and has the day it
