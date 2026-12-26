@@ -7,15 +7,7 @@ import { isBedtime } from "@/src/sim/bedtime"
 import { ordersIn } from "@/src/sim/breakfast"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import {
-  cookedOn,
-  coursesOf,
-  isClean,
-  MADE_ON,
-  PAN,
-  trayOf,
-  traysLeft,
-} from "@/src/sim/cooking"
+import { cookedOn, isClean, PAN, trayOf, traysLeft } from "@/src/sim/cooking"
 import { hasCup } from "@/src/sim/cups"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
@@ -31,6 +23,7 @@ import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { keyCarriedBy } from "@/src/sim/keys"
 import { isRunning, type Machine } from "@/src/sim/laundry"
+import { coursesOf } from "@/src/sim/recipes"
 import { strippedIn, toStripIn } from "@/src/sim/linen"
 import {
   allCarriedBy,
@@ -55,7 +48,7 @@ import { isReserved } from "@/src/sim/reserved"
 import { innWorld } from "@/src/sim/rooms"
 import { isOrderOn } from "@/src/sim/serving"
 import { bodyOf, isAtFrontDesk, isInTalk } from "@/src/sim/standing"
-import type { Course, GameState, Guest, Player } from "@/src/sim/state"
+import type { Course, GameState, Guest, Player, Tray } from "@/src/sim/state"
 import { seenFrom } from "@/src/sim/stairs"
 import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
 import { waitsAt } from "@/src/sim/visit"
@@ -1181,6 +1174,8 @@ export class Bot {
         this.hasNoticed(state, `${guest} breakfast ${by}`),
     )
     const [next] = orders
+    // He cooks and washes up, and they carry.
+    const isChefIn = state.chef?.here !== undefined
     const eggs = how("eggs")
     const tray = Object.values(state.trays).find(
       (each) => each.kind === "carried" && each.by === me.id,
@@ -1193,6 +1188,12 @@ export class Bot {
     if (tray) {
       if (tray.used) {
         yield at("sink", "toWash")
+        return
+      }
+      // Where the chef had it, if whoever it is for has given up on it
+      if (isChefIn && !orders.some((order) => isOrderOn(order, tray))) {
+        if (isClean(tray)) yield at("trays", "returnTray")
+        else yield at("trash", "tipTray")
         return
       }
       // Whatever is left in the kitchen, as this is made already
@@ -1215,17 +1216,26 @@ export class Bot {
       }
       for (const course of coursesOf(next?.what ?? "both"))
         if (next && !tray[course] && how(course) === "good")
-          yield at(MADE_ON[course], "plate")
+          yield at(config.recipes[course].madeOn, "plate")
       if (isClean(tray)) yield at("trays", "returnTray")
       return
     }
     if (allCarriedBy(state, me.id).length > 0) return
+    // Whoever has just brought one takes along what was eaten off, on their way back.
+    const room = roomAt(inn, me.place)
+    if (room !== inn.kitchen && room !== "lobby")
+      yield* this.trays(state, ({ used }) => used === true)
+    if (isChefIn) {
+      yield* this.fromChef(state, orders)
+      return
+    }
     if (eggs === "burnt") yield at("cooker", "liftPan")
     const isAnyClean = traysLeft(state, config) > 0
     if (next) {
       const courses = coursesOf(next.what)
       const toCook = courses.filter((each) => how(each) === null)
-      for (const course of toCook) yield at(MADE_ON[course], "cook")
+      for (const course of toCook)
+        yield at(config.recipes[course].madeOn, "cook")
       if (toCook.length === 0 && isAnyClean) {
         if (courses.every((each) => how(each) === "good"))
           yield at("trays", "takeTray")
@@ -1245,16 +1255,37 @@ export class Bot {
         ...{ does: "breakfast", spots: pieces("sink"), holds: true },
         can: ({ hold }) => hold?.type === "dishes",
       }
-    const used = grounds.public.flatMap((room) =>
-      litterIn(inn, state, room, config)
-        .filter(({ id }) => Object.hasOwn(state.trays, id))
+    yield* this.trays(state, ({ for: whose }) => whose === undefined)
+  }
+
+  /** What there is to carry while the chef is there: what is ready, and what was eaten. */
+  private *fromChef(
+    state: GameState,
+    orders: readonly Readonly<{ guest: string }>[],
+  ): Generator<Target> {
+    const isWanted = ({ for: whose }: Tray, by: string) => whose === by
+    for (const { guest } of orders)
+      yield* this.trays(state, (tray) => isWanted(tray, guest))
+    yield* this.trays(state, ({ used }) => used === true)
+  }
+
+  /** Trays that lie about, or stand ready. */
+  private *trays(
+    state: GameState,
+    isSo: (tray: Tray) => boolean,
+  ): Generator<Target> {
+    const found = grounds.public.flatMap((room) =>
+      litterIn(inn, state, room, this.config)
+        .filter(
+          ({ id }) => Object.hasOwn(state.trays, id) && isSo(state.trays[id]),
+        )
         .map((lies) => ({ room, at: lies })),
     )
-    if (used.length > 0)
+    if (found.length > 0)
       yield {
-        ...{ does: "breakfast", spots: used },
+        ...{ does: "breakfast", spots: found },
         can: ({ tap }) =>
-          tap?.kind === "pickUp" && used.some(({ at }) => at.id === tap.id),
+          tap?.kind === "pickUp" && found.some(({ at }) => at.id === tap.id),
       }
   }
 

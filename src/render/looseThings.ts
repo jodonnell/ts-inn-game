@@ -1,13 +1,16 @@
-import { Mesh, Vector3, type BufferGeometry } from "three"
+import { type Group, Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
-import { PAN } from "@/src/sim/cooking"
+import { isAnyOn, PAN } from "@/src/sim/cooking"
+import { COURSES, eatenAtNight } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
 import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
+import { CHEF } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
+import { isOnPass } from "@/src/sim/pass"
 import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
 import { numberIdOf } from "@/src/sim/numbers"
@@ -36,7 +39,15 @@ import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
-import { burntInPan, leftOnTray, onTray, panShape, trayShape } from "./kitchen"
+import {
+  burntInPan,
+  COUNTER,
+  leftOnTray,
+  onTray,
+  panShape,
+  trayShape,
+} from "./kitchen"
+import { roomCard } from "./orderSlips"
 import { goodShape } from "./goods"
 import { lyingNumber } from "./doorSigns"
 import { keepsakeShape } from "./keepsakes"
@@ -55,7 +66,7 @@ import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
 import { toSpace } from "./space"
 import { toStanding } from "./stairs"
-import type { Stage } from "./stage"
+import { workedOut, type Stage } from "./stage"
 
 /*
  * What can lie on a floor or be carried: what lay about at first, bags, cups, trays, sheets,
@@ -93,20 +104,48 @@ export const spotOn = (
   reach: Math.max(width, height) / 2 / config.unitsPerTile,
 })
 
+/** What there can be several of, all of one shape. */
+type LooseKind = Readonly<{
+  shape: BufferGeometry
+  size: Size
+  fromHand?: Vector3 | null
+}>
+type LuggageOf = Readonly<{
+  /** The room on its tag, or null for none yet */
+  room: string | null
+  into: Group
+  meshes: Map<string, Mesh>
+  /** One for each that somebody has in hand at once */
+  suitcase: readonly LooseKind[]
+  holdall: readonly LooseKind[]
+  unpacked: Readonly<Record<"suitcase" | "holdall", LooseKind>>
+}>
+/** What there is for a room: what lies about in it at first, and what has its number on it. */
+export type LooseOfRoom = Readonly<{
+  things: readonly Readonly<{ thing: Litter; mesh: Mesh }>[]
+  number?: LooseKind & Readonly<{ id: string }>
+  luggage?: LuggageOf
+  /** The card on a tray that the chef has made ready for it. */
+  card?: LooseKind & Readonly<{ room: string }>
+  /** What there may be none of as it is first shown. */
+  spares: readonly BufferGeometry[]
+}>
+
 export const createLooseThings = (
-  { world, config, inn, material, meshOf, materialOf }: Stage,
+  stage: Stage,
   /** Where a key would be in the hand of someone who can be seen: see `Crowd`. */
   { handOf, trayOf }: Pick<Crowd, "handOf" | "trayOf">,
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
   {
-    hooks,
+    ofRooms,
     piecesOn,
   }: Readonly<{
-    /** The keys of rooms, for the tags of luggage and the numbers of the rooms. */
-    hooks: Hooks
+    /** What there is for each room that there is now: see `ofRoom`. */
+    ofRooms: () => readonly LooseOfRoom[]
     piecesOn: CartView["piecesOn"]
   }>,
 ) => {
+  const { config, inn, material, meshOf, materialOf } = stage
   const thingShapes = new Map<string, BufferGeometry>()
   /** One for all things of a kind, if they are of one size. */
   const thingShapeOf = (thing: Litter) => {
@@ -117,17 +156,6 @@ export const createLooseThings = (
     thingShapes.set(name, shape)
     return shape
   }
-  /**
-   * What can lie on a floor, wherever it is now: on a floor, in a room in view,
-   * or in the hand of whoever carries it, below any key.
-   */
-  const things = Object.values(world.rooms).flatMap((room) =>
-    room.litter.map((thing) => {
-      const mesh = meshOf(thingShapeOf(thing), thing.id)
-      inn.add(mesh)
-      return { thing, mesh }
-    }),
-  )
   /**
    * The bags taken out of bins, and the big ones out of cans, by their ids. They are
    * made during play, so each has a mesh only from when it is first seen, of one of two
@@ -149,12 +177,6 @@ export const createLooseThings = (
   const oldKeys = new Map<string, Mesh>()
   /** And for the numbers of rooms that are off their doors, each of its own shape. */
   const numbers = new Map<string, Mesh>()
-  const numberKinds = Object.fromEntries(
-    hooks.map((each) => [
-      numberIdOf(each.room),
-      { shape: lyingNumber(each), size: config.numbers.size },
-    ]),
-  )
   /** And for what a guest has given away, of which there is one each. */
   const keepsakes = new Map<string, Mesh>()
   const keepsakeKinds: Readonly<
@@ -244,15 +266,16 @@ export const createLooseThings = (
     mesh.scale.setScalar(index === undefined ? 1 : scaleInBasket(widest))
     if (at.kind === "floor") {
       const middle = { x: at.x + width / 2, y: at.y + height / 2 }
-      const room = roomAt(world, middle)
+      const room = roomAt(stage.world, middle)
       mesh.visible = maps.includes(room)
       mesh.material = materialOf(room)
       mesh.castShadow = room === own
       mesh.rotation.y = 0
-      const isOnBed = beds.some((bed) => isOn(middle, bed))
-      const isUp = id === BOX && isOnDesk(world, at, config)
-      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : 0
-      mesh.position.copy(toStanding(world, middle, from, config))
+      const isOnBed = beds().some((bed) => isOn(middle, bed))
+      const isUp = id === BOX && isOnDesk(stage.world, at, config)
+      const isReady = fromHand === null && isOnPass(stage.world, at, config)
+      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : isReady ? COUNTER : 0
+      mesh.position.copy(toStanding(stage.world, middle, from, config))
       return
     }
     const tray =
@@ -285,6 +308,7 @@ export const createLooseThings = (
   const holderOf = (by: string) => {
     if (by === SALLY) return "maid"
     if (Object.hasOwn(config.cleaners, by)) return "cleaner"
+    if (by === CHEF) return "chef"
     return guestIds.has(by) ? "guest" : "player"
   }
 
@@ -296,21 +320,19 @@ export const createLooseThings = (
       areaRound(config.leaks.bucketSize, config),
     ),
   )
-  const beds = Object.values(world.rooms).flatMap(({ fixtures }) =>
-    fixtures.filter(({ type }) => type === "bed"),
+  const beds = workedOut(stage, ({ rooms }) =>
+    Object.values(rooms).flatMap(({ fixtures }) =>
+      fixtures.filter(({ type }) => type === "bed"),
+    ),
   )
 
-  /** What there can be several of, all of one shape. */
-  type LooseKind = Readonly<{
-    shape: BufferGeometry
-    size: Size
-    fromHand?: Vector3 | null
-  }>
   type LooseThings = Readonly<{
     loose: Readonly<Record<string, Loose | Luggage>>
     /** Their meshes by their ids */
     meshes: Map<string, Mesh>
     kindOf: (id: string) => LooseKind
+    /** Where they go, if not in the inn as all others */
+    into?: Group
   }>
   const bagKind: LooseKind = { shape: shapeOfBag, size: config.bagSize }
   const bigBagKind: LooseKind = {
@@ -331,9 +353,9 @@ export const createLooseThings = (
     ]),
   )
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
-  /** Luggage by the room of its guest, or none yet, as that is on its tag. */
   const { sizes, pieces } = config.luggage
-  const luggage = [null, ...hooks].map((hook) => {
+  /** The luggage of the guest of a room, or of one who has none yet, as that is on its tag. */
+  const luggageFor = (hook: Hooks[number] | null, into: Group): LuggageOf => {
     const unpackedOf = (kind: keyof typeof sizes): LooseKind => {
       const size = sizes[kind]
       const shape = luggageShape(kind, areaRound(size, config), hook, true)
@@ -349,7 +371,7 @@ export const createLooseThings = (
       }))
     }
     return {
-      room: hook?.room ?? null,
+      ...{ room: hook?.room ?? null, into },
       meshes: new Map<string, Mesh>(),
       suitcase: kindFor("suitcase", SUITCASE_FROM_HAND),
       holdall: kindFor("holdall", HOLDALL_FROM_HAND),
@@ -358,7 +380,50 @@ export const createLooseThings = (
         holdall: unpackedOf("holdall"),
       },
     }
-  })
+  }
+  const spareLuggage = ({ suitcase, holdall, unpacked }: LuggageOf) => [
+    suitcase[0].shape,
+    holdall[0].shape,
+    unpacked.suitcase.shape,
+    unpacked.holdall.shape,
+  ]
+  const ofNobody = luggageFor(null, inn)
+  const ofRoom = (
+    { world, inn: into }: Pick<Stage, "world" | "inn">,
+    map: string,
+    /** Where its key hangs, if it has one. */
+    hook: Hooks[number] | undefined,
+  ): LooseOfRoom => {
+    /**
+     * What can lie on a floor, wherever it is now: on a floor, in a room in view,
+     * or in the hand of whoever carries it, below any key.
+     */
+    const things = world.rooms[map].litter.map((thing) => {
+      const mesh = meshOf(thingShapeOf(thing), thing.id)
+      into.add(mesh)
+      return { thing, mesh }
+    })
+    const number = hook && {
+      id: numberIdOf(hook.room),
+      ...{ shape: lyingNumber(hook), size: config.numbers.size },
+    }
+    const luggage = hook && luggageFor(hook, into)
+    const guestRoom = Object.hasOwn(world.guestRooms, map)
+      ? world.guestRooms[map]
+      : undefined
+    const card = guestRoom && {
+      ...{ room: map, shape: roomCard(guestRoom.keySlot.label) },
+      ...{ size: config.breakfast.traySize, fromHand: null },
+    }
+    return {
+      ...{ things, number, luggage, card },
+      spares: [
+        ...(number ? [number.shape] : []),
+        ...(card ? [card.shape] : []),
+        ...(luggage ? spareLuggage(luggage) : []),
+      ],
+    }
+  }
   /** Shows a piece of luggage on the cart, if that is in view. */
   const showOnCart = (mesh: Mesh, piece: OnCart | undefined, own: string) => {
     mesh.visible = piece !== undefined
@@ -370,15 +435,18 @@ export const createLooseThings = (
     mesh.castShadow = room === own
   }
   const luggageThings = (state: GameState): LooseThings[] =>
-    luggage.map(({ room, meshes, unpacked, ...kinds }) => ({
+    [
+      ofNobody,
+      ...ofRooms().flatMap(({ luggage }) => (luggage ? [luggage] : [])),
+    ].map(({ room, meshes, into, unpacked, ...kinds }) => ({
       loose: Object.fromEntries(
         Object.entries(state.luggage).filter(
           ([id]) => roomOnTag(state, id) === room,
         ),
       ),
-      meshes,
+      ...{ meshes, into },
       kindOf: (id) => {
-        if (isUnpacked(world, state, id, config))
+        if (isUnpacked(stage.world, state, id, config))
           return unpacked[luggageKindOf(id)]
         const at = state.luggage[id]
         const piece = pieceOf(id)
@@ -403,28 +471,46 @@ export const createLooseThings = (
   const trayParts = [
     // Who carries the pan has its handle to them.
     partOf(panShape().rotateY(Math.PI), (_, id) => id === PAN),
-    partOf(burntInPan(), ({ eggs }, id) => id === PAN && eggs !== undefined),
+    partOf(burntInPan(), (pan, id) => id === PAN && isAnyOn(pan)),
     wholeTrays,
     ofTray(leftOnTray(), ({ used }) => used === true),
-    ...(["toast", "eggs"] as const).flatMap((course) =>
+    ...COURSES.flatMap((course) =>
       (["good", "burnt"] as const).map((how) =>
         ofTray(onTray[course](how), (tray) => tray[course] === how),
       ),
     ),
   ]
+  /** The cards on trays that the chef has made ready, each with the number of a room. */
+  const cards = new Map<string, Mesh>()
+  const cardThings = ({ trays, guests }: GameState): LooseThings => {
+    const rooms = new Map<string, string>()
+    const loose: Record<string, Loose> = {}
+    for (const [id, tray] of Object.entries(trays)) {
+      const room = guests.find((guest) => guest.id === tray.for)?.room
+      if (!room) continue
+      rooms.set(`card of ${id}`, room)
+      loose[`card of ${id}`] = tray
+    }
+    return {
+      loose,
+      meshes: cards,
+      kindOf: (id) =>
+        ofRooms().find(({ card }) => card?.room === rooms.get(id))!.card!,
+    }
+  }
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
    * and loses it once it is gone.
    */
   const showLoose = (
-    { loose, meshes, kindOf }: LooseThings,
+    { loose, meshes, kindOf, into = inn }: LooseThings,
     maps: readonly string[],
     own: string,
     onCart: ReturnType<typeof piecesOn>,
   ) => {
     for (const [id, mesh] of meshes) {
       if (Object.hasOwn(loose, id)) continue
-      inn.remove(mesh)
+      into.remove(mesh)
       meshes.delete(id)
     }
     for (const id in loose) {
@@ -433,7 +519,7 @@ export const createLooseThings = (
       if (!mesh) {
         mesh = meshOf(shape, id)
         meshes.set(id, mesh)
-        inn.add(mesh)
+        into.add(mesh)
       }
       mesh.geometry = shape
       if (loose[id].kind === "onCart") showOnCart(mesh, onCart.get(id), own)
@@ -448,7 +534,7 @@ export const createLooseThings = (
       if (guest.cheese?.does === "eats") {
         const tray: Tray = {
           ...{ kind: "carried", by: guest.id },
-          ...{ toast: "good", eggs: "good" },
+          ...eatenAtNight(config),
         }
         return { ...all, trays: { ...all.trays, [id]: tray } }
       }
@@ -485,13 +571,15 @@ export const createLooseThings = (
       ),
       ...{ meshes, kindOf: () => kind },
     })),
+    cardThings(state),
     {
       ...{ loose: state.oldKeys, meshes: oldKeys },
       kindOf: (id) => oldKeyKinds.get(id)!,
     },
     {
       ...{ loose: state.numbers, meshes: numbers },
-      kindOf: (id) => numberKinds[id],
+      kindOf: (id) =>
+        ofRooms().find(({ number }) => number?.id === id)!.number!,
     },
     {
       ...{ loose: state.buckets, meshes: buckets },
@@ -529,9 +617,9 @@ export const createLooseThings = (
    */
   const show = (state: GameState, maps: readonly string[], own: string) => {
     showBaskets(state)
-    for (const { thing, mesh } of things) {
-      showThing(mesh, thing.id, state.litter[thing.id], thing, maps, own)
-    }
+    for (const { things } of ofRooms())
+      for (const { thing, mesh } of things)
+        showThing(mesh, thing.id, state.litter[thing.id], thing, maps, own)
     const onCart = piecesOn(state)
     guestIds = new Set(state.guests.map(({ id }) => id))
     for (const each of looseIn(withStolen(state)))
@@ -543,7 +631,9 @@ export const createLooseThings = (
     const spotOf = (at: Whereabouts, size: Size) =>
       at.kind === "floor" ? [spotOn(at, size, config)] : []
     return [
-      ...things.flatMap(({ thing }) => spotOf(state.litter[thing.id], thing)),
+      ...ofRooms().flatMap(({ things }) =>
+        things.flatMap(({ thing }) => spotOf(state.litter[thing.id], thing)),
+      ),
       ...looseIn(state).flatMap(({ loose, kindOf }) =>
         Object.entries(loose).flatMap(([id, at]) =>
           spotOf(at, kindOf(id).size),
@@ -553,7 +643,7 @@ export const createLooseThings = (
   }
 
   return {
-    ...{ show, spotsOnFloors },
+    ...{ ofRoom, show, spotsOnFloors },
     /** What a tray is drawn as, once it has been. */
     trayOn: (id: string) => wholeTrays.meshes.get(id),
     /** What there may be none of as play starts. */
@@ -564,14 +654,8 @@ export const createLooseThings = (
       ...[...linens, ...closetTowels, ...trayParts].map(
         ({ kind }) => kind.shape,
       ),
-      ...luggage.flatMap(({ suitcase, holdall, unpacked }) => [
-        suitcase[0].shape,
-        holdall[0].shape,
-        unpacked.suitcase.shape,
-        unpacked.holdall.shape,
-      ]),
+      ...spareLuggage(ofNobody),
       ...[...oldKeyKinds.values()].map(({ shape }) => shape),
-      ...Object.values(numberKinds).map(({ shape }) => shape),
       ...Object.values(keepsakeKinds).map(({ shape }) => shape),
     ],
   }

@@ -17,7 +17,8 @@ const STEPS_PER_TILE = 1.7
 const SIZE = 1.4
 
 /** The hen, and the eggs of hers that lie about, as far as they are in view. */
-export const createHenView = ({ world, config, inn, meshOf }: Stage) => {
+export const createHenView = (stage: Stage) => {
+  const { config, inn, meshOf } = stage
   const shapes = {
     ...{ body: henBody(), head: henHead(), leg: henLeg(), egg: eggShape() },
   }
@@ -34,7 +35,7 @@ export const createHenView = ({ world, config, inn, meshOf }: Stage) => {
   hen.scale.setScalar(SIZE)
   hen.visible = false
   inn.add(hen)
-  const follow = createTrack(world, config)
+  const follow = createTrack(stage, config)
 
   /** They are used again and again, for whatever eggs there are. */
   const eggs: Mesh[] = []
@@ -46,7 +47,7 @@ export const createHenView = ({ world, config, inn, meshOf }: Stage) => {
   }
   const showEggs = ({ hen }: GameState, shown: readonly string[]) => {
     const here = (hen?.eggs ?? []).filter(({ place }) =>
-      shown.includes(roomAt(world, place)),
+      shown.includes(roomAt(stage.world, place)),
     )
     here.forEach(({ place }, i) => {
       const { x, z } = toSpace(place, 0, config)
@@ -74,7 +75,7 @@ export const createHenView = ({ world, config, inn, meshOf }: Stage) => {
       showEggs(current, shown)
       const bird = current.hen?.bird
       hen.visible =
-        bird !== undefined && shown.includes(roomAt(world, bird.place))
+        bird !== undefined && shown.includes(roomAt(stage.world, bird.place))
       if (!bird) return
       const from = previous.hen?.bird?.place ?? bird.place
       const { x, z, heading, walked, pace } = follow(

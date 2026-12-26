@@ -4,6 +4,7 @@ import { extrasIn } from "@/src/sim/extras"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { Digs, Does } from "./bot"
+import { printChef } from "./chef"
 import {
   beginGame,
   beginSecondDay,
@@ -28,6 +29,8 @@ import { printSaturday } from "./saturday"
  *                              the first evening it can be on
  *   events [names] [seeds]     what each event of later days costs, on a day with nothing
  *                              else against the same day without it
+ *   chef [orders] [seeds]      what the chef brings in on a day, by how many breakfasts are
+ *                              ordered, as "2-6": see chef.ts
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -44,6 +47,7 @@ import { printSaturday } from "./saturday"
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
  *   --cap=180           the mortgage of a day never gets higher than this. There is no such
  *                       rule: the count lets them off the rest each morning
+ *   --wings=2           with so many wings open, of 5 rooms each: only for `chef`
  *   --json=file         all that was counted, besides
  *   --at-once=4         so many games side by side, each in a process of its own: only on a
  *                       computer that nobody else works on
@@ -364,6 +368,14 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
   const kinds = (Object.keys(PLAYERS) as PlayerKind[]).filter(
     (each) => flag("player").length === 0 || flag("player").includes(each),
   )
+  if (what === "chef") {
+    const [least, most] = (which ?? "1-6").split("-").map(Number)
+    const counts = Array.from(
+      { length: (most ?? least) - least + 1 },
+      (_, i) => least + i,
+    )
+    return printChef(kinds, counts, all)
+  }
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
   const [digs] = flag("digs") as Digs[]

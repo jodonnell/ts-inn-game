@@ -4,7 +4,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
-import { LYLE } from "@/src/sim/hiring"
+import { CHEF, LYLE } from "@/src/sim/hiring"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { stockOf, type Stock } from "@/src/sim/junk"
@@ -106,8 +106,8 @@ const ownFor = (money: number) =>
   itemsIn(CONFIG)
     .filter((id) => CONFIG.shop[id].price <= money)
     .toSorted((one, other) => CONFIG.shop[one].price - CONFIG.shop[other].price)
-/** What Sally is paid more for, and Lyle, who both cost nothing at once. */
-const STAFF = [...extrasIn(CONFIG), LYLE]
+/** What Sally is paid more for, and Lyle and the chef, who all cost nothing at once. */
+const STAFF = [...extrasIn(CONFIG), LYLE, CHEF]
 /** And what the cellar gave is sold by this, while there is any that no repair needs. */
 const SELL = "sellJunk"
 

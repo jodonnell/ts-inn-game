@@ -118,6 +118,8 @@ export type Loop =
   | "frying"
   /** and what they sound like from when they are ready. */
   | "sizzle"
+  /** The knife of the chef on his board. */
+  | "chopping"
   /** The teeth that make the noises of a séance. */
   | "chatter"
   /** The air outdoors when it doesn't rain, */
@@ -206,7 +208,7 @@ const createEarsIn = ({
   const hearBox = createBoxEars({ world, listener, play, config })
   const hearKnock = createKnockEars(listener, play)
   const hearMunching = createMunchEars(listener, play)
-  const { panHeard, hearKitchen } = createKitchenEars({
+  const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
     ...{ world, listener, play, config },
   })
   const hearSign = createSignEars({ world, listener, play })
@@ -384,6 +386,7 @@ const createEarsIn = ({
     const pan = isSilent || isNight(state) ? null : panHeard(state)
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)
+    loop("chopping", pan ? choppingHeard(state) : 0)
     loop("chatter", isSilent ? 0 : teethHeard(state))
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {

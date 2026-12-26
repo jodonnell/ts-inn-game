@@ -101,20 +101,9 @@ export const WISHES = {
     /** and so many after it they give up on it. */
     // 38 seconds
     givesUpAfter: 60,
-    /**
-     * For how many minutes each is on until it is done, and how many more until it
-     * burns, which toast never does: see cooking.ts.
-     */
-    // 10 seconds, and 17 and 12 more
-    cooks: {
-      toast: { takes: 16, burnsAfter: null },
-      eggs: { takes: 28, burnsAfter: 20 },
-    },
     /** After how many minutes on a tray it is cold. */
     // 28 seconds. The way to the furthest room takes 16, or 10 for who runs
     coldAfter: 45,
-    /** What each costs, on the bill of who gets it. */
-    prices: { toast: 15, eggs: 20 },
     /** For how many minutes a guest eats, before they put the tray out of their room. */
     // 19 seconds
     eats: 30,

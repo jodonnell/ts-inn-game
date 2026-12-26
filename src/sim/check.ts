@@ -31,13 +31,14 @@ import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
 import { trayIdsOf } from "./cooking"
+import { perCourse } from "./recipes"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
 import type {
-  Course,
   Fire,
   GameState,
   Kitchen,
+  Portions,
   Payment,
   WrongHook,
   Tip,
@@ -76,10 +77,7 @@ const bedsOf = (world: World) =>
   )
 
 /** So many portions of each that breakfast is made of. */
-const isFood = recordOf<Readonly<Record<Course, number>>>({
-  toast: whole(0, 100),
-  eggs: whole(0, 100),
-})
+const isFood = recordOf<Portions>(perCourse(() => maybe(whole(0, 100))))
 
 /** Whether it is something that the parrot repeats. */
 const isRepeated: Is<LineId> = (data): data is LineId =>
@@ -192,8 +190,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     kitchen: orNull(
       recordOf<Kitchen>({
         opensOn: isDay,
-        toast: maybe(isStep),
-        eggs: maybe(isStep),
+        ...perCourse(() => maybe(isStep)),
         eaten: maybe(
           where(
             areOf(

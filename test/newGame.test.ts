@@ -853,6 +853,12 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
+  it("begins as the chef comes in, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
+    await start()
+    expect(stateNow()!.chef?.here).toBeDefined()
+  })
+
   it.each([
     "not-speaking",
     "tour-bus",

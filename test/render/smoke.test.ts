@@ -15,7 +15,7 @@ const LOBBY = roomAt(inn, inn.desk)
 const { most, drivesOut } = CONFIG.smoke
 
 describe("the smoke in the lobby", () => {
-  const view = createSmokeView(inn, CONFIG)
+  const view = createSmokeView({ world: inn }, CONFIG)
   afterAll(view.dispose)
   const smoky = (thick: number): GameState => ({
     ...gameWith({}),
@@ -61,7 +61,13 @@ describe("what those have on whom it drives out", () => {
     tools: () => ({
       parts: {
         ...{ mop: tool(), plunger: tool(), duster: tool() },
-        ...{ hammer: tool(), sledge: tool(), log: tool(), poker: tool() },
+        ...{
+          hammer: tool(),
+          sledge: tool(),
+          log: tool(),
+          poker: tool(),
+          knife: tool(),
+        },
       },
       drops: [],
     }),

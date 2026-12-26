@@ -18,8 +18,8 @@ import { playerOf, PRESS } from "./states"
  * See cooking.ts.
  */
 
-const { takes, burnsAfter } = CONFIG.breakfast.cooks.eggs
-const BURNT = stepsIn(takes + burnsAfter, CONFIG) + 1
+const [{ takes, burnsAfter }] = CONFIG.recipes.eggs.steps
+const BURNT = stepsIn(takes + burnsAfter!, CONFIG) + 1
 
 const canDo = (state: GameState, id = "ann") =>
   interactionsOf(world, state, playerOf(state, id), CONFIG)

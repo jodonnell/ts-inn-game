@@ -2,10 +2,11 @@ import { speedInShoes } from "@/src/sim/shop"
 import type { CleanerId, Config } from "@/src/sim/config"
 import { paceOf } from "@/src/sim/hangovers"
 import type { Guest, Player } from "@/src/sim/state"
-import { middleOf, type Point, type World } from "@/src/sim/world"
+import { middleOf, type Point } from "@/src/sim/world"
 import type { Who } from "./doing"
 import { apartOnStairs } from "./stairs"
 import { distance, goRound, turnTowards } from "./smoothing"
+import type { Here } from "./stage"
 
 /*
  * How people get about as they are drawn: where they are, how far they have walked and
@@ -47,13 +48,15 @@ export const face = (was: Moving, { x, y }: Point, from: Point) => {
   was.wanted = Math.atan2(x - from.x, y - from.y)
 }
 
-export const createMoving = (world: World, config: Config) => {
+export const createMoving = (here: Here, config: Config) => {
   const tilesBetween = (from: Point, to: Point) =>
     Math.hypot(to.x - from.x, to.y - from.y) / config.unitsPerTile
 
   /** Whoever comes in through a door faces away from it, into the room. */
   const headingFrom = (before: string, room: string) => {
-    const door = world.rooms[room].doors.find((each) => each.to.room === before)
+    const door = here.world.rooms[room].doors.find(
+      (each) => each.to.room === before,
+    )
     return HEADINGS[door?.facing ?? "south"]
   }
 
@@ -62,7 +65,7 @@ export const createMoving = (world: World, config: Config) => {
     /** How many tiles it is from here to the nearest door of the room. */
     toDoor: (room: string, from: Point) =>
       Math.min(
-        ...world.rooms[room].doors.map((door) =>
+        ...here.world.rooms[room].doors.map((door) =>
           tilesBetween(middleOf(door), from),
         ),
       ),
@@ -77,6 +80,7 @@ export const createMoving = (world: World, config: Config) => {
       if (kind === "handyman") return config.handyman.speed
       if (kind === "cleaner")
         return config.cleaners[person.id as CleanerId].speed
+      if (kind === "chef") return config.chef.speed
       if (kind === "inspector") return config.inspector.speed
       if (kind === "visitor" || kind === "valuer" || kind === "fighter")
         return came
@@ -102,7 +106,7 @@ export const createMoving = (world: World, config: Config) => {
       isOwnWay = false,
     ): boolean {
       const before = was.seen
-      const apart = apartOnStairs(world, before.room, reached.room)
+      const apart = apartOnStairs(here.world, before.room, reached.room)
       // Past the middle of stairs they go on from the same step in the next room.
       if (apart) {
         const over = <T extends Point>(at: T): T => ({
@@ -161,7 +165,9 @@ export const createMoving = (world: World, config: Config) => {
       const most = passed * config.stepsPerSecond * config.playerSpeed + gone
       const wasBeside = distance(was.own, was.at) > 0
       const at =
-        wasBeside || beside ? goRound(world, was.at, to, most, config) : own
+        wasBeside || beside
+          ? goRound(here.world, was.at, to, most, config)
+          : own
       // They turn that way, and have nothing in hand until they are there.
       const isStepping = !isWalking && !isReaching && distance(at, to) > 0
       if (isStepping) {

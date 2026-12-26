@@ -3,6 +3,7 @@ import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { Dish, GameState } from "@/src/sim/state"
+import { growthOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { FIGURES } from "./keys"
@@ -340,6 +341,45 @@ const drawnSlip = ({ number, what, time, isLate, width, height }: Slip) => {
   ] satisfies Drawn[]
 }
 
+/** How large the card on a tray is that is ready, and how far it leans back. */
+const CARD = { width: 0.4, height: 0.3, leans: 0.35 }
+
+/** A card with the number of a room, that stands at the back of its tray. */
+export const roomCard = (number: string): BufferGeometry => {
+  const { width, height, leans } = CARD
+  const part = { x: 0, up: 0, wide: 0.86 * width, tall: 0.74 * height }
+  const drawn = [
+    { corners: rectangle([0, 0], width, height), color: PAPER.fresh, out: 0 },
+    // Its back
+    {
+      corners: rectangle([0, 0], width, height).toReversed(),
+      ...{ color: PAPER.fresh, out: -0.004 },
+    },
+    { corners: written(number, part), color: INK.fresh, out: 0.006 },
+  ]
+  const color = new Color()
+  const [places, colors, normals]: number[][] = [[], [], []]
+  for (const { corners, color: hex, out } of drawn) {
+    color.set(hex)
+    for (const [x, y] of corners) {
+      places.push(x, y, out)
+      colors.push(color.r, color.g, color.b)
+      normals.push(0, 0, out < 0 ? -1 : 1)
+    }
+  }
+  const list = (all: number[]) => new BufferAttribute(new Float32Array(all), 3)
+  return new BufferGeometry()
+    .setAttribute("position", list(places))
+    .setAttribute("normal", list(normals))
+    .setAttribute("color", list(colors))
+    .setAttribute(
+      "surface",
+      new BufferAttribute(new Float32Array((places.length / 3) * 4), 4),
+    )
+    .rotateX(-leans)
+    .translate(0, height / 2 + 0.05, -0.2)
+}
+
 /** The most corners that one takes: with both on it, and the figures with most strokes. */
 const cornersOf = (slip: Slip) =>
   drawnSlip(slip).reduce((sum, { corners }) => sum + corners.length, 0)
@@ -351,10 +391,8 @@ const FULLEST: Slip = {
 const SLEEP_IN = 2
 
 /** Shows them on the wall of the kitchen. They are drawn anew only when an order changes. */
-export const createSlipsView = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
-  room: string,
-) => {
+export const createSlipsView = (stage: Stage, room: string) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
   const { group } = roomOf(room)
   const own = materialOf(room)
   const { x: west } = areaOf(world.rooms[room], config)
@@ -374,7 +412,11 @@ export const createSlipsView = (
   )
   group.add(meshOf(join(rails), "rails for slips", own))
 
-  const most = Object.keys(world.guestRooms).length * SLEEP_IN
+  // Also once the inn has grown, as this kitchen stays as it is then
+  const guestRooms = growthOf(world).map(
+    (inn) => Object.keys(inn.guestRooms).length,
+  )
+  const most = Math.max(...guestRooms) * SLEEP_IN
   const size = most * cornersOf(FULLEST)
   const listOf = (each: number) =>
     new BufferAttribute(new Float32Array(size * each), each)
@@ -397,7 +439,7 @@ export const createSlipsView = (
   const color = new Color()
   let shown = ""
   return (state: GameState) => {
-    const slips = slipsOf(world, state, config).slice(0, most)
+    const slips = slipsOf(stage.world, state, config).slice(0, most)
     mesh.visible = slips.length > 0
     const now = JSON.stringify(slips)
     if (now === shown) return

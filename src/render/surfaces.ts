@@ -2,6 +2,7 @@ import {
   DataArrayTexture,
   LinearFilter,
   LinearMipmapNearestFilter,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   RepeatWrapping,
   type Material,
@@ -100,9 +101,14 @@ const softLight = (strength: number) => /* glsl */ `
 export type Surfaces = Readonly<{
   /** For the rooms and everything in them. */
   material: Material
+  /** Can't be seen, but hides what is behind it. */
+  mask: Material
   /** Makes one for a person, as each needs their own: see `bendable.ts`. */
   makeMaterial: () => Material
-  /** Makes another like `material`, for what is only in one room. */
+  /**
+   * Makes another like `material`, for what is only in one room. It is freed by who asked
+   * for it, as that room may go before the inn does.
+   */
   roomMaterial: () => Material
   dispose: () => void
 }>
@@ -134,21 +140,21 @@ ${READ}
   return material
 }
 
+export const createMask = (): Material =>
+  new MeshBasicMaterial({ colorWrite: false })
+
 /** `stillHere` is called over and over while its patterns are painted: see `createGameView`. */
 export const createSurfaces = (stillHere?: () => void): Surfaces => {
   const patterns = createPatterns(stillHere)
   const material = createMaterial(patterns)
-  const ofRooms: Material[] = []
+  const mask = createMask()
   return {
-    material,
+    ...{ material, mask },
     makeMaterial: () => createMaterial(patterns, ON_PEOPLE),
-    roomMaterial() {
-      const own = createMaterial(patterns)
-      ofRooms.push(own)
-      return own
-    },
+    roomMaterial: () => createMaterial(patterns),
     dispose() {
-      for (const each of [material, ...ofRooms]) each.dispose()
+      material.dispose()
+      mask.dispose()
       patterns.dispose()
     },
   }

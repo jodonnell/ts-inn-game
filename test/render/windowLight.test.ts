@@ -59,3 +59,16 @@ describe("the light of a neon sign", () => {
     expect(shader.uniforms.uNeon.value).toMatchObject({ r: 1, g: 0, b: 0 })
   })
 })
+
+describe("a material that is freed", () => {
+  it("isn't seen to any more, while others are", () => {
+    const windows = createWindowLight(1, ShaderChunk.lights_fragment_begin)
+    const [kept, freed] = [new MeshLambertMaterial(), new MeshLambertMaterial()]
+    for (const each of [kept, freed]) windows.light(each, {})
+    const before = freed.version
+    freed.dispose()
+    windows.setPlain(true)
+    expect(freed.version).toBe(before)
+    expect(kept.version).toBeGreaterThan(before)
+  })
+})

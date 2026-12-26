@@ -578,6 +578,16 @@ export const es: Language = {
     mortimerLaidOut: ["Lo he dejado todo dispuesto.", "Ni una queja."],
     mortimerIdle: ["Todo está en calma.", "Yo trabajaba en una morgue."],
     mortimerLeaves: ["Han quedado muy naturales.", "Descansen."],
+    chefComes: ["Que nadie toque mi sartén."],
+    chefPraisesEggs: ["Mira ese huevo.", "Me dan ganas de llorar."],
+    chefCalls: ["¡Desayuno!", "No va a subir él solito."],
+    chefWantsWay: ["¡Fuera de mi cocina!", "O al menos, de en medio."],
+    chefInsulted: ["Se han dejado la corteza.", "Me lo tomo a lo personal."],
+    chefFindsBurnt: ["¿Quién le ha hecho esto a un huevo?"],
+    chefEatsIt: ["¿Nadie lo quiere? Bien.", "Pues para mí."],
+    chefInDark: ["Total, yo cocino de oído."],
+    chefIdle: ["Nadie ha pedido nada.", "Ellos se lo pierden."],
+    chefLeaves: ["Os dejo la cocina limpia.", "A ver si la merecéis."],
     walksAroundIt: ["Entonces la rodeo."],
     inspectorComes: [
       "¡Inspección de sanidad!",
@@ -1382,6 +1392,7 @@ export const es: Language = {
     lyle: "Personal: Lyle",
     ramona: "Personal: Ramona",
     mortimer: "Personal: Mortimer",
+    auguste: "Personal: Auguste",
     fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
@@ -1452,7 +1463,12 @@ export const es: Language = {
     about: "Para telarañas y tablas. Si aparece.",
     letGo: "Despedir",
   },
-  cleaners: {
+  hands: {
+    auguste: {
+      name: "Auguste, chef",
+      about: "Prepara el desayuno. Tú lo subes.",
+      untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
+    },
     ramona: {
       name: "Ramona, gobernanta",
       about: "Limpia el ala nueva. Nunca llega tarde.",

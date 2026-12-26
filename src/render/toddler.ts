@@ -1,7 +1,7 @@
 import { Group, type Material } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt } from "@/src/sim/world"
 import { createTrack } from "./animalTrack"
 import { HEAD_SIZE, runningAt } from "./children"
 import { makeChild, TODDLER } from "./childShapes"
@@ -10,6 +10,7 @@ import type { Frame } from "./frame"
 import { makeReady, SHADED } from "./readyMesh"
 import { standing, type Stance } from "./stance"
 import { strideOf, walkAt } from "./stride"
+import type { Here } from "./stage"
 
 /*
  * The toddler who is on the run from bedtime, as they are drawn: one of the children,
@@ -49,7 +50,7 @@ const walkingAt = (walked: number, pace: number, isLed: boolean): Stance => {
 }
 
 export const createToddler = (
-  world: World,
+  here: Here,
   config: Config,
   makeMaterial: () => Material,
 ) => {
@@ -60,7 +61,7 @@ export const createToddler = (
   mesh.scale.setScalar(SIZE)
   mesh.visible = false
   group.add(mesh)
-  const follow = createTrack(world, config)
+  const follow = createTrack(here, config)
 
   return {
     group,
@@ -74,7 +75,8 @@ export const createToddler = (
       const { previous, current } = frame
       const { toddler } = current
       mesh.visible =
-        toddler !== undefined && shown.includes(roomAt(world, toddler.place))
+        toddler !== undefined &&
+        shown.includes(roomAt(here.world, toddler.place))
       if (!toddler) return
       const { place, does, by } = toddler
       const from = previous.toddler?.place ?? place

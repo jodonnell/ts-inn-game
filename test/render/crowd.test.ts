@@ -20,7 +20,7 @@ const base = createGame(innWorld, { seed: 1, players: [] })
 const makeCrowd = () => {
   const part = () => new Mesh(new BoxGeometry(), new MeshBasicMaterial())
   return createCrowd(
-    innWorld,
+    { world: innWorld },
     {
       material: () => new MeshBasicMaterial(),
       tools: () => ({
@@ -32,6 +32,7 @@ const makeCrowd = () => {
           sledge: { foot: part(), handle: part() },
           log: { foot: part(), handle: part() },
           poker: { foot: part(), handle: part() },
+          knife: { foot: part(), handle: part() },
         },
         drops: [],
       }),

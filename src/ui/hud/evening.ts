@@ -28,10 +28,18 @@ import {
   timeOf,
   type Clock,
 } from "@/src/sim/clock"
-import { cleanerPayOn, cleanersIn, hirePayOn } from "@/src/sim/hiring"
+import {
+  CHEF,
+  chefPayOn,
+  cleanerPayOn,
+  cleanersIn,
+  hirePayOn,
+  type Hand,
+  type LYLE,
+} from "@/src/sim/hiring"
 import { isCellarOpen } from "@/src/sim/cellar"
 import { isAnyLeft, stockOf, type Stock } from "@/src/sim/junk"
-import type { CleanerId, Config } from "@/src/sim/config"
+import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
 import { valuedOn } from "@/src/sim/valued"
@@ -114,8 +122,8 @@ export type MortgageHud = Readonly<{
   wages: number
   /** And for the handyman, if he was hired for it. */
   lyle: number
-  /** And for each who cleans a wing, of those who were. */
-  cleaners: readonly Readonly<{ id: CleanerId; pay: number }>[]
+  /** And for each who cleans a wing, and the chef, of those who were. */
+  hands: readonly Readonly<{ id: Exclude<Hand, typeof LYLE>; pay: number }>[]
   /** What the health inspector has fined the inn on that day. */
   fine: number
   before: number
@@ -143,15 +151,18 @@ export const mortgageFor = (
   const { before, due, pays, left } = eveningBill(state, day, config)
   const staff = wagesOf(state, day, config).today
   const lyle = Math.min(staff, hirePayOn(state, day, config))
-  const cleaners = cleanersIn(config)
-    .map((id) => ({ id, pay: cleanerPayOn(state, id, day, config) }))
-    .filter(({ pay }) => pay > 0)
-  const theirs = cleaners.reduce((sum, { pay }) => sum + pay, 0)
+  const hands = [
+    ...cleanersIn(config).map((id) => ({
+      ...{ id, pay: cleanerPayOn(state, id, day, config) },
+    })),
+    { id: CHEF, pay: chefPayOn(state, day, config) },
+  ].filter(({ pay }) => pay > 0)
+  const theirs = hands.reduce((sum, { pay }) => sum + pay, 0)
   const { today } = mortgageOf(state, day, config)
   const valued = Math.min(valuedOn(state, day, config), today)
   return {
     ...{ mortgage: today - valued, valued },
-    ...{ wages: Math.max(0, staff - lyle - theirs), lyle, cleaners },
+    ...{ wages: Math.max(0, staff - lyle - theirs), lyle, hands },
     fine: fineOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{

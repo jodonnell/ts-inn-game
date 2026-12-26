@@ -2357,6 +2357,23 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.7) Raw eggs fry low, ready ones sizzle higher from that moment on, and burnt ones hardly do. The toaster is heard in the
   lobby too, the pan only a little. Default: so.
 
+## The chef
+
+- He is Auguste, proud and quick to take offence, for $40 a day whether anybody orders or not. By the count that is what he
+  brings in with four breakfasts ordered: see "The chef" in `docs/money-count.md`. Default: so.
+- He never leaves the kitchen but to come and go. Players carry breakfast up and bring used trays back to the sink. Default: so.
+- He stays while a tray is still out, at noon at the latest, and sits on his stool then. His coffee comes only once all orders
+  are over. Default: so.
+- There are still three trays, and each is away for an hour or more. With many orders he waits for them, more than for
+  the cooker. Should he bring some of his own, or the shop sell more? Default: no.
+- Players can't put a tray down on the counter in front of him themselves, only pick up what is there. Default: so.
+- What he has made that nobody wants any more he eats himself, before it burns. A player's eggs that nobody ordered he leaves
+  alone. Default: so.
+- He never burns anything. A moment of drama over a pan of his own was left out, as it would cost players time.
+- The counter and the stool stand along the front wall of the kitchen. Who stood there in an older save is put beside them.
+- Another plan (`claude/menu`) makes the kitchen a tile deeper, with a counter along that wall too. Only `rooms.ts` says where
+  the pass and the stool are, so they can move, or a part of that counter can be the pass.
+
 ## Animals of later days
 
 - (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day

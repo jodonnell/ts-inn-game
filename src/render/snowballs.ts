@@ -17,7 +17,8 @@ const FROM = 1.05
 const TO = 0.75
 const RISES = 0.5
 
-export const createSnowballView = ({ world, config, inn, meshOf }: Stage) => {
+export const createSnowballView = (stage: Stage) => {
+  const { config, inn, meshOf } = stage
   const shape = lump([0, 0, 0], [RADIUS, RADIUS, RADIUS], 0xffffff)
   const balls: Mesh[] = []
   const addBall = () => {
@@ -45,7 +46,7 @@ export const createSnowballView = ({ world, config, inn, meshOf }: Stage) => {
     show({ previous, current, alpha }: Frame, maps: readonly string[]) {
       const now = previous.step + (current.step - previous.step) * alpha
       const here = inAir(current).filter(({ to }) =>
-        maps.includes(roomAt(world, to)),
+        maps.includes(roomAt(stage.world, to)),
       )
       here.forEach((ball, i) => {
         place(balls[i] ?? addBall(), ball, now)

@@ -1,9 +1,4 @@
-import {
-  BoxGeometry,
-  Mesh,
-  MeshBasicMaterial,
-  type BufferGeometry,
-} from "three"
+import { BoxGeometry, Mesh, type Material, type BufferGeometry } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isOnSteps } from "@/src/sim/stairs"
 import {
@@ -416,13 +411,15 @@ export const stairsShapes = (room: RoomMap, config: Config) =>
     ]
   })
 
-export const BELOW = "below"
-
 /**
  * What hides the lower end of stairs that go down, as the ground before a room does: nothing
  * of it is seen but that, so it is drawn before all else.
  */
-export const maskBelow = (room: RoomMap, config: Config): Mesh | null => {
+export const maskBelow = (
+  room: RoomMap,
+  config: Config,
+  mask: Material,
+): Mesh | null => {
   const down = room.stairs?.find(({ leads }) => leads === "down")
   if (!down) return null
   const { x, z, width, depth } = areaOf(room.floors[0], config)
@@ -437,8 +434,8 @@ export const maskBelow = (room: RoomMap, config: Config): Mesh | null => {
     -0.1 - deep / 2,
     z + depth + WALL_THICKNESS / 2,
   )
-  const mesh = new Mesh(shape, new MeshBasicMaterial({ colorWrite: false }))
-  mesh.name = BELOW
+  const mesh = new Mesh(shape, mask)
+  mesh.name = "below"
   mesh.renderOrder = -1
   return mesh
 }

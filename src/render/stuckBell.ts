@@ -39,22 +39,18 @@ const rays = (): BufferGeometry =>
   )
 
 /** The rays over the bell, if the inn has one. */
-export const createStuckBellView = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const area = bellAreaOf(world, config)
-  if (!area) return null
-  const room = roomAt(world, world.desk)
-  const mesh = meshOf(rays(), "ringing", materialOf(room))
+export const createStuckBellView = (stage: Stage, map: string) => {
+  const { config, roomOf, materialOf, meshOf } = stage
+
+  if (map !== roomAt(stage.world, stage.world.desk)) return undefined
+  const area = bellAreaOf(stage.world, config)
+  if (!area) return undefined
+  const mesh = meshOf(rays(), "ringing", materialOf(map))
   mesh.castShadow = false
   const { x, y, z } = toSpace(middleOf(area), TOPS.desk + BELL_HEIGHT, config)
   mesh.position.set(x, y, z)
   mesh.visible = false
-  roomOf(room).group.add(mesh)
+  roomOf(map).group.add(mesh)
   return ({ current, alpha }: Frame, isCalm: boolean) => {
     const { bell, players, step } = current
     const { every } = config.stuckBell.rings
@@ -64,7 +60,8 @@ export const createStuckBellView = ({
       bell !== null &&
       seconds < SHOWS &&
       !players.some(
-        (player) => jobOf(world, current, player, config)?.id === STUCK_BELL,
+        (player) =>
+          jobOf(stage.world, current, player, config)?.id === STUCK_BELL,
       )
     const grown = isCalm ? 1 : Math.min(1, (2 * seconds) / SHOWS)
     mesh.scale.setScalar(GROWS_FROM + (1 - GROWS_FROM) * grown)

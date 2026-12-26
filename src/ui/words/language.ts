@@ -2,7 +2,8 @@ import type { LetterId } from "@/src/sim/stories/letters"
 import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
-import type { CleanerId, ExtraId, InnItemId, ItemId } from "@/src/sim/config"
+import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
+import type { Hand, LYLE } from "@/src/sim/hiring"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
@@ -235,9 +236,12 @@ export type MortgageId =
   | "wages"
   | "fine"
   | "lyle"
-  | CleanerId
+  | HandId
   | "before"
   | "paid"
+
+/** Who is hired by the day, but for Lyle, who has more to be said of him. */
+export type HandId = Exclude<Hand, typeof LYLE>
 
 /** That the handyman is late on a day, or doesn't come, and on which day that is. */
 export type LyleNews = Readonly<{
@@ -444,9 +448,9 @@ export type Language = Readonly<{
   untilTakenBack: string
   /** The handyman, who is for hire there, and what he costs once he is hired. */
   lyle: Texts<LyleId>
-  /** The same for each who cleans a wing. */
-  cleaners: Readonly<
-    Record<CleanerId, Readonly<Record<"name" | "about" | "untilLetGo", string>>>
+  /** The same for each who cleans a wing, and the chef. */
+  hands: Readonly<
+    Record<HandId, Readonly<Record<"name" | "about" | "untilLetGo", string>>>
   >
   untilLetGo: string
   /** What he lets everybody know in the morning if he is late, or doesn't come. */
