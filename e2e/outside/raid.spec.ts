@@ -8,8 +8,8 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
 import { PLACES } from "@/src/outside/town/sim/map/places"
 import { TILE } from "@/src/outside/town/sim/place"
-import { test } from "./helpers/drawing"
-import { countPrograms } from "./helpers/programs"
+import { test } from "../helpers/drawing"
+import { countPrograms } from "../helpers/programs"
 
 const ROUNDS = { shells: 6, nails: 0 }
 /** Out in the town with a shotgun and a bandage, hurt, and with nobody about. */

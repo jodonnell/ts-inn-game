@@ -12,8 +12,8 @@ import type { Night } from "@/src/outside/town/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Point } from "@/src/sim/world"
-import { test } from "./helpers/drawing"
-import { countPrograms } from "./helpers/programs"
+import { test } from "../helpers/drawing"
+import { countPrograms } from "../helpers/programs"
 
 const PLAYERS = ["p1", "p2"] as const
 const evening = (players: readonly string[]): WholeState => {

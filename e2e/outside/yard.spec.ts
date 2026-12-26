@@ -1,7 +1,7 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test"
-import { test } from "./helpers/drawing"
-import { startNewGame } from "./helpers/newGame"
-import { countPrograms } from "./helpers/programs"
+import { test } from "../helpers/drawing"
+import { startNewGame } from "../helpers/newGame"
+import { countPrograms } from "../helpers/programs"
 
 const fighterOf = (page: Page, i = 0) =>
   page.evaluate(
