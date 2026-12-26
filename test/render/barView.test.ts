@@ -94,6 +94,18 @@ describe("the bar in the evening", () => {
     expect(drumsAfter(patience.tended - 5)).toBeGreaterThan(2 * calm)
   })
 
+  it("has who has fallen asleep lie with their head on what is before them", () => {
+    const { id } = start.guests[0]
+    const head = (visit: object) => {
+      const { scene } = show(waiting(start, 0, visit))
+      const { bones } = (find(scene as Scene, id) as SkinnedMesh).skeleton
+      return bones[JOINTS.indexOf("head")].getWorldPosition(new Vector3())
+    }
+    const awake = head({})
+    const asleep = head({ wants: undefined, since: undefined, asleep: true })
+    expect(asleep.y).toBeLessThan(awake.y - 0.05)
+  })
+
   it("fills the glass under the tap for as long as that is open, and then it runs over", () => {
     const area = barStationsIn(world).find(({ id }) => id === "beer")!
     const at = {

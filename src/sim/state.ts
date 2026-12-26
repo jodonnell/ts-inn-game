@@ -1,3 +1,4 @@
+import type { RegularId } from "./config/bar"
 import type {
   Nature,
   Condition,
@@ -1113,6 +1114,53 @@ export type Bar = Readonly<{
       >
     >
   >
+  /** Who comes there from the town. It is missing until the bar has been open: see townspeople.ts. */
+  town?: Town
+}>
+
+/** The people of the town on one evening in the bar: see townspeople.ts. */
+export type Town = Readonly<{
+  /** Random numbers of their own, so that nothing else that is drawn changes with them. */
+  random: number
+  /** The day of that evening, and how many have come on it. */
+  day: number
+  came: number
+  /** When the next may come, in minutes. */
+  next: number
+  /** How far word of the bar has got round, as an index of `come.byWord` in the config. */
+  word: number
+  /** How many of that evening went after a drink, or waited for one in vain. */
+  pleased?: number
+  vain?: number
+  /** Which of those who come again and again have come that evening. */
+  been?: readonly RegularId[]
+  /** Those who are about, also in the street. */
+  people: readonly Townsperson[]
+}>
+
+/** Somebody from the town, who is no guest, on their way to a drink, at it, or home. */
+export type Townsperson = Readonly<{
+  id: string
+  look: number
+  place: Place
+  through?: Guest["through"]
+  /** They come and look for a seat, sit there, get up, and go home. */
+  does: "comes" | "sits" | "rises" | "leaves"
+  /** The step since which they do that. */
+  since: number
+  /** The seat they sit in or go to. They find it as they come into the bar. */
+  seat?: string
+  bar: NonNullable<Guest["bar"]>
+  /** What they say, and since which step. */
+  says?: Readonly<{ line: LineId; since: number }>
+  /** They have had too much, and sing on their way home. */
+  tipsy?: Tipsy
+  /** They only get their bag, and come back in as a guest who hopes for a room. */
+  wantsRoom?: true
+  /** They come again and again: see townRegulars.ts. */
+  regular?: RegularId
+  /** The id of who they came with, if they are the second of two. */
+  with?: string
 }>
 
 /** What is served there. */

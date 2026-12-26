@@ -3,6 +3,7 @@ import { createEars, type Loop, type Sound } from "@/src/session/sounds"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { Bar, GameState } from "@/src/sim/state"
 import { evening, waiting } from "../sim/barNight"
+import { townIn, waitingFromTown } from "../sim/townNight"
 
 /*
  * What is heard of the bar: its guests, the jukebox, the glasses and what is made there.
@@ -41,6 +42,17 @@ describe("the bar", () => {
     expect(four).toBeGreaterThan(one!)
     const players = [{ ...full.players[0], place: world.desk }]
     expect(heardOf([{ ...full, players }]).loops.murmur).toBeLessThan(four!)
+  })
+
+  it("murmurs with people from the town too, who pay as well", () => {
+    const sits = waitingFromTown()
+    expect(heardOf([sits]).loops.murmur).toBeGreaterThan(0)
+    const [{ bar }] = townIn(sits)
+    const { wants: _, since: __, ...visit } = bar
+    void [_, __]
+    const paid = waitingFromTown({ bar: { ...visit, had: 1, until: 9000 } })
+    expect(heardOf([sits, next(paid)]).played).toContain("register")
+    expect(heardOf([paid, next(paid)]).played).not.toContain("register")
   })
 
   it("has the jukebox play while it is open, there is power, and somebody is in", () => {

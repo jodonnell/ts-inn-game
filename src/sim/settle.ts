@@ -36,6 +36,7 @@ import { meetOwner } from "./shoe"
 import { apologize } from "./shoeSorry"
 import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
+import { hushTown } from "./townspeople"
 import { tapTeeth } from "./teeth"
 import { hushFight, throwBack } from "./snowTaps"
 import { takeHold } from "./spareBed"
@@ -135,6 +136,7 @@ type Shared = Pick<
   | "clocks"
   | "choir"
   | "valuer"
+  | "valued"
   | "bat"
   | "dog"
   | "lockedIn"
@@ -279,6 +281,7 @@ export const settle = (
           return {
             ...current,
             guests: askToHush(current.guests, did, step + 1),
+            bar: hushTown(current.bar, did, step + 1),
           }
         case "scare":
         case "water":
@@ -467,6 +470,7 @@ export const settle = (
           return shooCat(current, did, state, config)
         case "serveDrink":
         case "lastOne":
+        case "sendHome":
         case "clearGlass":
         case "toBarSink":
           return tapBar(current, did, player.id, state, config)
@@ -548,6 +552,8 @@ export const settle = (
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
       ...(choir && { choir }),
       ...(state.valuer && { valuer: state.valuer }),
+      // The bill goes by it.
+      ...(state.valued && { valued: state.valued }),
       ...(state.dog && { dog: state.dog }),
       ...{ buckets, leaks },
       ...(state.seance && { seance: state.seance }),

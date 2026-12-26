@@ -112,6 +112,7 @@ import { withCupsLeft } from "./cups"
 import { stepToddler } from "./toddler"
 import { buyAnew, stepThief, stepThiefWaits } from "./thief"
 import { stepUnpacking } from "./unpacking"
+import { stepTown } from "./townspeople"
 import { stepToilets } from "./toilets"
 import { stepTrevor } from "./trevor"
 import { stepNotes } from "./reviewer"
@@ -344,6 +345,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepWashingUp(world, state, worked, config),
   (world, state, config, { worked }) =>
     stepBarWork(world, state, worked, config),
+  stepTown,
   (_, state, config, { worked }) => ({
     kitchen: stepPressing(state, worked, config),
   }),

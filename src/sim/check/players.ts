@@ -60,7 +60,7 @@ const SEARCH: Readonly<Record<SearchWordId, 0>> = {
 }
 const TIME: Readonly<Record<TimeId, 0>> = { clocksWentBack: 0 }
 const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
-  lastOne: 0,
+  ...{ lastOne: 0, timeToGoHome: 0 },
   ...{ keepItDown: 0, comeHereDog: 0, willTellTheWeather: 0 },
 }
 const HICCUP_WORDS: Readonly<Record<HiccupWordId, 0>> = {

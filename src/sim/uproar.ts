@@ -13,6 +13,7 @@ import type { GameState, Guest } from "./state"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
 import { lineSteps } from "./speech"
+import { withTown } from "./townSeen"
 import { partyAt } from "./weddingParty"
 
 /*
@@ -225,7 +226,7 @@ export const asSeen = (
   if (!isUproar && !state.choir && !state.wedding)
     return withStrangers(
       world,
-      withOwner(world, withCast(state), config),
+      withOwner(world, withTown(withCast(state)), config),
       config,
     )
   const before = known.get(state)
@@ -236,7 +237,11 @@ export const asSeen = (
         world,
         withOwner(
           world,
-          withParty(world, withChoir(withCast(state), config), config),
+          withParty(
+            world,
+            withChoir(withTown(withCast(state)), config),
+            config,
+          ),
           config,
         ),
         config,

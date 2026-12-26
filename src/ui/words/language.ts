@@ -73,6 +73,7 @@ export type TapHint =
         | "answerPhone"
         | "serveDrink"
         | "lastOne"
+        | "sendHome"
         | "clearGlass"
         | "toBarSink"
         | "greet"

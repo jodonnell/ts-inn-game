@@ -3,6 +3,7 @@ import { barStationsIn } from "@/src/sim/barStations"
 import { cleanGlasses, glassesOf } from "@/src/sim/barWork"
 import { timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
+import { drinkersIn } from "@/src/sim/drinkers"
 import type { Interactions } from "@/src/sim/interaction"
 import { isSpill } from "@/src/sim/mud"
 import { innWorld as inn } from "@/src/sim/rooms"
@@ -51,8 +52,9 @@ export function* tending(
   if (!isBarTime(timeOf(state, config), config)) return
   const off = config.bar.serveReach - config.reach
   const held = glassesOf(bar, me.id)
-  const asks = state.guests
-    .filter(({ plan, bar: visit }) => plan === "sit" && visit?.wants)
+  const sitting = drinkersIn(state)
+  const asks = sitting
+    .filter(({ bar: visit }) => visit?.wants)
     .toSorted((one, other) => one.bar!.since! - other.bar!.since!)
   const bySeat = (id: string | undefined): Spot[] => {
     const seat = seatWith(inn, id)
@@ -94,6 +96,12 @@ export function* tending(
   )
   if (hasHand && empties.length > 0)
     yield { spots: empties, can: ({ tap }) => tap?.kind === "clearGlass" }
+  const asleep = sitting.filter(({ bar: visit }) => visit?.asleep)
+  if (held.length === 0 && asleep.length > 0)
+    yield {
+      spots: asleep.flatMap(({ seat }) => bySeat(seat)),
+      can: ({ tap }) => tap?.kind === "sendHome",
+    }
   if (drinks.length > 0)
     yield {
       spots: [stationOf("glasses")],

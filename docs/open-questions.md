@@ -2428,8 +2428,8 @@ Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
 - Who still waits for a towel or the like comes down too, but only while a player is there: otherwise nobody could bring it to
   them. Default: so. Without them hardly anybody came in a real week.
 - In a small inn few guests are free in the evening. With the bot that tends the bar beside all else (4 games, bar from Friday),
-  it takes $27 to 51 an evening, and up to $138 with a full house on a free evening. Default: left at that. Guests from the
-  town, who come in from the street only for a drink, would fill it from the first evening on.
+  it took $27 to 51 an evening, and up to $138 with a full house on a free evening. That is why people from the town come too:
+  see below.
 - Who gets nothing goes up again and says so once if nobody was there, and minds nothing. Default: so.
 - Not only children and who works on the next day stay away, but also who has a hangover or hiccups, or has something planned
   that evening. All real guests are grown up. Default: so.
@@ -2445,6 +2445,29 @@ Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
 - The dartboard is only there to look at. Default: later.
 - The bar and the passage have no cobwebs or broken boards, as they have just been done up. Default: so.
 - With the bar's door open its wall hides a strip of the passage's floor in front. Default: so.
+
+### People from the town
+
+They come in from the street for a drink and go home again (`townspeople.ts`). Their numbers are in `CONFIG.bar.town`, and what
+they bring is in `docs/bar-plan.md`.
+
+- With two decent players the bar brings some $90 an evening and has paid for itself after some 6. With two careful
+  ones it is $50 and some 10, and with one alone $30 and some two weeks. Default: so. `come.byWord` moves all of it, and
+  `come.alone` what one alone gets.
+- Word of the bar goes one up after an evening on which more were served than waited in vain, and one down after any other on
+  which somebody did. It begins with 4 people on a weekday and 6 on a weekend. Default: so. A bar nobody tends is down to two or three.
+- The first come soon after 5 PM and the last at 9:20 PM. At 10:20 PM all get up. Default: so, as the way out takes up to 20 minutes.
+- Who finds no seat goes home with a line, and that doesn't count against the bar. Default: so.
+- Nobody comes during smoke, a power cut, a storm, a flood or a stench, and who is on the way turns round. In a power cut
+  who sits there orders nothing more, and in a storm they stay where it is dry. Default: so.
+- Drunk ones sing on their way through the lobby, and can be hushed. They wake nobody, as they pass no rooms. Default: so.
+- Trouble is one who falls asleep in their seat, and has to be woken and sent home. Trying the stairs and a wrong door isn't built.
+  Default: later.
+- Now and then one asks for a room: only until 9 PM, sober, with the sign on and a room left. They go out to the street and come in
+  again as a guest, with luggage. Default: so. A room at eleven at night would find nobody at the desk.
+- Who becomes a guest keeps their coat and hat, in bed too. Default: so, as they are to be known again.
+- Three come again and again: Walt (whiskey), Dolores (cocktail) and Merle (beer). They always have the same. Default: so.
+- They give no stars and mind nothing. Default: so.
 
 ## Animals of later days
 

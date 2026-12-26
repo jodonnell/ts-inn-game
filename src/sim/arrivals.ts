@@ -378,6 +378,43 @@ export const stepArrivals = (
   }
 }
 
+/** Whether a room is left on a day besides those that others wait for, or will. */
+export const hasRoomToSpare = (
+  world: World,
+  state: Givable &
+    Pick<GameState, "guests" | "troubles" | "bookings" | "arrivals">,
+  day: number,
+  config: Config,
+): boolean => {
+  const { guests, arrivals } = state
+  const others = guests.filter(({ room }) => room === null).length
+  const due = arrivals.due.filter((at) => dayOf(at, config) === day).length
+  return roomsFreeOn(world, state, day, config).length > others + due
+}
+
+/** The same with somebody from the town, who has got their bag: see townspeople.ts. */
+export const welcomeFromTown = (
+  world: World,
+  state: Around,
+  look: number,
+  config: Config,
+): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
+  const { guests, arrivals } = state
+  // Neither a reviewer nor who has a story of their own
+  const { reviewer: _, ...others } = arrivals
+  const { named: __, ...troubles } = state.troubles
+  void [_, __]
+  const around = { ...state, arrivals: others, troubles }
+  const came = newcomer(world.wayOut!, around, config)
+  const guest = { ...came.guest, look }
+  return {
+    guests: [...guests, guest],
+    luggage: withLuggageOf(world, state, guest, config),
+    arrivals: { ...arrivals, came: arrivals.came + 1 },
+    random: came.random,
+  }
+}
+
 /** The same with who has booked a room, once it is time for them to come. */
 export const stepBooked = (
   world: World,

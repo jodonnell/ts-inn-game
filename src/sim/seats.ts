@@ -35,7 +35,7 @@ export type CoffeeSpot = Readonly<{ machine: string; beside: Place }>
 
 /** All who can have a seat, whether they are guests of the inn or not. */
 export type Seated = Pick<GameState, "guests" | "wedding" | "party"> &
-  Readonly<{ stories?: GameState["stories"] }>
+  Readonly<{ stories?: GameState["stories"]; bar?: GameState["bar"] }>
 
 /**
  * The seats, and spots to stand at, that somebody has: they are there, or on the way. All who
@@ -46,12 +46,14 @@ export const takenSeats = ({
   stories,
   wedding,
   party,
+  bar,
 }: Seated): ReadonlySet<string> =>
   new Set(
     [
       ...guests.map(({ seat }) => seat),
       ...(stories?.cast ?? []).map(({ seat }) => seat),
       ...(wedding?.seats ?? []).map((shown) => shown?.seat),
+      ...(bar?.town?.people ?? []).map(({ seat }) => seat),
       // Friends of a guest hide there: see surpriseParty.ts.
       ...(party?.friends ?? []).map(({ spot }) => spot),
     ].filter((seat) => seat !== undefined),

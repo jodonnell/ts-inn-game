@@ -1,5 +1,12 @@
 /* The bar in the evening: see bar.ts. */
 
+/** Those of the town who come again and again: see townRegulars.ts. */
+export type RegularId = "walt" | "dolores" | "merle"
+type Regular = Readonly<{
+  look: number
+  drink: "whiskey" | "beer" | "cocktail"
+}>
+
 export const BAR = {
   bar: {
     /** Between which times guests come down, in minutes after midnight. */
@@ -53,5 +60,48 @@ export const BAR = {
     /** For how many steps one works on each glass that is washed. */
     // 0.8 seconds
     washSteps: 16,
+    /** People from the town, who come in from the street: see townspeople.ts. */
+    town: {
+      /**
+       * How many come on an evening: by how far word has got round of the bar, which is one
+       * further after an evening on which more people were served than waited in vain, and one
+       * back after any other on which somebody did.
+       */
+      come: {
+        byWord: [2, 4, 5, 6, 7, 8, 9],
+        begins: 1,
+        /** On Friday and Saturday, and while only one player is there, in percent of that. */
+        ...{ weekend: 140, alone: 65 },
+        /** Never more than these, as two players couldn't serve them. */
+        most: 12,
+      },
+      /** How often two come together, in percent, and how many steps one is behind the other. */
+      ...{ pairs: 35, apartSteps: 18 },
+      /** The last ones come so many minutes before it closes. */
+      lastComes: 100,
+      /** All get up to go home so many before that, as it takes them some 20. */
+      homeBefore: 40,
+      /** Who still isn't gone so many after it, as a door is locked, is so without a way. */
+      goneAfter: 60,
+      /** How many drinks one has, if they get them. */
+      most: { from: 1, to: 4 },
+      /** How often who is drunk falls asleep in their seat, in percent, and snores every so many steps. */
+      ...{ dozes: 15, snoresEvery: 160 },
+      /**
+       * How often who has had a drink, and isn't drunk, would like a room if one is left, in
+       * percent, and until when, in minutes after midnight.
+       */
+      ...{ wantsRoom: 8, asksUntil: 21 * 60 },
+      /** What they look like: see townLodgers.ts in src/render. */
+      looks: { from: 21, to: 26 },
+      /** Those who come again and again, with what they always have, */
+      regulars: {
+        walt: { look: 26, drink: "whiskey" },
+        dolores: { look: 27, drink: "cocktail" },
+        merle: { look: 28, drink: "beer" },
+      } satisfies Record<RegularId, Regular>,
+      /** and how often the next to come is one of them who hasn't been there that evening, in percent. */
+      regularly: 35,
+    },
   },
 }
