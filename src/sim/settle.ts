@@ -49,6 +49,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { flipSign } from "./vacancy"
 import { search } from "./vanished"
 import { showRound } from "./valuer"
 import { stall } from "./stalling"
@@ -131,6 +132,7 @@ type Shared = Pick<
   | "snowFight"
   | "toddler"
   | "brokenBed"
+  | "noVacancy"
 >
 
 /**
@@ -166,7 +168,7 @@ export const settle = (
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, feud, wedding } = state
   const { buckets, leaks, snowFight, toddler } = state
-  const { brokenBed, rewards, shoe, keepsakes } = state
+  const { brokenBed, rewards, shoe, keepsakes, noVacancy } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -310,6 +312,8 @@ export const settle = (
           return stall(current, did, player.id, step, config)
         case "lamp":
           return { ...current, bat: seeToLamps(current.bat, did) }
+        case "flipSign":
+          return flipSign(current, did)
         case "apologizeForShoe":
           return apologize(current, did, player.id, step + 1)
         case "giveShoe":
@@ -467,6 +471,7 @@ export const settle = (
       ...(state.seance && { seance: state.seance }),
       ...(snowFight && { snowFight }),
       ...(toddler && { toddler }),
+      ...(noVacancy && { noVacancy }),
       players: stepped.map(({ player }) => player),
     },
   )

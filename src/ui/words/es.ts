@@ -1537,6 +1537,8 @@ export const es: Language = {
     search: "Buscar al huésped perdido",
     putOutLamps: "Apagar las lámparas",
     lightLamps: "Encender las lámparas",
+    putOutSign: "Apagar el letrero de VACANCY",
+    lightSign: "Encender el letrero de VACANCY",
     apologize: "Pedir perdón",
     hideFriend: "Decirle que se esconda",
     pullFuses: "Quitar los fusibles",

@@ -68,6 +68,7 @@ export type Mark =
         | "cart"
         | "clock"
         | "lamp"
+        | "switch"
         | Shelf
         | Machine
         | KitchenPiece
@@ -120,6 +121,11 @@ export const tapMarkOf = (
         area: areaOf(spots[tap.clock]),
       }
     }
+    case "flipSign":
+      return {
+        ...{ kind: "switch", id: "vacancy" },
+        area: areaOf(world.vacancy!.switch),
+      }
     case "putDown":
     case "greet":
     case "calm":
@@ -356,6 +362,8 @@ export const hintFor = (
     }
     case "lamp":
       return { kind: tap.lights ? "lightLamps" : "putOutLamps" }
+    case "flipSign":
+      return { kind: tap.lights ? "lightSign" : "putOutSign" }
     case "putDown":
       return tap.thing === "number"
         ? { kind: "dropNumber", room: numberOf(world, roomOfNumber(tap.id)) }

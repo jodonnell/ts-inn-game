@@ -1494,6 +1494,8 @@ export const en: Language = {
     search: "Look for the missing guest",
     putOutLamps: "Put out the lamps",
     lightLamps: "Light the lamps",
+    putOutSign: "Turn off the VACANCY sign",
+    lightSign: "Turn on the VACANCY sign",
     apologize: "Say sorry",
     hideFriend: "Tell them to hide",
     pullFuses: "Pull the fuses",

@@ -1136,6 +1136,12 @@ export const innPlanWith = (
     // Two thirds of the hallway away from the lobby, between Room 3 and Room 5, which one
     // walks to from the start: so it can have been seen before it is looked for in the dark
     fuseBox: { ...box(17.85, 5.5, 0.5, 0.5), room: "hallway" },
+    // The sign stands against the wall across the street, where the light of it falls in at
+    // the manager's window. Its switch is on the wall beside that, clear of what hangs there.
+    vacancy: {
+      sign: { ...box(1.8, 0.5, 2.4, 0.5), room: "street" },
+      switch: { ...box(5.4, 3.5, 0.5, 0.5), room: "manager-room" },
+    },
     kitchen: "kitchen",
     guestRooms: {
       "room-1": guestRoom(1, {

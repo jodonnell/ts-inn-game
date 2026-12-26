@@ -207,6 +207,7 @@ const findProblems = (
     luggage,
     phone,
     fuseBox,
+    vacancy,
     kitchen,
     guestRooms,
   }: InnPlan,
@@ -370,6 +371,12 @@ const findProblems = (
     checkRoomExists("Fuse box", fuseBox.room)
     checkSize("Fuse box", fuseBox)
   }
+  if (vacancy) {
+    checkRoomExists("Sign", vacancy.sign.room)
+    checkSize("Sign", vacancy.sign)
+    checkRoomExists("Switch of the sign", vacancy.switch.room)
+    checkSize("Switch of the sign", vacancy.switch)
+  }
   if (kitchen !== undefined) checkRoomExists("Kitchen", kitchen)
 
   for (const [name, room] of Object.entries(guestRooms)) {
@@ -447,6 +454,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     }
   })
   const { counter, phone, fuseBox, smokingSpot, luggage, kitchen } = plan
+  const { vacancy } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
     moveTo(room)(rectToUnits(rect, config))
@@ -500,6 +508,12 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     }),
     ...(phone && { phone: inRoom(phone.room, phone) }),
     ...(fuseBox && { fuseBox: inRoom(fuseBox.room, fuseBox) }),
+    ...(vacancy && {
+      vacancy: {
+        sign: inRoom(vacancy.sign.room, vacancy.sign),
+        switch: inRoom(vacancy.switch.room, vacancy.switch),
+      },
+    }),
     ...(kitchen !== undefined && { kitchen }),
     ...{ seats, spots },
     ...(coffee && { coffee }),
