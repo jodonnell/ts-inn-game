@@ -2403,7 +2403,7 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
 - The pass is the middle of the counter along the front wall, with room for three trays. The heat lamp hangs over it once it is
   bought, and he makes breakfasts an hour earlier then. While the pass is full he waits with the next one in his hands.
   Default: so.
-- His board is on a cupboard of its own by the cooker, and his stool at the left wall. Who stood there in an older save is put
+- His board is on a cupboard of its own left of the door, and his stool right of it, by the cooker. Who stood there in an older save is put
   beside them.
 
 ## Animals of later days

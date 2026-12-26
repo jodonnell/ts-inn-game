@@ -1054,10 +1054,10 @@ const kitchen: RoomPlan = {
     { ...box(8, 1, 1.1, 1), kind: "cooker" },
     { ...box(9.1, 1, 0.9, 1), kind: "sink" },
     { ...box(10, 1, 1, 1), kind: "rack" },
-    // Beside the cooker, right of the door, and against the wall on the left: what the
-    // chef chops on, and sits on
-    { ...box(7, 1, 1, 1), kind: "board" },
-    { ...box(1, 3.1, 1, 0.8), kind: "stool" },
+    // On either side of the door, out of the way of all else: what the chef chops on, and
+    // sits on
+    { ...box(4, 1, 0.95, 1), kind: "board" },
+    { ...box(7.1, 1, 0.8, 0.8), kind: "stool" },
     // Along the front, where there was a wall in saves of before: a counter for all that can
     // be bought to cook with, which is bare until then, and for trays that are ready
     { ...box(1, 5, 1, 1), kind: "trash" },

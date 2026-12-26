@@ -46,7 +46,7 @@ describe("what the chef is seen doing", () => {
     const over = idleChef()
     expect(over.chef!.here!.coffee).toBeGreaterThan(0)
     expect(deed(over)).toMatchObject({ pose: "onStool", cup: "holds" })
-    // He looks at his board, and not away from who looks at him.
+    // He looks at the cooker, and not away from who looks at him.
     const { x: from } = over.chef!.here!.place
     expect(deed(over).towards!.x).toBeGreaterThan(from)
     const waits = states.find(({ chef }) => chef?.here?.sits)!

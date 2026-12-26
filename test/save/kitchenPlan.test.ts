@@ -1,8 +1,10 @@
 import { expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
+import type { KitchenPiece } from "@/src/sim/cooking"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { isStuck } from "@/src/sim/walking"
 import { by, inKitchen, KITCHEN } from "../sim/breakfastTime"
 
 /*
@@ -53,6 +55,19 @@ it("has a place along its front for all that can be bought for it", () => {
   for (const [i, { x, width }] of front.slice(0, -1).entries())
     expect(front[i + 1].x).toBe(x + width)
   expect(walls.some((wall) => wall.y === y + 6 * unitsPerTile)).toBe(true)
+})
+
+it("has room in front of each piece for two to get past each other", () => {
+  const room = world.rooms[KITCHEN]
+  const middle = room.y + 3.5 * unitsPerTile
+  for (const { kind } of room.furniture) {
+    if (["table", "stool"].includes(kind)) continue
+    const { x, y } = by(kind as KitchenPiece)
+    const back = 2 * CONFIG.playerHalfSize
+    const behind = { x, y: y < middle ? y + back : y - back }
+    expect(isStuck({ x, y }, room, CONFIG), kind).toBe(false)
+    expect(isStuck(behind, room, CONFIG), kind).toBe(false)
+  }
 })
 
 it("reads a save with somebody and a tray right beside each piece", () => {

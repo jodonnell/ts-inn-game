@@ -621,7 +621,7 @@ const doneByChef = (world: World, state: GameState, config: Config): Doing => {
   if (!here) return STANDING
   const { place, sits, coffee, busy } = here
   if (sits) {
-    // To his board, with the hand that has the cup to the front, where it is seen from
+    // To the cooker, with the hand that has the cup to the front, where it is seen from
     const towards = { x: place.x + config.unitsPerTile, y: place.y }
     const { task, isMoreToCome } = chefTaskOf(world, state, true, config)
     const isDone = coffee !== undefined && !task && !isMoreToCome
