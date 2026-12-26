@@ -52,6 +52,7 @@ export type TapHint =
         | "talk"
         | "openDoor"
         | "closeDoor"
+        | "tryStuckDoor"
         | "basketFull"
         | "needsHands"
         | "binFull"

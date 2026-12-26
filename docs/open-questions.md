@@ -2845,3 +2845,5 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - (3.1) Should all that is built cost wood and metal? Default: only the repairs of the rooms that the storm closes. Rooms that are
   boarded up in a wing or on a floor above cost money alone ($100, as before), and so do the wings and floors themselves, as there
   isn't enough in the first cellar for more. The storm's rooms are still repaired first.
+- (4.1) When does the other door come into view? Default: with half of the pieces gone, whichever those are, or once nothing stands
+  right before it, if that is sooner. It is seen through while junk is left behind it, and only says that it is stuck.

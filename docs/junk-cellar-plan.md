@@ -85,7 +85,7 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
 
 ### 4 The door behind it
 
-- [ ] 4.1 **Another door** in the wall across from the first, which comes into view with about half of the junk gone. Once it can be reached
+- [x] 4.1 **Another door** in the wall across from the first, which comes into view with about half of the junk gone. Once it can be reached
       it is stuck, and somebody says so.
 - [ ] 4.2 **Count it** with `scripts/count/`: a bot that digs whenever it has nothing else to do, next to one that never does. The one
       that digs should repair both rooms sooner. One that only digs and looks after nobody must end up worst.

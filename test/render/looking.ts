@@ -51,6 +51,10 @@ export const standingPartsOf = (scene: Object3D) => {
   return parts
 }
 
+/** The same, through doors that are seen through. */
+export const seenPastDoorsAt = (scene: Object3D, point: SpacePoint) =>
+  hitAt(scene, point, (object) => !isSeeThrough(object))?.object.name
+
 /** Whether nothing that is shown hides a point from the camera. */
 export const isInSight = (scene: Object3D, point: SpacePoint) => {
   const hit = hitAt(scene, point, (object) => !isSeeThrough(object))

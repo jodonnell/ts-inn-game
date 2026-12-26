@@ -66,6 +66,7 @@ import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
 import { createSeeThrough, type Spot } from "./seeThrough"
+import { createStuckDoorView } from "./stuckDoor"
 import { createSwings } from "./swinging"
 import { createRingView } from "./ring"
 import { createShowerViews } from "./showers"
@@ -248,20 +249,23 @@ export const createInnScene = (
   const showUpgrades = createUpgradeViews(stage)
   const showCertificate = createCertificateView(stage)
   const showLocks = createLockViews(stage)
+  const stuckDoor = createStuckDoorView(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
-    [...rooms].flatMap(([map, { standingDoors }]) =>
-      standingDoors.map((door) => ({
-        ...door,
-        room: map,
-        makeMaterial() {
-          const faint = surfaces.roomMaterial()
-          lights.light(faint, world.rooms[map])
-          return faint
-        },
-      })),
-    ),
+    [
+      ...[...rooms].flatMap(([room, { standingDoors }]) =>
+        standingDoors.map((door) => ({ ...door, room })),
+      ),
+      ...stuckDoor.standing,
+    ].map((door) => ({
+      ...door,
+      makeMaterial() {
+        const faint = surfaces.roomMaterial()
+        lights.light(faint, world.rooms[door.room])
+        return faint
+      },
+    })),
   )
   /** What no door may hide: this much of everyone, and what is on floors. */
   const spotsToSee = (state: GameState, person: typeof CHEST): Spot[] => [
@@ -366,7 +370,7 @@ export const createInnScene = (
         showDisrepair(current)
       }
       seeThrough.show(
-        spotsToSee(current, CHEST),
+        [...spotsToSee(current, CHEST), ...stuckDoor.junkToSee(current, shown)],
         spotsToSee(current, HEAD),
         shown,
         openOf,
@@ -416,6 +420,7 @@ export const createInnScene = (
       showMachines(frame, shown, reducedMotion)
       showKitchen(current)
       junk.show(frame, shown, reducedMotion)
+      stuckDoor.show(current)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showStuckBell?.(frame, reducedMotion)

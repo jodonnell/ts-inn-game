@@ -1031,14 +1031,15 @@ export type SootheId = "willTellTheWeather"
  * power has gone out: see mouseOut.ts, wind.ts, blackout.ts and, for smoke in the lobby,
  * smokedOut.ts. The first is for the garbage
  * truck, see garbage.ts, and the last is what they say once the children have left: see
- * morningAfter.ts. And one is for as the hot water runs short: see hotWater.ts.
+ * morningAfter.ts. And one is for as the hot water runs short: see hotWater.ts. And one is
+ * for a door in the cellar: see stuckDoor.ts.
  */
 export type OwnWordId =
   | "waitOneMore"
   | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
   // As they slip on one: see slipping.ts
   | "anEgg"
-  | ("theChimney" | "theFuses" | "hotWaterForTwo")
+  | ("theChimney" | "theFuses" | "hotWaterForTwo" | "doorIsStuck")
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is

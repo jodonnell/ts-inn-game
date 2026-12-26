@@ -27,6 +27,9 @@ export type MarkerRef = Readonly<{ room: string; marker: string }>
  * the back wall if missing, east from the left one, west from the right one or
  * north from the front one. An arch has no leaf, so it stands open for good.
  */
+/** A door that nobody can open, and the floor in front of it. */
+export type StuckDoor = Rect & Pick<Door, "facing">
+
 export type Door = Rect &
   Readonly<{
     to: MarkerRef
@@ -294,6 +297,8 @@ export type RoomPlan = Readonly<{
    * street, if it is one of this room's doors. It only matters to how it looks.
    */
   frontDoor?: Rect
+  /** A door that leads nowhere yet: see stuckDoor.ts. */
+  stuckDoor?: StuckDoor
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
   /** How many more of it lie on the floor as a game starts, drawn by its seed. */
@@ -465,6 +470,7 @@ export type RoomMap = Rect &
     doors: readonly InnDoor[]
     stairs?: readonly Stairs[]
     frontDoor?: Rect
+    stuckDoor?: StuckDoor
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
     strewn?: number

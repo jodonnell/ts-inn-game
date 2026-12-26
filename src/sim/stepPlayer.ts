@@ -49,6 +49,7 @@ import type { WaiterTap } from "./otherLobby"
 import type { OwnerTap } from "./shoe"
 import type { SorryTap } from "./shoeSorry"
 import { stairsAt } from "./stairs"
+import { saysItIsStuck } from "./stuckDoor"
 import type { GameState, Player } from "./state"
 import { saysToStall, type PartyTap } from "./surpriseParty"
 import {
@@ -275,6 +276,10 @@ export const stepPlayer = (
       return { player: pressed, worked: null, did: said }
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: [...said, tap] }
+  }
+  if (tap?.kind === "tryStuckDoor") {
+    const player = saysItIsStuck(pressed, state.step)
+    return { player, worked: null, did: said }
   }
   if (tap?.kind === "stall") {
     const player = greet(state, pressed, tap, config)

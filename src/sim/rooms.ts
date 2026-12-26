@@ -1027,6 +1027,7 @@ const cellar: RoomPlan = {
       to: { room: "supply-closet", marker: "cellar-door" },
     },
   ],
+  stuckDoor: { ...box(10, 8, 2, 1), facing: "north" },
   fixtures: [],
 }
 

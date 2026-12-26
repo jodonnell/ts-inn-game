@@ -243,6 +243,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     markers: mapValues(plan.markers, (marker) => point(marker)),
     doors: plan.doors.map((door) => ({ ...rect(door), id: "" })),
     ...(plan.frontDoor && { frontDoor: rect(plan.frontDoor) }),
+    ...(plan.stuckDoor && { stuckDoor: rect(plan.stuckDoor) }),
     fixtures: plan.fixtures.map((fixture) =>
       move(buildFixture(fixture, config)),
     ),

@@ -304,6 +304,8 @@ export const tapMarkOf = (
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
+    case "tryStuckDoor":
+      return { kind: "door", id: "stuck", area: here.stuckDoor! }
     case "tryKey":
     case "askAtDoor":
     case "keyIsStuck": {

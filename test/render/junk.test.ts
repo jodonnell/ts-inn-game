@@ -8,7 +8,7 @@ import type { GameState } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import { type Junk, type Place } from "@/src/sim/world"
 import { at as clockTo, DAY, HOUR } from "../sim/saturday"
-import { createSight, seenAt, shownIn } from "./looking"
+import { createSight, seenPastDoorsAt, shownIn } from "./looking"
 import { builtOnce, game } from "./shownInn"
 
 /*
@@ -65,14 +65,14 @@ const KINDS = ["chair", "wardrobe", "bedframe"] as const
 
 describe("junk", () => {
   it("is seen where it is in the way, and no more once it is gone", () => {
-    const empty = sceneAt(cellarWith(goneBut()))
+    const empty = sceneAt(cellarWith(goneBut()), true)
     /** From its feet to the seat of a chair */
     const seenIn = (scene: typeof empty, piece: Junk) =>
-      [0.1, 0.25, 0.4].map((up) => seenAt(scene, spotIn(piece, up)))
+      [0.1, 0.25, 0.4].map((up) => seenPastDoorsAt(scene, spotIn(piece, up)))
     const bare = all.flatMap((piece) => seenIn(empty, piece))
     expect(bare).not.toContain("junk")
     for (const piece of all) {
-      const scene = sceneAt(cellarWith(goneBut([piece])))
+      const scene = sceneAt(cellarWith(goneBut([piece])), true)
       expect(seenIn(scene, piece), piece.id).toContain("junk")
     }
   })
