@@ -84,26 +84,14 @@ const bobbleHat =
     ]
   }
 
-/** A headscarf, knotted under the chin. */
+/** A headscarf over all but the face, knotted under the chin. */
 const headscarf =
   (cloth: number, knot: number): Hat =>
   (head) => [
-    ...(
-      [
-        [-0.86, 0.1, -0.1, 0.09],
-        [-0.76, 0.6, 0, 0.11],
-        [-0.3, 0.98, 0, 0.14],
-        [0.3, 0.98, 0, 0.14],
-        [0.76, 0.6, 0, 0.11],
-        [0.86, 0.1, -0.1, 0.09],
-        [0, 0.5, -0.95, 0.17],
-      ] as const
-    ).map(([x, up, z, size]) =>
-      lump(
-        head.on([x, up, z], 0.004),
-        ...([[size, 0.85 * size, size], cloth] as const),
-        { sides: 9, rings: 5 },
-      ),
+    lump(
+      head.on([0, 0.75, -0.65], -0.27),
+      ...([[0.352, 0.325, 0.315], cloth] as const),
+      { sides: 18, rings: 12 },
     ),
     ...[-1, 1].map((side) =>
       lump(
@@ -114,23 +102,14 @@ const headscarf =
     ),
   ]
 
-/** Hair at the sides and at the back, under a hat. */
-const fringe = (color: number) => (head: Head) =>
-  (
-    [
-      [-0.9, 0.2, 0, 0.055],
-      [0.9, 0.2, 0, 0.055],
-      [-0.7, 0, -0.75, 0.1],
-      [0.7, 0, -0.75, 0.1],
-      [0, 0.1, -1, 0.11],
-    ] as const
-  ).map(([x, up, z, size]) =>
-    lump(
-      head.on([x, up, z], 0.004),
-      ...([[size, 0.9 * size, size], color] as const),
-      { sides: 9, rings: 6 },
-    ),
-  )
+/** Hair all round the back of the head, under a hat. */
+const fringe = (color: number) => (head: Head) => [
+  lump(
+    head.on([0, 0.3, -1], -0.24),
+    ...([[0.35, 0.22, 0.275], color] as const),
+    { sides: 16, rings: 9 },
+  ),
+]
 
 /** A scarf round their neck, with one end hanging down in front. */
 const scarf = (wool: number) =>
