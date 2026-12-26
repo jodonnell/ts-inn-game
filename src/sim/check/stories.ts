@@ -1,3 +1,4 @@
+import { isOfStory, type StoryLineId } from "../stories/lines"
 import {
   BEAT_IDS,
   DEEDS,
@@ -14,6 +15,10 @@ const oneOf =
   <T extends string>(all: readonly T[]): Is<T> =>
   (data): data is T =>
     all.some((each) => each === data)
+
+/** What is said in one of them. */
+export const isStoryLine: Is<StoryLineId> = (data): data is StoryLineId =>
+  typeof data === "string" && isOfStory(data)
 
 export const isBeat = oneOf<BeatId>(BEAT_IDS)
 

@@ -510,6 +510,11 @@ export type Speech = Readonly<{
    */
   says?: Readonly<{ line: LineId; since: number; room?: string }>
   /**
+   * What they say next to whoever talks to them, once they have a room: what a story of many
+   * days has them ask, see stories/. It is missing otherwise.
+   */
+  toTell?: LineId
+  /**
    * They have said something to a player whom they passed by on the walk they are
    * on: see passingBy.ts. It is missing until then, and again after that walk.
    */

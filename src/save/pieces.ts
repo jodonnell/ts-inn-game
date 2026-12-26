@@ -1,5 +1,6 @@
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { STORY_LINES } from "@/src/sim/stories/lines"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 
 /*
@@ -162,6 +163,7 @@ const SELDOM = [
  */
 const ADDED: readonly string[] = words(
   ...["phonesLuggageDown", "readyLights", "begsForRoom"],
+  ...Object.keys(STORY_LINES),
 )
 
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */

@@ -3,11 +3,18 @@
  * has those for each language.
  */
 
+import { NEEDS_ROOM, plain } from "./answered"
 import type { QuestionId } from "./plumberTalk"
 import type { WareId } from "./shop"
+import {
+  STORY_LINES,
+  type StoryChoiceId,
+  type StoryLineId,
+} from "./stories/lines"
 
 /** Something a guest says. */
 export type LineId =
+  | StoryLineId
   | "needsRoom"
   /** Said by the first guest, once told that their room is to be cleaned. */
   | "coldAndTired"
@@ -831,6 +838,7 @@ export type LineId =
 
 /** Something a player can answer. */
 export type ChoiceId =
+  | StoryChoiceId
   /** All that there is to say to the first guest: see firstGuest.ts. */
   | "cleanFirst"
   | "offerRoom5"
@@ -1085,19 +1093,7 @@ const DECIDE = [
 ] as const
 
 /** A line but for its sentences. */
-type Answered = Omit<Line, "sentences">
-
-const NEEDS_ROOM: Answered = {
-  choices: [
-    { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
-    { id: "giveBooked", next: "willWait", when: "hasBooked" },
-    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
-    { id: "offerRoom", next: "willWait", when: "hasRoom" },
-    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
-    { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
-    { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
-  ],
-}
+export type Answered = Omit<Line, "sentences">
 
 const ASKS_FOR_TOMORROW: Answered = {
   choices: [
@@ -1172,11 +1168,6 @@ const HOLDS_OUT: Answered = {
 /*
  * Lines with nothing to answer, by how long their sentences are.
  */
-
-const plain = (...sentences: readonly number[]): Line => ({
-  sentences,
-  choices: [],
-})
 
 const shouted = (...sentences: readonly number[]): Line => ({
   ...plain(...sentences),
@@ -2056,4 +2047,5 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   foundItLikeThis: plain(21),
   isInsulted: { ...shouted(6, 28), outcome: "accuse" },
   isCaught: { ...plain(10, 30, 23), outcome: "accuse" },
+  ...STORY_LINES,
 }

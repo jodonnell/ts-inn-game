@@ -2868,6 +2868,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       "slippersSwim",
       "smellsGood",
       "smellsNoCoffee",
+      "smithArrives",
+      "smithAsks",
+      "smithLeaves",
+      "smithPays",
+      "smithSighs",
       "smokeEverybodyOut",
       "snoreIsOpinion",
       "snoresBehindSettee",
@@ -3115,6 +3120,15 @@ it("has a new version whenever older saves may not fit any more", () => {
           ...{ look: 12, personality: "hurried", trait: "ordinary" },
           ...{ purpose: "vacation", nights: 1, once: true },
         },
+        // The guests of stories
+        smith: {
+          personality: "easygoing",
+          trait: "ordinary",
+          purpose: "rest",
+          nights: 1,
+          look: 14,
+        },
+        // And the others
         percy: {
           ...{ look: 9, personality: "easygoing", trait: "nightOwl" },
           purpose: "work",

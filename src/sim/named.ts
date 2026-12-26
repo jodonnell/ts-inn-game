@@ -1,5 +1,6 @@
 import type { NamedId } from "./config"
 import type { LineId } from "./dialogue"
+import { STORY_OWN_LINES } from "./stories/ownLines"
 import type { Guest } from "./state"
 
 /*
@@ -32,6 +33,7 @@ const OWN_LINES: Readonly<Record<NamedId, Own>> = {
     ...{ needsRoom: "carlaArrives", needsRoomAngry: "carlaArrives" },
     ...{ goodbyeHappy: "carlaLeaves", goodbye: "carlaLeaves" },
   },
+  ...STORY_OWN_LINES,
 }
 
 /** What they say once they have quarreled through a wall all night: see ostranders.ts. */

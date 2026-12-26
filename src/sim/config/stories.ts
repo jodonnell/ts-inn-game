@@ -13,5 +13,15 @@ export const STORIES = {
     waits: 7,
     /** and on how many days in a row there is one at most. */
     inARow: 2,
+    /** The affair: see stories/affair.ts. */
+    affair: {
+      /** What Gordon Pell pays, */
+      pay: {
+        /** for a bad memory. */
+        silence: 20,
+      },
+      /** By when what is left of his visit is settled, on the day after, in minutes after midnight. */
+      settledBy: 22 * 60,
+    },
   },
 }

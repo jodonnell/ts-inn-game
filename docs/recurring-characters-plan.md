@@ -310,9 +310,9 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 2 Mr. Smith
 
-- [ ] 2.1 **Gordon is a named guest** who may come more than once, under another name each time. `named.ts` has one set of lines
+- [x] 2.1 **Gordon is a named guest** who may come more than once, under another name each time. `named.ts` has one set of lines
       for each, so it needs one for each visit.
-- [ ] 2.2 **He asks for discretion,** and the $20 goes to the money of the day.
+- [x] 2.2 **He asks for discretion,** and the $20 goes to the money of the day.
 - [ ] 2.3 **Bianca comes and goes.** She is no guest of the inn, but drawn and heard like one, as the friends of the
       surprise party are. _The riskiest item:_ she goes into a guest's room and shuts the door, and has to get out again if he
       goes out, falls asleep or is woken, or if the room is on fire. Whoever walks in finds them standing, dressed, over a brochure.

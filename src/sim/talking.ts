@@ -13,6 +13,7 @@ import {
   type SaidId,
 } from "./dialogue"
 import { upFromSeat } from "./days"
+import { isOffFeet } from "./beds"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
 import { isHoldingOut } from "./holdingOut"
@@ -247,6 +248,10 @@ const TALKS: readonly Guest["plan"][] = [
   ...(["return", "complain", "checkOut", "ask", "plumb", "asks"] as const),
 ]
 
+/** Whether a story has them say something, which waits until they have a room. */
+const hasToTell = ({ toTell, plan }: Guest) =>
+  toTell !== undefined && plan !== "wait" && plan !== "comeIn"
+
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
@@ -254,6 +259,7 @@ const TALKS: readonly Guest["plan"][] = [
  */
 export const canTalk = (guest: Guest, feud: GameState["feud"] = null) => {
   if (hasMessages(feud, guest) && !guest.bitten) return true
+  if (hasToTell(guest)) return !isOffFeet(guest) && !guest.bitten
   const { plan, doing, bitten } = guest
   if (isWaitingSeated(guest)) return !bitten
   const isAtEase =
@@ -359,7 +365,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * are only for the way to its room.
  */
 export const greetingOf = (guest: Guest, config: Config): LineId =>
-  asSaidBy(guest, firstOf(guest, config))
+  hasToTell(guest) ? guest.toTell! : asSaidBy(guest, firstOf(guest, config))
 
 /**
  * A guest who sets off for their room, or for good, with nothing more to ask at

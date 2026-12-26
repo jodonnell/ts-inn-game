@@ -1,4 +1,5 @@
 import { isPercy } from "../named"
+import { isStoryLine } from "./stories"
 import {
   beforeUpset,
   isAsleep,
@@ -489,6 +490,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
     says: maybe(isSaidOf),
+    toTell: maybe(isStoryLine),
     passed: maybe(isTrue),
     snack: maybe(
       where(

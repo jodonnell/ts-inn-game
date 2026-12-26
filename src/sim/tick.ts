@@ -105,6 +105,7 @@ import { stepToilets } from "./toilets"
 import { stepTrevor } from "./trevor"
 import { stepNotes } from "./reviewer"
 import { stepRing } from "./stepRing"
+import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepVanished } from "./vanished"
 import { stepValuer } from "./valuer"
@@ -468,7 +469,8 @@ const stepPlay = (
   const parked = stepWalker(world, dried, worked, config)
   const held = stepSeance(world, parked, worked, config)
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
-  return stepPriscilla(world, stepRoused(waited, config), config)
+  const wanted = stepPriscilla(world, stepRoused(waited, config), config)
+  return stepStories(world, state, wanted, config)
 }
 
 /**

@@ -1,3 +1,4 @@
+import { affairEn } from "./affair"
 import type { Language } from "./language"
 
 export const en: Language = {
@@ -988,6 +989,7 @@ export const en: Language = {
       "I was only going to wash them.",
       "Here. Have it all back.",
     ],
+    ...affairEn.line,
   },
   complaint: {
     bed: [
@@ -1006,6 +1008,7 @@ export const en: Language = {
     ],
   },
   choice: {
+    ...affairEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     offerRoom5: "I have room 5 for you. {{price}}.",
     offerRoom: "I have room {{room}} for you. {{price}}.",
