@@ -14,7 +14,8 @@ const begun = (players: readonly string[]) =>
 const LONGEST = 3000
 
 it("begins a game with the night porter in his room, just before the phone rings", () => {
-  let state = begun(["p1", "p2"])
+  // With two, somebody else may call in the meantime.
+  let state = begun(["p1"])
   expect(stateOf(state, world)).toBe(state)
   const edgarIn = ({ guests }: GameState) =>
     guests.find(({ named }) => named === "edgar")!

@@ -41,4 +41,18 @@ export const PLAYERS = {
    */
   // A quarter of a second
   tapSteps: 5,
+  /** What is harder while two or more players are there: see company.ts. */
+  forTwo: {
+    /** From this day on, counted from the first, which is 0. */
+    // Enough goes wrong on the first
+    fromDay: 1,
+    /** How much faster guests lose patience as they wait, in percent. */
+    // It is over after three quarters of the time.
+    waitsFaster: 33,
+    /** After how many minutes one more guest calls each time, while calls come, */
+    // Three on a day, to the eight to eleven of one player
+    callsEvery: 240,
+    /** and by how many minutes later the first of them is on each day than on the last. */
+    laterEachDay: 97,
+  },
 }

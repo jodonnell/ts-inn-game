@@ -1,5 +1,6 @@
 import { stepsIn } from "./clock"
 import { isClaimant } from "./claims"
+import { isForTwo } from "./company"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
@@ -13,18 +14,26 @@ import { hasUpgrade, type Equipped } from "./upgrades"
 
 /*
  * How guests wait at the desk, and leave once they have had enough of it. With a sofa in
- * the lobby the time seems shorter to them: only some of the steps count.
+ * the lobby the time seems shorter to them: only some of the steps count. With two players
+ * there it seems longer: see company.ts.
  */
 
-/** Whether another step of waiting counts for guests, and seems long to them. */
-export const isWaitFelt = (
-  state: Equipped & Pick<GameState, "step">,
-  { innShop }: Config,
-): boolean => {
-  if (!hasUpgrade(state, "lobbySofa")) return true
+/**
+ * As how many steps another step of waiting counts for guests: one, but some count for
+ * nothing with a sofa, and some for two while two players are there.
+ */
+export const stepsFelt = (
+  state: Equipped & Pick<GameState, "step" | "players" | "playFrom">,
+  config: Config,
+): number => {
+  const { innShop, forTwo } = config
+  const longer = hasUpgrade(state, "lobbySofa")
+    ? innShop.lobbySofa.percentLonger
+    : 0
+  const faster = isForTwo(state, config) ? forTwo.waitsFaster : 0
   const countedBy = (step: number) =>
-    Math.floor((step * 100) / (100 + innShop.lobbySofa.percentLonger))
-  return countedBy(state.step + 1) > countedBy(state.step)
+    Math.floor((step * (100 + faster)) / (100 + longer))
+  return countedBy(state.step + 1) - countedBy(state.step)
 }
 
 /**
@@ -40,13 +49,14 @@ export const stepWait = (
   const { players } = around
   const { longWaitSteps } = config
   const { id, waited } = guest
+  const felt = stepsFelt(around, config)
   if (isTalkedTo(players, id))
     return waited === null ? { ...guest, waited: 0 } : guest
   return isAtFrontDesk(guest) &&
     waited !== null &&
     waited < longWaitSteps &&
-    isWaitFelt(around, config)
-    ? { ...guest, waited: waited + 1 }
+    felt > 0
+    ? { ...guest, waited: Math.min(waited + felt, longWaitSteps) }
     : guest
 }
 
@@ -86,21 +96,22 @@ export const losePatience = (
   if (guest.bitten) return guest
   // Also with somebody who only stands there and never answers them
   if (isOverIt(guest, around, config)) return giveUp(guest, step, "endsSitIn")
-  if (isTalkedTo(players, id) || !isWaitFelt(around, config)) return guest
+  const felt = stepsFelt(around, config)
+  if (isTalkedTo(players, id) || felt === 0) return guest
   if (guest.claims?.sitsIn) return guest
   if (isClaimant(guest) && answer !== "given")
     return stepUndecided(guest, config)
   if (plan === "complain" || answer === "given" || answer === "told") {
     // As for `waited`, not before somebody has talked to them.
     if (guest.waited === null || id === FIRST_GUEST) return guest
-    const kept = (guest.kept ?? 0) + 1
+    const kept = (guest.kept ?? 0) + felt
     return kept < stepsIn(config.keptWaitingMinutes, config)
       ? { ...guest, kept }
       : giveUp(guest, step)
   }
   const patience = patienceOf(guest, config)
   const wears = isSitIn(guests) ? config.troubles.doubleBooked.wears : 1
-  const unanswered = Math.min(guest.unanswered + wears, patience)
+  const unanswered = Math.min(guest.unanswered + wears * felt, patience)
   const waiting =
     unanswered === guest.unanswered ? guest : { ...guest, unanswered }
   return unanswered < patience || isFirstWaiting(guest)
