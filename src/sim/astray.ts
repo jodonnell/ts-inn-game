@@ -128,9 +128,9 @@ export const stepAstray = (
   const { step, guests } = state
   /** The rooms that somebody has walked into by mistake in this step. */
   const entered = guests.flatMap(({ id, astray, place }) => {
+    if (!astray) return []
     const was = before.find((guest) => guest.id === id)
-    return astray &&
-      was &&
+    return was &&
       findRoom(world, place) === astray.room &&
       findRoom(world, was.place) !== astray.room
       ? [astray.room]

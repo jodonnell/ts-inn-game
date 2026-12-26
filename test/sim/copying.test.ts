@@ -9,6 +9,7 @@ import { stepDog } from "@/src/sim/dog"
 import { withGoodsPutAway } from "@/src/sim/goods"
 import { stepJobs } from "@/src/sim/jobs"
 import { stepKaraoke } from "@/src/sim/karaoke"
+import { litterIn } from "@/src/sim/litter"
 import { stepPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
 import { stepSeance } from "@/src/sim/seance"
@@ -68,6 +69,7 @@ it.each<[string, (state: GameState) => unknown]>([
   ["airOut", (state) => airOut(world, state, CONFIG)],
   ["keepPromises", (state) => keepPromises(world, state, state)],
   ["letBatIn", (state) => letBatIn(world, state, CONFIG)],
+  ["litterIn", (state) => litterIn(world, state, "lobby")],
   ["stepBat", (state) => stepBat(world, state.players, state, CONFIG)],
   ["stepCheckOuts", (state) => stepCheckOuts(world, state, CONFIG)],
   ["stepBedWaits", (state) => stepBedWaits(world, state, CONFIG)],

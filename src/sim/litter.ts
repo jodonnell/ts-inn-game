@@ -351,7 +351,8 @@ export const litterIn = (
   room: string,
   config: Config = CONFIG,
 ): Lying[] => {
-  const all = { ...state, luggage: {}, oldKeys: {}, buckets: {} }
+  // None of the kinds that are tidied up asks for the others.
+  const all = state as typeof state & Loosely
   return [
     ...lyingIn(world, state.litter, room, config, () =>
       [...thingsIn(world).values()].flatMap(({ thing }): Lying[] => {

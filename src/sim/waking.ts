@@ -265,15 +265,14 @@ export const stepSleepers = (
   const minutes = timeAfter(before, config)
   const minutesBefore = timeOf(before, config)
   const { innOwns } = before
+  const isNextDay = dayOf(minutes, config) > dayOf(minutesBefore, config)
   let { random } = before
   /** When two get up in the same step, the second knows when the first goes down. */
   let known = after.guests
   const guests = after.guests.map((each, index) => {
     if (hasBrokenBed(after, each)) return each
     const isNewDay =
-      (dayOf(minutes, config) > dayOf(minutesBefore, config) ||
-        goesOutAtOnce(each)) &&
-      isUpForTheDay(each, minutes, config)
+      (isNextDay || goesOutAtOnce(each)) && isUpForTheDay(each, minutes, config)
     const up = isNewDay
       ? withOuting(world, each, minutes, config, random)
       : getUp(world, each, { guests: known, innOwns }, minutes, config, random)

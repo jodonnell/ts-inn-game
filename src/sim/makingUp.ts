@@ -192,10 +192,10 @@ export const stepRooms = <T extends Rooms>(
       ...from,
       guests: replaced(from.guests, guest, changed),
     })
-    const isEmpty = !isShared(world, after.guests, guest)
+    const isEmpty = () => !isShared(world, after.guests, guest)
     if (guest.shift && guest.plan === "stay" && now >= guest.shift.until) {
       const off = offWork(others())
-      return isEmpty && !leavesMess
+      return !leavesMess && isEmpty()
         ? withGuest(state, lookAround(world, state, room, off, config))
         : withGuest(state, off)
     }
@@ -203,7 +203,7 @@ export const stepRooms = <T extends Rooms>(
       const isLeft = !after.guests.some(
         (each) => each.room === room && each.leavesMess,
       )
-      return isEmpty && isLeft
+      return isLeft && isEmpty()
         ? withGuest(state, lookAround(world, state, room, others(), config))
         : withGuest(state, others())
     }
@@ -215,7 +215,7 @@ export const stepRooms = <T extends Rooms>(
       guest.plan === "goOut" ||
       guest.plan === "out" ||
       (isAtWork(guest) && guest.plan !== "goUp" && !isInOwnRoom(world, guest))
-    const leaves = isEmpty && (isLeaving || (leavesMess && isAway))
+    const leaves = (isLeaving || (leavesMess && isAway)) && isEmpty()
     const isSeen = () =>
       after.players.some(
         ({ place, away }) => !away && isInSuite(world, room, place),

@@ -415,8 +415,19 @@ export const stepScene = (
     : { guest: scream(fear, moved, mouse, now, config), doors }
 }
 
+/** Worked out once for each world, as it never changes, by the room. */
+const upstairsOf = new WeakMap<World, Map<string, readonly string[]>>()
+
 /** The hallway outside a room, and all that players come out of into it. */
 const roomsUpstairs = (world: World, room: string): readonly string[] => {
+  const known = upstairsOf.get(world) ?? new Map<string, readonly string[]>()
+  upstairsOf.set(world, known)
+  const found = known.get(room) ?? findUpstairs(world, room)
+  known.set(room, found)
+  return found
+}
+
+const findUpstairs = (world: World, room: string): readonly string[] => {
   const hallway = roomAt(world, world.guestRooms[room].hallwayEntrance)
   const beside = (from: string) =>
     world.rooms[from].doors.map(({ to }) => to.room)

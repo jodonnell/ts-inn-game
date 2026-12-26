@@ -5,6 +5,7 @@ import { brokenIn, stepBoards } from "@/src/sim/boards"
 import { stepWebs } from "@/src/sim/cobwebs"
 import { litterIn, luggageIn } from "@/src/sim/litter"
 import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
+import { stepMice } from "@/src/sim/panic"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { middleOf, roomAt, suiteOf } from "@/src/sim/world"
@@ -143,4 +144,11 @@ it("goes once through the floorboards while all of them are mended", () => {
   expect(looksAgain(seen, () => step())).toBe(0)
   expect(step()).toBe(boards)
   expect(step(first)).toEqual({ ...boards, [first]: { work: 1 } })
+})
+
+it("goes once through the rooms from which somebody may pass a mouse", () => {
+  const { all: rooms, seen } = watched(world.rooms)
+  const inn = { ...world, rooms }
+  expect(Object.values(game.mice)).toContain("notYet")
+  expect(looksAgain(seen, () => stepMice(inn, game, CONFIG))).toBe(0)
 })
