@@ -1,10 +1,12 @@
 import {
   Color,
+  HalfFloatType,
   NeutralToneMapping,
   PCFShadowMap,
   PointLight,
   Scene,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { PlayerInput } from "@/src/sim/input"
@@ -19,6 +21,7 @@ import type { Fighter, Yard } from "@/src/sim/yard/state"
 import type { ScreenPoint } from "../camera"
 import { createFinish, EXPOSURE } from "../finish"
 import { pixelRatioFor } from "../gameView"
+import { paintSome } from "../patterns"
 import {
   createQualityWatch,
   isDrawnBySoftware,
@@ -30,7 +33,7 @@ import { createSurfaces } from "../surfaces"
 import { createCurtain } from "../town/curtain"
 import type { Heard } from "../town/life"
 import { lightInTown } from "../town/material"
-import { createTownScene } from "../town/townScene"
+import { createTownScene, type TownScene } from "../town/townScene"
 import { createArenaScene } from "./arenaScene"
 import {
   aimYardCamera,
@@ -117,6 +120,12 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
   return isDrawnBySoftware(String(name))
 }
 
+/** All that is made for a town before it is seen, bit by bit. */
+const buildTown = function* (town: TownScene) {
+  yield* town.build()
+  while (!paintSome()) yield
+}
+
 /** Draws a fight over the whole window, or is null where the browser can't. */
 export const createYardView = ({
   playerId,
@@ -152,7 +161,7 @@ export const createYardView = ({
     : null
   const curtain = town && createCurtain(container, locale)
   /** A town is built from picture to picture, and drawn when that is done. */
-  let building = town?.build() ?? null
+  let building = town ? buildTown(town) : null
   const plainSurfaces = createSurfaces(stillHere)
   const surfaces = town
     ? {
@@ -442,23 +451,43 @@ export const createYardView = ({
     goTo(now)
     drawNow(performance.now())
   }
-  if (!building) takeIn()
-  canvas.addEventListener("webglcontextrestored", takeIn)
+  let [isGone, isCompiled] = [false, building === null]
+  /** Shaders are made on the side while a town is still behind its curtain. */
+  const compileAhead = async () => {
+    cast.showEverything()
+    flying.showEverything()
+    effects.showEverything()
+    // As it is drawn before the finish: onto a picture, whose shaders are others.
+    const target =
+      finish && new WebGLRenderTarget(1, 1, { type: HalfFloatType })
+    renderer.setRenderTarget(target ?? null)
+    const compiled = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    await compiled
+    target?.dispose()
+  }
+  if (isCompiled) takeIn()
+  const onRestored = () => {
+    if (isCompiled) takeIn()
+  }
+  canvas.addEventListener("webglcontextrestored", onRestored)
 
   let nextFrame = 0
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
     if (building) {
       const until = performance.now() + BUILDS
-      while (performance.now() < until)
-        if (building.next().done) {
-          building = null
-          takeIn()
-          curtain?.lift()
-          return
-        }
-      return
+      while (performance.now() < until && !building.next().done);
+      if (performance.now() >= until) return
+      building = null
+      void compileAhead().then(() => {
+        if (isGone) return
+        isCompiled = true
+        takeIn()
+        curtain?.lift()
+      })
     }
+    if (!isCompiled) return
     if (onlyStep === undefined)
       goTo(quality.frame(at, `${seed}`, window.devicePixelRatio))
     drawNow(at)
@@ -474,8 +503,9 @@ export const createYardView = ({
       return wayTo(own, { x: to.x * UNITS, y: to.z * UNITS })
     },
     dispose() {
+      isGone = true
       cancelAnimationFrame(nextFrame)
-      canvas.removeEventListener("webglcontextrestored", takeIn)
+      canvas.removeEventListener("webglcontextrestored", onRestored)
       finish?.dispose()
       curtain?.dispose()
       for (const each of [ground, cast, effects, flying, marks, surfaces])
