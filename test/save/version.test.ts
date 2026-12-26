@@ -705,6 +705,9 @@ const SHAPE = [
   "inspector.through.shut: boolean",
   "inspector.through.to: string",
   "inspector.writes: number",
+  "junkSpent.metal: number",
+  "junkSpent.paid: number",
+  "junkSpent.wood: number",
   "junk[].work: number",
   "junk[]: number",
   "keepsakes.keepsake-clock.by: string",
@@ -1515,6 +1518,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
     boards: { [good.id]: "mended" as const, [loose.id]: { work: 1 } },
     junk: { [broken.id]: "gone" as const, [hit.id]: { work: 1 } },
+    junkSpent: { wood: 1, metal: 0, paid: 1 },
   }
   // And is in the machines, and with a guest.
   const LOAD = { sheets: 1, towels: 1, until: 1 }

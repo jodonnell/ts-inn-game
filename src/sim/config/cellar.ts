@@ -5,14 +5,17 @@ export const CELLAR = {
     /** On which day its door comes unstuck, counted from the first, which is 0. */
     // Saturday, on which the storm gets into Rooms 4 and 5
     opensOn: 1,
-    /** Each kind of junk: how many steps one person takes to break a piece of it up. */
+    /**
+     * Each kind of junk: how many steps one person takes to break a piece of it up, and how
+     * much wood and metal is left of it.
+     */
     junk: {
       // 6 seconds, a first one that is soon done
-      chair: { workSteps: 120 },
+      chair: { workSteps: 120, wood: 1, metal: 0 },
       // 20 seconds, and the most in the way
-      wardrobe: { workSteps: 400 },
+      wardrobe: { workSteps: 400, wood: 4, metal: 0 },
       // 16 seconds
-      bedframe: { workSteps: 320 },
+      bedframe: { workSteps: 320, wood: 2, metal: 2 },
     },
   },
 }

@@ -1685,6 +1685,11 @@ export type GameState = Readonly<{
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
   /** What eggs have brought in, besides. It is missing until any have: see eggs.ts. */
   eggMoney?: number
+  /**
+   * How much of the wood and metal from the cellar has been spent, and what the shop has paid
+   * for some of it, in all. It is missing until any has been: see junk.ts.
+   */
+  junkSpent?: Readonly<{ wood: number; metal: number; paid: number }>
   /** What was given for something else than a room, on all days. */
   tips: number
   /** What of all all money has been spent since the game began, and on what: see money.ts. */

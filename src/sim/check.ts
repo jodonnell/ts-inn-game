@@ -101,6 +101,13 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     ),
     takenBefore: whole(0, MOST_MONEY),
     eggMoney: maybe(whole(1, MOST_MONEY)),
+    junkSpent: maybe(
+      recordOf({
+        wood: whole(0, MOST_MONEY),
+        metal: whole(0, MOST_MONEY),
+        paid: whole(0, MOST_MONEY),
+      }),
+    ),
     tips: whole(0, MOST_MONEY),
     rewards: maybe(
       listOf(recordOf<Tip>({ amount: whole(0, MOST_MONEY), paidAt: isStep })),

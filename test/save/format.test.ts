@@ -104,6 +104,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "webs",
     "boards",
     "junk",
+    "junkSpent",
     "goose",
     "pileUp",
     "rewards",
@@ -552,9 +553,11 @@ it("knows which junk is gone, and keeps the work on the rest", () => {
     // Where junk was somebody can stand, and is still there afterwards.
     players: [{ id: "ann", place: middleOf(cellar.floors[0]) }],
     junk: { [begun.id]: { work: 7 }, ...gone },
+    junkSpent: { wood: 3, metal: 1, paid: 2 },
   }
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  expect(savedGame().state).not.toHaveProperty("junk")
+  for (const field of ["junk", "junkSpent"])
+    expect(savedGame().state).not.toHaveProperty(field)
 })
 
 it("has only the time of a call of which nothing else is known yet", () => {

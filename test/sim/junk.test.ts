@@ -4,6 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isChore, jobsIn } from "@/src/sim/jobs"
+import { stockOf } from "@/src/sim/junk"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -134,6 +135,10 @@ describe("junk in the cellar", () => {
       null,
     ])
       expect(stateOf({ ...start, junk } as GameState, world)).toBeNull()
+    // Nobody has been down there while its door is stuck.
+    const shut = emptyInn(CONFIG.cellar.opensOn - 1, 12 * HOUR)
+    expect(stateOf(shut, world)).not.toBeNull()
+    expect(stateOf({ ...shut, junk: { [id]: "gone" } }, world)).toBeNull()
   })
 })
 
@@ -274,5 +279,47 @@ describe("breaking up junk", () => {
     const jobs = jobsIn(world, open, CELLAR, CONFIG)
     expect(jobs.map(({ id }) => id)).toEqual(all.map(({ id }) => id))
     expect(jobs.filter(isChore)).toEqual([])
+  })
+})
+
+describe("wood and metal", () => {
+  const withJunk = (junk: GameState["junk"], spent = NONE): GameState => ({
+    ...open,
+    junk,
+    junkSpent: spent,
+  })
+  const NONE = { wood: 0, metal: 0, paid: 0 }
+  const allGone = digging({}, all).junk
+
+  it("are there for each piece that is gone, and not before", () => {
+    expect(stockOf(world, withJunk({}), CONFIG)).toEqual({ wood: 0, metal: 0 })
+    for (const { id, kind } of all) {
+      const { wood, metal } = CONFIG.cellar.junk[kind]
+      expect(wood + metal).toBeGreaterThan(0)
+      const begun = withJunk({ [id]: { work: 1 } })
+      expect(stockOf(world, begun, CONFIG)).toEqual({ wood: 0, metal: 0 })
+      const gone = withJunk({ [id]: "gone" })
+      expect(stockOf(world, gone, CONFIG)).toEqual({ wood, metal })
+    }
+  })
+
+  it("are less by what has been spent of them", () => {
+    const { wood, metal } = stockOf(world, withJunk(allGone), CONFIG)
+    const spent = { wood: 5, metal: 1, paid: 2 }
+    expect(stockOf(world, withJunk(allGone, spent), CONFIG)).toEqual({
+      wood: wood - 5,
+      metal: metal - 1,
+    })
+  })
+
+  it("are never spent before there are any", () => {
+    const { wood, metal } = stockOf(world, withJunk(allGone), CONFIG)
+    const start = digging({ ann: entrance }, all)
+    const isRight = (junkSpent: GameState["junkSpent"]) =>
+      stateOf({ ...start, junkSpent }, world) !== null
+    expect(isRight({ wood, metal, paid: 0 })).toBe(true)
+    expect(isRight({ wood: wood + 1, metal, paid: 0 })).toBe(false)
+    expect(isRight({ wood, metal: metal + 1, paid: 0 })).toBe(false)
+    expect(isRight({ wood: -1, metal, paid: 0 })).toBe(false)
   })
 })

@@ -32,6 +32,7 @@ import { isKeptByMouse, isToCome, isUpForMouse } from "../mice"
 import { isTaken } from "../freeRooms"
 import { timesOf } from "../goose"
 import { isReserved } from "../reserved"
+import { stockOf } from "../junk"
 import { amountFor, moneyOf, tipFor } from "../money"
 import { numberIdOf } from "../numbers"
 import { OLD_KEYS } from "../oldKeys"
@@ -839,9 +840,14 @@ const isKitchenRight: Rule = (world, state, config) => {
   )
 }
 
-/** Only players go down to the cellar, and nobody while it is shut, nor is its door open then. */
+/**
+ * Only players go down to the cellar, and nobody while it is shut, nor is its door open then.
+ * No more wood and metal is spent than the junk there has given.
+ */
 const isCellarRight: Rule = (world, state, config) => {
   const { cellar } = world
+  const { wood, metal } = stockOf(world, state, config)
+  if (wood < 0 || metal < 0) return false
   if (cellar === undefined) return true
   const { players, guests, doors, valuer, inspector } = state
   const others = [...guests, ...staffIn(state), valuer?.here, inspector]
@@ -851,7 +857,8 @@ const isCellarRight: Rule = (world, state, config) => {
     !others.some(isDown) &&
     (!isClosed(world, state, cellar, config) ||
       (!players.some(({ place }) => roomAt(world, place) === cellar) &&
-        !doors[cellarDoorOf(world)?.id ?? ""]))
+        !doors[cellarDoorOf(world)?.id ?? ""] &&
+        Object.keys(state.junk).length === 0))
   )
 }
 

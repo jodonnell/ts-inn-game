@@ -45,3 +45,21 @@ export const stepJunk = (
     const isGone = work >= cellar.junk[piece.kind].workSteps
     return { ...now, [id]: isGone ? "gone" : { work } }
   }, junk)
+
+/** How much of each there is, or is needed. */
+export type Stock = Readonly<{ wood: number; metal: number }>
+
+/** The wood and metal there is to spend: all that the junk gave that is gone, less what was spent. */
+export const stockOf = (
+  world: World,
+  { junk, junkSpent }: Pick<GameState, "junk" | "junkSpent">,
+  { cellar }: Config,
+): Stock => {
+  const gone = [...junkOf(world).values()].filter(
+    ({ id }) => junk[id] === "gone",
+  )
+  const inAll = (of: keyof Stock) =>
+    gone.reduce((sum, { kind }) => sum + cellar.junk[kind][of], 0)
+  const { wood = 0, metal = 0 } = junkSpent ?? {}
+  return { wood: inAll("wood") - wood, metal: inAll("metal") - metal }
+}
