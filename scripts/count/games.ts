@@ -1,44 +1,79 @@
 import { PLAYERS as SEATS } from "@/src/session/together"
-import { minutesIntoDay, timeOf } from "@/src/sim/clock"
-import { CONFIG, type Config } from "@/src/sim/config"
+import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
+import { CONFIG, type Config, type ItemId } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
-import { amountFor, eveningBill, moneyOf, sumOf } from "@/src/sim/money"
+import {
+  amountFor,
+  eveningBill,
+  fineOf,
+  moneyOf,
+  sumOf,
+  wagesOf,
+} from "@/src/sim/money"
 import { isTaken } from "@/src/sim/freeRooms"
 import { isRunning, type Machine } from "@/src/sim/laundry"
 import { strippedIn } from "@/src/sim/linen"
-import { SELL_JUNK } from "@/src/sim/shop"
+import { itemsIn, SELL_JUNK } from "@/src/sim/shop"
 import { paidOn } from "@/src/sim/ceremony"
 import { pageOf } from "@/src/sim/report"
-import { innWorld as inn } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { starsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isRailBare } from "@/src/sim/towels"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
+import { worldOf } from "@/src/sim/wings"
+import type { World } from "@/src/sim/world"
 import { Bot, type Does, type Habits } from "./bot"
+import { Tallier, type Tally } from "./tally"
+import { Team } from "./team"
 
-/** Who plays, by the id that somebody alone has in the game, so that it opens there. */
-const ME = SEATS[1]
+/** Who plays, by the ids that they have in the game, so that it opens there. */
+export const seatsFor = (players: 1 | 2) =>
+  players === 1 ? [SEATS[1]] : [SEATS[1], SEATS[2]]
 
 /*
- * Whole games, from the first morning to the evening of a day, by the rules alone: the bot
- * plays, and nothing in the state is set by hand.
+ * Whole games, from the first morning to the evening of a day, by the rules alone: the bots
+ * play, and nothing in the state is set by hand.
  */
 
 /** Who has all in view, and does it at once, but for what everybody forgets now and then. */
-export const DECENT: Habits = {
+export const CAREFUL: Habits = {
   ...{ notices: 1.5, reacts: 0.25, thinks: 0.6, runs: true },
   ...{ makesUp: true, forgetsDoors: 5, knowsGuests: true },
-  chores: ["fire", "web", "board"],
+  ...{ chores: ["fire", "web", "board"], listens: 100, helps: true },
+}
+/** Who knows the inn, but looks round before the next thing, and doesn't see all at once. */
+export const USUAL: Habits = {
+  ...{ notices: 4, reacts: 0.4, thinks: 1.4, runs: true },
+  ...{ makesUp: true, forgetsDoors: 20, knowsGuests: true },
+  ...{ chores: ["fire", "web", "board"], listens: 80, helps: true },
 }
 /** Who comes late, stops to think after each thing, never runs, and leaves what can wait. */
 export const SLOPPY: Habits = {
   ...{ notices: 8, reacts: 0.5, thinks: 2.5, runs: false },
   ...{ makesUp: false, forgetsDoors: 50, knowsGuests: false },
-  chores: ["web"],
+  ...{ chores: ["web"], listens: 40, helps: false },
 }
-export const PLAYERS = { decent: DECENT, sloppy: SLOPPY } as const
+export const PLAYERS = {
+  ...{ careful: CAREFUL, usual: USUAL, sloppy: SLOPPY },
+} as const
 export type PlayerKind = keyof typeof PLAYERS
+
+/** One of them alone, or two who are alike and share the work. */
+export type Crew = Readonly<{ habits: Habits; players: 1 | 2 }>
+
+/** The bots of a crew for a day. They keep nothing from the day before. */
+export const botsFor = (
+  { habits, players }: Crew,
+  seed: number,
+  config: Config,
+) => {
+  const team = new Team()
+  return seatsFor(players).map(
+    (id, i) => new Bot(habits, seed + i * 104729, config, id, team),
+  )
+}
 
 /** What to buy, the first first. `repair` is the next room, whichever that is. */
 export type Plan = Readonly<{
@@ -60,27 +95,32 @@ export type Evening = Readonly<{
   /** The bill, with what was left from the days before, and what of it is still owed. */
   bill: number
   owed: number
+  /** What of the bill is new on this day, and what of that is for the staff and for fines. */
+  newBill: number
+  wages: number
+  fines: number
   /** What there is after the bill, and after the shop. */
   after: number
   kept: number
   bought: readonly string[]
-  stars: readonly number[]
-  reasons: readonly string[]
-  /** The same by guest, for what each reason costs them. */
+  /** For each who paid: their stars, and what they minded or liked. */
   stays: readonly Readonly<{ stars: number; reasons: readonly string[] }>[]
   /** The rooms that could be given on that day, and how many a guest had that night. */
   rooms: number
   sleeping: number
-  /** How many had enough of waiting on that day, and left without a room. */
-  gaveUp: number
   /** For how many seconds a free room lacked sheets or towels while a load was done. */
   stalled: number
-  /** Steps of the day by what they went on. */
-  spent: Readonly<Partial<Record<Does, number>>>
+  /** Steps of the day by what they went on, for each player. */
+  spent: readonly Readonly<Partial<Record<Does, number>>>[]
   /** How many pieces of junk are gone in the cellar. */
   dug: number
   bedtime: number
+  tally: Tally
 }>
+
+/** Whether it is something that a player has for themselves, such as shoes. */
+const isItem = (ware: string): ware is ItemId =>
+  itemsIn(CONFIG).some((item) => item === ware)
 
 /** In steps. A day that takes longer never ends, as the bot is stuck. */
 const LONGEST_DAY = 1.5 * CONFIG.stepsPerDay
@@ -89,13 +129,13 @@ export type Day = Readonly<{
   /** As the shop opens in the evening, and as the bill was still to pay. */
   state: GameState
   before: GameState
-  bot: Bot
-  gaveUp: number
+  bots: readonly Bot[]
   stalled: number
+  tally: Tally
 }>
 
 /** Whether sheets or towels wait in a machine for somebody, and a free room for them. */
-const isStalled = (state: GameState, config: Config): boolean => {
+const isStalled = (inn: World, state: GameState, config: Config): boolean => {
   const { laundry, guests } = state
   const isDone = (machine: Machine) =>
     laundry[machine] !== null && !isRunning(state, machine, config)
@@ -113,49 +153,78 @@ const isStalled = (state: GameState, config: Config): boolean => {
   })
 }
 
-/** Plays on until the shop opens in the evening. */
+/** What each of them does in a step, but for those who are to wait. */
+const inputsOf = (
+  state: GameState,
+  bots: readonly Bot[],
+  seed: number,
+  buys: Buys,
+  isToWait: (player: Player) => boolean,
+) =>
+  Object.fromEntries(
+    state.players.map((player) => [
+      player.id,
+      isToWait(player)
+        ? NO_INPUT
+        : bots
+            .find(({ id }) => id === player.id)!
+            .play(state, seed, (at, choices) => buys(at, choices, player.id)),
+    ]),
+  )
+const isInShop = (player: Player) => pageOf(player) === "shop"
+
+/** Plays on until the shop opens in the evening, for all of them. */
 export const playDay = (
   begun: GameState,
-  bot: Bot,
+  bots: readonly Bot[],
   seed: number,
   config: Config,
 ): Day => {
   let [state, before] = [begun, begun]
-  let [gaveUp, stalled] = [0, 0]
-  while (pageOf(state.players[0]) !== "shop") {
-    if (pageOf(state.players[0]) === "mortgage") before = state
-    const was = state.guests
-    const input = bot.play(state, seed, () => null)
-    state = tick(inn, state, { [ME]: input }, config)
-    gaveUp += state.guests.filter(
-      ({ id, says }) =>
-        says?.line === "givesUp" &&
-        was.some((each) => each.id === id && each.says?.line !== "givesUp"),
-    ).length
-    if (state.step % config.stepsPerSecond === 0 && isStalled(state, config))
+  let stalled = 0
+  const tallier = new Tallier(config)
+  while (!state.players.every(isInShop)) {
+    const isPaid = state.players.some(isInShop)
+    if (!isPaid && state.players.some((each) => pageOf(each) === "mortgage"))
+      before = state
+    const inputs = inputsOf(state, bots, seed, () => null, isInShop)
+    const next = tick(innWorld, state, inputs, config)
+    const inn = worldOf(innWorld, next)
+    tallier.see(inn, state, next)
+    state = next
+    if (
+      state.step % config.stepsPerSecond === 0 &&
+      isStalled(inn, state, config)
+    )
       stalled += 1
     if (state.step > begun.step + LONGEST_DAY)
       throw new Error(
-        `The day never ends, with seed ${seed}: ${bot.describe(state)}`,
+        `The day never ends, with seed ${seed}: ${bots.map((each) => each.describe(state)).join()}`,
       )
   }
-  return { state, before, bot, gaveUp, stalled }
+  const inn = worldOf(innWorld, state)
+  const tally = tallier.sumUp(inn, state, todayOf(before, config))
+  return { state, before, bots, stalled, tally }
 }
 
-type Buys = Parameters<Bot["play"]>[2]
-/** Shops until the player says goodnight. */
+type Buys = (
+  state: GameState,
+  choices: readonly string[],
+  player: string,
+) => string | null
+/** Shops until all of them say goodnight. */
 const shutShop = (
-  { state: open, bot }: Day,
+  { state: open, bots }: Day,
   seed: number,
   buys: Buys,
   config: Config,
 ): GameState => {
   let state = open
-  while (pageOf(state.players[0]) === "shop")
-    state = tick(
-      ...([inn, state, { [ME]: bot.play(state, seed, buys) }] as const),
-      config,
-    )
+  while (state.players.some(isInShop)) {
+    const isOut = (player: Player) => !isInShop(player)
+    const inputs = inputsOf(state, bots, seed, buys, isOut)
+    state = tick(innWorld, state, inputs, config)
+  }
   return state
 }
 
@@ -167,7 +236,7 @@ export const morningAfter = (
 ): GameState => {
   let state = shutShop(day, seed, () => null, config)
   while (state.players[0].inBed !== undefined)
-    state = tick(inn, state, { [ME]: NO_INPUT }, config)
+    state = tick(innWorld, state, {}, config)
   return state
 }
 
@@ -176,21 +245,31 @@ export type Watch = (failed: Readonly<Record<string, number>>) => void
 /** The first day, which is the same whatever is bought later. */
 export const beginGame = (
   seed: number,
-  habits: Habits,
+  crew: Crew,
   config: Config = CONFIG,
 ): Day =>
   playDay(
-    createGame(inn, { seed, players: [ME] }),
-    ...([new Bot(habits, seed, config), seed, config] as const),
+    createGame(innWorld, { seed, players: seatsFor(crew.players) }),
+    ...([botsFor(crew, seed, config), seed, config] as const),
   )
+
+/** A later day of the same game. */
+export const playNext = (
+  state: GameState,
+  crew: Crew,
+  seed: number,
+  day: number,
+  config: Config = CONFIG,
+): Day => playDay(state, botsFor(crew, seed * 31 + day, config), seed, config)
 
 /** What there is to say of a day, once the shop is shut again. */
 const eveningOf = (
   day: number,
-  { state, before, bot, gaveUp, stalled }: Day,
+  { state, before, bots, stalled, tally }: Day,
   { kept, bought }: Readonly<{ kept: GameState; bought: readonly string[] }>,
   config: Config,
 ): Evening => {
+  const inn = worldOf(innWorld, state)
   const paid = paidOn(state, day, config)
   const sleeping = state.guests.flatMap((guest) =>
     guest.room === null || guest.plan === "leave"
@@ -210,14 +289,15 @@ const eveningOf = (
       ),
     ),
     bill: eveningBill(before, day, config).due,
+    newBill: eveningBill(before, day, config).today,
+    wages: wagesOf(before, day, config).today,
+    fines: fineOf(before, day, config).today,
     owed: eveningBill(state, day, config).due,
     ...{ after: moneyOf(state), kept: moneyOf(kept), bought },
-    stars: paid.map(({ stars }) => stars),
-    reasons: paid.flatMap(({ reasons }) => reasons),
     stays: paid.map(({ stars, reasons }) => ({ stars, reasons })),
     rooms: roomsToGiveIn(inn, state, config).length,
     sleeping: sleeping.length,
-    ...{ gaveUp, stalled, spent: bot.spent },
+    ...{ stalled, tally, spent: bots.map(({ spent }) => spent) },
     dug: Object.values(state.junk).filter((each) => each === "gone").length,
     bedtime: minutesIntoDay(timeOf(state, config), config),
   }
@@ -226,7 +306,7 @@ const eveningOf = (
 /** From the shop on the first evening to that of the last day, by a plan of what to buy. */
 export const playOn = (
   begun: Day,
-  habits: Habits,
+  crew: Crew,
   {
     plan,
     seed,
@@ -240,15 +320,19 @@ export const playOn = (
   let left = [...plan.buys]
   for (let day = 0; ; day += 1) {
     const bought: string[] = []
-    const buys: Buys = (_, choices) => {
+    const buys: Buys = (state, choices, player) => {
       // It takes nothing that they could still need.
-      if (choices.includes(SELL_JUNK) && habits.digs) return SELL_JUNK
+      if (choices.includes(SELL_JUNK) && crew.habits.digs) return SELL_JUNK
       for (const [i, want] of left.entries()) {
         const found = choices.find(
           (each) => each === want || each.startsWith(`${want}:`),
         )
         if (found) {
-          left = left.toSpliced(i, 1)
+          const isOwn = isItem(found)
+          const others = state.players.filter(({ id }) => id !== player)
+          const isForOther =
+            isOwn && others.some((other) => !(other.owns ?? []).includes(found))
+          if (!isForOther) left = left.toSpliced(i, 1)
           bought.push(found)
           return found
         }
@@ -259,9 +343,8 @@ export const playOn = (
     }
     const state = shutShop(today, seed, buys, config)
     evenings.push(eveningOf(day, today, { kept: state, bought }, config))
-    watch(today.bot.failed)
+    for (const { failed } of today.bots) watch(failed)
     if (day === lastDay) return evenings
-    const bot = new Bot(habits, seed * 31 + day + 1, config)
-    today = playDay(state, bot, seed, config)
+    today = playNext(state, crew, seed, day + 1, config)
   }
 }

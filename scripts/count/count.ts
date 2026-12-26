@@ -1,36 +1,46 @@
 import { writeFileSync } from "node:fs"
 import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
+import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
-import type { Digs, Does, Habits } from "./bot"
+import type { Digs, Does } from "./bot"
 import {
   beginGame,
   playOn,
   PLAYERS,
+  type Crew,
   type Evening,
   type Plan,
   type PlayerKind,
 } from "./games"
+import { printDays } from "./days"
+import { playEvent, printEvents, type EventSpec } from "./events"
 import { printSaturday } from "./saturday"
 
 /*
  * What can be asked of the count, with the seeds of the games as "1-8":
  *
- *   evenings [plans] [seeds]   the money of each evening for each plan of what to buy
+ *   evenings [plans] [seeds]   the money of each evening for each plan of what to buy, with
+ *                              what the days were like
  *   worth [things] [seeds]     what each thing saves or earns a day, had for nothing from
  *                              the first evening it can be on
+ *   events [names] [seeds]     what each event of later days costs, on a day with nothing
+ *                              else against the same day without it
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
  * and bought in that order.
  *
- *   --player=decent     only one of the two
+ *   --player=careful    only one of the three: careful, usual or sloppy
+ *   --players=2         two who are alike and share the work, rather than one alone
  *   --until=9           the last day, counted from Friday, which is 0: 5 is Wednesday, as
  *                       without this, and 9 the second Sunday
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
  *   --json=file         all that was counted, besides
+ *   --at-once=4         so many games side by side, each in a process of its own: only on a
+ *                       computer that nobody else works on
  */
 
 /** All that is paid once, but rooms: what costs little first. */
@@ -38,6 +48,11 @@ const THINGS = [
   ...(["goodBroom", "longCord", "spareLinen", "properPlunger"] as const),
   ...(["fuseLabels", "doormat", "bigCoffeeMachine", "betterMop"] as const),
   ...(["basket", "runningShoes"] as const),
+]
+const USUAL = [
+  ...(["goodBroom", "betterMop", "repair", "runningShoes"] as const),
+  ...(["spareLinen", "properPlunger", "repair", "basket"] as const),
+  ...(["doormat", "bigCoffeeMachine", "repair", "repair"] as const),
 ]
 const PLANS: Readonly<Record<string, Plan>> = {
   nothing: { buys: [] },
@@ -52,6 +67,10 @@ const PLANS: Readonly<Record<string, Plan>> = {
   },
   // A room, and Sally for longer
   sally: { buys: ["repair", "fullDays"], saves: true },
+  // As people do: what helps and costs little, a room as soon as there is money for it
+  usual: { buys: USUAL },
+  // The same, and then the wing, and the floor above that
+  wing: { buys: ["wing", ...USUAL, "wing"] },
 }
 const planOf = (name: string): Plan =>
   PLANS[name] ?? { buys: name.split("+"), saves: true }
@@ -74,22 +93,66 @@ const setNumber = (path: string, value: number): number => {
   holder[last] = value
   return before
 }
-/** While this runs, all that is paid once is to be had for nothing. */
-const withAllFree = <T>(run: () => T): T => {
-  const paths = [
-    ...Object.keys(CONFIG.shop).map((id) => `shop.${id}.price`),
-    ...Object.keys(CONFIG.innShop).map((id) => `innShop.${id}.price`),
-    ...CONFIG.repair.prices.map((_, i) => `repair.prices.${i}`),
-    ...CONFIG.cellar.repairs.flatMap((_, i) =>
-      ["wood", "metal"].map((of) => `cellar.repairs.${i}.${of}`),
-    ),
-  ]
-  const before = paths.map((path) => [path, setNumber(path, 0)] as const)
-  const result = run()
-  for (const [path, value] of before) setNumber(path, value)
-  return result
+/** All that is paid once. */
+const pricesInAll = (): string[] => [
+  ...Object.keys(CONFIG.shop).map((id) => `shop.${id}.price`),
+  ...Object.keys(CONFIG.innShop).map((id) => `innShop.${id}.price`),
+  ...CONFIG.repair.prices.map((_, i) => `repair.prices.${i}`),
+  ...CONFIG.cellar.repairs.flatMap((_, i) =>
+    ["wood", "metal"].map((of) => `cellar.repairs.${i}.${of}`),
+  ),
+]
+
+/** A game to play, for any process that has nothing else to do. */
+export type Spec = Readonly<{
+  player: PlayerKind
+  players: 1 | 2
+  plan: string
+  seed: number
+  lastDay: number
+  digs?: Digs
+  /** Other numbers in CONFIG, by their paths. */
+  sets: Readonly<Record<string, number>>
+  /** All that is paid once is to be had for nothing. */
+  isFree?: true
+}>
+
+/** The last first day, as it is the same for each plan. */
+let first: Readonly<{ key: string; day: ReturnType<typeof beginGame> }> | null =
+  null
+
+export const playGame = (spec: Spec): Game => {
+  const { player, players, plan, seed, lastDay, digs, sets, isFree } = spec
+  const all = {
+    ...(isFree && Object.fromEntries(pricesInAll().map((path) => [path, 0]))),
+    ...sets,
+  }
+  const before = Object.entries(all).map(
+    ([path, value]) => [path, setNumber(path, value)] as const,
+  )
+  const crew: Crew = {
+    habits: { ...PLAYERS[player], ...(digs && { digs }) },
+    players,
+  }
+  const failed: Record<string, number> = {}
+  const key = JSON.stringify([player, players, seed, digs, all])
+  if (first?.key !== key) first = { key, day: beginGame(seed, crew) }
+  const evenings = playOn(
+    ...([first.day, crew] as const),
+    { plan: planOf(plan), seed, lastDay },
+    ...([
+      CONFIG,
+      (of: Readonly<Record<string, number>>) => {
+        for (const [does, times] of Object.entries(of))
+          failed[does] = (failed[does] ?? 0) + times
+      },
+    ] as const),
+  )
+  for (const [path, value] of before.toReversed()) setNumber(path, value)
+  return { player, players, plan, seed, evenings, failed }
 }
 
+const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0)
 const mean = (all: readonly number[]) =>
   all.reduce((sum, each) => sum + each, 0) / Math.max(1, all.length)
 /** How far one game is from another, as a standard deviation. */
@@ -102,7 +165,7 @@ const spread = (all: readonly number[]) =>
 const CHORES: readonly Does[] = ["web", "board", "fire"]
 /** In seconds: all but waiting, and what of that nobody has to do. */
 const busyOf = ({ spent }: Evening) => {
-  const all = Object.entries(spent) as [Does, number][]
+  const all = spent.flatMap((each) => Object.entries(each) as [Does, number][])
   const sum = (isSo: (does: Does) => boolean) =>
     all.reduce((sum, [does, steps]) => (isSo(does) ? sum + steps : sum), 0) /
     CONFIG.stepsPerSecond
@@ -118,12 +181,17 @@ const busyOf = ({ spent }: Evening) => {
 
 const DAYS = ["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu"]
 
-type Game = Readonly<{
+export type Game = Readonly<{
   player: PlayerKind
+  players: 1 | 2
   plan: string
   seed: number
   evenings: readonly Evening[]
+  /** What the bots couldn't get at, and how often. */
+  failed: Readonly<Record<string, number>>
 }>
+
+const starsIn = ({ stays }: Evening) => stays.map(({ stars }) => stars)
 
 const pad = (text: string | number, width = 9) => String(text).padStart(width)
 
@@ -149,12 +217,17 @@ const COLUMNS: readonly Column[] = [
   ["all", worthOf],
   ["rooms", ({ rooms }) => rooms, 1],
   ["sleep", ({ sleeping }) => sleeping, 1],
-  ["gaveUp", ({ gaveUp }) => gaveUp, 1],
+  ["came", ({ tally }) => tally.came, 1],
+  ["gaveUp", ({ tally }) => tally.gaveUp, 1],
+  ["wishes", ({ tally }) => tally.wishes, 1],
+  ["late", ({ tally }) => tally.late, 1],
   ["stalled", ({ stalled }) => stalled],
   ["must%", shareOf("must")],
   ["chores%", shareOf("chores")],
   ["digs%", shareOf("digs")],
   ["dug", ({ dug }) => dug, 1],
+  // For how much of the day three things or more can't wait
+  ["three%", ({ tally }) => (100 * sum(tally.pressing.slice(3))) / tally.up],
 ]
 const WITH_ERROR = ["after", "all"]
 
@@ -175,7 +248,7 @@ const print = (games: readonly Game[], lastDay: number) => {
         ? [mean(each).toFixed(0), errorOf(each).toFixed(0)]
         : [mean(each).toFixed(digits)]
     })
-    const stars = mean(all.flatMap(({ stars }) => stars)).toFixed(1)
+    const stars = mean(all.flatMap(starsIn)).toFixed(1)
     console.log(
       pad(DAYS[day % DAYS.length], 5) +
         [...cells, stars].map((each) => pad(each, 8)).join(""),
@@ -220,15 +293,25 @@ const perDay = ({ evenings }: Game, thing: string) => {
     own: mean(
       later.map(
         ({ spent }) =>
-          own.reduce((sum, does) => sum + (spent[does] ?? 0), 0) /
+          sum(spent.flatMap((each) => own.map((does) => each[does] ?? 0))) /
           CONFIG.stepsPerSecond,
       ),
     ),
-    stars: mean(later.flatMap(({ stars }) => stars)),
+    stars: mean(later.flatMap(starsIn)),
   }
 }
 
-export const count = async (args: readonly string[]) => {
+/** All that can be played in a process of its own. */
+export const PLAYS = { game: playGame, event: playEvent } as const
+type Plays = typeof PLAYS
+
+/** Plays them in whatever order, and gives them back in this one. */
+export type PlayAll = <Kind extends keyof Plays>(
+  kind: Kind,
+  specs: readonly Parameters<Plays[Kind]>[0][],
+) => Promise<readonly ReturnType<Plays[Kind]>[]>
+
+export const count = async (args: readonly string[], playAll: PlayAll) => {
   const flags = args.filter((each) => each.startsWith("--"))
   const flag = (name: string) =>
     flags.flatMap((each) =>
@@ -237,76 +320,92 @@ export const count = async (args: readonly string[]) => {
   const [what = "evenings", which, seeds = "1-4"] = args.filter(
     (each) => !each.startsWith("--"),
   )
+  if (what === "saturday") return printSaturday(Number(which ?? 3))
   const [from, to] = seeds.split("-").map(Number)
   const all = Array.from(
     { length: (to ?? from) - from + 1 },
     (_, i) => from + i,
   )
-  for (const each of flag("set")) {
-    const [path, value] = each.split("=")
-    setNumber(path, Number(value))
-  }
-  if (what === "saturday") return printSaturday(Number(which ?? 3))
-  const players = (Object.keys(PLAYERS) as PlayerKind[]).filter(
+  const kinds = (Object.keys(PLAYERS) as PlayerKind[]).filter(
     (each) => flag("player").length === 0 || flag("player").includes(each),
   )
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
   const [digs] = flag("digs") as Digs[]
-  const habitsOf = (player: PlayerKind): Habits => ({
-    ...PLAYERS[player],
-    ...(digs && { digs }),
-  })
-  const begun = new Map<string, ReturnType<typeof beginGame>>()
-  const failed: Record<string, number> = {}
-  const play = (player: PlayerKind, plan: string, seed: number): Game => {
-    const key = `${player} ${seed}`
-    const state = begun.get(key) ?? beginGame(seed, habitsOf(player))
-    begun.set(key, state)
-    const watch = (of: Readonly<Record<string, number>>) => {
-      for (const [does, times] of Object.entries(of))
-        failed[does] = (failed[does] ?? 0) + times
+  const specsFor = (player: PlayerKind, plan: string, isFree = false) =>
+    all.map((seed): Spec => ({
+      ...{ player, plan, seed, lastDay },
+      players: flag("players")[0] === "2" ? 2 : 1,
+      ...(digs && { digs }),
+      ...(isFree && { isFree }),
+      sets: Object.fromEntries(
+        flag("set").map((each) => {
+          const [path, value] = each.split("=")
+          return [path, Number(value)]
+        }),
+      ),
+    }))
+  if (what === "events") {
+    const names =
+      which && which !== "all"
+        ? which.split(",")
+        : LATER_EVENTS.map(({ id }) => id)
+    const players = flag("players")[0] === "2" ? 2 : 1
+    for (const player of kinds) {
+      const specs = names.flatMap((event) =>
+        all.map((seed): EventSpec => ({ event, player, players, seed })),
+      )
+      const outcomes = await playAll("event", specs)
+      printEvents(names, outcomes, all.length)
+      for (const file of flag("json"))
+        writeFileSync(file, JSON.stringify({ names, outcomes }))
     }
-    const evenings = playOn(
-      ...([state, habitsOf(player)] as const),
-      { plan: planOf(plan), seed, lastDay },
-      ...([CONFIG, watch] as const),
-    )
-    return { player, plan, seed, evenings }
+    return
   }
   const games: Game[] = []
   if (what === "evenings") {
     const plans = (which ?? Object.keys(PLANS).join(",")).split(",")
-    for (const player of players)
-      for (const plan of plans) {
-        const those = all.map((seed) => play(player, plan, seed))
-        games.push(...those)
-        console.log(`\n${player}, buys ${plan}, ${those.length} games`)
-        print(those, lastDay)
-      }
+    const rows = kinds.flatMap((player) =>
+      plans.map((plan) => ({ player, plan })),
+    )
+    games.push(
+      ...(await playAll(
+        "game",
+        rows.flatMap(({ player, plan }) => specsFor(player, plan)),
+      )),
+    )
+    rows.forEach(({ player, plan }, i) => {
+      const those = games.slice(i * all.length, (i + 1) * all.length)
+      const who = those[0].players === 2 ? `two ${player}` : player
+      console.log(`\n${who}, buys ${plan}, ${those.length} games`)
+      print(those, lastDay)
+      printDays(those)
+    })
   } else {
     const things =
       which && which !== "all"
         ? which.split(",")
         : [...itemsIn(CONFIG), ...innItemsIn(CONFIG), ...extrasIn(CONFIG)]
-    for (const player of players) {
-      const [has = "nothing"] = flag("with")
-      const base = all.map((seed) => withAllFree(() => play(player, has, seed)))
-      games.push(...base)
+    const [has = "nothing"] = flag("with")
+    for (const player of kinds) {
+      const plans = things.map((thing) =>
+        has === "nothing" ? thing : `${has}+${thing}`,
+      )
+      const those = await playAll(
+        "game",
+        [has, ...plans].flatMap((plan) => specsFor(player, plan, true)),
+      )
+      games.push(...those)
+      const base = those.slice(0, all.length)
       const heads = ["money", "seconds", "own work", "stars"].flatMap(
         (each) => [...[each, "+-"]],
       )
       console.log(`\n${player} with ${has}, a day more or less from Sunday on`)
       console.log(pad("", 28) + heads.map((each) => pad(each)).join(""))
-      for (const thing of things) {
-        const those = all.map((seed) =>
-          withAllFree(() =>
-            play(player, has === "nothing" ? thing : `${has}+${thing}`, seed),
-          ),
-        )
-        games.push(...those)
+      things.forEach((thing, row) => {
+        const its = those.slice((row + 1) * all.length, (row + 2) * all.length)
         const differs = (of: "money" | "must" | "own" | "stars") => {
-          const each = those.map(
+          const each = its.map(
             (game, i) => perDay(game, thing)[of] - perDay(base[i], thing)[of],
           )
           return [mean(each), errorOf(each)].map((n) => pad(n.toFixed(1)))
@@ -317,9 +416,13 @@ export const count = async (args: readonly string[]) => {
               .flatMap(differs)
               .join(""),
         )
-      }
+      })
     }
   }
+  const failed: Record<string, number> = {}
+  for (const game of games)
+    for (const [does, times] of Object.entries(game.failed))
+      failed[does] = (failed[does] ?? 0) + times
   if (Object.keys(failed).length > 0)
     console.log("\nWhat the bot couldn't get at:", JSON.stringify(failed))
   for (const file of flag("json"))

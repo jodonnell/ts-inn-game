@@ -6,14 +6,15 @@ import { leftUndoneIn } from "@/src/sim/faults"
 import { eveningBill, moneyOf } from "@/src/sim/money"
 import { innWorld as inn } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
-import { Bot } from "./bot"
-import { beginGame, DECENT, morningAfter, playDay } from "./games"
+import { beginGame, CAREFUL, morningAfter, playNext, type Crew } from "./games"
 
 /*
  * A save code from Saturday morning, for whoever wants to play the days after the storm
  * without the first one: Friday played decently, and nothing bought. Codes get old
  * whenever SAVE_VERSION rises, so this makes a new one.
  */
+
+const ALONE: Crew = { habits: CAREFUL, players: 1 }
 
 const momentOf = (when: Pick<GameState, "step" | "playFrom">) => {
   const { weekday, hour, minute } = clockAt(playStepAt(when))
@@ -49,7 +50,7 @@ const describe = (state: GameState): string[] => {
 }
 
 export const printSaturday = async (seed: number) => {
-  const state = morningAfter(beginGame(seed, DECENT), seed)
+  const state = morningAfter(beginGame(seed, ALONE), seed)
   const code = await writeSaveCode(state)
   if (code === null) throw new Error("This Node is too old to make a code")
   const read = await readSaveCode(code)
@@ -60,11 +61,8 @@ export const printSaturday = async (seed: number) => {
       ? "It is the very same game once it is loaded."
       : "It isn't quite the same game once it is loaded.",
   )
-  // The same bot plays on from the code
-  const evening = playDay(
-    ...([read.state, new Bot(DECENT, seed * 31 + 1, CONFIG)] as const),
-    ...([seed, CONFIG] as const),
-  )
+  // The same player plays on from the code
+  const evening = playNext(read.state, ALONE, seed, 1)
   for (const [room, step] of Object.entries(evening.state.stormHit))
     console.log(`The storm closes ${room} at ${momentOf({ ...state, step })}`)
   console.log(`Money that evening: ${moneyOf(evening.state)}\n`)

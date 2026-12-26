@@ -1,4 +1,10 @@
 import { bedOf } from "@/src/sim/beds"
+import { goesTo, isAtHome, luggageToBringIn } from "@/src/sim/bringing"
+import { cartToTakeIn, hasCart, onCart } from "@/src/sim/cart"
+import { hasSuitcase } from "@/src/sim/luggage"
+import { ordersIn } from "@/src/sim/breakfast"
+import { cookedOn, coursesOf, MADE_ON, trayOf } from "@/src/sim/cooking"
+import { isKitchenOpen } from "@/src/sim/kitchen"
 import { isBedtime } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
@@ -7,6 +13,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
 import { VISITOR } from "@/src/sim/ending"
 import { wrongIn } from "@/src/sim/faults"
+import { isCold } from "@/src/sim/cold"
 import { FIRE, isFireLow, stoveIn } from "@/src/sim/fire"
 import { isTaken, keptRoomsOf } from "@/src/sim/freeRooms"
 import { isLooseGoose } from "@/src/sim/goose"
@@ -38,7 +45,7 @@ import { isInReach } from "@/src/sim/reach"
 import { askedOf } from "@/src/sim/report"
 import { isReserved } from "@/src/sim/reserved"
 import { innWorld } from "@/src/sim/rooms"
-import { bodyOf, isAtFrontDesk } from "@/src/sim/standing"
+import { bodyOf, isAtFrontDesk, isInTalk } from "@/src/sim/standing"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { seenFrom } from "@/src/sim/stairs"
 import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
@@ -48,6 +55,7 @@ import { wantingIn } from "@/src/sim/wishes"
 import {
   suiteOf,
   distance,
+  findRoom,
   isInStreet,
   middleOf,
   roomAt,
@@ -58,6 +66,9 @@ import {
 } from "@/src/sim/world"
 import { copes, drives, DOOR, INSIDE } from "@/test/sim/bots"
 import { Digger, DOWN, isDown, isToDig } from "./dig"
+import { rightAnswer } from "./answers"
+import { helpsNow } from "./helps"
+import { Team } from "./team"
 import { NOWHERE, waysOf, type Spot } from "./ways"
 
 /*
@@ -80,6 +91,10 @@ export type Habits = Readonly<{
   makesUp: boolean
   /** How often they forget to shut a guest's door, in percent. */
   forgetsDoors: number
+  /** How often they give the best answer rather than the first, in percent, */
+  listens: number
+  /** and whether they see to what an event asks of them, rather than leave it. */
+  helps: boolean
   /** They let guests choose the best room, for one more star, and see to their coffee. */
   knowsGuests: boolean
   /** What they do with nothing else to do. */
@@ -97,10 +112,21 @@ export type Does =
   | ("idle" | "desk" | "phone" | "towel" | "coffeeUp" | "toilet" | "fuses")
   | ("coffee" | "freeRoom" | "madeUp" | "laundry" | "mud" | "tidy" | "doors")
   | ("web" | "board" | "fire" | "trouble" | "bags" | "dig")
+  | ("luggage" | "wish" | "breakfast" | "event")
 
 type Target = Readonly<{
   does: Does
   spots: readonly Spot[]
+  /** What it is for, which nobody else sees to meanwhile: a guest, for instance. */
+  of?: string
+  /** The room that is made up with it, where somebody else can still help. */
+  room?: string
+  /** Where that is by now, for what moves. */
+  now?: (state: GameState) => readonly Spot[]
+  /** They walk there. */
+  isQuiet?: true
+  /** For everybody at once, as beds are. */
+  isShared?: true
   /** Whether this is what E would do. */
   can: (does: Interactions, place: Place) => boolean
   holds?: true
@@ -110,7 +136,7 @@ type Target = Readonly<{
   isUrgent?: true
 }>
 
-/** What the bot knows where to bring. What else is loose came with an event, and it leaves that. */
+/** What the bot knows where to bring. What else is loose came with an event: see helps.ts. */
 const CAN_TIDY = ["litter", "bags", "linen", "towels", "cups", "trays"] as const
 
 const publicIn = (world: World) =>
@@ -124,7 +150,7 @@ const piecesIn = (world: World, kind: Furniture["kind"]): Spot[] =>
 const groundsIn = (world: World) => {
   const ways = waysOf(world)
   const toBed: Target = {
-    does: "idle",
+    ...{ does: "idle", isShared: true },
     spots: [...piecesIn(world, "bed"), ...piecesIn(world, "daybed")],
     can: ({ tap }) => tap?.kind === "goToBed",
   }
@@ -149,6 +175,23 @@ const lookAt = (state: GameState) => {
   grounds = known.get(world) ?? groundsIn(world)
   known.set(world, grounds)
 }
+
+/** All that can be worked on in the inn, listed once for each state. */
+const listed = new WeakMap<GameState, readonly (Spot & { at: Job })[]>()
+const allJobs = (state: GameState, config: Config) => {
+  const before = listed.get(state)
+  if (before) return before
+  const jobs = Object.keys(inn.rooms).flatMap((room) =>
+    jobsIn(inn, state, room, config).map((at) => ({ room, at })),
+  )
+  listed.set(state, jobs)
+  return jobs
+}
+/** The jobs that only an event or a kitchen brings. */
+export const TROUBLES: readonly Job["type"][] = [
+  ...(["washer", "plug", "cord", "douse", "flue", "looseFuses"] as const),
+  ...(["bell", "ring", "wash", "puddle", "foam", "dishes"] as const),
+]
 
 const pieces = (kind: Furniture["kind"]) => piecesIn(inn, kind)
 const roomsOf = (own: string): string[] => {
@@ -175,6 +218,10 @@ export class Bot {
   private isDigging = false
   private readonly digger: Digger
   private readonly seen = new Map<string, number>()
+  /** What they did last to drive something out, and when. */
+  private drove?: Readonly<{ step: number; input: PlayerInput }>
+  /** What they have asked in the conversation that they are in. */
+  private readonly asked = new Set<string>()
   /** What they couldn't get at, and until when they leave it. */
   private readonly given = new Map<string, number>()
   private random: number
@@ -187,6 +234,8 @@ export class Bot {
     private readonly habits: Habits,
     seed: number,
     private readonly config: Config,
+    readonly id = "p1",
+    private readonly team = new Team(),
   ) {
     this.random = seed * 7919 + 13
     this.digger = new Digger(config)
@@ -219,7 +268,14 @@ export class Bot {
   }
 
   private me(state: GameState): Player {
-    return state.players[0]
+    return state.players.find(({ id }) => id === this.id)!
+  }
+
+  /** The same state as the bots of the tests know it, who are always its first player. */
+  private asFirst(state: GameState): GameState {
+    if (state.players[0].id === this.id) return state
+    const others = state.players.filter(({ id }) => id !== this.id)
+    return { ...state, players: [this.me(state), ...others] }
   }
 
   /** Their input for the next step. `buys` picks what to buy in the shop. */
@@ -259,6 +315,16 @@ export class Bot {
       const input = this.answer(state)
       if (input) return input
     }
+    if (!talk) this.asked.clear()
+    // It hops up for a moment only: whoever watches for it is ready.
+    const { ring } = state
+    if (ring && ring !== "toLose" && ring.up !== undefined) {
+      const isTooSoon = state.step - ring.up < this.steps(this.habits.reacts)
+      if (this.can(state).tap?.kind === "catchRing") {
+        count("event")
+        return { ...NO_INPUT, interactPressed: !isTooSoon }
+      }
+    }
     if (this.waits > 0) {
       this.waits -= 1
       count(this.target?.does ?? "idle")
@@ -269,7 +335,15 @@ export class Bot {
       const urgent = this.urgent(state)
       if (urgent) this.aim(state, urgent)
     }
+    const { target } = this
+    if (target?.now && state.step % 8 === 0) {
+      const spots = target.now(state)
+      if (spots.length === 0) this.drop()
+      else if (!this.isHolding && !this.aim(state, { ...target, spots }))
+        this.drop()
+    }
     if (!this.target) {
+      this.team.tell(this.id, null)
       for (const target of this.wishes(state)) {
         if ((this.given.get(this.keyOf(target)) ?? 0) > state.step) continue
         if (this.aim(state, target)) break
@@ -341,36 +415,50 @@ export class Bot {
 
   /** Works out the way to the nearest place from where E would do it, if there is any. */
   private aim(state: GameState, target: Target): boolean {
-    const start = grounds.ways.cellNear(this.me(state).place)
-    const far = grounds.ways.farFrom(start)
-    const best = target.spots
-      .flatMap((spot) => grounds.ways.cellsBy(spot))
-      .filter((cell) => far[cell] < NOWHERE)
-      .toSorted((one, other) => far[one] - far[other])
+    const { ways } = grounds
+    const { team, id } = this
+    if (target.of !== undefined && team.isTaken(id, target.of)) return false
+    const spots = target.isShared
+      ? target.spots
+      : target.spots.filter(({ at }) => !team.isTakenAt(id, at))
+    if (spots.length === 0) return false
+    const start = ways.cellNear(this.me(state).place)
+    const far = ways.farFrom(start)
+    const best = spots
+      .flatMap((spot) => ways.cellsBy(spot).map((cell) => ({ cell, spot })))
+      .filter(({ cell }) => far[cell] < NOWHERE)
+      .toSorted((one, other) => far[one.cell] - far[other.cell])
       .slice(0, 80)
-      .find((cell) => {
-        const place = grounds.ways.placeOfCell(cell)
+      .find(({ cell }) => {
+        const place = ways.placeOfCell(cell)
         return target.can(this.can(state, place), place)
       })
-    const last =
-      best === undefined
-        ? target.spots
-            .flatMap((spot) => grounds.ways.placesBy(spot))
-            .filter(({ cell }) => far[cell] < NOWHERE)
-            .slice(0, 40)
-            .find(({ place }) => target.can(this.can(state, place), place))
-        : undefined
-    const end = best ?? last?.cell
+    const last = best
+      ? undefined
+      : spots
+          .flatMap((spot) =>
+            ways.placesBy(spot).map((each) => ({ ...each, spot })),
+          )
+          .filter(({ cell }) => far[cell] < NOWHERE)
+          .slice(0, 40)
+          .find(({ place }) => target.can(this.can(state, place), place))
+    const end = best ?? last
     if (end === undefined) {
       this.given.set(this.keyOf(target), state.step + 100)
       return false
     }
     this.target = target
-    this.way = grounds.ways.wayFrom(start, end)
+    this.way = ways.wayFrom(start, end.cell)
     this.last = last?.place
     this.at = 0
     this.stuck = 0
     this.isHolding = false
+    const { does, of, room, isUrgent, isShared } = target
+    team.tell(id, {
+      ...{ does, of: of ?? (room && `room ${room}`) },
+      ...(!isShared && { at: end.spot.at }),
+      ...(isUrgent && { isUrgent }),
+    })
     return true
   }
 
@@ -382,14 +470,18 @@ export class Bot {
     const { target } = this
     const me = this.me(state)
     if (!target) return NO_INPUT
-    const can = this.can(state)
-    const isThere =
-      target.can(can, me.place) &&
-      target.spots.some(
-        ({ room, at }) =>
-          roomAt(inn, me.place) === room &&
-          isInReach(me.place, at, this.config),
-      )
+    const here = roomAt(inn, me.place)
+    const isBeside = target.spots.some(
+      ({ room, at }) => here === room && isInReach(me.place, at, this.config),
+    )
+    const shut = this.shutAhead(state)
+    const isToLook =
+      isBeside || this.isHolding || shut !== null || this.stuck > 0
+    const can: Interactions =
+      isToLook || state.step % 6 === 0
+        ? this.can(state)
+        : { tap: null, hold: null }
+    const isThere = isBeside && target.can(can, me.place)
     if (this.isHolding) {
       const { id, work } = can.hold ?? {}
       const now = `${id} ${work}`
@@ -422,7 +514,6 @@ export class Bot {
     }
     this.stuck = Math.max(0, this.stuck)
     if (this.isToShutBehind(state, can)) return this.press(false)
-    const shut = this.shutAhead(state)
     if (shut && can.tap?.kind === "door" && can.tap.door === shut.id)
       if (can.tap.opens) return this.press(false)
     const step = this.towards(me)
@@ -517,6 +608,7 @@ export class Bot {
     // They stop before they are out of breath, and make no noise in a guest's room.
     const runs =
       this.habits.runs &&
+      !this.target?.isQuiet &&
       own === undefined &&
       tired < this.config.running.steps - 2 &&
       this.way.length - this.at > 4
@@ -540,22 +632,49 @@ export class Bot {
     return null
   }
 
-  /** What goes wrong on the first day is seen to by the bots of its tests. */
+  /** What goes wrong on the first day is seen to by the bots of its tests, as is what is like it. */
   private trouble(state: GameState, seed: number): PlayerInput | null {
-    const { goose, mice } = state
-    if (isLooseGoose(goose) && goose.does !== "leaves")
-      return copes(state, seed)
-    const mouse = Object.values(mice).find(isLoose)
-    const isInside = !!mouse && !isInStreet(inn, mouse.place)
-    if (!this.hasNoticedNow(state, "mouse", isInside) || !mouse) return null
-    // It can only be driven out if the front door is open.
-    if (state.doors[DOOR.id]) return drives(state, mouse.place)
+    const { goose, mice, raccoon } = state
+    const { team, id } = this
+    const isGoose = isLooseGoose(goose) && goose.does !== "leaves"
+    const runner = [...Object.values(mice).filter(isLoose), raccoon].find(
+      (each) =>
+        each &&
+        findRoom(innWorld, each.place) !== undefined &&
+        !isInStreet(inn, each.place),
+    )
+    const isRunner = this.hasNoticedNow(state, "mouse", runner !== undefined)
+    if (!isGoose && !isRunner) {
+      if (team.chaser === id) team.chaser = undefined
+      return null
+    }
+    const isBusy = (each: Player) =>
+      each.talk !== undefined || each.inBed !== undefined || isDown(each)
+    if (team.chaser === undefined && !isBusy(this.me(state))) team.chaser = id
+    if (team.chaser !== id) return null
+    team.tell(id, { does: "trouble" })
     const { place } = this.me(state)
+    // Those bots know nothing of a wing, but how to go on from the lobby.
+    if (findRoom(innWorld, place) === undefined) return null
+    const seen = this.asFirst(state)
+    if (isGoose) return copes(seen, seed)
+    if (!runner) return null
+    // It works its way out anew each time, which takes long: every other step will do.
+    const { drove } = this
+    const drive = (): PlayerInput => {
+      if (drove?.step === state.step - 1 && state.step % 2 === 1)
+        return { ...drove.input, interactPressed: false }
+      const input = drives(seen, runner.place)
+      this.drove = { step: state.step, input }
+      return input
+    }
+    // It can only be driven out if the front door is open.
+    if (state.doors[DOOR.id]) return drive()
     const { tap } = this.can(state)
     const isAtDoor = tap?.kind === "door" && tap.door === DOOR.id && tap.opens
     return isAtDoor && distance(place, INSIDE) < 2 * this.config.unitsPerTile
       ? { ...NO_INPUT, interactPressed: state.step % 10 === 0 }
-      : drives(state, mouse.place)
+      : drive()
   }
 
   private answer(state: GameState): PlayerInput | null {
@@ -579,7 +698,11 @@ export class Bot {
         plan !== "leave" &&
         canBeGiven(inn, state, room, this.config),
     )
+    const right = this.chance(this.habits.listens)
+      ? rightAnswer(state, me, choices, this.asked)
+      : undefined
     const choice =
+      right ??
       (this.habits.knowsGuests && isMasterReady
         ? pick("letThemChoose")
         : undefined) ??
@@ -588,6 +711,7 @@ export class Bot {
       (choices[0] === "noRoomTonight" && isSoonFree
         ? "rightWithYou"
         : choices[0])
+    this.asked.add(choice)
     return { ...NO_INPUT, choice }
   }
 
@@ -598,6 +722,9 @@ export class Bot {
       (room) =>
         !kept.includes(room) &&
         !isTaken(state.guests, room) &&
+        !state.players.some(
+          ({ id }) => id !== this.id && keyCarriedBy(state.keys, id) === room,
+        ) &&
         wrongIn(inn, state, room) === null,
     )
     if (guest.asked) {
@@ -617,9 +744,12 @@ export class Bot {
     if (this.isOnlyDigging(state)) return
     const me = this.me(state)
     const { phone, guests, keys } = state
+    if (hasCart(state, me.id) && me.talk) return
     if (
       this.hasNoticedNow(state, "power", isPowerOut(state)) &&
-      inn.fuseBox !== undefined
+      inn.fuseBox !== undefined &&
+      // For a surprise party they have pulled them themselves.
+      (!state.party || state.party.ends !== undefined)
     )
       yield {
         ...{ does: "fuses", spots: [spotOf(inn.fuseBox)], holds: true },
@@ -627,7 +757,12 @@ export class Bot {
       }
     if (phone.rings && this.hasNoticed(state, `rings ${phone.rings.since}`))
       yield {
-        ...{ does: "phone", spots: [spotOf(inn.phone!)], isUrgent: true },
+        ...{
+          does: "phone",
+          of: "phone",
+          spots: [spotOf(inn.phone!)],
+          isUrgent: true,
+        },
         can: ({ tap }) => tap?.kind === "answerPhone",
       }
     const held = keyCarriedBy(keys, me.id)
@@ -640,26 +775,32 @@ export class Bot {
       id: string,
       place: Pick<Guest, "place">,
     ): Target =>
-      held === room
-        ? {
-            ...{ does: "desk", isUrgent: true },
-            spots: this.toTalkTo(place),
-            can: ({ tap }) => tap?.kind === "talk" && tap.guest === id,
-          }
-        : held !== undefined
-          ? this.hangUp(held)
-          : {
-              ...{ does: "desk", isUrgent: true, spots: [hook(room)] },
-              can: ({ tap }) => tap?.kind === "takeKey" && tap.room === room,
+      // A suitcase takes both hands.
+      hasSuitcase(state, me.id)
+        ? { ...this.putDown(state), isUrgent: true }
+        : held === room
+          ? {
+              ...{ does: "desk", of: `guest ${id}`, isUrgent: true },
+              spots: this.toTalkTo(place),
+              can: ({ tap }) => tap?.kind === "talk" && tap.guest === id,
             }
+          : held !== undefined
+            ? this.hangUp(held)
+            : {
+                ...{ does: "desk", of: `guest ${id}`, isUrgent: true },
+                spots: [hook(room)],
+                can: ({ tap }) => tap?.kind === "takeKey" && tap.room === room,
+              }
     const visitor = waitsAt(inn, state, config)
     if (this.hasNoticedNow(state, "visitor", !!visitor) && visitor)
       yield bring("room-1", VISITOR, { place: visitor })
     for (const guest of guests.toSorted(
       (one, other) => other.unanswered - one.unanswered,
     )) {
-      if (!isAtFrontDesk(guest)) continue
+      if (!isAtFrontDesk(guest) && guest.plan !== "asks") continue
       const { id, plan, answer } = guest
+      if (!me.talk && isInTalk(state.players, id)) continue
+      if (this.team.isTaken(this.id, `guest ${id}`)) continue
       if (!this.hasNoticed(state, `${id} ${plan}`)) continue
       const wants = plan === "wait" || plan === "complain"
       const room = wants ? this.roomFor(state, guest) : undefined
@@ -675,9 +816,47 @@ export class Bot {
         continue
       }
       yield {
-        ...{ does: "desk", isUrgent: true, spots: this.toTalkTo(guest) },
+        ...{ does: "desk", of: `guest ${id}`, isUrgent: true },
+        spots: this.toTalkTo(guest),
         can: ({ tap }) => tap?.kind === "talk" && tap.guest === id,
       }
+    }
+    if (this.habits.helps) yield* this.helps(state, true)
+  }
+
+  /** What an event asks for by a press: see helps.ts. */
+  private *helps(state: GameState, isUrgent: boolean): Generator<Target> {
+    const me = this.me(state)
+    const isEmpty =
+      allCarriedBy(state, me.id).length === 0 &&
+      !hasCart(state, me.id) &&
+      keyCarriedBy(state.keys, me.id) === undefined
+    for (const help of helpsNow(inn, state, me, this.config)) {
+      const { name, now, taps, waits, isQuiet, isOpenHanded, isOwn, spots } =
+        help
+      if ((help.isUrgent === true) !== isUrgent) continue
+      if (isOpenHanded && !isEmpty) continue
+      if (!isOwn && !this.hasNoticedNow(state, `help ${name}`, true)) continue
+      yield {
+        ...{ does: "event", spots: now },
+        now: (next) => spots(inn, next, this.me(next), this.config),
+        can: ({ tap }) =>
+          waits === true ||
+          (tap !== null && taps.some((kind) => kind === tap.kind)),
+        ...(waits && { waits }),
+        ...(isQuiet && { isQuiet }),
+        ...(isUrgent && { isUrgent }),
+      }
+    }
+  }
+
+  /** What is in hand, right here. */
+  private putDown(state: GameState): Target {
+    const { x, y } = this.me(state).place
+    const at = { x, y, width: 0, height: 0 }
+    return {
+      ...{ does: "tidy", spots: [{ room: roomAt(inn, { x, y }), at }] },
+      can: ({ tap }) => tap?.kind === "putDown" || tap?.kind === "leaveCart",
     }
   }
 
@@ -700,9 +879,39 @@ export class Bot {
   }
 
   private urgent(state: GameState): Target | undefined {
-    for (const target of this.urgentWishes(state))
-      if ((this.given.get(this.keyOf(target)) ?? 0) <= state.step) return target
+    for (const target of this.urgentWishes(state)) {
+      if ((this.given.get(this.keyOf(target)) ?? 0) > state.step) continue
+      if (!this.leavesToOther(state, target)) return target
+    }
     return undefined
+  }
+
+  /** For a moment, what is new is left to who is nearer to it and has nothing as urgent. */
+  private leavesToOther(state: GameState, target: Target): boolean {
+    const [other] = state.players.filter(({ id }) => id !== this.id)
+    const [spot] = target.spots
+    if (!other || !spot) return false
+    if (target.of !== undefined && this.team.isTaken(this.id, target.of))
+      return true
+    if (this.team.isTakenAt(this.id, spot.at)) return true
+    const [errand] = this.team.othersOf(this.id)
+    const isBusy =
+      errand?.isUrgent === true ||
+      errand?.does === "trouble" ||
+      other.talk !== undefined ||
+      other.inBed !== undefined ||
+      other.away !== undefined ||
+      isDown(other)
+    if (isBusy || keyCarriedBy(state.keys, this.id) !== undefined) return false
+    const { ways } = grounds
+    const far = ways.farFrom(ways.cellNear(middleOf(spot.at)))
+    const [mine, theirs] = [this.me(state), other].map(
+      ({ place }) => far[ways.cellNear(place)],
+    )
+    const key = `leaves ${target.of ?? this.keyOf(target)}`
+    const since = this.seen.get(key) ?? state.step
+    this.seen.set(key, since)
+    return theirs * 1.3 < mine && state.step - since < this.steps(3)
   }
 
   /** Whether they may go into a room now: nobody else is there. */
@@ -735,11 +944,18 @@ export class Bot {
     rooms: readonly string[],
     isSo: (job: Job) => boolean,
   ): Spot[] {
-    return rooms.flatMap((room) =>
-      jobsIn(inn, state, room, this.config)
-        .filter(isSo)
-        .map((at) => ({ room, at })),
+    return allJobs(state, this.config).filter(
+      ({ room, at }) => isSo(at) && rooms.includes(room),
     )
+  }
+
+  private *feedsFire(): Generator<Target> {
+    const stove = stoveIn(inn.rooms.lobby)
+    if (this.habits.chores.includes("fire") && stove)
+      yield {
+        ...{ does: "fire", spots: [{ room: "lobby", at: stove }], holds: true },
+        can: ({ hold }) => hold?.id === FIRE,
+      }
   }
 
   /** All there is to do now, what matters most first. */
@@ -755,6 +971,10 @@ export class Bot {
     yield* this.urgentWishes(state)
     const own = suiteOf(inn, roomAt(inn, me.place))
     if (own === undefined) yield* this.doorsToShut(state, true)
+    if (hasCart(state, me.id)) {
+      yield* this.pushing(state)
+      return
+    }
     // On the first day the wind blows it open.
     if (state.doors[DOOR.id] && state.wind && !state.wind.over)
       yield {
@@ -778,6 +998,25 @@ export class Bot {
     const held = allCarriedBy(state, me.id)
     if (held.length > 0) yield* this.withHands(state, held)
     else yield* this.brings(state)
+    // While it freezes nobody minds anything as much as a low fire.
+    if (isCold(state, config) && isFireLow(state, config))
+      yield* this.feedsFire()
+    const troubles = this.jobs(state, Object.keys(inn.rooms), ({ type }) =>
+      TROUBLES.includes(type),
+    )
+    if (
+      this.hasNoticedNow(state, "job", troubles.length > 0) &&
+      trayOf(state, me.id) === undefined
+    )
+      yield {
+        ...{ does: "event", spots: troubles, holds: true },
+        can: ({ hold }) => !!hold && TROUBLES.includes(hold.type),
+      }
+    if (habits.helps) yield* this.helps(state, false)
+    if (held.length === 0) {
+      yield* this.breakfast(state)
+      if (habits.makesUp) yield* this.luggage(state)
+    }
     // Whatever is left to do is left for the morning.
     if (isBedtime(state, config) && minute >= LATE) yield grounds.toBed
     const machine = inn.coffee?.machine
@@ -795,15 +1034,26 @@ export class Bot {
           state.maid.here?.room !== room &&
           this.isOpenTo(state, room),
       )
+      const { team, id } = this
+      const isTheirs = (room: string) => team.isTaken(id, `room ${room}`)
       const isLived = (room: string) => isTaken(state.guests, room)
       const isMissed = (room: string) => this.isComplainedOf(state, room)
       for (const room of rooms.filter(isMissed))
         yield* this.makingUp(state, room, "freeRoom")
-      for (const room of rooms.filter((each) => !isLived(each)))
+      // Each takes one of their own first, and then what can be done where the other is.
+      const free = rooms.filter((each) => !isLived(each))
+      for (const room of free.filter((each) => !isTheirs(each)))
         yield* this.makingUp(state, room, "freeRoom")
-      if (habits.makesUp)
-        for (const room of rooms.filter(isLived))
+      for (const room of free.filter(isTheirs))
+        yield* this.helpingIn(state, room, "freeRoom")
+      if (habits.makesUp) {
+        const lived = rooms.filter(isLived)
+        for (const room of lived.filter((each) => !isTheirs(each)))
           yield* this.makingUp(state, room, "madeUp")
+        for (const room of lived.filter(isTheirs))
+          yield* this.helpingIn(state, room, "madeUp")
+      }
+      if (!habits.makesUp) yield* this.luggage(state)
     }
     const mud = this.jobs(
       state,
@@ -843,12 +1093,7 @@ export class Bot {
           : []
       })
     if (isBedtime(state, config)) yield grounds.toBed
-    const stove = stoveIn(inn.rooms.lobby)
-    if (habits.chores.includes("fire") && stove && isFireLow(state, config))
-      yield {
-        ...{ does: "fire", spots: [{ room: "lobby", at: stove }], holds: true },
-        can: ({ hold }) => hold?.id === FIRE,
-      }
+    if (isFireLow(state, config)) yield* this.feedsFire()
     if (habits.digs === "first") yield* this.digging(state)
     for (const chore of ["web", "board"] as const) {
       if (!habits.chores.includes(chore)) continue
@@ -859,7 +1104,7 @@ export class Bot {
     const { place } = me
     if (inn.phone && !isInReach(place, inn.phone, config))
       yield {
-        ...{ does: "idle", spots: [spotOf(inn.phone)] },
+        ...{ does: "idle", isShared: true, spots: [spotOf(inn.phone)] },
         can: (_, at) => isInReach(at, inn.phone!, config),
         waits: true,
       }
@@ -925,15 +1170,53 @@ export class Bot {
 
   /** What guests have asked for, with empty hands: to fetch it. */
   private *brings(state: GameState): Generator<Target> {
-    const wants = (what: "towel" | "coffee") =>
-      state.guests.some(
+    const others = state.players.filter(({ id }) => id !== this.id)
+    /** Whether more of them want something than somebody else is about to bring. */
+    const wants = (what: "towel" | "coffee" | "sheets") =>
+      state.guests.filter(
         ({ id, wants }) =>
           wants?.what === what &&
           this.hasNoticed(state, `${id} ${what} ${wants.since}`),
-      )
+      ).length >
+      others.filter(
+        ({ id }) =>
+          this.team.isTaken(this.id, `brings ${what}`) ||
+          (what === "towel" &&
+            allCarriedBy(state, id).some(
+              (each) => kindOf(inn, state, each) === "towel",
+            )) ||
+          (what === "coffee" && hasCup(state, id)) ||
+          (what === "sheets" &&
+            allCarriedBy(state, id).some(
+              (each) => kindOf(inn, state, each) === "cleanLinen",
+            )),
+      ).length
+    for (const { id, room, wants: wish } of state.guests) {
+      if (!wish || room === null) continue
+      if (!this.hasNoticed(state, `${id} ${wish.what} ${wish.since}`)) continue
+      const { bin } = inn.rooms[room]
+      if (wish.what === "bin" && bin && state.bins[room] > 0)
+        yield {
+          ...{ does: "wish", spots: [{ room, at: bin }] },
+          can: ({ tap }) => tap?.kind === "takeOut",
+        }
+      if (wish.what === "cobweb") {
+        const webs = this.jobs(state, [room], ({ type }) => type === "web")
+        if (webs.length > 0)
+          yield {
+            ...{ does: "wish", spots: webs, holds: true },
+            can: ({ hold }) => hold?.type === "web",
+          }
+      }
+    }
+    if (wants("sheets") && state.laundry.sheets > 0)
+      yield {
+        ...{ does: "wish", of: "brings sheets", spots: pieces("linens") },
+        can: ({ tap }) => tap?.kind === "takeLinen",
+      }
     if (wants("towel") && state.laundry.towels > 0)
       yield {
-        ...{ does: "towel", spots: pieces("towels") },
+        ...{ does: "towel", of: "brings towel", spots: pieces("towels") },
         can: ({ tap }) => tap?.kind === "takeTowel",
       }
     const machine = inn.coffee?.machine
@@ -945,7 +1228,7 @@ export class Bot {
     )
     if (state.fixtures[machine].done)
       yield {
-        ...{ does: "coffeeUp", spots },
+        ...{ does: "coffeeUp", of: "brings coffee", spots },
         can: ({ tap }) => tap?.kind === "pourCoffee",
       }
   }
@@ -962,7 +1245,27 @@ export class Bot {
     const open = Object.keys(inn.rooms).filter((room) =>
       this.isOpenTo(state, room),
     )
-    const wanting = (what: "towel" | "coffee"): Spot[] =>
+    const tray = trayOf(state, me.id)
+    if (tray) {
+      yield* this.withTray(state)
+      return
+    }
+    const [piece] = held.filter((id) => Object.hasOwn(state.luggage, id))
+    if (piece !== undefined) {
+      const home = goesTo(inn, state, piece)
+      const at = home !== null && this.dropIn(home)
+      yield at
+        ? {
+            ...{ does: "luggage", spots: [at] },
+            can: ({ tap }, place) =>
+              tap?.kind === "putDown" &&
+              isAtHome(inn, roomAt(inn, place), home!),
+          }
+        : this.putDown(state)
+      yield this.putDown(state)
+      return
+    }
+    const wanting = (what: "towel" | "coffee" | "sheets"): Spot[] =>
       Object.keys(inn.guestRooms).flatMap((room) => {
         if (isClosed(inn, state, room)) return []
         const { up, bed } = wantingIn(inn, state, room, what)
@@ -992,6 +1295,15 @@ export class Bot {
       return
     }
     const inLaundry = (does: Does = "laundry") => ({ does }) as const
+    if (has("cleanLinen")) {
+      const to = wanting("sheets")
+      if (to.length > 0)
+        yield {
+          ...{ does: "wish", spots: to },
+          can: ({ tap }) =>
+            tap?.kind === "giveSheets" || tap?.kind === "leaveSheets",
+        }
+    }
     if (has("towel")) {
       const to = wanting("towel")
       if (to.length > 0)
@@ -1003,13 +1315,17 @@ export class Bot {
     }
     const isFree = (room: string) =>
       !isTaken(state.guests, room) && canBeGiven(inn, state, room, config)
-    const rooms = Object.keys(inn.guestRooms)
+    const wanted = Object.keys(inn.guestRooms)
       .filter((room) => open.includes(room) && this.isToDo(state, room))
       .filter(
         (room) =>
           !isMorningAfter(inn, state, config) || !isReserved(inn, state, room),
       )
       .toSorted((one, other) => Number(isFree(other)) - Number(isFree(one)))
+    const own = wanted.filter(
+      (room) => !this.team.isTaken(this.id, `room ${room}`),
+    )
+    const rooms = own.length > 0 ? own : wanted
     const here = suiteOf(inn, roomAt(inn, me.place))
     const basket = hasBasket(me)
     for (const room of here && rooms.includes(here) ? [here] : rooms) {
@@ -1018,7 +1334,7 @@ export class Bot {
         const beds = strippedIn(inn, state, room).map((at) => ({ room, at }))
         if (beds.length > 0)
           yield {
-            ...{ does: "freeRoom", spots: beds, holds: true },
+            ...{ does: "freeRoom", room, spots: beds, holds: true },
             can: ({ hold }) => hold?.type === "bed",
           }
       }
@@ -1028,7 +1344,7 @@ export class Bot {
         const beds = toStripIn(inn, state, room).map((at) => ({ room, at }))
         if (beds.length > 0)
           yield {
-            ...{ does: "freeRoom", spots: beds },
+            ...{ does: "freeRoom", room, spots: beds },
             can: ({ tap }) => tap?.kind === "stripBed",
           }
       }
@@ -1039,7 +1355,7 @@ export class Bot {
         usedOnRailIn(inn, state, bathroom).length > 0
       )
         yield {
-          ...{ does: "freeRoom" },
+          ...{ does: "freeRoom", room },
           spots: usedOnRailIn(inn, state, bathroom).map((at) => ({
             ...{ room: bathroom, at },
           })),
@@ -1047,7 +1363,7 @@ export class Bot {
         }
       if (has("towel") && isRailBare(inn, state, bathroom))
         yield {
-          ...{ does: "freeRoom" },
+          ...{ does: "freeRoom", room },
           spots: [{ room: bathroom, at: inn.rooms[bathroom].rail! }],
           can: ({ tap }) => tap?.kind === "hangTowels",
         }
@@ -1193,6 +1509,165 @@ export class Bot {
       }
   }
 
+  /** What can be done for a room that somebody else makes up, right in there. */
+  private *helpingIn(
+    state: GameState,
+    room: string,
+    does: "freeRoom" | "madeUp",
+  ): Generator<Target> {
+    for (const target of this.makingUp(state, room, does)) {
+      const spots = target.spots.filter((spot) =>
+        roomsOf(room).includes(spot.room),
+      )
+      if (spots.length > 0) yield { ...target, spots }
+    }
+  }
+
+  /** Where to put luggage down in a room, or in the lobby. */
+  private dropIn(home: string): Spot | undefined {
+    const at =
+      home === roomAt(inn, inn.desk) ? inn.luggage?.area : bedOf(inn, home)
+    return at && { room: home, at }
+  }
+
+  /** Luggage to bring up, or down again. Several pieces go on the cart. */
+  private *luggage(state: GameState): Generator<Target> {
+    const { config } = this
+    const waiting = Object.keys(inn.rooms).flatMap((room) =>
+      luggageToBringIn(inn, state, room, config).map((at) => ({ room, at })),
+    )
+    if (!this.hasNoticedNow(state, "luggage", waiting.length > 0)) return
+    const carts = grounds.public.flatMap((room) =>
+      cartToTakeIn(inn, state, room, config).map((at) => ({ room, at })),
+    )
+    if (waiting.length > 1 && carts.length > 0)
+      yield {
+        ...{ does: "luggage", spots: carts },
+        can: ({ tap }) => tap?.kind === "takeCart",
+      }
+    yield {
+      ...{ does: "luggage", spots: waiting },
+      can: ({ tap }) =>
+        tap?.kind === "pickUp" && waiting.some(({ at }) => at.id === tap.id),
+    }
+  }
+
+  /** On with the cart: first what is here goes on it, then off again room by room. */
+  private *pushing(state: GameState): Generator<Target> {
+    const { config } = this
+    const here = roomAt(inn, this.me(state).place)
+    const loaded = onCart(state)
+    const loads = (rooms: readonly string[]): Target => ({
+      does: "luggage",
+      spots: rooms.flatMap((room) =>
+        luggageToBringIn(inn, state, room, config).map((at) => ({ room, at })),
+      ),
+      can: ({ tap }) => tap?.kind === "loadCart",
+    })
+    const isFull = loaded.length >= config.luggage.cart.holds
+    if (!isFull) yield loads([here])
+    const homes = loaded.flatMap((id) => {
+      const home = goesTo(inn, state, id)
+      const at = home !== null && this.dropIn(home)
+      return at ? [at] : []
+    })
+    if (homes.length > 0)
+      yield {
+        ...{ does: "luggage", spots: homes },
+        can: ({ tap }) => tap?.kind === "unload",
+      }
+    if (!isFull) yield loads(Object.keys(inn.rooms))
+    // Not in the way of who sleeps there, nor far from where the next is needed
+    if (inn.cart)
+      yield {
+        ...{ does: "luggage", spots: [spotOf(inn.cart)] },
+        can: ({ tap }) => tap?.kind === "leaveCart",
+      }
+    yield this.putDown(state)
+  }
+
+  /** The breakfast that is due next: it is begun in time, and brought hot. */
+  private *breakfast(state: GameState): Generator<Target> {
+    const { config } = this
+    if (!inn.kitchen || !isKitchenOpen(state, config)) return
+    const now = timeOf(state, config)
+    const orders = ordersIn(state).filter(({ by }) => by - now < 100)
+    if (orders.length === 0) return
+    const { kitchen: room } = inn
+    const at = (kind: Furniture["kind"]): Spot[] =>
+      inn.rooms[room].furniture
+        .filter((each) => each.kind === kind)
+        .map((piece) => ({ room, at: piece }))
+    for (const course of ["toast", "eggs"] as const) {
+      const isWanted = orders.some(({ what }) =>
+        coursesOf(what).includes(course),
+      )
+      const how = cookedOn(state, course, config)
+      if (isWanted && (how === null || how === "burnt"))
+        yield {
+          ...{ does: "breakfast", spots: at(MADE_ON[course]) },
+          can: ({ tap }) => tap?.kind === "cook" || tap?.kind === "scrape",
+        }
+    }
+    const [{ what }] = orders
+    if (
+      coursesOf(what).every((each) => cookedOn(state, each, config) === "good")
+    )
+      yield {
+        ...{ does: "breakfast", of: "tray", spots: at("trays") },
+        can: ({ tap }) => tap?.kind === "takeTray",
+      }
+  }
+
+  /** With a tray: what is ordered goes on it, then up to who waits for it. */
+  private *withTray(state: GameState): Generator<Target> {
+    const { config } = this
+    const [, tray] = trayOf(state, this.id)!
+    const { kitchen: room } = inn
+    if (room === undefined) return
+    const at = (kind: Furniture["kind"]): Spot[] =>
+      inn.rooms[room].furniture
+        .filter((each) => each.kind === kind)
+        .map((piece) => ({ room, at: piece }))
+    const orders = ordersIn(state)
+    const fits = orders.filter(({ what }) =>
+      coursesOf(what).every((course) => tray[course] !== undefined),
+    )
+    const isBare = !tray.toast && !tray.eggs
+    if (!tray.used && fits.length > 0) {
+      const [{ guest: id, room: theirs }] = fits
+      const guest = state.guests.find((each) => each.id === id)!
+      const bed = bedOf(inn, theirs)
+      const desks = inn.rooms[theirs].furniture.filter(
+        ({ kind }) => kind === "desk-chair",
+      )
+      yield {
+        ...{ does: "breakfast", of: `guest ${id}` },
+        spots: [bodyOf(guest, config), ...(bed ? [bed] : []), ...desks].map(
+          (each) => ({ room: theirs, at: each }),
+        ),
+        can: ({ tap }) => tap?.kind === "serveBreakfast",
+      }
+    }
+    if (!tray.used)
+      for (const { what } of orders.slice(0, 1))
+        for (const course of coursesOf(what))
+          if (!tray[course] && cookedOn(state, course, config) !== null)
+            yield {
+              ...{ does: "breakfast", spots: at(MADE_ON[course]) },
+              can: ({ tap }) => tap?.kind === "plate",
+            }
+    if (isBare && !tray.used)
+      yield {
+        ...{ does: "breakfast", spots: at("trays") },
+        can: ({ tap }) => tap?.kind === "returnTray",
+      }
+    yield {
+      ...{ does: "breakfast", spots: at("sink") },
+      can: ({ tap }) => tap?.kind === "toWash",
+    }
+  }
+
   /** What is next to do for a guest room, with empty hands. */
   private *makingUp(
     state: GameState,
@@ -1208,7 +1683,11 @@ export class Bot {
     const beds = toStripIn(inn, state, room).map((at) => ({ room, at }))
     const used = usedOnRailIn(inn, state, bathroom)
     const fetches = (kind: "takeLinen" | "takeTowel"): Target => ({
-      ...{ does, spots: pieces(kind === "takeLinen" ? "linens" : "towels") },
+      ...{
+        does,
+        room,
+        spots: pieces(kind === "takeLinen" ? "linens" : "towels"),
+      },
       can: ({ tap }) => tap?.kind === kind,
     })
     // With a basket one brings clean ones along.
@@ -1216,17 +1695,22 @@ export class Bot {
     if (hasBasket(me) && beds.length > 0 && !isInside && laundry.sheets > 0)
       yield fetches("takeLinen")
     if (beds.length > 0)
-      yield { does, spots: beds, can: ({ tap }) => tap?.kind === "stripBed" }
+      yield {
+        does,
+        room,
+        spots: beds,
+        can: ({ tap }) => tap?.kind === "stripBed",
+      }
     if (used.length > 0)
       yield {
-        ...{ does, spots: used.map((at) => ({ room: bathroom, at })) },
+        ...{ does, room, spots: used.map((at) => ({ room: bathroom, at })) },
         can: ({ tap }) => tap?.kind === "takeUsedTowels",
       }
     const bed = bedOf(inn, room)!
     const { done, linen } = state.fixtures[bed.id]
     if (!done && linen === undefined)
       yield {
-        ...{ does, spots: [{ room, at: bed }], holds: true },
+        ...{ does, room, spots: [{ room, at: bed }], holds: true },
         can: ({ hold }) => hold?.id === bed.id,
       }
     yield* this.pickUpIn(state, room, does, [])
@@ -1246,7 +1730,7 @@ export class Bot {
       )
       if (clean.length > 0)
         yield {
-          ...{ does, spots: clean },
+          ...{ does, room, spots: clean },
           can: ({ tap }) =>
             tap?.kind === "pickUp" && clean.some(({ at }) => at.id === tap.id),
         }
@@ -1263,7 +1747,7 @@ export class Bot {
     const { bin } = inn.rooms[room]
     if (bin && state.bins[room] > 0)
       yield {
-        ...{ does, spots: [{ room, at: bin }] },
+        ...{ does, room, spots: [{ room, at: bin }] },
         can: ({ tap }) => tap?.kind === "takeOut",
       }
   }
