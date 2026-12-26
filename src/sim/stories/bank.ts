@@ -14,7 +14,7 @@ import type { StoryLineId } from "./lines"
 import type { CastMember, DeedId } from "./memory"
 import { settleDown, upAgain } from "./seated"
 import type { StoryBeat } from "./story"
-import { CROWDS, hasRooms, overNextDay } from "./suits"
+import { CROWDS, hasRooms, isJust, overNextDay } from "./suits"
 import { comeIn, guestCalled, renamed } from "./visits"
 
 /*
@@ -107,14 +107,6 @@ export const answerInBank = (
 /** How late it is, in minutes from midnight of the day it is on. */
 const minuteOfDay = (state: GameState, config: Config): number =>
   timeOf(state, config) - todayOf(state, config) * MINUTES_PER_DAY
-
-/** Whether a step is the first after so many minutes from midnight of the day it is on. */
-const isJust = (state: GameState, minutes: number, config: Config): boolean => {
-  const { step, playFrom } = state
-  const at = todayOf(state, config) * MINUTES_PER_DAY + minutes
-  const before = timeOf({ step: step - 1, playFrom }, config)
-  return before < at && timeOf(state, config) >= at
-}
 
 /** The state with a guest who gets up and goes down to a seat in the lobby, if one is free. */
 const goesDown = (

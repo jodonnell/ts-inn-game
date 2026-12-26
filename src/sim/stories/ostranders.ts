@@ -15,7 +15,7 @@ import { isDue, withCue, withoutCue } from "./cast"
 import type { DeedId } from "./memory"
 import { closerBy } from "./ostrandersSoFar"
 import type { StoryBeat } from "./story"
-import { CROWDS, hasRooms, overNextDay } from "./suits"
+import { CROWDS, hasRooms, isVisitTime, overNextDay } from "./suits"
 import { keepAll, withHidden, withoutHidden } from "./things"
 import { comeIn, guestCalled, renamed } from "./visits"
 
@@ -276,15 +276,10 @@ const stepFriends = (
 ): GameState => {
   const since = beatOf(state, "ostranders-4-friends")
   if (!since?.over) return state
-  const { comes, every } = config.stories.ostranders.regulars
+  const { regulars } = config.stories.ostranders
   const today = todayOf(state, config)
-  const at = today * MINUTES_PER_DAY + comes
-  const { step, playFrom } = state
-  const isTime =
-    timeOf({ step: step - 1, playFrom }, config) < at &&
-    timeOf(state, config) >= at
-  const hasRoom = () => roomsFreeOn(world, state, today, config).length >= 2
-  return isTime && (today - since.day) % every === 0 && hasRoom()
+  return isVisitTime(state, since.day, regulars, config) &&
+    roomsFreeOn(world, state, today, config).length >= 2
     ? withOther(comeIn(world, state, "neilFriend", config), config)
     : state
 }

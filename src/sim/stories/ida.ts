@@ -24,7 +24,7 @@ import {
   SUITCASE,
   withDayOfCase,
 } from "./suitcase"
-import { CROWDS, hasRooms, overNextDay } from "./suits"
+import { CROWDS, hasRooms, isVisitTime, overNextDay } from "./suits"
 import { comeIn, guestCalled, renamed } from "./visits"
 
 /*
@@ -231,17 +231,9 @@ const stepRegular = (
 ): GameState => {
   const last = beatOf(state, "ida-3")
   if (!last?.over || !isCaseMissing(state)) return state
-  const { comes, every } = config.stories.ida.regulars
-  const today = todayOf(state, config)
-  const at = today * MINUTES_PER_DAY + comes
-  const { step, playFrom } = state
-  const isTime =
-    timeOf({ step: step - 1, playFrom }, config) < at &&
-    timeOf(state, config) >= at
-  return isTime &&
-    today > last.day &&
-    (today - last.day) % every === 0 &&
-    roomsFreeOn(world, state, today, config).length > 0
+  const { regulars } = config.stories.ida
+  return isVisitTime(state, last.day, regulars, config) &&
+    roomsFreeOn(world, state, todayOf(state, config), config).length > 0
     ? comeIn(world, withPanel(world, state, config), "idaRegular", config, {
         toTell: "idaKnowsRoom",
       })
