@@ -4,8 +4,7 @@ import type { Config } from "./config"
 import { headOut } from "./days"
 import type { LineId } from "./dialogue"
 import { messageOf } from "./messages"
-import { hasTimeFor, isFree, latestIn } from "./routine"
-import { isSleptIn } from "./morningAfter"
+import { freeSeats, hasTimeFor, isFree, latestIn } from "./routine"
 import { seatWith, type Seat } from "./seats"
 import { isSaidBy } from "./speech"
 import { isTalkedTo } from "./standing"
@@ -47,11 +46,7 @@ const fallOut = (world: World, state: GameState, config: Config): GameState => {
   const { guests } = state
   const { lasts, atLeast } = config.troubles.notSpeaking
   const now = timeOf(state, config)
-  const free = world.seats.filter(
-    ({ id, down }) =>
-      !guests.some(({ seat }) => seat === id) &&
-      !isSleptIn(world, state, down, config),
-  )
+  const free = freeSeats(world, state, config)
   /** Until when a guest could stay in a seat for it. */
   const untilIn = (guest: Guest, seat: Seat) =>
     Math.floor(Math.min(now + lasts, latestIn(world, guest, seat, now, config)))

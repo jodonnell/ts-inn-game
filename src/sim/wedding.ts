@@ -4,6 +4,7 @@ import { isInDoorway } from "./doors"
 import { withPatch } from "./mud"
 import { deal, seedRandom } from "./random"
 import { isInReach, nearestInReach } from "./reach"
+import { takenSeats, type Seated } from "./seats"
 import { bodyOf } from "./standing"
 import type { GameState, Mud, Player, Wedding } from "./state"
 import {
@@ -134,14 +135,10 @@ export const passRing = <T extends Pick<GameState, "wedding" | "tips">>(
 }
 
 /** The seat of the lobby nearest to a place that nobody has, if there is any. */
-const freeSeatBy = (
-  { seats }: World,
-  { guests, wedding }: Pick<GameState, "guests" | "wedding">,
-  place: Place,
-) => {
-  const taken = [...guests, ...(wedding?.seats ?? [])].map((each) => each?.seat)
+const freeSeatBy = ({ seats }: World, state: Seated, place: Place) => {
+  const taken = takenSeats(state)
   return seats
-    .filter(({ id }) => !taken.includes(id))
+    .filter(({ id }) => !taken.has(id))
     .toSorted(
       (one, other) => distance(one.down, place) - distance(other.down, place),
     )[0]
@@ -167,16 +164,14 @@ export const weddingTapOf = (
 }
 
 /** The state once somebody has been shown to a seat, by the step it is seen in. */
-export const showToSeat = <T extends Pick<GameState, "guests" | "wedding">>(
+export const showToSeat = <T extends Seated>(
   state: T,
   { guest, seat }: SeatTap,
   step: number,
 ): T => {
-  const { wedding, guests } = state
-  const isTaken = [...guests, ...(wedding?.seats ?? [])].some(
-    (each) => each?.seat === seat,
-  )
-  if (!wedding || wedding.seats[guest] || isTaken) return state
+  const { wedding } = state
+  if (!wedding || wedding.seats[guest] || takenSeats(state).has(seat))
+    return state
   const seats = wedding.seats.map((each, i) =>
     i === guest ? { seat, since: step } : each,
   )

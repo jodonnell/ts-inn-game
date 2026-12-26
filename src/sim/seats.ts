@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import { isStuck } from "./walking"
 import { isNear, isWithin } from "./reach"
+import type { GameState } from "./state"
 import {
   distance,
   type Furniture,
@@ -31,6 +32,30 @@ export type Seat = Readonly<{
 
 /** The coffee machine of a room, and where who fetches a cup from it stands. */
 export type CoffeeSpot = Readonly<{ machine: string; beside: Place }>
+
+/** All who can have a seat, whether they are guests of the inn or not. */
+export type Seated = Pick<GameState, "guests" | "wedding" | "party"> &
+  Readonly<{ stories?: GameState["stories"] }>
+
+/**
+ * The seats, and spots to stand at, that somebody has: they are there, or on the way. All who
+ * send somebody to a seat go by this.
+ */
+export const takenSeats = ({
+  guests,
+  stories,
+  wedding,
+  party,
+}: Seated): ReadonlySet<string> =>
+  new Set(
+    [
+      ...guests.map(({ seat }) => seat),
+      ...(stories?.cast ?? []).map(({ seat }) => seat),
+      ...(wedding?.seats ?? []).map((shown) => shown?.seat),
+      // Friends of a guest hide there: see surpriseParty.ts.
+      ...(party?.friends ?? []).map(({ spot }) => spot),
+    ].filter((seat) => seat !== undefined),
+  )
 
 type Sat = Pick<Seat, "down" | "facing" | "beside">
 

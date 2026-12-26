@@ -7,8 +7,8 @@ import { powerBack } from "./outage"
 import { isOut } from "./outings"
 import { cutPower, isPowerOut, isPulled } from "./power"
 import { distanceSquared, isInReach, nearestInReach } from "./reach"
-import { hasTimeFor, isFree } from "./routine"
-import { seatWith, type Seat } from "./seats"
+import { freeSeats, hasTimeFor, isFree } from "./routine"
+import { seatWith, takenSeats, type Seat, type Seated } from "./seats"
 import { lineSteps } from "./speech"
 import { bodyOf, isTalkedTo } from "./standing"
 import type { Friend, GameState, Guest, Party, Player } from "./state"
@@ -136,12 +136,12 @@ export const saysToStall = (
 /** The nearest place to hide for a friend that nobody else has. */
 const spotFor = (
   { seats }: World,
-  { guests, party }: Pick<GameState, "guests" | "party">,
+  state: Seated,
   { id, place }: Friend,
 ): Seat | undefined => {
-  const others = party?.friends.filter((each) => each.id !== id) ?? []
+  const others = state.party?.friends.filter((each) => each.id !== id) ?? []
   const isLeft = (seat: Seat) => !others.some(({ spot }) => spot === seat.id)
-  const isTaken = (seat: Seat) => guests.some((each) => each.seat === seat.id)
+  const taken = takenSeats(state)
   const left = seats
     .filter(isLeft)
     .toSorted(
@@ -149,7 +149,7 @@ const spotFor = (
         distanceSquared(place, one.beside) -
         distanceSquared(place, other.beside),
     )
-  return left.find((seat) => !isTaken(seat)) ?? left[0]
+  return left.find((seat) => !taken.has(seat.id)) ?? left[0]
 }
 
 const withFriend = (
@@ -161,7 +161,7 @@ const withFriend = (
   friends: party.friends.map((each) => (each.id === id ? change(each) : each)),
 })
 
-type Changed = Pick<GameState, "guests" | "party" | "power">
+type Changed = Seated & Pick<GameState, "power">
 
 /** The state after such a tap, from this step on. */
 export const tapParty = <T extends Changed>(
@@ -213,16 +213,13 @@ const looksFor = (
 /** Seats that nobody has, with time for the guest to sit there from a minute on. */
 const seatsFrom = (
   world: World,
-  { guests, party }: Pick<GameState, "guests" | "party">,
+  state: GameState,
   guest: Guest,
   minute: number,
   config: Config,
 ) =>
-  world.seats.filter(
-    ({ id, ...seat }) =>
-      !guests.some((each) => each.seat === id) &&
-      !party?.friends.some(({ spot }) => spot === id) &&
-      hasTimeFor(world, guest, { id, ...seat }, minute, config),
+  freeSeats(world, state, config).filter((seat) =>
+    hasTimeFor(world, guest, seat, minute, config),
   )
 
 /** Whether it can be the birthday of a guest: they are up in their room, and free. */
@@ -514,7 +511,7 @@ const stepBirthday = (
   )
     return { ...state, party }
   // They get up for it, and once they stand it is seen what they do: see sitting.ts.
-  const [seat] = seatsFrom(world, { guests, party }, guest, now, config)
+  const [seat] = seatsFrom(world, { ...state, party }, guest, now, config)
   if (!seat) return { ...state, party }
   const goes: Guest = { ...headOut(guest, "goSit"), seat: seat.id }
   return {
