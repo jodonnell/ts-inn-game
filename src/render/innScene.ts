@@ -227,7 +227,7 @@ export const createInnScene = (
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showStuckBell = createStuckBellView(stage)
-  const showMachines = createMachineViews(stage)
+  const machines = createMachineViews(stage)
   const showKitchen = createKitchenView(stage)
   const junk = createJunkView(stage)
 
@@ -420,7 +420,7 @@ export const createInnScene = (
       weddingRing.show(current, alpha, shown, reducedMotion)
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
-      showMachines(frame, shown, reducedMotion)
+      machines.show(frame, shown, reducedMotion)
       showKitchen(current)
       junk.show(frame, shown, reducedMotion)
       stuckDoor.show(current)
@@ -483,6 +483,7 @@ export const createInnScene = (
           dogs,
           skunk,
           junk,
+          machines,
           goalMarks,
           leaves,
           swarm,
