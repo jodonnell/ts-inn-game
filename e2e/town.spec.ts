@@ -44,6 +44,9 @@ const open = async (page: Page, state: GameState, more = "") => {
 }
 const stateOf = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
+/** The sheet over the town, until it is built and its shaders are made. */
+const isOpen = (page: Page) =>
+  expect(page.getByText("The door of the inn shuts behind you.")).toHaveCount(0)
 const hearts = (page: Page) => page.getByRole("img", { name: /hearts/ }).first()
 
 const shelf = TOWN.spots.find(({ always }) => always === "medicine")!
@@ -74,7 +77,10 @@ test("one comes home with the baker, and sees what was brought", async ({
   const [start] = TOWN.home.starts
   const state = outAt(start)
   const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
-  const night = { ...state.town!.night!, baker, packs: { p1: ["silver"] } }
+  const night = {
+    ...state.town!.night!,
+    ...{ baker, isAway: true, packs: { p1: ["silver"] } },
+  }
   await open(page, {
     ...state,
     town: { ...state.town!, night: night as Night },
@@ -98,21 +104,28 @@ test("two go out by the front door together", async ({ context }) => {
   await Promise.all(
     pages.map((page, i) => open(page, { ...state, players }, `&seat=${i + 1}`)),
   )
-  for (const page of pages) await expect(hearts(page)).toBeVisible()
+  for (const page of pages)
+    await expect
+      .poll(async () => (await stateOf(page)).yard?.fighters)
+      .toEqual({ p1: expect.anything(), p2: expect.anything() })
 })
 
-test("going out makes no shader anew @draws", async ({ page }) => {
+test("nothing that one does outside makes a shader anew @draws", async ({
+  page,
+}) => {
   const programs = await countPrograms(page)
-  const state = evening(PLAYERS.slice(0, 1))
-  const players = state.players.map((each) => ({
-    ...each,
-    place: innWorld.wayOut!,
-  }))
-  await open(page, { ...state, players: [{ ...players[0] }] })
+  await open(page, outAt(beforeShelf))
+  await expect(hearts(page)).toBeVisible()
+  await isOpen(page)
   const before = await programs()
   expect(before).toBeGreaterThan(0)
-  await expect(hearts(page)).toBeVisible()
   await page.keyboard.press("e")
-  await page.waitForTimeout(1000)
+  await expect
+    .poll(async () => (await stateOf(page)).town!.night!.searches.p1)
+    .toBeDefined()
+  await page.keyboard.down("s")
+  await expect
+    .poll(async () => (await stateOf(page)).town!.night!.searches.p1)
+    .toBeUndefined()
   expect(await programs()).toBe(before)
 })
