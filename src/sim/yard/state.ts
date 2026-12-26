@@ -1,4 +1,5 @@
 import type { Point } from "../world"
+import type { Gear } from "../raid/kit"
 import type { ArenaId } from "./arena"
 
 /*
@@ -39,6 +40,8 @@ export type Fighter = Point &
     down?: Readonly<{ since: number; helped: number }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
+    /** What they have found to fight with, if anything: see raid/kit.ts. */
+    gear?: Gear
   }>
 
 /** A shot of a player, from where it left the pistol. */

@@ -11,6 +11,7 @@ import {
   whole,
   type Is,
 } from "../check/is"
+import { isGear } from "../raid/check"
 import type { Point } from "../world"
 import { arenaOf, ARENAS } from "./arena"
 import { TURN } from "./geometry"
@@ -52,6 +53,7 @@ const isFighter = recordOf<Fighter>({
     }),
   ),
   away: maybe(isTrue),
+  gear: maybe(isGear),
 })
 
 const isFoe = recordOf<Foe>({
