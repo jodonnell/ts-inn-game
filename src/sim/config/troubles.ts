@@ -709,4 +709,97 @@ export const TROUBLES = {
     /** What they pay for it. */
     tip: 10,
   },
+  /** The box that somebody leaves on the desk, with their mother in it: see mothersBox.ts. */
+  mother: {
+    /** Somebody else has left it if no guest checks out for so many minutes. */
+    leftWithin: 60,
+    /** How far along the desk it stands, of its length: clear of the bell and the lamps. */
+    along: 0.83,
+    /** How wide and deep it is, as what a guest gives away: see keepsakes.ts. */
+    size: { width: 1600, height: 1400 },
+    /** How far it is shoved in each step in which somebody stands at the desk. */
+    // Off the edge in some 10 seconds
+    shove: 8,
+    /** They ring so many minutes after they have left it, */
+    ringsAfter: 20,
+    /** up to so often, so many minutes after nobody heard them out, */
+    tries: 3,
+    again: 20,
+    /** and never from then on. Then they come all the same. */
+    until: 17 * 60,
+    /** She can lie on a floor, or be out in the street, for less than so many steps. */
+    // 20 seconds
+    mindsAfter: 400,
+    /** They come by so many minutes after the call, */
+    comesAfter: 120,
+    /** and wait for so many, or so many more if they are asked to. */
+    waits: 60,
+    waitsLonger: 45,
+    /** What they pay if she was looked after, and if she wasn't. */
+    tip: 15,
+    tipIfCold: 5,
+  },
+  /** Two who wait for each other, each in the lobby of another inn: see otherLobby.ts. */
+  otherLobby: {
+    /** The one who isn't here rings so many minutes after the other has come in, */
+    ringsAfter: 20,
+    /** up to so often, so many minutes after nobody gave them an answer, or a wrong one, */
+    tries: 4,
+    again: 15,
+    /** and never from then on. */
+    until: 20 * 60,
+    /** Who waits gets worried after so many minutes, */
+    worriesAfter: 75,
+    /** and leaves after so many, or so many more if they are told to wait. */
+    waits: 150,
+    waitsLonger: 45,
+    /** The other is there so many minutes after they know where they are. */
+    comesAfter: 30,
+    /** What they pay once they have met, and if one was sent astray before. */
+    tip: 15,
+    tipIfLost: 8,
+  },
+  /** Somebody who looks for his wife at night, and doesn't know her room: see bob.ts. */
+  bob: {
+    /** The looks of guests who wear a suit, of which he has one. */
+    looks: [1, 4, 7],
+    /** How far he walks in a step, on his own and with somebody, in place of `guestSpeed`. */
+    speed: 300,
+    follows: 520,
+    /** How near he keeps to who has him along, and from how far away he has lost them, in tiles. */
+    besideTiles: 1.2,
+    letsGoTiles: 7,
+    /** How many steps he knocks for, and how many he rests before the next door. */
+    // 2 and 6 seconds
+    knockSteps: 40,
+    rests: 120,
+    /** From then on he knocks no more on his own, and lies down, in minutes after midnight. */
+    until: 23 * 60 + 30,
+    /** Then he gets up and leaves in the morning, */
+    leavesAt: 6 * 60,
+    /** and this is when one can read what he thinks of the inn, for so many minutes. */
+    writesAt: 8 * 60,
+    readFor: 180,
+    /** She rings the desk so many minutes after he has come in: see outsideCall.ts. */
+    ringsAfter: 12,
+    calls: { tries: 3, again: 12, until: 23 * 60 + 45 },
+    /** What it moves the happiness of his wife by. */
+    // Not with the other stars, as each of those has a character in save codes
+    stars: { back: 1, lost: -1 },
+  },
+  /** Who eats what was meant for breakfast, in the night before: see cheese.ts. */
+  cheese: {
+    /** For how many minutes they eat, */
+    // 16 seconds
+    eats: 26,
+    /** and every so many steps they say something with their mouth full. */
+    // 5 seconds
+    munchEvery: 100,
+    /** After so many minutes they give up on getting out of their room. */
+    givesUpAfter: 60,
+    /** They lose crumbs every so many tiles. */
+    crumbsEvery: 4,
+    /** What it moves their happiness by to be let have it, or to have to pay for it. */
+    stars: { fed: 1, billed: -1 },
+  },
 }

@@ -4,7 +4,7 @@ import type { Words } from "./words"
 type BreakfastProps = Readonly<{
   hud: Pick<
     Hud,
-    "orders" | "cooking" | "tray" | "needsBothHands" | "hasNoTrays"
+    "orders" | "cooking" | "tray" | "needsBothHands" | "hasNoTrays" | "foodLeft"
   >
   words: Words
 }>
@@ -14,7 +14,7 @@ type BreakfastProps = Readonly<{
  * in the kitchen how far that is. It says as well whether what one carries is still hot.
  */
 export const Breakfast = ({
-  hud: { orders, cooking, tray, needsBothHands, hasNoTrays },
+  hud: { orders, cooking, tray, needsBothHands, hasNoTrays, foodLeft },
   words,
 }: BreakfastProps) =>
   (orders.length + cooking.length > 0 ||
@@ -43,6 +43,7 @@ export const Breakfast = ({
           </li>
         )}
       </ul>
+      {foodLeft && <p>{words.foodLeft(foodLeft)}</p>}
       {needsBothHands && <p>{words.kitchen("needsBothHands")}</p>}
       {hasNoTrays && <p>{words.kitchen("noTrays")}</p>}
     </section>

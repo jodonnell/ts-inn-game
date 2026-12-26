@@ -124,8 +124,8 @@ export type Crowd = Readonly<{
    * would be, as what else they carry is held by it.
    */
   keyOf: (who: Who) => Vector3 | null
-  /** Where a tray is that a player holds who can be seen, and which way they face. */
-  trayOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
+  /** Where a tray is that somebody holds who can be seen, and which way they face. */
+  trayOf: (who: Who) => Readonly<{ at: Vector3; heading: number }> | null
   /** The same for whatever they carry, also if they have put their key away. */
   handOf: (who: Who) => Vector3 | null
   /** Where a player who is on the phone has its handset, and which way they face. */
@@ -612,8 +612,8 @@ export const createCrowd = (
     },
     keyOf: (who) => (members.get(nameOf(who))?.isKeyOut ? handOf(who) : null),
     handOf,
-    trayOf(id) {
-      const member = members.get(nameOf({ kind: "player", id }))
+    trayOf(who) {
+      const member = members.get(nameOf(who))
       if (!member?.figure.mesh.visible) return null
       const { mesh } = member.figure
       const heading = mesh.rotation.y

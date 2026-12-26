@@ -2,7 +2,13 @@ import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { cookedOn, hasKey, isHot, trayOf, traysLeft } from "@/src/sim/cooking"
-import type { Cooked, Course, GameState, Player } from "@/src/sim/state"
+import type {
+  Cooked,
+  Course,
+  GameState,
+  Kitchen,
+  Player,
+} from "@/src/sim/state"
 import { roomAt, type World } from "@/src/sim/world"
 import { numberOf } from "./places"
 
@@ -44,6 +50,17 @@ export const ordersFor = (
       ...{ by: timeOfDay(by), isLate: now > by },
     }))
 }
+
+/** How much is left for breakfast after a night in which somebody ate of it. */
+export const foodLeftFor = (
+  world: World,
+  state: GameState,
+  player: Player,
+  config: Config,
+): Kitchen["left"] | null =>
+  state.kitchen?.left && ordersFor(world, state, player, config).length > 0
+    ? state.kitchen.left
+    : null
 
 /** Something that is being made in the kitchen, and how far it is. */
 export type CookingHud = Readonly<{ course: Course; how: Cooked | "raw" }>

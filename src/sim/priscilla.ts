@@ -4,7 +4,8 @@ import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import type { LineId } from "./dialogue"
-import { KEEPSAKES, keepsakeIdOf } from "./keepsakes"
+import { BOX } from "./boxOnDesk"
+import { givenAway, KEEPSAKES, keepsakeIdOf } from "./keepsakes"
 import { heldOf } from "./loose"
 import { shared, withChanged, withChanges } from "./shared"
 import { withoutSaid } from "./speech"
@@ -232,7 +233,7 @@ const lyingOutside = (
   { keepsakes: { size } }: Config,
 ): readonly Readonly<{ id: string; at: Place }>[] => {
   const hallway = roomAt(world, outsideOf(world, room))
-  return Object.entries(keepsakes).flatMap(([id, thing]) => {
+  return Object.entries(givenAway(keepsakes)).flatMap(([id, thing]) => {
     if (thing.kind !== "floor") return []
     const at = {
       x: thing.x + Math.floor(size.width / 2),
@@ -332,17 +333,18 @@ const takeHome = (
 
 /** The state without any of it, given what has come of it for her, if she is there. */
 const isOver = (
-  { priscilla, keepsakes: _, ...state }: GameState,
+  { priscilla, ...state }: GameState,
   end: Guest["keepsakes"],
   config: Config,
 ): GameState => {
-  void _
+  const { keepsakes } = state
   const line = end === "back" ? "hasAllBack" : "leavesTheRest"
   const { checksOut } =
     state.guests.find(({ id }) => id === priscilla?.guest) ?? {}
   const wakes = config.wakeToCheckOut.from
   return {
-    ...{ ...state, keepsakes: {} },
+    ...state,
+    keepsakes: Object.hasOwn(keepsakes, BOX) ? { [BOX]: keepsakes[BOX] } : {},
     guests: state.guests.map((guest) => {
       const her = guest.pottersTo ? leaveIt(guest) : guest
       return end === undefined || guest.id !== priscilla?.guest
@@ -367,7 +369,8 @@ const askBack = (world: World, state: GameState, config: Config): GameState => {
   const { guest: id, since, lays, wants, asked } = priscilla
   const her = state.guests.find((guest) => guest.id === id)
   const isGone = !her || !isStayingOn(her) || her.room === null
-  const isAllBack = lays === undefined && Object.keys(keepsakes).length === 0
+  const isAllBack =
+    lays === undefined && Object.keys(givenAway(keepsakes)).length === 0
   if (isGone || (isAllBack && !wants)) return isOver(state, undefined, config)
   const { wantsFrom, wantsUntil, nagsEvery } = config.keepsakes
   const minute =

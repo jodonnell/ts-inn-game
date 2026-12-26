@@ -15,6 +15,7 @@ import { timeAfter } from "./clock"
 import { stepBeeScare, stepStings } from "./beeScare"
 import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
+import { stepCheese } from "./cheese"
 import { stepBreakfast } from "./breakfast"
 import { stepChoir } from "./choir"
 import { sleepOn, stepBedWaits, stepBrokenBed } from "./brokenBed"
@@ -88,6 +89,9 @@ import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
 import { stepSlipping } from "./slipping"
+import { stepBob } from "./stepBob"
+import { stepBox } from "./stepBox"
+import { stepOtherLobby } from "./stepOtherLobby"
 import { stepShoe } from "./stepShoe"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
@@ -487,7 +491,11 @@ const stepPlay = (
   const parked = stepWalker(world, dried, worked, config)
   const held = stepSeance(world, parked, worked, config)
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
-  return stepPriscilla(world, stepRoused(waited, config), config)
+  const boxed = stepBox(world, state, waited, config)
+  const met = stepOtherLobby(world, state, boxed, config)
+  const looked = stepBob(world, state, met, config)
+  const fed = stepCheese(world, looked, config)
+  return stepPriscilla(world, stepRoused(fed, config), config)
 }
 
 /**

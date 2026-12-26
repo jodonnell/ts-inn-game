@@ -1,7 +1,9 @@
 import type { BufferGeometry } from "three"
 import { cookedOn, MADE_ON, traysLeft } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState } from "@/src/sim/state"
+import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
+import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
   block,
@@ -34,6 +36,7 @@ const CHINA = 0xa9c6d8
 const TOAST = { raw: 0xf0dcb0, good: 0xc98a3f, burnt: 0x2a1d17 } as const
 const WHITE = { raw: 0xdfe4d6, good: 0xfdfcf5, burnt: 0x3a2c22 } as const
 const YOLK = { raw: 0xf0b83a, good: 0xf5a81c, burnt: 0x1f1612 } as const
+const CHEESE = 0xf2c230
 type How = Cooked | "raw"
 
 /** How far the front of a cupboard is from the north of its area. */
@@ -367,6 +370,23 @@ export const leftOnTray = (): BufferGeometry =>
       [0.05, 0.1],
     ].map(([x, z]) => ball({ x, z }, PLATE + 0.022, 0.014, 0x8a5a2a)),
   ])
+
+/** What somebody has lost on their way back from the stores: bits of toast, and of cheese. */
+export const crumbsShape = (): BufferGeometry => {
+  const random = randomFrom(5)
+  return join(
+    Array.from({ length: 16 }, (_, i) => {
+      const [way, out] = [random() * 2 * Math.PI, 0.05 + 0.24 * random()]
+      const size = 0.022 + 0.024 * random()
+      return ball(
+        { x: out * Math.cos(way), z: 0.7 * out * Math.sin(way) },
+        RUG_HEIGHT + size * 0.6,
+        size,
+        ...([i % 3 === 0 ? CHEESE : TOAST.good, 0.7] as const),
+      )
+    }),
+  )
+}
 
 /** Over what is hot: a few pale wisps. */
 export const steamShape = (): BufferGeometry =>
