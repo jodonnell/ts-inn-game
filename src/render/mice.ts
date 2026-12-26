@@ -7,13 +7,14 @@ import type {
   Mouse as LooseMouse,
   MouseState,
 } from "@/src/sim/state"
-import { roomAt, type Place, type World } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createMouse, makeMouseShape, makeTrevorShape } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
 import { makeReady, SHADED } from "./readyMesh"
 import { distance } from "./smoothing"
+import type { Here } from "./stage"
 
 /*
  * The mice that are about, and Trevor, each where it is and facing the way it runs.
@@ -29,7 +30,7 @@ const moodOf = ({ way, flees }: LooseMouse): MouseMood => {
 }
 
 export const createMice = (
-  world: World,
+  here: Here,
   config: Config,
   /** For one mouse each. */
   makeMaterial: () => Material,
@@ -50,12 +51,12 @@ export const createMice = (
       const mouse = stateOf(state)
       return isLoose(mouse) ? mouse : undefined
     }
-    const follow = createTrack(world, config)
+    const follow = createTrack(here, config)
     return { ...{ mouseIn, body, follow }, act: createMouseActor(seed) }
   }
   const mice = [
     // One may come to any guest room, for the rubbish there.
-    ...Object.keys(world.guestRooms).map((room, i) =>
+    ...Object.keys(here.world.guestRooms).map((room, i) =>
       create(`${room}: mouse`, shapes.any, i + 1, ({ mice }) => mice[room]),
     ),
     create("Trevor", shapes.trevor, 0, ({ trevor }) => trevor),
@@ -66,10 +67,11 @@ export const createMice = (
     place: Place,
     heading: number,
   ): number | null => {
-    const seen = roomsInView(world, doors, roomAt(world, place))
+    const seen = roomsInView(here.world, doors, roomAt(here.world, place))
     const [nearest] = players
       .filter(
-        (player) => !player.away && seen.includes(roomAt(world, player.place)),
+        (player) =>
+          !player.away && seen.includes(roomAt(here.world, player.place)),
       )
       .map((player) => player.place)
       .toSorted((one, other) => distance(place, one) - distance(place, other))
@@ -93,7 +95,7 @@ export const createMice = (
         const { mesh, hold } = body
         const mouse = mouseIn(current)
         mesh.visible =
-          mouse !== undefined && shown.includes(roomAt(world, mouse.place))
+          mouse !== undefined && shown.includes(roomAt(here.world, mouse.place))
         if (!mouse) continue
         const { place } = mouse
         const from = mouseIn(previous)?.place ?? place

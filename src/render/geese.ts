@@ -8,6 +8,7 @@ import type { Frame } from "./frame"
 import { createGoose, makeGooseShape } from "./goose"
 import { createGooseActor, type GooseMood } from "./gooseMoves"
 import { makeReady, SHADED } from "./readyMesh"
+import type { Here } from "./stage"
 
 /*
  * The goose while it is about, where it is, and facing the way it goes or whom it
@@ -44,7 +45,7 @@ const aimOf = (
 }
 
 export const createGeese = (
-  world: World,
+  here: Here,
   config: Config,
   makeMaterial: () => Material,
 ) => {
@@ -54,7 +55,7 @@ export const createGeese = (
   makeReady(mesh, "goose", SHADED)
   mesh.visible = false
   group.add(mesh)
-  const follow = createTrack(world, config)
+  const follow = createTrack(here, config)
   const act = createGooseActor(1)
   const gooseIn = ({ goose }: GameState) =>
     isLooseGoose(goose) ? goose : undefined
@@ -71,11 +72,11 @@ export const createGeese = (
       const { previous, current } = frame
       const goose = gooseIn(current)
       mesh.visible =
-        goose !== undefined && shown.includes(roomAt(world, goose.place))
+        goose !== undefined && shown.includes(roomAt(here.world, goose.place))
       if (!goose) return
       const { place, does } = goose
       const from = gooseIn(previous)?.place ?? place
-      const aim = aimOf(world, current, goose)
+      const aim = aimOf(here.world, current, goose)
       // As it backs off, it goes where it looks.
       const { x, z, ground, heading, walked, pace } = follow(
         ...([frame, from, place, seconds, aim] as const),

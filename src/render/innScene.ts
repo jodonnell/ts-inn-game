@@ -177,14 +177,14 @@ export const createInnScene = (
     return cloth
   }
   const crowd = createCrowd(
-    world,
+    stage,
     { material: personMaterial, ...props.inHand },
     config,
   )
   inn.add(crowd.group, crowd.spares)
-  const children = createChildrenView(world, personMaterial, config)
+  const children = createChildrenView(stage, personMaterial, config)
   inn.add(children.group)
-  const toddler = createToddler(world, config, personMaterial)
+  const toddler = createToddler(stage, config, personMaterial)
   inn.add(toddler.group)
 
   const showBeds = createBedViews(stage, crowd, conditionIn)
@@ -195,19 +195,19 @@ export const createInnScene = (
   const showDrips = createDripsView(stage, crowd.standingAt)
   const showShowers = createShowerViews(stage)
 
-  const mice = createMice(world, config, personMaterial)
-  const raccoons = createRaccoons(world, config, personMaterial)
-  const geese = createGeese(world, config, personMaterial)
-  const bat = createBatView(world, config, material)
-  const dogs = createDogs(world, config, personMaterial)
-  const skunk = createSkunkView(world, config, personMaterial)
-  const spareBed = createSpareBedView(world, config, material)
+  const mice = createMice(stage, config, personMaterial)
+  const raccoons = createRaccoons(stage, config, personMaterial)
+  const geese = createGeese(stage, config, personMaterial)
+  const bat = createBatView(stage, config, material)
+  const dogs = createDogs(stage, config, personMaterial)
+  const skunk = createSkunkView(stage, config, personMaterial)
+  const spareBed = createSpareBedView(stage, config, material)
   const flood = createFloodView(world, (water) => lights.light(water), config)
-  const mats = createMats(world, config, personMaterial())
-  const weddingRing = createWeddingRingView(world, config)
+  const mats = createMats(stage, config, personMaterial())
+  const weddingRing = createWeddingRingView(stage, config)
   const veil = createVeilView(crowd.headOf)
-  const ring = createRingView(world, personMaterial(), config)
-  const smoke = createSmokeView(world, config)
+  const ring = createRingView(stage, personMaterial(), config)
+  const smoke = createSmokeView(stage, config)
   inn.add(
     mice.group,
     raccoons.group,

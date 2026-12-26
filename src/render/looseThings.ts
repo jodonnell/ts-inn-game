@@ -55,7 +55,7 @@ import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
 import { toSpace } from "./space"
 import { toStanding } from "./stairs"
-import type { Stage } from "./stage"
+import { workedOut, type Stage } from "./stage"
 
 /*
  * What can lie on a floor or be carried: what lay about at first, bags, cups, trays, sheets,
@@ -94,7 +94,7 @@ export const spotOn = (
 })
 
 export const createLooseThings = (
-  { world, config, inn, material, meshOf, materialOf }: Stage,
+  stage: Stage,
   /** Where a key would be in the hand of someone who can be seen: see `Crowd`. */
   { handOf, trayOf }: Pick<Crowd, "handOf" | "trayOf">,
   shapes: Readonly<{ cup: BufferGeometry; emptyCup: BufferGeometry }>,
@@ -107,6 +107,7 @@ export const createLooseThings = (
     piecesOn: CartView["piecesOn"]
   }>,
 ) => {
+  const { config, inn, material, meshOf, materialOf } = stage
   const thingShapes = new Map<string, BufferGeometry>()
   /** One for all things of a kind, if they are of one size. */
   const thingShapeOf = (thing: Litter) => {
@@ -121,7 +122,7 @@ export const createLooseThings = (
    * What can lie on a floor, wherever it is now: on a floor, in a room in view,
    * or in the hand of whoever carries it, below any key.
    */
-  const things = Object.values(world.rooms).flatMap((room) =>
+  const things = Object.values(stage.world.rooms).flatMap((room) =>
     room.litter.map((thing) => {
       const mesh = meshOf(thingShapeOf(thing), thing.id)
       inn.add(mesh)
@@ -244,15 +245,15 @@ export const createLooseThings = (
     mesh.scale.setScalar(index === undefined ? 1 : scaleInBasket(widest))
     if (at.kind === "floor") {
       const middle = { x: at.x + width / 2, y: at.y + height / 2 }
-      const room = roomAt(world, middle)
+      const room = roomAt(stage.world, middle)
       mesh.visible = maps.includes(room)
       mesh.material = materialOf(room)
       mesh.castShadow = room === own
       mesh.rotation.y = 0
-      const isOnBed = beds.some((bed) => isOn(middle, bed))
-      const isUp = id === BOX && isOnDesk(world, at, config)
+      const isOnBed = beds().some((bed) => isOn(middle, bed))
+      const isUp = id === BOX && isOnDesk(stage.world, at, config)
       const from = isOnBed ? ON_BED : isUp ? TOPS.desk : 0
-      mesh.position.copy(toStanding(world, middle, from, config))
+      mesh.position.copy(toStanding(stage.world, middle, from, config))
       return
     }
     const tray =
@@ -296,8 +297,10 @@ export const createLooseThings = (
       areaRound(config.leaks.bucketSize, config),
     ),
   )
-  const beds = Object.values(world.rooms).flatMap(({ fixtures }) =>
-    fixtures.filter(({ type }) => type === "bed"),
+  const beds = workedOut(stage, ({ rooms }) =>
+    Object.values(rooms).flatMap(({ fixtures }) =>
+      fixtures.filter(({ type }) => type === "bed"),
+    ),
   )
 
   /** What there can be several of, all of one shape. */
@@ -378,7 +381,7 @@ export const createLooseThings = (
       ),
       meshes,
       kindOf: (id) => {
-        if (isUnpacked(world, state, id, config))
+        if (isUnpacked(stage.world, state, id, config))
           return unpacked[luggageKindOf(id)]
         const at = state.luggage[id]
         const piece = pieceOf(id)

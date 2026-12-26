@@ -3,17 +3,33 @@ import type { Config } from "@/src/sim/config"
 import type { World } from "@/src/sim/world"
 import type { BuiltRoom } from "./room"
 
+/**
+ * The inn as it is now. It grows in the middle of a game: whatever goes about in all of it asks
+ * for its world anew each time it is shown, and doesn't keep it.
+ */
+export type Here = Readonly<{ world: World }>
+
 /** What each part of the inn is built with. */
-export type Stage = Readonly<{
-  world: World
-  config: Config
-  /** For what isn't in one room only. */
-  inn: Group
-  roomOf: (map: string) => BuiltRoom
-  /** For what goes anywhere. */
-  material: Material
-  /** For what is in one room only, which is quicker to light. */
-  materialOf: (map: string) => Material
-  /** Something solid by this name, of `material` if of no other. */
-  meshOf: (shape: BufferGeometry, name: string, own?: Material) => Mesh
-}>
+export type Stage = Here &
+  Readonly<{
+    config: Config
+    /** For what isn't in one room only. */
+    inn: Group
+    roomOf: (map: string) => BuiltRoom
+    /** For what goes anywhere. */
+    material: Material
+    /** For what is in one room only, which is quicker to light. */
+    materialOf: (map: string) => Material
+    /** Something solid by this name, of `material` if of no other. */
+    meshOf: (shape: BufferGeometry, name: string, own?: Material) => Mesh
+  }>
+
+/** Something worked out from the inn, which is done again only once that has grown. */
+export const workedOut = <T>(here: Here, work: (world: World) => T) => {
+  let last: Readonly<{ world: World; result: T }> | undefined
+  return (): T => {
+    if (last?.world !== here.world)
+      last = { world: here.world, result: work(here.world) }
+    return last.result
+  }
+}

@@ -85,7 +85,7 @@ describe.each<[string, Partial<Guest>]>([
   beforeAll(() => {
     const part = () => new Mesh(new BoxGeometry(), new MeshBasicMaterial())
     crowd = createCrowd(
-      world,
+      { world },
       {
         material: () => new MeshBasicMaterial(),
         tools: () => ({

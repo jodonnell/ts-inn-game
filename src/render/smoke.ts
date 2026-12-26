@@ -10,7 +10,7 @@ import type { Config } from "@/src/sim/config"
 import { isFireLow } from "@/src/sim/fire"
 import { randomFrom } from "@/src/sim/random"
 import { isFlueBlocked, smokingStove } from "@/src/sim/smoke"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { createCamera } from "./camera"
 import { secondsOf, type Frame } from "./frame"
@@ -18,6 +18,7 @@ import { readyMesh } from "./readyMesh"
 import { join, type Area } from "./shapes"
 import type { SpacePoint } from "./space"
 import { stoveDoorOf } from "./stove"
+import type { Here } from "./stage"
 
 /*
  * The smoke that a blocked chimney fills the lobby with: soft puffs towards the camera, all
@@ -149,17 +150,17 @@ const createMaterial = () =>
     `,
   })
 
-export const createSmokeView = (world: World, config: Config) => {
+export const createSmokeView = (here: Here, config: Config) => {
   const group = new Group()
   group.visible = false
-  const stove = smokingStove(world)
+  const stove = smokingStove(here.world)
   const material = createMaterial()
-  const lobby = roomAt(world, world.desk)
+  const lobby = roomAt(here.world, here.world.desk)
   const shape =
     stove &&
     shapeOf(
       puffsIn(
-        areaOf(world.rooms[lobby].floors[0], config),
+        areaOf(here.world.rooms[lobby].floors[0], config),
         stoveDoorOf(areaOf(stove, config)),
       ),
     )

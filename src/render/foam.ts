@@ -52,8 +52,9 @@ const patchOf = (seed: number): BufferGeometry => {
 }
 
 /** All the foam in the inn, as far as it is in view. */
-export const createFoamView = ({ world, config, inn, meshOf }: Stage) => {
-  const spots = foamSpotsOf(world)
+export const createFoamView = (stage: Stage) => {
+  const { config, inn, meshOf } = stage
+  const spots = foamSpotsOf(stage.world)
   const shapes =
     spots.length === 0
       ? []
@@ -83,7 +84,7 @@ export const createFoamView = ({ world, config, inn, meshOf }: Stage) => {
   const show = (frame: Frame, maps: readonly string[], isCalm: boolean) => {
     const { current } = frame
     const seconds = secondsOf(frame, config)
-    const there = patchesOf(world, current)
+    const there = patchesOf(stage.world, current)
     const ids = new Set(there.map(({ id }) => id))
     for (const id of ids)
       if (wasThere && !wasThere.has(id)) since.set(id, seconds)

@@ -293,8 +293,9 @@ const createLeavesShape = () => {
 }
 
 /** The leaves that the wind blows in, wherever they lie. */
-export const createLeavesView = ({ world, config, inn, meshOf }: Stage) => {
-  const leavesAt = createLeaves(world, config)
+export const createLeavesView = (stage: Stage) => {
+  const { config, inn, meshOf } = stage
+  const leavesAt = createLeaves(stage.world, config)
   const leaves = createLeavesShape()
   const leavesMesh = meshOf(leaves.shape, "leaves")
   leavesMesh.castShadow = false
@@ -305,7 +306,7 @@ export const createLeavesView = ({ world, config, inn, meshOf }: Stage) => {
     shown: readonly string[],
     isCalm: boolean,
   ) => {
-    const all = shown.includes(roomAt(world, world.desk))
+    const all = shown.includes(roomAt(stage.world, stage.world.desk))
       ? leavesAt(gustsOf(current, config), current.step + alpha, isCalm)
       : []
     leavesMesh.visible = all.length > 0

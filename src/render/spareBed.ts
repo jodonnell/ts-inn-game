@@ -1,11 +1,12 @@
 import type { Material } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt } from "@/src/sim/world"
 import { createTrack } from "./animalTrack"
 import { stripBed } from "./beds"
 import type { Frame } from "./frame"
 import { readyMesh, SHADED } from "./readyMesh"
+import type { Here } from "./stage"
 
 /*
  * The spare bed for who has a broken one: on its side, as it goes through doors, with its
@@ -30,13 +31,13 @@ const spareShape = () => {
 }
 
 export const createSpareBedView = (
-  world: World,
+  here: Here,
   config: Config,
   material: Material,
 ) => {
   const mesh = readyMesh(spareShape(), material, SPARE_BED, SHADED)
   mesh.rotation.order = "YXZ"
-  const follow = createTrack(world, config)
+  const follow = createTrack(here, config)
   const spareIn = ({ brokenBed }: GameState) =>
     brokenBed && !brokenBed.takes ? brokenBed : null
 
@@ -50,7 +51,8 @@ export const createSpareBedView = (
     ) {
       const { previous, current } = frame
       const now = spareIn(current)
-      mesh.visible = now !== null && shown.includes(roomAt(world, now.spare))
+      mesh.visible =
+        now !== null && shown.includes(roomAt(here.world, now.spare))
       if (!now) return
       const { spare, heldBy } = now
       const [one, other] = current.players

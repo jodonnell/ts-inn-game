@@ -81,13 +81,8 @@ export const alarmClock = (): BufferGeometry => {
 const SHAKE = { turn: 0.22, tilt: 0.16, up: 0.09, perSecond: 7 }
 
 /** Shows each where it stands, while Kevin or the one that he left is there. */
-export const createAlarmClockViews = ({
-  world,
-  config,
-  inn,
-  meshOf,
-  materialOf,
-}: Stage) => {
+export const createAlarmClockViews = (stage: Stage) => {
+  const { config, inn, meshOf, materialOf } = stage
   const shape = alarmClock()
   const meshes = config.troubles.alarms.hours.map((_, i): Mesh => {
     const mesh = meshOf(shape, `alarm clock ${i}`)
@@ -102,11 +97,11 @@ export const createAlarmClockViews = ({
     isCalm: boolean,
   ) => {
     const { clocks, step } = current
-    const spots = clocks ? clockSpots(world, clocks.room, config) : []
+    const spots = clocks ? clockSpots(stage.world, clocks.room, config) : []
     meshes.forEach((mesh, i) => {
       const spot = spots[i]
       const isThere = spot && (!clocks?.hasLeft || i === meshes.length - 1)
-      const room = spot && roomAt(world, middleOf(spot))
+      const room = spot && roomAt(stage.world, middleOf(spot))
       mesh.visible = Boolean(isThere) && shown.includes(room)
       if (!mesh.visible) return
       mesh.material = materialOf(room)
