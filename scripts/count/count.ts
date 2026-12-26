@@ -82,8 +82,15 @@ const SMALL = [
   ...(["runningShoes", "basket", "doormat", "bigCoffeeMachine"] as const),
 ]
 const FIXED = ["repair", "repair"]
+const MENU = Array<string>(5).fill("menu")
 const HANDS = ["ramona", "mortimer", "fullDays", "lyle"]
 const REST = ["runningShoes", "basket", "doormat", "bigCoffeeMachine", "repair"]
+const GROW = [
+  ...[...BEGIN, "wing", "ramona", "repair", "runningShoes", "repair"],
+  ...["wing", "mortimer", "repair", "repair", ...REST],
+  ...["kitchen", "auguste", "menu", "menu", "menu", "bar"],
+]
+const BIG = ["wing", "kitchen", "bar"]
 const PLANS: Readonly<Record<string, Plan>> = {
   nothing: { buys: [] },
   room: { buys: ["repair"] },
@@ -118,16 +125,16 @@ const PLANS: Readonly<Record<string, Plan>> = {
   p6: { buys: [...SMALL, ...FIXED, "bar", "wing", "ramona"] },
   k2: { buys: [...SMALL, ...FIXED, "kitchen"] },
   c2: { buys: [...SMALL, ...FIXED, "kitchen", "auguste"] },
+  m2: { buys: [...SMALL, ...FIXED, "kitchen", "auguste", ...MENU] },
+  m4: {
+    buys: [...SMALL, ...FIXED, "wing", "ramona", "kitchen", "auguste", ...MENU],
+  },
+  p4: { buys: [...SMALL, ...FIXED, "wing", "ramona", "bar"] },
   c4: { buys: [...SMALL, ...FIXED, "wing", "kitchen", "ramona", "auguste"] },
   // Whoever grows: each step is saved for, with who helps with it as soon as it is there
-  grow: {
-    buys: [
-      ...[...BEGIN, "wing", "ramona", "repair", "runningShoes", "repair"],
-      ...["wing", "mortimer", "repair", "repair", ...REST],
-      ...["kitchen", "auguste", "bar"],
-    ],
-    savesFor: ["wing", "kitchen", "bar"],
-  },
+  grow: { buys: GROW, savesFor: BIG },
+  // And who owes nothing as they do
+  prudent: { buys: GROW, savesFor: BIG, paysFirst: true },
   cook: {
     buys: [...BEGIN, "kitchen", ...REST, "wing", "ramona", "wing", "mortimer"],
     savesFor: ["wing", "kitchen"],

@@ -103,6 +103,8 @@ export type Plan = Readonly<{
   saves?: true
   /** Or only while it is one of these that comes next. */
   savesFor?: readonly string[]
+  /** And they buy none of those, nor what comes after it, for as long as they owe anything. */
+  paysFirst?: true
 }>
 
 export type Evening = Readonly<{
@@ -438,6 +440,9 @@ export const playOn = (
       // It takes nothing that they could still need.
       if (choices.includes(SELL_JUNK) && crew.habits.digs) return SELL_JUNK
       for (const [i, want] of left.entries()) {
+        const isBig = plan.savesFor?.includes(want) === true
+        if (isBig && plan.paysFirst && eveningBill(state, day, config).due > 0)
+          return null
         const found = choices.find(
           (each) => each === want || each.startsWith(`${want}:`),
         )
