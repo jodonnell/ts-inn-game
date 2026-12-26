@@ -6,7 +6,7 @@ import { headOut } from "./days"
 import type { LineId } from "./dialogue"
 import { KEEPSAKES, keepsakeIdOf } from "./keepsakes"
 import { heldOf } from "./loose"
-import { shared, withChanged } from "./shared"
+import { shared, withChanged, withChanges } from "./shared"
 import { withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
 import type { GameState, Guest, Loose, Priscilla } from "./state"
@@ -183,8 +183,8 @@ export const startPriscilla = (
 
 /** The state in which one who was to begin may have, or waits for that no more. */
 const wait = (world: World, state: GameState, config: Config): GameState => {
+  if (state.priscillaWaits === undefined) return state
   const { priscillaWaits, ...others } = state
-  if (priscillaWaits === undefined) return state
   if (timeOf(state, config) >= priscillaWaits) return others
   const begun = begin(world, others, config)
   return begun === others ? state : begun
@@ -407,19 +407,18 @@ export const stepPriscilla = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const silent = {
-    ...state,
+  const silent = withChanges(state, {
     guests: shared(
       state.guests,
       state.guests.map((guest) =>
         withoutSaid(guest, OF_KEEPSAKES, state.step, config),
       ),
     ),
-  }
+  })
   const begun = wait(world, silent, config)
   if (!begun.priscilla) return begun
   const guests = begun.guests.map((guest) => setOff(begun, guest))
-  const off = { ...begun, guests: shared(state.guests, guests) }
+  const off = withChanges(begun, { guests: shared(state.guests, guests) })
   const laid = layOut(world, off, config)
   const taken = takeHome(world, sendTaker(world, laid, config), config)
   return askBack(world, taken, config)

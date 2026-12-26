@@ -80,7 +80,7 @@ describe("someone who repairs a floorboard", () => {
       const heads: Vector3[] = []
       watch(stage, state, stepsPerSecond, () => {
         const head = spotOf("ann: hammer")
-        const hammer = showAt(state, 0).getObjectByName("ann: hammer")!
+        const hammer = stage.named("ann: hammer")
         const [handle] = hammer.children
         const line = new Line3(head, handle.localToWorld(new Vector3(0, 1, 0)))
         const near = handsOf("ann").map((hand) =>
@@ -101,7 +101,7 @@ describe("someone who repairs a floorboard", () => {
       const { x: east, z: south } = spotOf("ann")
       const spot = { x: east * unitsPerTile, y: south * unitsPerTile }
       expect(isStuckIn(world, state.doors, spot, CONFIG), at).toBe(false)
-      expect(shownIn(showAt(state, 0))).not.toContain("ann: mop")
+      expect(shownIn(stage.shown())).not.toContain("ann: mop")
     }
   })
 

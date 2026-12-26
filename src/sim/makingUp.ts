@@ -132,6 +132,12 @@ const leftToMakeUp = <T extends Rooms>(
 const FINDS = {
   ...{ madeUp: "findsRoomMadeUp", notMadeUp: "findsRoomNotMadeUp" },
 } as const satisfies Record<string, LineId>
+const ALL_FOUND: readonly LineId[] = Object.values(FINDS)
+
+const withoutMess = ({ leavesMess: _, ...guest }: Guest): Guest => {
+  void _
+  return guest
+}
 
 /**
  * A guest who has just come back to their room, and looks at it. They only mind
@@ -179,20 +185,17 @@ export const stepRooms = <T extends Rooms>(
     if (!was || room === null || isHereToParty(guest)) return state
     // Nor is it for who is out all night with another.
     if (isOutAllNight(guest, now, config)) return state
-    const { leavesMess, ...others } = withoutSaid(
-      guest,
-      Object.values(FINDS),
-      after.step,
-      config,
-    )
+    const said = withoutSaid(guest, ALL_FOUND, after.step, config)
+    const { leavesMess } = said
+    const others = () => withoutMess(said)
     const withGuest = <S extends T>(from: S, changed: Guest): S => ({
       ...from,
       guests: replaced(from.guests, guest, changed),
     })
-    const isEmpty = !isShared(world, after.guests, guest)
+    const isEmpty = () => !isShared(world, after.guests, guest)
     if (guest.shift && guest.plan === "stay" && now >= guest.shift.until) {
-      const off = offWork(others)
-      return isEmpty && !leavesMess
+      const off = offWork(others())
+      return !leavesMess && isEmpty()
         ? withGuest(state, lookAround(world, state, room, off, config))
         : withGuest(state, off)
     }
@@ -200,9 +203,9 @@ export const stepRooms = <T extends Rooms>(
       const isLeft = !after.guests.some(
         (each) => each.room === room && each.leavesMess,
       )
-      return isEmpty && isLeft
-        ? withGuest(state, lookAround(world, state, room, others, config))
-        : withGuest(state, others)
+      return isLeft && isEmpty()
+        ? withGuest(state, lookAround(world, state, room, others(), config))
+        : withGuest(state, others())
     }
     const isLeaving =
       was.plan === "goOut" &&
@@ -212,18 +215,18 @@ export const stepRooms = <T extends Rooms>(
       guest.plan === "goOut" ||
       guest.plan === "out" ||
       (isAtWork(guest) && guest.plan !== "goUp" && !isInOwnRoom(world, guest))
-    const leaves = isEmpty && (isLeaving || (leavesMess && isAway))
+    const leaves = (isLeaving || (leavesMess && isAway)) && isEmpty()
     const isSeen = () =>
       after.players.some(
         ({ place, away }) => !away && isInSuite(world, room, place),
       )
     if (leaves && !isSeen())
-      return withGuest(leftToMakeUp(world, state, room, config), others)
+      return withGuest(leftToMakeUp(world, state, room, config), others())
     if (leaves && !leavesMess)
-      return withGuest(state, { ...others, leavesMess: true })
+      return withGuest(state, { ...others(), leavesMess: true })
     // Else all that may have changed is what they say.
-    return others.says === guest.says
+    return said.says === guest.says
       ? state
-      : withGuest(state, { ...others, ...(leavesMess && { leavesMess }) })
+      : withGuest(state, { ...others(), ...(leavesMess && { leavesMess }) })
   }, after)
 }

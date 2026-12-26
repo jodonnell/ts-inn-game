@@ -276,14 +276,14 @@ export const stepCheckOuts = (
   state: Around,
   config: Config,
 ): Left => {
-  const { guests, ...left } = state.guests.reduce<Around>(
+  const left = state.guests.reduce<Around>(
     (current, guest) => stepGuest(world, current, guest, config),
     state,
   )
   const { keys, payments, fixtures, litter, numbers } = left
   const { laundry, random, mud } = left
   return {
-    guests: shared(state.guests, guests),
+    guests: shared(state.guests, left.guests),
     ...{ keys, payments, fixtures, litter, numbers, laundry, random, mud },
   }
 }

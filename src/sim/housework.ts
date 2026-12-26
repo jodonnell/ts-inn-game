@@ -500,11 +500,35 @@ export const isAtTask = (
   config: Config,
 ): boolean => findRoom(world, place) === room && isInReach(place, at, config)
 
+type Standing = Readonly<{ at: Rect; config: Config; spot: Place }>
+/** The last spot that was asked for in each room, as it is asked on every step of a task. */
+const lastSpots = new WeakMap<World, Map<string, Standing>>()
+
+const isSame = (one: Rect, other: Rect) =>
+  one.x === other.x &&
+  one.y === other.y &&
+  one.width === other.width &&
+  one.height === other.height
+
 /**
  * Where she stands for a task: the spot nearest to the middle of what it is about
  * where anybody can, in reach of it and in its room.
  */
 export const spotFor = (
+  world: World,
+  task: Pick<Task, "at" | "room">,
+  config: Config,
+): Place => {
+  const spots = lastSpots.get(world) ?? new Map<string, Standing>()
+  lastSpots.set(world, spots)
+  const last = spots.get(task.room)
+  if (last?.config === config && isSame(last.at, task.at)) return last.spot
+  const spot = findSpot(world, task, config)
+  spots.set(task.room, { at: task.at, config, spot })
+  return spot
+}
+
+const findSpot = (
   world: World,
   task: Pick<Task, "at" | "room">,
   config: Config,

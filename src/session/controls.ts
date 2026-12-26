@@ -10,7 +10,7 @@ import { isPage, type Asked } from "@/src/sim/report"
  * `rightWithYou` says "I'll be right with you" instead. `menu` opens and closes
  * the menu over the game, `back` leaves a menu or a page as Escape does, and
  * `zoomIn`, `zoomOut` and `zoomUsual` are for `zoom.ts`: see `watchPresses`. `fastForward` is for trying things out, and nothing that the
- * player does in the game.
+ * player does in the game. So is `cheat`, which gives the inn money, but that goes the way of all input.
  */
 export type Action =
   | "up"
@@ -32,6 +32,7 @@ export type Action =
   | "zoomOut"
   | "zoomUsual"
   | "fastForward"
+  | "cheat"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 
@@ -124,6 +125,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   let skips = false
   /** Interact went down for something other than the question. */
   let acts = false
+  /** How many presses of it have yet to go into a step, which each has one of. */
+  let cheats = 0
   const watchers = new Set<() => void>()
   const pressWatchers = new Set<(action: Action) => void>()
 
@@ -144,6 +147,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   const takePresses = () => {
     const presses = devices.flatMap((device) => device.takePressed())
     for (const action of presses) {
+      if (action === "cheat") cheats += 1
       pressWatchers.forEach((watcher) => watcher(action))
     }
     return presses
@@ -231,11 +235,14 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       chosen = null
       skips = false
       acts = false
+      const cheatsNow = cheats > 0
+      if (cheatsNow) cheats -= 1
       return {
         // The camera looks from the south-east: up the screen is north-west on
         // the map, and right is north-east.
         ...{ moveX, moveY },
         ...(runs && { runs: true }),
+        ...(cheatsNow && { cheats: true }),
         interactPressed,
         interactHeld: held.has("interact"),
         choice,
@@ -246,6 +253,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       chosen = null
       skips = false
       acts = false
+      cheats = 0
     },
     isFastForward: () =>
       devices.some((device) => device.held().has("fastForward")),

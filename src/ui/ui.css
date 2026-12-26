@@ -432,6 +432,28 @@
   font-size: 0.9em;
 }
 
+/* Where a file can be chosen, or dropped from a folder */
+.sheet .drop {
+  display: grid;
+  gap: 0.35em;
+  justify-items: center;
+  padding: 0.8em;
+  border: 2px dashed var(--edge);
+  border-radius: 0.6em;
+}
+
+.sheet .drop.is-over {
+  border-color: #22665e;
+  background: #fffaf0;
+}
+
+/* Nothing is dropped with a finger */
+@media (pointer: coarse) {
+  .sheet .drop small {
+    display: none;
+  }
+}
+
 .sheet .status {
   overflow-wrap: anywhere;
   text-align: center;
@@ -1421,6 +1443,30 @@
 
 .report .other[data-is="ready"]::before {
   background: #6fbf5a;
+}
+
+/* Over the report too, on the side that a friend's state leaves free */
+.cheated {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  pointer-events: none;
+}
+
+.cheated .note {
+  padding: 0.4em 0.8em;
+  margin: 0;
+  animation: cheated-goes 2s ease-in forwards;
+}
+
+@keyframes cheated-goes {
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 /* Browsers don't paint what has no opacity at all: see ReportWarmUp */

@@ -360,6 +360,7 @@ export const createWords = (locale: Locale) => {
     },
     saveProblem: (problem: SaveProblem) => i18n.t(`saveProblem.${problem}`),
     codeProblem: (problem: BringInProblem) => i18n.t(`codeProblem.${problem}`),
+    fileProblem: (problem: BringInProblem) => i18n.t(`fileProblem.${problem}`),
     /** Says it of "your friend" if they gave no name. */
     friend: (id: FriendId, name: string) =>
       i18n.t(`friend.${id}`, {
