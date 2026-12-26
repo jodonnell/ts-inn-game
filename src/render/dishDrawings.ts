@@ -19,6 +19,9 @@ const DRAWN = {
   straw: 0xc8322e,
   lean: 0xa8281c,
   fat: 0xffc27a,
+  soup: 0xe2561c,
+  cream: 0xfff3dc,
+  china: 0x2f8f86,
   cake: 0xc9752a,
   batter: 0xf3cf86,
   butter: 0xffef7a,
@@ -54,6 +57,15 @@ const disc = ([x, y]: Corner, wide: number, high: number): Corner[] =>
     const at = (turn: number): Corner => [
       x + wide * Math.cos((2 * Math.PI * turn) / SIDES),
       y + high * Math.sin((2 * Math.PI * turn) / SIDES),
+    ]
+    return [[x, y] as Corner, at(i), at(i + 1)]
+  }).flat()
+
+const lowerHalf = ([x, y]: Corner, wide: number, high: number): Corner[] =>
+  Array.from({ length: SIDES / 2 }, (_, i) => {
+    const at = (turn: number): Corner => [
+      x + wide * Math.cos(Math.PI * (1 + (2 * turn) / SIDES)),
+      y + high * Math.sin(Math.PI * (1 + (2 * turn) / SIDES)),
     ]
     return [[x, y] as Corner, at(i), at(i + 1)]
   }).flat()
@@ -177,6 +189,41 @@ const drawnBacon = ([x, y]: Corner, size: number): Drawn[] =>
     ]
   })
 
+/** A bowl from the side, with soup in it, and steam over that. */
+const drawnSoup = ([x, y]: Corner, size: number): Drawn[] => [
+  ...[-0.17, 0.12].map((off) => ({
+    corners: [
+      ...stroke(
+        [x + (off - 0.05) * size, y + 0.28 * size],
+        [x + (off + 0.05) * size, y + 0.4 * size],
+        0.08 * size,
+      ),
+      ...stroke(
+        [x + (off + 0.05) * size, y + 0.4 * size],
+        [x + (off - 0.03) * size, y + 0.54 * size],
+        0.08 * size,
+      ),
+    ],
+    ...{ color: DRAWN.rim, out: 0.012 },
+  })),
+  {
+    // The lower half of a disc, on a foot
+    corners: [
+      ...lowerHalf([x, y + 0.08 * size], 0.52 * size, 0.5 * size),
+      ...rectangle([x, y - 0.42 * size], 0.4 * size, 0.1 * size),
+    ],
+    ...{ color: DRAWN.china, out: 0.036 },
+  },
+  {
+    corners: disc([x, y + 0.08 * size], 0.52 * size, 0.17 * size),
+    ...{ color: DRAWN.china, out: 0.04 },
+  },
+  {
+    corners: disc([x, y + 0.08 * size], 0.42 * size, 0.11 * size),
+    ...{ color: DRAWN.soup, out: 0.046 },
+  },
+]
+
 const DRAWINGS: Readonly<
   Record<Course, (middle: Corner, size: number) => Drawn[]>
 > = {
@@ -185,6 +232,7 @@ const DRAWINGS: Readonly<
   juice: drawnJuice,
   pancakes: drawnPancakes,
   bacon: drawnBacon,
+  soup: drawnSoup,
 }
 
 /** Where each of so many on one slip is drawn, and how large, to the size of one alone. */

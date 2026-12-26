@@ -15,11 +15,11 @@ type RecipeStep = Readonly<{ takes: number; burnsAfter: number | null }>
 /** One thing that is made. */
 export type Recipe = Readonly<{
   /** The kind of the piece of the kitchen that it is made on. */
-  madeOn: "toaster" | "cooker" | "juicer" | "griddle"
+  madeOn: "toaster" | "cooker" | "juicer" | "griddle" | "pot"
   /** What has to be bought for it: see menu.ts. What has none is made from the first. */
-  onMenu: "juice" | "pancakes" | "fullBreakfast" | null
+  onMenu: "juice" | "pancakes" | "fullBreakfast" | "soup" | null
   /** When it is had. */
-  meal: "breakfast"
+  meal: "breakfast" | "supper"
   /** Who loves it, and orders it far more often than anything else. */
   lovedBy: readonly (PersonalityId | TraitId)[]
   /**
@@ -37,10 +37,12 @@ export type Recipe = Readonly<{
    * burns so long after that, or never. With more than one, a tap begins the next.
    */
   steps: readonly [RecipeStep, ...RecipeStep[]]
+  /** For how many trays it is enough. It is missing for what is enough for one. */
+  portions?: number
   /** Whether it is had hot, and so gets cold on a tray. */
   isHot: boolean
   /** What it is carried to the trash can in once it is burnt, by the id of that, if anything. */
-  vessel: "pan" | "skillet" | null
+  vessel: "pan" | "skillet" | "pot" | null
   /** What it costs, on the bill of who gets it. */
   price: number
   /** How much of it a guest eats who is up at night for it: see cheese.ts. */
@@ -105,6 +107,22 @@ const ALL = {
     isHot: true,
     vessel: "skillet",
     price: 25,
+    eatenAtNight: 0,
+  },
+  soup: {
+    madeOn: "pot",
+    ...{ onMenu: "soup", meal: "supper", lovedBy: ["nightOwl"] },
+    begins: "tap",
+    // Stirred twice, with 9 seconds to do it each time. Once it is done it keeps.
+    steps: [
+      { takes: 14, burnsAfter: 16 },
+      { takes: 14, burnsAfter: 16 },
+      { takes: 12, burnsAfter: null },
+    ],
+    portions: 4,
+    isHot: true,
+    vessel: "pot",
+    price: 18,
     eatenAtNight: 0,
   },
 } satisfies Readonly<Record<string, Recipe>>

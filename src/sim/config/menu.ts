@@ -10,16 +10,25 @@ export type MenuItem = Readonly<{
   price: number
   /** What has to be bought before it, if anything but the kitchen. */
   after: string | null
-  /** How many more of 100 guests order breakfast or supper with it, */
+  /** How many more of 100 guests order breakfast with it, */
   percent: number
-  /** and for how many minutes longer breakfast goes on. */
+  /** and for how many minutes longer that goes on. */
   later: number
+  /** How many more of 100 who are in their room in the afternoon order supper. */
+  supper: number
 }>
 
 const ALL = {
-  juice: { price: 80, after: null, percent: 5, later: 0 },
-  pancakes: { price: 140, after: "juice", percent: 5, later: 30 },
-  fullBreakfast: { price: 190, after: "pancakes", percent: 5, later: 30 },
+  juice: { price: 80, after: null, percent: 5, later: 0, supper: 0 },
+  pancakes: { price: 140, after: "juice", percent: 5, later: 30, supper: 0 },
+  fullBreakfast: {
+    price: 190,
+    after: "pancakes",
+    percent: 5,
+    later: 30,
+    supper: 0,
+  },
+  soup: { price: 120, after: null, percent: 0, later: 0, supper: 45 },
 } satisfies Readonly<Record<string, MenuItem>>
 
 /** What can be on one tray, for who orders. */
@@ -32,16 +41,27 @@ export const MENU_ITEMS = {
       MenuItem & Readonly<{ after: keyof typeof ALL | null }>
     >
   >,
-  /** Guests choose one of these, if all of it is on the menu, */
+  /** Guests choose one of these for a meal, if all of it is for that and on the menu, */
   dishes: [
+    // For breakfast
     { what: ["toast"] },
     { what: ["eggs"] },
     { what: ["toast", "eggs"] },
     { what: ["pancakes"] },
     { what: ["toast", "eggs", "bacon"] },
+    // For supper
+    { what: ["soup"] },
   ] as readonly Order[],
   /** and so many of 100 want this beside it. */
   beside: { juice: 50 } as Readonly<Partial<Record<CourseId, number>>>,
+  supper: {
+    /** Each guest thinks about supper at a minute of their own between these, after midnight. */
+    orders: { from: 16 * 60, to: 18 * 60 + 15 },
+    /** They want it so many minutes after that, */
+    until: { from: 75, to: 151 },
+    /** and by then at the latest. */
+    last: 20 * 60 + 30,
+  },
   /** How much likelier than others something is that somebody loves. */
   lovesTimes: 4,
 }

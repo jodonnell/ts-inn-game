@@ -355,7 +355,7 @@ export const createWords = (locale: Locale) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if (hint.kind === "turn")
         // Only what has several steps is ever turned.
-        return i18n.t(`turn.${hint.course as "pancakes"}`)
+        return i18n.t(`turn.${hint.course as "pancakes" | "soup"}`)
       if ("vessel" in hint) return i18n.t(`panTap.${hint.vessel}.${hint.kind}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster

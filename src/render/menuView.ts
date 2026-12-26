@@ -15,6 +15,7 @@ import {
   middleOnTop,
   UNDER_PRESS,
 } from "./meals"
+import { createSoupView } from "./soup"
 import type { Stage } from "./stage"
 
 /*
@@ -26,6 +27,7 @@ import type { Stage } from "./stage"
 const STANDS_ON: Readonly<Record<OnCounter, Furniture["kind"]>> = {
   juice: "juicer",
   pancakes: "griddle",
+  soup: "pot",
 }
 /** How far down the lever of the press goes, in tiles. */
 const DOWN = 0.07
@@ -57,6 +59,7 @@ export const createMenuView = (
   const NAMES: Readonly<Record<OnCounter, string>> = {
     juice: "press for juice",
     pancakes: "hot plate",
+    soup: "ring for the pot",
   }
   const bought = (Object.keys(BOUGHT) as OnCounter[]).map(
     (id): readonly [OnCounter, Mesh] => [
@@ -92,6 +95,8 @@ export const createMenuView = (
     ...{ ...onPlate, y: onPlate.y + floor },
   })
 
+  const soup = createSoupView(stage, room, topOf("soup"))
+
   return {
     show(frame: Frame, isCalm: boolean) {
       const { kitchen, trays } = frame.current
@@ -101,7 +106,11 @@ export const createMenuView = (
       skillet.visible =
         hasOnMenu(kitchen, "pancakes") && !Object.hasOwn(trays, "skillet")
       griddle.show(frame, isCalm)
+      soup.show(frame, isCalm)
     },
-    dispose: griddle.dispose,
+    dispose() {
+      griddle.dispose()
+      soup.dispose()
+    },
   }
 }

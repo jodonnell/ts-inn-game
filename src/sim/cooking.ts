@@ -14,8 +14,9 @@ import type { Furniture, Rect, World } from "./world"
  * has in hand. Toast has popped up by then, and waits. Eggs burn. They can be put on one all
  * the same, or carried to the trash can in their pan. That takes both hands as well, and there
  * is only one: no eggs are made until it is back on the cooker. While it is away from there
- * the state has it among the trays. Bacon goes in there beside the eggs. Pancakes have a skillet of their own, and are turned
- * halfway, with empty hands too.
+ * the state has it among the trays. Bacon goes in there beside the eggs. Pancakes
+ * have a skillet of their own, and are turned halfway, with empty hands too. Soup has a pot,
+ * is stirred now and then, and is enough for several trays: it stays in there until then.
  *
  * There are so many trays, each with its plate. One takes both hands. The state keeps those
  * that are off their shelf, in hand or lying about, with what is on them. So the shelf has
@@ -365,6 +366,21 @@ const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
     ),
   ) as T
 
+/** The kitchen once some of something has been put on a tray, which may have been the last. */
+const withServed = (
+  { served, ...kitchen }: NonNullable<GameState["kitchen"]>,
+  course: Course,
+  { recipes }: Config,
+): NonNullable<GameState["kitchen"]> => {
+  const { portions = 1 } = recipes[course]
+  const many = (served?.[course] ?? 0) + 1
+  if (many < portions)
+    return { ...kitchen, served: { ...served, [course]: many } }
+  const others = served && withoutCourses(served, [course])
+  const isAnyLeft = others && Object.keys(others).length > 0
+  return cleared({ ...kitchen, ...(isAnyLeft && { served: others }) }, [course])
+}
+
 /** The kitchen once some of what is made has been taken off. */
 const cleared = (
   { stage, ...kitchen }: NonNullable<GameState["kitchen"]>,
@@ -430,7 +446,7 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
       const since = isAnyWarm(tray, config) ? tray.since : step + 1
       const filled = { ...tray, since, [tap.course]: how }
       return {
-        ...{ ...state, kitchen: cleared(kitchen, [tap.course]) },
+        ...{ ...state, kitchen: withServed(kitchen, tap.course, config) },
         trays: { ...trays, [id]: filled },
       }
     }

@@ -66,6 +66,9 @@ export type Carried =
   | "panOfEggs"
   | "skillet"
   | "burntSkillet"
+  /** or the pot, */
+  | "pot"
+  | "burntPot"
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
@@ -204,6 +207,7 @@ const VESSEL_KINDS: Readonly<
 > = {
   pan: { empty: "pan", burnt: "panOfEggs" },
   skillet: { empty: "skillet", burnt: "burntSkillet" },
+  pot: { empty: "pot", burnt: "burntPot" },
 }
 
 /** What there is of each kind that comes and goes, by an id of it, and how big it is. */

@@ -226,6 +226,7 @@ const SHAPES: Readonly<
   trash: (area) => join(FURNITURE.trash(area)),
   juicer: (area) => join(FURNITURE.juicer(area)),
   griddle: (area) => join(FURNITURE.griddle(area)),
+  pot: (area) => join(FURNITURE.pot(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   desk: (area) => join(FURNITURE.desk(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
@@ -265,6 +266,7 @@ const lyingShapes = (
     ...{ usedTray: trayShape },
     ...{ pan: panOf("pan"), panOfEggs: panOf("pan") },
     ...{ skillet: panOf("skillet"), burntSkillet: panOf("skillet") },
+    ...{ pot: panOf("pot"), burntPot: panOf("pot") },
     number: () => lyingNumber({ color: 0, label: "" }),
     ...ofPriscilla,
     box: () => keepsakeShape("box"),
@@ -292,6 +294,7 @@ const goalsIn = (world: World) =>
       ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
       ...{ rack: pieceOf("rack"), trash: pieceOf("trash") },
       ...{ juicer: pieceOf("juicer"), griddle: pieceOf("griddle") },
+      pot: pieceOf("pot"),
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       // For eggs, in the lobby

@@ -12,6 +12,7 @@ import {
   type Corner,
   type Spot,
 } from "./shapes"
+import { soupPlace } from "./soup"
 
 /*
  * What is bought for the kitchen's menu, as it stands on the counter along its front, and
@@ -236,6 +237,7 @@ export const stackOfPancakes = (
 export const BOUGHT = {
   juice: () => join(juicer()),
   pancakes: () => join(hotPlate()),
+  soup: () => join(soupPlace()),
 } satisfies Partial<Record<MenuId, () => BufferGeometry>>
 export type OnCounter = keyof typeof BOUGHT
 

@@ -89,10 +89,38 @@ const FullBreakfast = () => (
   </svg>
 )
 
+/** A bowl of soup that steams. */
+const Soup = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M56 28Q48 20 56 12M78 28Q70 20 78 10M100 28Q92 20 100 12"
+        fill="none"
+        stroke="#e8e2d6"
+        strokeWidth="6"
+      />
+      <path
+        d="M16 50Q20 92 56 98H94Q130 92 134 50Z"
+        fill="#2f8f86"
+        strokeWidth="5"
+      />
+      <ellipse cx="75" cy="50" rx="60" ry="17" fill="#3faa9f" strokeWidth="5" />
+      <ellipse cx="75" cy="51" rx="48" ry="11" fill="#e2561c" strokeWidth="4" />
+      <path
+        d="M54 51Q70 44 88 50T100 52"
+        fill="none"
+        stroke="#fff3dc"
+        strokeWidth="5"
+      />
+    </g>
+  </svg>
+)
+
 export const MENU_PICTURES: Readonly<Record<MenuId, Picture>> = {
   juice: Juice,
   pancakes: Pancakes,
   fullBreakfast: FullBreakfast,
+  soup: Soup,
 }
 
 /** An open card with a dish on it, for the shelf. */

@@ -5,7 +5,7 @@ import type { LineId } from "./dialogue"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isBothered } from "./mice"
 import { isWorkday } from "./purposes"
-import { numberIn, randomBelow, seedRandom } from "./random"
+import { numberIn, randomBelow, seedOf, seedRandom } from "./random"
 import { addedOn, coursesOn } from "./menu"
 import { COURSES, priceOf } from "./recipes"
 import { shared } from "./shared"
@@ -22,7 +22,9 @@ import type {
 /*
  * The breakfast of guests, once the kitchen is open. They order it for the next morning as
  * they go to bed, by a time: toast, eggs or both. They get up for it, and stay in their
- * room until it is there. Some time after it was due they give up on it, and mind. How it
+ * room until it is there. Some time after it was due they give up on it, and mind. Once
+ * there is something for it on the menu, who is in their room in the afternoon may order
+ * supper for that evening, which goes the same way and is kept in the same place. How it
  * is made is in cooking.ts, and how it is brought in serving.ts.
  */
 
@@ -117,6 +119,52 @@ const drawOrder = (
   }
 }
 
+/** The minute of a day at which somebody thinks about supper, and what is drawn after that. */
+const thinksOfSupper = ({ id }: Guest, day: number, { supper }: Config) =>
+  numberIn(supper.orders, seedOf(`${id} supper ${day}`))
+
+/** What a guest orders for supper in this step, if they are at home and want any. */
+const supperOf = (
+  guest: Guest,
+  { kitchen, step, playFrom }: WhenBought,
+  onMenu: readonly Course[],
+  config: Config,
+): Breakfast | undefined => {
+  const { plan, abed, room, checksOut, hungover, outing } = guest
+  const now = timeOf({ step, playFrom }, config)
+  const day = dayOf(now, config)
+  const minute = now - day * MINUTES_PER_DAY
+  const { value: at, random } = thinksOfSupper(guest, day, config)
+  const last = timeOf({ step: step - 1, playFrom }, config)
+  if (minute < at || last - day * MINUTES_PER_DAY >= at) return undefined
+  if (plan !== "stay" || abed || room === null) return undefined
+  if (hungover || checksOut <= day) return undefined
+  const wants = randomBelow(random, 100)
+  if (wants.value >= addedOn(kitchen!, "supper", day, config)) return undefined
+  const dishes = dishesFor(guest, onMenu, config)
+  const dish = randomBelow(wants.random, dishes.length)
+  const { until, last: latest } = config.supper
+  const { every } = config.breakfast
+  const due = at + numberIn(until, dish.random).value
+  const by =
+    day * MINUTES_PER_DAY + Math.min(latest, every * Math.ceil(due / every))
+  // They would rather go out than wait for it.
+  if (outing && outing.at < by) return undefined
+  return { what: dishes[dish.value], by }
+}
+
+/** All that there is for supper, while guests order it. */
+const forSupper = (
+  { kitchen }: WhenBought,
+  now: number,
+  config: Config,
+): readonly Course[] => {
+  const { from, to } = config.supper.orders
+  const minute = minutesIntoDay(now, config)
+  if (!kitchen?.menu || minute < from || minute > to) return []
+  return coursesOn(kitchen, dayOf(now, config), config, "supper")
+}
+
 /** Whether somebody asleep is to get up for the breakfast that they have ordered. */
 export const isUpForBreakfast = (
   { breakfast }: Pick<Guest, "breakfast">,
@@ -193,6 +241,7 @@ export const stepBreakfast = (
   if (!isKitchenOpen(state, config)) return state.guests
   const now = timeOf(state, config)
   let random = seedRandom(state.step)
+  const supper = forSupper(state, now, config)
   return shared(
     state.guests,
     state.guests.map((each) => {
@@ -202,6 +251,10 @@ export const stepBreakfast = (
         return !canHaveOrder(guest) || hasGivenUpOn(breakfast, now, config)
           ? givesUp(guest, state.step, config)
           : guest
+      if (supper.length > 0) {
+        const ordered = supperOf(guest, state, supper, config)
+        if (ordered) return { ...guest, breakfast: ordered }
+      }
       const was = before.find((one) => one.id === id)
       if (!isOrdering(was, guest, now, config)) return guest
       const drawn = drawOrder(

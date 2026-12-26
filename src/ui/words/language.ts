@@ -536,7 +536,7 @@ export type Language = Readonly<{
   /** What is made in the kitchen, for a prompt there. */
   dish: Texts<Course>
   /** How each is gone on with that is made in several steps, */
-  turn: Readonly<Record<"pancakes", string>>
+  turn: Readonly<Record<"pancakes" | "soup", string>>
   /** and what is done with each pan but that for eggs. */
   panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
   clatter: string

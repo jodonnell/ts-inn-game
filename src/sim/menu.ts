@@ -22,21 +22,22 @@ export const hasOnMenu = ({ menu }: Has, id: MenuId | null): boolean =>
 export const isOnMenu = ({ menu }: Has, id: MenuId, day: number): boolean =>
   (menu?.[id] ?? Infinity) <= day
 
-/** All that guests can have on a day. */
+/** All that guests can have on a day, for one of its meals. */
 export const coursesOn = (
   kitchen: Has,
   day: number,
   { recipes }: Config,
+  meal: Config["recipes"][Course]["meal"] = "breakfast",
 ): readonly Course[] =>
   COURSES.filter((course) => {
-    const { onMenu } = recipes[course]
-    return onMenu === null || isOnMenu(kitchen, onMenu, day)
+    const { onMenu, meal: when } = recipes[course]
+    return when === meal && (onMenu === null || isOnMenu(kitchen, onMenu, day))
   })
 
 /** How much all that is on it by a day adds to something. */
 export const addedOn = (
   kitchen: Has,
-  what: "percent" | "later",
+  what: "percent" | "later" | "supper",
   day: number,
   { menu }: Config,
 ): number =>

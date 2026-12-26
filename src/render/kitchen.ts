@@ -18,6 +18,7 @@ import { createFryingView } from "./frying"
 import { createSlipsView } from "./orderSlips"
 import { glassOfJuice, stackOfPancakes } from "./meals"
 import { hasOnMenu } from "@/src/sim/menu"
+import { bowlOfSoup, burntSoup, potShape } from "./soup"
 import { rawBacon, stillBacon } from "./bacon"
 import { burntPancake } from "./griddle"
 import { createMenuView } from "./menuView"
@@ -424,6 +425,7 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
       stillBacon(2, 0.72, { done: 1, burns: how === "burnt" ? 1 : 0 })
         .rotateY(0.25)
         .translate(0.02, PLATE + 0.03, 0.09),
+    soup: (how) => join(bowlOfSoup({ x: -0.15, z: 0.03 }, PLATE + 0.012, how)),
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
 
@@ -440,6 +442,7 @@ export const VESSEL_SHAPES: Readonly<
     empty: () => panShape("skillet"),
     burnt: () => burntPancake().translate(0, PAN.floor, 0),
   },
+  pot: { empty: potShape, burnt: burntSoup },
 }
 
 /** What is left on a plate that somebody has eaten from: crumbs, and yolk. */

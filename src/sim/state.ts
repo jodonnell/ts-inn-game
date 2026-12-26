@@ -1026,6 +1026,8 @@ export type Kitchen = Readonly<{
    * recipes.ts. It is missing for what is in its first.
    */
   stage?: Readonly<Partial<Record<Course, number>>>
+  /** How many trays something has been put on already that is enough for several. */
+  served?: Readonly<Partial<Record<Course, number>>>
   /** How many steps of work a glass of juice has had. It is missing while there are none. */
   pressed?: number
   /**

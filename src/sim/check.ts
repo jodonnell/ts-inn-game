@@ -207,6 +207,13 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         rack: maybe(whole(1, config.breakfast.trays)),
         menu: maybe(areOf(new Set(MENU), isDay)),
         stage: maybe(recordOf(perCourse(() => maybe(whole(1, 9))))),
+        served: maybe(
+          recordOf(
+            perCourse((course) =>
+              maybe(whole(1, (config.recipes[course].portions ?? 1) - 1)),
+            ),
+          ),
+        ),
         pressed: maybe(whole(1, stepsToPress(config) - 1)),
         gone: maybe(isFood),
         left: maybe(isFood),
