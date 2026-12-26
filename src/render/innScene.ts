@@ -228,7 +228,7 @@ export const createInnScene = (
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showStuckBell = createStuckBellView(stage)
   const showMachines = createMachineViews(stage)
-  const showKitchen = createKitchenView(stage)
+  const kitchen = createKitchenView(stage)
   const junk = createJunkView(stage)
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
@@ -421,7 +421,7 @@ export const createInnScene = (
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
       showMachines(frame, shown, reducedMotion)
-      showKitchen(current)
+      kitchen.show(frame, shown, reducedMotion)
       junk.show(frame, shown, reducedMotion)
       stuckDoor.show(current)
       // After the crowd too, for whose hand it is in
@@ -488,7 +488,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[flood],
-        ...[smoke, glint, mats, weddingRing, veil, ring],
+        ...[smoke, glint, mats, weddingRing, veil, ring, kitchen],
       ]
       for (const each of all) {
         each.dispose()
