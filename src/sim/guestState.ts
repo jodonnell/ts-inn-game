@@ -755,6 +755,15 @@ export type Memories = Readonly<{
   /** Their Bob was brought to them, or lay in the hallway all night: see bob.ts. */
   bob?: "back" | "lost"
   /**
+   * They are up at night to eat what was meant for breakfast, or have been: see cheese.ts.
+   * `since` is the step from which on they do that. Nobody minds if they `may`, as they pay.
+   */
+  cheese?: Readonly<{
+    does: "goes" | "eats" | "stopped" | "fed" | "ate" | "billed" | "settled"
+    since: number
+    may?: true
+  }>
+  /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
    */

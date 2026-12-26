@@ -979,6 +979,12 @@ export type Kitchen = Readonly<{
   /** How many trays are in the sink, and how many steps of work the next has had. */
   sink?: number
   work?: number
+  /**
+   * What somebody has eaten in the night of what is for breakfast, and in the morning after
+   * how much is left for that: see cheese.ts. They are missing if there is enough.
+   */
+  gone?: Readonly<Record<Course, number>>
+  left?: Readonly<Record<Course, number>>
 }>
 
 /** The guest who is locked in their bathroom: see lockedIn.ts. */

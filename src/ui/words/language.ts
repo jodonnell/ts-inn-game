@@ -125,7 +125,10 @@ export type TapHint =
         | "notWashed"
         | ServeTap["kind"]
     }>
-  | Readonly<{ kind: "cook" | "scrape" | "plate"; course: Course }>
+  | Readonly<{
+      kind: "cook" | "scrape" | "outOfFood" | "plate"
+      course: Course
+    }>
   | Readonly<{
       kind: AboutRoom
       room: string
@@ -450,6 +453,9 @@ export type Language = Readonly<{
   bobKnocks: string
   bobLies: string
   bobWrote: string
+  eatsInKitchen: string
+  /** With how many portions of `toast` and of `eggs`. */
+  foodLeft: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string

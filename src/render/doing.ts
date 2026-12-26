@@ -7,6 +7,7 @@ import type { LineId } from "@/src/sim/dialogue"
 import { isQuarrelling } from "@/src/sim/feud"
 import { faultsIn } from "@/src/sim/faults"
 import { isLooseGoose } from "@/src/sim/goose"
+import { storesOf } from "@/src/sim/cheese"
 import { SALLY, taskOf, type Task } from "@/src/sim/housework"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { cutStrikes } from "@/src/sim/lightning"
@@ -486,6 +487,10 @@ const doneByGuest = (
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }
+  if (guest.cheese?.does === "eats") {
+    const stores = storesOf(world)
+    return { ...STANDING, towards: stores ? middleOf(stores) : null }
+  }
   return STANDING
 }
 
@@ -615,8 +620,9 @@ const STOLEN = {
   ...{ towel: "towel", sheets: "cleanLinen", mug: "cup" },
 } as const satisfies Record<Loot, Carried>
 
-/** What a guest who is a thief has in hand. */
-const stolenBy = (guest: Guest): Carried | null => {
+/** What a guest has in hand who is a thief, or eats in the kitchen at night. */
+const takenBy = (guest: Guest): Carried | null => {
+  if (guest.cheese?.does === "eats") return "breakfastTray"
   const loot = lootInHand(guest)
   return loot ? STOLEN[loot] : null
 }
@@ -708,7 +714,7 @@ export const deedOf = (
         )
       : STANDING
     // Their own luggage, on their way in or out, or what a thief has
-    const holds = heldBy(world, state, id) ?? (guest ? stolenBy(guest) : null)
+    const holds = heldBy(world, state, id) ?? (guest ? takenBy(guest) : null)
     return { ...doing, holdsKey, holds }
   }
   const player = state.players.find((each) => each.id === id)

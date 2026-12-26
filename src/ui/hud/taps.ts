@@ -281,6 +281,7 @@ export const tapMarkOf = (
     }
     case "cook":
     case "scrape":
+    case "outOfFood":
     case "plate":
       return pieceMark(MADE_ON[tap.course])
     case "takeTray":
@@ -405,6 +406,7 @@ export const hintFor = (
     }
     case "cook":
     case "scrape":
+    case "outOfFood":
     case "plate":
       return { kind: tap.kind, course: tap.course }
     default:

@@ -307,6 +307,16 @@ export const isMotherWaitedFor = (
   return child?.does === "waits" && !isSeen(child.place)
 }
 
+/** Whether somebody eats what is meant for breakfast, and it can't be seen: see cheese.ts. */
+export const isEatenInKitchen = (
+  { guests }: Pick<GameState, "guests">,
+  isSeen: IsSeen,
+): boolean =>
+  guests.some(
+    ({ cheese, place }) =>
+      cheese?.does === "eats" && !cheese.may && !isSeen(place),
+  )
+
 export type BobNews = "knocks" | "lies" | "wrote"
 
 /** What there is to know of Bob, for who can't see it: see bob.ts. */

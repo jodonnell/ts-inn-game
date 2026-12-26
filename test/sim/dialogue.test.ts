@@ -153,6 +153,9 @@ describe("the dialogue", () => {
       ...["looksForJane", "youAreNotJane", "areYouJane", "softWall"],
       ...["wallWasSoft", "thereSheIs", "noJaneAtAll", "wasAsleep"],
       ...["notYourDoor", "noJaneHere", "tryNextDoor", "isHerBob", "lostBob"],
+      // By who eats in the kitchen at night, and is caught: see cheese.test.ts
+      ...["nobodyCounts", "oneMoreSlice", "asleepInAMinute"],
+      ...["goesNowhere", "ateHalf", "ownsUp"],
       // By who waits in a lobby, and who is in another: see otherLobby.test.ts
       ...Object.values(LINES_OF).flatMap(({ first, again }) => [first, again]),
       ...["meetsInLobby", "worriesInLobby", "staysInLobby", "leavesLobby"],

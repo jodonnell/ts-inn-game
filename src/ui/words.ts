@@ -15,7 +15,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Finding } from "@/src/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import type { ShelfId } from "@/src/sim/shop"
-import type { Dish } from "@/src/sim/state"
+import type { Course, Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
@@ -210,6 +210,9 @@ export const createWords = (locale: Locale) => {
     bobKnocks: () => i18n.t("bobKnocks"),
     bobLies: () => i18n.t("bobLies"),
     bobWrote: () => i18n.t("bobWrote"),
+    eatsInKitchen: () => i18n.t("eatsInKitchen"),
+    foodLeft: (left: Readonly<Record<Course, number>>) =>
+      i18n.t("foodLeft", left),
     waitsInLobby: () => i18n.t("waitsInLobby"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),

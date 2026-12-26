@@ -9,6 +9,7 @@ import { ruleAgainst, ruleFor } from "./claims"
 import { tellTime } from "./clocksBack"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
+import { settleCheese } from "./cheese"
 import { accuse } from "./confronting"
 import { pressDoor } from "./doors"
 import { tapEgg } from "./eggs"
@@ -247,6 +248,14 @@ export const settle = (
               ...([did.kind === "mayShower", step + 1] as const),
             ),
           }
+        case "leavesFood":
+        case "mayEat":
+        case "goesWithout":
+        case "paysForFood":
+        case "isLetOff":
+          return settleCheese(
+            ...([current, did.kind, did.guest, step + 1, config] as const),
+          )
         case "accuse":
           return accuse(current, did.guest)
         case "hush":
@@ -383,6 +392,7 @@ export const settle = (
         case "takeTray":
         case "returnTray":
         case "toWash":
+        case "outOfFood":
         case "notWashed":
         case "serveBreakfast":
         case "notOrdered":

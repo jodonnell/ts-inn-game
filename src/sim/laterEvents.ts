@@ -16,6 +16,7 @@ import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import { startBrokenBed } from "./brokenBed"
+import { headDown } from "./cheese"
 import { startClocks } from "./clocksBack"
 import { startFoam } from "./foam"
 import { startGeyser } from "./geyser"
@@ -58,6 +59,7 @@ import {
   afterFormerGuest,
   byTheCloset,
   stayOn,
+  withKitchen,
   withPriscilla,
 } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
@@ -644,5 +646,16 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     notWith: ["hiccups", "broken-bed"],
     start: bringBob,
     tryOut: { prepare: stayOn },
+  },
+  {
+    id: "night-cheese",
+    ...{ weight: 1, fromDay: 1 },
+    // Late enough for most to be in bed, and so that all of it is over before midnight
+    comes: { from: 21 * 60 + 30, to: 22 * 60 + 15 },
+    needs: "kitchen",
+    // In each of these somebody else is up and about in the hallway that night.
+    notWith: ["sleepwalker", "broken-bed", "priscilla", "bob", "hiccups"],
+    start: headDown,
+    tryOut: { prepare: withKitchen },
   },
 ]

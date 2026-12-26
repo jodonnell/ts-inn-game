@@ -1,3 +1,4 @@
+import { eating } from "../sim/cheeseNight"
 import { BOX, lyingOnDesk } from "@/src/sim/boxOnDesk"
 import { inFrontOf, roomsOf, withBob } from "../sim/bobDay"
 import { CLUCKS_EVERY } from "@/src/session/sounds/hen"
@@ -1961,6 +1962,28 @@ describe("who looks for his wife", () => {
     expect(heard.map((each) => each.includes("knock"))).toEqual([
       ...[false, true, false],
     ])
+  })
+})
+
+describe("somebody who eats in the kitchen at night", () => {
+  const { munchEvery } = CONFIG.cheese
+  const eats = (steps: number) => eating(steps, {}, { ann: innWorld.desk })
+  /** How often one hears them in the lobby in so many steps. */
+  const bitesIn = (states: readonly GameState[]) =>
+    heardBy("ann", states)
+      .flat()
+      .filter((each) => each === "chomp").length
+
+  it("is heard in the lobby, bite after bite", () => {
+    const start = eats(0)
+    const states = Array.from({ length: munchEvery + 2 }, (_, i) => ({
+      ...start,
+      step: start.step + i,
+    }))
+    expect(bitesIn(states)).toBeGreaterThan(1)
+    expect(bitesIn(states)).toBeLessThan(munchEvery / 10)
+    const isGone = states.map((state) => ({ ...state, guests: [] }))
+    expect(bitesIn(isGone)).toBe(0)
   })
 })
 

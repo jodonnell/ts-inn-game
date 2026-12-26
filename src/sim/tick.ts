@@ -15,6 +15,7 @@ import { timeAfter } from "./clock"
 import { stepBeeScare, stepStings } from "./beeScare"
 import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
+import { stepCheese } from "./cheese"
 import { stepBreakfast } from "./breakfast"
 import { stepChoir } from "./choir"
 import { sleepOn, stepBedWaits, stepBrokenBed } from "./brokenBed"
@@ -474,7 +475,8 @@ const stepPlay = (
   const boxed = stepBox(world, state, waited, config)
   const met = stepOtherLobby(world, state, boxed, config)
   const looked = stepBob(world, state, met, config)
-  return stepPriscilla(world, stepRoused(looked, config), config)
+  const fed = stepCheese(world, looked, config)
+  return stepPriscilla(world, stepRoused(fed, config), config)
 }
 
 /**

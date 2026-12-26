@@ -43,6 +43,8 @@ in the trash. Who stands at the counter shoves her off it.
 
 ### ★ 3. The night cheese (middle)
 
+**Built** (`?event=night-cheese`): see "The night cheese" in ARCHITECTURE.md. Who goes without is up to who cooks.
+
 - **What happens:** a hungry guest goes down to the kitchen at night and eats what was meant for breakfast. In the
   morning there is too little for all who ordered.
 - **Rules:** the kitchen and its orders, crumbs, and guests who are up at night. Only once the kitchen is open.

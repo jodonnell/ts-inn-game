@@ -860,6 +860,20 @@ him beside them a tap at a door has him knock there, once at each. At hers she c
 too, by `outsideCall.ts`, and says which room she has. Either way his review can be read the morning after (`bobWrites`). It
 is for reading only, and doesn't count for the stars of the inn.
 
+### The night cheese
+
+On some later evenings, once the kitchen is open, a guest is hungry (`cheese.ts`). `cheese` on the guest says how far they
+are with it, and stays as what came of it. They potter down to the kitchen, eat at the cabinet, and go back to bed. What
+they have eaten is `gone` from the kitchen in the state. Out of that and the orders, the next morning has what is `left`:
+each dish that is begun takes one of it (`cooking.ts`), and with none left there is nothing to begin. `left` is dropped, and
+so there is no end to food again, once nobody waits for breakfast any more.
+
+Whoever catches them at it can send them to bed, and nothing is gone, or let them eat, and they pay. On their way back
+they lose crumbs up to their door, which are mud with an id of its own (`isCrumbs`), so they are saved and mopped up as mud
+is. Afterwards players can ask them, and have them pay or go without their own breakfast.
+
+An entry of `LATER_EVENTS` says with `needs` that it isn't drawn while the kitchen isn't open: see `possibleOn`.
+
 ### Sally
 
 Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on

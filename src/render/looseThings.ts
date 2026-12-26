@@ -254,7 +254,10 @@ export const createLooseThings = (
       mesh.position.copy(toSpace(middle, from, config))
       return
     }
-    const tray = fromHand === null && at.kind === "carried" && trayOf(at.by)
+    const tray =
+      fromHand === null &&
+      at.kind === "carried" &&
+      trayOf({ kind: holderOf(at.by), id: at.by })
     if (tray) {
       mesh.visible = true
       mesh.material = material
@@ -431,12 +434,19 @@ export const createLooseThings = (
     }
   }
 
-  /** The state with what thieves have in hand among all else that is carried. */
+  /** The state with what thieves and who eats at night have in hand among all else that is carried. */
   const withStolen = (state: GameState): GameState =>
     state.guests.reduce((all, guest): GameState => {
+      const id = `taken by ${guest.id}`
+      if (guest.cheese?.does === "eats") {
+        const tray: Tray = {
+          ...{ kind: "carried", by: guest.id },
+          ...{ toast: "good", eggs: "good" },
+        }
+        return { ...all, trays: { ...all.trays, [id]: tray } }
+      }
       const loot = lootInHand(guest)
       if (!loot) return all
-      const id = `taken by ${guest.id}`
       const at = { kind: "carried", by: guest.id, is: "clean" } as const
       switch (loot) {
         case "towel":

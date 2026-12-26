@@ -58,6 +58,7 @@ import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { isAwaited } from "./reservation"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import { childTapOf, type ChildTap } from "./mothersBox"
+import { catchEaterTapOf } from "./cheese"
 import { bobTapOf, knockTapOf, type BobTap } from "./bob"
 import { waiterTapOf, type WaiterTap } from "./otherLobby"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
@@ -483,6 +484,8 @@ const tapTarget = (
   if (child) return child
   const waiter = waiterTapOf(world, state, player, config)
   if (waiter) return waiter
+  const eater = catchEaterTapOf(world, state, player, config)
+  if (eater) return eater
   const knock = knockTapOf(world, state, player, config)
   if (knock) return knock
   const ask = askTapOf(world, state, player, config)

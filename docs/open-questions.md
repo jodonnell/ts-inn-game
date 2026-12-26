@@ -2777,3 +2777,15 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   Default: so.
 - She says her room on the phone. Without a free hand for that, one tries the doors. Default: so.
 - He has the look of one of three guests who wear a suit, and none of his own. Default: so.
+
+## The night cheese (docs/tails-from-events.md, 3)
+
+- One portion of toast and one of eggs are gone, so one or two who have ordered go without. What burns is lost as well.
+  Default: so.
+- There is no more to be bought that morning. Default: so, as the shop only delivers for the next day.
+- Who has eaten can be told to go without their own breakfast, and doesn't mind. To have it on the bill costs them 1
+  happiness, and to be let eat brings 1. Default: so.
+- Crumbs are to be mopped up like mud, and guests mind them as much. Default: so.
+- Only a tap at who it was asks about it, and there is none at others. So the mark at them gives it away to who didn't
+  follow the crumbs. Default: so, as the thief already has players ask around.
+- It isn't drawn at all until the kitchen is open, so no day is lost to it. Default: so.

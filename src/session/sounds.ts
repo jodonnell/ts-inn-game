@@ -32,6 +32,7 @@ import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createTaxiEars } from "./sounds/taxi"
+import { createMunchEars } from "./sounds/munching"
 import { createKnockEars } from "./sounds/knock"
 import { createNumberEars } from "./sounds/numbers"
 import { createSignEars } from "./sounds/sign"
@@ -191,6 +192,7 @@ export const createEars = ({
   const hearNumbers = createNumberEars({ listener, play, config })
   const hearBox = createBoxEars({ world, listener, play, config })
   const hearKnock = createKnockEars(listener, play)
+  const hearMunching = createMunchEars(listener, play)
   const hearSign = createSignEars({ world, listener, play })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
@@ -425,6 +427,7 @@ export const createEars = ({
     hearNumbers(last, state)
     hearBox(last, state)
     hearKnock(last, state)
+    if (state.step !== last.step) hearMunching(state)
     hearSign(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearGeyser(last, state)

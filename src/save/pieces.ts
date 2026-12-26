@@ -178,6 +178,9 @@ const ADDED: readonly string[] = words(
   ...["hearsStag", "readsTheSign", "signSaysNo", "meetsInLobby"],
   ...["worriesInLobby", "staysInLobby", "leavesLobby", "isInAnother"],
   ...["findsThem", "wasHereAllAlong", "fetchesMother"],
+  ...["nobodyCounts", "oneMoreSlice", "asleepInAMinute", "goesNowhere"],
+  ...["ateHalf", "goesHungry", "getsMore", "ownsUp"],
+  ...["wentWithout", "paysForCheese", "isLetOff"],
 )
 
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */

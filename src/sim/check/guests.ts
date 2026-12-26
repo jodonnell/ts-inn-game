@@ -161,6 +161,7 @@ export const isReason = keyOf<Reason>({
     snowed: 0,
     bobBack: 0,
     bobLost: 0,
+    ...{ fedAtNight: 0, billedForFood: 0 },
     toddlerBack: 0,
     toddlerLate: 0,
     accused: 0,
@@ -397,7 +398,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ate: maybe(
       recordOf<NonNullable<Guest["ate"]>>({
         costs: whole(0, MOST_MONEY),
-        were: where(setOf(isMeal), ({ length }) => length > 0),
+        were: setOf(isMeal),
       }),
     ),
     promised: maybe(isWant),
@@ -545,6 +546,16 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     snowed: maybe(isTrue),
     toddler: maybe(keyOf({ back: 0, late: 0 })),
     bob: maybe(keyOf({ back: 0, lost: 0 })),
+    cheese: maybe(
+      recordOf<NonNullable<Guest["cheese"]>>({
+        does: keyOf<NonNullable<Guest["cheese"]>["does"]>({
+          ...{ goes: 0, eats: 0, stopped: 0, fed: 0 },
+          ...{ ate: 0, billed: 0, settled: 0 },
+        }),
+        since: isStep,
+        may: maybe(isTrue),
+      }),
+    ),
     accused: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     ring: maybe(keyOf({ back: 0, lost: 0 })),
