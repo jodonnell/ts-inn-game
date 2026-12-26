@@ -68,8 +68,11 @@ export const bringEarly = (
     roomsFreeOn(world, state, today, config).length === 0
   )
     return state
+  // Who has a name comes later: see arrivals.ts.
+  const { named: _, ...troubles } = state.troubles
+  void _
   // As those are drawn who come during a step
-  const before = { ...state, step: step - 1 }
+  const before = { ...state, troubles, step: step - 1 }
   const { guest, random } = newcomer(world.wayOut, before, config)
   const until = Math.floor(now) + config.earlyGuest.stays
   const { coffee } = config
