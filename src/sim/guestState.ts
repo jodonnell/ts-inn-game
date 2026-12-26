@@ -773,6 +773,8 @@ export type Memories = Readonly<{
     since?: number
     until?: number
   }>
+  /** They had so much in the bar on an evening that it gave them a hangover. */
+  drank?: true
   /** Their Bob was brought to them, or lay in the hallway all night: see bob.ts. */
   bob?: "back" | "lost"
   /**

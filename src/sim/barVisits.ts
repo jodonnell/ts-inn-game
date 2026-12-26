@@ -2,6 +2,8 @@ import { isBarOpen, isBarSeat, whoIsInBar } from "./bar"
 import { getUp, headOut } from "./days"
 import { MINUTES_PER_DAY, dayOf, minutesIntoDay, timeAfter } from "./clock"
 import type { Config } from "./config"
+import { isHangoverTime } from "./hangovers"
+import { getTipsy } from "./singing"
 import { bedtimeOf } from "./meters"
 import { isWorkday } from "./purposes"
 import { numberIn, randomBelow } from "./random"
@@ -27,6 +29,7 @@ const DRINKS: readonly Drink[] = ["whiskey", "beer", "cocktail"]
 
 type State = Around & Pick<GameState, "bar" | "stories">
 type Visit = NonNullable<Guest["bar"]>
+type Drawn = Readonly<{ guest: Guest; random: number }>
 
 /** What is left of a visit once they are on their way: no order, and no glass. */
 const settledUp = ({ wants: _, since: __, until: ___, ...visit }: Visit) => {
@@ -117,11 +120,21 @@ const letIn = (world: World, state: State, now: number, config: Config) => {
   }
 }
 
-/** Somebody who gets up from their seat to go back to their room. */
-const goUp = (guest: Guest, visit: Visit): Guest => ({
-  ...{ ...guest, plan: "goUp", doing: getUp("seat", "toBed") },
-  bar: settledUp(visit),
-})
+/** Somebody who gets up from their seat to go back to their room, drunk or not. */
+const goUp = (
+  guest: Guest,
+  visit: Visit,
+  random: number,
+  config: Config,
+): Drawn => {
+  const up: Guest = {
+    ...{ ...guest, plan: "goUp", doing: getUp("seat", "toBed") },
+    bar: settledUp(visit),
+  }
+  if ((visit.had ?? 0) < config.bar.drunkFrom) return { guest: up, random }
+  const drawn = getTipsy(config, random)
+  return { guest: { ...up, tipsy: drawn.tipsy }, random: drawn.random }
+}
 
 /** Somebody who sits there a step longer, orders, drinks up, or goes. */
 const sitOn = (
@@ -131,20 +144,24 @@ const sitOn = (
   visit: Visit,
   now: number,
   config: Config,
-): Readonly<{ guest: Guest; random: number }> => {
+): Drawn => {
   const { patience } = config.bar
   const { random, step } = state
   const { wants, since = step, until, had = 0, most } = visit
-  const leaves = { guest: goUp(guest, visit), random }
-  if (isShut(state, now, config)) return leaves
+  const leaves = () => goUp(guest, visit, random, config)
+  if (isShut(state, now, config)) return leaves()
   if (until !== undefined && now < until) return { guest, random }
   if (wants !== undefined) {
     const waits =
       whoIsInBar(world, state).length > 0 ? patience.tended : patience.untended
     const waited = ((step - since) * MINUTES_PER_DAY) / config.stepsPerDay
-    return waited < waits ? { guest, random } : leaves
+    if (waited < waits) return { guest, random }
+    const isAlone = whoIsInBar(world, state).length === 0
+    const says = { line: "barNobody", since: step } as const
+    const next = leaves()
+    return isAlone ? { ...next, guest: { ...next.guest, says } } : next
   }
-  if (had >= most || !hasTimeForDrink(guest, now, config)) return leaves
+  if (had >= most || !hasTimeForDrink(guest, now, config)) return leaves()
   const drawn = randomBelow(random, DRINKS.length)
   const orders = {
     ...settledUp(visit),
@@ -162,13 +179,18 @@ const goOn = (
   visit: Visit,
   now: number,
   config: Config,
-): Readonly<{ guest: Guest; random: number }> => {
+): Drawn => {
   const { random } = state
   const { plan, doing, seat } = guest
   if (visit.day < dayOf(now, config) && plan === "stay") {
     const { bar: _, ...rested } = guest
     void _
-    return { guest: rested, random }
+    const isIll =
+      (visit.had ?? 0) >= config.bar.drunkFrom && isHangoverTime(now, config)
+    return {
+      guest: isIll ? { ...rested, hungover: true, drank: true } : rested,
+      random,
+    }
   }
   if (plan === "sit" && doing === "sitting" && isBarSeat(world, seat))
     return sitOn(world, state, guest, visit, now, config)

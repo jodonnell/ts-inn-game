@@ -450,6 +450,7 @@ export const settle = (
         case "shoo":
           return shooCat(current, did, state, config)
         case "serveDrink":
+        case "lastOne":
         case "clearGlass":
         case "toBarSink":
           return tapBar(current, did, player.id, state, config)

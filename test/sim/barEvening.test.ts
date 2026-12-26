@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -184,5 +186,117 @@ describe("who sits in the bar", () => {
       expect(plan).toBe("stay")
       expect(bar?.wants).toBeUndefined()
     }
+  })
+})
+
+describe("what drink does", () => {
+  const { drunkFrom, most } = CONFIG.bar
+  /** Somebody who has just drunk up, and may have had enough. */
+  const had = (count: number, more: object = {}, minutes = opens + 5 * HOUR) =>
+    waiting(evening({ minutes }), 0, {
+      ...{ wants: undefined, since: undefined },
+      ...{ had: count, most: count, ...more },
+    })
+  const until = (
+    start: GameState,
+    isSo: (state: GameState) => boolean,
+    mostSteps = 4000,
+  ) => {
+    let state = start
+    for (let i = 0; !isSo(state); i += 1) {
+      if (i > mostSteps) throw new Error("It never came to that")
+      state = tick(world, state, {}, QUIET)
+    }
+    return state
+  }
+  const first = ({ guests }: GameState) => guests[0]
+  const clean = (state: GameState): GameState => ({
+    ...state,
+    guests: state.guests.map(({ bar, ...guest }) => ({
+      ...guest,
+      ...(bar && { bar: JSON.parse(JSON.stringify(bar)) as typeof bar }),
+    })),
+  })
+
+  it("has who had many sing on their way up, and be hung over in the morning", () => {
+    const start = clean(had(drunkFrom))
+    const sings = until(start, (state) => first(state).tipsy !== undefined)
+    expect(first(sings).plan).toBe("goUp")
+    expect(stateOf(sings, world)).toBe(sings)
+    const sung = until(sings, (state) => first(state).says?.line === "singsOn")
+    expect(stateOf(sung, world)).toBe(sung)
+    const home = until(sung, (state) => first(state).plan === "stay")
+    expect(first(home).tipsy).toBeUndefined()
+    const next = until(home, (state) => first(state).hungover === true, 9000)
+    expect(minutesOf(next)).toBeGreaterThanOrEqual(DAY)
+    expect(first(next).bar).toBeUndefined()
+    expect(stateOf(next, world)).toBe(next)
+  })
+
+  it("does nothing to who had few", () => {
+    const start = clean(had(drunkFrom - 1))
+    const home = until(start, (state) => first(state).plan === "stay")
+    expect(first(home).tipsy).toBeUndefined()
+    const next = until(home, (state) => !first(state).bar, 9000)
+    expect(minutesOf(next)).toBeGreaterThanOrEqual(DAY)
+    expect(first(next).hungover).toBeUndefined()
+  })
+
+  describe("until somebody says that it was the last one", () => {
+    const beside = (state: GameState): GameState => ({
+      ...state,
+      players: [
+        {
+          ...state.players[0],
+          place: { x: first(state).place.x, y: BEHIND.y },
+        },
+      ],
+    })
+    const tap = (state: GameState) =>
+      frozenTick(
+        ...([world, state] as const),
+        { ann: { ...NO_INPUT, interactPressed: true } },
+        QUIET,
+      )
+    const wantsMore = beside(
+      waiting(evening({ minutes: opens + HOUR }), 0, { had: 1, most: most.to }),
+    )
+    const tapOf = (state: GameState) =>
+      interactionsOf(world, state, state.players[0], QUIET).tap
+
+    it("has them grumble, and go up", () => {
+      expect(tapOf(wantsMore)).toEqual({
+        ...{ kind: "lastOne", guest: first(wantsMore).id },
+      })
+      const told = tap(wantsMore)
+      expect(told.players[0].said?.choice).toBe("lastOne")
+      expect(first(told).says?.line).toBe("barCutOff")
+      expect(first(told).bar?.wants).toBeUndefined()
+      expect(stateOf(told, world)).toBe(told)
+      const goes = until(told, (state) => first(state).plan === "goUp", 5)
+      expect(first(goes).unanswered).toBe(first(wantsMore).unanswered)
+    })
+
+    it("lets them drink up what they have first", () => {
+      const now = minutesOf(wantsMore)
+      const visit = { had: 1, most: most.to, until: now + 20 }
+      const drinks = clean(
+        beside(
+          waiting(evening({ minutes: now }), 0, {
+            ...{ wants: undefined, since: undefined, ...visit },
+          }),
+        ),
+      )
+      const told = tap(drinks)
+      expect(first(told).bar?.until).toBe(now + 20)
+      const goes = until(told, (state) => first(state).plan === "goUp")
+      expect(minutesOf(goes)).toBeGreaterThanOrEqual(now + 20)
+      expect(tapOf(told)?.kind).not.toBe("lastOne")
+    })
+
+    it("isn't for who hasn't had any", () => {
+      const fresh = beside(waiting(evening({ minutes: opens + HOUR })))
+      expect(tapOf(fresh)?.kind).not.toBe("lastOne")
+    })
   })
 })

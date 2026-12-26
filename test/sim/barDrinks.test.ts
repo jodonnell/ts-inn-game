@@ -202,6 +202,19 @@ describe("handing a drink over", () => {
     expect(paid(served({ visit }))).toBeGreaterThan(paid(served()))
   })
 
+  it("has them say what they think of it", () => {
+    const line = (made: ReturnType<typeof served>) =>
+      made.after.guests[0].says?.line
+    expect(line(served())).toBe("barCheers")
+    const loud = served({ visit: { had: numbers.loud.from - 1 } })
+    expect(line(loud)).toBe("barLoud")
+    const drunk = served({ visit: { had: numbers.drunkFrom - 1 } })
+    expect(line(drunk)).toBe("barDrunk")
+    const visit = { wants: "beer" as const }
+    const half = served({ drink: "beer", glass: { half: true }, visit })
+    expect(line(half)).toBe("barHalf")
+  })
+
   it("is for who has ordered that, and nobody else", () => {
     const { before, after } = served({ drink: "cocktail" })
     expect(canDo(before).tap?.kind).not.toBe("serveDrink")

@@ -299,6 +299,7 @@ export const tapMarkOf = (
     case "notWashed":
       return pieceMark("trays")
     case "serveDrink":
+    case "lastOne":
       return { kind: "guest", id: tap.guest }
     case "clearGlass": {
       const { bar } = state

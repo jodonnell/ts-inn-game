@@ -6,7 +6,8 @@ import { workAfter, type Work } from "./jobs"
 import { withEarned } from "./money"
 import { spillAt, withPatch } from "./mud"
 import { withChanged } from "./shared"
-import type { Bar, Drink, GameState, Glass, Guest } from "./state"
+import type { LineId } from "./dialogue"
+import type { Bar, Drink, GameState, Glass, Guest, Player } from "./state"
 import { middleOf, type World } from "./world"
 
 /*
@@ -223,7 +224,34 @@ export const stepBarWork = (
 export type BarTap =
   | Readonly<{ kind: "serveDrink"; guest: string; glass: string }>
   | Readonly<{ kind: "clearGlass"; glass: string }>
+  /** Whoever is told that has no more after what they have. */
+  | Readonly<{ kind: "lastOne"; guest: string }>
   | Readonly<{ kind: "toBarSink" }>
+
+/** A player who tells somebody that it was their last one, from the step after this one on. */
+export const saysLastOne = (player: Player, step: number): Player => ({
+  ...player,
+  said: { choice: "lastOne", since: step + 1 },
+})
+
+/** What a guest says as they get a glass, who has had so many with it. */
+const saidOver = ({ half }: Glass, had: number, { bar }: Config): LineId => {
+  if (half) return "barHalf"
+  if (had >= bar.drunkFrom) return "barDrunk"
+  return had >= bar.loud.from ? "barLoud" : "barCheers"
+}
+
+/** Somebody who has been told that, and grumbles. */
+const cutOff = (guest: Guest, step: number): Guest => {
+  if (!guest.bar?.had) return guest
+  const { wants: _, since: __, ...visit } = guest.bar
+  void [_, __]
+  return {
+    ...guest,
+    bar: { ...visit, most: guest.bar.had },
+    says: { line: "barCutOff", since: step + 1 },
+  }
+}
 
 /** What somebody pays for a glass who has waited so many minutes for it, with the tip. */
 export const paidFor = (
@@ -284,6 +312,7 @@ const serve = <T extends Tapped>(
     guests: withChanged(guests, id, (each) => ({
       ...each,
       bar: { ...visit, had, until },
+      says: { line: saidOver(glass, had, config), since: before.step + 1 },
     })),
   }
 }
@@ -297,6 +326,13 @@ export const tapBar = <T extends Tapped>(
   config: Config,
 ): T => {
   const { bar } = state
+  if (tap.kind === "lastOne")
+    return {
+      ...state,
+      guests: withChanged(state.guests, tap.guest, (guest) =>
+        cutOff(guest, before.step),
+      ),
+    }
   if (!bar?.glasses) return state
   if (tap.kind === "serveDrink") return serve(state, tap, before, config)
   if (tap.kind === "clearGlass") {

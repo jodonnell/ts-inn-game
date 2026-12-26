@@ -85,6 +85,15 @@ const tapOf = (
   const sink = barStationsIn(world).find(({ id }) => id === "glasses")
   if (held.length > 0 && sink && isInReach(place, sink, config))
     return { kind: "toBarSink" }
+  const more = state.guests.flatMap((guest) => {
+    const { had = 0, most = 0 } = guest.bar ?? {}
+    const seat = seatWith(world, guest.seat)
+    if (had === 0 || had >= most || !seat || guest.plan !== "sit") return []
+    const at = pointAt(seat.down)
+    const tap = { kind: "lastOne", guest: guest.id } as const
+    return isNear(place, at, serveReach) ? [{ ...at, tap }] : []
+  })
+  const last = held.length === 0 ? nearest(place, more) : undefined
   if (held.length >= hands) return null
   const left = Object.entries(bar.glasses ?? {}).flatMap(([id, glass]) => {
     if (glass.at.kind !== "seat" || glass.drink) return []
@@ -94,7 +103,7 @@ const tapOf = (
     const tap = { kind: "clearGlass", glass: id } as const
     return isNear(place, at, serveReach) ? [{ ...at, tap }] : []
   })
-  return nearest(place, left)?.tap ?? null
+  return (nearest(place, left) ?? last)?.tap ?? null
 }
 
 /** What a player does with what is in the bar, from where they stand in there. */

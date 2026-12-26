@@ -8,7 +8,7 @@ import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
 import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
-import type { BarTap } from "./barWork"
+import { saysLastOne, type BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
 import type { CoaxTap } from "./choir"
 import { saysTime, type TellTimeTap } from "./clocksBack"
@@ -313,20 +313,22 @@ export const stepPlayer = (
   const acts =
     tap.kind === "hush" || tap.kind === "coax"
       ? saysHush(pressed, step)
-      : tap.kind === "apologize"
-        ? saysSorryTo(pressed, state.step)
-        : tap.kind === "callDog"
-          ? saysCome(pressed, state.step)
-          : tap.kind === "scare" || tap.kind === "water"
-            ? saysBoo(pressed, tap, state.step)
-            : tap.kind === "search"
-              ? saysWhoIsThere(pressed, state, tap)
-              : tap.kind === "keepTalking"
-                ? saysToStall(pressed, state)
-                : tap.kind === "tellTime"
-                  ? saysTime(pressed, step)
-                  : tap.kind === "soothe"
-                    ? saysSoothing(pressed, step)
-                    : pressed
+      : tap.kind === "lastOne"
+        ? saysLastOne(pressed, step)
+        : tap.kind === "apologize"
+          ? saysSorryTo(pressed, state.step)
+          : tap.kind === "callDog"
+            ? saysCome(pressed, state.step)
+            : tap.kind === "scare" || tap.kind === "water"
+              ? saysBoo(pressed, tap, state.step)
+              : tap.kind === "search"
+                ? saysWhoIsThere(pressed, state, tap)
+                : tap.kind === "keepTalking"
+                  ? saysToStall(pressed, state)
+                  : tap.kind === "tellTime"
+                    ? saysTime(pressed, step)
+                    : tap.kind === "soothe"
+                      ? saysSoothing(pressed, step)
+                      : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

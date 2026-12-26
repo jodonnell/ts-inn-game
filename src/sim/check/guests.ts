@@ -565,6 +565,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
           (wants === undefined || until === undefined),
       ),
     ),
+    drank: maybe(isTrue),
     bob: maybe(keyOf({ back: 0, lost: 0 })),
     cheese: maybe(
       recordOf<NonNullable<Guest["cheese"]>>({
