@@ -1,4 +1,11 @@
-import { Box3, Raycaster, Vector3, type Object3D } from "three"
+import {
+  Box3,
+  type InstancedMesh,
+  Matrix4,
+  Raycaster,
+  Vector3,
+  type Object3D,
+} from "three"
 import { afterAll, describe, expect, it } from "vitest"
 import { aimCamera, createCamera, toScreen } from "@/src/render/camera"
 import { createInnScene } from "@/src/render/innScene"
@@ -9,7 +16,8 @@ import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type Stairs } from "@/src/sim/world"
-import { WING } from "../sim/grownInn"
+import { DAY_OPENED, WING } from "../sim/grownInn"
+import { at, DAY } from "../sim/saturday"
 import { floor, stairsUpIn, tallInn, tallState } from "../sim/tallInn"
 import { still } from "./still"
 
@@ -77,8 +85,8 @@ describe("how high somebody is", () => {
 })
 
 describe("who is on the stairs", () => {
-  const at = (place: Place, id = "bob") => ({ id, place })
-  const stateWith = (...players: ReturnType<typeof at>[]): GameState => ({
+  const standing = (place: Place, id = "bob") => ({ id, place })
+  const stateWith = (...players: ReturnType<typeof standing>[]): GameState => ({
     ...tallState,
     players,
   })
@@ -94,7 +102,7 @@ describe("who is on the stairs", () => {
   ])(
     "is seen from the %s also on the half beyond the middle",
     (room, share) => {
-      const state = stateWith(at(walkedAt(share)))
+      const state = stateWith(standing(walkedAt(share)))
       const shown = roomsInView(tallInn, state.doors, room)
       expect(shown).not.toContain(roomOf(state))
       const seen = asSeenOnStairs(tallInn, state, shown)
@@ -112,7 +120,7 @@ describe("who is on the stairs", () => {
     const { x, y } = hidden
     const mud = { id: "mud-1", work: 0, x, y, width: 100, height: 100 }
     const state: GameState = {
-      ...stateWith(at(partUp(up, 0))),
+      ...stateWith(standing(partUp(up, 0))),
       mud: [mud],
       cups: { cup: { kind: "floor", x, y } },
       cart: { kind: "floor", x, y },
@@ -129,10 +137,13 @@ describe("who is on the stairs", () => {
   })
 
   it("isn't drawn on stairs that nobody looks at, nor moved off them", () => {
-    const state = stateWith(at(walkedAt(0.8)), at(tallInn.desk, "ann"))
+    const state = stateWith(
+      standing(walkedAt(0.8)),
+      standing(tallInn.desk, "ann"),
+    )
     expect(asSeenOnStairs(tallInn, state, ["lobby"])).toBe(state)
     const { entrance } = tallInn.rooms[upper].markers
-    const off = stateWith(at(entrance))
+    const off = stateWith(standing(entrance))
     expect(asSeenOnStairs(tallInn, off, [lower])).toBe(off)
   })
 })
@@ -309,4 +320,45 @@ describe("the stairs as they are built", () => {
       )
     },
   )
+
+  it("have the smell of a skunk on who reeks, and the ring of a wedding in their hands", () => {
+    const place = walkedAt(0.4)
+    const onStep = groundAt(tallInn, place)
+    const ann = { id: "ann", place }
+    const show = (state: GameState) => {
+      inn.show(still(state), "ann")
+      return inn.scene
+    }
+    const reeks = { left: 1000, work: 0 }
+    const stench = show({
+      ...stateWithNobody,
+      players: [{ ...ann, reeks }],
+    }).getObjectByName("stench") as InstancedMesh
+    expect(stench.visible).toBe(true)
+    const puffs = Array.from({ length: stench.count }, (_, i) => {
+      const matrix = new Matrix4()
+      stench.getMatrixAt(i, matrix)
+      return new Vector3().setFromMatrixPosition(matrix).y
+    })
+    expect(Math.min(...puffs)).toBeGreaterThan(onStep)
+
+    const { hour, ringFalls, ruinedAfter } = CONFIG.wedding
+    const wedding = at(
+      stateWithNobody,
+      DAY_OPENED * DAY + hour + (ringFalls + ruinedAfter) / 2,
+    )
+    const { entrance } = tallInn.rooms[lower].markers
+    const [onFloor, onStairs] = [entrance, place].map((each) => {
+      const ring = show({
+        ...{ ...wedding, players: [{ ...ann, place: each }] },
+        wedding: {
+          ...{ booked: wedding.step - 1, hour: DAY_OPENED * DAY + hour },
+          ...{ seats: [null, null, null], ringBy: "ann" },
+        },
+      }).getObjectByName("wedding ring")!
+      expect(ring.visible).toBe(true)
+      return ring.position.y
+    })
+    expect(onStairs - onFloor).toBeCloseTo(onStep, 5)
+  })
 })

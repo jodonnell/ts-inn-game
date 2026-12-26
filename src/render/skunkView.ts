@@ -16,6 +16,7 @@ import { createSkunk, makeSkunkShape } from "./skunk"
 import { skunkStanceAt } from "./skunkMoves"
 import { distance, placeBetween } from "./smoothing"
 import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 
 /*
  * The skunk while it is about, and the smell of it: green puffs that rise from whoever
@@ -119,8 +120,12 @@ export const createSkunkView = (
       ...players.flatMap(({ id, place, reeks, away }) => {
         if (!reeks || away || !isShown(place)) return []
         const from = previous.players.find((each) => each.id === id)?.place
-        const { x, z } = toSpace(placeBetween(from ?? place, place, alpha))
-        return aroundPerson(x, z, seconds)
+        const at = placeBetween(from ?? place, place, alpha)
+        const { x, y: ground, z } = toStanding(world, at, 0, config)
+        return aroundPerson(x, z, seconds).map((puff) => ({
+          ...puff,
+          y: ground + puff.y,
+        }))
       }),
       ...(skunk?.does === "sprays" && isShown(skunk.place)
         ? inBurst(
