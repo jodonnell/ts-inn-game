@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { ceremonyOf } from "@/src/sim/ceremony"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
@@ -65,6 +66,17 @@ describe("midnight for who is still up", () => {
     expect(ann).toMatchObject({ place: HALLWAY, inBed: 0 })
     expect(ann.reads).toBeGreaterThan(0)
     expect(isOnFloor(inn, ann, CONFIG)).toBe(true)
+  })
+
+  it("leaves them lying there for a moment before the report is there", () => {
+    const { steps } = ceremonyOf([], CONFIG)
+    let state = play(night([{ place: HALLWAY }]), falls.at)
+    while (state.players[0].inBed === undefined) state = step(state)
+    expect(state.players[0].reads).toBe(steps + falls.liesSteps)
+    // Nor can it be skipped before it is seen
+    for (let i = 0; i < falls.liesSteps; i += 1) state = step(state, { ann: E })
+    expect(state.players[0].reads).toBe(steps)
+    expect(stateOf(state, inn)).toEqual(state)
   })
 
   it("brings the report, the bills and the shop, and then the morning", () => {

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { act, render } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
+import { ceremonyOf } from "@/src/sim/ceremony"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
@@ -132,6 +133,15 @@ describe("somebody asleep on the floor", () => {
     expect(night(await mount(closed)).isDim).toBe("false")
     const inBedAndReads = evening({ ann: { ...inBed, reads: 0 } }, NIGHT)
     expect(night(await mount(inBedAndReads)).isDim).toBe("false")
+  })
+
+  it("is there before the report is", () => {
+    const { steps } = ceremonyOf([], CONFIG)
+    const hudWith = (reads: number) =>
+      hudFor(evening({ ann: { ...onFloor, reads } }, NIGHT))
+    expect(hudWith(steps + 1).report).toBeNull()
+    expect(hudWith(steps + 1).isDim).toBe(true)
+    expect(hudWith(steps).report).not.toBeNull()
   })
 
   it("isn't said to be in bed", async () => {

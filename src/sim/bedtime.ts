@@ -75,19 +75,20 @@ export const bedtimeTapOf = (
 
 /**
  * The player once they are in bed, where they get their breath back, with the report on
- * their day open: see report.ts.
+ * their day open: see report.ts. It can come so many steps later.
  */
 export const goToBed = (
   state: Evening & Pick<GameState, "payments">,
   player: Player,
   config: Config,
+  later = 0,
 ): Player => {
   const { workIn: _, tired: __, puffs: ___, ...rested } = player
   void [_, __, ___]
   const day = eveningOf(state, config)
   if (day === null) return player
   const { steps } = ceremonyOf(paidOn(state, day, config), config)
-  return { ...rested, inBed: day, reads: steps }
+  return { ...rested, inBed: day, reads: steps + later }
 }
 
 /** The player once they are up again. */

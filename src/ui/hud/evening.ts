@@ -1,5 +1,5 @@
 import { priceOfNight } from "@/src/sim/betterBeds"
-import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
+import { ceremonyAt, ceremonyOf, type Revealed } from "@/src/sim/ceremony"
 import {
   eveningBill,
   eveningsShort,
@@ -88,6 +88,8 @@ export const reportFor = (
   if (reads === undefined || inBed === undefined) return null
   if (pageOf(player) !== "report") return null
   const { truckAt, tips, ...report } = dayReportOf(world, state, inBed, config)
+  // Who has just fallen asleep on the floor is seen there first.
+  if (reads > ceremonyOf(report.checkedOut, config).steps) return null
   return {
     ...{ ...report, ...namedIn(world, state, report, config) },
     ...(truckAt !== undefined && {

@@ -26,6 +26,9 @@ export const CLOCK = {
      */
     falls: {
       ...{ warnsAt: 23 * 60, at: 24 * 60, rousedFor: 60 },
+      /** How many steps they are seen to lie there before the report on the day comes. */
+      // 3 seconds: they lie down in the first
+      liesSteps: 60,
       /** Which share of the guests find a manager in the hallway or the lobby. */
       found: 0.5,
       /** What that moves their happiness by, for each night. */

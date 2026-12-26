@@ -137,10 +137,15 @@ export type Did =
   | Readonly<{ kind: "leave" }>
 
 /** Someone who goes to bed, or falls asleep where they are, with what comes of a talk. */
-const asleep = (state: GameState, player: Player, config: Config): Stepped => {
+const asleep = (
+  state: GameState,
+  player: Player,
+  config: Config,
+  later = 0,
+): Stepped => {
   const outcome = player.talk ? outcomeOf(player.talk) : null
   return {
-    player: goToBed(state, withoutTalk(player), config),
+    player: goToBed(state, withoutTalk(player), config, later),
     worked: null,
     did: [
       ...(outcome ? [outcome] : []),
@@ -193,7 +198,8 @@ export const stepPlayer = (
       did: outcome ? [outcome] : [],
     }
   }
-  if (isPastMidnight(state, config)) return asleep(state, player, config)
+  if (isPastMidnight(state, config))
+    return asleep(state, player, config, config.bedtime.falls.liesSteps)
   const playerSpeed = burdenedSpeed(state, player.id, config)
   const percent = isAmongBees(world, state, player, config)
     ? config.bees.slowPercent
