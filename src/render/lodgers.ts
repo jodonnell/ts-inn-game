@@ -14,6 +14,7 @@ import { brows, strokes, wisps, type Head, type HeadLook } from "./heads"
 import { BRASS, polished, rod, spindle } from "./shapes"
 import { SIDES, signOf } from "./stance"
 import { STORY_LODGERS } from "./storyLodgers"
+import { TOWN_LODGERS } from "./townLodgers"
 
 /*
  * The guests who look like nobody else, by the number of their look.
@@ -33,7 +34,8 @@ const FELT = 0x26232c
 
 /**
  * Each guest but the walk-in from the storm: first those who sleep at the inn from the
- * start, then who comes in later, and last those with a name, in config/named.ts. The state says who has which: see `look` in
+ * start, then who comes in later, those with a name, in config/named.ts, and last people from
+ * the town, who are no guests. The state says who has which: see `look` in
  * state.ts.
  */
 export const LODGERS: readonly Lodger[] = [
@@ -632,4 +634,5 @@ export const LODGERS: readonly Lodger[] = [
     day: spottedDress,
   },
   ...STORY_LODGERS,
+  ...TOWN_LODGERS,
 ]

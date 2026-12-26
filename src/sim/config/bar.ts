@@ -79,7 +79,7 @@ export const BAR = {
       /** How many drinks one has, if they get them. */
       most: { from: 1, to: 4 },
       /** What they look like: see townLodgers.ts in src/render. */
-      looks: { from: 21, to: 25 },
+      looks: { from: 21, to: 26 },
     },
   },
 }
