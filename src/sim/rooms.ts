@@ -1046,8 +1046,8 @@ const passage: RoomPlan = {
     box(0, 0, 1, 7), // left wall
     box(6, 0, 1, 3), // right wall of the landing
     // Back wall of the rest: low by the landing, which it would hide, and then tall
-    box(6, 3, 2.5, 1),
-    box(8.5, 3, 9.5, 1),
+    box(6, 3, 3, 1),
+    box(9, 3, 9, 1),
     box(18, 3, 1, 4), // right wall
     box(1, 6, 17, 1), // front wall, the back wall of the rooms off it
   ],
@@ -1067,14 +1067,14 @@ const passage: RoomPlan = {
   scenery: {
     rugs: [
       { ...box(2.4, 1.2, 1.2, 2.8), kind: "runner" },
-      { ...box(1.5, 4.4, 14, 1.2), kind: "runner" },
+      { ...box(4.4, 4.4, 9.4, 1.2), kind: "runner" },
     ],
     standing: [{ ...box(17.2, 4.1, 0.7, 0.7), kind: "umbrellas" }],
     hanging: [
-      { x: 1, y: 3.4, facing: "east", width: 0.8, kind: "hooks" },
-      { x: 11.4, y: 4, facing: "south", width: 0.65, kind: "landscape" },
+      { x: 1, y: 3.4, facing: "east", width: 0.9, kind: "shelf" },
+      { x: 11.3, y: 4, facing: "south", width: 0.8, kind: "hooks" },
       { x: 12.7, y: 4, facing: "south", width: 0.42, kind: "portrait" },
-      { x: 14, y: 4, facing: "south", width: 0.6, kind: "seascape" },
+      { x: 14, y: 4, facing: "south", width: 0.65, kind: "landscape" },
     ],
     onTop: [{ x: 16.5, y: 4.45, kind: "fern" }],
   },
@@ -1130,17 +1130,15 @@ const bar: RoomPlan = {
     { x: 4.2, y: 1, facing: "south", kind: "wall" },
     { x: 11.9, y: 1, facing: "south", kind: "wall" },
     { x: 1, y: 2.4, facing: "east", kind: "wall" },
-    // Over both tables. Over the counter they would hide who serves there.
-    ...[5.2, 10.2].map((x) => ({
-      ...{ x, y: 1, facing: "south" as const, kind: "pendant" as const },
-      out: 6.35,
-    })),
+    // On both tables
+    { x: 5.2, y: 1, facing: "south", kind: "candle" },
+    { x: 10.2, y: 1, facing: "south", kind: "candle" },
   ],
   scenery: {
     rugs: [{ ...box(1.9, 2.6, 2.6, 3.4), kind: "rug" }],
     // Between the last stool and the wall
     standing: [{ ...box(12.25, 4.4, 0.7, 0.7), kind: "plant" }],
-    hanging: [{ x: 1, y: 3.9, facing: "east", width: 0.9, kind: "dartboard" }],
+    hanging: [{ x: 1, y: 3.9, facing: "east", width: 0.6, kind: "dartboard" }],
     onTop: [{ x: 12.6, y: 3.85, kind: "lamp" }],
   },
   markers: {

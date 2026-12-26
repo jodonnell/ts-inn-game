@@ -36,8 +36,8 @@ const LEATHER = 0x8c2f2a
 
 /** How high the counter is, and the shelves over the worktop behind it. */
 export const BAR_TOP = 0.98
-const SHELVES = [1.14, 1.47] as const
-const HEAD = 1.84
+const SHELVES = [1.07, 1.37] as const
+const HEAD = 1.67
 
 const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
 const upright = (...args: Parameters<typeof block>) =>
@@ -109,7 +109,7 @@ const under = ({ x, z, width, depth }: Area): BufferGeometry[] => {
       ),
     ),
     wood(
-      { x, z: z + 0.02, width, depth: depth - 0.04 },
+      { x: x + 0.005, z: z + 0.02, width: width - 0.01, depth: depth - 0.04 },
       ...([COUNTER - 0.05, 0.05, WOOD.front, 0.015] as const),
     ),
   ]
@@ -164,7 +164,7 @@ export const bottles = (area: Area): BufferGeometry[] => {
     ...[0, 1 / 3, 2 / 3, 1].map((share) =>
       upright(
         {
-          x: x + share * (width - 0.09),
+          x: x + 0.002 + share * (width - 0.094),
           z: z + 0.02,
           width: 0.09,
           depth: 0.32,
@@ -173,7 +173,7 @@ export const bottles = (area: Area): BufferGeometry[] => {
       ),
     ),
     wood(
-      { x: x - 0.04, z: z + 0.02, width: width + 0.08, depth: 0.38 },
+      { x: x + 0.005, z: z + 0.02, width: width - 0.01, depth: 0.38 },
       ...([HEAD, 0.07, WOOD.front, 0.02] as const),
     ),
   ]
@@ -238,11 +238,11 @@ export const barCounter = ({ x, z, width, depth }: Area): BufferGeometry[] => {
       ),
     ),
     wood(
-      { x: x - 0.02, z: z + 0.08, width: width + 0.02, depth: depth - 0.2 },
+      { x, z: z + 0.08, width, depth: depth - 0.2 },
       ...([0, 0.12, WOOD.dark, 0.01] as const),
     ),
     wood(
-      { x: x - 0.06, z, width: width + 0.06, depth },
+      { x: x + 0.005, z: z + 0.005, width: width - 0.01, depth: depth - 0.01 },
       ...([BAR_TOP - 0.07, 0.07, 0x8a4a2f, 0.028] as const),
     ),
     polished(
@@ -441,6 +441,13 @@ export const jukebox = ({ x, z, width, depth }: Area): BufferGeometry[] => {
   const placed = (shape: BufferGeometry) =>
     shape.rotateY(Math.PI / 2).translate(x + 0.04, 0, middle)
   return [
+    // It stands on a foot.
+    placed(
+      wood(
+        { x: 0.1 - half, z: 0.05, width: 2 * half - 0.2, depth: deep - 0.1 },
+        ...([0, 0.06, WOOD.dark, 0.01] as const),
+      ),
+    ),
     placed(varnished(cutout(outline(0), 0, deep, WOOD.front), true)),
     placed(glazed(cutout(outline(0.13), deep, 0.012, 0x2c1a1c))),
     // The records in it, and the buttons under them
@@ -531,8 +538,9 @@ export const barGlow = (room: RoomMap): BufferGeometry[] =>
 
 /** Rings of black, cream, red and green, with two darts in it, on a cork backing. */
 export const dartboard = (width: number): BufferGeometry[] => {
-  const radius = width / 2
-  const middle = 1.28
+  const radius = width / 2 / 1.16
+  // Over the keys in people's hands, as all on that wall
+  const middle = 1.31 + width / 2
   const disc = (out: number, share: number, color: number, thick = 0.004) =>
     cover(
       turnedSouth(
@@ -571,12 +579,12 @@ export const dartboard = (width: number): BufferGeometry[] => {
       rod(
         [
           [right, up, 0.055],
-          [right + 0.01, up + 0.01, 0.16],
+          [right + 0.01, up + 0.01, 0.14],
         ],
         ...([0.009, CHROME, 1] as const),
       ),
     ),
-    ball({ x: right + 0.012, z: 0.19 }, up + 0.012, 0.024, color),
+    ball({ x: right + 0.012, z: 0.165 }, up + 0.012, 0.024, color),
   ]
   return [
     disc(0, 1.16, WOOD.dark, 0.03),

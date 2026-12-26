@@ -47,12 +47,9 @@ const LAMPS = {
   street: { height: 1.62, away: 0.3, size: 0.9 },
   // On a cord from the wall, over the middle of a room
   bare: { height: 1.7, away: 3.6, size: 0.8 },
+  // In a tall glass on a table in the bar, so far out from the wall behind that
+  candle: { height: 0.86, away: 6.35, size: 0.4 },
 }
-/** One that hangs from the ceiling, which isn't drawn, as far from the wall as it says. */
-const PENDANT = { height: 1.62, size: 1.3 }
-
-const sizeOf = (lamp: Lamp) =>
-  lamp.kind === "pendant" ? { ...PENDANT, away: lamp.out } : LAMPS[lamp.kind]
 /** Of the post of a street lamp. */
 const IRON = 0x2b2d2c
 const BULB = 0.11
@@ -211,44 +208,24 @@ const cordShape = (at: OnWall) => {
   return putOnWall(cover(join([cord, socket]), "plain", 0.5), at)
 }
 
-/** A cap of brass over its globe, on a cord that goes up out of sight. */
-const pendantShape = (at: OnWall, away: number) => {
-  const middle = { x: 0, z: away }
-  const { height } = PENDANT
-  return putOnWall(
-    join([
-      cover(
-        post(middle, ...([0.012, 0.012, height + 0.18, 0.75, IRON] as const)),
-        ...(["plain", 0.3] as const),
-      ),
-      cover(
-        spindle(
-          middle,
-          [
-            [0.09, height + 0.08],
-            [0.075, height + 0.12],
-            [0.03, height + 0.15],
-            [0.025, height + 0.2],
-            [0, height + 0.2],
-          ],
-          ...([BRASS, 16] as const),
-        ),
-        ...(["plain", POLISHED] as const),
-      ),
-    ]),
-    at,
+/** The wax of a candle, up to its flame. */
+const waxShape = (at: OnWall) => {
+  const { height, away } = LAMPS.candle
+  const wax = post(
+    { x: 0, z: away },
+    ...([0.03, 0.026, height - 0.2, 0.18, 0xf6e3bd] as const),
   )
+  return putOnWall(cover(wax, "plain", 0.3), at)
 }
 
 /**
  * A stepped brass plate, with a swan's neck that holds a shade by its collar,
  * and a curl under it.
  */
-const armShape = (lamp: Lamp) => {
-  if (lamp.kind === "pendant") return pendantShape(lamp, lamp.out)
-  const { kind, ...at } = lamp
+const armShape = ({ kind, ...at }: Lamp) => {
   if (kind === "lantern" || kind === "street") return lanternShape(at, kind)
   if (kind === "bare") return cordShape(at)
+  if (kind === "candle") return waxShape(at)
   const { height, away, size } = LAMPS[kind]
   const middle = { x: 0, z: away }
   const up = (by: number) => height + by * size
@@ -323,11 +300,10 @@ const globeShape = (spot: { x: number; z: number }, y: number, size: number) =>
     ...([0xffffff, 18] as const),
   )
 
-const bulbShape = (lamp: Lamp) => {
-  const { kind, ...at } = lamp
-  const { height, away, size } = sizeOf(lamp)
+const bulbShape = ({ kind, ...at }: Lamp) => {
+  const { height, away, size } = LAMPS[kind]
   const middle = { x: 0, z: away }
-  const isCaged = ["lantern", "street", "bare"].includes(kind)
+  const isCaged = ["lantern", "street", "bare", "candle"].includes(kind)
   return putOnWall(
     isCaged
       ? ball(middle, height, BULB * size, 0xffffff)
@@ -338,9 +314,8 @@ const bulbShape = (lamp: Lamp) => {
 
 /** Where each lamp's light comes from: its bulb. */
 export const lampSpots = ({ lamps }: RoomMap): SpacePoint[] =>
-  lamps.map((lamp) => {
-    const { facing, ...at } = lamp
-    const { height, away } = sizeOf(lamp)
+  lamps.map(({ kind, facing, ...at }) => {
+    const { height, away } = LAMPS[kind]
     const { x, z } = toSpace(at)
     return facing === "south"
       ? { x, y: height, z: z + away }

@@ -133,14 +133,12 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
 
 /**
  * A lamp high on the wall, a small one beside a bed, one at a front door, or
- * one on a post in the street, against the wall. A pendant hangs so many tiles out from
- * its wall, over a counter or a table.
+ * one on a post in the street, against the wall. A candle stands on a table out from its wall.
  */
 export type Lamp = OnWall &
-  (
-    | Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" | "bare" }>
-    | Readonly<{ kind: "pendant"; out: number }>
-  )
+  Readonly<{
+    kind: "wall" | "bedside" | "lantern" | "street" | "bare" | "candle"
+  }>
 
 /**
  * It lies flat, so people walk over it. A carpet goes around a corner, so it is
