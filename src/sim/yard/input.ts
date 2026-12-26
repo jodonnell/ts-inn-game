@@ -5,7 +5,7 @@ import {
   readInput,
   type InputKind,
   type PlayerInput,
-} from "../input"
+} from "@/src/shared/sim/input"
 import { TURN } from "./geometry"
 
 /** What a player does in a step of a fight, besides walking and holding E as in the inn. */

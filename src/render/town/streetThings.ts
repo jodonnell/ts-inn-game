@@ -1,5 +1,5 @@
 import type { HouseId, ThingKind } from "@/src/sim/town/map/kinds"
-import { mixed } from "../shapes"
+import { mixed } from "@/src/shared/render/shapes"
 import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
 import type { Vec } from "./mason"
 

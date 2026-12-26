@@ -9,8 +9,13 @@ import {
   type RoomMap,
   type World,
 } from "@/src/sim/world"
-import { flatten, type ScreenPoint, type View, type WindowSize } from "./camera"
-import { toSpace } from "./space"
+import {
+  flatten,
+  type ScreenPoint,
+  type View,
+  type WindowSize,
+} from "@/src/shared/render/camera"
+import { toSpace } from "@/src/shared/render/space"
 import { depthOf, heightInView } from "./stairs"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./wallSize"
 

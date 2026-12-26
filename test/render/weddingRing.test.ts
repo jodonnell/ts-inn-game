@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { deedOf } from "@/src/render/doing"
@@ -9,7 +9,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { partyAt, ringOf } from "@/src/sim/weddingParty"
 import { at } from "../sim/saturday"
 import { beforeAsking, HOUR_AT } from "../sim/weddingDay"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())

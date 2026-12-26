@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { passageTowards } from "./doors"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import type { GameState, Guest, Mud } from "./state"
 import { rainIn } from "./storm"
 import {

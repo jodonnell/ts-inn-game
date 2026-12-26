@@ -1,7 +1,7 @@
 import { expect, it } from "vitest"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { bedNight } from "../sim/bedNight"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"

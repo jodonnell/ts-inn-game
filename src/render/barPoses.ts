@@ -1,8 +1,13 @@
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { rhythmOf } from "./life"
 import { armTo, bothArms, braced, sway, type Moment } from "./limbs"
 import { sitBack } from "./seatPoses"
-import { signOf, standing, type Side, type Stance } from "./stance"
+import {
+  signOf,
+  standing,
+  type Side,
+  type Stance,
+} from "@/src/shared/render/stance"
 
 /*
  * How people make drinks behind the counter of the bar, and wait for them and drink them

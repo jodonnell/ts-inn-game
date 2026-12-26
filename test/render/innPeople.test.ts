@@ -9,17 +9,22 @@ import {
   type Scene,
   Line3,
 } from "three"
-import { JOINTS, LID } from "@/src/render/figures"
-import { BODY } from "@/src/render/stance"
+import { JOINTS, LID } from "@/src/shared/render/figures"
+import { BODY } from "@/src/shared/render/stance"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame } from "@/src/sim/state"
 import { sceneTexts } from "@/src/sim/scene"
 import { isStuck } from "@/src/sim/walking"
-import { createSight, seenAt, shownIn, standingPartsOf } from "./looking"
+import {
+  createSight,
+  seenAt,
+  shownIn,
+  standingPartsOf,
+} from "../shared/render/looking"
 import {
   at,
   cornerOf,

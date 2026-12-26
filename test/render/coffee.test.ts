@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Color, Vector3 } from "three"
 import { COFFEE, coffeeMachine, CUPS, cupsBoard } from "@/src/render/coffee"
-import { join } from "@/src/render/shapes"
+import { join } from "@/src/shared/render/shapes"
 import { NO_COFFEE } from "@/src/render/signs"
 import { CONFIG } from "@/src/sim/config"
 

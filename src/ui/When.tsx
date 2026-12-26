@@ -1,5 +1,5 @@
 import { clockAt, playStepAt } from "@/src/sim/clock"
-import type { Moment } from "@/src/net/messages"
+import type { Moment } from "@/src/shared/net/messages"
 import type { Words } from "./words"
 
 /** The day and the time in a saved game. */

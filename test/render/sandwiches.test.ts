@@ -3,7 +3,7 @@ import { FILLINGS } from "@/src/sim/recipes"
 import type { Filling } from "@/src/sim/state"
 import { Color, type Mesh, type Object3D } from "three"
 import { quietInn as world } from "../quietInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { builtOnce, game } from "./shownInn"
 import { still } from "./still"
 

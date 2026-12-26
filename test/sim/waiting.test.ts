@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { BY_GUEST, IN_ROOM_1, gameWith } from "../ui/inn"

@@ -9,7 +9,7 @@ import type { GameState, Kitchen } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { COUNTER } from "@/src/render/kitchen"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { builtOnce, find, game } from "./shownInn"
 import { still } from "./still"
 

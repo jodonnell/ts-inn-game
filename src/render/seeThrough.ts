@@ -1,9 +1,9 @@
 import { Box3, Mesh, type Material, type Object3D } from "three"
 import { inset } from "./areas"
-import { HIDDEN_PER_HEIGHT } from "./camera"
+import { HIDDEN_PER_HEIGHT } from "@/src/shared/render/camera"
 import type { StandingDoor } from "./room"
-import type { Area } from "./shapes"
-import type { SpacePoint } from "./space"
+import type { Area } from "@/src/shared/render/shapes"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { createSwings } from "./swinging"
 
 /*

@@ -1,4 +1,4 @@
-import type { Action } from "./devices"
+import type { Action } from "@/src/shared/session/devices"
 import type { Controls } from "./controls"
 
 /**

@@ -1,5 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import { leakSpots } from "@/src/sim/leaks"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"

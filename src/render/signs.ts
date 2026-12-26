@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
 import { dishShape, type Ordered } from "./dishDrawings"
-import { block, cover, cutout, type Corner } from "./shapes"
+import { block, cover, cutout, type Corner } from "@/src/shared/render/shapes"
 
 /*
  * Signs with words on them, on walls and doors that face south. The letters are

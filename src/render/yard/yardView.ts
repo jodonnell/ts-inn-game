@@ -22,19 +22,19 @@ import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Fighter, Yard } from "@/src/sim/yard/state"
-import type { ScreenPoint } from "../camera"
-import { createFinish, EXPOSURE } from "../finish"
-import { pixelRatioFor } from "../quality"
-import { paintSome } from "../patterns"
+import type { ScreenPoint } from "@/src/shared/render/camera"
+import { createFinish, EXPOSURE } from "@/src/shared/render/finish"
+import { pixelRatioFor } from "@/src/shared/render/quality"
+import { paintSome } from "@/src/shared/render/patterns"
 import {
   createQualityWatch,
   isDrawnBySoftware,
   PLAINEST,
   QUALITY_STEPS,
-} from "../quality"
+} from "@/src/shared/render/quality"
 import { createRaidView, type RaidView } from "../raid/raidView"
-import type { SpacePoint } from "../space"
-import { createSurfaces } from "../surfaces"
+import type { SpacePoint } from "@/src/shared/render/space"
+import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createCurtain } from "../town/curtain"
 import type { Heard } from "../town/life"
 import { lightInTown } from "../town/material"

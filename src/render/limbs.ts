@@ -1,4 +1,4 @@
-import { lerp } from "./easing"
+import { lerp } from "@/src/shared/render/easing"
 import type { Plunging } from "./jobPoses"
 import {
   BODY,
@@ -10,7 +10,7 @@ import {
   type OwnSpot,
   type Side,
   type Stance,
-} from "./stance"
+} from "@/src/shared/render/stance"
 
 /*
  * What the poses of people are put together from: arms that reach for something, and one

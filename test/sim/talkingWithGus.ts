@@ -1,6 +1,6 @@
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import {
   createGame,
   type GameState,

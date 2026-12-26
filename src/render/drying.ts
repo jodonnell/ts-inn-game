@@ -1,6 +1,6 @@
 import { minutesAt } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 
 /** How many minutes of the clock it takes to dry after the storm: until 11:30 AM. */
 const DRIES_IN = 7 * 60

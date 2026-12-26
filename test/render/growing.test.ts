@@ -34,7 +34,7 @@ import {
 import { ordered, play } from "../sim/chefsMorning"
 import { tallInn, tallState } from "../sim/tallInn"
 import { partsIn, seenIn } from "./partsOfInn"
-import { shadersOf } from "./shadersOf"
+import { shadersOf } from "../shared/render/shadersOf"
 import { find, guestAt } from "./shownInn"
 import { still } from "./still"
 

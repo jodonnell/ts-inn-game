@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
 import { box, type Fixture, type Place, type World } from "@/src/sim/world"
 import { frozenTick } from "./frozen"

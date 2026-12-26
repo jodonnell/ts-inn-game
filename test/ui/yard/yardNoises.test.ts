@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { NOISES } from "@/src/ui/yard/noises"
-import { heightOf, listenTo, RATE } from "../listening"
+import { heightOf, listenTo, RATE } from "../../shared/ui/listening"
 
 /* What the fight sounds like, as scripts/make-yard.mjs makes it. */
 

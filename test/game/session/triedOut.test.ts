@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
 import { gameRules, isTriedOut } from "@/src/game/session/rules"
-import { createToken } from "@/src/net/rooms"
+import { createToken } from "@/src/shared/net/rooms"
 import { writeSave } from "@/src/save/format"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"

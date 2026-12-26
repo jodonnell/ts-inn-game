@@ -1,5 +1,5 @@
 import { mix } from "./acting"
-import { standing, type Leg, type Stance } from "./stance"
+import { standing, type Leg, type Stance } from "@/src/shared/render/stance"
 import type { ChildLeft, Sleeps, SleepsOn } from "@/src/sim/morningPlan"
 
 /*

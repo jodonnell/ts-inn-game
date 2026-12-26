@@ -7,7 +7,7 @@ import {
   loudnessOf,
   RATE,
   sharpnessOf,
-} from "./listening"
+} from "../shared/ui/listening"
 
 /*
  * A door of old, heavy wood that is unlatched as it opens and latches shut, as

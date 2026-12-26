@@ -9,7 +9,7 @@ import type { GameState } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import { type Junk, type Place } from "@/src/sim/world"
 import { at as clockTo, DAY, HOUR } from "../sim/saturday"
-import { createSight, seenPastDoorsAt, shownIn } from "./looking"
+import { createSight, seenPastDoorsAt, shownIn } from "../shared/render/looking"
 import { builtOnce, game } from "./shownInn"
 
 /*

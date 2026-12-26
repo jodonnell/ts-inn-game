@@ -1,7 +1,7 @@
 import type { AnyState } from "@/src/shared/sim/state"
 import { farBetween } from "@/src/sim/yard/geometry"
 import type { Fighter, Yard } from "@/src/sim/yard/state"
-import type { GameFrame } from "../rules"
+import type { GameFrame } from "@/src/shared/session/rules"
 
 /*
  * What who has joined a fight sees of it. Their window runs the rules on from the last state

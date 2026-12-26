@@ -8,7 +8,7 @@ import { isInDoorway, isTouching } from "./doors"
 import { withoutLitterOf } from "./litter"
 import { isBusy } from "./minding"
 import { withPatch } from "./mud"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import {
   FAR_PER_TILE,
   floorOf,

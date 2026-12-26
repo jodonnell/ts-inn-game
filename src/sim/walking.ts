@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import type { PlayerInput } from "./input"
+import type { PlayerInput } from "@/src/shared/sim/input"
 import { acrossStairs } from "./stairs"
 import type { GameState, Player } from "./state"
 import type { Point, Rect, RoomMap, World } from "./world"

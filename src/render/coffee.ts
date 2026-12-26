@@ -11,7 +11,7 @@ import {
   WALNUT,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { NO_COFFEE, noCoffeeSign } from "./signs"
 
 /*

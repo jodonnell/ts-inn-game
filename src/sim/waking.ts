@@ -17,7 +17,7 @@ import {
 import { isRested, restingAt, tirednessAt } from "./meters"
 import { hasToGetUp, isOffToBed, stayingIn, withDayPlanned } from "./outings"
 import { isHereToParty } from "./purposes"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
 import { isShoutedAtNoise } from "./singing"

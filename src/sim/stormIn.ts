@@ -1,7 +1,7 @@
 import { drawTimes, newcomer } from "./arrivals"
 import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { freeSeats, freeSpots } from "./routine"
 import type { Seated } from "./seats"
 import { shared } from "./shared"

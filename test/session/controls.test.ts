@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createControls, type Controls } from "@/src/session/controls"
-import type { Action, InputDevice } from "@/src/session/devices"
+import type { Action, InputDevice } from "@/src/shared/session/devices"
 import type { ChoiceId } from "@/src/sim/dialogue"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import type { Asked } from "@/src/sim/report"
 import { told } from "./told"
 

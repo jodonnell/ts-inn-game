@@ -12,10 +12,10 @@ import {
   turnedSouth,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 import { createLampLight, litLamp } from "./machineLamps"
-import { readyMesh } from "./readyMesh"
+import { readyMesh } from "@/src/shared/render/readyMesh"
 import { createWalkingView } from "./walkingWasher"
 
 /*

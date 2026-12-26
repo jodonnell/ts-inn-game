@@ -13,7 +13,7 @@ import {
 } from "./helpers/innView"
 import { getState, startAt } from "./helpers/newGame"
 import { countPrograms } from "./helpers/programs"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 
 const LOBBY = roomAt(innWorld, innWorld.desk)
 const stove = stoveIn(innWorld.rooms[LOBBY])!

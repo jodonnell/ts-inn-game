@@ -1,5 +1,5 @@
 export type { Street } from "@/src/sim/town/stepStreet"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import { TILE, type Spot, type TownMap } from "@/src/sim/town/place"
 import { mindAt } from "@/src/sim/raid/minds"
 import type { Night } from "@/src/sim/town/state"

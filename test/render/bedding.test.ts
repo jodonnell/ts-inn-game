@@ -10,7 +10,7 @@ import {
   Vector3,
 } from "three"
 import { createBedding } from "@/src/render/bedding"
-import { createFigure, JOINTS } from "@/src/render/figures"
+import { createFigure, JOINTS } from "@/src/shared/render/figures"
 import { bedsIn, inBedAt } from "@/src/render/inBed"
 import { layDown } from "@/src/render/lying"
 import { makePeopleShapes } from "@/src/render/people"

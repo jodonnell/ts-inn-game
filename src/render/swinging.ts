@@ -1,4 +1,4 @@
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 
 /*
  * Doors that swing open and shut. The game only knows whether each is open,

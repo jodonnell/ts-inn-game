@@ -1,5 +1,5 @@
 import { Howler } from "howler"
-import type { MusicSetting } from "@/src/session/memory"
+import type { MusicSetting } from "@/src/shared/session/memory"
 import { recordAt } from "@/src/session/records"
 import { createEars } from "@/src/session/sounds"
 import type { Game } from "@/src/session/game"

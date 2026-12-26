@@ -1,5 +1,5 @@
 import type { Material } from "three"
-import { changeShader, replaceIn } from "../shaders"
+import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 
 /*
  * Has somebody fade by leaving out more and more dots of them, in a pattern. So they stay

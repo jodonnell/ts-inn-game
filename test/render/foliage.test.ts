@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3 } from "three"
 import { flowers, pottedPlant } from "@/src/render/foliage"
-import { join } from "@/src/render/shapes"
+import { join } from "@/src/shared/render/shapes"
 
 const spot = { x: 3, z: 5 }
 

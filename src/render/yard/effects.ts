@@ -2,7 +2,7 @@ import { Group, MeshBasicMaterial, type Material } from "three"
 import type { Happening } from "@/src/sim/yard/happenings"
 import type { FoeKind } from "@/src/sim/yard/state"
 import { TURN } from "@/src/sim/yard/geometry"
-import { lump } from "../bodies"
+import { lump } from "@/src/shared/render/bodies"
 import {
   block,
   bothSides,
@@ -11,7 +11,7 @@ import {
   polished,
   post,
   surface,
-} from "../shapes"
+} from "@/src/shared/render/shapes"
 import { createBits, type BitKind, type Bits, type Throw } from "./bits"
 import { GUN } from "./flying"
 

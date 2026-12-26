@@ -39,7 +39,7 @@ import {
   isId,
   isStep,
   isDay,
-} from "./is"
+} from "@/src/shared/sim/is"
 import { placesIn } from "./places"
 
 /** The answers a player can give a guest, which closing a page is not. */

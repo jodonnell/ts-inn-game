@@ -1,11 +1,11 @@
 import { SphereGeometry, type BufferGeometry, type Mesh } from "three"
 import { foamSpotsOf, patchesOf } from "@/src/sim/foam"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { middleOf } from "@/src/sim/world"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { secondsOf, type Frame } from "./frame"
-import { facingCamera, glazed, join, paint } from "./shapes"
-import { toSpace } from "./space"
+import { facingCamera, glazed, join, paint } from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

@@ -7,7 +7,7 @@ import { chillyFor } from "./cold"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
 import { goForWalk } from "./outings"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import {
   hasTimeByFire,
   hasTimeFor,

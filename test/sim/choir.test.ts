@@ -1,5 +1,5 @@
 import { swapPlayers } from "@/src/save/swap"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf } from "@/src/sim/money"
 import { asSeen } from "@/src/sim/uproar"

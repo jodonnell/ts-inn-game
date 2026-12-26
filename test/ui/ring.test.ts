@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { RING } from "@/src/render/deskPhone"
-import { listenTo, loudnessOf, RATE } from "./listening"
+import { listenTo, loudnessOf, RATE } from "../shared/ui/listening"
 
 /*
  * The ring of the phone at the desk that scripts/make-ring.mjs makes, which plays

@@ -18,14 +18,14 @@ import {
   type RoomNames,
 } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { DOOR } from "@/src/render/walls"
 import { usedCupIdOf } from "@/src/sim/cups"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { isSeeThrough, seenAt, shownIn } from "./looking"
+import { isSeeThrough, seenAt, shownIn } from "../shared/render/looking"
 import {
   at,
   cornerOf,

@@ -1,7 +1,7 @@
 import type { BufferGeometry } from "three"
 import type { Ordered } from "./dishDrawings"
 import { numberPlate, type Signed } from "./keys"
-import { join } from "./shapes"
+import { join } from "@/src/shared/render/shapes"
 import {
   binSign,
   cupSign,

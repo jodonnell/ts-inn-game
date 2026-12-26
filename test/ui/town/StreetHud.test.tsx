@@ -11,7 +11,7 @@ import { createPictures } from "@/src/shared/ui/pictures"
 import { StreetYardHud } from "@/src/ui/town/StreetYardHud"
 import { TOWN_WORDS } from "@/src/ui/town/townWords"
 import { createToyControls } from "../../session/yard/toyControls"
-import { TOY_WORDS } from "../toyWords"
+import { TOY_WORDS } from "../../shared/ui/toyWords"
 
 type StreetFrom = Parameters<typeof beginStreet>[1]
 

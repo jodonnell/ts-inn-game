@@ -1,7 +1,7 @@
 import { afterAll, expect, it } from "vitest"
 import { Box3, type Object3D } from "three"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState } from "@/src/sim/state"
 import { bellAreaOf } from "@/src/sim/stuckBell"

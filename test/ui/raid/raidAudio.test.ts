@@ -5,9 +5,9 @@ import type { Mood } from "@/src/sim/raid/state"
 import type { Yard } from "@/src/sim/yard/state"
 import { createRaidAudio } from "@/src/ui/raid/raidAudio"
 import { EMPTY, quietYard, runner, TILE } from "../../sim/yard/play"
-import { Howl, resetHowler } from "../fakeHowler"
+import { Howl, resetHowler } from "../../shared/ui/fakeHowler"
 
-vi.mock("howler", () => import("../fakeHowler"))
+vi.mock("howler", () => import("../../shared/ui/fakeHowler"))
 beforeEach(() => resetHowler())
 
 const EAR = EMPTY.starts[0]

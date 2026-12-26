@@ -16,7 +16,7 @@ import {
   type Area,
   type Corner,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 import { aged } from "./wear"
 

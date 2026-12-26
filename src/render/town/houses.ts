@@ -4,7 +4,7 @@ import { mess, PAINT, pick, TURNS, type Tools } from "./building"
 import { HOUSE_LOOKS, WINDOW_LIGHTS, type HouseLook } from "./looks"
 import type { Vec } from "./mason"
 import { CUT } from "./material"
-import { mixed } from "../shapes"
+import { mixed } from "@/src/shared/render/shapes"
 
 /*
  * Builds a house. Up to `CUT` it always stands. What is above that is in two parts, which go

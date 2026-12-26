@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
-import type { Action, InputDevice } from "@/src/session/devices"
+import type { Action, InputDevice } from "@/src/shared/session/devices"
 import type { Menu, MenuView } from "@/src/session/menu"
 import type { RoomView } from "../session/ofInn"
 import { CONFIG } from "@/src/sim/config"
@@ -11,9 +11,9 @@ import { createGame } from "@/src/sim/state"
 import { StartScreen } from "@/src/ui/StartScreen"
 import { createWords } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
-import { Howler, resetHowler } from "./fakeHowler"
+import { Howler, resetHowler } from "../shared/ui/fakeHowler"
 
-vi.mock("howler", () => import("./fakeHowler"))
+vi.mock("howler", () => import("../shared/ui/fakeHowler"))
 
 const menu = {
   ...{ name: vi.fn(() => ""), setName: vi.fn(), join: vi.fn(() => true) },

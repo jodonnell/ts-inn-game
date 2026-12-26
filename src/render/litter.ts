@@ -16,7 +16,7 @@ import {
   varnished,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * What guests have left on the floor, for someone to pick up. Each thing is larger

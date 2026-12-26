@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { createInputQueue, type InputQueue } from "@/src/session/inputQueue"
+import {
+  createInputQueue,
+  type InputQueue,
+} from "@/src/shared/session/inputQueue"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
-import { randomBelow, seedRandom } from "@/src/sim/random"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 
 const input = (change: Partial<PlayerInput>): PlayerInput => ({
   ...NO_INPUT,

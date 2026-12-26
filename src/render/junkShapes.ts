@@ -10,7 +10,7 @@ import {
   varnished,
   type Area,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * Junk, piece by piece, each around its middle on the floor: old, of dull wood and rusty

@@ -7,7 +7,7 @@ import {
   loudnessOf,
   RATE,
   sharpnessOf,
-} from "./listening"
+} from "../shared/ui/listening"
 
 /*
  * What is heard outside on a dry day and night, that scripts/make-air.mjs,

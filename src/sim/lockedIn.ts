@@ -10,7 +10,7 @@ import {
   type Mark,
   type OldKeyId,
 } from "./oldKeys"
-import { deal } from "./random"
+import { deal } from "@/src/shared/sim/random"
 import { shared, withChanged } from "./shared"
 import { isSaidBy, lineSteps, withoutSaid } from "./speech"
 import { isInTalk } from "./standing"

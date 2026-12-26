@@ -2,7 +2,7 @@ import type { BufferGeometry } from "three"
 import type { RoomMap } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { COUNTER } from "./kitchen"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { CONFIG } from "@/src/sim/config"
 import { chair } from "./seats"
 import {
@@ -22,7 +22,7 @@ import {
   varnished,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * What stands in the bar: shelves of bottles before a mirror along its back wall, a sink

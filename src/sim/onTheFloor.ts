@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { deal, seedRandom } from "./random"
+import { deal, seedRandom } from "@/src/shared/sim/random"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"

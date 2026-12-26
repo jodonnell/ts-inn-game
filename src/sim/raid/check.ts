@@ -8,7 +8,7 @@ import {
   where,
   whole,
   type Is,
-} from "../check/is"
+} from "@/src/shared/sim/is"
 import {
   MOST_ROUNDS,
   TAKES,

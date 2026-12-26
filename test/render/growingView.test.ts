@@ -29,13 +29,13 @@ import {
   innWithWing,
   wing,
 } from "../sim/grownInn"
-import { FakeRenderer } from "./fakeRenderer"
-import "./ownArrays"
+import { FakeRenderer } from "../shared/render/fakeRenderer"
+import "../shared/render/ownArrays"
 import { still } from "./still"
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
-  WebGLRenderer: (await import("./fakeRenderer")).FakeRenderer,
+  WebGLRenderer: (await import("../shared/render/fakeRenderer")).FakeRenderer,
 }))
 
 const at = (state: GameState, place: Place): GameState => ({

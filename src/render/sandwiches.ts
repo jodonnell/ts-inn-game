@@ -9,7 +9,7 @@ import {
   polished,
   spindle,
   type Spot,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { TOAST } from "./toast"
 
 /*

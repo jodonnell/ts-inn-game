@@ -1,6 +1,6 @@
 import { CONFIG } from "@/src/sim/config"
 import { isLooseGoose } from "@/src/sim/goose"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { jobsIn } from "@/src/sim/jobs"
 import { isLoose } from "@/src/sim/mice"
 import { isInReach } from "@/src/sim/reach"

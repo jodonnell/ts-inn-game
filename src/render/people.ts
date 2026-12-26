@@ -20,7 +20,7 @@ import {
   withBody,
   withCoat,
   withHead,
-} from "./bodies"
+} from "@/src/shared/render/bodies"
 import {
   bowTie,
   buttons,
@@ -36,8 +36,8 @@ import {
   scratchyBrow,
   SHOE,
   softBrow,
-} from "./clothes"
-import { lerp } from "./easing"
+} from "@/src/shared/render/clothes"
+import { lerp } from "@/src/shared/render/easing"
 import {
   brows,
   makeHead,
@@ -45,7 +45,7 @@ import {
   wisps,
   type Head,
   type HeadLook,
-} from "./heads"
+} from "@/src/shared/render/heads"
 import { LODGERS, type Lodger } from "./lodgers"
 import {
   ball,
@@ -56,8 +56,8 @@ import {
   rod,
   spindle,
   type Corner3,
-} from "./shapes"
-import { SIDES, signOf } from "./stance"
+} from "@/src/shared/render/shapes"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /*
  * What people look like: great lumpy heads of clay, each its own colour, on thin

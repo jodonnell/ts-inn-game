@@ -7,11 +7,15 @@ import {
   type ReactNode,
 } from "react"
 import type { YardPicture } from "@/src/render/yard/picture"
-import type { MenuControls } from "@/src/session/devices"
-import type { FriendNews } from "@/src/session/room"
+import type { MenuControls } from "@/src/shared/session/devices"
+import type { FriendNews } from "@/src/shared/session/room"
 import type { Yard } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
-import { GameMenu, useGameMenu, type GameMenuOptions } from "../GameMenu"
+import {
+  GameMenu,
+  useGameMenu,
+  type GameMenuOptions,
+} from "@/src/shared/ui/GameMenu"
 import { RAID } from "@/src/sim/raid/numbers"
 import { inHand, reloadOf } from "@/src/sim/raid/arms"
 import { handsOf, type Hands } from "../raid/hands"

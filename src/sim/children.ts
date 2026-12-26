@@ -1,7 +1,7 @@
 import { offOf } from "./beds"
 import type { Config } from "./config"
 import { endingAt } from "./ending"
-import { randomFrom } from "./random"
+import { randomFrom } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 import { frontDoorOf } from "./visitor"
 import {

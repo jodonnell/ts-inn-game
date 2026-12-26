@@ -5,10 +5,10 @@ import {
   ShaderMaterial,
   type Mesh,
 } from "three"
-import { randomFrom } from "@/src/sim/random"
-import { createCamera } from "./camera"
-import { readyMesh } from "./readyMesh"
-import { join } from "./shapes"
+import { randomFrom } from "@/src/shared/sim/random"
+import { createCamera } from "@/src/shared/render/camera"
+import { readyMesh } from "@/src/shared/render/readyMesh"
+import { join } from "@/src/shared/render/shapes"
 
 /*
  * Soft puffs that rise from something small, one after another, all in one mesh: the steam

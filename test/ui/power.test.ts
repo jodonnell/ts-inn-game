@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { BLACKOUT } from "@/src/sim/blackout"
-import { listenTo, loudnessOf, RATE } from "./listening"
+import { listenTo, loudnessOf, RATE } from "../shared/ui/listening"
 
 /*
  * What scripts/make-power.mjs makes of the power going out: what can be told about it

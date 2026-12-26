@@ -1,6 +1,13 @@
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { Color, Matrix4, type BufferGeometry } from "three"
-import { bothSides, cover, join, rod, spindle, surface } from "./shapes"
+import {
+  bothSides,
+  cover,
+  join,
+  rod,
+  spindle,
+  surface,
+} from "@/src/shared/render/shapes"
 
 /*
  * Plants in pots, and flowers in vases. Each stands on its spot, about `size`

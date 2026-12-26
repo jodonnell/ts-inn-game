@@ -20,7 +20,7 @@ import { saysSoothing, type SootheTap } from "./fedUp"
 import { isInFoam } from "./foam"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
-import type { PlayerInput } from "./input"
+import type { PlayerInput } from "@/src/shared/sim/input"
 import {
   answersWithInteract,
   interactionsOf,

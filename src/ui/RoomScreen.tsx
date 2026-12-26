@@ -1,5 +1,5 @@
 import type { Menu, MenuView } from "@/src/session/menu"
-import type { RoomView } from "@/src/session/room"
+import type { RoomView } from "@/src/shared/session/room"
 import { Sheet } from "./FriendScreens"
 import { Code, CopyLink } from "./Invite"
 import type { Words } from "./words"

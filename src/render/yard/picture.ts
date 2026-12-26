@@ -1,7 +1,7 @@
 import type { Arena } from "@/src/sim/yard/arena"
 import type { Yard } from "@/src/sim/yard/state"
-import type { ScreenPoint } from "../camera"
-import type { SpacePoint } from "../space"
+import type { ScreenPoint } from "@/src/shared/render/camera"
+import type { SpacePoint } from "@/src/shared/render/space"
 
 /** A picture of the fight that was drawn, for what is over it. */
 export type YardPicture = Readonly<{

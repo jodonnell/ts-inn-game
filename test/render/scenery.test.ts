@@ -9,9 +9,9 @@ import {
   Vector3,
   type BufferGeometry,
 } from "three"
-import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
+import { HIDDEN_PER_HEIGHT } from "@/src/shared/render/camera"
 import { TOPS } from "@/src/render/furniture"
-import { MANAGER_SUIT } from "@/src/render/clothes"
+import { MANAGER_SUIT } from "@/src/shared/render/clothes"
 import { buildRoom } from "@/src/render/room"
 import { carpetShapes, RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
 import { WALL_HEIGHT } from "@/src/render/view"
@@ -20,7 +20,7 @@ import { buildWallThings } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { Hanging, Rect } from "@/src/sim/world"
-import { seenAt } from "./looking"
+import { seenAt } from "../shared/render/looking"
 import { NO_SCENERY } from "@/src/sim/buildWorld"
 
 const TILE = CONFIG.unitsPerTile

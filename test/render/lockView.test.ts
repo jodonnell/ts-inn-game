@@ -4,7 +4,7 @@ import { bathroomDoorOf } from "@/src/sim/lockedIn"
 import { MARKS } from "@/src/sim/oldKeys"
 import type { LockedIn } from "@/src/sim/state"
 import { quietInn as world } from "../quietInn"
-import { seenAt, shownIn } from "./looking"
+import { seenAt, shownIn } from "../shared/render/looking"
 import { at, builtInn, find, game } from "./shownInn"
 import { still } from "./still"
 

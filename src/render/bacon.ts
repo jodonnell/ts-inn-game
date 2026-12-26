@@ -6,7 +6,7 @@ import {
   MathUtils,
 } from "three"
 import type { Cooks } from "./cooks"
-import { block, cover, glazed, join, paint } from "./shapes"
+import { block, cover, glazed, join, paint } from "@/src/shared/render/shapes"
 
 /*
  * Strips of bacon, from raw to burnt: pink with white fat and flat at first, then red-brown

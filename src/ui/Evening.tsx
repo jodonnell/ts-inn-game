@@ -1,7 +1,11 @@
 import { useRef } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { Hud } from "./hud"
-import { ONE_PRESS, useFocusBack, useScreenFocus } from "./menuKeys"
+import {
+  ONE_PRESS,
+  useFocusBack,
+  useScreenFocus,
+} from "@/src/shared/ui/menuKeys"
 import { Mortgage } from "./Mortgage"
 import { Report } from "./Report"
 import { Shop } from "./Shop"

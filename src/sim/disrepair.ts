@@ -1,6 +1,11 @@
 import type { Config } from "./config"
-import { BOARD, LAID_AGAIN, laidBoards, wrap } from "./floorBoards"
-import { randomFrom } from "./random"
+import {
+  BOARD,
+  LAID_AGAIN,
+  laidBoards,
+  wrap,
+} from "@/src/shared/sim/floorBoards"
+import { randomFrom } from "@/src/shared/sim/random"
 import { distanceSquared, isInReach, isNear } from "./reach"
 import { hasUpgrade, type Equipped } from "./upgrades"
 import { isStuck } from "./walking"

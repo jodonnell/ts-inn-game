@@ -1,5 +1,9 @@
-import type { Action, InputDevice, InputSource } from "@/src/session/devices"
-import type { Direction } from "@/src/sim/input"
+import type {
+  Action,
+  InputDevice,
+  InputSource,
+} from "@/src/shared/session/devices"
+import type { Direction } from "@/src/shared/sim/input"
 
 /** The controls of a mode that has nobody to talk to: one walks, runs and does things. */
 export const createToyControls = (

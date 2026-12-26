@@ -5,8 +5,8 @@ import {
   createCamera,
   toScreen,
   type View,
-} from "@/src/render/camera"
-import { toSpace } from "@/src/render/space"
+} from "@/src/shared/render/camera"
+import { toSpace } from "@/src/shared/render/space"
 import { innWorld } from "@/src/sim/rooms"
 
 describe("a point of the inn on the screen", () => {

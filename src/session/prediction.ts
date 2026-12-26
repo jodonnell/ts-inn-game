@@ -1,20 +1,20 @@
-import type { Answer } from "@/src/net/messages"
+import type { Answer } from "@/src/shared/net/messages"
 import { isNight } from "@/src/sim/bedtime"
 import { CONFIG } from "@/src/sim/config"
-import type { Sent } from "./rules"
+import type { Sent } from "@/src/shared/session/rules"
 import {
   NO_INPUT,
   PLAIN_INPUT,
   type InputKind,
   type Inputs,
   type PlayerInput,
-} from "@/src/sim/input"
+} from "@/src/shared/sim/input"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { worldOf } from "@/src/sim/wings"
-import { MOST_KEPT } from "./inputQueue"
+import { MOST_KEPT } from "@/src/shared/session/inputQueue"
 
 /** Further than this from where they should be, they go there at once. */
 const FAR = 2 * CONFIG.unitsPerTile

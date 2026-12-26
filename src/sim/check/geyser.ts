@@ -11,7 +11,7 @@ import {
   recordOf,
   where,
   whole,
-} from "./is"
+} from "@/src/shared/sim/is"
 
 /** The toilets that erupt, which are of guest rooms that have one: see geyser.ts. */
 export const geyserIn = (

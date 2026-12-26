@@ -1,7 +1,7 @@
 import type { GameState } from "@/src/sim/state"
 import { clockAt } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { randomBelow, seedRandom } from "@/src/sim/random"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { rainIn } from "@/src/sim/storm"
 
 /*

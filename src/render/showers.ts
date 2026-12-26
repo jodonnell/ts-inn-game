@@ -3,7 +3,15 @@ import type { GameState } from "@/src/sim/state"
 import { suiteOf } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { CLOTH } from "./linen"
-import { ball, BRASS, join, polished, rod, surface, type Area } from "./shapes"
+import {
+  ball,
+  BRASS,
+  join,
+  polished,
+  rod,
+  surface,
+  type Area,
+} from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

@@ -1,7 +1,7 @@
 import { vi } from "vitest"
-import type { CloseReason, Connection } from "@/src/net/connection"
-import { changed } from "@/src/net/changes"
-import type { ChangeMessage, StateMessage } from "@/src/net/messages"
+import type { CloseReason, Connection } from "@/src/shared/net/connection"
+import { changed } from "@/src/shared/net/changes"
+import type { ChangeMessage, StateMessage } from "@/src/shared/net/messages"
 import type { GameState } from "@/src/sim/state"
 
 /** The states in what a host sent, as the other end puts them together. */

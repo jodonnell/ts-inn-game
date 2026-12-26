@@ -1,6 +1,6 @@
 import { bodyOf } from "@/src/sim/standing"
 import { CONFIG } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"

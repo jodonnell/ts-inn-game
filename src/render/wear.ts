@@ -1,7 +1,7 @@
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { Box3, Color, Vector3, type BufferGeometry } from "three"
-import { ACROSS, PATTERNS } from "./patterns"
-import { block, POLISHED, type Area } from "./shapes"
+import { ACROSS, PATTERNS } from "@/src/shared/render/patterns"
+import { block, POLISHED, type Area } from "@/src/shared/render/shapes"
 
 /*
  * What the years do to things: the same shapes, in what is left of their colours, and

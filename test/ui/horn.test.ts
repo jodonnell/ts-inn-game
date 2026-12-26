@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { listenTo } from "./listening"
+import { listenTo } from "../shared/ui/listening"
 
 /*
  * The horn of a taxi that scripts/make-horn.mjs makes.

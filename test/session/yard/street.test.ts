@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import type { WholeState } from "@/src/game/sim/state"
 import { arenasOf } from "@/src/sim/town/arenas"
 import { goOut } from "@/src/game/sim/leaving"

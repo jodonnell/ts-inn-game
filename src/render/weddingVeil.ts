@@ -6,7 +6,7 @@ import {
   type Object3D,
 } from "three"
 import { BRIDE } from "@/src/sim/weddingParty"
-import { readyMesh } from "./readyMesh"
+import { readyMesh } from "@/src/shared/render/readyMesh"
 
 /*
  * The veil of one of the two at a wedding. It goes along with their head.

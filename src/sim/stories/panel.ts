@@ -1,7 +1,7 @@
 import type { Config } from "../config"
 import { isClosed } from "../openRooms"
 import { outsideOf } from "../priscilla"
-import { randomBelow } from "../random"
+import { randomBelow } from "@/src/shared/sim/random"
 import type { GameState } from "../state"
 import { lengthOfWay } from "../strolling"
 import { middleOf, roomAt, type World } from "../world"

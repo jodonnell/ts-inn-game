@@ -3,13 +3,13 @@ import {
   toScreen,
   type ScreenPoint,
   type WindowSize,
-} from "@/src/render/camera"
+} from "@/src/shared/render/camera"
 import type { Picture } from "@/src/render/gameView"
 import { hookOf } from "@/src/render/handing"
 import { bedsIn, inBedAt } from "@/src/render/inBed"
 import { headOf } from "@/src/render/lying"
 import { placeBetween } from "@/src/render/smoothing"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import type { Place, Rect, World } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { CONFIG } from "@/src/sim/config"

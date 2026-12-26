@@ -1,5 +1,5 @@
 import { onRug } from "./rugs"
-import { block, join, surface } from "./shapes"
+import { block, join, surface } from "@/src/shared/render/shapes"
 
 /*
  * Sheets and towels: from the supply closet, off a bed, and out of the washer.

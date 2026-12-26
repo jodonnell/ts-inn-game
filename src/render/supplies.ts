@@ -10,7 +10,7 @@ import {
   WALNUT,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * The supply closet's open shelves, against the wall at the north of their area, and

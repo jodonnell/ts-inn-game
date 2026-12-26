@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
-import type { Action } from "@/src/session/devices"
+import type { Action } from "@/src/shared/session/devices"
 import { CONFIG } from "@/src/sim/config"
 import { LYLE } from "@/src/sim/hiring"
 import { askedOf } from "@/src/sim/report"

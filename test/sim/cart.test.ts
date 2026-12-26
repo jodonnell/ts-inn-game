@@ -4,7 +4,7 @@ import { stateOf } from "@/src/sim/check"
 import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import {

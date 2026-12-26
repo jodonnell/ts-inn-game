@@ -2,7 +2,7 @@ import lengths from "@/assets/music/morning.json"
 import heard from "@/assets/music/snores.json"
 import { CONFIG } from "@/src/sim/config"
 import { type Leaving } from "@/src/sim/morningAfter"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { SNORE_SECONDS, SNORES_EVERY } from "@/src/sim/morningPlan"
 
 /*

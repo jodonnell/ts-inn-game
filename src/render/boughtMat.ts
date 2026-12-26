@@ -2,7 +2,7 @@ import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { RUG_HEIGHT, rugShapes } from "./rugs"
-import { join, type Area } from "./shapes"
+import { join, type Area } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

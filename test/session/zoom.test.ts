@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { createControls } from "@/src/session/controls"
-import type { Action } from "@/src/session/devices"
+import type { Action } from "@/src/shared/session/devices"
 import { createZoom } from "@/src/session/zoom"
 
 const press = (

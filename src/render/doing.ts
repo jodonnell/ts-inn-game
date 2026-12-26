@@ -46,7 +46,7 @@ import { sweptAt } from "./cobwebs"
 import { FEEDS_FROM, PLUNGES_FROM, SWEEPS_FROM } from "./jobPoses"
 import type { PoseName } from "./poses"
 import { distance } from "./smoothing"
-import type { Side } from "./stance"
+import type { Side } from "@/src/shared/render/stance"
 import { stoveDoorOf } from "./stove"
 import { bowlOf } from "./ring"
 import {

@@ -1,7 +1,7 @@
 import { dayOf, MINUTES_PER_DAY } from "./clock"
 import type { Config } from "./config"
 import type { TimeRange } from "./config/ranges"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import type { GameState, Kitchen, Troubles } from "./state"
 import { forecastFor, rainOn } from "./weather"
 import type { World } from "./world"

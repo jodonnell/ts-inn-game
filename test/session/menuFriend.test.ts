@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createToken } from "@/src/net/rooms"
+import { createToken } from "@/src/shared/net/rooms"
 import { joinRoom, type RoomView } from "./ofInn"
 import { readSave, writeSave } from "@/src/save/format"
 import * as swap from "@/src/save/swap"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { PLAYERS } from "@/src/session/together"
+import { PLAYERS } from "@/src/shared/session/together"
 import {
   net,
   stops,

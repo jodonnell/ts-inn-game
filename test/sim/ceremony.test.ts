@@ -6,7 +6,7 @@ import {
   paidOn,
 } from "@/src/sim/ceremony"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { askedOf } from "@/src/sim/report"
 import type { GameState, Payment } from "@/src/sim/state"
 import { quietInn as inn } from "../quietInn"

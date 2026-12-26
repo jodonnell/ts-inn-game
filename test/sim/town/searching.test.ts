@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { FOUND, LOOT, takenUp } from "@/src/sim/town/gives"
 import { NIGHT } from "@/src/sim/town/numbers"
 import { TILE, type LootId } from "@/src/sim/town/place"

@@ -1,5 +1,9 @@
 import { Vector3, type BufferGeometry } from "three"
-import { createCamera, flatten, HIDDEN_PER_HEIGHT } from "./camera"
+import {
+  createCamera,
+  flatten,
+  HIDDEN_PER_HEIGHT,
+} from "@/src/shared/render/camera"
 
 /*
  * The outline of a thing as the camera sees it, worked out once: the camera never

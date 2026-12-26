@@ -64,7 +64,7 @@ import { luggageShape } from "./luggage"
 import type { Hooks } from "./keyViews"
 import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
-import { toSpace } from "./space"
+import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import { workedOut, type Stage } from "./stage"
 

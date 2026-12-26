@@ -1,16 +1,16 @@
 import { afterAll, describe, expect, it, vi } from "vitest"
 import { Box3, Mesh, Vector3, type ShaderMaterial, type Texture } from "three"
-import { flatten } from "@/src/render/camera"
+import { flatten } from "@/src/shared/render/camera"
 import type { Frame } from "@/src/render/frame"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { bedOf } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { towelsOf } from "../sim/towelsOf"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const begun = createGame(world, { seed: 1, players: [] })
 const inMiddleOf = (room: string) => middleOf(world.rooms[room].floors[0])

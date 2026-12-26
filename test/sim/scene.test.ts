@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { clockAt, playStepAt } from "@/src/sim/clock"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import {

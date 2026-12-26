@@ -10,8 +10,8 @@ import {
 } from "three"
 import type { Rect } from "@/src/shared/sim/places"
 import type { DrawnArena, ThingKind } from "@/src/sim/yard/arena"
-import { lump } from "../bodies"
-import { readyMesh, SHADED } from "../readyMesh"
+import { lump } from "@/src/shared/render/bodies"
+import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import {
   block,
   cover,
@@ -24,7 +24,7 @@ import {
   surface,
   varnished,
   type Area,
-} from "../shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * A yard at night: its ground, its fence, what stands in it, the front of the inn along its

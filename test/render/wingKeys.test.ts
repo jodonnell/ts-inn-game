@@ -3,7 +3,7 @@ import { createInnScene } from "@/src/render/innScene"
 import { KEY_COLORS, numberOf } from "@/src/render/keys"
 import { CONFIG } from "@/src/sim/config"
 import { grownInn, grownState, wing } from "../sim/grownInn"
-import { isInSight, shownIn } from "./looking"
+import { isInSight, shownIn } from "../shared/render/looking"
 import { spotOf } from "./shownInn"
 import { still } from "./still"
 

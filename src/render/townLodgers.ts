@@ -1,9 +1,9 @@
 import type { BufferGeometry } from "three"
-import { lump, withCoat } from "./bodies"
-import { longCoat, scratchyBrow, softBrow } from "./clothes"
-import { brows, type Head, type HeadLook } from "./heads"
+import { lump, withCoat } from "@/src/shared/render/bodies"
+import { longCoat, scratchyBrow, softBrow } from "@/src/shared/render/clothes"
+import { brows, type Head, type HeadLook } from "@/src/shared/render/heads"
 import type { Lodger } from "./lodgers"
-import { spindle } from "./shapes"
+import { spindle } from "@/src/shared/render/shapes"
 
 /*
  * People from the town, in the order of `bar.town.looks` in the config. They come in for a

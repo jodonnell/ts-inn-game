@@ -1,11 +1,11 @@
 import type { Guest } from "@/src/sim/state"
 import { isAtWork } from "@/src/sim/stays"
 import type { Deed } from "./doing"
-import { nearing, smooth } from "./easing"
+import { nearing, smooth } from "@/src/shared/render/easing"
 import type { Equipped } from "./figurePool"
 import { CARRYING, CUP_AT, isSippingAt, LIFT_CUP, withCup } from "./holding"
 import { mixParts } from "./limbs"
-import type { Stance } from "./stance"
+import type { Stance } from "@/src/shared/render/stance"
 
 /*
  * The laptop and the cup of coffee that guests go about and sit in the lobby with, and the

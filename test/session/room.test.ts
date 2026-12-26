@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { VERSION } from "@/src/net/hello"
-import { createToken } from "@/src/net/rooms"
+import { VERSION } from "@/src/shared/net/hello"
+import { createToken } from "@/src/shared/net/rooms"
 import { hostRoom, joinRoom, type RoomView, type SavedGame } from "./ofInn"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { createFakeNetwork } from "../net/fakeNetwork"
+import { createFakeNetwork } from "../shared/net/fakeNetwork"
 
 /*
  * Rooms over the real transport for two computers, on a network in memory.

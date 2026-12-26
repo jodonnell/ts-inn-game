@@ -10,7 +10,7 @@ import {
   where,
   whole,
   type Is,
-} from "../check/is"
+} from "@/src/shared/sim/is"
 import { isGear, isMind } from "../raid/check"
 import type { Point } from "@/src/shared/sim/places"
 import { ARENA_IDS, wavesIn } from "./arena"

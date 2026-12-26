@@ -11,7 +11,7 @@ import {
   trayOf,
   traysLeft,
 } from "@/src/sim/cooking"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { coursesOf } from "@/src/sim/recipes"
 import { innWorld as world } from "@/src/sim/rooms"

@@ -10,35 +10,35 @@ import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
 import { createWords } from "@/src/ui/words"
 import { LOCALES } from "@/src/shared/ui/locale"
-import { createWindowTransport } from "@/src/net/windows"
+import { createWindowTransport } from "@/src/shared/net/windows"
 import { gameRules } from "@/src/game/session/rules"
-import { startSeat, type SeatView } from "@/src/session/seat"
+import { startSeat, type SeatView } from "@/src/shared/session/seat"
 import { writeSave } from "@/src/save/format"
 import { isBarOpen } from "@/src/sim/bar"
 import { isTruckToCome } from "@/src/sim/garbage"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { asleepAt } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import type { WholeState } from "@/src/game/sim/state"
 import { tick } from "@/src/game/sim/tick"
 import { middleOf } from "@/src/shared/sim/places"
-import { PUBLIC_BROKER } from "@/src/net/broker"
-import { createToken } from "@/src/net/rooms"
+import { PUBLIC_BROKER } from "@/src/shared/net/broker"
+import { createToken } from "@/src/shared/net/rooms"
 import {
   hostRoom,
   joinRoom,
   type Room,
   type RoomView,
-} from "@/src/session/room"
-import { createFakeChannels } from "./net/fakeChannel"
-import { createFakeNetwork } from "./net/fakeNetwork"
-import "./render/ownArrays"
-import { FakeRenderer } from "./render/fakeRenderer"
-import { Howl, Howler, resetHowler } from "./ui/fakeHowler"
+} from "@/src/shared/session/room"
+import { createFakeChannels } from "./shared/net/fakeChannel"
+import { createFakeNetwork } from "./shared/net/fakeNetwork"
+import "./shared/render/ownArrays"
+import { FakeRenderer } from "./shared/render/fakeRenderer"
+import { Howl, Howler, resetHowler } from "./shared/ui/fakeHowler"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
-vi.mock("howler", () => import("./ui/fakeHowler"))
+vi.mock("howler", () => import("./shared/ui/fakeHowler"))
 
 const network = vi.hoisted(() => ({
   now: null as ReturnType<typeof createFakeNetwork> | null,
@@ -72,8 +72,8 @@ vi.mock("@/src/ui/music", () => ({
 
 /** Whether floors and walls are painted ahead, which takes most of a second. */
 const paint = vi.hoisted(() => ({ ahead: 0 }))
-vi.mock("@/src/render/patterns", async (original) => ({
-  ...(await original<typeof import("@/src/render/patterns")>()),
+vi.mock("@/src/shared/render/patterns", async (original) => ({
+  ...(await original<typeof import("@/src/shared/render/patterns")>()),
   paintAhead: () => void (paint.ahead += 1),
 }))
 
@@ -121,7 +121,7 @@ vi.mock("@/src/ui/jukebox", () => ({
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
-  WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
+  WebGLRenderer: (await import("./shared/render/fakeRenderer")).FakeRenderer,
 }))
 
 /**

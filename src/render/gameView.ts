@@ -8,10 +8,10 @@ import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
-import { aimCamera, createCamera, type View } from "./camera"
+import { aimCamera, createCamera, type View } from "@/src/shared/render/camera"
 import { createCloseUp, talkIn } from "./closeUp"
 import type { IsRung } from "./deskBell"
-import { createFinish, EXPOSURE } from "./finish"
+import { createFinish, EXPOSURE } from "@/src/shared/render/finish"
 import type { Frame } from "./frame"
 import {
   createInnScene,
@@ -28,7 +28,7 @@ import {
   PLAINEST,
   QUALITY_STEPS,
   pixelRatioFor,
-} from "./quality"
+} from "@/src/shared/render/quality"
 import {
   bangedAt,
   createGlide,

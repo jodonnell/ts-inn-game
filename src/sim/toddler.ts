@@ -9,7 +9,7 @@ import { doorOf, isBarred, isInDoorway } from "./doors"
 import { isBusy } from "./minding"
 import { withPatch } from "./mud"
 import { canShoutFromRoom } from "./outage"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import {
   FAR_PER_TILE,
   floorOf,

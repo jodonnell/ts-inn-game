@@ -3,12 +3,12 @@ import { Box3, type Object3D } from "three"
 import { RING } from "@/src/render/deskPhone"
 import { TOPS } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf } from "@/src/sim/world"
-import { isInSight, shownIn } from "./looking"
+import { isInSight, shownIn } from "../shared/render/looking"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())

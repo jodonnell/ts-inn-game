@@ -12,7 +12,7 @@ import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createMouse, makeMouseShape, makeTrevorShape } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
-import { makeReady, SHADED } from "./readyMesh"
+import { makeReady, SHADED } from "@/src/shared/render/readyMesh"
 import { distance } from "./smoothing"
 import type { Here, Stage } from "./stage"
 

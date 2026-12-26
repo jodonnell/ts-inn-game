@@ -1,6 +1,6 @@
-import type { Rules } from "@/src/session/rules"
+import type { Rules } from "@/src/shared/session/rules"
 import type { AnyState } from "@/src/shared/sim/state"
-import { inputOf, PLAIN_INPUT } from "@/src/sim/input"
+import { inputOf, PLAIN_INPUT } from "@/src/shared/sim/input"
 
 /*
  * The smallest game there can be, for tests of what runs and sends a game and knows none:

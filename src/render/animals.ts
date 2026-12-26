@@ -1,5 +1,5 @@
 import { Bone, BufferAttribute, BufferGeometry, Color, Vector3 } from "three"
-import { paint, type Corner3 } from "./shapes"
+import { paint, type Corner3 } from "@/src/shared/render/shapes"
 
 /*
  * What the animals are made with: smooth shapes, and a single mesh that bends

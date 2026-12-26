@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { isHeldBy } from "./loose"
-import { numberIn, randomBelow, seedRandom } from "./random"
+import { numberIn, randomBelow, seedRandom } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 
 /*

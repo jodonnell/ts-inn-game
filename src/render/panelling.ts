@@ -5,7 +5,7 @@ import { areaOf, overlap } from "./areas"
 import { barePatchShapes } from "./barePatches"
 import type { Condition } from "./condition"
 import { panelsAlong, stretches, type Span } from "./layout"
-import type { Pattern } from "./patterns"
+import type { Pattern } from "@/src/shared/render/patterns"
 import {
   block,
   cover,
@@ -14,7 +14,7 @@ import {
   raised,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { WALL_HEIGHT } from "./view"
 import {
   archOf,

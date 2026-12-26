@@ -7,10 +7,10 @@ import { playStepAt } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { rainIn } from "@/src/sim/storm"
 import type { OnWall } from "@/src/sim/world"
-import { lerp, smooth } from "./easing"
+import { lerp, smooth } from "@/src/shared/render/easing"
 import { secondsOf, type Frame } from "./frame"
 import { gustsOf } from "./leaves"
-import { changeShader, replaceIn } from "./shaders"
+import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 
 /*
  * The draught of an old house, in which curtains stir a little: more in a storm, and most

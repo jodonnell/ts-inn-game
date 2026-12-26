@@ -1,6 +1,6 @@
-import type { Transport } from "@/src/net/connection"
-import type { Moment } from "@/src/net/messages"
-import { codeInLink, readCode } from "@/src/net/rooms"
+import type { Transport } from "@/src/shared/net/connection"
+import type { Moment } from "@/src/shared/net/messages"
+import { codeInLink, readCode } from "@/src/shared/net/rooms"
 import {
   readSaveCode,
   writeSaveCode,
@@ -11,14 +11,14 @@ import { readSaveFile } from "@/src/save/file"
 import type { ReadSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
 import { swapPlayers } from "@/src/save/swap"
-import type { InputSource } from "./devices"
-import type { Rules } from "./rules"
+import type { InputSource } from "@/src/shared/session/devices"
+import type { Rules } from "@/src/shared/session/rules"
 import type { GameState } from "@/src/sim/state"
 import { createAutosave, type Autosave } from "./autosave"
-import type { Seat } from "./claimSeat"
+import type { Seat } from "@/src/shared/session/claimSeat"
 import type { Game } from "./game"
-import { createLocalGame } from "./localGame"
-import type { Memory } from "./memory"
+import { createLocalGame } from "@/src/shared/session/localGame"
+import type { Memory } from "@/src/shared/session/memory"
 import {
   hostRoom,
   joinRoom,
@@ -26,8 +26,8 @@ import {
   type Room,
   type RoomView as RoomViewOf,
   type SavedGame as SavedGameOf,
-} from "./room"
-import { PLAYERS } from "./together"
+} from "@/src/shared/session/room"
+import { PLAYERS } from "@/src/shared/session/together"
 
 type RoomView = RoomViewOf<GameState>
 type SavedGame = SavedGameOf<GameState>

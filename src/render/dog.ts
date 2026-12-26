@@ -6,11 +6,11 @@ import {
   type SkinnedMesh,
 } from "three"
 import { goingWith, jointAt, lying, tint } from "./animals"
-import { bendable } from "./bendable"
-import { lump } from "./bodies"
-import { smooth } from "./easing"
-import { cover, join, mixed, rod } from "./shapes"
-import { SIDES, signOf, type Side } from "./stance"
+import { bendable } from "@/src/shared/render/bendable"
+import { lump } from "@/src/shared/render/bodies"
+import { smooth } from "@/src/shared/render/easing"
+import { cover, join, mixed, rod } from "@/src/shared/render/shapes"
+import { SIDES, signOf, type Side } from "@/src/shared/render/stance"
 
 /*
  * An enormous dog, of the kind that comes with a barrel: brown and white, all fur and

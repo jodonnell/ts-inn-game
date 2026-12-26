@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import { isUnaware } from "@/src/sim/raid/moods"
 import { RAID } from "@/src/sim/raid/numbers"
 import { STREET } from "@/src/sim/town/street"

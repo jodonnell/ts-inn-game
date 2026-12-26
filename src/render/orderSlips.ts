@@ -15,7 +15,7 @@ import {
   type Ordered,
 } from "./dishDrawings"
 import { FIGURES } from "./keys"
-import { join, varnished, block, type Corner } from "./shapes"
+import { join, varnished, block, type Corner } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

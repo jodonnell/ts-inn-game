@@ -10,7 +10,7 @@ import {
   ShaderMaterial,
   Vector2,
 } from "three"
-import { join, type Corner, type Corner3 } from "./shapes"
+import { join, type Corner, type Corner3 } from "@/src/shared/render/shapes"
 
 /*
  * A small lamp on the front of a machine while it is on: its colour is as full in a dark

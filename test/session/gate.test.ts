@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest"
-import { createGate } from "@/src/session/gate"
-import { NO_INPUT } from "@/src/sim/input"
+import { createGate } from "@/src/shared/session/gate"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { told } from "./told"
 
 const walk = { ...NO_INPUT, moveX: 1 } as const

@@ -3,7 +3,7 @@ import { innWorld } from "@/src/sim/rooms"
 import type { World } from "@/src/sim/world"
 import { worldOf } from "@/src/sim/wings"
 import type { GameState } from "@/src/sim/state"
-import { isToken } from "@/src/sim/token"
+import { isToken } from "@/src/shared/sim/token"
 import { placedByRoom, placedInInn } from "./byRoom"
 import { withNewAnswers } from "./oldAnswers"
 

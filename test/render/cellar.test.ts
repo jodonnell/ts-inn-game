@@ -10,7 +10,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import { middleOf } from "@/src/sim/world"
 import { at as clockTo, DAY, HOUR } from "../sim/saturday"
-import { coversOf, createSight, seenAt } from "./looking"
+import { coversOf, createSight, seenAt } from "../shared/render/looking"
 import { at, game, sceneOf } from "./shownInn"
 
 /*

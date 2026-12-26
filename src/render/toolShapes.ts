@@ -10,7 +10,7 @@ import {
   spindle,
   varnished,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { PLUNGER } from "./signs"
 import type { ToolShapes } from "./tools"
 

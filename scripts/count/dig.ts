@@ -1,5 +1,5 @@
 import type { Config } from "@/src/sim/config"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import type { Interactions } from "@/src/sim/interaction"
 import { junkOf } from "@/src/sim/junk"
 import { isClosed } from "@/src/sim/openRooms"

@@ -5,7 +5,7 @@ import type { GameState } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { DUG } from "../sim/dug"
 import { at, DAY, HOUR } from "../sim/saturday"
-import { isSeeThrough, shownIn } from "./looking"
+import { isSeeThrough, shownIn } from "../shared/render/looking"
 import { builtOnce, game } from "./shownInn"
 
 /* The other door of the cellar as it is drawn: see src/render/stuckDoor.ts. */

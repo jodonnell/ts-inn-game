@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { heightOf, listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import {
+  heightOf,
+  listenTo,
+  loudnessOf,
+  RATE,
+  sharpnessOf,
+} from "../shared/ui/listening"
 
 /*
  * A mouse as scripts/make-mouse.mjs makes it: its squeak, and its tiny running feet.

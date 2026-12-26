@@ -1,6 +1,14 @@
 import type { BufferGeometry } from "three"
 import type { Glass } from "@/src/sim/state"
-import { BRASS, block, glazed, join, polished, rod, spindle } from "./shapes"
+import {
+  BRASS,
+  block,
+  glazed,
+  join,
+  polished,
+  rod,
+  spindle,
+} from "@/src/shared/render/shapes"
 
 /*
  * The glasses of the bar, each of the shape that goes with its drink: they are to be told

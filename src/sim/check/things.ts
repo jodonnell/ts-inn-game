@@ -51,7 +51,7 @@ import {
   isStep,
   isTrue,
   idsOf,
-} from "./is"
+} from "@/src/shared/sim/is"
 import { placesIn, isPerson } from "./places"
 
 /** Whether there is only in a pan what burns in it. */

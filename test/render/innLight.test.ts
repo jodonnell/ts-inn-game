@@ -15,8 +15,8 @@ import {
   type Scene,
   type Vector4,
 } from "three"
-import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
-import { toSpace } from "@/src/render/space"
+import { PLAINEST, QUALITY_STEPS } from "@/src/shared/render/quality"
+import { toSpace } from "@/src/shared/render/space"
 import { openingOf, lampSpots } from "@/src/render/windowsAndLamps"
 import { stepsIn } from "@/src/sim/clock"
 import { COLD } from "@/src/sim/cold"
@@ -27,7 +27,7 @@ import type { GameState } from "@/src/sim/state"
 import { sceneStrikes } from "@/src/sim/scene"
 import { strikesOf } from "@/src/sim/storm"
 import { roomAt, type Place } from "@/src/sim/world"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import {
   game,
   hall,

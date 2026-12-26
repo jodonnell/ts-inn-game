@@ -3,9 +3,9 @@ import type { Config } from "@/src/sim/config"
 import { matsIn, nappersAt } from "@/src/sim/naps"
 import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
-import { readyMesh, SHADED } from "./readyMesh"
-import { block, join } from "./shapes"
-import { toSpace } from "./space"
+import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
+import { block, join } from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
 import type { Here } from "./stage"
 
 /*

@@ -1,7 +1,7 @@
 import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { levelAt, minutesWithin } from "./meters"
-import { numberIn } from "./random"
+import { numberIn } from "@/src/shared/sim/random"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 

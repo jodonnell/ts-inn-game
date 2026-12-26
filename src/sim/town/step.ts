@@ -1,7 +1,7 @@
 import { isNight, onlyAway } from "../bedtime"
 import { minutesIntoDay, timeOf } from "../clock"
 import type { Config } from "../config"
-import { inputOf, type Inputs } from "../input"
+import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import type { Player } from "../state"
 import type { WholeState } from "@/src/game/sim/state"
 import { isInStreet, type World } from "../world"

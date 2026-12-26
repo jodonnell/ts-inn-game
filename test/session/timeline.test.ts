@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest"
-import { createTimeline, type Timeline } from "@/src/session/timeline"
+import { createTimeline, type Timeline } from "@/src/shared/session/timeline"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 

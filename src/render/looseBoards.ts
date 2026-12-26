@@ -2,7 +2,14 @@ import type { BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import type { LooseBoard } from "@/src/sim/disrepair"
 import { areaOf, inset, rectangle } from "./areas"
-import { block, cover, flat, surface, type Area, type Corner } from "./shapes"
+import {
+  block,
+  cover,
+  flat,
+  surface,
+  type Area,
+  type Corner,
+} from "@/src/shared/render/shapes"
 
 /*
  * What is wrong with the boards of an old floor, as it is drawn: some have come loose, or

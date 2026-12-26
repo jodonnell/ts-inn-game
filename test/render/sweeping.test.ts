@@ -8,7 +8,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { createStage, standsFor, watch } from "./atWork"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { allDone } from "../sim/allDone"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG

@@ -82,7 +82,7 @@ import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
 import { findRoom, middleOf, roomAt, type World } from "../world"
-import { idsOf } from "./is"
+import { idsOf } from "@/src/shared/sim/is"
 import { isOutForMouse } from "./likely"
 
 /*

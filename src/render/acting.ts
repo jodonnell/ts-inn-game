@@ -1,9 +1,14 @@
-import { nearing, smooth } from "./easing"
-import { SIDES, standing, type OwnSpot, type Side } from "./stance"
-import type { Stance } from "./stance"
+import { nearing, smooth } from "@/src/shared/render/easing"
+import {
+  SIDES,
+  standing,
+  type OwnSpot,
+  type Side,
+} from "@/src/shared/render/stance"
+import type { Stance } from "@/src/shared/render/stance"
 import { armTo, armTowards, mixParts, mixSides, type Moment } from "./limbs"
 import { poseAt, type PoseName } from "./poses"
-import { strideOf, walkAt } from "./stride"
+import { strideOf, walkAt } from "@/src/shared/render/stride"
 
 /*
  * How people go from one pose to another. Poses run into one another, but

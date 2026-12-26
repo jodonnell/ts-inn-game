@@ -12,7 +12,7 @@ import { isBusy, isLooking } from "./minding"
 import { nearestSays } from "./mouseOut"
 import { isClosed } from "./openRooms"
 import { called, stepScene } from "./panic"
-import { randomBelow } from "./random"
+import { randomBelow } from "@/src/shared/sim/random"
 import { hasRun } from "./running"
 import {
   FAR_PER_TILE,

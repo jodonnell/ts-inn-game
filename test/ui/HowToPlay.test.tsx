@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest"
 import { act, cleanup, render, screen } from "@testing-library/react"
-import { HowToPlay } from "@/src/ui/HowToPlay"
+import { HowToPlay } from "@/src/shared/ui/HowToPlay"
 import { createWords } from "@/src/ui/words"
 
 afterEach(() => {

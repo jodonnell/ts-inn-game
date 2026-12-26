@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { numberIn } from "./random"
+import { numberIn } from "@/src/shared/sim/random"
 import { isInReach } from "./reach"
 import type { GameState } from "./state"
 import { middleOf, roomAt, type Place, type World } from "./world"

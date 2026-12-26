@@ -13,7 +13,7 @@ import {
   where,
   whole,
   type Is,
-} from "../check/is"
+} from "@/src/shared/sim/is"
 import { FOUND } from "./gives"
 import type { LootId } from "./place"
 import type { Bag, Freed, Night } from "./state"

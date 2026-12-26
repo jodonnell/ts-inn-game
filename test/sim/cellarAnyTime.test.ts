@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { stockOf } from "@/src/sim/junk"
 import { isPowerOut } from "@/src/sim/power"
 import { askedOf } from "@/src/sim/report"

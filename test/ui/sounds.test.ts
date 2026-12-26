@@ -4,10 +4,10 @@ import { CALLS } from "@/src/session/outdoors"
 import { GOOSE_CALLS } from "@/src/session/sounds/animals"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "@/src/ui/voice"
-import { listenTo, loudnessOf } from "./listening"
-import { FakeContext, Howl, Howler, resetHowler } from "./fakeHowler"
+import { listenTo, loudnessOf } from "../shared/ui/listening"
+import { FakeContext, Howl, Howler, resetHowler } from "../shared/ui/fakeHowler"
 
-vi.mock("howler", () => import("./fakeHowler"))
+vi.mock("howler", () => import("../shared/ui/fakeHowler"))
 
 describe("createSounds", () => {
   let sounds: Sounds

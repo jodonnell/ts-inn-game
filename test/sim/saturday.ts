@@ -1,7 +1,7 @@
 import { wayToBed } from "@/src/sim/beds"
 import { dayOf, minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"

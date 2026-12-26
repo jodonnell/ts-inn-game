@@ -11,11 +11,11 @@ import { isPowerOut } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
 import type { Junk } from "@/src/sim/world"
 import { areaOf } from "./areas"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { secondsOf, type Frame } from "./frame"
 import { junkShape, splinter, SPLINTERS, STAGES } from "./junkShapes"
 import { createPatchwork } from "./patchwork"
-import { makeReady } from "./readyMesh"
+import { makeReady } from "@/src/shared/render/readyMesh"
 import type { Stage } from "./stage"
 
 /*

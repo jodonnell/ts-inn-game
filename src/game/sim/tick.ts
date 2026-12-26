@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import { tick as tickInn } from "@/src/sim/tick"
 import { stepTown } from "@/src/sim/town/step"
 import { stepYard } from "@/src/sim/town/stepYard"

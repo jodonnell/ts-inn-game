@@ -1,8 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest"
 import { createPlaceAudio } from "@/src/ui/town/placeAudio"
-import { Howl, resetHowler } from "../fakeHowler"
+import { Howl, resetHowler } from "../../shared/ui/fakeHowler"
 
-vi.mock("howler", () => import("../fakeHowler"))
+vi.mock("howler", () => import("../../shared/ui/fakeHowler"))
 beforeEach(() => resetHowler())
 
 const HERE = { x: 32_000, z: 0 }

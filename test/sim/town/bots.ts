@@ -1,5 +1,5 @@
 import type { FightInput } from "@/src/sim/yard/input"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import type { FightingInputs, FightingInput } from "@/src/sim/yard/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"

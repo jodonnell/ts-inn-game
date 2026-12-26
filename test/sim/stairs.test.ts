@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { shutDoorsBetween } from "@/src/sim/doors"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { lengthOfWay, walkToGoal } from "@/src/sim/strolling"
 import { tick } from "@/src/sim/tick"

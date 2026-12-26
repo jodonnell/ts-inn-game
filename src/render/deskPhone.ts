@@ -13,8 +13,8 @@ import {
   rod,
   spindle,
   type Corner,
-} from "./shapes"
-import { toSpace } from "./space"
+} from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

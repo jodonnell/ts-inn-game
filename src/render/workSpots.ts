@@ -6,7 +6,7 @@ import { isStuckIn } from "@/src/sim/walking"
 import type { Point, Rect, World } from "@/src/sim/world"
 import { FEEDS_IN, HAMMERS_FROM, PLUNGES_IN } from "./jobPoses"
 import { distance } from "./smoothing"
-import type { Side } from "./stance"
+import type { Side } from "@/src/shared/render/stance"
 
 /*
  * Where people are drawn who work on something, so that they reach it, and two who help

@@ -5,12 +5,12 @@ import type { GameState, Player } from "@/src/sim/state"
 import type { Place, World } from "@/src/sim/world"
 import { mix } from "./acting"
 import { areaOf } from "./areas"
-import { lerp, lerpSpot, smooth } from "./easing"
+import { lerp, lerpSpot, smooth } from "@/src/shared/render/easing"
 import { armTowards, type Moment } from "./limbs"
 import { mixLying, offFeet, type Cover, type InBed, type Lying } from "./lying"
 import { CUT_SECONDS } from "./opening"
 import { poseAt, type PoseName } from "./poses"
-import type { Area } from "./shapes"
+import type { Area } from "@/src/shared/render/shapes"
 import {
   BODY,
   HEAD,
@@ -18,7 +18,7 @@ import {
   type Leg,
   type OwnSpot,
   type Stance,
-} from "./stance"
+} from "@/src/shared/render/stance"
 
 /*
  * The manager in bed in the opening scene, and a second player on the daybed:

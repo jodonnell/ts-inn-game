@@ -1,7 +1,7 @@
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import type { GameState, OtherLobby } from "@/src/sim/state"
 import { isAsked } from "@/src/sim/talking"
 import type { Place } from "@/src/sim/world"

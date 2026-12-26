@@ -2,7 +2,7 @@ import { bedOf, offOf, wayToBed } from "./beds"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { passageTowards } from "./doors"
-import { deal, seedRandom } from "./random"
+import { deal, seedRandom } from "@/src/shared/sim/random"
 import { lineSteps } from "./speech"
 import { insideFrontDoor, roundThings, widerBy } from "./ways"
 import {

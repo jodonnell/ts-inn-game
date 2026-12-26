@@ -1,6 +1,6 @@
-import { lump } from "./bodies"
-import { join, rod } from "./shapes"
-import { SIDES, signOf } from "./stance"
+import { lump } from "@/src/shared/render/bodies"
+import { join, rod } from "@/src/shared/render/shapes"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /*
  * The hen that walks in on some later days, larger than life so that she is seen at once,

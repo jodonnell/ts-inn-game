@@ -33,9 +33,9 @@ import {
   setOf,
   where,
   whole,
-} from "./is"
+} from "@/src/shared/sim/is"
 import { isSaid, placesIn } from "./places"
-import type { Is } from "./is"
+import type { Is } from "@/src/shared/sim/is"
 
 /** One of these words. */
 const oneOf =

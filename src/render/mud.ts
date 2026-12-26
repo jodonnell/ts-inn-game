@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import type { Rect } from "@/src/sim/world"
 import { middleOf } from "./areas"
 import { RUG_HEIGHT } from "./rugs"
@@ -11,7 +11,7 @@ import {
   type Area,
   type Corner,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * The mud that guests bring in, with the prints of their shoes in it, and the water of a

@@ -37,7 +37,7 @@ import {
   type LightsNow,
 } from "./powerCut"
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
-import { toSpace, type SpacePoint } from "./space"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { workedOut, type Stage } from "./stage"
 import { flashAt, inStorm, litBy, underground } from "./storm"
 import { stoveDoorOf } from "./stove"

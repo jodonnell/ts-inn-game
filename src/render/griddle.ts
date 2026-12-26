@@ -7,12 +7,12 @@ import {
   type Vector3Like,
 } from "three"
 import { stageOf } from "@/src/sim/cooking"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { drawSome, type Several } from "./dishes"
 import { secondsOf, type Frame } from "./frame"
 import { cooksAfter, puffsOver, secondsOn, wobbleAt, type Cooks } from "./cooks"
 import { createPuffs } from "./puffs"
-import { ball, join, spindle } from "./shapes"
+import { ball, join, spindle } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

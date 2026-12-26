@@ -8,8 +8,8 @@ import {
   Vector3,
   type Scene,
 } from "three"
-import { JOINTS } from "@/src/render/figures"
-import { toSpace } from "@/src/render/space"
+import { JOINTS } from "@/src/shared/render/figures"
+import { toSpace } from "@/src/shared/render/space"
 import { LOW_WALL_HEIGHT } from "@/src/render/walls"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { minutesAt } from "@/src/sim/clock"
@@ -17,7 +17,12 @@ import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
-import { createSight, isInSight, seenAt, shownIn } from "./looking"
+import {
+  createSight,
+  isInSight,
+  seenAt,
+  shownIn,
+} from "../shared/render/looking"
 import { towelsOf } from "../sim/towelsOf"
 import {
   at,

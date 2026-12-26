@@ -1,12 +1,16 @@
 import { useRef } from "react"
-import type { Moment } from "@/src/net/messages"
+import type { Moment } from "@/src/shared/net/messages"
 import type { Controls } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import { FriendScreen, JoinScreen, Sheet } from "./FriendScreens"
-import { FullScreen } from "./FullScreen"
+import { FullScreen } from "@/src/shared/ui/FullScreen"
 import { GAME_NAME } from "./gameName"
-import { HowToPlay } from "./HowToPlay"
-import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
+import { HowToPlay } from "@/src/shared/ui/HowToPlay"
+import {
+  ONE_PRESS,
+  useMenuKeys,
+  useScreenFocus,
+} from "@/src/shared/ui/menuKeys"
 import { RoomScreen } from "./RoomScreen"
 import { BringInScreen, CodeScreen } from "./SaveCodeScreens"
 import { When } from "./When"

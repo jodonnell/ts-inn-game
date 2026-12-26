@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, vi } from "vitest"
-import { createMemory } from "@/src/session/memory"
+import { createMemory } from "@/src/shared/session/memory"
 import type { MenuView } from "@/src/session/menu"
 import { createMenu } from "./ofInn"
 import { hostRoom, type RoomView, type SavedGame } from "./ofInn"
-import { NO_INPUT } from "@/src/sim/input"
-import { createFakeNetwork } from "../net/fakeNetwork"
+import { NO_INPUT } from "@/src/shared/sim/input"
+import { createFakeNetwork } from "../shared/net/fakeNetwork"
 
 /*
  * The menu with a network that is only made up, for tests of what it does.

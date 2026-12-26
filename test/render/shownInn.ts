@@ -6,7 +6,7 @@ import {
   type RoomNames,
 } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"

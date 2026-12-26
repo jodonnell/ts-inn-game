@@ -13,7 +13,7 @@ import {
   type Work,
 } from "./jobs"
 import { isOut } from "./outings"
-import { randomBelow, seedRandom } from "./random"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { shared } from "./shared"
 import { isAsleep } from "./beds"
 import { isTalkedTo } from "./standing"

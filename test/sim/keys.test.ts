@@ -5,9 +5,9 @@ import {
   type Direction,
   type Inputs,
   type PlayerInput,
-} from "@/src/sim/input"
+} from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { randomBelow, seedRandom } from "@/src/sim/random"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Keys } from "@/src/sim/state"
 import { walk } from "@/src/sim/walking"

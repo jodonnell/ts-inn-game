@@ -1,7 +1,7 @@
 import { foreseeInn } from "@/src/session/foresight"
 import { innRules } from "@/src/session/innRules"
 import { foreseenFrame } from "@/src/session/yard/foresight"
-import type { Rules } from "@/src/session/rules"
+import type { Rules } from "@/src/shared/session/rules"
 import { innWorld } from "@/src/sim/rooms"
 import { stateOf } from "../sim/check"
 import type { WholeState } from "../sim/state"

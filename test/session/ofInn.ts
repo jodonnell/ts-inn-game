@@ -1,10 +1,10 @@
-import * as messages from "@/src/net/messages"
-import * as local from "@/src/session/localGame"
+import * as messages from "@/src/shared/net/messages"
+import * as local from "@/src/shared/session/localGame"
 import * as menu from "@/src/session/menu"
-import * as rooms from "@/src/session/room"
+import * as rooms from "@/src/shared/session/room"
 import { innRules as rules } from "@/src/session/innRules"
-import * as seats from "@/src/session/seat"
-import * as together from "@/src/session/together"
+import * as seats from "@/src/shared/session/seat"
+import * as together from "@/src/shared/session/together"
 import type { GameState } from "@/src/sim/state"
 
 /*

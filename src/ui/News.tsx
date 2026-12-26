@@ -1,5 +1,5 @@
 import type { BobNews } from "./hud/news"
-import type { FriendNews } from "@/src/session/room"
+import type { FriendNews } from "@/src/shared/session/room"
 import { Code, CopyLink } from "./Invite"
 import type { WeddingNews } from "./hud/news"
 import type {

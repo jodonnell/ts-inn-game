@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { PLAYERS } from "@/src/session/seat"
+import { PLAYERS } from "@/src/shared/session/seat"
 import { LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { openingOf } from "@/src/sim/opening"

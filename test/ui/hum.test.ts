@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { TUNE, TUNE_MS } from "@/src/ui/voice"
-import { listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import { listenTo, loudnessOf, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /*
  * The tune that happy guests hum, that scripts/make-hum.mjs makes, a note at a

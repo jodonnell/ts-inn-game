@@ -1,7 +1,7 @@
 import { isNight } from "./bedtime"
 import { dayOf, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { FAR_PER_TILE, floorOf, goAlong, reachedFrom, wayTo } from "./scurrying"
 import type { GameState, Walker } from "./state"
 import {

@@ -1,6 +1,6 @@
 import { timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 
 /*

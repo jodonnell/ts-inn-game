@@ -1,6 +1,6 @@
 import type { CleanerId, Config, ExtraId } from "./config"
 import { daysHeld, holdsOn, turnedOn } from "./extras"
-import { seedRandom } from "./random"
+import { seedRandom } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 import type { Wing, World } from "./world"
 

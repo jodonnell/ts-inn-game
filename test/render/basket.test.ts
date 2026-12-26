@@ -13,7 +13,7 @@ import {
   sceneOf,
   spotOf,
 } from "./shownInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
 const OWNS = { owns: ["basket"] } as const

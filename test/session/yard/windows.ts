@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, vi } from "vitest"
-import type { InputSource } from "@/src/session/devices"
-import { PLAYERS, startSeat, type Seat } from "@/src/session/seat"
+import type { InputSource } from "@/src/shared/session/devices"
+import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
 import { gameRules } from "@/src/game/session/rules"
-import type { SeatView } from "@/src/session/seat"
-import { NO_INPUT } from "@/src/sim/input"
+import type { SeatView } from "@/src/shared/session/seat"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import type { FightingInput } from "@/src/sim/yard/input"
 import type { WholeState } from "@/src/game/sim/state"
-import { createFakeNetwork } from "../../net/fakeNetwork"
+import { createFakeNetwork } from "../../shared/net/fakeNetwork"
 
 /* Two windows play together over a link that takes its time: for tests of what each sees. */
 

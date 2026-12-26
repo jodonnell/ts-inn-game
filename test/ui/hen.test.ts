@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { heightOf, listenTo, RATE } from "./listening"
+import { heightOf, listenTo, RATE } from "../shared/ui/listening"
 
 /*
  * The hen as scripts/make-hen.mjs makes her, and an egg of hers that breaks.

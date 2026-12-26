@@ -9,8 +9,14 @@ import {
 } from "three"
 import type { Night } from "@/src/sim/town/state"
 import type { Looks } from "./looks"
-import { readyMesh, SHADED } from "../readyMesh"
-import { block, BRASS, join, polished, spindle } from "../shapes"
+import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
+import {
+  block,
+  BRASS,
+  join,
+  polished,
+  spindle,
+} from "@/src/shared/render/shapes"
 
 /*
  * What was left out there the last time: a suitcase for each of two who can have lost one, in

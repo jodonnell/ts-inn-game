@@ -14,7 +14,7 @@ import {
   varnished,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { PICTURE_HEIGHT, plungerSign } from "./signs"
 
 /*

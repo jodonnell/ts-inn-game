@@ -3,7 +3,7 @@ import { firstYard } from "@/src/sim/yard/create"
 import { ARENAS, type Arena } from "@/src/sim/yard/arena"
 import type { Fighter, Foe, Yard } from "@/src/sim/yard/state"
 import { stepIn } from "@/src/sim/yard/step"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import type { FightingInputs, FightingInput } from "@/src/sim/yard/input"
 import { YARD } from "@/src/sim/yard/numbers"
 

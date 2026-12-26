@@ -5,7 +5,7 @@ import {
   DynamicDrawUsage,
   MathUtils,
 } from "three"
-import { ball, join } from "./shapes"
+import { ball, join } from "@/src/shared/render/shapes"
 
 /*
  * Two eggs in a pan, from raw to burnt, as one shape for their whites and one for their

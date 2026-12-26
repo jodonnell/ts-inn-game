@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import { doorOf } from "./doors"
 import { isHeldBy, without } from "./loose"
-import { deal, randomBelow } from "./random"
+import { deal, randomBelow } from "@/src/shared/sim/random"
 import type { GameState, Loose } from "./state"
 import { isStuck } from "./walking"
 import { roomAt, type Place, type Rect, type World } from "./world"

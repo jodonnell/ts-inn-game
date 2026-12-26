@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util"
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isInDoorway } from "@/src/sim/doors"
 import { isNear, isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"

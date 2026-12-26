@@ -1,6 +1,13 @@
 import type { BufferGeometry } from "three"
-import { randomFrom } from "@/src/sim/random"
-import { ball, block, cover, join, paint, spindle } from "./shapes"
+import { randomFrom } from "@/src/shared/sim/random"
+import {
+  ball,
+  block,
+  cover,
+  join,
+  paint,
+  spindle,
+} from "@/src/shared/render/shapes"
 import { slice, TOAST } from "./toast"
 
 /*

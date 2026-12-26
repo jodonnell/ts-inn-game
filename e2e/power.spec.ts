@@ -1,4 +1,4 @@
-import { toSpace, type SpacePoint } from "@/src/render/space"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"

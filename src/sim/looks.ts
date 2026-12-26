@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { randomBelow } from "./random"
+import { randomBelow } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 
 /**

@@ -1,7 +1,7 @@
 import { Color } from "three"
 import type { EndingMoment } from "@/src/sim/ending"
 import type { Daylight } from "./daylight"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 
 /*
  * The headlights of who comes in the evening of the first day: see src/sim/ending.ts.

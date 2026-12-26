@@ -23,12 +23,19 @@ import { looseBoardShapes } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
 import { wallBodies, wallFaceShapes, wallFoots, wallShapes } from "./panelling"
 import { createPatchwork } from "./patchwork"
-import type { Pattern } from "./patterns"
-import { readyMesh, SHADED } from "./readyMesh"
+import type { Pattern } from "@/src/shared/render/patterns"
+import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import { rugsOf } from "./rugs"
-import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
+import {
+  block,
+  cover,
+  facingCamera,
+  join,
+  mixed,
+  type Area,
+} from "@/src/shared/render/shapes"
 import { depthOf, descentShapes, maskBelow, stairsShapes } from "./stairs"
-import { createMask } from "./surfaces"
+import { createMask } from "@/src/shared/render/surfaces"
 import { WALL_THICKNESS } from "./view"
 import {
   DOOR,

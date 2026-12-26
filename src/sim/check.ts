@@ -24,7 +24,7 @@ import {
   isMinute,
   isRandom,
   isDay,
-} from "./check/is"
+} from "@/src/shared/sim/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
 import { storiesIn } from "./check/stories"

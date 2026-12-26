@@ -4,8 +4,8 @@ import { toiletOf } from "@/src/sim/jobs"
 import { suiteOf } from "@/src/sim/world"
 import { BOWL } from "./flood"
 import { secondsOf, type Frame } from "./frame"
-import { cover, surface, type Corner } from "./shapes"
-import { toSpace } from "./space"
+import { cover, surface, type Corner } from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

@@ -1,6 +1,6 @@
 import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
-import { numberIn } from "./random"
+import { numberIn } from "@/src/shared/sim/random"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
 import { minutesToWalk } from "./ways"

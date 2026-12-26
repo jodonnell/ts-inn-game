@@ -1,7 +1,7 @@
 import { expect, it } from "vitest"
 import { Color, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three"
 import { nameSign } from "@/src/render/signs"
-import { join } from "@/src/render/shapes"
+import { join } from "@/src/shared/render/shapes"
 import { createWords } from "@/src/ui/words"
 import { LOCALES } from "@/src/shared/ui/locale"
 

@@ -1,6 +1,11 @@
 import { DIALOGUE, type ChoiceId } from "@/src/sim/dialogue"
-import type { Action, InputDevice, InputSource, Presses } from "./devices"
-import type { Direction } from "@/src/sim/input"
+import type {
+  Action,
+  InputDevice,
+  InputSource,
+  Presses,
+} from "@/src/shared/session/devices"
+import type { Direction } from "@/src/shared/sim/input"
 import { isPage, type Asked } from "@/src/sim/report"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]

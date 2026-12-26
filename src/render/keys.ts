@@ -11,7 +11,7 @@ import {
   turnedSouth,
   varnished,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { nailedBoard } from "./barePatches"
 import { nameSign } from "./signs"
 

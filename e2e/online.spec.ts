@@ -1,4 +1,4 @@
-import type { Connection, Status, Transport } from "@/src/net/connection"
+import type { Connection, Status, Transport } from "@/src/shared/net/connection"
 import { expect, type Page } from "@playwright/test"
 import { test as base } from "./helpers/drawing"
 import { stayLocal } from "./helpers/localNetwork"

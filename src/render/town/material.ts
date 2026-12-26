@@ -10,7 +10,7 @@ import {
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from "three"
-import { changeShader, replaceIn } from "../shaders"
+import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 import { HIGHEST, MAPS, type LampMap } from "./lampMap"
 import { CHANNELS, LAYERS, MOST_GLOW } from "./mason"
 import { COVERS } from "./patterns"

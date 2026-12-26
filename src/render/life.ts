@@ -1,5 +1,5 @@
-import { nearing, smooth } from "./easing"
-import type { Stance } from "./stance"
+import { nearing, smooth } from "@/src/shared/render/easing"
+import type { Stance } from "@/src/shared/render/stance"
 
 /*
  * What people do without thinking of it: they blink and breathe, and look round

@@ -11,7 +11,7 @@ import type { GameState } from "@/src/sim/state"
 import { isInside } from "@/src/sim/ways"
 import { KITCHEN } from "../sim/breakfastTime"
 import { idleChef, ordered, play } from "../sim/chefsMorning"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { newShapesIn, still } from "./still"
 
 /* The chef, as he is drawn: see sim/chef.ts. */

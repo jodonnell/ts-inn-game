@@ -1,8 +1,14 @@
 import { Euler, Vector3, type Object3D } from "three"
 import { mix } from "./acting"
-import { lerp, lerpSpot } from "./easing"
+import { lerp, lerpSpot } from "@/src/shared/render/easing"
 import { turnBetween } from "./smoothing"
-import { BODY, HEAD, type Leg, type OwnSpot, type Stance } from "./stance"
+import {
+  BODY,
+  HEAD,
+  type Leg,
+  type OwnSpot,
+  type Stance,
+} from "@/src/shared/render/stance"
 
 /*
  * How people are placed who aren't on their feet: with their hips somewhere in the room,

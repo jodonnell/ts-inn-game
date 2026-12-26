@@ -11,13 +11,18 @@ import { childrenLeftAt, leavingOf } from "@/src/sim/morningAfter"
 import type { GameState } from "@/src/sim/state"
 import { findRoom } from "@/src/sim/world"
 import { LOOKS, makeChild } from "./childShapes"
-import { createFigure, type Figure } from "./figures"
+import { createFigure, type Figure } from "@/src/shared/render/figures"
 import { blowsAt, breathAt, restAt, WHISTLES, type Rest } from "./morningScore"
-import { makeReady, readyMesh, SHADED } from "./readyMesh"
+import { makeReady, readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import { lyingAt } from "./sleeping"
-import { toSpace } from "./space"
-import { signOf, type Arm, type Side, type Stance } from "./stance"
-import { strideOf, walkAt } from "./stride"
+import { toSpace } from "@/src/shared/render/space"
+import {
+  signOf,
+  type Arm,
+  type Side,
+  type Stance,
+} from "@/src/shared/render/stance"
+import { strideOf, walkAt } from "@/src/shared/render/stride"
 import type { ChildLeft } from "@/src/sim/morningPlan"
 import type { Here } from "./stage"
 

@@ -17,7 +17,7 @@ import {
   type Area,
   type Corner,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * What the manager and guests have to sit on.

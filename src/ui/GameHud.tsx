@@ -1,11 +1,15 @@
 import { useLayoutEffect, useMemo, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
-import type { FriendNews } from "@/src/session/room"
+import type { FriendNews } from "@/src/shared/session/room"
 import type { World } from "@/src/sim/world"
 import { Cheated } from "./Cheated"
 import { Conversation } from "./Conversation"
 import { Floating, overManager } from "./Floating"
-import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
+import {
+  GameMenu,
+  useGameMenu,
+  type GameMenuOptions,
+} from "@/src/shared/ui/GameMenu"
 import { Evening } from "./Evening"
 import { createHud, type Hud } from "./hud"
 import { News } from "./News"

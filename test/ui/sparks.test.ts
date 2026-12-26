@@ -1,5 +1,11 @@
 import { expect, it } from "vitest"
-import { beepOf, listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import {
+  beepOf,
+  listenTo,
+  loudnessOf,
+  RATE,
+  sharpnessOf,
+} from "../shared/ui/listening"
 
 /*
  * The sparks, clicks and buzz of an old fuse box that scripts/make-sparks.mjs makes,

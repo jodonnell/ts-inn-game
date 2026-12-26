@@ -2,11 +2,11 @@ import { afterAll, describe, expect, it } from "vitest"
 import { Box3, type Object3D } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { flickerAt } from "@/src/render/powerCut"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Seance } from "@/src/sim/state"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const SECOND = CONFIG.stepsPerSecond
 const inn = createInnScene(innWorld)

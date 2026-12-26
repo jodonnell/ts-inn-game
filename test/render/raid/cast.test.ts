@@ -3,7 +3,7 @@ import { expect, it } from "vitest"
 import { createCast } from "@/src/render/yard/cast"
 import { runner } from "../../sim/yard/play"
 import { TOY_LOOKS } from "../yard/toyLooks"
-import { shadersOf } from "../shadersOf"
+import { shadersOf } from "../../shared/render/shadersOf"
 
 const isDrawn = (each: Object3D | null): boolean =>
   !each || (each.visible && isDrawn(each.parent))

@@ -23,8 +23,8 @@ import { YARD } from "@/src/sim/yard/numbers"
 import { flownTo } from "@/src/sim/yard/shots"
 import type { Foe, Shot, Yard } from "@/src/sim/yard/state"
 import type { Point as Spot } from "@/src/shared/sim/places"
-import { lump } from "../bodies"
-import { flat } from "../shapes"
+import { lump } from "@/src/shared/render/bodies"
+import { flat } from "@/src/shared/render/shapes"
 
 /*
  * All that flies, and what lies on the ground of it: shots, which are small, long and pale,

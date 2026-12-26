@@ -15,26 +15,26 @@ import {
   type Mesh,
   type SkinnedMesh,
 } from "three"
-import { toScreen } from "@/src/render/camera"
-import { JOINTS } from "@/src/render/figures"
+import { toScreen } from "@/src/shared/render/camera"
+import { JOINTS } from "@/src/shared/render/figures"
 import type { Frame } from "@/src/render/frame"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
 import { createGameView, type Picture } from "@/src/render/gameView"
-import { pixelRatioFor } from "@/src/render/quality"
-import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
-import { toSpace } from "@/src/render/space"
+import { pixelRatioFor } from "@/src/shared/render/quality"
+import { PLAINEST, QUALITY_STEPS } from "@/src/shared/render/quality"
+import { toSpace } from "@/src/shared/render/space"
 import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { createWords } from "@/src/ui/words"
-import { FakeRenderer } from "./fakeRenderer"
-import "./ownArrays"
+import { FakeRenderer } from "../shared/render/fakeRenderer"
+import "../shared/render/ownArrays"
 import { still } from "./still"
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
-  WebGLRenderer: (await import("./fakeRenderer")).FakeRenderer,
+  WebGLRenderer: (await import("../shared/render/fakeRenderer")).FakeRenderer,
 }))
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))

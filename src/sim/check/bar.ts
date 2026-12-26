@@ -27,7 +27,7 @@ import {
   where,
   whole,
   type Is,
-} from "./is"
+} from "@/src/shared/sim/is"
 import { isSaid, placesIn } from "./places"
 
 /** Whether data is what somebody has in the bar on an evening. */

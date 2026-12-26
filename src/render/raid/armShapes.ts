@@ -1,6 +1,14 @@
 import type { BufferGeometry } from "three"
 import type { FoundId } from "@/src/sim/raid/kit"
-import { block, BRASS, IRON, join, mixed, polished, varnished } from "../shapes"
+import {
+  block,
+  BRASS,
+  IRON,
+  join,
+  mixed,
+  polished,
+  varnished,
+} from "@/src/shared/render/shapes"
 
 /*
  * What is found out there to fight with, as it is held: it points to the south, and the hand

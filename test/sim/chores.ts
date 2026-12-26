@@ -1,5 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
-import { type Inputs } from "@/src/sim/input"
+import { type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { createGame, type GameState } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"

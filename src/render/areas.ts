@@ -1,7 +1,7 @@
 import type { Config } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
 import type { Floor, Point, Rect, RoomMap } from "@/src/sim/world"
-import type { Area, Corner } from "./shapes"
+import type { Area, Corner } from "@/src/shared/render/shapes"
 
 /*
  * Sums with what things cover of the floor, in tiles.

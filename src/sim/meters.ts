@@ -2,7 +2,7 @@ import { isAsleep } from "./beds"
 import { MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config, TimeRange, TraitId } from "./config"
 import { soberedUp } from "./hangovers"
-import { deal, numberIn } from "./random"
+import { deal, numberIn } from "@/src/shared/sim/random"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 

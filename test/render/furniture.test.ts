@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, Raycaster, Vector3 } from "three"
 import { FURNITURE, TOPS, type Piece } from "@/src/render/furniture"
-import { join, POLISHED } from "@/src/render/shapes"
-import { BODY } from "@/src/render/stance"
+import { join, POLISHED } from "@/src/shared/render/shapes"
+import { BODY } from "@/src/shared/render/stance"
 import { fireOf } from "@/src/render/stove"
-import { coversOf } from "./looking"
+import { coversOf } from "../shared/render/looking"
 
 /** How much of the floor each covers in the inn, where it isn't a tile. */
 const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {

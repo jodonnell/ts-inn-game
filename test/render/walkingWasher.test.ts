@@ -1,13 +1,13 @@
 import { Box3, Vector3 } from "three"
 import { afterAll, describe, expect, it } from "vitest"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Walker } from "@/src/sim/state"
 import { closetOf, hallwayOf, spotOfWasher } from "@/src/sim/washer"
 import { middleOf, type Place } from "@/src/sim/world"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())

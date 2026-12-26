@@ -17,17 +17,24 @@ import type { Fighter, Foe, FoeKind } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { TURN } from "@/src/sim/yard/geometry"
 import { armShape } from "../raid/armShapes"
-import { withHead } from "../bodies"
-import { dressingGown } from "../clothes"
-import { createFigure, type Figure } from "../figures"
-import { makeHead } from "../heads"
+import { withHead } from "@/src/shared/render/bodies"
+import { dressingGown } from "@/src/shared/render/clothes"
+import { createFigure, type Figure } from "@/src/shared/render/figures"
+import { makeHead } from "@/src/shared/render/heads"
 import type { Look, Looks } from "./looks"
 import { makeFading } from "../raid/dither"
-import { makeReady, readyMesh, SHADED } from "../readyMesh"
-import { block, BRASS, IRON, join, polished, post } from "../shapes"
-import { standing, type Arm, type Stance } from "../stance"
-import { strideOf, walkAt } from "../stride"
-import type { Surfaces } from "../surfaces"
+import { makeReady, readyMesh, SHADED } from "@/src/shared/render/readyMesh"
+import {
+  block,
+  BRASS,
+  IRON,
+  join,
+  polished,
+  post,
+} from "@/src/shared/render/shapes"
+import { standing, type Arm, type Stance } from "@/src/shared/render/stance"
+import { strideOf, walkAt } from "@/src/shared/render/stride"
+import type { Surfaces } from "@/src/shared/render/surfaces"
 
 /*
  * Everybody in the yard: the players, each with a pistol, and the guests who never checked

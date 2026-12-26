@@ -11,7 +11,7 @@ import { YardHud } from "@/src/ui/yard/YardHud"
 import { YARD_WORDS } from "@/src/ui/yard/yardWords"
 import { quietYard, runner, withFighter } from "../../sim/yard/play"
 import { createToyControls } from "../../session/yard/toyControls"
-import { TOY_WORDS } from "../toyWords"
+import { TOY_WORDS } from "../../shared/ui/toyWords"
 
 const onOpen = vi.fn()
 beforeEach(() => vi.clearAllMocks())

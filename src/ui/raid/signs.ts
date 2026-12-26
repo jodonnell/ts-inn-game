@@ -1,4 +1,4 @@
-import type { SpacePoint } from "@/src/render/space"
+import type { SpacePoint } from "@/src/shared/render/space"
 import type { Heard } from "@/src/sim/raid/hearing"
 import type { Point } from "@/src/shared/sim/places"
 import type { Foe } from "@/src/sim/yard/state"

@@ -3,7 +3,7 @@ import { Box3, Color, Vector3, type BufferGeometry, type Mesh } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { KEY_COLORS } from "@/src/render/keys"
 import { CLOTHES } from "@/src/render/luggage"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import { tidySpotsIn } from "@/src/sim/unpacking"
@@ -18,7 +18,7 @@ import {
   SUITCASE,
   withPlayerAt,
 } from "../sim/withLuggage"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { newShapesIn, still } from "./still"
 
 /*

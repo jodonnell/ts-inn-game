@@ -1,5 +1,5 @@
-import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
-import type { SpacePoint } from "@/src/render/space"
+import { HIDDEN_PER_HEIGHT } from "@/src/shared/render/camera"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { lampSpots } from "@/src/render/windowsAndLamps"
 import { RAIL } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"

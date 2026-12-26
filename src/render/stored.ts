@@ -2,7 +2,7 @@ import type { BufferGeometry } from "three"
 import { inset, middleOf } from "./areas"
 import { BOARDS, nailedBoard } from "./barePatches"
 import { FRESH } from "./doorBoards"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import {
   block,
   cover,
@@ -15,7 +15,7 @@ import {
   type Area,
   type Corner,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * What was never thrown away, and is stored where the next stairs would begin: old

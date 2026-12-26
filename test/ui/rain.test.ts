@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import { listenTo, loudnessOf, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /*
  * The rain that scripts/make-rain.mjs makes, which plays over and over: what can

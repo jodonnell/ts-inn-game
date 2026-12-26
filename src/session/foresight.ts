@@ -1,5 +1,5 @@
-import type { Answer } from "@/src/net/messages"
-import type { Foresight } from "./rules"
+import type { Answer } from "@/src/shared/net/messages"
+import type { Foresight } from "@/src/shared/session/rules"
 import type { GameState } from "@/src/sim/state"
 import type { Place, World } from "@/src/sim/world"
 import {

@@ -2,8 +2,15 @@ import type { BufferGeometry } from "three"
 import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import type { RoomMap } from "@/src/sim/world"
 import type { Frame } from "./frame"
-import { block, BRASS, join, polished, spindle, varnished } from "./shapes"
-import { toSpace, type SpacePoint } from "./space"
+import {
+  block,
+  BRASS,
+  join,
+  polished,
+  spindle,
+  varnished,
+} from "@/src/shared/render/shapes"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

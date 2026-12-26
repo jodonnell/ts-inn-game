@@ -1,7 +1,7 @@
 import { expect } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import type { KitchenPiece } from "@/src/sim/cooking"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"

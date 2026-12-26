@@ -1,7 +1,7 @@
 import { todayOf } from "@/src/sim/clock"
 import { CONFIG, type NamedId } from "@/src/sim/config"
 import type { SaidId } from "@/src/sim/dialogue"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { settle } from "@/src/sim/settle"

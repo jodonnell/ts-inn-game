@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
-import { createInputQueue } from "@/src/session/inputQueue"
-import { inputOf, NO_INPUT, PLAIN_INPUT } from "@/src/sim/input"
+import { createInputQueue } from "@/src/shared/session/inputQueue"
+import { inputOf, NO_INPUT, PLAIN_INPUT } from "@/src/shared/sim/input"
 import {
   FIGHTING,
   fightingOf,

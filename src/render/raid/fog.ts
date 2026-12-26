@@ -15,7 +15,7 @@ import { TURN } from "@/src/sim/yard/geometry"
 import { houseAt } from "@/src/sim/raid/ground"
 import { RAID } from "@/src/sim/raid/numbers"
 import { isSeen, lookOf, type Ground, type Look } from "@/src/sim/raid/sight"
-import { changeShader, replaceIn } from "../shaders"
+import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 import { createKnown } from "./known"
 import { createRays, RAYS } from "./rays"
 

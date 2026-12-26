@@ -1,6 +1,6 @@
 import { UNITS_PER_TILE } from "@/src/shared/sim/pace"
 
-import { TAP_STEPS } from "../input"
+import { TAP_STEPS } from "@/src/shared/sim/input"
 
 /* How big things are, how players get about, and what they can reach. */
 

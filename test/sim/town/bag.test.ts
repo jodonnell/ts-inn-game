@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { stateOf } from "@/src/game/sim/check"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"

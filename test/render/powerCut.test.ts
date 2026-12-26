@@ -12,7 +12,7 @@ import {
 } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { lightsAt } from "@/src/render/powerCut"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { lampSpots } from "@/src/render/windowsAndLamps"
 import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG } from "@/src/sim/config"
@@ -24,7 +24,7 @@ import { strikesOf } from "@/src/sim/storm"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { quietInn as world } from "../quietInn"
-import { seenAt } from "./looking"
+import { seenAt } from "../shared/render/looking"
 import { still } from "./still"
 
 /*

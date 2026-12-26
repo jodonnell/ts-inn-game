@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { ARENAS } from "@/src/sim/yard/arena"
-import { createGamepad } from "@/src/session/gamepad"
-import { createKeyboard } from "@/src/session/keyboard"
+import { createGamepad } from "@/src/shared/session/gamepad"
+import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createStreetControls } from "@/src/session/yard/streetControls"
 import type { Night } from "@/src/sim/town/state"
 import { createToyControls } from "./toyControls"

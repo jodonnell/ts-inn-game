@@ -1,7 +1,13 @@
 import type { BufferGeometry } from "three"
 import { keyOfMark, MARKS, type Mark, type OldKeyId } from "@/src/sim/oldKeys"
 import { RUG_HEIGHT } from "./rugs"
-import { block, cutout, join, polished, type Corner } from "./shapes"
+import {
+  block,
+  cutout,
+  join,
+  polished,
+  type Corner,
+} from "@/src/shared/render/shapes"
 
 /*
  * The old keys that lie about while a guest is locked in, each with a mark for a bow, and

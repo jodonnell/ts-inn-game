@@ -1,7 +1,7 @@
 import { atOnce } from "./bits"
 import type { Config } from "./config"
 import { roomsInView } from "./doors"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { acrossStairs, farApart, isOverStairs } from "./stairs"
 import type { GameState, Mouse, Player } from "./state"
 import {

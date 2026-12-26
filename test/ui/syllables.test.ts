@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { SYLLABLES } from "@/src/ui/voice"
-import { listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import { listenTo, loudnessOf, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /*
  * The syllables of a voice, that scripts/make-voice.mjs makes, one after another

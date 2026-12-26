@@ -8,7 +8,7 @@ import {
 } from "three"
 import { createGoose, makeGooseShape } from "@/src/render/goose"
 import { gooseStanding, type GooseStance } from "@/src/render/gooseMoves"
-import { BODY, HEAD, SIDES, signOf } from "@/src/render/stance"
+import { BODY, HEAD, SIDES, signOf } from "@/src/shared/render/stance"
 
 const shape = makeGooseShape()
 afterAll(() => shape.dispose())

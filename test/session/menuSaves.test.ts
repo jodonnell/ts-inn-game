@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createToken } from "@/src/net/rooms"
+import { createToken } from "@/src/shared/net/rooms"
 import type { MenuView } from "@/src/session/menu"
 import { joinRoom } from "./ofInn"
 import { writeSaveCode } from "@/src/save/code"

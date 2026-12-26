@@ -2,9 +2,9 @@ import { beforeEach, expect, it, vi } from "vitest"
 import type { Night } from "@/src/sim/town/state"
 import { createTownAudio } from "@/src/ui/town/townAudio"
 import { street } from "../../sim/town/field"
-import { Howl, resetHowler } from "../fakeHowler"
+import { Howl, resetHowler } from "../../shared/ui/fakeHowler"
 
-vi.mock("howler", () => import("../fakeHowler"))
+vi.mock("howler", () => import("../../shared/ui/fakeHowler"))
 beforeEach(() => resetHowler())
 
 const quiet = street(["ann", "ben"]).night

@@ -9,9 +9,9 @@ import {
   within,
   type Moment,
 } from "./animalMoves"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { chance } from "./life"
-import { type Leg, type Side } from "./stance"
+import { type Leg, type Side } from "@/src/shared/render/stance"
 
 /*
  * How the goose holds itself. Sizes are in tiles and angles in radians, both in

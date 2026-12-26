@@ -1,5 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
-import type { Inputs } from "@/src/sim/input"
+import type { Inputs } from "@/src/shared/sim/input"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf } from "@/src/sim/pickEvents"
 import { innWorld as world } from "@/src/sim/rooms"

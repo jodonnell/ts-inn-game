@@ -1,8 +1,13 @@
-import { lump, withBody } from "./bodies"
-import { buttons, COAT, plainClothes, softBrow } from "./clothes"
-import { brows } from "./heads"
+import { lump, withBody } from "@/src/shared/render/bodies"
+import {
+  buttons,
+  COAT,
+  plainClothes,
+  softBrow,
+} from "@/src/shared/render/clothes"
+import { brows } from "@/src/shared/render/heads"
 import type { Lodger } from "./lodgers"
-import { spindle } from "./shapes"
+import { spindle } from "@/src/shared/render/shapes"
 
 const LINEN = 0xf6f0e2
 

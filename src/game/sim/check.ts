@@ -12,7 +12,7 @@ import {
   setOf,
   whole,
   type Is,
-} from "@/src/sim/check/is"
+} from "@/src/shared/sim/is"
 import { placesIn } from "@/src/sim/check/places"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isFound, isRounds } from "@/src/sim/raid/check"

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest"
-import { codeInLink, createToken } from "@/src/net/rooms"
-import { createMemory } from "@/src/session/memory"
+import { codeInLink, createToken } from "@/src/shared/net/rooms"
+import { createMemory } from "@/src/shared/session/memory"
 import { joinRoom } from "./ofInn"
 import {
   net,

@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import { isHeldBy } from "./loose"
 import { isClosed } from "./openRooms"
-import { deal, randomBelow } from "./random"
+import { deal, randomBelow } from "@/src/shared/sim/random"
 import { floorOf } from "./scurrying"
 import { isBehindCounter } from "./standing"
 import type { GameState } from "./state"

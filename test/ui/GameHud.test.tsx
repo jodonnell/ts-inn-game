@@ -9,9 +9,9 @@ import {
   within,
 } from "@testing-library/react"
 import { createControls, type Controls } from "@/src/session/controls"
-import type { Action } from "@/src/session/devices"
+import type { Action } from "@/src/shared/session/devices"
 import { bedsIn } from "@/src/render/inBed"
-import type { FriendNews } from "@/src/session/room"
+import type { FriendNews } from "@/src/shared/session/room"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
 import { FIRST_GUEST } from "@/src/sim/firstGuest"

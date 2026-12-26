@@ -1,11 +1,11 @@
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { helpedAim } from "@/src/sim/yard/aimHelp"
 import type { Arena } from "@/src/sim/yard/arena"
 import type { FightingInput, FightInput } from "@/src/sim/yard/input"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
-import type { InputSource } from "@/src/session/devices"
+import type { InputSource } from "@/src/shared/session/devices"
 import {
   createFightKeys,
   createFightPad,

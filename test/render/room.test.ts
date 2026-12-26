@@ -7,12 +7,12 @@ import {
   Vector3,
   type Group,
 } from "three"
-import { createCamera } from "@/src/render/camera"
-import { ACROSS, PATTERNS, type Pattern } from "@/src/render/patterns"
+import { createCamera } from "@/src/shared/render/camera"
+import { ACROSS, PATTERNS, type Pattern } from "@/src/shared/render/patterns"
 import { buildRoom, type BuiltRoom } from "@/src/render/room"
-import { POLISHED } from "@/src/render/shapes"
+import { POLISHED } from "@/src/shared/render/shapes"
 import { mudPatch } from "@/src/render/mud"
-import { toSpace, type SpacePoint } from "@/src/render/space"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { DOOR, doorPlaces, drawnWalls } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
@@ -34,7 +34,7 @@ import {
   nearlyInSight,
   seenAt,
   standingPartsOf,
-} from "./looking"
+} from "../shared/render/looking"
 
 const builtOf = (map: string) =>
   buildRoom(innWorld.rooms[map], new MeshLambertMaterial())

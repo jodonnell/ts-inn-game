@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { SIGH } from "@/src/sim/morningAfter"
-import { listenTo, RATE } from "./listening"
+import { listenTo, RATE } from "../shared/ui/listening"
 
 /* What a sigh sounds like, as scripts/make-sigh.mjs makes it. */
 

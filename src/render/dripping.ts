@@ -2,8 +2,8 @@ import type { GameState } from "@/src/sim/state"
 import type { Crowd } from "./crowd"
 import { secondsOf, type Frame } from "./frame"
 import { chance, rhythmOf } from "./life"
-import { ball, join, glazed } from "./shapes"
-import type { SpacePoint } from "./space"
+import { ball, join, glazed } from "@/src/shared/render/shapes"
+import type { SpacePoint } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

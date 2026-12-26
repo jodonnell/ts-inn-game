@@ -11,7 +11,7 @@ import {
   startFoam,
 } from "@/src/sim/foam"
 import { IN_FOAM } from "@/src/sim/foamMinded"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isRunning } from "@/src/sim/laundry"
 import { stayOf } from "@/src/sim/stays"

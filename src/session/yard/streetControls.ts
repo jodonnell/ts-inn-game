@@ -1,4 +1,4 @@
-import type { InputSource } from "@/src/session/devices"
+import type { InputSource } from "@/src/shared/session/devices"
 import type { Night } from "@/src/sim/town/state"
 import {
   createFightControls,

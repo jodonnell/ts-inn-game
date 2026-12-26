@@ -1,6 +1,6 @@
 import type { Config } from "./config"
 import { litterIn } from "./litter"
-import { deal, randomBelow } from "./random"
+import { deal, randomBelow } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 import { isOverlapping, type Litter, type World } from "./world"
 

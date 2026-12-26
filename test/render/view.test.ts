@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { flatten, toScreen, type WindowSize } from "@/src/render/camera"
-import { toSpace } from "@/src/render/space"
+import { flatten, toScreen, type WindowSize } from "@/src/shared/render/camera"
+import { toSpace } from "@/src/shared/render/space"
 import {
   createGlide,
   createZoomEase,

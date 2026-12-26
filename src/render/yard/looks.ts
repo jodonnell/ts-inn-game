@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
-import type { Head, HeadLook } from "../heads"
-import type { Area } from "../shapes"
+import type { Head, HeadLook } from "@/src/shared/render/heads"
+import type { Area } from "@/src/shared/render/shapes"
 
 /** What somebody looks like. */
 export type Look = Readonly<{

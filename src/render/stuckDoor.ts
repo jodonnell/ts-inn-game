@@ -5,7 +5,7 @@ import { drawDoor } from "./doorDrawings"
 import { spotOn } from "./looseThings"
 import type { StandingDoor } from "./room"
 import type { Spot } from "./seeThrough"
-import { join } from "./shapes"
+import { join } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 import { placeOfDoor } from "./walls"
 

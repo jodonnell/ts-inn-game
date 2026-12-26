@@ -8,8 +8,8 @@ import {
   Vector2,
   Vector3,
 } from "three"
-import { randomFrom } from "@/src/sim/random"
-import { createCamera } from "./camera"
+import { randomFrom } from "@/src/shared/sim/random"
+import { createCamera } from "@/src/shared/render/camera"
 import type { Daylight } from "./daylight"
 import type { Opening } from "./windowsAndLamps"
 

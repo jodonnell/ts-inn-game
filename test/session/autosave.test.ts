@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { createAutosave } from "@/src/session/autosave"
-import { createWatchers } from "@/src/session/watchers"
+import { createWatchers } from "@/src/shared/session/watchers"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { setVisibility } from "./fakeFrames"
+import { setVisibility } from "../shared/session/fakeFrames"
 
 const STEPS_APART = 5 * CONFIG.stepsPerSecond
 

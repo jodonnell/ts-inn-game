@@ -9,7 +9,7 @@ import { isStuckIn } from "@/src/sim/walking"
 import type { Place } from "@/src/sim/world"
 import { dusted } from "../dusted"
 import { createStage, standsFor, watch } from "./atWork"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
 const start = createGame(world, { seed: 1, players: ["ann", "bob"] })

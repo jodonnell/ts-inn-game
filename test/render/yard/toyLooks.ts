@@ -1,9 +1,9 @@
 import { BoxGeometry } from "three"
-import { plainClothes } from "@/src/render/clothes"
-import { makeHead } from "@/src/render/heads"
+import { plainClothes } from "@/src/shared/render/clothes"
+import { makeHead } from "@/src/shared/render/heads"
 import type { Look, Looks } from "@/src/render/yard/looks"
-import { withHead } from "@/src/render/bodies"
-import { join } from "@/src/render/shapes"
+import { withHead } from "@/src/shared/render/bodies"
+import { join } from "@/src/shared/render/shapes"
 
 /** Somebody who looks like nobody else, and stands for all there are. */
 const SOMEBODY: Look = {

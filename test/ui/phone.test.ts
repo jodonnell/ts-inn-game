@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import { listenTo, loudnessOf, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /*
  * The buzz of a text that scripts/make-buzz.mjs makes.

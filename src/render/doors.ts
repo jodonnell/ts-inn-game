@@ -13,7 +13,7 @@ import {
   turnedSouth,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { WALL_THICKNESS } from "./view"
 import { archOf, DOOR, frontPanes, type DoorPlace } from "./walls"
 

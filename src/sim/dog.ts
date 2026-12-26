@@ -18,7 +18,7 @@ import { withBedSoiled } from "./linen"
 import { turnMeters } from "./meters"
 import { isBusy } from "./minding"
 import { patchAt, withPatch } from "./mud"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { distanceSquared } from "./reach"
 import {
   floorOf,

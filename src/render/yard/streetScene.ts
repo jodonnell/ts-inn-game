@@ -12,8 +12,8 @@ import {
   type Material,
 } from "three"
 import type { TownMap } from "@/src/sim/town/place"
-import { lump } from "../bodies"
-import { readyMesh, SHADED } from "../readyMesh"
+import { lump } from "@/src/shared/render/bodies"
+import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import {
   block,
   cover,
@@ -25,7 +25,7 @@ import {
   surface,
   varnished,
   type Area,
-} from "../shapes"
+} from "@/src/shared/render/shapes"
 import { areaOf, isKnown, MAKERS, mess, type ArenaScene } from "./arenaScene"
 
 /*

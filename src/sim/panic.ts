@@ -10,7 +10,7 @@ import { isInSuite } from "./intruding"
 import { MOUSE, RUBBISH_SCREAMS, type BAT } from "./fears"
 import { isFleeing, isInScene, isLoose, isToCome, isUpForMouse } from "./mice"
 import { isClosed } from "./openRooms"
-import { randomBelow } from "./random"
+import { randomBelow } from "@/src/shared/sim/random"
 import {
   isLateForRubbish,
   isUpForRubbish,

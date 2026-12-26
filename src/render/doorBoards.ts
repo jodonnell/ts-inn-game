@@ -9,7 +9,7 @@ import { isClosed } from "@/src/sim/openRooms"
 import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { BOARDS, nailedBoard } from "./barePatches"
-import { join } from "./shapes"
+import { join } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 import { DOOR, doorPlaces } from "./walls"
 

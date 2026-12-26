@@ -5,7 +5,7 @@ import {
   MeshBasicMaterial,
   Vector3,
 } from "three"
-import { replaceIn } from "../shaders"
+import { replaceIn } from "@/src/shared/render/shaders"
 import { mess } from "./building"
 import type { TownUniforms } from "./material"
 

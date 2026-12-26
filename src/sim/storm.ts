@@ -1,6 +1,6 @@
 import { minutesAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { randomBelow, seedRandom } from "./random"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 
 /*

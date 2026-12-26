@@ -9,12 +9,12 @@ import {
   type SkinnedMesh,
 } from "three"
 import { closed, goingWith, jointAt, lying, through, tint } from "./animals"
-import { bendable } from "./bendable"
-import { lump } from "./bodies"
-import { smooth } from "./easing"
+import { bendable } from "@/src/shared/render/bendable"
+import { lump } from "@/src/shared/render/bodies"
+import { smooth } from "@/src/shared/render/easing"
 import type { GooseStance } from "./gooseMoves"
-import { cover, join, mixed, rod } from "./shapes"
-import { SIDES, signOf, type Side } from "./stance"
+import { cover, join, mixed, rod } from "@/src/shared/render/shapes"
+import { SIDES, signOf, type Side } from "@/src/shared/render/stance"
 
 /*
  * A white farm goose, as tall as a person's waist, and its joints. Like people it
