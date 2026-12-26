@@ -99,8 +99,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
-  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
-  saves of players to keep, new ones go to its end.
+  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, and players
+  have saves, so new ones go to its end. What else an event needs no line for is in `docs/merging-events.md`.
 
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
@@ -1049,6 +1049,10 @@ starts higher. Which guests find them is worked out from the step in which it ha
   step, so nothing jumps as one comes or goes.
 - One player hosts: their window runs the rules and sends the states. The friend sends only inputs, moves at
   once by running the same `tick` ahead (`prediction.ts`), and is corrected by the host.
+- The first state goes to the friend whole, and from then on only what is new in it since the last that was sent
+  (`changes.ts`). The friend puts it together again and checks all of it, each time.
+- A link that hears nothing for five seconds takes the other window for gone (`link.ts`). Building the inn can hold a window
+  up for longer on a slow computer, so whatever builds it calls `stillHere` over and over, which the game passes on to the link.
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are
   linked directly. A build can name its own broker and relay: see `broker.ts`.
 - All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`, with a file in
@@ -1063,6 +1067,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
   the text of a save, with one character for each of the pieces that most lengthen it (`pieces.ts`), packed.
+  Which character stands for which piece is frozen in `pieceList.ts`, as players have codes that go by it: nothing is
+  added there, and what is new in the game is packed as it is.
   A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
 - Codes and files can come from anybody. So what is longer than an inn of 1000 rooms could make is refused before it is
   read, and a code is unpacked in small parts, as a short one can unpack to a thousand times its length.

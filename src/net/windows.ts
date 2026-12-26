@@ -73,6 +73,8 @@ export const createWindowTransport = (
       },
       // A browser hands it over at once, and doesn't tell if nobody reads it.
       waiting: () => 0,
+      // Nobody gives up on a window that is silent.
+      stillHere() {},
       onMessage: (listener) => onMessage.push(listener),
       onClose: (listener) => onClose.push(listener),
       close(reason = "gone") {

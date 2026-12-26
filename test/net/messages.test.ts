@@ -1,5 +1,7 @@
-import { expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
+import { changeOf } from "@/src/net/changes"
 import {
+  createStateReader,
   inputIn,
   joinIn,
   readName,
@@ -48,6 +50,49 @@ it("reads no state that doesn't say which inputs it has used", () => {
     ],
   ])
     expect(stateIn({ kind: "state", state, used: wrong })).toBeNull()
+})
+
+describe("what reads one state after another", () => {
+  const next = { ...state, step: state.step + 1 }
+  const whole = { kind: "state", state, used }
+  const change = { kind: "change", change: changeOf(state, next), used }
+
+  it("puts a change to the state before it", () => {
+    const read = createStateReader()
+    expect(read(whole)).toStrictEqual({ state, used })
+    expect(read(change)).toStrictEqual({ state: next, used })
+  })
+
+  it("makes nothing of a change with no state before it", () => {
+    expect(createStateReader()(change)).toBeNull()
+  })
+
+  it("checks the state that comes of a change as any other", () => {
+    const read = createStateReader()
+    read(whole)
+    const lost = { ...state, players: [{ ...state.players[0], place: null }] }
+    const wrong = { ...change, change: changeOf(state, lost) }
+    expect(read(wrong)).toBeNull()
+    expect(read({ ...change, change: null })).toBeNull()
+    expect(read({ ...change, used: null })).toBeNull()
+  })
+
+  it("loses nothing of what follows a state that was refused", () => {
+    const read = createStateReader()
+    read(whole)
+    const lost = { ...state, step: -1 }
+    expect(read({ ...change, change: changeOf(state, lost) })).toBeNull()
+    const back = { ...change, change: changeOf(lost, next) }
+    expect(read(back)).toStrictEqual({ state: next, used })
+  })
+
+  it("leaves other messages alone", () => {
+    const read = createStateReader()
+    read(whole)
+    expect(read({ kind: "input", input })).toBeNull()
+    expect(read(null)).toBeNull()
+    expect(read(change)).toStrictEqual({ state: next, used })
+  })
 })
 
 it("reads an input and its number", () => {
@@ -156,9 +201,14 @@ it("reads how it is in the room", () => {
   const inScene = { step: 9, playFrom: null }
   expect(roomIn({ ...sent, at: inScene })?.at).toStrictEqual(inScene)
   expect(roomIn({ kind: "room", ...room, name: 5 })?.name).toBe("")
+  for (const begins of [0, 1])
+    expect(roomIn({ ...sent, begins })).toStrictEqual({ ...room, begins })
   for (const other of [
     ...[null, room, { kind: "room", ...room, isReady: "yes" }],
     { kind: "room", name: "Ana", isReady: true, game, at },
+    ...[2, -1, "1", true, null].map((begins) => ({
+      ...{ kind: "room", ...room, begins },
+    })),
     ...[
       ...[undefined, null, 9, {}, { step: 9 }, { playFrom: null }],
       ...[-1, 1.5, "9", NaN, 2 ** 60].map((step) => ({ step, playFrom: null })),

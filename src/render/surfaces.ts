@@ -35,14 +35,16 @@ const READ = /* glsl */ `
   #endif
 `
 
-const createPatterns = () => {
+const createPatterns = (stillHere?: () => void) => {
   const { width, height } = SIZE
   const texture = new DataArrayTexture(
     null,
     ...([width, height, PATTERNS.length] as const),
   )
   // They take long to paint, and only the graphics card looks at them: tests go without.
-  Object.defineProperty(texture.image, "data", { get: paintPatterns })
+  Object.defineProperty(texture.image, "data", {
+    get: () => paintPatterns(stillHere),
+  })
   texture.wrapS = texture.wrapT = RepeatWrapping
   texture.magFilter = LinearFilter
   // Smaller copies, so that nothing flickers when few pixels are drawn. One of
@@ -132,8 +134,9 @@ ${READ}
   return material
 }
 
-export const createSurfaces = (): Surfaces => {
-  const patterns = createPatterns()
+/** `stillHere` is called over and over while its patterns are painted: see `createGameView`. */
+export const createSurfaces = (stillHere?: () => void): Surfaces => {
+  const patterns = createPatterns(stillHere)
   const material = createMaterial(patterns)
   const ofRooms: Material[] = []
   return {

@@ -11,7 +11,12 @@ import { paidOn } from "@/src/sim/ceremony"
 import { pageOf } from "@/src/sim/report"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { secondDay } from "@/src/sim/secondDay"
-import { createGame, type GameState } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Meal,
+} from "@/src/sim/state"
 import { starsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isRailBare } from "@/src/sim/towels"
@@ -31,12 +36,14 @@ export const DECENT: Habits = {
   ...{ notices: 1.5, reacts: 0.25, thinks: 0.6, runs: true },
   ...{ makesUp: true, forgetsDoors: 5, knowsGuests: true },
   chores: ["fire", "web", "board"],
+  cooks: true,
 }
 /** Who comes late, stops to think after each thing, never runs, and leaves what can wait. */
 export const SLOPPY: Habits = {
   ...{ notices: 8, reacts: 0.5, thinks: 2.5, runs: false },
   ...{ makesUp: false, forgetsDoors: 50, knowsGuests: false },
   chores: ["web"],
+  cooks: true,
 }
 export const PLAYERS = { decent: DECENT, sloppy: SLOPPY } as const
 export type PlayerKind = keyof typeof PLAYERS
@@ -76,12 +83,16 @@ export type Evening = Readonly<{
   gaveUp: number
   /** For how many seconds a free room lacked sheets or towels while a load was done. */
   stalled: number
+  meals: Meals
   /** Steps of the day by what they went on. */
   spent: Readonly<Partial<Record<Does, number>>>
   /** How many pieces of junk are gone in the cellar. */
   dug: number
   bedtime: number
 }>
+
+/** How many breakfasts were eaten or never came, by how they were. */
+export type Meals = Readonly<Partial<Record<Meal, number>>>
 
 /** In steps. A day that takes longer never ends, as the bot is stuck. */
 const LONGEST_DAY = 1.5 * CONFIG.stepsPerDay
@@ -93,6 +104,7 @@ export type Day = Readonly<{
   bot: Bot
   gaveUp: number
   stalled: number
+  meals: Meals
 }>
 
 /** Whether sheets or towels wait in a machine for somebody, and a free room for them. */
@@ -114,6 +126,14 @@ const isStalled = (state: GameState, config: Config): boolean => {
   })
 }
 
+/** How the breakfast was that a guest has just had, or given up on. */
+const mealOf = (before: Guest, { ate, says }: Guest): Meal => {
+  if ((ate?.costs ?? 0) === (before.ate?.costs ?? 0)) return "none"
+  if (says?.line === "breakfastIsBurnt") return "burnt"
+  if (says?.line === "breakfastIsLate") return "late"
+  return says?.line === "breakfastIsCold" ? "cold" : "good"
+}
+
 /** Plays on until the shop opens in the evening. */
 export const playDay = (
   begun: GameState,
@@ -123,6 +143,7 @@ export const playDay = (
 ): Day => {
   let [state, before] = [begun, begun]
   let [gaveUp, stalled] = [0, 0]
+  const meals: Partial<Record<Meal, number>> = {}
   while (pageOf(state.players[0]) !== "shop") {
     if (pageOf(state.players[0]) === "mortgage") before = state
     const was = state.guests
@@ -133,6 +154,12 @@ export const playDay = (
         says?.line === "givesUp" &&
         was.some((each) => each.id === id && each.says?.line !== "givesUp"),
     ).length
+    for (const guest of state.guests) {
+      const last = was.find(({ id }) => id === guest.id)
+      if (!last?.breakfast || guest.breakfast) continue
+      const meal = mealOf(last, guest)
+      meals[meal] = (meals[meal] ?? 0) + 1
+    }
     if (state.step % config.stepsPerSecond === 0 && isStalled(state, config))
       stalled += 1
     if (state.step > begun.step + LONGEST_DAY)
@@ -140,7 +167,7 @@ export const playDay = (
         `The day never ends, with seed ${seed}: ${bot.describe(state)}`,
       )
   }
-  return { state, before, bot, gaveUp, stalled }
+  return { state, before, bot, gaveUp, stalled, meals }
 }
 
 type Buys = Parameters<Bot["play"]>[2]
@@ -202,7 +229,7 @@ export const beginSecondDay = (
 /** What there is to say of a day, once the shop is shut again. */
 const eveningOf = (
   day: number,
-  { state, before, bot, gaveUp, stalled }: Day,
+  { state, before, bot, gaveUp, stalled, meals }: Day,
   { kept, bought }: Readonly<{ kept: GameState; bought: readonly string[] }>,
   config: Config,
 ): Evening => {
@@ -232,7 +259,7 @@ const eveningOf = (
     stays: paid.map(({ stars, reasons }) => ({ stars, reasons })),
     rooms: roomsToGiveIn(inn, state, config).length,
     sleeping: sleeping.length,
-    ...{ gaveUp, stalled, spent: bot.spent },
+    ...{ gaveUp, stalled, meals, spent: bot.spent },
     dug: Object.values(state.junk).filter((each) => each === "gone").length,
     bedtime: minutesIntoDay(timeOf(state, config), config),
   }

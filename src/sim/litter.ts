@@ -1,6 +1,7 @@
 import { BOX, deskForBox, type SetOnDeskTap } from "./boxOnDesk"
 import { bucketsIn } from "./buckets"
 import { CONFIG, type Config } from "./config"
+import { PAN } from "./cooking"
 import { isUsedCup } from "./cups"
 import { goodKindOf, isGood, type GoodKind } from "./goods"
 import {
@@ -61,6 +62,8 @@ export type Carried =
   | "breakfastTray"
   | "emptyTray"
   | "usedTray"
+  | "pan"
+  | "panOfEggs"
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
@@ -207,6 +210,7 @@ const LOOSE = {
   trays: {
     kindOf: ({ trays }, id) => {
       const { used, toast, eggs } = trays[id]
+      if (id === PAN) return eggs ? "panOfEggs" : "pan"
       if (used) return "usedTray"
       return toast || eggs ? "breakfastTray" : "emptyTray"
     },
@@ -929,6 +933,9 @@ export const withoutLitterOf = (
   return withAllPutDown(world, things, player, place, config)
 }
 
-/** Whether it is one of the kitchen's trays, with anything on it or not. */
-export const isTray = (kind: Carried): boolean =>
-  kind === "breakfastTray" || kind === "emptyTray" || kind === "usedTray"
+const IN_BOTH_HANDS: readonly Carried[] = [
+  ...(["breakfastTray", "emptyTray", "usedTray", "pan", "panOfEggs"] as const),
+]
+/** Whether it is held in both hands: a tray or the pan, with anything on it or not. */
+export const isInBothHands = (kind: Carried): boolean =>
+  IN_BOTH_HANDS.includes(kind)

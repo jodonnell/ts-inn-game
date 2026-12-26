@@ -1,0 +1,53 @@
+import { stepsIn } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
+import type { GameState } from "@/src/sim/state"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
+import { momentAt, openEmptyPage, showInn } from "./helpers/innView"
+import { spotIn } from "./helpers/newGame"
+import { countPrograms } from "./helpers/programs"
+
+const AT = spotIn("kitchen", 6, 3.2)
+const { takes, burnsAfter } = CONFIG.breakfast.cooks.eggs
+
+test("a whole breakfast, from raw eggs to the dishes, makes no shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await openEmptyPage(page)
+  const calm: GameState = {
+    ...momentAt(24 + 7.5, AT),
+    ...{ innOwns: ["kitchen"], kitchen: { opensOn: 0 } },
+  }
+  const { step } = calm
+  const inHand = { kind: "carried", by: "ann", since: step - 1 } as const
+  const made = (minutes: number): Partial<GameState> => {
+    const since = step - stepsIn(minutes, CONFIG)
+    return { kitchen: { opensOn: 0, eggs: since, toast: since } }
+  }
+  await showInn(page, calm)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+
+  const moments: Partial<GameState>[] = [
+    // Raw, ready, soon too late, and burnt
+    ...[takes / 2, takes, takes + 0.8 * burnsAfter, takes + 2 * burnsAfter].map(
+      made,
+    ),
+    { trays: { pan: { ...inHand, eggs: "burnt" } } },
+    { trays: { "breakfast-tray-1": { ...inHand, eggs: "good" } } },
+    {
+      kitchen: {
+        ...{ opensOn: 0, sink: 1, rack: 1, left: { toast: 1, eggs: 2 } },
+      },
+      guests: calm.guests.map((guest) => ({
+        ...{ ...guest, room: "room-1", plan: "stay" },
+        breakfast: { what: "both", by: 31 * 60 },
+      })),
+    },
+  ]
+  for (const moment of moments) {
+    await showInn(page, { ...calm, ...moment })
+    expect(await programs()).toBe(before)
+  }
+})

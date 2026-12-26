@@ -32,6 +32,10 @@ export const withEater = (
   },
 })
 
+/** With one less of those that were washed up. */
+export const withoutWashed = ({ rack = 0, ...kitchen }: Kitchen): Kitchen =>
+  rack > 1 ? { ...kitchen, rack: rack - 1 } : kitchen
+
 /** With one more to be washed up. */
 export const withToWash = (kitchen: Kitchen): Kitchen => ({
   ...kitchen,

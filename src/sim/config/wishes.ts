@@ -103,11 +103,11 @@ export const WISHES = {
     givesUpAfter: 60,
     /**
      * For how many minutes each is on until it is done, and how many more until it
-     * burns: see cooking.ts.
+     * burns, which toast never does: see cooking.ts.
      */
-    // 10 seconds and 10 more, and 17 and 12
+    // 10 seconds, and 17 and 12 more
     cooks: {
-      toast: { takes: 16, burnsAfter: 16 },
+      toast: { takes: 16, burnsAfter: null },
       eggs: { takes: 28, burnsAfter: 20 },
     },
     /** After how many minutes on a tray it is cold. */
