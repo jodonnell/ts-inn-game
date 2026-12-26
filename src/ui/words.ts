@@ -6,6 +6,7 @@ import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
 import {
   CONFIG,
   type BedId,
+  type CleanerId,
   type ExtraId,
   type InnItemId,
   type ItemId,
@@ -13,7 +14,7 @@ import {
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Finding } from "@/src/sim/state"
-import { innWorld } from "@/src/sim/rooms"
+import { innWith, innWorld } from "@/src/sim/rooms"
 import type { ShelfId } from "@/src/sim/shop"
 import type { Course, Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
@@ -99,6 +100,10 @@ const twoDigits = (value: number) => String(value).padStart(2, "0")
 const timeOf = ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
   `${twoDigits(hour)}:${twoDigits(minute)}`
 
+/** The number of a guest room, also of one that is still to be built. */
+const labelOf = (room: string) =>
+  innWith(Object.keys(innWorld.wings ?? {})).guestRooms[room].keySlot.label
+
 /** The words for what is in the game's state, in one language. */
 export const createWords = (locale: Locale) => {
   const i18n = i18next.createInstance()
@@ -166,7 +171,7 @@ export const createWords = (locale: Locale) => {
     item: (id: ItemId | InnItemId | BedId | ExtraId) =>
       isBedId(id)
         ? i18n.t("betterBed", {
-            room: innWorld.guestRooms[roomOfBed(id)].keySlot.label,
+            room: labelOf(roomOfBed(id)),
           })
         : i18n.t(`choice.${id}`),
     aboutItem: (id: ItemId | InnItemId | BedId) =>
@@ -183,6 +188,13 @@ export const createWords = (locale: Locale) => {
     untilTakenBack: (amount: number) =>
       i18n.t("untilTakenBack", { amount: money(amount) }),
     lyle: (id: LyleId) => i18n.t(`lyle.${id}`),
+    /** Who cleans a wing: their name, and what they do or for how much they do it. */
+    cleaner: (id: CleanerId, isHired: boolean, perDay: number) => ({
+      name: i18n.t(`cleaners.${id}.name`),
+      about: isHired
+        ? i18n.t(`cleaners.${id}.untilLetGo`, { amount: money(perDay) })
+        : i18n.t(`cleaners.${id}.about`),
+    }),
     untilLetGo: (amount: number) =>
       i18n.t("untilLetGo", { amount: money(amount) }),
     /** What he says of one day is the same for everybody, and mostly not that of the last. */
@@ -190,6 +202,10 @@ export const createWords = (locale: Locale) => {
       const excuses = LANGUAGES[locale].lyleExcuses[turnsUp]
       return excuses[day % excuses.length]
     },
+    wing: () => i18n.t("wing"),
+    aboutWing: (
+      about: Readonly<Record<"rooms" | "boarded" | "days", number>>,
+    ) => i18n.t("aboutWing", about),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
     aboutRepair: () => i18n.t("aboutRepair"),
     /** How much more money something in the shop takes. */
@@ -239,6 +255,7 @@ export const createWords = (locale: Locale) => {
     /** To who can't see that it was the numbers of the guest rooms. */
     clatter: () => i18n.t("clatter"),
     repaired: (room: string) => i18n.t("repaired", { room }),
+    wingNew: () => i18n.t("wingNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
     kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
     dish: (dish: Dish) => i18n.t(`dish.${dish}`),
@@ -301,6 +318,7 @@ export const createWords = (locale: Locale) => {
       doNotDisturb: i18n.t("doorCards.doNotDisturb"),
       reserved: i18n.t("doorCards.reserved"),
       makeUpRoom: i18n.t("doorCards.makeUpRoom"),
+      opens: LANGUAGES[locale].doorCards.opens,
     }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: Job["type"]) => i18n.t(`working.${type}`),

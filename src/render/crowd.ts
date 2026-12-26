@@ -471,6 +471,7 @@ export const createCrowd = (
   /** All but guests who are out, or behind the curtain of their shower, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
     const { players, guests, maid, handyman, valuer, inspector, bus } = state
+    const { cleaners = {} } = state
     const visitor = visitorAt(world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
@@ -490,6 +491,11 @@ export const createCrowd = (
             },
           ]
         : []),
+      ...Object.entries(cleaners).flatMap(([id, { here }]) =>
+        here
+          ? [{ kind: "cleaner" as const, person: { id, place: here.place } }]
+          : [],
+      ),
       ...(valuer?.here
         ? [
             {

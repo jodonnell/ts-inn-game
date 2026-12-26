@@ -1,3 +1,4 @@
+import type { CleanerId } from "@/src/sim/config"
 import type { BufferGeometry } from "three"
 import {
   ARM,
@@ -387,8 +388,8 @@ const guest = (isWet: boolean) => {
 }
 
 /** A black dress to under her knees, with a white collar and a long apron. */
-const maidsDress = (skin: number) => {
-  const [cloth, white, tights] = [0x3a3a4c, 0xf3eee2, 0x8d7f78]
+const maidsDress = (skin: number, cloth = 0x3a3a4c) => {
+  const [white, tights] = [0xf3eee2, 0x8d7f78]
   const apron = shade(white, 0.97)
   return [
     ...withCoat([
@@ -700,6 +701,68 @@ const lyle = () => {
   ])
 }
 
+/** Ramona, who has run cruise ships: in green, her dark curls up in a yellow scarf, with red lips and firm brows. */
+const ramona = () => {
+  const [skin, hair, scarf] = [0xa86f4c, 0x2b1d1a, 0xe3a72f]
+  return join([
+    ...maidsDress(skin, 0x1f6b63),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.325, 0.36, 0.315], pear: 0.06 },
+        lumps: [
+          [1, -0.3, 0.45, 0.04, 0.05],
+          [-1, -0.3, 0.45, 0.04, 0.05],
+          [0, -1, 0.6, 0.045, 0.05],
+        ],
+        ...{ eye: 0.145, pupil: 0.24 },
+        mouth: { wide: 0.12, open: 0.07, hang: -0.015 },
+        teeth: [[0, 0.09, 0.03, 0]],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, -0.1])
+        const curl = (at: Corner3, size: number, i: number) =>
+          lump(at, [size, size, size], i % 2 ? hair : shade(hair, 1.25), {
+            ...{ sides: 8, rings: 6 },
+          })
+        return [
+          ...brows(head, softBrow(0.19, 0.022), ...([0.016, hair] as const)),
+          // The scarf, around her head and knotted in front
+          lump([x, y - 0.1, z], [0.3, 0.13, 0.285], scarf, {
+            ...{ back: 0.25, sides: 16, rings: 8 },
+          }),
+          ...SIDES.map((side) =>
+            lump(
+              [x + signOf(side) * 0.055, y + 0.01, z + 0.235],
+              ...([[0.06, 0.03, 0.028], shade(scarf, 0.85)] as const),
+              { tilt: signOf(side) * 0.6, sides: 8, rings: 6 },
+            ),
+          ),
+          // What comes out of it on top
+          ...[0, 1, 2, 3, 4, 5].map((i) => {
+            const turn = (i / 6) * 2 * Math.PI
+            return curl(
+              [
+                x + 0.1 * Math.cos(turn),
+                y + 0.06,
+                z - 0.03 + 0.09 * Math.sin(turn),
+              ],
+              ...([0.075, i] as const),
+            )
+          }),
+          curl([x, y + 0.12, z - 0.03], 0.085, 1),
+          // Gold hoops
+          ...SIDES.map((side) =>
+            lump(
+              head.on([signOf(side), -0.25, -0.1], 0.012),
+              ...([[0.012, 0.034, 0.03], 0xe8c14d] as const),
+            ),
+          ),
+        ]
+      },
+    }),
+  ])
+}
+
 /** A plumber, real or not: in a cap and blue dungarees, with a moustache to be trusted. */
 const plumber = () => {
   const [skin, blue, hair] = [0xd99a72, 0x3f6489, 0x4a3226]
@@ -874,6 +937,8 @@ export type PeopleShapes = Readonly<{
   maid: BufferGeometry
   /** Lyle, who sweeps cobwebs and repairs floorboards. */
   handyman: BufferGeometry
+  /** Each who cleans a wing. */
+  cleaners: Readonly<Record<CleanerId, BufferGeometry>>
   /** Who has reserved a room, in the ending of the first day. */
   visitor: BufferGeometry
   /** A plumber, real or not. */
@@ -902,6 +967,7 @@ export const makePeopleShapes = (): PeopleShapes => ({
   maid: sally(),
   visitor: visitor(),
   handyman: lyle(),
+  cleaners: { ramona: ramona() },
   plumber: plumber(),
   valuer: valuer(),
   inspector: inspector(),

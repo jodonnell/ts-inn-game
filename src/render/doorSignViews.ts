@@ -1,6 +1,7 @@
 import { Box3, type BufferGeometry, type Material, type Object3D } from "three"
 import { hasItsNumber, numberOn } from "@/src/sim/numbers"
 import type { GameState } from "@/src/sim/state"
+import type { OpensOn } from "./buildingSite"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import {
   blockedToiletSign,
@@ -38,6 +39,8 @@ export type DoorCards = Readonly<{
   makeUpRoom: string
   /** And that of a room that is kept for somebody, as the sign at its key says too. */
   reserved: string
+  /** And the notes where a wing is built */
+  opens: OpensOn
 }>
 
 /** Puts signs on the doors, and shows the card on each as it is now. */

@@ -14,6 +14,7 @@ import { deal } from "./random"
 import { shared, withChanged } from "./shared"
 import { isSaidBy, lineSteps, withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
+import { staffIn } from "./staff"
 import type { GameState, Guest, LockedIn } from "./state"
 import { checkingOutOn } from "./tryOutGuests"
 import { placeOf, roomAt, type InnDoor, type World } from "./world"
@@ -86,10 +87,15 @@ export const bathroomDoorOf = (
  */
 const isSeen = (
   world: World,
-  { players, maid, doors }: Pick<GameState, "players" | "maid" | "doors">,
+  {
+    players,
+    maid,
+    cleaners,
+    doors,
+  }: Pick<GameState, "players" | "maid" | "cleaners" | "doors">,
   rooms: readonly string[],
 ): boolean =>
-  [...players, ...(maid.here ? [maid.here] : [])].some(({ place }) =>
+  [...players, ...staffIn({ maid, cleaners })].some(({ place }) =>
     roomsInView(world, doors, roomAt(world, place)).some((room) =>
       rooms.includes(room),
     ),

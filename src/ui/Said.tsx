@@ -3,6 +3,7 @@ import type { Frame } from "@/src/render/frame"
 import { placeBetween } from "@/src/render/smoothing"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { worldOf } from "@/src/sim/wings"
 import { middleOf, type World } from "@/src/sim/world"
 import {
   Floating,
@@ -123,7 +124,10 @@ export const Said = ({
     const heard = isLoud
       ? 1
       : ears && mouth
-        ? heardAt(world, frame.current.doors, ears, mouth, CONFIG, line)
+        ? heardAt(
+            worldOf(world, frame.current),
+            ...([frame.current.doors, ears, mouth, CONFIG, line] as const),
+          )
         : 0
     // The voice costs nothing to change, and needs no steps.
     // Up, so that "· · ·" comes with a fifth left, not before.

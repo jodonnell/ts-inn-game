@@ -120,11 +120,12 @@ type Shared = Pick<
   | "fixtures"
   | "visit"
   | "closedRooms"
+  | "wings"
   | "reopensOn"
   | "innOwns"
   | "kitchen"
   | "extras"
-  | ("cat" | "bookings" | "handyman")
+  | ("cat" | "bookings" | "handyman" | "cleaners")
   | "clocks"
   | "choir"
   | "valuer"
@@ -158,7 +159,7 @@ export const settle = (
   const { doors, guests, maid, phone, payments, spent, paidUp, fixtures } =
     state
   const kept = keptRoomsOf(world, state)
-  const { laundry, visit, closedRooms, reopensOn, innOwns } = state
+  const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
   const {
     extras,
     takenBefore,
@@ -171,7 +172,7 @@ export const settle = (
     choir,
   } = state
   const { hen, eggMoney, inspector, inspections, bat, ring } = state
-  const { handyman, kitchen } = state
+  const { handyman, cleaners, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, feud, wedding } = state
   const { buckets, leaks, snowFight, toddler } = state
@@ -459,6 +460,7 @@ export const settle = (
         visit,
       },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
+      ...(wings && { wings }),
       ...{
         luggage,
         cart,
@@ -473,6 +475,7 @@ export const settle = (
         oldKeys,
       },
       ...(handyman && { handyman }),
+      ...(cleaners && { cleaners }),
       ...{
         numbers,
         wrongNumbers,

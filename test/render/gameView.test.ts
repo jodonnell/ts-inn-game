@@ -30,6 +30,7 @@ import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
+import { createWords } from "@/src/ui/words"
 import { FakeRenderer } from "./fakeRenderer"
 import "./ownArrays"
 import { still } from "./still"
@@ -176,7 +177,7 @@ describe("the view of the game", () => {
   it("asks not to disturb on doors in the player's words", () => {
     const cardWith = (doNotDisturb?: string) => {
       const doorCards = doNotDisturb
-        ? { doNotDisturb, makeUpRoom: "Room", reserved: "Reserved" }
+        ? { ...createWords("en").doorCards(), doNotDisturb }
         : undefined
       const options = { world: innWorld, playerId: "ann", doorCards }
       const container = document.body

@@ -133,7 +133,7 @@ export const walkToGoal = (
   world: World,
   around: Pick<
     Around,
-    | ("doors" | "players" | "guests" | "maid" | "handyman")
+    | ("doors" | "players" | "guests" | "maid" | "handyman" | "cleaners")
     | ("inspector" | "closedRooms" | "kitchen" | "step" | "playFrom")
     | "lockedIn"
   >,

@@ -8,6 +8,7 @@ import {
   type Object3D,
 } from "three"
 import { CONFIG } from "@/src/sim/config"
+import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createAlarmClockViews } from "./alarmClocks"
@@ -18,6 +19,7 @@ import { createCartView } from "./cartView"
 import { createClockViews } from "./clocks"
 import { createCoinsView } from "./coins"
 import { conditionOf } from "./condition"
+import { createBuildingSites } from "./buildingSite"
 import { createCrowd } from "./crowd"
 import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
@@ -121,6 +123,12 @@ export const createInnScene = (
     doNotDisturb: "Do not disturb",
     makeUpRoom: "Make up room",
     reserved: "Reserved",
+    opens: {
+      ...{ friday: "Opens Friday", saturday: "Opens Saturday" },
+      ...{ sunday: "Opens Sunday", monday: "Opens Monday" },
+      ...{ tuesday: "Opens Tuesday", wednesday: "Opens Wednesday" },
+      thursday: "Opens Thursday",
+    },
   },
   conditionIn = conditionOf,
   isBellRung: IsRung = () => false,
@@ -232,6 +240,7 @@ export const createInnScene = (
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
+  const showSites = createBuildingSites(stage, doorCards.opens)
   const showBoughtMat = createBoughtMatView(stage)
   const showUpgrades = createUpgradeViews(stage)
   const showCertificate = createCertificateView(stage)
@@ -256,9 +265,9 @@ export const createInnScene = (
     ...[
       ...state.players,
       ...state.guests,
-      ...[state.maid.here, state.walker].filter((each) => each !== undefined),
+      ...staffIn(state),
+      ...(state.walker ? [state.walker] : []),
       ...(state.snowFight?.fighters ?? []),
-      ...(state.handyman?.here ? [state.handyman.here] : []),
       ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),
       ...(state.dog ? [state.dog] : []),
@@ -416,6 +425,7 @@ export const createInnScene = (
       keyRacks.showSigns(current)
       showCards(current)
       showDoorBoards(current)
+      showSites(current)
       showBoughtMat?.(current)
       showUpgrades(current)
       showCertificate(current)

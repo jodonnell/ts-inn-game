@@ -7,7 +7,17 @@ import {
   hasExtraOn,
   type EndId,
 } from "./extras"
-import { changeHire, isHiredOn, LETS_GO, LYLE, type HireId } from "./hiring"
+import {
+  changeCleaner,
+  changeHire,
+  cleanersForHire,
+  isCleanerOn,
+  isHiredOn,
+  letGoIdOf,
+  LYLE,
+  type Hand,
+  type HireId,
+} from "./hiring"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -16,7 +26,7 @@ import type { World } from "./world"
 /*
  * The shop, which players can buy from before they go to sleep, all with the money of the
  * inn. Some of it is for whoever buys it, once and for good. The rest is for the inn, and
- * is bought once for all players: things that it has for good, and repairs. What Sally
+ * is bought once for all players: things that it has for good, repairs, and wings. What Sally
  * is paid more for costs nothing there, but goes on each evening's bill from the next one
  * on, until it is taken back in the same place: see extras.ts. So it is with the handyman,
  * who is hired and let go there: see hiring.ts.
@@ -24,9 +34,13 @@ import type { World } from "./world"
  * their own window: see controls.ts in src/session.
  */
 
+/** What a wing is picked by, which names it, so that nobody gets another. */
+export type WingId = `wing:${string}`
+export const wingIdOf = (wing: string): WingId => `wing:${wing}`
+
 /** Whatever is bought there, by the id that it is picked by. */
 export type WareId =
-  ItemId | InnItemId | BedId | RepairId | ExtraId | EndId | HireId
+  ItemId | InnItemId | BedId | RepairId | WingId | ExtraId | EndId | HireId
 
 /** Something that the shop has, and whom it is for. */
 export type Ware =
@@ -45,6 +59,7 @@ export type Ware =
       isOwned: boolean
     }>
   | (Readonly<{ kind: "repair" }> & Repair)
+  | Readonly<{ kind: "wing"; id: WingId; wing: string; price: number }>
   | Readonly<{
       kind: "extra"
       /** It is agreed on by the one, and taken back by the other. */
@@ -56,14 +71,15 @@ export type Ware =
     }>
   | Readonly<{
       kind: "hire"
-      /** He is hired by the one, and let go by the other. */
+      hand: Hand
+      /** They are hired by the one, and let go by the other. */
       id: HireId
       isAgreed: boolean
       perDay: number
     }>
 
 /** Each kind of thing has a shelf of its own. */
-export type ShelfId = Exclude<Ware["kind"], "hire">
+export type ShelfId = Exclude<Ware["kind"], "hire" | "wing">
 const SHELVES: readonly ShelfId[] = ["own", "inn", "extra", "repair"]
 
 /** One page of a shelf, as somebody sees it at once. */
@@ -81,19 +97,35 @@ type Shop = Pick<
   | "players"
   | "closedRooms"
   | "reopensOn"
+  | "wings"
   | "innOwns"
   | "kitchen"
   | "extras"
   | "laundry"
   | "handyman"
+  | "cleaners"
   | "maid"
 >
 
 /** What there is on its shelves goes by this. */
 type Stock = Pick<
   Shop,
-  "closedRooms" | "reopensOn" | "innOwns" | "extras" | "handyman"
+  | "closedRooms"
+  | "reopensOn"
+  | "wings"
+  | "innOwns"
+  | "extras"
+  | "handyman"
+  | "cleaners"
 >
+
+/** The next wing that the inn can buy, by its name, if there is any more. */
+export const nextWing = (
+  world: World,
+  { wings = {} }: Pick<GameState, "wings">,
+): string | null =>
+  Object.keys(world.wings ?? {}).find((name) => !Object.hasOwn(wings, name)) ??
+  null
 
 /** Everything for one player that it ever has. */
 export const itemsIn = ({ shop }: Config): readonly ItemId[] =>
@@ -121,6 +153,7 @@ export const waresFor = (
   const repair = nextRepair(world, state, config)
   const bed = nextBed(world, state)
   const day = player.inBed ?? 0
+  const wing = day >= config.wing.firstEvening ? nextWing(world, state) : null
   const isHired = isHiredOn(state, day + 1)
   return [
     ...byPrice(
@@ -158,13 +191,29 @@ export const waresFor = (
       ? [
           {
             kind: "hire" as const,
-            id: isHired ? LETS_GO : LYLE,
+            ...{ hand: LYLE, id: isHired ? letGoIdOf(LYLE) : LYLE },
             isAgreed: isHired,
             perDay: config.handyman.perDay,
           },
         ]
       : []),
+    ...cleanersForHire(world, state, day, config).map((hand) => {
+      const isAgreed = isCleanerOn(state, hand, day + 1)
+      return {
+        ...{ kind: "hire" as const, hand, isAgreed },
+        id: isAgreed ? letGoIdOf(hand) : hand,
+        perDay: config.cleaners[hand].perDay,
+      }
+    }),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
+    ...(wing !== null
+      ? [
+          {
+            ...{ kind: "wing" as const, id: wingIdOf(wing), wing },
+            price: config.wing.price,
+          },
+        ]
+      : []),
   ]
 }
 
@@ -172,8 +221,12 @@ export const waresFor = (
 export const isBought = (ware: Ware): boolean =>
   (ware.kind === "own" || ware.kind === "inn") && ware.isOwned
 
-/** The shelf that something is on: whoever is for hire is on that of the staff, as Sally is. */
-const shelfOf = ({ kind }: Ware): ShelfId => (kind === "hire" ? "extra" : kind)
+/**
+ * The shelf that something is on: whoever is for hire is on that of the staff, as Sally is,
+ * and what is built is with the repairs.
+ */
+const shelfOf = ({ kind }: Ware): ShelfId =>
+  kind === "hire" ? "extra" : kind === "wing" ? "repair" : kind
 
 /**
  * The pages of all shelves that have anything on them, one after another. What is bought
@@ -297,6 +350,15 @@ const withWare = <T extends Shop>(
         reopensOn: { ...state.reopensOn, [ware.room]: day + 1 },
         players: heldBack(state.players, config),
       }
+    case "wing":
+      return {
+        ...state,
+        wings: {
+          ...state.wings,
+          [ware.wing]: { opensOn: day + 1 + config.wing.buildDays },
+        },
+        players: heldBack(state.players, config),
+      }
     case "extra":
       return {
         ...state,
@@ -306,7 +368,9 @@ const withWare = <T extends Shop>(
     case "hire":
       return {
         ...state,
-        handyman: changeHire(state, day),
+        ...(ware.hand === LYLE
+          ? { handyman: changeHire(state, day) }
+          : { cleaners: changeCleaner(state, ware.hand, day) }),
         players: heldBack(state.players, config),
       }
   }

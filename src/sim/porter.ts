@@ -90,6 +90,8 @@ const canSetOff = (players: Around["players"], guest: Guest): boolean => {
     !guest.through &&
     !guest.abed &&
     !guest.bitten &&
+    // He finds his room first.
+    !guest.astray &&
     !isAsleep(guest) &&
     !isUpset(doing) &&
     !isInScene(doing) &&

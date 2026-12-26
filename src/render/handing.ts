@@ -1,6 +1,6 @@
 import type { KeyHolder, Keys } from "@/src/sim/state"
 import type { Config } from "@/src/sim/config"
-import type { Rect } from "@/src/sim/world"
+import type { KeySlot, Rect } from "@/src/sim/world"
 import { lerp, lerpSpot, smooth } from "./easing"
 import { toSpace, type SpacePoint } from "./space"
 
@@ -21,9 +21,17 @@ export type Handing = Readonly<{
 /** How high the hooks on the wall are, in tiles. */
 const HOOK_HEIGHT = 1.35
 
-/** Where a key hangs. */
-export const hookOf = ({ x, y, width, height }: Rect, config: Config) =>
-  toSpace({ x: x + width / 2, y: y + height }, HOOK_HEIGHT, config)
+/** Where a key hangs: at the foot of its slot's wall, on the side that faces the room. */
+export const hookOf = (
+  { x, y, width, height, facing }: Rect & Pick<KeySlot, "facing">,
+  config: Config,
+) =>
+  toSpace(
+    facing === "east"
+      ? { x: x + width, y: y + height / 2 }
+      : { x: x + width / 2, y: y + height },
+    ...([HOOK_HEIGHT, config] as const),
+  )
 
 /** How long hands are out for it. The key is the other's from the start. */
 export const HANDING_SECONDS = 0.7

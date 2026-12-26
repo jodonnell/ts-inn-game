@@ -106,7 +106,8 @@ export type DoorPlace = Span &
     id?: string
   }>
 
-const placeOfDoor = (
+/** Where one is drawn that is here in a wall. */
+export const placeOfDoor = (
   door: Rect & Pick<Door, "facing">,
   isFront: boolean,
   config: Config,

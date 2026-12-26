@@ -558,6 +558,14 @@ export const es: Language = {
     stillFirstRoom: ["¿Aún vas por la primera habitación?"],
     stillFirstJob: ["¿Aún vas por el primer empleo?"],
     justFixedThat: ["Cuidado con esa tabla, la acabo de arreglar."],
+    ramonaComes: ["Buenos días.", "Apártense, por favor."],
+    ramonaNext: ["Lista.", "Otra."],
+    ramonaEatsOff: [
+      "Ya se puede comer en ese suelo.",
+      "Por favor, no lo hagan.",
+    ],
+    ramonaIdle: ["No queda nada que limpiar.", "Yo llevaba cruceros."],
+    ramonaLeaves: ["Está todo limpio.", "Que siga así."],
     walksAroundIt: ["Entonces la rodeo."],
     inspectorComes: [
       "¡Inspección de sanidad!",
@@ -1349,6 +1357,7 @@ export const es: Language = {
     valued: "Por lo que vio el tasador",
     wages: "Personal: Sally",
     lyle: "Personal: Lyle",
+    ramona: "Personal: Ramona",
     fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
@@ -1431,6 +1440,13 @@ export const es: Language = {
     about: "Para telarañas y tablas. Si aparece.",
     letGo: "Despedir",
   },
+  cleaners: {
+    ramona: {
+      name: "Ramona, gobernanta",
+      about: "Limpia el ala nueva. Nunca llega tarde.",
+      untilLetGo: "Contratada por {{amount}} al día, hasta que la despidas.",
+    },
+  },
   untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
   lyleExcuses: {
     late: [
@@ -1444,6 +1460,9 @@ export const es: Language = {
       "Lyle no viene hoy. Dice que le duele la otra espalda.",
     ],
   },
+  wing: "Un ala nueva",
+  aboutWing:
+    "{{rooms}} habitaciones, {{boarded}} tapiadas. Tarda {{days}} días.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",
@@ -1614,6 +1633,7 @@ export const es: Language = {
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   clatter: "Algo cayó con estrépito en el pasillo.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
+  wingNew: "El ala nueva está abierta. Sus habitaciones están sucísimas.",
   kitchenNew:
     "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
   kitchen: {
@@ -1784,6 +1804,15 @@ export const es: Language = {
     doNotDisturb: "No molestar",
     makeUpRoom: "Arreglar cuarto",
     reserved: "Reservada",
+    opens: {
+      friday: "Abre viernes",
+      saturday: "Abre sábado",
+      sunday: "Abre domingo",
+      monday: "Abre lunes",
+      tuesday: "Abre martes",
+      wednesday: "Abre miércoles",
+      thursday: "Abre jueves",
+    },
   },
   pickUp: {
     goldClock: "Recoger el reloj de oro",

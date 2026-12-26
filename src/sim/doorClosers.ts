@@ -3,6 +3,7 @@ import { doorOf, isInDoorway } from "./doors"
 import { doorsForThem } from "./morningAfter"
 import { isNear } from "./reach"
 import { shared } from "./shared"
+import { staffIn } from "./staff"
 import type { GameState } from "./state"
 import type { InnDoor, World } from "./world"
 
@@ -19,6 +20,7 @@ type Around = Pick<
   | "guests"
   | "maid"
   | "handyman"
+  | "cleaners"
   | "valuer"
   | "inspector"
   | "walker"
@@ -38,12 +40,12 @@ const isSomebodyBy = (
   door: string,
   config: Config,
 ): boolean => {
-  const { players, guests, maid, handyman, valuer, inspector } = around
+  const { players, guests, valuer, inspector } = around
   const riders = around.bus?.riders ?? []
   const sides = sidesIn(world, door)
   const rooms = sides.map(({ to }) => to.room)
   const walkers = [
-    ...[...guests, ...riders, maid.here, handyman?.here],
+    ...[...guests, ...riders, ...staffIn(around)],
     ...[valuer?.here, inspector],
   ]
   return (

@@ -51,19 +51,36 @@ import {
   roomAt,
   type Place,
   type Rect,
+  type Wing,
   type World,
 } from "./world"
 
 /*
- * What Sally does next about the inn, one task after another: see maid.ts. All she
+ * What Sally, or another who cleans, does next about the inn, one task after another: see
+ * maid.ts. All she
  * needs is worked out from the state on each step, so whatever players do meanwhile,
  * she goes on with what is left. What comes of a task is what comes of the tap or the
  * work of a player, by the same rules, but that each takes her longer.
  *
- * What is in her hands is carried by `SALLY`, as if that were the id of a player.
+ * What is in her hands is carried by her id, as if that were one of a player.
  */
 
 export const SALLY = "sally"
+
+/** Somebody who does it, by the id that what is in their hands is carried by. */
+export type Worker = Readonly<{
+  id: string
+  /** How many times as long as others they take to make a bed or mop up mud */
+  slowness: number
+  /** How many steps anything else takes them that others do with a tap */
+  tapSteps: number
+  /** The wing that is theirs, outside of which they do no rooms. Sally does all. */
+  wing?: Wing
+}>
+
+export const sallyBy = ({ maid }: Config): Worker => ({
+  ...{ id: SALLY, slowness: maid.slowness, tapSteps: maid.tapSteps },
+})
 
 export type Task = Readonly<{
   /** What she does: `seeTo` is for all that others do with a tap at a place. */
@@ -85,10 +102,11 @@ const tapped = (
   tap: HandlingTap,
   now: GameState,
   place: Place,
+  who: Worker,
   config: Config,
 ): GameState => {
   const before = { ...now, step: now.step - 1 }
-  return handle(world, now, tap, { id: SALLY, place }, before, config)
+  return handle(world, now, tap, { id: who.id, place }, before, config)
 }
 
 /** Nothing comes of these: the place is for what she has, but not now. */
@@ -102,9 +120,10 @@ const taskFor = (
   state: GameState,
   id: string,
   own: string | undefined,
+  who: Worker,
   config: Config,
 ): Task | undefined => {
-  const steps = config.maid.tapSteps
+  const steps = who.tapSteps
   const rooms = Object.keys(world.rooms)
   const kind = kindOf(world, state, id)
   const isMine = (room: string) => suiteOf(world, room) === own
@@ -116,7 +135,7 @@ const taskFor = (
         .map((at): Task => ({
           ...{ kind: "seeTo", id, at, room, steps },
           done: (now, place) =>
-            tapped(world, { kind: "returnCup" }, now, place, config),
+            tapped(world, { kind: "returnCup" }, now, place, who, config),
         })),
     )[0]
   }
@@ -132,7 +151,7 @@ const taskFor = (
         )
         .map(({ tap, ...at }): Task => ({
           ...{ kind: "seeTo", id, at, room, steps },
-          done: (now, place) => tapped(world, tap, now, place, config),
+          done: (now, place) => tapped(world, tap, now, place, who, config),
         })),
     )
     .toSorted(
@@ -141,14 +160,14 @@ const taskFor = (
 }
 
 /** The task of making the bed of a room, which uses up the linen in her hands, if any. */
-const bedTask = (world: World, room: string, config: Config): Task => {
+const bedTask = (world: World, room: string, who: Worker): Task => {
   const bed = bedOf(world, room)!
   return {
     ...{ kind: "makeBed", id: bed.id, at: bed, room },
-    steps: bed.workSteps * config.maid.slowness,
+    steps: bed.workSteps * who.slowness,
     done: (now) => {
       const made = { ...now.fixtures, [bed.id]: { done: true, work: 0 } }
-      const worked = [{ by: SALLY, job: bed.id }]
+      const worked = [{ by: who.id, job: bed.id }]
       return {
         ...withBedsMade(world, now, now.fixtures, made, worked),
         fixtures: made,
@@ -162,12 +181,13 @@ const pickUpTask = (
   world: World,
   { id, ...at }: Lying,
   room: string,
+  who: Worker,
   config: Config,
 ): Task => ({
   ...{ kind: "pickUp", id, at, room },
-  steps: config.maid.tapSteps,
+  steps: who.tapSteps,
   done: (now, place) =>
-    tapped(world, { kind: "pickUp", id }, now, place, config),
+    tapped(world, { kind: "pickUp", id }, now, place, who, config),
 })
 
 /** What she does about sheets and towels with a tap at a place. */
@@ -179,10 +199,11 @@ const washTask = (
   tap: WashTap,
   at: Rect,
   room: string,
+  who: Worker,
   config: Config,
 ): Task => ({
-  ...{ kind: "seeTo", id: tap.kind, at, room, steps: config.maid.tapSteps },
-  done: (now, place) => tapped(world, tap, now, place, config),
+  ...{ kind: "seeTo", id: tap.kind, at, room, steps: who.tapSteps },
+  done: (now, place) => tapped(world, tap, now, place, who, config),
 })
 
 /** The rooms where she sees to laundry: those of her own room, and those of no guest's. */
@@ -197,19 +218,20 @@ const washTaskOf = (
   state: GameState,
   own: string | undefined,
   kinds: readonly WashTap["kind"][],
+  who: Worker,
   config: Config,
 ): Task | undefined => {
   const all = roomsFor(world, own).flatMap((room) =>
     [
-      ...placesForLaundry(world, state, { id: SALLY }, room, config),
-      ...stockIn(world, state, { id: SALLY }, room, config),
+      ...placesForLaundry(world, state, { id: who.id }, room, config),
+      ...stockIn(world, state, { id: who.id }, room, config),
     ].map(({ tap, ...at }) => ({ tap, at, room })),
   )
   for (const kind of kinds) {
     const found = all.find(({ tap }) => tap.kind === kind)
     if (found) {
       const tap = found.tap as WashTap
-      return washTask(world, tap, found.at, found.room, config)
+      return washTask(world, tap, found.at, found.room, who, config)
     }
   }
   return undefined
@@ -220,6 +242,7 @@ const railTask = (
   world: World,
   state: GameState,
   own: string,
+  who: Worker,
   config: Config,
 ): Task | undefined => {
   const { bathroom } = world.guestRooms[own]
@@ -227,7 +250,7 @@ const railTask = (
   const [used] = usedOnRailIn(world, state, bathroom)
   if (!used) return undefined
   const { tap, ...at } = used
-  return washTask(world, tap, at, bathroom, config)
+  return washTask(world, tap, at, bathroom, who, config)
 }
 
 /** Whether a room is without sheets on its bed, and without towels on its rail. */
@@ -247,6 +270,7 @@ const machineFor = (is: Linen["is"]): Machine =>
 const leaveTask = (
   world: World,
   machine: Machine,
+  who: Worker,
   config: Config,
 ): Task | undefined =>
   roomsFor(world, undefined).flatMap((room) =>
@@ -254,10 +278,10 @@ const leaveTask = (
       .filter(({ kind }) => kind === machine)
       .map((at): Task => ({
         ...{ kind: "seeTo", id: `by-${machine}`, at, room },
-        steps: config.maid.tapSteps,
+        steps: who.tapSteps,
         done: (now, place) => {
-          const tap = putDownTapOf(world, now, allCarriedBy(now, SALLY))
-          return tapped(world, tap, now, place, config)
+          const tap = putDownTapOf(world, now, allCarriedBy(now, who.id))
+          return tapped(world, tap, now, place, who, config)
         },
       })),
   )[0]
@@ -271,22 +295,23 @@ const laundryInHand = (
   world: World,
   state: GameState,
   own: string | undefined,
+  who: Worker,
   config: Config,
 ): Task | undefined => {
-  const sheets = linenOf(state, SALLY)?.[1]
-  const towels = towelsOfPlayer(state, SALLY)?.[1]
+  const sheets = linenOf(state, who.id)?.[1]
+  const towels = towelsOfPlayer(state, who.id)?.[1]
   const first = (...kinds: readonly WashTap["kind"][]) =>
-    washTaskOf(world, state, own, kinds, config)
+    washTaskOf(world, state, own, kinds, who, config)
   const dirty = [sheets, towels].find((held) => held && held.is !== "clean")
   if (dirty) {
     const more =
       own !== undefined && !towels && dirty.is === "used"
-        ? railTask(world, state, own, config)
+        ? railTask(world, state, own, who, config)
         : undefined
     return (
       more ??
       first("washLinen", "swapWash", "dryLinen", "swapDry") ??
-      leaveTask(world, machineFor(dirty.is), config)
+      leaveTask(world, machineFor(dirty.is), who, config)
     )
   }
   const lacks = lackingIn(world, state, own)
@@ -298,7 +323,7 @@ const laundryInHand = (
         : undefined
   if (other) return other
   if (own !== undefined && sheets && lacks.sheets)
-    return bedTask(world, own, config)
+    return bedTask(world, own, who)
   return (
     (towels && lacks.towels ? first("hangTowels") : undefined) ??
     (sheets ? first("shelveLinen") : first("returnTowel"))
@@ -314,6 +339,7 @@ const laundryTask = (
   world: World,
   state: GameState,
   own: string | undefined,
+  who: Worker,
   config: Config,
 ): Task | undefined => {
   const lacks = lackingIn(world, state, own)
@@ -339,10 +365,10 @@ const laundryTask = (
     )
   }
   const first = (kind: WashTap["kind"]) =>
-    washTaskOf(world, state, own, [kind], config)
+    washTaskOf(world, state, own, [kind], who, config)
   const pickUp = (isSo: (is: Linen["is"], room: string) => boolean) => {
     const found = lying.find(({ is, room }) => isSo(is, room))
-    return found && pickUpTask(world, found.thing, found.room, config)
+    return found && pickUpTask(world, found.thing, found.room, who, config)
   }
   const isFree = (machine: Machine) => !isRunning(state, machine, config)
   const isCloset = (room: string) =>
@@ -378,12 +404,13 @@ const nextIn = (
   world: World,
   state: GameState,
   own: string,
+  who: Worker,
   config: Config,
 ): Task | undefined => {
   const [used] = toStripIn(world, state, own)
   if (used) {
     const { tap, ...at } = used
-    return washTask(world, tap, at, own, config)
+    return washTask(world, tap, at, own, who, config)
   }
   const bed = bedOf(world, own)
   if (
@@ -391,10 +418,10 @@ const nextIn = (
     !state.fixtures[bed.id].done &&
     state.fixtures[bed.id].linen === undefined
   )
-    return bedTask(world, own, config)
+    return bedTask(world, own, who)
   const laundry =
-    railTask(world, state, own, config) ??
-    laundryTask(world, state, own, config)
+    railTask(world, state, own, who, config) ??
+    laundryTask(world, state, own, who, config)
   if (laundry) return laundry
   const { bin } = world.rooms[own]
   const { bathroom } = world.guestRooms[own]
@@ -408,9 +435,16 @@ const nextIn = (
     bin && state.bins[own] > 0 && hasRoomForBag(world, state, config)
       ? {
           ...{ kind: "seeTo", id: `bin-${own}`, at: bin, room: own },
-          steps: config.maid.tapSteps,
+          steps: who.tapSteps,
           done: (now, place) =>
-            tapped(world, { kind: "takeOut", room: own }, now, place, config),
+            tapped(
+              world,
+              { kind: "takeOut", room: own },
+              now,
+              place,
+              who,
+              config,
+            ),
         }
       : undefined
   const isBinFull = state.bins[own] >= binHoldsOf(state, config)
@@ -421,9 +455,9 @@ const nextIn = (
   const next = lying.find(
     ({ thing }) =>
       isLaundry(thing) ||
-      taskFor(world, state, thing.id, own, config) !== undefined,
+      taskFor(world, state, thing.id, own, who, config) !== undefined,
   )
-  return next ? pickUpTask(world, next.thing, next.room, config) : emptyBin
+  return next ? pickUpTask(world, next.thing, next.room, who, config) : emptyBin
 }
 
 /** Whether a guest of a room is in it, or in its bathroom. */
@@ -441,21 +475,36 @@ export const canGoOnIn = (
   world: World,
   state: GameState,
   own: string,
+  who: Worker,
   config: Config,
 ): boolean =>
   !isGuestIn(world, state, own) &&
   !isFullyClean(world, state, own) &&
-  nextIn(world, state, own, config) !== undefined
+  nextIn(world, state, own, who, config) !== undefined
+
+/** Whether a room is hers to do, which nobody else makes up now. */
+const isHers = (
+  { maid, cleaners = {} }: GameState,
+  room: string,
+  { id, wing }: Worker,
+): boolean =>
+  (wing?.guestRooms.includes(room) ?? true) &&
+  !Object.entries({ ...cleaners, [SALLY]: maid }).some(
+    ([other, { here }]) => other !== id && here?.room === room,
+  )
 
 /** The first guest room with anything for her to do in it. */
 export const nextRoom = (
   world: World,
   state: GameState,
+  who: Worker,
   config: Config,
 ): string | undefined =>
   Object.keys(world.guestRooms).find(
     (room) =>
-      isToMakeUp(world, state, room) && canGoOnIn(world, state, room, config),
+      isHers(state, room, who) &&
+      isToMakeUp(world, state, room) &&
+      canGoOnIn(world, state, room, who, config),
   )
 
 /** What she does next: with what is in hand, or else in her room, or else to mud or laundry. */
@@ -463,28 +512,32 @@ export const taskOf = (
   world: World,
   state: GameState,
   own: string | undefined,
+  who: Worker,
   config: Config,
 ): Task | undefined => {
-  const [held] = allCarriedBy(state, SALLY)
+  const [held] = allCarriedBy(state, who.id)
   if (held !== undefined)
-    return hasOnlyLaundry(state, SALLY)
-      ? laundryInHand(world, state, own, config)
-      : taskFor(world, state, held, own, config)
-  if (own !== undefined) return nextIn(world, state, own, config)
+    return hasOnlyLaundry(state, who.id)
+      ? laundryInHand(world, state, own, who, config)
+      : taskFor(world, state, held, own, who, config)
+  if (own !== undefined) return nextIn(world, state, own, who, config)
   // Nobody mops behind boards, or where some are about to be, nor around a guest.
   const mud = state.mud.find((patch) => {
-    const suite = suiteOf(world, roomAt(world, middleOf(patch)))
+    const room = roomAt(world, middleOf(patch))
+    const suite = suiteOf(world, room)
+    if (suite === undefined)
+      return who.wing === undefined || who.wing.hallway === room
     return (
-      suite === undefined ||
-      (canBeGiven(world, state, suite, config) &&
-        !isGuestIn(world, state, suite))
+      isHers(state, suite, who) &&
+      canBeGiven(world, state, suite, config) &&
+      !isGuestIn(world, state, suite)
     )
   })
-  if (!mud) return laundryTask(world, state, undefined, config)
+  if (!mud) return laundryTask(world, state, undefined, who, config)
   return {
     ...{ kind: "mop", id: mud.id, at: mud },
     room: roomAt(world, middleOf(mud)),
-    steps: config.mudWorkSteps * config.maid.slowness,
+    steps: config.mudWorkSteps * who.slowness,
     done: (now) => ({
       ...now,
       mud: now.mud.filter(({ id }) => id !== mud.id),

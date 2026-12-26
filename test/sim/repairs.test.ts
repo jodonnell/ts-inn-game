@@ -19,6 +19,7 @@ import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { WING } from "./grownInn"
 import { emptyInn, playUntil } from "./sallysDay"
 import {
   DAY,
@@ -63,6 +64,7 @@ const shopping = (
     closedRooms: CLOSING,
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
     kitchen: { opensOn: DAY_CLOSED },
+    wings: { [WING]: { opensOn: DAY_CLOSED + 1 + CONFIG.wing.buildDays } },
     players: ids.map((id, i) => ({
       ...{ id, place: places[i], inBed: DAY_CLOSED, page: "shop", reads: 0 },
     })),

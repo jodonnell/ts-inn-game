@@ -5,6 +5,7 @@ import { isCutToBlack } from "@/src/sim/ending"
 import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type World } from "@/src/sim/world"
+import { inOneWorld, worldOf } from "@/src/sim/wings"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createCloseUp, talkIn } from "./closeUp"
 import type { IsRung } from "./deskBell"
@@ -115,7 +116,7 @@ const shakeIn = ({ current, alpha }: Frame) => {
  * disposed of. It is null if the browser can't draw in 3D.
  */
 export const createGameView = ({
-  world,
+  world: base,
   playerId,
   getFrame,
   getZoom = () => 1,
@@ -146,17 +147,18 @@ export const createGameView = ({
   // See `drawScene`.
   renderer.shadowMap.autoUpdate = false
 
-  const inn = createScene(world)
+  /** The inn as it is now: see wings.ts in src/sim. */
+  let world = worldOf(base, getFrame().current)
+  let inn = createScene(world)
   const camera = createCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
   const watch = createQualityWatch()
   /** The only step it is ever drawn at, if there is one. */
   const onlyStep = quality ?? (isWithoutCard(renderer) ? PLAINEST : undefined)
   /** What is done to every picture but the plainest. */
-  const finish =
-    onlyStep === PLAINEST
-      ? undefined
-      : createFinish(renderer, inn.scene, camera)
+  const finishOf = ({ scene }: InnScene) =>
+    onlyStep === PLAINEST ? undefined : createFinish(renderer, scene, camera)
+  let finish = finishOf(inn)
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
   /** Nothing of the picture before can be used again. */
@@ -218,9 +220,9 @@ export const createGameView = ({
   const easeZoom = createZoomEase()
   const closeUp = createCloseUp()
   /** `at` is when it is drawn, in ms. */
-  const draw = (at = performance.now()) => {
+  const drawNow = (at = performance.now()) => {
     fitWindow()
-    const given = getFrame()
+    const { frame: given } = inOneWorld(base, getFrame())
     const [previous, current] = [given.previous, given.current].map((state) =>
       withFriends(asSeen(world, state, CONFIG)),
     )
@@ -283,7 +285,21 @@ export const createGameView = ({
     }
     goTo(now)
     // Over that at once, so it is never seen.
-    draw()
+    drawNow()
+  }
+  /** Builds the inn anew once it has grown, which takes about as long as at the start. */
+  const draw = (at: number) => {
+    const next = worldOf(base, getFrame().current)
+    if (next === world) return drawNow(at)
+    finish?.dispose()
+    inn.dispose()
+    world = next
+    inn = createScene(world)
+    finish = finishOf(inn)
+    const now = step
+    step = -1
+    goTo(now)
+    takeIn()
   }
   takeIn()
   // After the card was lost, as when a laptop changes to its other one. It comes

@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isNear, nearest } from "./reach"
+import { staffIn } from "./staff"
 import type { GameState } from "./state"
 import {
   isOverlapping,
@@ -58,6 +59,7 @@ export const isInDoorway = (
     guests,
     maid,
     handyman,
+    cleaners,
     valuer,
     inspector,
     walker,
@@ -68,6 +70,7 @@ export const isInDoorway = (
     | "guests"
     | "maid"
     | "handyman"
+    | "cleaners"
     | "valuer"
     | "inspector"
     | "walker"
@@ -77,7 +80,12 @@ export const isInDoorway = (
 ) =>
   [
     ...[...players, ...guests],
-    ...[maid.here, handyman?.here, valuer?.here, inspector, walker],
+    ...[
+      ...staffIn({ maid, handyman, cleaners }),
+      valuer?.here,
+      inspector,
+      walker,
+    ],
     ...(brokenBed && !brokenBed.takes ? [{ place: brokenBed.spare }] : []),
   ].some((each) => each && isTouching(door, each.place, config))
 

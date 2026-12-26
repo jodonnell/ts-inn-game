@@ -51,6 +51,7 @@ import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFedUp } from "./fedUp"
 import { stepFirstDay } from "./firstDay"
+import { stepCleaners } from "./cleaners"
 import { stepHandyman } from "./handyman"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
@@ -75,7 +76,7 @@ import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
 import { stepParrot } from "./parrot"
-import { stepPassing } from "./passingBy"
+import { endWalks, stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { stepRaccoon } from "./raccoon"
 import { stepPriscilla } from "./priscilla"
@@ -135,6 +136,7 @@ import { stepTwoSingers } from "./twoSingers"
 import { stepWedding } from "./wedding"
 import { stepWalker } from "./walkingWasher"
 import { stepWasherNoise } from "./washerNoise"
+import { grow } from "./wings"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -354,6 +356,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepPlumber(world, state, worked, config),
   (world, state, config) => ({ players: sayWhereFrom(world, state, config) }),
   stepMaid,
+  stepCleaners,
   stepHandyman,
   (world, state, config, { before }) => stepFeud(world, before, state, config),
   stepInspector,
@@ -385,6 +388,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     guests: stepOnTheFloor(world, before, state, config),
   }),
   (_, state, config, { before }) => buyAnew(before.guests, state, config),
+  // After all that may have somebody turn round
+  (_, state) => ({ guests: endWalks(state.guests) }),
 ]
 
 /** What is shared once whoever hauls a bed, waits, or has something to say has had their turn. */
@@ -496,12 +501,13 @@ const stepPlay = (
 /**
  * Runs one step of the game, or many of a night that everybody sleeps through. It
  * returns a new state, sharing what didn't change, and never writes to anything it
- * is given.
+ * is given. The world of the state can be one that has grown out of the one that is given.
  */
-export const tick: Tick = (world, before, inputs, config = CONFIG) => {
-  if (before.playFrom === null) return stepScene(before, inputs, config)
+export const tick: Tick = (before, was, inputs, config = CONFIG) => {
+  if (was.playFrom === null) return stepScene(was, inputs, config)
   // Also where players can do nothing else, as in the night
-  const state = withCheats(before, inputs, config)
+  const cheated = withCheats(was, inputs, config)
+  const { world, state } = grow(before, cheated, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
@@ -513,10 +519,17 @@ export const tick: Tick = (world, before, inputs, config = CONFIG) => {
   )
   const chased = stepSnow(world, stepDog(world, state, out, config), config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
-  let next = stepEnding(world, struck, config)
+  const next = stepEnding(world, struck, config)
   if (!isNight(state)) return withoutShut(next)
-  for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
-    next = stepPlay(world, next, onlyAway(inputs), config)
+  let night = { world, state: next }
+  for (let i = 1; i < config.bedtime.nightSteps; i += 1) {
+    if (!isNight(night.state)) break
+    const now = grow(night.world, night.state, config)
+    const { world: inn } = now
+    night = {
+      world: inn,
+      state: stepPlay(inn, now.state, onlyAway(inputs), config),
+    }
   }
-  return withoutShut(next)
+  return withoutShut(night.state)
 }

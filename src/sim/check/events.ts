@@ -19,6 +19,7 @@ import type {
   Bat,
   Dog,
   Bus,
+  Cleaner,
   Rider,
   Feud,
   BrokenBed,
@@ -132,6 +133,7 @@ export const eventsIn = (
     )
   | (
       | "handyman"
+      | "cleaners"
       | ("troubles" | "bookings")
       | "clocks"
       | "bell"
@@ -980,6 +982,19 @@ export const eventsIn = (
     ),
   })
 
+  const isCleaner = recordOf<Cleaner>({
+    hired: listOf(isDay),
+    here: maybe(
+      recordOf<NonNullable<Cleaner["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        room: maybe(keyOf(world.guestRooms)),
+        busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
+        says: maybe(isSaid),
+      }),
+    ),
+  })
+
   const isValuer = recordOf<Valuer>({
     day: whole(0, MOST_DAYS),
     left: maybe(isTrue),
@@ -1108,6 +1123,7 @@ export const eventsIn = (
           (shift === undefined || turnsUp !== "never"),
       ),
     ),
+    cleaners: maybe(areOf(new Set(Object.keys(config.cleaners)), isCleaner)),
     inspector: orNull(isInspector),
     inspections: listOf(isInspection),
   }

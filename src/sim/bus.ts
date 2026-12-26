@@ -1,4 +1,5 @@
 import { stepsIn, timeOf } from "./clock"
+import { staffIn } from "./staff"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { doorOf } from "./doors"
@@ -96,10 +97,10 @@ const isGuestIn = (world: World, guests: readonly Guest[], room: string) =>
  */
 const freeBathrooms = (
   world: World,
-  { guests, maid, doors, closedRooms }: GameState,
+  { guests, maid, cleaners, doors, closedRooms }: GameState,
   { riders, blocked }: Bus,
 ): readonly string[] => {
-  const passing = [...guests, ...riders, ...(maid.here ? [maid.here] : [])]
+  const passing = [...guests, ...riders, ...staffIn({ maid, cleaners })]
   const isPassed = (room: string) =>
     passing.some(
       ({ through }) => through?.from === room || through?.to === room,

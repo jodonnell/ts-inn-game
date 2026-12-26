@@ -18,8 +18,8 @@ const SPOTS = {
   karaoke: { room: "lobby", x: 1, y: 8.05, width: 0.35, height: 0.9 },
   /** On the desk too, between the post and the lamp */
   parrot: { room: "lobby", x: 6.65, y: 7.4, width: 0.3, height: 0.3 },
-  /** On the left wall behind the desk, where everybody sees it */
-  portrait: { room: "lobby", x: 1, y: 5.35, width: 0.06, height: 1 },
+  /** On the left wall, over the end of the desk: past it is where the keys of a wing go */
+  portrait: { room: "lobby", x: 1, y: 7.36, width: 0.06, height: 0.94 },
   /** At the lobby's end of the hallway, between Room 1's door and the last lamp */
   vendingMachine: { room: "hallway", x: 45.7, y: 6, width: 1, height: 0.32 },
 } as const satisfies Partial<

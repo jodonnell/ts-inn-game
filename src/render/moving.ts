@@ -1,5 +1,5 @@
 import { speedInShoes } from "@/src/sim/shop"
-import type { Config } from "@/src/sim/config"
+import type { CleanerId, Config } from "@/src/sim/config"
 import { paceOf } from "@/src/sim/hangovers"
 import type { Guest, Player } from "@/src/sim/state"
 import { middleOf, type Point, type World } from "@/src/sim/world"
@@ -74,6 +74,8 @@ export const createMoving = (world: World, config: Config) => {
         return came > (speed + quick) / 2 ? quick : speed
       }
       if (kind === "handyman") return config.handyman.speed
+      if (kind === "cleaner")
+        return config.cleaners[person.id as CleanerId].speed
       if (kind === "inspector") return config.inspector.speed
       if (kind === "visitor" || kind === "valuer" || kind === "fighter")
         return came
