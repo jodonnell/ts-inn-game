@@ -87,6 +87,8 @@ type Options = Readonly<{
   isBellRung?: IsRung
   /** Called over and over while the inn is built, which holds up the window for long. */
   stillHere?: () => void
+  /** Whether it can be seen now. It isn't drawn while something else is shown instead. */
+  isShown?: () => boolean
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -137,6 +139,7 @@ export const createGameView = ({
   doorCards,
   isBellRung,
   stillHere = () => {},
+  isShown = () => true,
   createScene = (inn) =>
     createInnScene(
       ...([inn, CONFIG, roomNames, doorCards, undefined, isBellRung] as const),
@@ -347,6 +350,7 @@ export const createGameView = ({
   let nextFrame = 0
   const onFrame = (now: number) => {
     nextFrame = requestAnimationFrame(onFrame)
+    if (!isShown()) return
     if (onlyStep === undefined) {
       const { players } = getFrame().current
       const place = players.find(({ id }) => id === playerId)?.place

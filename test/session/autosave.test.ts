@@ -5,6 +5,7 @@ import { createWatchers } from "@/src/session/watchers"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { afternoonInTown } from "@/src/sim/town/begin"
 import { nightInYard } from "@/src/sim/yard/night"
 import { setVisibility } from "./fakeFrames"
 
@@ -52,23 +53,29 @@ it("saves as the game begins to run, and every few seconds of it", () => {
   expect(kept()).toEqual([101, 201, 301])
 })
 
-it("never saves a fight in the yard, nor ends it for what another window saves", async () => {
-  autosave.stop()
-  vi.clearAllMocks()
-  state = nightInYard(innWorld, { seed: 1, players: ["p1"] })
-  autosave = createAutosave({
-    ...{ game: watchers, keep, onKept, isTaken, onTaken },
-  })
-  isTaken.mockReturnValue(true)
-  run(12 * CONFIG.stepsPerSecond)
-  setVisibility("hidden")
-  setVisibility("visible")
-  window.dispatchEvent(new Event("pagehide"))
-  autosave.stop()
-  await Promise.resolve()
-  expect(keep).not.toHaveBeenCalled()
-  expect(onTaken).not.toHaveBeenCalled()
-})
+it.each([
+  ["a fight in the yard", nightInYard],
+  ["a game in the town, not at the inn either", afternoonInTown],
+])(
+  "never saves %s, nor ends it for what another window saves",
+  async (_, begin) => {
+    autosave.stop()
+    vi.clearAllMocks()
+    state = begin(innWorld, { seed: 1, players: ["p1"] })
+    autosave = createAutosave({
+      ...{ game: watchers, keep, onKept, isTaken, onTaken },
+    })
+    isTaken.mockReturnValue(true)
+    run(12 * CONFIG.stepsPerSecond)
+    setVisibility("hidden")
+    setVisibility("visible")
+    window.dispatchEvent(new Event("pagehide"))
+    autosave.stop()
+    await Promise.resolve()
+    expect(keep).not.toHaveBeenCalled()
+    expect(onTaken).not.toHaveBeenCalled()
+  },
+)
 
 it("saves as the page is hidden, or closed, and as the game ends", () => {
   run(10)

@@ -11,10 +11,11 @@ const hurtNow = (fighter: Fighter, now: number): Fighter => {
   const hearts = fighter.hearts - 1
   const hurt = { ...fighter, hearts, hurt: now }
   if (hearts > 0) return hurt
-  const { x, y, aim, way, rested, rounds, ready, fired } = hurt
+  const { x, y, aim, way, rested, rounds, ready, fired, gear } = hurt
   return {
     ...{ x, y, aim, way, rested, rounds, ready, fired },
     ...{ hearts: 0, hurt: now, down: { since: now, helped: 0 } },
+    ...(gear && { gear }),
   }
 }
 

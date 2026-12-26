@@ -1,4 +1,5 @@
 import type { Point, Rect } from "../world"
+import { nearby } from "./nearby"
 
 /*
  * Ways and flights in the yard. A way is a whole number, so that two windows can send it
@@ -65,12 +66,19 @@ export const slide = (
   radius: number,
 ): Point => {
   let x = place.x + by.x
-  for (const thing of things)
+  const near = nearby(
+    things,
+    Math.min(place.x, x) - radius,
+    Math.min(place.y, place.y + by.y) - radius,
+    Math.max(place.x, x) + radius,
+    Math.max(place.y, place.y + by.y) + radius,
+  )
+  for (const thing of near)
     if (place.y > thing.y - radius && place.y < thing.y + thing.height + radius)
       x = upTo(place.x, x, thing.x - radius, thing.x + thing.width + radius)
   x = between(x, radius, size.width - radius)
   let y = place.y + by.y
-  for (const thing of things)
+  for (const thing of near)
     if (x > thing.x - radius && x < thing.x + thing.width + radius)
       y = upTo(place.y, y, thing.y - radius, thing.y + thing.height + radius)
   return { x, y: between(y, radius, size.height - radius) }
@@ -86,7 +94,14 @@ export const meets = (
 ): number | null => {
   const [dx, dy] = [to.x - from.x, to.y - from.y]
   let first: number | null = null
-  for (const { x, y, width, height } of things) {
+  const near = nearby(
+    things,
+    Math.min(from.x, to.x) - wide,
+    Math.min(from.y, to.y) - wide,
+    Math.max(from.x, to.x) + wide,
+    Math.max(from.y, to.y) + wide,
+  )
+  for (const { x, y, width, height } of near) {
     let [enters, leaves] = [0, 1]
     for (const [at, by, low, high] of [
       [from.x, dx, x - wide, x + width + wide],

@@ -28,6 +28,7 @@ export class FakeRenderer {
   readonly forceContextLoss = vi.fn()
   readonly setRenderTarget = vi.fn()
   readonly clear = vi.fn()
+  readonly compileAsync = vi.fn(async () => {})
   readonly setClearColor = vi.fn()
   readonly setClearAlpha = vi.fn()
   readonly getClearAlpha = () => 1

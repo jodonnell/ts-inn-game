@@ -1,5 +1,7 @@
+import { TOWN } from "../town/theMap"
 import type { Point, Rect } from "../world"
-import type { FoeKind } from "./state"
+import { townOn } from "../town/map/town"
+import type { FoeKind, Yard } from "./state"
 
 /*
  * Where one fights, as data: how big it is, what stands in it, and who comes in which order.
@@ -23,11 +25,20 @@ export type Wave = Readonly<{
 
 export type Arena = Readonly<{
   size: Readonly<{ width: number; height: number }>
-  things: readonly Thing[]
+  /** All that stops who walks, */
+  things: readonly (Rect & Readonly<{ kind?: string }>)[]
+  /** and that of it which stops what flies too, if not all does. */
+  stops?: readonly Rect[]
+  /** What blocks sight: not what is low, and no windows. */
+  sight?: readonly Rect[]
   /** Where players stand as it begins, one after another. */
   starts: readonly Point[]
   waves: readonly Wave[]
 }>
+
+/** One in which it is said what each thing is, to draw it. */
+export type DrawnArena = Omit<Arena, "things"> &
+  Readonly<{ things: readonly Thing[] }>
 
 const thing = (
   kind: ThingKind,
@@ -67,7 +78,20 @@ export const ARENAS = {
       { foes: { last: 1, runner: 8, spitter: 4 }, atOnce: 5, every: 40 },
     ],
   },
-} as const satisfies Readonly<Record<string, Arena>>
-export type ArenaId = keyof typeof ARENAS
+} as const satisfies Readonly<Record<string, DrawnArena>>
+/** The street of the town, where nobody comes in waves: see town/. */
+const STREET: Arena = {
+  ...{ size: TOWN.size, things: TOWN.things, starts: TOWN.home.starts },
+  waves: [{ foes: {}, atOnce: 0, every: 1 }],
+}
+/** `stroll` is a walk through the town: see town/stroll.ts. */
+export type ArenaId = keyof typeof ARENAS | "street" | "stroll"
+export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
+  ...{ front: 0, street: 0, stroll: 0 },
+}
 
-export const arenaOf = (id: ArenaId): Arena => ARENAS[id]
+export const arenaOf = (id: ArenaId, night = 0): Arena =>
+  id === "stroll" ? townOn(night).arena : id === "street" ? STREET : ARENAS[id]
+/** That in which a fight goes on. */
+export const arenaIn = ({ arena, stroll }: Pick<Yard, "arena" | "stroll">) =>
+  arenaOf(arena, stroll?.night)

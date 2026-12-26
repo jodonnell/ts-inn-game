@@ -1,0 +1,196 @@
+import { describe, expect, it } from "vitest"
+import { isOnFloor } from "@/src/sim/onTheFloor"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { moneyOf } from "@/src/sim/money"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { DAY } from "@/src/sim/town/hours"
+import { NIGHT } from "@/src/sim/town/numbers"
+import { TOWN } from "@/src/sim/town/theMap"
+import { middleOf } from "@/src/sim/world"
+import { doing } from "../yard/play"
+import { after, atTime, begun, minuteOf, until, withAt, withTown } from "./days"
+
+const first = begun()
+const evening = until(first, (state) => minuteOf(state) >= DAY.opens + 10)
+const outside = until(withAt(evening, innWorld.wayOut!), ({ yard }) =>
+  Boolean(yard),
+)
+const door = middleOf(TOWN.home.door)
+
+/** With this player somewhere in the street, and this in their backpack. */
+const inStreet = (
+  state: GameState,
+  place: Readonly<{ x: number; y: number }>,
+  id = "ann",
+  packs = state.town!.night!.packs,
+): GameState => {
+  const { fighters } = state.yard!
+  const out = withTown(state, { night: { ...state.town!.night!, packs } })
+  return {
+    ...out,
+    yard: {
+      ...state.yard!,
+      foes: {},
+      fighters: { ...fighters, [id]: { ...fighters[id], ...place } },
+    },
+  }
+}
+const isHome = ({ yard }: GameState) => yard === undefined
+
+describe("going out", () => {
+  it("is by the front door, once it is evening", () => {
+    expect(outside.town!.night).toBeDefined()
+    expect(outside.yard!.arena).toBe("street")
+    const early = atTime(first, DAY.opens - 60)
+    expect(after(withAt(early, innWorld.wayOut!), 30).yard).toBeUndefined()
+    expect(after(evening, 30).yard).toBeUndefined()
+  })
+
+  it("is for both at once, who wait for each other, but not for ever", () => {
+    const two = atTime(begun(["ann", "bob"]), DAY.opens + 10)
+    const one = withAt(two, innWorld.wayOut!, "ann")
+    const waiting = after(one, 40)
+    expect(waiting.yard).toBeUndefined()
+    expect(waiting.town!.waits).toBeDefined()
+    const both = after(withAt(waiting, innWorld.wayOut!), 2)
+    expect(Object.keys(both.yard!.fighters)).toEqual(["ann", "bob"])
+    const late = after(waiting, DAY.waits)
+    expect(Object.keys(late.yard!.fighters)).toEqual(["ann", "bob"])
+  })
+
+  it("leaves the inn as it is, while the night goes on", () => {
+    const later = after(outside, 100)
+    expect(later.step).toBe(outside.step + 100)
+    expect(later.guests).toBe(outside.guests)
+    expect(later.doors).toBe(outside.doors)
+  })
+})
+
+describe("coming home", () => {
+  const packs = { ann: ["money", "flour", "wood"] as const }
+  const loaded = inStreet(outside, door, "ann", packs)
+  const home = until(loaded, isHome)
+
+  it("has all of the backpack in the inn, once one is through the door", () => {
+    expect(loaded.town!.stock.flour).toBe(0)
+    expect(home.town!.stock).toMatchObject({ flour: 1, wood: 1 })
+    expect(moneyOf(home)).toBeGreaterThan(moneyOf(loaded))
+    expect(home.town!.night).toBeUndefined()
+  })
+
+  it("has them in bed, and then it is morning", () => {
+    for (const player of home.players) {
+      expect(player.inBed).toBeDefined()
+      expect(isOnFloor(innWorld, player, CONFIG)).toBe(false)
+    }
+    const morning = until(home, ({ players }) =>
+      players.every(({ inBed }) => inBed === undefined),
+    )
+    expect(minuteOf(morning)).toBeGreaterThanOrEqual(CONFIG.bedtime.wakeAt)
+    expect(minuteOf(morning)).toBeLessThan(CONFIG.bedtime.wakeAt + 30)
+    expect(morning.town!.meals).toEqual({})
+  })
+
+  it("loses the backpack for who is still out at dawn, and no money", () => {
+    const late = atTime(
+      inStreet(outside, { x: 90000, y: 55000 }, "ann", packs),
+      0,
+    )
+    const out = {
+      ...late,
+      step: late.step + 18000 + Math.round((DAY.dawn * 18000) / 1440) - 30,
+    }
+    const back = until(out, isHome, {}, 60)
+    expect(back.town!.stock).toEqual(outside.town!.stock)
+    expect(moneyOf(back)).toBe(moneyOf(outside))
+    expect(back.town!.news!.kind).toBe("dawn")
+  })
+
+  it("loses it for who is down, who wakes up in bed all the same", () => {
+    const { ann } = loaded.yard!.fighters
+    const down: GameState = {
+      ...loaded,
+      yard: {
+        ...loaded.yard!,
+        fighters: {
+          ann: { ...ann, hearts: 0, down: { since: loaded.step, helped: 0 } },
+        },
+      },
+    }
+    const back = until(down, isHome, {}, NIGHT.lost + 5)
+    expect(back.town!.stock).toEqual(outside.town!.stock)
+    expect(moneyOf(back)).toBe(moneyOf(outside))
+    expect(back.town!.news!.kind).toBe("down")
+    expect(back.players[0].inBed).toBeDefined()
+  })
+
+  it("waits for who is still up out there, and not for ever for who isn't", () => {
+    const two = atTime(begun(["ann", "bob"]), DAY.opens + 10)
+    const out = until(withAt(two, innWorld.wayOut!), ({ yard }) =>
+      Boolean(yard),
+    )
+    const one = inStreet(out, door, "ann", { ann: ["wood"], bob: ["flour"] })
+    expect(isHome(after(one, NIGHT.leaves + 20))).toBe(false)
+    const { bob } = one.yard!.fighters
+    const left: GameState = {
+      ...one,
+      yard: {
+        ...one.yard!,
+        fighters: {
+          ...one.yard!.fighters,
+          bob: { ...bob, hearts: 0, down: { since: one.step, helped: 0 } },
+        },
+      },
+    }
+    expect(isHome(after(left, NIGHT.goesIn + 5))).toBe(false)
+    const back = until(left, isHome, {}, NIGHT.leaves + 5)
+    expect(back.town!.stock).toMatchObject({ wood: 1, flour: 0 })
+  })
+
+  it("brings in the baker, if they follow and aren't far", () => {
+    const night = loaded.town!.night!
+    const near = { x: door.x + 3200, y: door.y + 6400 }
+    const following = (place: typeof near) =>
+      withTown(loaded, {
+        night: {
+          ...night,
+          baker: { ...night.baker!, ...place, does: "follows" },
+        },
+      })
+    expect(home.town!.baker).toBeUndefined()
+    const both = until(following(near), isHome)
+    expect(both.town!.baker).toBeDefined()
+    // They come in from anywhere if one waits in the door for them.
+    const far = until(following({ x: near.x + 12 * 3200, y: near.y }), isHome)
+    expect(far.town!.baker).toBeDefined()
+  })
+})
+
+describe("the state of it", () => {
+  it("is let in from a friend's window at any time", () => {
+    const { ann } = outside.yard!.fighters
+    const played = after(outside, 60, {
+      ann: doing({ aim: ann.aim, shoots: true }, { moveX: 1 }),
+    })
+    for (const state of [first, evening, outside, played]) {
+      const sent = JSON.parse(JSON.stringify(state)) as unknown
+      expect(sent).toStrictEqual(state)
+      expect(stateOf(sent, innWorld)).not.toBeNull()
+    }
+  })
+
+  it("isn't if any of it is wrong", () => {
+    const { town } = outside
+    for (const wrong of [
+      { ...town, stock: { ...town!.stock, flour: -1 } },
+      { ...town, owns: ["castle"] },
+      { ...town, night: { ...town!.night, packs: { ann: ["gold"] } } },
+      { ...town, more: 1 },
+    ])
+      expect(stateOf({ ...outside, town: wrong }, innWorld)).toBeNull()
+    // Nobody is outside without a street, nor the other way round.
+    expect(stateOf({ ...outside, yard: undefined }, innWorld)).toBeNull()
+  })
+})

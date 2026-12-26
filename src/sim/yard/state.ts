@@ -37,6 +37,12 @@ export type Fighter = Point &
     fired: number
     /** Their hearts are gone, since then, and for so many steps somebody has helped them up. */
     down?: Readonly<{ since: number; helped: number }>
+    /**
+     * What they walk and shoot with, if it is better than what the yard gives everybody: how
+     * many hearts they have when they are well, how far they go in a step, and how many
+     * rounds a magazine of theirs has.
+     */
+    gear?: Readonly<{ hearts: number; speed: number; rounds: number }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
   }>
@@ -103,6 +109,8 @@ export type Phase = Readonly<{
 
 export type Yard = Readonly<{
   arena: ArenaId
+  /** It is a walk through the town on this of its nights: see town/stroll.ts. */
+  stroll?: Readonly<{ night: number; quiet?: true }>
   /** What all chance goes by: see chance.ts. */
   seed: number
   phase: Phase

@@ -66,7 +66,7 @@ export const stepShots = (
     const far = farAt(since, now - 1, numbers)
     const further = Math.min(range, farAt(since, now, numbers))
     const [from, to] = [flownTo(shot, far), flownTo(shot, further)]
-    const wall = meets(from, to, arena.things)
+    const wall = meets(from, to, arena.stops ?? arena.things)
     const met = foeMet(foes, from, to, numbers)
     const ends = (
       share: number,

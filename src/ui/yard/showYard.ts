@@ -3,10 +3,13 @@ import {
   type YardPicture,
   type YardScreen,
 } from "@/src/render/yard/yardView"
+import { rainOn } from "@/src/render/town/sky"
 import type { Controls } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
+import type { Locale } from "../words"
+import { createTownAudio } from "../town/townAudio"
 import { createYardAudio } from "./yardAudio"
 
 type YardOptions = Readonly<{
@@ -16,6 +19,13 @@ type YardOptions = Readonly<{
   fight: FightControls
   controls: Controls
   container: HTMLElement
+  /** In which language what is written in a town is. */
+  locale: Locale
+  /**
+   * It is got ready for these players in the street, and shown only once they are out
+   * there: see `setShown`. Without it there is a fight already.
+   */
+  forStreet?: readonly string[]
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -29,14 +39,18 @@ export const showYard = ({
   fight,
   controls,
   container,
+  locale,
+  forStreet,
 }: YardOptions) => {
   const pictures = createPictures<YardPicture>()
   const { classList } = document.documentElement
   let isByStick = false
   let audio: ReturnType<typeof createYardAudio> | null = null
+  let townAudio: ReturnType<typeof createTownAudio> | null = null
   const view: YardScreen | null = createYardView({
-    ...{ playerId, container, getFrame: game.getFrame },
+    ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{ live: fight.live, aimsBy: fight.aimsBy, stillHere: game.stillHere },
+    ...(forStreet && { first: { arena: "street", players: forStreet } }),
     onDraw(picture) {
       const next = fight.aimsBy() === "stick"
       if (next !== isByStick) classList.toggle(BY_STICK, (isByStick = next))
@@ -46,24 +60,51 @@ export const showYard = ({
       const own = game.getFrame().current.yard?.fighters[playerId]
       if (own) audio?.hear(what, own)
     },
+    onHeard(what) {
+      const own = game.getFrame().current.yard?.fighters[playerId]
+      if (own) townAudio?.hear(what, own)
+    },
   })
   // A fight that can't be drawn isn't heard either.
   if (!view) return null
   audio = createYardAudio({ playerId })
-  classList.add(AIMS)
-  const stop = fight.begin({
-    aimAt: view.aimAt,
-    look() {
-      const { yard } = game.getFrame().current
-      return yard ? { yard, id: playerId } : null
-    },
-  })
+  /** Ends what the mouse and the keys do in a fight, while there is one. */
+  let stop: (() => void) | null = null
+  const setShown = (isShown: boolean) => {
+    if (isShown === (stop !== null)) return
+    audio?.setQuiet(!isShown)
+    classList.toggle(AIMS, isShown)
+    if (!isShown) classList.remove(BY_STICK)
+    isByStick = false
+    stop?.()
+    townAudio?.dispose()
+    const { yard, town } = game.getFrame().current
+    const night = yard?.stroll?.night ?? town?.nights
+    townAudio =
+      isShown && night !== undefined
+        ? createTownAudio({ rain: rainOn(night) })
+        : null
+    stop = isShown
+      ? fight.begin({
+          aimAt: view.aimAt,
+          look() {
+            const { yard, town } = game.getFrame().current
+            return yard ? { yard, id: playerId, night: town?.night } : null
+          },
+        })
+      : null
+  }
+  if (forStreet) audio.setQuiet(true)
+  else setShown(true)
   return {
-    playing: { playerId, pictures, controls },
+    /** Whether somebody is out there now. */
+    setShown,
+    playing: { playerId, pictures, controls, pocket: fight.pocket },
     setQuiet: audio.setQuiet,
     dispose() {
-      stop()
+      stop?.()
       audio?.dispose()
+      townAudio?.dispose()
       classList.remove(AIMS, BY_STICK)
       view.dispose()
     },

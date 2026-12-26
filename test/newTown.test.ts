@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { act, screen } from "@testing-library/react"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { startGame } from "@/src/newGame"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { DAY } from "@/src/sim/town/hours"
+import { FakeRenderer } from "./render/fakeRenderer"
+import { atTime } from "./sim/town/days"
+import { resetHowler } from "./ui/fakeHowler"
+
+/* The town as it is played in a window: the inn by day, and the street by night. */
+
+vi.mock("howler", () => import("./ui/fakeHowler"))
+vi.mock("peerjs", () => ({ Peer: class {} }))
+vi.mock("@/src/ui/music", () => ({
+  preloadMusic: async () => {},
+  createMusic: () => null,
+}))
+vi.mock("@/src/ui/morningMood", () => ({
+  preloadMorningMood: async () => {},
+  createMorningMood: () => null,
+}))
+vi.mock("@/src/ui/jukebox", () => ({ createJukebox: () => null }))
+vi.mock("@/src/render/patterns", async (original) => ({
+  ...(await original<typeof import("@/src/render/patterns")>()),
+  paintAhead: () => {},
+}))
+vi.mock("three", async (original) => ({
+  ...(await original<typeof import("three")>()),
+  WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
+}))
+
+let stop: (() => void) | undefined
+const start = async (address: string) => {
+  window.history.replaceState(null, "", address)
+  await act(async () => {
+    stop = startGame(vi.fn())
+  })
+  await act(async () =>
+    screen.queryByRole("button", { name: "Play alone" })?.click(),
+  )
+}
+const now = () => window.__newGameTestApi!.getState()
+/** Before the front door as it gets dark. */
+const atDoor = (state: GameState): GameState => {
+  const evening = atTime(state, DAY.opens)
+  const place = innWorld.wayOut!
+  return {
+    ...evening,
+    players: evening.players.map((each) => ({ ...each, place })),
+  }
+}
+const hearts = () => screen.queryByRole("img", { name: /hearts/ })
+const plaque = () => document.querySelector(".clock")
+/** The canvas that is seen, of the inn or of the street. */
+const seen = () =>
+  [...document.querySelectorAll("canvas")].filter(
+    (each) => !each.closest("[hidden]"),
+  )
+
+beforeEach(() => {
+  vi.spyOn(document, "hasFocus").mockReturnValue(true)
+  window.matchMedia = () => ({ matches: false }) as MediaQueryList
+  FakeRenderer.canStart = true
+  resetHowler()
+  localStorage.clear()
+  delete window.__newGameTestTown
+})
+afterEach(async () => {
+  await act(async () => stop?.())
+  document.body.replaceChildren()
+  window.history.replaceState(null, "", "/")
+  vi.restoreAllMocks()
+  vi.unstubAllEnvs()
+})
+
+it("begins at the inn on an afternoon, in what is built for players too", async () => {
+  vi.stubEnv("MODE", "production")
+  await start("/?new&event=town")
+  await vi.waitFor(() => expect(plaque()).not.toBeNull())
+  expect(hearts()).toBeNull()
+})
+
+it("shows the street once one is out there, and the inn again after it, and saves none of it", async () => {
+  localStorage.setItem("inn-game/kept", "as it was")
+  const before = JSON.stringify(localStorage)
+  window.__newGameTestTown = atDoor
+  await start("/?new&e2e=1&event=town")
+  await vi.waitFor(() => expect(now().yard).toBeDefined())
+  // The town is built before it is seen.
+  await vi.waitFor(() => expect(hearts()).not.toBeNull(), 15_000)
+  expect(plaque()).toBeNull()
+  expect(seen()).toHaveLength(1)
+  const [street] = seen()
+
+  // North, and in by the door again
+  const keys = (type: string) => {
+    for (const code of ["KeyW", "KeyD"])
+      window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }))
+  }
+  keys("keydown")
+  await vi.waitFor(() => expect(now().yard).toBeUndefined(), 9000)
+  keys("keyup")
+  // In bed at once
+  await vi.waitFor(() =>
+    expect(document.querySelector("[data-is-dark=true]")).not.toBeNull(),
+  )
+  expect(hearts()).toBeNull()
+  expect(seen()).toHaveLength(1)
+  expect(seen()[0]).not.toBe(street)
+  expect(now().town!.news).toMatchObject({ kind: "home" })
+  window.dispatchEvent(new Event("pagehide"))
+  expect(JSON.stringify(localStorage)).toBe(before)
+}, 40_000)
