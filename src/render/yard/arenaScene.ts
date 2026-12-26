@@ -8,7 +8,8 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import type { Arena, Thing, ThingKind } from "@/src/sim/yard/arena"
+import type { Rect } from "@/src/sim/world"
+import type { Arena, ThingKind } from "@/src/sim/yard/arena"
 import { lump } from "../bodies"
 import { readyMesh, SHADED } from "../readyMesh"
 import {
@@ -31,7 +32,7 @@ import {
  */
 
 const UNITS = 3200
-const areaOf = ({ x, y, width, height }: Thing): Area => ({
+const areaOf = ({ x, y, width, height }: Rect): Area => ({
   ...{ x: x / UNITS, z: y / UNITS },
   ...{ width: width / UNITS, depth: height / UNITS },
 })
@@ -572,6 +573,8 @@ const bushes = (width: number, depth: number) =>
 /** How bright a light is in the lamp's own colour, for it to glow. */
 const LIT_WINDOW = [2.6, 1.55, 0.6] as const
 
+const isKnown = (kind: string): kind is ThingKind => Object.hasOwn(MAKERS, kind)
+
 export const createArenaScene = (arena: Arena, material: Material) => {
   const width = arena.size.width / UNITS
   const depth = arena.size.height / UNITS
@@ -593,7 +596,9 @@ export const createArenaScene = (arena: Arena, material: Material) => {
     join([
       ...fenceOf(width, depth),
       ...bushes(width, depth),
-      ...arena.things.flatMap((thing) => MAKERS[thing.kind](areaOf(thing))),
+      ...arena.things.flatMap(({ kind, ...area }) =>
+        isKnown(kind) ? MAKERS[kind](areaOf(area)) : [],
+      ),
     ]),
     "things",
   )

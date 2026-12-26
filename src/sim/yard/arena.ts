@@ -1,3 +1,4 @@
+import { TOWN } from "../town/theMap"
 import type { Point, Rect } from "../world"
 import type { FoeKind } from "./state"
 
@@ -12,6 +13,8 @@ export type ThingKind = "well" | "crate" | "crates" | "cart" | "tree" | "trunk"
 
 /** Something to take cover behind. Nobody and nothing gets through it. */
 export type Thing = Rect & Readonly<{ kind: ThingKind }>
+/** The same, of any kind: a map of the town has its own. */
+type AnyThing = Rect & Readonly<{ kind: string }>
 
 export type Wave = Readonly<{
   foes: Readonly<Partial<Record<FoeKind, number>>>
@@ -23,7 +26,7 @@ export type Wave = Readonly<{
 
 export type Arena = Readonly<{
   size: Readonly<{ width: number; height: number }>
-  things: readonly Thing[]
+  things: readonly AnyThing[]
   /** Where players stand as it begins, one after another. */
   starts: readonly Point[]
   waves: readonly Wave[]
@@ -66,6 +69,13 @@ export const ARENAS = {
       { foes: { runner: 18, spitter: 12 }, atOnce: 14, every: 9 },
       { foes: { last: 1, runner: 8, spitter: 4 }, atOnce: 5, every: 40 },
     ],
+  },
+  /** The street of the town, where nobody comes in waves: see town/. */
+  street: {
+    size: TOWN.size,
+    things: TOWN.things,
+    starts: TOWN.home.starts,
+    waves: [{ foes: {}, atOnce: 0, every: 1 }],
   },
 } as const satisfies Readonly<Record<string, Arena>>
 export type ArenaId = keyof typeof ARENAS
