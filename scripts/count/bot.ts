@@ -185,7 +185,7 @@ const LATE = 21.5 * 60
 /** Or once the bar has closed, if they tend it */
 const LATE_AT_BAR = 23 * 60
 /** How many minutes before a breakfast is due they begin to make it. */
-const BEGINS_BEFORE = 65
+const BEGINS_BEFORE = 73
 /** So early they do with the lamp, and they bring it so long before. */
 const BEGINS_WITH_LAMP = 130
 const BRINGS_BEFORE = 40
