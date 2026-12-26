@@ -373,7 +373,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
       room, open or not, and asks that the clues leave exactly one by the third visit.
 - [x] 9.3 **The suitcase:** opened or closed, and with the money and the letter or without.
 - [x] 9.4 **The four endings,** with her walk to the bus.
-- [ ] 9.5 **A bot plays every way through it.**
+- [x] 9.5 **A bot plays every way through it.**
 
 ### 10 The bank
 
