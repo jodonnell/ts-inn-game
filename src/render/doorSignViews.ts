@@ -5,6 +5,7 @@ import type { OpensOn } from "./buildingSite"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import {
   blockedToiletSign,
+  breakfastSign,
   cobwebSign,
   doNotDisturbSign,
   doorName,
@@ -64,6 +65,9 @@ export const createDoorSignViews = (
     const { x, z } = leaf.position
     const { doNotDisturb, makeUpRoom, reserved } = doorCards
     const shapes: Readonly<Record<DoorCard, BufferGeometry>> = {
+      "wants toast": breakfastSign(door, "toast"),
+      "wants eggs": breakfastSign(door, "eggs"),
+      "wants toast and eggs": breakfastSign(door, "both"),
       "do not disturb": doNotDisturbSign(door, doNotDisturb),
       "in the shower": inShowerSign(door),
       "wants a towel": wantsTowelSign(door),
@@ -152,12 +156,13 @@ export const createDoorSignViews = (
     }
   }
 
-  return (state: GameState) => {
+  /** For one of the players. */
+  return (state: GameState, playerId: string) => {
     const areRight = hooks.every(({ room }) => hasItsNumber(state, room))
     for (const signs of usual) signs.visible = areRight
     for (const { room, own, mesh } of single)
       mesh.visible = !areRight && numberOn(state, room) === own
     for (const { room, card, mesh } of cards)
-      mesh.visible = doorCardOf(world, state, room) === card
+      mesh.visible = doorCardOf(world, state, room, playerId) === card
   }
 }

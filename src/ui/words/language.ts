@@ -11,13 +11,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Stock } from "@/src/sim/junk"
 import type { ServeTap } from "@/src/sim/serving"
 import type { ShelfId } from "@/src/sim/shop"
-import type {
-  Cooked,
-  Course,
-  Finding,
-  Inspection,
-  Wrong,
-} from "@/src/sim/state"
+import type { Course, Finding, Inspection, Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
@@ -263,11 +257,6 @@ export type LyleNews = Readonly<{
 /** What is said of the handyman where he is hired. */
 export type LyleId = "name" | "about" | "letGo"
 
-/** What is said on the note about breakfast. */
-export type KitchenId =
-  | ("breakfast" | "late" | Cooked | "raw")
-  | ("onTray" | "hot" | "cold" | "needsBothHands" | "noTrays")
-
 /** What is said in the shop besides its things. */
 export type ShopId =
   // Over the wood and metal that there is
@@ -508,8 +497,6 @@ export type Language = Readonly<{
   bobLies: string
   bobWrote: string
   eatsInKitchen: string
-  /** With how many portions of `toast` and of `eggs`. */
-  foodLeft: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string
@@ -538,8 +525,7 @@ export type Language = Readonly<{
   wingNew: string
   cellarNew: string
   floorNew: string
-  /** On the note about breakfast. */
-  kitchen: Texts<KitchenId>
+  /** What is made in the kitchen, for a prompt there. */
   dish: Texts<Course>
   clatter: string
   /** A wedding in the lobby, with what is still to be done, or nothing. */

@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest"
+import { createEars, type Loop, type Sound } from "@/src/session/sounds"
+import { stepsIn } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
+import { PAN, trayIdsOf } from "@/src/sim/cooking"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState, type Tray } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
+
+/* What cooks tells by its sound how far it is: see src/session/sounds/kitchen.ts. */
+
+const { entrance: KITCHEN } = innWorld.rooms[innWorld.kitchen!].markers
+const START = 1000
+const [tray] = trayIdsOf(CONFIG)
+const [toast] = CONFIG.recipes.toast.steps
+const [eggs] = CONFIG.recipes.eggs.steps
+const at = (step: number, change: Partial<GameState>, place: Place = KITCHEN) =>
+  ({
+    ...createGame(innWorld, { seed: 1, players: [] }),
+    ...{ step, playFrom: 0, players: [{ id: "ann", place }] },
+    ...change,
+  }) as GameState
+
+/** What is heard as these states come after each other, and how loud the loops are at the end. */
+const heardIn = (states: readonly GameState[]) => {
+  const played: Sound[] = []
+  const loops: Partial<Record<Loop, number>> = {}
+  const listen = createEars({
+    ...{ world: innWorld, playerId: "ann", hush() {} },
+    play: (sound) => played.push(sound),
+    loop: (name, loudness) => {
+      loops[name] = loudness
+    },
+  })
+  states.forEach(listen)
+  return { played, loops }
+}
+
+describe("the sounds of the kitchen", () => {
+  it("has the toaster pop once, as the toast is done", () => {
+    const kitchen = { opensOn: 0, toast: START }
+    const done = START + stepsIn(toast.takes, CONFIG)
+    const steps = [-2, -1, 0, 1, 2].map((off) => at(done + off, { kitchen }))
+    const pops = heardIn(steps).played.filter((sound) => sound === "toaster")
+    expect(pops).toHaveLength(1)
+    expect(heardIn(steps.slice(0, 2)).played).not.toContain("toaster")
+  })
+
+  it("has raw eggs fry, and sound another way from when they are ready", () => {
+    const kitchen = { opensOn: 0, eggs: START }
+    const after = (minutes: number, place?: Place) =>
+      heardIn([at(START + stepsIn(minutes, CONFIG), { kitchen }, place)]).loops
+    const raw = after(eggs.takes / 2)
+    expect(raw.frying).toBeGreaterThan(0.5)
+    expect(raw.sizzle).toBe(0)
+    const ready = after(eggs.takes + 1)
+    expect(ready.frying).toBe(0)
+    expect(ready.sizzle).toBeGreaterThan(0.5)
+    // Burnt, there is little left to sizzle.
+    const burnt = after(eggs.takes + eggs.burnsAfter! + 1)
+    expect(burnt.sizzle).toBeLessThan(0.7 * ready.sizzle!)
+    // Nothing is to be heard upstairs, nor of an empty cooker.
+    const upstairs = after(
+      eggs.takes / 2,
+      innWorld.guestRooms[Object.keys(innWorld.guestRooms)[0]].guestDestination,
+    )
+    expect(upstairs.frying).toBe(0)
+    const { loops } = heardIn([at(START, { kitchen: { opensOn: 0 } })])
+    expect([loops.frying, loops.sizzle]).toEqual([0, 0])
+  })
+
+  it("has food land in the trash can, off a tray and out of the pan", () => {
+    const held = { kind: "carried", by: "ann" } as const
+    const tipped = (id: string, food: Pick<Tray, "toast" | "eggs" | "since">) =>
+      heardIn([
+        at(START, { trays: { [id]: { ...held, ...food } } }),
+        at(START + 1, { trays: { [id]: held } }),
+      ]).played.filter((sound) => sound === "splat").length
+    expect(tipped(tray, { toast: "good", since: START })).toBe(1)
+    expect(tipped(PAN, { eggs: "burnt" })).toBe(1)
+    // Not for what is served, or put on it
+    expect(
+      heardIn([
+        at(START, { trays: { [tray]: { ...held, eggs: "good", since: 1 } } }),
+        at(START + 1, { trays: {} }),
+        at(START + 2, { trays: { [tray]: held } }),
+      ]).played,
+    ).not.toContain("splat")
+  })
+})

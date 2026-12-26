@@ -1,9 +1,11 @@
 import type { BufferGeometry } from "three"
+import type { Dish } from "@/src/sim/state"
 import { numberPlate, type Signed } from "./keys"
 import { join } from "./shapes"
 import {
   binSign,
   cupSign,
+  dishSign,
   nameSign,
   plungerSign,
   sheetsSign,
@@ -133,6 +135,16 @@ export const blockedToiletSign = (
 export const wantsCoffeeSign = (
   door: Readonly<{ middle: number; wall: number }>,
 ) => cardOn(door, cupSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
+
+/** The same for who has the breakfast in hand that was ordered there. */
+export const breakfastSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+  what: Dish,
+) =>
+  cardOn(
+    door,
+    dishSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }, what),
+  )
 
 /** The same while they wait for their luggage, up here or down in the lobby. */
 export const wantsLuggageSign = (
