@@ -38,6 +38,8 @@ const top: Place = world.rooms.pit.markers.top
 const foot: Place = { x: steps.x + steps.width + TILE, y: top.y }
 const start = createGame(world, { seed: 1, players: ["ann"] })
 
+const HELD = { kind: "carried", by: "ann" } as const
+
 /** Where somebody gets to who goes one way for so many steps. */
 const goes = (
   from: Place,
@@ -73,6 +75,20 @@ describe("steps down in a room", () => {
       )
     }
     expect(goes({ ...foot, y: y + 3 * TILE }, { moveY: -1 }).y).toBeLessThan(y)
+  })
+
+  it.each<[string, Partial<GameState>]>([
+    ["a suitcase", { luggage: { "suitcase-1-guest-1": HELD } }],
+    ["the cart", { cart: { ...HELD, ahead: { x: -1, y: 0 } } }],
+  ])("are slower with %s, and only up", (_, change) => {
+    const on = middleOf(steps)
+    const pace = (from: Place, moveX: 1 | -1) =>
+      Math.abs(goes(from, { moveX }, 1, change).x - from.x)
+    const level = pace(foot, 1)
+    expect(pace(on, -1)).toBeLessThan(level)
+    expect(pace(on, -1)).toBeGreaterThan(0)
+    expect(pace(on, 1)).toBe(level)
+    expect(pace(top, -1)).toBe(level)
   })
 
   it("are no way to another floor", () => {
