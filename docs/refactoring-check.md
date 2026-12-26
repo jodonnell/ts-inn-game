@@ -328,3 +328,84 @@ the check of the state, as that would refuse saves with two on one seat. **Side 
 - **Copied helpers in tests:** `step` is written in 44 test files and `tapOf` in 32. One shared file, used as tests are touched.
 
 None of these ends saved games, and all can go side by side.
+
+## 3. What to leave alone, and why
+
+- **The order in `tick.ts`.** It is long, but each line is one rule and the comments say why it is where it is. Only the form
+  of the steps is worth changing (finding 3), never the order.
+- **The layers.** Nothing reaches into another the wrong way. Lint sees to it, and the lint rules are tested for each
+  way to import.
+- **`rooms.ts`, `buildWorld.ts` and `wings.ts`.** Long, but data and its check. A floor is one more entry: I built inns of 5
+  to 500 rooms with nothing but more entries, in some ms each.
+- **`pickEvents.ts` and `beats.ts`.** They know no event and no story by name, and pick right.
+- **Stories.** Their form is better than that of events: ids, words and hints are checked by type. Only `stories/step.ts` has
+  a line for each story, which is fine for as few as there are.
+- **`check/`.** It is long because it says what every field can be. It is what makes codes from strangers safe.
+- **What events do when they aren't going on.** Next to nothing by now. No rule stands out in a step with ten rooms.
+- **Animals and crowds that look alike.** The dog, the raccoon, the bat, the bees and the toddler share little but the way
+  they walk, and that is shared already (`scurrying.ts`). So are guests from outside (`stranger.ts`) and their calls. One base for
+  all would only be full of exceptions.
+- **Who is free for an event.** Ten rules ask it each in their own way, and nearly all differences are meant.
+- **`doing.ts` in the drawing.** A long row of questions, because what somebody does goes by what comes first.
+- **`dialogue.ts`.** Long, but it is data with types.
+- **Places and seeds in tests.** Rarer than I expected. Most numbers there are of small inns that the test builds itself. I
+  would fix them as they fail.
+- **The version of the rules** (`rulesVersion.ts`). It follows from the files, so nobody raises it, and it never conflicts.
+- **Renaming things in the state.** Not worth ending saves for.
+
+Dead code is little. Nothing uses `patternAt` (`src/render/room.ts`), `LETS_GO` (`src/sim/hiring.ts`) and `isWithOwner`
+(`src/sim/shoe.ts`). Only tests use `isRaccoonIn`, `isSearchedFor`, `isWaterShort`, `SAID_AT_NAP`, `IT_IS`, `PARTY_LINES`, `stayOf`,
+`STORY_OPENINGS` and `mouseStanding`. In `scripts/riffs/` are 13 pieces of music that the game doesn't play. Keeping those is a matter of taste.
+
+## 4. Bugs found
+
+None is fixed. "Played" means that I or a helper of mine made it happen with the rules as they are, and "read" that it follows from the
+code but wasn't made to happen.
+
+1. **A guest sits down on Helen's seat.** Played. On a day on which somebody of a story sits in the lobby, begin the hiccups
+   there. In 3 of 4 games two were on one seat, and with the surprise party in 2 of 3. The second event was put in by hand.
+   Nothing I read rules it out on a real day. See finding 9.
+2. **A thrown snowball doesn't fly across.** Read, and played without a picture. Begin `?event=snowball-fight`. A ball that goes more than one tile is
+   at its goal from the first moment, and only goes up and down there: `src/render/snowballs.ts:38` uses `placeBetween`, which
+   jumps when it is far.
+3. **Lyle looks like the plumber.** Read, and played without a picture. Have a plumber come and go, then Lyle. `figurePool.ts:72` and
+   `:74` give both the same number, `visitorLook + 1`, so he gets the plumber's figure. It should be `handymanLook + 1`.
+4. **The event of Saturday decides who phones.** Played. `createGame.ts:135` and `:138` begin the bookings and the troubles with the same
+   random numbers, `~seed - 2`, though the comment says "another". They were the same in 50 of 50 games. With a skunk it is
+   always the hen party that calls. Putting it right changes what new games bring, not saved ones.
+5. **After a friend hosts, Bob follows the wrong player.** Played for the swap itself. Lead Bob along, have the link end, and go on with the
+   friend's copy. `src/save/swap.ts` leaves out `strayBob.by`, and also who threw a snowball that is in the air.
+6. **A bin with room left is said to be full.** Read. Buy the bigger bins, and have Edgar take the call about a bin, or have a guest ask
+   about it at the desk while the bell is stuck. `porter.ts:198` and `stuckBellAsks.ts:169` set it to `config.binHolds`, where
+   `phone.ts:370` asks `binHoldsOf`. A bin that has more in it even loses some.
+7. **Riders of the bus use a toilet that is blocked.** Played, with the toilet blocked by hand. `bus.ts:97` doesn't know of toilets that the fake
+   plumber left clogged, as `phone.ts:212` does. It needs both events on one day.
+8. **What is carried up the stairs stays on the floor below.** Read, and played without a picture. The spare bed (`spareBed.ts:61`) and
+   the drops off a wet coat (`dripping.ts:67`) don't ask how high the stairs are there.
+9. **A room with only a sleepwalker is dark to see, but lit for the bat.** Read. `innLight.ts:216` and `bats.ts:29` ask the same
+   question differently.
+10. **Save codes that change their meaning.** Finding 1.
+11. **`scripts/perf-inn.mjs` can't run any more.** Read. It changes lines of `config.ts` and `state.ts` that have moved elsewhere.
+    ARCHITECTURE.md still says to measure with it.
+12. **Two small leaks** each time the inn is built again: the mesh in `junk.ts:138` and the material in `stairs.ts:326`. Read.
+
+## 5. What I didn't look at, or couldn't tell
+
+- **Not read in full:** most shapes and poses in `src/render/`, most tests, most browser tests, the code that makes sounds in
+  `scripts/`, and the insides of some events, such as the leaks, the foam, the thief and most of the affair's ends.
+- **No graphics card here.** So nothing is said of how many pictures a second there are, and no bug was seen on a screen.
+- **No test suite was run,** as no code was changed.
+- **The full inns are made up.** I put a guest in each room by hand and added floors to the list. All keys of those floors
+  hang on the same hooks. The check of the state refused them as they began, so times are right for the rules, but
+  not for what a real inn with 100 rooms would bring. Real games with up to 15 rooms gave similar times.
+- **1000 rooms** I only know for single rules and an inn asleep: some 46 ms for a step, so 100 times that for a step of the night.
+- **At night** only the rules in `stepPlay` run 100 times. The dog, the goose, the bees, the raccoon, the toddler and the weather run
+  once (`tick.ts`, at the end). I couldn't tell whether that is meant.
+- **Whether other hands made conflicts cheaper.** I counted conflicts by merging again, not the time they took.
+
+**Chosen without asking:** this went to the branch `claude/refactor-check`, as the task says, and not to the one that the session was set
+up with. "Files that change most" is counted from 2026-12-22 on, as the events began then.
+
+**How it was measured.** Changes and conflicts: `git log` and `git merge-tree` over the 217 merges since 2026-12-22. Steps: the
+rules built as for the game, with 6,000 steps from ten in the morning on, and 500 and 100 steps for 300 and 500 rooms. Codes: 36 moments of two games
+that nobody cleans in, over three days. The scripts for it are not in git.
