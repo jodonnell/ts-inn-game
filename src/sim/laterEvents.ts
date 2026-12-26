@@ -16,6 +16,7 @@ import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import { startBrokenBed } from "./brokenBed"
+import { headDown } from "./cheese"
 import { startClocks } from "./clocksBack"
 import { startFoam } from "./foam"
 import { startGeyser } from "./geyser"
@@ -47,6 +48,9 @@ import { allLeaveThen, allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startTrain } from "./train"
 import { startPriscilla } from "./priscilla"
+import { leaveBox } from "./mothersBox"
+import { bringBob } from "./bob"
+import { meetInLobby } from "./otherLobby"
 import { missShoe } from "./shoe"
 import { startSleepwalk } from "./sleepwalking"
 import { startThief } from "./thief"
@@ -55,6 +59,7 @@ import {
   afterFormerGuest,
   byTheCloset,
   stayOn,
+  withKitchen,
   withPriscilla,
 } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
@@ -613,5 +618,44 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
     start: startPriscilla,
     tryOut: { prepare: withPriscilla },
+  },
+  {
+    id: "box",
+    ...{ weight: 1, fromDay: 1 },
+    // While people check out, and with hours left for whose it is to come by
+    comes: { from: 10 * 60, to: 13 * 60 },
+    // Two who ring and come by for what they left would be the same thing twice.
+    notWith: ["shoe"],
+    start: leaveBox,
+    tryOut: { prepare: withSomebodyLeaving(10) },
+  },
+  {
+    id: "other-lobby",
+    ...{ weight: 1, fromDay: 1 },
+    comes: { from: 14 * 60, to: 16 * 60 },
+    // Both have somebody who waits in the lobby and somebody who rings.
+    notWith: ["shoe", "box"],
+    start: meetInLobby,
+  },
+  {
+    id: "bob",
+    ...{ weight: 1, fromDay: 1 },
+    // Once most are asleep, with time left before midnight to see to him
+    comes: { from: 21 * 60 + 45, to: 22 * 60 + 10 },
+    // Each has people woken in the same evening.
+    notWith: ["hiccups", "broken-bed"],
+    start: bringBob,
+    tryOut: { prepare: stayOn },
+  },
+  {
+    id: "night-cheese",
+    ...{ weight: 1, fromDay: 1 },
+    // Late enough for most to be in bed, and so that all of it is over before midnight
+    comes: { from: 21 * 60 + 30, to: 22 * 60 + 15 },
+    needs: "kitchen",
+    // In each of these somebody else is up and about in the hallway that night.
+    notWith: ["sleepwalker", "broken-bed", "priscilla", "bob", "hiccups"],
+    start: headDown,
+    tryOut: { prepare: withKitchen },
   },
 ]

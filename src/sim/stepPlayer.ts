@@ -43,6 +43,9 @@ import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
 import { saysInSnow, type SnowTap } from "./snowTaps"
 import { pace, type SpareTap } from "./spareBed"
+import type { ChildTap } from "./mothersBox"
+import type { BobTap } from "./bob"
+import type { WaiterTap } from "./otherLobby"
 import type { OwnerTap } from "./shoe"
 import type { SorryTap } from "./shoeSorry"
 import { stairsAt } from "./stairs"
@@ -139,6 +142,9 @@ export type Did =
   | CatchTap
   | SpareTap
   | OwnerTap
+  | ChildTap
+  | WaiterTap
+  | BobTap
   | SorryTap
   | Outcome
   | PageDeed

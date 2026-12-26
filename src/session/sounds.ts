@@ -28,10 +28,13 @@ import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung, stuckRingOf } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBedEars } from "./sounds/bed"
+import { createBoxEars } from "./sounds/box"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createTaxiEars } from "./sounds/taxi"
+import { createMunchEars } from "./sounds/munching"
+import { createKnockEars } from "./sounds/knock"
 import { createNumberEars } from "./sounds/numbers"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
@@ -63,8 +66,10 @@ export type Sound =
   | "cluck"
   | "cackle"
   | "splat"
-  /** A thump of the washer that walks. */
+  /** A thump of the washer that walks, or of a box that falls. */
   | "clunk"
+  /** Three raps on a door */
+  | "knock"
   | "birds"
   | "voice"
   | "hum"
@@ -186,6 +191,9 @@ const createEarsIn = ({
   })
 
   const hearNumbers = createNumberEars({ listener, play, config })
+  const hearBox = createBoxEars({ world, listener, play, config })
+  const hearKnock = createKnockEars(listener, play)
+  const hearMunching = createMunchEars(listener, play)
   const hearSign = createSignEars({ world, listener, play })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
@@ -413,6 +421,9 @@ const createEarsIn = ({
     hearBed(last, state)
     hearDrain(last, state)
     hearNumbers(last, state)
+    hearBox(last, state)
+    hearKnock(last, state)
+    if (state.step !== last.step) hearMunching(state)
     hearSign(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearGeyser(last, state)

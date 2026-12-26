@@ -1,3 +1,4 @@
+import { BOB } from "@/src/sim/bob"
 import { afterAll, describe, expect, it } from "vitest"
 import { BoxGeometry, Mesh, MeshBasicMaterial, ShaderMaterial } from "three"
 import { createCigarette } from "@/src/render/cigarette"
@@ -87,5 +88,13 @@ describe("what those have on whom it drives out", () => {
     // And later in the day they are dressed again.
     const later = { look, plan: "goOut", smokedOut: "inPajamas" } as const
     expect(clothesOf({ ...later, doing: undefined })).toBe(dressed)
+  })
+
+  it("is his suit, for who lies on the floor in it", () => {
+    const [suit] = CONFIG.bob.looks
+    const lies = { look: suit, plan: "leave", doing: "sleeping" } as const
+    const dressed = clothesOf({ ...lies, doing: undefined })
+    expect(clothesOf({ ...lies, id: BOB })).toBe(dressed)
+    expect(clothesOf(lies)).not.toBe(dressed)
   })
 })

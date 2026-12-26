@@ -582,6 +582,67 @@ export type LineId =
   /** The same by somebody who has left, and as somebody will look for it: see shoe.ts. */
   | "leftShoe"
   | "comesForShoe"
+  /** By whose mother is in the box on the desk, on the phone and as they come for her: see mothersBox.ts. */
+  | "leftBox"
+  | "motherIsInIt"
+  | "comesForMother"
+  | "cameForBox"
+  | "waitsForBox"
+  | "getsBox"
+  | "getsBoxCold"
+  | "fetchesMother"
+  /** By who looks for his wife at night, as he knocks, is taken along and lies down: see bob.ts. */
+  | "looksForJane"
+  | "youAreNotJane"
+  | "areYouJane"
+  | "softWall"
+  | "wallWasSoft"
+  | "thereSheIs"
+  | "noJaneAtAll"
+  /** By those at whose doors he knocks, asleep until then or awake, and by who claims him. */
+  | "wasAsleep"
+  | "notYourDoor"
+  | "noJaneHere"
+  | "tryNextDoor"
+  | "isHerBob"
+  /** And by her on the phone. */
+  | "lostBob"
+  | "waitsUpForBob"
+  /** By who eats in the kitchen at night, as they do, are caught at it and are told: see cheese.ts. */
+  | "nobodyCounts"
+  | "oneMoreSlice"
+  | "asleepInAMinute"
+  | "goesNowhere"
+  | "ateHalf"
+  | "goesHungry"
+  | "getsMore"
+  | "ownsUp"
+  | "wentWithout"
+  | "paysForCheese"
+  | "isLetOff"
+  /** By who is in the lobby of another inn and rings, for each inn: see otherLobby.ts. */
+  | "inMillLobby"
+  | "backInMillLobby"
+  | "seesMill"
+  | "hearsMill"
+  | "inLighthouseLobby"
+  | "backInLighthouseLobby"
+  | "seesLighthouse"
+  | "hearsLighthouse"
+  | "inStagLobby"
+  | "backInStagLobby"
+  | "seesStag"
+  | "hearsStag"
+  | "readsTheSign"
+  | "signSaysNo"
+  /** And by who waits for them in the lobby, until they meet there. */
+  | "meetsInLobby"
+  | "worriesInLobby"
+  | "staysInLobby"
+  | "leavesLobby"
+  | "isInAnother"
+  | "findsThem"
+  | "wasHereAllAlong"
   /** And as they come by for it, are asked to wait for it, get it, or don't. */
   | "cameForShoe"
   | "waitsForShoe"
@@ -878,6 +939,19 @@ export type ChoiceId =
   | "bringCoffee"
   | "bringSheets"
   | "lookForShoe"
+  | "sheIsRightHere"
+  | "whoIsInTheBox"
+  | "willBringBob"
+  | "sayGoodNight"
+  | "goAhead"
+  | "youHadYours"
+  | "ontoYourBill"
+  | "neverMindIt"
+  | "whatDoYouSee"
+  | "whatDoYouHear"
+  | "itsTheMill"
+  | "itsTheLighthouse"
+  | "itsTheStag"
   | "onMyWay"
   /** To who phones for a room for the next day: see bookings.ts. */
   | "keepRoom"
@@ -1001,12 +1075,26 @@ export type SnowWordId = "brr" | "takeThat" | "takeItOutside"
 /** What a player says to who comes by for the shoe that they left, or whose room it is in: see shoe.ts. */
 export type ShoeWordId = "hereIsShoe" | "shoeIsComing" | "sorryForShoe"
 
+/** What a player says to who comes by for their mother: see mothersBox.ts. */
+export type MotherWordId = "hereIsMother" | "motherIsComing"
+
+/** What a player says to who waits in the lobby for somebody: see otherLobby.ts. */
+export type LobbyWordId = "weWillFindThem"
+
+/** What a player says as they take Bob along: see bob.ts. */
+export type BobWordId = "weWillFindJane"
+
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
   | (DogWordId | SkunkWordId | StallId)
-  | (SootheId | TimeId | SnowWordId | ShoeWordId)
+  | (SootheId | TimeId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
+  | BobWordId
+
+/** What comes of a talk with who has eaten at night: see cheese.ts. */
+export type CheeseOutcome =
+  "leavesFood" | "mayEat" | "goesWithout" | "paysForFood" | "isLetOff"
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -1028,6 +1116,8 @@ export type Condition =
   | "hasInstead"
   /** Nobody has the key of the room that they say they booked. */
   | "claimedIsFree"
+  /** They have ordered breakfast. */
+  | "hasOrdered"
 
 export type Line = Readonly<{
   /**
@@ -1052,6 +1142,7 @@ export type Line = Readonly<{
     | ("turnAway" | "letChoose" | "sendBack" | "payOff" | "letWork")
     | ("tookMessage" | "comesCloser" | "takesOffence" | "accuse")
     | ("mayShower" | "mustWait")
+    | CheeseOutcome
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
   /**
@@ -1763,6 +1854,190 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leavesWithoutShoe: plain(21, 45),
   forgivesForShoe: plain(25, 33),
   comesForShoe: { ...plain(14, 40), isByPhone: true },
+  leftBox: {
+    sentences: [39, 35, 21],
+    choices: [
+      { id: "sheIsRightHere", next: "comesForMother" },
+      { id: "whoIsInTheBox", next: "motherIsInIt" },
+    ],
+    isByPhone: true,
+  },
+  motherIsInIt: { ...plain(36, 35, 37), isByPhone: true },
+  comesForMother: { ...plain(37, 20, 37), isByPhone: true },
+  cameForBox: plain(15, 26),
+  waitsForBox: plain(10, 38),
+  getsBox: plain(22, 31),
+  getsBoxCold: plain(16, 32),
+  looksForJane: shouted(6),
+  youAreNotJane: plain(17),
+  areYouJane: plain(15, 29),
+  softWall: plain(23, 31),
+  wallWasSoft: plain(14, 12),
+  thereSheIs: plain(32),
+  noJaneAtAll: plain(35, 25),
+  wasAsleep: shouted(18, 20),
+  notYourDoor: shouted(14, 34),
+  noJaneHere: shouted(25, 28),
+  tryNextDoor: shouted(23, 30),
+  isHerBob: shouted(19, 34),
+  lostBob: {
+    sentences: [29, 45, 19],
+    choices: [{ id: "willBringBob", next: "waitsUpForBob" }],
+    isByPhone: true,
+  },
+  nobodyCounts: plain(28),
+  oneMoreSlice: plain(15, 25),
+  asleepInAMinute: plain(27),
+  goesNowhere: {
+    sentences: [23, 29],
+    choices: [
+      { id: "sayGoodNight", next: "goesHungry" },
+      { id: "goAhead", next: "getsMore" },
+    ],
+    isStopped: true,
+  },
+  ateHalf: {
+    sentences: [24, 24],
+    choices: [
+      { id: "sayGoodNight", next: "goesHungry" },
+      { id: "goAhead", next: "getsMore" },
+    ],
+    isStopped: true,
+  },
+  goesHungry: { ...plain(14, 24), outcome: "leavesFood" },
+  getsMore: { ...plain(17, 21), outcome: "mayEat" },
+  ownsUp: {
+    sentences: [11, 31],
+    choices: [
+      { id: "youHadYours", next: "wentWithout", when: "hasOrdered" },
+      { id: "ontoYourBill", next: "paysForCheese" },
+      { id: "neverMindIt", next: "isLetOff" },
+    ],
+    isStopped: true,
+  },
+  wentWithout: { ...plain(12, 21), outcome: "goesWithout" },
+  paysForCheese: { ...plain(10, 23), outcome: "paysForFood" },
+  isLetOff: { ...plain(22, 22), outcome: "isLetOff" },
+  waitsUpForBob: { ...plain(8, 26), isByPhone: true },
+  // What can be seen and heard there tells which of the inns it is.
+  inMillLobby: {
+    sentences: [28, 28, 14],
+    choices: [
+      { id: "whatDoYouSee", next: "seesMill" },
+      { id: "whatDoYouHear", next: "hearsMill" },
+    ],
+    isByPhone: true,
+  },
+  backInMillLobby: {
+    sentences: [30, 22],
+    choices: [
+      { id: "whatDoYouSee", next: "seesMill" },
+      { id: "whatDoYouHear", next: "hearsMill" },
+    ],
+    isByPhone: true,
+  },
+  seesMill: {
+    sentences: [43, 34],
+    choices: [
+      { id: "whatDoYouHear", next: "hearsMill" },
+      { id: "itsTheMill", next: "readsTheSign" },
+      { id: "itsTheLighthouse", next: "signSaysNo" },
+      { id: "itsTheStag", next: "signSaysNo" },
+    ],
+    isByPhone: true,
+  },
+  hearsMill: {
+    sentences: [38, 31],
+    choices: [
+      { id: "whatDoYouSee", next: "seesMill" },
+      { id: "itsTheMill", next: "readsTheSign" },
+      { id: "itsTheLighthouse", next: "signSaysNo" },
+      { id: "itsTheStag", next: "signSaysNo" },
+    ],
+    isByPhone: true,
+  },
+  inLighthouseLobby: {
+    sentences: [22, 31, 24],
+    choices: [
+      { id: "whatDoYouSee", next: "seesLighthouse" },
+      { id: "whatDoYouHear", next: "hearsLighthouse" },
+    ],
+    isByPhone: true,
+  },
+  backInLighthouseLobby: {
+    sentences: [36, 21],
+    choices: [
+      { id: "whatDoYouSee", next: "seesLighthouse" },
+      { id: "whatDoYouHear", next: "hearsLighthouse" },
+    ],
+    isByPhone: true,
+  },
+  seesLighthouse: {
+    sentences: [37, 26],
+    choices: [
+      { id: "whatDoYouHear", next: "hearsLighthouse" },
+      { id: "itsTheMill", next: "signSaysNo" },
+      { id: "itsTheLighthouse", next: "readsTheSign" },
+      { id: "itsTheStag", next: "signSaysNo" },
+    ],
+    isByPhone: true,
+  },
+  hearsLighthouse: {
+    sentences: [23, 33],
+    choices: [
+      { id: "whatDoYouSee", next: "seesLighthouse" },
+      { id: "itsTheMill", next: "signSaysNo" },
+      { id: "itsTheLighthouse", next: "readsTheSign" },
+      { id: "itsTheStag", next: "signSaysNo" },
+    ],
+    isByPhone: true,
+  },
+  inStagLobby: {
+    sentences: [29, 28, 31],
+    choices: [
+      { id: "whatDoYouSee", next: "seesStag" },
+      { id: "whatDoYouHear", next: "hearsStag" },
+    ],
+    isByPhone: true,
+  },
+  backInStagLobby: {
+    sentences: [31, 12],
+    choices: [
+      { id: "whatDoYouSee", next: "seesStag" },
+      { id: "whatDoYouHear", next: "hearsStag" },
+    ],
+    isByPhone: true,
+  },
+  seesStag: {
+    sentences: [40, 23],
+    choices: [
+      { id: "whatDoYouHear", next: "hearsStag" },
+      { id: "itsTheMill", next: "signSaysNo" },
+      { id: "itsTheLighthouse", next: "signSaysNo" },
+      { id: "itsTheStag", next: "readsTheSign" },
+    ],
+    isByPhone: true,
+  },
+  hearsStag: {
+    sentences: [41, 19],
+    choices: [
+      { id: "whatDoYouSee", next: "seesStag" },
+      { id: "itsTheMill", next: "signSaysNo" },
+      { id: "itsTheLighthouse", next: "signSaysNo" },
+      { id: "itsTheStag", next: "readsTheSign" },
+    ],
+    isByPhone: true,
+  },
+  readsTheSign: { ...plain(36, 23, 22), isByPhone: true },
+  signSaysNo: { ...plain(30, 27, 35), isByPhone: true },
+  meetsInLobby: plain(15, 39),
+  worriesInLobby: plain(36, 29),
+  staysInLobby: plain(34, 26),
+  leavesLobby: plain(18, 30),
+  isInAnother: plain(27, 17),
+  findsThem: plain(28),
+  wasHereAllAlong: plain(22),
+  fetchesMother: plain(24, 28),
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

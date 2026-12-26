@@ -13,6 +13,9 @@ import {
   TimeId,
   type SootheId,
   type KindWordId,
+  type BobWordId,
+  type LobbyWordId,
+  type MotherWordId,
   type ShoeWordId,
   type OwnWordId,
   type SkunkWordId,
@@ -88,6 +91,11 @@ const STALLS: Readonly<Record<StallId, 0>> = {
 const SHOE_WORDS: Readonly<Record<ShoeWordId, 0>> = {
   ...{ hereIsShoe: 0, shoeIsComing: 0, sorryForShoe: 0 },
 }
+const LOBBY_WORDS: Readonly<Record<LobbyWordId, 0>> = { weWillFindThem: 0 }
+const BOB_WORDS: Readonly<Record<BobWordId, 0>> = { weWillFindJane: 0 }
+const MOTHER_WORDS: Readonly<Record<MotherWordId, 0>> = {
+  ...{ hereIsMother: 0, motherIsComing: 0 },
+}
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
   ...{
@@ -103,7 +111,14 @@ const SAID: Readonly<Record<string, unknown>> = {
   },
   ...SKUNK_WORDS,
   ...STALLS,
-  ...{ ...GOOSE_WORDS, ...SNOW_WORDS, ...SHOE_WORDS },
+  ...{
+    ...GOOSE_WORDS,
+    ...SNOW_WORDS,
+    ...SHOE_WORDS,
+    ...MOTHER_WORDS,
+    ...LOBBY_WORDS,
+    ...BOB_WORDS,
+  },
 }
 
 /** Whether data is a player in this inn. */
