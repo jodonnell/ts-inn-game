@@ -27,7 +27,7 @@ import {
   type Floor,
   type Reached,
 } from "./scurrying"
-import { shared } from "./shared"
+import { shared, withChanges } from "./shared"
 import { withoutSaid } from "./speech"
 import type { Bat, GameState, Guest, Mouse } from "./state"
 import { distance, isInStreet, roomAt, type Place, type World } from "./world"
@@ -115,8 +115,8 @@ export const letBatIn = (
   state: GameState,
   config: Config,
 ): GameState => {
+  if (state.batComesBy === undefined) return state
   const { batComesBy, ...others } = state
-  if (batComesBy === undefined) return state
   if (isAnybodyToFlee(world, state)) return bringBat(world, others, config)
   return timeOf(state, config) >= batComesBy ? others : state
 }
@@ -351,8 +351,8 @@ export const stepBat = (
   state: GameState,
   config: Config,
 ): Pick<GameState, "bat" | "players" | "guests" | "doors"> => {
-  const flown = { ...state, ...stepFlight(world, before, state, config) }
-  const seen = { ...flown, ...shriek(world, flown, config) }
+  const flown = withChanges(state, stepFlight(world, before, state, config))
+  const seen = withChanges(flown, shriek(world, flown, config))
   const next = seen.guests.reduce<GameState>((now, each) => {
     const { guest, doors } = stepGuest(world, now, each, config)
     if (guest === each && doors === now.doors) return now

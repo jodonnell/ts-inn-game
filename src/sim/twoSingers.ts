@@ -49,8 +49,8 @@ export const awaitTwoToGo = (
  * takes too long, nobody goes.
  */
 export const stepTwoSingers = (state: GameState, config: Config): GameState => {
+  if (state.singersGo === undefined) return state
   const { singersGo, ...others } = state
-  if (singersGo === undefined) return state
   const { guests } = state
   const { back, apart } = config.troubles.twoSingers
   const now = Math.floor(timeOf(state, config))

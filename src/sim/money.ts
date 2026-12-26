@@ -3,6 +3,7 @@ import { minutesIntoDay, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { wageOn, wagesUntil } from "./extras"
 import { staffPayOn, staffPayUntil } from "./hiring"
+import { inputOf, type Inputs } from "./input"
 import type { GameState, Payment } from "./state"
 import { valuedOn, valuedUntil } from "./valued"
 
@@ -85,6 +86,24 @@ export const moneyOf = ({
     spent.wages +
     (spent.fines ?? 0) +
     (spent.stolen ?? 0))
+
+/**
+ * The state with what players have just cheated, for trying things out. It is with what was
+ * taken on days that are over, so the report on this one doesn't tell of it.
+ */
+export const withCheats = (
+  state: GameState,
+  inputs: Inputs,
+  { cheatGives }: Config,
+): GameState => {
+  const cheating = state.players.filter(({ id }) => {
+    const { cheats, away } = inputOf(inputs, id)
+    return cheats && !away
+  })
+  if (cheating.length === 0) return state
+  const takenBefore = state.takenBefore + cheating.length * cheatGives
+  return { ...state, takenBefore }
+}
 
 type Takings = Pick<GameState, "step" | "playFrom" | "payments" | "takenBefore">
 

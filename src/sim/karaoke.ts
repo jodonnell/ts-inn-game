@@ -29,7 +29,8 @@ export const stepKaraoke = (
   state: GameState,
   config: Config,
 ): Pick<GameState, "earned"> => {
-  const before = { ...state, step: state.step - 1 }
+  const { innOwns, guests, playFrom } = state
+  const before = { innOwns, guests, playFrom, step: state.step - 1 }
   const now = timeOf(state, config)
   const hourOf = (minutes: number) => Math.floor(minutes / MINUTES_PER_HOUR)
   const isHourOver = hourOf(now) > hourOf(timeOf(before, config))

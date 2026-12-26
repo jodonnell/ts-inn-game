@@ -13,6 +13,8 @@ export type PlayerInput = Readonly<{
   moveY: Direction
   /** They run instead of walking, as long as they have the breath. */
   runs?: true
+  /** They give the inn money from nowhere, to try things out: see `withCheats` in money.ts. */
+  cheats?: true
   /** Interact went down since the last step. */
   interactPressed: boolean
   interactHeld: boolean
@@ -66,6 +68,7 @@ export const readInput = (sent: unknown): PlayerInput | null => {
   const interactHeld = ownField(sent, "interactHeld")
   const choice = ownField(sent, "choice")
   const runs = ownField(sent, "runs") === true && { runs: true as const }
+  const cheats = ownField(sent, "cheats") === true && { cheats: true as const }
   const late = ownField(sent, "isLate") === true && { isLate: true as const }
   const how = AWAY.find((each) => each === ownField(sent, "away"))
   const away = how && { away: how }
@@ -76,7 +79,7 @@ export const readInput = (sent: unknown): PlayerInput | null => {
     (choice === null || typeof choice === "string")
     ? {
         ...{ moveX, moveY, interactPressed, interactHeld, choice },
-        ...{ ...runs, ...late, ...away },
+        ...{ ...runs, ...cheats, ...late, ...away },
       }
     : null
 }

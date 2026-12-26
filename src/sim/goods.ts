@@ -45,11 +45,12 @@ export const withGoodsPutAway = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const { valuer, ...others } = state
+  if (!state.valuer) return state
   const today = dayOf(timeAfter(state, config), config)
-  return valuer && today > valuer.day
-    ? { ...others, bags: withoutGoods(state.bags) }
-    : state
+  if (today <= state.valuer.day) return state
+  const { valuer: _, ...others } = state
+  void _
+  return { ...others, bags: withoutGoods(state.bags) }
 }
 
 /** The good things by the end of a step, which are there as his day begins. */

@@ -36,11 +36,12 @@ export const withoutSaid = (
   step: number,
   config: Config,
 ): Guest => {
-  // Most say nothing at most times, and many rules ask.
-  if (guest.says === undefined) return guest
-  const { says, ...silent } = guest
-  const isOver = lines.includes(says.line) && isSaidBy(says, step, config)
-  return isOver ? silent : guest
+  // Most say nothing of these at most times, and many rules ask.
+  if (guest.says === undefined || !lines.includes(guest.says.line)) return guest
+  if (!isSaidBy(guest.says, step, config)) return guest
+  const { says: _, ...silent } = guest
+  void _
+  return silent
 }
 
 /**

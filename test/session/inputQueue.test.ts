@@ -291,3 +291,12 @@ it("gives each press and choice once, whatever the timing", () => {
     })
   }
 })
+
+it("gives each cheat once, however late it is and however many wait", () => {
+  const cheat = input({ moveX: 1, cheats: true })
+  add(cheat)
+  expect(take(3).filter(({ cheats }) => cheats)).toHaveLength(1)
+  queue = createInputQueue()
+  add(right, ...Array<PlayerInput>(20).fill(cheat), right)
+  expect(take(30).filter(({ cheats }) => cheats)).toHaveLength(20)
+})

@@ -43,8 +43,7 @@ there, it returns the state as it is.
 - The hashes of a run (`runDown`) in the version test are of neither side: take what the test says, once all else passes.
 - Nothing of either side may get lost silently. After each merge look at `git diff <branch>...HEAD` for its files, and say
   in the message of the merge what was left out and why.
-- A save code has to stay under 2000 characters, as `test/save/longGames.test.ts` checks: only a few are left. What an
-  event keeps in the state is left out of a save while it is as usual, as `byRoom.ts` does. Don't raise the limit.
+- What an event keeps in the state may make save codes longer: they have no limit to stay under any more, so don't pack it.
 - What two events both change, such as who sits where or who is at the door, needs `notWith` or a rule for both.
 
 ## Checks

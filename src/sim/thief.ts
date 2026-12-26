@@ -179,8 +179,8 @@ export const startThief = (
 
 /** The state after a step in which one who was to be a thief may be, or won't any more. */
 export const stepThiefWaits = (state: GameState, config: Config): GameState => {
+  if (state.thiefWaits === undefined) return state
   const { thiefWaits, ...others } = state
-  if (thiefWaits === undefined) return state
   if (timeOf(state, config) >= thiefWaits) return others
   const begun = withThief(others, config)
   return begun === others ? state : begun
