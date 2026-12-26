@@ -75,7 +75,7 @@ import { seeOff } from "./mouseOut"
 import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
 import { stepParrot } from "./parrot"
-import { stepPassing } from "./passingBy"
+import { endWalks, stepPassing } from "./passingBy"
 import { stepPhone } from "./phone"
 import { stepRaccoon } from "./raccoon"
 import { stepPriscilla } from "./priscilla"
@@ -397,6 +397,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     guests: stepOnTheFloor(world, before, state, config),
   }),
   (_, state, config, { before }) => buyAnew(before.guests, state, config),
+  // After all that may have somebody turn round
+  (_, state) => ({ guests: endWalks(state.guests) }),
 ]
 
 /**

@@ -92,6 +92,24 @@ describe("a night porter who is a guest", () => {
     expect(edgarIn(taken).says?.line).toBe("portersTowel")
   })
 
+  it("turns round for it on a walk on which he has said something", () => {
+    const rung = playUntil(start(FAR), hasRung)
+    const guests = rung.guests.map((guest): Guest => {
+      if (guest.named !== "edgar") return guest
+      const { doing: _, busyUntil: __, ...up } = guest
+      void [_, __]
+      const says = { line: "isNoBother", since: rung.step } as const
+      const place = world.desk
+      const does = { plan: "goUp", doing: "toBed" } as const
+      return { ...up, ...does, place, passed: true, says }
+    })
+    const next = playUntil(
+      { ...rung, guests },
+      (state) => edgarIn(state).plan === "toPhone",
+    )
+    expect(edgarIn(next).says).toBeUndefined()
+  })
+
   it("promises more than was asked for, and then goes back up", () => {
     const asked = playUntil(start(FAR), isAsked)
     const { wants, promised, calledAt } = guestOf(asked, CALLER)
