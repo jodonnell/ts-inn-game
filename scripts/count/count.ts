@@ -29,6 +29,7 @@ import { printSaturday } from "./saturday"
  *                       without this, and 9 the second Sunday
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
+ *   --tends-bar          they tend the bar in the evening, once they have one
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
  *   --json=file         all that was counted, besides
  */
@@ -141,6 +142,7 @@ const shareOf = (kind: "must" | "chores" | "digs") => (each: Evening) =>
 const COLUMNS: readonly Column[] = [
   ["nights", ({ nights }) => nights],
   ["taken", ({ taken }) => taken],
+  ["earned", ({ earned }) => earned],
   ["bill", ({ bill }) => bill],
   // What is left of the money, or still owed if it is below 0
   ["after", ({ after, owed }) => after - owed],
@@ -256,6 +258,7 @@ export const count = async (args: readonly string[]) => {
   const habitsOf = (player: PlayerKind): Habits => ({
     ...PLAYERS[player],
     ...(digs && { digs }),
+    ...(flags.includes("--tends-bar") && { tendsBar: true as const }),
   })
   const begun = new Map<string, ReturnType<typeof beginGame>>()
   const failed: Record<string, number> = {}

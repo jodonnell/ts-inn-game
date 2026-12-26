@@ -1,3 +1,4 @@
+import { isBarOpen } from "@/src/sim/bar"
 import { bedOf } from "@/src/sim/beds"
 import { isBedtime } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
@@ -54,6 +55,7 @@ import {
   type Rect,
 } from "@/src/sim/world"
 import { copes, drives, DOOR, INSIDE } from "@/test/sim/bots"
+import { isFull, tending } from "./barkeeper"
 import { Digger, DOWN, isDown, isToDig } from "./dig"
 import {
   cellAsideIn,
@@ -96,6 +98,8 @@ export type Habits = Readonly<{
    * and mend where no guest sleeps, or all day, and look after nobody.
    */
   digs?: Digs
+  /** They tend the bar for as long as it is open, once rooms are ready for who comes. */
+  tendsBar?: true
 }>
 export type Digs = "last" | "first" | "only"
 
@@ -103,7 +107,7 @@ export type Digs = "last" | "first" | "only"
 export type Does =
   | ("idle" | "desk" | "phone" | "towel" | "coffeeUp" | "toilet" | "fuses")
   | ("coffee" | "freeRoom" | "madeUp" | "laundry" | "mud" | "tidy" | "doors")
-  | ("web" | "board" | "fire" | "trouble" | "bags" | "dig")
+  | ("web" | "board" | "fire" | "trouble" | "bags" | "dig" | "bar")
 
 type Target = Readonly<{
   does: Does
@@ -144,6 +148,8 @@ const TO_BED: Target = {
 }
 /** When they go to bed, whatever is left to do. */
 const LATE = 21.5 * 60
+/** Or once the bar has closed, if they tend it */
+const LATE_AT_BAR = 23 * 60
 
 export class Bot {
   private target: Target | null = null
@@ -378,6 +384,10 @@ export class Bot {
       const now = `${id} ${work}`
       this.stuck = now === this.lastWork ? this.stuck + 1 : 0
       this.lastWork = now
+      if (target.does === "bar" && isFull(state, me, this.config)) {
+        this.done()
+        return NO_INPUT
+      }
       // Someone's words can end it: then E is pressed again.
       if (isThere && this.stuck < 10) return { ...NO_INPUT, interactHeld: true }
       this.done()
@@ -755,8 +765,10 @@ export class Bot {
     const held = allCarriedBy(state, me.id)
     if (held.length > 0) yield* this.withHands(state, held)
     else yield* this.brings(state)
+    const tends = habits.tendsBar && isBarOpen(state, config)
     // Whatever is left to do is left for the morning.
-    if (isBedtime(state, config) && minute >= LATE) yield TO_BED
+    const late = tends ? LATE_AT_BAR : LATE
+    if (isBedtime(state, config) && minute >= late) yield TO_BED
     const machine = inn.coffee?.machine
     if (machine && !state.fixtures[machine].done && minute < 17 * 60)
       yield {
@@ -778,6 +790,9 @@ export class Bot {
         yield* this.makingUp(state, room, "freeRoom")
       for (const room of rooms.filter((each) => !isLived(each)))
         yield* this.makingUp(state, room, "freeRoom")
+      if (tends)
+        for (const task of tending(state, me, config))
+          yield { ...task, does: "bar" }
       if (habits.makesUp)
         for (const room of rooms.filter(isLived))
           yield* this.makingUp(state, room, "madeUp")

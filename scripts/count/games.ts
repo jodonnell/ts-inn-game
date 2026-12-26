@@ -51,6 +51,8 @@ export type Evening = Readonly<{
   day: number
   /** What guests paid on it. */
   taken: number
+  /** What machines and the bar earned on it. */
+  earned: number
   /** The full price of the nights of all who sleep there, paid once they check out. */
   nights: number
   /** What those who stay on would pay for the nights they have slept, with their stars by now. */
@@ -184,6 +186,9 @@ export const beginGame = (
     ...([new Bot(habits, seed, config), seed, config] as const),
   )
 
+const earnedOn = ({ earned }: GameState, day: number) =>
+  earned?.day === day ? earned.onDay : 0
+
 /** What there is to say of a day, once the shop is shut again. */
 const eveningOf = (
   day: number,
@@ -199,7 +204,12 @@ const eveningOf = (
   )
   const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0)
   return {
-    ...{ day, taken: sumOf(paid), before: moneyOf(before) },
+    ...{
+      day,
+      taken: sumOf(paid),
+      earned: earnedOn(state, day),
+      before: moneyOf(before),
+    },
     nights: sum(sleeping.map(({ price }) => price)),
     unpaid: sum(
       sleeping.map(({ guest, price }) =>
