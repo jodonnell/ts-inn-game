@@ -48,6 +48,19 @@ const play = (beats: readonly MadeUp[], days: number) => {
 }
 
 describe("the beats of a story", () => {
+  it("are nobody's way while they wait for what may never come", () => {
+    const only = ({ hasCook }: Inn) => hasCook
+    const held = ["a", "b", "c"].map((name) =>
+      storyOf(name, 0, 2).map((beat, i) =>
+        i === 1 ? { ...beat, only } : beat,
+      ),
+    )
+    const beats = [...held.flat(), ...storyOf("d", 0, 1)]
+    const before = ["a-1", "b-1", "c-1"].map((beat) => past(beat, 4))
+    expect(pick(beats, 5, before)).toBeUndefined()
+    expect(pick(beats, 5, before, { ...INN, hasCook: false })).toBe("d-1")
+  })
+
   const tale = storyOf("tale", 2, 3)
 
   it("begin on the first day on which the story may", () => {

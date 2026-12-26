@@ -27,14 +27,10 @@ export const beatDue = (
   events: readonly string[],
 ): Due | undefined => {
   const { state, day, config } = inn
-  // One that doesn't go with them waits for another day, and leaves this one to the others.
-  const beats = STORY_BEATS.map((beat) =>
-    beat.notWith?.some((id) => events.includes(id))
-      ? { ...beat, only: () => false }
-      : beat,
-  )
   const past = state.stories?.beats ?? []
-  const beat = pickBeat(beats, day, past, inn, config.stories)
+  const beat = pickBeat(
+    ...([STORY_BEATS, day, past, inn, config.stories, events] as const),
+  )
   return beat && dueOf(beat.id, day)
 }
 

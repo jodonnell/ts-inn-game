@@ -98,21 +98,43 @@ export const isStoryOver = <Id extends string, Deed extends string>(
   )
 }
 
-/** The stories that have begun, and go on. */
-const openOf = <Id extends string, Deed extends string>(
-  beats: readonly Beat<never, Id, Deed>[],
+/** Whether a story has all of its next beats wait for something, for as long as that takes. */
+const isWaiting = <Inn, Id extends string, Deed extends string>(
+  beats: readonly Beat<Inn, Id, Deed>[],
+  story: string,
   past: readonly Past<Id, Deed>[],
+  inn: Inn,
+): boolean => {
+  const own = beats.filter((each) => each.story === story)
+  const next = own.filter(
+    (beat) =>
+      !past.some((each) => each.beat === beat.id) && follows(beat, past),
+  )
+  return (
+    !past.some(
+      ({ beat, over }) => !over && own.some(({ id }) => id === beat),
+    ) && next.every(({ only }) => only && !only(inn))
+  )
+}
+
+/** The stories that have begun, and go on. */
+const openOf = <Inn, Id extends string, Deed extends string>(
+  beats: readonly Beat<Inn, Id, Deed>[],
+  past: readonly Past<Id, Deed>[],
+  inn: Inn,
 ): ReadonlySet<string> =>
   new Set(
     beats
       .filter(({ id }) => past.some(({ beat }) => beat === id))
       .map(({ story }) => story)
-      .filter((story) => !isStoryOver(beats, story, past)),
+      .filter((story) => !isStoryOver(beats, story, past))
+      .filter((story) => !isWaiting(beats, story, past, inn)),
   )
 
 /**
  * The beat that a day has, if any: of those that could come the one that has waited
- * longest, or the first listed of these.
+ * longest, or the first listed of these. One that doesn't go with the events of that day
+ * waits for another, and leaves this one to the others.
  */
 export const pickBeat = <Inn, Id extends string, Deed extends string>(
   beats: readonly Beat<Inn, Id, Deed>[],
@@ -120,14 +142,16 @@ export const pickBeat = <Inn, Id extends string, Deed extends string>(
   past: readonly Past<Id, Deed>[],
   inn: Inn,
   { mostOpen, waits, inARow }: BeatRules,
+  events: readonly string[] = [],
 ): Beat<Inn, Id, Deed> | undefined => {
   const isBusy = Array.from({ length: inARow }, (_, i) => day - 1 - i).every(
     (each) => past.some((beat) => beat.day === each),
   )
   if (isBusy) return undefined
-  const open = openOf(beats, past)
+  const open = openOf(beats, past, inn)
   const could = beats.flatMap((beat) => {
     if (!open.has(beat.story) && open.size >= mostOpen) return []
+    if (beat.notWith?.some((id) => events.includes(id))) return []
     if (beat.only && !beat.only(inn)) return []
     const from = awaitedFrom(beat, past, inn)
     if (from === null || day < from) return []
