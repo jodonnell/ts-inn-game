@@ -103,6 +103,7 @@ const PLANS: Readonly<Record<string, Plan>> = {
   g1: { buys: [...SMALL, "repair"] },
   g2: { buys: [...SMALL, ...FIXED] },
   g2sally: { buys: [...SMALL, ...FIXED, "fullDays"] },
+  b2: { buys: [...SMALL, ...FIXED, ...Array<string>(5).fill("bed")] },
   g3: { buys: [...SMALL, ...FIXED, "wing"] },
   g4: { buys: [...SMALL, ...FIXED, "wing", "ramona"] },
   g5: { buys: [...SMALL, ...FIXED, "wing", "wing", "ramona"] },
