@@ -64,6 +64,12 @@ describe("the fire in the lobby", () => {
     expect(holdOf(state)?.type).toBe("fire")
   })
 
+  it("lasts for four to five hours of the clock, but not on a freezing evening", () => {
+    expect(lasts).toBeGreaterThanOrEqual(4 * HOUR)
+    expect(lasts).toBeLessThanOrEqual(5 * HOUR)
+    expect(CONFIG.troubles.cold.fireLasts).toBeLessThan(lasts)
+  })
+
   it("burns well again once somebody has held E for long enough", () => {
     const { state, steps } = feed(inn(lasts), ["ann"])
     expect(steps).toBe(workSteps)

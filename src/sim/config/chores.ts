@@ -100,8 +100,9 @@ export const CHORES = {
    * steps one person takes to put some on: see fire.ts, and how much longer guests at the
    * desk take to get cross while it does, in percent: see patience.ts.
    */
-  // A bit less than two minutes of play, and 3 seconds
-  fire: { lasts: 180, workSteps: 60, percentLonger: 25 },
+  // Four and a half hours of the clock, nearly three minutes of play, and 3 seconds. On a
+  // freezing evening it burns for `fireLasts` in troubles.ts instead.
+  fire: { lasts: 270, workSteps: 60, percentLonger: 25 },
   /** How many steps one person takes at the fuse box to put the power back: see power.ts. */
   // 3.5 seconds, and a shout out of the black, see blackout.ts, and then every 6
   power: {

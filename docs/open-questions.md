@@ -1393,7 +1393,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 - On some later days without planned rain or thunder it freezes from between 3 and 4 PM for five hours, so until about
   when players may go to bed. It never does on a day on which two go out to sing, as nobody leaves a good fire. Default: so.
-- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 180. So it takes four goes or so to keep it up. Default: so.
+- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 270. So it takes four goes or so to keep it up. Default: so.
 - By a good fire nobody rings the desk, for whatever reason. Calls that were due come later that day, or not at all. Default: so.
 - Who is up in their room comes down to the free seat nearest to the stove, while there are any. The others stay up
   there, and lack nothing. Who works, has a hangover or waits for something they asked for doesn't come. Default: so.
