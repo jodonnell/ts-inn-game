@@ -1795,6 +1795,8 @@ export const en: Language = {
     saveFile: "Download as a file",
     fileSaved:
       "Look for the file in your downloads, and take it to your other computer.",
+    longCode:
+      "This code is too long for some chat messages. The file holds the same game, and is easier to send.",
     saveCode: "Save code",
     whereFrom:
       "Get a code or a file on the other computer, with “Take your game to another computer”. Then bring it in here.",
@@ -1937,7 +1939,7 @@ export const en: Language = {
     unsupported:
       "This browser can't make or read save codes. Try a recent Chrome, Edge, Firefox or Safari.",
     notACode:
-      "That is no save code. One starts with INN4, and is some hundred letters and digits long.",
+      "That is no save code. One starts with INN4, and goes on with a long row of letters and digits.",
     damaged:
       "This code is cut short or damaged. Copy all of it again, and paste it here.",
     newer:

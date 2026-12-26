@@ -7,16 +7,27 @@ import { useDroppedFile } from "./dropped"
 import { GAME_NAME } from "./gameName"
 import { CopyText } from "./Invite"
 
+type CodeView = Extract<MenuView, { kind: "code" }>
+type GivenCode = Readonly<{
+  words: ScreenProps["words"]
+  code: string
+  at: CodeView["at"]
+}>
+
+/** In characters. Many a chat app takes no more in a message. */
+const LONGEST_MESSAGE = 2000
+
 /** Downloads a game as a file, which holds the same as its code. */
 const FileButton = ({
   words,
   code,
   at,
-}: Readonly<{
-  words: ScreenProps["words"]
-  code: string
-  at: CodeView["at"]
-}>) => {
+  note,
+}: GivenCode &
+  Readonly<{
+    /** The id of what says that the file is the better way, if it is. */
+    note?: string
+  }>) => {
   const [isSaved, setIsSaved] = useState(false)
   const save = () => {
     // Any phone or computer knows what a file with this ending is.
@@ -26,7 +37,13 @@ const FileButton = ({
   }
   return (
     <>
-      <button type="button" onClick={save}>
+      <button
+        type="button"
+        className={note && "primary"}
+        data-focus={note && true}
+        aria-describedby={note}
+        onClick={save}
+      >
         {words.menu("saveFile")}
       </button>
       <p className="copied" aria-live="polite">
@@ -36,7 +53,34 @@ const FileButton = ({
   )
 }
 
-type CodeView = Extract<MenuView, { kind: "code" }>
+/** The two ways to take a game along, with the one that fits it best first. */
+const WaysToTake = ({ words, code, at }: GivenCode) => {
+  const note = useId()
+  const isLong = code.length > LONGEST_MESSAGE
+  const copy = (
+    <CopyText
+      words={words}
+      text={code}
+      copyId="copyCode"
+      copiedId="codeCopied"
+      fieldId="saveCode"
+      isSecond={isLong}
+    />
+  )
+  return (
+    <div className="invite">
+      {isLong && <p id={note}>{words.menu("longCode")}</p>}
+      {!isLong && copy}
+      <FileButton
+        words={words}
+        code={code}
+        at={at}
+        note={isLong ? note : undefined}
+      />
+      {isLong && copy}
+    </div>
+  )
+}
 
 /** Gives a saved game to take to another computer: as a code, or as a file. */
 export const CodeScreen = ({
@@ -50,16 +94,7 @@ export const CodeScreen = ({
     ) : (
       <>
         <p>{words.menu("aboutCode")}</p>
-        <div className="invite">
-          <CopyText
-            words={words}
-            text={code}
-            copyId="copyCode"
-            copiedId="codeCopied"
-            fieldId="saveCode"
-          />
-          <FileButton words={words} code={code} at={at} />
-        </div>
+        <WaysToTake words={words} code={code} at={at} />
       </>
     )}
     <BackButton words={words} menu={menu} />

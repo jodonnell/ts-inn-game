@@ -1838,6 +1838,8 @@ export const es: Language = {
     codeCopied: "Copiado. Ahora envíalo al otro ordenador.",
     saveFile: "Descargar como archivo",
     fileSaved: "Busca el archivo en tus descargas y llévalo al otro ordenador.",
+    longCode:
+      "Este código es demasiado largo para algunos chats. El archivo contiene la misma partida y es más fácil de enviar.",
     saveCode: "Código de la partida",
     whereFrom:
       "Consigue un código o un archivo en el otro ordenador, con «Llevar tu partida a otro ordenador». Luego tráelo aquí.",
@@ -1979,7 +1981,7 @@ export const es: Language = {
     unsupported:
       "Este navegador no puede crear ni leer códigos de partida. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
     notACode:
-      "Eso no es un código de partida. Empieza por INN4 y tiene cientos de letras y números.",
+      "Eso no es un código de partida. Empieza por INN4 y sigue con una larga fila de letras y números.",
     damaged:
       "Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
     newer:

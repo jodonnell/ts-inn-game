@@ -473,6 +473,35 @@ describe("the code of a saved game", () => {
     expect(name).toBe("Innsane, Saturday, Spring 14.txt")
   })
 
+  /** Many a chat app takes no more than this in a message. */
+  const MESSAGE = 2000
+
+  it.each([
+    ["en", "Download as a file", "Copy the code", /too long for some chat/],
+    ["es", "Descargar como archivo", "Copiar el código", /demasiado largo/],
+  ] as const)(
+    "says that a long one may not fit in a message, and offers the file first, in %s",
+    async (locale, file, copy, text) => {
+      const writeText = vi.fn(async () => {})
+      vi.stubGlobal("navigator", { clipboard: { writeText } })
+      const long = code.padEnd(MESSAGE + 1, "A")
+      show({ kind: "code", code: long, at }, locale)
+      const note = screen.getByText(text)
+      expect(document.activeElement).toBe(button(file))
+      expect(button(file).getAttribute("aria-describedby")).toBe(note.id)
+      expect(screen.getAllByRole("button")[0]).toBe(button(file))
+      // It can still be copied.
+      await act(async () => fireEvent.click(button(copy)))
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(long)
+    },
+  )
+
+  it("says nothing of that as long as it fits", () => {
+    show({ kind: "code", code: code.padEnd(MESSAGE, "A"), at })
+    expect(screen.queryByText(/too long/)).toBeNull()
+    expect(document.activeElement).toBe(button("Copy the code"))
+  })
+
   it("can be left for the screen before", () => {
     show({ kind: "code", code, at })
     fireEvent.click(button("Back"))
