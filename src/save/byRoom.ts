@@ -1242,7 +1242,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   reopensOn: orNothing(state.reopensOn),
   innOwns: state.innOwns.length > 0 ? state.innOwns : undefined,
   kitchen: state.kitchen ?? undefined,
-  bar: state.bar,
+  bar: barByRoom(world, state.bar),
   extras: Object.values(state.extras).some((days) => days.length > 0)
     ? state.extras
     : undefined,
@@ -1334,6 +1334,39 @@ const inInn = <T extends RoomPlace>(world: World, { room, ...rest }: T) => {
 const inSeat = (world: World, seat: unknown, place: RoomPlace): Place => {
   const was = inInn(world, place)
   return seatWith(world, seat as string | undefined)?.down ?? was
+}
+
+/** The bar with those from the town, each by the room they are in. */
+const barByRoom = (world: World, bar: GameState["bar"]) =>
+  bar?.town
+    ? {
+        ...bar,
+        town: {
+          ...bar.town,
+          people: bar.town.people.map((who) =>
+            withPlaces(who, (place) => byRoom(world, place)),
+          ),
+        },
+      }
+    : bar
+
+/** The same in this inn, but for who sat in a seat that there is no more. */
+const barInInn = (
+  world: World,
+  saved: unknown,
+  stands: <T extends Placed>(each: T) => T | Readonly<{ place: Place }>,
+) => {
+  const { town, ...bar } = asRecord(saved)
+  if (town === undefined) return bar
+  const people = asList(asRecord(town).people).flatMap((each) => {
+    const who = each as Placed & Readonly<{ seat?: string }>
+    if (who.seat === undefined) return [stands(who)]
+    const seat = seatWith(world, who.seat)
+    if (!seat) return []
+    const isDown = ["sits", "rises"].includes(String(asRecord(each).does))
+    return [isDown ? { ...who, place: seat.down } : stands(who)]
+  })
+  return { ...bar, town: { ...asRecord(town), people } }
 }
 
 const choirInInn = (world: World, saved: unknown) => {
@@ -1759,7 +1792,9 @@ export const placedInInn =
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
       kitchen: state.kitchen ?? null,
-      ...(state.bar !== undefined && { bar: state.bar }),
+      ...(state.bar !== undefined && {
+        bar: barInInn(world, state.bar, withPlace),
+      }),
       extras: state.extras ?? NO_EXTRAS,
       clocks:
         state.clocks === undefined
