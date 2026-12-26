@@ -13,6 +13,7 @@ const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
   "writing-desk": [1, 2],
+  stored: [5.25, 2],
   ...{ can: [0.9, 0.9], dumpster: [2, 1], linens: [1.5, 1], towels: [1.5, 1] },
 }
 const build = (piece: Piece) => {
@@ -38,7 +39,8 @@ describe("furniture", () => {
     expect(box.min.z).toBeGreaterThanOrEqual(area.z)
     expect(box.max.z).toBeLessThanOrEqual(area.z + area.depth)
     // As many as a guest's bed may have, or a lot fewer
-    const most = { bed: 6000, daybed: 3000 }[piece as string] ?? 2200
+    const most =
+      { bed: 6000, daybed: 3000, stored: 3000 }[piece as string] ?? 2200
     expect(corners.length / 3).toBeLessThan(most)
   })
 
