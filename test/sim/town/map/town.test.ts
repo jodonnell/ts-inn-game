@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { HOUSES } from "@/src/sim/town/map/houses"
-import { PLACES } from "@/src/sim/town/map/places"
+import { isInPiece, PLACES } from "@/src/sim/town/map/places"
+import { VAULTS } from "@/src/sim/town/map/finds"
 import { POSTS } from "@/src/sim/town/map/posts"
 import { NIGHTS, townOn, wallsOf } from "@/src/sim/town/map/town"
 import type { Opening, Piece } from "@/src/sim/town/map/kinds"
@@ -171,6 +172,63 @@ describe("the map of the town", () => {
     const found = new Set(first.town.finds.map((find) => find.place))
     for (const house of HOUSES)
       if (!house.isShut) expect(found).toContain(house.id)
+  })
+
+  it("says what blocks sight: neither what is low, nor windows", () => {
+    const { arena, things } = first.town
+    const at = (piece: Piece) => {
+      const from = units({ x: piece.x + piece.width / 2, y: piece.y })
+      const to = units({
+        x: piece.x + piece.width / 2,
+        y: piece.y + piece.depth,
+      })
+      return [from, to] as const
+    }
+    const fountain = things.find(({ kind }) => kind === "fountain")!
+    expect(meets(...at(fountain), arena.things)).not.toBeNull()
+    expect(meets(...at(fountain), arena.sight!)).toBeNull()
+    const bakery = HOUSES.find(({ id }) => id === "bakery")!
+    const front = wallsOf(bakery).filter(({ side }) => side === "south")
+    for (const wall of front) {
+      const seen = meets(...at(wall), arena.sight!) === null
+      expect(seen).toBe(wall.glass === true)
+      expect(meets(...at(wall), arena.stops!)).not.toBeNull()
+    }
+  })
+
+  it("has many things to search, more and better ones further away", () => {
+    const { finds } = first.town
+    expect(finds.length).toBeGreaterThan(150)
+    expect(new Set(finds.map(({ id }) => id)).size).toBe(finds.length)
+    // Their ids stay the same every night, for what is known of them to stay right.
+    const ids = finds.map(({ id }) => id)
+    for (const { town } of nights)
+      expect(town.finds.map(({ id }) => id)).toEqual(ids)
+    const best = (place: string) =>
+      Math.max(
+        ...finds.filter((each) => each.place === place).map((f) => f.good),
+      )
+    expect(best("hotel")).toBeGreaterThan(best("bakery"))
+  })
+
+  it("has a few rooms with something really good, and one way in", () => {
+    expect(VAULTS.length).toBeGreaterThanOrEqual(3)
+    for (const { town, from } of nights)
+      for (const { room, door } of VAULTS) {
+        const inside = town.finds.filter(({ x, y }) =>
+          isInPiece(room, { x: x / TILE, y: y / TILE }),
+        )
+        expect(inside.length).toBeGreaterThan(1)
+        const shut = { ...units(door), width: 0, height: 0 }
+        shut.width = door.width * TILE
+        shut.height = door.depth * TILE
+        const things = [...town.arena.things, shut]
+        const reach = walkedFrom({ ...town.arena, things }, from, radius)
+        for (const find of inside) {
+          expect(find.good).toBeGreaterThanOrEqual(4)
+          expect.soft(reach.isReached(find.from), find.id).toBe(false)
+        }
+      }
   })
 
   it("is the same town every night, but for what is shut", () => {

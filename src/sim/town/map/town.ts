@@ -150,7 +150,23 @@ const makeTown = (night: number): Town => {
     ...walls,
     ...things.filter((thing) => !isLow(thing)).map(rectOf),
   ]
+  const glass = HOUSES.flatMap((house) =>
+    house.isShut
+      ? []
+      : wallsOf(house)
+          .filter((wall) => wall.glass)
+          .map(rectOf),
+  )
+  const isGlass = (one: Rect) =>
+    glass.some(
+      (each) =>
+        each.x === one.x &&
+        each.y === one.y &&
+        each.width === one.width &&
+        each.height === one.height,
+    )
   const arena: Arena = {
+    sight: stops.filter((each) => !isGlass(each)),
     size: { width: SIZE.width * TILE, height: SIZE.depth * TILE },
     things: [...stops, ...things.filter(isLow).map(rectOf)],
     stops,

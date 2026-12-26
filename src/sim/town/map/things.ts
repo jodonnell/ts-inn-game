@@ -65,6 +65,7 @@ const SQUARE: readonly Row[] = [
   lamp(62.6, 78.2),
   lamp(63.2, 70),
   ["suitcases", 54.6, 77, 1.4, 1],
+  ["pram", 49.4, 66.6, 1, 0.7],
 ]
 
 const INN_STREET: readonly Row[] = [
@@ -321,6 +322,7 @@ const AVENUE: readonly Row[] = [
   ["suitcases", 42.6, 25.6, 1.4, 1],
   ["suitcases", 45, 28.4, 1, 1],
   ["trolley", 57.6, 26, 1.4, 0.9],
+  ["pram", 34.4, 26.6, 1, 0.7],
   ["bin", 82, 23, 0.8, 0.8],
   tree(30, 30.6),
   tree(54, 23),
@@ -386,6 +388,7 @@ const FAIR: readonly Row[] = [
 ]
 
 const TOWPATH: readonly Row[] = [
+  ["pram", 53, 101.8, 1, 0.7],
   ["bench", 34, 102.8, 2, 0.7, "n"],
   ["bench", 78, 102.8, 2, 0.7, "n"],
   lamp(24, 103),

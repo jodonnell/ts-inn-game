@@ -32,6 +32,7 @@ export type PlaceId =
   | "bakery"
   | "chemist"
   | "wash"
+  | "undertaker"
   | "hardware"
   | "church"
   | "cemetery"
@@ -92,8 +93,8 @@ export type HouseId =
   | "petrol"
   | "station"
   | "hotel"
+  | "undertaker"
   | "narrowHouse"
-  | "laneHouse"
   | "schoolHouse"
   | "greenHouse"
   | "pinkHouse"
@@ -117,7 +118,15 @@ export const LOW = [
   ...(["lounger", "pool", "canal", "flowerbed", "pew", "seats"] as const),
   ...(["table", "bed", "sofa", "sack", "barrow", "hole", "rails"] as const),
   ...(["seesaw", "sandpit", "roundabout", "tyres", "cot"] as const),
-  ...(["basket", "trolley", "pump", "musicStands", "picnic"] as const),
+  ...([
+    "basket",
+    "trolley",
+    "pram",
+    "coffin",
+    "pump",
+    "musicStands",
+    "picnic",
+  ] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
@@ -128,7 +137,15 @@ export const TALL = [
   ...(["altar", "organ", "font", "bookcase", "piano", "wardrobe"] as const),
   ...(["reception", "stairs", "machine", "popcorn", "screen"] as const),
   ...(["ladder", "boards", "barricade", "ticketGate", "board"] as const),
-  ...(["generator", "deckchairHouse", "bandstandPost", "cage"] as const),
+  ...([
+    "cupboard",
+    "fridge",
+    "till",
+    "generator",
+    "deckchairHouse",
+    "bandstandPost",
+    "cage",
+  ] as const),
 ] as const
 export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 

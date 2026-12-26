@@ -153,12 +153,15 @@ export const HOUSES: readonly House[] = [
     openings: [door("south", 0.8, 1.2), ...windows("south", 1.2, 3.6)],
   },
   {
-    ...{ id: "laneHouse", x: 83, y: 53, width: 10, depth: 9, isShut: true },
+    ...{ id: "undertaker", x: 83, y: 53, width: 10, depth: 9 },
+    floor: "carpet",
     openings: [
-      door("south", 4.2, 1.2),
-      ...windows("south", 1.4, 1.2, 7.2),
-      ...windows("east", 1.4, 2, 5.4),
+      door("south", 4),
+      door("north", 1),
+      ...windows("south", 2, 1, 7),
+      ...windows("east", 1.4, 5.4),
     ],
+    walls: [wall("east", [83, 57, 10], [2, 2], [7, 2])],
   },
   {
     ...{ id: "schoolHouse", x: 40, y: 32, width: 8, depth: 11, isShut: true },

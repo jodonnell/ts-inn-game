@@ -1,5 +1,5 @@
-import type { PlaceId, Side, ThingKind, TownThing } from "./kinds"
-import { placeAt } from "./places"
+import type { Piece, PlaceId, Side, ThingKind, TownThing } from "./kinds"
+import { isInPiece, placeAt } from "./places"
 
 /*
  * Where things can lie: in, on and under what stands about. What does lie there is for the
@@ -19,6 +19,9 @@ export type FindIn =
   | "car"
   | "table"
   | "wardrobe"
+  | "till"
+  | "coffin"
+  | "pram"
 
 const HOLDS: Readonly<Partial<Record<ThingKind, FindIn>>> = {
   ...{ shelf: "shelf", bookcase: "shelf", counter: "counter" },
@@ -30,10 +33,38 @@ const HOLDS: Readonly<Partial<Record<ThingKind, FindIn>>> = {
   ...{ bus: "car", caravan: "car", table: "table", picnic: "table" },
   ...{ longTable: "table", stall: "counter", kiosk: "counter" },
   ...{ wardrobe: "wardrobe", bed: "wardrobe", deckchairHouse: "wardrobe" },
-  ...{ tomb: "crate", hole: "crate", mausoleum: "wardrobe" },
+  ...{ cupboard: "wardrobe", fridge: "shelf", till: "till" },
+  ...{ coffin: "coffin", pram: "pram" },
+  ...{ tomb: "coffin", hole: "crate", mausoleum: "wardrobe" },
 }
 
+/**
+ * Rooms with something really good in them, and one way in only, which is as well the one
+ * way out.
+ */
+export const VAULTS: readonly Readonly<{ room: Piece; door: Piece }>[] = [
+  // Under the bells
+  {
+    room: { x: 33, y: 64, width: 5, depth: 4 },
+    door: { x: 34, y: 67.9, width: 1.8, depth: 0.2 },
+  },
+  // Where the film is shown from
+  {
+    room: { x: 73, y: 40, width: 5, depth: 5 },
+    door: { x: 72.9, y: 42, width: 0.2, depth: 2 },
+  },
+  // The Grand Hotel's larder
+  {
+    room: { x: 14, y: 5, width: 8, depth: 5 },
+    door: { x: 17, y: 9.9, width: 2, depth: 0.2 },
+  },
+]
+
 export type Find = Readonly<{
+  /** The same every night. */
+  id: string
+  /** How good what lies there is, from 1 to 5. */
+  good: number
   in: FindIn
   place: PlaceId | undefined
   /** Where it is, and where one stands to look, in units. */
@@ -68,9 +99,13 @@ export const findsAmong = (
       .map((at) => ({ x: Math.round(at.x * TILE), y: Math.round(at.y * TILE) }))
       .find((at) => isFree(at.x, at.y, 1050))
     if (!from) return []
+    const place = placeAt(middle)
+    const isKept = VAULTS.some(({ room }) => isInPiece(room, middle))
+    const good = Math.max(1, place?.danger ?? 1) + (isKept ? 1 : 0)
     return [
       {
-        ...{ in: kind, place: placeAt(middle)?.id, from },
+        ...{ id: `${thing.kind} ${x} ${y}`, in: kind, from },
+        ...{ place: place?.id, good: isKept ? Math.max(4, good) : good },
         ...{ x: Math.round(middle.x * TILE), y: Math.round(middle.y * TILE) },
       },
     ]

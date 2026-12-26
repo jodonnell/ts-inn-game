@@ -28,6 +28,7 @@ export const PLACES: readonly Place[] = [
   inHouse("bakery", 1, 61, 61),
   inHouse("chemist", 1, 72, 76),
   inHouse("wash", 1, 79, 60),
+  inHouse("undertaker", 2, 88, 60),
   inHouse("hardware", 1, 45.5, 56),
   inHouse("church", 2, 30.5, 71),
   inHouse("school", 2, 27, 41),

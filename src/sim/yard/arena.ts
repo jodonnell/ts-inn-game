@@ -28,6 +28,8 @@ export type Arena = Readonly<{
   things: readonly Rect[]
   /** and that of it which stops what flies too, if not all does. */
   stops?: readonly Rect[]
+  /** What blocks sight: not what is low, and no windows. */
+  sight?: readonly Rect[]
   /** Where players stand as it begins, one after another. */
   starts: readonly Point[]
   waves: readonly Wave[]

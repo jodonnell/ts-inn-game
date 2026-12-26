@@ -10,6 +10,7 @@ const BAKERY: readonly Row[] = [
   ["oven", 56.4, 53.4, 2.4, 1.2],
   ["table", 56.4, 55.6, 1.4, 1.1],
   ["sack", 64.4, 55.8, 1.2, 0.9],
+  ["till", 64.6, 59.2, 0.7, 0.7],
   ["shelf", 60.4, 53.4, 2.2, 0.6],
 ]
 const CHEMIST: readonly Row[] = [
@@ -20,6 +21,7 @@ const CHEMIST: readonly Row[] = [
   ["shelf", 66.4, 67.4, 2.6, 0.6],
   ["table", 71.6, 67.6, 2, 1],
   ["shelf", 74.8, 67.4, 2, 0.6],
+  ["till", 66.4, 75.4, 0.7, 0.7],
 ]
 const WASH: readonly Row[] = [
   ["washer", 72.4, 56.4, 5.6, 1],
@@ -28,6 +30,13 @@ const WASH: readonly Row[] = [
   ["shelf", 77, 53.4, 3, 0.6],
   ["machine", 72.4, 60.4, 0.9, 0.9],
   ["basket", 80.6, 53.6, 1.4, 1],
+]
+const UNDERTAKER: readonly Row[] = [
+  ["coffin", 86, 53.6, 2.2, 0.9],
+  ["coffin", 86, 55.4, 2.2, 0.9],
+  ["coffin", 84, 59.6, 0.9, 2, "e"],
+  ["cupboard", 90.6, 53.4, 2, 0.6],
+  ["desk", 89.6, 58.8, 1.8, 0.8],
 ]
 const HARDWARE: readonly Row[] = [
   ["counter", 42, 59.4, 3.6, 0.8],
@@ -47,7 +56,8 @@ const CHURCH: readonly Row[] = [
   ["font", 35.4, 74.6, 1, 1],
   ["organ", 20.4, 64.4, 2.6, 1.2],
   ["wardrobe", 20.4, 70, 0.8, 2, "e"],
-  ["ladder", 35, 64.6, 1, 0.6],
+  ["cupboard", 35, 64.6, 1.6, 0.6],
+  ["crates", 33.6, 66.4, 1, 1],
   ["counter", 36.8, 68.6, 0.8, 1.2, "w"],
 ]
 const SCHOOL: readonly Row[] = [
@@ -74,6 +84,7 @@ const CINEMA: readonly Row[] = [
   ["counter", 63.8, 42, 2.2, 1],
   ["table", 74.6, 40.6, 1.4, 1.2],
   ["shelf", 76.6, 42, 0.9, 2.2, "w"],
+  ["crates", 73.6, 43.6, 1.2, 1],
   ["sofa", 58.4, 42.4, 0.9, 2, "e"],
 ]
 const PETROL: readonly Row[] = [
@@ -82,7 +93,8 @@ const PETROL: readonly Row[] = [
   ["shelf", 113.4, 70.4, 3.4, 0.6],
   ["machine", 122.6, 70.5, 1, 0.9],
   ["cot", 117.6, 66.6, 2.2, 1],
-  ["shelf", 121.4, 66.4, 2.2, 0.6],
+  ["fridge", 121.4, 66.4, 1, 0.8],
+  ["till", 118.8, 72.4, 0.7, 0.7],
 ]
 const STATION: readonly Row[] = [
   ["bench", 49, 9.6, 3, 0.7],
@@ -115,14 +127,15 @@ const HOTEL: readonly Row[] = [
   ["table", 15.4, 15.4, 1.4, 1.2],
   ["table", 18.6, 15.4, 1.4, 1.2],
   ["oven", 14.6, 5.4, 2.4, 1],
-  ["shelf", 18.4, 5.4, 2.6, 0.6],
+  ["fridge", 18.4, 5.4, 1, 0.8],
+  ["cupboard", 20, 5.4, 1.6, 0.6],
   ["bed", 34, 5.6, 1.4, 2],
   ["wardrobe", 36.6, 5.4, 1.8, 0.7],
 ]
 
 export const INSIDE: readonly TownThing[] = standing(
   [
-    ...[BAKERY, CHEMIST, WASH, HARDWARE, CHURCH],
+    ...[BAKERY, CHEMIST, WASH, UNDERTAKER, HARDWARE, CHURCH],
     ...[SCHOOL, CINEMA, PETROL, STATION, HOTEL],
   ].flat(),
 )
