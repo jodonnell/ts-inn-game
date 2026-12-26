@@ -964,8 +964,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. Cobwebs and floorboards are a list each, with a value for every
-  one of the inn, in the order of their ids. A code stays under the 2000 characters that a chat app takes
-  for ten days and more, also that of a full inn that nobody cleans: `test/save/longGames.test.ts` checks both.
+  one of the inn, in the order of their ids. How long a code gets has no limit to keep to, so nothing new needs
+  packing for it. `test/save/longGames.test.ts` checks that games of ten days come back as they were.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

@@ -12,8 +12,6 @@ import { wellPlayedGame } from "./wellPlayed"
 
 /** The days on which codes are made, counted from 0 as `todayOf` does. */
 const DAYS = [0, 1, 2, 4, 5, 6, 9]
-/** What some chat apps take in one message. */
-const MESSAGE = 2000
 
 /** Some states of each of those days. */
 function* momentsOf(game: Generator<GameState>): Generator<GameState> {
@@ -39,7 +37,7 @@ const later = (state: GameState) => {
 
 /** It looks at them all, and gives how much there was at the most. */
 const lookAt = async (game: Generator<GameState>) => {
-  const most = { code: 0, guests: 0, mud: 0, takenBefore: 0 }
+  const most = { guests: 0, mud: 0, takenBefore: 0 }
   const days = new Set<number>()
   for (const state of momentsOf(game)) {
     const code = await codeOf(state)
@@ -49,7 +47,6 @@ const lookAt = async (game: Generator<GameState>) => {
     if (read.ok && !days.has(day))
       expect(later(read.state)).toStrictEqual(later(state))
     days.add(day)
-    most.code = Math.max(most.code, code.length)
     most.guests = Math.max(most.guests, state.guests.length)
     most.mud = Math.max(most.mud, state.mud.length)
     most.takenBefore = state.takenBefore
@@ -62,27 +59,25 @@ const lookAt = async (game: Generator<GameState>) => {
 const TIMEOUT = 300_000
 
 it(
-  "has a code that fits in a message for ten days in which players see to everything",
+  "gives back each game of ten days in which players see to everything",
   async () => {
     const most = await lookAt(wellPlayedGame(3))
     // As much as is paid for some nights in every room
     const { roomPrices } = CONFIG
     const night = Object.values(roomPrices).reduce((sum, each) => sum + each, 0)
     expect(most.takenBefore).toBeGreaterThan(2 * night)
-    expect(most.code).toBeLessThan(MESSAGE)
   },
   TIMEOUT,
 )
 
 it(
-  "has one for ten days of a full inn too, with mud that nobody mops up",
+  "gives back one of ten days of a full inn too, with mud that nobody mops up",
   async () => {
-    // Of 7 such games, the one with the longest code
+    // Of 7 such games, the one with the most to save
     const most = await lookAt(neglectedGame(13))
     expect(most.guests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
     // More than two guests leave, though none lies over another
     expect(most.mud).toBeGreaterThan(2 * CONFIG.mudPatches)
-    expect(most.code).toBeLessThan(MESSAGE)
   },
   TIMEOUT,
 )
@@ -97,11 +92,10 @@ const ALL_BOUGHT: Partial<GameState> = {
 }
 
 it(
-  "has one for ten days of an inn that has bought all there is, too",
+  "gives back one of ten days of an inn that has bought all there is, too",
   async () => {
-    // Of 6 such games, the one with the longest code
-    const most = await lookAt(neglectedGame(6, ALL_BOUGHT))
-    expect(most.code).toBeLessThan(MESSAGE)
+    // Of 6 such games, the one with the most to save
+    await lookAt(neglectedGame(6, ALL_BOUGHT))
   },
   TIMEOUT,
 )

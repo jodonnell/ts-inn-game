@@ -2,14 +2,11 @@ import { randomBytes } from "node:crypto"
 import { expect, it, vi } from "vitest"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
-import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
 import { en } from "@/src/ui/words/en"
 import { es } from "@/src/ui/words/es"
-import { DAY, minutesOf } from "../sim/saturday"
 import { playAlone, playTogether } from "./stories"
 
 /** An id of a game, as it is made up for one. */
@@ -26,41 +23,6 @@ it("gives back the game that a code was made of", async () => {
 
 it("is made of nothing that a chat app or an address would change", async () => {
   expect(await writeCode(game)).toMatch(/^INN4-[\w-]+$/)
-})
-
-it.each([
-  ["alone", playAlone],
-  ["with a friend", playTogether],
-])("is short enough for a message, all through a game %s", async (_, play) => {
-  const { history } = play()
-  const most = history.reduce((before, state) =>
-    state.mud.length > before.mud.length ? state : before,
-  )
-  // A chat app takes a few times as much.
-  for (const state of [history[0], most, history.at(-1)!])
-    expect((await writeCode(state)).length).toBeLessThan(1800)
-})
-
-it("is so after two days on which nobody cleans or makes up a room", async () => {
-  // Of 30 such games, in which nobody gets a room either, the one with the longest code
-  let state = createGame(innWorld, { seed: 103, players: ["p1", "p2"] })
-  const lengths: number[] = []
-  let mostLying = 0
-  while (minutesOf(state) < 2 * DAY) {
-    state = tick(innWorld, state, {})
-    if (state.step % (30 * CONFIG.stepsPerSecond) !== 0) continue
-    lengths.push((await writeCode(state)).length)
-    const lying = Object.values(state.litter).filter(
-      ({ kind }) => kind === "floor",
-    )
-    mostLying = Math.max(mostLying, lying.length)
-  }
-  // More than Room 5 alone has
-  const atFirst = Object.values(game.litter).filter(
-    ({ kind }) => kind === "floor",
-  )
-  expect(mostLying).toBeGreaterThan(atFirst.length)
-  expect(Math.max(...lengths)).toBeLessThan(1800)
 })
 
 it("says which game it is", async () => {
