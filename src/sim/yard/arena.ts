@@ -23,11 +23,18 @@ export type Wave = Readonly<{
 
 export type Arena = Readonly<{
   size: Readonly<{ width: number; height: number }>
-  things: readonly Thing[]
+  /** All that stops who walks, */
+  things: readonly Rect[]
+  /** and that of it which stops what flies too, if not all does. */
+  stops?: readonly Rect[]
   /** Where players stand as it begins, one after another. */
   starts: readonly Point[]
   waves: readonly Wave[]
 }>
+
+/** One in which it is said what each thing is, to draw it. */
+export type DrawnArena = Omit<Arena, "things"> &
+  Readonly<{ things: readonly Thing[] }>
 
 const thing = (
   kind: ThingKind,
@@ -67,7 +74,7 @@ export const ARENAS = {
       { foes: { last: 1, runner: 8, spitter: 4 }, atOnce: 5, every: 40 },
     ],
   },
-} as const satisfies Readonly<Record<string, Arena>>
+} as const satisfies Readonly<Record<string, DrawnArena>>
 export type ArenaId = keyof typeof ARENAS
 
 export const arenaOf = (id: ArenaId): Arena => ARENAS[id]

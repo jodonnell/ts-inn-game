@@ -9,7 +9,7 @@ import {
 import type { PlayerInput } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
@@ -133,7 +133,7 @@ export const createYardView = ({
   const surfaces = createSurfaces(stillHere)
   const scene = new Scene()
   scene.background = new Color(NIGHT)
-  const ground = createArenaScene(arena, surfaces.material)
+  const ground = createArenaScene(ARENAS.front, surfaces.material)
   stillHere()
   const cast = createCast(surfaces, players)
   stillHere()
