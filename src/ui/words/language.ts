@@ -139,6 +139,8 @@ export type TapHint =
         | "returnPan"
         | "panFull"
         | "noPan"
+        | "noTrays"
+        | "keyInHand"
         | ServeTap["kind"]
     }>
   | Readonly<{

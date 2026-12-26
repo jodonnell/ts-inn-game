@@ -124,6 +124,10 @@ export type KitchenTap =
   /** Does nothing at the cooker, as they are still in there, or as it is away. */
   | Readonly<{ kind: "panFull" | "noPan" }>
 
+  /** Only says that there is no clean tray on the shelf, or that a key is in one hand. */
+  | Readonly<{ kind: "noTrays" }>
+  | Readonly<{ kind: "keyInHand"; at: "trays" | "rack" | "cooker" }>
+
 /** The piece of furniture that each is done at. */
 export const placeOfTap = (tap: KitchenTap): KitchenPiece => {
   switch (tap.kind) {
@@ -134,6 +138,7 @@ export const placeOfTap = (tap: KitchenTap): KitchenPiece => {
     case "takeTray":
     case "returnTray":
     case "notWashed":
+    case "noTrays":
       return "trays"
     case "toWash":
       return "sink"
@@ -147,6 +152,8 @@ export const placeOfTap = (tap: KitchenTap): KitchenPiece => {
     case "panFull":
     case "noPan":
       return "cooker"
+    case "keyInHand":
+      return tap.at
   }
 }
 
@@ -163,13 +170,17 @@ const emptyHandedTapAt = (
   playerId: string,
   config: Config,
 ): KitchenTap | null => {
+  const withBothHands = (
+    at: "trays" | "rack" | "cooker",
+    tap: KitchenTap,
+  ): KitchenTap => (hasKey(state, playerId) ? { kind: "keyInHand", at } : tap)
   if (kind === "trays")
-    return traysLeft(state, config) > 0 && !hasKey(state, playerId)
-      ? { kind: "takeTray" }
-      : null
+    return traysLeft(state, config) > 0
+      ? withBothHands(kind, { kind: "takeTray" })
+      : { kind: "noTrays" }
   if (kind === "rack")
-    return state.kitchen?.rack && !hasKey(state, playerId)
-      ? { kind: "takeWashed" }
+    return state.kitchen?.rack
+      ? withBothHands(kind, { kind: "takeWashed" })
       : null
   const course = COURSES.find((each) => MADE_ON[each] === kind)
   if (!course) return null
@@ -180,9 +191,7 @@ const emptyHandedTapAt = (
     const isOut = state.kitchen?.left?.[course] === 0
     return { kind: isOut ? "outOfFood" : "cook", course }
   }
-  return how === "burnt" && !hasKey(state, playerId)
-    ? { kind: "liftPan" }
-    : null
+  return how === "burnt" ? withBothHands("cooker", { kind: "liftPan" }) : null
 }
 
 const trayTapAt = (
@@ -276,6 +285,8 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
     case "notWashed":
     case "panFull":
     case "noPan":
+    case "noTrays":
+    case "keyInHand":
       return state
     case "cook": {
       const { left } = kitchen

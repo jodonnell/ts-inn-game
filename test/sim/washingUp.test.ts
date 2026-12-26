@@ -272,7 +272,7 @@ describe("washing up", () => {
       kitchen: { opensOn: 1, sink: IDS.length },
     }
     expect(traysLeft(state, CONFIG)).toBe(0)
-    expect(canDo(state).tap?.kind).not.toBe("takeTray")
+    expect(canDo(state).tap).toEqual({ kind: "noTrays" })
   })
 
   it("is where a used tray goes, and one with what nobody wants", () => {

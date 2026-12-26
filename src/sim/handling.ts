@@ -158,6 +158,8 @@ export const handle = <T extends Handled>(
     case "returnPan":
     case "panFull":
     case "noPan":
+    case "noTrays":
+    case "keyInHand":
       return tapKitchen(state, tap, by.id, step, config)
     default: {
       const now = { ...state, step, playFrom, power, foam }

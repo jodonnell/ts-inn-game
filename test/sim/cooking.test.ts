@@ -150,9 +150,35 @@ describe("the trays", () => {
       state = { ...state, trays: lying }
     }
     expect(traysLeft(state, CONFIG)).toBe(0)
-    expect(tapOf(state)?.kind).not.toBe("takeTray")
+    // It is only said.
+    expect(tapOf(state)).toEqual({ kind: "noTrays" })
+    expect(press(state)).toMatchObject({
+      ...{ trays: state.trays, kitchen: state.kitchen },
+    })
     const back = press({ ...state, trays: trayOf("ann") })
     expect(back.trays).toEqual({})
+  })
+
+  it("need both hands, as is said to who has a key in one", () => {
+    const withKey = (state: GameState): GameState => ({
+      ...state,
+      keys: { ...state.keys, "room-1": { kind: "player", id: "ann" } },
+    })
+    const washed = { opensOn: 1, rack: 1 }
+    const burnt = { opensOn: 1, eggs: 1 }
+    for (const state of [
+      withKey(inKitchen({ ann: by("trays") })),
+      { ...withKey(inKitchen({ ann: by("rack") })), kitchen: washed },
+      { ...withKey(inKitchen({ ann: by("cooker") })), kitchen: burnt },
+    ]) {
+      expect(tapOf(state)).toEqual({
+        kind: "keyInHand",
+        at: expect.any(String),
+      })
+      const after = press(state)
+      expect(after.trays).toEqual({})
+      expect(after.kitchen).toEqual(state.kitchen)
+    }
   })
 
   it("are put down and picked up with all that is on them", () => {

@@ -2016,6 +2016,14 @@ describe("what is being made in the kitchen", () => {
     expect(at(sink, { ...idle, trays: used })).toEqual([
       ...[{ kind: "toWash" }, ["sink"]],
     ])
+    const none = { kitchen: { opensOn: 0, sink: CONFIG.breakfast.trays } }
+    expect(at(trays, none)).toEqual([{ kind: "noTrays" }, ["trays"]])
+    const { keys } = gameWith({})
+    const withKey = {
+      ...idle,
+      keys: { ...keys, "room-1": { kind: "player", id: "ann" } },
+    } as const
+    expect(at(trays, withKey)).toEqual([{ kind: "keyInHand" }, ["trays"]])
     const hud = shown(before(sink), { kitchen: { opensOn: 0, sink: 1 } })
     expect(hud?.hold).toBe("dishes")
   })

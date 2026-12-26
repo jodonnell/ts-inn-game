@@ -1773,6 +1773,8 @@ export const en: Language = {
     returnPan: "Put the pan back on the cooker",
     panFull: "The burnt eggs have to go in the trash first",
     noPan: "The pan isn't on the cooker",
+    noTrays: "There is no clean tray",
+    keyInHand: "That takes both hands, and there is a key in one",
     serveBreakfast: "Serve breakfast",
     notOrdered: "That isn't what they ordered",
     setBucket: "Put the bucket under the leak",

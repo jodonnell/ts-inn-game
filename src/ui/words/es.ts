@@ -1831,6 +1831,8 @@ export const es: Language = {
     returnPan: "Devolver la sartén al fuego",
     panFull: "Antes hay que tirar a la basura los huevos quemados",
     noPan: "La sartén no está en el fuego",
+    noTrays: "No hay ninguna bandeja limpia",
+    keyInHand: "Hacen falta las dos manos, y en una hay una llave",
     serveBreakfast: "Servir el desayuno",
     notOrdered: "No es lo que ha pedido",
     setBucket: "Poner el cubo bajo la gotera",

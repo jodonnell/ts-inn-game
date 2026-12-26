@@ -413,6 +413,8 @@ export const settle = (
         case "returnPan":
         case "panFull":
         case "noPan":
+        case "noTrays":
+        case "keyInHand":
         case "serveBreakfast":
         case "notOrdered":
           return handle(world, current, did, player, state, config)
