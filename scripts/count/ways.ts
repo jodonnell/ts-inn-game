@@ -22,6 +22,9 @@ import {
 /** Something to stand beside, and the room to do that in. */
 export type Spot = Readonly<{ room: string; at: Rect }>
 
+/** A place between cells, and the cell to go there from. */
+type Finer = Readonly<{ cell: number; place: Place }>
+
 export type Ways = ReturnType<typeof waysIn>
 const laid = new WeakMap<World, Ways>()
 /** The ways of an inn, worked out once. */
@@ -116,12 +119,23 @@ const waysIn = (inn: World) => {
     return found
   }
 
+  /** From so many cells whatever is there can be told from what is beside it. */
+  const ENOUGH = 8
+  const finer = new Map<string, readonly Finer[]>()
   /**
-   * The places from which a small thing is in reach that no cell is near enough to, such as
-   * the phone on its counter, each with the cell to go there from.
+   * The places from which a small thing is in reach that hardly any cell is near enough to,
+   * such as the phone on its counter or a key among others, each with the cell to go there
+   * from.
    */
-  const placesBy = ({ room, at }: Spot): { cell: number; place: Place }[] => {
-    if (cellsBy({ room, at }).length > 0) return []
+  const placesBy = (spot: Spot): readonly Finer[] => {
+    const { room, at } = spot
+    if (cellsBy(spot).length > ENOUGH) return []
+    const key = `${room} ${at.x} ${at.y} ${at.width} ${at.height}`
+    const found = finer.get(key) ?? findPlacesBy(spot)
+    if (finer.size < 2000) finer.set(key, found)
+    return found
+  }
+  const findPlacesBy = ({ room, at }: Spot): readonly Finer[] => {
     const near = { ...CONFIG, reach: 2 * CONFIG.reach }
     const steps = [-1200, -900, -600, -300, 0, 300, 600, 900, 1200]
     return (

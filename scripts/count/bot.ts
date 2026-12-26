@@ -470,7 +470,7 @@ export class Bot {
             ways.placesBy(spot).map((each) => ({ ...each, spot })),
           )
           .filter(({ cell }) => far[cell] < NOWHERE)
-          .slice(0, 40)
+          .slice(0, 120)
           .find(({ place }) => target.can(this.can(state, place), place))
     const end = best ?? last
     if (end === undefined) {

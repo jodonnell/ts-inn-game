@@ -305,7 +305,7 @@ const eveningOf = (
       ),
     ),
     bill: eveningBill(before, day, config).due,
-    newBill: eveningBill(before, day, config).today,
+    newBill: 0,
     wages: wagesOf(before, day, config).today,
     fines: fineOf(before, day, config).today,
     owed: eveningBill(state, day, config).due,
@@ -364,8 +364,9 @@ export const playOn = (
     }
     const state = shutShop(today, seed, buys, config)
     const evening = eveningOf(day, today, { kept: state, bought }, config)
-    const off = letOffOn(day, cap, config)
-    evenings.push({ ...evening, newBill: evening.newBill - off })
+    // By what was left, as that holds for a capped mortgage as well.
+    const newBill = evening.bill - (evenings.at(-1)?.owed ?? 0)
+    evenings.push({ ...evening, newBill })
     for (const { failed } of today.bots) watch(failed)
     if (day === lastDay) return evenings
     const letOff = letOffOn(day + 1, cap, config)

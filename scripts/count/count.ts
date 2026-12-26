@@ -76,6 +76,10 @@ const PLANS: Readonly<Record<string, Plan>> = {
   usual: { buys: USUAL },
   // The same, and then the wing, and the floor above that
   wing: { buys: ["wing", ...USUAL, "wing"] },
+  // And with who cleans there
+  staffed: { buys: ["wing", "ramona", ...USUAL, "wing", "mortimer"] },
+  // The same as ever, with who can be paid to help
+  sallyToo: { buys: ["fullDays", ...USUAL] },
 }
 const planOf = (name: string): Plan =>
   PLANS[name] ?? { buys: name.split("+"), saves: true }
