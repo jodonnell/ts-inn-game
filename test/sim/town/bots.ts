@@ -171,11 +171,21 @@ const walking = (own: Fighter, to: Point, more: Partial<FightInput> = {}) => {
 const plannedIn = (night: Night, style: Style): readonly Spot[] => {
   const { baker } = TOWN.people
   const isBakerHome = night.baker === undefined
-  const far = isBakerHome ? 60 * TILE : baker.x + 6 * TILE
+  /** How much further it is by way of this than straight there, or than staying at home. */
+  const round = (spot: Spot) => {
+    const at = middleOf(spot)
+    const there = isBakerHome ? DOOR : baker
+    return (
+      farBetween(DOOR, at) + farBetween(at, there) - farBetween(DOOR, there)
+    )
+  }
   return TOWN.spots
-    .filter(({ id, x }) => x < far && !isEmptied(night, id))
-    .toSorted((one, other) => one.x - other.x)
+    .filter(({ id }) => !isEmptied(night, id))
+    .map((spot) => ({ spot, far: round(spot) }))
+    .toSorted((one, other) => one.far - other.far)
     .slice(0, 9)
+    .map(({ spot }) => spot)
+    .toSorted((one, other) => farBetween(DOOR, one) - farBetween(DOOR, other))
     .filter(
       ({ always, id }) =>
         always !== undefined || chance(night.seed, id, 0, 9) < style.looks,
@@ -258,7 +268,10 @@ const outThere = (
   )
     return pressing
   // They wait for the baker to come after them, and for the other in the door.
-  if (follows && baker && farBetween(baker, own) > 4 * TILE && goal === DOOR)
+  const isTheirs =
+    follows &&
+    nearest(baker!, Object.values(yard.fighters).filter(isUp)) === own
+  if (isTheirs && farBetween(baker!, own) > 4 * TILE && goal === DOOR)
     return NO_INPUT
   if (goal === DOOR && farBetween(own, DOOR) < 0.5 * TILE) return NO_INPUT
   return walking(own, goal)
