@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { innWith, innWorld } from "@/src/sim/rooms"
+import { innWorld } from "@/src/sim/rooms"
 import {
   findRoom,
   isOn,
@@ -12,7 +12,7 @@ import {
 
 type Rooms = World["rooms"]
 
-const WHOLE = innWith(Object.keys(innWorld.wings!))
+const WHOLE = innWorld
 
 it("finds the room of a place without a look at those far from it", () => {
   let looks = 0
