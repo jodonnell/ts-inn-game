@@ -2,6 +2,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { CALLS, callerAt, minutesWaited, waiterAt } from "./otherLobby"
 import { hungUpBy, isOnLine, stepOutsideCall } from "./outsideCall"
+import { withChanges } from "./shared"
 import type { GameState, OtherLobby } from "./state"
 import { isAsked } from "./talking"
 import { timeOf } from "./clock"
@@ -102,7 +103,7 @@ export const stepOtherLobby = (
     return others
   }
   const players = hungUpBy(CALLS, state, config)
-  const now = { ...state, players }
+  const now = withChanges<GameState>(state, { players })
   if (known.found === undefined) {
     const after = called(before, now, known, config)
     return after.otherLobby?.found === undefined && after.otherLobby

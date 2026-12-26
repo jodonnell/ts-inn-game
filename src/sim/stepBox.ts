@@ -8,6 +8,7 @@ import { freeLook } from "./looks"
 import { CHILD, childAt, isChildFedUp } from "./mothersBox"
 import { hungUpBy, stepOutsideCall } from "./outsideCall"
 import { counterOf } from "./standing"
+import { withChanges } from "./shared"
 import type { GameState, Guest, Loose, MothersBox } from "./state"
 import { isInStreet, middleOf, roomAt, type World } from "./world"
 
@@ -158,8 +159,7 @@ export const stepBox = (
     }
   const says = { line: "cameForBox", since: step } as const
   const isNew = child?.does === "waits" && !mother.says
-  return {
-    ...{ ...kept, players },
-    mother: isNew ? { ...mother, says } : mother,
-  }
+  return withChanges<GameState>(kept, {
+    ...{ players, mother: isNew ? { ...mother, says } : mother },
+  })
 }
