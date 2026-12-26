@@ -234,12 +234,9 @@ export const createWords = (locale: Locale) => {
       about: Readonly<Record<"rooms" | "boarded" | "days", number>>,
     ) => i18n.t("aboutFloor", about),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
-    aboutRepair: (needs: Stock) => {
-      const list = stockIn(needs)
-      return list.length > 0
-        ? i18n.t("aboutRepairWith", { stock: listOf(list) })
-        : i18n.t("aboutRepair")
-    },
+    aboutRepair: () => i18n.t("aboutRepair"),
+    /** The wood and metal that something takes. */
+    needs: (stock: Stock) => listOf(stockIn(stock)),
     /** All there is of both. */
     stock: ({ wood, metal }: Stock) =>
       listOf([

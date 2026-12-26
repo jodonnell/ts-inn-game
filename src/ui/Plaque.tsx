@@ -1,5 +1,6 @@
 import { Coins, Gold, Metals, MIRRORED_ABOUT, sizeFor } from "./brass"
 import type { Hud } from "./hud"
+import { STOCK_SIGN_END, StockSign } from "./StockSign"
 import type { Words } from "./words"
 
 /** The middle of it, from left to right: what is on both sides is mirrored there. */
@@ -132,6 +133,10 @@ const Frame = () => (
   </>
 )
 
+/** Where it begins, and where it ends without the sign that can hang from it. */
+const TOP = 60
+const END = 950
+
 const Bell = ({ isShaking }: Readonly<{ isShaking: boolean }>) => (
   <g
     className={isShaking ? "bell shakes" : "bell"}
@@ -147,16 +152,18 @@ const Bell = ({ isShaking }: Readonly<{ isShaking: boolean }>) => (
 
 /**
  * The time, the date and the money, on a plaque like those of old hotels. Its bell
- * shakes as somebody rings.
+ * shakes as somebody rings. What there is of wood and metal hangs under it, if that is told.
  */
 export const Plaque = ({
   clock,
   money,
+  stock,
   isBellShaking,
   words,
 }: Readonly<{
   clock: NonNullable<Hud["clock"]>
   money: number
+  stock: Hud["stock"]
   isBellShaking: boolean
   words: Words
 }>) => {
@@ -168,7 +175,13 @@ export const Plaque = ({
       <p className="read-out">
         {words.date(clock)} <time>{words.time(clock)}</time> {amount}
       </p>
-      <svg viewBox="100 60 1130 890" aria-hidden="true">
+      {stock && <p className="read-out">{words.stock(stock)}</p>}
+      <svg
+        viewBox={`100 ${TOP} 1130 ${(stock ? STOCK_SIGN_END : END) - TOP}`}
+        aria-hidden="true"
+      >
+        {/* First, as it hangs from behind the rest */}
+        {stock && <StockSign stock={stock} />}
         <Frame />
         <Bell isShaking={isBellShaking} />
         <text x="450" y="482" fontSize="155">
