@@ -281,10 +281,11 @@ describe("the spare bed", () => {
         doors: { ...start.doors, [door.id]: true },
         brokenBed: { ...start.brokenBed!, spare },
       }
-      return interactionsOf(world, state, playerOf(state), CONFIG).tap?.kind
+      return interactionsOf(world, state, playerOf(state), CONFIG).tap
     }
-    expect(tapWith(SPARE)).toBe("door")
-    expect(tapWith(inside)).not.toBe("door")
+    const shuts = { kind: "door", door: door.id }
+    expect(tapWith(SPARE)).toMatchObject(shuts)
+    expect(tapWith(inside)).not.toMatchObject(shuts)
   })
 
   it("can wake those whom one drags it past, but not if two carry it", () => {
