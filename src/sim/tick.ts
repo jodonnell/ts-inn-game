@@ -131,6 +131,7 @@ import { stepTwoSingers } from "./twoSingers"
 import { stepWedding } from "./wedding"
 import { stepWalker } from "./walkingWasher"
 import { stepWasherNoise } from "./washerNoise"
+import { grow } from "./wings"
 import type { World } from "./world"
 import { hushed } from "./speech"
 import { keptRoomsOf } from "./freeRooms"
@@ -468,10 +469,11 @@ const stepPlay = (
 /**
  * Runs one step of the game, or many of a night that everybody sleeps through. It
  * returns a new state, sharing what didn't change, and never writes to anything it
- * is given.
+ * is given. The world of the state can be one that has grown out of the one that is given.
  */
-export const tick: Tick = (world, state, inputs, config = CONFIG) => {
-  if (state.playFrom === null) return stepScene(state, inputs, config)
+export const tick: Tick = (before, was, inputs, config = CONFIG) => {
+  if (was.playFrom === null) return stepScene(was, inputs, config)
+  const { world, state } = grow(before, was, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
@@ -483,10 +485,17 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   )
   const chased = stepSnow(world, stepDog(world, state, out, config), config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
-  let next = stepEnding(world, struck, config)
+  const next = stepEnding(world, struck, config)
   if (!isNight(state)) return withoutShut(next)
-  for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
-    next = stepPlay(world, next, onlyAway(inputs), config)
+  let night = { world, state: next }
+  for (let i = 1; i < config.bedtime.nightSteps; i += 1) {
+    if (!isNight(night.state)) break
+    const now = grow(night.world, night.state, config)
+    const { world: inn } = now
+    night = {
+      world: inn,
+      state: stepPlay(inn, now.state, onlyAway(inputs), config),
+    }
   }
-  return withoutShut(next)
+  return withoutShut(night.state)
 }

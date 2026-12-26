@@ -1584,6 +1584,11 @@ export type GameState = Readonly<{
    * the game's first midnight. It is missing but on such an evening: see priscilla.ts.
    */
   priscillaWaits?: number
+  /**
+   * The wings that the inn has bought, by their names, with the day as which each opens, and
+   * whether it has. It is missing until there is one: see wings.ts.
+   */
+  wings?: Readonly<Record<string, Readonly<{ opensOn: number; isOpen?: true }>>>
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

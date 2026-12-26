@@ -107,6 +107,9 @@ export type BedId = `bed:${string}`
 const ROOM_PRICES: Readonly<Record<string, number>> = {
   ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
   ...{ "room-4": 80, "room-5": 80 },
+  // Those of the first wing, which are new
+  ...{ "room-6": 60, "room-7": 60, "room-8": 60 },
+  ...{ "room-9": 85, "room-10": 85 },
 }
 
 /** The same for a secret reviewer, as others read what they write. */
@@ -174,6 +177,8 @@ export const MONEY = {
     strewn: { from: 4, to: 6 },
     mud: { from: 2, to: 4 },
   },
+  /** What a wing costs, and for how many whole days it is built: see wings.ts. */
+  wing: { price: 400, buildDays: 2 },
   /** How the report on a day is revealed before that: see ceremony.ts. */
   // 5 seconds with two guests, and 11 with a full inn
   ceremony: {

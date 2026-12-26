@@ -1,6 +1,7 @@
 import { stateOf } from "@/src/sim/check"
 import { innWorld } from "@/src/sim/rooms"
 import type { World } from "@/src/sim/world"
+import { worldOf } from "@/src/sim/wings"
 import type { GameState } from "@/src/sim/state"
 import { isToken } from "@/src/sim/token"
 import { placedByRoom, placedInInn } from "./byRoom"
@@ -49,7 +50,7 @@ type About = Readonly<{
 export const writeSave = (state: GameState, about: About = {}): string =>
   JSON.stringify({
     version: SAVE_VERSION,
-    state: placedByRoom(innWorld, state),
+    state: placedByRoom(worldOf(innWorld, state), state),
     ...about,
   })
 
@@ -66,7 +67,8 @@ const parse = (text: unknown): unknown => {
 /** The state with everyone in the inn, or null if it can't be. */
 const placedIn = (world: World, state: unknown): unknown => {
   try {
-    return placedInInn(world)(state as Readonly<Record<string, unknown>>)
+    const saved = state as Readonly<Record<string, unknown>>
+    return placedInInn(worldOf(world, saved))(saved)
   } catch {
     return null
   }

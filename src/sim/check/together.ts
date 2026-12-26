@@ -833,16 +833,27 @@ const isKitchenRight: Rule = (world, state, config) => {
   )
 }
 
+/** A wing is open from the day on for which it is bought, and none takes longer to build. */
+const areWingsRight: Rule = (_, state, config) => {
+  const today = dayOf(timeOf(state, config), config)
+  return Object.values(state.wings ?? {}).every(
+    ({ opensOn, isOpen = false }) =>
+      isOpen === opensOn <= today &&
+      opensOn <= today + 1 + config.wing.buildDays,
+  )
+}
+
 /**
- * What is repaired has been closed by the storm, and is closed until the day on which it
+ * What is repaired has been closed by the storm or came with a wing, and is closed until the day on which it
  * is open again: the next one at the latest.
  */
-const areRepairsRight: Rule = (_, state, config) => {
+const areRepairsRight: Rule = ({ wings = {} }, state, config) => {
   const { reopensOn, closedRooms, stormHit } = state
+  const ofWings = Object.values(wings).flatMap(({ boardedUp }) => boardedUp)
   const today = dayOf(timeOf(state, config), config)
   return Object.entries(reopensOn).every(
     ([room, day]) =>
-      Object.hasOwn(stormHit, room) &&
+      (Object.hasOwn(stormHit, room) || ofWings.includes(room)) &&
       day <= today + 1 &&
       closedRooms.includes(room) === day > today,
   )
@@ -939,7 +950,13 @@ const RULES: readonly Rule[] = [
     areNumbersRight,
   ],
   ...[areTakingsRight, areKeysRight, isWrongHookRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
+  ...[
+    areWingsRight,
+    areRepairsRight,
+    areExtrasRight,
+    isCoffeeRight,
+    areDoorsAjar,
+  ],
   ...[isCatRight, isKitchenRight, areOrdersRight, areTraysRight],
   ...[isValuerRight, isDogRight, isWeddingRight],
   ...[isRingRight, areLeaksRight, isSeanceRight],

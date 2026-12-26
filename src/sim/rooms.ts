@@ -1,3 +1,4 @@
+import { CONFIG } from "./config"
 import {
   box,
   type Door,
@@ -7,6 +8,8 @@ import {
   type Point,
   type Rect,
   type RoomPlan,
+  type Wing,
+  type World,
 } from "./world"
 import { sizeOfRoom, type RoomSize } from "./roomSizes"
 import { buildWorld } from "./buildWorld"
@@ -747,12 +750,13 @@ const roomBehind = (
   room: string,
   at: Point,
   { bed, landings, ...shape }: GuestRoomShape,
+  outside = "hallway",
 ): RoomPlan => ({
   ...{ ...shape, at },
   doors: [
     {
       ...box(8, 14, 2, 1),
-      ...{ facing: "north", to: { room: "hallway", marker: `${room}-door` } },
+      ...{ facing: "north", to: { room: outside, marker: `${room}-door` } },
     },
     toBathroom(room),
   ],
@@ -765,10 +769,11 @@ const roomInFront = (
   room: string,
   at: Point,
   { bed, landings, ...shape }: GuestRoomShape,
+  outside = "hallway",
 ): RoomPlan => ({
   ...{ ...shape, at },
   doors: [
-    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: `${room}-door` } },
+    { ...box(7, 1, 2, 1), to: { room: outside, marker: `${room}-door` } },
     toBathroom(room, 5),
   ],
   fixtures: [bedOf(room.replace("room", "bed"), bed)],
@@ -1065,6 +1070,229 @@ const guestRoom = (
   ...own,
 })
 
+/** A guest room of a wing: behind its hallway or in front of it, and maybe boarded up. */
+type WingRoom = Readonly<{
+  number: number
+  side: "behind" | "inFront"
+  isBoardedUp?: true
+}>
+
+/**
+ * A wing as it is written: its hallway goes off to the right from a room of the inn, with
+ * its rooms along it in this order, from there on, and by turns behind it and in front.
+ */
+type WingPlan = Readonly<{
+  hallway: string
+  /** Where the corner of the hallway is, with its left wall on the right wall of that room */
+  at: Point
+  /** That room, the door to it in there, and the place before that */
+  joins: Wing["site"] & Readonly<{ before: Point }>
+  rooms: readonly WingRoom[]
+  /** Where the keys of its rooms hang: the hook of the first of them, and each one's label */
+  keys: Readonly<{ room: string; first: Point; apart: number }>
+}>
+
+/** Every wing that the inn can have, in the order in which they are built. */
+const WINGS: Readonly<Record<string, WingPlan>> = {
+  "east-wing": {
+    hallway: "east-hallway",
+    at: { x: 66, y: 10 },
+    // Between the coffee machine and the games table
+    joins: {
+      ...{ ...box(14, 8, 1, 2), room: "lobby", facing: "west" },
+      before: { x: 13, y: 9 },
+    },
+    rooms: [
+      { number: 6, side: "behind" },
+      { number: 7, side: "inFront" },
+      { number: 8, side: "behind" },
+      { number: 9, side: "inFront", isBoardedUp: true },
+      { number: 10, side: "behind", isBoardedUp: true },
+    ],
+    // On the left wall behind the desk, from the back corner on
+    keys: { room: "lobby", first: { x: 0.5, y: 4.2 }, apart: 0.56 },
+  },
+}
+
+/** How much of the hallway each room behind it takes, with its bathroom */
+const PLOT = 17
+/** and how far the first is from the start of that: clear of the street. */
+const PLOTS_FROM = 6
+
+/** Where along the hallway the plot of each room begins, by the order they are in. */
+const plotsOf = ({ rooms }: WingPlan) =>
+  rooms.map(({ number, side }, i) => {
+    const before = rooms.slice(0, i).filter((each) => each.side === side).length
+    // Those in front are set off, for no two doors to be right across from each other.
+    const from = PLOTS_FROM + before * PLOT + (side === "inFront" ? 5 : 0)
+    return { room: `room-${number}`, side, from }
+  })
+
+/** What the place before the door to a wing is called. */
+const markerTo = (name: string) => `${name}-door`
+
+/** The hallway of a wing, furnished alike along each of the rooms behind it. */
+const hallwayOf = (name: string, plan: WingPlan): RoomPlan => {
+  const plots = plotsOf(plan)
+  const along = plots.filter(({ side }) => side === "behind")
+  const inside = PLOTS_FROM + along.length * PLOT - 1
+  /** Something in so many tiles from where each of them begins */
+  const each = <T>(make: (from: number, i: number) => T): T[] =>
+    along.map(({ from }, i) => make(from, i))
+  return {
+    ...{ at: plan.at, width: inside + 2, height: 11 },
+    walls: [
+      box(1, 5, inside, 1), // back wall, the front wall of the rooms behind it
+      box(0, 6, 1, 4), // left wall, the right wall of the room it joins
+      box(inside + 1, 6, 1, 4), // right wall
+      box(1, 10, inside, 1), // front wall
+    ],
+    furniture: each((from) => ({
+      ...box(from + 11, 6, 1, 1),
+      kind: "cabinet" as const,
+    })),
+    floors: [{ ...box(1, 6, inside, 4), kind: "hallway" }],
+    windows: [{ x: 3.6, y: 6, facing: "south", width: 1.2, sill: 0.9 }],
+    lamps: along.flatMap(({ from }) =>
+      [2.5, 7, 13.5].map((x) => ({
+        ...{ x: from + x, y: 6, facing: "south" as const },
+        kind: "wall" as const,
+      })),
+    ),
+    scenery: {
+      rugs: [{ ...box(2.6, 7.4, inside - 3.2, 1.2), kind: "runner" }],
+      standing: [],
+      hanging: [
+        { x: 3.6, y: 6, facing: "south", width: 1.7, kind: "curtains" },
+        ...along.flatMap(({ from }, i) =>
+          (
+            [
+              [4.5, 0.6, i % 2 === 0 ? "seascape" : "landscape"],
+              [5.9, 0.5, "map"],
+              [11.5, 0.6, "mirror"],
+              [15.6, 0.65, i % 2 === 0 ? "landscape" : "seascape"],
+            ] as const
+          ).map(([x, width, kind]) => ({
+            ...{ x: from + x, y: 6, facing: "south" as const },
+            ...{ width, kind },
+          })),
+        ),
+      ],
+      onTop: each((from, i) => ({
+        ...{ x: from + 11.5, y: 6.45 },
+        kind: i % 2 === 0 ? ("fern" as const) : ("flowers" as const),
+      })),
+    },
+    markers: {
+      "way-out": { x: 3, y: 8 },
+      ...Object.fromEntries(
+        plots.map(({ room, side, from }) => [
+          `${room}-door`,
+          { x: from + (side === "behind" ? 9 : 8), y: 8 },
+        ]),
+      ),
+    },
+    doors: [
+      {
+        ...box(1, 7, 1, 2),
+        facing: "east",
+        to: { room: plan.joins.room, marker: markerTo(name) },
+      },
+      ...plots.map(({ room, side, from }) =>
+        side === "behind"
+          ? {
+              ...box(from + 8, 6, 2, 1),
+              to: { room, marker: "entrance" },
+            }
+          : {
+              ...box(from + 7, 9, 2, 1),
+              facing: "north" as const,
+              to: { room, marker: "entrance" },
+            },
+      ),
+    ],
+    fixtures: [],
+  }
+}
+
+/** All rooms of a wing, each with its bathroom. */
+const roomsOfWing = (
+  name: string,
+  plan: WingPlan,
+  sizeOf: (room: string) => RoomSize,
+): InnPlan["rooms"] => {
+  const plots = plotsOf(plan)
+  const { hallway, at } = plan
+  const all = plots.map(({ room, side, from }): InnPlan["rooms"] => {
+    const x = at.x + from
+    const isLast = plots.findLast((each) => each.side === side)?.room === room
+    if (side === "behind") {
+      const plot = { x, y: at.y - 10 }
+      return {
+        [room]: roomBehind(room, plot, BEHIND[sizeOf(room)], hallway),
+        [`${room}-bathroom`]: bathroomOf(room, plot, { hasWindow: false }),
+      }
+    }
+    const plot = { x, y: at.y + 10 }
+    const first = plots.find((each) => each.side === side)?.room === room
+    return {
+      [room]: roomInFront(room, plot, IN_FRONT[sizeOf(room)], hallway),
+      [`${room}-bathroom`]: bathroomInFront(room, plot, {
+        hasWindow: first && !isLast,
+      }),
+    }
+  })
+  return Object.assign({ [hallway]: hallwayOf(name, plan) }, ...all)
+}
+
+/** The rooms with doors to these wings, in the rooms that they join. */
+const withDoorsTo = (
+  rooms: InnPlan["rooms"],
+  wings: readonly (readonly [string, WingPlan])[],
+): InnPlan["rooms"] =>
+  wings.reduce((now, [name, { hallway, joins }]) => {
+    const { room, before, ...door } = joins
+    const { markers, doors } = now[room]
+    const joined: RoomPlan = {
+      ...now[room],
+      markers: { ...markers, [markerTo(name)]: before },
+      doors: [...doors, { ...door, to: { room: hallway, marker: "way-out" } }],
+    }
+    return { ...now, [room]: joined }
+  }, rooms)
+
+/** The guest rooms of a wing, each with its key on the wing's own rack. */
+const guestRoomsOfWing = ({
+  hallway,
+  rooms,
+  keys: { room, first, apart },
+}: WingPlan): InnPlan["guestRooms"] =>
+  Object.fromEntries(
+    rooms.map(({ number }, i) => [
+      `room-${number}`,
+      {
+        ...guestRoom(number),
+        hallwayEntrance: { room: hallway, marker: `room-${number}-door` },
+        keySlot: {
+          ...box(first.x, first.y + i * apart, 0.5, 0.5),
+          ...{ room, label: `${number}`, facing: "east" as const },
+        },
+      },
+    ]),
+  )
+
+/** What rules know of a wing. */
+const wingOf = ({ hallway, rooms, joins }: WingPlan): Wing => {
+  const { before: _, ...site } = joins
+  void _
+  const named = (all: readonly WingRoom[]) =>
+    all.map(({ number }) => `room-${number}`)
+  return {
+    ...{ hallway, guestRooms: named(rooms), site },
+    boardedUp: named(rooms.filter(({ isBoardedUp }) => isBoardedUp)),
+  }
+}
+
 type GuestRoomName = keyof typeof PLOTS
 
 /** The day on which the storm gets into the two rooms at the far end of the hallway. */
@@ -1073,8 +1301,11 @@ const STORM_GETS_IN = 1
 
 /** The inn with each guest room as large as this says. All else stays where it is. */
 export const innPlanWith = (
-  sizeOf: (room: GuestRoomName) => RoomSize,
+  sizeOf: (room: string) => RoomSize,
+  /** The wings that it has, by their names. */
+  built: readonly string[] = [],
 ): InnPlan => {
+  const wings = Object.entries(WINGS).filter(([name]) => built.includes(name))
   const behind = (room: GuestRoomName) =>
     roomBehind(room, PLOTS[room], BEHIND[sizeOf(room)])
   const inFront = (room: GuestRoomName) =>
@@ -1084,24 +1315,32 @@ export const innPlanWith = (
     bathroomOf(room, PLOTS[room], { hasWindow })
   const bathInFront = (room: GuestRoomName, hasWindow = false) =>
     bathroomInFront(room, PLOTS[room], { hasWindow })
+  const rooms: InnPlan["rooms"] = {
+    ...{ lobby, hallway },
+    "room-3": behind("room-3"),
+    "room-1": behind("room-1"),
+    "room-5": roomToClean(PLOTS["room-5"], sizeOf("room-5")),
+    "room-3-bathroom": bathBehind("room-3"),
+    "room-1-bathroom": bathBehind("room-1"),
+    "room-5-bathroom": bathBehind("room-5", true),
+    "room-2": inFront("room-2"),
+    "room-4": inFront("room-4"),
+    "room-2-bathroom": bathInFront("room-2"),
+    "room-4-bathroom": bathInFront("room-4", true),
+    "manager-room": managerRoom,
+    "supply-closet": supplyCloset,
+    kitchen,
+    street,
+  }
   return {
-    rooms: {
-      ...{ lobby, hallway },
-      "room-3": behind("room-3"),
-      "room-1": behind("room-1"),
-      "room-5": roomToClean(PLOTS["room-5"], sizeOf("room-5")),
-      "room-3-bathroom": bathBehind("room-3"),
-      "room-1-bathroom": bathBehind("room-1"),
-      "room-5-bathroom": bathBehind("room-5", true),
-      "room-2": inFront("room-2"),
-      "room-4": inFront("room-4"),
-      "room-2-bathroom": bathInFront("room-2"),
-      "room-4-bathroom": bathInFront("room-4", true),
-      "manager-room": managerRoom,
-      "supply-closet": supplyCloset,
-      kitchen,
-      street,
-    },
+    rooms: Object.assign(
+      {},
+      withDoorsTo(rooms, wings),
+      ...wings.map(([name, wing]) => roomsOfWing(name, wing, sizeOf)),
+    ),
+    wings: Object.fromEntries(
+      Object.entries(WINGS).map(([name, wing]) => [name, wingOf(wing)]),
+    ),
     playerStarts: [
       { room: "manager-room", marker: "by-bed" },
       { room: "manager-room", marker: "by-daybed" },
@@ -1154,9 +1393,23 @@ export const innPlanWith = (
         closesOn: STORM_GETS_IN,
       }),
       "room-5": guestRoom(5, { closesOn: STORM_GETS_IN }),
+      ...Object.assign({}, ...wings.map(([, wing]) => guestRoomsOfWing(wing))),
     },
   }
 }
 
 export const innPlan = innPlanWith(sizeOfRoom)
 export const innWorld = buildWorld(innPlan)
+
+const GROWN = new Map<string, World>()
+/** The inn with these wings of it built, by their names. */
+export const innWith = (built: readonly string[]): World => {
+  const names = Object.keys(WINGS).filter((name) => built.includes(name))
+  if (names.length === 0) return innWorld
+  const key = names.join()
+  const known = GROWN.get(key)
+  if (known) return known
+  const world = buildWorld(innPlanWith(sizeOfRoom, names), CONFIG, innWorld)
+  GROWN.set(key, world)
+  return world
+}
