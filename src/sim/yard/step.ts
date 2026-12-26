@@ -1,9 +1,10 @@
 import { inputOf, type Inputs } from "../input"
-import type { Arena } from "./arena"
+import type { GameState } from "../state"
+import { type Arena, arenaOf } from "./arena"
 import { stepFighter } from "./fighters"
 import { stepFoes } from "./foes"
 import { stepHurting } from "./hurting"
-import type { Numbers } from "./numbers"
+import { YARD, type Numbers } from "./numbers"
 import { stepShots } from "./shots"
 import type { Fighter, Shot, Yard } from "./state"
 import { stepHelp, stepWaves } from "./waves"
@@ -55,3 +56,10 @@ export const stepIn = (
   const helped = stepHelp(hurt.fighters, inputs, now, numbers)
   return stepWaves(arena, { ...hurt, fighters: helped }, inputs, now, numbers)
 }
+
+/** A step of a game that is a fight. All else in it stands still. */
+export const stepYard = (state: GameState, yard: Yard, inputs: Inputs) => ({
+  ...state,
+  step: state.step + 1,
+  yard: stepIn(arenaOf(yard.arena), yard, state.step, inputs, YARD),
+})

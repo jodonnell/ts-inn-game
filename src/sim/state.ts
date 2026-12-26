@@ -27,6 +27,7 @@ import type { Mark } from "./oldKeys"
 import type { Reason } from "./stays"
 import type { Stories } from "./stories/memory"
 import type { Place, Rect } from "./world"
+import type { Yard } from "./yard/state"
 
 export { type GameOptions, firstLaundry, createGame } from "./createGame"
 
@@ -1876,6 +1877,8 @@ export type GameState = Readonly<{
   kitchen: Kitchen | null
   /** It is missing until the inn has bought it. */
   bar?: Bar
+  /** A fight in place of everything else, or nothing: see yard/. It is never saved. */
+  yard?: Yard
   /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
    * them on she does, from the second not any more, and so on by turns. That of gum is
