@@ -111,9 +111,44 @@ export type Reason =
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
 
+/** What has pleased or bothered a guest, and by how much it does so by itself. */
+type Cause = Readonly<{ reason: Reason; change: number }>
+
+/** What costs its star on top of whatever else there is. */
+const ON_TOP: readonly Reason[] = ["hungover", "expectedMore"]
+
+/** How many times as much as others a guest minds what bothers them. Nothing pleases them more. */
+const mindsOf = ({ booked }: Guest, { bookings }: Config): number =>
+  (booked === undefined ? undefined : bookings.callers[booked].minds) ?? 1
+
+/**
+ * How many stars all that bothered a guest has cost them. Small things cost a star for
+ * every few of them, the first included, and an inn that is shabby is one such thing,
+ * whatever they saw of it.
+ */
+const lostBy = (
+  guest: Guest,
+  causes: readonly Cause[],
+  config: Config,
+): number => {
+  const { perStar } = config.smallThings
+  const bad = causes.filter(({ change }) => change < 0)
+  const isSmall = ({ reason, change }: Cause) =>
+    change === -1 && !ON_TOP.includes(reason)
+  const sawWebs = bad.some(({ reason }) => reason === "sawCobwebs")
+  const small = bad.filter(
+    (cause) =>
+      isSmall(cause) && !(sawWebs && cause.reason === "sawBrokenFloor"),
+  ).length
+  const rest = bad
+    .filter((cause) => !isSmall(cause))
+    .reduce((sum, { change }) => sum - change, 0)
+  return (rest + Math.ceil(small / perStar)) * mindsOf(guest, config)
+}
+
 /**
  * All that has pleased or bothered a guest so far, in the order it is told, and
- * by how much it moved their happiness. This is the one list of what does.
+ * by how much each does by itself. This is the one list of what does.
  */
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
@@ -248,12 +283,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
     [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]
-  // Some mind everything more, but nothing pleases them more.
-  const { minds = 1 } = guest.booked
-    ? config.bookings.callers[guest.booked]
-    : {}
   const counted = causes.flatMap(([reason, change]) =>
-    reason ? [{ reason, change: change < 0 ? change * minds : change }] : [],
+    reason ? [{ reason, change }] : [],
   )
   // Who pays for a better bed minds more, whatever it is that bothers them.
   const mindsMore = guest.fineBed && counted.some(({ change }) => change < 0)
@@ -264,7 +295,7 @@ const causesOf = (guest: Guest, config: Config) => {
       ]
     : counted
   // They make up for what was wrong, and nobody is happier only for them.
-  const lost = all.reduce((sum, { change }) => sum - Math.min(0, change), 0)
+  const lost = lostBy(guest, all, config)
   const madeGood = guest.cookies ? Math.min(innShop.deskCookies.stars, lost) : 0
   return madeGood > 0
     ? [...all, { reason: "cookies" as const, change: madeGood }]
@@ -277,11 +308,13 @@ const causesOf = (guest: Guest, config: Config) => {
  * worked out from what the state keeps of what happened to them, and never kept
  * itself, so the two can't disagree.
  */
-export const happinessOf = (guest: Guest, config: Config = CONFIG): number =>
-  causesOf(guest, config).reduce(
-    (sum, { change }) => sum + change,
-    config.stars.ready,
+export const happinessOf = (guest: Guest, config: Config = CONFIG): number => {
+  const causes = causesOf(guest, config)
+  return causes.reduce(
+    (sum, { change }) => sum + Math.max(0, change),
+    config.stars.ready - lostBy(guest, causes, config),
   )
+}
 
 /** How a guest feels about the inn, for what they say. */
 export const feelingOf = (
