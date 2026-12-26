@@ -56,6 +56,16 @@ const MainScreen = ({
       >
         {words.menu("playAlone")}
       </button>
+      {/* With a saved game, it is chosen where that is to give way: see below. */}
+      {!save && (
+        <button
+          type="button"
+          className="later-day"
+          onClick={menu.skipToSaturday}
+        >
+          {words.menu("skipToSaturday")}
+        </button>
+      )}
       <button type="button" onClick={menu.withFriend}>
         {words.menu("withFriend")}
       </button>
@@ -87,7 +97,7 @@ type Question = Readonly<{
 }>
 const questionOf = (view: GiveWayView): Question => {
   if (view.kind === "anew")
-    return { title: "newGame", text: "takesPlace", yes: "startAnew" }
+    return { title: "newGame", text: "takesPlace", yes: "startOnFriday" }
   if (view.kind === "takeOver") {
     const other = view.brought.state
     const text = view.isTogether ? "theirsTakesPlace" : "codeTakesPlace"
@@ -144,6 +154,11 @@ const GiveWayScreen = ({
       >
         {words.menu(yes)}
       </button>
+      {view.kind === "anew" && (
+        <button type="button" onClick={menu.skipToSaturday}>
+          {words.menu("skipToSaturday")}
+        </button>
+      )}
     </Sheet>
   )
 }

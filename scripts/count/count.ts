@@ -5,6 +5,7 @@ import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { Digs, Does, Habits } from "./bot"
 import {
   beginGame,
+  beginSecondDay,
   playOn,
   PLAYERS,
   type Evening,
@@ -28,6 +29,8 @@ import { printSaturday } from "./saturday"
  *   --player=decent     only one of the two
  *   --until=9           the last day, counted from Friday, which is 0: 5 is Wednesday, as
  *                       without this, and 9 the second Sunday
+ *   --from=1            begins on the evening before Saturday, with Friday put together
+ *                       and not played, which saves its few seconds: see secondDay.ts
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
@@ -137,7 +140,7 @@ type Column = readonly [
   digits?: number,
 ]
 const shareOf = (kind: "must" | "chores" | "digs") => (each: Evening) =>
-  (100 * busyOf(each)[kind]) / busyOf(each).all
+  (100 * busyOf(each)[kind]) / Math.max(1, busyOf(each).all)
 const eatenOf = ({ good = 0, burnt = 0, late = 0, cold = 0 }: Meals) =>
   good + burnt + late + cold
 /** Each is an average, and `+-` how far off that may be, as a standard error. */
@@ -264,11 +267,12 @@ export const count = async (args: readonly string[]) => {
     ...PLAYERS[player],
     ...(digs && { digs }),
   })
+  const begin = flag("from")[0] === "1" ? beginSecondDay : beginGame
   const begun = new Map<string, ReturnType<typeof beginGame>>()
   const failed: Record<string, number> = {}
   const play = (player: PlayerKind, plan: string, seed: number): Game => {
     const key = `${player} ${seed}`
-    const state = begun.get(key) ?? beginGame(seed, habitsOf(player))
+    const state = begun.get(key) ?? begin(seed, habitsOf(player))
     begun.set(key, state)
     const watch = (of: Readonly<Record<string, number>>) => {
       for (const [does, times] of Object.entries(of))

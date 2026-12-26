@@ -84,6 +84,11 @@ export const FriendScreen = ({
         words.menu("host")
       )}
     </button>
+    {!save && (
+      <button type="button" onClick={menu.skipToSaturday}>
+        {words.menu("skipToSaturday")}
+      </button>
+    )}
     {save?.ok && (
       <button type="button" onClick={menu.host}>
         {words.menu("hostNew")}
