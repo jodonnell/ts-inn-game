@@ -5,10 +5,7 @@ import onPc from "../../vite.config"
 import SECONDS from "./seconds.json" with { type: "json" }
 import { dealOut } from "./shards"
 
-/*
- * The unit tests as they run at GitHub: split evenly over its machines, and without those
- * that are left to the PC.
- */
+/* The unit tests as they run at GitHub: split evenly over its machines. */
 
 /** Splits by how long files take, in place of how many there are. */
 class EvenShards extends BaseSequencer {
