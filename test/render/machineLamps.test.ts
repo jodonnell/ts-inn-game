@@ -73,6 +73,21 @@ describe("the lamps of the washer and the dryer that are on", () => {
     },
   )
 
+  it.each(MACHINES)(
+    "are large on the %s, and still far enough apart to be counted",
+    (machine) => {
+      const front = new Box3().setFromObject(find("washer"), true)
+      const wide = front.max.x - front.min.x
+      const bodies = lampsOf(machine).map((lamp) => boxOf(lamp, "body"))
+      bodies.forEach(({ min, max }, i) => {
+        const size = max.x - min.x
+        expect(size).toBeGreaterThan(wide / 8)
+        if (i > 0)
+          expect(min.x - bodies[i - 1].max.x).toBeGreaterThan(0.3 * size)
+      })
+    },
+  )
+
   it("are drawn before anything else that is seen through, as doors before them are", () => {
     for (const { renderOrder } of all) expect(renderOrder).toBeLessThan(0)
   })

@@ -75,7 +75,7 @@ const machine =
             ...{ x: box.x + 0.05, z: z + FRONT - 0.01 },
             ...{ width: wide - 0.1, depth: 0.025 },
           },
-          ...([0.72, 0.11, panel, 0.01] as const),
+          ...([0.705, 0.14, panel, 0.01] as const),
         ),
       ),
       polished(
@@ -104,7 +104,7 @@ const machine =
       // The knob that it is set with
       polished(
         onFront(
-          ...([area, [-0.24, 0.775]] as const),
+          ...([area, [-0.305, LAMP_HEIGHT]] as const),
           [
             [0.038, 0],
             [0.032, 0.045],
@@ -119,24 +119,26 @@ const machine =
 
 /** The lamps on the panel, in the order that they go on: where, and how they look then. */
 const LAMPS = [
-  { name: "red", right: -0.075, color: 0xff3b30 },
-  { name: "orange", right: 0.055, color: 0xff8a1c },
-  { name: "yellow", right: 0.185, color: 0xffe23d },
-  { name: "green", right: 0.315, color: 0x4fe06a },
+  { name: "red", right: -0.155, color: 0xff3b30 },
+  { name: "orange", right: 0.005, color: 0xff8a1c },
+  { name: "yellow", right: 0.165, color: 0xffe23d },
+  { name: "green", right: 0.325, color: 0x4fe06a },
 ] as const
 const LAMP_OFF = 0x3a3f42
+/** How high the middle of them is, and of the knob beside them. */
+const LAMP_HEIGHT = 0.775
 
 /** From the panel to the top of a lamp: how far out, and how far before the front. */
 const LAMP: readonly Corner[] = [
-  [0.052, 0.01],
-  [0.043, 0.045],
-  [0, 0.055],
+  [0.06, 0.01],
+  [0.05, 0.045],
+  [0, 0.057],
 ]
 
 /** One that is off. It is smaller than one that is on, which hides it. */
 const lampOff = (area: Area, right: number) =>
   onFront(
-    ...([area, [right, 0.775]] as const),
+    ...([area, [right, LAMP_HEIGHT]] as const),
     LAMP.map(([out, high]) => [0.9 * out, Math.max(0.01, 0.9 * high)] as const),
     ...([LAMP_OFF, 14] as const),
   )
@@ -145,7 +147,7 @@ const lampOff = (area: Area, right: number) =>
 export const lampsOf = ({ x, z, width }: Area) =>
   LAMPS.map(({ name, right, color }) => ({
     ...{ name, color },
-    at: [x + width / 2 + right, 0.775, z + FRONT] as const,
+    at: [x + width / 2 + right, LAMP_HEIGHT, z + FRONT] as const,
   }))
 
 /** How many lamps are on while a machine runs that has done this share: never the last. */

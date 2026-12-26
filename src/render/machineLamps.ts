@@ -19,7 +19,7 @@ import { join, type Corner, type Corner3 } from "./shapes"
  */
 
 /** How far a halo reaches from the middle of its lamp, in how wide that is. */
-const REACH = 1.45
+const REACH = 1.65
 /** How far before the front of the machine it is: over the panel, and under the lamps. */
 const BEFORE = 0.022
 /** How much of what is behind it a halo covers, right at its lamp. */
