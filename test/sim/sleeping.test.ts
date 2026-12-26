@@ -304,11 +304,13 @@ describe("offering a room to a guest", () => {
     return toldTo(world, state, "ann")!.choices
   }
 
-  it("leaves out the master bedroom while somebody has it", () => {
-    expect(choicesWith([])).toContain("offerMaster")
-    expect(choicesWith([])).toContain("letThemChoose")
-    expect(choicesWith(sleepers)).not.toContain("offerMaster")
-    expect(choicesWith(sleepers)).not.toContain("letThemChoose")
-    expect(choicesWith(sleepers)).toContain("noRoomTonight")
+  it("is there while any room is left that nobody sleeps in", () => {
+    const yesOrNo = ["weHaveRoom", "noRoomTonight"]
+    expect(choicesWith([])).toEqual(yesOrNo)
+    expect(choicesWith(sleepers)).toEqual(yesOrNo)
+    const everywhere = Object.keys(world.guestRooms).map((room) => ({
+      ...{ ...sleepers[0], id: `sleeper in ${room}`, room },
+    }))
+    expect(choicesWith(everywhere)).toEqual(["noRoomTonight"])
   })
 })

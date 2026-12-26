@@ -55,9 +55,9 @@ import { askedAt } from "../sim/heard"
 import { lyingOnly } from "../sim/lying"
 import { heardAt } from "@/src/sim/hearing"
 
-/** The answers with which one offers Room 5 and the master bedroom, with their prices. */
-const ROOM_5 = createWords("en").choice("offerRoom5", null)
-const MASTER = createWords("en").choice("offerMaster", null)
+/** What there is to say to who asks for a room. */
+const YES = createWords("en").choice("weHaveRoom", null)
+const NO = createWords("en").choice("noRoomTonight", null)
 
 /** As in the game, but with a guest at the desk who isn't the first. */
 const gameWith: typeof gameOf = (players, change = {}) => {
@@ -1462,7 +1462,7 @@ describe("what is shown over the game", () => {
   })
 
   describe("what a player answers", () => {
-    const answer = createWords("en").choice("offerRoom5", null)
+    const answer = createWords("en").choice("weHaveRoom", null)
     const { stepsPerCharacter: PER } = CONFIG.sentence
     /** Ann has just answered, and the guest goes on to what comes of it. */
     const answered = (steps: number) => {
@@ -1471,7 +1471,7 @@ describe("what is shown over the game", () => {
         line: "willWait",
         since: 0,
       } as const
-      const said = { choice: "offerRoom5", since: 0 } as const
+      const said = { choice: "weHaveRoom", since: 0 } as const
       const state = gameWith({
         ann: { place: BY_GUEST, talk, said },
         bob: { place: IN_LOBBY },
@@ -1580,9 +1580,9 @@ describe("what is shown over the game", () => {
         .getByRole("heading", { name: "Guest" })
         .closest("section")!
       expect(within(answers).queryByText(/That storm flooded/)).toBeNull()
-      // The four answers, and Q
-      expect(screen.getAllByRole("button")).toHaveLength(5)
-      expect(marked()).toEqual([ROOM_5])
+      // The two answers, and Q
+      expect(screen.getAllByRole("button")).toHaveLength(3)
+      expect(marked()).toEqual([YES])
       expect(screen.queryByRole("button", { name: "Continue" })).toBeNull()
       expect(answers.classList.contains("note")).toBe(false)
       // Beside their head, on the side away from the guest, whose words are
@@ -1640,16 +1640,14 @@ describe("what is shown over the game", () => {
       const onButtons = () =>
         screen.getAllByRole("button").map((each) => each.textContent)
       expect(onButtons()).toEqual([
-        `1${ROOM_5}`,
-        `2${MASTER}`,
-        "3You can choose.",
-        "4I'm sorry, we have no room.",
+        `1${YES}`,
+        `2${NO}`,
         "QI'll be right with you.",
       ])
       expect(button("I'll be right with you.").ariaKeyShortcuts).toBe("Q")
       // Screen readers are told it as a key, not as part of the answer.
-      expect(button(ROOM_5).ariaKeyShortcuts).toBe("1")
-      expect(button("You can choose.").ariaKeyShortcuts).toBe("3")
+      expect(button(YES).ariaKeyShortcuts).toBe("1")
+      expect(button(NO).ariaKeyShortcuts).toBe("2")
     })
 
     it("marks the choice at the cursor, which a mouse or Tab moves", async () => {
@@ -1658,9 +1656,9 @@ describe("what is shown over the game", () => {
       fireEvent.pointerMove(no)
       expect(controls.cursor()).toBe("noRoomTonight")
       expect(marked()).toEqual(["I'm sorry, we have no room."])
-      act(() => button(ROOM_5).focus())
-      expect(controls.cursor()).toBe("offerRoom5")
-      expect(marked()).toEqual([ROOM_5])
+      act(() => button(YES).focus())
+      expect(controls.cursor()).toBe("weHaveRoom")
+      expect(marked()).toEqual([YES])
     })
 
     it("says they'll be right with the guest with a click on Q, which marks nothing", async () => {
@@ -1668,7 +1666,7 @@ describe("what is shown over the game", () => {
       const later = button("I'll be right with you.")
       expect(fireEvent.mouseDown(later)).toBe(false)
       fireEvent.click(later)
-      expect(marked()).toEqual([ROOM_5])
+      expect(marked()).toEqual([YES])
       expect(controls.takeInput(told("needsRoom")).choice).toBe("rightWithYou")
     })
 
@@ -1717,9 +1715,7 @@ describe("what is shown over the game", () => {
     })
 
     describe("with Tab and Enter", () => {
-      const yes = ROOM_5
-      const master = MASTER
-      const no = "I'm sorry, we have no room."
+      const [yes, no] = [YES, NO]
       const step = async () => {
         let choice: string | null = null
         await act(async () => {
@@ -1741,9 +1737,9 @@ describe("what is shown over the game", () => {
       })
 
       it.each([
-        ["answerDown", "Enter", master, "offerMaster"],
+        ["answerDown", "Enter", no, "noRoomTonight"],
         ["answerUp", "Enter", no, "noRoomTonight"],
-        ["answerDown", " ", master, "offerMaster"],
+        ["answerDown", " ", no, "noRoomTonight"],
       ] as const)(
         "picks the one marked, after %s: %j",
         async (way, key, label, id) => {
@@ -1781,7 +1777,7 @@ describe("what is shown over the game", () => {
         fireEvent.pointerDown(button(yes))
         expect(marked()).toEqual([yes])
         fireEvent.click(button(yes))
-        expect(await step()).toBe("offerRoom5")
+        expect(await step()).toBe("weHaveRoom")
       })
     })
 
@@ -1794,7 +1790,7 @@ describe("what is shown over the game", () => {
     })
 
     it("never leaves focus on a button of the next line", async () => {
-      button(ROOM_5).focus()
+      button(YES).focus()
       await tell("willWait")
       expect(document.activeElement).toBe(document.body)
     })

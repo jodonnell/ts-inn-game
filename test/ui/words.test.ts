@@ -50,7 +50,7 @@ const FOR_GUESTS = ["giveSheets", "leaveSheets"] as const
 const ABOUT = {
   ...({ bill: 50, night: 50, wrong: "bed", room: "3", envied: "2" } as const),
 }
-const OTHER = { room: "3", price: 50 }
+const OTHER = { room: "3" }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
 const choiceIds = [
@@ -129,35 +129,16 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.tap({ kind: "greet" })).toBe(hint)
   })
 
-  it("name the price of a room as it is offered", () => {
-    const { "room-5": one, "room-1": two } = CONFIG.roomPrices
-    expect(words.choice("offerRoom5", null)).toMatch(
-      new RegExp(` 5\\b.*\\. ${one}\\.$`),
-    )
-    expect(words.choice("offerMaster", null)).toMatch(
-      new RegExp(` .+\\. ${two}\\.$`),
-    )
-    // Or with a better bed in it
-    for (const id of ["offerRoom5", "offerMaster"] as const)
-      expect(words.choice(id, null, 123)).toMatch(/\. 123\.$/)
-    // Any other is offered in the same words.
-    const five = { room: "5", price: one }
-    expect(words.choice("offerRoom", five)).toBe(
-      words.choice("offerRoom5", null),
-    )
-  })
-
-  it("never ask a guest to wait as a room is offered, which may be ready", () => {
-    const offers = ["offerRoom5", "offerRoom", "offerMaster"] as const
-    const about = { room: "5", price: 50 }
-    const said = [
-      ...offers.map((offer) => words.choice(offer, about)),
-      ...(["willWait", "willWaitLonger", "choosesMaster"] as const).map(
-        (line) => words.line(line, ABOUT),
-      ),
-    ]
-    for (const text of said)
-      expect(text).not.toMatch(/can wait|puede esperar|ready|lista/)
+  it("say yes or no to who asks for a room, and name none", () => {
+    const said = {
+      en: ["Yes, we do. I'll get you a key.", "I'm sorry, we have no room."],
+      es: [
+        "Sí, tenemos. Ahora le traigo una llave.",
+        "Lo siento, no nos queda ninguna habitación.",
+      ],
+    }[locale]
+    const answers = ["weHaveRoom", "noRoomTonight"] as const
+    expect(answers.map((id) => words.choice(id, null))).toEqual(said)
   })
 
   it("have a guest who is walked in on, or woken by a noise or a clock, shout with three marks", () => {
@@ -165,12 +146,6 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )
-  })
-
-  it("have a guest who may choose name the room that is offered as such", () => {
-    const named = { en: "master bedroom", es: "habitación principal" }[locale]
-    expect(words.choice("offerMaster", null)).toContain(named)
-    expect(words.line("choosesMaster", ABOUT)).toContain(named)
   })
 
   it("have the text before the game name the one room that is left to clean", () => {
@@ -181,7 +156,6 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(unmade).toHaveLength(1)
     const { label } = guestRooms[unmade[0]].keySlot
     expect(words.text("sick").match(/\d+/g)).toEqual([label])
-    expect(words.choice("offerRoom5", null)).toContain(label)
   })
 
   it("ask on the door of a guest who has settled in not to disturb them", () => {

@@ -5,12 +5,7 @@ import { withoutRoom } from "@/src/sim/booked"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
-import {
-  isFull,
-  keptRoomsOf,
-  otherRoomFor,
-  roomToOffer,
-} from "@/src/sim/freeRooms"
+import { isFull, keptRoomsOf, otherRoomFor } from "@/src/sim/freeRooms"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { payBill } from "@/src/sim/checkingOut"
@@ -80,28 +75,9 @@ describe("a room that is kept for somebody", () => {
       const taken = ROOMS.filter((room) => room !== KEPT)
       const guests = taken.map((room) => lodger(room, 1, 3))
       const full = { ...state, guests }
-      expect(roomToOffer(world, full)).toBeNull()
       expect(otherRoomFor(world, full)).toBeNull()
       expect(isFull(world, guests, full)).toBe(true)
     }
-  })
-
-  it("isn't offered either if it is Room 5, nor in its place no other", () => {
-    const room = "room-5"
-    const kept = { ...promised.bookings.kept!, room }
-    const bookings = { ...promised.bookings, kept }
-    const state = { ...promised, bookings }
-    expect(roomToOffer(world, state)).not.toBeNull()
-    expect(roomToOffer(world, state)).not.toBe(room)
-    const talk = { guest: "other", line: "needsRoomAgain", since: 0 } as const
-    const [ann] = state.players
-    const asked = {
-      ...{ ...state, guests: [other] },
-      players: [{ ...ann, talk }],
-    }
-    const { choices } = toldTo(world, asked, "ann")!
-    expect(choices).toContain("offerRoom")
-    expect(choices).not.toContain("offerRoom5")
   })
 
   it("has its key stay on its hook until they are there", () => {
@@ -244,9 +220,7 @@ describe("who has booked a room", () => {
     const late = lodger(KEPT, 1, 3)
     const told = when({ ...waiting, guests: [...waiting.guests, late] }, isTold)
     const { choices } = toldTo(world, told, "ann")!
-    expect(choices).not.toContain("giveBooked")
-    expect(choices).toContain("noRoomTonight")
-    expect(choices.some((id) => /^offer/.test(id))).toBe(true)
+    expect(choices).toEqual(["weHaveRoom", "noRoomTonight"])
   })
 
   it("waits as others do if it has closed meanwhile", () => {

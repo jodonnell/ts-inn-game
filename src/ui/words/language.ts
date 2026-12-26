@@ -174,13 +174,8 @@ export type AboutGuest = Readonly<{
   envied?: string
 }>
 
-/** A room that a guest is offered. */
-export type OtherRoom = Readonly<{
-  /** Its number. */
-  room: string
-  /** What a night in it costs. */
-  price: number
-}>
+/** A room that a player names to a guest, by its number. */
+export type OtherRoom = Readonly<{ room: string }>
 
 /** A guest who has just checked out: their room, what they paid and its stars. */
 export type CheckedOut = Readonly<{

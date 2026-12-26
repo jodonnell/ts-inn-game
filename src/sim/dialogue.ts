@@ -914,11 +914,8 @@ export type ChoiceId =
   | StoryChoiceId
   /** All that there is to say to the first guest: see firstGuest.ts. */
   | "cleanFirst"
-  | "offerRoom5"
-  /** Another room, once somebody has that one: see `roomToOffer` in talking.ts. */
-  | "offerRoom"
-  | "offerMaster"
-  | "letThemChoose"
+  /** To anybody else who asks for one, */
+  | "weHaveRoom"
   | "haveASeat"
   | "noRoomTonight"
   | "getItReady"
@@ -1110,9 +1107,8 @@ export type Condition =
   | "isReady"
   | "isNotReady"
   | "hasOther"
-  | "room5IsFree"
+  /** Not all rooms are taken, ready or not. */
   | "hasRoom"
-  | "masterIsFree"
   | "mustStay"
   | "mayLeave"
   | "canKeep"
@@ -1190,7 +1186,6 @@ export type Line = Readonly<{
 
 /** The guest room that is called so, by the name of its map. */
 export const MASTER_BEDROOM = "room-1"
-export const ROOM_5 = "room-5"
 
 const ASK_WHO = { id: "askWhoCalled", next: "plumberSaysWho" } as const
 const ASK_TOOLS = { id: "askForTools", next: "plumberSaysTools" } as const
@@ -1232,9 +1227,7 @@ const SHOWS_PROOF: Answered = {
 const SITS_IN: Answered = {
   choices: [
     SHOW_PROOF,
-    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
-    { id: "offerRoom", next: "willWait", when: "hasRoom" },
-    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
+    { id: "weHaveRoom", next: "willWait", when: "hasRoom" },
   ],
 }
 

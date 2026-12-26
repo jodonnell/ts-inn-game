@@ -165,12 +165,11 @@ describe("guests and keys in random play", () => {
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
     const choices = [
-      ...[null, null, "offerRoom5", "offerRoom", "offerMaster"],
-      ...["letThemChoose", "noRoomTonight", "toString"],
+      ...[null, null, "weHaveRoom", "weHaveRoom", "weHaveRoom"],
+      ...["noRoomTonight", "toString"],
       ...["getItReady", "roomIsReady", "roomIsReady", "offerOther"],
     ]
     const seen = {
-      asked: 0,
       given: 0,
       moved: 0,
       complained: 0,
@@ -281,9 +280,6 @@ describe("guests and keys in random play", () => {
           continue
         }
         if (after === before) continue
-        // Once asked, always asked.
-        if (before.asked) expect(after.asked).toBe(true)
-        else if (after.asked) seen.asked += 1
         expect(after.plan === "wait").toBe(after.room === null)
         // What was wrong is kept, until something is again.
         if (after.wrong !== before.wrong) {

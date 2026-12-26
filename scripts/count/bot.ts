@@ -547,7 +547,6 @@ export class Bot {
     }
     const pick = (...ids: string[]) =>
       ids.find((id) => choices.some((each) => each === id))
-    const isMasterReady = wrongIn(inn, state, "room-1") === null
     const today = todayOf(state, this.config)
     const isSoonFree = state.guests.some(
       ({ checksOut, room, plan }) =>
@@ -557,10 +556,7 @@ export class Bot {
         canBeGiven(inn, state, room, this.config),
     )
     const choice =
-      (this.habits.knowsGuests && isMasterReady
-        ? pick("letThemChoose")
-        : undefined) ??
-      pick("offerRoom5", "offerRoom", "letThemChoose", "roomIsReady") ??
+      pick("weHaveRoom", "roomIsReady") ??
       pick("offerOther", "getItReady") ??
       (choices[0] === "noRoomTonight" && isSoonFree
         ? "rightWithYou"
@@ -577,11 +573,6 @@ export class Bot {
         !isTaken(state.guests, room) &&
         wrongIn(inn, state, room) === null,
     )
-    if (guest.asked) {
-      const isFree = !isTaken(state.guests, "room-1")
-      if (isFree && !kept.includes("room-1"))
-        return ready.find((room) => room === "room-1")
-    }
     // The dearest first
     return ready.toSorted(
       (one, other) =>

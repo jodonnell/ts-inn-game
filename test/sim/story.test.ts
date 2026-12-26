@@ -133,16 +133,12 @@ const isAnswered = (state: GameState) => guestIn(state).answer === "given"
  */
 function* promiseARoom(
   me: Person,
-  offer:
-    | "cleanFirst"
-    | "offerRoom5"
-    | "offerMaster"
-    | "letThemChoose" = "cleanFirst",
+  yes: "cleanFirst" | "weHaveRoom" = "cleanFirst",
 ): Script {
   yield* me.meetTheGuest()
   yield* me.hear("needsRoom")
-  yield* me.answer(offer)
-  const { next } = DIALOGUE.needsRoom.choices.find(({ id }) => id === offer)!
+  yield* me.answer(yes)
+  const { next } = DIALOGUE.needsRoom.choices.find(({ id }) => id === yes)!
   yield* me.hearOut(next)
 }
 
@@ -293,16 +289,12 @@ describe.each([ROOM_5, "room-2", "room-4"])("a guest given %s", (room) => {
   })
 })
 
-describe("a guest given another room than they were offered", () => {
-  it.each([
-    ["offerMaster", ROOM_3],
-    ["letThemChoose", ROOM_3],
-    ["offerRoom5", ROOM_1],
-  ] as const)("takes it: %s, then %s", (offer, room) => {
+describe("a guest who was told that there is a room", () => {
+  it.each([ROOM_1, ROOM_3])("takes any that they are given: %s", (room) => {
     const story = storyOfAnother(["ann", "bob"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me, offer)
+        yield* promiseARoom(me, "weHaveRoom")
         yield* me.goThroughDoorTo("hallway")
       },
       // The friend may not have heard what was said.
@@ -313,9 +305,7 @@ describe("a guest given another room than they were offered", () => {
         yield* giveFirstKey(me, story, room)
       },
     })
-    expect(guestIn(story.state)).toMatchObject({
-      ...{ plan: "walk", room, asked: offer === "letThemChoose" },
-    })
+    expect(guestIn(story.state)).toMatchObject({ plan: "walk", room })
   })
 })
 
@@ -950,11 +940,7 @@ describe("how the stay of the guest went", () => {
     yield* me.waitUntil("the guest has settled in", guestIs("stay"))
   }
 
-  it.each([
-    ["offerRoom5", ROOM_3, { stars: 4, reasons: [] }],
-    // They would have liked the other room.
-    ["letThemChoose", ROOM_3, { stars: 4, reasons: [] }],
-  ] as const)("is good if the key comes at once: %s", (offer, room, stay) => {
+  it("is good if the key comes at once", () => {
     const story = storyOfAnother(["ann"])
     story.play({
       *ann(me) {
@@ -963,28 +949,25 @@ describe("how the stay of the guest went", () => {
           const guest = guestIn(state)
           return guest.unanswered > patienceOf(guest, CONFIG) / 2
         })
-        yield* promiseARoom(me, offer)
-        yield* settle(me, story, room)
+        yield* promiseARoom(me, "weHaveRoom")
+        yield* settle(me, story, ROOM_3)
       },
     })
-    expect(stayIn(story)).toEqual(stay)
+    expect(stayIn(story)).toEqual({ stars: 4, reasons: [] })
     expect(secondsWaited(story)).toBeLessThan(5)
   })
 
-  it.each([
-    ["offerMaster", { stars: 4, reasons: [] }],
-    ["letThemChoose", { stars: 5, reasons: ["couldChoose"] }],
-  ] as const)("is as good if room 1 is made up first: %s", (offer, stay) => {
+  it("is as good if room 1 is made up first", () => {
     const story = storyOfAnother(["ann"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me, offer)
+        yield* promiseARoom(me, "weHaveRoom")
         yield* me.goThroughDoorTo(ROOM_1)
         yield* me.makeUpRoom()
         yield* settle(me, story, ROOM_1)
       },
     })
-    expect(stayIn(story)).toEqual(stay)
+    expect(stayIn(story)).toEqual({ stars: 4, reasons: [] })
     // Well short of a long wait, even with the longer hallway and the doors to
     // open and walk through.
     const longWait = CONFIG.longWaitSteps / SECOND
@@ -996,7 +979,7 @@ describe("how the stay of the guest went", () => {
     const story = storyOfAnother(["ann"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me, "offerMaster")
+        yield* promiseARoom(me, "weHaveRoom")
         yield* pause(2 * seconds)
         yield* me.goThroughDoorTo(ROOM_3)
         yield* pause(2 * seconds)
@@ -1025,16 +1008,15 @@ describe("how the stay of the guest went", () => {
   })
 
   it.each([
-    ["offerMaster", 0, { stars: 2, reasons: ["both"] }],
-    ["letThemChoose", 0, { stars: 3, reasons: ["couldChoose", "both"] }],
-    ["offerMaster", 15, { stars: 1, reasons: ["both", "longWait"] }],
+    [0, { stars: 2, reasons: ["both"] }],
+    [15, { stars: 1, reasons: ["both", "longWait"] }],
   ] as const)(
-    "is much worse if they get the key too early: %s, then %i s of pauses",
-    (offer, seconds, stay) => {
+    "is much worse if they get the key too early, with %i s of pauses",
+    (seconds, stay) => {
       const story = storyOfAnother(["ann", "bob"])
       story.play({
         *ann(me) {
-          yield* promiseARoom(me, offer)
+          yield* promiseARoom(me, "weHaveRoom")
           yield* giveFirstKey(me, story, ROOM_1)
           yield* me.goThroughDoorTo("hallway")
         },

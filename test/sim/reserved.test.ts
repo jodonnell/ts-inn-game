@@ -73,12 +73,12 @@ describe("the master bedroom, which is reserved for the first evening", () => {
     expect(atItsHook(inn(DAY + NOON, OTHERS))).toEqual(key)
   })
 
-  it("can't be offered until then, in any way", () => {
-    const offers = ["offerMaster", "letThemChoose"]
-    expect(answers(inn(NOON))).toEqual(["offerRoom5", "noRoomTonight"])
-    expect(answers(inn(DAY + NOON))).toEqual(expect.arrayContaining(offers))
+  it("is no room to say yes for until then", () => {
+    expect(answers(inn(NOON, OTHERS))).toEqual(["noRoomTonight"])
+    const later = inn(DAY + NOON, OTHERS)
+    expect(answers(later)).toEqual(["weHaveRoom", "noRoomTonight"])
     expect(otherRoomFor(world, inn(NOON, OTHERS))).toBeNull()
-    expect(otherRoomFor(world, inn(DAY + NOON, OTHERS))).toBe(MASTER_BEDROOM)
+    expect(otherRoomFor(world, later)).toBe(MASTER_BEDROOM)
   })
 
   it("is no room to wait for, once others have all the rest", () => {

@@ -83,6 +83,8 @@ describe("the dialogue", () => {
       ...["needsRoom", "assigned", "reassigned", "complaint", "isBetter"],
       ...["settledIn", "needsRoomAgain", "complaintAgain"],
       ...["waitsForKey", "asksForPromised", "asksIfReady"],
+      // Only said in saves from when the master bedroom was offered
+      ...["willWaitLonger", "choosesMaster"],
       // In place of those, by who comes in by day
       ...["needsRoomByDay", "begsForRoom"],
       "comesToDie",

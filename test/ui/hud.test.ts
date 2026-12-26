@@ -939,8 +939,10 @@ describe("a conversation", () => {
   })
 
   it("has the answers that are there now", () => {
-    expect(hudFor(state)?.told?.choices).toHaveLength(4)
-    // Nothing is said of a room instead of another before they have one.
+    expect(hudFor(state)?.told?.choices).toEqual([
+      ...["weHaveRoom", "noRoomTonight"],
+    ])
+    // No room is named to who has none yet.
     expect(hudFor(state)?.told?.other).toBeNull()
     expect(hudFor(complaining)?.told).toMatchObject({
       ...{ line: "complaint", choices: ["getItReady", "offerOther"] },
@@ -1147,7 +1149,7 @@ describe("an answer that a player gives", () => {
     line: "willWait",
     since: since + CONFIG.replySteps,
   } as const
-  const said = { choice: "offerRoom5", since } as const
+  const said = { choice: "weHaveRoom", since } as const
   const state = gameWith(
     {
       ann: { place: BY_GUEST, talk, said },
@@ -1158,7 +1160,7 @@ describe("an answer that a player gives", () => {
   )
   const answer = {
     by: { kind: "player", id: "ann" },
-    choice: "offerRoom5",
+    choice: "weHaveRoom",
     since,
     other: null,
   }
@@ -1209,63 +1211,11 @@ describe("an answer that a player gives", () => {
     expect(hudFor(offered)?.saying).toContainEqual({
       ...answer,
       choice: "offerOther",
-      other: { room: "2", price: CONFIG.roomPrices["room-2"] },
-    })
-  })
-
-  it("names the free room it offers who asks for one, with its price", () => {
-    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-5" }
-    const guests = [guest, pat]
-    const asked = { ...talk, line: "needsRoom" } as const
-    const asks = gameWith(
-      { ann: { place: BY_GUEST, talk: asked } },
-      { guests, step: askedAt("needsRoom", asked.since) },
-    )
-    const other = { room: "2", price: CONFIG.roomPrices["room-2"] }
-    expect(hudFor(asks)?.told?.choices).toContain("offerRoom")
-    expect(hudFor(asks)?.told?.other).toEqual(other)
-    const said = { choice: "offerRoom", since, room: "room-2" } as const
-    const offered = gameWith(
-      { ann: { place: BY_GUEST, talk, said } },
-      { guests, step: since + 1 },
-    )
-    expect(hudFor(offered)?.saying).toContainEqual({
-      ...{ ...answer, choice: "offerRoom", other },
-    })
-  })
-
-  it("names what a room with a better bed costs, whichever answer offers it", () => {
-    const { perNight } = CONFIG.betterBed
-    const beds = { innOwns: [bedIdOf("room-1"), bedIdOf("room-2")] } as const
-    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-5" }
-    const asked = { ...talk, line: "needsRoom" } as const
-    const step = askedAt("needsRoom", asked.since)
-    const asks = (change: Partial<GameState>) =>
-      hudFor(
-        gameWith(
-          { ann: { place: BY_GUEST, talk: asked } },
-          { guests: [guest, pat], step, ...change },
-        ),
-      )?.told
-    expect(asks({})).not.toHaveProperty("prices")
-    const { other, prices } = asks(beds)!
-    const usual = CONFIG.roomPrices
-    expect(other?.price).toBe(usual["room-2"] + perNight)
-    expect(prices).toEqual({ offerMaster: usual["room-1"] + perNight })
-    const offered = gameWith(
-      {
-        ann: { place: BY_GUEST, talk, said: { choice: "offerMaster", since } },
-      },
-      { ...beds, step: since + 1 },
-    )
-    expect(hudFor(offered)?.saying).toContainEqual({
-      ...{ ...answer, choice: "offerMaster" },
-      price: usual["room-1"] + perNight,
+      other: { room: "2" },
     })
   })
 
   it.each<[ChoiceId, LineId, Partial<Guest>]>([
-    ["offerRoom", "needsRoom", {}],
     [
       "offerOther",
       "complaint",
@@ -1283,7 +1233,7 @@ describe("an answer that a player gives", () => {
       const offered = tick(innWorld, asks, { ann: { ...NO_INPUT, choice } })
       const named = expect.objectContaining({
         choice,
-        other: { room: "2", price: CONFIG.roomPrices["room-2"] },
+        other: { room: "2" },
       })
       expect(hudFor(offered)?.saying).toContainEqual(named)
       const lou: Guest = { ...pat, id: "lou", room: "room-2" }

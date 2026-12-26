@@ -291,7 +291,7 @@ describe("a tap at a guest", () => {
       next,
       ...idle(asked("needsRoomAgain", next.step) - next.step),
     )
-    const later = run(heard, { bob: pick("offerRoom5") })
+    const later = run(heard, { bob: pick("weHaveRoom") })
     expect(later.players.map(({ talk }) => talk?.line)).toEqual([
       "needsRoomAgain",
       "willWait",
@@ -310,7 +310,7 @@ describe("a tap at a guest", () => {
     expect(sinces(both)).toEqual([annFirst.step, both.step])
     const annAsked = asked("needsRoomAgain", annFirst.step)
     const later = run(both, ...idle(annAsked - both.step))
-    const answered = run(later, { ann: pick("offerRoom5") })
+    const answered = run(later, { ann: pick("weHaveRoom") })
     expect(answered.players[0].talk).toEqual(
       saying("willWait", answered.step + config.replySteps).talk,
     )
@@ -401,8 +401,8 @@ describe("a player who is talking", () => {
   })
 
   it.each<[string, PlayerInput]>([
-    ["alone", pick("offerRoom5")],
-    ["with E", { ...press, choice: "offerRoom5" }],
+    ["alone", pick("weHaveRoom")],
+    ["with E", { ...press, choice: "weHaveRoom" }],
   ])("gets the answer to the choice they pick, %s", (_, input) => {
     const answered = run(talking("needsRoom"), { ann: input })
     const next = run(answered, { ann: HOLD })
@@ -410,23 +410,8 @@ describe("a player who is talking", () => {
       id: "ann",
       place: below,
       ...saying("willWait", answered.step + config.replySteps),
-      said: { choice: "offerRoom5", since: answered.step },
+      said: { choice: "weHaveRoom", since: answered.step },
     })
-  })
-
-  it("is told that the guest waits for the key of the master bedroom", () => {
-    const next = run(talking("needsRoom"), { ann: pick("offerMaster") })
-    expect(next.players[0].talk).toEqual(
-      saying("willWaitLonger", next.step + config.replySteps).talk,
-    )
-    expect(next.guests).toEqual([gus])
-  })
-
-  it("hears which room the guest would like, if they may choose", () => {
-    const next = run(talking("needsRoom"), { ann: pick("letThemChoose") })
-    expect(next.players[0].talk).toEqual(
-      saying("choosesMaster", next.step + config.replySteps).talk,
-    )
   })
 
   it.each(["", "toString", "__proto__", "0", "willWait"])(
@@ -638,8 +623,8 @@ describe("an answer that a player picks", () => {
   const { answerSteps } = config
 
   it("is over their head from the next step, for as long as the config says", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom5") })
-    const said = { choice: "offerRoom5", since: answered.step }
+    const answered = run(talking("needsRoom"), { ann: pick("weHaveRoom") })
+    const said = { choice: "weHaveRoom", since: answered.step }
     expect(answered.players[0]).toStrictEqual({
       id: "ann",
       place: below,
@@ -666,12 +651,12 @@ describe("an answer that a player picks", () => {
     const start = talking("needsRoom", {
       players: [{ id: "ann", place: atEdge, ...saying("needsRoom", START) }],
     })
-    const answered = run(start, { ann: pick("offerRoom5") })
+    const answered = run(start, { ann: pick("weHaveRoom") })
     const away = { ann: { ...NO_INPUT, moveY: 1 } } as const
     const walked = run(answered, away)
     expect(walked.players[0].talk).toBeUndefined()
     expect(walked.players[0].said).toEqual({
-      choice: "offerRoom5",
+      choice: "weHaveRoom",
       since: answered.step,
     })
     const gone = run(walked, ...idle(answered.step + answerSteps - walked.step))
@@ -695,16 +680,16 @@ describe("an answer that a player picks", () => {
         ],
       },
     )
-    const first = run(start, { ann: pick("offerMaster") })
-    const second = run(first, { bob: pick("letThemChoose") })
+    const first = run(start, { ann: pick("weHaveRoom") })
+    const second = run(first, { bob: pick("noRoomTonight") })
     expect(second.players.map(({ said }) => said)).toEqual([
-      { choice: "offerMaster", since: first.step },
-      { choice: "letThemChoose", since: second.step },
+      { choice: "weHaveRoom", since: first.step },
+      { choice: "noRoomTonight", since: second.step },
     ])
     const later = run(second, ...idle(first.step + answerSteps - second.step))
     expect(later.players.map(({ said }) => said)).toEqual([
       undefined,
-      { choice: "letThemChoose", since: second.step },
+      { choice: "noRoomTonight", since: second.step },
     ])
   })
 })
@@ -731,12 +716,7 @@ it("knows what each player is being told", () => {
 })
 
 describe("a guest's question", () => {
-  const allAnswers = [
-    "offerRoom5",
-    "offerMaster",
-    "letThemChoose",
-    "noRoomTonight",
-  ]
+  const allAnswers = ["weHaveRoom", "noRoomTonight"]
 
   it("has its answers only once its last sentence has typed out", () => {
     const start = talking("needsRoom", { step: START })
@@ -746,24 +726,24 @@ describe("a guest's question", () => {
       line: "needsRoom",
       choices: [],
     })
-    const tooSoon = run(before, { ann: pick("offerRoom5") })
+    const tooSoon = run(before, { ann: pick("weHaveRoom") })
     expect(tooSoon.step).toBe(asked)
     expect(tooSoon.players).toStrictEqual(start.players)
     expect(toldTo(world, tooSoon, "ann")?.choices).toEqual(allAnswers)
   })
 
   it("is answered once the player's answer has been said", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom5") })
+    const answered = run(talking("needsRoom"), { ann: pick("weHaveRoom") })
     expect(answered.players[0]).toStrictEqual({
       id: "ann",
       place: below,
       ...saying("willWait", answered.step + config.replySteps),
-      said: { choice: "offerRoom5", since: answered.step },
+      said: { choice: "weHaveRoom", since: answered.step },
     })
   })
 
   it("ends a reply without answers once it has been said, after the wait", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom5") })
+    const answered = run(talking("needsRoom"), { ann: pick("weHaveRoom") })
     const end = saidOut("willWait", answered.step + config.replySteps)
     const before = run(answered, ...idle(end - 1 - answered.step))
     expect(before.players[0].talk).toBeDefined()

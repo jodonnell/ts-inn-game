@@ -3,9 +3,8 @@ import { stepArrivals } from "@/src/sim/arrivals"
 import { bedOf } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { MASTER_BEDROOM, ROOM_5 } from "@/src/sim/dialogue"
 import { doorOf, doorTowards } from "@/src/sim/doors"
-import { isFull, otherRoomFor, roomToOffer } from "@/src/sim/freeRooms"
+import { isFull, otherRoomFor } from "@/src/sim/freeRooms"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isUpForMouse } from "@/src/sim/mice"
@@ -81,39 +80,24 @@ const tapsAt = (state: GameState, place: Place) =>
       ).tap,
   )
 
-describe("offering rooms", () => {
+describe("who asks for a room", () => {
   const answers = (state: GameState) => {
     const talk = { guest: walkIn.id, line: "needsRoomAgain", since: 0 } as const
     const players = [{ ...ann, place: world.desk, talk }, bob]
     return toldTo(world, { ...state, players }, "ann")!.choices
   }
 
-  it.each(ROOMS)("never names %s while it is closed", (room) => {
+  it.each(ROOMS)("is given another than %s while that is closed", (room) => {
     const others = without(room)
     // From none taken to all of them
     for (let count = 0; count <= others.length; count += 1) {
       const state = inn([room], others.slice(0, count))
-      expect(roomToOffer(world, state)).not.toBe(room)
       expect(otherRoomFor(world, state)).toBe(others[count] ?? null)
+      expect(answers(state)).toEqual([
+        ...(count < others.length ? ["weHaveRoom"] : []),
+        "noRoomTonight",
+      ])
     }
-  })
-
-  it("has another room to offer at once while Room 5 is closed", () => {
-    const open = answers(inn([]))
-    expect(open).toContain("offerRoom5")
-    expect(open).not.toContain("offerRoom")
-    const closed = answers(inn([ROOM_5]))
-    expect(closed).not.toContain("offerRoom5")
-    expect(closed).toContain("offerRoom")
-    const [first] = without(ROOM_5, MASTER_BEDROOM)
-    expect(roomToOffer(world, inn([ROOM_5]))).toBe(first)
-  })
-
-  it("doesn't offer the master bedroom, or let them choose it, while that is closed", () => {
-    const offers = ["offerMaster", "letThemChoose"]
-    expect(answers(inn([]))).toEqual(expect.arrayContaining(offers))
-    for (const offer of offers)
-      expect(answers(inn([MASTER_BEDROOM]))).not.toContain(offer)
   })
 
   it.each([[[ROOMS[3], ROOMS[4]]], [[ROOMS[0], ROOMS[2]]], [ROOMS]])(
