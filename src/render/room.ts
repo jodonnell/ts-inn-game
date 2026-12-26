@@ -419,11 +419,10 @@ export const buildRoom = (
    * would stand before the room that one looks down from.
    */
   const upper = new Group()
-  group.add(upper)
-  const onFloor = new Group()
-  onFloor.position.y = -deep
-  group.add(onFloor)
+  const onFloor = deep > 0 ? new Group() : group
   if (deep > 0) {
+    onFloor.position.y = -deep
+    group.add(upper, onFloor)
     const tall = plain.filter((wall) => !isLowWall(wall))
     const foots = [...tall, ...Object.values(walls.thin).flat()]
     addParts(upper, {
