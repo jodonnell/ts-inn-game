@@ -99,16 +99,18 @@ describe("the inn", () => {
     }
   })
 
-  it("has a price for each guest room, with the master bedroom's higher", () => {
-    const { [MASTER_BEDROOM]: highest, ...others } = CONFIG.roomPrices
+  it("has a price for each guest room, with the master bedroom's highest at first", () => {
+    const { roomPrices } = CONFIG
+    const highest = roomPrices[MASTER_BEDROOM]
     const whole = innWith(Object.keys(innWorld.wings!))
     expect(Object.keys(CONFIG.roomPrices)).toEqual(
       Object.keys(whole.guestRooms),
     )
-    for (const price of Object.values(others)) {
+    for (const price of Object.values(roomPrices))
       expect(price).toBeGreaterThan(0)
-      expect(price).toBeLessThan(highest)
-    }
+    for (const room of Object.keys(innWorld.guestRooms))
+      if (room !== MASTER_BEDROOM)
+        expect(roomPrices[room]).toBeLessThan(highest)
   })
 
   it("starts with a bed made in every guest room but room 5", () => {
