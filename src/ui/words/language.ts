@@ -433,6 +433,8 @@ export type Language = Readonly<{
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
+  bankLeaves: string
+  inDebt: string
   mortgageTomorrow: string
   forecast: Texts<Forecast>
   bankWrites: string

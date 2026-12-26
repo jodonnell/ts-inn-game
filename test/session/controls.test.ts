@@ -415,6 +415,15 @@ describe("the controls", () => {
       expect(controls.cursor()).toBe(second)
     })
 
+    it("moves it with the other up and down too on a page, where nobody walks", () => {
+      const bill = { line: "mortgage", choices: ["payMortgage", "sellJunk"] }
+      const page = bill as unknown as Asked
+      controls.takeInput(page)
+      keyboard.press("down")
+      expect(controls.takeInput(page).choice).toBeNull()
+      expect(controls.cursor()).toBe("sellJunk")
+    })
+
     it("walks with the other up and down, and leaves the cursor", () => {
       keyboard.press("down", "left")
       expect(asked()).toEqual({ ...NO_INPUT, moveY: 1 })

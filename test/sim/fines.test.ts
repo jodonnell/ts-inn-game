@@ -45,11 +45,12 @@ describe("the fine of the inspector", () => {
   })
 
   it("is never more than there is, and the rest is due the next day", () => {
+    const money = CONFIG.mortgage.leaves + 100
     const poor = {
-      ...evening([inspection(30)], 100),
+      ...evening([inspection(30)], money),
       extras: evening([], 0).extras,
     }
-    const before = mortgageOf(evening([], 100), day, CONFIG).pays
+    const before = mortgageOf(evening([], money), day, CONFIG).pays
     expect(mortgageOf(poor, day, CONFIG).pays).toBeLessThan(before)
     const broke = evening([inspection(30)], 0)
     expect(fineOf(broke, day, CONFIG)).toMatchObject({ pays: 0, left: 30 })

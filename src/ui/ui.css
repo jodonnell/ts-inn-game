@@ -1542,9 +1542,11 @@
   gap: 0.5em;
   align-items: center;
   font-size: calc(var(--u) * 46);
+  max-width: calc(var(--u) * 600);
+  white-space: nowrap;
 }
 
-/* A line on each side */
+/* A line on each side, shorter if there is much to say */
 .takings > dt:not(.read-out)::before,
 .takings > dt:not(.read-out)::after {
   width: 1.6em;
@@ -1947,6 +1949,21 @@
 .item button:focus-visible {
   outline: max(2px, var(--u) * 8) solid #85262c;
   outline-offset: calc(var(--u) * 4);
+}
+
+/* On the bill, as one of its lines */
+.paper .sale {
+  color: #2f5a3c;
+  grid-template-columns: 1fr auto;
+}
+
+.paper .sale dt {
+  grid-column: 1;
+}
+
+.paper .sale button {
+  margin-right: calc(var(--u) * 14);
+  padding-block: 0;
 }
 
 /* Why, under it */

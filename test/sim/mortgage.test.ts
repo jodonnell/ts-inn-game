@@ -19,7 +19,7 @@ import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight } from "./saturday"
 
-const { perDay } = CONFIG.mortgage
+const { perDay, leaves } = CONFIG.mortgage
 const { wage, firstDay } = CONFIG.maid
 const { markers } = inn.rooms["manager-room"]
 const E: PlayerInput = { ...NO_INPUT, interactPressed: true }
@@ -83,18 +83,39 @@ describe("the mortgage", () => {
     }
   })
 
-  it("takes what there is, and adds what is left to the next day's", () => {
-    const money = Math.floor(perDay / 4)
+  it("leaves enough to repair a room that the storm has closed, and less than a day costs", () => {
+    expect(leaves).toBeGreaterThanOrEqual(Math.max(...CONFIG.repair.prices))
+    expect(leaves).toBeLessThan(perDay)
+  })
+
+  it("takes all but what it leaves the inn from who can't pay it all", () => {
+    const start = toMortgage(evening(perDay - 1))
+    expect(mortgageOf(start, 0, CONFIG)).toMatchObject({
+      ...{ pays: perDay - 1 - leaves, left: leaves + 1 },
+    })
+    const paid = pick(start, "payMortgage")
+    expect(moneyOf(paid)).toBe(leaves)
+    // Nor does it take more from who comes to it later
+    expect(moneyOf(payEvening(paid, 0, CONFIG))).toBe(leaves)
+    expect(eveningsShort(paid, 0, CONFIG)).toBe(1)
+  })
+
+  it("takes the last of the money for all that is due", () => {
+    expect(moneyOf(pick(toMortgage(evening(perDay)), "payMortgage"))).toBe(0)
+  })
+
+  it("takes nothing from who has less, and adds it all to the next day's", () => {
+    const money = Math.floor(leaves / 2)
     const start = toMortgage(evening(money))
     expect(mortgageOf(start, 0, CONFIG)).toEqual({
       ...{ today: perDay, before: 0, due: perDay },
-      ...{ pays: money, left: perDay - money },
+      ...{ pays: 0, left: perDay },
     })
     const paid = pick(start, "payMortgage")
-    expect(moneyOf(paid)).toBe(0)
+    expect(moneyOf(paid)).toBe(money)
     expect(mortgageOf(paid, 1, CONFIG)).toEqual({
-      ...{ today: perDay, before: perDay - money },
-      ...{ due: 2 * perDay - money, pays: 0, left: 2 * perDay - money },
+      ...{ today: perDay, before: perDay },
+      ...{ due: 2 * perDay, pays: 0, left: 2 * perDay },
     })
   })
 
@@ -282,18 +303,19 @@ describe("what Sally is paid", () => {
     expect(payEvening(paid, firstDay, CONFIG)).toEqual(paid)
   })
 
-  it("makes one bill with the mortgage, of which all is paid that there is money for", () => {
-    const money = wage + 5
+  it("makes one bill with the mortgage, of which all is paid but what the bank leaves", () => {
+    const money = wage + leaves + 5
     const state = onDay(firstDay, money)
     expect(eveningBill(state, firstDay, CONFIG)).toEqual({
       ...{ today: wage + perDay, before: 0, due: wage + perDay },
-      ...{ pays: money, left: wage + perDay - money },
+      ...{ pays: wage + 5, left: perDay - 5 },
     })
   })
 
   it("comes before the mortgage if there isn't enough for both", () => {
-    const paid = payEvening(onDay(firstDay, wage + 5), firstDay, CONFIG)
-    expect(moneyOf(paid)).toBe(0)
+    const money = wage + leaves + 5
+    const paid = payEvening(onDay(firstDay, money), firstDay, CONFIG)
+    expect(moneyOf(paid)).toBe(leaves)
     expect(wagesOf(paid, firstDay, CONFIG).due).toBe(0)
     expect(mortgageOf(paid, firstDay, CONFIG).due).toBe(perDay - 5)
   })

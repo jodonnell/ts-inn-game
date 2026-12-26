@@ -146,10 +146,12 @@ export const MONEY = {
   closeSteps: 14,
   /**
    * What there is to pay for the inn on a day at first, and by how much more that is
-   * on each day from one of them on, counted from 0: see money.ts.
+   * on each day from one of them on, counted from 0: see money.ts. If there isn't enough
+   * for all of it, the bank `leaves` the inn so much, as far as it has that.
    */
   // From Sunday
-  mortgage: { perDay: 90, climbs: 30, climbsFrom: 2 },
+  // Enough for either repair, for who is in debt to get out of it
+  mortgage: { perDay: 90, climbs: 30, climbsFrom: 2, leaves: 70 },
   /** What each thing costs that the shop sells to a player, and does. */
   shop: {
     /** How much work one does with it in a step, instead of 1: at cobwebs, see tools.ts, */
