@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import type { Scene } from "three"
-import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { PAN, trayIdsOf } from "@/src/sim/cooking"
 import type { GameState } from "@/src/sim/state"
@@ -11,11 +10,11 @@ import { builtOnce, find, game } from "./shownInn"
 import { still } from "./still"
 
 /*
- * What is seen of breakfast in the kitchen, and on its trays.
+ * What is seen of breakfast in the kitchen, and on its trays. What is being made there is in
+ * frying.test.ts.
  */
 
 const { entrance } = world.rooms[world.kitchen!].markers
-const { cooks } = CONFIG.breakfast
 const [first, second, ...others] = trayIdsOf(CONFIG)
 const inn = builtOnce()
 
@@ -27,22 +26,6 @@ const seen = (change: Partial<GameState> = {}) => {
 }
 
 describe("the kitchen", () => {
-  it.each(["toast", "eggs"] as const)("shows how far the %s is", (course) => {
-    const { takes, burnsAfter } = cooks[course]
-    const LONG = takes + (burnsAfter ?? 60) + 1
-    const seenAfter = (minutes: number) => {
-      const since = 5000 - stepsIn(minutes, CONFIG)
-      return seen({ kitchen: { opensOn: 0, [course]: since } }).filter((name) =>
-        name.startsWith(`${course}: `),
-      )
-    }
-    expect(seenAfter(1)).toEqual([`${course}: raw`])
-    expect(seenAfter(takes + 1)).toEqual([`${course}: good`])
-    const is = burnsAfter === null ? "good" : "burnt"
-    expect(seenAfter(LONG)).toEqual([`${course}: ${is}`])
-    expect(seen().some((name) => name.startsWith(course))).toBe(false)
-  })
-
   it("has the trays on their shelf that are nowhere else", () => {
     const onShelf = (trays: GameState["trays"]) =>
       seen({ trays }).filter((name) => name.endsWith("on its shelf")).length

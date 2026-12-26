@@ -67,7 +67,10 @@ const puffsOver = (
   const burnsOn = smoothstep(burnt, -1.5, 2)
   return {
     thick: Math.max(steams * (1 - smokes), lerp(0.45, 0.95, burnsOn) * smokes),
-    color: color.copy(STEAM).lerp(SMOKE.thin, smokes).lerp(SMOKE.dark, burnsOn),
+    color: color
+      .copy(STEAM)
+      .lerp(SMOKE.thin, smoothstep(burns, 0.3, 0.5))
+      .lerp(SMOKE.dark, burnsOn),
   }
 }
 
