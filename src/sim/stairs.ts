@@ -1,4 +1,6 @@
+import { CONFIG } from "./config"
 import {
+  distance,
   findRoom,
   middleOf,
   type Place,
@@ -35,12 +37,42 @@ export const stairsAt = (world: World, place: Place): Stairs | undefined => {
   return world.rooms[room].stairs?.find((each) => isOnSteps(place, each))
 }
 
+/** Whether an inn has more than one floor. */
+export const hasStairs = ({ rooms }: Pick<World, "rooms">): boolean => {
+  const known = tall.get(rooms)
+  if (known !== undefined) return known
+  const isTall = Object.values(rooms).some(({ stairs }) => stairs !== undefined)
+  tall.set(rooms, isTall)
+  return isTall
+}
+const tall = new WeakMap<World["rooms"], boolean>()
+
 /** The same step of a staircase in the room at its other end. */
 export const stepBeyond = ({ apart }: Stairs, place: Place): Place => ({
   ...place,
   x: place.x + apart.x,
   y: place.y + apart.y,
 })
+
+/**
+ * How far down the map a floor reaches at the very most, in units. Floors are further apart
+ * than that, so what is further off than this is on another one.
+ */
+const DEEPEST = 40 * CONFIG.unitsPerTile
+
+/** Whether the way from one place to the next only leads on over the middle of stairs. */
+export const isOverStairs = (from: Place, to: Place): boolean =>
+  Math.abs(to.y - from.y) > DEEPEST
+
+/** How far it is from one place to another, also from one half of stairs to the other. */
+export const farApart = (world: World, from: Place, to: Place): number => {
+  if (!isOverStairs(from, to)) return distance(from, to)
+  const room = findRoom(world, from)
+  const there = findRoom(world, to)
+  const stairs = room === undefined ? [] : (world.rooms[room].stairs ?? [])
+  const between = stairs.find((each) => each.to === there)
+  return distance(between ? stepBeyond(between, from) : from, to)
+}
 
 /** Where somebody is who has walked to a place: on the other floor, past the middle of stairs. */
 export const acrossStairs = (world: World, place: Place): Place => {

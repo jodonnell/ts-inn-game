@@ -2,9 +2,11 @@ import type { Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isNear, nearest } from "./reach"
 import { staffIn } from "./staff"
-import { passageOnStairs } from "./stairs"
+import { hasStairs, passageOnStairs } from "./stairs"
 import type { GameState } from "./state"
 import {
+  findRoom,
+  type Stairs,
   isOverlapping,
   placeOf,
   roomAt,
@@ -251,16 +253,52 @@ const firstTowards = (world: World, from: string, to: readonly string[]) => {
   return undefined
 }
 
+type Known = Map<string, ReturnType<typeof firstTowards> | null>
+/** What was found before in each inn, as all who walk ask for it in every step. */
+const found = new WeakMap<World["rooms"], Known>()
+
+const firstTo = (world: World, from: string, to: string) => {
+  const known: Known = found.get(world.rooms) ?? new Map()
+  found.set(world.rooms, known)
+  const key = `${from} ${to}`
+  const before = known.get(key)
+  if (before !== undefined) return before
+  const first = firstTowards(world, from, [to]) ?? null
+  known.set(key, first)
+  return first
+}
+
 /** The same as a place to walk to, or none if they are the same room. */
 export const passageTowards = (
   world: World,
   from: string,
   to: string,
 ): Passage | undefined => {
-  const first = firstTowards(world, from, [to])
+  const first = firstTo(world, from, to)
   if (!first) return undefined
   const { at, beyond, isNextStep } = first
   return { at, beyond, ...(isNextStep && { isNextStep }) }
+}
+
+/** The stairs on the way from one place to another, one after another. */
+export const flightsBetween = (
+  world: World,
+  from: Place,
+  to: Place,
+): Stairs[] => {
+  const flights: Stairs[] = []
+  if (!hasStairs(world)) return flights
+  const there = findRoom(world, to)
+  let here = findRoom(world, from)
+  while (here !== undefined && there !== undefined && here !== there) {
+    const first = firstTo(world, here, there)
+    if (!first) return flights
+    const { stairs = [] } = world.rooms[here]
+    const flight = stairs.find(({ id }) => id === first.door)
+    if (flight) flights.push(flight)
+    here = first.room
+  }
+  return flights
 }
 
 /** The door that is first on the way to the nearest of these rooms, by its id. */

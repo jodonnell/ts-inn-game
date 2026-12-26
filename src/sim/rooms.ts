@@ -1150,7 +1150,7 @@ export const WINGS: Readonly<Record<string, WingPlan>> = {
 
 /**
  * How far down the map each floor is from the one below: so far that whatever goes by how
- * near two places are finds nothing of another floor near.
+ * near two places are finds nothing of another floor near: see `DEEPEST` in stairs.ts.
  */
 const FLOORS_APART = 96
 
