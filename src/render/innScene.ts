@@ -90,6 +90,7 @@ import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
+import { restUnseen } from "./unseen"
 import { createMachineViews } from "./washing"
 
 export type { DoorCards, RoomNames }
@@ -138,9 +139,11 @@ export const createInnScene = (
   },
   conditionIn = conditionOf,
   isBellRung: IsRung = () => false,
+  /** Called over and over, as it takes long: see `createGameView`. */
+  stillHere = () => {},
 ): InnScene => {
   const scene = new Scene()
-  const surfaces = createSurfaces()
+  const surfaces = createSurfaces(stillHere)
   const { material } = surfaces
 
   /** Every set of rooms that can be in view at once. */
@@ -167,6 +170,7 @@ export const createInnScene = (
     surfaces,
     lights,
     shine,
+    stillHere,
   })
   const { stage, rooms, inTheAir, stirring } = built
   const { meshOf, roomOf } = stage
@@ -184,18 +188,22 @@ export const createInnScene = (
     config,
   )
   inn.add(crowd.group, crowd.spares)
+  stillHere()
   const children = createChildrenView(world, personMaterial, config)
   inn.add(children.group)
   const toddler = createToddler(world, config, personMaterial)
   inn.add(toddler.group)
+  stillHere()
 
   const showBeds = createBedViews(stage, crowd, conditionIn)
+  stillHere()
   const showFixtures = createFixtureViews(
     ...([stage, props.makeLaptop, crowd.isWorking, conditionIn] as const),
   )
 
   const showDrips = createDripsView(stage, crowd.standingAt)
   const showShowers = createShowerViews(stage)
+  stillHere()
 
   const mice = createMice(world, config, personMaterial)
   const raccoons = createRaccoons(world, config, personMaterial)
@@ -224,6 +232,7 @@ export const createInnScene = (
     veil.group,
   )
   inn.add(ring.mesh, smoke.group)
+  stillHere()
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
@@ -231,7 +240,9 @@ export const createInnScene = (
   const showStuckBell = createStuckBellView(stage)
   const machines = createMachineViews(stage)
   const kitchen = createKitchenView(stage)
+  stillHere()
   const junk = createJunkView(stage)
+  stillHere()
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
 
@@ -246,6 +257,7 @@ export const createInnScene = (
   })
   const steam = createSteamView(config, looseThings.trayOn)
   inn.add(steam.group)
+  stillHere()
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
@@ -257,6 +269,7 @@ export const createInnScene = (
   const showStoryCard = createStoryCardView(stage)
   const showLocks = createLockViews(stage)
   const stuckDoor = createStuckDoorView(stage)
+  stillHere()
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -319,6 +332,7 @@ export const createInnScene = (
     ...([stage, { lights, shine, surroundings, outside }, built] as const),
   )
 
+  stillHere()
   /** On where what this player has in hand goes. */
   const goalMarks = createGoalMarks(world, config)
   inn.add(goalMarks.group)
@@ -335,6 +349,9 @@ export const createInnScene = (
       object.castShadow = can && casts.get(object)!
     })
   }
+
+  // Most rooms are out of view, with most of what the inn has.
+  inn.children.forEach(restUnseen)
 
   return {
     scene,

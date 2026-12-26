@@ -3,6 +3,7 @@ import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
+import { paintAhead } from "./render/patterns"
 import { stuckRingOf } from "@/src/sim/bell"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
@@ -131,6 +132,7 @@ const showGame = ({
     world: innWorld,
     playerId,
     getFrame: game.getFrame,
+    stillHere: game.stillHere,
     getZoom: zoom.level,
     ...{ container, doorCards },
     onDraw: pictures.show,
@@ -208,6 +210,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   // For it to be there as play begins. Without it, a game does without.
   preloadMusic().catch(() => {})
   preloadMorningMood().catch(() => {})
+  paintAhead()
   const stage = document.createElement("div")
   const root = document.createElement("div")
   document.body.append(stage, root)

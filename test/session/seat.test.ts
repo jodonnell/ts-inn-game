@@ -18,7 +18,7 @@ import type { Asked } from "@/src/sim/report"
 import { createFakeChannels } from "../net/fakeChannel"
 import { hookOf, Person, type Script } from "../sim/play"
 import { fakeFrames, setVisibility } from "./fakeFrames"
-import { fakeLink } from "./fakeLink"
+import { fakeLink, statesIn } from "./fakeLink"
 import { askedAt } from "../sim/heard"
 
 const OTHER_VERSION = `not ${VERSION}`
@@ -643,8 +643,7 @@ describe("each link", () => {
   it("is sent no more states while many still wait, and then the last", async () => {
     const { each, connect } = await withLinks(1)
     const { sent, link } = connect()
-    const steps = () =>
-      (sent.slice(1) as StateMessage[]).map(({ state }) => state.step)
+    const steps = () => statesIn(sent).map(({ step }) => step)
     link.waiting = 100_000
     for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
     expect(steps()).toEqual([0])
