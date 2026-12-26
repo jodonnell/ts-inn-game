@@ -1,4 +1,4 @@
-import type { Locale } from "../words"
+import type { Locale } from "@/src/shared/ui/locale"
 
 /* All that is said and written in the yard. It is kept apart from the words of the inn. */
 

@@ -2,7 +2,7 @@ import type { LootId } from "@/src/sim/town/place"
 import type { MealId, WareId } from "@/src/sim/town/gives"
 import type { HeardId, LineId } from "@/src/sim/town/lines"
 import type { Freed } from "@/src/sim/town/state"
-import type { Locale } from "../words"
+import type { Locale } from "@/src/shared/ui/locale"
 
 /*
  * All that is said and written about the town, at the inn and in the street. It is kept apart

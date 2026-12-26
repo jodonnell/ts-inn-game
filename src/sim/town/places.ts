@@ -1,14 +1,8 @@
 import type { Config } from "../config"
 import type { Seat } from "../seats"
 import { isStuck } from "../walking"
-import {
-  findRoom,
-  middleOf,
-  placeOf,
-  roomAt,
-  type Place,
-  type World,
-} from "../world"
+import { findRoom, placeOf, roomAt, type Place, type World } from "../world"
+import { middleOf } from "@/src/shared/sim/places"
 import type { Rect } from "@/src/shared/sim/places"
 
 /* Where in the inn what has to do with the town is, worked out from what stands there. */

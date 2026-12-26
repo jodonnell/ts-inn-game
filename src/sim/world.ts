@@ -1,4 +1,4 @@
-import type { Point, Rect } from "@/src/shared/sim/places"
+import { middleOf, type Point, type Rect } from "@/src/shared/sim/places"
 import type { PersonalityId } from "./config"
 import type { LooseBoard, Web } from "./disrepair"
 import type { CoffeeSpot, Seat } from "./seats"
@@ -10,7 +10,7 @@ import type { CoffeeSpot, Seat } from "./seats"
 
 type ByName<T> = Readonly<Record<string, T>>
 
-export type { Point, Rect }
+export { middleOf, type Point, type Rect }
 
 /**
  * A spot in the inn, in units. The inn is one map: which room a spot is in
@@ -596,12 +596,6 @@ export const isOverlapping = (one: Rect, other: Rect) =>
   other.x < one.x + one.width &&
   one.y < other.y + other.height &&
   other.y < one.y + one.height
-
-/** The middle of a rectangle. */
-export const middleOf = ({ x, y, width, height }: Rect): Point => ({
-  x: x + width / 2,
-  y: y + height / 2,
-})
 
 /** Whether a point is in a rectangle: on its top or left edge counts. */
 export const isOn = ({ x, y }: Point, rect: Rect) =>

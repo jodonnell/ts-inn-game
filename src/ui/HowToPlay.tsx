@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import type { Words } from "./words"
+import type { MenuWords } from "@/src/shared/ui/menuWords"
 
 /** Browsers tell of a gamepad once one of its buttons is pressed. */
 const watchGamepads = (listener: () => void) => {
@@ -14,7 +14,7 @@ const hasGamepad = () =>
   (navigator.getGamepads?.() ?? []).some((pad) => pad !== null)
 
 /** The keys of the game, what a gamepad does if there is one, and how a room is cleaned. */
-export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
+export const HowToPlay = ({ words }: Readonly<{ words: MenuWords }>) => (
   <section className="how-to">
     <h2>{words.menu("howTo")}</h2>
     <dl>

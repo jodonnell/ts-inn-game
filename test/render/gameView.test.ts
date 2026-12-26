@@ -19,11 +19,8 @@ import { toScreen } from "@/src/render/camera"
 import { JOINTS } from "@/src/render/figures"
 import type { Frame } from "@/src/render/frame"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
-import {
-  createGameView,
-  pixelRatioFor,
-  type Picture,
-} from "@/src/render/gameView"
+import { createGameView, type Picture } from "@/src/render/gameView"
+import { pixelRatioFor } from "@/src/render/quality"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { viewFrom } from "@/src/render/view"

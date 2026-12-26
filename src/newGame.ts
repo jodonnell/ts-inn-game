@@ -49,7 +49,8 @@ import { createGameAudio } from "./ui/gameAudio"
 import { preloadMorningMood } from "./ui/morningMood"
 import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
-import { createWords, localeOf } from "./ui/words"
+import { createWords } from "./ui/words"
+import { localeOf } from "@/src/shared/ui/locale"
 import { showYard } from "./ui/yard/showYard"
 
 declare global {

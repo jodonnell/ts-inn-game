@@ -9,7 +9,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { App } from "@/src/ui/App"
-import type { Locale } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { Howler, resetHowler } from "./fakeHowler"
 
 vi.mock("howler", () => import("./fakeHowler"))

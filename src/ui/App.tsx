@@ -5,7 +5,8 @@ import { ReportWarmUp } from "./ReportWarmUp"
 import { StartScreen, type Start } from "./StartScreen"
 import { TownHud } from "./town/TownHud"
 import { YardHud, type YardPlaying } from "./yard/YardHud"
-import { createWords, type Locale, type Words } from "./words"
+import { createWords, type Words } from "./words"
+import type { Locale } from "@/src/shared/ui/locale"
 
 /** Something the player must know, on top of the game or in place of it. */
 export type Notice =

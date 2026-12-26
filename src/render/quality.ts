@@ -191,3 +191,19 @@ export const createQualityWatch = (): QualityWatch => {
  */
 export const isDrawnBySoftware = (renderer: string) =>
   /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)
+
+/** More pixels than this to a CSS pixel can't be told apart. */
+const SHARPEST = 2
+
+/** As many as a 4K screen has. */
+const MOST_PIXELS = 3840 * 2160
+
+/**
+ * How many pixels to draw for each CSS pixel, on a screen that has so many. More
+ * than two can't be told apart, and a lower quality asks for fewer.
+ */
+export const pixelRatioFor = (
+  { width, height }: Readonly<{ width: number; height: number }>,
+  screen: number,
+  most = SHARPEST,
+) => Math.min(screen, most, Math.sqrt(MOST_PIXELS / (width * height)))

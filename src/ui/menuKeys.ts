@@ -7,7 +7,7 @@ import {
   type RefObject,
   type SyntheticEvent,
 } from "react"
-import type { Controls } from "@/src/session/controls"
+import type { MenuControls } from "@/src/session/devices"
 
 type Screen = RefObject<HTMLElement | null>
 
@@ -20,7 +20,7 @@ const FIELDS = "button:not(:disabled), input:not([hidden])"
  */
 export const useMenuKeys = (
   screen: Screen,
-  controls: Controls,
+  controls: MenuControls,
   onBack: () => void,
 ) =>
   useEffect(() => {

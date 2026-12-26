@@ -6,7 +6,8 @@ import type { Menu } from "@/src/session/menu"
 import { FullScreen } from "@/src/ui/FullScreen"
 import { GameMenu } from "@/src/ui/GameMenu"
 import { StartScreen } from "@/src/ui/StartScreen"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 
 /** What jsdom has none of: a page that can fill the screen. */
 let filling: Element | null

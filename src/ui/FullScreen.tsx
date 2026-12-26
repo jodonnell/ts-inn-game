@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import type { Words } from "./words"
+import type { MenuWords } from "@/src/shared/ui/menuWords"
 
 const watch = (listener: () => void) => {
   document.addEventListener("fullscreenchange", listener)
@@ -38,7 +38,7 @@ const Corners = ({ isOn }: Readonly<{ isOn: boolean }>) => (
 )
 
 type FullScreenProps = Readonly<{
-  words: Words
+  words: MenuWords
   /** As a picture in the corner, for a screen with no room for another row. */
   inCorner?: boolean
 }>

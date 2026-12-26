@@ -1,5 +1,5 @@
 import { farBetween } from "../yard/geometry"
-import { middleOf } from "../world"
+import { middleOf } from "@/src/shared/sim/places"
 import { NIGHT } from "./numbers"
 import type { Freed, Night } from "./state"
 import type { Street } from "./stepStreet"

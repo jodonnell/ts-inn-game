@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest"
 import { renderHook } from "@testing-library/react"
-import { createPictures, useEachPicture } from "@/src/ui/pictures"
+import { createPictures } from "@/src/ui/pictures"
+import { useEachPicture } from "@/src/shared/ui/pictures"
 import { BY_DOOR, gameWith, pictureOf } from "./inn"
 
 const state = gameWith({ ann: { place: BY_DOOR } })

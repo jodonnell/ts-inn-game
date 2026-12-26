@@ -11,7 +11,8 @@ import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Payment } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 let down: Action[]

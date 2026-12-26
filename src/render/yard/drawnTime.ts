@@ -1,4 +1,4 @@
-import { CONFIG } from "@/src/sim/config"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 
 /** Further off than this many steps, it goes there at once. */
 const FAR = 5
@@ -25,7 +25,7 @@ export const createDrawnTime = () => {
   let drawn: number | null = null
   let before = 0
   return ({ step, alpha, at, isHeld }: Now): number => {
-    const passed = (Math.max(0, at - before) * CONFIG.stepsPerSecond) / 1000
+    const passed = (Math.max(0, at - before) * STEPS_PER_SECOND) / 1000
     before = at
     const wanted = step + alpha
     if (drawn === null || Math.abs(wanted - drawn) > FAR + passed)

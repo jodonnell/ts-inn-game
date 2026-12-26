@@ -8,7 +8,8 @@ import type { GameState } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import type { GameMenuOptions } from "@/src/ui/GameMenu"
 import { createPictures } from "@/src/ui/pictures"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { BY_GUEST, gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 const onLeave = vi.fn()

@@ -9,7 +9,7 @@ import { outfitted, roundsOf } from "@/src/sim/raid/kit"
 import { DAY } from "@/src/sim/town/hours"
 import { NIGHT } from "@/src/sim/town/numbers"
 import { TOWN } from "@/src/sim/town/theMap"
-import { middleOf } from "@/src/sim/world"
+import { middleOf } from "@/src/shared/sim/places"
 import { doing } from "../yard/play"
 import { after, atTime, begun, minuteOf, until, withAt, withTown } from "./days"
 

@@ -34,7 +34,8 @@ import {
   TUNE,
   TUNE_MS,
 } from "@/src/ui/voice"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { told } from "../session/told"
 import {
   BY_DOOR,

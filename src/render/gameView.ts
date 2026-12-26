@@ -8,7 +8,7 @@ import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
-import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
+import { aimCamera, createCamera, type View } from "./camera"
 import { createCloseUp, talkIn } from "./closeUp"
 import type { IsRung } from "./deskBell"
 import { createFinish, EXPOSURE } from "./finish"
@@ -27,6 +27,7 @@ import {
   isDrawnBySoftware,
   PLAINEST,
   QUALITY_STEPS,
+  pixelRatioFor,
 } from "./quality"
 import {
   bangedAt,
@@ -35,22 +36,6 @@ import {
   shakeAt,
   viewFrom,
 } from "./view"
-
-/** More pixels than this to a CSS pixel can't be told apart. */
-const SHARPEST = 2
-
-/** As many as a 4K screen has. */
-const MOST_PIXELS = 3840 * 2160
-
-/**
- * How many pixels to draw for each CSS pixel, on a screen that has so many. More
- * than two can't be told apart, and a lower quality asks for fewer.
- */
-export const pixelRatioFor = (
-  { width, height }: WindowSize,
-  screen: number,
-  most = SHARPEST,
-) => Math.min(screen, most, Math.sqrt(MOST_PIXELS / (width * height)))
 
 /** A picture of the game that was drawn. */
 export type Picture = Readonly<{

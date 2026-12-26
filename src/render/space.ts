@@ -1,4 +1,4 @@
-import { CONFIG } from "@/src/sim/config"
+import { UNITS_PER_TILE } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
 
 /*
@@ -12,7 +12,7 @@ export type SpacePoint = Readonly<{ x: number; y: number; z: number }>
 export const toSpace = (
   { x, y }: Point,
   height = 0,
-  config = CONFIG,
+  config: Readonly<{ unitsPerTile: number }> = { unitsPerTile: UNITS_PER_TILE },
 ): SpacePoint => ({
   x: x / config.unitsPerTile,
   y: height,

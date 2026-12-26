@@ -1,4 +1,4 @@
-import type { Locale } from "../words"
+import type { Locale } from "@/src/shared/ui/locale"
 import type { Hands } from "./hands"
 import { RAID_WORDS } from "./raidWords"
 import "./raid.css"

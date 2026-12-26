@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react"
-import type { Controls } from "@/src/session/controls"
+import type { MenuControls } from "@/src/session/devices"
 import { MUSIC_SETTINGS, type MusicSetting } from "@/src/session/memory"
 import { FullScreen } from "./FullScreen"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
-import type { MenuId, Words } from "./words"
+import type { MenuWordId, MenuWords } from "@/src/shared/ui/menuWords"
 
 /** What the menu over a game can do. */
 export type GameMenuOptions = Readonly<{
@@ -25,14 +25,14 @@ export type GameMenuOptions = Readonly<{
 
 const MUSIC_WORDS = {
   ...{ on: "musicOn", quiet: "musicQuiet", off: "musicOff" },
-} as const satisfies Record<MusicSetting, MenuId>
+} as const satisfies Record<MusicSetting, MenuWordId>
 
 /** Says how loud the music is, and goes on to the next choice when pressed. */
 const MusicButton = ({
   words,
   music: { setting, set },
 }: Readonly<{
-  words: Words
+  words: MenuWords
   music: NonNullable<GameMenuOptions["music"]>
 }>) => {
   const [now, setNow] = useState(setting)
@@ -54,7 +54,7 @@ const MusicButton = ({
  */
 export const useGameMenu = (
   menu: GameMenuOptions | undefined,
-  { watchPresses }: Controls,
+  { watchPresses }: MenuControls,
   canOpen: boolean,
 ) => {
   const [isOpen, setIsOpen] = useState(false)
@@ -91,8 +91,8 @@ export const useGameMenu = (
 }
 
 type GameMenuProps = Readonly<{
-  words: Words
-  controls: Controls
+  words: MenuWords
+  controls: MenuControls
   menu: GameMenuOptions
   isLost: boolean
   onClose: () => void

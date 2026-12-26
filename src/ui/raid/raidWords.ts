@@ -1,4 +1,4 @@
-import type { Locale } from "../words"
+import type { Locale } from "@/src/shared/ui/locale"
 import type { AnyArm } from "./hands"
 
 /* All that is written where one goes out, besides what the yard has: see yard/yardWords.ts. */

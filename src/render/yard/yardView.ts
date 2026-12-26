@@ -8,7 +8,7 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three"
-import { CONFIG } from "@/src/sim/config"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/sim/yard/input"
 import { RAID_YARD } from "@/src/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
@@ -24,7 +24,7 @@ import { YARD } from "@/src/sim/yard/numbers"
 import type { Fighter, Yard } from "@/src/sim/yard/state"
 import type { ScreenPoint } from "../camera"
 import { createFinish, EXPOSURE } from "../finish"
-import { pixelRatioFor } from "../gameView"
+import { pixelRatioFor } from "../quality"
 import { paintSome } from "../patterns"
 import {
   createQualityWatch,
@@ -75,7 +75,7 @@ const APART = 170
 /** The muzzle's light, and how quickly it is gone, in seconds. */
 const MUZZLE = { bright: 15, fades: 0.06 }
 
-const STEPS = CONFIG.stepsPerSecond
+const STEPS = STEPS_PER_SECOND
 /** The inn's door in the town. */
 const HOME = { x: 92, y: 1, z: 78 }
 /** So long a town may be built in each picture, in ms. */

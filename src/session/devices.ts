@@ -86,3 +86,6 @@ export type Presses = Readonly<{
    */
   watchPresses: (listener: (action: Action) => void) => () => void
 }>
+
+/** What a menu over a game is worked with. */
+export type MenuControls = InputSource & Presses
