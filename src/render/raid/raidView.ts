@@ -1,5 +1,5 @@
 import type { Object3D } from "three"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 import { turned, wayOf } from "@/src/sim/yard/geometry"
 import type { Arena } from "@/src/sim/yard/arena"
 import { createFades } from "./fades"

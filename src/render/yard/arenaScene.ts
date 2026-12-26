@@ -8,7 +8,7 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import type { Rect } from "@/src/sim/world"
+import type { Rect } from "@/src/shared/sim/places"
 import type { DrawnArena, ThingKind } from "@/src/sim/yard/arena"
 import { lump } from "../bodies"
 import { readyMesh, SHADED } from "../readyMesh"

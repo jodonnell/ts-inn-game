@@ -10,7 +10,7 @@ import {
   type Material,
   type Object3D,
 } from "three"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 import { TURN } from "@/src/sim/yard/geometry"
 import { houseAt } from "@/src/sim/raid/ground"
 import { RAID } from "@/src/sim/raid/numbers"

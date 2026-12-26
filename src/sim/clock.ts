@@ -1,8 +1,9 @@
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { CONFIG, type Config } from "./config"
 import type { GameState } from "./state"
 
+export { MINUTES_PER_DAY }
 export const MINUTES_PER_HOUR = 60
-export const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 
 /** In order, from the day the game starts on. */
 const WEEKDAYS = [

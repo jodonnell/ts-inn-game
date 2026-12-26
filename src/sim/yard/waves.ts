@@ -1,5 +1,5 @@
 import type { Inputs } from "../input"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Arena, Wave } from "./arena"
 import { chance } from "./chance"
 import { firstYard } from "./create"

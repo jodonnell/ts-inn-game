@@ -1,4 +1,4 @@
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import { isUp } from "../yard/fighters"
 import type { Yard } from "../yard/state"
 import { inHand } from "./arms"

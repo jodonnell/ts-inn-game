@@ -1,5 +1,6 @@
 import type { FoundId, Rounds } from "../raid/kit"
-import type { Place, Point } from "../world"
+import type { Place } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind } from "../yard/state"
 import type { MealId, WareId } from "./gives"
 import type { HeardId, LineId } from "./lines"

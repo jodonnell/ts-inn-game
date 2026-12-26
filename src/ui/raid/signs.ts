@@ -1,6 +1,6 @@
 import type { SpacePoint } from "@/src/render/space"
 import type { Heard } from "@/src/sim/raid/hearing"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Foe } from "@/src/sim/yard/state"
 
 /* What tells of those who are about: marks for who is only heard, and signs over the others. */

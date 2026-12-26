@@ -1,5 +1,5 @@
 import { isUnaware } from "../raid/moods"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "../yard/arena"
 import { isUp } from "../yard/fighters"
 import { isHarmful } from "../yard/foes"

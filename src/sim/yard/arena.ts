@@ -1,6 +1,6 @@
 import { arenasOf } from "../town/arenas"
 import { TOWN } from "../town/theMap"
-import type { Point, Rect } from "../world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import { townOn } from "../town/map/town"
 import type { FoeKind, Yard } from "./state"
 

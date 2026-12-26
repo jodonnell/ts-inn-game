@@ -1,4 +1,4 @@
-import type { Point, Rect } from "../world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import {
   TILE,
   type Building,

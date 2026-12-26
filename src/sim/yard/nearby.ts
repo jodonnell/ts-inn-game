@@ -1,4 +1,4 @@
-import type { Rect } from "../world"
+import type { Rect } from "@/src/shared/sim/places"
 
 /*
  * What stands near a place, without going through all that there is: a town has a thousand

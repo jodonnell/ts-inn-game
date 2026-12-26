@@ -1,8 +1,9 @@
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+
 /* The clock of the inn, its days and nights. */
 
 export const CLOCK = {
-  /** The rules run in fixed steps, and all time is counted in them. */
-  stepsPerSecond: 20,
+  stepsPerSecond: STEPS_PER_SECOND,
   /**
    * When the day begins for guests, in minutes after midnight: after the last of
    * them go to bed, and before the first get up. Until then it is still the day

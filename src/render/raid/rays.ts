@@ -1,4 +1,4 @@
-import type { Point, Rect } from "@/src/sim/world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import { blindsNear, type Ground } from "@/src/sim/raid/ground"
 
 /*

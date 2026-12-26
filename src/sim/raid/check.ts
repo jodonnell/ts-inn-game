@@ -18,7 +18,7 @@ import {
   type Gear,
   type Kit,
 } from "./kit"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Mind } from "./state"
 
 /* Whether data from outside is something of a raid. */

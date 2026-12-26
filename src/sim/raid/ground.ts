@@ -1,4 +1,4 @@
-import type { Point, Rect } from "../world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 
 /*
  * What stands where one goes out, kept by where it is: a town has hundreds of things, and

@@ -1,7 +1,7 @@
 import { chance } from "../../yard/chance"
 import type { Arena } from "../../yard/arena"
 import { meets } from "../../yard/geometry"
-import type { Point, Rect } from "../../world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import { BARS } from "./bars"
 import { findsAmong, type Find } from "./finds"
 import { SIZE } from "./ground"

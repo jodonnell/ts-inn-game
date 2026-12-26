@@ -1,4 +1,4 @@
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { RAID } from "../raid/numbers"
 import { farBetween, meets, TURN, turned, wayOf, wayTo } from "./geometry"

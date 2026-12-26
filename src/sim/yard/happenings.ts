@@ -1,4 +1,4 @@
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Fighter, FoeKind, Shot, Yard } from "./state"
 
 /** Something in a fight to be seen and heard. Places are where it was. */

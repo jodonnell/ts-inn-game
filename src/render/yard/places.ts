@@ -1,4 +1,4 @@
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 
 /** Whoever is this far from where they were drawn is somewhere else. */
 const FAR = 6400

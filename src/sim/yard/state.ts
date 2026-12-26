@@ -1,4 +1,4 @@
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { FoundId, Gear } from "../raid/kit"
 import type { Mind } from "../raid/state"
 import type { ArenaId } from "./arena"

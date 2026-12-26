@@ -1,4 +1,4 @@
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 
 /** What somebody out there is at, who hasn't been after anybody from the start. */
 export type Mood =

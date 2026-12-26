@@ -1,4 +1,5 @@
-import { MINUTES_PER_DAY, timeOf } from "../clock"
+import { timeOf } from "../clock"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { CONFIG, type Config } from "../config"
 import { gameFrom, type LaterDayOptions } from "../laterDay"
 import { withKitchen } from "../tryingOut"

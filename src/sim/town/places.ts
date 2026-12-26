@@ -7,9 +7,9 @@ import {
   placeOf,
   roomAt,
   type Place,
-  type Rect,
   type World,
 } from "../world"
+import type { Rect } from "@/src/shared/sim/places"
 
 /* Where in the inn what has to do with the town is, worked out from what stands there. */
 

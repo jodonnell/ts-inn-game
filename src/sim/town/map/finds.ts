@@ -1,4 +1,4 @@
-import type { Point } from "../../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Piece, PlaceId, Side, ThingKind, TownThing } from "./kinds"
 import { isInPiece, placeAt } from "./places"
 

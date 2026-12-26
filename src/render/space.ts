@@ -1,5 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 
 /*
  * The inn in 3D, as three.js has it. One tile is one unit: x is the map's x

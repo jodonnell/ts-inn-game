@@ -1,4 +1,4 @@
-import type { TimeRange } from "./config"
+import type { TimeRange } from "@/src/shared/sim/pace"
 
 /*
  * Seeded random numbers (mulberry32). The generator is one whole number kept in

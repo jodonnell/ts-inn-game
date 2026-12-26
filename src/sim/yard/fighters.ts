@@ -1,6 +1,6 @@
 import type { PlayerInput } from "../input"
 import { stepHands } from "../raid/arms"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { chance } from "./chance"
 import { along, slide, wayOf, wayTo } from "./geometry"

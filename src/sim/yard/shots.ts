@@ -1,6 +1,6 @@
 import { isUnaware } from "../raid/moods"
 import { RAID } from "../raid/numbers"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { along, meets, meetsCircle, TURN, turned } from "./geometry"
 import type { Numbers } from "./numbers"

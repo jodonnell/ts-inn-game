@@ -1,4 +1,4 @@
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { farBetween, meets, wayTo } from "./geometry"
 import { nearby } from "./nearby"

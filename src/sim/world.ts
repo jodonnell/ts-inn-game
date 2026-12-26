@@ -1,3 +1,4 @@
+import type { Point, Rect } from "@/src/shared/sim/places"
 import type { PersonalityId } from "./config"
 import type { LooseBoard, Web } from "./disrepair"
 import type { CoffeeSpot, Seat } from "./seats"
@@ -9,8 +10,7 @@ import type { CoffeeSpot, Seat } from "./seats"
 
 type ByName<T> = Readonly<Record<string, T>>
 
-export type Point = Readonly<{ x: number; y: number }>
-export type Rect = Point & Readonly<{ width: number; height: number }>
+export type { Point, Rect }
 
 /**
  * A spot in the inn, in units. The inn is one map: which room a spot is in

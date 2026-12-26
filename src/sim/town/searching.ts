@@ -1,5 +1,5 @@
 import type { PlayerInput } from "../input"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import { isUp } from "../yard/fighters"
 import { isClear } from "../yard/paths"
 import type { Fighter } from "../yard/state"

@@ -1,9 +1,9 @@
+import { UNITS_PER_TILE } from "@/src/shared/sim/pace"
+
 /* How big things are, how players get about, and what they can reach. */
 
 export const PLAYERS = {
-  /** Places and sizes are in whole units. */
-  // 100 to a px, and 32 px to a tile
-  unitsPerTile: 3200,
+  unitsPerTile: UNITS_PER_TILE,
   /** How far a player walks in a step, in any direction. */
   // 120 px a second
   playerSpeed: 600,

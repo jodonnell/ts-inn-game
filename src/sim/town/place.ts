@@ -1,4 +1,4 @@
-import type { Point, Rect } from "../world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 
 /*
  * What a map of the town is: plain data, and nothing that runs. Whoever makes another one

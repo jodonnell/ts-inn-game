@@ -4,7 +4,7 @@ import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import slam from "@/assets/sfx/slam.wav"
 import type { Heard } from "@/src/render/town/life"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 
 /* What the town itself is heard by, besides a fight and what players do in it: see yardAudio.ts and townAudio.ts. */
 

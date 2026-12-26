@@ -1,6 +1,6 @@
 import { Howl } from "howler"
 import crickets from "@/assets/sfx/crickets.wav"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 import type { Happening } from "@/src/sim/yard/happenings"
 import { panOf } from "../raid/signs"
 import { RAID_NOISES, type RaidNoiseName } from "../raid/raidNoises"

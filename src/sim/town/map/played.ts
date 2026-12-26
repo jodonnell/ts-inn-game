@@ -1,5 +1,5 @@
 import type { Danger, LootId, TownMap, TownThing } from "../place"
-import type { Point } from "../../world"
+import type { Point } from "@/src/shared/sim/places"
 import { HOUSES } from "./houses"
 import type { Piece } from "./kinds"
 import { PLACES, placeAt } from "./places"

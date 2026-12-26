@@ -1,6 +1,7 @@
 import type { Inputs } from "../input"
 import { createGame, type GameState } from "../state"
-import type { Point, World } from "../world"
+import type { World } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import { chance } from "../yard/chance"
 import { firstYard } from "../yard/create"
 import { farBetween } from "../yard/geometry"

@@ -12,7 +12,7 @@ import {
   type Is,
 } from "../check/is"
 import { isGear, isMind } from "../raid/check"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import { NIGHTS } from "../town/map/town"
 import { ARENA_IDS, arenaOf } from "./arena"
 import { TURN } from "./geometry"

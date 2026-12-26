@@ -1,5 +1,4 @@
-/** From one time to just before another, or from so many minutes to so many. */
-export type TimeRange = Readonly<{ from: number; to: number }>
+export type { TimeRange } from "@/src/shared/sim/pace"
 
 /**
  * How far something is heard, in tiles, as for `earshot`, and which share of it

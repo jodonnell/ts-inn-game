@@ -3,7 +3,7 @@ import { arenaOf } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
 import type { Fighter, Yard } from "./state"
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 
 type Options = Readonly<{
   seed: number

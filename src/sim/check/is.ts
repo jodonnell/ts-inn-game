@@ -1,5 +1,4 @@
-import { MINUTES_PER_DAY } from "../clock"
-import type { TimeRange } from "../config"
+import { MINUTES_PER_DAY, type TimeRange } from "@/src/shared/sim/pace"
 
 /*
  * What data from outside is checked with: each says whether something is of a type.

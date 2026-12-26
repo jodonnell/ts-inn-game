@@ -1,4 +1,4 @@
-import type { Point } from "../world"
+import type { Point } from "@/src/shared/sim/places"
 import { hasRounds, NO_ROUNDS, roundsOf, type Rounds } from "../raid/kit"
 import { mindAt } from "../raid/minds"
 import { chance } from "../yard/chance"

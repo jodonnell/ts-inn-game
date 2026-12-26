@@ -22,7 +22,7 @@ import { meets, meetsCircle, TURN } from "@/src/sim/yard/geometry"
 import { YARD } from "@/src/sim/yard/numbers"
 import { flownTo } from "@/src/sim/yard/shots"
 import type { Foe, Shot, Yard } from "@/src/sim/yard/state"
-import type { Point as Spot } from "@/src/sim/world"
+import type { Point as Spot } from "@/src/shared/sim/places"
 import { lump } from "../bodies"
 import { flat } from "../shapes"
 

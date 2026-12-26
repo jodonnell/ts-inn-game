@@ -19,10 +19,9 @@ import {
   isInStreet,
   roomAt,
   type Place,
-  type Point,
-  type Rect,
   type World,
 } from "@/src/sim/world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
 import { YARD } from "@/src/sim/yard/numbers"
