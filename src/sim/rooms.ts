@@ -1720,7 +1720,8 @@ export const innPlanWith = (
         reservedOn: 0,
       }),
       "room-2": guestRoom(2, {
-        sleepers: [{ personality: "ordinary", cameOn: -1, checksOut: 3 }],
+        // Until Sunday, for one at least to check out then
+        sleepers: [{ personality: "ordinary", cameOn: -1, checksOut: 2 }],
       }),
       "room-3": guestRoom(3, {
         sleepers: [{ personality: "hurried", cameOn: -1, checksOut: 1 }],

@@ -293,6 +293,11 @@ export const GUESTS = {
       nights: { from: 1, to: 3 },
     },
     /**
+     * How many guests leave each day, as far as those who move in can see to it, and on a
+     * Sunday with so many rooms taken: see leavingDay.ts.
+     */
+    leaving: { atLeast: 1, fullFrom: 5, ofFull: 2 },
+    /**
      * How many in a hundred of those who come by with the sign out front switched off are
      * desperate enough to come in: see vacancy.ts.
      */
