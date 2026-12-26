@@ -7,6 +7,7 @@ import type { Controls } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
+import { createYardAudio } from "./yardAudio"
 
 type YardOptions = Readonly<{
   game: Game
@@ -32,6 +33,7 @@ export const showYard = ({
   const pictures = createPictures<YardPicture>()
   const { classList } = document.documentElement
   let isByStick = false
+  let audio: ReturnType<typeof createYardAudio> | null = null
   const view: YardScreen | null = createYardView({
     ...{ playerId, container, getFrame: game.getFrame },
     ...{ live: fight.live, aimsBy: fight.aimsBy, stillHere: game.stillHere },
@@ -40,8 +42,14 @@ export const showYard = ({
       if (next !== isByStick) classList.toggle(BY_STICK, (isByStick = next))
       pictures.show(picture)
     },
+    onHappening(what) {
+      const own = game.getFrame().current.yard?.fighters[playerId]
+      if (own) audio?.hear(what, own)
+    },
   })
+  // A fight that can't be drawn isn't heard either.
   if (!view) return null
+  audio = createYardAudio({ playerId })
   classList.add(AIMS)
   const stop = fight.begin({
     aimAt: view.aimAt,
@@ -52,8 +60,10 @@ export const showYard = ({
   })
   return {
     playing: { playerId, pictures, controls },
+    setQuiet: audio.setQuiet,
     dispose() {
       stop()
+      audio?.dispose()
       classList.remove(AIMS, BY_STICK)
       view.dispose()
     },

@@ -186,11 +186,12 @@ const showFight = ({
     onOpen(isOpen: boolean) {
       gate.shut(isOpen)
       if (!isAlone || hasEnded) return
+      shown?.setQuiet(isOpen)
       if (isOpen) game.stop()
       else game.start()
     },
     music: undefined,
-    quiet: undefined,
+    quiet: () => shown?.setQuiet(true),
     end() {
       hasEnded = true
       game.stop()
