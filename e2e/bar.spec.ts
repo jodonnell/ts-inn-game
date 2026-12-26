@@ -1,5 +1,12 @@
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type Drink, type GameState } from "@/src/sim/state"
+import type { Seat } from "@/src/sim/seats"
+import {
+  createGame,
+  type Drink,
+  type GameState,
+  type Townsperson,
+} from "@/src/sim/state"
 import { expect } from "@playwright/test"
 import { test } from "./helpers/drawing"
 import { momentAt, openEmptyPage, showInn } from "./helpers/innView"
@@ -62,6 +69,53 @@ test("an evening in the bar, from the orders to the washing up, makes no shader 
   ]
   for (const moment of moments) {
     await showInn(page, { ...calm, ...moment })
+    expect(await programs()).toBe(before)
+  }
+})
+
+test("a full bar of people from the town, who come, drink, sleep and go home, makes no shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await openEmptyPage(page)
+  const calm: GameState = {
+    ...momentAt(24 + 20, BEHIND),
+    ...{ innOwns: ["bar"], bar: { opensOn: 0 } },
+  }
+  const { step } = calm
+  await showInn(page, calm)
+  const before = await programs()
+
+  const { looks, regulars } = CONFIG.bar.town
+  const all = [
+    ...Array.from({ length: looks.to - looks.from }, (_, i) => looks.from + i),
+    ...Object.values(regulars).map(({ look }) => look),
+  ]
+  const seats = innWorld.barSeats!
+  /** As many of them as there are seats, all of whom do this. */
+  const full = (what: (seat: Seat) => Partial<Townsperson>): GameState => {
+    const people = seats.map((seat, i): Townsperson => ({
+      ...{ id: `town-1-${i + 1}`, look: all[i % all.length], since: step - 1 },
+      ...{ place: seat.down, does: "sits", bar: { day: 1, most: 3 } },
+      ...what(seat),
+    }))
+    const town = { random: 1, day: 1, came: people.length, next: 0, word: 1 }
+    return { ...calm, bar: { opensOn: 0, town: { ...town, people } } }
+  }
+  const sits = { day: 1, most: 3, had: 3 }
+  for (const moment of [
+    full(({ beside }) => ({ does: "comes", place: beside })),
+    full(({ id }) => ({
+      ...{ seat: id, says: { line: "waltOrders", since: step - 1 } },
+      bar: { ...sits, wants: "beer", since: step - 1 },
+    })),
+    full(({ id }) => ({ seat: id, bar: { ...sits, asleep: true } })),
+    full(({ beside }) => ({
+      ...{ does: "leaves", place: beside, tipsy: { voice: "loudly" } },
+      says: { line: "sings", since: step - 1 },
+    })),
+  ]) {
+    await showInn(page, moment)
     expect(await programs()).toBe(before)
   }
 })

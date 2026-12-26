@@ -112,6 +112,24 @@ export const drum = (moment: Moment): Stance => {
   }
 }
 
+/** Asleep, with their head on both arms, which lie on what is before them. */
+export const sleepAtBar = (moment: Moment): Stance => {
+  const breath = sway(moment, 0.2)
+  const calm = sitAtBar(moment)
+  const body = { ...calm.body, lean: 0.58 + 0.02 * breath, rise: -0.02 }
+  return {
+    ...calm,
+    arms: bothArms(
+      body,
+      (side) => ({ x: -signOf(side) * 0.05, y: 0.76, z: 0.36 }),
+      0.9,
+    ),
+    body,
+    head: { turn: 0.25, nod: 0.5, tilt: 0.3 },
+    face: { eyes: 0, brows: 0, worry: 0, smile: 0.3, open: 0.35 },
+  }
+}
+
 /** With their glass at their mouth. */
 export const sipAtBar = (moment: Moment): Stance => {
   const calm = sitAtBar(moment)
