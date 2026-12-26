@@ -40,11 +40,13 @@ const isHeldBy = (line: LineId) =>
   isOfStory(line) && (DIALOGUE[line].isStopped || DIALOGUE[line].isByPhone)
 
 /** Whether something of a story goes on right now, which can't be left out. */
-const isBusy = ({ stories, players, phone, guests }: GameState) =>
+const isBusy = ({ stories, players, phone, guests, wedding }: GameState) =>
   stories?.cast?.some(({ does }) => does !== "sits" && does !== "visits") ||
   players.some(({ talk }) => talk && isHeldBy(talk.line)) ||
   phone.rings !== undefined ||
-  guests.some(({ plan }) => plan === "comeIn")
+  guests.some(({ plan }) => plan === "comeIn") ||
+  // What it goes through is each done in one step, which mustn't be left out.
+  wedding !== null
 
 /** What it does before a step, by being beside whoever it is about. */
 const acted = (state: GameState, { picks, gives }: Bot): GameState => {
@@ -114,16 +116,17 @@ const played = (start: GameState, beat: BeatId, bot: Bot) => {
 
 /**
  * A story from its first beat to its last, each played in an inn of its own, by what was done
- * in those before it.
+ * in those before it, from `first` on if that has been already.
  */
 export const playedThrough = (
   story: string,
   bot: Bot,
   rooms: readonly string[] = [],
   players: Readonly<Record<string, Place>> = { ann: world.desk },
+  first: readonly PastBeat[] = [],
 ): Readonly<{ past: readonly PastBeat[]; states: readonly GameState[] }> => {
   const beats = STORY_BEATS.filter((each) => each.story === story)
-  let past: readonly PastBeat[] = []
+  let past = first
   let states: readonly GameState[] = []
   for (;;) {
     const next = beats.find((beat) =>
