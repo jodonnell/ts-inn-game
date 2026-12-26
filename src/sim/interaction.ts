@@ -210,10 +210,11 @@ const hooksFor = (
   state: GameState,
   player: Player,
   config: Config,
-) =>
-  Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
-    const isHere = keySlot.room === roomAt(world, player.place)
-    const tap = isHere ? hookTapAt(state, room, player) : null
+) => {
+  const here = roomAt(world, player.place)
+  return Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
+    if (keySlot.room !== here) return []
+    const tap = hookTapAt(state, room, player)
     const isKept =
       ((isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
         (isBooked(state, room) && !isBookedGuestHere(state))) &&
@@ -226,6 +227,7 @@ const hooksFor = (
         !canBeGiven(world, state, room, config))
     return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
+}
 
 /**
  * The guests that a tap would talk to. Who talks already can only give their
@@ -467,8 +469,11 @@ const tapTarget = (
   if (thing) return { kind: "pickUp", id: thing.id }
   const { bin } = world.rooms[room]
   const bag = isEmpty ? takeOutTapOf(world, state, place, config) : null
-  const hasRoom = (kind: "linen" | "towels") =>
-    !isPushing && hasRoomFor(state, kind, player, config)
+  /** Those of these spots that they have a hand free for. Most rooms have none. */
+  const ifRoom = <T>(kind: "linen" | "towels", spots: readonly T[]) =>
+    spots.length > 0 && !isPushing && hasRoomFor(state, kind, player, config)
+      ? spots
+      : []
   // Of two at the same place, what is in hand goes first.
   const places = [
     ...all.flatMap((id) => [
@@ -479,8 +484,8 @@ const tapTarget = (
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...(isEmpty ? wardrobeToOpenIn(world, state, room) : []),
     ...(isEmpty ? wardrobeWithThing(world, state, room) : []),
-    ...(hasRoom("linen") ? toStripIn(world, state, room) : []),
-    ...(hasRoom("towels") ? usedOnRailIn(world, state, room) : []),
+    ...ifRoom("linen", toStripIn(world, state, room)),
+    ...ifRoom("towels", usedOnRailIn(world, state, room)),
     ...(isOpen && !isEmpty
       ? placesForLaundry(world, state, player, room, config)
       : []),

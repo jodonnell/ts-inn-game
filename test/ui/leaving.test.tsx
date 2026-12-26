@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import "../render/ownArrays"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, render, screen } from "@testing-library/react"
 import { createGameView } from "@/src/render/gameView"

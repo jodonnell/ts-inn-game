@@ -28,6 +28,7 @@ import {
 } from "@/src/session/room"
 import { createFakeChannels } from "./net/fakeChannel"
 import { createFakeNetwork } from "./net/fakeNetwork"
+import "./render/ownArrays"
 import { FakeRenderer } from "./render/fakeRenderer"
 import { Howl, Howler, resetHowler } from "./ui/fakeHowler"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"

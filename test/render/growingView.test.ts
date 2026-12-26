@@ -13,6 +13,7 @@ import {
   wing,
 } from "../sim/grownInn"
 import { FakeRenderer } from "./fakeRenderer"
+import "./ownArrays"
 import { still } from "./still"
 
 vi.mock("three", async (original) => ({

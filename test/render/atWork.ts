@@ -18,6 +18,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { GameState } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import { findRoom, type Place, type Rect, type World } from "@/src/sim/world"
+import { finderIn } from "./finding"
 import { still } from "./still"
 
 /*
@@ -62,20 +63,11 @@ export const standsFor = (
 export const createStage = (world: World) => {
   let inn: InnScene | undefined
   let step = 0
-  const found = new Map<string, Object3D>()
-  const isIn = (scene: Object3D, thing: Object3D | null): boolean =>
-    thing === scene || (thing !== null && isIn(scene, thing.parent))
-  /** Looks through the whole inn only for what it hasn't found before. */
-  const named = (name: string) => {
-    const { scene } = inn!
-    const known = found.get(name)
-    if (known?.name === name && isIn(scene, known)) return known
-    const thing = scene.getObjectByName(name)!
-    found.set(name, thing)
-    return thing
-  }
+  let find: ReturnType<typeof finderIn> | undefined
+  const named = <T extends Object3D>(name: string): T =>
+    (find ??= finderIn(inn!.scene))<T>(name)
   const boneOf = (id: string, name: (typeof JOINTS)[number]) => {
-    const mesh = named(id) as SkinnedMesh
+    const mesh = named<SkinnedMesh>(id)
     return mesh.skeleton.bones[JOINTS.indexOf(name)]
   }
   return {
@@ -111,7 +103,7 @@ export const createStage = (world: World) => {
     cornersOf(id: string) {
       const joints = ["body", "head"] as const
       const own = new Set(joints.map((name) => JOINTS.indexOf(name)))
-      const mesh = named(id) as SkinnedMesh
+      const mesh = named<SkinnedMesh>(id)
       mesh.updateWorldMatrix(true, false)
       mesh.updateMatrixWorld(true)
       const { position, skinIndex, skinWeight } = mesh.geometry.attributes

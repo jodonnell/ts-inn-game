@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Box3, Vector3, type SkinnedMesh } from "three"
+import { Vector3, type SkinnedMesh } from "three"
 import { deedOf } from "@/src/render/doing"
 import { JOINTS } from "@/src/render/figures"
 import { createInnScene } from "@/src/render/innScene"
@@ -11,6 +11,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { MACHINE, wanting } from "../sim/coffeeTime"
 import { EAGER, guestIn, NEVER, untilSo } from "../sim/downstairs"
 import { HOUR } from "../sim/saturday"
+import { boxAround, finderIn } from "./finding"
 import { shownIn } from "./looking"
 import { still, newShapesIn } from "./still"
 
@@ -19,23 +20,22 @@ import { still, newShapesIn } from "./still"
  */
 
 const inn = createInnScene(world)
+const find = finderIn(inn.scene)
 afterAll(() => inn.dispose())
 const start = wanting(true, { players: { ann: world.desk } })
 const { id } = guestIn(start)
 const [cup, phone] = [`${id}: cup`, `${id}: phone`]
 
-const figure = () => inn.scene.getObjectByName(id) as SkinnedMesh
+const figure = () => find<SkinnedMesh>(id)
 const jointAt = (name: (typeof JOINTS)[number], y = 0, z = 0) =>
   figure().skeleton.bones[JOINTS.indexOf(name)].localToWorld(
     new Vector3(0, y, z),
   )
 const [, MOUTH, AHEAD] = onFace(0, FACE.mouth.up)
 const mouth = () => jointAt("head", MOUTH - BODY.neck, AHEAD)
-const cupBox = () =>
-  new Box3().setFromObject(inn.scene.getObjectByName(cup)!, true)
+const cupBox = () => boxAround(find(cup))
 const show = (previous: GameState, current: GameState, isCalm = false) => {
   inn.show({ previous, current, alpha: 0 }, "ann", isCalm)
-  inn.scene.updateMatrixWorld(true)
 }
 const forget = () => {
   const state = { ...start, guests: [] }
@@ -168,7 +168,6 @@ describe("the hand that holds it", () => {
       Array.from({ length: PICTURES }, (_, picture) => {
         const alpha = picture / PICTURES
         inn.show({ previous: states[i], current: state, alpha }, "ann")
-        inn.scene.updateMatrixWorld(true)
         const hand = jointAt("rightForearm", -BODY.arm.lower)
         return { at: figure().worldToLocal(hand).clone(), state }
       }),
@@ -265,13 +264,7 @@ it("is held by who works on their laptop, and typed beside", () => {
   expect(names).toContain(`${id}: laptop, open`)
   const late = heights.slice(60)
   expect(Math.max(...late) - Math.min(...late)).toBeGreaterThan(0.003)
-  const [screen, held] = [
-    new Box3().setFromObject(
-      inn.scene.getObjectByName(`${id}: laptop, open`)!,
-      true,
-    ),
-    cupBox(),
-  ]
+  const [screen, held] = [boxAround(find(`${id}: laptop, open`)), cupBox()]
   expect(held.intersectsBox(screen)).toBe(false)
 })
 
