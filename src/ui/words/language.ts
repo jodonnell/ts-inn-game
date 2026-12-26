@@ -243,7 +243,8 @@ export type KitchenId =
 
 /** What is said in the shop besides its things. */
 export type ShopId =
-  "title" | "have" | "yours" | "takeBack" | "previous" | "next"
+  // Over the wood and metal that there is
+  "stock" | "title" | "have" | "yours" | "takeBack" | "previous" | "next"
 
 /** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
 export type TextId = "sick"

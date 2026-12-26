@@ -81,7 +81,7 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
 - [x] 3.1 **Repairs cost wood and metal** besides money, and the shop says which of them is missing. Two players who buy at the same moment
       pay once.
 - [x] 3.2 **Sell what is left over** in the shop, on the shelf of the inn: all that no repair needs, at one press.
-- [ ] 3.3 **How much there is** shows in the cellar and in the shop, and nowhere else. In English and Spanish.
+- [x] 3.3 **How much there is** shows in the cellar and in the shop, and nowhere else. In English and Spanish.
 
 ### 4 The door behind it
 

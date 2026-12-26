@@ -543,6 +543,17 @@
   stroke-width: 8px;
 }
 
+/* What the junk in the cellar has given, under the plaque */
+.stock {
+  position: absolute;
+  top: calc(1.25rem + var(--plaque) * 0.8);
+  left: 0.75rem;
+  width: var(--plaque);
+  margin: 0;
+  padding: 0.35em 0.6em 0.4em;
+  text-align: center;
+}
+
 /* It hangs from its top. Where nothing may move, it only hangs askew. */
 .clock .bell {
   transform-box: fill-box;
@@ -931,6 +942,11 @@
   font-size: 0.9em;
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+
+/* Under what the cellar has given, which is there first */
+.hud:has(.stock) .news {
+  top: calc(3.75rem + var(--plaque) * 0.8 / 0.9);
 }
 
 /* Under the menu's button, on the side that the plaque leaves free */

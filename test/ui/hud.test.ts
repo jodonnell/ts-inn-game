@@ -1855,6 +1855,27 @@ describe("the news that the cellar is open", () => {
   })
 })
 
+describe("how much wood and metal there is", () => {
+  const cellar = innWorld.rooms[innWorld.cellar!]
+  const [piece] = cellar.junk!
+  const state = gameWith(
+    { ann: { place: cellar.markers.entrance }, bob: { place: IN_LOBBY } },
+    { junk: { [piece.id]: "gone" } },
+  )
+
+  it("is seen by who is down in the cellar, and by nobody else", () => {
+    const { wood, metal } = CONFIG.cellar.junk[piece.kind]
+    expect(hudFor(state, "ann")?.stock).toEqual({ wood, metal })
+    expect(hudFor(state, "bob")?.stock).toBeNull()
+  })
+
+  it("isn't seen by who has fallen asleep there", () => {
+    const [ann, ...others] = state.players
+    const asleep = { ...state, players: [{ ...ann, inBed: 1 }, ...others] }
+    expect(hudFor(asleep, "ann")?.stock).toBeNull()
+  })
+})
+
 describe("the note with who wants what for breakfast", () => {
   const kitchen = innWorld.rooms[innWorld.kitchen!].markers.entrance
   const places = { ann: { place: IN_HALLWAY }, bob: { place: kitchen } }

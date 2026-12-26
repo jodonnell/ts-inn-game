@@ -21,6 +21,7 @@ import { WARE_PICTURES } from "@/src/ui/shopPictures"
 import { createWords, type Locale } from "@/src/ui/words"
 import { DUG } from "../sim/dug"
 import { grownInn as GROWN, WING } from "../sim/grownInn"
+import { at, DAY, HOUR } from "../sim/saturday"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 const { price } = CONFIG.shop.runningShoes
@@ -592,11 +593,14 @@ describe("the shop over the game", () => {
   })
 
   describe("with wood and metal that no repair needs", () => {
+    const { opensOn } = CONFIG.cellar
+    const on = (day: number, state: GameState) =>
+      at(state, day * DAY + 22 * HOUR)
     const dug = (left: Stock): GameState => {
       const start = { ...game(0), junk: DUG }
       const all = stockOf(innWorld, start, CONFIG)
       const [wood, metal] = [all.wood - left.wood, all.metal - left.metal]
-      return { ...start, junkSpent: { wood, metal, paid: 0 } }
+      return on(opensOn, { ...start, junkSpent: { wood, metal, paid: 0 } })
     }
     const needed = CONFIG.cellar.repairs.reduce((sum, { wood, metal }) => ({
       ...{ wood: sum.wood + wood, metal: sum.metal + metal },
@@ -619,6 +623,22 @@ describe("the shop over the game", () => {
       )
       fireEvent.click(sale()!)
       expect(await show(dug(some))).toBe("sellJunk")
+    })
+
+    it.each([
+      ["en", `From the cellar${some.wood} wood and ${some.metal} metal`],
+      ["es", `Del sótano${some.wood} de madera y ${some.metal} de metal`],
+    ] as const)("is counted under the money: %s", async (locale, text) => {
+      await mount(dug(some), locale)
+      expect(document.querySelector(".takings")!.textContent).toContain(text)
+    })
+
+    it("isn't counted while the cellar is shut, nor once there is no more", () => {
+      const seen = (state: GameState) =>
+        shopFor(innWorld, state, state.players[0], CONFIG)!.stock
+      expect(seen(on(opensOn - 1, game(0)))).toBeNull()
+      expect(seen(on(opensOn, game(0)))).toEqual({ wood: 0, metal: 0 })
+      expect(seen(dug({ wood: 0, metal: 0 }))).toBeNull()
     })
 
     it("isn't there with nothing to sell, and is no news of something to buy", async () => {

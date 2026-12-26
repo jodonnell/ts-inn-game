@@ -1343,6 +1343,7 @@ export const en: Language = {
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },
     takeBack: "Take back",
+    stock: "From the cellar",
     ...{ previous: "Previous page", next: "Next page" },
   },
   shelf: {

@@ -1394,6 +1394,7 @@ export const es: Language = {
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
     takeBack: "Anular",
+    stock: "Del sótano",
     ...{ previous: "Página anterior", next: "Página siguiente" },
   },
   shelf: {

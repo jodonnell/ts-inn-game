@@ -239,7 +239,7 @@ type ShopProps = Readonly<{
 
 /** What can be bought before the night, on the same sign as the report. */
 export const Shop = ({
-  shop: { money, shelves, leaves, canClose },
+  shop: { money, stock, shelves, leaves, canClose },
   words,
   controls,
 }: ShopProps) => {
@@ -260,7 +260,15 @@ export const Shop = ({
       }
       {...{ canClose, controls }}
     >
-      <Takings label={words.shop("have")} amount={words.money(money)} />
+      <Takings
+        label={words.shop("have")}
+        amount={words.money(money)}
+        under={
+          stock
+            ? { label: words.shop("stock"), amount: words.stock(stock) }
+            : undefined
+        }
+      />
       <div className="paper">
         {leaves[leaf].items.map((item) => (
           <Item

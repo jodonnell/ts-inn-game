@@ -129,6 +129,7 @@ export const GameHud = ({
           words={words}
         />
       )}
+      {hud.stock && <p className="stock note">{words.stock(hud.stock)}</p>}
       {/* Under the report too, for the focus to go back to it. */}
       {(canOpen || isOpen || (menu && isReading)) && (
         <button

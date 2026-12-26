@@ -316,6 +316,22 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "0 wood and 0 metal"],
+    ["es", "0 de madera y 0 de metal"],
+  ] as const)(
+    "has a note in the cellar with the wood and metal there is: %s",
+    async (locale, text) => {
+      const { entrance } = innWorld.rooms[innWorld.cellar!].markers
+      const down = gameWith({ ann: { place: entrance } })
+      await mount(down, locale)
+      const note = () => document.querySelector(".stock")
+      expect(note()!.textContent).toBe(text)
+      await show(gameWith({ ann: { place: IN_HALLWAY } }))
+      expect(note()).toBeNull()
+    },
+  )
+
+  it.each([
     ["en", ["07:15", "Room 3", "toast and eggs"], "late"],
     ["es", ["07:15", "Habitación 3", "tostadas y huevos"], "tarde"],
   ] as const)(

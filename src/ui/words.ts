@@ -231,6 +231,12 @@ export const createWords = (locale: Locale) => {
         ? i18n.t("aboutRepairWith", { stock: listOf(list) })
         : i18n.t("aboutRepair")
     },
+    /** All there is of both. */
+    stock: ({ wood, metal }: Stock) =>
+      listOf([
+        i18n.t("stock.wood", { amount: wood }),
+        i18n.t("stock.metal", { amount: metal }),
+      ]),
     aboutSale: (sells: Stock) =>
       i18n.t("aboutSale", { stock: listOf(stockIn(sells)) }),
     /** How much more something in the shop takes: money, wood and metal. */

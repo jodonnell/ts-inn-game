@@ -64,6 +64,17 @@ export const stockOf = (
   return { wood: inAll("wood") - wood, metal: inAll("metal") - metal }
 }
 
+/** Whether there is any wood or metal, or still something that gives some. */
+export const isAnyLeft = (
+  world: World,
+  state: Pick<GameState, "junk" | "junkSpent">,
+  config: Config,
+): boolean => {
+  const { wood, metal } = stockOf(world, state, config)
+  const isGone = (id: string) => state.junk[id] === "gone"
+  return wood + metal > 0 || ![...junkOf(world).keys()].every(isGone)
+}
+
 /** What is kept once some of it is spent, or sold for this. */
 export const spend = (
   { junkSpent }: Pick<GameState, "junkSpent">,

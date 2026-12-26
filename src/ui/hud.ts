@@ -2,6 +2,7 @@ import { canGetUp } from "@/src/sim/bedtime"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import type { Frame } from "@/src/render/frame"
 import { isBellRung, stuckRingOf } from "@/src/sim/bell"
+import { stockOf, type Stock } from "@/src/sim/junk"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -118,6 +119,8 @@ export type Hud = Readonly<{
   clock: Omit<Clock, "night"> | null
   /** All that guests have paid, less what has been spent. */
   money: number
+  /** What there is of wood and metal, for who is down in the cellar. */
+  stock: Stock | null
   /** The phone rings, or a guest has just rung the bell of the desk. */
   isBellShaking: boolean
   /** The opening scene, or null once play has begun. */
@@ -275,6 +278,8 @@ export const hudOf = (
   return {
     clock: scene ? null : clock,
     money: moneyOf(current),
+    stock:
+      map === world.cellar && !isInBed ? stockOf(world, current, config) : null,
     isBellShaking: current.phone.rings !== undefined,
     scene,
     shout: isShouting(current, config),

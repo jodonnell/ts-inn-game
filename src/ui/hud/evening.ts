@@ -29,6 +29,8 @@ import {
   type Clock,
 } from "@/src/sim/clock"
 import { cleanerPayOn, cleanersIn, hirePayOn } from "@/src/sim/hiring"
+import { isCellarOpen } from "@/src/sim/cellar"
+import { isAnyLeft, stockOf, type Stock } from "@/src/sim/junk"
 import type { CleanerId, Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
@@ -177,6 +179,8 @@ export type ItemHud = Shown<Ware> &
 
 export type ShopHud = Readonly<{
   money: number
+  /** What there is of wood and metal, while the cellar is open and not all used up. */
+  stock: Stock | null
   shelves: readonly Readonly<{
     id: ShelfId
     /** Its first page among all of them, and how many it has. */
@@ -229,6 +233,10 @@ export const shopFor = (
   })
   return {
     ...{ money, shelves, canClose },
+    stock:
+      isCellarOpen(state, config) && isAnyLeft(world, state, config)
+        ? stockOf(world, state, config)
+        : null,
     leaves: leaves.map(({ shelf, wares }) => ({
       ...{ shelf, items: wares.map(itemOf) },
     })),
