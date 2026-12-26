@@ -129,8 +129,8 @@ const stand = (
   guest: Guest,
   config: Config,
 ): Guest => {
-  const { answer, kept: _, ...others } = guest
-  void _
+  const { answer, kept: _, promisedKey: __, ...others } = guest
+  void [_, __]
   // Whatever they were told, it isn't the key of a room.
   const isAnswered = answer !== undefined && answer !== "none"
   const hasStood = guest.unanswered >= config.earlyGuest.standsSteps

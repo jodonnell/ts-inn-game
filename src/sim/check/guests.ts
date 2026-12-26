@@ -500,6 +500,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         ...{ none: 0, given: 0, told: 0, letDown: 0 },
       }),
     ),
+    promisedKey: maybe(isStep),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
     says: maybe(isSaidOf),
     toTell: maybe(isStoryLine),

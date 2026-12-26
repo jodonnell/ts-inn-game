@@ -165,7 +165,7 @@
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes. **Settled 2026-12-21: doors in low walls are drawn at their full height, in a full frame. While one is shut and hides someone, or something on the floor, it is seen through; while it is open, only its frame is.**
-- (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse.
+- (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse. **Since 2026-12-26 also for what lies on the floor there: see "What lies behind the desk".**
 - (lobby 2) The guest in room 2 leaves after 3.6 seconds, up from 3, as the way to the keys is longer. Two still just make it, with 0.15 to 0.4 seconds to spare, and one alone just doesn't. Default: as tight as before. The numbers are in `docs/done/front-desk-plan.md`.
 - (lobby 2) Several guests queue to the right of the bell, away from the hallway door. Default: so. The game still has one guest.
 - (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. It only rings in the opening scene, when nobody is there. Default: so.
@@ -2978,3 +2978,36 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - The hint at the stove says that guests wait longer, but only screen readers tell hints. So a note in the corner says it
   for six seconds, to everybody, each time somebody has put wood on. Not on a freezing evening, when guests speak of
   the fire themselves. Should it stop after the first few times? That would have to be kept in a save. Default: each time.
+
+## Whose key it is at the desk
+
+- With several who wait, the key in hand is for who was promised one, wherever the player stands, and of several for who was
+  told first. Who glows is who gets it. Default: so.
+- A player still chooses by standing right before somebody else who was promised one, which is within a quarter of a tile of
+  them, or by talking to them. Default: so.
+- Who hasn't been told yes gets no key that somebody else at the desk was promised, not even if a player stands before them or
+  talks to them: E is then for the other. It takes a yes to them first. Default: so. Only who sits in the lobby since the early
+  morning gets it at their seat all the same, as nobody goes there by mistake.
+- While nobody was promised any, it is for whomever the player goes to, as before. Default: so.
+- Who booked or reserved a certain room, was sold one, or was told that the room booked twice is theirs, comes first for that one,
+  whoever was told before them. Another key they get only if nobody else wants it, or the player turns to them. Default: so.
+- Who complains is promised a key by "I'll find you another room.", and not by being told that theirs is seen to. If they hear
+  that later, the promise is off. Default: so.
+- With several keys on the ring, each gets their own room first, and then one that nobody else there has booked. Default: so.
+- Two players who press in the same step, both for who was told first: one gives the key, and the other keeps theirs for the
+  next one, with another press. Default: so.
+- A game saved before doesn't say who was told first, so there it is who has been kept waiting longest. Default: so.
+- Those of the stories who come to the desk without being guests, such as Dot, Helen and Mr. Jones, are talked to from all behind
+  it, as guests are, for as long as they have something to say. Default: so.
+
+## What lies behind the desk
+
+- While nobody waits at the desk, E there picks up what is in reach on the floor behind it, before eggs, letters and the card on
+  the desk. Somebody who passes by and can be talked to still comes first, as they have soon walked on. Default: so.
+- While somebody waits, it is picked up only by who stands right at it, within a quarter of a tile, and not also right before who
+  waits. Who has the key of a room in hand never picks it up then, and nobody does in a talk. Default: so, as a press that takes
+  litter when a guest is meant is worse.
+- That holds also while another player serves the only guest who waits: so a press that comes just too late for a guest takes
+  nothing. Default: so.
+- What lies on the desk or before it is still for who stands on the guests' side. Default: so.
+- Right at the keys and the manager's door it is as it was: what lies in reach comes first there, whoever waits. Default: so.

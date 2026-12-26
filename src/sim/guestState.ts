@@ -445,6 +445,12 @@ export type AtDesk = Readonly<{
    */
   answer?: "none" | "given" | "told" | "letDown"
   /**
+   * The step in which a player promised them the key of a room: the first who was told gets one
+   * first, see whoseKey.ts. It is missing before that, for who only waits for their own room to
+   * be seen to, once they set off for a room, and in saves from before it was kept.
+   */
+  promisedKey?: number
+  /**
    * How many steps they have been kept waiting at the desk, while nobody talked to
    * them: for a room, once they were answered, or with a complaint. They leave
    * after `keptWaitingMinutes`. It is missing before that, and again once they set
