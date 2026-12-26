@@ -43,7 +43,8 @@ export const stepRegulars = (
     config.stories.affair.after.regulars
   const today = todayOf(state, config)
   const at = today * MINUTES_PER_DAY + comes
-  const before = timeOf({ ...state, step: state.step - 1 }, config)
+  const { step, playFrom } = state
+  const before = timeOf({ step: step - 1, playFrom }, config)
   if (before >= at || timeOf(state, config) < at) return state
   const over = affairOverOn(state)
   if (

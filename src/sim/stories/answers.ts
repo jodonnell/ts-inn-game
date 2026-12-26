@@ -58,11 +58,13 @@ export const stepAsking = (
     return now?.line === talk.line && now.since === talk.since ? [] : [talk]
   })
   const guests = state.guests.map((guest) => {
-    const { toTell, ...others } = guest
     const isOver = told.some(
-      (talk) => talk.guest === guest.id && talk.line === toTell,
+      (talk) => talk.guest === guest.id && talk.line === guest.toTell,
     )
-    return isOver ? others : guest
+    if (!isOver) return guest
+    const { toTell: _, ...others } = guest
+    void _
+    return others
   })
   const isSame =
     players.every((each, i) => each === state.players[i]) &&

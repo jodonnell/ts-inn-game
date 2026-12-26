@@ -48,6 +48,8 @@ export const withDeed = <T extends Has>(
     ? state
     : withBeat(state, id, (beat) => ({ ...beat, did: [...beat.did, deed] }))
 
-/** The state in which a beat is over, and another can follow it. */
+/** The state in which a beat is over, if it was under way, and another can follow it. */
 export const endBeat = <T extends Has>(state: T, id: BeatId): T =>
-  withBeat(state, id, (beat) => ({ ...beat, over: true }))
+  underWay(state, id)
+    ? withBeat(state, id, (beat) => ({ ...beat, over: true }))
+    : state

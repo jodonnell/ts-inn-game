@@ -323,7 +323,8 @@ const stepPell = (state: GameState, config: Config): GameState => {
   const minute = Math.floor(now) - today * MINUTES_PER_DAY
   const turn = Math.floor(now / pellRings)
   const before = Math.floor(
-    timeOf({ ...state, step: state.step - 1 }, config) / pellRings,
+    timeOf({ step: state.step - 1, playFrom: state.playFrom }, config) /
+      pellRings,
   )
   if (
     him?.plan !== "stay" ||
