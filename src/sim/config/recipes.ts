@@ -1,3 +1,5 @@
+import type { PersonalityId, TraitId } from "./guests"
+
 /*
  * All meals that guests can order, in the one table that everything about them goes by: what
  * each is made on and how, what it costs, and how it is put away if it burns. Times are in
@@ -13,12 +15,25 @@ type RecipeStep = Readonly<{ takes: number; burnsAfter: number | null }>
 /** One thing that is made. */
 export type Recipe = Readonly<{
   /** The kind of the piece of the kitchen that it is made on. */
-  madeOn: "toaster" | "cooker"
+  madeOn: "toaster" | "cooker" | "juicer"
+  /** What has to be bought for it: see menu.ts. What has none is made from the first. */
+  onMenu: "juice" | null
+  /** When it is had. */
+  meal: "breakfast"
+  /** Who loves it, and orders it far more often than anything else. */
+  lovedBy: readonly (PersonalityId | TraitId)[]
+  /**
+   * It is begun with a tap, or made by holding for so many steps of work, by all who do. Both
+   * are done with empty hands.
+   */
+  begins: "tap" | Readonly<{ workSteps: number }>
   /**
    * Each goes on by itself for so long, and is then ready for somebody. If nobody comes, it
    * burns so long after that, or never. With more than one, a tap begins the next.
    */
   steps: readonly [RecipeStep, ...RecipeStep[]]
+  /** Whether it is had hot, and so gets cold on a tray. */
+  isHot: boolean
   /** What it is carried to the trash can in once it is burnt, by the id of that, if anything. */
   vessel: "pan" | null
   /** What it costs, on the bill of who gets it. */
@@ -30,22 +45,40 @@ export type Recipe = Readonly<{
 const ALL = {
   toast: {
     madeOn: "toaster",
+    ...{ onMenu: null, meal: "breakfast", lovedBy: [] },
+    begins: "tap",
     // 10 seconds. Then it pops up, and waits.
     steps: [{ takes: 16, burnsAfter: null }],
+    isHot: true,
     vessel: null,
     price: 15,
     eatenAtNight: 1,
   },
   eggs: {
     madeOn: "cooker",
+    ...{ onMenu: null, meal: "breakfast", lovedBy: [] },
+    begins: "tap",
     // 17 seconds and 12 more
     steps: [{ takes: 28, burnsAfter: 20 }],
+    isHot: true,
     vessel: "pan",
     price: 20,
     eatenAtNight: 1,
   },
+  juice: {
+    madeOn: "juicer",
+    ...{ onMenu: "juice", meal: "breakfast", lovedBy: ["hurried"] },
+    // 2 seconds, and the glass is full
+    begins: { workSteps: 40 },
+    steps: [{ takes: 0, burnsAfter: null }],
+    isHot: false,
+    vessel: null,
+    price: 8,
+    eatenAtNight: 0,
+  },
 } satisfies Readonly<Record<string, Recipe>>
+export type CourseId = keyof typeof ALL
 
 export const RECIPES = {
-  recipes: ALL as Readonly<Record<keyof typeof ALL, Recipe>>,
+  recipes: ALL as Readonly<Record<CourseId, Recipe>>,
 }

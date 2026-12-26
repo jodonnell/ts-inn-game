@@ -7,6 +7,7 @@ import { cartOnFloor, onCart } from "../cart"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { areHandsFull, hasKey, PAN, trayIdsOf, traysLeft } from "../cooking"
+import { hasOnMenu, MENU } from "../menu"
 import { COURSES } from "../recipes"
 import { isGood } from "../goods"
 import { bucketIdsOf } from "../buckets"
@@ -60,6 +61,7 @@ import type {
   GameState,
   Guest,
   Geyser,
+  Kitchen,
   Load,
   Power,
   Whereabouts,
@@ -886,6 +888,26 @@ const areTraysRight: Rule = (_, state, config) => {
 }
 
 /**
+ * All on the menu is bought after what it comes after, and for tomorrow at the latest. Only
+ * what is on it is made.
+ */
+const isMenuRight = (
+  kitchen: Kitchen,
+  today: number,
+  { menu, recipes }: Config,
+): boolean =>
+  MENU.every(
+    (id) =>
+      !hasOnMenu(kitchen, id) ||
+      (kitchen.menu![id]! <= today + 1 && hasOnMenu(kitchen, menu[id].after)),
+  ) &&
+  COURSES.every(
+    (course) =>
+      kitchen[course] === undefined ||
+      hasOnMenu(kitchen, recipes[course].onMenu),
+  )
+
+/**
  * Nobody is in the kitchen while it is shut, nor its door open. It is there once the inn
  * has bought it, and opens tomorrow at the latest. Nothing is made there before that, nor
  * since later than now.
@@ -903,7 +925,11 @@ const isKitchenRight: Rule = (world, state, config) => {
     (kitchen === null ||
       (world.kitchen !== undefined &&
         kitchen.opensOn <= today + 1 &&
-        [kitchen.toast, kitchen.eggs].every(
+        isMenuRight(kitchen, today, config) &&
+        [
+          kitchen.pressed && step,
+          ...COURSES.map((each) => kitchen[each]),
+        ].every(
           (since) =>
             since === undefined ||
             (since <= step && isKitchenOpen(state, config)),

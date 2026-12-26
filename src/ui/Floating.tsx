@@ -130,8 +130,8 @@ export const MARK_HEIGHTS: Readonly<
     junk: 0.9,
   },
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },
-  ...{ trays: 1.35, toaster: 1.4, cooker: 1.25 },
-  ...{ sink: 1.35, dishes: 1.35, rack: 1.5, trash: 0.95 },
+  ...{ juicer: 1.5, trays: 1.35, toaster: 1.4, cooker: 1.25 },
+  ...{ juice: 1.4, sink: 1.35, dishes: 1.35, rack: 1.5, trash: 0.95 },
   ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25, hideout: 1.2 },
 }
 

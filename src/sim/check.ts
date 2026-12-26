@@ -31,7 +31,9 @@ import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
 import { trayIdsOf } from "./cooking"
+import { MENU } from "./menu"
 import { perCourse } from "./recipes"
+import { stepsToPress } from "./kitchen"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
 import type {
@@ -203,6 +205,8 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         sink: maybe(whole(1, config.breakfast.trays)),
         work: maybe(whole(1, config.breakfast.washing.workSteps - 1)),
         rack: maybe(whole(1, config.breakfast.trays)),
+        menu: maybe(areOf(new Set(MENU), isDay)),
+        pressed: maybe(whole(1, stepsToPress(config) - 1)),
         gone: maybe(isFood),
         left: maybe(isFood),
       }),

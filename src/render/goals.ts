@@ -223,6 +223,7 @@ const SHAPES: Readonly<
   sink: (area) => join(FURNITURE.sink(area)),
   rack: (area) => join(FURNITURE.rack(area)),
   trash: (area) => join(FURNITURE.trash(area)),
+  juicer: (area) => join(FURNITURE.juicer(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   desk: (area) => join(FURNITURE.desk(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
@@ -284,6 +285,7 @@ const goalsIn = (world: World) =>
       ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
       ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
       ...{ rack: pieceOf("rack"), trash: pieceOf("trash") },
+      juicer: pieceOf("juicer"),
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       // For eggs, in the lobby

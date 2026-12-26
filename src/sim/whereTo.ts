@@ -146,15 +146,17 @@ const eatersIn = (
   ]
 }
 
-/** Whether anybody who still waits for breakfast could have what is on a tray as a part of it. */
-const isWanted = ({ guests }: GameState, tray: Tray): boolean =>
-  guests.some(
-    ({ breakfast }) =>
-      breakfast &&
-      COURSES.every(
-        (course) => !tray[course] || coursesOf(breakfast.what).includes(course),
-      ),
+/** All that is missing on a tray for somebody who waits for what is on it as a part of more. */
+const missingOn = ({ guests }: GameState, tray: Tray): readonly Course[] => {
+  const on = COURSES.filter((course) => tray[course] !== undefined)
+  const those = guests.flatMap(({ breakfast }) => {
+    const what = breakfast ? coursesOf(breakfast.what) : []
+    return on.every((course) => what.includes(course)) ? what : []
+  })
+  return COURSES.filter(
+    (course) => those.includes(course) && !on.includes(course),
   )
+}
 
 /**
  * Where in the kitchen a tray goes that nobody can be handed now: one that is clean to what
@@ -183,9 +185,8 @@ const inKitchen = (
     )
     return ready.length > 0 ? ready : pieceIn(world, room, "trays")
   }
-  return !tray.used && isWanted(state, tray)
-    ? to(lacks)
-    : pieceIn(world, room, "sink")
+  const missing = tray.used ? [] : missingOn(state, tray)
+  return missing.length > 0 ? to(missing) : pieceIn(world, room, "sink")
 }
 
 /**

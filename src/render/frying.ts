@@ -78,7 +78,7 @@ const puffsOver = (
 export const createFryingView = (
   { config, roomOf, materialOf, meshOf }: Stage,
   room: string,
-  at: Readonly<Record<Course, Vector3Like>>,
+  at: Readonly<Record<"toast" | "eggs", Vector3Like>>,
 ) => {
   const own = materialOf(room)
   const { group } = roomOf(room)

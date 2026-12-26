@@ -602,6 +602,9 @@ export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 /** Something that is made in the kitchen: see recipes.ts. */
 export type Course = keyof Config["recipes"]
 
+/** Something that is bought for the kitchen's menu: see menu.ts. */
+export type MenuId = keyof Config["menu"]
+
 /**
  * What a guest has ordered: one thing, or several on one tray. Toast and eggs were `both`
  * before there was more, and still are in saves from then.
@@ -1013,6 +1016,13 @@ export type Kitchen = Readonly<{
   work?: number
   /** How many stand on the rack beside it, washed up. It is missing while there are none. */
   rack?: number
+  /**
+   * What was bought for the menu, and as of which day guests can have it: see menu.ts. It
+   * is missing in kitchens that have only what is made from the first.
+   */
+  menu?: Readonly<Partial<Record<MenuId, number>>>
+  /** How many steps of work a glass of juice has had. It is missing while there are none. */
+  pressed?: number
   /**
    * What somebody has eaten in the night of what is for breakfast, and in the morning after
    * how much is left for that: see cheese.ts. They are missing if there is enough.

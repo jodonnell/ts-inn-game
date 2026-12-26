@@ -6,7 +6,8 @@ import { plungingIn } from "./erupting"
 import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
-import { DISHES } from "./kitchen"
+import { DISHES, PRESSING, stepsToPress } from "./kitchen"
+import { hasOnMenu } from "./menu"
 import { isRoofPuddle } from "./mud"
 import { freshPot } from "./pot"
 import { basinWithRing, RING_JOB, ringIn } from "./ring"
@@ -43,6 +44,7 @@ export type Job = Rect &
           | ("puddle" | "toilet" | "fire" | "douse" | "flue" | "fuses")
           | ("looseFuses" | "ring" | "web")
           | ("board" | "dishes" | "wash" | "bell")
+          | "juice"
           | "foam"
           | "junk"
           | "washer"
@@ -222,6 +224,24 @@ const dishesIn = (
   return [{ ...area, id: DISHES, type: "dishes", workSteps, work }]
 }
 
+/** The press, while there is no glass under it. */
+const pressesIn = (
+  { rooms, kitchen: name }: World,
+  { kitchen }: Pick<GameState, "kitchen">,
+  room: string,
+  config: Config,
+): Job[] => {
+  if (room !== name || !kitchen || kitchen.juice !== undefined) return []
+  if (!hasOnMenu(kitchen, config.recipes.juice.onMenu)) return []
+  const { madeOn } = config.recipes.juice
+  const press = rooms[room].furniture.find(({ kind }) => kind === madeOn)
+  if (!press) return []
+  const { x, y, width, height } = press
+  const { pressed: work = 0 } = kitchen
+  const workSteps = stepsToPress(config)
+  return [{ x, y, width, height, id: PRESSING, type: "juice", workSteps, work }]
+}
+
 /** The bell of the desk, if it is in this room and stuck. */
 const bellsIn = (
   world: World,
@@ -346,7 +366,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its junk,
+ * its fire, its fuse box, its sink, its press for juice, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its junk,
  * its cobwebs, and its broken boards.
  */
 export const jobsIn = (
@@ -370,6 +390,7 @@ export const jobsIn = (
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
   ...dishesIn(world, state, room, config),
+  ...pressesIn(world, state, room, config),
   ...bellsIn(world, state, room, config),
   ...washesIn(world, state, room, config),
   ...drainsIn(world, state, room, config),
@@ -432,6 +453,7 @@ export const workOn = (
   if (id === FLUE) return smoke?.work ?? 0
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0
+  if (id === PRESSING) return kitchen?.pressed ?? 0
   if (id === STUCK_BELL) return bell?.work ?? 0
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed

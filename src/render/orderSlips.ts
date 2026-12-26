@@ -2,7 +2,8 @@ import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage } from "three"
 import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import type { Dish, GameState } from "@/src/sim/state"
+import { COURSES, coursesOf } from "@/src/sim/recipes"
+import type { Course, Dish, GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { FIGURES } from "./keys"
@@ -193,6 +194,8 @@ const DRAWN = {
   white: 0xfffefa,
   rim: 0x6f7f86,
   yolk: 0xf59a0c,
+  juice: 0xff7a12,
+  straw: 0xc8322e,
 }
 
 /** Something flat to draw with, in three corners each, and how far out from the paper. */
@@ -308,15 +311,62 @@ const drawnEgg = ([x, y]: Corner, size: number): Drawn[] => [
   },
 ]
 
+/** A tall glass, narrower at its foot, with a straw in it. */
+const drawnJuice = ([x, y]: Corner, size: number): Drawn[] => {
+  const glass = (by: number, top: number): Corner[] => {
+    const [low, high] = [y - 0.46 * size * by, y + top * size]
+    const [foot, rim] = [0.2 * size * by, 0.29 * size * by]
+    return [
+      [x - foot, low],
+      [x + foot, low],
+      [x + rim, high],
+      [x - foot, low],
+      [x + rim, high],
+      [x - rim, high],
+    ]
+  }
+  return [
+    {
+      corners: stroke([x, y], [x + 0.2 * size, y + 0.52 * size], 0.1 * size),
+      ...{ color: DRAWN.straw, out: 0.01 },
+    },
+    { corners: glass(1, 0.36), color: DRAWN.rim, out: 0.036 },
+    { corners: glass(0.76, 0.24), color: DRAWN.juice, out: 0.042 },
+  ]
+}
+
+const DRAWINGS: Readonly<
+  Record<Course, (middle: Corner, size: number) => Drawn[]>
+> = { toast: drawnToast, eggs: drawnEgg, juice: drawnJuice }
+
+/** Where each of so many on one slip is drawn, and how large, to the size of one alone. */
+const SPREAD: readonly (readonly Readonly<{ at: Corner; by: number }>[])[] = [
+  [{ at: [0, 0], by: 1 }],
+  [
+    { at: [-0.2, 0.08], by: 0.8 },
+    { at: [0.16, -0.14], by: 0.8 },
+  ],
+  [
+    { at: [-0.24, 0.2], by: 0.68 },
+    { at: [0.06, -0.22], by: 0.68 },
+    { at: [0.32, 0.18], by: 0.68 },
+  ],
+  [
+    { at: [-0.28, 0.24], by: 0.6 },
+    { at: [-0.22, -0.24], by: 0.6 },
+    { at: [0.24, -0.22], by: 0.6 },
+    { at: [0.28, 0.24], by: 0.6 },
+  ],
+]
+
 /** What a dish is drawn as, around a spot. */
 const drawnDish = (what: Dish, [x, y]: Corner, size: number): Drawn[] => {
-  if (what === "toast") return drawnToast([x, y], size)
-  if (what === "eggs") return drawnEgg([x, y], size)
-  const each = 0.8 * size
-  return [
-    ...drawnToast([x - 0.2 * size, y + 0.08 * size], each),
-    ...drawnEgg([x + 0.16 * size, y - 0.14 * size], each),
-  ]
+  const courses = coursesOf(what)
+  const spread = SPREAD[Math.min(courses.length, SPREAD.length) - 1]
+  return courses.flatMap((course, i) => {
+    const { at, by } = spread[i % spread.length]
+    return DRAWINGS[course]([x + at[0] * size, y + at[1] * size], by * size)
+  })
 }
 
 /** All of a slip, around its middle. */
@@ -340,11 +390,11 @@ const drawnSlip = ({ number, what, time, isLate, width, height }: Slip) => {
   ] satisfies Drawn[]
 }
 
-/** The most corners that one takes: with both on it, and the figures with most strokes. */
+/** The most corners that one takes: with all on it, and the figures with most strokes. */
 const cornersOf = (slip: Slip) =>
   drawnSlip(slip).reduce((sum, { corners }) => sum + corners.length, 0)
 const FULLEST: Slip = {
-  ...{ number: "88", what: "both", time: "18:88", isLate: true },
+  ...{ number: "88", what: COURSES, time: "18:88", isLate: true },
   ...{ x: 0, up: 0, width: 1, height: 1 },
 }
 /** A room has as many beds at most. */

@@ -6,10 +6,18 @@ import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isBothered } from "./mice"
 import { isWorkday } from "./purposes"
 import { numberIn, randomBelow, seedRandom } from "./random"
+import { addedOn, coursesOn } from "./menu"
 import { COURSES, priceOf } from "./recipes"
 import { shared } from "./shared"
 import { withoutSaid } from "./speech"
-import type { Breakfast, Dish, GameState, Guest, Meal } from "./state"
+import type {
+  Breakfast,
+  Course,
+  GameState,
+  Guest,
+  Kitchen,
+  Meal,
+} from "./state"
 
 /*
  * The breakfast of guests, once the kitchen is open. They order it for the next morning as
@@ -17,8 +25,6 @@ import type { Breakfast, Dish, GameState, Guest, Meal } from "./state"
  * room until it is there. Some time after it was due they give up on it, and mind. How it
  * is made is in cooking.ts, and how it is brought in serving.ts.
  */
-
-const DISHES: readonly Dish[] = [...COURSES, "both"]
 
 /** Whether somebody orders before they go to sleep now, if they want any. */
 const isOrdering = (
@@ -36,25 +42,75 @@ const isOrdering = (
   !breakfast &&
   minutesIntoDay(now, config) >= config.breakfast.ordersFrom
 
+/** Whether somebody loves something, by what they are like. */
+const loves = (
+  { personality, trait }: Guest,
+  course: Course,
+  { recipes }: Config,
+): boolean =>
+  recipes[course].lovedBy.some((who) => who === personality || who === trait)
+
+/** All that somebody can choose from on a day, and what they love as often as it is likelier. */
+const dishesFor = (
+  guest: Guest,
+  onMenu: readonly Course[],
+  config: Config,
+): readonly (readonly Course[])[] =>
+  config.dishes
+    .filter(({ what }) => what.every((course) => onMenu.includes(course)))
+    .flatMap(({ what }) => {
+      const isLoved = what.some((course) => loves(guest, course, config))
+      return Array.from({ length: isLoved ? config.lovesTimes : 1 }, () => what)
+    })
+
+/** What they want beside it, of all that some have beside anything. */
+const drawBeside = (
+  guest: Guest,
+  onMenu: readonly Course[],
+  random: number,
+  config: Config,
+): Readonly<{ what: readonly Course[]; random: number }> =>
+  COURSES.reduce<Readonly<{ what: readonly Course[]; random: number }>>(
+    (sofar, course) => {
+      const percent = config.beside[course]
+      if (percent === undefined || !onMenu.includes(course)) return sofar
+      const draw = randomBelow(sofar.random, 100)
+      const wants =
+        draw.value < percent ||
+        (loves(guest, course, config) && draw.value < 2 * percent)
+      return {
+        what: wants ? [...sofar.what, course] : sofar.what,
+        random: draw.random,
+      }
+    },
+    { what: [], random },
+  )
+
 /** What a guest orders on a day for the next, if anything, and by when. */
 const drawOrder = (
   guest: Guest,
+  kitchen: Kitchen,
   day: number,
   random: number,
   config: Config,
 ): Readonly<{ breakfast?: Breakfast; random: number }> => {
   const { percent, by, byForWork, every } = config.breakfast
+  const more = (what: "percent" | "later") =>
+    addedOn(kitchen, what, day + 1, config)
   const wants = randomBelow(random, 100)
-  if (wants.value >= percent) return { random: wants.random }
-  const dish = randomBelow(wants.random, DISHES.length)
+  if (wants.value >= percent + more("percent")) return { random: wants.random }
+  const onMenu = coursesOn(kitchen, day + 1, config)
+  const dishes = dishesFor(guest, onMenu, config)
+  const dish = randomBelow(wants.random, dishes.length)
+  const beside = drawBeside(guest, onMenu, dish.random, config)
   const goesToWork = isWorkday(guest, day + 1, config)
-  const until = goesToWork ? byForWork : by.to
+  const until = goesToWork ? byForWork : by.to + more("later")
   const times = { from: 0, to: Math.ceil((until - by.from) / every) }
-  const time = numberIn(times, dish.random)
+  const time = numberIn(times, beside.random)
   const minute = by.from + every * time.value
   return {
     breakfast: {
-      what: DISHES[dish.value],
+      what: [...dishes[dish.value], ...beside.what],
       by: (day + 1) * MINUTES_PER_DAY + minute,
     },
     random: time.random,
@@ -148,7 +204,13 @@ export const stepBreakfast = (
           : guest
       const was = before.find((one) => one.id === id)
       if (!isOrdering(was, guest, now, config)) return guest
-      const drawn = drawOrder(guest, dayOf(now, config), random, config)
+      const drawn = drawOrder(
+        guest,
+        state.kitchen!,
+        dayOf(now, config),
+        random,
+        config,
+      )
       random = drawn.random
       return drawn.breakfast ? { ...guest, breakfast: drawn.breakfast } : guest
     }),

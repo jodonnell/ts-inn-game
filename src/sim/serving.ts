@@ -104,7 +104,10 @@ const mealOn = (
 ): Exclude<Meal, "none"> => {
   if (coursesOf(what).some((course) => tray[course] === "burnt")) return "burnt"
   if (timeOf(state, config) > by) return "late"
-  return isHot(tray, state.step, config) ? "good" : "cold"
+  const isHadHot = coursesOf(what).some(
+    (course) => config.recipes[course].isHot,
+  )
+  return !isHadHot || isHot(tray, state.step, config) ? "good" : "cold"
 }
 
 /** Somebody with their breakfast, who says what they think of it, unless they are upset. */

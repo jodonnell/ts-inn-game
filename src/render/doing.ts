@@ -184,7 +184,15 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  const toRefill = ["coffee", "fuses", "looseFuses", "washer", "dishes", "bell"]
+  const toRefill = [
+    "juice",
+    "coffee",
+    "fuses",
+    "looseFuses",
+    "washer",
+    "dishes",
+    "bell",
+  ]
   if (toRefill.includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }

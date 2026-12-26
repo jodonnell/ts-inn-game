@@ -1,8 +1,9 @@
 import { stepsIn } from "./clock"
-import type { Config } from "./config"
+import { CONFIG, type Config } from "./config"
 import { keyCarriedBy } from "./keys"
 import { withoutWashed, withToWash } from "./kitchen"
 import { firstFree, heldOf, without } from "./loose"
+import { hasOnMenu } from "./menu"
 import { COURSES } from "./recipes"
 import type { Cooked, Course, GameState, Tray } from "./state"
 import type { Furniture, Rect, World } from "./world"
@@ -32,10 +33,15 @@ export type KitchenPiece = Appliance | "trays" | "sink" | "rack" | "trash"
 /** The id that the pan has among the trays, while it isn't on the cooker. */
 export const PAN = "pan"
 
-/** Whether what is on a tray is still hot. A tray with nothing on it never is. */
-export const isHot = ({ since }: Tray, step: number, config: Config): boolean =>
-  since !== undefined &&
-  step < since + stepsIn(config.breakfast.coldAfter, config)
+/** Whether there is anything on a tray that is had hot. */
+const isAnyWarm = (tray: Tray, { recipes }: Config): boolean =>
+  COURSES.some((course) => tray[course] !== undefined && recipes[course].isHot)
+
+/** Whether what is on a tray is still hot. A tray with nothing on it that can be never is. */
+export const isHot = (tray: Tray, step: number, config: Config): boolean =>
+  tray.since !== undefined &&
+  isAnyWarm(tray, config) &&
+  step < tray.since + stepsIn(config.breakfast.coldAfter, config)
 
 /** How far something is that has been made since a step, or null if nothing is. */
 export const cookedOn = (
@@ -189,6 +195,8 @@ const emptyHandedTapAt = (
       : null
   const course = madeOn(kind, config)
   if (!course) return null
+  const { onMenu, begins } = config.recipes[course]
+  if (!hasOnMenu(state.kitchen ?? {}, onMenu) || begins !== "tap") return null
   if (isInPan(course, config) && Object.hasOwn(state.trays, PAN))
     return { kind: "noPan" }
   const how = cookedOn(state, course, config)
@@ -238,7 +246,8 @@ const tapAt = (
 }
 
 const PIECES: readonly KitchenPiece[] = [
-  ...(["trays", "toaster", "cooker", "sink", "rack", "trash"] as const),
+  ...(["trays", "sink", "rack", "trash"] as const),
+  ...COURSES.map((course) => CONFIG.recipes[course].madeOn),
 ]
 const isPiece = (kind: Furniture["kind"]): kind is KitchenPiece =>
   PIECES.some((each) => each === kind)
@@ -319,7 +328,9 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
       const how = cookedOn({ kitchen, step }, tap.course, config) as Cooked
       const cleared = withoutCourses(kitchen, [tap.course])
       const [id, tray] = held!
-      const filled = { since: step + 1, ...tray, [tap.course]: how }
+      // It gets cold from the first on that is had hot.
+      const since = isAnyWarm(tray, config) ? tray.since : step + 1
+      const filled = { ...tray, since, [tap.course]: how }
       return { ...state, kitchen: cleared, trays: { ...trays, [id]: filled } }
     }
     case "takeTray":

@@ -7,6 +7,8 @@ import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
 import { createSlipsView } from "./orderSlips"
+import { glassOfJuice } from "./meals"
+import { createMenuView } from "./menuView"
 import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
@@ -386,6 +388,7 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
             .translate(-0.15 + 0.02 * i, PLATE + 0.032 + 0.036 * i, 0.08),
         ),
       ),
+    juice: () => join(glassOfJuice({ x: -0.33, z: -0.16 }, 0.02)),
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
 
@@ -504,6 +507,7 @@ export const createKitchenView = (
     return [mesh]
   }).flat()
   const showSlips = createSlipsView(stage, kitchen)
+  const menu = createMenuView(stage, kitchen)
   const showThings = (state: GameState) => {
     pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
     const left = traysLeft(state, config)
@@ -523,6 +527,7 @@ export const createKitchenView = (
     show(frame, shown, isCalm) {
       if (!shown.includes(kitchen)) return
       showThings(frame.current)
+      menu.show(frame)
       showSlips(frame.current)
       frying?.show(frame, shown, isCalm)
     },

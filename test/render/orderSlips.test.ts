@@ -3,7 +3,8 @@ import { Box3, Color, type Mesh } from "three"
 import { slipsOf } from "@/src/render/orderSlips"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import type { Breakfast, Guest } from "@/src/sim/state"
+import { COURSES } from "@/src/sim/recipes"
+import type { Breakfast, Dish, Guest } from "@/src/sim/state"
 import { quietInn as world } from "../quietInn"
 import { builtOnce, cornerOf, find, game, guestAt } from "./shownInn"
 import { still } from "./still"
@@ -105,6 +106,28 @@ describe("the slips for breakfast", () => {
     expect(box.max.y).toBeLessThan(2)
     show(still(stateWith([])), "ann")
     expect(mesh.visible).toBe(false)
+  })
+
+  it("draw each dish in colours of its own, also beside others", () => {
+    const { scene, show } = inn()
+    const colorsOf = (what: Dish) => {
+      show(still(stateWith(ordered([{ what, by: DAY + 9 * 60 }]))), "ann")
+      const { geometry } = find(scene, "order slips") as Mesh
+      const colors = geometry.getAttribute("color")
+      const color = new Color()
+      return new Set(
+        Array.from({ length: geometry.drawRange.count }, (_, i) =>
+          color.fromBufferAttribute(colors, i).getHex(),
+        ),
+      )
+    }
+    const all = colorsOf(COURSES)
+    for (const course of COURSES) {
+      const others = colorsOf(COURSES.filter((other) => other !== course))
+      const own = colorsOf([course]).difference(others)
+      expect(own.size, course).toBeGreaterThan(0)
+      expect(own.isSubsetOf(all), course).toBe(true)
+    }
   })
 
   it("are red once they are late", () => {

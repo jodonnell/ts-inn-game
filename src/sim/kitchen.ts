@@ -17,6 +17,15 @@ export const isKitchenOpen = (state: WhenBought, config: Config): boolean =>
 /** The id of the job that washing up is. */
 export const DISHES = "dishes"
 
+/** The id of the job that a glass of juice is: see pressing.ts. */
+export const PRESSING = "juice"
+
+/** How many steps of work a glass takes. */
+export const stepsToPress = ({ recipes }: Config): number => {
+  const { begins } = recipes.juice
+  return begins === "tap" ? 0 : begins.workSteps
+}
+
 /** The kitchen with one more tray that somebody in a room eats from. */
 export const withEater = (
   kitchen: Kitchen,
