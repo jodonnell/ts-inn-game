@@ -165,8 +165,8 @@ describe("guests and keys in random play", () => {
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
     const choices = [
-      ...[null, null, "weHaveRoom", "weHaveRoom", "weHaveRoom"],
-      ...["noRoomTonight", "toString"],
+      ...[null, null, null, null, "toString", "noRoomTonight"],
+      ...["weHaveRoom", "weHaveRoom", "weHaveRoom", "weHaveRoom"],
       ...["getItReady", "roomIsReady", "roomIsReady", "offerOther"],
     ]
     const seen = {
@@ -345,7 +345,8 @@ describe("guests and keys in random play", () => {
           const mouth = state.guests.find(({ id }) => id === guest)!.place
           const heard = heardAt(bigInn, state.doors, after.place, mouth, config)
           expect(after.place).toEqual(walked.place)
-          if (after.talk) expect(heard).toBeGreaterThan(0)
+          // They may start on another talk in the step in which they leave one.
+          if (after.talk?.guest === guest) expect(heard).toBeGreaterThan(0)
           else seen.ended += 1
           return []
         }
