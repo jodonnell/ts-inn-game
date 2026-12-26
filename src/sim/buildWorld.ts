@@ -17,6 +17,7 @@ import {
   type RoomMap,
   type World,
   type Furniture,
+  type Descent,
   type Stairs,
   type StairsPlan,
   isOverlapping,
@@ -141,6 +142,19 @@ const withDoorways = (
 /** How wide the banister of a staircase is, in tiles */
 const BANISTER = 0.1
 
+/** The rail along the open side of steps down in a room, and of their landing. */
+const railOf = (
+  { landing, steps }: Descent,
+  { unitsPerTile: tile }: Config,
+): Furniture => {
+  const thin = Math.round(BANISTER * tile)
+  const end = steps.x + steps.width
+  return {
+    ...box(landing.x, steps.y + steps.height - thin, end - landing.x, thin),
+    kind: "stairs",
+  }
+}
+
 /** What is in the way at stairs: their banisters, and all of the half that is walked elsewhere. */
 const besideStairs = (
   { steps, leads }: Stairs,
@@ -209,6 +223,11 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
   const dumpster = plan.dumpster && rect(plan.dumpster)
   const can = plan.can && rect(plan.can)
   const rail = plan.rail && rect(plan.rail)
+  const descent = plan.descent && {
+    landing: rect(plan.descent.landing),
+    steps: rect(plan.descent.steps),
+    rise: toUnits(plan.descent.rise, config),
+  }
   const lying = (thing: Litter): Litter => ({
     ...rect(thing),
     ...(thing.landsAt && { landsAt: thing.landsAt.map(point) }),
@@ -231,6 +250,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       ...(dumpster ? [{ ...dumpster, kind: "dumpster" as const }] : []),
       ...(can ? [{ ...can, kind: "can" as const }] : []),
       ...(rail ? [{ ...rail, kind: "rail" as const }] : []),
+      ...(descent ? [railOf(descent, config)] : []),
     ],
     ...(plan.junk && { junk: plan.junk.map(rect) }),
     floors: plan.floors.map(rect),
@@ -244,6 +264,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     doors: plan.doors.map((door) => ({ ...rect(door), id: "" })),
     ...(plan.frontDoor && { frontDoor: rect(plan.frontDoor) }),
     ...(plan.stuckDoor && { stuckDoor: rect(plan.stuckDoor) }),
+    ...(descent && { descent }),
     fixtures: plan.fixtures.map((fixture) =>
       move(buildFixture(fixture, config)),
     ),

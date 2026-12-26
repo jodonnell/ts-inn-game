@@ -8,11 +8,12 @@ import { scatterKeys } from "@/src/sim/oldKeys"
 import { floorOf } from "@/src/sim/scurrying"
 import { startSleepwalk } from "@/src/sim/sleepwalking"
 import { isClosed } from "@/src/sim/openRooms"
+import { isWithin } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { closetOf } from "@/src/sim/washer"
-import { distance, middleOf, roomAt } from "@/src/sim/world"
+import { distance, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn, playUntil } from "./sallysDay"
 import { at, DAY, HOUR, minutesOf } from "./saturday"
@@ -42,6 +43,36 @@ describe("the cellar", () => {
     expect(door.to.room).toBe(closetOf(world))
     expect(door.doorway).toBeDefined()
     expect(Object.keys(world.guestRooms)).not.toContain(CELLAR)
+  })
+
+  it("lies lower than its door, with stairs down that take some two seconds with an armful", () => {
+    const { descent, markers } = world.rooms[CELLAR]
+    const { landing, steps } = descent!
+    expect(isWithin(markers.entrance, landing)).toBe(true)
+    const walks = (moveX: 1 | -1, from: Place) => {
+      let state: GameState = {
+        ...inn(opensOn),
+        players: [{ id: "ann", place: from }],
+        luggage: { "suitcase-1-guest-1": { kind: "carried", by: "ann" } },
+      }
+      let count = 0
+      const isThere = ({ x }: Place) =>
+        moveX > 0 ? x > steps.x + steps.width : x < steps.x
+      while (!isThere(state.players[0].place)) {
+        state = tick(world, state, { ann: { ...NO_INPUT, moveX } })
+        count += 1
+        if (count > 200) throw new Error("They don't get there")
+      }
+      return {
+        at: state.players[0].place,
+        seconds: count / CONFIG.stepsPerSecond,
+      }
+    }
+    const down = walks(1, markers.entrance)
+    const up = walks(-1, down.at)
+    expect(down.seconds).toBeLessThan(2.5)
+    expect(up.seconds).toBeGreaterThan(1)
+    expect(up.seconds).toBeLessThan(3)
   })
 
   it("is open for good from the morning on which it opens, which is Saturday's", () => {

@@ -30,7 +30,8 @@ One room of junk, with a door behind it that can be seen and doesn't open yet.
 
 **Where:** behind the front wall of the supply closet, between Room 2 and the kitchen, where the map is empty. The door is in that
 wall, and the cellar goes on towards the front from there. The inn is one flat map, so the cellar is beside the closet by the
-rules, and stairs are only drawn.
+rules, but it lies two tiles deeper: behind the door is a landing, from which stairs go down along the back wall (`descent` in
+`rooms.ts`). They are part of the cellar, which is no floor of its own.
 
 **When:** the door is stuck on the first day, which stays as it is. It opens on Saturday morning, and a note says so. The storm closes
 Rooms 4 and 5 on the same day, so the need and the means come together.
@@ -62,7 +63,7 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
       rooms of the inn (litter, cobwebs, broken boards, mice, bats), so check each of them, and leave the cellar out where it
       doesn't belong. `isClosed` in `openRooms.ts` is the place to ask, as for the kitchen.
 - [x] 1.2 **The door opens on Saturday morning,** for all players, with a note. It is shut before that in every kind of game.
-- [x] 1.3 **It looks like a cellar:** stone walls, one bare bulb, and steps drawn at the door.
+- [x] 1.3 **It looks like a cellar:** stone walls, one bare bulb, and stairs down from the door.
 
 ### 2 Junk
 

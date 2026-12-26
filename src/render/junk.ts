@@ -64,7 +64,7 @@ export const createJunkView = ({
   if (cellar === undefined || all.length === 0)
     return { show: () => {}, dispose: () => {} }
   const own = materialOf(cellar)
-  const { group } = roomOf(cellar)
+  const { onFloor: group } = roomOf(cellar)
 
   const pieces = all.map((piece, seed): Piece => {
     const { x, z, width, depth } = areaOf(piece, config)

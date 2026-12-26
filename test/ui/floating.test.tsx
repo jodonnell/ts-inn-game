@@ -210,6 +210,11 @@ describe("what things are put over", () => {
     expect(spot.x).toBeCloseTo(corner(0.5, 0.5).x)
     expect(spot.y).toBeCloseTo(corner(1, 1).y)
   })
+
+  it("is as low as the floor that the job is on", () => {
+    const low = { ...picture, groundAt: () => -2 }
+    expect(underJob(MUD)(low)!.y).toBeGreaterThan(underJob(MUD)(picture)!.y)
+  })
 })
 
 describe("a mark over what E would act on", () => {

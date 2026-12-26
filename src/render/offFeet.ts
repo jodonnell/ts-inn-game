@@ -52,6 +52,7 @@ import {
 import { isReadingAt, rhythmOf } from "./life"
 import { turnBetween } from "./smoothing"
 import { toSpace } from "./space"
+import { groundAt } from "./stairs"
 import type { Stance } from "./stance"
 
 /*
@@ -341,9 +342,10 @@ export const createRest = (world: World, config: Config) => {
       seance?.circle.some((each) => each.guest === guest?.id) ?? false
     sitUp(was, guest, passing, isInCircle)
     const isOnMat = isNapper(id)
-    const isFallen =
-      id === BOB || (!guest && onFloorIn(frame.current, id) !== undefined)
-    const floor = isOnMat ? MAT_HEIGHT : isFallen ? 0 : null
+    const fallen = guest ? undefined : onFloorIn(frame.current, id)
+    const isFallen = id === BOB || fallen !== undefined
+    const ground = fallen ? groundAt(world, fallen.place, config) : 0
+    const floor = isOnMat ? MAT_HEIGHT : isFallen ? ground : null
     const down = lowered(lyingOf(id, guest, frame, was, isCalm), floor)
     const appals = isCalm ? 0 : ANGER.up
     was.shock = nearing(was.shock, down && isAppalled ? 1 : 0, passed, appals)

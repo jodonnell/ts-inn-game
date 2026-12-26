@@ -368,3 +368,26 @@ export const wallShapes = (
   ...wallFaceShapes(room, config, walls, condition),
   ...wallBodies(room, config, walls, others),
 ]
+
+/**
+ * What walls stand on in a room whose floor is so much lower than its doors: the same wall,
+ * from there up to the level of those.
+ */
+export const wallFoots = (
+  room: RoomMap,
+  config: Config,
+  walls: readonly DrawnWall[],
+  deep: number,
+) => [
+  ...wallFaces(room, config, walls).map((face) => {
+    const { upper, lower } = LOOKS[face.kind]
+    const area = pieceOn(face, face, 0.012)
+    return cover(
+      block(area, -deep, deep, lower.color, 0),
+      ...([upper.pattern, upper.gloss] as const),
+    )
+  }),
+  ...walls.map(({ area, kind }) =>
+    block(area, -deep - 0.1, deep, LOOKS[kind].outside, 0),
+  ),
+]

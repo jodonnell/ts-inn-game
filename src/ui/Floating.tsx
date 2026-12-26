@@ -73,10 +73,11 @@ export const overManager = (world: World): Anchor => {
  */
 export const underJob =
   ({ x, y, width, height }: Rect): Anchor =>
-  ({ view }) => {
+  ({ view, groundAt = FLAT }) => {
     const ahead = (width + height) / 4
-    const front = { x: x + width / 2 + ahead, y: y + height / 2 + ahead }
-    return toScreen(view, toSpace(front))
+    const middle = { x: x + width / 2, y: y + height / 2 }
+    const front = { x: middle.x + ahead, y: middle.y + ahead }
+    return toScreen(view, toSpace(front, groundAt(middle)))
   }
 
 /**

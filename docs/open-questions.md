@@ -2908,6 +2908,17 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   isn't enough in the first cellar for more. The storm's rooms are still repaired first.
 - (4.1) When does the other door come into view? Default: with half of the pieces gone, whichever those are, or once nothing stands
   right before it, if that is sooner. It is seen through while junk is left behind it, and only says that it is stuck.
+- How do the stairs go down to it? Default: from a landing behind the door, to the right along the back wall, in full sight. A narrow
+  stairwell between door and cellar would have needed room that the map doesn't have there, and would have hidden who is in it.
+- How deep is it? Default: two tiles, which is as high as a wall. It takes about a second and a half to walk down, and somewhat longer
+  to climb with a suitcase or the cart, as on the other stairs.
+- What had to move for them? Default: the cellar is two tiles longer towards the front, and its pieces of junk stand elsewhere, all of
+  them with the same wood and metal. The way to the other door takes one piece less than before.
+- What of games that were saved before? Default: they go on, with all work on the junk kept. Who or what would be inside junk or the
+  banister is put beside it.
+- How dark is it? Default: from the closet one looks down into the dark. In the cellar its bulb is on, and the closet's light falls in
+  while the door is open. In a power cut there is just so much light that one sees the stairs and the walls.
+- Do the steps make a sound? Default: no, as no steps in the inn do.
 - Wood and metal hang on a sign under the plaque. It is there everywhere from the first piece that is broken up, and stays with
   none left for as long as a repair still takes some, also one of a room that the storm has yet to get into. Then it is only
   in the cellar. Default: so.

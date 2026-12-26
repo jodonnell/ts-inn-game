@@ -52,7 +52,7 @@ import type { BobTap } from "./bob"
 import type { WaiterTap } from "./otherLobby"
 import type { OwnerTap } from "./shoe"
 import type { SorryTap } from "./shoeSorry"
-import { stairsAt } from "./stairs"
+import { descentAt, stairsAt } from "./stairs"
 import { saysItIsStuck } from "./stuckDoor"
 import type { GameState, Player } from "./state"
 import { saysToStall, type PartyTap } from "./surpriseParty"
@@ -94,7 +94,9 @@ const burdenedSpeed = (
   if (!isPushing && !hasSuitcase(state, id)) return null
   const speed = isPushing ? luggage.cart.speed : luggage.suitcaseSpeed
   // All stairs go up to the left.
-  const climbs = moveX < 0 && stairsAt(world, place) !== undefined
+  const climbs =
+    moveX < 0 &&
+    (stairsAt(world, place) ?? descentAt(world, place)) !== undefined
   return climbs ? Math.round((speed * luggage.stairsPercent) / 100) : speed
 }
 

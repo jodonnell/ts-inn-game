@@ -387,6 +387,7 @@ export const createInnScene = (
       const ownDoors = world.rooms[map].doors.map(({ id }) => id)
       const seconds = secondsOf(frame, config)
       const openOf = swings.at(current.doors, seconds, reducedMotion)
+      lights.openTo(openOf)
       for (const name of shown) {
         const sideOf = (id: string) => {
           if (name === map) return "own"

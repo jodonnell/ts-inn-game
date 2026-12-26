@@ -10,9 +10,11 @@ import {
 } from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import type { Floor, RoomMap } from "@/src/sim/world"
+import { HIDDEN_PER_HEIGHT } from "./camera"
 import type { Daylight } from "./daylight"
 import { LAMPLIGHT } from "./shine"
 import { toSpace } from "./space"
+import { depthOf } from "./stairs"
 import { WALL_THICKNESS } from "./view"
 import { isOutside } from "./walls"
 
@@ -208,19 +210,27 @@ export const createSurroundings = (
     object,
     moveTo(rooms) {
       // First of all where stairs go down through a floor, so that they are drawn over it
-      const isOverStairs = rooms.some(({ stairs }) =>
-        stairs?.some(({ leads }) => leads === "down"),
+      const isOverStairs = rooms.some(
+        ({ stairs, descent }) =>
+          descent !== undefined ||
+          stairs?.some(({ leads }) => leads === "down"),
       )
       object.renderOrder = isOverStairs ? -2 : 1
-      const floors = rooms.flatMap((room) => room.floors)
+      // A floor that lies lower is seen further down the picture
+      const floors = rooms.flatMap((room) =>
+        room.floors.map((floor) => ({
+          ...floor,
+          by: depthOf(room) * HIDDEN_PER_HEIGHT,
+        })),
+      )
       uniforms.uFloors.value.forEach((value, index) => {
         // Fewer have their last one again.
         const floor = floors[Math.min(index, floors.length - 1)]
         const start = toSpace(floor)
         const half = toSpace({ x: floor.width / 2, y: floor.height / 2 })
         value.set(
-          start.x + half.x,
-          start.z + half.z,
+          start.x + half.x + floor.by,
+          start.z + half.z + floor.by,
           half.x + WALL_THICKNESS,
           half.z + WALL_THICKNESS,
         )
