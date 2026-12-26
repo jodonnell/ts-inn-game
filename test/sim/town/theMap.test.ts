@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import type { Point, Rect } from "@/src/sim/world"
+import { NIGHT } from "@/src/sim/town/numbers"
 import { TILE } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
 import { YARD } from "@/src/sim/yard/numbers"
@@ -14,27 +15,30 @@ const isIn = ({ x, y }: Point, area: Rect, around = 0) =>
   x < area.x + area.width + around &&
   y > area.y - around &&
   y < area.y + area.height + around
+/** Fields are half a tile wide, as somebody can stand between two tiles too. */
+const FIELD = TILE / 2
+const [across, down] = [wide * 2, deep * 2]
 const middleOf = (at: number) => ({
-  x: ((at % wide) + 0.5) * TILE,
-  y: (Math.floor(at / wide) + 0.5) * TILE,
+  x: ((at % across) + 0.5) * FIELD,
+  y: (Math.floor(at / across) + 0.5) * FIELD,
 })
 
 /** The middles of all fields that somebody this large gets to from the inn's door. */
 const reachedBy = (radius: number): readonly Point[] => {
   const isFree = Array.from(
-    { length: wide * deep },
+    { length: across * down },
     (_, at) => !things.some((thing) => isIn(middleOf(at), thing, radius)),
   )
   const fieldOf = ({ x, y }: Point) =>
-    Math.floor(y / TILE) * wide + Math.floor(x / TILE)
+    Math.floor(y / FIELD) * across + Math.floor(x / FIELD)
   const next = [fieldOf(home.starts[0])]
   const seen = new Set(next)
   for (const at of next)
     for (const [by, isEdge] of [
-      [1, at % wide === wide - 1],
-      [-1, at % wide === 0],
-      [wide, false],
-      [-wide, false],
+      [1, at % across === across - 1],
+      [-1, at % across === 0],
+      [across, false],
+      [-across, false],
     ] as const) {
       const to = at + by
       if (isEdge || !isFree[to] || seen.has(to)) continue
@@ -52,7 +56,7 @@ it("is made of whole tiles", () => {
 it("has every spot where somebody can search it", () => {
   for (const spot of spots)
     expect(
-      walked.some((at) => isIn(at, spot, 0.75 * TILE)),
+      walked.some((at) => isIn(at, spot, NIGHT.reach)),
       spot.id,
     ).toBe(true)
 })

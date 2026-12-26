@@ -1,3 +1,4 @@
+import type { Point } from "../../world"
 import type { Piece, PlaceId, Side, ThingKind, TownThing } from "./kinds"
 import { isInPiece, placeAt } from "./places"
 
@@ -75,29 +76,38 @@ export type Find = Readonly<{
 
 /** So far from it one stands, in tiles. */
 const AWAY = 0.55
+const WAYS: Readonly<Record<Side, readonly [x: number, y: number]>> = {
+  ...{ north: [0, -1], south: [0, 1] },
+  ...{ west: [-1, 0], east: [1, 0] },
+}
+const inUnits = ({ x, y }: Point): Point => ({
+  ...{ x: Math.round(x * TILE), y: Math.round(y * TILE) },
+})
 const SIDES: readonly Side[] = ["south", "east", "west", "north"]
 
 export const findsAmong = (
   things: readonly TownThing[],
-  isFree: (x: number, y: number, radius: number) => boolean,
+  /** Whether one can stand there, with nothing up to the edge of the thing. */
+  isFree: (at: Point, edge: Point) => boolean,
 ): readonly Find[] =>
   things.flatMap((thing) => {
     const kind = HOLDS[thing.kind]
     if (!kind) return []
     const { x, y, width, depth, faces } = thing
     const middle = { x: x + width / 2, y: y + depth / 2 }
+    const [right, bottom] = [x + width, y + depth]
     const from = [faces, ...SIDES]
-      .map(
-        (side) =>
-          ({
-            north: { x: middle.x, y: y - AWAY },
-            south: { x: middle.x, y: y + depth + AWAY },
-            west: { x: x - AWAY, y: middle.y },
-            east: { x: x + width + AWAY, y: middle.y },
-          })[side],
-      )
-      .map((at) => ({ x: Math.round(at.x * TILE), y: Math.round(at.y * TILE) }))
-      .find((at) => isFree(at.x, at.y, 1050))
+      .map((side) => {
+        const [wayX, wayY] = WAYS[side]
+        const edge = {
+          x: wayX === 0 ? middle.x : wayX > 0 ? right : x,
+          y: wayY === 0 ? middle.y : wayY > 0 ? bottom : y,
+        }
+        const off = (by: number) =>
+          inUnits({ x: edge.x + wayX * by, y: edge.y + wayY * by })
+        return { at: off(AWAY), edge: off(0.01) }
+      })
+      .find(({ at, edge }) => isFree(at, edge))?.at
     if (!from) return []
     const place = placeAt(middle)
     const isKept = VAULTS.some(({ room }) => isInPiece(room, middle))

@@ -1,7 +1,7 @@
 import { chance } from "../../yard/chance"
 import type { Arena } from "../../yard/arena"
 import { meets } from "../../yard/geometry"
-import type { Rect } from "../../world"
+import type { Point, Rect } from "../../world"
 import { BARS } from "./bars"
 import { findsAmong, type Find } from "./finds"
 import { SIZE } from "./ground"
@@ -24,6 +24,8 @@ import { OUTSIDE } from "./things"
  */
 
 const TILE = 3200
+/** So much room somebody needs who looks into something, in units. */
+const STANDS = 1050
 /** After so many nights, the same doors are shut again. */
 export const NIGHTS = 8
 /**
@@ -107,7 +109,8 @@ export const wallsOf = (house: House): readonly WallPiece[] => {
   return [...all, ...inside]
 }
 
-const rectOf = ({ x, y, width, depth }: Piece): Rect => ({
+/** The same in units. */
+export const rectOf = ({ x, y, width, depth }: Piece): Rect => ({
   ...{ x: Math.round(x * TILE), y: Math.round(y * TILE) },
   ...{ width: Math.round(width * TILE), height: Math.round(depth * TILE) },
 })
@@ -140,8 +143,7 @@ const STARTS = [
   { x: 92.5 * TILE, y: 79.5 * TILE },
 ]
 
-const makeTown = (night: number): Town => {
-  const shut = shutOn(night)
+const makeTown = (night: number, shut: readonly Bar[]): Town => {
   const things = [...OUTSIDE, ...INSIDE, ...shut.map(({ thing }) => thing)]
   const walls = HOUSES.flatMap((house) =>
     house.isShut ? [rectOf(house)] : wallsOf(house).map(rectOf),
@@ -174,8 +176,9 @@ const makeTown = (night: number): Town => {
     // Nobody comes in waves: see stroll.ts.
     waves: [{ foes: {}, atOnce: 0, every: 1 }],
   }
-  const isFree = (x: number, y: number, radius: number) =>
-    meets({ x, y }, { x: x + 1, y }, arena.things, radius) === null
+  const isFree = (at: Point, edge: Point) =>
+    meets(at, { x: at.x + 1, y: at.y }, arena.things, STANDS) === null &&
+    meets(at, edge, stops, 0) === null
   return {
     ...{ night, arena, things, shut },
     posts: POSTS.map((post) => ({
@@ -192,7 +195,10 @@ export const townOn = (night: number): Town => {
   const which = ((night % NIGHTS) + NIGHTS) % NIGHTS
   const known = made.get(which)
   if (known) return known
-  const town = makeTown(which)
+  const town = makeTown(which, shutOn(which))
   made.set(which, town)
   return town
 }
+
+/** The town with nothing shut. */
+export const openTown = (): Town => makeTown(0, [])
