@@ -1,0 +1,34 @@
+/*
+ * What is said about the town at the inn, by names: the words are in src/ui/town. They are
+ * kept apart from what guests say in the usual game, as nothing of this is ever saved.
+ */
+
+/** What players can have heard, and what is to be done about it. */
+export type HeardId = "medicine" | "baker" | "villa"
+
+type Line = Readonly<{
+  /** Of how many parts it is, one after another. */
+  pages: number
+  /** What one knows once one has heard it out, or has begun to. */
+  hears?: HeardId
+}>
+
+export const LINES = {
+  /** Who is hurt, before and after somebody has gone for it, and each day from then on */
+  patientAsks: { pages: 3, hears: "medicine" },
+  patientWaits: { pages: 1 },
+  patientGets: { pages: 2 },
+  patientBetter: { pages: 1 },
+  patientUp: { pages: 2 },
+  /** Who couldn't sleep */
+  tellerTells: { pages: 3, hears: "baker" },
+  /** The baker, once to each who was out there, then with news, and then as they do */
+  bakerThanks: { pages: 3 },
+  bakerTells: { pages: 3, hears: "villa" },
+  bakerBakes: { pages: 1 },
+  bakerHasNoFlour: { pages: 1 },
+  bakerRests: { pages: 1 },
+} as const satisfies Readonly<Record<string, Line>>
+export type LineId = keyof typeof LINES
+
+export const lineOf = (id: LineId): Line => LINES[id]
