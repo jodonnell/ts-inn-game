@@ -576,14 +576,15 @@ describe("a guest sent back to room 1 once it is made up", () => {
     const guests = [{ ...guest, waited, place }]
     // Nobody was there who could have called on the phone. Ann has gone to bed at the
     // end of the day, the power has been out and
-    // come back, the wind has been in the lobby, and somebody for the reserved room.
+    // come back, the wind has been in the lobby, and somebody for the reserved room. The bank
+    // has written, as nobody has paid it.
     const { phone, maid, players, power, ...others } = story.state
-    const { doors, mud, fire, wind, visit } = others
+    const { doors, mud, fire, wind, visit, stories } = others
     expect(phone).toMatchObject({ calls: [] })
     // Nor does it matter whether Sally's day has begun.
     expect(story.state).toEqual({
       ...{ ...before, step, random, guests, phone, maid, players, power },
-      ...{ doors, mud, fire, wind, visit, pileUp: undefined },
+      ...{ doors, mud, fire, wind, visit, stories, pileUp: undefined },
     })
     const [ann] = before.players
     // Just asked, so its answers show.
