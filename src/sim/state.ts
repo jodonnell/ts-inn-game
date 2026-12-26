@@ -1021,6 +1021,11 @@ export type Kitchen = Readonly<{
    * is missing in kitchens that have only what is made from the first.
    */
   menu?: Readonly<Partial<Record<MenuId, number>>>
+  /**
+   * Which of its steps something is in that is made in several, counted from 0: see
+   * recipes.ts. It is missing for what is in its first.
+   */
+  stage?: Readonly<Partial<Record<Course, number>>>
   /** How many steps of work a glass of juice has had. It is missing while there are none. */
   pressed?: number
   /**
@@ -1031,8 +1036,8 @@ export type Kitchen = Readonly<{
   left?: Portions
 }> &
   /**
-   * The step of the first state in which each was being made, until somebody has taken it
-   * off. They are missing while nothing is.
+   * The step of the first state in which each was being made, or in the step of it that it
+   * is in, until somebody has taken it off. They are missing while nothing is.
    */
   Readonly<Partial<Record<Course, number>>>
 

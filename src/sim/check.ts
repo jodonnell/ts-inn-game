@@ -206,6 +206,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         work: maybe(whole(1, config.breakfast.washing.workSteps - 1)),
         rack: maybe(whole(1, config.breakfast.trays)),
         menu: maybe(areOf(new Set(MENU), isDay)),
+        stage: maybe(recordOf(perCourse(() => maybe(whole(1, 9))))),
         pressed: maybe(whole(1, stepsToPress(config) - 1)),
         gone: maybe(isFood),
         left: maybe(isFood),

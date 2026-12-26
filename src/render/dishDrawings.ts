@@ -17,6 +17,9 @@ const DRAWN = {
   yolk: 0xf59a0c,
   juice: 0xff7a12,
   straw: 0xc8322e,
+  cake: 0xc9752a,
+  batter: 0xf3cf86,
+  butter: 0xffef7a,
 }
 
 /** Something flat to draw with, in three corners each, and how far out from the paper. */
@@ -129,9 +132,42 @@ const drawnJuice = ([x, y]: Corner, size: number): Drawn[] => {
   ]
 }
 
+/** A stack of three from the side, on a plate, with butter on it. */
+const drawnPancakes = ([x, y]: Corner, size: number): Drawn[] => [
+  {
+    corners: rectangle([x, y - 0.4 * size], 1.02 * size, 0.09 * size),
+    ...{ color: DRAWN.rim, out: 0.012 },
+  },
+  ...[-0.25, -0.04, 0.17].flatMap((up, i): Drawn[] => {
+    const at: Corner = [x + (i === 1 ? 0.03 : -0.02) * size, y + up * size]
+    const layer = (by: number): Corner[] => [
+      ...rectangle(at, 0.66 * size, 0.2 * size * by),
+      ...[-0.33, 0.33].flatMap((off) =>
+        disc(
+          [at[0] + off * size, at[1]],
+          ...([0.1 * size * by, 0.1 * size * by] as const),
+        ),
+      ),
+    ]
+    return [
+      { corners: layer(1), color: DRAWN.cake, out: 0.018 + 0.004 * i },
+      { corners: layer(0.45), color: DRAWN.batter, out: 0.034 },
+    ]
+  }),
+  {
+    corners: rectangle([x, y + 0.34 * size], 0.26 * size, 0.16 * size),
+    ...{ color: DRAWN.butter, out: 0.038 },
+  },
+]
+
 const DRAWINGS: Readonly<
   Record<Course, (middle: Corner, size: number) => Drawn[]>
-> = { toast: drawnToast, eggs: drawnEgg, juice: drawnJuice }
+> = {
+  toast: drawnToast,
+  eggs: drawnEgg,
+  juice: drawnJuice,
+  pancakes: drawnPancakes,
+}
 
 /** Where each of so many on one slip is drawn, and how large, to the size of one alone. */
 const SPREAD: readonly (readonly Readonly<{ at: Corner; by: number }>[])[] = [

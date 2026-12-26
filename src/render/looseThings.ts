@@ -2,7 +2,7 @@ import { Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
-import { isAnyOn, PAN } from "@/src/sim/cooking"
+import { isAnyOn, isVessel, VESSELS } from "@/src/sim/cooking"
 import { COURSES, eatenAtNight } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
@@ -37,7 +37,7 @@ import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
-import { burntInPan, leftOnTray, onTray, panShape, trayShape } from "./kitchen"
+import { leftOnTray, onTray, trayShape, VESSEL_SHAPES } from "./kitchen"
 import { goodShape } from "./goods"
 import { lyingNumber } from "./doorSigns"
 import { keepsakeShape } from "./keepsakes"
@@ -387,7 +387,7 @@ export const createLooseThings = (
         return kinds[luggageKindOf(id)][isOwn ? piece!.number - 1 : 0]
       },
     }))
-  /** A tray or the pan, and each thing that can be on it, in the same place. */
+  /** A tray or a pan, and each thing that can be on it, in the same place. */
   const partOf = (
     shape: BufferGeometry,
     isOn: (tray: Tray, id: string) => boolean,
@@ -399,12 +399,17 @@ export const createLooseThings = (
     },
   })
   const ofTray = (shape: BufferGeometry, isOn: (tray: Tray) => boolean) =>
-    partOf(shape, (tray, id) => id !== PAN && isOn(tray))
+    partOf(shape, (tray, id) => !isVessel(id) && isOn(tray))
   const wholeTrays = ofTray(trayShape(), () => true)
   const trayParts = [
-    // Who carries the pan has its handle to them.
-    partOf(panShape().rotateY(Math.PI), (_, id) => id === PAN),
-    partOf(burntInPan(), (pan, id) => id === PAN && isAnyOn(pan)),
+    ...VESSELS.flatMap((vessel) => {
+      const { empty, burnt } = VESSEL_SHAPES[vessel]
+      return [
+        // Who carries a pan has its handle to them.
+        partOf(empty().rotateY(Math.PI), (_, id) => id === vessel),
+        partOf(burnt(), (pan, id) => id === vessel && isAnyOn(pan)),
+      ]
+    }),
     wholeTrays,
     ofTray(leftOnTray(), ({ used }) => used === true),
     ...COURSES.flatMap((course) =>

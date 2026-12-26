@@ -6,7 +6,7 @@ import { hasGivenUpOn } from "../breakfast"
 import { cartOnFloor, onCart } from "../cart"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
-import { areHandsFull, hasKey, PAN, trayIdsOf, traysLeft } from "../cooking"
+import { areHandsFull, hasKey, trayIdsOf, traysLeft, VESSELS } from "../cooking"
 import { hasOnMenu, MENU } from "../menu"
 import { COURSES } from "../recipes"
 import { isGood } from "../goods"
@@ -58,6 +58,7 @@ import { isOutsider } from "../outsiders"
 import { OWNER } from "../shoe"
 import type {
   Call,
+  Course,
   GameState,
   Guest,
   Geyser,
@@ -596,7 +597,7 @@ const areThingsOfInn: Rule = (world, state, config) => {
   const linenIds = linenIdsOf(world, state, config)
   const towelIds = towelIdsOf(world, config)
   const trayIds = isKitchenOpen(state, config)
-    ? [PAN, ...trayIdsOf(config)]
+    ? [...VESSELS, ...trayIdsOf(config)]
     : []
   const bucketIds = bucketIdsOf(config)
   return (
@@ -865,7 +866,7 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
   )
 }
 
-/** Each tray is in one place, and so is the pan. Nobody eats for longer than they do. */
+/** Each tray is in one place, and so is each pan. Nobody eats for longer than they do. */
 const areTraysRight: Rule = (_, state, config) => {
   const { kitchen, trays } = state
   if (!kitchen) return true
@@ -876,14 +877,14 @@ const areTraysRight: Rule = (_, state, config) => {
     !Object.keys(eaten).some((id) => Object.hasOwn(trays, id)) &&
     Object.values(eaten).every(({ until }) => until <= latest) &&
     !(work && !sink) &&
-    !(
-      Object.hasOwn(trays, PAN) &&
-      COURSES.some(
-        (course) =>
-          kitchen[course] !== undefined &&
-          config.recipes[course].vessel === PAN,
+    !COURSES.some((course) => {
+      const { vessel } = config.recipes[course]
+      return (
+        kitchen[course] !== undefined &&
+        vessel !== null &&
+        Object.hasOwn(trays, vessel)
       )
-    )
+    })
   )
 }
 
@@ -905,6 +906,12 @@ const isMenuRight = (
     (course) =>
       kitchen[course] === undefined ||
       hasOnMenu(kitchen, recipes[course].onMenu),
+  ) &&
+  // Only what is being made is in one of its steps, and there are so many.
+  Object.entries(kitchen.stage ?? {}).every(
+    ([course, stage]) =>
+      kitchen[course as Course] !== undefined &&
+      stage < recipes[course as Course].steps.length,
   )
 
 /**

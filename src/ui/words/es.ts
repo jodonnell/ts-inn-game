@@ -1418,6 +1418,10 @@ export const es: Language = {
       name: "Zumo de naranja",
       about: "Exprimido a mano, con el desayuno. Nunca se enfría.",
     },
+    pancakes: {
+      name: "Tortitas",
+      about: "Dales la vuelta cuando hagan burbujas. Desayunos hasta las 10.",
+    },
   },
   menuAfter: "tras: {{name}}",
   aboutItem: {
@@ -1675,7 +1679,22 @@ export const es: Language = {
     "La planta de arriba está abierta. Sus habitaciones están sucísimas.",
   kitchenNew:
     "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
-  dish: { toast: "tostadas", eggs: "huevos", juice: "zumo" },
+  dish: {
+    toast: "tostadas",
+    eggs: "huevos",
+    juice: "zumo",
+    pancakes: "tortitas",
+  },
+  turn: { pancakes: "Dar la vuelta a las tortitas" },
+  panTap: {
+    skillet: {
+      liftPan: "Tomar la plancha con las tortitas quemadas",
+      tipPan: "Tirar las tortitas a la basura",
+      returnPan: "Devolver la plancha al fuego",
+      panFull: "Antes hay que tirar a la basura las tortitas quemadas",
+      noPan: "La plancha no está en el fuego",
+    },
+  },
   weddingNeeds: "Boda en el vestíbulo a las {{time}}. Falta: {{needs}}.",
   weddingReady: "Boda en el vestíbulo a las {{time}}. Todo está listo.",
   weddingNeed: {
@@ -1899,6 +1918,8 @@ export const es: Language = {
     usedTray: "Recoger la bandeja usada",
     pan: "Recoger la sartén",
     panOfEggs: "Recoger la sartén con los huevos quemados",
+    skillet: "Recoger la plancha",
+    burntSkillet: "Recoger la plancha con las tortitas quemadas",
     usedLinen: "Recoger las sábanas usadas",
     wetLinen: "Recoger las sábanas mojadas",
     cleanLinen: "Recoger las sábanas limpias",
@@ -1949,6 +1970,8 @@ export const es: Language = {
     usedTray: "Dejar la bandeja usada",
     pan: "Dejar la sartén",
     panOfEggs: "Dejar la sartén con los huevos quemados",
+    skillet: "Dejar la plancha",
+    burntSkillet: "Dejar la plancha con las tortitas quemadas",
     usedLinen: "Dejar las sábanas usadas",
     wetLinen: "Dejar las sábanas mojadas",
     cleanLinen: "Dejar las sábanas limpias",

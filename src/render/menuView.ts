@@ -5,7 +5,15 @@ import type { Kitchen, MenuId } from "@/src/sim/state"
 import type { Furniture } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import type { Frame } from "./frame"
-import { BOUGHT, juiceShape, lever, middleOnTop, UNDER_PRESS } from "./meals"
+import { createGriddleView } from "./griddle"
+import {
+  BOUGHT,
+  ON_PLATE,
+  juiceShape,
+  lever,
+  middleOnTop,
+  UNDER_PRESS,
+} from "./meals"
 import type { Stage } from "./stage"
 
 /*
@@ -16,11 +24,19 @@ import type { Stage } from "./stage"
 /** The piece of the counter that each stands on. */
 const STANDS_ON: Readonly<Record<MenuId, Furniture["kind"]>> = {
   juice: "juicer",
+  pancakes: "griddle",
 }
 /** How far down the lever of the press goes, in tiles. */
 const DOWN = 0.07
 
-export const createMenuView = (stage: Stage, room: string) => {
+/** The skillet, from the middle of its underside, and how high its floor is over that. */
+type Skillet = Readonly<{ skillet: BufferGeometry; floor: number }>
+
+export const createMenuView = (
+  stage: Stage,
+  room: string,
+  { skillet: shape, floor }: Skillet,
+) => {
   const { world, config, roomOf, materialOf, meshOf } = stage
   const own = materialOf(room)
   const { group } = roomOf(room)
@@ -37,7 +53,10 @@ export const createMenuView = (stage: Stage, room: string) => {
     )!
     return middleOnTop(areaOf(piece, config))
   }
-  const NAMES: Readonly<Record<MenuId, string>> = { juice: "press for juice" }
+  const NAMES: Readonly<Record<MenuId, string>> = {
+    juice: "press for juice",
+    pancakes: "hot plate",
+  }
   const bought = MENU.map((id): readonly [MenuId, Mesh] => [
     id,
     add(BOUGHT[id](), NAMES[id], topOf(id)),
@@ -59,11 +78,27 @@ export const createMenuView = (stage: Stage, room: string) => {
     juice.scale.y = isDone ? 1 : Math.max(0.01, pressed / stepsToPress(config))
   }
 
+  const plate = topOf("pancakes")
+  const onPlate = {
+    x: plate.x + ON_PLATE.x,
+    y: plate.y + ON_PLATE.y,
+    z: plate.z + ON_PLATE.z,
+  }
+  const skillet = add(shape, "skillet on its plate", onPlate)
+  const griddle = createGriddleView(stage, room, {
+    ...{ ...onPlate, y: onPlate.y + floor },
+  })
+
   return {
-    show({ current: { kitchen } }: Frame) {
+    show(frame: Frame, isCalm: boolean) {
+      const { kitchen, trays } = frame.current
       if (!kitchen) return
       for (const [id, mesh] of bought) mesh.visible = hasOnMenu(kitchen, id)
       showJuice(kitchen)
+      skillet.visible =
+        hasOnMenu(kitchen, "pancakes") && !Object.hasOwn(trays, "skillet")
+      griddle.show(frame, isCalm)
     },
+    dispose: griddle.dispose,
   }
 }

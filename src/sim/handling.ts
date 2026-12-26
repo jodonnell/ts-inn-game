@@ -145,6 +145,7 @@ export const handle = <T extends Handled>(
     case "leaveCoffee":
       return tapCup(world, state, tap, by.id, before, config)
     case "cook":
+    case "turn":
     case "outOfFood":
     case "plate":
     case "takeTray":

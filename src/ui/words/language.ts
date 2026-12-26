@@ -8,6 +8,7 @@ import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
 import type { Stock } from "@/src/sim/junk"
+import type { PanTap } from "@/src/sim/cooking"
 import type { ServeTap } from "@/src/sim/serving"
 import type { MenuWareId, ShelfId } from "@/src/sim/shop"
 import type {
@@ -133,17 +134,17 @@ export type TapHint =
         | "notWashed"
         | "takeWashed"
         | "tipTray"
-        | "liftPan"
-        | "tipPan"
-        | "returnPan"
-        | "panFull"
-        | "noPan"
+        | PanTap["kind"]
         | "noTrays"
         | "keyInHand"
         | ServeTap["kind"]
     }>
   | Readonly<{
-      kind: "cook" | "outOfFood" | "plate"
+      kind: PanTap["kind"]
+      vessel: NonNullable<PanTap["vessel"]>
+    }>
+  | Readonly<{
+      kind: "cook" | "turn" | "outOfFood" | "plate"
       course: Course
     }>
   | Readonly<{
@@ -534,6 +535,10 @@ export type Language = Readonly<{
   floorNew: string
   /** What is made in the kitchen, for a prompt there. */
   dish: Texts<Course>
+  /** How each is gone on with that is made in several steps, */
+  turn: Readonly<Record<"pancakes", string>>
+  /** and what is done with each pan but that for eggs. */
+  panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
   clatter: string
   /** A wedding in the lobby, with what is still to be done, or nothing. */
   weddingNeeds: string
@@ -561,7 +566,7 @@ export type Language = Readonly<{
   leaves: string
   masterLeaves: string
   leavingBrings: string
-  tap: Texts<Exclude<TapHint["kind"], OfThing>>
+  tap: Texts<Exclude<TapHint["kind"], OfThing | "turn">>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
   /** On the doors of guest rooms. */

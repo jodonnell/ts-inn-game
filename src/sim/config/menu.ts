@@ -18,6 +18,7 @@ export type MenuItem = Readonly<{
 
 const ALL = {
   juice: { price: 80, after: null, percent: 5, later: 0 },
+  pancakes: { price: 140, after: "juice", percent: 5, later: 30 },
 } satisfies Readonly<Record<string, MenuItem>>
 
 /** What can be on one tray, for who orders. */
@@ -35,6 +36,7 @@ export const MENU_ITEMS = {
     { what: ["toast"] },
     { what: ["eggs"] },
     { what: ["toast", "eggs"] },
+    { what: ["pancakes"] },
   ] as readonly Order[],
   /** and so many of 100 want this beside it. */
   beside: { juice: 50 } as Readonly<Partial<Record<CourseId, number>>>,

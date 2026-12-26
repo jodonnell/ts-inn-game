@@ -15,9 +15,9 @@ type RecipeStep = Readonly<{ takes: number; burnsAfter: number | null }>
 /** One thing that is made. */
 export type Recipe = Readonly<{
   /** The kind of the piece of the kitchen that it is made on. */
-  madeOn: "toaster" | "cooker" | "juicer"
+  madeOn: "toaster" | "cooker" | "juicer" | "griddle"
   /** What has to be bought for it: see menu.ts. What has none is made from the first. */
-  onMenu: "juice" | null
+  onMenu: "juice" | "pancakes" | null
   /** When it is had. */
   meal: "breakfast"
   /** Who loves it, and orders it far more often than anything else. */
@@ -35,7 +35,7 @@ export type Recipe = Readonly<{
   /** Whether it is had hot, and so gets cold on a tray. */
   isHot: boolean
   /** What it is carried to the trash can in once it is burnt, by the id of that, if anything. */
-  vessel: "pan" | null
+  vessel: "pan" | "skillet" | null
   /** What it costs, on the bill of who gets it. */
   price: number
   /** How much of it a guest eats who is up at night for it: see cheese.ts. */
@@ -74,6 +74,20 @@ const ALL = {
     isHot: false,
     vessel: null,
     price: 8,
+    eatenAtNight: 0,
+  },
+  pancakes: {
+    madeOn: "griddle",
+    ...{ onMenu: "pancakes", meal: "breakfast", lovedBy: ["earlyBird"] },
+    begins: "tap",
+    // 9 seconds until they are to be turned, with 8 to do it, and then 6 more
+    steps: [
+      { takes: 15, burnsAfter: 14 },
+      { takes: 10, burnsAfter: 16 },
+    ],
+    isHot: true,
+    vessel: "skillet",
+    price: 25,
     eatenAtNight: 0,
   },
 } satisfies Readonly<Record<string, Recipe>>

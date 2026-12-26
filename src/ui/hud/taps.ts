@@ -287,6 +287,7 @@ export const tapMarkOf = (
       return { kind: "coffee", id, area: areaOf(machine) }
     }
     case "cook":
+    case "turn":
     case "outOfFood":
     case "plate":
     case "takeTray":
@@ -427,9 +428,18 @@ export const hintFor = (
       return { kind, ...nameOf(world, tap.room) }
     }
     case "cook":
+    case "turn":
     case "outOfFood":
     case "plate":
       return { kind: tap.kind, course: tap.course }
+    case "liftPan":
+    case "tipPan":
+    case "returnPan":
+    case "panFull":
+    case "noPan":
+      return tap.vessel
+        ? { kind: tap.kind, vessel: tap.vessel }
+        : { kind: tap.kind }
     default:
       return { kind: tap.kind }
   }

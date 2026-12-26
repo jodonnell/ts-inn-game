@@ -2,7 +2,7 @@ import { brokenIn } from "../boards"
 import { junkOf } from "../junk"
 import { CONFIG, type Config } from "../config"
 import { stepsIn } from "../clock"
-import { isAnyOn, PAN } from "../cooking"
+import { isAnyOn, isVessel } from "../cooking"
 import { COURSES, perCourse } from "../recipes"
 import { linenIdsOf } from "../linen"
 import { luggageSizeOf } from "../luggage"
@@ -54,11 +54,11 @@ import {
 import { placesIn, isPerson } from "./places"
 
 /** Whether there is only in a pan what burns in it. */
-const isPanOf = (pan: Tray, { recipes }: Config): boolean =>
+const isPanOf = (id: string, pan: Tray, { recipes }: Config): boolean =>
   COURSES.every(
     (course) =>
       pan[course] === undefined ||
-      (pan[course] === "burnt" && recipes[course].vessel === PAN),
+      (pan[course] === "burnt" && recipes[course].vessel === id),
   )
 const isCooked = keyOf<Cooked>({ good: 0, burnt: 0 })
 const isLinenKind = keyOf<Linen["is"]>({ used: 0, wet: 0, clean: 0 })
@@ -332,8 +332,8 @@ export const thingsIn = (
         Object.entries(trays).every(
           ([id, tray]) =>
             (!isAnyOn(tray) || (tray.since !== undefined && !tray.used)) &&
-            // The pan is only taken with something burnt in it.
-            !(id === PAN && (tray.used || !isPanOf(tray, config))),
+            // A pan is only taken with something burnt in it.
+            !(isVessel(id) && (tray.used || !isPanOf(id, tray, config))),
         ),
     ),
     oldKeys: isLoose(() => config.lockedIn.keySize),

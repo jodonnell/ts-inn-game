@@ -9,12 +9,13 @@ import type { Cooked, Course, GameState, Tray } from "./state"
 import type { Furniture, Rect, World } from "./world"
 
 /*
- * What is done in the kitchen, by the table of recipes. Toast and eggs are begun with empty hands, and each takes a
- * while by itself. Once it is done it is put on a tray that somebody has in hand. Toast has
- * popped up by then, and waits. Eggs burn. They can be put on one all the same, or carried
- * to the trash can in their pan. That takes both hands as well, and there is only one: no eggs
- * are made until it is back on the cooker. While it is away from there the state has it among
- * the trays.
+ * What is done in the kitchen, by the table of recipes. Toast and eggs are begun with empty
+ * hands, and each takes a while by itself. Once it is done it is put on a tray that somebody
+ * has in hand. Toast has popped up by then, and waits. Eggs burn. They can be put on one all
+ * the same, or carried to the trash can in their pan. That takes both hands as well, and there
+ * is only one: no eggs are made until it is back on the cooker. While it is away from there
+ * the state has it among the trays. Pancakes have a skillet of their own, and are turned
+ * halfway, with empty hands too.
  *
  * There are so many trays, each with its plate. One takes both hands. The state keeps those
  * that are off their shelf, in hand or lying about, with what is on them. So the shelf has
@@ -30,8 +31,23 @@ type Appliance = Config["recipes"][Course]["madeOn"]
 /** The pieces of a kitchen that something is done at. */
 export type KitchenPiece = Appliance | "trays" | "sink" | "rack" | "trash"
 
+/** What burns is carried to the trash can in one of these. */
+export type Vessel = NonNullable<Config["recipes"][Course]["vessel"]>
 /** The id that the pan has among the trays, while it isn't on the cooker. */
 export const PAN = "pan"
+/** All of them, each with an id like that. */
+export const VESSELS: readonly Vessel[] = [
+  ...new Set(COURSES.flatMap((each) => CONFIG.recipes[each].vessel ?? [])),
+]
+export const isVessel = (id: string): id is Vessel =>
+  VESSELS.some((vessel) => vessel === id)
+
+/** The piece of the kitchen that one stands on. */
+export const placeOfVessel = (
+  vessel: Vessel,
+  { recipes }: Pick<Config, "recipes">,
+): Appliance =>
+  recipes[COURSES.find((each) => recipes[each].vessel === vessel)!].madeOn
 
 /** Whether there is anything on a tray that is had hot. */
 const isAnyWarm = (tray: Tray, { recipes }: Config): boolean =>
@@ -51,11 +67,37 @@ export const cookedOn = (
 ): Cooked | "raw" | null => {
   const since = kitchen?.[course]
   if (since === undefined) return null
-  const [{ takes, burnsAfter }] = config.recipes[course].steps
+  const { steps } = config.recipes[course]
+  const stage = stageOf(kitchen!, course)
+  const { takes, burnsAfter } = steps[stage]
   const cooks = step - since
   if (cooks < stepsIn(takes, config)) return "raw"
-  if (burnsAfter === null) return "good"
-  return cooks < stepsIn(takes + burnsAfter, config) ? "good" : "burnt"
+  if (burnsAfter !== null && cooks >= stepsIn(takes + burnsAfter, config))
+    return "burnt"
+  return stage < steps.length - 1 ? "raw" : "good"
+}
+
+/** Which of its steps something is in. */
+export const stageOf = (
+  { stage }: NonNullable<GameState["kitchen"]>,
+  course: Course,
+): number => stage?.[course] ?? 0
+
+/** Whether something waits for somebody to begin its next step: pancakes, to be turned. */
+export const isToTurn = (
+  { kitchen, step }: Kitchen & Pick<GameState, "step">,
+  course: Course,
+  config: Config,
+): boolean => {
+  const since = kitchen?.[course]
+  if (since === undefined) return false
+  const { steps } = config.recipes[course]
+  const stage = stageOf(kitchen!, course)
+  return (
+    stage < steps.length - 1 &&
+    step - since >= stepsIn(steps[stage].takes, config) &&
+    cookedOn({ kitchen, step }, course, config) !== "burnt"
+  )
 }
 
 /** The id of each tray that there is. */
@@ -68,7 +110,7 @@ export const traysLeft = (
   config: Config,
 ): number => {
   const { eaten = {}, sink = 0, rack = 0 } = kitchen ?? {}
-  const about = Object.keys(trays).filter((id) => id !== PAN)
+  const about = Object.keys(trays).filter((id) => !isVessel(id))
   const away = about.length + Object.keys(eaten).length + sink + rack
   return trayIdsOf(config).length - away
 }
@@ -79,13 +121,16 @@ export const trayOf = (
   playerId: string,
 ): readonly [string, Tray] | undefined => {
   const held = heldOf(trays, playerId)
-  return held?.[0] === PAN ? undefined : held
+  return held && isVessel(held[0]) ? undefined : held
 }
 
-/** The pan, if somebody has it in hand: with burnt eggs in it, or empty. */
-export const panOf = ({ trays }: Trays, playerId: string): Tray | undefined => {
+/** The pan or skillet that somebody has in hand, if any: with what has burnt in it, or empty. */
+export const vesselOf = (
+  { trays }: Trays,
+  playerId: string,
+): readonly [Vessel, Tray] | undefined => {
   const held = heldOf(trays, playerId)
-  return held?.[0] === PAN ? held[1] : undefined
+  return held && isVessel(held[0]) ? [held[0], held[1]] : undefined
 }
 
 /** Whether somebody has a tray or the pan in hand, which takes both. */
@@ -96,10 +141,20 @@ export const areHandsFull = ({ trays }: Trays, playerId: string): boolean =>
 export const hasKey = ({ keys }: Keys, playerId: string): boolean =>
   keyCarriedBy(keys, playerId) !== undefined
 
+export type PanTap = Readonly<{
+  kind: "liftPan" | "tipPan" | "returnPan" | "panFull" | "noPan"
+  /** It is missing for the pan of eggs. */
+  vessel?: Exclude<Vessel, typeof PAN>
+}>
+const panTap = (kind: PanTap["kind"], vessel: Vessel): PanTap =>
+  vessel === PAN ? { kind } : { kind, vessel }
+
 /** What a tap at a piece of the kitchen does. */
 export type KitchenTap =
   /** Begins something, with empty hands, */
   | Readonly<{ kind: "cook"; course: Course }>
+  /** and its next step, once it is time for that, */
+  | Readonly<{ kind: "turn"; course: Course }>
   /** or nothing, as there is nothing left to make it of: see cheese.ts. */
   | Readonly<{ kind: "outOfFood"; course: Course }>
   /** Puts it on the tray that is in hand. */
@@ -115,15 +170,13 @@ export type KitchenTap =
   | Readonly<{ kind: "tipTray" }>
   /**
    * Takes the pan from the cooker with burnt eggs in it, tips them into the trash can, and
-   * puts it back.
+   * puts it back. Or it does nothing at the cooker, as they are still in there, or as it is
+   * away. So it is with all else that is used like it, which it then says.
    */
-  | Readonly<{ kind: "liftPan" | "tipPan" | "returnPan" }>
-  /** Does nothing at the cooker, as they are still in there, or as it is away. */
-  | Readonly<{ kind: "panFull" | "noPan" }>
-
+  | PanTap
   /** Only says that there is no clean tray on the shelf, or that a key is in one hand. */
   | Readonly<{ kind: "noTrays" }>
-  | Readonly<{ kind: "keyInHand"; at: "trays" | "rack" | "cooker" }>
+  | Readonly<{ kind: "keyInHand"; at: "trays" | "rack" | Appliance }>
 
 /** The piece of furniture that each is done at. */
 export const placeOfTap = (
@@ -132,6 +185,7 @@ export const placeOfTap = (
 ): KitchenPiece => {
   switch (tap.kind) {
     case "cook":
+    case "turn":
     case "outOfFood":
     case "plate":
       return recipes[tap.course].madeOn
@@ -151,7 +205,7 @@ export const placeOfTap = (
     case "returnPan":
     case "panFull":
     case "noPan":
-      return "cooker"
+      return placeOfVessel(tap.vessel ?? PAN, { recipes })
     case "keyInHand":
       return tap.at
   }
@@ -168,10 +222,6 @@ export const isClean = (tray: Tray): boolean => !isAnyOn(tray) && !tray.used
 const madeOn = (kind: KitchenPiece, { recipes }: Config): Course | undefined =>
   COURSES.find((each) => recipes[each].madeOn === kind)
 
-/** Whether something burns in a pan that is carried to the trash can with it. */
-const isInPan = (course: Course, { recipes }: Config): boolean =>
-  recipes[course].vessel === PAN
-
 type Tapped = Kitchen & Trays & Keys & Pick<GameState, "step">
 
 /** What it does for who has nothing in hand but maybe a key. */
@@ -182,7 +232,7 @@ const emptyHandedTapAt = (
   config: Config,
 ): KitchenTap | null => {
   const withBothHands = (
-    at: "trays" | "rack" | "cooker",
+    at: "trays" | "rack" | Appliance,
     tap: KitchenTap,
   ): KitchenTap => (hasKey(state, playerId) ? { kind: "keyInHand", at } : tap)
   if (kind === "trays")
@@ -195,16 +245,19 @@ const emptyHandedTapAt = (
       : null
   const course = madeOn(kind, config)
   if (!course) return null
-  const { onMenu, begins } = config.recipes[course]
+  const { onMenu, begins, vessel, madeOn: at } = config.recipes[course]
   if (!hasOnMenu(state.kitchen ?? {}, onMenu) || begins !== "tap") return null
-  if (isInPan(course, config) && Object.hasOwn(state.trays, PAN))
-    return { kind: "noPan" }
+  if (vessel && Object.hasOwn(state.trays, vessel))
+    return panTap("noPan", vessel)
   const how = cookedOn(state, course, config)
   if (how === null) {
     const isOut = state.kitchen?.left?.[course] === 0
     return { kind: isOut ? "outOfFood" : "cook", course }
   }
-  return how === "burnt" ? withBothHands("cooker", { kind: "liftPan" }) : null
+  if (isToTurn(state, course, config)) return { kind: "turn", course }
+  return how === "burnt" && vessel
+    ? withBothHands(at, panTap("liftPan", vessel))
+    : null
 }
 
 const trayTapAt = (
@@ -226,9 +279,14 @@ const trayTapAt = (
     : null
 }
 
-const panTapAt = (kind: KitchenPiece, pan: Tray): KitchenTap | null => {
-  if (kind === "cooker") return { kind: isAnyOn(pan) ? "panFull" : "returnPan" }
-  return kind === "trash" && isAnyOn(pan) ? { kind: "tipPan" } : null
+const panTapAt = (
+  kind: KitchenPiece,
+  [vessel, pan]: readonly [Vessel, Tray],
+  config: Config,
+): KitchenTap | null => {
+  if (kind === placeOfVessel(vessel, config))
+    return panTap(isAnyOn(pan) ? "panFull" : "returnPan", vessel)
+  return kind === "trash" && isAnyOn(pan) ? panTap("tipPan", vessel) : null
 }
 
 const tapAt = (
@@ -237,8 +295,8 @@ const tapAt = (
   playerId: string,
   config: Config,
 ): KitchenTap | null => {
-  const pan = panOf(state, playerId)
-  if (pan) return panTapAt(kind, pan)
+  const pan = vesselOf(state, playerId)
+  if (pan) return panTapAt(kind, pan, config)
   const tray = trayOf(state, playerId)?.[1]
   return tray
     ? trayTapAt(state, kind, tray, config)
@@ -254,7 +312,7 @@ const isPiece = (kind: Furniture["kind"]): kind is KitchenPiece =>
 
 /**
  * The pieces of a room where a tap does something for a player who has nothing in hand, or
- * only a tray or the pan, and what. There are none but in the kitchen.
+ * only a tray or a pan, and what. There are none but in the kitchen.
  */
 export const kitchenTapsIn = (
   { rooms, kitchen }: World,
@@ -286,6 +344,18 @@ const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
       ([key]) => !courses.some((course) => course === key),
     ),
   ) as T
+
+/** The kitchen once some of what is made has been taken off. */
+const cleared = (
+  { stage, ...kitchen }: NonNullable<GameState["kitchen"]>,
+  courses: readonly Course[],
+): NonNullable<GameState["kitchen"]> => {
+  const others = stage && withoutCourses(stage, courses)
+  return {
+    ...withoutCourses(kitchen, courses),
+    ...(others && Object.keys(others).length > 0 && { stage: others }),
+  }
+}
 
 /**
  * The state after a player's tap in the kitchen, in the step after this one. It changes
@@ -324,14 +394,25 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
       const less = of !== undefined && { left: { ...left, [course]: of - 1 } }
       return { ...state, kitchen: { ...kitchen, ...less, [course]: step + 1 } }
     }
+    case "turn": {
+      const { course } = tap
+      const next = stageOf(kitchen, course) + 1
+      const stage = { ...kitchen.stage, [course]: next }
+      return {
+        ...state,
+        kitchen: { ...kitchen, stage, [course]: step + 1 },
+      }
+    }
     case "plate": {
       const how = cookedOn({ kitchen, step }, tap.course, config) as Cooked
-      const cleared = withoutCourses(kitchen, [tap.course])
       const [id, tray] = held!
       // It gets cold from the first on that is had hot.
       const since = isAnyWarm(tray, config) ? tray.since : step + 1
       const filled = { ...tray, since, [tap.course]: how }
-      return { ...state, kitchen: cleared, trays: { ...trays, [id]: filled } }
+      return {
+        ...{ ...state, kitchen: cleared(kitchen, [tap.course]) },
+        trays: { ...trays, [id]: filled },
+      }
     }
     case "takeTray":
     case "takeWashed": {
@@ -355,17 +436,24 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
         trays: { ...trays, [held![0]]: emptied(held![1]) },
       }
     case "liftPan": {
+      const vessel = tap.vessel ?? PAN
       const inPan = COURSES.filter(
-        (course) => isInPan(course, config) && kitchen[course] !== undefined,
+        (course) =>
+          config.recipes[course].vessel === vessel &&
+          kitchen[course] !== undefined,
       )
-      const cleared = withoutCourses(kitchen, inPan)
       const burnt = Object.fromEntries(inPan.map((each) => [each, "burnt"]))
       const pan: Tray = { ...inHand, ...burnt, since: step + 1 }
-      return { ...state, kitchen: cleared, trays: { ...trays, [PAN]: pan } }
+      return {
+        ...{ ...state, kitchen: cleared(kitchen, inPan) },
+        trays: { ...trays, [vessel]: pan },
+      }
     }
-    case "tipPan":
-      return { ...state, trays: { ...trays, [PAN]: emptied(trays[PAN]) } }
+    case "tipPan": {
+      const [vessel, pan] = vesselOf(state, playerId)!
+      return { ...state, trays: { ...trays, [vessel]: emptied(pan) } }
+    }
     case "returnPan":
-      return { ...state, trays: without(trays, PAN) }
+      return { ...state, trays: without(trays, tap.vessel ?? PAN) }
   }
 }

@@ -4,7 +4,14 @@ import { goesTo } from "./bringing"
 import { hasCart, onCart } from "./cart"
 import { roomsForBucket } from "./bucketTaps"
 import type { Config } from "./config"
-import { cookedOn, isAnyOn, isClean, PAN, type KitchenPiece } from "./cooking"
+import {
+  cookedOn,
+  isAnyOn,
+  isClean,
+  isVessel,
+  placeOfVessel,
+  type KitchenPiece,
+} from "./cooking"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
 import {
@@ -243,8 +250,10 @@ const goalsFor = (
   }
   if (Object.hasOwn(state.trays, id)) {
     const tray = state.trays[id]
-    if (id === PAN)
-      return (room) => pieceIn(world, room, isAnyOn(tray) ? "trash" : "cooker")
+    if (isVessel(id)) {
+      const at = isAnyOn(tray) ? "trash" : placeOfVessel(id, config)
+      return (room) => pieceIn(world, room, at)
+    }
     return orBack(
       (room) => eatersIn(world, state, tray, room),
       (room) => inKitchen(world, state, tray, room, config),

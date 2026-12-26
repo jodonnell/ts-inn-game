@@ -353,6 +353,10 @@ export const createWords = (locale: Locale) => {
     forTrain: (guests: number) => i18n.t("forTrain", { guests }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
+      if (hint.kind === "turn")
+        // Only what has several steps is ever turned.
+        return i18n.t(`turn.${hint.course as "pancakes"}`)
+      if ("vessel" in hint) return i18n.t(`panTap.${hint.vessel}.${hint.kind}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {

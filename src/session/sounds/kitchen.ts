@@ -1,5 +1,5 @@
 import type { Config } from "@/src/sim/config"
-import { cookedOn } from "@/src/sim/cooking"
+import { cookedOn, isToTurn } from "@/src/sim/cooking"
 import { COURSES } from "@/src/sim/recipes"
 import type { GameState, Tray } from "@/src/sim/state"
 import { middleOf, type Place, type World } from "@/src/sim/world"
@@ -37,21 +37,32 @@ export const createKitchenEars = ({
     const piece = furniture.find((each) => each.kind === kind)
     return piece && middleOf(piece)
   }
-  const [toaster, cooker] = [
-    placeOf(config.recipes.toast.madeOn),
-    placeOf(config.recipes.eggs.madeOn),
-  ]
+  const toaster = placeOf(config.recipes.toast.madeOn)
+  /** All that is fried, and where. */
+  const fried = COURSES.flatMap((course) => {
+    const { vessel, madeOn } = config.recipes[course]
+    const at = placeOf(madeOn)
+    return vessel && at ? [{ course, at }] : []
+  })
   const trash = placeOf("trash")
 
-  /** How loud eggs are in the pan: raw ones, and those that are ready. */
+  /**
+   * How loud what is in the pans is: raw, and once it is ready, or ready to be turned. The
+   * loudest of each is what one hears.
+   */
   const panHeard = (state: GameState) => {
-    const how = cooker ? cookedOn(state, "eggs", config) : null
-    if (how === null || !placeIn(state)) return { frying: 0, sizzle: 0 }
-    const loudness = loudnessAt(state, cooker!, HEARS_PAN)
-    return {
-      frying: how === "raw" ? loudness : 0,
-      sizzle: how === "raw" ? 0 : (how === "burnt" ? BURNT : 1) * loudness,
+    const heard = { frying: 0, sizzle: 0 }
+    if (!placeIn(state)) return heard
+    for (const { course, at } of fried) {
+      const how = cookedOn(state, course, config)
+      if (how === null) continue
+      const isRaw = how === "raw" && !isToTurn(state, course, config)
+      const by = how === "burnt" ? BURNT : 1
+      const loudness = by * loudnessAt(state, at, HEARS_PAN)
+      const sound = isRaw ? "frying" : "sizzle"
+      heard[sound] = Math.max(heard[sound], loudness)
     }
+    return heard
   }
 
   const hearKitchen = (last: GameState, state: GameState) => {

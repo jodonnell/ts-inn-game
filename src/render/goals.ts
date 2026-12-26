@@ -38,7 +38,8 @@ import type { Frame } from "./frame"
 import { lyingNumber } from "./doorSigns"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
-import { panShape, trayShape } from "./kitchen"
+import { trayShape, VESSEL_SHAPES } from "./kitchen"
+import type { Vessel } from "@/src/sim/cooking"
 import { bucketShape } from "./buckets"
 import { bagShape, bigBagShape } from "./bins"
 import {
@@ -224,6 +225,7 @@ const SHAPES: Readonly<
   rack: (area) => join(FURNITURE.rack(area)),
   trash: (area) => join(FURNITURE.trash(area)),
   juicer: (area) => join(FURNITURE.juicer(area)),
+  griddle: (area) => join(FURNITURE.griddle(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   desk: (area) => join(FURNITURE.desk(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
@@ -232,6 +234,8 @@ const SHAPES: Readonly<
     fuseBox({ x: x + width / 2, z: z + depth }),
   door: doorSolid,
 }
+
+const panOf = (which: Vessel) => VESSEL_SHAPES[which].empty
 
 /** Everything that is to be tidied up from a floor, with its middle at the origin. */
 const lyingShapes = (
@@ -258,7 +262,9 @@ const lyingShapes = (
     bucket: () => bucketShape(0, areaRound(config.leaks.bucketSize, config)),
     emptyCup: () => cupInHand(true),
     ...{ breakfastTray: trayShape, emptyTray: trayShape },
-    ...{ usedTray: trayShape, pan: panShape, panOfEggs: panShape },
+    ...{ usedTray: trayShape },
+    ...{ pan: panOf("pan"), panOfEggs: panOf("pan") },
+    ...{ skillet: panOf("skillet"), burntSkillet: panOf("skillet") },
     number: () => lyingNumber({ color: 0, label: "" }),
     ...ofPriscilla,
     box: () => keepsakeShape("box"),
@@ -285,7 +291,7 @@ const goalsIn = (world: World) =>
       ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
       ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
       ...{ rack: pieceOf("rack"), trash: pieceOf("trash") },
-      juicer: pieceOf("juicer"),
+      ...{ juicer: pieceOf("juicer"), griddle: pieceOf("griddle") },
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       // For eggs, in the lobby

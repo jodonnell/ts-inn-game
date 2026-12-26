@@ -1367,6 +1367,10 @@ export const en: Language = {
       name: "Orange juice",
       about: "Pressed by hand, beside breakfast. Never gets cold.",
     },
+    pancakes: {
+      name: "Pancakes",
+      about: "Turn them once they bubble. Breakfast until 10.",
+    },
   },
   menuAfter: "after: {{name}}",
   aboutItem: {
@@ -1620,7 +1624,17 @@ export const en: Language = {
   floorNew: "The floor above is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
-  dish: { toast: "toast", eggs: "eggs", juice: "juice" },
+  dish: { toast: "toast", eggs: "eggs", juice: "juice", pancakes: "pancakes" },
+  turn: { pancakes: "Turn the pancakes" },
+  panTap: {
+    skillet: {
+      liftPan: "Pick up the skillet with the burnt pancakes",
+      tipPan: "Tip the pancakes in the trash",
+      returnPan: "Put the skillet back on its plate",
+      panFull: "The burnt pancakes have to go in the trash first",
+      noPan: "The skillet isn't on its plate",
+    },
+  },
   weddingNeeds: "Wedding in the lobby at {{time}}. Still to do: {{needs}}.",
   weddingReady: "Wedding in the lobby at {{time}}. All is ready.",
   weddingNeed: {
@@ -1841,6 +1855,8 @@ export const en: Language = {
     usedTray: "Pick up the used tray",
     pan: "Pick up the pan",
     panOfEggs: "Pick up the pan with the burnt eggs",
+    skillet: "Pick up the skillet",
+    burntSkillet: "Pick up the skillet with the burnt pancakes",
     usedLinen: "Pick up the used sheets",
     wetLinen: "Pick up the wet sheets",
     cleanLinen: "Pick up the clean sheets",
@@ -1891,6 +1907,8 @@ export const en: Language = {
     usedTray: "Put down the used tray",
     pan: "Put down the pan",
     panOfEggs: "Put down the pan with the burnt eggs",
+    skillet: "Put down the skillet",
+    burntSkillet: "Put down the skillet with the burnt pancakes",
     usedLinen: "Put down the used sheets",
     wetLinen: "Put down the wet sheets",
     cleanLinen: "Put down the clean sheets",

@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
+import { PAN as PAN_ID, traysLeft, type Vessel } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
@@ -16,7 +16,8 @@ import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
 import { createSlipsView } from "./orderSlips"
-import { glassOfJuice } from "./meals"
+import { glassOfJuice, stackOfPancakes } from "./meals"
+import { burntPancake } from "./griddle"
 import { createMenuView } from "./menuView"
 import { RUG_HEIGHT } from "./rugs"
 import {
@@ -146,8 +147,15 @@ export const toaster = (area: Area): BufferGeometry[] => {
 /** How far the pan reaches, and how high it is on the cooker. */
 const PAN = { radius: 0.35, up: COUNTER + 0.085, floor: 0.012 }
 
-/** The pan, around the middle of its underside, with its handle to the front. */
-export const panShape = (): BufferGeometry => {
+/** What each pan is made of, for one to tell them apart in hand too. */
+const PANS = {
+  pan: { iron: 0x545a62, handle: 0x5a3220 },
+  skillet: { iron: 0x343c46, handle: 0xb5443a },
+} as const
+
+/** The pan, or skillet, around the middle of its underside, with its handle to the front. */
+export const panShape = (which: keyof typeof PANS = "pan"): BufferGeometry => {
+  const { iron, handle } = PANS[which]
   const { radius } = PAN
   const side: Corner[] = [
     [0, 0],
@@ -158,10 +166,10 @@ export const panShape = (): BufferGeometry => {
     [0, PAN.floor],
   ]
   return join([
-    spindle({ x: 0, z: 0 }, side, ...([0x545a62, 26] as const)),
+    spindle({ x: 0, z: 0 }, side, ...([iron, 26] as const)),
     block(
       { x: -0.025, z: radius - 0.01, width: 0.05, depth: 0.24 },
-      ...([0.035, 0.03, 0x5a3220, 0.012] as const),
+      ...([0.035, 0.03, handle, 0.012] as const),
     ),
   ])
 }
@@ -407,12 +415,25 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
         ),
       ),
     juice: () => join(glassOfJuice({ x: -0.33, z: -0.16 }, 0.02)),
+    pancakes: (how) =>
+      join(stackOfPancakes({ x: -0.02, z: 0 }, PLATE + 0.014, how)),
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
 
 /** Burnt eggs in the pan, while that isn't on the cooker. */
 export const burntInPan = (): BufferGeometry =>
   stillEggs(BURNT_EGGS).translate(0, PAN.floor, 0)
+
+/** Each that can be carried, without anything in it, and what burns there. */
+export const VESSEL_SHAPES: Readonly<
+  Record<Vessel, Readonly<Record<"empty" | "burnt", () => BufferGeometry>>>
+> = {
+  pan: { empty: panShape, burnt: burntInPan },
+  skillet: {
+    empty: () => panShape("skillet"),
+    burnt: () => burntPancake().translate(0, PAN.floor, 0),
+  },
+}
 
 /** What is left on a plate that somebody has eaten from: crumbs, and yolk. */
 export const leftOnTray = (): BufferGeometry =>
@@ -555,7 +576,10 @@ export const createKitchenView = (
     return [mesh]
   }).flat()
   const showSlips = createSlipsView(stage, kitchen)
-  const menu = createMenuView(stage, kitchen)
+  const menu = createMenuView(stage, kitchen, {
+    skillet: panShape("skillet"),
+    floor: PAN.floor,
+  })
   const showThings = (state: GameState) => {
     pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
     const left = traysLeft(state, config)
@@ -583,10 +607,13 @@ export const createKitchenView = (
     show(frame, shown, isCalm) {
       if (!shown.includes(kitchen)) return
       showThings(frame.current)
-      menu.show(frame)
+      menu.show(frame, isCalm)
       showSlips(frame.current)
       frying?.show(frame, shown, isCalm)
     },
-    dispose: () => frying?.dispose(),
+    dispose() {
+      frying?.dispose()
+      menu.dispose()
+    },
   }
 }

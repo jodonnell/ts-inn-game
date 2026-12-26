@@ -400,6 +400,7 @@ export const settle = (
         case "giveCoffee":
         case "leaveCoffee":
         case "cook":
+        case "turn":
         case "plate":
         case "takeTray":
         case "returnTray":
