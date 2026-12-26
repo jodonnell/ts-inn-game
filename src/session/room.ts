@@ -11,17 +11,26 @@ import {
   readName,
   readyIn,
   roomIn,
+  type BeginsOn,
   type JoinMessage,
   type Moment,
   type ReadyMessage,
   type RoomMessage,
 } from "@/src/net/messages"
 import { createCode, createToken } from "@/src/net/rooms"
+import { innWorld } from "@/src/sim/rooms"
+import { secondDay } from "@/src/sim/secondDay"
 import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
-import { createHostGame, followHost, KEPT_MS, type HostGame } from "./together"
+import {
+  createHostGame,
+  followHost,
+  KEPT_MS,
+  PLAYERS,
+  type HostGame,
+} from "./together"
 
 export type Friend = Readonly<{
   /** Empty if they gave none. */
@@ -82,6 +91,8 @@ export type RoomView = Readonly<
       gameId: string
       /** For who joins: how far the host's game was as they last heard. */
       at?: Moment
+      /** The day that a new game is to begin on. It is missing for a saved one. */
+      begins?: BeginsOn
     }
   | {
       kind: "playing"
@@ -128,6 +139,8 @@ type HostOptions = RoomOptions &
   Readonly<{
     /** Instead of a new one. Whoever joins is its player 2. */
     from?: SavedGame
+    /** A new one begins on the second day: see secondDay.ts. */
+    skips?: boolean
     /** Makes up the seed of the game. */
     seed: () => number
     makeCode?: () => string
@@ -150,6 +163,7 @@ export const hostRoom = ({
   name: typedName,
   seed,
   from,
+  skips = false,
   controls,
   makeCode = createCode,
   openTransport,
@@ -159,6 +173,7 @@ export const hostRoom = ({
   const { now = () => performance.now() } = time
   const name = readName(typedName)
   const gameId = from?.game ?? createToken()
+  const about = from ? {} : ({ begins: skips ? 1 : 0 } as const)
   let code = ""
   let transport: Transport | null = null
   let isFindable = false
@@ -197,7 +212,7 @@ export const hostRoom = ({
       ? { name: place.name, isReady: isFriendReady }
       : null
     const lobby = { code, name, isFindable, friend, isReady, note, gameId }
-    show({ kind: "lobby", ...lobby })
+    show({ kind: "lobby", ...lobby, ...about })
   }
   /** Says it for so long, and then the next. It shows with whatever is shown. */
   const setNews = (
@@ -219,16 +234,20 @@ export const hostRoom = ({
     const { step, playFrom } = state ?? { step: 0, playFrom: null }
     place?.connection?.send({
       ...{ kind: "room", name, isReady, areYouReady: isFriendReady },
-      ...{ game: gameId, at: { step, playFrom } },
+      ...{ game: gameId, at: { step, playFrom }, ...about },
     } satisfies RoomMessage)
     showNow()
   }
+  const later = () =>
+    skips
+      ? secondDay(innWorld, { seed: seed(), players: Object.values(PLAYERS) })
+      : undefined
   /** Starts the game once both are ready. A friend who is back goes on in it. */
   const goOn = () => {
     tell()
     if (!place?.connection || !isReady || !isFriendReady) return
     hosted ??= createHostGame({
-      ...{ seed: seed(), scene: true, from: from?.state, controls },
+      ...{ seed: seed(), scene: true, from: from?.state ?? later(), controls },
       ...time,
     })
     play = hosted.admit(place.connection)
@@ -391,13 +410,14 @@ export const joinRoom = ({
         clearTimeout(patience)
         host = room.name
         gameId = room.game
-        const { areYouReady, name: friendName, isReady, at } = room
+        const { areYouReady, name: friendName, isReady, at, begins } = room
         const friend = { name: friendName, isReady }
         // The game comes right after this.
         if (friend.isReady && areYouReady) return
         show({
           ...{ kind: "lobby", code, name, isFindable: true, friend },
           ...{ isReady: areYouReady, note: null, gameId, at },
+          ...(begins !== undefined && { begins }),
         })
       },
     })
