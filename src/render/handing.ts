@@ -134,8 +134,9 @@ export const createHandings = () => {
       if (!before) handings = []
       if (before && before !== keys) {
         for (const [room, to] of Object.entries(keys)) {
-          const from = before[room]
-          if (isSame(from, to)) continue
+          // None of a room that the inn has grown by
+          const from: KeyHolder | undefined = before[room]
+          if (!from || isSame(from, to)) continue
           handings = handings.filter((each) => each.room !== room)
           if (!isPlayer(from) && !isPlayer(to)) continue
           handings.push({ ...{ room, from, to }, since: stepped })
