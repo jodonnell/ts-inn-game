@@ -287,5 +287,11 @@ export const createJunkView = (
     haze.color.set(DUST.color)
     if (isPowerOut(current)) haze.color.multiplyScalar(0.25)
   }
-  return { show, dispose: () => haze.dispose() }
+  return {
+    show,
+    dispose() {
+      haze.dispose()
+      cloud.dispose()
+    },
+  }
 }

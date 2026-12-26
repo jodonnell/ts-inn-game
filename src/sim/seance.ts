@@ -4,11 +4,10 @@ import type { Config } from "./config"
 import { headOut } from "./days"
 import type { LineId } from "./dialogue"
 import { LOOSE_FUSES, workAfter, type Work } from "./jobs"
-import { isSleptIn } from "./morningAfter"
 import { nearestSays } from "./mouseOut"
 import { cutPower, isPowerOut } from "./power"
 import { numberIn, randomBelow } from "./random"
-import { isFree } from "./routine"
+import { freeSeats, isFree } from "./routine"
 import { shared } from "./shared"
 import { withoutSaid } from "./speech"
 import { isInTalk } from "./standing"
@@ -102,12 +101,7 @@ const beginSeance = (
     .toSorted((one, other) => Number(!one.seat) - Number(!other.seat))
     .slice(0, rules.most)
   const [first] = world.seats
-  const free = world.seats
-    .filter(
-      ({ id, down }) =>
-        !guests.some(({ seat }) => seat === id) &&
-        !isSleptIn(world, state, down, config),
-    )
+  const free = freeSeats(world, state, config)
     // Close together
     .toSorted(
       (one, other) =>

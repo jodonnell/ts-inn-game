@@ -1,11 +1,13 @@
 import type { Material } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { roomAt } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 import { createTrack } from "./animalTrack"
 import { stripBed } from "./beds"
 import type { Frame } from "./frame"
 import { readyMesh, SHADED } from "./readyMesh"
+import { placeBetween } from "./smoothing"
+import { groundPushed } from "./stairs"
 import type { Here } from "./stage"
 
 /*
@@ -38,6 +40,32 @@ export const createSpareBedView = (
   const mesh = readyMesh(spareShape(), material, SPARE_BED, SHADED)
   mesh.rotation.order = "YXZ"
   const follow = createTrack(here, config)
+  /** How high it is with both of its ends on the ground, and how steeply that rises to its front. */
+  const groundUnder = (
+    before: Place,
+    spare: Place,
+    alpha: number,
+    heading: number,
+  ) => {
+    const middle = placeBetween(before, spare, alpha)
+    const half = (SIZE.depth / 2) * config.unitsPerTile
+    const [front, back] = [half, -half].map((out) =>
+      groundPushed(
+        ...([here.world, middle] as const),
+        [
+          {
+            x: middle.x + out * Math.sin(heading),
+            y: middle.y + out * Math.cos(heading),
+          },
+        ],
+        config,
+      ),
+    )
+    return {
+      height: (front + back) / 2,
+      slope: Math.atan2(front - back, SIZE.depth),
+    }
+  }
   const spareIn = ({ brokenBed }: GameState) =>
     brokenBed && !brokenBed.takes ? brokenBed : null
 
@@ -60,15 +88,20 @@ export const createSpareBedView = (
         .map(({ place }) => place)
       // Between the two who have it, or towards the one. It lies along the wall at first.
       const ahead = one ?? { ...spare, x: spare.x + 1 }
+      const before = spareIn(previous)?.spare ?? spare
       const { x, z } = follow(
-        ...([frame, spareIn(previous)?.spare ?? spare, spare] as const),
+        ...([frame, before, spare] as const),
         ...([seconds, ahead] as const),
       )
       const lift = other ? CARRIED.lift : one ? CARRIED.tipLift : 0
-      mesh.position.set(x, lift, z)
       const far = [ahead.x - spare.x, ahead.y - spare.y]
       if (Math.hypot(...far) > 0) mesh.rotation.y = Math.atan2(far[0], far[1])
-      mesh.rotation.x = one && !other ? CARRIED.tip : 0
+      const { height, slope } = groundUnder(
+        ...([before, spare, frame.alpha] as const),
+        mesh.rotation.y,
+      )
+      mesh.position.set(x, height + lift, z)
+      mesh.rotation.x = (one && !other ? CARRIED.tip : 0) - slope
     },
   }
 }

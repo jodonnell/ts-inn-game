@@ -3,6 +3,7 @@ import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { numberIn, randomBelow } from "./random"
 import { freeSeats, freeSpots } from "./routine"
+import type { Seated } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 import type { World } from "./world"
@@ -29,6 +30,7 @@ type Around = Pick<
   | "stormIn"
   | "arrivals"
 > &
+  Seated &
   Parameters<typeof newcomer>[1]
 
 /** The state with such a storm from now on, and with when each comes in for shelter. */

@@ -190,8 +190,9 @@ describe("Mrs. Pell and Mr. Jones in one room", () => {
   }
 
   it("is a scene, once, that wakes who sleeps near", () => {
-    const start = met()
-    const state = playedFor(start, 0.1)
+    const isSeen = (now: GameState) => deedsIn(now).includes("collided")
+    isRight(playedUntil(met(), isSeen, 1))
+    const state = playedFor(met(), 0.1)
     expect(deedsIn(state)).toContain("collided")
     expect(helenIn(state)?.says?.line).toBe("helenCollides")
     const woken = state.guests.find(({ room }) => room === SLEEPS)!
@@ -206,6 +207,20 @@ describe("Mrs. Pell and Mr. Jones in one room", () => {
     })
     // And the one about the earrings
     expect(times).toBeLessThanOrEqual(1)
+  })
+
+  it("leaves nothing of his behind, from the step on in which he is thrown out", () => {
+    const start = met()
+    const [him, hers] = [namedIn(start, "jones")!, helenIn(start)!]
+    const pieces = [him, hers].map(({ id }) => `holdall-1-${id}`)
+    const floor = { ...world.desk, kind: "floor" } as const
+    const luggage = Object.fromEntries(pieces.map((id) => [id, floor]))
+    const packed = { ...start, luggage }
+    isRight(packed)
+    const isSeen = (state: GameState) => deedsIn(state).includes("collided")
+    const seen = playedUntil(packed, isSeen, 1)
+    expect(Object.keys(seen.luggage)).toEqual([pieces[1]])
+    isRight(seen)
   })
 
   it("costs him his room, for which he pays, and he sleeps in the lobby", () => {
