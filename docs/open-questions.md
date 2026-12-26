@@ -2966,3 +2966,5 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Two players who press in the same step, both for who was told first: one gives the key, and the other keeps theirs for the
   next one, with another press. Default: so.
 - A game saved before doesn't say who was told first, so there it is who has been kept waiting longest. Default: so.
+- Those of the stories who come to the desk without being guests, such as Dot, Helen and Mr. Jones, are talked to from all behind
+  it, as guests are, for as long as they have something to say. Default: so.

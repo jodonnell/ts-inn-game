@@ -135,8 +135,9 @@ All this was played with money from Shift+M, as no game earned enough for any of
 
 ## Bugs
 
-- **Dot can't be talked to from behind the desk.** `?event=dot-2&day=3`, stand behind the desk where one stands for all others. Four spots there offered no talk, and
-  only beside her, on the guests' side, did it. She leans at the far right end.
+- ~~**Dot can't be talked to from behind the desk.** `?event=dot-2&day=3`, stand behind the desk where one stands for all others. Four spots there offered no talk, and
+  only beside her, on the guests' side, did it. She leans at the far right end.~~
+  Fixed: only guests were reached across the desk, and those of stories count as none. All of them are now, Helen and Mr. Jones too.
 - **"The bed wasn't made" for a cat.** Buy the cat, make a bed, let the cat lie down on it, and give the key to a guest.
   They come back and say so.
 - **"There was still stuff on the floor" for what isn't there.** Give the key of a room whose towels are in the wash, or

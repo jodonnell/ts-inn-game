@@ -48,7 +48,7 @@ export const isNewWithoutRoom = (guest: Guest) =>
 export const isWaitingSeated = ({ early, doing }: Guest) =>
   early !== undefined && doing === "sitting"
 
-type Standing = Pick<Guest, "plan" | "place">
+type Standing = Pick<Guest, "plan" | "place"> & Partial<Pick<Guest, "toTell">>
 
 /** The counter that a guest waits in front of, if they do. */
 export const counterOf = (world: World, guest: Standing) => {
@@ -71,9 +71,14 @@ export const isBehindCounter = (world: World, place: Place) =>
   world.counter?.room === roomAt(world, place) &&
   isWithin(place, world.counter.behind)
 
-/** Whether a guest waits at the counter that someone stands behind. */
+/** Whether somebody of a story, who is no guest, stands there to say something: see cast.ts. */
+const hasComeToTell = (world: World, { plan, toTell, place }: Standing) =>
+  plan === "leave" && toTell !== undefined && isAcrossCounter(world, place)
+
+/** Whether somebody waits at the counter that someone stands behind. */
 const isAcross = (world: World, from: Place, guest: Standing) =>
-  counterOf(world, guest) !== null && isBehindCounter(world, from)
+  (counterOf(world, guest) !== null || hasComeToTell(world, guest)) &&
+  isBehindCounter(world, from)
 
 /** Whether someone could talk to a guest in the same room: beside them, or across the counter. */
 export const isInTalkingReach = (
