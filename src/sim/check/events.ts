@@ -977,6 +977,7 @@ export const eventsIn = (
     random: isRandom,
     day: isDay,
     unpaid: maybe(listOf(isDay)),
+    raised: maybe(isDay),
     turnsUp: maybe(keyOf({ late: 0, never: 0 })),
     shift: maybe(where(isShift, ({ from, until }) => from < until)),
     here: maybe(

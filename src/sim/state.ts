@@ -948,6 +948,8 @@ export type Handyman = Readonly<{
   day: number
   /** The days for which he is hired and not paid: see stories/card.ts. It is missing if there are none. */
   unpaid?: readonly number[]
+  /** The day as of which he gets more, if he does: see stories/offer.ts. */
+  raised?: number
   /** That he is late on that day, or doesn't come. It is missing if he is in time. */
   turnsUp?: "late" | "never"
   /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */

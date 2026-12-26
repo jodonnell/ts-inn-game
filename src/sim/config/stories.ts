@@ -19,6 +19,8 @@ export const STORIES = {
     calls: { tries: 3, again: 20, until: 22 * 60 },
     /** Sally and Lyle: see stories/sally.ts. */
     sally: {
+      /** What Lyle gets more a day if players meet the offer that he has. */
+      raise: 10,
       /** Whoever has something to tell calls players who are by, so many steps apart. */
       // 12 seconds
       callsEvery: 240,

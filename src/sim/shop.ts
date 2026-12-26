@@ -7,7 +7,14 @@ import {
   hasExtraOn,
   type EndId,
 } from "./extras"
-import { changeHire, isHiredOn, LETS_GO, LYLE, type HireId } from "./hiring"
+import {
+  changeHire,
+  hireCostOn,
+  isHiredOn,
+  LETS_GO,
+  LYLE,
+  type HireId,
+} from "./hiring"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -160,7 +167,7 @@ export const waresFor = (
             kind: "hire" as const,
             id: isHired ? LETS_GO : LYLE,
             isAgreed: isHired,
-            perDay: config.handyman.perDay,
+            perDay: hireCostOn(state, day + 1, config),
           },
         ]
       : []),

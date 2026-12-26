@@ -66,9 +66,24 @@ export type StaffLineId =
   | "lyleHadFood"
   | "lyleOnSalt"
   | "lyleThanksInn"
+  | "vanManOffers"
+  | "pellOffers"
+  | "lyleHasOffer"
+  | "lyleGetsRaise"
+  | "lyleIsOff"
+  | "lyleOfSally"
+  | "sallyHearsKindly"
+  | "sallyWillTalk"
+  | "sallyHearsCoolly"
+  | "sallyWontTalk"
+  | "lyleStillHasOffer"
 
 /** What a player can answer to them, which no other line has. */
 export type StaffChoiceId =
+  | "payMore"
+  | "letHimGo"
+  | "askSally"
+  | "talkToHim"
   | "takeIt"
   | "whyNotYou"
   | "sallyMadeIt"
@@ -131,6 +146,12 @@ export const STAFF_OPENINGS: readonly StaffLineId[] = [
   "lyleIsBack",
   "sallyMadeTooMuch",
   "lyleHadFood",
+  "vanManOffers",
+  "pellOffers",
+  "lyleHasOffer",
+  "sallyHearsKindly",
+  "sallyHearsCoolly",
+  "lyleStillHasOffer",
 ]
 
 export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
@@ -242,4 +263,38 @@ export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
   },
   lyleOnSalt: { ...plain(16, 31), isStopped: true },
   lyleThanksInn: { ...plain(34, 35), isStopped: true },
+  vanManOffers: { ...plain(32, 30, 32), isByPhone: true, isStopped: true },
+  pellOffers: { ...plain(21, 37, 35), isByPhone: true, isStopped: true },
+  lyleHasOffer: {
+    sentences: [31, 19, 15],
+    choices: [
+      { id: "payMore", next: "lyleGetsRaise" },
+      { id: "letHimGo", next: "lyleIsOff" },
+      { id: "askSally", next: "lyleOfSally" },
+    ],
+    isStopped: true,
+  },
+  lyleGetsRaise: { ...plain(17, 28), isStopped: true },
+  lyleIsOff: { ...plain(24, 31), isStopped: true },
+  lyleOfSally: { ...plain(4, 24), isStopped: true },
+  sallyHearsKindly: {
+    sentences: [11, 20],
+    choices: [{ id: "talkToHim", next: "sallyWillTalk" }],
+    isStopped: true,
+  },
+  sallyWillTalk: { ...plain(25, 32), isStopped: true },
+  sallyHearsCoolly: {
+    sentences: [23, 15],
+    choices: [{ id: "talkToHim", next: "sallyWontTalk" }],
+    isStopped: true,
+  },
+  sallyWontTalk: { ...plain(22, 23), isStopped: true },
+  lyleStillHasOffer: {
+    sentences: [27, 29],
+    choices: [
+      { id: "payMore", next: "lyleGetsRaise" },
+      { id: "letHimGo", next: "lyleIsOff" },
+    ],
+    isStopped: true,
+  },
 }

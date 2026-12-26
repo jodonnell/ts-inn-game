@@ -9,6 +9,7 @@ import { withHanded, withoutThing } from "./things"
 import type { Answer } from "./answers"
 import { hasDone, underWay, withDeed } from "./deeds"
 import { isJoanGone, joanIn } from "./joan"
+import { answerInOffer, startOffer, stepOffer } from "./offer"
 import { stepCalling, withoutTelling, withTelling } from "./staff"
 import type { Inn, StoryBeat } from "./story"
 import { overNextDay } from "./suits"
@@ -78,14 +79,31 @@ export const SALLY_BEATS: readonly StoryBeat[] = [
       },
     },
   },
+  {
+    ...{ id: "sally-4", story: "sally", only: isHiredThen },
+    after: { beat: "sally-3", days: 3 },
+    comes: { from: 9.5 * HOUR, to: 10.5 * HOUR },
+    start: (_, state) => startOffer(state),
+    tryOut: {
+      prepare: withLyle,
+      past: {
+        "sally-4": [
+          ["sally-1", "joanStays"],
+          ["sally-2", "lylePaid", "sallyTold"],
+          ["sally-3", "casserolePut"],
+        ],
+      },
+    },
+  },
 ]
 
 /** The state after an answer to one of the two, if it was one. */
 export const answerInSally = (
   state: GameState,
-  { by, line, choice }: Answer,
+  answer: Answer,
   config: Config,
 ): GameState => {
+  const { by, line, choice } = answer
   if (line === "sallyAsksForJoan") return withoutTelling(state, "sally")
   if (line === "lyleAsksOfWeb")
     return withDeed(
@@ -113,7 +131,8 @@ export const answerInSally = (
       ? withDeed(told, "sally-2", "sallyTold")
       : told
   }
-  return line === "lyleIsBack" ? withoutTelling(state, "lyle") : state
+  if (line === "lyleIsBack") return withoutTelling(state, "lyle")
+  return answerInOffer(state, answer, config)
 }
 
 /** The state once the card is read, and he is paid for the day, or not. She misses him. */
@@ -193,9 +212,8 @@ export const stepSally = (
   world: World,
   state: GameState,
   config: Config,
-): GameState =>
-  stepCalling(
-    world,
-    stepCasserole(world, stepCard(stepJoan(state, config), config), config),
-    config,
-  )
+): GameState => {
+  const quiet = stepCard(stepJoan(state, config), config)
+  const fed = stepCasserole(world, quiet, config)
+  return stepCalling(world, stepOffer(fed, config), config)
+}

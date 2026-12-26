@@ -47,23 +47,36 @@ export const changeHire = (
   return { ...him, hired: turnedOn(him.hired, day) }
 }
 
+/** What he costs on a day on which he is hired and paid. */
+export const hireCostOn = (
+  { handyman }: Hiring,
+  day: number,
+  { handyman: { perDay }, stories: { sally } }: Config,
+): number => perDay + (day >= (handyman?.raised ?? Infinity) ? sally.raise : 0)
+
 /** What he is paid for a day. */
 export const hirePayOn = (
   state: Hiring,
   day: number,
-  { handyman }: Config,
+  config: Config,
 ): number =>
   isHiredOn(state, day) && !state.handyman?.unpaid?.includes(day)
-    ? handyman.perDay
+    ? hireCostOn(state, day, config)
     : 0
 
 /** And for all days until this one, and with it. */
 export const hirePayUntil = (
   state: Hiring,
   day: number,
-  { handyman }: Config,
+  { handyman, stories: { sally } }: Config,
 ): number => {
-  const { hired = [], unpaid = [] } = state.handyman ?? {}
+  const { hired = [], unpaid = [], raised } = state.handyman ?? {}
   const without = unpaid.filter((each) => each <= day).length
-  return handyman.perDay * (daysHeld(hired, day) - without)
+  const withMore =
+    raised === undefined || raised > day
+      ? 0
+      : daysHeld(hired, day) - daysHeld(hired, raised - 1)
+  return (
+    handyman.perDay * (daysHeld(hired, day) - without) + sally.raise * withMore
+  )
 }
