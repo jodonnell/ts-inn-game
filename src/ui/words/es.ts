@@ -1825,6 +1825,7 @@ export const es: Language = {
     returnTray: "Devolver la bandeja a su sitio",
     toWash: "Poner la bandeja en el fregadero",
     notWashed: "Antes hay que fregarla",
+    tipTray: "Tirar la comida a la basura",
     serveBreakfast: "Servir el desayuno",
     notOrdered: "No es lo que ha pedido",
     setBucket: "Poner el cubo bajo la gotera",

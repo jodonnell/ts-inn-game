@@ -29,7 +29,7 @@ export type Appliance = (typeof MADE_ON)[Course]
 const COURSES = Object.keys(MADE_ON) as readonly Course[]
 
 /** The pieces of a kitchen that something is done at. */
-export type KitchenPiece = Appliance | "trays" | "sink"
+export type KitchenPiece = Appliance | "trays" | "sink" | "trash"
 
 /** What a breakfast is made of. */
 export const coursesOf = (what: Dish): readonly Course[] =>
@@ -92,6 +92,8 @@ export type KitchenTap =
   | Readonly<{ kind: "toWash" }>
   /** or does nothing at the shelf, as it has to be washed up first. */
   | Readonly<{ kind: "notWashed" }>
+  /** Tips the food from the tray in hand into the trash can, so that it is as clean as before. */
+  | Readonly<{ kind: "tipTray" }>
 
 /** Whether a tray can go back on its shelf as it is. */
 export const isClean = ({ toast, eggs, used }: Tray): boolean =>
@@ -138,6 +140,8 @@ export const kitchenTapsIn = (
     const course = COURSES.find((each) => MADE_ON[each] === kind)
     if (course) return applianceTapOf(state, course, playerId, config)
     if (kind === "sink") return tray ? { kind: "toWash" } : null
+    if (kind === "trash")
+      return tray?.toast || tray?.eggs ? { kind: "tipTray" } : null
     if (kind !== "trays") return null
     if (tray) return { kind: isClean(tray) ? "returnTray" : "notWashed" }
     return traysLeft(state, config) > 0 && !hasKey(state, playerId)
@@ -180,6 +184,12 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
           kitchen: withToWash(kitchen),
         }
       : state
+  if (tap.kind === "tipTray") {
+    if (!held) return state
+    const { toast: _, eggs: __, since: ___, ...empty } = held[1]
+    void [_, __, ___]
+    return { ...state, trays: { ...trays, [held[0]]: empty } }
+  }
   if (!("course" in tap)) return state
   // As it was when they pressed, unless somebody has been quicker
   const { course } = tap

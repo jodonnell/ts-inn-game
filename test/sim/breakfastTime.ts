@@ -2,6 +2,7 @@ import { expect } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/sim/input"
+import type { KitchenPiece } from "@/src/sim/cooking"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
@@ -82,12 +83,15 @@ export const eaterIn = (state: GameState) => guestOf(state, EATER)
 
 export const KITCHEN = world.kitchen!
 
-/** Where somebody stands right in front of a piece of the kitchen. */
-export const by = (kind: "toaster" | "cooker" | "trays" | "sink"): Place => {
+/** Where somebody stands right in front of a piece of the kitchen, or behind the trash can. */
+export const by = (kind: KitchenPiece): Place => {
   const piece = world.rooms[KITCHEN].furniture.find(
     (each) => each.kind === kind,
   )!
   const { x, width } = piece
+  // It is in a corner at the front.
+  if (kind === "trash")
+    return { x: x + width / 2, y: piece.y - CONFIG.playerHalfSize - 1 }
   return {
     x: x + width / 2,
     y: piece.y + piece.height + CONFIG.playerHalfSize + 1,

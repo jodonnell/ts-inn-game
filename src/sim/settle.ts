@@ -407,6 +407,7 @@ export const settle = (
         case "toWash":
         case "outOfFood":
         case "notWashed":
+        case "tipTray":
         case "serveBreakfast":
         case "notOrdered":
           return handle(world, current, did, player, state, config)

@@ -20,7 +20,7 @@ import type { Stage } from "./stage"
 
 /*
  * The kitchen: its cupboards along the back wall, with a toaster and a cooker, what is
- * being made on them, the trays for it, and a sink to wash those up. Each of the two has a lamp that says how far that is:
+ * being made on them, the trays for it, a sink to wash those up, and a trash can. Each of the two has a lamp that says how far that is:
  * amber while it is on, green once it is done, and red once it burns.
  */
 
@@ -228,6 +228,60 @@ export const sink = (area: Area): BufferGeometry[] => {
         { x: x - 0.02, z: spout.z, width: 0.04, depth: 0.22 },
         ...([COUNTER + 0.24, 0.035, CHROME, 0.012] as const),
       ),
+    ),
+  ]
+}
+
+/** How big the trash can is, from its middle and up to its rim. */
+const TRASH = { radius: 0.3, height: 0.62 }
+
+/** Of steel, with a pedal at the front, and its lid up for all to see what it is. */
+export const trash = (area: Area): BufferGeometry[] => {
+  const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+  const { radius, height } = TRASH
+  const side: Corner[] = [
+    [0.92 * radius, 0.05],
+    [radius, height - 0.03],
+    [radius + 0.02, height],
+    [radius - 0.03, height],
+    [radius - 0.05, height - 0.1],
+    [0, height - 0.1],
+  ]
+  const lid: Corner[] = [
+    [radius, 0],
+    [radius, 0.03],
+    [0.6 * radius, 0.07],
+    [0, 0.08],
+  ]
+  return [
+    spindle(
+      middle,
+      [
+        [radius, 0],
+        [radius, 0.05],
+        [0, 0.05],
+      ],
+      ...([IRON, 24] as const),
+    ),
+    polished(spindle(middle, side, ...([CHROME, 24] as const))),
+    // The dark inside
+    spindle(
+      middle,
+      [
+        [radius - 0.045, height - 0.09],
+        [0, height - 0.09],
+      ],
+      ...([0x23211f, 24] as const),
+    ),
+    polished(spindle({ x: 0, z: radius }, lid, ...([CHROME, 24] as const)))
+      .rotateX(-1.25)
+      .translate(middle.x, height, middle.z - radius),
+    block(
+      {
+        ...{ x: middle.x - 0.06, z: middle.z + radius - 0.03 },
+        ...{ width: 0.12, depth: 0.1 },
+      },
+      ...([0.03, 0.025, IRON, 0.008] as const),
     ),
   ]
 }

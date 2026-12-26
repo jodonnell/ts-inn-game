@@ -1767,6 +1767,7 @@ export const en: Language = {
     returnTray: "Put the tray back",
     toWash: "Put the tray in the sink",
     notWashed: "It has to be washed up first",
+    tipTray: "Throw the food in the trash",
     serveBreakfast: "Serve breakfast",
     notOrdered: "That isn't what they ordered",
     setBucket: "Put the bucket under the leak",

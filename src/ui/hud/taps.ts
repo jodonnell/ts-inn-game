@@ -297,6 +297,8 @@ export const tapMarkOf = (
       return pieceMark("trays")
     case "toWash":
       return pieceMark("sink")
+    case "tipTray":
+      return pieceMark("trash")
     case "search": {
       const place = hidingPlaces(world, config).find(({ id }) => id === tap.at)!
       return { kind: "hideout", id: tap.at, area: areaOf(place) }

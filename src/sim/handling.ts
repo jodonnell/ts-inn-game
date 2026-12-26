@@ -152,6 +152,7 @@ export const handle = <T extends Handled>(
     case "returnTray":
     case "toWash":
     case "notWashed":
+    case "tipTray":
       return tapKitchen(state, tap, by.id, step, config)
     default: {
       const now = { ...state, step, playFrom, power, foam }

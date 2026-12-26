@@ -132,6 +132,7 @@ export type TapHint =
         | "returnTray"
         | "toWash"
         | "notWashed"
+        | "tipTray"
         | ServeTap["kind"]
     }>
   | Readonly<{
