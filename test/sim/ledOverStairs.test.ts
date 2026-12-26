@@ -5,7 +5,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { NO_INPUT } from "@/src/sim/input"
 import { startSleepwalk, stepSleepwalk, strayOf } from "@/src/sim/sleepwalking"
 import { farApart } from "@/src/sim/stairs"
-import type { GameState, Guest, Toddler } from "@/src/sim/state"
+import type { Bob, GameState, Guest, Toddler } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { DAY_OPENED } from "./grownInn"
@@ -97,6 +97,21 @@ describe.each(WAYS)("over the stairs, $goes", (way) => {
     expect(roomAt(tallInn, strayOf(states.at(-1)!)!.place)).toBe(to)
     const { followTiles } = CONFIG.sleepwalk
     expect(isNearIn(states, (each) => strayOf(each)?.place, followTiles)).toBe(
+      true,
+    )
+  })
+
+  it("Bob comes along to look for his wife", () => {
+    const strayBob: Bob = {
+      ...{ look: 1, wife: "jane", place: from, does: "follows", by: "ann" },
+      ...{ since: tallState.step, tried: [] },
+    }
+    const states = walked(way, { strayBob }, (each) => each.strayBob?.place)
+    const end = states.at(-1)!
+    expect(end.strayBob).toMatchObject({ does: "follows", by: "ann" })
+    expect(roomAt(tallInn, end.strayBob!.place)).toBe(to)
+    const { letsGoTiles } = CONFIG.bob
+    expect(isNearIn(states, (each) => each.strayBob?.place, letsGoTiles)).toBe(
       true,
     )
   })
