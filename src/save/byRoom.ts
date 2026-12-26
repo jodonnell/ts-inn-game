@@ -2,7 +2,7 @@ import { brokenIn } from "@/src/sim/boards"
 import { junkOf } from "@/src/sim/junk"
 import { bucketIdsOf } from "@/src/sim/buckets"
 import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
-import { isAsleep, isOffFeet } from "@/src/sim/beds"
+import { isAsleep, isInSeat, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { untouchedDoors } from "@/src/sim/doors"
@@ -19,6 +19,7 @@ import { isLoose } from "@/src/sim/mice"
 import { numberIdOf } from "@/src/sim/numbers"
 import { OLD_KEYS } from "@/src/sim/oldKeys"
 import { isWithin } from "@/src/sim/reach"
+import { seatWith } from "@/src/sim/seats"
 import type {
   AlarmClock,
   Choir,
@@ -48,6 +49,7 @@ import {
   middleOf,
   roomAt,
   type Place,
+  type RoomMap,
   type World,
 } from "@/src/sim/world"
 
@@ -261,7 +263,10 @@ const storiesOfRows = (
         const { seat } = asRecord(each)
         return seat === undefined
           ? withPlace(each as Placed)
-          : { ...(each as Placed), place: inInn(world, (each as Placed).place) }
+          : {
+              ...(each as Placed),
+              place: inSeat(world, seat, (each as Placed).place),
+            }
       }),
     }),
     beats: asList(beats).map((row) => {
@@ -1314,6 +1319,12 @@ const inInn = <T extends RoomPlace>(world: World, { room, ...rest }: T) => {
   return { ...rest, x: corner.x + rest.x, y: corner.y + rest.y }
 }
 
+/** Where somebody sits who has this seat: it may stand elsewhere in the lobby by now. */
+const inSeat = (world: World, seat: unknown, place: RoomPlace): Place => {
+  const was = inInn(world, place)
+  return seatWith(world, seat as string | undefined)?.down ?? was
+}
+
 const choirInInn = (world: World, saved: unknown) => {
   const { singers, ...choir } = choirOfRow(saved)
   return {
@@ -1447,7 +1458,14 @@ const foamInInn = (world: World, saved: unknown) => {
   }
 }
 
-type Patch = Place & Readonly<{ width: number; height: number }>
+type Size = Readonly<{ width: number; height: number }>
+
+/** What stands in the middle of the lobby, and may be moved about there. */
+const SEATS: readonly RoomMap["furniture"][number]["kind"][] = [
+  ...(["settee", "armchair", "table"] as const),
+]
+
+type Patch = Place & Size
 
 /**
  * Whether mud lies on nothing: its middle, by which the game knows its room,
@@ -1471,7 +1489,8 @@ const isOnNothing = (world: World, room: string, mud: unknown) => {
  * the order it was, so the same game is always written the same.
  *
  * Nobody is stuck: whoever can't stand where they were, as their room changed,
- * is put on its nearest spot where they can. Who is in bed or on a chair stays there. Somebody in the doorway of an open
+ * is put on its nearest spot where they can. Who is in bed or on a chair stays there, and
+ * goes along with a seat of the lobby that has moved. Somebody in the doorway of an open
  * door can. Mud on nothing is gone. The doors are this inn's.
  */
 export const placedInInn =
@@ -1505,7 +1524,21 @@ export const placedInInn =
         ) ?? place
       )
     }
-    const thingsInInn = (things: unknown) =>
+    /**
+     * Where something lies: as it did, or clear of a seat or a table that stands on it by
+     * now, as nobody would see it under there.
+     */
+    const clearOfSeats = <T extends Place>(at: T, room: string, size: Size) => {
+      const middle = middleOf({ ...at, ...size })
+      const isUnder = world.rooms[room].furniture.some(
+        (piece) => SEATS.includes(piece.kind) && isWithin(middle, piece),
+      )
+      if (!isUnder) return at
+      const spot = standingSpot(room, middle)
+      const [x, y] = [at.x + spot.x - middle.x, at.y + spot.y - middle.y]
+      return { ...at, x: Math.round(x), y: Math.round(y) }
+    }
+    const thingsInInn = (things: unknown, sizeOf: (id: string) => Size) =>
       Object.fromEntries(
         Object.entries(
           (things ?? {}) as Readonly<Record<string, Partial<RoomPlace>>>,
@@ -1513,7 +1546,14 @@ export const placedInInn =
           id,
           at.room === undefined
             ? at
-            : { kind: "floor", ...inInn(world, at as RoomPlace) },
+            : {
+                kind: "floor",
+                ...clearOfSeats(
+                  inInn(world, at as RoomPlace),
+                  at.room,
+                  sizeOf(id),
+                ),
+              },
         ]),
       )
     const withPlace = <T extends Placed>(each: T) => ({
@@ -1534,6 +1574,8 @@ export const placedInInn =
         }),
       }
       // Nobody can stand there.
+      if (isInSeat(each))
+        return { ...each, place: inSeat(world, each.seat, each.place) }
       return isOffFeet(each)
         ? { ...each, place: inInn(world, each.place) }
         : withPlace(each)
@@ -1659,7 +1701,10 @@ export const placedInInn =
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
       // What a save doesn't have is put away.
-      litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
+      litter: {
+        ...allPutAway(world),
+        ...thingsInInn(state.litter, (id) => sizeOf(world, id)),
+      },
       webs: websOfSave(world, state.webs),
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
@@ -1667,7 +1712,10 @@ export const placedInInn =
       junk,
       bell: state.bell ?? null,
       lockedIn: state.lockedIn ?? null,
-      oldKeys: thingsInInn(ofList(OLD_KEYS, state.oldKeys, ofRow)),
+      oldKeys: thingsInInn(
+        ofList(OLD_KEYS, state.oldKeys, ofRow),
+        () => CONFIG.lockedIn.keySize,
+      ),
       phone: phoneOfSave(state.phone),
       ...{ feud: state.feud ?? null, feudWaits: state.feudWaits ?? null },
       nap: state.nap ?? null,
@@ -1710,21 +1758,30 @@ export const placedInInn =
       partyWaits: state.partyWaits ?? null,
       wedding: state.wedding ?? null,
       tips: state.tips ?? 0,
-      bags: thingsInInn(state.bags),
-      towels: thingsInInn(state.towels),
-      cups: thingsInInn(state.cups),
-      trays: thingsInInn(state.trays),
-      keepsakes: thingsInInn(state.keepsakes),
-      linen: thingsInInn(state.linen),
-      luggage: thingsInInn(luggageOfSave(state.luggage)),
+      bags: thingsInInn(state.bags, (id) => bagSizeOf(id, CONFIG)),
+      towels: thingsInInn(state.towels, () => CONFIG.towel.size),
+      cups: thingsInInn(state.cups, () => CONFIG.coffee.cupSize),
+      trays: thingsInInn(state.trays, () => CONFIG.breakfast.traySize),
+      keepsakes: thingsInInn(state.keepsakes, () => CONFIG.keepsakes.size),
+      linen: thingsInInn(state.linen, () => CONFIG.linen.size),
+      luggage: thingsInInn(luggageOfSave(state.luggage), (id) =>
+        luggageSizeOf(id, CONFIG),
+      ),
       cart:
         state.cart === undefined
           ? cartAtHome(world, CONFIG)
-          : thingsInInn({ cart: state.cart }).cart,
-      numbers: thingsInInn(ofList(numbersOf(world), state.numbers, ofRow)),
+          : thingsInInn({ cart: state.cart }, () => CONFIG.luggage.cart.size)
+              .cart,
+      numbers: thingsInInn(
+        ofList(numbersOf(world), state.numbers, ofRow),
+        () => CONFIG.numbers.size,
+      ),
       wrongNumbers: state.wrongNumbers ?? {},
       leaks: leaksInInn(world, state.leaks),
-      buckets: thingsInInn(bucketsOfRows(state.buckets)),
+      buckets: thingsInInn(
+        bucketsOfRows(state.buckets),
+        () => CONFIG.leaks.bucketSize,
+      ),
       laundry: {
         ...firstLaundry(CONFIG),
         ...(state.laundry !== undefined && asRecord(state.laundry)),

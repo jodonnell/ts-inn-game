@@ -20,7 +20,7 @@ import { DOOR, doorPlaces } from "./walls"
  */
 
 /** Newer than the boards on the walls, and light, to be seen on a dark door at night too. */
-const FRESH = 0xc9a270
+export const FRESH = 0xc9a270
 
 /**
  * How high the middle of each is, and how far it is turned: one low, one high, and one

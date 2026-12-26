@@ -16,9 +16,9 @@ a circle, an event that isn't going on costs next to nothing, and the tests are 
 
 What is most worth doing, in this order:
 
-1. **Freeze the words that save codes are packed with** (finding 1). Small. Do it before the next stories, as each new
+1. **Done: freeze the words that save codes are packed with** (finding 1). Small. Do it before the next stories, as each new
    line in them can now make old codes say something else.
-2. **Take the copied lists out of the shared tests** (finding 2). Small, and it ends the largest single source of
+2. **Done: take the copied lists out of the shared tests** (finding 2). Small, and it ends the largest single source of
    conflicts.
 3. **Have each new event bring its own state, check, saving and step** (finding 3). The idea of one folder for each
    event is right, but with two short lists that name the events and their steps in order, and not with folders that
@@ -37,7 +37,13 @@ saved for up to a minute, and by the code it cuts off a friend as well.
 Every finding says whether it ends saved games. "Side by side" says whether it can be done on its own branch while other
 work goes on.
 
-### 1. Old save codes can come to say something else
+### 1. ~~Old save codes can come to say something else~~
+
+**Done on 2026-12-26.** The list is in `src/save/pieceList.ts` as it was at 4cba9f4d, and `test/save/pieces.test.ts` lets
+nothing in it change. Six codes of that version are kept in `test/save/old/` and have to open. Codes of today are as long
+as before. Had the lines of the six stories come after this, they would be 2 characters longer on average and 17 at most,
+of some 1,760, over 126 moments of three games of 21 days. With no words at all it would be 2,177. An event that is new and
+going on, with three fields and a line, takes some 90 characters, most of which it would take in any case.
 
 **What is wrong.** A code has one character for each of some 1,700 words, by the word's place in a list
 (`src/save/pieces.ts:210`). The end of that list is put together from the game's own lists:
@@ -63,7 +69,14 @@ long games with five rooms are 1,641 characters on average, against 1,181 now. T
 **Size and risk:** some 50 lines and the list. Low, if today's order is kept exactly. **Tests:** `pieces`, `code`,
 `longGames`. **Ends saved games:** no. **Before:** the next stories or lines. **Side by side:** yes.
 
-### 2. Shared tests hold copies of lists that are somewhere else
+### 2. ~~Shared tests hold copies of lists that are somewhere else~~
+
+**Done on 2026-12-26,** but for one thing: the fields aren't in a file for each event. The states that show them build on
+each other in one long function, so that would be a large change, and belongs to finding 3. A new event still adds its
+fields there. The type check now names a field of the state that no state shows. What saves name is in frozen lists in
+`test/save/old/names.ts`. The natures of 46 guests with a name were a copy too, which isn't in the table below. A room
+that moves needs no edit for itself, but it isn't harmless as said below: which floorboards are broken goes by where they
+are in the inn, and saves have those by their place in the list. The test still fails for that.
 
 **What is wrong.** Every event has to write its names once more into the same few tests.
 
@@ -132,9 +145,19 @@ is true of what begins it, and of nothing else.
 // src/sim/events/skunk/index.ts
 export const skunk = eventPart({
   // As in LATER_EVENTS now
-  entry: { id: "skunk", weight: 1, fromDay: 1, comes: { from: 8 * 60, to: 15 * 60 }, dry: true, start: sendSkunk },
+  entry: {
+    id: "skunk",
+    weight: 1,
+    fromDay: 1,
+    comes: { from: 8 * 60, to: 15 * 60 },
+    dry: true,
+    start: sendSkunk,
+  },
   // From state.ts, check/events.ts and both halves of byRoom.ts
-  state: { skunk: { check: isSkunk, places: true }, fumes: { check: areFumes } },
+  state: {
+    skunk: { check: isSkunk, places: true },
+    fumes: { check: areFumes },
+  },
   // From guestState.ts, check/guests.ts and the bits in byRoom.ts
   guest: { smelledSkunk: isTrue },
   // From config/creatures.ts and config/happiness.ts
@@ -148,7 +171,12 @@ export const skunk = eventPart({
 export const EVENTS = [/* … */ dog, skunk /* … */] as const
 
 // src/sim/events/steps.ts: in the order in which they run in a step
-export const LATE_STEPS = [/* … */ stepHen, stepSkunk, airOut, letBatIn /* … */] as const
+export const LATE_STEPS = [
+  /* … */ stepHen,
+  stepSkunk,
+  airOut,
+  letBatIn /* … */,
+] as const
 ```
 
 It is a sketch, not code that I ran. The hours in it stand for what is in the config.
@@ -314,7 +342,9 @@ for each picture. Two views are worse than even:
 **Tests:** `roomNumbers`, `signs`, `innScene`, `gameView`, `growingView`. **Ends saved games:** no. **Side by side:**
 step 1 yes. Steps 2 and 3 not beside other work on `innScene.ts`.
 
-### 9. Which seats are free is written eight times
+### 9. ~~Which seats are free is written eight times~~
+
+**Done:** `takenSeats` in `src/sim/seats.ts` says who has which seat, and all ask it. The check of the state is as it was.
 
 **What is wrong.** All eight look at guests. Only `routine.ts:189` also looks at the people of the stories. The others
 are in `hiccups.ts:63`, `earlyGuest.ts:136`, `notSpeaking.ts:50`, `seance.ts:104`, `surpriseParty.ts:137` and `:214`,
@@ -407,60 +437,71 @@ None of these ends saved games, and all can go side by side.
 - **Renaming things in the state.** Not worth ending saves for.
 
 Dead code is little. Nothing uses `patternAt` (`src/render/room.ts`), `LETS_GO` (`src/sim/hiring.ts`) and `isWithOwner`
-(`src/sim/shoe.ts`). Only tests use `isRaccoonIn`, `isSearchedFor`, `isWaterShort`, `SAID_AT_NAP`, `IT_IS`,
-`PARTY_LINES`, `stayOf`, `STORY_OPENINGS` and `mouseStanding`. `src/net/index.ts` and `src/session/index.ts` export
+(`src/sim/shoe.ts`). Only tests use `isRaccoonIn`, `isSearchedFor`, `isWaterShort`, `IT_IS`,
+`stayOf` and `mouseStanding`. `src/net/index.ts` and `src/session/index.ts` export
 nothing, and nobody imports them. In `scripts/riffs/` are 13 pieces of music that the game doesn't play. Keeping those
 is a matter of taste.
 
 ## 4. Bugs found
 
-None is fixed. The first is the one to fix soon. "Played" means that I or a helper of mine made it happen with the rules
-as they are, and "read" that it follows from the code but wasn't made to happen.
+All were fixed on 2026-12-26 (`claude/fix-bugs`, and `claude/saves-and-tests` for number 11). They are struck out, and
+otherwise written as they were found, so line numbers are of then. "Played" means that I or a helper of mine made it
+happen with the rules as they were, and "read" that it follows from the code but wasn't made to happen.
 
-1. **Prudence Tull stops saving and the link.** Played. Begin `?event=bank-1`, give her a room, and leave what she then
-   asks for (a coffee, a toilet) undone until seven in the evening. `goesDown` (`src/sim/stories/bank.ts:112`) sends her
-   to a seat in the lobby with the wish still open. The check of the state refuses that (`isSeatLikely`,
+1. ~~**Prudence Tull stops saving and the link.**~~ Played. Begin `?event=bank-1`, give her a room, and leave what she
+   then asks for (a coffee, a toilet) undone until seven in the evening. `goesDown` (`src/sim/stories/bank.ts:112`)
+   sends her to a seat in the lobby with the wish still open. The check of the state refuses that (`isSeatLikely`,
    `check/likely.ts:254`). With a bot as the player it happened in 2 of 3 games, for 600 and 1,175 steps, so 30 to 60
    seconds. In that time the game isn't saved, though the last good save stays. By the code, a friend's window takes no
-   state either, so it says after a second that the link is lost, and nobody can join.
-2. **A guest sits down on Helen's seat.** Played. On a day on which somebody of a story sits in the lobby, begin the
+   state either, so it says after a second that the link is lost, and nobody can join. **Fixed:** she stays up until she
+   has what she asked for. Playing the stories so found two more such states, each for a single step, as Helen and
+   Bianca collide, and as a guest is put out whose luggage is still there. `stories/leftUndone.test.ts` now plays the
+   day of each beat with all left undone.
+2. ~~**A guest sits down on Helen's seat.**~~ Played. On a day on which somebody of a story sits in the lobby, begin the
    hiccups there. In 3 of 4 games two were on one seat, and with the surprise party in 2 of 3. The second event was put
-   in by hand. Nothing I read rules it out on a real day. See finding 9.
-3. **A thrown snowball doesn't fly across.** Read, and played without a picture. Begin `?event=snowball-fight`. A ball
-   that goes more than one tile is at its goal from the first moment, and only goes up and down there:
-   `src/render/snowballs.ts:38` uses `placeBetween`, which jumps when it is far.
-4. **Lyle looks like the plumber.** Read, and played without a picture. Have a plumber come and go, then Lyle.
+   in by hand. Nothing I read rules it out on a real day. See finding 9. **Fixed** with finding 9.
+3. ~~**A thrown snowball doesn't fly across.**~~ Read, and played without a picture. Begin `?event=snowball-fight`. A
+   ball that goes more than one tile is at its goal from the first moment, and only goes up and down there:
+   `src/render/snowballs.ts:38` uses `placeBetween`, which jumps when it is far. **Fixed.**
+4. ~~**Lyle looks like the plumber.**~~ Read, and played without a picture. Have a plumber come and go, then Lyle.
    `figurePool.ts:72` and `:74` give both the same number, `visitorLook + 1`, so he gets the plumber's figure. It should
-   be `handymanLook + 1`.
-5. **The event of Saturday decides who phones.** Played. `createGame.ts:135` and `:138` begin the bookings and the
+   be `handymanLook + 1`. **Fixed.**
+5. ~~**The event of Saturday decides who phones.**~~ Played. `createGame.ts:135` and `:138` begin the bookings and the
    troubles with the same random numbers, `~seed - 2`, though the comment says "another". They were the same in 50 of 50
    games. With a skunk it is always the hen party that calls. Putting it right changes what new games bring, not saved
-   ones.
-6. **After a friend hosts, Bob follows the wrong player.** Played for the swap itself. Lead Bob along, have the link
+   ones. **Fixed.**
+6. ~~**After a friend hosts, Bob follows the wrong player.**~~ Played for the swap itself. Lead Bob along, have the link
    end, and go on with the friend's copy. `src/save/swap.ts` leaves out `strayBob.by`, and also who threw a snowball
-   that is in the air.
-7. **A bin with room left is said to be full.** Read. Buy the bigger bins, and have Edgar take the call about a bin, or
-   have a guest ask about it at the desk while the bell is stuck. `porter.ts:198` and `stuckBellAsks.ts:169` set it to
-   `config.binHolds`, where `phone.ts:370` asks `binHoldsOf`. A bin that has more in it even loses some.
-8. **Riders of the bus use a toilet that is blocked.** Played, with the toilet blocked by hand. `bus.ts:97` doesn't know
-   of toilets that the fake plumber left clogged, as `phone.ts:212` does. It needs both events on one day.
-9. **What is carried up the stairs stays on the floor below.** Read, and played without a picture. The spare bed
+   that is in the air. **Fixed.**
+7. ~~**A bin with room left is said to be full.**~~ Read. Buy the bigger bins, and have Edgar take the call about a bin,
+   or have a guest ask about it at the desk while the bell is stuck. `porter.ts:198` and `stuckBellAsks.ts:169` set it
+   to `config.binHolds`, where `phone.ts:370` asks `binHoldsOf`. A bin that has more in it even loses some. **Fixed.**
+8. ~~**Riders of the bus use a toilet that is blocked.**~~ Played, with the toilet blocked by hand. `bus.ts:97` doesn't
+   know of toilets that the fake plumber left clogged, as `phone.ts:212` does. It needs both events on one day.
+   **Fixed**, also for a toilet that gurgles or erupts.
+9. ~~**What is carried up the stairs stays on the floor below.**~~ Read, and played without a picture. The spare bed
    (`spareBed.ts:61`) and the drops off a wet coat (`dripping.ts:67`) don't ask how high the stairs are there.
-10. **A room with only a sleepwalker is dark to see, but lit for the bat.** Read. `innLight.ts:216` and `bats.ts:29` ask
-    the same question differently.
-11. **Save codes that change their meaning.** Finding 1.
-12. **`scripts/perf-inn.mjs` can't run any more.** Read. It changes lines of `config.ts` and `state.ts` that have moved
-    elsewhere. ARCHITECTURE.md still says to measure with it.
-13. **Two small leaks** each time the inn is built again: the mesh in `junk.ts:138` and the material in `stairs.ts:326`.
-    Read.
-14. **Trying out Sally's story begins with a state that is refused.** Played, for all six beats, such as
+   **Fixed**, and the bed lies along the steps.
+10. ~~**A room with only a sleepwalker is dark to see, but lit for the bat.**~~ Read. `innLight.ts:216` and `bats.ts:29`
+    ask the same question differently. **Fixed.**
+11. ~~**Save codes that change their meaning.**~~ **Fixed** with finding 1.
+12. ~~**`scripts/perf-inn.mjs` can't run any more.**~~ Read. It changes lines of `config.ts` and `state.ts` that have
+    moved elsewhere. ARCHITECTURE.md still says to measure with it. **Fixed.** It ran to its end here only with a small
+    picture and without a graphics card, so nothing was measured. With `--open`, the doors of the kitchen and the cellar
+    stay shut.
+13. ~~**Two small leaks**~~ each time the inn is built again: the mesh in `junk.ts:138` and the material in
+    `stairs.ts:326`. Read. **Fixed.**
+14. ~~**Trying out Sally's story begins with a state that is refused.**~~ Played, for all six beats, such as
     `?event=sally-1`. `withLyle` and `withoutLyle` (`stories/sally.ts:29`, `:37`) have him hired on day -1 or before,
     and the check wants a day after the first. So such a game can't be saved or joined. Games of players don't begin so.
-15. **Answers to Sally and Lyle stand in the wrong place.** Read. Talk to Sally as she asks for Joan.
+    **Fixed:** he is hired from the first day on that he can be.
+15. ~~**Answers to Sally and Lyle stand in the wrong place.**~~ Read. Talk to Sally as she asks for Joan.
     `Conversation.tsx:61` looks for a guest of that name, finds none, and puts the answers to the right without minding
-    what is said. `talkerOf` (`hud/places.ts:34`) knows them.
-16. **Squeaks, patter and clucks always sound the same.** Read. `ui/sounds.ts:202` lists them as sounds that vary. But
-    that is only used when a sound is played with nothing else said (`:471`), and these always come with a loudness.
+    what is said. `talkerOf` (`hud/places.ts:34`) knows them. **Fixed**, and it was worse than that: no answers were
+    shown at all, neither for the two nor for Lyle's card and the suitcase. Only the number keys gave one.
+16. ~~**Squeaks, patter and clucks always sound the same.**~~ Read. `ui/sounds.ts:202` lists them as sounds that vary.
+    But that is only used when a sound is played with nothing else said (`:471`), and these always come with a loudness.
+    **Fixed.**
 
 ## 5. What I didn't look at, or couldn't tell
 

@@ -47,11 +47,7 @@ export const es: Language = {
       "Seguiré caminando",
       "y espero que haya sitio en otro lugar.",
     ],
-    assigned: [
-      "Gracias por la llave.",
-      "Pagaré cuando me vaya.",
-      "Por fin podré descansar.",
-    ],
+    assigned: ["Gracias por la llave.", "Por fin podré descansar."],
     reassigned: [
       "Gracias por la otra habitación.",
       "Aquí tiene la llave anterior",
@@ -114,11 +110,7 @@ export const es: Language = {
     writesItDown: ["Yo no digo nada.", "Lo estoy apuntando."],
     notOneCobweb: ["Ni una telaraña.", "He mirado."],
     turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
-    assignedToday: [
-      "Gracias por la llave.",
-      "Pagaré cuando me vaya.",
-      "Voy a ver la habitación.",
-    ],
+    assignedToday: ["Gracias por la llave.", "Voy a ver la habitación."],
     reassignedToday: [
       "Gracias por la otra habitación.",
       "Aquí tiene la llave anterior",
@@ -1699,6 +1691,7 @@ export const es: Language = {
   weddingTip: "¡Se han casado! Han dejado {{amount}} de propina.",
   weddingOff: "No hay boda. Se llevan sus {{amount}}.",
   clocksBack: "Esta noche se atrasó la hora. No todos se han enterado.",
+  fireFed: "El fuego arde bien. En recepción esperan más tiempo.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",
@@ -1993,7 +1986,7 @@ export const es: Language = {
     bed: "Hacer la cama",
     coffee: "Hacer café",
     toilet: "Desatascar el váter",
-    fire: "Echar leña al fuego",
+    fire: "Echar leña al fuego: los huéspedes esperan más",
     douse: "Apagar el fuego",
     flue: "Deshollinar la chimenea",
     fuses: "Volver a dar la luz",

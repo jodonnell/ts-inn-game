@@ -253,6 +253,19 @@ describe("who comes to the desk with a wish while it rings", () => {
     expect(guestOf(back, GUEST).wants?.what).toBe(asks)
   })
 
+  it("has a bin be as full as it gets once they say that it is", () => {
+    const big = withGuest({ ...met, innOwns: ["biggerBins"] }, GUEST, {
+      asks: "bin",
+    })
+    const talking = holds(big, 8 * CONFIG.stepsPerSecond)
+    const { choices } = DIALOGUE[talking.players[0].talk!.line]
+    const answers = { ...NO_INPUT, choice: choices[0].id }
+    const state = goOn(talking, 1, { ann: answers })
+    const said = until(state, ({ wants }) => wants !== undefined)
+    expect(guestOf(said, GUEST).wants?.what).toBe("bin")
+    expect(said.bins[ROOM!]).toBe(CONFIG.innShop.biggerBins.holds)
+  })
+
   it("gives up if nobody comes, and goes back to their room", () => {
     const left = until(asking, ({ plan }) => plan === "goUp")
     expect(guestOf(left, GUEST).wants).toBeUndefined()

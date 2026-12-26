@@ -5,6 +5,7 @@ import type { Config } from "./config"
 import { headOut } from "./days"
 import type { LineId } from "./dialogue"
 import { isWithinTiles } from "./hearing"
+import { binHoldsOf } from "./litter"
 import { isInScene } from "./mice"
 import { canBeOnPhone, isOnPhone } from "./phone"
 import { seatWith } from "./seats"
@@ -49,7 +50,7 @@ export const PORTERS_LINES: readonly LineId[] = [
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "phone" | "players" | "guests" | "doors")
-  | ("bins" | "towels" | "laundry")
+  | ("bins" | "towels" | "laundry" | "innOwns")
 >
 
 /** What he could promise a guest besides what they want: only what players can bring. */
@@ -195,7 +196,7 @@ const answer = (
       },
       bins:
         what === "bin" && caller.room !== null
-          ? { ...bins, [caller.room]: config.binHolds }
+          ? { ...bins, [caller.room]: binHoldsOf(after, config) }
           : bins,
     }
   }

@@ -122,6 +122,27 @@ describe("createSounds", () => {
     },
   )
 
+  it.each(["squeak", "patter", "cluck", "latch"] as const)(
+    "varies a %s also when told how loud and high it is",
+    async (sound) => {
+      sounds = createSounds()
+      const how = { pitch: 1.5, loudness: 0.5 }
+      for (let i = 0; i < 5; i += 1) {
+        sounds.play(sound, how)
+        await wait()
+      }
+      const most = how.loudness * Howl.of(sound).options.volume!
+      expect(Howl.played).toHaveLength(5)
+      for (const { rate, volume } of Howl.played) {
+        expect(Math.abs(rate / how.pitch - 1)).toBeLessThan(0.06)
+        expect(volume).toBeLessThanOrEqual(most)
+        expect(volume).toBeGreaterThan(0.7 * most)
+      }
+      expect(new Set(Howl.played.map(({ rate }) => rate)).size).toBe(5)
+      expect(new Set(Howl.played.map(({ volume }) => volume)).size).toBe(5)
+    },
+  )
+
   it("speaks a syllable of a voice, at a pitch and a loudness, softly", async () => {
     sounds = createSounds()
     const { every, length } = SYLLABLES

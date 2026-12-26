@@ -3,6 +3,7 @@ import { timeAfter } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { getUp, headOut } from "./days"
+import { binHoldsOf } from "./litter"
 import { isBothered } from "./mice"
 import { canCall, mayWantOf } from "./phone"
 import { shared } from "./shared"
@@ -24,7 +25,7 @@ const GIVES_UP: LineId = "neverMind"
 type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "bell" | "players" | "guests")
-  | ("towels" | "laundry" | "bins" | "webs" | "troubles")
+  | ("towels" | "laundry" | "bins" | "webs" | "troubles" | "innOwns")
 >
 
 /** Somebody who is done at the desk, and goes back to their room. */
@@ -166,7 +167,7 @@ export const stepBellAsks = (
   })
   const full = guests.flatMap(({ wants, room }, i) =>
     wants?.what === "bin" && !around.guests[i].wants && room !== null
-      ? [[room, config.binHolds] as const]
+      ? [[room, binHoldsOf(around, config)] as const]
       : [],
   )
   return {

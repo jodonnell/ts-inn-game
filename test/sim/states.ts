@@ -1,3 +1,5 @@
+import { timeOf } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 
@@ -36,4 +38,10 @@ export const withGuest = (
   guests: state.guests.map((each) =>
     each.id === id ? { ...each, ...change } : each,
   ),
+})
+
+/** The state with the fire burned down, so that no guest waits longer for it. */
+export const withLowFire = <T extends GameState>(state: T): T => ({
+  ...state,
+  fire: { fed: Math.floor(timeOf(state, CONFIG)) - CONFIG.fire.lasts, work: 0 },
 })

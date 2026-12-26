@@ -216,13 +216,14 @@ const VARIED: readonly Sound[] = [
 ]
 
 /**
- * How one of those is played as the `count`th of them: up to 4% higher or lower,
- * and up to a fifth softer. The steps are uneven shares of the whole range, so
+ * How one of those is played as the `count`th of them: up to 4% higher or lower than it was
+ * asked for, and up to a fifth softer. The steps are uneven shares of the whole range, so
  * the next one is always some way off, and none come round again soon.
  */
-const variedBy = (count: number): HowPlayed => ({
-  pitch: 0.96 + 0.08 * ((count * 0.618) % 1),
-  loudness: 1 - 0.2 * ((count * 0.755) % 1),
+const variedFrom = (how: HowPlayed, count: number): HowPlayed => ({
+  ...how,
+  pitch: (how.pitch ?? 1) * (0.96 + 0.08 * ((count * 0.618) % 1)),
+  loudness: (how.loudness ?? 1) * (1 - 0.2 * ((count * 0.755) % 1)),
 })
 
 /**
@@ -481,8 +482,9 @@ export const createSounds = (): Sounds => {
   }
 
   return {
-    play(sound, how = VARIED.includes(sound) ? variedBy(varied++) : {}) {
-      asked.set(sound, { at: performance.now(), how })
+    play(sound, how = {}) {
+      const played = VARIED.includes(sound) ? variedFrom(how, varied++) : how
+      asked.set(sound, { at: performance.now(), how: played })
       startWhenAllowed()
     },
     loop: (name, loudness) => loops[name].tell(loudness),

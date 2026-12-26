@@ -3,10 +3,12 @@ import { isClaimant } from "./claims"
 import { isForTwo } from "./company"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
+import { isFireLow } from "./fire"
 import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import type { Around } from "./guests"
 import { patienceOf } from "./personalities"
 import { withoutBooking } from "./setOff"
+import { isFlueBlocked } from "./smoke"
 import { isOverIt, isSitIn, stepUndecided } from "./sitIn"
 import type { GameState, Guest } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./standing"
@@ -14,22 +16,24 @@ import { hasUpgrade, type Equipped } from "./upgrades"
 
 /*
  * How guests wait at the desk, and leave once they have had enough of it. With a sofa in
- * the lobby the time seems shorter to them: only some of the steps count. With two players
- * there it seems longer: see company.ts.
+ * the lobby, or a good fire, the time seems shorter to them: only some of the steps count.
+ * With two players there it seems longer: see company.ts.
  */
 
 /**
  * As how many steps another step of waiting counts for guests: one, but some count for
- * nothing with a sofa, and some for two while two players are there.
+ * nothing with a sofa or while the fire burns well, unless its chimney is blocked, and
+ * some for two while two players are there.
  */
 export const stepsFelt = (
-  state: Equipped & Pick<GameState, "step" | "players" | "playFrom">,
+  state: Equipped &
+    Pick<GameState, "step" | "players" | "playFrom" | "fire" | "smoke">,
   config: Config,
 ): number => {
-  const { innShop, forTwo } = config
-  const longer = hasUpgrade(state, "lobbySofa")
-    ? innShop.lobbySofa.percentLonger
-    : 0
+  const { fire, innShop, forTwo } = config
+  const longer =
+    (hasUpgrade(state, "lobbySofa") ? innShop.lobbySofa.percentLonger : 0) +
+    (isFireLow(state, config) || isFlueBlocked(state) ? 0 : fire.percentLonger)
   const faster = isForTwo(state, config) ? forTwo.waitsFaster : 0
   const countedBy = (step: number) =>
     Math.floor((step * (100 + faster)) / (100 + longer))

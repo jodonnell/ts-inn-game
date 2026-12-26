@@ -59,7 +59,8 @@ const goTo = (state: GameState, to: At): PlayerInput => {
   const [nearest] = ways.cells
     .filter((cell) => findRoom(world, FLOOR.cells[cell].at) === room)
     .toSorted((one, other) => farOff(one) - farOff(other))
-  const way = stepTo(place, ways, nearest)
+  // Not caught on the corner of what stands beside their way, such as the lobby's table
+  const way = stepTo(place, ways, nearest, CONFIG.unitsPerTile / 8)
   if (way.moveX !== 0 || way.moveY !== 0) return way
   // Up against what it stands behind
   const moveX = Math.sign(to.x - place.x) as -1 | 0 | 1

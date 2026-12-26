@@ -5,6 +5,7 @@ import {
   Scene,
   SkinnedMesh,
   type BufferGeometry,
+  type Material,
   type Object3D,
 } from "three"
 import { CONFIG } from "@/src/sim/config"
@@ -75,7 +76,7 @@ import { createShowerViews } from "./showers"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
-import { toStanding } from "./stairs"
+import { BELOW, toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
 import { createHenView } from "./henView"
@@ -472,6 +473,9 @@ export const createInnScene = (
         const isOurs =
           object instanceof Mesh && !(object instanceof SkinnedMesh)
         if (isOurs) shapes.add(object.geometry)
+        // What hides stairs is made of nothing that others are: see maskBelow.
+        if (object.name === BELOW)
+          (object as Mesh<BufferGeometry, Material>).material.dispose()
       })
       shapes.forEach((shape) => shape.dispose())
       const all = [
