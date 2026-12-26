@@ -237,8 +237,9 @@ describe("the shelves of the shop", () => {
   it("are there once they have anything on them", () => {
     const start = shopping(0)
     expect(shelvesIn(start)).toEqual(["own", "inn"])
-    // From the second evening on, which has a wing to build too
-    expect(shelvesIn(onDay(start, firstDay))).toEqual([
+    // Once there is a wing to build too
+    const later = Math.max(firstDay, CONFIG.wing.firstEvening)
+    expect(shelvesIn(onDay(start, later))).toEqual([
       ...["own", "inn", "extra", "repair"],
     ])
     const [first] = Object.keys(inn.guestRooms)
