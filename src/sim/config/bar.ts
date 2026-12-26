@@ -9,8 +9,8 @@ export const BAR = {
     // 4 to 10 seconds, and 19 to 38
     comes: { tended: { from: 6, to: 17 }, untended: { from: 30, to: 61 } },
     /** For how many minutes one waits for a drink before they go up again. */
-    // 44 seconds and 25
-    patience: { tended: 70, untended: 40 },
+    // A minute and 50 seconds
+    patience: { tended: 100, untended: 80 },
     /** After how much of that they drum on the counter, in percent. */
     drumsAfter: 50,
     /** Nobody comes, or has another, with less time than this until they are to be elsewhere. */
@@ -18,7 +18,7 @@ export const BAR = {
     /** For how many minutes before it closes nobody comes any more, as it takes them up to 50. */
     lastComes: 60,
     /** How many drinks one has in an evening, if they get them. */
-    most: { from: 1, to: 5 },
+    most: { from: 2, to: 5 },
     /** How many glasses there are, and how many of them one can carry. */
     ...{ glasses: 6, hands: 2 },
     /** From how far away one hands a drink over, or takes a glass from the counter. */
@@ -27,11 +27,11 @@ export const BAR = {
     /** What each costs, for how many steps one works on it, and for how many minutes it lasts. */
     drinks: {
       // 1.2 seconds
-      whiskey: { price: 7, workSteps: 24, lasts: 25 },
+      whiskey: { price: 8, workSteps: 24, lasts: 25 },
       // See below: it takes 2.
-      beer: { price: 6, workSteps: 40, lasts: 40 },
+      beer: { price: 8, workSteps: 40, lasts: 40 },
       // 3.5 seconds
-      cocktail: { price: 11, workSteps: 70, lasts: 32 },
+      cocktail: { price: 13, workSteps: 70, lasts: 32 },
     },
     /**
      * A beer runs for as long as one holds the tap open. With less than `least` in it there is
