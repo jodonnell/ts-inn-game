@@ -1024,10 +1024,36 @@ export type Bar = Readonly<{
   opensOn: number
   /** When the next guest may come down, in minutes: see barVisits.ts. It is missing at first. */
   next?: number
+  /** The glasses that aren't clean in the rack, by their ids: see barWork.ts. */
+  glasses?: Readonly<Record<string, Glass>>
+  /**
+   * What somebody works on there, for how many steps by now. It is `over` if it is done, but
+   * they still hold on.
+   */
+  pours?: Readonly<
+    Partial<
+      Record<
+        Drink | "glasses",
+        Readonly<{ by: string; steps: number; over?: true }>
+      >
+    >
+  >
 }>
 
 /** What is served there. */
 export type Drink = "whiskey" | "beer" | "cocktail"
+
+/** A glass of the bar that is in use, and where. */
+export type Glass = Readonly<{
+  /** What is in it. It is missing if that is drunk up. */
+  drink?: Drink
+  /** Of that there is only half a glass. */
+  half?: true
+  at:
+    | Readonly<{ kind: "carried"; by: string }>
+    | Readonly<{ kind: "seat"; seat: string }>
+    | Readonly<{ kind: "sink" }>
+}>
 
 /** The guest who is locked in their bathroom: see lockedIn.ts. */
 export type LockedIn = Readonly<{

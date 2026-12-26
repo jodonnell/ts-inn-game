@@ -1,6 +1,8 @@
 import { CARD } from "@/src/sim/stories/card"
 import { toolsIn } from "@/src/sim/stories/things"
 import { boardIn } from "@/src/sim/stories/board"
+import { barStationsIn, glassAt } from "@/src/sim/barStations"
+import { seatWith } from "@/src/sim/seats"
 import { clockSpots } from "@/src/sim/alarmClocks"
 import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
@@ -76,6 +78,7 @@ export type Mark =
         | "clock"
         | "lamp"
         | "switch"
+        | "glass"
         | Shelf
         | Machine
         | KitchenPiece
@@ -295,6 +298,23 @@ export const tapMarkOf = (
     case "returnTray":
     case "notWashed":
       return pieceMark("trays")
+    case "serveDrink":
+      return { kind: "guest", id: tap.guest }
+    case "clearGlass": {
+      const { bar } = state
+      const at = bar?.glasses?.[tap.glass].at
+      const seat = seatWith(world, at?.kind === "seat" ? at.seat : undefined)!
+      return {
+        ...{ kind: "glass", id: tap.glass },
+        area: { ...glassAt(world, seat), width: 0, height: 0 },
+      }
+    }
+    case "toBarSink": {
+      const { id, ...area } = barStationsIn(world).find(
+        ({ id }) => id === "glasses",
+      )!
+      return { kind: id, id, area }
+    }
     case "toWash":
       return pieceMark("sink")
     case "search": {

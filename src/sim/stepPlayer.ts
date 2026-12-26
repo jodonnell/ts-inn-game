@@ -8,6 +8,7 @@ import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
 import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
+import type { BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
 import type { CoaxTap } from "./choir"
 import { saysTime, type TellTimeTap } from "./clocksBack"
@@ -156,6 +157,7 @@ export type Did =
   | Outcome
   | PageDeed
   | WeddingTap
+  | BarTap
   | Readonly<{ kind: "leave" }>
 
 /** Someone who goes to bed, or falls asleep where they are, with what comes of a talk. */

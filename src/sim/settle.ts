@@ -1,4 +1,5 @@
 import { keepRoom } from "./bookings"
+import { tapBar } from "./barWork"
 import { cartLeftBy, tapCart } from "./cart"
 import { silence } from "./alarmClocks"
 import { seeToLamps } from "./bats"
@@ -149,6 +150,7 @@ type Shared = Pick<
   | "junk"
   | "junkSpent"
   | "stories"
+  | "bar"
 >
 
 /**
@@ -447,6 +449,10 @@ export const settle = (
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
           return shooCat(current, did, state, config)
+        case "serveDrink":
+        case "clearGlass":
+        case "toBarSink":
+          return tapBar(current, did, player.id, state, config)
         case "tryKey":
         case "askAtDoor":
         case "keyIsStuck":
@@ -483,6 +489,7 @@ export const settle = (
       },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore, junk },
       ...(wings && { wings }),
+      ...(state.bar && { bar: state.bar }),
       ...(state.junkSpent && { junkSpent: state.junkSpent }),
       ...{
         luggage,
