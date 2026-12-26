@@ -11,7 +11,9 @@ import { nextWing } from "@/src/sim/shop"
 import { lengthOfWay } from "@/src/sim/strolling"
 import { minutesToWalk } from "@/src/sim/ways"
 import { worldOf } from "@/src/sim/wings"
-import { distance, roomAt } from "@/src/sim/world"
+import { interactionsOf } from "@/src/sim/interaction"
+import { isStuckIn } from "@/src/sim/walking"
+import { distance, middleOf, roomAt } from "@/src/sim/world"
 import { DAY_OPENED, grownInn, grownState, innWithWing, WING } from "./grownInn"
 import { FLOOR, floor, stairsUpIn, tallInn, tallState } from "./tallInn"
 
@@ -91,6 +93,27 @@ describe("the floor above", () => {
     expect(wayTo(upstairs)).toBeLessThan(
       distance(desk, upstairs.guestDestination),
     )
+  })
+
+  it("has a place by the wall for each of its keys, from where one can take it", () => {
+    const [{ x, y, height }] =
+      tallInn.rooms[roomAt(tallInn, tallInn.desk)].floors
+    // A little off the walls, so that one needn't squeeze into the corner
+    const clear = CONFIG.playerHalfSize + CONFIG.unitsPerTile / 5
+    const state = { ...tallState, closedRooms: [] }
+    for (const room of floor.guestRooms) {
+      const { keySlot } = tallInn.guestRooms[room]
+      const place = {
+        x: x + clear,
+        y: Math.min(middleOf(keySlot).y, y + height - clear),
+      }
+      expect(isStuckIn(tallInn, state.doors, place, CONFIG), room).toBe(false)
+      const ann = { id: "ann", place }
+      const { tap } = interactionsOf(
+        ...([tallInn, { ...state, players: [ann] }, ann, CONFIG] as const),
+      )
+      expect(tap).toEqual({ kind: "takeKey", room })
+    }
   })
 
   it("numbers its rooms by the floor, three open and filthy, and two boarded up", () => {

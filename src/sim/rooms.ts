@@ -1144,7 +1144,7 @@ export const WINGS: Readonly<Record<string, WingPlan>> = {
     ],
     // On the same wall by the front corner, where a window was, as far from the door to the
     // hallway as they can be
-    keys: { room: "lobby", first: { x: 0.5, y: 13.45 }, apart: -0.5 },
+    keys: { room: "lobby", first: { x: 0.5, y: 13.2 }, apart: -0.5 },
   },
 }
 
