@@ -184,6 +184,8 @@ const ADDED: readonly string[] = words(
   ...["wentWithout", "paysForCheese", "isLetOff"],
   ...["ramonaComes", "ramonaEatsOff", "ramonaIdle", "ramonaLeaves"],
   "ramonaNext",
+  ...["mortimerComes", "mortimerNext", "mortimerLaidOut", "mortimerIdle"],
+  "mortimerLeaves",
   ...Object.keys(STORY_LINES),
   "noTaxi",
 )

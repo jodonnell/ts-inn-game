@@ -1,5 +1,6 @@
 import type { Config } from "./config"
 import type { PlayerInput } from "./input"
+import { acrossStairs } from "./stairs"
 import type { GameState, Player } from "./state"
 import type { Point, Rect, RoomMap, World } from "./world"
 
@@ -32,7 +33,7 @@ const blockedSpans = (room: RoomMap, config: Config) =>
   spansOf([...room.walls, ...room.furniture, ...room.fixtures], config)
 
 /** What is left of a rectangle with a hole cut out of it: up to four pieces. */
-const cut = (rect: Rect, hole: Rect): Rect[] => {
+export const cut = (rect: Rect, hole: Rect): Rect[] => {
   const [left, right] = [
     Math.max(rect.x, hole.x),
     Math.min(rect.x + rect.width, hole.x + hole.width),
@@ -51,50 +52,80 @@ const cut = (rect: Rect, hole: Rect): Rect[] => {
   ].filter(({ width, height }) => width > 0 && height > 0)
 }
 
-/** What blocks walking anywhere in the inn, as it is with these doors open. */
-const spansFor = (world: World, doors: GameState["doors"], config: Config) => {
-  const rooms = Object.values(world.rooms)
-  const gaps = rooms.flatMap((room) =>
-    room.doors.flatMap(({ id, doorway }) =>
-      doorway && doors[id] ? [doorway] : [],
-    ),
-  )
-  const walls = rooms
-    .flatMap((room) => room.walls)
-    .flatMap((wall) =>
-      gaps.reduce<Rect[]>(
-        (pieces, gap) => pieces.flatMap((each) => cut(each, gap)),
-        [wall],
-      ),
-    )
-  const things = rooms.flatMap((room) => [...room.furniture, ...room.fixtures])
-  return spansOf([...walls, ...things], config)
-}
+/** A square of the map this wide knows all that can be in the way of who is in it, in tiles */
+const SQUARE = 8
+/** As far around it as anybody gets in a step, with what they take up themselves, in tiles */
+const AROUND = 3
 
-/** By world, and then by which doors are open: it is the same every step. */
-const known = new WeakMap<World, Map<string, ReturnType<typeof spansOf>>>()
+/** What is in or around a square of the map: solid, unless a doorway through it is open. */
+type Square = Readonly<{
+  walls: readonly Rect[]
+  things: readonly Rect[]
+  doorways: readonly Readonly<{ id: string; doorway: Rect }>[]
+  /** What blocks walking there, by which of those doors are open. */
+  spans: Map<string, ReturnType<typeof spansOf>>
+}>
 
 /**
- * What was found last for these very doors. They are never written to, and stay
- * the same ones until one opens or closes, so mostly there is nothing to look up.
+ * By world and square, worked out as somebody gets there. So a step takes as long in a big
+ * inn as in a small one.
  */
-const lastFor = new WeakMap<
-  GameState["doors"],
-  Readonly<{ world: World; config: Config; spans: ReturnType<typeof spansOf> }>
->()
+const known = new WeakMap<World, Map<string, Square>>()
 
-const blockedIn = (world: World, doors: GameState["doors"], config: Config) => {
-  const last = lastFor.get(doors)
-  if (last?.world === world && last.config === config) return last.spans
-  const byDoors =
-    known.get(world) ?? new Map<string, ReturnType<typeof spansOf>>()
-  known.set(world, byDoors)
-  const key = `${config.playerHalfSize} ${Object.keys(doors)
-    .filter((id) => doors[id])
-    .join()}`
-  const spans = byDoors.get(key) ?? spansFor(world, doors, config)
-  byDoors.set(key, spans)
-  lastFor.set(doors, { world, config, spans })
+const squareFrom = (
+  world: World,
+  left: number,
+  top: number,
+  { unitsPerTile }: Config,
+): Square => {
+  const [size, around] = [SQUARE * unitsPerTile, AROUND * unitsPerTile]
+  const isBy = ({ x, y, width, height }: Rect) =>
+    x < (left + 1) * size + around &&
+    x + width > left * size - around &&
+    y < (top + 1) * size + around &&
+    y + height > top * size - around
+  const rooms = Object.values(world.rooms)
+  return {
+    walls: rooms.flatMap(({ walls }) => walls.filter(isBy)),
+    things: rooms.flatMap(({ furniture, fixtures }) =>
+      [...furniture, ...fixtures].filter(isBy),
+    ),
+    doorways: rooms.flatMap(({ doors }) =>
+      doors.flatMap(({ id, doorway }) =>
+        doorway && isBy(doorway) ? [{ id, doorway }] : [],
+      ),
+    ),
+    spans: new Map(),
+  }
+}
+
+/** What blocks walking near a place, as it is with these doors open. */
+const blockedNear = (
+  world: World,
+  doors: GameState["doors"],
+  { x, y }: Point,
+  config: Config,
+) => {
+  const size = SQUARE * config.unitsPerTile
+  const [left, top] = [Math.floor(x / size), Math.floor(y / size)]
+  const squares = known.get(world) ?? new Map<string, Square>()
+  known.set(world, squares)
+  const at = `${left} ${top}`
+  const square = squares.get(at) ?? squareFrom(world, left, top, config)
+  squares.set(at, square)
+  let key = `${config.playerHalfSize}`
+  for (const { id } of square.doorways) if (doors[id]) key += ` ${id}`
+  const before = square.spans.get(key)
+  if (before) return before
+  const gaps = square.doorways.filter(({ id }) => doors[id])
+  const walls = square.walls.flatMap((wall) =>
+    gaps.reduce<Rect[]>(
+      (pieces, { doorway }) => pieces.flatMap((each) => cut(each, doorway)),
+      [wall],
+    ),
+  )
+  const spans = spansOf([...walls, ...square.things], config)
+  square.spans.set(key, spans)
   return spans
 }
 
@@ -114,7 +145,7 @@ export const isStuckIn = (
   { x, y }: Point,
   config: Config,
 ) =>
-  blockedIn(world, doors, config).some(
+  blockedNear(world, doors, { x, y }, config).some(
     (wall) => isWithin(x, wall.x) && isWithin(y, wall.y),
   )
 
@@ -129,7 +160,7 @@ const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
 
 /**
  * The player after one step of walking. The walls of every room are in the way,
- * but for the doorways of open doors.
+ * but for the doorways of open doors. Past the middle of stairs they are on the next floor.
  */
 export const walk = (
   world: World,
@@ -144,7 +175,7 @@ export const walk = (
     config.playerSpeed * (isDiagonal ? Math.SQRT1_2 : 1),
   )
   const { place } = player
-  const blocked = blockedIn(world, doors, config)
+  const blocked = blockedNear(world, doors, place, config)
   const x = walkAxis(
     place.x,
     moveX * distance,
@@ -157,5 +188,5 @@ export const walk = (
   )
   return x === place.x && y === place.y
     ? player
-    : { ...player, place: { ...place, x, y } }
+    : { ...player, place: acrossStairs(world, { ...place, x, y }) }
 }

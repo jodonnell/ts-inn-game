@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import { roomsInView } from "./doors"
 import { numberIn, randomBelow } from "./random"
+import { acrossStairs, farApart, isOverStairs } from "./stairs"
 import type { GameState, Mouse, Player } from "./state"
 import {
   findRoom,
@@ -70,7 +71,13 @@ const countDoors = (world: World): ReadonlyMap<string, number> => {
   for (let count = 0; rooms.length > 0; count += 1) {
     for (const room of rooms) counts.set(room, count)
     rooms = rooms
-      .flatMap((room) => world.rooms[room].doors.map(({ to }) => to.room))
+      .flatMap((room) => {
+        const { doors, stairs = [] } = world.rooms[room]
+        return [
+          ...doors.map(({ to }) => to.room),
+          ...stairs.map(({ to }) => to),
+        ]
+      })
       .filter((room) => !counts.has(room))
   }
   return counts
@@ -102,9 +109,14 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
     for (const { doorway, id } of room.doors)
       if (doorway) lay(doorway, findRoom(world, doorway) ?? name, id)
   }
-  const isFree = (place: Place) => {
+  const isFreeAt = (place: Place) => {
     const cell = found.get(keyOf(place))
     return cell !== undefined && isClearIn(cell.room, place)
+  }
+  /** Past the middle of stairs it has to be free on both floors: a banister is only on one. */
+  const isFree = (place: Place) => {
+    const beyond = acrossStairs(world, place)
+    return isFreeAt(place) && (beyond === place || isFreeAt(beyond))
   }
   const stepsFrom = ({ at: { x, y } }: Pick<Cell, "at">) =>
     [-1, 0, 1].flatMap((across) =>
@@ -117,7 +129,7 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
           (across !== 0 || down !== 0) &&
           [at(0.5), at(1), at(1, 0), at(1, across, 0)].every(isFree)
         const far = across !== 0 && down !== 0 ? ACROSS : STRAIGHT
-        return isWay ? [{ to: keyOf(at(1)), far }] : []
+        return isWay ? [{ to: keyOf(acrossStairs(world, at(1))), far }] : []
       }),
     )
   // Only what a way leads to from where people get, and no gap behind a wardrobe
@@ -264,7 +276,7 @@ const flee = (
     .filter(({ cell, from }) => from && !cells[cell].door)
     .map((end) => {
       const { at } = cells[end.cell]
-      const away = Math.min(...players.map((each) => distance(each, at)))
+      const away = Math.min(...players.map((each) => farApart(world, each, at)))
       const isOut = doorsFrom(end.cell) < doorsFrom(start)
       const worth =
         Math.round((away / unitsPerTile) * FAR_PER_TILE) -
@@ -329,9 +341,10 @@ export const goAlong = (
   let [place, way, left] = [from, corners, speed]
   while (left > 0 && way.length > 0) {
     const [corner, ...others] = way
-    const far = distance(place, corner)
+    const isNextStep = isOverStairs(place, corner)
+    const far = isNextStep ? 0 : distance(place, corner)
     if (far <= left) {
-      ;[place, way, left] = [corner, others, left - far]
+      ;[place, way, left] = [corner, others, isNextStep ? 0 : left - far]
       continue
     }
     const share = left / far

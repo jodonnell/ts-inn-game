@@ -139,6 +139,15 @@ describe("what things are put over", () => {
     expect(overPerson({ kind: "player", id: "cat" })(picture)).toBeNull()
   })
 
+  it("is higher up over who stands on stairs", () => {
+    const up = { ...pictureOf(now, "ann"), groundAt: () => 1.25 }
+    const bob = { kind: "player", id: "bob" } as const
+    expect(overPerson(bob)(up)).toEqual(
+      toScreen(up.view, toSpace(moved, HEAD_HEIGHT + 1.25)),
+    )
+    expect(overPlace(moved)(up)).toEqual(overPerson(bob)(up))
+  })
+
   it("is the head of Sally, for what she says and the mark on her", () => {
     const sally = { kind: "maid", id: SALLY } as const
     const state = gameWith({ ann: { place: IN_HALLWAY } })

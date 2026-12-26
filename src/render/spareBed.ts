@@ -36,7 +36,7 @@ export const createSpareBedView = (
 ) => {
   const mesh = readyMesh(spareShape(), material, SPARE_BED, SHADED)
   mesh.rotation.order = "YXZ"
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
   const spareIn = ({ brokenBed }: GameState) =>
     brokenBed && !brokenBed.takes ? brokenBed : null
 

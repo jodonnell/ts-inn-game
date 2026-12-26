@@ -19,6 +19,9 @@ import { useEachPicture, type Pictures } from "./pictures"
 /** The point in the window that something is by, or null to hide it. */
 export type Anchor = (picture: Picture) => ScreenPoint | null
 
+/** Where there are no stairs */
+const FLAT = () => 0
+
 /** Just above someone's head, in tiles. */
 export const HEAD_HEIGHT = 1.6
 
@@ -31,11 +34,11 @@ const BITE_HEIGHT = 0.6
 /** Over someone's head, right where they are drawn, or at another height of them. */
 export const overPerson =
   (person: Somebody, height = HEAD_HEIGHT): Anchor =>
-  ({ frame: { previous, current, alpha }, view }) => {
+  ({ frame: { previous, current, alpha }, view, groundAt = FLAT }) => {
     const place = placeOf(current, person)
     if (!place) return null
     const drawn = placeBetween(placeOf(previous, person), place, alpha)
-    return toScreen(view, toSpace(drawn, height))
+    return toScreen(view, toSpace(drawn, height + groundAt(drawn)))
   }
 
 /** Where the goose has bitten somebody. */
@@ -43,10 +46,10 @@ export const atBite = (person: Person): Anchor =>
   overPerson(person, BITE_HEIGHT)
 
 /** Over the head of who stands in a place. */
-export const overPlace = (place: Place): Anchor => {
-  const over = toSpace(place, HEAD_HEIGHT)
-  return ({ view }) => toScreen(view, over)
-}
+export const overPlace =
+  (place: Place): Anchor =>
+  ({ view, groundAt = FLAT }) =>
+    toScreen(view, toSpace(place, HEAD_HEIGHT + groundAt(place)))
 
 /** From the middle of the manager's head to just above it, in tiles. */
 const OVER_HEAD = 0.42
@@ -143,8 +146,9 @@ export const overMark = (mark: Mark): Anchor => {
   }
   const { x, y, width, height } = area
   const middle = { x: x + width / 2, y: y + height / 2 }
-  const over = toSpace(middle, MARK_HEIGHTS[kind])
-  return ({ view }) => toScreen(view, over)
+  const up = MARK_HEIGHTS[kind]
+  return ({ view, groundAt = FLAT }) =>
+    toScreen(view, toSpace(middle, up + groundAt(middle)))
 }
 
 /** Just above a door, clear of the mark on it, in tiles. */

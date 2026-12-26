@@ -950,6 +950,20 @@ their id in `CONFIG.cleaners` and one in the state (`cleaners`), and make up the
 Sally (`cleaners.ts`, `housework.ts`), each as a `Worker` of their own pace. They come and go on the minute, so nothing about
 them is drawn by chance. `staffIn` (`staff.ts`) is whoever of the staff is there now, for all that people are in the way of.
 
+### Floors and stairs
+
+A floor is an entry in `WINGS` too, that says which hallway it is `over` in place of the room whose wall it joins. It lies
+`FLOORS_APART` tiles further down the same flat map, so a place has no third number, and what goes by how near two places are
+finds nothing of another floor.
+- **Stairs** (`stairs.ts`) are on the map twice, in the stairwell at each end, and are the same steps so far `apart`. They go up
+  to the left. Their lower half is walked in the lower room and the upper half in the upper one: who gets past the middle goes
+  on in the other (`acrossStairs`). Ways lead over them as through a door (`doors.ts`), and there is no door to open.
+- **Whatever measures from one place to another** over stairs asks `farApart`, or `seenFrom` for where somebody is as seen from
+  here. A new rule in which somebody follows somebody needs that.
+- **They are drawn** (`src/render/stairs.ts`) from both ends: `asSeenOnStairs` moves whoever and whatever is on the half that is
+  walked in the other room onto the same step in this one, before anything is drawn. `groundAt` says how high the floor is at a
+  place, for all that stands or lies there.
+
 ### The kitchen
 
 It is boarded up like a closed room until the inn owns it. `kitchen` in the state is null until then, and has the day it

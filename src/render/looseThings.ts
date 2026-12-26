@@ -54,6 +54,7 @@ import type { Hooks } from "./keyViews"
 import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
 import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /*
@@ -251,7 +252,7 @@ export const createLooseThings = (
       const isOnBed = beds.some((bed) => isOn(middle, bed))
       const isUp = id === BOX && isOnDesk(world, at, config)
       const from = isOnBed ? ON_BED : isUp ? TOPS.desk : 0
-      mesh.position.copy(toSpace(middle, from, config))
+      mesh.position.copy(toStanding(world, middle, from, config))
       return
     }
     const tray =

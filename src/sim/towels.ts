@@ -26,9 +26,19 @@ import type { Litter, Place, Rect, World } from "./world"
  * where somebody put them down: see litter.ts. Those that were taken together stay so.
  */
 
-/** The id of all towels that can be in hand or on a floor at once. */
-export const towelIdsOf = ({ towel }: Config): readonly string[] =>
-  Array.from({ length: towel.mostOut }, (_, i) => `towel-${i + 1}`)
+/** The id of all towels that can be in hand or on a floor at once: more for each room of a wing. */
+export const towelIdsOf = (
+  { wings = {}, guestRooms }: World,
+  { towel }: Config,
+): readonly string[] => {
+  const more = Object.values(wings)
+    .flatMap((wing) => wing.guestRooms)
+    .filter((room) => Object.hasOwn(guestRooms, room)).length
+  return Array.from(
+    { length: towel.mostOut + more },
+    (_, i) => `towel-${i + 1}`,
+  )
+}
 
 type Loose = Pick<GameState, "towels">
 
@@ -56,9 +66,10 @@ export const hasTowel = (state: Loose, playerId: string): boolean =>
 
 /** The first id there is for more of them, if there is any. */
 export const nextTowelId = (
+  world: World,
   { towels }: Loose,
   config: Config,
-): string | undefined => firstFree(towelIdsOf(config), towels)
+): string | undefined => firstFree(towelIdsOf(world, config), towels)
 
 /** What a tap at their shelf does. */
 export type ShelfTap =
@@ -204,12 +215,12 @@ export const tapTowel = <
   const { towels, guests, laundry, litter } = state
   const { id: playerId } = by
   const taken = (is: Towels["is"], count: number): GameState["towels"] => {
-    const id = nextTowelId(state, config)!
+    const id = nextTowelId(world, state, config)!
     return { ...towels, [id]: { kind: "carried", by: playerId, is, count } }
   }
   const isFree =
     hasRoomFor(state, "towels", by, config) &&
-    nextTowelId(state, config) !== undefined
+    nextTowelId(world, state, config) !== undefined
   if (tap.kind === "takeTowel") {
     if (!isFree || laundry.towels === 0) return state
     return {

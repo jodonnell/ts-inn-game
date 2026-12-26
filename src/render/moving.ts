@@ -4,6 +4,7 @@ import { paceOf } from "@/src/sim/hangovers"
 import type { Guest, Player } from "@/src/sim/state"
 import { middleOf, type Point, type World } from "@/src/sim/world"
 import type { Who } from "./doing"
+import { apartOnStairs } from "./stairs"
 import { distance, goRound, turnTowards } from "./smoothing"
 
 /*
@@ -97,7 +98,22 @@ export const createMoving = (world: World, config: Config) => {
       place: Point,
       /** Which way they face, if they have only got up there. */
       risen?: number,
+      /** `reached` is on a way of their own, and not where they are. */
+      isOwnWay = false,
     ): boolean {
+      const before = was.seen
+      const apart = apartOnStairs(world, before.room, reached.room)
+      // Past the middle of stairs they go on from the same step in the next room.
+      if (apart) {
+        const over = <T extends Point>(at: T): T => ({
+          ...{ ...at, x: at.x + apart.x, y: at.y + apart.y },
+        })
+        was.own = over(was.own)
+        was.at = over(was.at)
+        const { room } = reached
+        // A way of their own goes on by itself: see `ownWay` of a frame.
+        was.seen = { ...(isOwnWay ? before : over(before)), room }
+      }
       const { seen } = was
       was.seen = reached
       if (risen !== undefined) {

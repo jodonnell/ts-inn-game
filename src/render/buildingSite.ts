@@ -77,7 +77,7 @@ export const createBuildingSites = (
   const days = Object.entries(opensOn) as [Weekday, string][]
   const sites = Object.entries(world.wings ?? {}).flatMap(
     ([wing, { hallway, site }]) => {
-      if (Object.hasOwn(world.rooms, hallway)) return []
+      if (!site || Object.hasOwn(world.rooms, hallway)) return []
       const { room } = site
       const { facing, wall, middle } = placeOfDoor(site, false, config)
       const isAlongX = facing === "south" || facing === "north"

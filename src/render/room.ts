@@ -8,13 +8,14 @@ import {
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isBroken, type LooseBoard, type Web } from "@/src/sim/disrepair"
 import { isWithin } from "@/src/sim/reach"
+import { cut } from "@/src/sim/walking"
 import type { GameState } from "@/src/sim/state"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
 import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
 import { drawDoor, type Drawing } from "./doorDrawings"
-import { furnitureShapes } from "./furniture"
+import { furnitureShapes, piecesOf } from "./furniture"
 import { hangingShapes } from "./hangings"
 import { partsByWall } from "./inView"
 import { looseBoardShapes } from "./looseBoards"
@@ -25,6 +26,7 @@ import type { Pattern } from "./patterns"
 import { readyMesh, SHADED } from "./readyMesh"
 import { rugsOf } from "./rugs"
 import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
+import { maskBelow, stairsShapes } from "./stairs"
 import { WALL_THICKNESS } from "./view"
 import {
   DOOR,
@@ -70,6 +72,18 @@ const floorShape = (floor: Floor, config: Config, condition: Condition) => {
   const { pattern, color } = lookOf(floor, condition)
   return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 0.95)
 }
+
+/** The floors of a room without the holes in them, where stairs go down. */
+const floorsOf = ({ floors, stairs = [] }: RoomMap): readonly Floor[] =>
+  stairs
+    .filter(({ leads }) => leads === "down")
+    .reduce<readonly Floor[]>(
+      (left, { steps }) =>
+        left.flatMap((floor) =>
+          cut(floor, steps).map((piece) => ({ ...floor, ...piece })),
+        ),
+      floors,
+    )
 
 /** What a board that was repaired goes by among the pieces that are drawn. */
 const mendedIdOf = (id: string) => `mended ${id}`
@@ -271,7 +285,7 @@ const partShapes = (
   const { scenery } = room
   // What is in front comes first, so that little is drawn and then hidden.
   return {
-    furniture: [...room.furniture, ...scenery.standing]
+    furniture: [...piecesOf(room), ...scenery.standing]
       // Which may walk off: see walkingWasher.ts.
       .filter(({ kind }) => kind !== "washer")
       .flatMap((piece) =>
@@ -288,8 +302,11 @@ const partShapes = (
     ).map((rug) =>
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
+    stairs: stairsShapes(room, config),
     floor: [
-      ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
+      ...floorsOf(room).map((floor) =>
+        floorShape(floor, config, condition.floor),
+      ),
       ...sillShapes(room, config),
     ],
   }
@@ -382,6 +399,8 @@ export const buildRoom = (
     group,
     partShapes(room, apart, drawingsOn(), plain, condition, config),
   )
+  const below = maskBelow(room, config)
+  if (below) group.add(below)
   const furniture = group.children.find(({ name }) => name === "furniture")
   const pieces = condition.floor === "worn" ? boardPieces(room, config) : []
   const boards = pieces.length > 0 ? createPatchwork(pieces) : null
@@ -425,11 +444,12 @@ export const buildRoom = (
   const sideOf = (id?: string) =>
     sharedParts.find((part) => part.id === id)?.side ?? group
 
-  /** The leaf of a door on its hinge, if it turns. */
+  /** The leaf of a door on its hinge, if it turns: an arch has only the hinge. */
   const hangLeaf = (
     id: string | undefined,
     { frame, leaf }: Drawing,
     isThrough: boolean,
+    isArch = false,
   ): HungLeaf[] => {
     // With what else is on its wall, if the room shares that
     const framed = frame && addMesh(sideOf(id), "frame", join(frame))
@@ -442,7 +462,8 @@ export const buildRoom = (
       opening.visible = false
       group.add(opening)
     }
-    pivot.add(readyMesh(join(leaf.shapes), material, "leaf", SHADED))
+    if (!isArch)
+      pivot.add(readyMesh(join(leaf.shapes), material, "leaf", SHADED))
     if (leaf.glass) {
       const glass = join(leaf.glass)
       pivot.add(readyMesh(glass, pane, "panes", { receives: true }))
@@ -451,7 +472,11 @@ export const buildRoom = (
     return [{ id, pivot, turn: leaf.turn, isThrough, opening, frame: framed }]
   }
   const leaves = drawings.flatMap(({ door, drawing }, index) =>
-    hangLeaf(door.id, drawing, room.doors[index]?.doorway !== undefined),
+    hangLeaf(
+      ...([door.id, drawing] as const),
+      room.doors[index]?.doorway !== undefined,
+      door.isArch,
+    ),
   )
 
   return {

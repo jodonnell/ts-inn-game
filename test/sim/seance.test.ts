@@ -283,6 +283,6 @@ it("is over with the lights back before that day is", () => {
 it("leaves the time to walk from the circle to the fuse box, and push them in", () => {
   const { within, workSteps } = rules.fuses
   const [{ beside }] = world.seats
-  const minutes = minutesToWalk(beside, atBox, CONFIG)
+  const minutes = minutesToWalk(world, beside, atBox, CONFIG)
   expect(within).toBeGreaterThan(stepsIn(minutes, CONFIG) + workSteps)
 })

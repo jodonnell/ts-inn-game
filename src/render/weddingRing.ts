@@ -4,7 +4,7 @@ import type { GameState } from "@/src/sim/state"
 import { ringOf } from "@/src/sim/weddingParty"
 import { partWay, roomAt, type World } from "@/src/sim/world"
 import { makeReady, readyMesh } from "./readyMesh"
-import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 
 /*
  * The ring of a wedding, once it has rolled off: see weddingParty.ts in src/sim/. It is far
@@ -51,8 +51,8 @@ export const createWeddingRingView = (world: World, config: Config) => {
       ring.visible = Boolean(place && shown.includes(roomAt(world, place)))
       if (!place) return
       const lies = RING.radius + RING.tube
-      const { x, y, z } = toSpace(place, holder ? HELD_UP : lies, config)
-      ring.position.set(x, y, z)
+      const up = holder ? HELD_UP : lies
+      ring.position.copy(toStanding(world, place, up, config))
       ring.rotation.y = isCalm ? 0.8 : (2 * Math.PI * seconds) / TURNS
     },
     // Its shape is freed with all others of the scene.

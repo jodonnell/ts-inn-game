@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
+import { bedOf } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { isFullyClean } from "@/src/sim/faults"
@@ -11,6 +12,7 @@ import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { towelIdsOf } from "@/src/sim/towels"
 import { roomAt, suiteOf } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { DAY_OPENED, grownInn, innWithWing, wing } from "./grownInn"
@@ -147,5 +149,24 @@ describe("a day of hers", () => {
       const day = play(start, goes)
       expect(day.some((state) => hereIn(state))).toBe(false)
     }
+  })
+
+  it("goes on to the other rooms if no more towels can be about", () => {
+    const start = hired(morning())
+    // As many as there can be lie where nobody washes any, and those of her rooms are used
+    const lying = { kind: "floor", ...markers["by-bed"] } as const
+    const towels = Object.fromEntries(
+      towelIdsOf(grownInn, CONFIG).map((id) => [
+        id,
+        { ...lying, is: "clean" as const, count: 1 },
+      ]),
+    )
+    const used = OPEN.flatMap((room) => grownInn.rooms[room].litter)
+      .filter(({ kind }) => kind === "towels")
+      .map(({ id }) => [id, { kind: "used" }] as const)
+    const litter = { ...start.litter, ...Object.fromEntries(used) }
+    const last = play({ ...start, towels, litter }, goes).at(-1)!
+    for (const room of OPEN)
+      expect(last.fixtures[bedOf(grownInn, room)!.id].done, room).toBe(true)
   })
 })

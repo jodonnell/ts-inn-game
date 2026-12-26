@@ -275,10 +275,12 @@ export const saidBy = (
   ]
 }
 
-/** The door of a room that is first on the way to another. */
+/** Where the door or the stairs of a room are that are first on the way to another. */
 const firstDoorTo = (world: World, here: string, there: string) => {
   const first = doorTowards(world, here, [there])
-  return world.rooms[here].doors.find(({ id }) => id === first)
+  const { doors, stairs = [] } = world.rooms[here]
+  const door = doors.find(({ id }) => id === first)
+  return door ? areaOf(door) : stairs.find(({ id }) => id === first)?.steps
 }
 
 /** Somebody who speaks to nobody in particular, and what of. */
@@ -315,12 +317,13 @@ const heardFrom = (
   const { doors } = state
   const { sung, isShouted } = DIALOGUE[says.line]
   // These come from further away, by the first door on the way.
+  const shut = shutDoorBetween(world, doors, here, there)
   const door =
     sung || isShouted === "everywhere"
       ? firstDoorTo(world, here, there)
-      : shutDoorBetween(world, doors, here, there)
+      : shut && areaOf(shut)
   const heard = heardAt(world, doors, viewer.place, place, config, says.line)
-  return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
+  return door && heard > 0 ? [{ ...said, door }] : []
 }
 
 /** What a guest says so. */
@@ -439,7 +442,7 @@ export const saidByValuer = (
   if (DIALOGUE[says.line].isShouted !== "everywhere") return []
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   const door = firstDoorTo(world, here, there)
-  return door ? [{ ...said, door: areaOf(door) }] : []
+  return door ? [{ ...said, door }] : []
 }
 
 /** What the health inspector says, for the same. A fine is their bill. */

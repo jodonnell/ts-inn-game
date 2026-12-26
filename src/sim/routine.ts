@@ -91,7 +91,9 @@ export const latestIn = (
   const due = Math.min(evening, bedtimeOf(guest, config), outing?.at ?? evening)
   const up = world.guestRooms[room].guestDestination
   const latest =
-    due - backBefore - minutesToWalk(beside, up, config, paceOf(guest, config))
+    due -
+    backBefore -
+    minutesToWalk(world, beside, up, config, paceOf(guest, config))
   return Math.min(latest, shift?.until ?? latest)
 }
 
@@ -122,7 +124,7 @@ export const hasTimeByFire = (
   config: Config,
 ): boolean => {
   const pace = paceOf(guest, config)
-  const takes = minutesToWalk(guest.place, seat.beside, config, pace)
+  const takes = minutesToWalk(world, guest.place, seat.beside, config, pace)
   const until = now + takes + config.lobby.lasts.from
   return until <= latestByFire(world, around, guest, seat, now, config)
 }
@@ -141,7 +143,13 @@ export const hasTimeFor = (
 ): boolean => {
   const takes = isForCoffee
     ? minutesByMachine(world, guest, seat, config)
-    : minutesToWalk(guest.place, seat.beside, config, paceOf(guest, config))
+    : minutesToWalk(
+        world,
+        guest.place,
+        seat.beside,
+        config,
+        paceOf(guest, config),
+      )
   const { lasts } = isForCoffee && !guest.shift ? config.coffee : config.lobby
   const until = now + takes + lasts.from
   return until <= latestIn(world, guest, seat, now, config)

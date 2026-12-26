@@ -60,7 +60,7 @@ export const createToddler = (
   mesh.scale.setScalar(SIZE)
   mesh.visible = false
   group.add(mesh)
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
 
   return {
     group,
@@ -80,10 +80,10 @@ export const createToddler = (
       const from = previous.toddler?.place ?? place
       const holder: GameState["players"][number] | undefined =
         current.players.find(({ id }) => id === by)
-      const { x, z, heading, walked, pace } = follow(
+      const { x, z, ground, heading, walked, pace } = follow(
         ...([frame, from, place, seconds, holder?.place] as const),
       )
-      mesh.position.set(x, 0, z)
+      mesh.position.set(x, ground, z)
       mesh.rotation.y = heading
       if (does === "held" || does === "goesHome")
         return hold(walkingAt(walked, pace, does === "held"))
