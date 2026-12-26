@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, vi } from "vitest"
+import type { InputSource } from "@/src/session/controls"
+import {
+  PLAYERS,
+  startSeat,
+  type Seat,
+  type SeatView,
+} from "@/src/session/seat"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import type { GameState } from "@/src/sim/state"
+import { createFakeNetwork } from "../../net/fakeNetwork"
+
+/* Two windows play together over a link that takes its time: for tests of what each sees. */
+
+const DELAY = 150
+let net: ReturnType<typeof createFakeNetwork>
+let stops: (() => void)[]
+beforeEach(() => {
+  vi.useFakeTimers()
+  net = createFakeNetwork()
+  stops = []
+})
+afterEach(() => {
+  stops.forEach((stop) => stop())
+  vi.useRealTimers()
+})
+export const pass = async (ms: number) =>
+  void (await vi.advanceTimersByTimeAsync(ms))
+
+const openWindow = (
+  seat: Seat,
+  begin: (players: readonly string[]) => GameState,
+) => {
+  let view: SeatView | undefined
+  let input: PlayerInput = NO_INPUT
+  const controls: InputSource = {
+    ...{ update() {}, release() {} },
+    takeInput() {
+      const { fight, ...others } = input
+      const rest = { ...others, interactPressed: false, choice: null }
+      const taken = input
+      // A press is only one.
+      input = rest
+      if (fight) {
+        const { rolls: _, ...held } = fight
+        void _
+        input = { ...rest, fight: held }
+      }
+      return taken
+    },
+  }
+  const stop = startSeat({
+    ...{ seat, controls, seed: () => 7, begin },
+    claim: async () => () => {},
+    openTransport: () => net.openTransport(),
+    onChange(next) {
+      if (next.game && next.game !== view?.game) next.game.start()
+      view = next
+    },
+  })
+  stops.push(() => {
+    view?.game?.stop()
+    stop()
+  })
+  const state = () => view!.game!.getFrame().current
+  const yard = () => state().yard!
+  return {
+    state,
+    yard,
+    frame: () => view!.game!.getFrame(),
+    isThere: () => Boolean(view?.game),
+    own: () => yard().fighters[PLAYERS[seat]],
+    do: (next: PlayerInput) => (input = next),
+  }
+}
+
+export const openBoth = async (
+  begin: (players: readonly string[]) => GameState,
+) => {
+  const one = openWindow(1, begin)
+  await pass(100)
+  net.network.delayMs = DELAY
+  const two = openWindow(2, begin)
+  while (!two.isThere()) await pass(10)
+  await pass(1000)
+  return { one, two }
+}

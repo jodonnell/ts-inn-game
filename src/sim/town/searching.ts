@@ -140,6 +140,11 @@ export const stepLooking = (
   return { night, inputs: left }
 }
 
+const DEED = /^(take|drop) (\d{1,2})$/
+/** Whether a choice is one that is made while searching, wherever it comes from. */
+export const isSearchChoice = (choice: string): boolean =>
+  choice === "all" || choice === "leave" || DEED.test(choice)
+
 /** One of the places that is uncovered and has something in it. */
 const canTake = (night: Night, spot: string, i: number): LootId | null =>
   i < (night.uncovered[spot]?.shown ?? 0)
@@ -207,7 +212,7 @@ const doing = (
 ): Night => {
   if (choice === null) return night
   if (choice === "all") return takingAll(night, id, spot)
-  const [, what, i] = /^(take|drop) (\d{1,2})$/.exec(choice) ?? []
+  const [, what, i] = DEED.exec(choice) ?? []
   if (what === "take") return taking(night, id, spot, Number(i))
   return what === "drop" ? dropping(night, id, spot, Number(i)) : night
 }

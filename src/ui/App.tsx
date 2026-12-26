@@ -18,6 +18,8 @@ export type AppProps = Readonly<{
   playing: Playing | null
   /** The fight under the UI, in place of a game at the inn. */
   yard?: YardPlaying | null
+  /** Told as each piece of what was brought home from the town is counted up. */
+  onCount?: (piece: "piece" | "all") => void
   notice: Notice | null
   /** The menu, while there is no game. */
   start?: Start | null
@@ -44,6 +46,7 @@ export const App = ({
   locale,
   playing,
   yard,
+  onCount,
   notice,
   start,
   onLeave,
@@ -65,6 +68,7 @@ export const App = ({
         <TownHud
           {...{ locale, world: playing.world, playerId: playing.playerId }}
           pictures={playing.pictures}
+          onCount={onCount}
         />
       )}
       {yard && (
