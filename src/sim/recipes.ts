@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "./config"
-import type { Course, Dish } from "./state"
+import type { Course, Dish, Filling } from "./state"
 
 /*
  * What there is to make in the kitchen. All of it is in one table, `recipes` in
@@ -9,6 +9,15 @@ import type { Course, Dish } from "./state"
 
 /** All of them, in the order in which they are told. */
 export const COURSES = Object.keys(CONFIG.recipes) as readonly Course[]
+
+/** What there is for sandwiches. */
+export const FILLINGS: readonly Filling[] = CONFIG.fillings
+
+/** What somebody can want in one: any two of them, or all. */
+export const SANDWICHES: readonly (readonly Filling[])[] = [
+  ...FILLINGS.map((without) => FILLINGS.filter((each) => each !== without)),
+  FILLINGS,
+]
 
 /** Something for each of them. */
 export const perCourse = <T>(

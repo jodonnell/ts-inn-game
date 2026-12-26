@@ -65,7 +65,7 @@ describe("ordering breakfast", () => {
       for (const { breakfast } of step(later, {}, CONFIG).guests)
         seen.add(String(breakfast?.what ?? "nothing"))
     }
-    expect(seen).toEqual(new Set(["toast", "eggs", "both", "nothing"]))
+    expect(seen).toEqual(new Set(["toast", "eggs", "toast,eggs", "nothing"]))
   })
 
   it("isn't done for a nap by day, or by who comes home from a party", () => {

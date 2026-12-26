@@ -4,7 +4,7 @@ import { areaOf } from "@/src/render/areas"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { PAN, trayIdsOf } from "@/src/sim/cooking"
-import { spotOnPass } from "@/src/sim/pass"
+import { freeOnPass } from "@/src/sim/pass"
 import type { GameState, Kitchen } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
@@ -127,7 +127,7 @@ describe("the kitchen", () => {
     }
     const { x, y } = entrance
     const onFloor = heightOf({ kind: "floor", x, y })
-    const ready = heightOf(spotOnPass(world, first, CONFIG)!)
+    const ready = heightOf(freeOnPass(world, { trays: {} }, CONFIG)!)
     expect(ready - onFloor).toBeCloseTo(COUNTER)
   })
 

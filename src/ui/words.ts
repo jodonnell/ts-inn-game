@@ -13,7 +13,7 @@ import {
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
-import type { Finding } from "@/src/sim/state"
+import type { Finding, MenuId as KitchenMenuId } from "@/src/sim/state"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
 import type { Missing, ShelfId } from "@/src/sim/shop"
@@ -193,6 +193,13 @@ export const createWords = (locale: Locale) => {
             ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
             before: BEFORE[id],
           }),
+    /** Something for the kitchen's menu: what it is called, and what it does. */
+    kitchenMenu: (id: KitchenMenuId) => ({
+      name: i18n.t(`kitchenMenu.${id}.name`),
+      short: i18n.t(`kitchenMenu.${id}.short`),
+      about: i18n.t(`kitchenMenu.${id}.about`),
+    }),
+    menuAfter: (name: string) => i18n.t("menuAfter", { name }),
     aboutExtra: (id: ExtraId) =>
       i18n.t(`aboutItem.${id}`, { ...CONFIG.maid.extras[id] }),
     /** What is paid for something on each evening. */
@@ -337,6 +344,11 @@ export const createWords = (locale: Locale) => {
     forTrain: (guests: number) => i18n.t("forTrain", { guests }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
+      if (hint.kind === "turn")
+        // Only what has several steps is ever turned.
+        return i18n.t(`turn.${hint.course as "pancakes" | "soup"}`)
+      if (hint.kind === "fill") return i18n.t(`fill.${hint.filling}`)
+      if ("vessel" in hint) return i18n.t(`panTap.${hint.vessel}.${hint.kind}`)
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {

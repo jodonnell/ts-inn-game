@@ -135,6 +135,7 @@ import { stepSitting } from "./sitting"
 import { stepSleepwalk } from "./sleepwalking"
 import { stepSurprise } from "./surprise"
 import { stepParty } from "./surpriseParty"
+import { stepPressing } from "./pressing"
 import { stepSleepers } from "./waking"
 import { stepWashingUp } from "./washingUp"
 import { stepWeather } from "./weather"
@@ -340,6 +341,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { worked }) =>
     stepBarWork(world, state, worked, config),
   stepTown,
+  (_, state, config, { worked }) => ({
+    kitchen: stepPressing(state, worked, config),
+  }),
   (_, state, config, { worked }) => ({
     bell: stepStuckBell(state, worked, config),
   }),

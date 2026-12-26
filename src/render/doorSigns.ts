@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import type { Dish } from "@/src/sim/state"
+import type { Ordered } from "./dishDrawings"
 import { numberPlate, type Signed } from "./keys"
 import { join } from "./shapes"
 import {
@@ -139,7 +139,7 @@ export const wantsCoffeeSign = (
 /** The same for who has the breakfast in hand that was ordered there. */
 export const breakfastSign = (
   door: Readonly<{ middle: number; wall: number }>,
-  what: Dish,
+  what: Ordered,
 ) =>
   cardOn(
     door,

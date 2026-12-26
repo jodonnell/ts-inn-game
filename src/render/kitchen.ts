@@ -1,6 +1,11 @@
 import type { BufferGeometry } from "three"
-import { PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
-import type { Cooked, Course, GameState } from "@/src/sim/state"
+import {
+  allTrayIds,
+  PAN as PAN_ID,
+  traysLeft,
+  type Vessel,
+} from "@/src/sim/cooking"
+import type { Cooked, Course, Filling, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
 import {
@@ -17,6 +22,13 @@ import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
 import { createSlipsView } from "./orderSlips"
+import { glassOfJuice, stackOfPancakes } from "./meals"
+import { hasOnMenu } from "@/src/sim/menu"
+import { bowlOfSoup, burntSoup, potShape } from "./soup"
+import { breadShape, fillingShape } from "./sandwiches"
+import { rawBacon, stillBacon } from "./bacon"
+import { burntPancake } from "./griddle"
+import { createMenuView } from "./menuView"
 import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
@@ -59,7 +71,7 @@ const DEEP = 0.74
 const middleOn = ({ x, z, width }: Area) => ({ x: x + width / 2, z: z + 0.38 })
 
 /** A painted cupboard with two doors and a worktop. */
-const cupboard = ({ x, z, width }: Area): BufferGeometry[] => {
+export const cupboard = ({ x, z, width }: Area): BufferGeometry[] => {
   const north = z + 0.02
   const door = width / 2 - 0.06
   return [
@@ -145,8 +157,15 @@ export const toaster = (area: Area): BufferGeometry[] => {
 /** How far the pan reaches, and how high it is on the cooker. */
 const PAN = { radius: 0.35, up: COUNTER + 0.085, floor: 0.012 }
 
-/** The pan, around the middle of its underside, with its handle to the front. */
-export const panShape = (): BufferGeometry => {
+/** What each pan is made of, for one to tell them apart in hand too. */
+const PANS = {
+  pan: { iron: 0x545a62, handle: 0x5a3220 },
+  skillet: { iron: 0x343c46, handle: 0xb5443a },
+} as const
+
+/** The pan, or skillet, around the middle of its underside, with its handle to the front. */
+export const panShape = (which: keyof typeof PANS = "pan"): BufferGeometry => {
+  const { iron, handle } = PANS[which]
   const { radius } = PAN
   const side: Corner[] = [
     [0, 0],
@@ -157,10 +176,10 @@ export const panShape = (): BufferGeometry => {
     [0, PAN.floor],
   ]
   return join([
-    spindle({ x: 0, z: 0 }, side, ...([0x545a62, 26] as const)),
+    spindle({ x: 0, z: 0 }, side, ...([iron, 26] as const)),
     block(
       { x: -0.025, z: radius - 0.01, width: 0.05, depth: 0.24 },
-      ...([0.035, 0.03, 0x5a3220, 0.012] as const),
+      ...([0.035, 0.03, handle, 0.012] as const),
     ),
   ])
 }
@@ -283,42 +302,32 @@ export const rack = (area: Area): BufferGeometry[] => {
   ]
 }
 
-/** In front of the kitchen, seen from behind: two shelves under a long worktop. */
-export const pass = ({ x, z, width, depth }: Area): BufferGeometry[] => {
-  const south = z + depth - 0.06
-  const north = south - DEEP
+/** Where trays stand ready, bare as it is but for a brass rail along its back. */
+export const pass = (area: Area): BufferGeometry[] => {
+  const { x, z, width } = area
+  const rail = { x: x + 0.05, z: z + 0.1, width: width - 0.1, depth: 0.025 }
   return [
-    ...[x + 0.03, x + width / 2 - 0.03, x + width - 0.09].map((from) =>
-      glazed(
+    ...cupboard(area),
+    polished(block(rail, COUNTER + 0.05, 0.025, 0xc79a4a, 0.008)),
+    ...[rail.x, x + width / 2 - 0.0125, x + width - 0.075].map((from) =>
+      polished(
         block(
-          { x: from, z: north + 0.05, width: 0.06, depth: DEEP - 0.08 },
-          ...([0, COUNTER - 0.05, PAINT.body, 0.01] as const),
+          { ...rail, x: from, width: 0.025 },
+          ...([COUNTER, 0.06, 0xc79a4a, 0.005] as const),
         ),
       ),
     ),
-    ...[0.14, 0.44].map((up) =>
-      glazed(
-        block(
-          {
-            ...{ x: x + 0.05, z: north + 0.07 },
-            ...{ width: width - 0.1, depth: DEEP - 0.12 },
-          },
-          ...([up, 0.03, PAINT.door, 0] as const),
-        ),
-      ),
-    ),
-    glazed(
-      block(
-        { x, z: north, width, depth: DEEP },
-        ...([COUNTER - 0.05, 0.05, PAINT.top, 0.015] as const),
-      ),
-    ),
-    ...choppingBoard({ x: x + BOARD.x, z: north + 0.37 }),
   ]
 }
 
-/** So far from the west end of the pass its middle is, and its size: see `boardOf` in pass.ts. */
-const BOARD = { x: 0.5, width: 0.5, depth: 0.36 }
+/** What the chef chops on, on a cupboard. */
+export const board = (area: Area): BufferGeometry[] => [
+  ...cupboard(area),
+  ...choppingBoard({ x: area.x + area.width / 2, z: area.z + 0.42 }),
+]
+
+/** How large it is. */
+const BOARD = { width: 0.56, depth: 0.4 }
 const HERBS = [0x3f8a3a, 0x58a548, 0x2f7434]
 
 /** A board on it, with parsley that is being chopped, and an onion. */
@@ -494,6 +503,8 @@ export const trayShape = (): BufferGeometry => {
   ])
 }
 
+const SANDWICH_AT = [0.09, PLATE + 0.012, 0.03] as const
+
 /** What lies on the plate, good or burnt. */
 export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
   {
@@ -506,12 +517,39 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
             .translate(-0.15 + 0.02 * i, PLATE + 0.032 + 0.036 * i, 0.08),
         ),
       ),
+    juice: () => join(glassOfJuice({ x: -0.33, z: -0.16 }, 0.02)),
+    pancakes: (how) =>
+      join(stackOfPancakes({ x: -0.02, z: 0 }, PLATE + 0.014, how)),
+    // Across the front of the plate, clear of the toast and the eggs
+    bacon: (how) =>
+      stillBacon(2, 0.72, { done: 1, burns: how === "burnt" ? 1 : 0 })
+        .rotateY(0.25)
+        .translate(0.02, PLATE + 0.03, 0.09),
+    // Beside where soup stands, and without what is in it
+    sandwich: () => breadShape().translate(...SANDWICH_AT),
+    soup: (how) => join(bowlOfSoup({ x: -0.15, z: 0.03 }, PLATE + 0.012, how)),
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
+
+/** Each thing in the sandwich on a tray. */
+export const inSandwich = (filling: Filling): BufferGeometry =>
+  fillingShape(filling).translate(...SANDWICH_AT)
 
 /** Burnt eggs in the pan, while that isn't on the cooker. */
 export const burntInPan = (): BufferGeometry =>
   stillEggs(BURNT_EGGS).translate(0, PAN.floor, 0)
+
+/** Each that can be carried, without anything in it, and what burns there. */
+export const VESSEL_SHAPES: Readonly<
+  Record<Vessel, Readonly<Record<"empty" | "burnt", () => BufferGeometry>>>
+> = {
+  pan: { empty: panShape, burnt: burntInPan },
+  skillet: {
+    empty: () => panShape("skillet"),
+    burnt: () => burntPancake().translate(0, PAN.floor, 0),
+  },
+  pot: { empty: potShape, burnt: burntSoup },
+}
 
 /** What is left on a plate that somebody has eaten from: crumbs, and yolk. */
 export const leftOnTray = (): BufferGeometry =>
@@ -551,6 +589,8 @@ export const crumbsShape = (): BufferGeometry => {
 }
 
 /** How each dish in the sink lies on the ones before. */
+/** How far trays on the rack are from each other: near, for all to fit that there can be. */
+const RACKED = 0.075
 const PILED = [
   { turn: 0.05, right: 0.01, tilt: 0.05 },
   { turn: -0.09, right: -0.02, tilt: -0.04 },
@@ -581,6 +621,11 @@ export const createKitchenView = (stage: Stage, map: string) => {
   const grill = furniture.find(
     ({ kind }) => kind === config.recipes.toast.madeOn,
   )
+  const rasher = add(rawBacon(), "raw bacon")
+  if (range) {
+    const { x, z } = middleOn(areaOf(range, config))
+    rasher.position.set(x - 0.44, COUNTER + 0.02, z - 0.1)
+  }
   const frying =
     range && grill
       ? createFryingView(stage, map, {
@@ -595,7 +640,7 @@ export const createKitchenView = (stage: Stage, map: string) => {
         })
       : null
   const shelf = furniture.find(({ kind }) => kind === "trays")
-  const trays = Array.from({ length: config.breakfast.trays }, (_, i) => {
+  const trays = Array.from({ length: allTrayIds(config).length }, (_, i) => {
     if (!shelf) return []
     const { x, z } = middleOn(areaOf(shelf, config))
     const mesh = add(trayShape(), `tray ${i + 1} on its shelf`)
@@ -603,7 +648,7 @@ export const createKitchenView = (stage: Stage, map: string) => {
     return [mesh]
   }).flat()
   const basin = furniture.find(({ kind }) => kind === "sink")
-  const inSink = Array.from({ length: config.breakfast.trays }, (_, i) => {
+  const inSink = Array.from({ length: allTrayIds(config).length }, (_, i) => {
     if (!basin) return []
     const { x, z } = middleOn(areaOf(basin, config))
     const name = `tray ${i + 1} in the sink`
@@ -615,7 +660,7 @@ export const createKitchenView = (stage: Stage, map: string) => {
     mesh.scale.setScalar(0.72)
     return [mesh]
   }).flat()
-  const foam = foamOn(WATER, config.breakfast.trays)
+  const foam = foamOn(WATER, allTrayIds(config).length)
   const suds = add(foam.shape, "foam on the water")
   if (basin) {
     const { x, z } = middleOn(areaOf(basin, config))
@@ -635,7 +680,7 @@ export const createKitchenView = (stage: Stage, map: string) => {
     return { course, all, mesh }
   })
   const drainer = furniture.find(({ kind }) => kind === "rack")
-  const onRack = Array.from({ length: config.breakfast.trays }, (_, i) => {
+  const onRack = Array.from({ length: allTrayIds(config).length }, (_, i) => {
     if (!drainer) return []
     const { x, z } = middleOn(areaOf(drainer, config))
     const mesh = add(
@@ -643,12 +688,17 @@ export const createKitchenView = (stage: Stage, map: string) => {
       `tray ${i + 1} on the rack`,
     )
     // Each on its long side, leaning far back, not to hide the slips on the wall
-    mesh.position.set(x, COUNTER + 0.27, z - 0.11 + 0.11 * i)
+    mesh.position.set(x, COUNTER + 0.27, z - 0.13 + RACKED * i)
     mesh.rotation.set(0.85, 0, 0)
     return [mesh]
   }).flat()
   const showSlips = createSlipsView(stage, map)
+  const menu = createMenuView(stage, map, {
+    skillet: panShape("skillet"),
+    floor: PAN.floor,
+  })
   const showThings = (state: GameState) => {
+    rasher.visible = hasOnMenu(state.kitchen ?? {}, "fullBreakfast")
     pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
     const left = traysLeft(state, config)
     trays.forEach((mesh, i) => {
@@ -675,9 +725,13 @@ export const createKitchenView = (stage: Stage, map: string) => {
     show(frame: Frame, shown: readonly string[], isCalm: boolean) {
       if (!shown.includes(map)) return
       showThings(frame.current)
+      menu.show(frame, isCalm)
       showSlips(frame.current)
       frying?.show(frame, shown, isCalm)
     },
-    dispose: () => frying?.dispose(),
+    dispose() {
+      frying?.dispose()
+      menu.dispose()
+    },
   }
 }

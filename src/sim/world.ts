@@ -109,9 +109,12 @@ export type Furniture = Rect &
       | "rack"
       // Where food goes in there that nobody is to have
       | "trash"
-      // The counter that breakfasts stand ready on, and what the chef sits on: see pass.ts
-      | "pass"
-      | "stool"
+      // Along its front, bare until it is bought: a press for juice, a hot plate, a pot for
+      // soup, and what goes on sandwiches. See menu.ts.
+      | ("juicer" | "griddle" | "pot")
+      | ("ham" | "cheese" | "tomato")
+      // The counter that trays stand ready on, and what the chef chops and sits on: see pass.ts
+      | ("pass" | "board" | "stool")
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
       // Old things under a sheet, where stairs to a further floor would begin

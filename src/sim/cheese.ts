@@ -72,8 +72,8 @@ const atStores = (world: World, config: Config): Place | null => {
   return stores
     ? {
         // Clear of them, and of the wall that they stand at
-        x: stores.x - config.playerHalfSize - 1,
-        y: stores.y + stores.height - config.playerHalfSize - 1,
+        x: stores.x + stores.width - config.playerHalfSize - 1,
+        y: stores.y - config.playerHalfSize - 1,
       }
     : null
 }

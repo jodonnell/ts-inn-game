@@ -1,8 +1,17 @@
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { spotOnPass } from "@/src/sim/pass"
+import { lyingAt } from "@/src/sim/loose"
+import { MENU } from "@/src/sim/menu"
+import { FILLINGS } from "@/src/sim/recipes"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import {
+  createGame,
+  type Course,
+  type Filling,
+  type GameState,
+  type Kitchen,
+} from "@/src/sim/state"
+import { freeOnPass, placesOnPass } from "@/src/sim/pass"
 import { expect } from "@playwright/test"
 import { test } from "./helpers/drawing"
 import { momentAt, openEmptyPage, showInn } from "./helpers/innView"
@@ -12,7 +21,7 @@ import { countPrograms } from "./helpers/programs"
 const AT = spotIn("kitchen", 6, 3.2)
 const [{ takes, burnsAfter }] = CONFIG.recipes.eggs.steps
 
-test("a whole breakfast, from raw eggs to the dishes, makes no shader anew @draws", async ({
+test("all meals, from raw eggs to the dishes, make no shader anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)
@@ -31,7 +40,54 @@ test("a whole breakfast, from raw eggs to the dishes, makes no shader anew @draw
   const before = await programs()
   expect(before).toBeGreaterThan(0)
 
+  // All that can be bought, as it is made, stands under the lamp and is on slips
+  const menu = Object.fromEntries(MENU.map((id) => [id, 0]))
+  const since = step - stepsIn(1, CONFIG)
+  const { traySize } = CONFIG.breakfast
+  const [first, second] = placesOnPass(innWorld, CONFIG).map((place) => ({
+    ...lyingAt(place, traySize),
+    ...{ since, warm: step - 1 },
+  }))
+  const full: Kitchen = { opensOn: 0, menu }
+  const onSlips = (what: readonly Course[], fillings?: readonly Filling[]) =>
+    calm.guests.map((guest) => ({
+      ...{ ...guest, room: "room-1", plan: "stay" as const },
+      breakfast: { what, by: 31 * 60, ...(fillings && { fillings }) },
+    }))
+  const bought: Partial<GameState>[] = [
+    { kitchen: full },
+    ...([0, 1, 2] as const).map((stage) => ({
+      kitchen: {
+        ...{ ...full, pancakes: since, soup: since, pressed: step - 1 },
+        ...{ eggs: since, bacon: since },
+        ...(stage > 0 && { stage: { pancakes: 1, soup: stage } }),
+      },
+    })),
+    {
+      kitchen: full,
+      guests: onSlips(["pancakes", "juice"]),
+      trays: {
+        "breakfast-tray-1": { ...first, pancakes: "good", juice: "good" },
+        "breakfast-tray-2": {
+          ...{ ...second, soup: "good", sandwich: "good" },
+          fillings: FILLINGS,
+        },
+      },
+    },
+    {
+      kitchen: full,
+      guests: onSlips(["soup", "sandwich"], FILLINGS),
+      trays: {
+        "breakfast-tray-1": {
+          ...{ ...inHand, eggs: "good", toast: "good", bacon: "good" },
+        },
+      },
+    },
+    { kitchen: full, trays: { pot: { ...inHand, soup: "burnt" } } },
+    { kitchen: full, trays: { skillet: { ...inHand, pancakes: "burnt" } } },
+  ]
   const moments: Partial<GameState>[] = [
+    ...bought,
     // Raw, ready, soon too late, and burnt
     ...[
       takes / 2,
@@ -47,7 +103,7 @@ test("a whole breakfast, from raw eggs to the dishes, makes no shader anew @draw
       },
       guests: calm.guests.map((guest) => ({
         ...{ ...guest, room: "room-1", plan: "stay" },
-        breakfast: { what: "both", by: 31 * 60 },
+        breakfast: { what: ["toast", "eggs"], by: 31 * 60 },
       })),
     },
   ]
@@ -82,7 +138,9 @@ test("the chef, with his knife, his coffee and a tray that is ready, makes none 
     {
       chef: chef({ busy: { id: "chop", steps: 3 } }),
       guests: [first],
-      trays: { [tray]: { ...spotOnPass(innWorld, tray, CONFIG)!, ...ready } },
+      trays: {
+        [tray]: { ...freeOnPass(innWorld, { trays: {} }, CONFIG)!, ...ready },
+      },
     },
     { chef: chef({ sits: true, coffee: 5 }) },
   ]

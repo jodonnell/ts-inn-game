@@ -19,7 +19,8 @@ import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { trayIdsOf } from "@/src/sim/cooking"
 import { CHEF } from "@/src/sim/hiring"
-import { spotOnPass } from "@/src/sim/pass"
+import { lyingAt } from "@/src/sim/loose"
+import { placesOnPass } from "@/src/sim/pass"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Rect, type RoomMap, type World } from "@/src/sim/world"
@@ -224,7 +225,10 @@ describe("the kitchen and the cellar of an inn that has grown", () => {
       [tray, other].map((id, i) => [
         id,
         {
-          ...spotOnPass(tallInn, id, CONFIG)!,
+          ...lyingAt(
+            placesOnPass(tallInn, CONFIG)[i],
+            CONFIG.breakfast.traySize,
+          ),
           ...{ toast: "good", for: `eater in ${[first, last][i]}` },
         } as const,
       ]),

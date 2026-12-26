@@ -2098,7 +2098,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   breakfastIsBurnt: plain(17, 11),
   breakfastIsLate: plain(14, 24),
   breakfastIsCold: plain(16, 30),
-  givesUpOnBreakfast: plain(17, 24),
+  givesUpOnBreakfast: plain(10, 24),
   portersTowel: shouted(26, 24),
   portersToilet: shouted(26, 24),
   portersCoffee: shouted(25, 24),

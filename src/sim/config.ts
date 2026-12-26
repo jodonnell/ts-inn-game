@@ -21,6 +21,7 @@ import { OSTRANDERS } from "./config/ostranders"
 import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
 import { BELL_STICKS } from "./config/stuckBell"
+import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
 import { RING } from "./config/ring"
 import { SNOW } from "./config/snow"
@@ -66,6 +67,7 @@ const NUMBERS = {
   ...CHEF,
   ...WISHES,
   ...RECIPES,
+  ...MENU_ITEMS,
   ...HAPPINESS,
   ...LUGGAGE,
   ...MONEY,
