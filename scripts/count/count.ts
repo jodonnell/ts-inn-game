@@ -6,6 +6,7 @@ import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { Digs, Does } from "./bot"
 import {
   beginGame,
+  beginSecondDay,
   playOn,
   PLAYERS,
   type Crew,
@@ -35,6 +36,8 @@ import { printSaturday } from "./saturday"
  *   --players=2         two who are alike and share the work, rather than one alone
  *   --until=9           the last day, counted from Friday, which is 0: 5 is Wednesday, as
  *                       without this, and 9 the second Sunday
+ *   --from=1            begins on the evening before Saturday, with Friday put together
+ *                       and not played, which saves its few seconds: see secondDay.ts
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
@@ -113,6 +116,8 @@ export type Spec = Readonly<{
   digs?: Digs
   /** Other numbers in CONFIG, by their paths. */
   sets: Readonly<Record<string, number>>
+  /** It begins on the evening before Saturday: see secondDay.ts. */
+  isLater?: true
   /** All that is paid once is to be had for nothing. */
   isFree?: true
 }>
@@ -122,7 +127,8 @@ let first: Readonly<{ key: string; day: ReturnType<typeof beginGame> }> | null =
   null
 
 export const playGame = (spec: Spec): Game => {
-  const { player, players, plan, seed, lastDay, digs, sets, isFree } = spec
+  const { player, players, plan, seed, lastDay, digs, sets, isFree, isLater } =
+    spec
   const all = {
     ...(isFree && Object.fromEntries(pricesInAll().map((path) => [path, 0]))),
     ...sets,
@@ -135,8 +141,9 @@ export const playGame = (spec: Spec): Game => {
     players,
   }
   const failed: Record<string, number> = {}
-  const key = JSON.stringify([player, players, seed, digs, all])
-  if (first?.key !== key) first = { key, day: beginGame(seed, crew) }
+  const key = JSON.stringify([player, players, seed, digs, all, isLater])
+  if (first?.key !== key)
+    first = { key, day: (isLater ? beginSecondDay : beginGame)(seed, crew) }
   const evenings = playOn(
     ...([first.day, crew] as const),
     { plan: planOf(plan), seed, lastDay },
@@ -204,7 +211,7 @@ type Column = readonly [
   digits?: number,
 ]
 const shareOf = (kind: "must" | "chores" | "digs") => (each: Evening) =>
-  (100 * busyOf(each)[kind]) / busyOf(each).all
+  (100 * busyOf(each)[kind]) / Math.max(1, busyOf(each).all)
 /** Each is an average, and `+-` how far off that may be, as a standard error. */
 const COLUMNS: readonly Column[] = [
   ["nights", ({ nights }) => nights],
@@ -338,6 +345,7 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
       players: flag("players")[0] === "2" ? 2 : 1,
       ...(digs && { digs }),
       ...(isFree && { isFree }),
+      ...(flag("from")[0] === "1" && { isLater: true as const }),
       sets: Object.fromEntries(
         flag("set").map((each) => {
           const [path, value] = each.split("=")

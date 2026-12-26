@@ -5,6 +5,7 @@ import type { Mesh, OrthographicCamera, Scene } from "three"
 import { startGame } from "@/src/newGame"
 import { stepsIn, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { pageOf } from "@/src/sim/report"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
 import { createWords, LOCALES } from "@/src/ui/words"
@@ -771,6 +772,22 @@ describe("startGame", () => {
     },
   )
 
+  it("begins on the evening before the second day, if asked for that day", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&day=1")
+    await start()
+    expect(todayOf(stateNow()!, CONFIG)).toBe(0)
+    expect(stateNow()!.players.map(pageOf)).toEqual(["report"])
+  })
+
+  it("says so if a game can't begin on the day asked for", async () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue()
+    window.history.replaceState(null, "", "/?new&e2e=1&day=4")
+    await start()
+    expect(stateNow()!.payments).toEqual([])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("day 4"))
+    warn.mockRestore()
+  })
+
   it("begins on a day with rain, for what only comes in that", async () => {
     const warn = vi.spyOn(console, "warn").mockReturnValue()
     const first = firstDayOf(LATER_EVENTS, "roof-leaks", CONFIG)
@@ -1136,6 +1153,14 @@ describe("startGame", () => {
       await vi.waitFor(() => expect(stateNow()).toBeDefined())
       expectMouseOn(firstDayOf(LATER_EVENTS, "mouse", CONFIG), stateNow()!)
       expect(stateNow()!.players).toHaveLength(2)
+    })
+
+    it("begins on the evening before the second day for both, if asked to", async () => {
+      window.history.replaceState(null, "", "/?new&e2e=1&seat=1&day=1")
+      await start()
+      await openOther(2)
+      await vi.waitFor(() => expect(stateNow()).toBeDefined())
+      expect(stateNow()!.players.map(pageOf)).toEqual(["report", "report"])
     })
 
     it("begins before the garbage truck comes for both, if asked to", async () => {
