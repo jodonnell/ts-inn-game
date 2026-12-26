@@ -9,7 +9,7 @@ import {
   WebGLRenderTarget,
 } from "three"
 import { CONFIG } from "@/src/sim/config"
-import type { PlayerInput } from "@/src/sim/input"
+import type { FightingInput } from "@/src/sim/yard/input"
 import { RAID_YARD } from "@/src/sim/raid/step"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/shared/sim/places"
@@ -110,7 +110,7 @@ type Options = Readonly<{
     alpha: number
   }>
   /** What this player does right now, between two steps. */
-  live: () => PlayerInput
+  live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
   container: HTMLElement
   onDraw?: (picture: YardPicture) => void
@@ -316,7 +316,7 @@ export const createYardView = ({
     id: string,
     { previous, current }: Readonly<{ previous: Yard; current: Yard }>,
     [last, ahead, passed]: readonly [number, number, number],
-    input: PlayerInput,
+    input: FightingInput,
   ): Point => {
     const fighter = current.fighters[id]
     const old = previous.fighters[id] ?? fighter

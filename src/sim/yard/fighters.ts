@@ -1,4 +1,4 @@
-import type { PlayerInput } from "../input"
+import type { FightingInput } from "./input"
 import { stepHands } from "../raid/arms"
 import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
@@ -17,7 +17,7 @@ export const wayIn = ({
   moveX,
   moveY,
   fight,
-}: Pick<PlayerInput, "moveX" | "moveY" | "fight">): number | null =>
+}: Pick<FightingInput, "moveX" | "moveY" | "fight">): number | null =>
   fight?.way ??
   (moveX === 0 && moveY === 0
     ? null
@@ -59,7 +59,7 @@ const without = <T extends object, K extends keyof T>(
 /** They begin to roll now, or keep in mind that they want to. */
 const askToRoll = (
   before: Fighter,
-  input: PlayerInput,
+  input: FightingInput,
   now: number,
   { roll }: Numbers,
 ): Fighter => {
@@ -81,7 +81,7 @@ const askToRoll = (
 const walk = (
   arena: Arena,
   before: Fighter,
-  input: PlayerInput,
+  input: FightingInput,
   now: number,
   { fighter: { speed, radius }, roll, paces }: Numbers,
 ): Fighter => {
@@ -115,7 +115,7 @@ const walk = (
 
 const load = (
   before: Fighter,
-  { fight }: PlayerInput,
+  { fight }: FightingInput,
   now: number,
   { pistol }: Numbers,
 ): Fighter => {
@@ -135,7 +135,7 @@ export const stepFighter = (
   seed: number,
   id: string,
   before: Fighter,
-  input: PlayerInput,
+  input: FightingInput,
   now: number,
   numbers: Numbers,
 ): Readonly<{

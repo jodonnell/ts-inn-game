@@ -6,7 +6,8 @@ import {
   type Seat,
   type SeatView,
 } from "@/src/session/seat"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/sim/input"
+import type { FightingInput } from "@/src/sim/yard/input"
 import type { GameState } from "@/src/sim/state"
 import { createFakeNetwork } from "../../net/fakeNetwork"
 
@@ -32,7 +33,7 @@ const openWindow = (
   begin: (players: readonly string[]) => GameState,
 ) => {
   let view: SeatView | undefined
-  let input: PlayerInput = NO_INPUT
+  let input: FightingInput = NO_INPUT
   const controls: InputSource = {
     ...{ update() {}, release() {} },
     takeInput() {
@@ -70,7 +71,7 @@ const openWindow = (
     frame: () => view!.game!.getFrame(),
     isThere: () => Boolean(view?.game),
     own: () => yard().fighters[PLAYERS[seat]],
-    do: (next: PlayerInput) => (input = next),
+    do: (next: FightingInput) => (input = next),
   }
 }
 

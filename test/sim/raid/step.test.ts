@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { PlayerInput } from "@/src/sim/input"
+import type { FightingInput } from "@/src/sim/yard/input"
 import { mindAt } from "@/src/sim/raid/minds"
 import { RAID } from "@/src/sim/raid/numbers"
 import { stepRaid } from "@/src/sim/raid/step"
@@ -22,7 +22,7 @@ const yardWith = (tiles: number, make = runner): Yard => {
 const played = (
   yard: Yard,
   steps: number,
-  input: PlayerInput,
+  input: FightingInput,
   arena: Arena = EMPTY,
 ) => {
   const all: Yard[] = []
@@ -34,7 +34,7 @@ const played = (
   return all
 }
 /** Whether they notice something within a moment, so far away. */
-const notices = (far: number, input: PlayerInput) =>
+const notices = (far: number, input: FightingInput) =>
   played(yardWith(far / TILE), 2, input).at(-1)!.foes.foe.mind!.mood !== "dozes"
 
 const NORTH = (3 * TURN) / 4
@@ -61,7 +61,7 @@ describe("a step of going out", () => {
   })
 
   it("has who runs get further than who walks, but not while they shoot", () => {
-    const far = (input: PlayerInput) =>
+    const far = (input: FightingInput) =>
       farBetween(START, played(yardWith(15), 10, input).at(-1)!.fighters.ann)
     expect(far(running)).toBeGreaterThan(1.3 * far(walking))
     const both = doing({ way: NORTH, aim: NORTH, shoots: true }, { runs: true })
@@ -85,7 +85,7 @@ describe("a step of going out", () => {
   })
 
   it("has those who are after one catch up with who walks, but not with who runs", () => {
-    const farAfter = (input: PlayerInput) => {
+    const farAfter = (input: FightingInput) => {
       const { ann } = quietYard().fighters
       const yard = yardWith(10)
       const { foe } = yard.foes

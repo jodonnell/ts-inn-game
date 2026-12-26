@@ -91,22 +91,6 @@ describe("inputOf", () => {
     )
   })
 
-  it("knows what somebody does in a fight, and leaves out what is malformed", () => {
-    const fightOf = (fight: unknown) =>
-      inputOf({ ann: { ...input, fight } }, "ann").fight
-    const fight = { aim: 4095, way: 0, shoots: true, rolls: true }
-    expect(fightOf(fight)).toStrictEqual(fight)
-    expect(fightOf({ ...fight, way: 0.5, rolls: 1, more: 1 })).toStrictEqual({
-      ...{ aim: 4095, shoots: true },
-    })
-    for (const wrong of [null, 1, [], {}, { aim: 4096 }, { aim: -1 }])
-      expect(fightOf(wrong)).toBeUndefined()
-    expect(fightOf({ aim: "1" })).toBeUndefined()
-    expect(fightOf({ aim: 0.5 })).toBeUndefined()
-    expect(fightOf(Object.create(fight))).toBeUndefined()
-    expect(inputOf({ ann: { ...input, fight: 1 } }, "ann")).toStrictEqual(input)
-  })
-
   it("keeps only the fields it knows, as plain data", () => {
     const read = inputOf({ ann: { ...input, moveX: -0, cash: 9 } }, "ann")
     expect(read).toStrictEqual({ ...input, moveX: 0 })

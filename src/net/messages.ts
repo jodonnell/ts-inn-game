@@ -1,7 +1,8 @@
 import { isSearchChoice } from "@/src/sim/town/searching"
 import { stateOf } from "@/src/sim/check"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { readInput, type PlayerInput } from "@/src/sim/input"
+import type { PlayerInput } from "@/src/sim/input"
+import { FIGHTING } from "@/src/sim/yard/input"
 import { isPageChoice } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -128,7 +129,7 @@ export const inputIn = (
   message: unknown,
 ): Pick<InputMessage, "number" | "input"> | null => {
   const { number, input: sent } = fieldsOf(message, "input") ?? {}
-  const read = readInput(sent)
+  const read = FIGHTING.read(sent)
   if (!read || !Number.isSafeInteger(number) || Number(number) < 1) return null
   // Only the window that runs the rules fills in for what is late, and for who
   // is away.

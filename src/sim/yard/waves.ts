@@ -1,4 +1,4 @@
-import type { Inputs } from "../input"
+import type { FightingInputs } from "./input"
 import type { Point } from "@/src/shared/sim/places"
 import type { Arena, Wave } from "./arena"
 import { chance } from "./chance"
@@ -112,7 +112,7 @@ const gotUp = (fighter: Fighter, hearts: number, now: number): Fighter => {
 /** Those who are down are helped by whoever holds E beside them. */
 export const stepHelp = (
   fighters: Yard["fighters"],
-  inputs: Inputs,
+  inputs: FightingInputs,
   now: number,
   { fighter: { helpReach, helpSteps, helpedTo } }: Numbers,
 ): Yard["fighters"] => {
@@ -220,7 +220,7 @@ const areAllDown = ({ fighters }: Yard) => {
 export const stepWaves = (
   arena: Arena,
   yard: Yard,
-  inputs: Inputs,
+  inputs: FightingInputs,
   now: number,
   numbers: Numbers,
 ): Yard => {

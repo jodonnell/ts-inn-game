@@ -8,6 +8,7 @@ import {
   type StateMessage,
 } from "@/src/net/messages"
 import { NO_INPUT } from "@/src/sim/input"
+import { FIGHTING } from "@/src/sim/yard/input"
 import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
@@ -68,7 +69,7 @@ export const createHostGame = ({
   ...time
 }: HostGameOptions) => {
   const { now = () => performance.now() } = time
-  const inputs = createInputQueue()
+  const inputs = createInputQueue(FIGHTING)
   /** When they are away for good, if nobody comes for player 2 until then. */
   let keptUntil: number | null = from ? now() + KEPT_MS : null
   const takeInput: InputSource["takeInput"] = (told) => {

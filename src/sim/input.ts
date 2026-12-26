@@ -1,5 +1,3 @@
-import { fightIn, type FightInput } from "./yard/input"
-
 /** A step back, none, or a step forward, along one axis. */
 export type Direction = -1 | 0 | 1
 
@@ -32,8 +30,6 @@ export type PlayerInput = Readonly<{
   isLate?: true
   /** Nobody plays this player now, so the rest of the input says nothing. */
   away?: Away
-  /** What they do in a fight. It says nothing in the inn: see yard/. */
-  fight?: FightInput
 }>
 
 /** Each player's input for one step, by player id. */
@@ -48,7 +44,7 @@ export const NO_INPUT: PlayerInput = {
 }
 
 /** A field of untrusted data, if it is a record with that field of its own. */
-const ownField = (data: unknown, key: string): unknown =>
+export const ownField = (data: unknown, key: string): unknown =>
   typeof data === "object" &&
   data !== null &&
   !Array.isArray(data) &&
@@ -76,7 +72,6 @@ export const readInput = (sent: unknown): PlayerInput | null => {
   const late = ownField(sent, "isLate") === true && { isLate: true as const }
   const how = AWAY.find((each) => each === ownField(sent, "away"))
   const away = how && { away: how }
-  const fights = fightIn(ownField(sent, "fight"))
   return moveX !== undefined &&
     moveY !== undefined &&
     typeof interactPressed === "boolean" &&
@@ -85,7 +80,6 @@ export const readInput = (sent: unknown): PlayerInput | null => {
     ? {
         ...{ moveX, moveY, interactPressed, interactHeld, choice },
         ...{ ...runs, ...cheats, ...late, ...away },
-        ...(fights && { fight: fights }),
       }
     : null
 }
@@ -93,3 +87,35 @@ export const readInput = (sent: unknown): PlayerInput | null => {
 /** One player's input. If it is missing or malformed, it counts as none. */
 export const inputOf = (inputs: unknown, playerId: string): PlayerInput =>
   readInput(ownField(inputs, playerId)) ?? NO_INPUT
+
+/**
+ * What the input of a game is, for those who pass it on. A mode may have more in it than is
+ * said here, and then says how it is read, and what of it goes on.
+ */
+export type InputKind = Readonly<{
+  /** What `readInput` does. */
+  read: (sent: unknown) => PlayerInput | null
+  /** Whether a player only goes on in a step as in the one before. */
+  goesOn: (before: PlayerInput, next: PlayerInput) => boolean
+  isWalking: (input: PlayerInput) => boolean
+  /** Without what is done but once, by a press. */
+  heldOn: (input: PlayerInput) => PlayerInput
+}>
+
+/** An input with nothing more in it. */
+export const PLAIN_INPUT: InputKind = {
+  read: readInput,
+  goesOn: (before, next) =>
+    !next.interactPressed &&
+    !next.cheats &&
+    next.interactHeld === before.interactHeld &&
+    next.choice === null &&
+    next.moveX === before.moveX &&
+    next.moveY === before.moveY &&
+    next.runs === before.runs,
+  isWalking: ({ moveX, moveY }) => moveX !== 0 || moveY !== 0,
+  heldOn: ({ cheats: _, ...input }) => {
+    void _
+    return { ...input, interactPressed: false, choice: null }
+  },
+}

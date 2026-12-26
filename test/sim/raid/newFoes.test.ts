@@ -7,7 +7,7 @@ import type { Point } from "@/src/sim/world"
 import { farBetween, TURN, turned, wayTo } from "@/src/sim/yard/geometry"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Foe, FoeKind, Yard } from "@/src/sim/yard/state"
-import type { PlayerInput } from "@/src/sim/input"
+import type { FightingInput } from "@/src/sim/yard/input"
 import {
   doing,
   EMPTY,
@@ -36,7 +36,7 @@ const yardWith = (foes: Yard["foes"]): Yard => ({
   ...{ ...quietYard(), arena: "street" },
   foes,
 })
-const played = (yard: Yard, steps: number, input: PlayerInput = doing()) => {
+const played = (yard: Yard, steps: number, input: FightingInput = doing()) => {
   const all: Yard[] = []
   let now = yard
   for (let step = 0; step < steps; step += 1) {

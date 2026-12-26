@@ -1,4 +1,4 @@
-import { inputOf, type Inputs } from "../input"
+import { fightingOf, type FightingInputs } from "./input"
 import type { Arena } from "./arena"
 import { stepFighter } from "./fighters"
 import { stepFoes } from "./foes"
@@ -27,7 +27,7 @@ export const stepIn = (
   arena: Arena,
   yard: Yard,
   step: number,
-  inputs: Inputs,
+  inputs: FightingInputs,
   numbers: Numbers,
   /** What those who are after them do. */
   moves: Moves = stepFoes,
@@ -43,7 +43,7 @@ export const stepIn = (
     }
     const { fighter, shot, more } = stepFighter(
       ...([arena, yard.seed, id, before] as const),
-      ...([inputOf(inputs, id), now, numbers] as const),
+      ...([fightingOf(inputs, id), now, numbers] as const),
     )
     fighters[id] = fighter
     if (shot) fired[`${id}-${fighter.fired}`] = shot

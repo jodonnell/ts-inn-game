@@ -1,4 +1,4 @@
-import type { PlayerInput } from "@/src/sim/input"
+import type { FightingInput } from "@/src/sim/yard/input"
 import { heardFrom } from "@/src/sim/raid/hearing"
 import { kitOf } from "@/src/sim/raid/kit"
 import { isUnaware } from "@/src/sim/raid/moods"
@@ -51,7 +51,7 @@ const wayOn = ({ own, goal }: Known) =>
     ? null
     : wayRound(ARENA, own, goal, RAID_YARD.fighter.radius)
 
-export type Bot = (known: Known) => PlayerInput
+export type Bot = (known: Known) => FightingInput
 
 const ways = Array.from({ length: 16 }, (_, i) => (i * TURN) / 16)
 const nearestOf = <T extends Point>(from: Point, all: readonly T[]) =>

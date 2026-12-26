@@ -2,12 +2,13 @@ import type { Answer } from "@/src/net/messages"
 import { isNight } from "@/src/sim/bedtime"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { FIGHTING } from "@/src/sim/yard/input"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { worldOf } from "@/src/sim/wings"
-import { goesOn, MOST_KEPT } from "./inputQueue"
+import { MOST_KEPT } from "./inputQueue"
 
 /** Further than this from where they should be, they go there at once. */
 const FAR = 2 * CONFIG.unitsPerTile
@@ -110,7 +111,7 @@ export const createPrediction = (
     let { ahead } = answer.used
     let { state } = answer
     for (const sent of unused) {
-      if (ahead > 0 && goesOn(last, sent.input)) ahead -= 1
+      if (ahead > 0 && FIGHTING.goesOn(last, sent.input)) ahead -= 1
       else {
         ahead = 0
         state = stepOnce(state, sent)

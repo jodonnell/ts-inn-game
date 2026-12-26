@@ -1,4 +1,4 @@
-import type { Inputs } from "../input"
+import type { FightingInputs } from "../yard/input"
 import type { Arena } from "../yard/arena"
 import { YARD, type Numbers } from "../yard/numbers"
 import type { Fighter, Yard } from "../yard/state"
@@ -28,7 +28,7 @@ export const stepRaid = (
   arena: Arena,
   yard: Yard,
   step: number,
-  inputs: Inputs,
+  inputs: FightingInputs,
 ): Yard => {
   const now = step + 1
   const next = stepIn(

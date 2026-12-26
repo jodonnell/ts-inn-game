@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Inputs, PlayerInput } from "@/src/sim/input"
+import type { FightingInputs, FightingInput } from "@/src/sim/yard/input"
 import { kitOf, type Kit } from "@/src/sim/raid/kit"
 import { mindAt } from "@/src/sim/raid/minds"
 import { RAID } from "@/src/sim/raid/numbers"
@@ -48,12 +48,12 @@ const withFoe = (yard: Yard, tiles: number, more: Partial<Foe> = {}): Yard => {
 const played = (
   yard: Yard,
   steps: number,
-  doingIn: PlayerInput | ((step: number, yard: Yard) => PlayerInput),
+  doingIn: FightingInput | ((step: number, yard: Yard) => FightingInput),
 ) => {
   const all: Yard[] = []
   let now = yard
   for (let step = 0; step < steps; step += 1) {
-    const inputs: Inputs = {
+    const inputs: FightingInputs = {
       ann: typeof doingIn === "function" ? doingIn(step, now) : doingIn,
     }
     now = stepRaid(EMPTY, now, step, inputs)
@@ -226,7 +226,7 @@ it("nothing of it is lost by who goes down", () => {
 })
 
 it("is told of once for each shot, swing and bandage, however many fly", () => {
-  const kindsIn = (kit: Kit, input: PlayerInput, hearts = 2) => {
+  const kindsIn = (kit: Kit, input: FightingInput, hearts = 2) => {
     const watch = createYardWatch()
     const begun = withFighter(holding(kit), { hearts })
     const all = [begun, ...played(begun, 8, input)]

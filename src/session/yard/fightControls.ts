@@ -1,7 +1,7 @@
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/sim/input"
 import { helpedAim } from "@/src/sim/yard/aimHelp"
 import { arenaOf } from "@/src/sim/yard/arena"
-import type { FightInput } from "@/src/sim/yard/input"
+import type { FightingInput, FightInput } from "@/src/sim/yard/input"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Night } from "@/src/sim/town/state"
 import type { Yard } from "@/src/sim/yard/state"
@@ -31,12 +31,13 @@ const CLICK_STEPS = YARD.pistol.every - 1
 
 type FightOptions = PadOptions & Readonly<{ now?: () => number }>
 
-export type FightControls = InputSource &
+export type FightControls = Omit<InputSource, "takeInput"> &
   Readonly<{
+    takeInput: (...told: Parameters<InputSource["takeInput"]>) => FightingInput
     /** From now on there is a fight on the screen. Returns what ends that. */
     begin: (eyes: FightEyes) => () => void
     /** What the player does right now, between two steps, without any press. */
-    live: () => PlayerInput
+    live: () => FightingInput
     /** What aims: the mouse has a pointer of its own, and a stick has none. */
     aimsBy: () => "mouse" | "stick"
     /** What one does with what one has found: see pocket.ts. */
@@ -62,7 +63,7 @@ export const createFightControls = (
   let clicked = 0
   /** The left stick was pressed, and hasn't been let go since. */
   let runsByPad = false
-  let last = NO_INPUT
+  let last: FightingInput = NO_INPUT
 
   const moves = (what: "mouse" | "stick") => {
     movedAt[what] = now()

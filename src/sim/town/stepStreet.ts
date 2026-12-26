@@ -1,4 +1,4 @@
-import { inputOf, type Inputs } from "../input"
+import { fightingOf, type FightingInputs } from "../yard/input"
 import { NO_ROUNDS, type Rounds } from "../raid/kit"
 import { stepRaid } from "../raid/step"
 import { freshFighter } from "../yard/create"
@@ -97,7 +97,7 @@ export const stepStreet = (
   map: TownMap,
   { yard, night: before }: Street,
   step: number,
-  inputs: Inputs,
+  inputs: FightingInputs,
 ): Street => {
   if (yard.phase.kind === "lost") return { yard, night: before }
   const now = step + 1
@@ -105,7 +105,7 @@ export const stepStreet = (
   const all = Object.keys(yard.fighters)
   const { night, inputs: given } = stepLooking(
     before,
-    Object.fromEntries(all.map((id) => [id, inputOf(inputs, id)])),
+    Object.fromEntries(all.map((id) => [id, fightingOf(inputs, id)])),
     now,
   )
   const fought = stepRaid(ways, yard, step, given)

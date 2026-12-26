@@ -1,4 +1,4 @@
-import type { PlayerInput } from "../input"
+import type { FightingInput } from "../yard/input"
 import { chance } from "../yard/chance"
 import { along, farBetween, TURN, turned, wayOf, wayTo } from "../yard/geometry"
 import { YARD, type Numbers } from "../yard/numbers"
@@ -58,7 +58,7 @@ const holding = (
 
 const change = (
   fighter: Fighter,
-  { fight }: PlayerInput,
+  { fight }: FightingInput,
   now: number,
 ): Fighter => {
   const { found } = fighter
@@ -84,7 +84,7 @@ const change = (
 /** They bandage themselves for as long as nothing comes in between. */
 const bind = (
   fighter: Fighter,
-  { fight, runs }: PlayerInput,
+  { fight, runs }: FightingInput,
   now: number,
 ): Fighter => {
   const { binds, hurt, found, ...rest } = fighter
@@ -152,7 +152,7 @@ export const stepHands = (
   seed: number,
   id: string,
   before: Fighter,
-  input: PlayerInput,
+  input: FightingInput,
   now: number,
 ): Did => {
   if (!before.found) return { fighter: before, isBusy: false }

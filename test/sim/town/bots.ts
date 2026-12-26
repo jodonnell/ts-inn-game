@@ -1,5 +1,6 @@
 import type { FightInput } from "@/src/sim/yard/input"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/sim/input"
+import type { FightingInputs, FightingInput } from "@/src/sim/yard/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -122,7 +123,7 @@ const fighting = (
   { off, canRoll, shoots }: Style,
   id: string,
   step: number,
-): PlayerInput => {
+): FightingInput => {
   const foe = nearest(own, foes)!
   const by = chance(yard.seed, `${id} off`, step >> 2, 2 * off + 1) - off
   let best = 0
@@ -190,7 +191,7 @@ const plannedIn = (night: Night, style: Style): readonly Spot[] => {
   ]
 }
 
-const searching = (night: Night, id: string): PlayerInput => {
+const searching = (night: Night, id: string): FightingInput => {
   const { spot } = night.searches[id]
   const { shown } = night.uncovered[spot]
   const lies = night.lies[spot] ?? []
@@ -216,7 +217,7 @@ const outThere = (
   id: string,
   style: Style,
   left: Set<string>,
-): PlayerInput => {
+): FightingInput => {
   const { town, step } = state
   const old = before.yard ?? state.yard!
   const { foes: all, spits, puddles } = old
@@ -280,7 +281,7 @@ const pressesFor = (
   state: GameState,
   id: string,
   isIt: (act: Act) => boolean,
-): PlayerInput | null => {
+): FightingInput | null => {
   const player = state.players.find((each) => each.id === id)!
   const act = actOf(innWorld, state, player, TOWN_CONFIG)
   return act && isIt(act)
@@ -311,7 +312,7 @@ const goesTo = (
   state: GameState,
   id: string,
   to: Place | null,
-): PlayerInput => {
+): FightingInput => {
   if (!to) return NO_INPUT
   const player = state.players.find((each) => each.id === id)!
   const { tap } = interactionsOf(innWorld, state, player, TOWN_CONFIG)
@@ -324,13 +325,13 @@ const goesTo = (
   return stepTo(player.place, ways, goal, 260)
 }
 
-const atHome = (state: GameState, id: string, i: number): PlayerInput => {
+const atHome = (state: GameState, id: string, i: number): FightingInput => {
   const player = state.players.find((each) => each.id === id)!
   const town = state.town!
   if (player.inBed !== undefined || player.talk) return { ...NO_INPUT }
   const goOn = pressesFor(state, id, ({ kind }) => kind === "goOn")
   if (goOn) return goOn
-  const talkTo = (who: string): PlayerInput =>
+  const talkTo = (who: string): FightingInput =>
     pressesFor(state, id, (act) => act.kind === "talk" && act.who === who) ??
     goesTo(state, id, placeOfTalker(state, who))
   const minute = minuteOf(state)
@@ -425,7 +426,7 @@ export const playTown = (
     seen.push(state)
     if (seen.length > 9) seen.shift()
     const before = ({ late }: Style) => seen.at(-1 - late) ?? seen[0]
-    const inputs: Inputs = Object.fromEntries(
+    const inputs: FightingInputs = Object.fromEntries(
       ids.map((id, at) => {
         const input = isOut
           ? outThere(state, before(styles[at]), id, styles[at], left.get(id)!)

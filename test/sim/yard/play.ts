@@ -3,7 +3,8 @@ import { firstYard } from "@/src/sim/yard/create"
 import { ARENAS, type Arena } from "@/src/sim/yard/arena"
 import type { Fighter, Foe, Yard } from "@/src/sim/yard/state"
 import { stepIn } from "@/src/sim/yard/step"
-import { type Inputs, NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/sim/input"
+import type { FightingInputs, FightingInput } from "@/src/sim/yard/input"
 import { YARD } from "@/src/sim/yard/numbers"
 
 /* A yard to try rules in: with nothing in the way, and nobody there unless they are put there. */
@@ -32,8 +33,8 @@ export const quietYard = (
 
 export const doing = (
   fight: Partial<FightInput> = {},
-  more: Partial<PlayerInput> = {},
-): PlayerInput => ({ ...NO_INPUT, ...more, fight: { aim: 0, ...fight } })
+  more: Partial<FightingInput> = {},
+): FightingInput => ({ ...NO_INPUT, ...more, fight: { aim: 0, ...fight } })
 
 export const runner = (x: number, y: number, more: Partial<Foe> = {}): Foe => ({
   ...{ kind: "runner", does: "walks", since: 0, way: 0 },
@@ -53,13 +54,13 @@ export const withFighter = (
 })
 
 /** Nobody does anything. */
-export const NOTHING: Inputs = {}
+export const NOTHING: FightingInputs = {}
 
 /** All the yards of so many steps, with that done in each. The first is after the first step. */
 export const played = (
   yard: Yard,
   steps: number,
-  inputs: Inputs | ((yard: Yard, step: number) => Inputs) = {},
+  inputs: FightingInputs | ((yard: Yard, step: number) => FightingInputs) = {},
   { arena = EMPTY, from = 0 } = {},
 ): Yard[] => {
   const all: Yard[] = []

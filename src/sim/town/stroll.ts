@@ -1,4 +1,4 @@
-import type { Inputs } from "../input"
+import type { FightingInputs } from "../yard/input"
 import { createGame, type GameState } from "../state"
 import type { World } from "../world"
 import type { Point } from "@/src/shared/sim/places"
@@ -116,7 +116,7 @@ export const stepStroll = (
   yard: Yard,
   stroll: Stroll,
   step: number,
-  inputs: Inputs,
+  inputs: FightingInputs,
 ): Yard => {
   const now = step + 1
   const town = townOn(stroll.night)

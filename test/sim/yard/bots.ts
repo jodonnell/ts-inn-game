@@ -16,7 +16,7 @@ import { YARD } from "@/src/sim/yard/numbers"
 import type { Yard } from "@/src/sim/yard/state"
 import { stepIn } from "@/src/sim/yard/step"
 import { canHelp } from "@/src/sim/yard/waves"
-import type { PlayerInput } from "@/src/sim/input"
+import type { FightingInput } from "@/src/sim/yard/input"
 import { doing, TILE } from "./play"
 
 /*
@@ -24,7 +24,7 @@ import { doing, TILE } from "./play"
  * screen, a fifth of a second late, and don't aim quite right either.
  */
 
-export type Bot = (seen: Yard, id: string, step: number) => PlayerInput
+export type Bot = (seen: Yard, id: string, step: number) => FightingInput
 
 /** How late they see all of it, in steps, and how far off they aim, to either side. */
 const LATE = 4

@@ -1,4 +1,4 @@
-import type { PlayerInput } from "../input"
+import type { FightingInput } from "../yard/input"
 import type { Point } from "@/src/shared/sim/places"
 import { isUp } from "../yard/fighters"
 import { isClear } from "../yard/paths"
@@ -73,11 +73,11 @@ export const spotBeside = (
   return best
 }
 
-const isWalking = ({ moveX, moveY, fight }: PlayerInput) =>
+const isWalking = ({ moveX, moveY, fight }: FightingInput) =>
   moveX !== 0 || moveY !== 0 || fight?.way !== undefined
 
 /** Whether they only stand there, or hold E. */
-export const isAtRest = (fighter: Fighter, input: PlayerInput) =>
+export const isAtRest = (fighter: Fighter, input: FightingInput) =>
   input.interactHeld &&
   !fighter.goes &&
   fighter.rolls === undefined &&
@@ -95,7 +95,7 @@ const closed = (night: Night, id: string): Night =>
     : night
 
 /** What somebody does while they still look into something: they don't walk. */
-const standing = (input: PlayerInput): PlayerInput => {
+const standing = (input: FightingInput): FightingInput => {
   const { fight, ...rest } = input
   const { way: _, ...aims } = fight ?? { aim: 0 }
   void _
@@ -108,11 +108,11 @@ const standing = (input: PlayerInput): PlayerInput => {
  */
 export const stepLooking = (
   before: Night,
-  inputs: Readonly<Record<string, PlayerInput>>,
+  inputs: Readonly<Record<string, FightingInput>>,
   now: number,
 ): Readonly<{
   night: Night
-  inputs: Readonly<Record<string, PlayerInput>>
+  inputs: Readonly<Record<string, FightingInput>>
 }> => {
   let night = before
   const left = { ...inputs }
@@ -249,7 +249,7 @@ export const stepSearching = (
   map: TownMap,
   before: Night,
   fighters: Readonly<Record<string, Fighter>>,
-  inputOf: (id: string) => PlayerInput,
+  inputOf: (id: string) => FightingInput,
   busy: readonly string[],
   now: number,
 ): Night => {
