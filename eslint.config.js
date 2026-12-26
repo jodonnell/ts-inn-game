@@ -3,12 +3,14 @@ import js from "@eslint/js"
 import globals from "globals"
 import reactHooks from "eslint-plugin-react-hooks"
 import tseslint from "typescript-eslint"
+import { areaIn, MAY_IMPORT as MAY_IMPORT_AREAS } from "./areas.ts"
 
 /*
  * Rules between the folders of src/, pinned by test/layerRules.test.ts.
  *
  * What each folder may import besides itself and packages: other folders of
- * src/, and "assets". Anything not listed is refused.
+ * src/, and "assets". Anything not listed is refused. Each area has these folders
+ * of its own, and may import only some of the others: see areas.ts.
  */
 const MAY_IMPORT = {
   sim: [],
@@ -31,13 +33,15 @@ const PACKAGE_USERS = {
 
 const ROOT = import.meta.dirname
 
-/** The folder of src/ a path is in, "assets", or null for anywhere else. */
-const folderOf = (path) => {
-  const [top, folder] = relative(ROOT, path).split(sep)
-  return top === "src" ? folder : top === "assets" ? top : null
+/** The folder of src/ a path is in, "assets", or null for anywhere else, and in which area. */
+const placeOf = (path) => {
+  const [top, ...rest] = relative(ROOT, path).split(sep)
+  if (top !== "src") return { folder: top === "assets" ? top : null }
+  const { area, path: inArea } = areaIn(rest.join("/"))
+  return { area, folder: inArea.split("/")[0] }
 }
 
-const importProblem = (folder, file, source) => {
+const importProblem = ({ area, folder }, file, source) => {
   if (typeof source !== "string") {
     return "Import a plain string, so the folder rules can check it."
   }
@@ -47,32 +51,36 @@ const importProblem = (folder, file, source) => {
 
   const isRelative = /^\.\.?(?:\/|$)/.test(source)
   if (isRelative || /^@?\//.test(source)) {
-    const target = folderOf(
+    const target = placeOf(
       isRelative
         ? resolve(dirname(file), source)
         : join(ROOT, source.replace(/^@/, "")),
     )
+    const areas = [area, ...MAY_IMPORT_AREAS[area]]
+    if (target.area && !areas.includes(target.area)) {
+      return `The area "${area}" may import only from: ${areas.join(", ")}. See docs/areas.md.`
+    }
     const allowed = [folder, ...MAY_IMPORT[folder]]
-    return allowed.includes(target)
+    return allowed.includes(target.folder)
       ? null
-      : `src/${folder}/ may import only from: ${allowed.join(", ")}.`
+      : `${folder}/ may import only from: ${allowed.join(", ")}.`
   }
 
   const name = source.split("/")[0]
   return folder === "sim" || PACKAGE_USERS[name]?.includes(folder) === false
-    ? `src/${folder}/ must not import ${name}.`
+    ? `${folder}/ must not import ${name}.`
     : null
 }
 
 /** Checks imports, re-exports, `import()` and `typeof import()`. */
 const folderImports = {
   create(context) {
-    const folder = folderOf(context.filename)
-    if (!Object.hasOwn(MAY_IMPORT, folder)) return {}
+    const place = placeOf(context.filename)
+    if (!Object.hasOwn(MAY_IMPORT, place.folder)) return {}
 
     const check = ({ source }) => {
       if (!source) return
-      const message = importProblem(folder, context.filename, source.value)
+      const message = importProblem(place, context.filename, source.value)
       if (message) context.report({ node: source, message })
     }
     return {
@@ -89,8 +97,14 @@ const browserGlobals = Object.keys(globals.browser).filter(
   (name) => !(name in globals.builtin),
 )
 
+/** That folder in each area. */
+const inEachArea = (folder) =>
+  ["src", "src/shared", "src/outside/*", "src/game"].map(
+    (area) => `${area}/${folder}/**/*.{ts,tsx}`,
+  )
+
 const simPurityRules = {
-  files: ["src/sim/**/*.{ts,tsx}"],
+  files: inEachArea("sim"),
   rules: {
     "@typescript-eslint/triple-slash-reference": [
       "error",
@@ -100,7 +114,7 @@ const simPurityRules = {
       "error",
       ...[...browserGlobals, "globalThis", "Date"].map((name) => ({
         name,
-        message: "src/sim/ is pure: pass data and time in as input.",
+        message: "sim/ is pure: pass data and time in as input.",
       })),
     ],
     "no-restricted-properties": [
@@ -108,8 +122,7 @@ const simPurityRules = {
       {
         object: "Math",
         property: "random",
-        message:
-          "src/sim/ gives the same result every time: use seeded numbers.",
+        message: "sim/ gives the same result every time: use seeded numbers.",
       },
     ],
   },
@@ -174,7 +187,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/ui/**/*.{ts,tsx}"],
+    files: inEachArea("ui"),
     extends: [reactHooks.configs.flat.recommended],
   },
 )
