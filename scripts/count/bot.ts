@@ -12,6 +12,7 @@ import {
   trayOf,
   vesselOf,
 } from "@/src/sim/cooking"
+import { hasOnMenu } from "@/src/sim/menu"
 import { COURSES, coursesOf } from "@/src/sim/recipes"
 import { hasCup } from "@/src/sim/cups"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -169,6 +170,9 @@ const TO_BED: Target = {
 const LATE = 21.5 * 60
 /** How many minutes before a breakfast is due they begin to make it. */
 const BEGINS_BEFORE = 65
+/** So early they do with the lamp, and they bring it so long before. */
+const BEGINS_WITH_LAMP = 130
+const BRINGS_BEFORE = 40
 
 /** Whether something is made on the tray itself, of what an order says. */
 const isFilled = (course: Course): boolean => {
@@ -690,7 +694,10 @@ export class Bot {
   /** What is next to do for a breakfast that is due soon. */
   private *breakfastNow(state: GameState): Generator<Target> {
     const now = timeOf(state, this.config)
-    if (!ordersIn(state).some(({ by }) => now >= by - BEGINS_BEFORE)) return
+    const isSoon = hasOnMenu(state.kitchen ?? {}, "warmer")
+      ? BEGINS_WITH_LAMP
+      : BEGINS_BEFORE
+    if (!ordersIn(state).some(({ by }) => now >= by - isSoon)) return
     for (const target of this.breakfast(state))
       yield { ...target, isUrgent: true }
   }
@@ -903,13 +910,24 @@ export class Bot {
       isFilled(course) || how(course) === "good"
     // They begin in time, unless there is nothing left to make it of.
     const { left } = kitchen
-    const orders = ordersIn(state).filter(
+    const hasLamp = hasOnMenu(kitchen, "warmer")
+    const begins = hasLamp ? BEGINS_WITH_LAMP : BEGINS_BEFORE
+    const allOrders = ordersIn(state).filter(
       ({ by, guest, what }) =>
-        now >= by - BEGINS_BEFORE &&
+        now >= by - begins &&
         coursesOf(what).every(
           (course) => left?.[course] !== 0 || how(course) !== null,
         ) &&
         this.hasNoticed(state, `${guest} breakfast ${by}`),
+    )
+    // What stands under the lamp already is as good as made, and is brought in time.
+    const underLamp = Object.entries(state.trays).filter(([, { warm }]) => warm)
+    const kept = underLamp.flatMap(([id, tray]) => {
+      const order = allOrders.find((each) => isOrderOn(each, tray))
+      return order ? [{ id, order }] : []
+    })
+    const orders = allOrders.filter(
+      (each) => !kept.some(({ order }) => order === each),
     )
     const pan = vesselOf(state, me.id)
     if (pan) {
@@ -926,9 +944,12 @@ export class Bot {
         yield at("sink", "toWash")
         return
       }
-      const theirs = orders.filter(
+      const theirs = allOrders.filter(
         (order) => isOrderOn(order, tray) && !hasMore(tray, order),
       )
+      const canWait = theirs[0] && now < theirs[0].by - BRINGS_BEFORE
+      if (hasLamp && canWait && orders.length > 1)
+        yield at("warmer", "keepWarm")
       for (const order of theirs) {
         const guest = state.guests.find(({ id }) => id === order.guest)!
         yield {
@@ -973,6 +994,15 @@ export class Bot {
     }
     const isAnyClean = traysLeft(state, config) > 0
     const [next, after] = orders
+    const [first] = kept
+    if (
+      first &&
+      (!next || !isAnyClean || now >= first.order.by - BRINGS_BEFORE)
+    )
+      yield {
+        ...{ does: "breakfast", spots: pieces("warmer") },
+        can: ({ tap }) => tap?.kind === "pickUp" && tap.id === first.id,
+      }
     if (next) {
       const toMake = coursesOf(next.what).filter((each) => how(each) === null)
       // For the one after that they begin what doesn't burn if they are late for it.
