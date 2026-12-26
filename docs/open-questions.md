@@ -2384,6 +2384,11 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
   Should they stop there too? Default: no.
 - Five tastes go by personality, and no guest of a story has one of their own. Should Dot or the Ostranders always want the
   same? Default: no, until their lines speak of it.
+- By the count a meal doesn't pay for itself in 3 to 5 days for a bot who plays alone, but in some 10 or more, as it serves only
+  a third of the orders well. Who serves nearly all of them has the price back in 3 to 5. Should they cost less? Default: no.
+- On the tree the full breakfast is "With bacon" and the juice "Juice", for the letters to be large enough in a small window. Under
+  it they have their whole names. Default: so.
+- Who has ordered supper stays in their room for it, and only then goes down to the bar. Default: so.
 
 ## The chef
 
@@ -2394,6 +2399,8 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
   are over. Default: so.
 - There are three trays, and each is away for an hour or more. With many orders he waits for them, more than for the
   cooker. Two more can be bought for the kitchen: see "The menu". Default: he brings none of his own.
+- With toast and eggs only he brings in about what he costs, and less behind the passage. With all breakfasts on the menu it is
+  two or three times that. Should he cost more then? Default: $40 all the same.
 - He makes all of the breakfast menu, but no supper, as he is home by then. Should he stay for it, for more? Default: no.
 - Players can't put a tray down on the pass in front of him themselves, only pick up what is there, unless the heat lamp hangs
   over it. Default: so.

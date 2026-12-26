@@ -57,6 +57,58 @@ So at $40 a day he pays for himself from some four breakfasts on for an attentiv
 doesn't get them carried up. More than five bring no more, as one player alone can't carry them, and there are three trays.
 For the attentive about half of it is stars, not breakfasts. Two players who share the work weren't counted.
 
+### With more on the menu, and behind the passage
+
+Counted again on 2026-12-26, once the kitchen had its menu and stood behind the passage, by
+`chef 3-5 1-8 --menu=juice+pancakes+fullBreakfast+trays+warmer` for one: 5 rooms, the decent player alone.
+
+| On the menu                        | Before the passage: 3, 4, 5 ordered | Behind it: 3, 4, 5 ordered |
+| ---------------------------------- | ----------------------------------- | -------------------------- |
+| Toast and eggs                     | $41, $45, $59, each ±18             | $29, $27, $53, each ±17    |
+| The same, and two more trays       | $41, $45, $69                       | not counted                |
+| All breakfasts                     | $70, $90, $98                       | not counted                |
+| All breakfasts, five trays, a lamp | $86, $126, $107, each ±22           | $86, $102, $76, each ±24   |
+
+So two more trays by themselves are worth nothing to him: with one player to carry, it is the way up that holds him back.
+The meals are what makes him worth it. With all breakfasts on the menu he brings in two or three times his $40, and with
+toast and eggs only about that. With 10 rooms and all of it he brought in $109 and $127 (±40, before the passage).
+
+The way through the passage lets nothing get cold: 4 of 96 breakfasts were, and 5 before. But it made more of them late, so he
+puts them on their trays 4 minutes earlier since. The count of toast and eggs behind the passage is with 6 minutes, the
+other one without any.
+
+## The menu
+
+Counted by `scripts/count/run.mjs kitchen`: one decent player alone, with nobody hired but Sally, from the 7th day on, three days
+of each of 3 games (4 behind the passage). A day's mean. The spread between games is about as large as most differences, so only
+the large ones say something.
+
+| Rooms | Menu               | Ordered | Done well | Never came | Food | All taken | Stars | Seconds on food | Idle |
+| ----- | ------------------ | ------- | --------- | ---------- | ---- | --------- | ----- | --------------- | ---- |
+| 5     | toast and eggs     | 2.9     | 1.0       | 1.0        | $39  | $185      | 2.5   | 184             | 136  |
+| 5     | and juice          | 3.0     | 1.0       | 1.1        | $47  | $179      | 2.5   | 125             | 154  |
+| 5     | and pancakes       | 3.2     | 1.3       | 1.0        | $78  | $205      | 2.2   | 216             | 105  |
+| 5     | and full breakfast | 3.3     | 0.7       | 1.8        | $57  | $195      | 2.3   | 230             | 84   |
+| 5     | soup only besides  | 3.7     | 1.8       | 0.8        | $57  | $184      | 2.7   | 184             | 123  |
+| 5     | and sandwiches     | 4.2     | 1.0       | 2.2        | $43  | $171      | 2.4   | 209             | 94   |
+| 5     | all seven          | 3.8     | 1.4       | 1.7        | $72  | $187      | 2.4   | 318             | 73   |
+| 10    | toast and eggs     | 3.4     | 1.0       | 1.6        | $46  | $248      | 2.6   | 173             | 78   |
+| 10    | all breakfasts     | 3.9     | 0.6       | 2.4        | $63  | $232      | 2.3   | 230             | 88   |
+| 10    | all seven          | 5.7     | 2.2       | 2.3        | $135 | $242      | 2.8   | 223             | 77   |
+| 15    | toast and eggs     | 4.2     | 0.6       | 2.9        | $29  | $264      | 2.2   | 196             | 63   |
+| 15    | all breakfasts     | 5.4     | 0.3       | 4.3        | $50  | $293      | 2.4   | 161             | 61   |
+| 15    | all seven          | 6.3     | 2.1       | 4.0        | $86  | $300      | 2.3   | 252             | 74   |
+
+Behind the passage, with 5 rooms: toast and eggs $31 of food and $186 in all, all breakfasts $76 and $225, all seven $109
+and $260.
+
+- **It earns more, but not in 3 to 5 days for this player.** All seven cost $910 and bring $33 to $89 more of food a day, so
+  they are paid back in 10 to 28 days. If every order was served well each meal would pay for itself in 2.7 to 5.3
+  days with four guests (`test/sim/menuWorth.test.ts`). The bot serves about a third of them so. It makes one order
+  after another, and leaves the kitchen for whatever rings.
+- **Its time runs out, not the orders.** With 15 rooms it lets over half of the orders go by. That is where the chef belongs.
+- Not counted: two players, as the bots don't share work, and a kitchen without any player to attend to it.
+
 ## Recommended, not done
 
 Nothing in `CONFIG` was changed. The first list was tried on a copy, **with 6 games of each kind only**, all at once: so
