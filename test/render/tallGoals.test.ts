@@ -1,0 +1,37 @@
+import { Vector3, type Object3D } from "three"
+import { afterAll, expect, it } from "vitest"
+import { createInnScene } from "@/src/render/innScene"
+import { toSpace } from "@/src/render/space"
+import { middleOf } from "@/src/sim/world"
+import { stairsUpIn, tallInn, tallState } from "../sim/tallInn"
+import type { GameState } from "@/src/sim/state"
+import { still } from "./still"
+
+/* Stairs that are the way to where something goes, and those that one is called over. */
+
+const inn = createInnScene(tallInn)
+afterAll(() => inn.dispose())
+const [{ upper }] = stairsUpIn(tallInn)
+const down = tallInn.rooms[upper].stairs!.find(({ leads }) => leads === "down")!
+
+it("marks the stairs that lead to where what one holds goes", () => {
+  const { entrance } = tallInn.rooms[upper].markers
+  const state: GameState = {
+    ...tallState,
+    players: [{ id: "ann", place: entrance }],
+    linen: { "linen-1": { kind: "carried", by: "ann", is: "used" } },
+  }
+  inn.show(still(state), "ann")
+  const shown: Object3D[] = []
+  inn.scene.updateMatrixWorld()
+  inn.scene.traverseVisible((each) => {
+    if (each.name.startsWith("goes in ")) shown.push(each)
+  })
+  expect(shown).not.toEqual([])
+  // Seen from up there, and not at the foot of the same stairs
+  const { z } = toSpace(middleOf(down.steps))
+  for (const mark of shown) {
+    expect(mark.name).toBe(`goes in door ${down.id}`)
+    expect(mark.getWorldPosition(new Vector3()).z).toBeCloseTo(z, 5)
+  }
+})

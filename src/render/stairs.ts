@@ -13,9 +13,9 @@ import {
   type Stairs,
   type World,
 } from "@/src/sim/world"
-import { areaOf } from "./areas"
+import { areaOf, areaRound } from "./areas"
 import { flatten, type ScreenPoint } from "./camera"
-import { block, cover, rod, varnished, WALNUT, type Area } from "./shapes"
+import { block, cover, join, rod, varnished, WALNUT, type Area } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
 
@@ -187,6 +187,14 @@ const stepShapes = (area: Area, foot: number, rise: number) => {
       ),
     ]
   }).flat()
+}
+
+/** The steps alone, with the middle of their area at the origin. */
+export const stepsSolid = (stairs: Stairs, config: Config): BufferGeometry => {
+  const { width, height } = stairs.steps
+  const area = areaRound({ width, height }, config)
+  const rise = stairs.rise / config.unitsPerTile
+  return join(stepShapes(area, footOf(stairs, config), rise))
 }
 
 /** Rods and a rail over them, through these feet. */
