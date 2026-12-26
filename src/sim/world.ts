@@ -518,25 +518,73 @@ export const placeOf = (
   { room, marker }: MarkerRef,
 ): Place => rooms[room].markers[marker]
 
+/** A part of a room, with the name of that. */
+type Part = Readonly<{ room: string; rect: Rect }>
+
+/** How wide and deep the squares are that the inn is divided into to find a room, in units. */
+const SQUARE = 12_800
+/** More squares than any inn is wide */
+const ACROSS = 2 ** 20
+const squareAt = (x: number, y: number) =>
+  Math.floor(x / SQUARE) + Math.floor(y / SQUARE) * ACROSS
+
+/**
+ * What a place in each square can be in, the first first: all floors, then the halves of
+ * doorways, and then whole rooms, each in the order of the rooms.
+ */
+const dividedUp = (
+  rooms: World["rooms"],
+): ReadonlyMap<number, readonly Part[]> => {
+  const all = Object.entries(rooms)
+  const parts = [
+    ...all.flatMap(([room, { floors }]) =>
+      floors.map((rect): Part => ({ room, rect })),
+    ),
+    ...all.flatMap(([room, { doors }]) =>
+      doors.flatMap((door): Part[] =>
+        door.doorway ? [{ room, rect: nearHalf(door, door.doorway) }] : [],
+      ),
+    ),
+    ...all.map(([room, rect]): Part => ({ room, rect })),
+  ]
+  const squares = new Map<number, Part[]>()
+  for (const part of parts) {
+    const { x, y, width, height } = part.rect
+    const from = { x: Math.floor(x / SQUARE), y: Math.floor(y / SQUARE) }
+    for (let i = from.x; i * SQUARE < x + width; i += 1)
+      for (let j = from.y; j * SQUARE < y + height; j += 1) {
+        const square = squareAt(i * SQUARE, j * SQUARE)
+        const before = squares.get(square)
+        if (before) before.push(part)
+        else squares.set(square, [part])
+      }
+  }
+  return squares
+}
+
+/** Worked out once for the rooms of each world, as they never change. */
+const divided = new WeakMap<
+  World["rooms"],
+  ReadonlyMap<number, readonly Part[]>
+>()
+
 /**
  * The room a place is in: the one whose floor it is on, or whose half of a
  * doorway, or else the one it is inside of. There is none outside every room.
+ * It is asked many times in each step, so it takes no longer in a bigger inn.
  */
 export const findRoom = (
   { rooms }: Pick<World, "rooms">,
   place: Point,
 ): string | undefined => {
-  const all = Object.entries(rooms)
-  // Each only if the one before found nothing, as it is asked on every step
-  return (all.find(([, room]) =>
-    room.floors.some((floor) => isOn(place, floor)),
-  ) ??
-    all.find(([, room]) =>
-      room.doors.some(
-        (door) => door.doorway && isOn(place, nearHalf(door, door.doorway)),
-      ),
-    ) ??
-    all.find(([, room]) => isOn(place, room)))?.[0]
+  let squares = divided.get(rooms)
+  if (!squares) {
+    squares = dividedUp(rooms)
+    divided.set(rooms, squares)
+  }
+  return squares
+    .get(squareAt(place.x, place.y))
+    ?.find(({ rect }) => isOn(place, rect))?.room
 }
 
 /** The room a place is in, which it must be in. */
