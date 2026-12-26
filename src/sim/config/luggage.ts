@@ -19,6 +19,8 @@ export const LUGGAGE = {
     /** How far a player walks in a step with a big one, in place of `playerSpeed`. */
     // 80 px a second, two thirds as fast
     suitcaseSpeed: 400,
+    /** What percent of their speed who has that, or pushes the cart, has left up stairs. */
+    stairsPercent: 60,
     /** The cart that it can be pushed on: see cart.ts. */
     cart: {
       /** How wide and deep it is, */

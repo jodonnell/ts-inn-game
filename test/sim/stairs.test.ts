@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { shutDoorsBetween } from "@/src/sim/doors"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
-import { createGame, type Player } from "@/src/sim/state"
+import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { lengthOfWay, walkToGoal } from "@/src/sim/strolling"
+import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
 import {
   distance,
@@ -81,6 +82,35 @@ describe("a player on the stairs", () => {
     }
     const way = walked(world, beside, { ...NO_INPUT, moveY: 1 }, 40)
     expect(way.at(-1)!.y).toBeLessThan(steps.y)
+  })
+})
+
+describe("a player with something heavy", () => {
+  const state = createGame(world, { seed: 1, players: ["ann"] })
+  const held = { kind: "carried", by: "ann" } as const
+  /** How far they get along the stairs in a step. */
+  const pace = (
+    change: Partial<GameState>,
+    from: Place,
+    input: PlayerInput,
+  ) => {
+    const players = [{ ...ann, place: from }]
+    const next = tick(world, { ...state, ...change, players }, { ann: input })
+    return Math.abs(next.players[0].place.x - from.x)
+  }
+  /** On the lower half of a flight, clear of its middle */
+  const { steps } = stairsOf("cellar", "up")
+  const onIt = { ...footOf("cellar"), x: steps.x + 0.75 * steps.width }
+
+  it.each<[string, Partial<GameState>]>([
+    ["a suitcase", { luggage: { "suitcase-1-guest-1": held } }],
+    ["the cart", { cart: { ...held, ahead: { x: -1, y: 0 } } }],
+  ])("is slower up the stairs with %s, and only up", (_, change) => {
+    const level = pace(change, middleOfFloor("cellar"), LEFT)
+    expect(pace(change, onIt, LEFT)).toBeLessThan(level)
+    expect(pace(change, onIt, LEFT)).toBeGreaterThan(0)
+    expect(pace(change, onIt, RIGHT)).toBe(level)
+    expect(pace({}, onIt, LEFT)).toBe(CONFIG.playerSpeed)
   })
 })
 

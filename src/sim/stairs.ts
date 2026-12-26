@@ -28,6 +28,13 @@ export const isOnSteps = ({ x, y }: Place, { steps }: { steps: Rect }) =>
   y >= steps.y &&
   y <= steps.y + steps.height
 
+/** The stairs that a place is on, if any. */
+export const stairsAt = (world: World, place: Place): Stairs | undefined => {
+  const room = findRoom(world, place)
+  if (room === undefined) return undefined
+  return world.rooms[room].stairs?.find((each) => isOnSteps(place, each))
+}
+
 /** The same step of a staircase in the room at its other end. */
 export const stepBeyond = ({ apart }: Stairs, place: Place): Place => ({
   ...place,
@@ -37,12 +44,10 @@ export const stepBeyond = ({ apart }: Stairs, place: Place): Place => ({
 
 /** Where somebody is who has walked to a place: on the other floor, past the middle of stairs. */
 export const acrossStairs = (world: World, place: Place): Place => {
-  const room = findRoom(world, place)
-  const stairs = room === undefined ? undefined : world.rooms[room].stairs
-  const past = stairs?.find(
-    (each) => isOnSteps(place, each) && isPastMiddle(each, place),
-  )
-  return past ? stepBeyond(past, place) : place
+  const stairs = stairsAt(world, place)
+  return stairs && isPastMiddle(stairs, place)
+    ? stepBeyond(stairs, place)
+    : place
 }
 
 /** The last place on stairs that is in this room, and the next one, in the other. */

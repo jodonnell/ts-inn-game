@@ -45,6 +45,7 @@ import { saysInSnow, type SnowTap } from "./snowTaps"
 import { pace, type SpareTap } from "./spareBed"
 import type { OwnerTap } from "./shoe"
 import type { SorryTap } from "./shoeSorry"
+import { stairsAt } from "./stairs"
 import type { GameState, Player } from "./state"
 import { saysToStall, type PartyTap } from "./surpriseParty"
 import {
@@ -75,12 +76,18 @@ const withWorkIn = (player: Player, workIn: number | undefined): Player => {
 
 /** How far a player walks in a step with something heavy, or null without. */
 const burdenedSpeed = (
+  world: World,
   state: GameState,
-  playerId: string,
+  { id, place }: Player,
+  { moveX }: PlayerInput,
   { luggage }: Config,
 ): number | null => {
-  if (hasCart(state, playerId)) return luggage.cart.speed
-  return hasSuitcase(state, playerId) ? luggage.suitcaseSpeed : null
+  const isPushing = hasCart(state, id)
+  if (!isPushing && !hasSuitcase(state, id)) return null
+  const speed = isPushing ? luggage.cart.speed : luggage.suitcaseSpeed
+  // All stairs go up to the left.
+  const climbs = moveX < 0 && stairsAt(world, place) !== undefined
+  return climbs ? Math.round((speed * luggage.stairsPercent) / 100) : speed
 }
 
 /** What somebody presses, but for running. */
@@ -202,7 +209,7 @@ export const stepPlayer = (
   }
   if (isPastMidnight(state, config))
     return asleep(state, player, config, config.bedtime.falls.liesSteps)
-  const playerSpeed = burdenedSpeed(state, player.id, config)
+  const playerSpeed = burdenedSpeed(world, state, player, input, config)
   const percent = isAmongBees(world, state, player, config)
     ? config.bees.slowPercent
     : 100
