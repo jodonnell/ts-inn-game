@@ -214,7 +214,7 @@ export const YardHud = ({
           <Over
             key={`${id} ${kind} ${line}`}
             {...{ pictures, id }}
-            up={kind === "last" ? 2.6 : 1.55}
+            up={kind === "last" ? 3 : 1.75}
           >
             <p className={kind === "shout" ? "yard-line shout" : "yard-line"}>
               {LINES[locale][kind][line]}

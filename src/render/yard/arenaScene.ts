@@ -1,4 +1,5 @@
 import {
+  Color,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -329,22 +330,70 @@ const groundOf = (width: number, depth: number) => {
     const other = at(0, 1) * (1 - fx) + at(1, 1) * fx
     return one * (1 - fz) + other * fz
   }
-  return surface(
+  const colorAt = (x: number, z: number) => {
+    const isInside = x > 0 && z > 0 && x < width && z < depth
+    const earth = noise(x + 90, z + 50, 5) * 0.65 + noise(x, z, 1.3) * 0.35
+    const fine = noise(x + 7, z + 3, 0.6)
+    const grass = mixed(0x557a42, 0x3d6238, fine)
+    if (!isInside) return mixed(grass, 0x1d2f25, 0.45)
+    const soil = mixed(0x8a7252, 0x75604a, fine)
+    return mixed(grass, soil, Math.min(1, Math.max(0, (earth - 0.42) * 6)))
+  }
+  const ground = surface(
     ...([columns, rows] as const),
     (u, v) => [-wide + u * columns * step, 0, depth + wide - v * rows * step],
-    (u, v) => {
-      const x = -wide + u * columns * step
-      const z = depth + wide - v * rows * step
-      const isInside = x > 0 && z > 0 && x < width && z < depth
-      const earth = noise(x + 90, z + 50, 5) * 0.65 + noise(x, z, 1.7) * 0.35
-      const fine = mess(Math.floor(x * 2) * 7 + Math.floor(z * 2) * 113)
-      const grass = mixed(0x3f5a35, 0x2f4a30, fine)
-      if (!isInside) return mixed(grass, 0x1d2f25, 0.5)
-      const soil = mixed(0x6d5a43, 0x5f4d3a, fine)
-      return mixed(grass, soil, Math.min(1, Math.max(0, (earth - 0.4) * 5)))
-    },
+    () => 0xffffff,
   )
+  // By its corners and not by its squares, so that it goes over smoothly
+  const [places, colors] = [
+    ground.getAttribute("position"),
+    ground.getAttribute("color"),
+  ]
+  const color = new Color()
+  for (let i = 0; i < places.count; i += 1) {
+    color.set(colorAt(places.getX(i), places.getZ(i)))
+    colors.setXYZ(i, color.r, color.g, color.b)
+  }
+  return ground
 }
+
+/** Tufts of grass and pebbles, by which one sees how fast one goes. */
+const tuftsOf = (width: number, depth: number, things: readonly Area[]) =>
+  Array.from({ length: 420 }, (_, i) => {
+    const x = mess(i + 300) * width
+    const z = mess(i + 900) * depth
+    const isUnder = things.some(
+      (each) =>
+        x > each.x - 0.2 &&
+        z > each.z - 0.2 &&
+        x < each.x + each.width + 0.2 &&
+        z < each.z + each.depth + 0.2,
+    )
+    if (isUnder) return []
+    if (i % 4 === 0) {
+      const r = 0.05 + mess(i) * 0.06
+      const stone = mixed(0x9a96a0, 0x6d6a78, mess(i + 1))
+      return [
+        lump([x, r * 0.4, z], [r * 1.3, r * 0.7, r], stone, {
+          ...{ turn: mess(i + 2) * 6, sides: 6, rings: 4 },
+        }),
+      ]
+    }
+    const green = mixed(0x6f9a4c, 0x4a7540, mess(i + 4))
+    return [-1, 0, 1].map((side) =>
+      rod(
+        [
+          [x + side * 0.03, 0, z],
+          [
+            x + side * (0.09 + mess(i + side) * 0.05),
+            0.13 + mess(i + 5 + side) * 0.1,
+            z + (mess(i + 6 + side) - 0.5) * 0.12,
+          ],
+        ],
+        ...([0.014, green] as const),
+      ),
+    )
+  }).flat()
 
 const fenceOf = (width: number, depth: number) => {
   const shapes: BufferGeometry[] = []
@@ -548,6 +597,14 @@ export const createArenaScene = (arena: Arena, material: Material) => {
     ]),
     "things",
   )
+  add(
+    join(tuftsOf(width, depth, arena.things.map(areaOf))),
+    "tufts",
+    material,
+    {
+      receives: true,
+    },
+  )
   const front = frontOf(width)
   add(join(front.solid), "front")
   const glass = new MeshBasicMaterial()
@@ -581,8 +638,8 @@ export const createArenaScene = (arena: Arena, material: Material) => {
     "irons",
   )
 
-  const sky = new HemisphereLight(0x8fa6e0, 0x2c2a3c, 1.25)
-  const moon = new DirectionalLight(0xb9ccff, 1.9)
+  const sky = new HemisphereLight(0x8fa6e0, 0x3a3448, 1.7)
+  const moon = new DirectionalLight(0xc3d2ff, 2.5)
   moon.position
     .set(-9, 17, 5)
     .add(moon.target.position.set(width / 2, 0, depth / 2))

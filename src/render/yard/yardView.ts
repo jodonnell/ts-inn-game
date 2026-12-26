@@ -43,7 +43,7 @@ import { createPlaces } from "./places"
 const UNITS = 3200
 const NIGHT = 0x141a2e
 /** So many tiles across a window that is as high as it is wide. */
-const TILES = 16.5
+const TILES = 15
 /** How far the picture goes ahead to where one aims: this share of the way to the mouse, */
 const TO_MOUSE = 0.16
 /** or so many tiles for a stick, */
