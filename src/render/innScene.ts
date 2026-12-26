@@ -1,12 +1,4 @@
-import {
-  Color,
-  Group,
-  Mesh,
-  Scene,
-  SkinnedMesh,
-  BufferGeometry,
-  type Object3D,
-} from "three"
+import { Color, Group, Scene, BufferGeometry, type Object3D } from "three"
 import { CONFIG } from "@/src/sim/config"
 import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
@@ -36,12 +28,13 @@ import { createMats } from "./mats"
 import type { IsRung } from "./deskBell"
 import type { DoorCards } from "./doorSignViews"
 import { createGlintLook } from "./glint"
-import { createRoomBuilder, type InnRoom } from "./innRooms"
+import { createGrowth, shapesIn, type Unit } from "./growing"
+import { createRoomBuilder } from "./innRooms"
 import type { RoomNames } from "./keyViews"
 import { createLights, shadeWindowLight } from "./lights"
 import { createTrevor } from "./mice"
 import { readyMesh, SHADED } from "./readyMesh"
-import { roomViewsOf, type RoomViews, type Whole } from "./roomViews"
+import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
 import type { Stage } from "./stage"
 import { createStirring } from "./stirring"
@@ -85,6 +78,11 @@ export type InnScene = Readonly<{
     playerId: string,
     reducedMotion?: boolean,
   ) => Place | undefined
+  /**
+   * Has the inn be this one from the next picture on, with another wing. Rooms that it had
+   * just so stay as they are.
+   */
+  growTo: (world: World) => void
   /** Shows every shape that this quality has, for the graphics card to take in. */
   showEverything: () => void
   setQuality: (quality: Quality) => void
@@ -145,14 +143,18 @@ export const createInnScene = (
   let litRooms: string | undefined
 
   /** Every room, with what is in it. */
-  const rooms = new Map<string, InnRoom>()
-  const views = new Map<string, RoomViews>()
+  const units = new Map<string, Unit>()
   const ofRooms = <T>(what: (each: RoomViews) => T) =>
-    [...views.values()].map(what)
+    [...units.values()].map(({ views }) => what(views))
+  /** The inn as it is now: it can grow. */
+  let now = world
   const shared = new Map<string, unknown>()
-  const roomOf = (map: string) => rooms.get(map)!
+  const roomOf = (map: string) => units.get(map)!.room
   const stage: Stage = {
-    ...{ world, config, inn, material, roomOf },
+    get world() {
+      return now
+    },
+    ...{ config, inn, material, roomOf },
     materialOf: (map) => roomOf(map).material,
     meshOf(shape, name, own = material) {
       const mesh = readyMesh(shape, own, name, SHADED)
@@ -243,17 +245,15 @@ export const createInnScene = (
   const whole: Whole = {
     ...{ crowd, props, lights, shine, glints, looseThings, goalMarks },
     ...{ personMaterial, conditionIn, isBellRung, roomNames, doorCards },
-    isRackSeen: (map, room) => views.get(map)!.isRackSeen(room),
+    isRackSeen: (map, room) => units.get(map)!.views.isRackSeen(room),
   }
-  for (const map of Object.keys(world.rooms)) {
-    const room = buildRoom(world, map)
-    rooms.set(map, room)
-    inn.add(room.group)
-    const building = roomViewsOf(stage, map, whole)
-    let built = building.next()
-    while (!built.done) built = building.next()
-    views.set(map, built.value)
-  }
+  const growth = createGrowth({
+    ...{ stage, units, whole, buildRoom, shared },
+    setWorld(next) {
+      now = next
+    },
+  })
+  growth.growTo(world)
 
   /** What no door may hide: this much of everyone, and what is on floors. */
   const spotsToSee = (state: GameState, person: typeof CHEST): Spot[] => [
@@ -277,13 +277,13 @@ export const createInnScene = (
 
   const light = createInnLight(
     ...([stage, { lights, shine, surroundings, outside }] as const),
-    () => [...rooms.values()],
+    () => [...units.values()].map(({ room }) => room),
   )
 
   /** What is left out of the plainest picture. */
   const inTheAir = () =>
-    [...rooms.values()].flatMap(({ air }) =>
-      air.flatMap(({ children: all }) => all),
+    [...units.values()].flatMap(({ room }) =>
+      room.air.flatMap(({ children: all }) => all),
     )
   /** Which of the things in rooms cast a shadow where they can. */
   const casts = new WeakMap<Object3D, boolean>()
@@ -315,7 +315,7 @@ export const createInnScene = (
         litRooms = lit
         lights.moveTo(shown.map((name) => roomOf(name).room))
         surroundings.moveTo(shown.map((name) => roomOf(name).room))
-        rooms.forEach(({ group }, name) => castShadows(group, name === map))
+        units.forEach(({ room }, name) => castShadows(room.group, name === map))
       }
       // Before the lights, which are off there
       light.showDark(current, shown)
@@ -323,8 +323,8 @@ export const createInnScene = (
       const now = light.showLight(frame, reducedMotion, spot, shown)
       inn.visible = viewer !== undefined
       if (!viewer || map === undefined) return undefined
-      rooms.forEach(({ group }, name) => {
-        group.visible = shown.includes(name)
+      units.forEach(({ room }, name) => {
+        room.group.visible = shown.includes(name)
       })
       const ownDoors = stage.world.rooms[map].doors.map(({ id }) => id)
       const seconds = secondsOf(frame, config)
@@ -343,7 +343,7 @@ export const createInnScene = (
       )
       const inWay = ofRooms(({ junkToSee }) => junkToSee(current, shown))
       const spots = [...standing, ...inWay.flat()]
-      for (const { seeThrough } of views.values())
+      for (const { seeThrough } of ofRooms((each) => each))
         seeThrough.show(
           ...([spots, past, shown, openOf, seconds, reducedMotion] as const),
         )
@@ -375,7 +375,7 @@ export const createInnScene = (
         ...{ frame, drawn, shown, own: map, seconds },
         isCalm: reducedMotion,
       }
-      for (const each of views.values()) each.show(moment)
+      for (const { views } of units.values()) views.show(moment)
       trevor.show(frame, shown, seconds, reducedMotion)
       raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
@@ -398,6 +398,13 @@ export const createInnScene = (
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },
+    growTo(next) {
+      growth.growTo(next)
+      // The lights go by rooms that may be others now.
+      litRooms = undefined
+      light.forget()
+      for (const each of inTheAir()) each.visible = !isPlain
+    },
     setQuality(quality) {
       isPlain = quality.plain
       lights.setPlain(isPlain)
@@ -405,7 +412,7 @@ export const createInnScene = (
     },
     showEverything() {
       children.prepare()
-      for (const { seeThrough } of views.values()) seeThrough.showAll()
+      for (const { seeThrough } of ofRooms((each) => each)) seeThrough.showAll()
       // Which has the air of dark rooms in view until they are shown again.
       light.forget()
       const air = new Set(isPlain ? inTheAir() : [])
@@ -414,13 +421,7 @@ export const createInnScene = (
       })
     },
     dispose() {
-      const shapes = new Set<BufferGeometry>()
-      scene.traverse((object) => {
-        // People's are the crowd's own.
-        const isOurs =
-          object instanceof Mesh && !(object instanceof SkinnedMesh)
-        if (isOurs) shapes.add(object.geometry)
-      })
+      const shapes = shapesIn([scene])
       for (const each of shared.values())
         if (each instanceof BufferGeometry) shapes.add(each)
       shapes.forEach((shape) => shape.dispose())
@@ -439,7 +440,7 @@ export const createInnScene = (
           leaves,
           swarm,
         ],
-        ...[...rooms.values(), ...views.values()],
+        ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[smoke, glints, mats, weddingRing, veil, ring],
       ]
       for (const each of all) {

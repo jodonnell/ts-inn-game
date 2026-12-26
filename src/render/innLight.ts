@@ -248,7 +248,10 @@ export const createInnLight = (
     darkRooms = now
     const inView = dark.filter((map) => shown.includes(map))
     lights.darken(inView.map((map) => roomOf(map).room))
-    const seenTo = [...suites().flatMap(({ maps }) => maps), ...unlit, ...dark]
+    const seenTo = [
+      ...suites().flatMap(({ maps }) => maps),
+      ...[...unlit, ...dark].filter((map) => map in stage.world.rooms),
+    ]
     unlit = dark
     for (const map of new Set(seenTo)) {
       const isDark = dark.includes(map)

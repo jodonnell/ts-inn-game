@@ -1,4 +1,4 @@
-import type { Material } from "three"
+import type { Group, Material } from "three"
 import type { GameState } from "@/src/sim/state"
 import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
@@ -85,7 +85,13 @@ export type Moment = Readonly<{
  * Builds all of that for a room whose walls are there. It is done in several goes, for what
  * builds it in the middle of a game to spread them.
  */
-export function* roomViewsOf(stage: Stage, map: string, whole: Whole) {
+export function* roomViewsOf(
+  stage: Stage,
+  map: string,
+  whole: Whole,
+  /** For what nothing may be using yet. */
+  spares: Group,
+) {
   const { crowd, shine, lights, conditionIn, doorCards } = whole
   const { config, roomOf } = stage
   const isGuestRoom = Object.hasOwn(stage.world.guestRooms, map)
@@ -116,12 +122,11 @@ export function* roomViewsOf(stage: Stage, map: string, whole: Whole) {
   const showTime = createClockViews(stage, map)
   const showBedding = createBeddingViews(stage, map)
   const loose = whole.looseThings.ofRoom(stage, map, hook)
-  for (const shape of loose.spares)
-    crowd.spares.add(stage.meshOf(shape, "spare"))
+  for (const shape of loose.spares) spares.add(stage.meshOf(shape, "spare"))
   yield
   const racks = createKeyRacks(stage, map, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(
-    ...([stage, map, hooksNow, doorCards, crowd.spares] as const),
+    ...([stage, map, hooksNow, doorCards, spares] as const),
   )
   yield
   const showDoorBoards = createDoorBoardViews(stage, map)
