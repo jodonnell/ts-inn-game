@@ -75,8 +75,6 @@ export const showYard = ({
   const begun = game.getFrame().current.yard
   audio = createYardAudio({ playerId, hasSides: begun?.raid !== undefined })
   if (begun?.raid) raidAudio = createRaidAudio(arenaOf(begun.arena))
-  const { stroll } = begun ?? {}
-  if (stroll) townAudio = createTownAudio({ rain: rainOn(stroll.night) })
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
   const setShown = (isShown: boolean) => {
@@ -86,6 +84,13 @@ export const showYard = ({
     if (!isShown) classList.remove(BY_STICK)
     isByStick = false
     stop?.()
+    townAudio?.dispose()
+    const { yard, town } = game.getFrame().current
+    const night = yard?.stroll?.night ?? town?.nights
+    townAudio =
+      isShown && night !== undefined
+        ? createTownAudio({ rain: rainOn(night) })
+        : null
     stop = isShown
       ? fight.begin({
           aimAt: view.aimAt,

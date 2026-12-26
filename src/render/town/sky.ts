@@ -1,4 +1,5 @@
 import { Color } from "three"
+import { DAY } from "@/src/sim/town/hours"
 
 /*
  * The sky of a night, by how long somebody has been out. It rains on some of them. Towards
@@ -6,8 +7,18 @@ import { Color } from "three"
  */
 
 const RAINS: ReadonlySet<number> = new Set([2, 5, 7])
-/** From when on it dawns, and when it is as good as day, in seconds. */
-export const DAWN = { from: 9 * 60, to: 14 * 60 }
+/** On a stroll it dawns from then on, and is as good as day then, in seconds. */
+const STROLL = { from: 9 * 60, to: 14 * 60 }
+
+const shareOf = (now: number, from: number, to: number) => {
+  const share = Math.min(1, Math.max(0, (now - from) / (to - from)))
+  return share * share * (3 - 2 * share)
+}
+/** How far it has dawned, from 0 to 1, after so many seconds of a stroll, */
+export const dawnAfter = (since: number) =>
+  shareOf(since, STROLL.from, STROLL.to)
+/** or at a minute of a night out: see `nightMinute`. Nobody goes out any more as it begins. */
+export const dawnAt = (minute: number) => shareOf(minute, DAY.closes, DAY.dawn)
 
 /** How hard it rains on a night, from 0 to 1. */
 export const rainOn = (night: number) => (RAINS.has(night % 8) ? 0.8 : 0)
@@ -27,12 +38,8 @@ export type Sky = Readonly<{
 const mix = (from: number, to: number, share: number) =>
   new Color(from).lerp(new Color(to), share)
 
-export const skyAt = (night: number, since: number): Sky => {
-  const share = Math.min(
-    1,
-    Math.max(0, (since - DAWN.from) / (DAWN.to - DAWN.from)),
-  )
-  const dawn = share * share * (3 - 2 * share)
+/** `since` is for how many seconds somebody has been out, and `dawn` how far it has dawned. */
+export const skyAt = (night: number, since: number, dawn: number): Sky => {
   const isWet = RAINS.has(night % 8)
   // Showers come and go.
   const rain = isWet ? 0.55 + 0.45 * Math.sin(since * 0.02 + night) : 0

@@ -10,7 +10,7 @@ export type Box = Readonly<{
 }>
 
 /** So far a mark with its word reaches from its middle, in CSS pixels. */
-export const MARK = { x: 40, y: 34 } as const
+export const MARK = { x: 52, y: 34 } as const
 
 const isUnder = ({ x, y }: Spot, box: Box) =>
   x + MARK.x > box.left &&

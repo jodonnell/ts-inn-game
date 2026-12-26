@@ -89,6 +89,16 @@ const besidesOf = (
   return found
 }
 
+/** All fields near one that one can stand in: for who is pressed into a corner, in none of them. */
+const around = ({ width, height, isBlocked }: Grid, at: number) => {
+  const [x, y] = [at % width, Math.floor(at / width)]
+  const found: number[] = []
+  for (let ny = Math.max(0, y - 2); ny <= Math.min(height - 1, y + 2); ny += 1)
+    for (let nx = Math.max(0, x - 2); nx <= Math.min(width - 1, x + 2); nx += 1)
+      if (!isBlocked[ny * width + nx]) found.push(ny * width + nx)
+  return found
+}
+
 const farFrom = (grid: Grid, goal: number): Int16Array => {
   const known = grid.far.get(goal)
   if (known) {
@@ -129,24 +139,33 @@ export const wayRound = (
   if (isClear(arena, from, to, radius)) return wayTo(from, to)
   const grid = gridOf(arena, radius)
   const far = farFrom(grid, fieldOf(to, grid))
-  type Way = Readonly<{ steps: number; sum: number; at: Point }>
-  let best: Way | null = null
-  // Something thin, such as a lamp post, may stand between them and the next field. Then
-  // they go to another, if it is no further from there.
-  const own = far[fieldOf(from, grid)]
-  let clear: Way | null = null
-  const isBetter = (steps: number, sum: number, than: Way | null) =>
-    !than || steps < than.steps || (steps === than.steps && sum < than.sum)
-  for (const beside of besides(grid, fieldOf(from, grid))) {
-    if (far[beside] < 0) continue
-    const at = middleOf(beside, grid.width)
-    // Of two as good, that which is nearer to where they want to get
-    const sum = Math.hypot(at.x - to.x, at.y - to.y)
-    const steps = far[beside]
-    if (isBetter(steps, sum, best)) best = { steps, sum, at }
-    if (steps > own && own >= 0) continue
-    if (isBetter(steps, sum, clear) && isClear(arena, from, at, radius))
-      clear = { steps, sum, at }
+  const own = fieldOf(from, grid)
+  const nearestOf = (
+    fields: readonly number[],
+    wide: number,
+    most = Infinity,
+  ): Point | undefined => {
+    let best: Readonly<{ steps: number; sum: number; at: Point }> | null = null
+    for (const field of fields) {
+      const steps = far[field]
+      if (steps < 0 || steps > most) continue
+      const at = middleOf(field, grid.width)
+      // Of two as good, that which is nearer to where they want to get
+      const sum = Math.hypot(at.x - to.x, at.y - to.y)
+      const isBetter =
+        !best || steps < best.steps || (steps === best.steps && sum < best.sum)
+      if (isBetter && isClear(arena, from, at, wide)) best = { steps, sum, at }
+    }
+    return best?.at
   }
-  return wayTo(from, (clear ?? best)?.at ?? to)
+  const beside = besides(grid, own)
+  const next =
+    // Something thin, such as a lamp post, may stand between them and the next field. Then
+    // they go to another, if it is no further from there.
+    nearestOf(beside, radius, far[own] < 0 ? Infinity : far[own]) ??
+    // The field beside a thin wall may be on the other side of it.
+    nearestOf(beside, 0) ??
+    nearestOf(around(grid, own), 0) ??
+    to
+  return wayTo(from, next)
 }
