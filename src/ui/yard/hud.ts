@@ -11,10 +11,11 @@ export type YardHudState = Readonly<{
   hearts: number
   most: number
   rounds: number
+  mostRounds: number
   isLoading: boolean
   isDown: boolean
   /** The other player, for as long as they are there. */
-  friend: Readonly<{ hearts: number; isDown: boolean }> | null
+  friend: Readonly<{ hearts: number; most: number; isDown: boolean }> | null
   /** Which wave comes in the breath before it, counted from 1. */
   coming: number | "last" | null
   over: "lost" | "won" | null
@@ -47,17 +48,24 @@ export const yardHudOf = (
     YARD.foes.last.left * (yard.many > 1 ? percent(YARD.waves.forTwo) : 1)
   const isLastWave = wave === arenaOf(yard.arena).waves.length - 1
   return {
-    ...{ hearts: own.hearts, most: YARD.fighter.hearts, rounds: own.rounds },
+    ...{ hearts: own.hearts, rounds: own.rounds },
+    most: own.gear?.hearts ?? YARD.fighter.hearts,
+    mostRounds: own.gear?.rounds ?? YARD.pistol.rounds,
     ...{ isLoading: own.loads !== undefined, isDown: Boolean(own.down) },
     friend: other
-      ? { hearts: other.hearts, isDown: Boolean(other.down) }
+      ? {
+          hearts: other.hearts,
+          most: other.gear?.hearts ?? YARD.fighter.hearts,
+          isDown: Boolean(other.down),
+        }
       : null,
     coming: phase.kind !== "breath" ? null : isLastWave ? "last" : wave + 1,
     over: phase.kind === "lost" || phase.kind === "won" ? phase.kind : null,
     canStart: isOver && now - phase.since >= YARD.startsAfter,
     canHelp: canHelp(yard, id, YARD),
     last: last ? last.left / most : null,
-    isNew: wave === 0 && !isOver,
+    // The street tells of its own keys.
+    isNew: wave === 0 && !isOver && yard.arena !== "street",
   }
 }
 

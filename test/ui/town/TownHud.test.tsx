@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { act, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import type { Picture } from "@/src/render/gameView"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { placeOfTalker } from "@/src/sim/town/acts"
+import { TILE } from "@/src/sim/town/place"
+import { createPictures } from "@/src/ui/pictures"
+import { TownHud } from "@/src/ui/town/TownHud"
+import { TOWN_WORDS } from "@/src/ui/town/townWords"
+import { after, begun, pressing, withAt, withTown } from "../../sim/town/days"
+
+const text = TOWN_WORDS.en
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => void vi.useRealTimers())
+
+const view = {
+  ...{ width: 1000, height: 800, pixelsPerTile: 50 },
+  centre: { x: 0, y: 0 },
+}
+const pictureOf = (state: GameState) =>
+  ({
+    ...{ frame: { previous: state, current: state, alpha: 0 }, view },
+  }) as unknown as Picture
+const mount = (state: GameState) => {
+  const pictures = createPictures()
+  pictures.show(pictureOf(state))
+  render(
+    <TownHud
+      {...{ locale: "en", world: innWorld, playerId: "ann", pictures }}
+    />,
+  )
+  return (next: GameState) => act(() => pictures.show(pictureOf(next)))
+}
+
+it("shows nothing of a town in the usual game", () => {
+  const { town: _, ...usual } = begun()
+  void _
+  mount(usual)
+  expect(screen.queryByText(text.heard)).toBeNull()
+})
+
+it("shows a talk part by part, and keeps what was heard", () => {
+  const first = begun()
+  const { teller } = first.town!
+  const beside = withAt(first, placeOfTalker(first, teller!)!)
+  const show = mount(beside)
+  expect(screen.getByText(text.does.talk)).toBeDefined()
+  let state = after(beside, 1, { ann: pressing })
+  show(state)
+  expect(screen.getByText(text.lines.tellerTells[0])).toBeDefined()
+  state = after(state, 1, { ann: pressing })
+  show(state)
+  expect(screen.getByText(text.lines.tellerTells[1])).toBeDefined()
+  expect(screen.getByText(text.tasks.baker)).toBeDefined()
+})
+
+it("counts up what was brought home piece by piece, and is gone after a while", () => {
+  const news = { kind: "home", at: 1, brought: ["silver", "tins"] } as const
+  mount(withTown(begun(), { news }))
+  const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+  expect(screen.queryByText(text.loot.tins)).toBeNull()
+  pass(450)
+  expect(screen.getByText(text.loot.tins)).toBeDefined()
+  expect(screen.queryByText(text.loot.silver)).toBeNull()
+  pass(450)
+  pass(450)
+  expect(screen.getByText(text.loot.silver)).toBeDefined()
+  expect(screen.getByText(/in all/)).toBeDefined()
+  pass(10_000)
+  expect(screen.queryByText(text.loot.silver)).toBeNull()
+})
+
+it("says in the morning what lies out there, and that there is one chance", () => {
+  const { building, bakery } = (() => {
+    const at = { x: 36 * TILE, y: 4 * TILE }
+    return { building: at, bakery: text.places.bakery }
+  })()
+  const bag = { ...building, owner: "ann", what: ["wood"], foes: [] } as const
+  const news = { kind: "down", at: 1, brought: [] } as const
+  mount(withTown(begun(), { bags: [{ ...bag }], news }))
+  expect(screen.getByText(text.news.left(bakery))).toBeDefined()
+  expect(screen.getByText(new RegExp(text.oneChance))).toBeDefined()
+})

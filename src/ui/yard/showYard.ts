@@ -81,7 +81,7 @@ export const showYard = ({
   return {
     /** Whether somebody is out there now. */
     setShown,
-    playing: { playerId, pictures, controls },
+    playing: { playerId, pictures, controls, pocket: fight.pocket },
     setQuiet: audio.setQuiet,
     dispose() {
       stop?.()
