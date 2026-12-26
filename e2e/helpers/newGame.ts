@@ -534,8 +534,24 @@ export const goToHallway = async (page: Page, playerId = "p1") => {
   await goPastGuest(page, playerId)
 }
 
+/** In the middle of the way between the desk and the seats, above the hallway's door. */
+const aboveSeats = (): Place => {
+  const { furniture } = innWorld.rooms.lobby
+  const desk = furniture.find(({ kind }) => kind === "desk")!
+  const seats = furniture.filter(
+    ({ kind }) => kind === "settee" || kind === "armchair",
+  )
+  const top = Math.min(...seats.map(({ y }) => y))
+  return {
+    x: frontOf("lobby", "hallway").x,
+    y: Math.round((desk.y + desk.height + top) / 2),
+  }
+}
+
 /** From the front of the desk out to the hallway, whatever the guest asks. */
 export const goPastGuest = async (page: Page, playerId = "p1") => {
+  // Clear of the armchairs, as `walkTo` keeps only roughly to its way.
+  await walkTo(page, aboveSeats(), null, playerId)
   // In front of the door, the guest at the desk can hear them.
   await walkTo(page, frontOf("lobby", "hallway"), null, playerId)
   await answerIfAsked(page, playerId)
