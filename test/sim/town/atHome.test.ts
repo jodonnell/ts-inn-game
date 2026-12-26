@@ -73,6 +73,22 @@ describe("an afternoon at the inn", () => {
     )
   })
 
+  it("has nobody at the phone who has to stay where they are", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const first = begun(["ann"], seed)
+      const { patient, teller } = first.town!
+      const calls = [patient.id, teller!].map((by) => ({
+        ...{ by, what: "towels", at: timeOf(first, CONFIG) + 1 },
+      })) as unknown as GameState["phone"]["calls"]
+      let state: GameState = { ...first, phone: { ...first.phone, calls } }
+      for (let i = 0; i < 5; i += 1) {
+        state = after(state, 20)
+        expect(state.phone.rings).toBeUndefined()
+        expect(stateOf(state, innWorld)).not.toBeNull()
+      }
+    }
+  })
+
   it("ends a talk with who walks off", () => {
     const talking = after(besideThem(first, teller), 1, press)
     expect(lineOfAnn(talking)).toBeDefined()

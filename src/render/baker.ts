@@ -1,4 +1,4 @@
-import { lump } from "./bodies"
+import { lump, withBody } from "./bodies"
 import { buttons, COAT, plainClothes, softBrow } from "./clothes"
 import { brows } from "./heads"
 import type { Lodger } from "./lodgers"
@@ -45,6 +45,6 @@ export const BAKER: Lodger = {
   night: 0xd8dfe6,
   day: (skin) => [
     ...plainClothes(LINEN, 0x6f7a8c, 0xc9463c)(skin),
-    ...buttons(COAT, [0.46, 0.55, 0.64]),
+    ...withBody(buttons(COAT, [0.46, 0.55, 0.64])),
   ],
 }

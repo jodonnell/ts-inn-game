@@ -12,6 +12,7 @@ import {
   stepBread,
   stepPatient,
   withHeld,
+  withoutTheirCalls,
 } from "./home"
 import { DAY } from "./hours"
 import { comeHome, goOut, stepLeaving } from "./leaving"
@@ -121,8 +122,8 @@ const stepInside = (
   const acted = stepActs(world, was, inputs, config)
   const before = acted.state
   const wasNight = isNight(before)
-  const stepped = inn(before, acted.inputs, config)
   const town = before.town!
+  const stepped = withoutTheirCalls(inn(before, acted.inputs, config), town)
   const now = timeOf(stepped, config)
   const isThanked = town.patient.thanked && !was.town!.patient.thanked
   const isTold = was.town!.teller !== undefined && town.teller === undefined

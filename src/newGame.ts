@@ -35,6 +35,7 @@ import { needsRainOn } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { GameState } from "./sim/state"
+import { afternoonInTown } from "./sim/town/begin"
 import { nightInYard } from "./sim/yard/night"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
@@ -80,9 +81,9 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = ["garbage", "bar", "chef", "yard"]
+const SET_UP = ["garbage", "bar", "chef", "yard", "town"]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard"]
+const FOR_PLAYERS = ["yard", "town"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -100,7 +101,8 @@ const beginOn = (day: string | null) => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
- * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. That one can
+ * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. And `?event=town`
+ * is an inn with a town around it, which one goes out into at night: see sim/town/. Those can
  * be played in every build.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
@@ -143,6 +145,7 @@ const beginLater = () => {
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
     if (event === "yard") return nightInYard(innWorld, game)
+    if (event === "town") return afternoonInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }
@@ -159,6 +162,8 @@ type ShowGameOptions = Readonly<{
   container: HTMLElement
   doorCards: DoorCards
   memory: Memory
+  /** Whether it is seen now, and not something else instead. */
+  isShown?: () => boolean
 }>
 
 const showForTest = (game: Game) => {
@@ -214,6 +219,7 @@ const showGame = ({
   container,
   doorCards,
   memory,
+  isShown,
 }: ShowGameOptions) => {
   const pictures = createPictures()
   const zoom = createZoom(controls)
@@ -223,7 +229,7 @@ const showGame = ({
     getFrame: game.getFrame,
     stillHere: game.stillHere,
     getZoom: zoom.level,
-    ...{ container, doorCards },
+    ...{ container, doorCards, isShown },
     onDraw: pictures.show,
     isBellRung: (last, state) =>
       isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,
@@ -281,6 +287,85 @@ const showGame = ({
   }
 }
 
+/**
+ * The same for an inn with a town around it: both are built at once, and whichever of them
+ * the players are in is shown. `onSwap` is told each time that changes.
+ */
+const showTown = (
+  options: ShowGameOptions & Readonly<{ onSwap: () => void }>,
+) => {
+  const { game, playerId, controls, fight, container, onSwap } = options
+  const isOut = () => game.getFrame().current.yard !== undefined
+  const [innStage, streetStage] = [0, 1].map(() => {
+    const stage = document.createElement("div")
+    container.append(stage)
+    return stage
+  })
+  // The inn hears nothing of the street, and begins only once that is ready too.
+  let isReady = false
+  const indoors: Game = {
+    ...game,
+    watch: (listener) =>
+      game.watch((state) => {
+        if (!state.yard) listener(state)
+      }),
+    start() {
+      if (isReady) game.start()
+    },
+  }
+  const isShown = () => !isOut()
+  const inn = showGame({
+    ...{ ...options, game: indoors, container: innStage, isShown },
+  })
+  const street =
+    inn.playing &&
+    showYard({
+      ...{ game, playerId, controls, fight, container: streetStage },
+      forStreet: game.getFrame().current.players.map(({ id }) => id),
+    })
+  let was: boolean | null = null
+  const unwatch = game.watch(({ yard }) => {
+    const isNow = yard !== undefined
+    if (isNow === was) return
+    const isFirst = was === null
+    was = isNow
+    innStage.hidden = isNow
+    streetStage.hidden = !isNow
+    street?.setShown(isNow)
+    if (isNow) inn.quiet?.()
+    if (!isFirst) onSwap()
+  })
+  showForTest(game)
+  isReady = true
+  if (street) game.start()
+  return {
+    ...inn,
+    game,
+    get playing() {
+      return street && !isOut() ? inn.playing : null
+    },
+    get yard() {
+      return isOut() ? (street?.playing ?? null) : null
+    },
+    onOpen(isOpen: boolean) {
+      inn.onOpen(isOpen)
+      if (isOut() && game.getFrame().current.players.length === 1)
+        street?.setQuiet(isOpen)
+    },
+    quiet() {
+      inn.quiet?.()
+      street?.setQuiet(true)
+    },
+    end() {
+      unwatch()
+      inn.end()
+      street?.dispose()
+      innStage.remove()
+      streetStage.remove()
+    },
+  }
+}
+
 /** Starts the game in this window. Returns a function that ends it. */
 export const startGame = (reload = () => window.location.reload()) => {
   const poses = searchParams().get("poses")
@@ -304,7 +389,9 @@ export const startGame = (reload = () => window.location.reload()) => {
   const words = createWords(locale)
   const doorCards = words.doorCards()
   const ui = mountUi(root, { locale, playing: null, notice: null })
-  let shown: ReturnType<typeof showGame | typeof showFight> | null = null
+  let shown: ReturnType<
+    typeof showGame | typeof showFight | typeof showTown
+  > | null = null
 
   type Shown = Readonly<{
     seat: Seat
@@ -315,16 +402,22 @@ export const startGame = (reload = () => window.location.reload()) => {
     onLeave?: (() => void) | null
     menu: Omit<GameMenuOptions, "onOpen" | "music">
   }>
+  let last: Shown | null = null
   /** Shows this game, if there is one, instead of the one before. */
-  const show = ({ seat, game, notice, friend, news, onLeave, menu }: Shown) => {
+  const show = (next: Shown) => {
+    const { seat, game, notice, friend, news, onLeave, menu } = next
+    last = next
     if (game !== (shown?.game ?? null)) {
       shown?.end()
-      const showIt = game?.getFrame().current.yard ? showFight : showGame
+      const { town, yard } = game?.getFrame().current ?? {}
+      const showIt = town ? showTown : yard ? showFight : showGame
       shown =
         game &&
         showIt({
           ...{ game, playerId: PLAYERS[seat], controls, fight, gate },
           ...{ container: stage, doorCards, memory },
+          // It may already do so while it begins, and what is shown is read after that.
+          onSwap: () => last && last.game === shown?.game && show(last),
         })
     }
     if (notice?.kind === "lost") shown?.quiet?.()
@@ -346,7 +439,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
     begin: beginLater(),
-    isForTwo: searchParams().get("event") === "yard",
+    isForTwo: FOR_PLAYERS.includes(searchParams().get("event") ?? ""),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

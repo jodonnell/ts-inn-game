@@ -93,6 +93,8 @@ type Options = Readonly<{
   onDraw?: (picture: YardPicture) => void
   onHappening?: (what: Happening) => void
   stillHere?: () => void
+  /** What to get ready for before there is a fight. Without it, the one that there is. */
+  first?: Readonly<{ arena: Yard["arena"]; players: readonly string[] }>
 }>
 
 const startRenderer = (canvas: HTMLCanvasElement) => {
@@ -122,8 +124,12 @@ export const createYardView = ({
   onDraw,
   onHappening,
   stillHere = () => {},
+  first: ready,
 }: Options) => {
-  const first = getFrame().current.yard
+  const begun = getFrame().current.yard
+  const first =
+    ready ??
+    (begun && { arena: begun.arena, players: Object.keys(begun.fighters) })
   if (!first) return null
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)
@@ -139,7 +145,7 @@ export const createYardView = ({
   renderer.toneMappingExposure = EXPOSURE
 
   const arena = arenaOf(first.arena)
-  const players = Object.keys(first.fighters)
+  const { players } = first
   const surfaces = createSurfaces(stillHere)
   const scene = new Scene()
   scene.background = new Color(NIGHT)
@@ -210,7 +216,7 @@ export const createYardView = ({
   let heldUntil = 0
   let drawnAt: number | null = null
   let before = 0
-  let seed = first.seed
+  let seed = begun?.seed
   /** What the middle of the picture is, in tiles, and where the mouse is seen from it. */
   let middle: Readonly<{ x: number; z: number }> | null = null
   let mouse: ScreenPoint | null = null
@@ -294,8 +300,9 @@ export const createYardView = ({
   const drawNow = (at: number) => {
     fitWindow()
     const { previous, current, alpha } = getFrame()
-    const [was, yard] = [previous.yard, current.yard]
-    if (!was || !yard) return
+    const { yard } = current
+    if (!yard) return
+    const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
     before = at
     if (yard.seed !== seed) {
@@ -432,6 +439,7 @@ export const createYardView = ({
   let nextFrame = 0
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
+    if (!getFrame().current.yard) return
     if (onlyStep === undefined)
       goTo(quality.frame(at, `${seed}`, window.devicePixelRatio))
     drawNow(at)

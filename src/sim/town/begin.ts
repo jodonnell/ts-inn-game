@@ -8,7 +8,7 @@ import { spotInBed, bedOf } from "../beds"
 import { chance } from "../yard/chance"
 import { TOWN_CONFIG } from "./config"
 import { LOOT, MEALS, type MealId } from "./gives"
-import { seated } from "./home"
+import { seated, withoutTheirCalls } from "./home"
 import { lobbySeats } from "./places"
 import type { Town } from "./state"
 
@@ -84,7 +84,7 @@ export const afternoonInTown = (
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
   }
   return {
-    ...{ ...state, town },
+    ...withoutTheirCalls({ ...state, town }, town),
     guests: state.guests.map((guest) => {
       if (guest === hurt) return laidUp(world, atRest(guest), now)
       return guest === awake ? seated(atRest(guest), seat, now) : guest

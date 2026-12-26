@@ -148,15 +148,14 @@ export const createPocket = (
   }
   return {
     ...pocket,
-    /** Looks at the gamepads again. */
+    /** Looks at the gamepads again. The game isn't asked for anything now: it is about to go on. */
     update() {
       const down = new Set<number>()
       if (hasFocus())
         for (const pad of gamepads())
           pad?.buttons.forEach(({ pressed }, i) => pressed && down.add(i))
-      if (seen())
-        for (const [button, deed] of BUTTONS)
-          if (down.has(button) && !held.has(button)) deeds.push(deed)
+      for (const [button, deed] of BUTTONS)
+        if (down.has(button) && !held.has(button)) deeds.push(deed)
       held = down
     },
     /**

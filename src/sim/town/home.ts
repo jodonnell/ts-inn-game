@@ -56,6 +56,22 @@ export const withHeld = (
   ]
 }
 
+/** Without calls by who is held: they can't come to the phone. */
+export const withoutTheirCalls = (state: GameState, town: Town): GameState => {
+  const held = heldIn(town)
+  const { calls, rings, ...phone } = state.phone
+  const kept = calls.filter(({ by }) => !by || !held.includes(by))
+  const isTheirs = rings !== undefined && held.includes(rings.by)
+  if (kept.length === calls.length && !isTheirs) return state
+  return {
+    ...state,
+    phone: {
+      ...{ ...phone, calls: kept },
+      ...(rings && !isTheirs && { rings }),
+    },
+  }
+}
+
 /** A free seat in the lobby, by chance. */
 const freeSeat = (
   world: World,
