@@ -12,6 +12,7 @@ import { JOINTS } from "@/src/render/figures"
 import { toSpace } from "@/src/render/space"
 import { LOW_WALL_HEIGHT } from "@/src/render/walls"
 import { bigBagIdOf } from "@/src/sim/litter"
+import { minutesAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -486,19 +487,28 @@ describe("what players judge a room by", () => {
       }
     })
 
-    it("is what each machine does: nothing, running with a light on, or done with another", () => {
+    it("is how far each machine is, with one more light on for each third, and all once it is done", () => {
       const load = { sheets: 1, towels: 1 }
       for (const machine of ["washer", "dryer"] as const) {
-        const shown = (until: number | null) => {
-          const each = until === null ? null : { ...load, until }
+        const takes = CONFIG.linen[machine === "washer" ? "washes" : "dries"]
+        const now = minutesAt(withLaundry({}).step, CONFIG)
+        /** What is seen of it once it has done this share of a load. */
+        const shown = (share: number | null) => {
+          const until = Math.ceil(now + (1 - (share ?? 0)) * takes)
+          const each = share === null ? null : { ...load, until }
           show(still(withLaundry({ [machine]: each })), "ann")
           return namesWith(`${machine}: `)
         }
+        const withLights = (...colors: string[]) =>
+          ["laundry", ...colors].map((each) => `${machine}: ${each}`).sort()
         expect(shown(null)).toEqual([])
-        expect(shown(10 ** 6)).toEqual([
-          ...[`${machine}: laundry`, `${machine}: running`],
-        ])
-        expect(shown(0)).toEqual([`${machine}: done`, `${machine}: laundry`])
+        expect(shown(0)).toEqual(withLights("red"))
+        expect(shown(0.25)).toEqual(withLights("red"))
+        expect(shown(0.5)).toEqual(withLights("red", "orange"))
+        expect(shown(0.9)).toEqual(withLights("red", "orange", "yellow"))
+        expect(shown(1.1)).toEqual(
+          withLights("red", "orange", "yellow", "green"),
+        )
       }
     })
 
