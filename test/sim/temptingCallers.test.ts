@@ -30,7 +30,8 @@ describe("the man who minds everything", () => {
   it("minds each thing twice as much as others do", () => {
     const bothers = [
       [{ sawLitter: true }, stars.sawLitter],
-      [{ sawCobwebs: true, sawBrokenFloor: true }, stars.sawCobwebs * 2],
+      // Shabby is one thing.
+      [{ sawCobwebs: true, sawBrokenFloor: true }, stars.sawCobwebs],
       [{ woken: 1 }, stars.woken],
     ] as const satisfies readonly (readonly [Partial<Guest>, number])[]
     for (const [change, costs] of bothers) {

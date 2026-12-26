@@ -24,6 +24,9 @@ import {
   withPlayerAt,
 } from "./withLuggage"
 
+/** With small things counted one by one, as these guests have others to tell of. */
+const EACH = { ...CONFIG, smallThings: { perStar: 1 } }
+
 const { asksBefore, waitsFor } = CONFIG.luggage
 const LOBBY = roomAt(world, world.desk)
 const IN_ROOM = world.guestRooms[ROOM].guestDestination
@@ -268,7 +271,7 @@ describe("who doesn't", () => {
     expect(reasonsOf(owner(after), CONFIG)).toContain("carriedLuggage")
     const { luggageDown: _, ...without } = owner(after)
     void _
-    expect(happinessOf(owner(after)) - happinessOf(without)).toBe(
+    expect(happinessOf(owner(after), EACH) - happinessOf(without, EACH)).toBe(
       CONFIG.stars.carriedLuggage,
     )
     expect(CONFIG.stars.carriedLuggage).toBeLessThan(0)

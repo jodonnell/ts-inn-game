@@ -65,6 +65,8 @@ export type Evening = Readonly<{
   bought: readonly string[]
   stars: readonly number[]
   reasons: readonly string[]
+  /** The same by guest, for what each reason costs them. */
+  stays: readonly Readonly<{ stars: number; reasons: readonly string[] }>[]
   /** The rooms that could be given on that day, and how many a guest had that night. */
   rooms: number
   sleeping: number
@@ -209,6 +211,7 @@ const eveningOf = (
     ...{ after: moneyOf(state), kept: moneyOf(kept), bought },
     stars: paid.map(({ stars }) => stars),
     reasons: paid.flatMap(({ reasons }) => reasons),
+    stays: paid.map(({ stars, reasons }) => ({ stars, reasons })),
     rooms: roomsToGiveIn(inn, state, config).length,
     sleeping: sleeping.length,
     ...{ gaveUp, stalled, spent: bot.spent },

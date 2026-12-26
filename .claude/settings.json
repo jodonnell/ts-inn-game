@@ -7,5 +7,20 @@
       "Bash(npm run lint)",
       "Bash(npm run typecheck)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/scripts/cloud-start.sh",
+            "timeout": 300,
+            "statusMessage": "Getting the VM ready"
+          }
+        ]
+      }
+    ]
   }
 }
