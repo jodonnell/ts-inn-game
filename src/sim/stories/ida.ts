@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY, timeOf, todayOf } from "../clock"
 import type { Config, NamedId } from "../config"
 import { without } from "../loose"
 import { pieceOf } from "../luggage"
+import { withCost } from "../money"
 import { isTalkedTo } from "../standing"
 import type { GameState, Guest } from "../state"
 import type { World } from "../world"
@@ -169,9 +170,7 @@ const settled =
     const { did } = beatOf(state, visit)!
     const safe = keepCase(state)
     if (!did.includes("tookThing") || did.includes("gaveBack")) return safe
-    const { spent } = safe
-    const fines = (spent.fines ?? 0) + config.stories.ida.costs
-    return { ...safe, spent: { ...spent, fines } }
+    return withCost(safe, config.stories.ida.costs)
   }
 
 /** The state with her in the lobby, with the case in hand, once she has paid. */

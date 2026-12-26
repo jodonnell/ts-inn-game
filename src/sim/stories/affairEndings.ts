@@ -7,6 +7,7 @@ import { distanceSquared } from "../reach"
 import { wokenBy } from "../singing"
 import { lineSteps } from "../speech"
 import { isTalkedTo } from "../standing"
+import { withCost } from "../money"
 import type { GameState, Guest } from "../state"
 import { middleOf, roomAt, type World } from "../world"
 import { gordonIn } from "./affairBianca"
@@ -105,14 +106,8 @@ export const answerInMeeting = (
   if (line !== "gordonWantsMoney") return state
   const him = castOf(state, "gordon")
   if (!him) return state
-  const { spent } = state
   const amount = choice === "giveItBack" ? affair.pay.silence : 0
-  return {
-    ...doing(state, him, "leaves"),
-    ...(amount > 0 && {
-      spent: { ...spent, fines: (spent.fines ?? 0) + amount },
-    }),
-  }
+  return withCost(doing(state, him, "leaves"), amount)
 }
 
 /** Whom she sees in the room that she is in, with nothing shut between them. */

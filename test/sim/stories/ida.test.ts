@@ -4,6 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { deskOf } from "@/src/sim/eggs"
 import { interactionsOf } from "@/src/sim/interaction"
 import { thingIdOf } from "@/src/sim/keepsakes"
+import { moneyOf } from "@/src/sim/money"
 import { innWorld as world } from "@/src/sim/rooms"
 import { settle } from "@/src/sim/settle"
 import type { GameState } from "@/src/sim/state"
@@ -212,26 +213,25 @@ describe("the suitcase behind the wardrobe", () => {
 })
 
 describe("what Ida takes for it meanwhile", () => {
-  const evening = visit("ida-1", "idaFirst")
+  const evening = { ...visit("ida-1", "idaFirst"), takenBefore: 100 }
   const morning = playedFor(at(evening, (TODAY + 1) * DAY + 8 * HOUR), 0.2)
   const noon = (state: GameState) =>
     playedFor(
       at({ ...state, guests: [], luggage: {} }, (TODAY + 1) * DAY + 13 * HOUR),
       0.2,
     )
-  const fines = ({ spent }: GameState) => spent.fines ?? 0
+  const cost = CONFIG.stories.ida.costs
 
   it("is given back if she is asked, and else has to be bought anew", () => {
     const her = namedIn(morning, "idaFirst")!
     expect(her.toTell).toBe("idaHasCup")
     const asked = talkedTo(morning, her)
     const back = answered(asked, "askBack")
-    expect(fines(noon(back))).toBe(fines(morning))
-    const cost = CONFIG.stories.ida.costs
-    expect(fines(noon(answered(asked, "letHerKeep")))).toBe(
-      fines(morning) + cost,
+    expect(moneyOf(noon(back))).toBe(moneyOf(morning))
+    expect(moneyOf(noon(answered(asked, "letHerKeep")))).toBe(
+      moneyOf(morning) - cost,
     )
-    expect(fines(noon(morning))).toBe(fines(morning) + cost)
+    expect(moneyOf(noon(morning))).toBe(moneyOf(morning) - cost)
   })
 })
 
