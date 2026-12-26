@@ -187,6 +187,12 @@ export const HAPPINESS = {
     least: 1,
     most: 5,
   },
+  /**
+   * How many small things, which cost a star by themselves, cost no more than one star
+   * together. All that costs more counts in full.
+   */
+  // So an inn that is shabby, but well run, gets three stars
+  smallThings: { perStar: 2 },
   /** From what happiness on a guest is happy, and up to what they are unhappy. */
   // Simply a room that was ready makes them happy.
   feelings: { happyFrom: 4, unhappyTo: 2 },

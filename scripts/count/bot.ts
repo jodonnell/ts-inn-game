@@ -110,6 +110,9 @@ type Target = Readonly<{
   isUrgent?: true
 }>
 
+/** What the bot knows where to bring. What else is loose came with an event, and it leaves that. */
+const CAN_TIDY = ["litter", "bags", "linen", "towels", "cups", "trays"] as const
+
 const { counter } = inn
 const PUBLIC = Object.keys(inn.rooms).filter(
   (room) => suiteOf(inn, room) === undefined,
@@ -1076,6 +1079,7 @@ export class Bot {
         ? litterIn(inn, state, room, config)
             .filter(
               ({ id, kind }) =>
+                CAN_TIDY.some((all) => Object.hasOwn(state[all], id)) &&
                 (roomsOf(own).includes(room) || strays.has(id)) &&
                 !(isRubbish(kind) && isFull) &&
                 hasRoomFor(
@@ -1187,7 +1191,11 @@ export class Bot {
           if (Object.hasOwn(state.linen, id) || Object.hasOwn(state.towels, id))
             return false
           if (kind !== "emptyCup" && kind !== "bag" && kind !== "bigBag") {
-            return this.isOpenTo(state, thingOf(inn, id).room)
+            // Not what only an event brings, such as the numbers off the doors
+            return (
+              Object.hasOwn(state.litter, id) &&
+              this.isOpenTo(state, thingOf(inn, id).room)
+            )
           }
           return kind !== "emptyCup" || this.habits.knowsGuests
         })

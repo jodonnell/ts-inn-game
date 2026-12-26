@@ -54,7 +54,7 @@ const after = (count: number, start: GameState, begin = 0): Guest => {
 }
 
 describe("a guest around cobwebs and broken floorboards", () => {
-  it("is less happy for each of the two, once, after long enough", () => {
+  it("is less happy for the two together, once, after long enough", () => {
     const { sawCobwebs, sawBrokenFloor } = CONFIG.stars
     expect(Math.max(sawCobwebs, sawBrokenFloor)).toBeLessThan(0)
     const before = after(looks - 1, inn(reads))
@@ -62,7 +62,7 @@ describe("a guest around cobwebs and broken floorboards", () => {
     for (const count of [looks, 3 * looks]) {
       const guest = after(count, inn(reads))
       expect(happinessOf(guest)).toBe(
-        happinessOf(reads) + sawCobwebs + sawBrokenFloor,
+        happinessOf(reads) + Math.min(sawCobwebs, sawBrokenFloor),
       )
       expect(stayOf(guest)?.reasons).toEqual(["sawCobwebs", "sawBrokenFloor"])
     }

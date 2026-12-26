@@ -25,6 +25,9 @@ import {
 import { DAY, HOUR, minutesOf } from "./saturday"
 import { guestOf } from "./states"
 
+/** With small things counted one by one, as these guests have others to tell of. */
+const EACH = { ...CONFIG, smallThings: { perStar: 1 } }
+
 const HENS = "henParty"
 const hens = CONFIG.bookings.callers[HENS]
 /** The first door of the hallway, which is past nobody else's. */
@@ -109,7 +112,7 @@ describe("the night of the hen party", () => {
 
   it("costs those stars, as any song does, and once at most", () => {
     const [before, after] = [goesOut, night.at(-1)!].map((state) =>
-      happinessOf(guestOf(state, `in-${NEXT}`), CONFIG),
+      happinessOf(guestOf(state, `in-${NEXT}`), EACH),
     )
     expect(after).toBe(before + CONFIG.stars.heardSinging)
   })

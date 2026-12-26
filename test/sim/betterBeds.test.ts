@@ -134,7 +134,7 @@ describe("a guest in a better bed", () => {
 
   it("minds more: once anything bothers them, it costs another star", () => {
     const [fine, usual] = [given(second), given(third)]
-    const { expectedMore, ignored, lateWish } = CONFIG.stars
+    const { expectedMore, ignored } = CONFIG.stars
     expect(expectedMore).toBeLessThan(0)
     expect(happinessOf(fine)).toBe(happinessOf(usual))
     const bothered = { ignored: true } as const
@@ -146,7 +146,7 @@ describe("a guest in a better bed", () => {
     // Once, however much it is
     const twice = { ...bothered, lateWish: true } as const
     expect(happinessOf({ ...fine, ...twice })).toBe(
-      happinessOf(fine) + ignored + lateWish + expectedMore,
+      happinessOf({ ...usual, ...twice }) + expectedMore,
     )
     const stay = stayOf({ ...fine, ...bothered, plan: "stay" })
     expect(stay?.reasons).toEqual(["ignored", "expectedMore"])
