@@ -5,6 +5,7 @@
  *   npm run in-turn -- node scripts/count/run.mjs evenings nothing,rooms 1-6
  *   npm run in-turn -- node scripts/count/run.mjs worth basket,doormat 1-6 --with=repair
  *   npm run in-turn -- node scripts/count/run.mjs events bat,train 1-4 --players=2
+ *   npm run in-turn -- node scripts/count/run.mjs kitchen none,juice 1-3 --rooms=5
  *   npm run in-turn -- node scripts/count/run.mjs chef 2-6 1-4 --wings=1
  *   npm run in-turn -- node scripts/count/run.mjs saturday 3
  *

@@ -2359,6 +2359,39 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.7) Raw eggs fry low, ready ones sizzle higher from that moment on, and burnt ones hardly do. The toaster is heard in the
   lobby too, the pan only a little. Default: so.
 
+## The menu
+
+What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while nobody could be asked.
+
+- It is a page of its own in the shop, "The menu", beside "For you" and "For the inn", there from the evening on which the
+  kitchen is bought. What is bought is made there the next day. Default: so.
+- Two of the seven are tools, more trays and the heat lamp, as much of what goes wrong with many orders is too few trays and
+  food that gets cold. Default: so.
+- Supper is ordered in the afternoon by who is in their room then, not on the phone or at the desk: a slip is on the wall,
+  and that is all. Should they come to the desk for it? Default: no.
+- A guest has one order at a time, so who still waits for their breakfast orders no supper. Default: so.
+- Who eats out in the evening orders none if it would come after they leave, and nor does who checks out. Default: so.
+- An order that never comes counts as before, and no more with supper: once for a stay, however many. Default: so.
+- Juice is cold, and so is a sandwich, and neither gets worse by standing. Beside something hot, that has to be hot.
+  Default: so.
+- Soup is four bowls. Once it is done it stays good in its pot, also overnight. Default: so.
+- Bacon goes in only beside eggs that have been on for a while, for the two to be done together, and there is none alone.
+  Default: so.
+- The sandwich is made on the tray, and nothing can be taken out of it again but all of it, in the trash can. Default: so.
+- Pancakes and soup burn like eggs, each in a pan or pot of its own that is carried to the trash can. Default: so.
+- A lamp on the counter gets a tray no hotter: it goes on cooling from there once it is taken. Default: so.
+- At night a hungry guest eats toast and eggs only, as before. Should they find the soup? Default: no.
+- The kitchen is a tile deeper to the front. A room of a saved game that is open there loses nothing by it. Default: so.
+- In the tree, what comes later can be looked at with the mouse or a finger. The arrow keys only go to what can be bought.
+  Should they stop there too? Default: no.
+- Five tastes go by personality, and no guest of a story has one of their own. Should Dot or the Ostranders always want the
+  same? Default: no, until their lines speak of it.
+- By the count a meal doesn't pay for itself in 3 to 5 days for a bot who plays alone, but in some 10 or more, as it serves only
+  a third of the orders well. Who serves nearly all of them has the price back in 3 to 5. Should they cost less? Default: no.
+- On the tree the full breakfast is "With bacon" and the juice "Juice", for the letters to be large enough in a small window. Under
+  it they have their whole names. Default: so.
+- Who has ordered supper stays in their room for it, and only then goes down to the bar. Default: so.
+
 ## The chef
 
 - He is Auguste, proud and quick to take offence, for $40 a day whether anybody orders or not. By the count that is what he
@@ -2366,15 +2399,21 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - He never leaves the kitchen but to come and go. Players carry breakfast up and bring used trays back to the sink. Default: so.
 - He stays while a tray is still out, at noon at the latest, and sits on his stool then. His coffee comes only once all orders
   are over. Default: so.
-- There are still three trays, and each is away for an hour or more. With many orders he waits for them, more than for
-  the cooker. Should he bring some of his own, or the shop sell more? Default: no.
-- Players can't put a tray down on the counter in front of him themselves, only pick up what is there. Default: so.
+- There are three trays, and each is away for an hour or more. With many orders he waits for them, more than for the
+  cooker. Two more can be bought for the kitchen: see "The menu". Default: he brings none of his own.
+- With toast and eggs only he brings in about what he costs, and less behind the passage. With all breakfasts on the menu it is
+  two or three times that. Should he cost more then? Default: $40 all the same.
+- He makes all of the breakfast menu, but no supper, as he is home by then. Should he stay for it, for more? Default: no.
+- Players can't put a tray down on the pass in front of him themselves, only pick up what is there, unless the heat lamp hangs
+  over it. Default: so.
 - What he has made that nobody wants any more he eats himself, before it burns. A player's eggs that nobody ordered he leaves
   alone. Default: so.
 - He never burns anything. A moment of drama over a pan of his own was left out, as it would cost players time.
-- The counter and the stool stand along the front wall of the kitchen. Who stood there in an older save is put beside them.
-- Another plan (`claude/menu`) makes the kitchen a tile deeper, with a counter along that wall too. Only `rooms.ts` says where
-  the pass and the stool are, so they can move, or a part of that counter can be the pass.
+- The pass is the middle of the counter along the front wall, with room for three trays. The heat lamp hangs over it once it is
+  bought, and he makes breakfasts an hour earlier then. While the pass is full he waits with the next one in his hands.
+  Default: so.
+- His board is on a cupboard of its own left of the door, and his stool right of it, by the cooker. Who stood there in an older save is put
+  beside them.
 
 ## The bar
 

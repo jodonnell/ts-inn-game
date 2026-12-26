@@ -10,6 +10,7 @@ import {
   wayToDesk,
 } from "../beds"
 import { PROOFS } from "../claims"
+import { coursesOf, FILLINGS } from "../recipes"
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import { CONFIG, type Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
@@ -35,6 +36,7 @@ import type {
   Breakfast,
   Course,
   Dish,
+  Filling,
   Drink,
   Doing,
   Errand,
@@ -106,6 +108,12 @@ const isDish: Is<Dish> = (data): data is Dish =>
   data === "both" ||
   isCourse(data) ||
   (setOf(isCourse)(data) && data.length > 0)
+const isFilling = (data: unknown): data is Filling =>
+  FILLINGS.some((each) => each === data)
+/** What is in a sandwich, which is never nothing. */
+export const isSandwich: Is<readonly Filling[]> = (
+  data,
+): data is readonly Filling[] => setOf(isFilling)(data) && data.length > 0
 const isMeal = keyOf<Meal>({
   ...{ good: 0, burnt: 0, late: 0, cold: 0, none: 0 },
 })
@@ -403,10 +411,15 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       ),
     ),
     breakfast: maybe(
-      recordOf<Breakfast>({
-        what: isDish,
-        by: isMinute,
-      }),
+      where(
+        recordOf<Breakfast>({
+          what: isDish,
+          fillings: maybe(isSandwich),
+          by: isMinute,
+        }),
+        ({ what, fillings }) =>
+          coursesOf(what).includes("sandwich") === (fillings !== undefined),
+      ),
     ),
     ate: maybe(
       recordOf<NonNullable<Guest["ate"]>>({

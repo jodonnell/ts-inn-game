@@ -404,6 +404,7 @@ export const settle = (
         case "giveCoffee":
         case "leaveCoffee":
         case "cook":
+        case "turn":
         case "plate":
         case "takeTray":
         case "returnTray":
@@ -418,6 +419,11 @@ export const settle = (
         case "panFull":
         case "noPan":
         case "noTrays":
+        case "fill":
+        case "trayFirst":
+        case "keepWarm":
+        case "lampFull":
+        case "isInAlready":
         case "keyInHand":
         case "serveBreakfast":
         case "notOrdered":

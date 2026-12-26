@@ -39,12 +39,21 @@ import { Team } from "./team"
 /** Who plays, by the ids that they have in the game, so that it opens there. */
 export const seatsFor = (players: 1 | 2) =>
   players === 1 ? [SEATS[1]] : [SEATS[1], SEATS[2]]
+/** Who plays alone. */
+export const ME = SEATS[1]
 
 /*
  * Whole games, from the first morning to the evening of a day, by the rules alone: the bots
  * play, and nothing in the state is set by hand.
  */
 
+/** Who has all in view and does it at once, quicker than people do: earlier counts are by them. */
+export const DECENT: Habits = {
+  ...{ notices: 1.5, reacts: 0.25, thinks: 0.6, runs: true, bothers: 100 },
+  ...{ makesUp: true, forgetsDoors: 5, knowsGuests: true },
+  ...{ chores: ["fire", "web", "board"], listens: 100, helps: true },
+  cooks: true,
+}
 /** Who has the inn in view, does what is next soon after, and leaves little lying. */
 export const CAREFUL: Habits = {
   ...{ notices: 4, reacts: 0.4, thinks: 2.5, runs: true, bothers: 40 },
@@ -67,6 +76,7 @@ export const SLOPPY: Habits = {
   cooks: true,
 }
 export const PLAYERS = {
+  decent: DECENT,
   ...{ careful: CAREFUL, usual: USUAL, sloppy: SLOPPY },
 } as const
 export type PlayerKind = keyof typeof PLAYERS
@@ -152,6 +162,8 @@ export type Day = Readonly<{
   stalled: number
   tally: Tally
   meals: Meals
+  /** What guests ate that day, by the prices of it. */
+  food: number
 }>
 
 /** Whether sheets or towels wait in a machine for somebody, and a free room for them. */
@@ -217,7 +229,7 @@ export const playDay = (
   night = LONGEST_NIGHT,
 ): Day => {
   let [state, before] = [begun, begun]
-  let stalled = 0
+  let [stalled, food] = [0, 0]
   const meals: Partial<Record<Meal, number>> = {}
   const tallier = new Tallier(config)
   const dayFrom = timeOf(begun, config) + night
@@ -236,6 +248,7 @@ export const playDay = (
       if (!last?.breakfast || guest.breakfast) continue
       const meal = mealOf(last, guest)
       meals[meal] = (meals[meal] ?? 0) + 1
+      food += (guest.ate?.costs ?? 0) - (last.ate?.costs ?? 0)
     }
     state = next
     if (
@@ -250,7 +263,7 @@ export const playDay = (
   }
   const inn = worldOf(innWorld, state)
   const tally = tallier.sumUp(inn, state, todayOf(before, config))
-  return { state, before, bots, stalled, meals, tally }
+  return { state, before, bots, stalled, meals, food, tally }
 }
 
 type Buys = (

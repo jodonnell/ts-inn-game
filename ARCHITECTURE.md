@@ -109,7 +109,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
-  never saved, and leaves the saved one as it is. An event about somebody who checks out has its `tryOut` see to that
+  never saved, and leaves the saved one as it is. `?event=menu`, `menu-supper` and `menu-shop` begin in the same way with a
+  kitchen that makes everything, at breakfast or before supper, or with the money to buy all that in the evening
+  (`tryMenu.ts`). An event about somebody who checks out has its `tryOut` see to that
   there is one (`leavingToday.ts`).
 - **A game can begin on the second day**, for who has played the first often enough. `secondDay` in `secondDay.ts` puts the
   inn together as two decent players usually leave it on Friday evening, from the new game that `createGame` makes, and
@@ -999,11 +1001,21 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
 
 - **Orders** (`breakfast.ts`): who falls asleep in the evening may want `breakfast` by a time, drawn from the step they fall
   asleep in. They are up before that, and stay in their room until they have it or give up on it.
-- **Cooking** (`cooking.ts`): the state has only the step in which toast or eggs were begun, and how far they are follows
-  from the clock.
+  Once there is something for it on the menu, who is in their room in the afternoon may order supper for that evening. It is
+  kept in the same field and goes the same way.
+- **The recipes** (`config/recipes.ts`) are one table of all that is made there: at which piece, how it begins (by a tap, by
+  holding E, or by what is put in), its steps with how long each takes and when it burns, for how many trays it is enough,
+  what it costs and who loves it. Nothing asks for a meal by its name, but what draws it. A new one is a row there, a
+  picture on the tray and on a slip (`dishDrawings.ts`), and what is seen as it is made.
+- **The menu** (`config/menu.ts`, `menu.ts`): what is bought for the kitchen, on a tree of its own in the evening's shop. The
+  state has as of which day each is there (`kitchen.menu`), which is missing in kitchens that have none.
+  Each says how many more guests order with it.
+- **Cooking** (`cooking.ts`): the state has only the step in which something was begun, or its next step (`stage`), and how
+  far it is follows from the clock.
 - **Trays** are loose things (`trays`), with what is on them and since when, which tells whether it is hot. Only those off
-  their shelf are in the state. All others are on it: there are always as many as `CONFIG.breakfast.trays` in all, so none
-  can be lost or doubled.
+  their shelf are in the state. All others are on it: there are always as many as `CONFIG.breakfast.trays` in all, or
+  two more once they are bought, so none can be lost or doubled. One on the pass under the lamp (`warmer.ts`) lies on a floor as any
+  does, with the step since which it gets no colder (`warm`).
 - **Serving** (`serving.ts`): a breakfast is as good as the worst of it. The guest keeps what it was like for their stars,
   and what it costs for their bill (`ate`).
 - **Washing up** (`washingUp.ts`): a tray is among the `eaten` until the guest has finished, then lies used by their door, then
@@ -1015,7 +1027,8 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
   noon at the latest. What he does next is worked out from the state in each step while he is there (`chefTaskOf`), from what
   is ordered and what is on the cooker, the pass and in anybody's hands, so that he and players share all of it. Whatever
   he does goes by the rules for players, with his id in place of theirs. He knows the recipes only by their table
-  (`config/recipes.ts`), so a new one needs nothing here.
+  (`config/recipes.ts`): what it is made on, its steps, and what it goes in beside. So a new one for breakfast needs
+  nothing here. Supper he leaves to players.
 - **The pass** (`pass.ts`) is the counter that he puts trays on when they are ready, each with a card of the room it is for
   (`for` on the tray). Whatever needs a piece of the kitchen asks for it by its kind.
 - `?event=chef` begins a game as he comes in, with breakfast ordered (`chefMorning.ts`).

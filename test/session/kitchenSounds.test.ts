@@ -69,6 +69,25 @@ describe("the sounds of the kitchen", () => {
     expect([loops.frying, loops.sizzle]).toEqual([0, 0])
   })
 
+  it("has a pancake sizzle on each side once that is done", () => {
+    const [first, second] = CONFIG.recipes.pancakes.steps
+    const after = (minutes: number, side: number) =>
+      heardIn([
+        at(START + stepsIn(minutes, CONFIG), {
+          kitchen: {
+            ...{ opensOn: 0, pancakes: START },
+            stage: { pancakes: side },
+          },
+        }),
+      ]).loops
+    for (const [side, { takes }] of [first, second].entries()) {
+      expect(after(takes / 2, side)).toMatchObject({ sizzle: 0 })
+      expect(after(takes / 2, side).frying).toBeGreaterThan(0.5)
+      expect(after(takes + 1, side)).toMatchObject({ frying: 0 })
+      expect(after(takes + 1, side).sizzle).toBeGreaterThan(0.5)
+    }
+  })
+
   it("has the chef chop, near him only, and only while he does", () => {
     const { x, y } = KITCHEN
     const chopping = (id: string, place?: Place) => {

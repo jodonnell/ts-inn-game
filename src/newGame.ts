@@ -23,6 +23,7 @@ import { CONFIG } from "./sim/config"
 import { chefMorning } from "./sim/chefMorning"
 import { garbageMorning } from "./sim/garbageMorning"
 import { laterDay } from "./sim/laterDay"
+import { MENU_TRIALS, tryMenu } from "./sim/tryMenu"
 import { LATER_EVENTS } from "./sim/laterEvents"
 import { namesOf } from "./sim/pickEvents"
 import { STORY_NAMES } from "./sim/stories/tryOut"
@@ -91,6 +92,7 @@ const beginOn = (day: string | null) => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
+ * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
  * are counted from Friday, which is 0. Nobody can begin on a later one without an event.
@@ -99,7 +101,12 @@ const beginLater = () => {
   const event = searchParams().get("event")
   if (import.meta.env.MODE === "production") return undefined
   if (!event) return beginOn(searchParams().get("day"))
-  const names = [...namesOf(LATER_EVENTS), ...STORY_NAMES, ...SET_UP]
+  const names = [
+    ...namesOf(LATER_EVENTS),
+    ...STORY_NAMES,
+    ...MENU_TRIALS,
+    ...SET_UP,
+  ]
   if (!names.includes(event)) {
     console.warn(
       `There is no event ${event}, but there are: ${names.join(", ")}`,
@@ -120,6 +127,8 @@ const beginLater = () => {
   return (players: readonly string[]) => {
     const game = { seed: newSeed(), players }
     const from = asked && isDay ? day : undefined
+    const trial = MENU_TRIALS.find((each) => each === event)
+    if (trial) return tryMenu(innWorld, game, trial)
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })

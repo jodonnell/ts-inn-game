@@ -25,7 +25,7 @@ import { ACROSS, PATTERNS, type Pattern } from "./patterns"
  */
 
 /** A spot on the floor: x goes east and z south. */
-type Spot = Readonly<{ x: number; z: number }>
+export type Spot = Readonly<{ x: number; z: number }>
 
 /** What a block covers of the floor, from its north-west corner. */
 export type Area = Spot & Readonly<{ width: number; depth: number }>

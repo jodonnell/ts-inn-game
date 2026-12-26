@@ -19,6 +19,7 @@ import {
 } from "./games"
 import { printDays } from "./days"
 import { playEvent, printEvents, type EventSpec } from "./events"
+import { menuOf, playKitchen, type KitchenDay } from "./kitchen"
 import { printSaturday } from "./saturday"
 
 /*
@@ -30,8 +31,10 @@ import { printSaturday } from "./saturday"
  *                              the first evening it can be on
  *   events [names] [seeds]     what each event of later days costs, on a day with nothing
  *                              else against the same day without it
+ *   kitchen [menus] [seeds]    what a kitchen comes to a day, for menus such as juice+pancakes,
+ *                              or none, with --rooms=5,10. More than 5 need --wings=1 or 2
  *   chef [orders] [seeds]      what the chef brings in on a day, by how many breakfasts are
- *                              ordered, as "2-6": see chef.ts
+ *                              ordered, as "2-6", with --menu=juice+trays: see chef.ts
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -52,7 +55,7 @@ import { printSaturday } from "./saturday"
  *   --credit=40         and is so much higher for each wing and for the kitchen
  *   --per-room=10       and for each room that can be let. There are no such rules: the count
  *                       puts it right each morning, see Bank in games.ts
- *   --wings=2           with so many wings open, of 5 rooms each: only for `chef`
+ *   --wings=2           with so many wings open, of 5 rooms each: for `chef` and `kitchen`
  *   --json=file         all that was counted, besides
  *   --at-once=4         so many games side by side, each in a process of its own: only on a
  *                       computer that nobody else works on
@@ -426,6 +429,38 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
     { length: (to ?? from) - from + 1 },
     (_, i) => from + i,
   )
+  if (what === "kitchen") {
+    const heads = ["orders", "good", "bad", "never", "food $", "taken $"]
+    const more = ["stars", "sleep", "gaveUp", "cooks s", "idle s"]
+    console.log(
+      pad("a day, with", 48) +
+        [...heads, ...more].map((each) => pad(each)).join(""),
+    )
+    const [player = "careful"] = flag("player") as PlayerKind[]
+    for (const rooms of (flag("rooms")[0] ?? "5").split(",").map(Number))
+      for (const menu of (which ?? "none").split(",")) {
+        const days = all.flatMap((seed) =>
+          playKitchen(PLAYERS[player], { seed, rooms, menu }),
+        )
+        const of = (value: (day: KitchenDay) => number, digits = 1) =>
+          pad(mean(days.map(value)).toFixed(digits))
+        console.log(
+          pad(`${rooms} rooms, ${menu}`, 48) +
+            of(({ meals }) => eatenOf(meals) + (meals.none ?? 0)) +
+            of(({ meals }) => meals.good ?? 0) +
+            of(({ meals }) => eatenOf(meals) - (meals.good ?? 0)) +
+            of(({ meals }) => meals.none ?? 0) +
+            of(({ food }) => food, 0) +
+            of(({ taken }) => taken, 0) +
+            of(({ stars }) => stars, 2) +
+            of(({ sleeping }) => sleeping) +
+            of(({ gaveUp }) => gaveUp) +
+            of(({ cooks }) => cooks, 0) +
+            of(({ idle }) => idle, 0),
+        )
+      }
+    return
+  }
   const kinds = (Object.keys(PLAYERS) as PlayerKind[]).filter(
     (each) => flag("player").length === 0 || flag("player").includes(each),
   )
@@ -435,7 +470,7 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
       { length: (most ?? least) - least + 1 },
       (_, i) => least + i,
     )
-    return printChef(kinds, counts, all)
+    return printChef(kinds, counts, all, menuOf(flag("menu")[0] ?? "none"))
   }
   const [until = "5"] = flag("until")
   const lastDay = Number(until)

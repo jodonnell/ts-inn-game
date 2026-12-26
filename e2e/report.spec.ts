@@ -129,6 +129,13 @@ const FULLEST_SHOP: GameState = {
   spent: { ...SAVED.spent, mortgage: TAKEN },
 }
 
+/** The same with a kitchen, for which there are the menu, the chef and the bar to buy besides. */
+const WITH_KITCHEN: GameState = {
+  ...FULLEST_SHOP,
+  innOwns: [...FULLEST_SHOP.innOwns, "kitchen"],
+  kitchen: { opensOn: 0, menu: { juice: 0, soup: 0, trays: 0 } },
+}
+
 /** The same with all wood and no metal, so that some of it can be sold. */
 const WITH_WOOD: GameState = {
   ...FULLEST_SHOP,
@@ -276,10 +283,10 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es", FULLEST_SHOP)
     await canClose(page)
-    const expectAllInView = async () => {
+    const expectAllInView = async (shelves = 4) => {
       const buttons = await report(page).getByRole("button").all()
       const tabs = await report(page).getByRole("tab").all()
-      expect(tabs.length).toBe(4)
+      expect(tabs.length).toBe(shelves)
       for (const box of [...buttons, ...tabs]) {
         const { x, y, ...size } = (await box.boundingBox())!
         expect(x).toBeGreaterThanOrEqual(8)
@@ -290,7 +297,7 @@ for (const [width, height] of [
       await expectThingsApart(page)
       expect(await smallestIn(page)).toBeGreaterThanOrEqual(10)
     }
-    const all = await onEachPage(page, expectAllInView)
+    const all = await onEachPage(page, () => expectAllInView())
     for (const each of [
       ...["Zapatillas de correr", "Cafetera más grande"],
       ...["Sally, jornada completa", "Café para Sally"],
@@ -299,13 +306,22 @@ for (const [width, height] of [
       expect(all).toContain(each)
     await openSaved(page, "&locale=es", WITH_WOOD)
     await canClose(page)
-    const withWood = await onEachPage(page, expectAllInView)
+    const withWood = await onEachPage(page, () => expectAllInView())
     expect(withWood).toContain("Vender madera y metal")
     // What is missing takes more room in English.
     await openSaved(page, "&locale=en", FULLEST_SHOP)
     await canClose(page)
-    const inEnglish = await onEachPage(page, expectAllInView)
+    const inEnglish = await onEachPage(page, () => expectAllInView())
     expect(inEnglish).toContain("Repair Room 4")
+    for (const [locale, wares] of [
+      ["es", ["Tortitas", "Sándwiches", "Lámpara", "Auguste", "bar"]],
+      ["en", ["Pancakes", "Sandwiches", "Heat lamp", "Auguste", "bar"]],
+    ] as const) {
+      await openSaved(page, `&locale=${locale}`, WITH_KITCHEN)
+      await canClose(page)
+      const withKitchen = await onEachPage(page, () => expectAllInView(5))
+      for (const ware of wares) expect(withKitchen).toContain(ware)
+    }
   })
 }
 

@@ -37,9 +37,12 @@ export type ServeTap =
   /** or nothing, as that isn't what they want. */
   | Readonly<{ kind: "notOrdered"; guest: string }>
 
-/** Whether all that somebody wants is on a tray. */
-export const isOrderOn = ({ what }: Breakfast, tray: Tray): boolean =>
-  coursesOf(what).every((course) => tray[course] !== undefined)
+/** Whether all that somebody wants is on a tray, with just what they want in a sandwich. */
+export const isOrderOn = ({ what, fillings }: Breakfast, tray: Tray): boolean =>
+  coursesOf(what).every((course) => tray[course] !== undefined) &&
+  (!fillings ||
+    (fillings.length === tray.fillings?.length &&
+      fillings.every((each) => tray.fillings?.includes(each))))
 
 /** Who waits for breakfast in a room, and could be handed it. */
 export const waitingIn = (
@@ -104,7 +107,10 @@ const mealOn = (
 ): Exclude<Meal, "none"> => {
   if (coursesOf(what).some((course) => tray[course] === "burnt")) return "burnt"
   if (timeOf(state, config) > by) return "late"
-  return isHot(tray, state.step, config) ? "good" : "cold"
+  const isHadHot = coursesOf(what).some(
+    (course) => config.recipes[course].isHot,
+  )
+  return !isHadHot || isHot(tray, state.step, config) ? "good" : "cold"
 }
 
 /** Somebody with their breakfast, who says what they think of it, unless they are upset. */
