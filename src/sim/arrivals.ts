@@ -50,7 +50,7 @@ export const HOPEFUL = {
 /** The id of a new guest, by how many had come once they did. */
 export const newGuestId = (came: number) => `guest-${came}`
 
-/** When so many come on a day, in order, each at least so long after the one before. */
+/** When so many come on a day, in order, each at least so long after the one before, if it can be. */
 export const drawTimes = (
   day: number,
   count: number,
@@ -58,15 +58,19 @@ export const drawTimes = (
   drawnBefore: number,
 ): Readonly<{ due: readonly number[]; random: number }> => {
   let random = drawnBefore
+  const lasts = comes.to - comes.from
+  // Closer together if there wouldn't be time for so many
+  const isTooLong = (count - 1) * apart >= lasts
+  const gap = isTooLong ? Math.floor(lasts / count) : apart
   // As if none had to be apart, and then each as much later as makes them so
-  const left = { ...comes, to: comes.to - (count - 1) * apart }
+  const left = { ...comes, to: comes.to - (count - 1) * gap }
   const due = Array.from({ length: count }, () => {
     const drawn = numberIn(left, random)
     random = drawn.random
     return day * MINUTES_PER_DAY + drawn.value
   })
     .toSorted((one, other) => one - other)
-    .map((time, before) => time + before * apart)
+    .map((time, before) => time + before * gap)
   return { due, random }
 }
 
