@@ -127,6 +127,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ...{ key: isGuestRoom, hook: isGuestRoom, told: maybe(isId) },
       }),
     ),
+    noVacancy: maybe(isTrue),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),

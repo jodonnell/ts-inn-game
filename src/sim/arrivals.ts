@@ -27,6 +27,7 @@ import { AS_REVIEWER } from "./reviewer"
 import type { Arrivals, Bookings, GameState, Guest, Troubles } from "./state"
 import { insideFrontDoor } from "./ways"
 import { hasUpgrade } from "./upgrades"
+import { saysVacancy } from "./vacancy"
 import type { Place, World } from "./world"
 
 /*
@@ -36,7 +37,8 @@ import type { Place, World } from "./world"
  * be given and is free by its evening, and at times one more. What they are like is drawn
  * as they come. A room that somebody has booked for that day isn't for them, and who has
  * comes besides them: see bookings.ts. A room that is reserved on that day is for none of them, and who comes for
- * it comes besides: see reservation.ts.
+ * it comes besides: see reservation.ts. While the sign out front is off, whoever is due
+ * goes by instead: see vacancy.ts.
  */
 
 /** Somebody who hopes for a room, before anything has come of it. */
@@ -85,7 +87,7 @@ type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
   | ("stormIn" | "troubles")
-  | ("luggage" | "bookings" | "troubles")
+  | ("luggage" | "bookings" | "troubles" | "noVacancy")
 > &
   Givable
 
@@ -328,6 +330,12 @@ export const stepArrivals = (
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
     return { guests, luggage, troubles, ...planned }
+  if (!saysVacancy(state))
+    return stepArrivals(
+      world,
+      { ...state, ...planned, arrivals: { ...arrivals, due } },
+      config,
+    )
   const { guest, random } = newcomer(
     world.wayOut,
     { ...state, ...planned },

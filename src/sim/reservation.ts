@@ -5,15 +5,16 @@ import { isTaken } from "./freeRooms"
 import { roomsToGiveIn } from "./openRooms"
 import { randomBelow } from "./random"
 import type { GameState, Guest } from "./state"
+import { saysVacancy } from "./vacancy"
 import type { World } from "./world"
 
 /*
  * A room that somebody has reserved, on some later days: see laterEvents.ts. Nobody else is
  * offered it or gets its key: see reserved.ts. In the afternoon somebody comes who offers
- * more for that room, for a night. A player can sell it to them, or say that it is
- * reserved, and then they go. Whoever has reserved it comes later, for some nights. If it
- * is sold, they are offered another, which they mind, or go. The reservation is over once
- * they have a room, or are gone.
+ * more for that room, for a night, unless the sign out front is off. A player can sell it
+ * to them, or say that it is reserved, and then they go. Whoever has reserved it comes
+ * later, for some nights. If it is sold, they are offered another, which they mind, or go.
+ * The reservation is over once they have a room, or are gone.
  */
 
 /**
@@ -125,7 +126,7 @@ export const stepReservation = (
   const timeOfDay = (minute: number) => troubles.day * MINUTES_PER_DAY + minute
   const isNow = (minute: number) =>
     now >= timeOfDay(minute) && before < timeOfDay(minute)
-  if (isNow(bidsAt))
+  if (isNow(bidsAt) && saysVacancy(state))
     return { ...as, ...withSomebody(world, state, { bids: room }, 1, config) }
   if (isNow(comesAt)) {
     const comesFor = { reserves: room }
