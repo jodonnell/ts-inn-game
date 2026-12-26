@@ -30,10 +30,13 @@ import {
 } from "./feelings"
 import { fillCup } from "./holding"
 import {
+  chop,
   dusterAt,
   feedAt,
   feedFire,
+  fry,
   hammerAt,
+  knifeAt,
   makeBed,
   mopAt,
   plunge,
@@ -52,6 +55,7 @@ import {
 import { stand, type Moment } from "./limbs"
 import {
   chant,
+  onStool,
   readInSeat,
   sitBack,
   sitIn,
@@ -82,6 +86,8 @@ const POSES = {
     makeBed,
     refill,
   },
+  // Of the chef
+  ...{ chop, fry, onStool },
   // Of Sally, who is old and smokes
   ...{ stoop, smoke },
   // Of guests at the coffee machine
@@ -133,6 +139,7 @@ const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   feedFire: feedAt,
   sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
   repair: (moment) => ({ kind: "hammer", ...hammerAt(moment) }),
+  chop: (moment) => ({ kind: "knife", ...knifeAt(moment) }),
   smash: (moment) => ({ kind: "sledge", ...sledgeAt(moment) }),
 }
 

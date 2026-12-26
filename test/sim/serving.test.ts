@@ -27,7 +27,7 @@ import { PRESS, HOLD, withGuest } from "./states"
  * Breakfast on its way to who has ordered it: see serving.ts.
  */
 
-const { breakfast, stars, roomPrices } = CONFIG
+const { breakfast, recipes, stars, roomPrices } = CONFIG
 const ROOM = "room-2"
 const BY = MORNING * DAY + 8 * HOUR
 const NOW = BY - 20
@@ -126,7 +126,7 @@ describe("a tray", () => {
 
   it("is hot for a while from when the first thing is put on it", () => {
     const start = inKitchen({ ann: by("toaster") })
-    const cooked = stepsIn(breakfast.cooks.toast.takes, CONFIG)
+    const cooked = stepsIn(recipes.toast.steps[0].takes, CONFIG)
     const kitchen = { opensOn: 1, toast: start.step - cooked }
     const plated = press({ ...start, kitchen, trays: held })
     const tray = plated.trays[HOT]
@@ -167,7 +167,7 @@ describe("serving breakfast", () => {
     expect(starsFor(guest)).toBe(stars.goodBreakfast)
     expect(stars.goodBreakfast).toBeGreaterThan(0)
     expect(guest.says?.line).toBe("lovesBreakfast")
-    const { toast, eggs } = breakfast.prices
+    const [toast, eggs] = [recipes.toast.price, recipes.eggs.price]
     expect(guest.ate?.costs).toBe(toast + eggs)
     // At the stars that they give for it
     const nights = (guest.checksOut - guest.cameOn) * roomPrices[ROOM]
@@ -190,7 +190,7 @@ describe("serving breakfast", () => {
     expect(starsFor(guest)).toBe(stars[reason])
     expect(stars[reason]).toBeLessThan(0)
     // They pay for it all the same.
-    expect(guest.ate?.costs).toBe(breakfast.prices.toast)
+    expect(guest.ate?.costs).toBe(recipes.toast.price)
   })
 
   it("adds up over several mornings, but each of these counts once", () => {
@@ -198,7 +198,7 @@ describe("serving breakfast", () => {
     const again = eaten(
       serving("toast", TOAST, { change: { ate: first.ate! } }),
     )
-    expect(again.ate?.costs).toBe(2 * breakfast.prices.toast)
+    expect(again.ate?.costs).toBe(2 * recipes.toast.price)
     expect(starsFor(again)).toBe(stars.goodBreakfast)
   })
 
@@ -236,7 +236,7 @@ describe("serving breakfast", () => {
   it("is done once by two who bring it at the same moment", () => {
     const start = serving("toast", TOAST, { ids: ["ann", "bob"] })
     const after = step(step(start, { ann: PRESS, bob: PRESS }))
-    expect(eaterIn(after).ate?.costs).toBe(breakfast.prices.toast)
+    expect(eaterIn(after).ate?.costs).toBe(recipes.toast.price)
     expect(
       Object.values(after.trays).filter(({ kind }) => kind === "carried"),
     ).toHaveLength(1)
@@ -293,7 +293,7 @@ describe("where a tray goes", () => {
     }
     const shelf = { kind: "trays", id: KITCHEN }
     expect(goals(inside)).toEqual({ goals: [shelf], door: null })
-    const eggs = inside.step - stepsIn(breakfast.cooks.eggs.takes, CONFIG)
+    const eggs = inside.step - stepsIn(recipes.eggs.steps[0].takes, CONFIG)
     const ready = { ...inside, kitchen: { opensOn: 1, eggs } }
     expect(goals(ready).goals).toEqual([{ kind: "cooker", id: KITCHEN }])
   })

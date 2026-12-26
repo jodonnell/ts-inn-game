@@ -2357,6 +2357,23 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.7) Raw eggs fry low, ready ones sizzle higher from that moment on, and burnt ones hardly do. The toaster is heard in the
   lobby too, the pan only a little. Default: so.
 
+## The chef
+
+- He is Auguste, proud and quick to take offence, for $40 a day whether anybody orders or not. By the count that is what he
+  brings in with four breakfasts ordered: see "The chef" in `docs/money-count.md`. Default: so.
+- He never leaves the kitchen but to come and go. Players carry breakfast up and bring used trays back to the sink. Default: so.
+- He stays while a tray is still out, at noon at the latest, and sits on his stool then. His coffee comes only once all orders
+  are over. Default: so.
+- There are still three trays, and each is away for an hour or more. With many orders he waits for them, more than for
+  the cooker. Should he bring some of his own, or the shop sell more? Default: no.
+- Players can't put a tray down on the counter in front of him themselves, only pick up what is there. Default: so.
+- What he has made that nobody wants any more he eats himself, before it burns. A player's eggs that nobody ordered he leaves
+  alone. Default: so.
+- He never burns anything. A moment of drama over a pan of his own was left out, as it would cost players time.
+- The counter and the stool stand along the front wall of the kitchen. Who stood there in an older save is put beside them.
+- Another plan (`claude/menu`) makes the kitchen a tile deeper, with a counter along that wall too. Only `rooms.ts` says where
+  the pass and the stool are, so they can move, or a part of that counter can be the pass.
+
 ## Animals of later days
 
 - (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day
@@ -2877,6 +2894,17 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   isn't enough in the first cellar for more. The storm's rooms are still repaired first.
 - (4.1) When does the other door come into view? Default: with half of the pieces gone, whichever those are, or once nothing stands
   right before it, if that is sooner. It is seen through while junk is left behind it, and only says that it is stuck.
+- How do the stairs go down to it? Default: from a landing behind the door, to the right along the back wall, in full sight. A narrow
+  stairwell between door and cellar would have needed room that the map doesn't have there, and would have hidden who is in it.
+- How deep is it? Default: two tiles, which is as high as a wall. It takes about a second and a half to walk down, and somewhat longer
+  to climb with a suitcase or the cart, as on the other stairs.
+- What had to move for them? Default: the cellar is two tiles longer towards the front, and its pieces of junk stand elsewhere, all of
+  them with the same wood and metal. The way to the other door takes one piece less than before.
+- What of games that were saved before? Default: they go on, with all work on the junk kept. Who or what would be inside junk or the
+  banister is put beside it.
+- How dark is it? Default: from the closet one looks down into the dark. In the cellar its bulb is on, and the closet's light falls in
+  while the door is open. In a power cut there is just so much light that one sees the stairs and the walls.
+- Do the steps make a sound? Default: no, as no steps in the inn do.
 - Wood and metal hang on a sign under the plaque. It is there everywhere from the first piece that is broken up, and stays with
   none left for as long as a repair still takes some, also one of a room that the storm has yet to get into. Then it is only
   in the cellar. Default: so.

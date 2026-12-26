@@ -11,12 +11,10 @@ import {
 } from "@/src/sim/world"
 import { flatten, type ScreenPoint, type View, type WindowSize } from "./camera"
 import { toSpace } from "./space"
+import { depthOf, heightInView } from "./stairs"
+import { WALL_HEIGHT, WALL_THICKNESS } from "./wallSize"
 
-/** How tall the walls at the back of a room stand, in tiles. */
-export const WALL_HEIGHT = 2
-
-/** How thick the walls around a room are drawn, in tiles. */
-export const WALL_THICKNESS = 0.28
+export { WALL_HEIGHT, WALL_THICKNESS }
 
 /**
  * How many tiles across the screen a window shows at least, whatever its shape.
@@ -69,12 +67,14 @@ export const viewFrom = (
   const height = Math.max(1, window.height)
   const pixelsPerTile =
     zoom * Math.min(width / SHOWN.width, height / SHOWN.height)
-  const room = drawnPart(world.rooms[roomAt(world, place)], config)
+  const map = world.rooms[roomAt(world, place)]
+  const room = drawnPart(map, config)
+  const floor = -depthOf(map, config)
   const corner = (x: number, y: number, up = 0) =>
     flatten(toSpace({ x, y }, up, config))
   const east = room.x + room.width
   const south = room.y + room.height
-  const player = corner(place.x, place.y)
+  const player = corner(place.x, place.y, heightInView(map, place, config))
   return {
     width,
     height,
@@ -83,14 +83,14 @@ export const viewFrom = (
       x: middleOf(
         player.x,
         width / pixelsPerTile,
-        corner(room.x, south).x - MARGIN,
-        corner(east, room.y).x + MARGIN,
+        corner(room.x, south, floor).x - MARGIN,
+        corner(east, room.y, floor).x + MARGIN,
       ),
       y: middleOf(
         player.y,
         height / pixelsPerTile,
         corner(room.x, room.y, WALL_HEIGHT).y - MARGIN,
-        corner(east, south).y + MARGIN,
+        corner(east, south, floor).y + MARGIN,
       ),
     },
   }

@@ -24,6 +24,7 @@ import {
   spindle,
 } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
+import { depthOf } from "./stairs"
 import { WALL_HEIGHT } from "./view"
 
 /*
@@ -186,12 +187,17 @@ const lanternShape = (at: OnWall, kind: "lantern" | "street" = "lantern") => {
   return putOnWall(cover(lantern, "plain", POLISHED), at)
 }
 
+/** How high the bulb of a lamp is: one on a cord hangs lower in a room so much lower. */
+const bulbHeight = (kind: Lamp["kind"], deep: number) =>
+  LAMPS[kind].height - (kind === "bare" ? deep : 0)
+
 /** A cord that sags from the top of the wall, and a socket at the end of it. */
-const cordShape = (at: OnWall) => {
-  const { height, away } = LAMPS.bare
+const cordShape = (at: OnWall, deep: number) => {
+  const { away } = LAMPS.bare
+  const height = bulbHeight("bare", deep)
   const cord = rod(
     [
-      [0, WALL_HEIGHT - 0.08, 0],
+      [0, WALL_HEIGHT - 0.08 - deep, 0],
       [0, height + 0.22, away * 0.35],
       [0, height + 0.24, away * 0.75],
       [0, height + 0.22, away],
@@ -210,9 +216,9 @@ const cordShape = (at: OnWall) => {
  * A stepped brass plate, with a swan's neck that holds a shade by its collar,
  * and a curl under it.
  */
-const armShape = ({ kind, ...at }: Lamp) => {
+const armShape = ({ kind, ...at }: Lamp, deep: number) => {
   if (kind === "lantern" || kind === "street") return lanternShape(at, kind)
-  if (kind === "bare") return cordShape(at)
+  if (kind === "bare") return cordShape(at, deep)
   const { height, away, size } = LAMPS[kind]
   const middle = { x: 0, z: away }
   const up = (by: number) => height + by * size
@@ -287,8 +293,9 @@ const globeShape = (spot: { x: number; z: number }, y: number, size: number) =>
     ...([0xffffff, 18] as const),
   )
 
-const bulbShape = ({ kind, ...at }: Lamp) => {
-  const { height, away, size } = LAMPS[kind]
+const bulbShape = ({ kind, ...at }: Lamp, deep: number) => {
+  const { away, size } = LAMPS[kind]
+  const height = bulbHeight(kind, deep)
   const middle = { x: 0, z: away }
   const isCaged = ["lantern", "street", "bare"].includes(kind)
   return putOnWall(
@@ -300,9 +307,10 @@ const bulbShape = ({ kind, ...at }: Lamp) => {
 }
 
 /** Where each lamp's light comes from: its bulb. */
-export const lampSpots = ({ lamps }: RoomMap): SpacePoint[] =>
-  lamps.map(({ kind, facing, ...at }) => {
-    const { height, away } = LAMPS[kind]
+export const lampSpots = (room: RoomMap): SpacePoint[] =>
+  room.lamps.map(({ kind, facing, ...at }) => {
+    const { away } = LAMPS[kind]
+    const height = bulbHeight(kind, depthOf(room))
     const { x, z } = toSpace(at)
     return facing === "south"
       ? { x, y: height, z: z + away }
@@ -322,6 +330,7 @@ export const buildWallThings = (
   { solid, pane, shade }: WallMaterials,
 ): Group => {
   const { windows, lamps } = room
+  const deep = depthOf(room)
   const group = new Group()
   const add = (name: string, shapes: BufferGeometry[], material: Material) => {
     if (shapes.length === 0) return
@@ -331,7 +340,15 @@ export const buildWallThings = (
   }
   add("windows", windows.map(frameShape), solid)
   add("panes", windows.map(glassShape), pane)
-  add("lamps", lamps.map(armShape), solid)
-  add("shades", [...lamps.map(bulbShape), ...glowingShapes(room)], shade)
+  add(
+    "lamps",
+    lamps.map((lamp) => armShape(lamp, deep)),
+    solid,
+  )
+  add(
+    "shades",
+    [...lamps.map((lamp) => bulbShape(lamp, deep)), ...glowingShapes(room)],
+    shade,
+  )
   return group
 }

@@ -12,6 +12,7 @@ import { deal, seedRandom } from "@/src/sim/random"
 import { isInReach, isWithin } from "@/src/sim/reach"
 import { isStuckIn } from "@/src/sim/walking"
 import { isOverlapping, middleOf, type Junk, type Place } from "@/src/sim/world"
+import { footOfStairs } from "./downCellar"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
 
@@ -68,7 +69,7 @@ describe("junk in the cellar", () => {
   })
 
   it("stands in everybody's way until it is gone", () => {
-    const start = digging({ ann: entrance })
+    const start = digging({ ann: footOfStairs })
     const stopped = pushOn(start, { moveY: 1 }).players[0].place
     const inTheWay = all.filter((piece) =>
       isIn({ ...stopped, y: stopped.y + CONFIG.playerSpeed }, piece),

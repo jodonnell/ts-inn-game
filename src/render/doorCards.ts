@@ -1,6 +1,7 @@
 import { trayOf } from "@/src/sim/cooking"
 import { isUpForMouse } from "@/src/sim/mice"
 import { isToMakeUp } from "@/src/sim/makingUp"
+import { coursesOf } from "@/src/sim/recipes"
 import { isKept } from "@/src/sim/reserved"
 import { roomWithRing } from "@/src/sim/ring"
 import { isShoeWantedIn } from "@/src/sim/shoe"
@@ -36,11 +37,11 @@ const WANTED = {
   ...{ cobweb: "cobweb over the bed", sheets: "wants clean sheets" },
 } as const satisfies Record<Want, DoorCard>
 
-/** And for each breakfast. */
-const DISHES = {
-  ...{ toast: "wants toast", eggs: "wants eggs" },
-  both: "wants toast and eggs",
-} as const satisfies Record<Dish, DoorCard>
+/** And for a breakfast. */
+const dishCardOf = (what: Dish): DoorCard | undefined => {
+  const card = `wants ${coursesOf(what).join(" and ")}`
+  return DOOR_CARDS.find((each) => each === card)
+}
 
 /** What was ordered to a room, if it is on the tray that a player has in hand. */
 const dishFor = (state: GameState, room: string, playerId: string) => {
@@ -69,7 +70,8 @@ export const doorCardOf = (
 ): DoorCard | null => {
   const dish =
     playerId === undefined ? undefined : dishFor(state, room, playerId)
-  if (dish) return DISHES[dish]
+  const wanted = dish && dishCardOf(dish)
+  if (wanted) return wanted
   const guests = state.guests.filter((guest) => guest.room === room)
   const [wish] = guests.flatMap(({ wants }) => wants ?? [])
   if (wish) return WANTED[wish.what]

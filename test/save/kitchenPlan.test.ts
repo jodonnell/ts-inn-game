@@ -22,6 +22,8 @@ const ALWAYS_TAKEN = [
 it("has nothing where somebody can be in a save from before", () => {
   const { x: west, y: north, furniture } = world.rooms[KITCHEN]
   for (const { kind, x, y, width, height } of furniture) {
+    // Who stands there is put beside them: see pass.test.ts.
+    if (kind === "pass" || kind === "stool") continue
     const [left, top] = [(x - west) / unitsPerTile, (y - north) / unitsPerTile]
     const [right, bottom] = [
       left + width / unitsPerTile,

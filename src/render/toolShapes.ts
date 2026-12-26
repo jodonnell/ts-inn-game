@@ -156,6 +156,26 @@ const sledge = () => {
   }
 }
 
+/** A kitchen knife. Its foot is the point, and its handle has the blade as well. */
+const KNIFE = { steel: 0xd5dbe0, grip: 0x3a2a22 }
+const knife = () => ({
+  foot: polished(ball({ x: 0, z: 0 }, 0, 0.006, KNIFE.steel)),
+  handle: join([
+    polished(
+      block(
+        { x: -0.006, z: -0.035, width: 0.012, depth: 0.07 },
+        ...([0, 0.64, KNIFE.steel, 0] as const),
+      ),
+    ),
+    varnished(
+      block(
+        { x: -0.016, z: -0.02, width: 0.032, depth: 0.045 },
+        ...([0.62, 0.38, KNIFE.grip, 0] as const),
+      ),
+    ),
+  ]),
+})
+
 /** A log for the fire. Its foot is the cut end ahead, and its handle all the rest. */
 const LOG = { radius: 0.055, bark: 0x7a5233, cut: 0xe2b77c }
 /** Something round that is as thick from 0 to so far up, and closed. */
@@ -211,7 +231,7 @@ export const toolShapes = (): ToolShapes => ({
     duster: { foot: dusterHead(), handle: toolHandle(0xd09a5a) },
     hammer: hammer(),
     sledge: sledge(),
-    ...{ log: log(), poker: poker() },
+    ...{ log: log(), poker: poker(), knife: knife() },
   },
   drop: drop(),
 })

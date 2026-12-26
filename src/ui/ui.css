@@ -75,7 +75,7 @@
 /* So that the first screen still shows all of its rows in a common low window */
 @media (max-height: 760px) {
   .start {
-    gap: 1.5rem;
+    gap: 1.35rem;
   }
 }
 

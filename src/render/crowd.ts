@@ -48,7 +48,7 @@ import { toSpace, type SpacePoint } from "./space"
 import { groundAt, toStanding } from "./stairs"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed, type Sway } from "./swaying"
-import { LYLE } from "@/src/sim/hiring"
+import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
@@ -476,7 +476,7 @@ export const createCrowd = (
   /** All but guests who are out, or behind the curtain of their shower, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
     const { players, guests, maid, handyman, valuer, inspector, bus } = state
-    const { cleaners = {} } = state
+    const { cleaners = {}, chef } = state
     const visitor = visitorAt(world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
@@ -501,6 +501,14 @@ export const createCrowd = (
           ? [{ kind: "cleaner" as const, person: { id, place: here.place } }]
           : [],
       ),
+      ...(chef?.here
+        ? [
+            {
+              kind: "chef" as const,
+              person: { id: CHEF, place: chef.here.place },
+            },
+          ]
+        : []),
       ...(valuer?.here
         ? [
             {

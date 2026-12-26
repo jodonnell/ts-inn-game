@@ -129,7 +129,7 @@ type Shared = Pick<
   | "innOwns"
   | "kitchen"
   | "extras"
-  | ("cat" | "bookings" | "handyman" | "cleaners")
+  | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
   | "clocks"
   | "choir"
   | "valuer"
@@ -179,7 +179,7 @@ export const settle = (
     choir,
   } = state
   const { hen, eggMoney, inspector, inspections, bat, ring } = state
-  const { handyman, cleaners, kitchen } = state
+  const { handyman, cleaners, chef, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, feud, wedding } = state
   const { buckets, leaks, snowFight, toddler } = state
@@ -504,6 +504,7 @@ export const settle = (
       },
       ...(handyman && { handyman }),
       ...(cleaners && { cleaners }),
+      ...(chef && { chef }),
       ...{
         numbers,
         wrongNumbers,
