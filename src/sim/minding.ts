@@ -92,8 +92,9 @@ const isMinded = (
   if (lying.id === guest.snack?.left) return false
   // They might like to have it.
   if (keepsakeOf(lying.id)) return false
-  if (!isLitter(world, around, lying, config)) return false
+  // The quicker question first: most things are far from most guests.
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
+  if (!isLitter(world, around, lying, config)) return false
   if (room === null || !isInSuite(world, room, place)) return true
   const isOwn = world.rooms[room].litter.some(({ id }) => id === lying.id)
   return !isOwn && !isStillToSettle(guest)

@@ -3,9 +3,11 @@ import { stepLuggage } from "@/src/sim/awaiting"
 import { letBatIn, stepBat } from "@/src/sim/bat"
 import { stepRoused } from "@/src/sim/bedtime"
 import { stepBedWaits } from "@/src/sim/brokenBed"
+import { stepCheckOuts } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { stepDog } from "@/src/sim/dog"
 import { withGoodsPutAway } from "@/src/sim/goods"
+import { stepJobs } from "@/src/sim/jobs"
 import { stepKaraoke } from "@/src/sim/karaoke"
 import { stepPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -67,6 +69,7 @@ it.each<[string, (state: GameState) => unknown]>([
   ["keepPromises", (state) => keepPromises(world, state, state)],
   ["letBatIn", (state) => letBatIn(world, state, CONFIG)],
   ["stepBat", (state) => stepBat(world, state.players, state, CONFIG)],
+  ["stepCheckOuts", (state) => stepCheckOuts(world, state, CONFIG)],
   ["stepBedWaits", (state) => stepBedWaits(world, state, CONFIG)],
   ["stepDog", (state) => stepDog(world, state, state, CONFIG)],
   ["stepKaraoke", (state) => stepKaraoke(world, state, CONFIG)],
@@ -125,4 +128,14 @@ it("changes a state only if something in it is another", () => {
   expect(withChanges(state, {})).toBe(state)
   expect(withChanges(state, { a: 1, b: state.b })).toBe(state)
   expect(withChanges(state, { a: 2 })).toEqual({ a: 2, b: { c: 1 } })
+})
+
+it("puts no list of all fixtures together while nobody works on any", () => {
+  const { fixtures, mud, innOwns } = quiet()
+  const lists = vi.spyOn(Object, "fromEntries")
+  const jobs = stepJobs(world, { fixtures, mud, innOwns }, [], CONFIG)
+  const calls = lists.mock.calls.length
+  lists.mockRestore()
+  expect(jobs.fixtures).toBe(fixtures)
+  expect(calls).toBe(0)
 })
