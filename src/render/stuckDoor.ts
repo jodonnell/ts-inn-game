@@ -14,26 +14,22 @@ import { placeOfDoor } from "./walls"
  * src/sim/stuckDoor.ts. Like all doors in low walls it is seen through while it hides
  * somebody, or junk that is left behind it: `standing` has its parts for that.
  */
-export const createStuckDoorView = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage): Readonly<{
-  standing: readonly (StandingDoor & Readonly<{ room: string }>)[]
+export const createStuckDoorView = (
+  stage: Stage,
+  map: string,
+): Readonly<{
+  standing: readonly StandingDoor[]
   show: (state: Pick<GameState, "junk">) => void
   /** The junk that it shouldn't hide, if this room is in view. */
   junkToSee: (state: Pick<GameState, "junk">, maps: readonly string[]) => Spot[]
 }> => {
-  const { cellar } = world
-  const door = cellar === undefined ? undefined : world.rooms[cellar].stuckDoor
-  if (cellar === undefined || !door)
+  const { config, roomOf, materialOf, meshOf } = stage
+  const { stuckDoor: door, junk: all = [] } = stage.world.rooms[map]
+  if (map !== stage.world.cellar || !door)
     return { standing: [], show: () => {}, junkToSee: () => [] }
   const { frame: around, leaf } = drawDoor(placeOfDoor(door, false, config))
   if (!around || !leaf) throw new Error("The stuck door is in no low wall")
-  const material = materialOf(cellar)
-  const { junk: all = [] } = world.rooms[cellar]
+  const material = materialOf(map)
   const frame = meshOf(join(around), "stuck door frame", material)
   const pivot = new Group()
   pivot.position.set(leaf.hinge.x, 0, leaf.hinge.z)
@@ -41,14 +37,14 @@ export const createStuckDoorView = ({
   const group = new Group()
   group.visible = false
   group.add(frame, pivot)
-  roomOf(cellar).group.add(group)
+  roomOf(map).group.add(group)
   return {
-    standing: [{ id: "stuck", room: cellar, pivot, turn: leaf.turn, frame }],
+    standing: [{ id: "stuck", pivot, turn: leaf.turn, frame }],
     show(state) {
-      group.visible = isStuckDoorSeen(world, state)
+      group.visible = isStuckDoorSeen(stage.world, state)
     },
     junkToSee: ({ junk }, maps) =>
-      maps.includes(cellar)
+      maps.includes(map)
         ? all
             .filter(({ id }) => junk[id] !== "gone")
             .map((piece) => spotOn(piece, piece, config))

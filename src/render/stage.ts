@@ -1,7 +1,7 @@
 import type { BufferGeometry, Group, Material, Mesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type { World } from "@/src/sim/world"
-import type { BuiltRoom } from "./room"
+import type { InnRoom } from "./innRooms"
 
 /**
  * The inn as it is now. It grows in the middle of a game: whatever goes about in all of it asks
@@ -15,13 +15,15 @@ export type Stage = Here &
     config: Config
     /** For what isn't in one room only. */
     inn: Group
-    roomOf: (map: string) => BuiltRoom
+    roomOf: (map: string) => InnRoom
     /** For what goes anywhere. */
     material: Material
     /** For what is in one room only, which is quicker to light. */
     materialOf: (map: string) => Material
     /** Something solid by this name, of `material` if of no other. */
     meshOf: (shape: BufferGeometry, name: string, own?: Material) => Mesh
+    /** What several rooms have, by its name: made by the first that asks for it. */
+    shared: <T>(name: string, make: () => T) => T
   }>
 
 /** Something worked out from the inn, which is done again only once that has grown. */

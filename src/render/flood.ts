@@ -23,6 +23,7 @@ import { readyMesh } from "./readyMesh"
 import { RUG_HEIGHT } from "./rugs"
 import { replaceIn } from "./shaders"
 import { toSpace } from "./space"
+import type { Stage } from "./stage"
 import { DOOR } from "./walls"
 
 /*
@@ -411,58 +412,54 @@ export const streamThrough = (
   return [from, floor.cells[first].at, ...(way ? wayTo(floor, way) : []), to]
 }
 
-/** Every bathroom of a guest room that can be flooded, and where its water goes. */
-const suitesOf = (world: World, config: Config) =>
-  Object.entries(world.guestRooms).flatMap(
-    ([room, { bathroom, interiorEntrance, hallwayEntrance }]) => {
-      const toilet = toiletOf(world, room)
-      if (bathroom === undefined || !toilet) return []
-      const { floors, furniture } = world.rooms[bathroom]
-      const start = toSpace(floors[0], 0, config)
-      const end = toSpace(
-        {
-          x: floors[0].x + floors[0].width,
-          y: floors[0].y + floors[0].height,
-        },
-        0,
-        config,
-      )
-      const corner = toSpace(toilet, 0, config)
-      const wide = toilet.width / config.unitsPerTile
-      const bowl = { x: corner.x + wide / 2, z: corner.z + BOWL }
-      const things = furniture.flatMap(({ kind, ...rect }) => {
-        const { x, z } = toSpace(rect, 0, config)
-        const [width, depth] = [rect.width, rect.height].map(
-          (each) => each / config.unitsPerTile,
-        )
-        const middle = x + width / 2
-        if (kind === "toilet") return [new Vector3(bowl.x, bowl.z, 0.2)]
-        if (kind === "basin") return [new Vector3(middle, z + 0.27, 0.13)]
-        if (kind !== "bath") return []
-        return [-0.24, 0.24].flatMap((east) =>
-          [-0.62, 0.62].map(
-            (south) =>
-              new Vector3(middle + east, z + 0.04 + depth / 2 + south, 0.05),
-          ),
-        )
-      })
-      return [
-        {
-          ...{ room, bathroom, start, end, bowl, things },
-          way: streamThrough(world, room, config).map((place) => {
-            const { x, z } = toSpace(place, 0, config)
-            return new Vector2(x, z)
-          }),
-          seeps: [
-            ...seepAt(world, bathroom, interiorEntrance, config),
-            ...seepAt(world, room, hallwayEntrance, config),
-          ],
-        },
-      ]
+/** The bathroom of a guest room, if it can be flooded, and where its water goes. */
+const suiteAt = (world: World, room: string, config: Config) => {
+  const { bathroom, interiorEntrance, hallwayEntrance } = world.guestRooms[room]
+  const toilet = toiletOf(world, room)
+  if (bathroom === undefined || !toilet) return undefined
+  const { floors, furniture } = world.rooms[bathroom]
+  const start = toSpace(floors[0], 0, config)
+  const end = toSpace(
+    {
+      x: floors[0].x + floors[0].width,
+      y: floors[0].y + floors[0].height,
     },
+    0,
+    config,
   )
+  const corner = toSpace(toilet, 0, config)
+  const wide = toilet.width / config.unitsPerTile
+  const bowl = { x: corner.x + wide / 2, z: corner.z + BOWL }
+  const things = furniture.flatMap(({ kind, ...rect }) => {
+    const { x, z } = toSpace(rect, 0, config)
+    const [width, depth] = [rect.width, rect.height].map(
+      (each) => each / config.unitsPerTile,
+    )
+    const middle = x + width / 2
+    if (kind === "toilet") return [new Vector3(bowl.x, bowl.z, 0.2)]
+    if (kind === "basin") return [new Vector3(middle, z + 0.27, 0.13)]
+    if (kind !== "bath") return []
+    return [-0.24, 0.24].flatMap((east) =>
+      [-0.62, 0.62].map(
+        (south) =>
+          new Vector3(middle + east, z + 0.04 + depth / 2 + south, 0.05),
+      ),
+    )
+  })
+  return {
+    ...{ room, bathroom, start, end, bowl, things },
+    way: streamThrough(world, room, config).map((place) => {
+      const { x, z } = toSpace(place, 0, config)
+      return new Vector2(x, z)
+    }),
+    seeps: [
+      ...seepAt(world, bathroom, interiorEntrance, config),
+      ...seepAt(world, room, hallwayEntrance, config),
+    ],
+  }
+}
 
-type Suite = ReturnType<typeof suitesOf>[number]
+type Suite = NonNullable<ReturnType<typeof suiteAt>>
 
 /** The water of one of them, for as long as it is flooded. */
 const createWaterOf = (
@@ -615,24 +612,12 @@ const createWaterOf = (
   }
 }
 
-/** The water of all bathrooms that are flooded. Mostly it is one, but see geyser.ts. */
+/** The water of the bathroom of a guest room. Mostly one is flooded at a time, but see geyser.ts. */
 export const createFloodView = (
-  world: World,
+  { world, config }: Stage,
+  room: string,
   light: (material: Material) => void,
-  config: Config,
 ) => {
-  const waters = suitesOf(world, config).map((suite) =>
-    createWaterOf(world, suite, light, config),
-  )
-  const group = new Group()
-  group.add(...waters.map((water) => water.group))
-  return {
-    group,
-    show(...now: Parameters<(typeof waters)[number]["show"]>) {
-      for (const water of waters) water.show(...now)
-    },
-    dispose() {
-      for (const water of waters) water.dispose()
-    },
-  }
+  const suite = suiteAt(world, room, config)
+  return suite && createWaterOf(world, suite, light, config)
 }

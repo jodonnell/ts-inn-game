@@ -403,18 +403,14 @@ export const steamShape = (): BufferGeometry =>
   )
 
 /** What is being made in the kitchen, how far it is, and the trays on their shelf. */
-export const createKitchenView = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage): ((state: GameState) => void) => {
-  const { kitchen } = world
-  if (kitchen === undefined) return () => {}
-  const own = materialOf(kitchen)
-  const { furniture } = world.rooms[kitchen]
-  const { group } = roomOf(kitchen)
+export const createKitchenView = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
+  if (map !== world.kitchen) return undefined
+  const own = materialOf(map)
+  const { furniture } = world.rooms[map]
+  const { group } = roomOf(map)
   const add = (shapes: readonly BufferGeometry[], name: string) => {
     const mesh = meshOf(join(shapes), name, own)
     mesh.visible = false
@@ -457,7 +453,7 @@ export const createKitchenView = ({
     mesh.scale.setScalar(0.7)
     return [mesh]
   }).flat()
-  return (state) => {
+  return (state: GameState) => {
     for (const { course, how, mesh } of appliances)
       mesh.visible = cookedOn(state, course, config) === how
     const left = traysLeft(state, config)

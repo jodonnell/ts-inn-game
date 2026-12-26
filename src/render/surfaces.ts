@@ -100,7 +100,10 @@ export type Surfaces = Readonly<{
   material: Material
   /** Makes one for a person, as each needs their own: see `bendable.ts`. */
   makeMaterial: () => Material
-  /** Makes another like `material`, for what is only in one room. */
+  /**
+   * Makes another like `material`, for what is only in one room. It is freed by who asked
+   * for it, as that room may go before the inn does.
+   */
   roomMaterial: () => Material
   dispose: () => void
 }>
@@ -135,17 +138,12 @@ ${READ}
 export const createSurfaces = (): Surfaces => {
   const patterns = createPatterns()
   const material = createMaterial(patterns)
-  const ofRooms: Material[] = []
   return {
     material,
     makeMaterial: () => createMaterial(patterns, ON_PEOPLE),
-    roomMaterial() {
-      const own = createMaterial(patterns)
-      ofRooms.push(own)
-      return own
-    },
+    roomMaterial: () => createMaterial(patterns),
     dispose() {
-      for (const each of [material, ...ofRooms]) each.dispose()
+      material.dispose()
       patterns.dispose()
     },
   }

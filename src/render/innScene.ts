@@ -4,7 +4,7 @@ import {
   Mesh,
   Scene,
   SkinnedMesh,
-  type BufferGeometry,
+  BufferGeometry,
   type Object3D,
 } from "three"
 import { CONFIG } from "@/src/sim/config"
@@ -13,41 +13,14 @@ import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createAlarmClockViews } from "./alarmClocks"
 import { createBatView } from "./bat"
-import { createBedViews } from "./bedViews"
-import { createBeddingViews } from "./bedding"
 import { createCartView } from "./cartView"
-import { createClockViews } from "./clocks"
-import { createCoinsView } from "./coins"
 import { conditionOf } from "./condition"
-import { createBuildingSites } from "./buildingSite"
 import { createCrowd } from "./crowd"
-import { createBellView, type IsRung } from "./deskBell"
-import { createPhoneView } from "./deskPhone"
-import { createBoughtMatView } from "./boughtMat"
-import { createStuckBellView } from "./stuckBell"
-import { createStoryBoardView, createStoryCardView } from "./storyBoard"
-import { createCertificateView } from "./certificate"
-import { createDoorBoardViews } from "./doorBoards"
-import { createLockViews } from "./lockView"
-import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createDripsView } from "./dripping"
-import { createFixtureViews } from "./fixtureViews"
-import { createFloodView } from "./flood"
 import { createFoamView } from "./foam"
-import { createGeyserView } from "./geyser"
 import { secondsOf, type Frame } from "./frame"
-import { createGlintView } from "./glint"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
-import { createInnRooms } from "./innRooms"
-import {
-  createKeyRacks,
-  createKeyViews,
-  hooksIn,
-  type RoomNames,
-} from "./keyViews"
-import { createJunkView } from "./junk"
-import { createKitchenView } from "./kitchen"
 import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
@@ -56,21 +29,29 @@ import { createSnowballView } from "./snowballs"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { setsInView } from "./inView"
-import { createLights } from "./lights"
 import { createChildrenView } from "./children"
 import { withNappers } from "@/src/sim/naps"
 import { createMats } from "./mats"
+import type { IsRung } from "./deskBell"
+import type { DoorCards } from "./doorSignViews"
+import { createGlintLook } from "./glint"
+import { createRoomBuilder, type InnRoom } from "./innRooms"
+import type { RoomNames } from "./keyViews"
+import { createLights, shadeWindowLight } from "./lights"
+import { createTrevor } from "./mice"
+import { readyMesh, SHADED } from "./readyMesh"
+import { roomViewsOf, type RoomViews, type Whole } from "./roomViews"
+import type { Spot } from "./seeThrough"
+import type { Stage } from "./stage"
+import { createStirring } from "./stirring"
 import { createWeddingRingView } from "./weddingRing"
 import { createVeilView } from "./weddingVeil"
 import { createToddler } from "./toddler"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "./quality"
-import { createSeeThrough, type Spot } from "./seeThrough"
-import { createStuckDoorView } from "./stuckDoor"
 import { createSwings } from "./swinging"
 import { createRingView } from "./ring"
-import { createShowerViews } from "./showers"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
@@ -79,7 +60,6 @@ import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
 import { createHenView } from "./henView"
 import { createSkunkView } from "./skunkView"
-import { createMice } from "./mice"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSmokeView } from "./smoke"
@@ -87,8 +67,6 @@ import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
-import { createUpgradeViews } from "./upgrades"
-import { createMachineViews } from "./washing"
 
 export type { DoorCards, RoomNames }
 
@@ -150,6 +128,7 @@ export const createInnScene = (
   const shine = createShine()
   const surroundings = createSurroundings(sets)
   const outside = new Color()
+  const stirring = createStirring(config)
   scene.background = outside
   /** Everything but the light. */
   const inn = new Group()
@@ -160,14 +139,28 @@ export const createInnScene = (
   let isPlain = false
   /** The maps of the rooms that the lights are in, in one. */
   let litRooms: string | undefined
-  const built = createInnRooms(...([world, config, conditionIn] as const), {
-    inn,
-    surfaces,
-    lights,
-    shine,
-  })
-  const { stage, rooms, inTheAir, stirring } = built
-  const { meshOf, roomOf } = stage
+
+  /** Every room, with what is in it. */
+  const rooms = new Map<string, InnRoom>()
+  const views = new Map<string, RoomViews>()
+  const ofRooms = <T>(what: (each: RoomViews) => T) =>
+    [...views.values()].map(what)
+  const shared = new Map<string, unknown>()
+  const roomOf = (map: string) => rooms.get(map)!
+  const stage: Stage = {
+    ...{ world, config, inn, material, roomOf },
+    materialOf: (map) => roomOf(map).material,
+    meshOf(shape, name, own = material) {
+      const mesh = readyMesh(shape, own, name, SHADED)
+      shadeWindowLight(mesh)
+      return mesh
+    },
+    shared<T>(name: string, make: () => T) {
+      if (!shared.has(name)) shared.set(name, make())
+      return shared.get(name) as T
+    },
+  }
+  const { meshOf } = stage
 
   const props = createProps(stage, shine)
   /** Makes one for a person: see `makeMaterial`. */
@@ -187,89 +180,77 @@ export const createInnScene = (
   const toddler = createToddler(stage, config, personMaterial)
   inn.add(toddler.group)
 
-  const showBeds = createBedViews(stage, crowd, conditionIn)
-  const showFixtures = createFixtureViews(
-    ...([stage, props.makeLaptop, crowd.isWorking, conditionIn] as const),
-  )
-
   const showDrips = createDripsView(stage, crowd.standingAt)
-  const showShowers = createShowerViews(stage)
 
-  const mice = createMice(stage, config, personMaterial)
+  const trevor = createTrevor(stage, personMaterial())
   const raccoons = createRaccoons(stage, config, personMaterial)
   const geese = createGeese(stage, config, personMaterial)
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const skunk = createSkunkView(stage, config, personMaterial)
   const spareBed = createSpareBedView(stage, config, material)
-  const flood = createFloodView(world, (water) => lights.light(water), config)
   const mats = createMats(stage, config, personMaterial())
   const weddingRing = createWeddingRingView(stage, config)
   const veil = createVeilView(crowd.headOf)
   const ring = createRingView(stage, personMaterial(), config)
   const smoke = createSmokeView(stage, config)
   inn.add(
-    mice.group,
-    raccoons.group,
-    geese.group,
-    bat.group,
-    dogs.group,
-    skunk.group,
-    spareBed.mesh,
-    flood.group,
-    mats.group,
-    weddingRing.group,
-    veil.group,
+    ...[trevor.mesh, raccoons.group, geese.group, bat.group],
+    ...[dogs.group, skunk.group, spareBed.mesh, mats.group],
+    ...[weddingRing.group, veil.group, ring.mesh, smoke.group],
   )
-  inn.add(ring.mesh, smoke.group)
-
-  const showBell = createBellView(stage, isBellRung)
-  const showCoins = createCoinsView(stage)
-  const showPhone = createPhoneView(stage, crowd.handsetOf)
-  const showStuckBell = createStuckBellView(stage)
-  const showMachines = createMachineViews(stage)
-  const showKitchen = createKitchenView(stage)
-  const junk = createJunkView(stage)
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
-
-  const showTime = createClockViews(stage)
   const showAlarmClocks = createAlarmClockViews(stage)
-  const showBedding = createBeddingViews(stage)
-
-  const hooks = hooksIn(stage, roomNames)
   const cart = createCartView(stage, crowd.pusherOf)
   const looseThings = createLooseThings(stage, crowd, props, {
-    ...{ hooks, piecesOn: cart.piecesOn },
+    ofRooms: () => ofRooms(({ loose }) => loose),
+    piecesOn: cart.piecesOn,
   })
-  const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
-  const showCards = createDoorSignViews(stage, hooks, doorCards)
-  const showDoorBoards = createDoorBoardViews(stage)
-  const showSites = createBuildingSites(stage, doorCards.opens)
-  const showBoughtMat = createBoughtMatView(stage)
-  const showUpgrades = createUpgradeViews(stage)
-  const showCertificate = createCertificateView(stage)
-  const showStoryBoard = createStoryBoardView(stage, config)
-  const showStoryCard = createStoryCardView(stage)
-  const showLocks = createLockViews(stage)
-  const stuckDoor = createStuckDoorView(stage)
 
-  /** The doors in low walls, now that their signs and boards are on them. */
-  const seeThrough = createSeeThrough(
-    [
-      ...[...rooms].flatMap(([room, { standingDoors }]) =>
-        standingDoors.map((door) => ({ ...door, room })),
-      ),
-      ...stuckDoor.standing,
-    ].map((door) => ({
-      ...door,
-      makeMaterial() {
-        const faint = surfaces.roomMaterial()
-        lights.light(faint, world.rooms[door.room])
-        return faint
-      },
-    })),
+  const mud = createMudView(stage)
+  const glints = createGlintLook()
+  const hen = createHenView(stage)
+  const foam = createFoamView(stage)
+  const leaks = createLeaksView(stage)
+  inn.add(leaks.group)
+  const snowballs = createSnowballView(stage)
+  const leaves = createLeavesView(stage)
+  const swarm = createSwarmView(stage)
+
+  // Those that nothing may be using yet.
+  for (const shape of [
+    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes],
+    ...[snowballs.shape, ...hen.spares],
+    ...looseThings.spares,
+  ])
+    crowd.spares.add(meshOf(shape, "spare"))
+
+  /** On where what this player has in hand goes. */
+  const goalMarks = createGoalMarks(stage, config, () =>
+    ofRooms(({ marks }) => marks),
   )
+  inn.add(goalMarks.group)
+
+  const buildRoom = createRoomBuilder(config, conditionIn, {
+    ...{ surfaces, lights, shine },
+    stirring,
+  })
+  const whole: Whole = {
+    ...{ crowd, props, lights, shine, glints, looseThings, goalMarks },
+    ...{ personMaterial, conditionIn, isBellRung, roomNames, doorCards },
+    isRackSeen: (map, room) => views.get(map)!.isRackSeen(room),
+  }
+  for (const map of Object.keys(world.rooms)) {
+    const room = buildRoom(world, map)
+    rooms.set(map, room)
+    inn.add(room.group)
+    const building = roomViewsOf(stage, map, whole)
+    let built = building.next()
+    while (!built.done) built = building.next()
+    views.set(map, built.value)
+  }
+
   /** What no door may hide: this much of everyone, and what is on floors. */
   const spotsToSee = (state: GameState, person: typeof CHEST): Spot[] => [
     ...[
@@ -283,42 +264,23 @@ export const createInnScene = (
       ...(state.dog ? [state.dog] : []),
       ...(state.bus?.riders ?? []),
     ].map(({ place }) => ({
-      ...toStanding(world, place, person.height, config),
+      ...toStanding(stage.world, place, person.height, config),
       reach: person.reach,
     })),
     ...state.mud.map((mud) => spotOn(mud, mud, config)),
     ...looseThings.spotsOnFloors(state),
   ]
 
-  const showKeys = createKeyViews(stage, hooks, keyRacks.isSeen, crowd)
-
-  const mud = createMudView(stage)
-  const glint = createGlintView(stage)
-  const hen = createHenView(stage)
-  const foam = createFoamView(stage)
-  const leaks = createLeaksView(stage)
-  inn.add(leaks.group)
-  const snowballs = createSnowballView(stage)
-  const leaves = createLeavesView(stage)
-  const swarm = createSwarmView(stage)
-  const showGeysers = createGeyserView(stage)
-
-  // Those that nothing may be using yet.
-  for (const shape of [
-    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes],
-    ...[snowballs.shape, ...hen.spares],
-    ...looseThings.spares,
-  ])
-    crowd.spares.add(meshOf(shape, "spare"))
-
   const light = createInnLight(
-    ...([stage, { lights, shine, surroundings, outside }, built] as const),
+    ...([stage, { lights, shine, surroundings, outside }] as const),
+    () => [...rooms.values()],
   )
 
-  /** On where what this player has in hand goes. */
-  const goalMarks = createGoalMarks(world, config)
-  inn.add(goalMarks.group)
-
+  /** What is left out of the plainest picture. */
+  const inTheAir = () =>
+    [...rooms.values()].flatMap(({ air }) =>
+      air.flatMap(({ children: all }) => all),
+    )
   /** Which of the things in rooms cast a shadow where they can. */
   const casts = new WeakMap<Object3D, boolean>()
   /**
@@ -339,16 +301,16 @@ export const createInnScene = (
       const viewer = current.players.find(({ id }) => id === playerId)
       // At the end of the first day the picture goes after the children.
       const watched =
-        viewer && watchedAt(world, current, alpha, reducedMotion, config)
-      const map = viewer && roomAt(world, watched ?? viewer.place)
+        viewer && watchedAt(stage.world, current, alpha, reducedMotion, config)
+      const map = viewer && roomAt(stage.world, watched ?? viewer.place)
       const shown =
-        map === undefined ? [] : roomsInView(world, current.doors, map)
+        map === undefined ? [] : roomsInView(stage.world, current.doors, map)
       // Only when they change, as that takes a while
       const lit = shown.join()
       if (map !== undefined && lit !== litRooms) {
         litRooms = lit
-        lights.moveTo(shown.map((name) => world.rooms[name]))
-        surroundings.moveTo(shown.map((name) => world.rooms[name]))
+        lights.moveTo(shown.map((name) => roomOf(name).room))
+        surroundings.moveTo(shown.map((name) => roomOf(name).room))
         rooms.forEach(({ group }, name) => castShadows(group, name === map))
       }
       // Before the lights, which are off there
@@ -360,7 +322,7 @@ export const createInnScene = (
       rooms.forEach(({ group }, name) => {
         group.visible = shown.includes(name)
       })
-      const ownDoors = world.rooms[map].doors.map(({ id }) => id)
+      const ownDoors = stage.world.rooms[map].doors.map(({ id }) => id)
       const seconds = secondsOf(frame, config)
       const openOf = swings.at(current.doors, seconds, reducedMotion)
       for (const name of shown) {
@@ -372,27 +334,29 @@ export const createInnScene = (
         showDoors(current.doors, sideOf, openOf)
         showDisrepair(current)
       }
-      seeThrough.show(
-        [...spotsToSee(current, CHEST), ...stuckDoor.junkToSee(current, shown)],
-        spotsToSee(current, HEAD),
-        shown,
-        openOf,
-        ...([seconds, reducedMotion] as const),
+      const [standing, past] = [CHEST, HEAD].map((person) =>
+        spotsToSee(current, person),
       )
+      const inWay = ofRooms(({ junkToSee }) => junkToSee(current, shown))
+      const spots = [...standing, ...inWay.flat()]
+      for (const { seeThrough } of views.values())
+        seeThrough.show(
+          ...([spots, past, shown, openOf, seconds, reducedMotion] as const),
+        )
       crowd.spares.visible = false
       mud.show(current, shown)
       foam.show(frame, shown, reducedMotion)
       leaks.show(frame, shown, reducedMotion)
       snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)
-      showTime(frame)
       stirring.follow(frame, reducedMotion)
-      showBell(frame, reducedMotion)
-      showCoins?.(frame, reducedMotion)
       showAlarmClocks(frame, shown, map, reducedMotion)
-      showBedding(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withNappers(world, withVisitorInBed(world, state, config), config),
+        withNappers(
+          stage.world,
+          withVisitorInBed(stage.world, state, config),
+          config,
+        ),
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
@@ -400,15 +364,15 @@ export const createInnScene = (
       mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
       toddler.show(frame, shown, seconds, reducedMotion)
-      flood.show(frame, shown, crowd.feet(), reducedMotion)
-      showGeysers(frame, shown, reducedMotion)
       smoke.show(frame, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
-      showBeds(drawn)
-      glint.show(frame, shown, reducedMotion)
-      showFixtures(drawn)
-      showShowers(current, seconds, reducedMotion)
-      mice.show(frame, shown, seconds, reducedMotion)
+      glints.begin()
+      const moment = {
+        ...{ frame, drawn, shown, own: map, seconds },
+        isCalm: reducedMotion,
+      }
+      for (const each of views.values()) each.show(moment)
+      trevor.show(frame, shown, seconds, reducedMotion)
       raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       hen.show(frame, shown, seconds, reducedMotion)
@@ -420,30 +384,12 @@ export const createInnScene = (
       weddingRing.show(current, alpha, shown, reducedMotion)
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
-      showMachines(frame, shown, reducedMotion)
-      showKitchen(current)
-      junk.show(frame, shown, reducedMotion)
-      stuckDoor.show(current)
-      // After the crowd too, for whose hand it is in
-      showPhone?.(frame, reducedMotion)
-      showStuckBell?.(frame, reducedMotion)
-      showKeys(frame, map)
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
       showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
-      keyRacks.showSigns(current)
-      showCards(current)
-      showDoorBoards(current)
-      showSites(current)
-      showBoughtMat?.(current)
-      showUpgrades(current)
-      showCertificate(current)
-      showStoryBoard(current)
-      showStoryCard(current)
-      showLocks(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
@@ -451,15 +397,16 @@ export const createInnScene = (
     setQuality(quality) {
       isPlain = quality.plain
       lights.setPlain(isPlain)
-      for (const each of inTheAir) each.visible = !isPlain
+      for (const each of inTheAir()) each.visible = !isPlain
     },
     showEverything() {
       children.prepare()
-      seeThrough.showAll()
+      for (const { seeThrough } of views.values()) seeThrough.showAll()
       // Which has the air of dark rooms in view until they are shown again.
       light.forget()
+      const air = new Set(isPlain ? inTheAir() : [])
       inn.traverse((object) => {
-        object.visible = !(isPlain && inTheAir.includes(object))
+        object.visible = !air.has(object)
       })
     },
     dispose() {
@@ -470,6 +417,8 @@ export const createInnScene = (
           object instanceof Mesh && !(object instanceof SkinnedMesh)
         if (isOurs) shapes.add(object.geometry)
       })
+      for (const each of shared.values())
+        if (each instanceof BufferGeometry) shapes.add(each)
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
@@ -477,18 +426,17 @@ export const createInnScene = (
           crowd,
           children,
           toddler,
-          mice,
+          trevor,
           raccoons,
           geese,
           dogs,
           skunk,
-          junk,
           goalMarks,
           leaves,
           swarm,
         ],
-        ...[flood],
-        ...[smoke, glint, mats, weddingRing, veil, ring],
+        ...[...rooms.values(), ...views.values()],
+        ...[smoke, glints, mats, weddingRing, veil, ring],
       ]
       for (const each of all) {
         each.dispose()

@@ -10,15 +10,16 @@ import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { snowIn } from "@/src/sim/cold"
 import { rainIn, strikesOf } from "@/src/sim/storm"
-import { roomAt } from "@/src/sim/world"
+import { roomAt, type World } from "@/src/sim/world"
+import type { Config } from "@/src/sim/config"
 import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
 import { wetnessAt } from "./drying"
 import { secondsOf, type Frame } from "./frame"
 import { withHeadlights } from "./headlights"
-import type { createInnRooms } from "./innRooms"
+import type { InnRoom } from "./innRooms"
 import type { createLights } from "./lights"
-import { createNeonSign } from "./neonSign"
+import { createNeonLight } from "./neonSign"
 import { openingAt } from "./opening"
 import { smallLampSpots } from "./ornaments"
 import {
@@ -37,7 +38,7 @@ import {
 } from "./powerCut"
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "./space"
-import type { Stage } from "./stage"
+import { workedOut, type Stage } from "./stage"
 import { flashAt, inStorm, litBy, underground } from "./storm"
 import { stoveDoorOf } from "./stove"
 import { createSwings } from "./swinging"
@@ -49,7 +50,29 @@ import { lampSpots } from "./windowsAndLamps"
  * the end, by who sleeps, and by the power, while that is out.
  */
 
-/** Built last, as rooms and people are what it falls on. */
+/** Where the fuse box hangs, if the inn has one. */
+const placeOfFuses = (world: World, config: Config) => {
+  if (!world.fuseBox) return undefined
+  const { x, y, width, height } = world.fuseBox
+  const foot = { x: x + width / 2, y: y + height }
+  return { foot, map: roomAt(world, foot), spot: toSpace(foot, 0, config) }
+}
+
+/** Hangs the fuse box and its lamp in a room, if that is where they are. */
+export const hangFuseBox = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+  shine: ReturnType<typeof createShine>,
+) => {
+  const box = placeOfFuses(world, config)
+  if (box?.map !== map) return
+  const group = roomOf(map).groupFor({ ...box.foot, facing: "south" })
+  const lamp = meshOf(fuseLamp(box.spot), "fuse lamp", shine.fuseLamp)
+  lamp.castShadow = false
+  group.add(meshOf(fuseBox(box.spot), "fuse box", materialOf(map)), lamp)
+}
+
+/** Goes by the rooms that there are when it is shown. */
 export const createInnLight = (
   stage: Stage,
   {
@@ -63,13 +86,11 @@ export const createInnLight = (
     surroundings: ReturnType<typeof createSurroundings>
     outside: Color
   }>,
-  {
-    airOf,
-    screens,
-  }: Pick<ReturnType<typeof createInnRooms>, "airOf" | "screens">,
+  /** All that there are now */
+  rooms: () => readonly InnRoom[],
 ) => {
-  const { world, config, roomOf, materialOf, meshOf } = stage
-  const showSign = createNeonSign(stage, { shine, lights })
+  const { config, roomOf } = stage
+  const showSign = createNeonLight(stage, { shine, lights })
   const strikes = { scene: sceneStrikes(config), play: strikesOf(config) }
   /** The lightning of play, with what is left of the opening scene's. */
   const flashIn = (
@@ -112,7 +133,7 @@ export const createInnLight = (
     if (out === undefined || clunks === 0 || !at) return EVERYWHERE
     if (goingOut?.out !== out) goingOut = { out, at }
     const lamps = maps.flatMap((map) => {
-      const room = world.rooms[map]
+      const { room } = roomOf(map)
       return [...lampSpots(room), ...smallLampSpots(room)]
     })
     return stillLit(goingOut.at, lamps, clunks)
@@ -138,7 +159,7 @@ export const createInnLight = (
       ...{ lamps: steady.lamps * flicker, around: steady.around * flicker },
     }
     const struck = flashIn(frame, left, isCalm)
-    const isDown = maps[0] !== undefined && maps[0] === world.cellar
+    const isDown = maps[0] !== undefined && maps[0] === stage.world.cellar
     const seen = { isDown }
     const down = goesDown.at(
       seen,
@@ -172,7 +193,7 @@ export const createInnLight = (
     const seconds = isCalm ? 0 : secondsOf(frame, config)
     const snow = snowIn(current, config)(played)
     shine.follow(daylight, seconds, within, snow)
-    showSign?.(
+    showSign(
       current,
       { dusk: daylight.lamps, power: now.lamps },
       daylight.sky.color,
@@ -183,9 +204,8 @@ export const createInnLight = (
     shine.burn(seconds, isFireLow(current, config))
     surroundings.follow(daylight, seconds, snow)
     shine.lightScreens(phone)
-    screens.forEach((screen) => {
-      screen.visible = phone > 0
-    })
+    for (const { screens } of rooms())
+      for (const screen of screens) screen.visible = phone > 0
     return now
   }
 
@@ -193,11 +213,11 @@ export const createInnLight = (
    * Each guest room with its bathroom, which are dark while all who stay there
    * sleep: whoever is awake puts the lamps on.
    */
-  const suites = Object.entries(world.guestRooms).map(
-    ([map, { bathroom }]) => ({
+  const suites = workedOut(stage, ({ guestRooms }) =>
+    Object.entries(guestRooms).map(([map, { bathroom }]) => ({
       map,
       maps: bathroom === undefined ? [map] : [map, bathroom],
-    }),
+    })),
   )
   /** Those whose lamps are off now. Their bulbs and the light in the air are too. */
   let unlit: readonly string[] = []
@@ -205,7 +225,7 @@ export const createInnLight = (
   let darkRooms = ""
   const showDark = (state: GameState, shown: readonly string[]) => {
     const { guests } = state
-    const asleep = suites
+    const asleep = suites()
       .filter(({ map }) => {
         // Every room is as dark then, once the lamps have failed.
         if (isPowerOut(state) && blackoutOf(state, config) !== "failing")
@@ -227,12 +247,12 @@ export const createInnLight = (
     if (now === darkRooms) return
     darkRooms = now
     const inView = dark.filter((map) => shown.includes(map))
-    lights.darken(inView.map((map) => world.rooms[map]))
-    const seenTo = [...suites.flatMap(({ maps }) => maps), ...unlit, ...dark]
+    lights.darken(inView.map((map) => roomOf(map).room))
+    const seenTo = [...suites().flatMap(({ maps }) => maps), ...unlit, ...dark]
     unlit = dark
     for (const map of new Set(seenTo)) {
       const isDark = dark.includes(map)
-      for (const air of airOf.get(map) ?? []) air.visible = !isDark
+      for (const air of roomOf(map).air) air.visible = !isDark
       roomOf(map).group.traverse((object) => {
         if (!(object instanceof Mesh) || object.name !== "shades") return
         object.material = isDark ? shine.unlit : shine.shade
@@ -240,29 +260,22 @@ export const createInnLight = (
     }
   }
 
-  /** The fuse box and its lamp, and where that is, if the inn has one. */
-  const hangFuseBox = () => {
-    if (!world.fuseBox) return null
-    const { x, y, width, height } = world.fuseBox
-    const foot = { x: x + width / 2, y: y + height }
-    const map = roomAt(world, foot)
-    const group = roomOf(map).groupFor({ ...foot, facing: "south" })
-    const spot = toSpace(foot, 0, config)
-    const lamp = meshOf(fuseLamp(spot), "fuse lamp", shine.fuseLamp)
-    lamp.castShadow = false
-    group.add(meshOf(fuseBox(spot), "fuse box", materialOf(map)), lamp)
-    return { map, at: fuseLampAt(spot) }
-  }
-  const fuses = hangFuseBox()
+  /** Where the lamp of the fuse box is, if the inn has one. */
+  const fusesNow = workedOut(stage, (world) => {
+    const box = placeOfFuses(world, config)
+    return box && { map: box.map, at: fuseLampAt(box.spot) }
+  })
 
   /** The doors of stoves, by which the fire in them lights the room. */
-  const stoves = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
-    furniture
-      .filter(({ kind }) => kind === "stove")
-      .map((stove) => {
-        const { x, z } = stoveDoorOf(areaOf(stove, config))
-        return { map, at: { x, y: 0.6, z: z + 0.35 } }
-      }),
+  const stovesNow = workedOut(stage, ({ rooms: all }) =>
+    Object.entries(all).flatMap(([map, { furniture }]) =>
+      furniture
+        .filter(({ kind }) => kind === "stove")
+        .map((stove) => {
+          const { x, z } = stoveDoorOf(areaOf(stove, config))
+          return { map, at: { x, y: 0.6, z: z + 0.35 } }
+        }),
+    ),
   )
 
   /**
@@ -295,16 +308,17 @@ export const createInnLight = (
     shine.lightFuses(...lampOfFuses(true, red))
     const fires = isFireLow(current, config)
       ? []
-      : stoves.map((each) => ({
+      : stovesNow().map((each) => ({
           ...STOVE,
           ...each,
           level: sight * fireAt(seconds),
         }))
+    const fuses = fusesNow()
     const alarm = fuses ? [{ ...ALARM, ...fuses, level: red }] : []
     const glows = [...alarm, ...fires]
       .filter(({ map }) => maps.includes(map))
       .map(({ map, level, strength, ...glow }) => ({
-        ...{ ...glow, room: world.rooms[map] },
+        ...{ ...glow, room: roomOf(map).room },
         strength: strength * level,
       }))
     lights.carry(glows)

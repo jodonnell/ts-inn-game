@@ -69,16 +69,16 @@ const shakenAt = (seconds: number) => {
 /** Every bell that stands somewhere: they shake together. */
 export const createBellView = (
   { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
   isRung: IsRung,
 ) => {
-  const bells = Object.entries(world.rooms).flatMap(([map, room]) =>
-    spotsOnTop(room, "bell").map((spot) => {
-      const mesh = meshOf(deskBell(), "desk bell", materialOf(map))
-      mesh.position.copy(spot)
-      roomOf(map).group.add(mesh)
-      return { mesh, bottom: spot.y }
-    }),
-  )
+  const bells = spotsOnTop(world.rooms[map], "bell").map((spot) => {
+    const mesh = meshOf(deskBell(), "desk bell", materialOf(map))
+    mesh.position.copy(spot)
+    roomOf(map).group.add(mesh)
+    return { mesh, bottom: spot.y }
+  })
+  if (bells.length === 0) return undefined
   let last: GameState | undefined
   /** The picture's time when it was last rung. */
   let rungAt = -Infinity

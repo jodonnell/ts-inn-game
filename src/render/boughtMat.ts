@@ -16,16 +16,13 @@ const CLEAR = 0.2
 /** How far it is raised, for its ribs to be over the rug it is on, and still under any mud. */
 const RAISED = RUG_HEIGHT - 0.0115
 
-export const createBoughtMatView = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const map = roomAt(world, world.desk)
+export const createBoughtMatView = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
+  if (map !== roomAt(world, world.desk)) return undefined
   const { frontDoor } = world.rooms[map]
-  if (!frontDoor) return null
+  if (!frontDoor) return undefined
   const door = areaOf(frontDoor, config)
   const area: Area = {
     ...SIZE,
