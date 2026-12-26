@@ -2,7 +2,8 @@
 
 The town around the inn, by night. It is the same town every night, so that one gets to know it by heart. Only some doors,
 barricades and what lies where change. What is where is data, in `src/sim/town/map/`, and how it looks is in
-`src/render/town/`. To walk through it: `?event=stroll`, and `&quiet` for nobody else about.
+`src/render/town/`. To walk through it: `?event=stroll`, `&quiet` for nobody else about, and `&night=2` for that one of its
+eight nights. It is as well the town of `?event=town`, with the inn by day: see `town-plan.md`.
 
 ## The idea
 
@@ -52,24 +53,24 @@ inn, the gap in the lido's hedge, and the hole in the playground's fence.
 
 ## The places
 
-| Place                              | Danger | Why go there                | What lies there              | Who may be shut in                | One odd detail                                                            |
-| ---------------------------------- | ------ | --------------------------- | ---------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
-| **The inn**                        | 0      | Home                        | -                            | -                                 | Its red sign says VACANCY, the only one in town that does                 |
-| **The square**                     | 1      | Everything starts here      | Food of the party, bottles   | Somebody under the long table     | The fountain is full of suitcases, neatly stacked                         |
-| **The Upper Crust**, bakery        | 1      | Bread, recipes              | Flour, tins, buns            | The baker, in the storeroom       | One loaf in the oven, still warm                                          |
-| **Placebo & Daughters**, chemist   | 1      | Hearts                      | Plasters, pills, cough syrup | A daughter                        | A pair of scales with a bun on it, and a note: too heavy                  |
-| **Nuts & Bolts**, hardware         | 1      | To mend and to barricade    | Tools, nails, lamps, paint   | The one who has just this, too    | Ladders stand up to the roof. Somebody has gone up, and not come down     |
-| **The Last Cycle**, launderette    | 1      | Cloth, sheets               | Linen, coins, single socks   | Somebody waiting for their only suit | One drum still turns                                                   |
-| **Our Lady of Late Checkout**      | 2      | A safe place, a bell        | Candles, wine                | The vicar, in the tower           | The pews are reserved with towels                                         |
-| **The cemetery**                   | 2      | Odd trophies                | Flowers, wreaths, a spade    | The gravedigger, in a grave       | One grave has a bell, a doormat and a light on                            |
-| **The lido**                       | 1      | Quiet, and a shortcut       | Towels, sun cream, deckchairs | The pool attendant               | No water for years, and every lounger is taken by a towel                 |
-| **The park**                       | 1      | To get away                 | Instruments, picnics         | A trombonist                      | The band's music stands still have the last piece on them, open           |
-| **The Penultimate**, petrol station | 2     | Fuel, for light and heat    | Cans, sweets, maps           | The night cashier, behind glass   | All its maps show the town without a road out                             |
-| **The school**                     | 2      | Paper, chalk, a globe       | Books, a projector           | A teacher and the class hamster   | On the board: `I will not check out early`, a hundred times               |
-| **The Roxy**, cinema               | 2      | Films, popcorn, velvet      | Reels, seats                 | The projectionist                 | The film still runs. The audience is luggage                              |
-| **The station**                    | 3      | Travellers, luggage         | The best suitcases           | Travellers in the waiting room    | The board says that all trains are on time, and none is there but one     |
-| **The fairground**                 | 3      | Prizes, a generator         | Plush bears, light bulbs     | The fortune teller, who knew      | The wheel turns, and there is somebody's coat in every gondola            |
-| **The Grand Hotel Splendide**      | 4      | The great question          | Silver, champagne, its guest book | Its own manager              | Every window is lit, and in every one stands the same lamp                |
+| Place                               | Danger | Why go there             | What lies there                   | Who may be shut in                   | One odd detail                                                        |
+| ----------------------------------- | ------ | ------------------------ | --------------------------------- | ------------------------------------ | --------------------------------------------------------------------- |
+| **The inn**                         | 0      | Home                     | -                                 | -                                    | Its red sign says VACANCY, the only one in town that does             |
+| **The square**                      | 1      | Everything starts here   | Food of the party, bottles        | Somebody under the long table        | The fountain is full of suitcases, neatly stacked                     |
+| **The Upper Crust**, bakery         | 1      | Bread, recipes           | Flour, tins, buns                 | The baker, in the storeroom          | One loaf in the oven, still warm                                      |
+| **Placebo & Daughters**, chemist    | 1      | Hearts                   | Plasters, pills, cough syrup      | A daughter                           | A pair of scales with a bun on it, and a note: too heavy              |
+| **Nuts & Bolts**, hardware          | 1      | To mend and to barricade | Tools, nails, lamps, paint        | The one who has just this, too       | Ladders stand up to the roof. Somebody has gone up, and not come down |
+| **The Last Cycle**, launderette     | 1      | Cloth, sheets            | Linen, coins, single socks        | Somebody waiting for their only suit | One drum still turns                                                  |
+| **Our Lady of Late Checkout**       | 2      | A safe place, a bell     | Candles, wine                     | The vicar, in the tower              | The pews are reserved with towels                                     |
+| **The cemetery**                    | 2      | Odd trophies             | Flowers, wreaths, a spade         | The gravedigger, in a grave          | One grave has a bell, a doormat and a light on                        |
+| **The lido**                        | 1      | Quiet, and a shortcut    | Towels, sun cream, deckchairs     | The pool attendant                   | No water for years, and every lounger is taken by a towel             |
+| **The park**                        | 1      | To get away              | Instruments, picnics              | A trombonist                         | The band's music stands still have the last piece on them, open       |
+| **The Penultimate**, petrol station | 2      | Fuel, for light and heat | Cans, sweets, maps                | The night cashier, behind glass      | All its maps show the town without a road out                         |
+| **The school**                      | 2      | Paper, chalk, a globe    | Books, a projector                | A teacher and the class hamster      | On the board: `I will not check out early`, a hundred times           |
+| **The Roxy**, cinema                | 2      | Films, popcorn, velvet   | Reels, seats                      | The projectionist                    | The film still runs. The audience is luggage                          |
+| **The station**                     | 3      | Travellers, luggage      | The best suitcases                | Travellers in the waiting room       | The board says that all trains are on time, and none is there but one |
+| **The fairground**                  | 3      | Prizes, a generator      | Plush bears, light bulbs          | The fortune teller, who knew         | The wheel turns, and there is somebody's coat in every gondola        |
+| **The Grand Hotel Splendide**       | 4      | The great question       | Silver, champagne, its guest book | Its own manager                      | Every window is lit, and in every one stands the same lamp            |
 
 **What became of the Grand Hotel** is for the user to decide. What the town hints at: it took everybody in, on one evening, for
 nothing. Its key board has more keys than it has rooms.
@@ -87,3 +88,48 @@ nothing. Its key board has more keys than it has rooms.
 
 ## What was decided
 
+**The map**
+
+- An undertaker has moved in between the launderette and the inn's back: "The Last Resort". The lane needed a fourth house.
+- Three rooms have only one way in, and the best to be found: the one under the church's bells, the one the film is shown
+  from, and the Grand Hotel's larder. They are `VAULTS` in `finds.ts`.
+- Eight pairs of doors and ways are shut in turns over eight nights (`bars.ts`). Never both of a pair, so that there is
+  always another way. In the loop of `?event=town` none is shut, as what people at the inn speak of has to be found on any
+  night.
+- The map says what stops who walks (`things`), what stops shots (`stops`: not what is low) and what blocks sight (`sight`:
+  neither what is low, nor windows). Whoever draws or works out what is seen needs only the last.
+- 160 things can be searched. The further from the inn, the better what they hold.
+
+**The loop of the nights in this town** (`played.ts`)
+
+- The medicine is at the chemist's, the flour in the bakehouse, where the baker waits, the trophy where the film is shown
+  from, and the painting in the hotel's larder. So the baker speaks of the Grand Hotel now, and not of a villa.
+- Around the square, the chemist's and the bakery stand eight more posts than there were at first, for the
+  way to the baker not to be a walk in the park. How hard that is was measured with the bots of `test/sim/town/bots.ts`.
+- One can't search through a wall any more. Walls here are a fifth of a tile thick, and shelves were in reach from outside.
+- The first street (`street.ts`, `streetScene.ts`) is still there, and is no longer played.
+
+**Looks**
+
+- Roofs and near walls go away over who plays, and over guests who have noticed somebody. Guests who only stand about in a
+  house aren't given away by it.
+- Upper floors and roofs are lower than they would be, for a street to be seen behind them.
+- Only the moon and what is shot are real lights. All 260 lamps are worked out once, with the shadows of the walls, on a
+  map that everything reads its light from. So what isn't in sight can be made darker and greyer over it.
+- It rains on the nights 2, 5 and 7 of eight. On a stroll it dawns from the ninth minute to the fourteenth. In the loop it
+  dawns from 2 AM, which is before one is warned, and it is day when all come home.
+
+**Numbers**, on a virtual machine without a graphics card, at 1280 x 800, with the best graphics:
+
+| What                                                   | How much                                              |
+| ------------------------------------------------------ | ----------------------------------------------------- |
+| Draw calls in a picture, with 30 guests about          | 150 to 170                                            |
+| Triangles in a picture, with shadows                   | 0.7 to 0.8 million, of some 300 000 in the town       |
+| Time of the script for a picture                       | 3 ms, and 4 ms for the slowest of twenty              |
+| Shaders made while walking from place to place         | none, but for one in one run of five, not found again |
+| Time of a step, with two out and 84 guests in the town | 0.3 ms, and 1 to 5 ms for the slowest of a hundred    |
+| Time to build it                                       | 1.1 s, in pieces of 3 to 12 ms, and one of 50 ms      |
+| Pause as it comes up, behind the dark sheet            | 0.4 s, for its shaders                                |
+
+How long a graphics card takes for a picture can't be measured there. The pause at the end should be shorter on a computer
+that makes shaders on the side, which that machine can't.

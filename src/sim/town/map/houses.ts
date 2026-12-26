@@ -79,7 +79,7 @@ export const HOUSES: readonly House[] = [
     ],
     walls: [
       wall("south", [24, 64, 13], [2, 2], [9, 2]),
-      wall("east", [33, 68, 5], [1, 1.8]),
+      wall("east", [33, 68, 5], [1, 2]),
       wall("south", [33, 64, 4]),
     ],
   },

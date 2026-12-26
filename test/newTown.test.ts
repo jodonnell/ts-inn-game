@@ -7,7 +7,7 @@ import type { GameState } from "@/src/sim/state"
 import { DAY } from "@/src/sim/town/hours"
 import { FakeRenderer } from "./render/fakeRenderer"
 import { atTime } from "./sim/town/days"
-import { resetHowler } from "./ui/fakeHowler"
+import { Howl, resetHowler } from "./ui/fakeHowler"
 
 /* The town as it is played in a window: the inn by day, and the street by night. */
 
@@ -120,3 +120,23 @@ it("shows the street once one is out there, and the inn again after it, and save
   window.dispatchEvent(new Event("pagehide"))
   expect(JSON.stringify(localStorage)).toBe(before)
 }, 40_000)
+
+it("has what was brought home heard as it is counted up", async () => {
+  vi.stubEnv("MODE", "test")
+  window.__newGameTestTown = (state) => ({
+    ...state,
+    town: {
+      ...state.town!,
+      news: { kind: "home", at: state.step, brought: ["tins"] },
+    },
+  })
+  await start("/?new&event=town&e2e")
+  Howl.played = []
+  await vi.waitFor(
+    () =>
+      expect(Howl.played.map(({ name }) => name)).toEqual(
+        expect.arrayContaining(["clink", "register"]),
+      ),
+    { timeout: 5000 },
+  )
+})

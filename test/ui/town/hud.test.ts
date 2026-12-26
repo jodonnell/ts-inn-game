@@ -8,6 +8,7 @@ import { LINES, type LineId } from "@/src/sim/town/lines"
 import { placeOfTalker } from "@/src/sim/town/acts"
 import { TILE } from "@/src/sim/town/place"
 import type { Bag, Night } from "@/src/sim/town/state"
+import { findRoom, roomAt } from "@/src/sim/world"
 import { TOWN } from "@/src/sim/town/theMap"
 import { nightMinute } from "@/src/sim/town/step"
 import { goOut } from "@/src/sim/town/leaving"
@@ -192,6 +193,24 @@ describe("what is over the inn", () => {
     expect(home(none).wants).toEqual([])
     const last = withTown(none, { carries: ["ann"] })
     expect(home(last).wants).toEqual([one.id])
+  })
+
+  it("has a guest in the lobby remark on the trophy now and then, but not all the time", () => {
+    const state = begun()
+    const { stock } = state.town!
+    const said = (trophy: number) =>
+      Array.from({ length: 60 }, (_, i) =>
+        home({
+          ...withTown(state, { stock: { ...stock, trophy } }),
+          step: state.step + i * 50,
+        }),
+      ).map(({ remarks }) => remarks)
+    expect(new Set(said(0))).toEqual(new Set([null]))
+    const some = said(1)
+    expect(some).toContain(null)
+    const who = some.find((each) => each !== null)!
+    const place = state.guests.find(({ id }) => id === who)!.place
+    expect(findRoom(innWorld, place)).toBe(roomAt(innWorld, innWorld.desk))
   })
 
   it("says when one can go out, and for how long the other is waited for", () => {

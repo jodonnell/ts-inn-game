@@ -47,7 +47,7 @@ export const VAULTS: readonly Readonly<{ room: Piece; door: Piece }>[] = [
   // Under the bells
   {
     room: { x: 33, y: 64, width: 5, depth: 4 },
-    door: { x: 34, y: 67.9, width: 1.8, depth: 0.2 },
+    door: { x: 34, y: 67.9, width: 2, depth: 0.2 },
   },
   // Where the film is shown from
   {

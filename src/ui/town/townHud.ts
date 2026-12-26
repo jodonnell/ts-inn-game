@@ -17,6 +17,7 @@ import { TOWN } from "@/src/sim/town/theMap"
 import {
   findRoom,
   isInStreet,
+  roomAt,
   type Place,
   type Point,
   type Rect,
@@ -186,6 +187,8 @@ export type HomeHud = Readonly<{
   hasBread: boolean
   /** Who would like some bread. */
   wants: readonly string[]
+  /** Who in the lobby has just seen what stands on the desk. */
+  remarks: string | null
   news: NightNews | null
 }>
 
@@ -209,6 +212,19 @@ const wantsIn = (
     return place !== undefined && findRoom(world, place) === room
   }
   return bread.wanted.flatMap(({ guest }) => (isHere(guest) ? [guest] : []))
+}
+
+/** How often somebody remarks on the trophy, and for how long, in steps: 40 and 5 seconds. */
+const REMARKS = { every: 800, lasts: 100 }
+
+const remarksIn = (world: World, state: GameState): string | null => {
+  const { guests, step, town } = state
+  if (!town || town.stock.trophy === 0) return null
+  if (step % REMARKS.every >= REMARKS.lasts) return null
+  const lobby = roomAt(world, world.desk)
+  const here = guests.filter(({ place }) => findRoom(world, place) === lobby)
+  const turn = Math.floor(step / REMARKS.every)
+  return here.length > 0 ? here[turn % here.length].id : null
 }
 
 export const homeHudOf = (
@@ -252,6 +268,7 @@ export const homeHudOf = (
     isInBed: own.inBed !== undefined,
     hasBread: town.carries.includes(id),
     wants: wantsIn(world, state, town, own.place),
+    remarks: remarksIn(world, state),
     news: town.news ?? null,
   }
 }

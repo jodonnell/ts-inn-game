@@ -11,7 +11,8 @@ import { createPictures } from "../pictures"
 import { arenaOf } from "@/src/sim/yard/arena"
 import { createRaidAudio, type RaidAudio } from "../raid/raidAudio"
 import type { Locale } from "../words"
-import { createTownAudio } from "../town/townAudio"
+import { createPlaceAudio } from "../town/placeAudio"
+import { createTownAudio, type TownAudio } from "../town/townAudio"
 import { createYardAudio } from "./yardAudio"
 
 type YardOptions = Readonly<{
@@ -49,7 +50,8 @@ export const showYard = ({
   let isByStick = false
   let audio: ReturnType<typeof createYardAudio> | null = null
   let raidAudio: RaidAudio | null = null
-  let townAudio: ReturnType<typeof createTownAudio> | null = null
+  let placeAudio: ReturnType<typeof createPlaceAudio> | null = null
+  let townAudio: TownAudio | null = null
   const view: YardScreen | null = createYardView({
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{ live: fight.live, aimsBy: fight.aimsBy, stillHere: game.stillHere },
@@ -60,6 +62,7 @@ export const showYard = ({
       pictures.show(picture)
       const ear = picture.yard.fighters[playerId]
       if (ear) raidAudio?.hear(picture.yard, Math.floor(picture.now), ear)
+      townAudio?.follow(picture?.town?.night)
     },
     onHappening(what) {
       const own = game.getFrame().current.yard?.fighters[playerId]
@@ -67,7 +70,7 @@ export const showYard = ({
     },
     onHeard(what) {
       const own = game.getFrame().current.yard?.fighters[playerId]
-      if (own) townAudio?.hear(what, own)
+      if (own) placeAudio?.hear(what, own)
     },
   })
   // A fight that can't be drawn isn't heard either.
@@ -77,6 +80,7 @@ export const showYard = ({
     Boolean(forStreet) || game.getFrame().current.yard?.arena === "street"
   audio = createYardAudio({ playerId, hasSides })
   if (hasSides) raidAudio = createRaidAudio(arenaOf("street"))
+  if (forStreet) townAudio = createTownAudio(playerId)
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
   const setShown = (isShown: boolean) => {
@@ -86,12 +90,12 @@ export const showYard = ({
     if (!isShown) classList.remove(BY_STICK)
     isByStick = false
     stop?.()
-    townAudio?.dispose()
+    placeAudio?.dispose()
     const { yard, town } = game.getFrame().current
     const night = yard?.stroll?.night ?? town?.nights
-    townAudio =
+    placeAudio =
       isShown && night !== undefined
-        ? createTownAudio({ rain: rainOn(night) })
+        ? createPlaceAudio({ rain: rainOn(night) })
         : null
     stop = isShown
       ? fight.begin({
@@ -110,11 +114,14 @@ export const showYard = ({
     setShown,
     playing: { playerId, pictures, controls, pocket: fight.pocket },
     setQuiet: audio.setQuiet,
+    /** Has what was brought home heard as it is counted up. */
+    onCount: townAudio?.count,
     dispose() {
       stop?.()
       audio?.dispose()
       raidAudio?.dispose()
       townAudio?.dispose()
+      placeAudio?.dispose()
       classList.remove(AIMS, BY_STICK)
       view.dispose()
     },

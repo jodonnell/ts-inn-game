@@ -7,7 +7,12 @@ import { isInPiece } from "@/src/sim/town/map/places"
 import { TOWN } from "@/src/sim/town/theMap"
 import { TILE } from "@/src/sim/town/place"
 import { spotBeside } from "@/src/sim/town/searching"
+import { arenasOf } from "@/src/sim/town/arenas"
+import { along } from "@/src/sim/yard/geometry"
+import { YARD } from "@/src/sim/yard/numbers"
+import { wayRound } from "@/src/sim/yard/paths"
 import { street } from "../field"
+import { walks } from "./walking"
 import type { LootId } from "@/src/sim/town/place"
 
 /* What theMap.test.ts asks of any map isn't asked here again. */
@@ -37,6 +42,20 @@ describe("the town as one goes out into it at night", () => {
     for (const [i, { id, from }] of playedTown.finds.entries()) {
       const map = { ...TOWN, spots: [TOWN.spots[i]] }
       expect.soft(spotBeside(map, night, { ...ann, ...from })?.id, id).toBe(id)
+    }
+  })
+
+  it("lets nobody hide where who is after them finds no way to", () => {
+    const { ways } = arenasOf(TOWN)
+    const { radius } = YARD.fighter
+    const [start] = TOWN.home.starts
+    for (const { id, from } of playedTown.finds) {
+      const steps = walks(
+        ...([ways, start, from] as const),
+        (now) => along(wayRound(ways, now, from, radius), YARD.fighter.speed),
+        ...([radius, 1500] as const),
+      )
+      expect.soft(steps, id).not.toBeNull()
     }
   })
 

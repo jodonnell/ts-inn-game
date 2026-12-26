@@ -146,7 +146,9 @@ export const createMason = ({ isWhole = false } = {}) => {
     const [a, b, c, d] = world.map((each, i) =>
       corner(each, bent ? turned(bent[i]) : flat, color, sways?.[i]),
     )
-    corners.push(a, b, c, a, c, d)
+    corners.push(a, b, c)
+    // One with its first corner again at the end has only three.
+    if (at[3] !== at[0]) corners.push(a, c, d)
   }
 
   const X: Vec = [1, 0, 0]
@@ -230,6 +232,31 @@ export const createMason = ({ isWhole = false } = {}) => {
         top,
       )
       if (e < 0.012) return
+      // Only what turns shows this one.
+      patch(
+        [
+          [l + e, b, n],
+          [l, b, n + e],
+          [l, t - e, n + e],
+          [l + e, t - e, n],
+        ],
+        color,
+        [no(Z), no(X), no(X), no(Z)],
+      )
+      // Where three edges meet, there is a small side of its own.
+      for (const [atX, inX, wayX, atZ, inZ, wayZ, turns] of [
+        [r, r - e, X, f, f - e, Z, true],
+        [r, r - e, X, n, n + e, no(Z), false],
+        [l, l + e, no(X), f, f - e, Z, false],
+        [l, l + e, no(X), n, n + e, no(Z), true],
+      ] as const) {
+        const front: Vec = [inX, t - e, atZ]
+        const beside: Vec = [atX, t - e, inZ]
+        const over: Vec = [inX, t, inZ]
+        if (turns)
+          patch([front, beside, over, front], top, [wayZ, wayX, Y, wayZ])
+        else patch([beside, front, over, beside], top, [wayX, wayZ, Y, wayX])
+      }
       // The edges go over from one side to the next.
       patch(
         [
