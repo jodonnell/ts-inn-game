@@ -107,8 +107,8 @@ export const stepBedWaits = (
   state: GameState,
   config: Config,
 ): GameState => {
+  if (state.bedWaits === undefined) return state
   const { bedWaits, ...others } = state
-  if (bedWaits === undefined) return state
   if (timeOf(state, config) >= bedWaits) return others
   const broken = breakBed(world, others, config)
   return broken === others ? state : broken

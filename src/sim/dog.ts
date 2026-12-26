@@ -171,8 +171,8 @@ const stepArrival = (
   state: GameState,
   config: Config,
 ): GameState => {
+  if (state.dogComesOn === undefined) return state
   const { dogComesOn, ...others } = state
-  if (dogComesOn === undefined) return state
   if (state.dog || todayOf(state, config) > dogComesOn) return others
   // Who came in the step in which it began was too early for him.
   const isNew = state.arrivals.came > before.arrivals.came
@@ -571,8 +571,8 @@ export const stepDog = (
   config: Config,
 ): GameState => {
   const state = stepArrival(before, played, config)
+  if (!state.dog) return state
   const { dog: was, ...others } = state
-  if (!was) return state
   const around = { world, state, floor: floorOf(world, config), config }
   const owner = state.guests.find(({ id }) => id === was.owner)
   if (isNight(state))

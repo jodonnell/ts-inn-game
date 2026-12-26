@@ -302,18 +302,12 @@ export const createEars = ({
     return loudnessAt(state, holder?.place ?? teeth.at, HEARS_TEETH)
   }
 
-  /** Whether more of such a job in their room is done than was in the state before. */
-  const isWorkedOn = (
-    types: readonly Job["type"][],
-    last: GameState,
-    state: GameState,
-  ) => {
+  /** The jobs in their room of which more is done than was in the state before. */
+  const workedOn = (last: GameState, state: GameState): readonly Job[] => {
     const room = roomIn(state)
-    return (
-      room !== undefined &&
-      jobsIn(world, state, room, config).some(
-        ({ id, type, work }) => types.includes(type) && work > workOn(last, id),
-      )
+    if (room === undefined) return []
+    return jobsIn(world, state, room, config).filter(
+      ({ id, work }) => work > workOn(last, id),
     )
   }
 
@@ -363,8 +357,9 @@ export const createEars = ({
     loop("ring", isSilent ? 0 : ringIn(state))
     // The night goes by too fast for it.
     loop("alarm", isSilent || isNight(state) ? 0 : alarmIn(state))
+    const worked = isSilent || !last ? [] : workedOn(last, state)
     const isWorking = (jobs: typeof MOPPED) =>
-      !isSilent && last && isWorkedOn(jobs, last, state)
+      worked.some(({ type }) => jobs.includes(type))
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))

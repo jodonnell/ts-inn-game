@@ -26,12 +26,17 @@ export const isRecord = (data: unknown): data is Record<string, unknown> =>
   typeof data === "object" && data !== null && !Array.isArray(data)
 
 /** A record with these fields and no others. */
-export const recordOf =
-  <T>(fields: Fields<T>): Is<T> =>
-  (data): data is T =>
-    isRecord(data) &&
-    Object.keys(data).every((key) => Object.hasOwn(fields, key)) &&
-    Object.entries<Is<unknown>>(fields).every(([key, is]) => is(data[key]))
+export const recordOf = <T>(fields: Fields<T>): Is<T> => {
+  // Once, as a state has hundreds of records, and is checked often
+  const all = Object.entries<Is<unknown>>(fields)
+  const names = new Set(all.map(([key]) => key))
+  return (data): data is T => {
+    if (!isRecord(data)) return false
+    for (const key of Object.keys(data)) if (!names.has(key)) return false
+    for (const [key, is] of all) if (!is(data[key])) return false
+    return true
+  }
+}
 
 /** Some of these ids, each with one of what it says. */
 export const areOf =

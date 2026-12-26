@@ -209,6 +209,7 @@ export const stepSitting = (
   }
   const { guests, random } = state.guests.reduce<Around>((around, guest) => {
     const next = stepOne(around, guest)
+    if (next.guest === guest && next.random === around.random) return around
     return {
       ...around,
       random: next.random,

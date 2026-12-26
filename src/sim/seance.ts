@@ -147,8 +147,8 @@ const tryAgain = (
   state: GameState,
   config: Config,
 ): GameState => {
+  if (state.seanceBy === undefined) return state
   const { seanceBy, ...others } = state
-  if (seanceBy === undefined) return state
   if (timeOf(state, config) >= seanceBy) return others
   const begun = beginSeance(world, others, config)
   return begun === others ? state : begun

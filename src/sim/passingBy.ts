@@ -192,8 +192,9 @@ export const stepPassing = (
   return shared(
     guests,
     guests.map((each) => {
-      const was = before.guests.find(({ id }) => id === each.id)
-      const isOver = each.passed && was?.plan !== each.plan
+      const isOver =
+        each.passed &&
+        before.guests.find(({ id }) => id === each.id)?.plan !== each.plan
       const guest = isOver ? arrived(each) : each
       if (!isOnAWalk(guest) || guest.passed || guest.tipsy) return guest
       if (guest.trainAt !== undefined) return guest

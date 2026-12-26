@@ -285,14 +285,89 @@ const thingsIn = (world: World): ReadonlyMap<string, Belonging> => {
   return found
 }
 
-const thingsOf = (world: World) => [...thingsIn(world).values()]
-
 /** Something that lay on a floor at first, by its id. It throws for no such thing. */
 export const thingOf = (world: World, id: string): Belonging => {
   const found = thingsIn(world).get(id)
   if (!found) throw new Error(`There is no "${id}" in this inn`)
   return found
 }
+
+type ByRoom = ReadonlyMap<string, readonly Lying[]>
+/** By the things, as a state has them */
+const lain = new WeakMap<
+  object,
+  Readonly<{ world: World; config: Config; byRoom: ByRoom }>
+>()
+
+/**
+ * Those of some things that lie on the floor of a room, given how to find all that lie on any.
+ * That is only done once, as no state ever changes: rules ask it many times in each step, and
+ * a big inn has many things.
+ */
+const lyingIn = (
+  world: World,
+  things: object,
+  room: string,
+  config: Config,
+  find: () => readonly Lying[],
+): readonly Lying[] => {
+  const known = lain.get(things)
+  if (known?.world === world && known.config === config)
+    return known.byRoom.get(room) ?? []
+  const byRoom = new Map<string, Lying[]>()
+  for (const lying of find()) {
+    const its = roomAt(world, middleOf(lying))
+    const before = byRoom.get(its)
+    if (before) before.push(lying)
+    else byRoom.set(its, [lying])
+  }
+  lain.set(things, { world, config, byRoom })
+  return byRoom.get(room) ?? []
+}
+
+/** All of a kind that comes and goes that lies on the floor of a room. */
+const looseIn = (
+  world: World,
+  things: Loosely,
+  kind: LooseKind,
+  room: string,
+  config: Config,
+): readonly Lying[] =>
+  lyingIn(world, things[kind], room, config, () =>
+    Object.entries<Whereabouts>(things[kind]).flatMap(([id, at]): Lying[] => {
+      if (at.kind !== "floor") return []
+      const { width, height } = LOOSE[kind].sizeOf(id, config)
+      const { x, y } = at
+      return [{ id, kind: LOOSE[kind].kindOf(things, id), x, y, width, height }]
+    }),
+  )
+
+const allLitterIn = (
+  world: World,
+  state: Pick<GameState, "litter"> & Loosely,
+  room: string,
+  config: Config,
+): readonly Lying[] => [
+  ...lyingIn(world, state.litter, room, config, () =>
+    [...thingsIn(world).values()].flatMap(({ thing }): Lying[] => {
+      const at = state.litter[thing.id]
+      return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
+    }),
+  ),
+  ...TIDIED_KINDS.flatMap((kind) => looseIn(world, state, kind, room, config)),
+]
+
+/** What lay in the rooms that were asked for, by the things that lay there at first. */
+const tidied = new WeakMap<
+  GameState["litter"],
+  Readonly<{
+    world: World
+    config: Config
+    /** All the others then: it holds only for the same. */
+    all: Loosely
+    byRoom: Map<string, readonly Lying[]>
+  }>
+>()
 
 /**
  * What lies on the floor of a room now, wherever it lay at first: the things
@@ -305,25 +380,22 @@ export const litterIn = (
   room: string,
   config: Config = CONFIG,
 ): Lying[] => {
-  const things = thingsOf(world).flatMap(({ thing }): Lying[] => {
-    const at = state.litter[thing.id]
-    return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
-  })
-  const all = { ...state, luggage: {}, oldKeys: {}, buckets: {} }
-  const others = TIDIED_KINDS.flatMap((kind) => lyingOf(all, kind, config))
-  return [...things, ...others].filter(
-    (lying) => roomAt(world, middleOf(lying)) === room,
-  )
+  // None of the kinds that are tidied up asks for the others.
+  const all = state as typeof state & Loosely
+  let known = tidied.get(state.litter)
+  if (
+    known?.world !== world ||
+    known.config !== config ||
+    TIDIED_KINDS.some((kind) => known?.all[kind] !== all[kind])
+  ) {
+    known = { world, config, all, byRoom: new Map() }
+    tidied.set(state.litter, known)
+  }
+  const { byRoom } = known
+  const lying = byRoom.get(room) ?? allLitterIn(world, all, room, config)
+  byRoom.set(room, lying)
+  return [...lying]
 }
-
-/** All of a kind that comes and goes that lies on any floor. */
-const lyingOf = (things: Loosely, kind: LooseKind, config: Config): Lying[] =>
-  Object.entries<Whereabouts>(things[kind]).flatMap(([id, at]): Lying[] => {
-    if (at.kind !== "floor") return []
-    const { width, height } = LOOSE[kind].sizeOf(id, config)
-    const { x, y } = at
-    return [{ id, kind: LOOSE[kind].kindOf(things, id), x, y, width, height }]
-  })
 
 const NONE: Loosely = {
   ...{ bags: {}, towels: {}, cups: {}, trays: {}, keepsakes: {}, linen: {} },
@@ -336,11 +408,7 @@ export const luggageIn = (
   { luggage }: Pick<GameState, "luggage">,
   room: string,
   config: Config = CONFIG,
-): Lying[] => {
-  return lyingOf({ ...NONE, luggage }, "luggage", config).filter(
-    (lying) => roomAt(world, middleOf(lying)) === room,
-  )
-}
+): Lying[] => [...looseIn(world, { ...NONE, luggage }, "luggage", room, config)]
 
 /** The old keys that lie there, which nobody minds: see oldKeys.ts. */
 export const oldKeysIn = (
@@ -348,10 +416,7 @@ export const oldKeysIn = (
   { oldKeys }: Pick<GameState, "oldKeys">,
   room: string,
   config: Config = CONFIG,
-): Lying[] =>
-  lyingOf({ ...NONE, oldKeys }, "oldKeys", config).filter(
-    (lying) => roomAt(world, middleOf(lying)) === room,
-  )
+): Lying[] => [...looseIn(world, { ...NONE, oldKeys }, "oldKeys", room, config)]
 
 /** All that can be picked up in a room: what lies there, and the buckets. */
 export const toPickUpIn = (
@@ -394,8 +459,7 @@ export const allCarriedBy = (things: Carriables, playerId: string): string[] =>
       things.buckets,
     ],
   ]
-    .flatMap((all) => Object.entries<Whereabouts>(all))
-    .filter(([, at]) => isHeldBy(at, playerId))
+    .flatMap((all) => allHeldOf<Whereabouts>(all, playerId))
     .map(([id]) => id)
 
 /** The first of them, if any. */

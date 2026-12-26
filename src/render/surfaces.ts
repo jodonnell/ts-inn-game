@@ -38,9 +38,11 @@ const READ = /* glsl */ `
 const createPatterns = () => {
   const { width, height } = SIZE
   const texture = new DataArrayTexture(
-    paintPatterns(),
+    null,
     ...([width, height, PATTERNS.length] as const),
   )
+  // They take long to paint, and only the graphics card looks at them: tests go without.
+  Object.defineProperty(texture.image, "data", { get: paintPatterns })
   texture.wrapS = texture.wrapT = RepeatWrapping
   texture.magFilter = LinearFilter
   // Smaller copies, so that nothing flickers when few pixels are drawn. One of

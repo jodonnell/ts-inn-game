@@ -29,9 +29,12 @@ export const isReeking = (
 /** The state after a step for the room that reeks: with a way out for it, that is over sooner. */
 export const airOut = (
   world: World,
-  { fumes, ...state }: GameState,
+  before: GameState,
   { skunk: { airs } }: Config,
 ): GameState => {
+  // Mostly there are none.
+  if (!Object.hasOwn(before, "fumes")) return before
+  const { fumes, ...state } = before
   if (!fumes) return state
   const isOpen = world.rooms[fumes.room].doors.some(
     ({ id, to }) =>
@@ -59,6 +62,8 @@ const seesIt = (
   return isNear(guest) && last !== undefined && !isNear(last)
 }
 
+const LINES = [...SMELLS, "notSoClose", "isThatASkunk"] as const
+
 /** The guests at the end of a step, some of whom see the skunk, or smell it. */
 export const stepStench = (
   world: World,
@@ -70,11 +75,13 @@ export const stepStench = (
   const { reekTiles, asksEvery } = config.skunk
   const near = reekTiles * config.unitsPerTile
   const reeking = players.filter(({ reeks, away }) => reeks && !away)
-  const LINES = [...SMELLS, "notSoClose", "isThatASkunk"] as const
+  // Mostly there is nothing of it anywhere.
+  const isClear = reeking.length === 0 && !state.skunk && !state.fumes
   return shared(
     guests,
     guests.map((each): Guest => {
       const guest = withoutSaid(each, LINES, step, config)
+      if (isClear) return guest
       const isSilent = !isBusy(state, guest, config)
       if (seesIt(world, state, before, guest, config) && isSilent)
         return { ...guest, says: { line: "isThatASkunk", since: step } }

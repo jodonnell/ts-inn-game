@@ -38,3 +38,14 @@ it("still reads the codes of before anything was added to what is said and sold"
     "5d1068aa9088",
   ])
 })
+
+it("doesn't choke on a text that is nothing but characters for long pieces", () => {
+  const all = Array.from({ length: 0x800 }, (_, at) => String.fromCharCode(at))
+  const long = all.filter((each) => lengthened(each).length > 15)
+  const times = Math.ceil(2 ** 20 / long.length)
+  // One pass takes far less than a second. One for each piece takes many.
+  const before = performance.now()
+  const text = lengthened(long.join("").repeat(times))
+  expect(performance.now() - before).toBeLessThan(3000)
+  expect(text).toHaveLength(times * lengthened(long.join("")).length)
+})
