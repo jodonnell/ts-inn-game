@@ -502,6 +502,19 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "The fire burns well. Guests at the desk wait longer."],
+    ["es", "El fuego arde bien. En recepción esperan más tiempo."],
+  ] as const)(
+    "tells what a fire is good for that was just fed: %s",
+    async (locale, text) => {
+      const ann = { place: IN_HALLWAY }
+      const fire = { fed: DAY + CONFIG.newDay, work: 0 }
+      await mount(at(gameWith({ ann }, { fire }), fire.fed), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
     ["en", "The guest in Room 1 is at the front desk, to check out"],
     ["es", "El huésped de la habitación 1 espera en recepción para irse"],
   ] as const)(

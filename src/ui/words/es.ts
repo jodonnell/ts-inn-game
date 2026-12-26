@@ -1689,6 +1689,7 @@ export const es: Language = {
   weddingTip: "¡Se han casado! Han dejado {{amount}} de propina.",
   weddingOff: "No hay boda. Se llevan sus {{amount}}.",
   clocksBack: "Esta noche se atrasó la hora. No todos se han enterado.",
+  fireFed: "El fuego arde bien. En recepción esperan más tiempo.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",

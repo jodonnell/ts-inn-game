@@ -1633,6 +1633,7 @@ export const en: Language = {
   weddingTip: "They're married! They left {{amount}} on top.",
   weddingOff: "The wedding is off. They have their {{amount}} back.",
   clocksBack: "The clocks went back an hour last night. Not everybody knows.",
+  fireFed: "The fire burns well. Guests at the desk wait longer.",
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",
