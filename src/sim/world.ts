@@ -609,11 +609,25 @@ export const isInStreet = (world: World, place: Point): boolean =>
   world.wayOut !== undefined &&
   roomAt(world, place) === roomAt(world, world.wayOut)
 
+/** Which guest room each is, or is the bathroom of, worked out once for each world. */
+const suites = new WeakMap<
+  World["guestRooms"],
+  ReadonlyMap<string | undefined, string>
+>()
+
 /** The guest room that a room is, or is the bathroom of, if any. */
 export const suiteOf = (
   { guestRooms }: Pick<World, "guestRooms">,
   room: string,
-): string | undefined =>
-  Object.keys(guestRooms).find(
-    (each) => each === room || guestRooms[each].bathroom === room,
-  )
+): string | undefined => {
+  const known =
+    suites.get(guestRooms) ??
+    new Map(
+      Object.entries(guestRooms).flatMap(([name, { bathroom }]) => [
+        [name, name] as const,
+        [bathroom, name] as const,
+      ]),
+    )
+  suites.set(guestRooms, known)
+  return known.get(room)
+}
