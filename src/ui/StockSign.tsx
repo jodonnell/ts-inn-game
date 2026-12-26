@@ -124,3 +124,47 @@ export const StockSign = ({
     </Kind>
   </g>
 )
+
+const PICTURES = { wood: Planks, metal: Pipe }
+
+/** One of them in a line of text: its picture, as high as the letters, and how much. */
+const InLine = ({
+  kind,
+  amount,
+}: Readonly<{ kind: keyof Stock; amount: number }>) => {
+  const { shown, changes } = useCounting(amount)
+  const Picture = PICTURES[kind]
+  return (
+    <span>
+      <svg
+        key={changes}
+        className={changes > 0 ? "picture jumps" : "picture"}
+        viewBox="0 6 118 106"
+      >
+        <Picture />
+      </svg>
+      {shown}
+    </span>
+  )
+}
+
+/**
+ * So much wood and metal in a line of text, with a picture of each. Screen readers are told
+ * `told`. What there is none of is left out if it `isPrice`.
+ */
+export const StockLine = ({
+  stock,
+  told,
+  isPrice = false,
+}: Readonly<{ stock: Stock; told: string; isPrice?: boolean }>) => (
+  <>
+    <span className="read-out">{told}</span>
+    <span className="stock-line" aria-hidden="true">
+      {(["wood", "metal"] as const)
+        .filter((kind) => !isPrice || stock[kind] > 0)
+        .map((kind) => (
+          <InLine key={kind} kind={kind} amount={stock[kind]} />
+        ))}
+    </span>
+  </>
+)

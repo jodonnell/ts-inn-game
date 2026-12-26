@@ -1609,6 +1609,23 @@
   font-size: calc(var(--u) * 46);
 }
 
+/* Wood and metal, each with its picture before it */
+.stock-line {
+  display: inline-flex;
+  gap: 0.6em;
+}
+
+.stock-line > span {
+  display: inline-flex;
+  gap: 0.22em;
+  align-items: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.stock-line svg {
+  height: 1.15em;
+}
+
 .paper {
   position: absolute;
   top: calc(var(--u) * 520);
@@ -1922,7 +1939,14 @@
   row-gap: calc(var(--u) * 2);
 }
 
-/* Under the price */
+/* Under the price in money, as the rest of it */
+.price .stock-line {
+  margin-top: calc(var(--u) * 5);
+  font-size: calc(var(--u) * 45);
+  line-height: 1.15;
+}
+
+/* The same place */
 .item .missing {
   color: #7d2430;
   font-size: calc(var(--u) * 45);
@@ -2089,7 +2113,8 @@
     forced-color-adjust: none;
   }
 
-  .turns svg {
+  .turns svg,
+  .stock-line svg {
     display: block;
   }
 
