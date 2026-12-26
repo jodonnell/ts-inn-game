@@ -7,6 +7,9 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isClosed } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { walkTowards } from "@/src/sim/strolling"
+import { isStuck } from "@/src/sim/walking"
+import { roundThings } from "@/src/sim/ways"
 import { roomAt, type Place } from "@/src/sim/world"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
@@ -55,6 +58,20 @@ describe("the passage", () => {
     const state = inn(null, beforeDoor)
     const doors = { ...state.doors, [door.id]: true }
     expect(stateOf({ ...state, doors }, world)).toBeNull()
+  })
+
+  it("has guests go round the corner of its wall, to and from each of its doors", () => {
+    const places = Object.values(markers)
+    for (const from of places)
+      for (const to of places.filter((each) => each !== from)) {
+        let place = from
+        for (let steps = 0; place !== to; steps += 1) {
+          expect(steps).toBeLessThan(20 * CONFIG.stepsPerSecond)
+          expect(isStuck(place, world.rooms[PASSAGE], CONFIG)).toBe(false)
+          const next = roundThings(world, PASSAGE, place, to, CONFIG)
+          place = walkTowards(place, next, CONFIG).end
+        }
+      }
   })
 
   it("keeps breakfast for no longer than a small part of what it stays hot for", () => {
