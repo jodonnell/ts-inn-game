@@ -195,6 +195,8 @@ export type ItemHud = Shown<Ware> &
 
 export type ShopHud = Readonly<{
   money: number
+  /** What is still owed after the bill of that evening. */
+  owes: number
   /** What there is of wood and metal, while the cellar is open and not all used up. */
   stock: Stock | null
   shelves: readonly Readonly<{
@@ -249,6 +251,7 @@ export const shopFor = (
   })
   return {
     ...{ money, shelves, canClose },
+    owes: eveningBill(state, player.inBed ?? 0, config).due,
     stock:
       isCellarOpen(state, config) && isAnyLeft(world, state, config)
         ? stockOf(world, state, config)

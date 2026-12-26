@@ -7,6 +7,7 @@ import {
   type Controls,
 } from "@/src/session/controls"
 import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
+import { payEvening } from "@/src/sim/money"
 import { extrasIn, NO_EXTRAS } from "@/src/sim/extras"
 import { askedOf } from "@/src/sim/report"
 import { stockOf, type Stock } from "@/src/sim/junk"
@@ -41,8 +42,9 @@ beforeEach(() => {
   ])
 })
 
-/** Ann is in the shop, with so much money. */
-const game = (money: number, change: Partial<Player> = {}): GameState => ({
+const { perDay, leaves } = CONFIG.mortgage
+/** Ann is in the shop, with so much money, and all still to pay. */
+const unpaid = (money: number, change: Partial<Player> = {}): GameState => ({
   ...gameWith({
     ann: { place: IN_HALLWAY, inBed: 0, page: "shop", reads: 0, ...change },
   }),
@@ -53,6 +55,12 @@ const game = (money: number, change: Partial<Player> = {}): GameState => ({
       ...{ reasons: [], paidAt: 0 },
     },
   ],
+})
+/** Ann is in the shop, with so much money, and has paid the bill of that evening. */
+const game = (money: number, change: Partial<Player> = {}): GameState => ({
+  ...unpaid(money, change),
+  takenBefore: perDay,
+  spent: { mortgage: perDay, shop: 0, wages: 0 },
 })
 
 const mount = async (state: GameState, locale: Locale = "en") => {
@@ -98,6 +106,27 @@ const goUpTo = async (button: HTMLElement, show: () => Promise<unknown>) => {
   expect(document.activeElement).toBe(button)
 }
 const key = (name: string) => () => fireEvent.keyDown(window, { key: name })
+
+describe("the shop in debt", () => {
+  const inDebt = payEvening(unpaid(leaves + 5), 0, CONFIG)
+
+  it.each([
+    ["en" as const, `You owe $${perDay - 5}. Yours to spend`],
+    ["es" as const, `Debes $${perDay - 5}. Puedes gastar`],
+  ])("says so, and that the money can be spent: %s", async (locale, says) => {
+    const { show } = await mount(inDebt, locale)
+    expect(dialog().textContent).toContain(says)
+    expect(dialog().textContent).toContain(`$${leaves}`)
+    await show(payEvening(unpaid(perDay + 20), 0, CONFIG))
+    expect(dialog().textContent).not.toContain(says.split(".")[1])
+  })
+
+  it("sells the repair of a room", async () => {
+    await mount({ ...inDebt, junk: DUG, closedRooms: ["room-4"] })
+    open("Repairs")
+    expect(buttonOf("Repair").getAttribute("aria-disabled")).toBe("false")
+  })
+})
 
 describe("the shop over the game", () => {
   it("shows what there is, what it does and costs, and the money", async () => {
@@ -156,7 +185,7 @@ describe("the shop over the game", () => {
     const owns = ["runningShoes"] as const
     await show({
       ...game(2 * price, { owns }),
-      spent: { mortgage: 0, shop: price, wages: 0 },
+      spent: { mortgage: perDay, shop: price, wages: 0 },
     })
     expect(shoes().textContent).toBe("Yours")
     expect(shoes().getAttribute("aria-disabled")).toBe("true")
@@ -675,7 +704,7 @@ describe("the shop over the game", () => {
       ...{ ...game(money, change), closedRooms: [first, second], reopensOn },
       junk: DUG,
       spent: {
-        ...{ mortgage: 0, wages: 0 },
+        ...{ mortgage: perDay, wages: 0 },
         shop: Object.hasOwn(reopensOn, first) ? cheap : 0,
       },
     })

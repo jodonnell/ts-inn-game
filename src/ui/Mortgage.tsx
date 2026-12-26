@@ -33,7 +33,11 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
       : due === 0
         ? words.mortgage("paid")
         : null
-  const notes = [note, tomorrow, forecast].filter((each) => each !== null)
+  // What the shop can still be paid with
+  const keeps = left > 0 && money > pays ? money - pays : null
+  const notes = [note, keeps, tomorrow, forecast].filter(
+    (each) => each !== null,
+  )
   return (
     <Sign
       heading={words.mortgage("title")}
@@ -56,6 +60,12 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
         {note !== null && (
           <Line
             {...{ text: note, className: "left", size: 40, height: HIGH.note }}
+          />
+        )}
+        {keeps !== null && (
+          <Line
+            text={words.bankLeaves(keeps)}
+            {...{ className: "left", size: 40, height: HIGH.note }}
           />
         )}
         <Line

@@ -1405,8 +1405,9 @@ export const es: Language = {
     before: "De los días anteriores",
     paid: "Está todo pagado.",
   },
-  mortgageLeft:
-    "No tienes más. Los otros {{amount}} se sumarán a lo de mañana.",
+  mortgageLeft: "Los otros {{amount}} se sumarán a lo de mañana.",
+  bankLeaves: "El banco te deja {{amount}} para llevar la posada.",
+  inDebt: "Debes {{amount}}. Puedes gastar",
   mortgageTomorrow: "Hipoteca de mañana: {{amount}}",
   forecast: {
     rain: "Mañana lloverá.",

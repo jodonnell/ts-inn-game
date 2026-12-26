@@ -14,7 +14,8 @@ import { valuedOn, valuedUntil } from "./valued"
  * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired, and
  * what the health inspector has fined the inn: see inspector.ts.
  * What a thief has left with is bought anew at once: see thief.ts. What there isn't enough for
- * is added to the next day's.
+ * is added to the next day's. The bank doesn't take the last of the money for only a part of
+ * what it is owed: it leaves the inn enough to repair a room, for it to earn the rest.
  */
 
 /**
@@ -184,10 +185,12 @@ const billOf = (
   inAll: number,
   paid: number,
   money: number,
+  /** What is left of it if it isn't enough. */
+  leaves = 0,
 ): Bill => {
   const due = Math.max(0, inAll - paid)
   const today = Math.min(ofDay, due)
-  const pays = Math.min(due, money)
+  const pays = money >= due ? due : Math.max(0, money - leaves)
   return { today, before: due - today, due, pays, left: due - pays }
 }
 
@@ -270,6 +273,7 @@ export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
     moneyOf(state) -
       wagesOf(state, day, config).pays -
       fineOf(state, day, config).pays,
+    config.mortgage.leaves,
   )
 
 /** What the staff is owed, any fine and the mortgage, as one bill. */

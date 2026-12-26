@@ -17,7 +17,7 @@ import { createPictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
-const { perDay } = CONFIG.mortgage
+const { perDay, leaves } = CONFIG.mortgage
 const { wage, extras: EXTRAS } = CONFIG.maid
 /** More than one mortgage, and less than all that is due on Saturday if Friday's isn't paid. */
 const SOME = perDay + 20
@@ -85,10 +85,26 @@ describe("the mortgage over the game", () => {
     expect(dialog().textContent).toContain(`To pay$${due}`)
     expect(dialog().textContent).toContain(`Mortgage-$${perDay}`)
     expect(dialog().textContent).toContain(`From the days before-$${perDay}`)
+    const pays = SOME - leaves
     expect(dialog().textContent).toContain(
-      `That's all you have. The other $${due - SOME} will be added to tomorrow's.`,
+      `The other $${due - pays} will be added to tomorrow's.`,
     )
-    expect(screen.getByRole("button", { name: `Pay $${SOME}` })).not.toBeNull()
+    expect(dialog().textContent).toContain(
+      `The bank leaves you $${leaves} to run the inn.`,
+    )
+    expect(screen.getByRole("button", { name: `Pay $${pays}` })).not.toBeNull()
+  })
+
+  it("tells in Spanish what the bank leaves, as much as there is", async () => {
+    const { show } = await mount(game(leaves - 30), "es")
+    expect(dialog().textContent).toContain(
+      `El banco te deja $${leaves - 30} para llevar la posada.`,
+    )
+    // There is nothing to say of who has nothing, or can pay
+    for (const money of [0, 2 * perDay]) {
+      await show(game(money))
+      expect(dialog().textContent).not.toContain("El banco te deja")
+    }
   })
 
   it("tells what Sally costs from the day on which she comes", async () => {
@@ -153,7 +169,7 @@ describe("the mortgage over the game", () => {
       expect(theirs).not.toBeNull()
       await show(payEvening(before, 2, CONFIG))
       expect(letter()).toBe(theirs)
-      expect(dialog().textContent).toContain("That's all you have.")
+      expect(dialog().textContent).toContain("will be added to tomorrow's")
     })
 
     it("but with none if there is enough, or once it is paid", async () => {
@@ -271,7 +287,7 @@ describe("the mortgage over the game", () => {
       `Hipoteca de mañana: $${mortgageOn(2, CONFIG)}`,
     )
     expect(
-      screen.getByRole("button", { name: `Pagar $${SOME}` }),
+      screen.getByRole("button", { name: `Pagar $${SOME - leaves}` }),
     ).not.toBeNull()
   })
 })

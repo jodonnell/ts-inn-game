@@ -249,7 +249,7 @@ for (const [width, height] of [
     await openSaved(page, "&locale=es", LARGEST_BILL)
     await expect(report(page)).toContainText("Personal: Lyle")
     await expect(report(page)).toContainText("De los días anteriores")
-    await expect(report(page)).toContainText("No tienes más")
+    await expect(report(page)).toContainText("El banco te deja")
     await expect(report(page)).toContainText("Hipoteca de mañana")
     await expect(report(page)).toContainText("Mañana habrá tormenta.")
     await expectToFit(page, width, height)
