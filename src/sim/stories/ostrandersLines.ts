@@ -59,46 +59,6 @@ export type OstrandersChoiceId =
   | "notForMeToSay"
   | "heLookedWell"
 
-/** Those that nobody has to be asked for: the rest are answers. */
-export const OSTRANDERS_OPENINGS: readonly OstrandersLineId[] = [
-  "neilIsBack",
-  "neilRemembers",
-  "neilGetsUmbrella",
-  "neilLeavesAlone",
-  "carlaIsBack",
-  "carlaAsks",
-  "carlaTakesUmbrella",
-  "carlaLeavesAlone",
-  "neilComesAgain",
-  "carlaComesAgain",
-  "neilAsksIfAsleep",
-  "carlaSaysYes",
-  "neilIsToo",
-  "carlaMissesSnoring",
-  "neilOnWall",
-  "carlaOnWall",
-  "neilLeavesNear",
-  "carlaLeavesNear",
-  "neilLeavesFar",
-  "carlaLeavesFar",
-  "carlaWantsWedding",
-  "carlaDoesAgain",
-  "carlaKnewIt",
-  "neilAsFriend",
-  "carlaAsFriend",
-  "neilAsksHowSheSlept",
-  "carlaAsksHowHeSlept",
-  "carlaBringsNeil",
-  "neilIsNew",
-  "carlaLeavesNeil",
-  "neilIsNotHim",
-  "neilPhones",
-  "photoOfTwo",
-  "cardFromTownHall",
-  "cardOfTwoTables",
-  "cardOfOtherCarla",
-]
-
 export const OSTRANDERS_LINES: Readonly<Record<OstrandersLineId, Line>> = {
   neilIsBack: { ...NEEDS_ROOM, sentences: [33, 21] },
   neilRemembers: plain(22, 37),

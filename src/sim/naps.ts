@@ -336,11 +336,6 @@ const COMPLAINS: Readonly<Record<Noise, LineId>> = {
   shout: "napShout",
   tread: "napTread",
 }
-/** All that is said by any of them. */
-export const SAID_AT_NAP: readonly LineId[] = [
-  ...[...Object.values(COMPLAINS), "napArrives" as const],
-  ...(["napThanks", "napNoPay"] as const),
-]
 /** So many steps after they have begun to come in, the first of them says what they want. */
 const TELLS_AFTER = 40
 

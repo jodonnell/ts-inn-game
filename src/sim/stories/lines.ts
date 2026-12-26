@@ -1,41 +1,19 @@
 import {
   AFFAIR_LINES,
-  AFFAIR_OPENINGS,
   type AffairChoiceId,
   type AffairLineId,
 } from "./affairLines"
 
-import {
-  BANK_LINES,
-  BANK_OPENINGS,
-  type BankChoiceId,
-  type BankLineId,
-} from "./bankLines"
-import {
-  DOT_LINES,
-  DOT_OPENINGS,
-  type DotChoiceId,
-  type DotLineId,
-} from "./dotLines"
+import { BANK_LINES, type BankChoiceId, type BankLineId } from "./bankLines"
+import { DOT_LINES, type DotChoiceId, type DotLineId } from "./dotLines"
 import {
   OSTRANDERS_LINES,
-  OSTRANDERS_OPENINGS,
   type OstrandersChoiceId,
   type OstrandersLineId,
 } from "./ostrandersLines"
-import {
-  IDA_LINES,
-  IDA_OPENINGS,
-  type IdaChoiceId,
-  type IdaLineId,
-} from "./idaLines"
+import { IDA_LINES, type IdaChoiceId, type IdaLineId } from "./idaLines"
 
-import {
-  STAFF_LINES,
-  STAFF_OPENINGS,
-  type StaffChoiceId,
-  type StaffLineId,
-} from "./staffLines"
+import { STAFF_LINES, type StaffChoiceId, type StaffLineId } from "./staffLines"
 
 /*
  * What is said in all stories of many days. Each has its lines in a file of its own.
@@ -64,16 +42,6 @@ export const STORY_LINES = {
   ...BANK_LINES,
   ...DOT_LINES,
 }
-
-/** Those that aren't answers to anything. */
-export const STORY_OPENINGS: readonly StoryLineId[] = [
-  ...AFFAIR_OPENINGS,
-  ...OSTRANDERS_OPENINGS,
-  ...STAFF_OPENINGS,
-  ...IDA_OPENINGS,
-  ...BANK_OPENINGS,
-  ...DOT_OPENINGS,
-]
 
 /** Whether a line is one of these. */
 export const isOfStory = (line: string): line is StoryLineId =>

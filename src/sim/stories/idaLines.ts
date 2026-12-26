@@ -61,36 +61,6 @@ export type IdaChoiceId =
   | "takeMoney"
   | "binLetter"
 
-/** Those that nobody has to be asked for: the rest are answers. */
-export const IDA_OPENINGS: readonly IdaLineId[] = [
-  "idaArrives",
-  "idaHeardPhone",
-  "idaHeardNothing",
-  "idaLeavesFirst",
-  "idaArrivesAgain",
-  "idaSawSun",
-  "idaSawNoSun",
-  "idaKnowsWall",
-  "idaLeavesAgain",
-  "idaArrivesKnowing",
-  "idaKnowsRoom",
-  "idaLeavesKnowing",
-  "idaAsUsual",
-  "idaLeavesRegular",
-  "idaHasCup",
-  "idaHasShoe",
-  "idaHasHat",
-  "idaGetsCase",
-  "idaPaysPacked",
-  "idaPaysPoor",
-  "idaPaysLight",
-  "idaAsksForBus",
-  "idaIsOff",
-  "caseIsShut",
-  "cardFromSea",
-  "cardFromFurther",
-]
-
 export const IDA_LINES: Readonly<Record<IdaLineId, Line>> = {
   idaArrives: { ...NEEDS_ROOM, sentences: [26, 28] },
   idaHeardPhone: {
