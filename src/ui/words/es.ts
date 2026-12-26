@@ -1783,6 +1783,7 @@ export const es: Language = {
     bell: "Sujetar el timbre",
     wash: "Quitarse el olor a mofeta",
     foam: "Fregar la espuma",
+    junk: "Romper el trasto",
     washer: "Parar la lavadora",
   },
   working: {
@@ -1805,6 +1806,7 @@ export const es: Language = {
     bell: "Sin moverse",
     wash: "Frotando",
     foam: "Fregando",
+    junk: "Rompiéndolo",
     washer: "Parando la lavadora",
   },
   weekday: {

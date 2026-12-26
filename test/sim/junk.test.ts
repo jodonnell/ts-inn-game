@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { isChore, jobsIn } from "@/src/sim/jobs"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -191,5 +193,86 @@ describe("digging through the cellar", () => {
       ),
     ]
     for (const order of orders) expect(digUp(order)).toEqual([])
+  })
+})
+
+describe("breaking up junk", () => {
+  /** Beside the piece that is nearest to who comes in, with nothing else in reach. */
+  const spots = reachedWith({})
+  const byOne = (piece: Junk, junk: GameState["junk"] = {}) =>
+    spots.find(
+      (spot) =>
+        interactionsOf(
+          world,
+          { ...digging({ ann: spot }), junk },
+          { id: "ann", place: spot },
+          CONFIG,
+        ).hold?.id === piece.id,
+    )
+  const reached = all.filter((piece) => byOne(piece))
+  const [piece] = reached
+  const spot = byOne(piece)!
+  const { workSteps } = CONFIG.cellar.junk[piece.kind]
+  const HOLDS = { ...NO_INPUT, interactHeld: true }
+  const PRESSES = { ...HOLDS, interactPressed: true }
+
+  /** The same after so many steps in which these hold E, and each has pressed it at first. */
+  const after = (
+    start: GameState,
+    steps: number,
+    who: readonly string[] = ["ann"],
+  ) => {
+    let state = start
+    for (let i = 0; i < steps; i += 1)
+      state = tick(
+        world,
+        state,
+        Object.fromEntries(who.map((id) => [id, i === 0 ? PRESSES : HOLDS])),
+      )
+    return state
+  }
+
+  it("takes as long as that kind does, and then it is gone for good", () => {
+    const start = digging({ ann: spot })
+    const begun = after(start, workSteps - 1)
+    expect(begun.junk).toEqual({ [piece.id]: { work: workSteps - 1 } })
+    const done = after(begun, 1)
+    expect(done.junk).toEqual({ [piece.id]: "gone" })
+    expect(tick(world, done, {}).junk).toBe(done.junk)
+  })
+
+  it("goes twice as fast with two", () => {
+    const start = digging({ ann: spot, bob: spot })
+    const both = after(start, workSteps / 2, ["ann", "bob"])
+    expect(both.junk).toEqual({ [piece.id]: "gone" })
+  })
+
+  it("keeps the work that a piece has had, for as long as it is left", () => {
+    const begun = after(digging({ ann: spot }), 10)
+    let left = begun
+    for (let i = 0; i < 40; i += 1) left = tick(world, left, {})
+    expect(left.junk).toBe(begun.junk)
+    expect(after(left, 5).junk).toEqual({ [piece.id]: { work: 15 } })
+  })
+
+  it("can begin right at the door, where a press still opens that", () => {
+    expect(reached.length).toBeGreaterThan(1)
+    const door = room.doors[0]
+    for (const place of spots) {
+      if (!isInReach(place, door, CONFIG)) continue
+      const { tap } = interactionsOf(
+        world,
+        digging({ ann: place }),
+        { id: "ann", place },
+        CONFIG,
+      )
+      expect(tap).toMatchObject({ kind: "door", door: door.id })
+    }
+  })
+
+  it("is no work for Lyle, nor for anybody who cleans", () => {
+    const jobs = jobsIn(world, open, CELLAR, CONFIG)
+    expect(jobs.map(({ id }) => id)).toEqual(all.map(({ id }) => id))
+    expect(jobs.filter(isChore)).toEqual([])
   })
 })

@@ -1735,6 +1735,7 @@ export const en: Language = {
     bell: "Hold the bell still",
     wash: "Wash off the skunk",
     foam: "Mop up the foam",
+    junk: "Break up the junk",
     washer: "Stop the washer",
   },
   working: {
@@ -1757,6 +1758,7 @@ export const en: Language = {
     bell: "Holding still",
     wash: "Scrubbing",
     foam: "Mopping",
+    junk: "Breaking it up",
     washer: "Stopping the washer",
   },
   weekday: {

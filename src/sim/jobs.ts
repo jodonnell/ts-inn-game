@@ -13,11 +13,19 @@ import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
 import { bellAreaOf, STUCK_BELL, stepsToFree } from "./stuckBell"
 import { washesIn, workOnWash } from "./reek"
+import { workOnJunk } from "./junk"
 import { FLUE, flueJob, isFlueBlocked } from "./smoke"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import { areaOfWasher, WASHER, washerJobOf } from "./washer"
-import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
+import {
+  middleOf,
+  roomAt,
+  type Fixture,
+  type Junk,
+  type Rect,
+  type World,
+} from "./world"
 
 /**
  * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
@@ -35,6 +43,7 @@ export type Job = Rect &
           | ("looseFuses" | "ring" | "web")
           | ("board" | "dishes" | "wash" | "bell")
           | "foam"
+          | "junk"
           | "washer"
         )
       | ("plug" | "cord")
@@ -46,6 +55,8 @@ export type Job = Rect &
     floods?: true
     /** It is a board that nobody gets right beside: see disrepair.ts. */
     isTucked?: true
+    /** What sort of junk it is. */
+    kind?: Junk["kind"]
   }>
 
 /** The id of the job that fuses are which work loose in a séance: see seance.ts. */
@@ -291,6 +302,20 @@ const boardsIn = (
     ]
   })
 
+/** What there still is of the junk in a room. */
+const junkIn = (
+  { rooms }: World,
+  { junk }: GameState,
+  room: string,
+  { cellar }: Config,
+): Job[] =>
+  (rooms[room].junk ?? [])
+    .filter(({ id }) => junk[id] !== "gone")
+    .map((piece) => ({
+      ...{ ...piece, type: "junk", work: workOnJunk({ junk }, piece.id) },
+      workSteps: cellar.junk[piece.kind].workSteps,
+    }))
+
 /**
  * What is done now and then, and never in the way of anything else that a press or a hold
  * could do there: see `interactionsOf`.
@@ -309,8 +334,8 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its cobwebs, and
- * its broken boards.
+ * its fire, its fuse box, its sink, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its junk,
+ * its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -347,6 +372,7 @@ export const jobsIn = (
       type: isRoofPuddle({ id }) ? ("puddle" as const) : ("mud" as const),
       workSteps: config.mudWorkSteps,
     })),
+  ...junkIn(world, state, room, config),
   ...websIn(world, state, room, config),
   ...boardsIn(world, state, room, config),
 ]
@@ -362,6 +388,7 @@ export const workOn = (
     mud,
     webs,
     boards,
+    junk,
     kitchen,
     bell,
     troubles: { clogged = {} },
@@ -374,7 +401,16 @@ export const workOn = (
     seance,
   }: Pick<
     GameState,
-    | ("fixtures" | "guests" | "fire" | "power" | "mud" | "webs" | "boards")
+    | (
+        | "fixtures"
+        | "guests"
+        | "fire"
+        | "power"
+        | "mud"
+        | "webs"
+        | "boards"
+        | "junk"
+      )
     | ("kitchen" | "bell" | "troubles" | "players" | "bus")
     | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
   >,
@@ -397,6 +433,7 @@ export const workOn = (
   if (web) return "work" in web ? web.work : 0
   const board = Object.hasOwn(boards, id) ? boards[id] : undefined
   if (board) return board === "mended" ? 0 : board.work
+  if (Object.hasOwn(junk, id)) return workOnJunk({ junk }, id)
   const patch = mud.find((each) => each.id === id)
   if (patch) return patch.work
   const stopped = Object.entries(clogged).find(

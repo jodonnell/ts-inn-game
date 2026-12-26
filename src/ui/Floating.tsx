@@ -117,6 +117,7 @@ export const MARK_HEIGHTS: Readonly<
     bell: 1.3,
     wash: 0.75,
     foam: 0.5,
+    junk: 0.9,
   },
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },
   ...{ trays: 1.35, toaster: 1.4, cooker: 1.25 },

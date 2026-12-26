@@ -15,6 +15,7 @@ import { timeAfter } from "./clock"
 import { stepBeeScare, stepStings } from "./beeScare"
 import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
+import { stepJunk } from "./junk"
 import { stepBreakfast } from "./breakfast"
 import { stepChoir } from "./choir"
 import { sleepOn, stepBedWaits, stepBrokenBed } from "./brokenBed"
@@ -328,6 +329,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepWebs(world, state, worked, minutes, config),
   (world, state, config, { worked }) => ({
     boards: stepBoards(world, state, worked, config),
+  }),
+  (world, state, config, { worked }) => ({
+    junk: stepJunk(world, state, worked, config),
   }),
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config, { worked }) =>

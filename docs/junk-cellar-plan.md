@@ -69,7 +69,7 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
 - [x] 2.1 **Junk stands in the way.** Nobody walks through it, and once it is gone they do. _The riskiest item:_ the world never
       changes, and `walking.ts` keeps what is solid by which doors are open. It now has to go by what is broken up too, at no
       cost to the other rooms. Taking junk away only makes room, so nobody is ever shut in.
-- [ ] 2.2 **Break it up** by holding E, as with other jobs, and it keeps its work. Every piece can be reached once those before it
+- [x] 2.2 **Break it up** by holding E, as with other jobs, and it keeps its work. Every piece can be reached once those before it
       are gone, whatever the order: a test goes through that.
 - [ ] 2.3 **Wood and metal are counted,** and saved. The state keeps which pieces are gone and the work on others, and what there is
       to spend follows from that, less what was spent. This raises `SAVE_VERSION`, with no upgrade of old saves.
