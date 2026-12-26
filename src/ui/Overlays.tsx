@@ -148,5 +148,10 @@ export const Overlays = ({ hud, words, pictures, children }: OverlaysProps) => (
         {words.asleep()}
       </NoteOver>
     ))}
+    {hud.onFloor.map((person) => (
+      <NoteOver key={person.id} {...{ person, pictures }}>
+        {words.asleepOnFloor()}
+      </NoteOver>
+    ))}
   </>
 )

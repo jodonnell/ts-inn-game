@@ -73,7 +73,7 @@ describe("going to bed", () => {
 
   it("leaves the daybed to the second, and nothing to a third", () => {
     const start = evening({ ann: BY_BED, bob: BY_DAYBED, cat: BY_DAYBED })
-    const free = (state: GameState) => freeBedIn(inn, state, ROOM)?.kind
+    const free = (state: GameState) => freeBedIn(inn, state, ROOM, CONFIG)?.kind
     expect(free(start)).toBe("bed")
     const one = step(start, { ann: E })
     expect(free(one)).toBe("daybed")

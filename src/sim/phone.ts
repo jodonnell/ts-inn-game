@@ -10,6 +10,7 @@ import { askingDown, phonesForLuggage } from "./awaiting"
 import { ASKS_TO_BOOK, CALLER } from "./booked"
 import { chillyFor, isCozy, isTurnOf } from "./cold"
 import { isWebOverBed } from "./cobwebs"
+import { isExtraCall } from "./company"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isToiletBlocked, toiletOf } from "./jobs"
@@ -382,6 +383,15 @@ export const stepPhone = (
     const isGone = by !== undefined && !(caller && isStayingOn(caller))
     return day === today && minuteOfDay < until && !isGone
   })
+
+  if (day === today && today >= fromDay && isExtraCall(after, config)) {
+    // They call in the order of their times.
+    calls = [
+      ...calls.filter(({ at }) => at <= now),
+      { at: Math.floor(now) },
+      ...calls.filter(({ at }) => at > now),
+    ]
+  }
 
   // One more who freezes, but not while another waits to get through
   if (

@@ -36,6 +36,14 @@ export const NOBODY_COMES = {
   bookings: { random: 1, day: 1000 },
 } as const satisfies Partial<GameState>
 
+/**
+ * Players can be up all night, as if they had just seen to somebody: for tests of what goes on
+ * then. Otherwise they fall asleep where they are: see onTheFloor.test.ts.
+ */
+export const UP_ALL_NIGHT = {
+  roused: 1000 * DAY,
+} as const satisfies Partial<GameState>
+
 /** Nothing goes wrong by chance on any later day: see troubles.ts. */
 export const NO_TROUBLE = {
   troubles: { random: 0, day: 1000, due: [], seen: [] },
@@ -82,7 +90,7 @@ export const stayingFriday = (guest: Guest): Guest => {
 /**
  * Friday night, with everybody asleep, the walk-in too, and all done: nothing to
  * clean, and the mouse gone. The inn is full: those who would have checked out on
- * Friday stay for a night more here, and nobody new has come.
+ * Friday stay for a night more here, and nobody new has come. Players can be up all night.
  */
 export const fridayNight = (
   world: World,
@@ -103,6 +111,7 @@ export const fridayNight = (
   const { id } = guests.find(({ wasHere }) => !wasHere)!
   const settled: GameState = {
     ...{ ...game, guests, mud: [], ...NOBODY_COMES, ...dusted(world) },
+    ...UP_ALL_NIGHT,
     keys: { ...game.keys, [FREE]: { kind: "guest", id } },
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),

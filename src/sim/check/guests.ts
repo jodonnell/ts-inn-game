@@ -131,6 +131,7 @@ export const isReason = keyOf<Reason>({
     wrongRoom: 0,
     strangerCameIn: 0,
     foundInBed: 0,
+    foundAsleep: 0,
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
@@ -560,6 +561,14 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
     foundInBed: maybe(isTrue),
+    foundAsleep: maybe(
+      where(
+        listOf(isDay),
+        (nights) =>
+          nights.length > 0 &&
+          nights.every((night, i) => i === 0 || night > nights[i - 1]),
+      ),
+    ),
     keepsakes: maybe(keyOf({ back: 0, lost: 0 })),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),

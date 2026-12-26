@@ -19,6 +19,22 @@ export const CLOCK = {
     wakeAt: 6 * 60,
     /** How many steps of the night go by in one, once everybody is in bed. */
     nightSteps: 100,
+    /**
+     * Whoever is still up falls asleep on the floor at this time, in minutes after midnight
+     * of the day before, and is told so from another on: see onTheFloor.ts. Who has seen to
+     * somebody in the night is left so many minutes to get back to bed.
+     */
+    falls: {
+      ...{ warnsAt: 23 * 60, at: 24 * 60, rousedFor: 60 },
+      /** How many steps they are seen to lie there before the report on the day comes. */
+      // 3 seconds: they lie down in the first
+      liesSteps: 60,
+      /** Which share of the guests find a manager in the hallway or the lobby. */
+      found: 0.5,
+      /** What that moves their happiness by, for each night. */
+      // Not with the other stars, as each of those has a character in save codes
+      stars: -1,
+    },
   },
   /** How many steps a day and night take. */
   // 15 minutes

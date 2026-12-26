@@ -1111,7 +1111,7 @@ describe("stateOf", () => {
   it.each<[string, object]>([
     [
       "that can't be closed for too long",
-      { reads: longestCeremony(CONFIG) + 1 },
+      { reads: longestCeremony(CONFIG) + CONFIG.bedtime.falls.liesSteps + 1 },
     ],
     ["that could be closed long ago", { reads: -1 }],
     ["out of bed", { inBed: undefined }],

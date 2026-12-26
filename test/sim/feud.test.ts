@@ -3,12 +3,11 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { QUARRELS, stepFeud } from "@/src/sim/feud"
-import { suiteOf } from "@/src/sim/housework"
 import { innWorld as world } from "@/src/sim/rooms"
 import { isSaidBy, lineSteps } from "@/src/sim/speech"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { suiteOf, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { createWords, LOCALES } from "@/src/ui/words"
 import {
   isLyleHere,

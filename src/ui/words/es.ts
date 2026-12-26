@@ -1333,6 +1333,7 @@ export const es: Language = {
     strangerCameIn:
       "Un desconocido entró en su habitación, y nadie se disculpó.",
     foundInBed: "Había en su cama alguien a quien no conocía.",
+    foundAsleep: "Se encontró a alguien del hotel durmiendo en el suelo.",
     mouse: "Había un ratón en su habitación.",
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     toddlerBack: "Le devolvieron al peque fugado para dormir.",
@@ -1799,7 +1800,10 @@ export const es: Language = {
   woof: "¡GUAU!",
   away: "Ausente",
   asleep: "En la cama",
+  asleepOnFloor: "Duerme en el suelo",
   bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
+  lastCall:
+    "Falta una hora para medianoche. Acuéstate antes o te dormirás donde estés.",
   bedWaiting: "Esperando a que el otro jugador se acueste",
   bedWaitingFor: "Esperando a que {{name}} se acueste",
   otherPlayer: "el otro jugador",

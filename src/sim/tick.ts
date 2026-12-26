@@ -4,7 +4,7 @@ import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { stepBookings } from "./bookings"
 import { stepAstray } from "./astray"
-import { isNight, onlyAway, wakeUp } from "./bedtime"
+import { isNight, onlyAway, stepRoused, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { stepBus } from "./bus"
 import { stepCat } from "./cat"
@@ -92,6 +92,7 @@ import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
 import { stepSkunk } from "./skunk"
 import { airOut, stepStench } from "./stench"
+import { stepOnTheFloor } from "./onTheFloor"
 import { stepSmoke } from "./smoke"
 import { sayWhereFrom, stepSmokedOut } from "./smokedOut"
 import type { GameState } from "./state"
@@ -99,6 +100,7 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToddler } from "./toddler"
 import { buyAnew, stepThief, stepThiefWaits } from "./thief"
+import { stepUnpacking } from "./unpacking"
 import { stepToilets } from "./toilets"
 import { stepTrevor } from "./trevor"
 import { stepNotes } from "./reviewer"
@@ -261,6 +263,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
 /** And what happens after they have walked, with the step counted. These are in order too. */
 const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepLuggage,
+  (world, state, config) => ({ luggage: stepUnpacking(world, state, config) }),
   (_, state, __, { before }) => ({ cart: turnCart(before.players, state) }),
   (world, state, config, { atRest }) => stepRooms(world, atRest, state, config),
   (world, state, config, { before }) => ({
@@ -387,6 +390,9 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { worked }) => stepRing(world, state, worked, config),
   stepLeaks,
   stepBrokenBed,
+  (world, state, config, { before }) => ({
+    guests: stepOnTheFloor(world, before, state, config),
+  }),
   (_, state, config, { before }) => buyAnew(before.guests, state, config),
 ]
 
@@ -462,7 +468,7 @@ const stepPlay = (
   const parked = stepWalker(world, dried, worked, config)
   const held = stepSeance(world, parked, worked, config)
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
-  return stepPriscilla(world, waited, config)
+  return stepPriscilla(world, stepRoused(waited, config), config)
 }
 
 /**

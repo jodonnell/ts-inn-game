@@ -521,8 +521,11 @@ export type Language = Readonly<{
   woof: string
   away: string
   asleep: string
+  asleepOnFloor: string
   /** That it is late enough to go to bed. */
   bedtime: string
+  /** That there is an hour left before whoever is up falls asleep. */
+  lastCall: string
   bedWaiting: string
   bedWaitingFor: string
   /** The other player, in the middle of a sentence, if they gave no name. */

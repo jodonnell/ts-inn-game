@@ -534,6 +534,7 @@ const SHAPE = [
   "guests[][12].early.told.webs: number",
   "guests[][12].early.until: number",
   "guests[][12].fedUp: number",
+  "guests[][12].foundAsleep[]: number",
   "guests[][12].freedAt: number",
   "guests[][12].gooseBit: string",
   "guests[][12].hallMud: number",
@@ -979,6 +980,7 @@ const SHAPE = [
   "ring.up: number",
   "ring.work: number",
   "ring: string",
+  "roused: number",
   "seance.circle[].guest: string",
   "seance.circle[].seat: string",
   "seance.loose.since: number",
@@ -1775,6 +1777,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       says: { line: "promisedCoffee", since: step, room: "room-1" },
     })),
   }
+  const foundOut: GameState = {
+    ...known,
+    guests: known.guests.map((each) => ({ ...each, foundAsleep: [0] })),
+  }
   const hiccupsCome: GameState = {
     ...known,
     troubles: { ...known.troubles, hiccupsAt: DAY },
@@ -2302,7 +2308,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...[homeward, ...swarming, raccoonComes, rubbishMouse, percyComes],
       ...[trevorOut, { ...known, trevor: "home" as const }],
       ...[envious, edgarComes, promises],
-      ...[hiccupsCome, hiccuping, kevinComes, stuckBell, ...asking],
+      ...[hiccupsCome, foundOut, hiccuping, kevinComes, stuckBell, ...asking],
       rehearses,
       ...[stubborn, reviewed, vanished, plumberComes, inspected],
       ...[singersGo, early, freezing, batComes, ...bats, ledOut],

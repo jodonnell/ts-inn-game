@@ -19,8 +19,9 @@ import { createGame } from "@/src/sim/createGame"
 import { heardAt } from "@/src/sim/hearing"
 import { isInReach } from "@/src/sim/reach"
 import { carriedBy } from "@/src/sim/litter"
-import { SALLY, suiteOf } from "@/src/sim/housework"
+import { SALLY } from "@/src/sim/housework"
 import {
+  suiteOf,
   distance,
   findRoom,
   isOn,

@@ -19,7 +19,7 @@ import { bedtimeOf } from "@/src/sim/meters"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { at, HOUR, minutesOf } from "./saturday"
+import { at, HOUR, minutesOf, UP_ALL_NIGHT } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { isSaidBy } from "@/src/sim/speech"
@@ -592,7 +592,10 @@ describe("what comes due while a guest is angry", () => {
     const { tired } = awakeSince(12 * HOUR)
     const { trait } = guestOf(gameWith({}), ID)
     const bed = bedtimeOf({ trait, tired }, CONFIG)
-    const late = angry({ ...change, tired }, bed - 10)
+    const late = {
+      ...angry({ ...change, tired }, bed - 10),
+      ...UP_ALL_NIGHT,
+    }
     const kept = run(late, stepsIn(HOUR, CONFIG))
     expect(isUpset(guestOf(kept, ID))).toBe(true)
     const states = statesUntil(leave(kept), (state) =>

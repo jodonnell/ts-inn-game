@@ -1,3 +1,5 @@
+import { canGetUp } from "@/src/sim/bedtime"
+import { isOnFloor } from "@/src/sim/onTheFloor"
 import type { Frame } from "@/src/render/frame"
 import { isBellRung, stuckRingOf } from "@/src/sim/bell"
 import { moneyOf } from "@/src/sim/money"
@@ -71,6 +73,7 @@ import {
   inBedFor,
   othersFor,
   type OthersHud,
+  isLastCallNow,
   isLateNow,
   type ReportHud,
   type MortgageHud,
@@ -189,12 +192,20 @@ export type Hud = Readonly<{
   away: readonly Person[]
   /** Everyone else in their room who is in bed. */
   asleep: readonly Person[]
+  /** The other players who sleep on the floor. */
+  onFloor: readonly Person[]
   /** Whether they are in bed themselves: then they see none of the rest but the clock. */
   inBed: InBedHud | null
   /** What the other player is at, for who is in bed. */
   others: OthersHud | null
   /** They are told that it is late enough to go to bed. */
   isLate: boolean
+  /** There is an hour left to go to bed. */
+  isLastCall: boolean
+  /** They could still get up again, if they are in bed. */
+  canGetUp: boolean
+  /** They have fallen asleep on the floor, and can be seen there behind what they read. */
+  isDim: boolean
   /** The ending of the first day, from when players only look on until it is over. */
   ending: EndingHud | null
 }>
@@ -315,10 +326,21 @@ export const hudOf = (
     // Over the head of who gives an answer, it is said.
     talking: othersHere(({ talk, said }) => Boolean(talk && !said)),
     away: othersHere(({ away }) => Boolean(away && !scene)),
-    asleep: othersHere(({ away, inBed }) => inBed !== undefined && !away),
+    asleep: othersHere(
+      (other) =>
+        other.inBed !== undefined &&
+        !other.away &&
+        !isOnFloor(world, other, config),
+    ),
+    onFloor: othersHere(
+      (other) => !other.away && isOnFloor(world, other, config),
+    ),
     inBed: inBedFor(current, player),
     others: isInBed ? othersFor(current, playerId) : null,
     isLate: !isInBed && isLateNow(current, config),
+    isLastCall: !isInBed && isLastCallNow(current, config),
+    canGetUp: canGetUp(current, config),
+    isDim: player.reads !== undefined && isOnFloor(world, player, config),
     ending: endingFor(current, config),
   }
 }

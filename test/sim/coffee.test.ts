@@ -26,7 +26,7 @@ import {
   withCoffee,
   withCups,
 } from "./coffeeTime"
-import { at, DAY, HOUR, minutesOf } from "./saturday"
+import { at, DAY, HOUR, minutesOf, UP_ALL_NIGHT } from "./saturday"
 
 /*
  * Guests who fetch a cup of coffee from the lobby's machine: see coffee.ts.
@@ -350,7 +350,10 @@ describe("the machine", () => {
   })
 
   it("keeps the work of who makes coffee just as the day begins", () => {
-    const start = at(wanting(false), DAY + CONFIG.newDay - 1)
+    const start = {
+      ...at(wanting(false), DAY + CONFIG.newDay - 1),
+      ...UP_ALL_NIGHT,
+    }
     const steps = stepsIn(2, CONFIG)
     expect(steps).toBeLessThan(machine.workSteps)
     const { work } = held(start, steps + CONFIG.tapSteps).fixtures[MACHINE]

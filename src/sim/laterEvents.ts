@@ -585,8 +585,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     id: "broken-bed",
     // Not on Saturday, as for the sleepwalker.
     ...{ weight: 1, fromDay: 2 },
-    // At midnight
-    comes: { from: 24 * 60, to: 24 * 60 + 1 },
+    // Just before midnight, as who is up then with nobody to see to falls asleep
+    comes: { from: 24 * 60 - 2, to: 24 * 60 - 1 },
     notWith: ["sleepwalker"],
     start: startBrokenBed,
     tryOut: { before: 10, prepare: stayOn },

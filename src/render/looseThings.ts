@@ -10,6 +10,7 @@ import { bagKindOf } from "@/src/sim/litter"
 import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
 import { numberIdOf } from "@/src/sim/numbers"
+import { isUnpacked } from "@/src/sim/unpacking"
 import { OLD_KEYS } from "@/src/sim/oldKeys"
 import type {
   GameState,
@@ -319,6 +320,11 @@ export const createLooseThings = (
   /** Luggage by the room of its guest, or none yet, as that is on its tag. */
   const { sizes, pieces } = config.luggage
   const luggage = [null, ...hooks].map((hook) => {
+    const unpackedOf = (kind: keyof typeof sizes): LooseKind => {
+      const size = sizes[kind]
+      const shape = luggageShape(kind, areaRound(size, config), hook, true)
+      return { shape, size, fromHand: null }
+    }
     const kindFor = (kind: keyof typeof sizes, fromHand: Vector3) => {
       const size = sizes[kind]
       const shape = luggageShape(kind, areaRound(size, config), hook)
@@ -333,6 +339,10 @@ export const createLooseThings = (
       meshes: new Map<string, Mesh>(),
       suitcase: kindFor("suitcase", SUITCASE_FROM_HAND),
       holdall: kindFor("holdall", HOLDALL_FROM_HAND),
+      unpacked: {
+        suitcase: unpackedOf("suitcase"),
+        holdall: unpackedOf("holdall"),
+      },
     }
   })
   /** Shows a piece of luggage on the cart, if that is in view. */
@@ -346,7 +356,7 @@ export const createLooseThings = (
     mesh.castShadow = room === own
   }
   const luggageThings = (state: GameState): LooseThings[] =>
-    luggage.map(({ room, meshes, ...kinds }) => ({
+    luggage.map(({ room, meshes, unpacked, ...kinds }) => ({
       loose: Object.fromEntries(
         Object.entries(state.luggage).filter(
           ([id]) => roomOnTag(state, id) === room,
@@ -354,6 +364,8 @@ export const createLooseThings = (
       ),
       meshes,
       kindOf: (id) => {
+        if (isUnpacked(world, state, id, config))
+          return unpacked[luggageKindOf(id)]
         const at = state.luggage[id]
         const piece = pieceOf(id)
         const isOwn = at.kind === "carried" && at.by === piece?.owner
@@ -526,9 +538,11 @@ export const createLooseThings = (
       ...[...linens, ...closetTowels, ...trayParts].map(
         ({ kind }) => kind.shape,
       ),
-      ...luggage.flatMap(({ suitcase, holdall }) => [
+      ...luggage.flatMap(({ suitcase, holdall, unpacked }) => [
         suitcase[0].shape,
         holdall[0].shape,
+        unpacked.suitcase.shape,
+        unpacked.holdall.shape,
       ]),
       ...[...oldKeyKinds.values()].map(({ shape }) => shape),
       ...Object.values(numberKinds).map(({ shape }) => shape),

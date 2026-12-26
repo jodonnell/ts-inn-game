@@ -558,6 +558,11 @@
   opacity: 1;
 }
 
+/* Who has fallen asleep on the floor can be seen there, behind the day's report */
+.night[data-is-dim="true"] {
+  opacity: 0.45;
+}
+
 .night .in-bed {
   display: grid;
   gap: 0.6em;

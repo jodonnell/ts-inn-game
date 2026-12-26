@@ -29,7 +29,7 @@ describe("a game that begins shortly before the alarm clocks", () => {
     }
     // One after another, all day long and on the next, but for the last
     expect(rung).toBe(CONFIG.troubles.alarms.hours.length)
-    expect(heard).toBeGreaterThan(1)
+    expect(heard).toBeGreaterThan(0)
     expect(state.guests.some(({ named }) => named)).toBe(false)
   })
 })

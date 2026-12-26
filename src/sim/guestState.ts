@@ -797,6 +797,11 @@ export type Memories = Readonly<{
    * they have, and stays.
    */
   foundInBed?: true
+  /**
+   * The nights in which they found a player asleep on the floor, by the days that they were
+   * the ends of: see onTheFloor.ts. It is missing until then, and stays.
+   */
+  foundAsleep?: readonly number[]
   /** A player has asked whether they are a thief, and they aren't. It is missing otherwise. */
   accused?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */

@@ -6,7 +6,7 @@ import { canTakeKey } from "./keys"
 import { isHoldingOut } from "./holdingOut"
 import { withLinenUsed } from "./linen"
 import { amountFor, tipFor } from "./money"
-import { isWaitFelt } from "./patience"
+import { stepsFelt } from "./patience"
 import { patienceOf } from "./personalities"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
@@ -158,14 +158,14 @@ const goDown = (
  */
 const unansweredAfter = (
   { id, answer, unanswered }: Guest,
-  state: Pick<GameState, "step" | "players" | "innOwns">,
+  state: Pick<GameState, "step" | "playFrom" | "players" | "innOwns">,
   now: number,
   config: Config,
 ) => {
   const isSeenTo = isTalkedTo(state.players, id) || answer === "told"
   const end = dayOf(now, config) * MINUTES_PER_DAY + config.checkOut.until
   if (isSeenTo && now < end) return 0
-  return isWaitFelt(state, config) ? unanswered + 1 : unanswered
+  return unanswered + stepsFelt(state, config)
 }
 
 type Around = Pick<

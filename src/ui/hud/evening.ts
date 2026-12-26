@@ -1,5 +1,5 @@
 import { priceOfNight } from "@/src/sim/betterBeds"
-import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
+import { ceremonyAt, ceremonyOf, type Revealed } from "@/src/sim/ceremony"
 import {
   eveningBill,
   eveningsShort,
@@ -21,7 +21,13 @@ import {
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { isBedtime, isNight } from "@/src/sim/bedtime"
 import { strayOf } from "@/src/sim/sleepwalking"
-import { clockAt, stepsIn, type Clock } from "@/src/sim/clock"
+import {
+  clockAt,
+  minutesIntoDay,
+  stepsIn,
+  timeOf,
+  type Clock,
+} from "@/src/sim/clock"
 import { hirePayOn } from "@/src/sim/hiring"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
@@ -82,6 +88,8 @@ export const reportFor = (
   if (reads === undefined || inBed === undefined) return null
   if (pageOf(player) !== "report") return null
   const { truckAt, tips, ...report } = dayReportOf(world, state, inBed, config)
+  // Who has just fallen asleep on the floor is seen there first.
+  if (reads > ceremonyOf(report.checkedOut, config).steps) return null
   return {
     ...{ ...report, ...namedIn(world, state, report, config) },
     ...(truckAt !== undefined && {
@@ -243,15 +251,30 @@ export const inBedFor = (
   return othersFor(state, id) === "reading" ? "waitingToRead" : "waiting"
 }
 
-/** For how many minutes of the clock they are told that they can go to bed: 9 seconds. */
+/** For how many minutes of the clock they are told of such a time: 9 seconds. */
 const TELLS_BEDTIME = 15
 
-/** Whether one could go to bed since just now. */
-export const isLateNow = (state: GameState, config: Config) => {
+/** Whether something of the evening is so since just now. */
+const isSoSinceNow = (
+  state: GameState,
+  config: Config,
+  isSo: (state: GameState) => boolean,
+) => {
   const before = { ...state, step: state.step - stepsIn(TELLS_BEDTIME, config) }
-  return (
-    state.playFrom !== null &&
-    isBedtime(state, config) &&
-    !isBedtime(before, config)
-  )
+  return state.playFrom !== null && isSo(state) && !isSo(before)
 }
+
+/** Whether one could go to bed since just now. */
+export const isLateNow = (state: GameState, config: Config) =>
+  isSoSinceNow(state, config, (at) => isBedtime(at, config))
+
+/** Whether there is just an hour left before who is up falls asleep: see onTheFloor.ts. */
+export const isLastCallNow = (state: GameState, config: Config) =>
+  isSoSinceNow(
+    state,
+    config,
+    (at) =>
+      isBedtime(at, config) &&
+      minutesIntoDay(timeOf(at, config), config) >=
+        config.bedtime.falls.warnsAt,
+  )

@@ -7,7 +7,6 @@ import {
   nextRoom,
   SALLY,
   spotFor,
-  suiteOf,
   taskOf,
   type Task,
 } from "./housework"
@@ -22,7 +21,7 @@ import { helpHerself, speedOfHers, stepsDoneIn, wayToCoffee } from "./pickMeUp"
 import { isAtCoffee } from "./pot"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
-import { roomAt, type Place, type World } from "./world"
+import { suiteOf, roomAt, type Place, type World } from "./world"
 import { walkToGoal } from "./strolling"
 import { isSaidBy } from "./speech"
 

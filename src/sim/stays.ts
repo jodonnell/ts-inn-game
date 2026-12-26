@@ -45,6 +45,7 @@ export type Reason =
   | "wrongRoom"
   | "strangerCameIn"
   | "foundInBed"
+  | "foundAsleep"
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
@@ -133,8 +134,8 @@ const causesOf = (guest: Guest, config: Config) => {
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
   const { lostWay, strangerIn } = guest
   const { coldShower, wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
-  const { foundInBed, newBed, accused, keepsakes } = guest
-  const { longWaitSteps, stars, innShop } = config
+  const { foundInBed, foundAsleep = [], newBed, accused, keepsakes } = guest
+  const { longWaitSteps, stars, innShop, bedtime } = config
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
@@ -174,6 +175,10 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.wrongRoom === true && "wrongRoom", stars.wrongRoom],
     [guest.strangerCameIn === true && "strangerCameIn", stars.strangerCameIn],
     [foundInBed === true && "foundInBed", stars.foundInBed],
+    [
+      foundAsleep.length > 0 && "foundAsleep",
+      foundAsleep.length * bedtime.falls.stars,
+    ],
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
     [
       MOUSE.isOverAtOnce(guest, config) && "mouseGoneAtOnce",

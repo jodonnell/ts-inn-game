@@ -400,6 +400,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   a key, and slows who carries it. Luggage isn't among what `litterIn` lists, so nobody tidies it up, and a room is as
   clean with it. What guests think of it is in `awaiting.ts`: they wait from when they have settled in
   (`awaitsLuggage`), ask on their last day for it to be brought down (`asksDown`), and go a little later for that.
+  Until then they put away what is in their room, a piece at a time, out of all ways and while no player looks in
+  (`unpacking.ts`). Nothing is kept of that: what lies in such a spot is unpacked, and drawn open.
 - **The luggage cart** (`cart.ts`) is no furniture, as it moves. The state has where it stands, or who pushes it and which
   way they last went. It blocks nobody, so it can't shut anybody in, and it goes through every door that who pushes it
   does. Luggage on it is `onCart`. It can't be moved until the children of the first morning have gone, as one sleeps on it.
@@ -923,8 +925,16 @@ out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): wh
 money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
 steps of the night, by the same rules, until they get up at 6 AM.
 
+Who is up at midnight falls asleep where they are (`isPastMidnight` in `bedtime.ts`), unless somebody has to be seen to in
+the night, or had to within the last hour (`roused`). They are in bed for all rules, and `isOnFloor` in `onTheFloor.ts`
+tells from their place that they aren't. The report comes a moment later for them, for them to be seen there, so `reads`
+starts higher. Which guests find them is worked out from the step in which it happens, and kept with each of those
+(`foundAsleep`).
+
 ## Two players: `src/net/` and `src/session/`
 
+- While two are there, guests call more often and lose patience sooner (`company.ts`). It goes by who is there in each
+  step, so nothing jumps as one comes or goes.
 - One player hosts: their window runs the rules and sends the states. The friend sends only inputs, moves at
   once by running the same `tick` ahead (`prediction.ts`), and is corrected by the host.
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are

@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { bedOf, isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
+import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { doorTapOf } from "@/src/sim/doors"
 import { bedNight } from "./bedNight"
@@ -111,10 +111,13 @@ const play = (
 const isMended = ({ brokenBed }: GameState) => brokenBed === null
 
 describe("a bed that breaks", () => {
-  it("does so at midnight, under somebody who shouts of it", () => {
+  it("does so right before midnight, under somebody who shouts of it", () => {
     const state = broken()
     const { brokenBed } = state
-    expect(timeOf(state, CONFIG) % MINUTES_PER_DAY).toBeLessThan(1)
+    const { at: midnight } = CONFIG.bedtime.falls
+    const minutes = minutesIntoDay(timeOf(state, CONFIG), CONFIG)
+    expect(minutes).toBeLessThan(midnight)
+    expect(minutes).toBeGreaterThan(midnight - 3)
     const guest = owner(state, state)
     expect(guest.room).toBe(brokenBed!.room)
     expect(guest.says?.line).toBe("bedBroke")

@@ -2,7 +2,7 @@ import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
 import { sweptUntil } from "./cobwebs"
 import type { Config } from "./config"
 import { isQuarrelling } from "./feud"
-import { isAtTask, isGuestIn, spotFor, suiteOf } from "./housework"
+import { isAtTask, isGuestIn, spotFor } from "./housework"
 import { isHiredOn } from "./hiring"
 import { isChore, jobsIn } from "./jobs"
 import { canBeGiven, isClosed } from "./openRooms"
@@ -10,7 +10,7 @@ import { numberIn, randomBelow } from "./random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
 import { isStuck } from "./walking"
-import { roomAt, type Place, type Rect, type World } from "./world"
+import { suiteOf, roomAt, type Place, type Rect, type World } from "./world"
 
 /*
  * Lyle, whom the inn can hire by the day: see hiring.ts. He sweeps cobwebs and repairs

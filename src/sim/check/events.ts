@@ -150,6 +150,7 @@ export const eventsIn = (
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
+  | "roused"
   | ("thiefWaits" | "shoe" | "priscilla" | "priscillaWaits")
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
@@ -998,6 +999,7 @@ export const eventsIn = (
     lightsBackAt: maybe(isMinute),
     brokenBed: orNull(isBrokenBed),
     bedWaits: maybe(isMinute),
+    roused: maybe(isMinute),
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),
     priscilla: maybe(isPriscilla),

@@ -21,6 +21,8 @@ export const withRoomsLet = (
   )
   const room = rooms.find(
     (each) =>
+      // Nobody gets one that the storm got into.
+      !state.closedRooms.includes(each) &&
       !state.guests.some(({ room, plan }) => room === each && plan !== "leave"),
   )
   if (!guest || room === undefined) return state

@@ -20,7 +20,14 @@ import { tick } from "@/src/sim/tick"
 import { isOverlapping, middleOf, roomAt } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn, playUntil } from "./sallysDay"
-import { DAY, drawnToday, HOUR, minutesOf, NO_TROUBLE } from "./saturday"
+import {
+  DAY,
+  drawnToday,
+  HOUR,
+  minutesOf,
+  NO_TROUBLE,
+  UP_ALL_NIGHT,
+} from "./saturday"
 import { PRESS } from "./states"
 
 /*
@@ -220,7 +227,7 @@ describe("a room whose repair is paid", () => {
       world.rooms.lobby.markers["manager-room-door"],
     ]
     const players = places.map((place, i): Player => ({ id: `p${i}`, place }))
-    const state = step(lastStep(CLOSING, { players }))
+    const state = step(lastStep(CLOSING, { players, ...UP_ALL_NIGHT }))
     expect(state.closedRooms).toEqual([])
     expect(state.players).toEqual(players)
   })

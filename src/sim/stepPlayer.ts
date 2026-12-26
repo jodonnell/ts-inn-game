@@ -6,7 +6,7 @@ import type { FlipSignTap } from "./vacancy"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
-import { goToBed, stepInBed } from "./bedtime"
+import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import type { ShooTap } from "./cat"
 import type { CoaxTap } from "./choir"
@@ -138,6 +138,24 @@ export type Did =
   | WeddingTap
   | Readonly<{ kind: "leave" }>
 
+/** Someone who goes to bed, or falls asleep where they are, with what comes of a talk. */
+const asleep = (
+  state: GameState,
+  player: Player,
+  config: Config,
+  later = 0,
+): Stepped => {
+  const outcome = player.talk ? outcomeOf(player.talk) : null
+  return {
+    player: goToBed(state, withoutTalk(player), config, later),
+    worked: null,
+    did: [
+      ...(outcome ? [outcome] : []),
+      ...(hasCart(state, player.id) ? [{ kind: "leaveCart" as const }] : []),
+    ],
+  }
+}
+
 /**
  * Walks or runs, and then acts from where that took the player. Someone who talks
  * goes on with that meanwhile, and someone with a page open only reads.
@@ -159,7 +177,11 @@ export const stepPlayer = (
     return { ...read, worked: null }
   }
   if (player.inBed !== undefined) {
-    return { player: stepInBed(state, player, input), worked: null, did: [] }
+    return {
+      player: stepInBed(state, player, input, config),
+      worked: null,
+      did: [],
+    }
   }
   // Nor goes on a talk with a guest whom it has bitten.
   const { bitten } = player
@@ -178,6 +200,8 @@ export const stepPlayer = (
       did: outcome ? [outcome] : [],
     }
   }
+  if (isPastMidnight(state, config))
+    return asleep(state, player, config, config.bedtime.falls.liesSteps)
   const playerSpeed = burdenedSpeed(state, player.id, config)
   const percent = isAmongBees(world, state, player, config)
     ? config.bees.slowPercent
@@ -242,18 +266,14 @@ export const stepPlayer = (
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: [...said, tap] }
   }
-  const isBedtime = tap?.kind === "goToBed"
+  if (tap?.kind === "goToBed") {
+    const slept = asleep(state, pressed, config)
+    return { ...slept, did: [...said, ...slept.did] }
+  }
   // These cut short what a guest is saying, and what comes of that still does.
-  const isCut = isBedtime || tap?.kind === "answerPhone" || tap?.kind === "talk"
+  const isCut = tap?.kind === "answerPhone" || tap?.kind === "talk"
   const cut = isCut && pressed.talk ? outcomeOf(pressed.talk) : null
   const did = cut ? [...said, cut] : said
-  if (isBedtime) {
-    const player = goToBed(state, withoutTalk(pressed), config)
-    const leaves = hasCart(state, player.id)
-      ? [{ kind: "leaveCart" as const }]
-      : []
-    return { player, worked: null, did: [...did, ...leaves] }
-  }
   // A key comes too late for a talk that this step has ended.
   if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
     return { player: pressed, worked, did }

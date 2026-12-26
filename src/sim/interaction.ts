@@ -489,7 +489,7 @@ const tapTarget = (
     isEmpty || hasTray
       ? kitchenTapsIn(world, state, room, player.id, config)
       : []
-  const bed = freeBedIn(world, state, room)
+  const bed = freeBedIn(world, state, room, config)
   const goToBed = bedtimeTapOf(world, state, place, config)
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
   const sally =
