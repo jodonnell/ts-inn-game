@@ -175,11 +175,16 @@ export const nextInVisit = (
   return had >= most || !hasTime ? "hadEnough" : "orders"
 }
 
-/** A visit with what they order next, which is drawn. */
-export const ordered = (visit: Visit, since: number, random: number) => {
+/** A visit with what they order next, which is drawn unless they always have the same. */
+export const ordered = (
+  visit: Visit,
+  since: number,
+  random: number,
+  usual?: Drink,
+) => {
   const drawn = randomBelow(random, DRINKS.length)
   const next: Visit = {
-    ...{ ...settledUp(visit), wants: DRINKS[drawn.value] },
+    ...{ ...settledUp(visit), wants: usual ?? DRINKS[drawn.value] },
     since,
   }
   return { visit: next, random: drawn.random }

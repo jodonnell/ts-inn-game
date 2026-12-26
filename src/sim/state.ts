@@ -1,3 +1,4 @@
+import type { RegularId } from "./config/bar"
 import type {
   Nature,
   Condition,
@@ -1122,6 +1123,8 @@ export type Town = Readonly<{
   /** How many of that evening went after a drink, or waited for one in vain. */
   pleased?: number
   vain?: number
+  /** Which of those who come again and again have come that evening. */
+  been?: readonly RegularId[]
   /** Those who are about, also in the street. */
   people: readonly Townsperson[]
 }>
@@ -1143,6 +1146,8 @@ export type Townsperson = Readonly<{
   says?: Readonly<{ line: LineId; since: number }>
   /** They have had too much, and sing on their way home. */
   tipsy?: Tipsy
+  /** They come again and again: see townRegulars.ts. */
+  regular?: RegularId
   /** The id of who they came with, if they are the second of two. */
   with?: string
 }>

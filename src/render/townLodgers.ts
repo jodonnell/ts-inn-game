@@ -216,6 +216,33 @@ const LOOKS: readonly Look[] = [
     },
     ...{ scarf: 0x7a3f5c, night: 0xe0c8c8 },
   },
+  {
+    // Walt: gray, and as dark as what he says
+    ...{ head: [0xd6b7a2, [0.35, 0.34, 0.32], 0.02], hair: 0xd9d6d0 },
+    ...{
+      hat: bowler(0x4a4640, 0x2a2724),
+      coat: [0x55504a, 0x3a3733, 0x1f1b19],
+    },
+    ...{ scarf: 0x7b2f33, night: 0xb9b4a8, isGruff: true },
+  },
+  {
+    // Dolores: all in violet and gold
+    ...{ head: [0xc9977a, [0.34, 0.335, 0.32], 0.03], hair: 0x3a1f2c },
+    ...{
+      hat: headscarf(0xd9a83a, 0xb88a28),
+      coat: [0x6d2f6b, 0x3a2438, 0x8c2f45],
+    },
+    ...{ scarf: 0xd9a83a, night: 0xe3b6cf },
+  },
+  {
+    // Merle: straight from the lake, in oilskins
+    ...{ head: [0xcf8f72, [0.365, 0.325, 0.335], 0.1], hair: 0xc9a36a },
+    ...{
+      hat: bobbleHat(0x2f4a5c, 0x2f4a5c),
+      coat: [0xd8b02c, 0x3f5a3c, 0x2f4a30],
+    },
+    ...{ scarf: 0x2f4a5c, night: 0xa8c4c0, isGruff: true },
+  },
 ]
 
 export const TOWN_LODGERS: readonly Lodger[] = LOOKS.map(from)

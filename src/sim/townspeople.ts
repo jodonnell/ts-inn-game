@@ -2,6 +2,7 @@ import { isBarOpen, isBarTime, whoIsInBar } from "./bar"
 import { freeSeats, isShut, nextInVisit, ordered, settledUp } from "./barVisits"
 import { dayOf, MINUTES_PER_DAY, timeOf, weekdayOf } from "./clock"
 import type { Config } from "./config"
+import type { RegularId } from "./config/bar"
 import type { LineId } from "./dialogue"
 import { isPowerOut } from "./power"
 import { numberIn, randomBelow, seedRandom } from "./random"
@@ -11,6 +12,7 @@ import type { GameState, Town, Townsperson } from "./state"
 import { isSaidBy } from "./speech"
 import { isReeking } from "./stench"
 import { isStormedIn } from "./storm"
+import { REGULARS } from "./townRegulars"
 import { walkToGoal } from "./strolling"
 import { askToHush, keepQuiet, singOn, type HushTap } from "./singing"
 import { distance, isInStreet, roomAt, type Place, type World } from "./world"
@@ -83,6 +85,11 @@ const announced = (
   const isNew =
     roomAt(world, before.place) !== lobby && roomAt(world, who.place) === lobby
   if (!isNew) return { who, random }
+  if (who.regular) {
+    const { passes } = REGULARS[who.regular]
+    const line = passes[who.bar.day % passes.length]
+    return { who: saying(who, line, step), random }
+  }
   if (who.with !== undefined)
     return { who: saying(who, TOWN_LINES.withThem, step), random }
   const drawn = randomBelow(random, TOWN_LINES.passes.length)
@@ -248,8 +255,15 @@ const sitOn = (
     case "goesOn":
       return { who, doors, random }
     case "orders": {
-      const { visit, random: after } = ordered(who.bar, step, random)
-      return { who: { ...who, bar: visit }, doors, random: after }
+      const { regular } = who
+      const usual = regular && config.bar.town.regulars[regular].drink
+      const next = ordered(who.bar, step, random, usual)
+      const orders = { ...who, bar: next.visit }
+      const line = regular && REGULARS[regular].orders[who.bar.had ?? 0]
+      return {
+        ...{ who: line ? saying(orders, line, step) : orders, doors },
+        random: next.random,
+      }
     }
     case "inVain": {
       const isAlone = whoIsInBar(world, state).length === 0
@@ -278,7 +292,9 @@ const sitOn = (
       const drawn = randomBelow(random, TOWN_LINES.leaves.length)
       const line = isKept
         ? TOWN_LINES.notTonight
-        : TOWN_LINES.leaves[drawn.value]
+        : who.regular
+          ? REGULARS[who.regular].leaves
+          : TOWN_LINES.leaves[drawn.value]
       return {
         ...{ who: saying(getUp(who, step, config), line, step), doors },
         ...{ random: drawn.random, ...was },
@@ -409,7 +425,7 @@ const withComer = (
   config: Config,
   friend?: Townsperson,
 ): Town => {
-  const { most, looks } = config.bar.town
+  const { most, looks, regulars, regularly } = config.bar.town
   const came = town.came + 1
   const will = numberIn(most, town.random)
   // Nobody is there twice, if it can be helped.
@@ -420,15 +436,25 @@ const withComer = (
   const isFree = (look: number) => !town.people.some((who) => who.look === look)
   const free = all.some(isFree) ? all.filter(isFree) : all
   const look = randomBelow(will.random, free.length)
+  const { been = [] } = town
+  const missing = (Object.keys(regulars) as RegularId[]).filter(
+    (id) => !been.includes(id),
+  )
+  const chance = randomBelow(look.random, 100)
+  const which = randomBelow(chance.random, Math.max(1, missing.length))
+  const regular = chance.value < regularly ? missing[which.value] : undefined
   const who: Townsperson = {
-    ...{ id: `town-${town.day}-${came}`, look: free[look.value] },
+    id: `town-${town.day}-${came}`,
+    look: regular ? regulars[regular].look : free[look.value],
+    ...(regular && { regular }),
     ...{ place: world.wayOut!, does: "comes", since },
     bar: { day: town.day, most: will.value },
     ...(friend && { with: friend.id }),
   }
   return {
     ...town,
-    ...{ came, random: look.random, people: [...town.people, who] },
+    ...{ came, random: which.random, people: [...town.people, who] },
+    ...(regular && { been: [...been, regular] }),
   }
 }
 

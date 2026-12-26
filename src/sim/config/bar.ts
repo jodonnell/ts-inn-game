@@ -1,5 +1,12 @@
 /* The bar in the evening: see bar.ts. */
 
+/** Those of the town who come again and again: see townRegulars.ts. */
+export type RegularId = "walt" | "dolores" | "merle"
+type Regular = Readonly<{
+  look: number
+  drink: "whiskey" | "beer" | "cocktail"
+}>
+
 export const BAR = {
   bar: {
     /** Between which times guests come down, in minutes after midnight. */
@@ -82,6 +89,14 @@ export const BAR = {
       ...{ dozes: 15, snoresEvery: 160 },
       /** What they look like: see townLodgers.ts in src/render. */
       looks: { from: 21, to: 26 },
+      /** Those who come again and again, with what they always have, */
+      regulars: {
+        walt: { look: 26, drink: "whiskey" },
+        dolores: { look: 27, drink: "cocktail" },
+        merle: { look: 28, drink: "beer" },
+      } satisfies Record<RegularId, Regular>,
+      /** and how often the next to come is one of them who hasn't been there that evening, in percent. */
+      regularly: 35,
     },
   },
 }

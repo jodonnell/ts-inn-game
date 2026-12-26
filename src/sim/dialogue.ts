@@ -461,6 +461,13 @@ export type LineId =
   | ("townHomeToBed" | "townWaited" | "townNotTonight")
   /** By one of them who has fallen asleep in the bar, and who is woken there. */
   | ("townSnores" | "townWoken")
+  /** By those of the town who come again and again: see townRegulars.ts. */
+  | ("waltComes" | "waltComesBack" | "waltOrders")
+  | ("waltSecond" | "waltThird" | "waltLeaves")
+  | ("doloresComes" | "doloresComesBack" | "doloresOrders")
+  | ("doloresSecond" | "doloresThird" | "doloresLeaves")
+  | ("merleComes" | "merleComesBack" | "merleOrders")
+  | ("merleSecond" | "merleThird" | "merleLeaves")
   /** Sung by the choir in the lobby, line after line: see choir.ts. */
   | "choirBegins"
   | "choirGoesOn"
@@ -1647,6 +1654,24 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   townNotTonight: plain(30),
   townSnores: plain(21),
   townWoken: plain(28),
+  waltComes: plain(30),
+  waltComesBack: plain(36),
+  waltOrders: plain(35),
+  waltSecond: plain(21),
+  waltThird: plain(41),
+  waltLeaves: plain(34),
+  doloresComes: plain(35),
+  doloresComesBack: plain(33),
+  doloresOrders: plain(40),
+  doloresSecond: plain(38),
+  doloresThird: plain(28),
+  doloresLeaves: plain(32),
+  merleComes: plain(30),
+  merleComesBack: plain(40),
+  merleOrders: plain(34),
+  merleSecond: plain(32),
+  merleThird: plain(41),
+  merleLeaves: plain(42),
   choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
   choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
   choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },

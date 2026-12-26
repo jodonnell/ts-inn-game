@@ -1,4 +1,5 @@
 import type { Config } from "../config"
+import type { RegularId } from "../config/bar"
 import type {
   Bar,
   Drink,
@@ -22,6 +23,7 @@ import {
   listOf,
   maybe,
   recordOf,
+  setOf,
   where,
   whole,
   type Is,
@@ -62,6 +64,7 @@ export const tipsyIn = ({ singing: { again, wakes } }: Config): Is<Tipsy> =>
 const townIn = (world: World, config: Config): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
   const seats = (world.barSeats ?? []).map(({ id }) => [id, 0] as const)
+  const isRegular = keyOf<RegularId>(config.bar.town.regulars)
   const isTownsperson = where(
     recordOf<Townsperson>({
       ...{ id: isId, look: isWhole, place: isPlace },
@@ -73,6 +76,7 @@ const townIn = (world: World, config: Config): Is<Town> => {
       seat: maybe(keyOf(Object.fromEntries(seats))),
       bar: visitIn(config),
       says: maybe(isSaid),
+      regular: maybe(isRegular),
       ...{ tipsy: maybe(tipsyIn(config)), with: maybe(isId) },
     }),
     ({ does, seat, bar }) =>
@@ -83,6 +87,7 @@ const townIn = (world: World, config: Config): Is<Town> => {
     ...{ random: isRandom, day: isDay, came: isWhole, next: isMinute },
     word: whole(0, config.bar.town.come.byWord.length - 1),
     ...{ pleased: maybe(isWhole), vain: maybe(isWhole) },
+    been: maybe(setOf(isRegular)),
     people: where(
       listOf(isTownsperson),
       (all) => new Set(all.map(({ id }) => id)).size === all.length,
