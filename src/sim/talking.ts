@@ -706,18 +706,6 @@ export const letWork = <T extends Pick<GameState, "guests">>(
   ),
 })
 
-/** A guest who could choose their room is one who was asked from then on. */
-export const letChoose = <T extends Pick<GameState, "guests">>(
-  state: T,
-  guestId: string,
-): T => ({
-  ...state,
-  guests: withChanged(state.guests, guestId, (guest) => ({
-    ...guest,
-    asked: true,
-  })),
-})
-
 /** A guest who complains goes to their room again, and looks at it anew. */
 export const sendBack = <T extends Pick<GameState, "guests">>(
   state: T,

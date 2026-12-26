@@ -1148,7 +1148,7 @@ export type Line = Readonly<{
   }>[]
   /** What happens when the conversation ends on this line. */
   outcome?:
-    | ("turnAway" | "letChoose" | "sendBack" | "payOff" | "letWork")
+    | ("turnAway" | "sendBack" | "payOff" | "letWork")
     | ("tookMessage" | "comesCloser" | "takesOffence" | "accuse")
     | ("mayShower" | "mustWait")
     | CheeseOutcome
@@ -1300,7 +1300,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   willWaitLonger: plain(25, 19, 23),
   choosesMaster: {
     ...plain(36, 22, 24, 23),
-    outcome: "letChoose",
     chooses: MASTER_BEDROOM,
   },
   turnedAway: { ...plain(13, 17, 34), outcome: "turnAway" },

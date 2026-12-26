@@ -360,12 +360,6 @@ describe("a player who is talking", () => {
     expect(next.players[0]).toMatchObject(saying("assigned", next.step))
   })
 
-  it("is still known to have let them choose if a key cuts that short", () => {
-    const keys: Keys = { den: { kind: "player", id: "ann" }, loft: "rack" }
-    const next = run(talking("choosesMaster", { keys }), { ann: press })
-    expect(next.guests[0]).toMatchObject({ room: "den", asked: true })
-  })
-
   it("can't give a key to one they have just turned away", () => {
     const keys: Keys = { den: { kind: "player", id: "ann" }, loft: "rack" }
     const next = run(talking("turnedAway", { keys }), { ann: press })
@@ -526,8 +520,6 @@ describe("a player who is talking", () => {
           players: [{ id: "ann", place: atEdge, ...saying(line, START) }],
         })
       expect(run(talkingAt("turnedAway"), { ann: away }).guests).toEqual([])
-      const chose = run(talkingAt("choosesMaster"), { ann: away })
-      expect(chose.guests[0].asked).toBe(true)
       const complaining = { ...gus, plan: "complain", room: "den" } as const
       const back = talking("willLookAgain", {
         guests: [complaining],
@@ -937,8 +929,8 @@ describe('"I\'ll be right with you"', () => {
   })
 })
 
-describe("letting a guest choose", () => {
-  it("is remembered of them once the conversation ends", () => {
+describe("a line of an old save, which nobody says any more", () => {
+  it("ends with nothing come of it but that they wait for a key", () => {
     const pat = { ...gus, id: "pat", waited: null }
     const start = talking("choosesMaster", {
       guests: [pat, gus],
@@ -949,7 +941,7 @@ describe("letting a guest choose", () => {
       ...start,
       step: start.step + 1,
       players: [{ id: "ann", place: below }, start.players[1]],
-      guests: [pat, { ...gus, asked: true, waited: 1, kept: 1 }],
+      guests: [pat, { ...gus, waited: 1, kept: 1 }],
     })
   })
 })
