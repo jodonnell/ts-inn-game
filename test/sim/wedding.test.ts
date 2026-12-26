@@ -8,6 +8,7 @@ import { asSeen } from "@/src/sim/uproar"
 import { isStuck } from "@/src/sim/walking"
 import { allDone } from "./allDone"
 import { EAGER, morning, untilSo } from "./downstairs"
+import { withHelenIn } from "./helenSits"
 import { PRESS } from "./states"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
@@ -183,6 +184,15 @@ describe("the guests of a wedding", () => {
     const full = standing({ ...gathered, guests }, inTile(one.place, 0, 0.6))
     const { tap } = interactionsOf(world, full, full.players[0], CONFIG)
     expect(tap?.kind).not.toBe("showToSeat")
+  })
+
+  it("aren't shown to the seat of somebody of a story", () => {
+    const [guest] = there(gathered).slice(-1)
+    const beside = standing(gathered, inTile(guest.place, 0, 0.6))
+    const shownIn = (state: GameState) =>
+      press(state, "ann").wedding!.seats.at(-1)!.seat
+    const seat = shownIn(beside)
+    expect(shownIn(withHelenIn(beside, seat))).not.toBe(seat)
   })
 
   it("have the seats kept free for them by the guests of the inn", () => {

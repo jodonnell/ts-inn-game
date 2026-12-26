@@ -133,7 +133,7 @@ describe("guests and keys in random play", () => {
     { ...atDesk, y: hallway.y + 30000 },
   ]
 
-  it.each([1, 2, 3, 11, 13])("are never lost or doubled, seed %i", (seed) => {
+  it.each([1, 4, 6, 7, 8])("are never lost or doubled, seed %i", (seed) => {
     let random = seedRandom(seed)
     const draw = (max: number) => {
       const next = randomBelow(random, max)
@@ -240,7 +240,7 @@ describe("guests and keys in random play", () => {
               moveY: draw(2) ? forth : way(),
             })
           }
-          const interactPressed = draw(4) === 0
+          const interactPressed = draw(3) === 0
           const interactHeld = draw(2) === 0
           const choice = choices[draw(choices.length)]
           const buttons = { interactPressed, interactHeld, choice }

@@ -49,7 +49,7 @@ export const es: Language = {
     ],
     assigned: [
       "Gracias por la llave.",
-      "{{night}} por noche, a pagar cuando me vaya.",
+      "Entonces son {{night}} por noche.",
       "Por fin podré descansar.",
     ],
     reassigned: [
@@ -116,7 +116,7 @@ export const es: Language = {
     turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
     assignedToday: [
       "Gracias por la llave.",
-      "{{night}} por noche, a pagar cuando me vaya.",
+      "Entonces son {{night}} por noche.",
       "Voy a ver la habitación.",
     ],
     reassignedToday: [
@@ -1686,6 +1686,7 @@ export const es: Language = {
   weddingTip: "¡Se han casado! Han dejado {{amount}} de propina.",
   weddingOff: "No hay boda. Se llevan sus {{amount}}.",
   clocksBack: "Esta noche se atrasó la hora. No todos se han enterado.",
+  fireFed: "El fuego arde bien. En recepción esperan más tiempo.",
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",
@@ -1976,7 +1977,7 @@ export const es: Language = {
     bed: "Hacer la cama",
     coffee: "Hacer café",
     toilet: "Desatascar el váter",
-    fire: "Echar leña al fuego",
+    fire: "Echar leña al fuego: los huéspedes esperan más",
     douse: "Apagar el fuego",
     flue: "Deshollinar la chimenea",
     fuses: "Volver a dar la luz",

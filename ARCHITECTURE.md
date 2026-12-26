@@ -99,8 +99,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
-  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
-  saves of players to keep, new ones go to its end.
+  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, and players
+  have saves, so new ones go to its end. What else an event needs no line for is in `docs/merging-events.md`.
 
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
@@ -1059,6 +1059,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
   the text of a save, with one character for each of the pieces that most lengthen it (`pieces.ts`), packed.
+  Which character stands for which piece is frozen in `pieceList.ts`, as players have codes that go by it: nothing is
+  added there, and what is new in the game is packed as it is.
   A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
 - Codes and files can come from anybody. So what is longer than an inn of 1000 rooms could make is refused before it is
   read, and a code is unpacked in small parts, as a short one can unpack to a thousand times its length.

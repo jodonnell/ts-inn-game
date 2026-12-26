@@ -8,6 +8,7 @@ import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { isLoose } from "@/src/sim/mice"
 import { innWorld as world } from "@/src/sim/rooms"
+import { STORY_NAMES } from "@/src/sim/stories/tryOut"
 import { strayOf } from "@/src/sim/sleepwalking"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -121,6 +122,12 @@ describe("a game that begins on a later day", () => {
     const later = laterDay(world, { seed: 1, players, event: "mouse", day })
     expect(stateOf(later, world)).toBe(later)
     expect(todayOf(later, CONFIG)).toBe(day)
+  })
+
+  const sallys = STORY_NAMES.filter((name) => name.startsWith("sally"))
+  it.each(sallys)("can be saved as it begins before %s", (event) => {
+    const state = laterDay(world, { seed: 1, players, event })
+    expect(stateOf(state, world)).toBe(state)
   })
 
   it("has nothing left of the first day", () => {

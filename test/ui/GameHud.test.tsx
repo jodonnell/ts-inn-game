@@ -19,6 +19,7 @@ import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
 import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import { quietInn as innWorld } from "../quietInn"
+import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
 import { createGame, type GameState } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
@@ -497,6 +498,19 @@ describe("what is shown over the game", () => {
       const troubles = { random: 1, day: 2, due, seen: [] }
       const state = gameWith({ ann }, { troubles })
       await mount(at(state, 2 * DAY + CONFIG.bedtime.wakeAt), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
+    ["en", "The fire burns well. Guests at the desk wait longer."],
+    ["es", "El fuego arde bien. En recepción esperan más tiempo."],
+  ] as const)(
+    "tells what a fire is good for that was just fed: %s",
+    async (locale, text) => {
+      const ann = { place: IN_HALLWAY }
+      const fire = { fed: DAY + CONFIG.newDay, work: 0 }
+      await mount(at(gameWith({ ann }, { fire }), fire.fed), locale)
       expect(document.querySelector(".news")!.textContent).toBe(text)
     },
   )
@@ -1594,6 +1608,29 @@ describe("what is shown over the game", () => {
       const { x, y } = placeBy(side, head, none, picture.view, guest.y)
       const floating = answers.closest<HTMLElement>(".floating")
       expect(floating?.style.transform).toBe(`translate(${x}px, ${y}px)`)
+    })
+
+    it("has the answers on the side away from Sally, clear of her words", async () => {
+      const asked = telling("sallyAsksForJoan")
+      const [ann, ...others] = asked.players
+      const state = {
+        ...asked,
+        // To the right of the player, and further from the camera
+        maid: {
+          ...asked.maid,
+          here: { place: { x: ann.place.x + 3200, y: ann.place.y } },
+        },
+        players: [{ ...ann, talk: { ...ann.talk!, guest: SALLY } }, ...others],
+      }
+      await show(state)
+      const picture = pictureOf(state, "ann")
+      const head = overPerson({ kind: "player", id: "ann" })(picture)!
+      const sally = overPerson({ kind: "maid", id: SALLY })(picture)!
+      expect(sally.x).toBeGreaterThan(head.x)
+      const none = { width: 0, height: 0 }
+      const { x, y } = placeBy("left", head, none, picture.view, sally.y)
+      const answers = screen.getByRole("list").closest<HTMLElement>(".floating")
+      expect(answers?.style.transform).toBe(`translate(${x}px, ${y}px)`)
     })
 
     it("has the answers clear of the guest's words, from behind the guest too", async () => {

@@ -66,6 +66,10 @@ export const isOffFeet = (guest: Pick<Guest, "doing">): boolean =>
 export const isAsleep = ({ doing }: Pick<Guest, "doing">) =>
   doing === "sleeping"
 
+/** Whether they need no lamp: they sleep, also if they are about meanwhile. */
+export const needsNoLamp = (guest: Pick<Guest, "doing">): boolean =>
+  isAsleep(guest) || isSleepwalking(guest.doing)
+
 /**
  * Where someone gets into bed or onto a chair, right beside it, and where they
  * then lie or sit. They get up the same way.

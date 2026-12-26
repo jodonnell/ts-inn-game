@@ -16,6 +16,7 @@ import {
   overPlace,
   sideAwayFrom,
 } from "./Floating"
+import { talkerOf } from "./hud/places"
 import type { ToldHud } from "./hud/saying"
 import type { Pictures } from "./pictures"
 import type { Words } from "./words"
@@ -50,7 +51,7 @@ export const Conversation = ({
     () => overPerson({ kind: "player", id: playerId }),
     [playerId],
   )
-  /** The head of the guest they talk to, or the phone: their words are over it. */
+  /** The head of the guest they talk to, or of Sally or Lyle, or the phone: their words are over it. */
   const theirs = useMemo(
     () => (picture: Picture) => {
       if (phone) return overPhone(phone)(picture)
@@ -58,7 +59,7 @@ export const Conversation = ({
       const { current } = picture.frame
       const guest = current.players.find(({ id }) => id === playerId)?.talk
         ?.guest
-      return guest ? overPerson({ kind: "guest", id: guest })(picture) : null
+      return guest ? overPerson(talkerOf(guest))(picture) : null
     },
     [phone, at, playerId],
   )

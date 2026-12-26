@@ -48,7 +48,7 @@ export const en: Language = {
     ],
     assigned: [
       "Thank you for the key.",
-      "{{night}} a night, paid when I check out.",
+      "So it's {{night}} a night.",
       "I can finally get some rest.",
     ],
     reassigned: [
@@ -114,7 +114,7 @@ export const en: Language = {
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
     assignedToday: [
       "Thank you for the key.",
-      "{{night}} a night, paid when I check out.",
+      "So it's {{night}} a night.",
       "I'll go and have a look.",
     ],
     reassignedToday: [
@@ -1630,6 +1630,7 @@ export const en: Language = {
   weddingTip: "They're married! They left {{amount}} on top.",
   weddingOff: "The wedding is off. They have their {{amount}} back.",
   clocksBack: "The clocks went back an hour last night. Not everybody knows.",
+  fireFed: "The fire burns well. Guests at the desk wait longer.",
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",
@@ -1917,7 +1918,7 @@ export const en: Language = {
     bed: "Make the bed",
     coffee: "Make coffee",
     toilet: "Unblock the toilet",
-    fire: "Put wood on the fire",
+    fire: "Put wood on the fire: guests wait longer",
     douse: "Put out the fire",
     flue: "Clear the chimney",
     fuses: "Put the power back on",

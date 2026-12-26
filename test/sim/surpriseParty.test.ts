@@ -16,6 +16,7 @@ import { happinessOf } from "@/src/sim/stays"
 import { awaitParty, startParty } from "@/src/sim/surpriseParty"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
+import { withHelenIn } from "./helenSits"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
 import { guestOf, TAP } from "./states"
 import { atEase, awakeSince, outOfBed } from "./tired"
@@ -158,6 +159,14 @@ describe("a surprise party", () => {
     for (const { spot, place } of partyOf(hidden).friends)
       expect(place).toEqual(seatWith(world, spot)!.beside)
     expect(stateOf(hidden, world)).toBe(hidden)
+  })
+
+  it("has a friend hide elsewhere than in the seat of somebody of a story", () => {
+    const [{ place }] = partyOf(came).friends
+    const spotIn = (state: GameState) =>
+      partyOf(tapAt(state, place)).friends.flatMap(({ spot }) => spot ?? [])[0]
+    const spot = spotIn(came)
+    expect(spotIn(withHelenIn(came, spot))).not.toBe(spot)
   })
 
   it("has them get up again after a while in the light, but not in the dark", () => {

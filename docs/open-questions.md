@@ -796,7 +796,7 @@ The plan is `docs/done/list4.md`.
   calls that day, mostly 5 or more, but none while somebody waits at the desk. On Saturday and Sunday, measured before new
   guests came, there were 0 to 4. Default: so.
 - (3.1) The fire burns well for four hours of the clock, two and a half minutes of play, and then only glows. Nobody minds, it
-  never goes out, and wood needn't be fetched. Default: so.
+  never goes out, and wood needn't be fetched. Default: so. **Changed since: see "A good fire".**
 - (3.1) SAVE_VERSION 50 and VERSION 62. The longest code of 30 games is 1792 characters of a goal of 1800, though a save no
   longer writes empty bins, work not begun, or that what has a room lies on its floor. Default: so.
 - (3.2) The empty cup stands on the floor beside the seat, not on a table. Guests don't mind it. One more isn't left at a seat
@@ -1397,7 +1397,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 - On some later days without planned rain or thunder it freezes from between 3 and 4 PM for five hours, so until about
   when players may go to bed. It never does on a day on which two go out to sing, as nobody leaves a good fire. Default: so.
-- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 180. So it takes four goes or so to keep it up. Default: so.
+- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 270. So it takes four goes or so to keep it up. Default: so.
 - By a good fire nobody rings the desk, for whatever reason. Calls that were due come later that day, or not at all. Default: so.
 - Who is up in their room comes down to the free seat nearest to the stove, while there are any. The others stay up
   there, and lack nothing. Who works, has a hangover or waits for something they asked for doesn't come. Default: so.
@@ -2666,7 +2666,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   which nobody could catch from out in the street. Default: so.
 - (Smoke) There is a good fire as it begins, even if nobody had fed it: a cold stove wouldn't smoke. Default: so.
 - (Smoke) The fire is put out before the flue is cleared, so the lobby has a low fire afterwards until somebody feeds it.
-  Nobody minds a low fire. Default: so.
+  Nobody minds a low fire, but only a good one makes waiting shorter: see "A good fire". Default: so.
 - (Smoke) An open front door gets rid of more than the fire makes, so opening it is enough for as long as it stays open.
   Guests who open it shut it behind them. Default: so.
 - (Smoke) If nobody does anything guests go out after 45 seconds, and it is over after a minute and a half, but for what
@@ -2859,7 +2859,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 
 - Who asks for a room is told "Yes, we do. I'll get you a key." or "I'm sorry, we have no room." Which room they get is up to
   the key that they are handed. **Settled 2026-12-26: so, as an offer bound nobody and the game picked the room.**
-- What a night costs is said by the guest as they get the key: "50 a night, paid when I check out." It is what they really pay,
+- What a night costs is said by the guest as they get the key: "So it's 50 a night." It is what they really pay,
   so also what was agreed on the phone. A player who wants to know before that finds it nowhere. Should the price hang at each
   key on the rack as well? Default: no, to be seen in play.
 - With rooms left, but none ready, the answer is yes, and they wait while one is made ready. With none left at all, there is only
@@ -2874,3 +2874,17 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Who complains is told "I'll find you another room." while any other is ready, and the key they are handed settles it. Default: so.
 - Who takes the room at whose hook their key hung goes by the hook, as no answer has named a room to them. It is only known better
   by who was told "Room 2 is free" in place of one that they had reserved. Default: so.
+
+## A good fire
+
+- While it burns well, guests at the desk lose patience 25% more slowly, whatever they wait for, also to check out. That
+  is added to the 50% of the sofa. A low fire is as it was before, no worse. Counted over 20 games of six days, as many give
+  up as before, and stars and money are the same within chance. Who feeds it early in the day has about half as many
+  complaints of a long wait: 0.85 a game in place of 1.55. Is that too little? Default: 25%.
+- It doesn't help while the chimney is blocked, as it only smokes then. Default: so.
+- It helps on a freezing evening too, on top of what it does then. Default: so.
+- Wood lasts for four and a half hours of the clock, nearly three minutes of play, in place of three hours. A freezing
+  evening keeps its 75 minutes. In a game saved before, wood already on it lasts that much longer too. Default: so.
+- The hint at the stove says that guests wait longer, but only screen readers tell hints. So a note in the corner says it
+  for six seconds, to everybody, each time somebody has put wood on. Not on a freezing evening, when guests speak of
+  the fire themselves. Should it stop after the first few times? That would have to be kept in a save. Default: each time.
