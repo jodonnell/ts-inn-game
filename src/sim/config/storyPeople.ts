@@ -5,7 +5,8 @@ import type { Named } from "./named"
  * another name each time, or for another reason, is another one here with the same look.
  */
 
-export type StoryPersonId = "smith" | "jones" | "helen" | "helenKnowing"
+export type StoryPersonId =
+  "smith" | "jones" | "helen" | "helenKnowing" | "helenTold" | "helenCross"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = { gordon: 14, bianca: 15, helen: 16 } as const
@@ -30,6 +31,15 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   },
   /** or who has understood that he is. */
   helenKnowing: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: helen },
+  },
+  /** The same once she has been told, or has seen for herself. */
+  helenTold: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: helen },
+  },
+  helenCross: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1, look: helen },
   },

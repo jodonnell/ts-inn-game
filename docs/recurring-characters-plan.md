@@ -327,10 +327,10 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 ### 4 All three
 
 - [x] 4.1 **Helen comes in,** by what the inn has said. Gordon is there already, and Bianca is due two hours later.
-- [ ] 4.2 **Warn, stall, tell:** a tap beside each of the three does it, and the earring can be handed to Helen.
-- [ ] 4.3 **They collide** if she sees either. It uses the noise that wakes guests already, and happens once.
-- [ ] 4.4 **The three endings,** with money and stars. Each ends by the next morning, whatever players do, also if they sleep.
-- [ ] 4.5 **Gordon wants his money back,** if it was taken and she was told.
+- [x] 4.2 **Warn, stall, tell:** a tap beside each of the three does it, and the earring can be handed to Helen.
+- [x] 4.3 **They collide** if she sees either. It uses the noise that wakes guests already, and happens once.
+- [x] 4.4 **The three endings,** with money and stars. Each ends by the next morning, whatever players do, also if they sleep.
+- [x] 4.5 **Gordon wants his money back,** if it was taken and she was told.
 
 ### 5 What becomes of them
 

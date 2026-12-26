@@ -32,9 +32,38 @@ export type AffairLineId =
   | "biancaWaits"
   | "biancaAgain"
   | "biancaGoesHome"
+  | "helenAsks"
+  | "helenIsAtEase"
+  | "helenKnows"
+  | "helenEnjoys"
+  | "helenGetsEarring"
+  | "helenCollides"
+  | "helenSeesEarrings"
+  | "helenLeavesTold"
+  | "helenLeavesSecret"
+  | "helenLeavesCollided"
+  | "biancaIsCaught"
+  | "gordonIsFine"
+  | "gordonEnjoys"
+  | "gordonIsWarned"
+  | "gordonIsCaught"
+  | "gordonIsThrownOut"
+  | "gordonWantsMoney"
+  | "gordonIsPaid"
+  | "gordonIsRefused"
+  | "gordonOnSettee"
+  | "gordonLeavesCollided"
+  | "gordonTips"
 
 /** What a player can answer to them, which no other line has. */
 export type AffairChoiceId =
+  | "enjoyYourStay"
+  | "jonesEnjoys"
+  | "heIsHere"
+  | "showEarring"
+  | "wifeIsHere"
+  | "giveItBack"
+  | "keepIt"
   | "mustBeMistake"
   | "goRightUp"
   | "pleaseWait"
@@ -62,6 +91,21 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "biancaIsBack",
   "biancaAgain",
   "biancaGoesHome",
+  "helenAsks",
+  "helenIsAtEase",
+  "helenCollides",
+  "helenSeesEarrings",
+  "helenLeavesTold",
+  "helenLeavesSecret",
+  "helenLeavesCollided",
+  "biancaIsCaught",
+  "gordonIsFine",
+  "gordonIsCaught",
+  "gordonIsThrownOut",
+  "gordonWantsMoney",
+  "gordonOnSettee",
+  "gordonLeavesCollided",
+  "gordonTips",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -99,7 +143,11 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   helenArrivesKnowing: { ...NEEDS_ROOM, sentences: [29, 24] },
   helenSits: {
     sentences: [22, 22],
-    choices: [{ id: "mustBeMistake", next: "helenDoubts" }],
+    choices: [
+      { id: "mustBeMistake", next: "helenDoubts" },
+      { id: "heIsHere", next: "helenKnows" },
+      { id: "showEarring", next: "helenGetsEarring", when: "hasEarring" },
+    ],
     isStopped: true,
   },
   helenDoubts: { ...plain(34), isStopped: true },
@@ -125,4 +173,57 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
     isShouted: true,
   },
   biancaGoesHome: { ...plain(23, 22), isShouted: true },
+  helenAsks: {
+    sentences: [33, 11],
+    choices: [
+      { id: "enjoyYourStay", next: "helenEnjoys" },
+      { id: "heIsHere", next: "helenKnows" },
+      { id: "showEarring", next: "helenGetsEarring", when: "hasEarring" },
+    ],
+    isStopped: true,
+  },
+  helenIsAtEase: {
+    sentences: [22, 30],
+    choices: [
+      { id: "enjoyYourStay", next: "helenEnjoys" },
+      { id: "heIsHere", next: "helenKnows" },
+      { id: "showEarring", next: "helenGetsEarring", when: "hasEarring" },
+    ],
+    isStopped: true,
+  },
+  helenKnows: { ...plain(15, 28), isStopped: true },
+  helenEnjoys: { ...plain(25), isStopped: true },
+  helenGetsEarring: { ...plain(30), isStopped: true },
+  helenCollides: { ...plain(8), isShouted: true },
+  helenSeesEarrings: { ...plain(25), isShouted: true },
+  helenLeavesTold: plain(8, 27),
+  helenLeavesSecret: plain(22, 20),
+  helenLeavesCollided: plain(23, 19),
+  biancaIsCaught: { ...plain(34), isShouted: true },
+  gordonIsFine: {
+    sentences: [35],
+    choices: [
+      { id: "jonesEnjoys", next: "gordonEnjoys" },
+      { id: "wifeIsHere", next: "gordonIsWarned" },
+    ],
+    isStopped: true,
+  },
+  gordonEnjoys: { ...plain(23), isStopped: true },
+  gordonIsWarned: { ...plain(19, 18), isStopped: true },
+  gordonIsCaught: { ...plain(17, 13), isShouted: true },
+  gordonIsThrownOut: plain(16, 13),
+  gordonWantsMoney: {
+    sentences: [37, 27],
+    choices: [
+      { id: "giveItBack", next: "gordonIsPaid", when: "canPayBack" },
+      { id: "keepIt", next: "gordonIsRefused" },
+    ],
+    isStopped: true,
+    isShouted: true,
+  },
+  gordonIsPaid: { ...plain(25), isStopped: true },
+  gordonIsRefused: { ...plain(20, 16), isStopped: true },
+  gordonOnSettee: { ...plain(16, 18), isStopped: true },
+  gordonLeavesCollided: plain(29),
+  gordonTips: plain(38),
 }

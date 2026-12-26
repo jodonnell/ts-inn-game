@@ -9,10 +9,28 @@ export const STORY_OWN_LINES: Readonly<
     ...{ needsRoom: "smithArrives", needsRoomAngry: "smithArrives" },
     ...{ goodbyeHappy: "smithLeaves", goodbye: "smithLeaves" },
   },
-  jones: { needsRoom: "jonesArrives", needsRoomAngry: "jonesArrives" },
-  helen: { needsRoom: "helenArrives", needsRoomAngry: "helenArrives" },
+  jones: {
+    ...{ needsRoom: "jonesArrives", needsRoomAngry: "jonesArrives" },
+    ...{ goodbye: "gordonTips", goodbyeHappy: "gordonTips" },
+    goodbyeUnhappy: "gordonTips",
+  },
+  helen: {
+    ...{ needsRoom: "helenArrives", needsRoomAngry: "helenArrives" },
+    ...{ goodbye: "helenLeavesSecret", goodbyeHappy: "helenLeavesSecret" },
+    goodbyeUnhappy: "helenLeavesSecret",
+  },
   helenKnowing: {
     needsRoom: "helenArrivesKnowing",
     needsRoomAngry: "helenArrivesKnowing",
+    ...{ goodbye: "helenLeavesSecret", goodbyeHappy: "helenLeavesSecret" },
+    goodbyeUnhappy: "helenLeavesSecret",
+  },
+  helenTold: {
+    ...{ goodbye: "helenLeavesTold", goodbyeHappy: "helenLeavesTold" },
+    goodbyeUnhappy: "helenLeavesTold",
+  },
+  helenCross: {
+    ...{ goodbye: "helenLeavesCollided", goodbyeHappy: "helenLeavesCollided" },
+    goodbyeUnhappy: "helenLeavesCollided",
   },
 }

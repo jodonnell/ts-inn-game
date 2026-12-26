@@ -24,13 +24,15 @@ export const DEEDS = [
   ...(["lied", "hinted", "told"] as const),
   // And how it turned out for the three of them
   ...(["secret", "collided"] as const),
+  // He knows that she is there
+  "warned",
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
 export type PastBeat = Past<BeatId, DeedId>
 
 /** Who comes in for a story and is no guest. */
-export const CAST_IDS = ["bianca", "helen"] as const
+export const CAST_IDS = ["bianca", "helen", "gordon"] as const
 export type CastId = (typeof CAST_IDS)[number]
 
 /** What they can be up to, by turns. */

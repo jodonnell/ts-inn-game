@@ -26,13 +26,25 @@ export const hasCompany = (
     ({ who, does }) => who === "bianca" && does === "visits",
   )
 
-/** Whether somebody stays up in their room for company, who is still to come or to leave. */
+/** Whether it is him, and he has heard who else is there: see affairEndings.ts. */
+const isWarned = ({ stories }: Has, { named }: Pick<Guest, "named">) =>
+  named === "jones" &&
+  (stories?.beats ?? []).some(
+    ({ beat, over, did }) =>
+      beat === "affair-3" && !over && did.includes("warned"),
+  )
+
+/**
+ * Whether somebody stays up in their room for company, who is still to come or to leave, or as
+ * they had better not be seen.
+ */
 export const staysInFor = (
   { stories }: Has,
   guest: Pick<Guest, "named">,
 ): boolean =>
   isExpected(guest) &&
-  ((stories?.cues ?? []).some(({ cue }) => cue === EXPECTS[guest.named!]) ||
+  (isWarned({ stories }, guest) ||
+    (stories?.cues ?? []).some(({ cue }) => cue === EXPECTS[guest.named!]) ||
     (stories?.cast ?? []).some(
       ({ who, does }) => who === "bianca" && does !== "leaves",
     ))

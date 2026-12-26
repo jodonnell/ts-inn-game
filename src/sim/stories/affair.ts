@@ -5,6 +5,7 @@ import type { ChoiceId } from "../dialogue"
 import type { GameState } from "../state"
 import type { World } from "../world"
 import { answerBianca, stepBianca } from "./affairBianca"
+import { answerInMeeting, stepEndings } from "./affairEndings"
 import { stepMeeting } from "./affairMeeting"
 import type { Answer } from "./answers"
 import { withCall, withoutCall } from "./calls"
@@ -64,7 +65,9 @@ export const AFFAIR_BEATS: readonly StoryBeat[] = [
     start: (world, state, config) => {
       const { bianca, helen } = config.stories.affair
       const today = todayOf(state, config)
-      const come = comeIn(world, state, "jones", config)
+      const alarm =
+        (today + 1) * MINUTES_PER_DAY + config.stories.affair.jonesWakes
+      const come = comeIn(world, state, "jones", config, { alarm })
       const expected = withCue(come, "helenComes", today, helen.comes)
       return withCue(expected, "biancaComes", today, bianca.comes)
     },
@@ -102,10 +105,12 @@ const toldOnPhone = (state: GameState, did: DeedId): GameState =>
 
 /** The state after an answer that has to do with it. */
 export const answerInAffair = (
+  world: World,
   state: GameState,
   answer: Answer,
-  { stories: { affair } }: Config,
+  config: Config,
 ): GameState => {
+  const { affair } = config.stories
   const { choice, guest, line } = answer
   const { step, rewards = [] } = state
   if (guest === "bianca") return answerBianca(state, answer)
@@ -120,7 +125,7 @@ export const answerInAffair = (
     const did = HELEN_WAS[choice]
     return did ? toldOnPhone(state, did) : state
   }
-  return state
+  return answerInMeeting(world, state, answer, config)
 }
 
 /** The state after somebody has given up phoning, as nobody has heard them out. */
@@ -129,14 +134,16 @@ export const unheardInAffair = (
   line: StoryLineId,
 ): GameState => (line === "helenPhones" ? toldOnPhone(state, "hinted") : state)
 
-/** What of it goes on in a step. */
+/** What of it goes on in a step that began with `before`. */
 export const stepAffair = (
   world: World,
   before: GameState,
+  given: GameState,
   config: Config,
 ): GameState => {
-  const met = stepMeeting(world, before, config)
-  const state = stepBianca(world, met, config)
+  const met = stepMeeting(world, given, config)
+  const visited = stepBianca(world, met, config)
+  const state = stepEndings(world, before, visited, config)
   const now = timeOf(state, config)
   const smith = underWay(state, "affair-1")
   // All that is left of his visit is settled by the next evening.

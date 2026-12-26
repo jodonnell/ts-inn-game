@@ -17,10 +17,10 @@ export const stepStories = (
 ): GameState => {
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
-    (now, answer) => answerInAffair(now, answer, config),
+    (now, answer) => answerInAffair(world, now, answer, config),
     stepAsking(before, state, config),
   )
   const { state: called, gaveUp } = stepCalls(world, before, asked, config)
   const given = gaveUp.reduce(unheardInAffair, called)
-  return stepAffair(world, given, config)
+  return stepAffair(world, before, given, config)
 }

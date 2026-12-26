@@ -1,23 +1,12 @@
 import { roomsFreeOn } from "../arrivals"
 import { MINUTES_PER_DAY, timeOf, todayOf } from "../clock"
 import type { Config } from "../config"
-import { freeSeats } from "../routine"
 import { isTalkedTo } from "../standing"
 import type { GameState } from "../state"
 import type { World } from "../world"
-import {
-  asksAt,
-  castOf,
-  doing,
-  enter,
-  isDue,
-  isLate,
-  walkMember,
-  walkOut,
-  withMember,
-  withoutCue,
-} from "./cast"
-import { hasDone, underWay } from "./deeds"
+import { castOf, doing, enter, isDue, walkOut, withoutCue } from "./cast"
+import { beatOf, hasDone, underWay } from "./deeds"
+import { settleDown, upAgain } from "./seated"
 import { comeIn } from "./visits"
 
 /*
@@ -36,8 +25,14 @@ const helenComes = (
   const isRoomFree = roomsFreeOn(world, state, today, config).length > 0
   if (hasDone(state, "affair-2", "told") || !isRoomFree)
     return enter(world, state, "helen")
-  const who = hasDone(state, "affair-2", "hinted") ? "helenKnowing" : "helen"
-  return comeIn(world, state, who, config)
+  const alarm =
+    (today + 1) * MINUTES_PER_DAY + config.stories.affair.helen.wakes
+  return hasDone(state, "affair-2", "hinted")
+    ? comeIn(world, state, "helenKnowing", config, {
+        alarm,
+        toTell: "helenAsks",
+      })
+    : comeIn(world, state, "helen", config, { alarm, toTell: "helenIsAtEase" })
 }
 
 /** Her a step further who has no room: she sits down in the lobby until late. */
@@ -48,40 +43,16 @@ const stepSitting = (
 ): GameState => {
   const her = castOf(state, "helen")
   if (!her || isTalkedTo(state.players, "helen")) return state
-  const { affair, latest } = config.stories
+  const { affair } = config.stories
   if (her.does === "leaves") return walkOut(world, state, her, config)
-  if (her.does === "sits") {
-    const isOver =
-      timeOf(state, config) >=
-      todayOf(state, config) * MINUTES_PER_DAY + affair.helen.until
-    if (!isOver) return state
-    const { seat: _, toTell: __, ...up } = her
-    void [_, __]
-    const says = { line: "helenGivesUp", since: state.step } as const
-    return withMember(state, {
-      ...{ ...up, says, does: "leaves", since: state.step },
-      place: world.seats.find(({ id }) => id === her.seat)?.beside ?? her.place,
-    })
-  }
-  const seat = freeSeats(world, state, config).find(
-    ({ kind }) => kind !== "games",
-  )
-  const goal = seat?.beside ?? asksAt(world, config)
-  const walked = walkMember(world, state, her, goal, config)
-  if (!walked.isThere && !isLate(state, her, latest, config))
-    return walked.state
-  const now = doing(
-    ...([
-      walked.state,
-      castOf(walked.state, "helen")!,
-      "sits",
-      "helenSits",
-    ] as const),
-  )
-  return withMember(now, {
-    ...{ ...castOf(now, "helen")!, toTell: "helenSits" },
-    ...(seat && walked.isThere && { seat: seat.id, place: seat.down }),
-  })
+  if (her.does !== "sits")
+    return settleDown(world, state, her, "helenSits", config)
+  const { day } = beatOf(state, "affair-3")!
+  const isOver =
+    timeOf(state, config) >= day * MINUTES_PER_DAY + affair.helen.until
+  return isOver
+    ? doing(state, upAgain(world, her), "leaves", "helenGivesUp")
+    : state
 }
 
 /** What of that day goes on in a step. */
