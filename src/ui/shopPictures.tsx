@@ -894,6 +894,33 @@ const KeyLamp = () => (
 
 type Picture = () => ReactElement
 
+/** A mug of beer with a thick head, and a glass with an olive in it beside that. */
+const Drinks = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M74 46Q98 42 96 64Q95 84 72 82" fill="none" strokeWidth="15" />
+      <path
+        d="M74 46Q98 42 96 64Q95 84 72 82"
+        fill="none"
+        stroke="#d9e4e2"
+        strokeWidth="6"
+      />
+      <path d="M20 32H76L72 104H24Z" fill="#f0a83a" strokeWidth="5" />
+      <path d="M36 50V90M50 50V92M62 50V88" stroke="#fbd27a" strokeWidth="5" />
+      <path
+        d="M16 34Q10 20 26 18Q32 4 48 10Q64 2 70 16Q88 18 80 34Q72 46 62 38Q50 50 40 39Q26 46 16 34Z"
+        fill="#fff6dc"
+        strokeWidth="5"
+      />
+      <path d="M118 74V98M104 102H132" fill="none" strokeWidth="6" />
+      <path d="M96 40H142L119 74Z" fill="#d9e4e2" strokeWidth="5" />
+      <path d="M105 50H133L119 70Z" fill="#c8404a" strokeWidth="0" />
+      <path d="M112 56L136 28" stroke="#b98a4a" strokeWidth="4" />
+      <circle cx="119" cy="50" r="7" fill="#7f9a3c" strokeWidth="4" />
+    </g>
+  </svg>
+)
+
 /** Of all that is for sale but repairs and better beds. */
 /** A pan with a fried egg in it, seen from above. */
 const Pan = () => (
@@ -944,6 +971,7 @@ export const WARE_PICTURES: Readonly<
   cat: Cat,
   karaoke: Microphone,
   kitchen: Pan,
+  bar: Drinks,
   readyLights: KeyLamp,
   fullDays: LongDay,
   coffeeBreaks: QuickCup,

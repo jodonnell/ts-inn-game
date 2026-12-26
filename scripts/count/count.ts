@@ -39,6 +39,7 @@ import { printSaturday } from "./saturday"
  *                       and not played, which saves its few seconds: see secondDay.ts
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
+ *   --tends-bar          they tend the bar in the evening, once they have one
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
  *   --wings=2           with so many wings open, of 5 rooms each: for `chef` and `kitchen`
  *   --json=file         all that was counted, besides
@@ -154,6 +155,7 @@ const eatenOf = ({ good = 0, burnt = 0, late = 0, cold = 0 }: Meals) =>
 const COLUMNS: readonly Column[] = [
   ["nights", ({ nights }) => nights],
   ["taken", ({ taken }) => taken],
+  ["earned", ({ earned }) => earned],
   ["bill", ({ bill }) => bill],
   // What is left of the money, or still owed if it is below 0
   ["after", ({ after, owed }) => after - owed],
@@ -313,6 +315,7 @@ export const count = async (args: readonly string[]) => {
   const habitsOf = (player: PlayerKind): Habits => ({
     ...PLAYERS[player],
     ...(digs && { digs }),
+    ...(flags.includes("--tends-bar") && { tendsBar: true as const }),
   })
   const begin = flag("from")[0] === "1" ? beginSecondDay : beginGame
   const begun = new Map<string, ReturnType<typeof beginGame>>()

@@ -6,6 +6,14 @@ import { ownBed } from "./beds"
 import type { Condition } from "./condition"
 import { flowers, pottedPlant } from "./foliage"
 import { bagCan, bigBin, trashCan } from "./bins"
+import {
+  barCounter,
+  barSink,
+  barTable,
+  bottles,
+  barStool,
+  jukebox,
+} from "./barRoom"
 import { coatStand, games, luggageCart, umbrella } from "./lobbyThings"
 import {
   armchair,
@@ -75,6 +83,7 @@ type Wood = typeof WALNUT
 export const TOPS = {
   ...{ cabinet: 0.82, desk: 0.88, wardrobe: 1.6, nightstand: 0.58 },
   ...{ bureau: 0.76, "writing-desk": 0.78, table: 0.4 },
+  ...{ counter: 0.98, barsink: 0.82 },
 } satisfies Partial<Record<Piece, number>>
 
 /** How high things are that sunlight in the air ends at, if they fill its way. */
@@ -730,6 +739,8 @@ const KEPT: readonly Piece[] = [
   ...(["trays", "toaster", "cooker", "sink", "rack", "trash"] as const),
   ...(["juicer", "griddle", "pass", "pot"] as const),
   ...(["ham", "cheese", "tomato", "board", "stool"] as const),
+  ...(["bottles", "barsink", "counter", "barstool"] as const),
+  ...(["bartable", "jukebox"] as const),
   "stored",
 ]
 const CUSHIONED: readonly Piece[] = ["settee", "armchair", "daybed"]
@@ -777,6 +788,8 @@ export const FURNITURE: Readonly<
   ...{ trays: trayShelf, toaster, cooker, sink, rack, trash },
   ...{ juicer: cupboard, griddle: cupboard, pass, pot: cupboard },
   ...{ ham: cupboard, cheese: cupboard, tomato: cupboard, board, stool },
+  ...{ bottles, barsink: barSink, counter: barCounter, barstool: barStool },
+  ...{ bartable: barTable, jukebox },
   ...{ "writing-desk": writingDesk, "desk-chair": deskChair },
   bed: (area) => [ownBed(area)],
   plant: (area) =>

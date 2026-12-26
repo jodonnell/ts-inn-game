@@ -1,3 +1,4 @@
+import { workOnBar, type Station } from "./barStations"
 import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
@@ -8,7 +9,7 @@ import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { DISHES, PRESSING, stepsToPress } from "./kitchen"
 import { hasOnMenu } from "./menu"
-import { isRoofPuddle } from "./mud"
+import { isRoofPuddle, isSpill } from "./mud"
 import { freshPot } from "./pot"
 import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
@@ -48,6 +49,7 @@ export type Job = Rect &
           | "foam"
           | "junk"
           | "washer"
+          | Station
         )
       | ("plug" | "cord")
     /** How many steps one person takes to finish it. */
@@ -402,7 +404,10 @@ export const jobsIn = (
     .filter((mud) => !isInFoam(world, state, middleOf(mud)))
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
-      type: isRoofPuddle({ id }) ? ("puddle" as const) : ("mud" as const),
+      type:
+        isRoofPuddle({ id }) || isSpill({ id })
+          ? ("puddle" as const)
+          : ("mud" as const),
       workSteps: config.mudWorkSteps,
     })),
   ...junkIn(world, state, room, config),
@@ -432,6 +437,7 @@ export const workOn = (
     foam,
     walker,
     seance,
+    bar,
   }: Pick<
     GameState,
     | (
@@ -446,10 +452,13 @@ export const workOn = (
       )
     | ("kitchen" | "bell" | "troubles" | "players" | "bus")
     | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
+    | "bar"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
+  const poured = workOnBar({ bar }, id)
+  if (poured !== undefined) return poured
   if (id === FLUE) return smoke?.work ?? 0
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0

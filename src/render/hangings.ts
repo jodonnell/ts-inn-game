@@ -7,6 +7,7 @@ import { clockFace } from "./clocks"
 import type { Condition } from "./condition"
 import { curtains, CURTAINS, valance } from "./curtains"
 import { jacket, noticeboard, shelf } from "./managerThings"
+import { dartboard } from "./barRoom"
 import { board, EYES, FRAMES, GILT, picture } from "./paintings"
 import {
   BRASS,
@@ -219,6 +220,8 @@ const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
       return shelf(width)
     case "notes":
       return noticeboard(width)
+    case "dartboard":
+      return dartboard(width)
     case "toiletries":
       return toiletries(width)
     default:

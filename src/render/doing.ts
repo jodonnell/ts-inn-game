@@ -160,6 +160,12 @@ const sweeping = (
   return { pose: "sweep", towards: at, job: at, from }
 }
 
+/** How the drinks of the bar are made, and its glasses washed. */
+const AT_BAR: Readonly<Record<string, PoseName | undefined>> = {
+  ...{ whiskey: "pourDrink", beer: "pullTap", cocktail: "shake" },
+  glasses: "refill",
+}
+
 const doneByPlayer = (
   world: World,
   state: GameState,
@@ -187,6 +193,13 @@ const doneByPlayer = (
   const middle = middleOf(job)
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
+  }
+  const atBar = AT_BAR[job.type]
+  if (atBar) {
+    // Who pours or shakes turns round to the guests, who like to see that.
+    const guests = { x: place.x, y: place.y + config.unitsPerTile }
+    const isShow = atBar === "pourDrink" || atBar === "shake"
+    return { pose: atBar, towards: isShow ? guests : edge, job: middle }
   }
   const toRefill = [
     "juice",

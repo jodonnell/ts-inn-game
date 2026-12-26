@@ -1242,6 +1242,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   reopensOn: orNothing(state.reopensOn),
   innOwns: state.innOwns.length > 0 ? state.innOwns : undefined,
   kitchen: state.kitchen ?? undefined,
+  bar: state.bar,
   extras: Object.values(state.extras).some((days) => days.length > 0)
     ? state.extras
     : undefined,
@@ -1758,6 +1759,7 @@ export const placedInInn =
       reopensOn: state.reopensOn ?? {},
       innOwns: state.innOwns ?? [],
       kitchen: state.kitchen ?? null,
+      ...(state.bar !== undefined && { bar: state.bar }),
       extras: state.extras ?? NO_EXTRAS,
       clocks:
         state.clocks === undefined

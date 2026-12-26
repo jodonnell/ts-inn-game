@@ -1,3 +1,5 @@
+import { barUseOf } from "./barUse"
+import { glassesOf, type BarTap } from "./barWork"
 import { silenceTapOf, type SilenceTap } from "./alarmClocks"
 import { lampTapOf, type LampTap } from "./bats"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
@@ -195,6 +197,7 @@ export type TapTarget =
   | WaiterTap
   | BobTap
   | SorryTap
+  | BarTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -590,6 +593,33 @@ export const canAct = (
   { reads, inBed, bitten }: Player,
 ) => reads === undefined && inBed === undefined && !bitten && playFrom !== null
 
+/**
+ * What a player does with what is in the bar, or null if that is nothing: see barUse.ts. Who has
+ * anything but its glasses in hand can't. With one of those in hand they only open doors besides.
+ */
+const usedInBar = (
+  world: World,
+  state: GameState,
+  player: Player,
+  config: Config,
+): Interactions | null => {
+  const { id, place } = player
+  if (!state.bar || roomAt(world, place) !== world.bar) return null
+  const isEmptyHanded =
+    allCarriedBy(state, id).length === 0 &&
+    !hasCart(state, id) &&
+    state.seance?.teeth.by !== id
+  const use = isEmptyHanded ? barUseOf(world, state, player, config) : null
+  if (use) return use
+  if (glassesOf(state.bar, id).length === 0) return null
+  const doors = world.rooms[world.bar].doors.flatMap((door) => {
+    const tap = doorTapOf(world, door, state, config)
+    return tap ? [{ ...door, tap }] : []
+  })
+  const tap = nearestInReach(place, doors, config)?.tap ?? null
+  return { tap, hold: null }
+}
+
 /** What interact does for who has a tray or the pan in hand: they work on nothing. */
 const withBothHandsFull = (tap: TapTarget | null): Interactions => ({
   ...{ tap, hold: null },
@@ -648,6 +678,8 @@ export const interactionsOf = (
   if (caught) return { tap: caught, hold: null }
   const letsGo = holdingTapOf(world, state, player, config)
   if (letsGo) return { tap: letsGo, hold: null }
+  const inBar = usedInBar(world, state, player, config)
+  if (inBar) return inBar
   const tap = tapTarget(world, state, player, config)
   if (areHandsFull(state, player.id)) return withBothHandsFull(tap)
   // The stove stands beside the rack, where a key is to be had at once.

@@ -442,6 +442,12 @@ export type LineId =
   /** And by one who begins again, once they were asked to keep it down. */
   | "singsSoftly"
   | "singsSoftlyOn"
+  /**
+   * Said in the bar with a glass in hand: with the first, with half a one, and with more, and
+   * by who gets no more, or finds nobody there. See barWork.ts and barVisits.ts.
+   */
+  | ("barCheers" | "barHalf" | "barLoud" | "barDrunk")
+  | ("barCutOff" | "barNobody")
   /** Sung by the choir in the lobby, line after line: see choir.ts. */
   | "choirBegins"
   | "choirGoesOn"
@@ -1031,6 +1037,9 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** And to one in the bar who has had enough: see barWork.ts. */
+export type BarWordId = "lastOne"
+
 /** What a player says as they look for who has vanished: see vanished.ts. */
 export type SearchWordId = "thereYouAre" | "nobodyHere"
 
@@ -1106,6 +1115,7 @@ export type SaidId =
   | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
   | (DogWordId | SkunkWordId | StallId)
+  | BarWordId
   | (SootheId | TimeId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
   | BobWordId
 
@@ -1608,6 +1618,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsGoodNight: { ...plain(30, 28), sung: { phrase: 3 } },
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
+  ...{ barCheers: plain(7), barHalf: plain(25), barLoud: shouted(25) },
+  ...{ barDrunk: plain(24), barCutOff: plain(32), barNobody: plain(32) },
   choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
   choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
   choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },

@@ -57,6 +57,8 @@ const FLOORS: Readonly<
   lobby: { pattern: "boards", color: 0x745046 },
   street: { pattern: "cobbles", color: 0x9c968d },
   kitchen: { pattern: "tiles", color: 0xe9dcc0 },
+  passage: { pattern: "boards", color: 0x785349 },
+  bar: { pattern: "boards", color: 0x6b4236 },
   cellar: { pattern: "cobbles", color: 0x7d766c },
 }
 /** How much they shine: all are varnished, glazed or wet but for one. */

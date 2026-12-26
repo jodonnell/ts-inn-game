@@ -126,7 +126,9 @@ describe("what hangs on the walls", () => {
 
   it.each(rooms)("has an arm to see over every bulb of %s", (map, room) => {
     const scene = build(map)
-    for (const { x, y, z } of lampSpots(room)) {
+    for (const [i, { x, y, z }] of lampSpots(room).entries()) {
+      // A candle stands on its table.
+      if (room.lamps[i].kind === "candle") continue
       const seen = [0.14, 0.18, 0.22, 0.26].map((up) =>
         seenAt(scene, { x, y: y + up, z }),
       )
@@ -186,8 +188,9 @@ describe("what hangs on the walls", () => {
       expect(new Box3().setFromObject(mesh).max.y).toBeLessThan(WALL_HEIGHT)
     }
     // So nobody walks through one, as they are a body's half from any wall. The bare bulb of
-    // the cellar hangs over people's heads.
-    if (room.lamps.some(({ kind }) => kind === "bare")) return
+    // the cellar hangs over people's heads, and the candles of the bar are on its tables.
+    if (room.lamps.some(({ kind }) => kind === "bare" || kind === "candle"))
+      return
     for (const { x, z } of lampSpots(room)) {
       const distance = Math.min(
         ...room.walls.map((wall) => {
