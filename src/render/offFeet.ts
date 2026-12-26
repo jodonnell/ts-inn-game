@@ -14,6 +14,7 @@ import {
 } from "@/src/sim/beds"
 import { BOB } from "@/src/sim/bob"
 import type { Config } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import { isNapper } from "@/src/sim/naps"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import { seatWith } from "@/src/sim/seats"
@@ -152,9 +153,11 @@ export const createRest = (world: World, config: Config) => {
       if (seat) return inSeatAt(seat, { reads, works }, moment, config)
       const { lying } = asleepAt(place, moment, config)
       if (isUp === 0) return lying
-      const since = says
-        ? seconds - says.since / config.stepsPerSecond
-        : Infinity
+      // They shake a fist only at who they shout at, and not as they thank somebody.
+      const since =
+        says && DIALOGUE[says.line].isShouted
+          ? seconds - says.since / config.stepsPerSecond
+          : Infinity
       const up = sittingUpAt(place, { since, reads }, moment, config)
       return risingTo(lying, up.lying, isUp)
     }

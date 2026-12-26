@@ -21,6 +21,7 @@ import { toSpace } from "@/src/render/space"
 import { lampSpots } from "@/src/render/windowsAndLamps"
 import { isAsleep, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
 import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -307,7 +308,11 @@ describe("a room that people are asleep in", () => {
 })
 
 /** One of a room who is woken by noise, or wakes to read, to be shown over time. */
-const awakeIn = (room: string, how: "woken" | "reading") => {
+const awakeIn = (
+  room: string,
+  how: "woken" | "reading",
+  line: LineId = "getOut",
+) => {
   const isReading = how === "reading"
   const [first, ...others] = sleepersIn(room)
   const { stepsPerSecond } = CONFIG
@@ -317,7 +322,7 @@ const awakeIn = (room: string, how: "woken" | "reading") => {
     const isUp = step >= 1 && step <= end
     const { doing: _, ...awake } = first
     void _
-    const says = { line: "getOut", since: 1 } as const
+    const says = { line, since: 1 }
     const woken = isReading
       ? { ...awake, doing: "reading" as const }
       : { ...awake, doing: { upset: 0 }, woken: 1, says }
@@ -491,6 +496,17 @@ describe.each([ONE, TWO])("someone awake in %s", (room) => {
     expect(jointOf("gape").scale.y).toBeGreaterThan(1.1)
     play(stepsPerSecond / 2 + 1, end)
     expect(jointOf("gape").scale.y).toBeCloseTo(1)
+  })
+
+  it("doesn't if they only thank who has brought them something", () => {
+    const { end, play, jointOf, forget } = awakeIn(
+      ...([room, "woken", "wakesForTowel"] as const),
+    )
+    forget()
+    for (let i = 0; i < end; i += 1) {
+      play(i, i)
+      expect(jointOf("gape").scale.y).toBeLessThan(1.05)
+    }
   })
 })
 
