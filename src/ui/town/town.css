@@ -120,14 +120,27 @@
 .town-door {
   bottom: 8rem;
 }
-.town-new p {
+/* What there is to know at first, one above the other however many lines it takes, and with
+   room at both sides for what is in hand. */
+.town-new {
   position: absolute;
-  bottom: 3.4rem;
+  bottom: 1.2rem;
   left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
   width: max-content;
-  max-width: 90vw;
-  margin: 0;
+  max-width: max(50vw, calc(100vw - 26rem));
   transform: translateX(-50%);
+}
+.town-new > .yard-keys,
+.town-new > p {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  transform: none;
 }
 
 /* What one looks into: at the side, for the street to be seen */
