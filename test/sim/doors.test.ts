@@ -18,6 +18,7 @@ import {
 import { isStuckIn } from "@/src/sim/walking"
 import { areasOf } from "./areas"
 import { frozenTick } from "./frozen"
+import { at, DAY, HOUR } from "./saturday"
 import { innBefore } from "./oldHallway"
 import { inFrontOf, inRoom } from "../places"
 import { dusted } from "../dusted"
@@ -231,9 +232,11 @@ const spotsBy = (room: string, door: InnDoor, doors: GameState["doors"]) => {
 
 describe("closing each door of the inn", () => {
   it.each(DOOR_SIDES)("is easy to aim: $name", ({ room, door }) => {
+    const { opensOn } = CONFIG.cellar
     const state = {
-      ...{ ...gameOf(innWorld, {}), ...dusted(innWorld) },
-      // Its door is boarded up before.
+      ...at(gameOf(innWorld, {}), opensOn * DAY + 12 * HOUR),
+      ...dusted(innWorld),
+      // Its door is boarded up before, and that of the cellar stuck.
       kitchen: { opensOn: 0 },
     }
     const open = { ...state, doors: { ...state.doors, [door.id]: true } }
