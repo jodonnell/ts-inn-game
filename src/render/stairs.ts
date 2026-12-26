@@ -189,12 +189,15 @@ const stepShapes = (area: Area, foot: number, rise: number) => {
   }).flat()
 }
 
-/** The steps alone, with the middle of their area at the origin. */
+/**
+ * What one sees of stairs from their end, with the middle of their area at the origin: the
+ * steps that go up, or the opening in the floor that they go down through.
+ */
 export const stepsSolid = (stairs: Stairs, config: Config): BufferGeometry => {
   const { width, height } = stairs.steps
   const area = areaRound({ width, height }, config)
-  const rise = stairs.rise / config.unitsPerTile
-  return join(stepShapes(area, footOf(stairs, config), rise))
+  if (stairs.leads === "down") return block(area, 0, 0.02, WALNUT.body, 0)
+  return join(stepShapes(area, 0, stairs.rise / config.unitsPerTile))
 }
 
 /** Rods and a rail over them, through these feet. */

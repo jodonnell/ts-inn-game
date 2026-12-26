@@ -1,5 +1,7 @@
-import { Vector3, type Object3D } from "three"
+import { Box3, Vector3, type Object3D } from "three"
 import { afterAll, expect, it } from "vitest"
+import { OUTLINE_REACH } from "@/src/render/outline"
+import { CONFIG } from "@/src/sim/config"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { middleOf } from "@/src/sim/world"
@@ -33,5 +35,10 @@ it("marks the stairs that lead to where what one holds goes", () => {
   for (const mark of shown) {
     expect(mark.name).toBe(`goes in door ${down.id}`)
     expect(mark.getWorldPosition(new Vector3()).z).toBeCloseTo(z, 5)
+    // Round the opening in the floor, and not round the steps far below it
+    const { min, max } = new Box3().setFromObject(mark)
+    const { width, height } = down.steps
+    const across = (width + height) / CONFIG.unitsPerTile
+    expect(max.y - min.y).toBeLessThan(across / 2 + 2 * OUTLINE_REACH)
   }
 })
