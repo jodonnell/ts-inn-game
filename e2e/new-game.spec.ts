@@ -172,13 +172,22 @@ const GUS = "gus"
 
 /** Behind the front desk, greets a guest across it, who isn't the first. */
 const greetGuest = async (page: Page) => {
+  await startWithGuest(page, frontOf("manager-room", "lobby"))
+  await goToLobby(page)
+  await askGuest(page)
+}
+
+const startWithGuest = (page: Page, place: Place) => {
   const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
-  await startAt(page, frontOf("manager-room", "lobby"), {
+  return startAt(page, place, {
     guests: guests.map((guest) =>
       guest.id === FIRST_GUEST ? { ...guest, id: GUS } : guest,
     ),
   })
-  await goToLobby(page)
+}
+
+/** Talks to the guest beside the player, until there are answers to pick. */
+const askGuest = async (page: Page) => {
   // They are soon angry, and then ask in other words.
   await holdClock([page], true)
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
@@ -336,14 +345,12 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   const no = page.getByRole("button", { name: "we have no room" })
   const { x, y, width, height } = (await no.boundingBox())!
   const middle = { x: x + width / 2, y: y + height / 2 }
-  // Asked again from the same spot, they come up in the same place: one who
-  // was told someone will be right with them asks again, in short.
-  await page.keyboard.press("q")
-  await hearOut(page)
+  // Asked again from the same spot, they come up in the same place.
+  const { place } = (await getState(page)).players[0]
+  await startWithGuest(page, place)
   // A mouse that happens to lie where the choices come up picks none.
   await page.mouse.move(middle.x, middle.y)
-  await page.keyboard.press("e")
-  await expect(no).toBeVisible()
+  await askGuest(page)
   expect(await no.boundingBox()).toEqual({ x, y, width, height })
   await page.waitForTimeout(300)
   await expect(marked(page)).toContainText(YES)

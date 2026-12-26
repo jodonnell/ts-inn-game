@@ -2,7 +2,6 @@ import type {} from "@/src/newGame"
 import { writeSave } from "@/src/save/format"
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { FIRST_GUEST } from "@/src/sim/firstGuest"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -503,10 +502,10 @@ export const goToLobby = (page: Page, playerId = "p1") =>
 
 /**
  * A guest at the desk asks whoever comes by first, for a room or to check out, and
- * a door can't be opened while they do. So if they ask this player, they say
- * they'll be right with them, as soon as the guest speaks, and the guest waits to
- * be talked to. The first guest is only told that their room is to be cleaned, once
- * they have asked, and one who checks out is thanked by itself. Then the next one at the desk may ask.
+ * a door can't be opened while they do. So if they ask this player, they get the first
+ * answer once they have asked: that there is a room, or for the first guest, that it is
+ * to be cleaned. Then they wait for a key. One who checks out is thanked by itself. Then
+ * the next one at the desk may ask.
  */
 const answerIfAsked = async (page: Page, playerId: string) => {
   const talkOf = async () =>
@@ -517,13 +516,12 @@ const answerIfAsked = async (page: Page, playerId: string) => {
     .then(() => true)
     .catch(() => false)
   if (!isAsked) return
-  // A second window may not know of the talk yet, and does nothing with Q then.
-  const sayLater = async () => {
-    const isFirst = (await talkOf())?.guest === FIRST_GUEST
-    await page.keyboard.press(isFirst ? "1" : "q")
+  // A second window may not know of the talk yet, and does nothing with a number then.
+  const answer = async () => {
+    await page.keyboard.press("1")
     return talkOf()
   }
-  await expect.poll(sayLater, { timeout: 15_000 }).toBeUndefined()
+  await expect.poll(answer, { timeout: 15_000 }).toBeUndefined()
   await answerIfAsked(page, playerId)
 }
 

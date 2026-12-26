@@ -188,10 +188,16 @@ export const toldTo = (
   return { line: talk.line, choices }
 }
 
+/** What is said to who asks for a room, which none but they are told. */
+const ROOM_ANSWERS: readonly ChoiceId[] = [
+  ...(["cleanFirst", "weHaveRoom", "noRoomTonight"] as const),
+]
+
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
- * there are to it: not on the phone or as they check out, and the first guest is only
- * told that their room is to be cleaned. Who asks for a shower can be told to wait as it is.
+ * there are to it: not on the phone or as they check out. Nor to who asks for a room, as
+ * a yes says as much, and the first guest is only told that theirs is to be cleaned. Who
+ * asks for a shower can be told to wait as it is.
  */
 export const canPutOff = ({ line, choices }: Told) => {
   const { isByPhone, isStopped, answersItself, isMessage } = DIALOGUE[line]
@@ -202,7 +208,7 @@ export const canPutOff = ({ line, choices }: Told) => {
     !answersItself &&
     choices.length > 0 &&
     !choices.includes("notYet") &&
-    !choices.includes("cleanFirst")
+    !ROOM_ANSWERS.some((id) => choices.includes(id))
   )
 }
 

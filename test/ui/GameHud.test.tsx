@@ -1580,8 +1580,7 @@ describe("what is shown over the game", () => {
         .getByRole("heading", { name: "Guest" })
         .closest("section")!
       expect(within(answers).queryByText(/That storm flooded/)).toBeNull()
-      // The two answers, and Q
-      expect(screen.getAllByRole("button")).toHaveLength(3)
+      expect(screen.getAllByRole("button")).toHaveLength(2)
       expect(marked()).toEqual([YES])
       expect(screen.queryByRole("button", { name: "Continue" })).toBeNull()
       expect(answers.classList.contains("note")).toBe(false)
@@ -1636,15 +1635,10 @@ describe("what is shown over the game", () => {
       expect(aloud()).toBe("Here's my key, and 180 for the room.")
     })
 
-    it("has the number that picks it on each answer, and Q under them", async () => {
+    it("has the number that picks it on each answer, and no Q to who asks for a room", () => {
       const onButtons = () =>
         screen.getAllByRole("button").map((each) => each.textContent)
-      expect(onButtons()).toEqual([
-        `1${YES}`,
-        `2${NO}`,
-        "QI'll be right with you.",
-      ])
-      expect(button("I'll be right with you.").ariaKeyShortcuts).toBe("Q")
+      expect(onButtons()).toEqual([`1${YES}`, `2${NO}`])
       // Screen readers are told it as a key, not as part of the answer.
       expect(button(YES).ariaKeyShortcuts).toBe("1")
       expect(button(NO).ariaKeyShortcuts).toBe("2")
@@ -1659,15 +1653,6 @@ describe("what is shown over the game", () => {
       act(() => button(YES).focus())
       expect(controls.cursor()).toBe("weHaveRoom")
       expect(marked()).toEqual([YES])
-    })
-
-    it("says they'll be right with the guest with a click on Q, which marks nothing", async () => {
-      await tell("needsRoom")
-      const later = button("I'll be right with you.")
-      expect(fireEvent.mouseDown(later)).toBe(false)
-      fireEvent.click(later)
-      expect(marked()).toEqual([YES])
-      expect(controls.takeInput(told("needsRoom")).choice).toBe("rightWithYou")
     })
 
     it("has one answer to the first guest, and no Q", async () => {
@@ -1697,14 +1682,6 @@ describe("what is shown over the game", () => {
         "1Of course, I'll bring you one.",
         "2I'm on my way!",
       ])
-    })
-
-    it("says it in Spanish too", async () => {
-      await mount(telling("needsRoom"), "es")
-      expect(
-        screen.getByRole("button", { name: "Enseguida estoy con usted." })
-          .ariaKeyShortcuts,
-      ).toBe("Q")
     })
 
     it("picks a choice with a click, without giving it focus", async () => {
@@ -1822,6 +1799,26 @@ describe("what is shown over the game", () => {
         within(screen.getByRole("list"))
           .getAllByRole("button")
           .map((each) => within(each).getByText(/ /).textContent)
+
+      it("can be told that they'll be right with them by a click on Q, which marks nothing", async () => {
+        await see(ready)
+        const later = button("I'll be right with you.")
+        expect(later.ariaKeyShortcuts).toBe("Q")
+        expect(later.textContent).toBe("QI'll be right with you.")
+        const before = marked()
+        expect(fireEvent.mouseDown(later)).toBe(false)
+        fireEvent.click(later)
+        expect(marked()).toEqual(before)
+        const now = toldTo(innWorld, ready, "ann")
+        expect(controls.takeInput(now).choice).toBe("rightWithYou")
+      })
+
+      it("has Q in Spanish too", async () => {
+        cleanup()
+        await mount(ready, "es")
+        const later = button("Enseguida estoy con usted.")
+        expect(later.ariaKeyShortcuts).toBe("Q")
+      })
 
       it("shows what was wrong, and the answers there are once they ask", async () => {
         await see({ ...state, step: 0 })

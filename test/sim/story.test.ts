@@ -851,7 +851,7 @@ describe("a guest who is turned away", () => {
   function* refuse(
     me: Person,
     story: Story,
-    heard: "needsRoom" | "needsRoomAgain" = "needsRoom",
+    heard: "needsRoom" | "needsRoomImpatient" = "needsRoom",
   ): Script {
     yield* me.meetTheGuest()
     yield* me.hear(heard)
@@ -875,13 +875,12 @@ describe("a guest who is turned away", () => {
     const story = storyOfAnother(["ann"])
     story.play({
       *ann(me) {
-        // Promised nothing yet, they ask again when she is back.
+        // Left without an answer, they are short with her when she is back.
         yield* me.meetTheGuest()
         yield* me.hear("needsRoom")
-        yield* me.answer("rightWithYou")
         yield* me.goThroughDoorTo(ROOM_1)
         yield* me.goThroughDoorTo("hallway")
-        yield* refuse(me, story, "needsRoomAgain")
+        yield* refuse(me, story, "needsRoomImpatient")
         yield* me.cleanAllMud()
       },
     })

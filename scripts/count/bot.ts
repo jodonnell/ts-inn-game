@@ -547,20 +547,10 @@ export class Bot {
     }
     const pick = (...ids: string[]) =>
       ids.find((id) => choices.some((each) => each === id))
-    const today = todayOf(state, this.config)
-    const isSoonFree = state.guests.some(
-      ({ checksOut, room, plan }) =>
-        checksOut === today &&
-        room !== null &&
-        plan !== "leave" &&
-        canBeGiven(inn, state, room, this.config),
-    )
     const choice =
       pick("weHaveRoom", "roomIsReady") ??
       pick("offerOther", "getItReady") ??
-      (choices[0] === "noRoomTonight" && isSoonFree
-        ? "rightWithYou"
-        : choices[0])
+      choices[0]
     return { ...NO_INPUT, choice }
   }
 
