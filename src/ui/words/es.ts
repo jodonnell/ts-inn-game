@@ -1300,8 +1300,7 @@ export const es: Language = {
   cleaners: {
     ramona: {
       name: "Ramona, gobernanta",
-      about:
-        "Limpia el ala nueva, habitación por habitación. Nunca llega tarde.",
+      about: "Limpia el ala nueva. Nunca llega tarde.",
       untilLetGo: "Contratada por {{amount}} al día, hasta que la despidas.",
     },
   },
@@ -1320,7 +1319,7 @@ export const es: Language = {
   },
   wing: "Un ala nueva",
   aboutWing:
-    "{{rooms}} habitaciones más, {{boarded}} de ellas tapiadas. La obra dura {{days}} días.",
+    "{{rooms}} habitaciones, {{boarded}} tapiadas. Tarda {{days}} días.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",

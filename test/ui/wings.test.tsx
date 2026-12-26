@@ -45,12 +45,12 @@ it.each<[Locale, string, string]>([
   [
     "en",
     "A new wing",
-    `${wing.guestRooms.length} more rooms, ${wing.boardedUp.length} of them boarded up. It takes ${buildDays} days to build.`,
+    `${wing.guestRooms.length} rooms, ${wing.boardedUp.length} boarded up. Takes ${buildDays} days.`,
   ],
   [
     "es",
     "Un ala nueva",
-    `${wing.guestRooms.length} habitaciones más, ${wing.boardedUp.length} de ellas tapiadas. La obra dura ${buildDays} días.`,
+    `${wing.guestRooms.length} habitaciones, ${wing.boardedUp.length} tapiadas. Tarda ${buildDays} días.`,
   ],
 ])("is in the shop in %s", async (locale, name, about) => {
   const place = innWorld.rooms["manager-room"].markers["by-bed"]
