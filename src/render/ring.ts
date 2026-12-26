@@ -1,11 +1,12 @@
 import type { Material } from "three"
 import type { Config } from "@/src/sim/config"
 import { basinWithRing, ringIn } from "@/src/sim/ring"
-import type { Rect, World } from "@/src/sim/world"
+import type { Rect } from "@/src/sim/world"
 import { secondsOf, type Frame } from "./frame"
 import { readyMesh, SHADED } from "./readyMesh"
 import { polished, rod, type Corner3 } from "./shapes"
 import { toSpace } from "./space"
+import type { Here } from "./stage"
 
 /*
  * The ring that hops up out of the drain of a basin, to be caught: see ring.ts in
@@ -43,7 +44,7 @@ const makeShape = () =>
   )
 
 export const createRingView = (
-  world: World,
+  here: Here,
   material: Material,
   config: Config,
 ) => {
@@ -54,7 +55,7 @@ export const createRingView = (
     dispose: () => material.dispose(),
     show(frame: Frame, shown: readonly string[], isCalm: boolean) {
       const ring = ringIn(frame.current)
-      const at = basinWithRing(world, frame.current)
+      const at = basinWithRing(here.world, frame.current)
       const isSeen =
         ring?.up !== undefined && at !== null && shown.includes(at.bathroom)
       mesh.visible = isSeen

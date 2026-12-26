@@ -110,6 +110,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   kitchen that makes everything, at breakfast or before supper, or with the money to buy all that in the evening
   (`tryMenu.ts`). An event about somebody who checks out has its `tryOut` see to that
   there is one (`leavingToday.ts`).
+- **A game can begin on the second day**, for who has played the first often enough. `secondDay` in `secondDay.ts` puts the
+  inn together as two decent players usually leave it on Friday evening, from the new game that `createGame` makes, and
+  plays the ending of that day with nobody doing anything. So it begins with the report, the bank and the shop, and
+  goes by the rules from there. A development build does so with `?day=1`, and `scripts/count` with `--from=1`.
 - **Stories that go on over many days** are in `stories/`, and are not drawn by chance. Each is a row of beats: a visit, a call,
   or something among the staff. `beats.ts` picks the beat of a day from what was done in those before it, and knows no
   story by name; `list.ts` has all there are. A beat takes the place of the second event of its day (`today.ts`), begins

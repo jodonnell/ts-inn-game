@@ -60,7 +60,7 @@ describe("what the chef is seen doing", () => {
   })
 
   it("is drawn as fast as he walks by the rules", () => {
-    const { speedOf } = createMoving(world, CONFIG)
+    const { speedOf } = createMoving({ world }, CONFIG)
     const person = { id: CHEF, place: at("chop").chef!.here!.place }
     expect(speedOf(who, person, CONFIG.chef.speed - 2)).toBe(CONFIG.chef.speed)
   })

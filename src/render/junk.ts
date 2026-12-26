@@ -49,22 +49,14 @@ type Piece = Junk &
     seed: number
   }>
 
-export const createJunkView = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage): Readonly<{
-  show: (frame: Frame, maps: readonly string[], isCalm: boolean) => void
-  dispose: () => void
-}> => {
-  const { cellar } = world
-  const all = cellar === undefined ? [] : (world.rooms[cellar].junk ?? [])
-  if (cellar === undefined || all.length === 0)
-    return { show: () => {}, dispose: () => {} }
-  const own = materialOf(cellar)
-  const { group } = roomOf(cellar)
+export const createJunkView = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
+  const all = (map === world.cellar && world.rooms[map].junk) || []
+  if (all.length === 0) return undefined
+  const own = materialOf(map)
+  const { onFloor: group } = roomOf(map)
 
   const pieces = all.map((piece, seed): Piece => {
     const { x, z, width, depth } = areaOf(piece, config)
@@ -232,7 +224,7 @@ export const createJunkView = ({
     const { current } = frame
     const seconds = secondsOf(frame, config)
     follow(current, seconds, isCalm)
-    if (!maps.includes(cellar)) return
+    if (!maps.includes(map)) return
     for (const mesh of hit.values()) mesh.visible = false
     for (const { meshes, used } of pools) {
       meshes.flat().forEach((mesh) => (mesh.visible = false))

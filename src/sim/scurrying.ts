@@ -1,3 +1,4 @@
+import { atOnce } from "./bits"
 import type { Config } from "./config"
 import { roomsInView } from "./doors"
 import { numberIn, randomBelow } from "./random"
@@ -83,7 +84,13 @@ const countDoors = (world: World): ReadonlyMap<string, number> => {
   return counts
 }
 
-const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
+/** How many cells are laid in one bit. */
+const CELLS_PER_BIT = 100
+
+function* layFloor(
+  world: World,
+  { unitsPerTile }: Config,
+): Generator<undefined, Floor> {
   const size = unitsPerTile / CELLS_PER_TILE
   const isClearIn = (room: string, place: Place) => {
     const { furniture, fixtures } = world.rooms[room]
@@ -112,6 +119,7 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
     for (const { doorway, id, to } of room.doors)
       if (doorway && to.room !== cellar)
         lay(doorway, findRoom(world, doorway) ?? name, id)
+    yield
   }
   const isFreeAt = (place: Place) => {
     const cell = found.get(keyOf(place))
@@ -147,6 +155,7 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
     const beside = stepsFrom(found.get(key)!)
     steps.set(key, beside)
     for (const { to } of beside) reached.add(to)
+    if (steps.size % CELLS_PER_BIT === 0) yield
   }
   const keys = [...reached]
   const numbers = new Map(keys.map((key, number) => [key, number]))
@@ -179,11 +188,17 @@ const layFloor = (world: World, { unitsPerTile }: Config): Floor => {
 
 /** It is the same all through a game. */
 const known = new WeakMap<World, Floor>()
-export const floorOf = (world: World, config: Config): Floor => {
-  const floor = known.get(world) ?? layFloor(world, config)
+/** Lays it bit by bit, for a world that is to come. */
+export function* layingFloor(
+  world: World,
+  config: Config,
+): Generator<undefined, Floor> {
+  const floor = known.get(world) ?? (yield* layFloor(world, config))
   known.set(world, floor)
   return floor
 }
+export const floorOf = (world: World, config: Config): Floor =>
+  known.get(world) ?? atOnce(layingFloor(world, config))
 
 /** A cell that it could run to: how long that way seems, how long it is, and from which cell. */
 export type Reached = Readonly<{

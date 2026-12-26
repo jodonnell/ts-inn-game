@@ -31,26 +31,32 @@ const quiltName = (both: readonly (InQuilt | null)[]) => both.join()
 
 /** Builds every bed, and shows them as they are now. */
 export const createBedViews = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
+  stage: Stage,
+  map: string,
   /** Once it has been shown, it knows who has lain down. */
   { spares, underQuilt }: Pick<Crowd, "spares" | "underQuilt">,
   conditionIn: typeof conditionOf,
 ) => {
+  const { config, roomOf, materialOf, meshOf } = stage
   /** Draws each bed, and each pillow, as it is now. */
   const shown: ((state: GameState) => void)[] = []
   /**
    * What a bed is drawn with while people are in it, its quilt by how the one on
    * its left is, and the one on its right: see `quiltName`. It is made before
    * play, as it would be felt, and is from the corner of the bed, so that all beds
-   * of a size share it.
+   * of a size share it, in every room.
    */
-  const sleptInOf = new Map<
-    string,
-    Readonly<{
-      bed: BufferGeometry
-      quilts: ReadonlyMap<string, BufferGeometry>
-    }>
-  >()
+  const sleptInOf = stage.shared(
+    "beds with sleepers",
+    () =>
+      new Map<
+        string,
+        Readonly<{
+          bed: BufferGeometry
+          quilts: ReadonlyMap<string, BufferGeometry>
+        }>
+      >(),
+  )
   const sleptInFor = (
     { width, height }: Fixture,
     look: Readonly<{ lacking: boolean; condition: Condition }>,
@@ -98,7 +104,7 @@ export const createBedViews = (
    * while that is anywhere else, as the pillow on its floor is from it. A room
    * with two beds would need to say which one the pillow is from.
    */
-  const addBed = (map: string, fixture: Fixture, pillow?: string) => {
+  const addBed = (fixture: Fixture, pillow?: string) => {
     const { id } = fixture
     const area = areaOf(fixture, config)
     const own = materialOf(map)
@@ -138,7 +144,7 @@ export const createBedViews = (
       )
       const both: (InQuilt | null)[] = [null, null]
       for (const { id: guest, room, place } of guests) {
-        const isHere = room === map && roomAt(world, place) === map
+        const isHere = room === map && roomAt(stage.world, place) === map
         const how = isHere ? underQuilt(guest) : null
         if (how) both[place.x < middle ? 0 : 1] = how
       }
@@ -165,14 +171,13 @@ export const createBedViews = (
       pillows.unmade.visible = isBack && !isStraight
     })
   }
-  for (const [map, { litter, fixtures }] of Object.entries(world.rooms)) {
-    const pillow = litter.find(({ kind }) => kind === "pillow")?.id
-    fixtures
-      .filter(({ type }) => type === "bed")
-      .forEach((bed, index) => {
-        addBed(map, bed, index === 0 ? pillow : undefined)
-      })
-  }
+  const { litter, fixtures } = stage.world.rooms[map]
+  const pillow = litter.find(({ kind }) => kind === "pillow")?.id
+  fixtures
+    .filter(({ type }) => type === "bed")
+    .forEach((bed, index) => {
+      addBed(bed, index === 0 ? pillow : undefined)
+    })
 
   return (state: GameState) => shown.forEach((showBed) => showBed(state))
 }

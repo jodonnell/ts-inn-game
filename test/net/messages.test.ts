@@ -201,9 +201,14 @@ it("reads how it is in the room", () => {
   const inScene = { step: 9, playFrom: null }
   expect(roomIn({ ...sent, at: inScene })?.at).toStrictEqual(inScene)
   expect(roomIn({ kind: "room", ...room, name: 5 })?.name).toBe("")
+  for (const begins of [0, 1])
+    expect(roomIn({ ...sent, begins })).toStrictEqual({ ...room, begins })
   for (const other of [
     ...[null, room, { kind: "room", ...room, isReady: "yes" }],
     { kind: "room", name: "Ana", isReady: true, game, at },
+    ...[2, -1, "1", true, null].map((begins) => ({
+      ...{ kind: "room", ...room, begins },
+    })),
     ...[
       ...[undefined, null, 9, {}, { step: 9 }, { playFrom: null }],
       ...[-1, 1.5, "9", NaN, 2 ** 60].map((step) => ({ step, playFrom: null })),

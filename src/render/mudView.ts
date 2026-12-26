@@ -16,7 +16,8 @@ import type { Stage } from "./stage"
  * All the mud in the inn, broken eggs, slush, crumbs, and the puddles of a geyser and under leaks, as
  * far as they are in view.
  */
-export const createMudView = ({ world, config, inn, meshOf }: Stage) => {
+export const createMudView = (stage: Stage) => {
+  const { config, inn, meshOf } = stage
   /** Patches of one shape. They are used again and again, for whatever there is. */
   const createPatches = (shape: BufferGeometry, name: string) => {
     const patches: Mesh[] = []
@@ -31,7 +32,7 @@ export const createMudView = ({ world, config, inn, meshOf }: Stage) => {
       here.forEach((patch, index) => {
         const { x, y, width, height } = patch
         const middle = toStanding(
-          world,
+          stage.world,
           { x: x + width / 2, y: y + height / 2 },
           0,
           config,
@@ -60,7 +61,7 @@ export const createMudView = ({ world, config, inn, meshOf }: Stage) => {
   const showCrumbs = createPatches(shapes.crumbs, "crumbs")
   const show = (state: GameState, maps: readonly string[]) => {
     const here = state.mud.filter((patch) =>
-      maps.includes(roomAt(world, middleOf(patch))),
+      maps.includes(roomAt(stage.world, middleOf(patch))),
     )
     const isMud = (each: Mud) =>
       !isYolk(each) &&

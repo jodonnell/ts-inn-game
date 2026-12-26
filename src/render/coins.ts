@@ -81,16 +81,13 @@ const coinAt = (index: number, seconds: number, isCalm: boolean) => {
 }
 
 /** The coins of whoever has paid last, on the desk. */
-export const createCoinsView = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const map = roomAt(world, world.desk)
+export const createCoinsView = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
+  if (map !== roomAt(world, world.desk)) return undefined
   const desk = world.rooms[map].furniture.find(({ kind }) => kind === "desk")
-  if (!desk) return null
+  if (!desk) return undefined
   const area = areaOf(desk, config)
   const middle: SpacePoint = {
     x: toSpace(world.desk, 0, config).x + ASIDE,

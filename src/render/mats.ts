@@ -2,10 +2,11 @@ import { Group, type Material } from "three"
 import type { Config } from "@/src/sim/config"
 import { matsIn, nappersAt } from "@/src/sim/naps"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt } from "@/src/sim/world"
 import { readyMesh, SHADED } from "./readyMesh"
 import { block, join } from "./shapes"
 import { toSpace } from "./space"
+import type { Here } from "./stage"
 
 /*
  * The mats of those who nap in the lobby: see naps.ts in src/sim. Each is there for as long
@@ -30,14 +31,10 @@ const makeMat = (color: number) =>
     ),
   ])
 
-export const createMats = (
-  world: World,
-  config: Config,
-  material: Material,
-) => {
+export const createMats = (here: Here, config: Config, material: Material) => {
   const group = new Group()
   const shapes = COLORS.map(makeMat)
-  const mats = matsIn(world, config).map((place, who) => {
+  const mats = matsIn(here.world, config).map((place, who) => {
     const shape = shapes[who % shapes.length]
     const mesh = readyMesh(shape, material, `napper-${who}: mat`, SHADED)
     const { x, z } = toSpace(place, 0, config)
@@ -46,13 +43,13 @@ export const createMats = (
     group.add(mesh)
     return mesh
   })
-  const lobby = roomAt(world, world.desk)
+  const lobby = roomAt(here.world, here.world.desk)
   return {
     group,
     show(state: GameState, shown: readonly string[]) {
       for (const mat of mats) mat.visible = false
       if (!state.nap || !shown.includes(lobby)) return
-      for (const { who, isLying } of nappersAt(world, state, config))
+      for (const { who, isLying } of nappersAt(here.world, state, config))
         mats[who].visible = isLying
     },
     /** Their shapes are freed with all others of the scene. */

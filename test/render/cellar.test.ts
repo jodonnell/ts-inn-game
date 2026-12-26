@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest"
 import { areaOf } from "@/src/render/areas"
 import { barePatchesIn } from "@/src/render/barePatches"
 import { buildRoom } from "@/src/render/room"
+import { depthOf, toStanding } from "@/src/render/stairs"
 import { lampSpots } from "@/src/render/windowsAndLamps"
 import { WALL_HEIGHT } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
+import { middleOf } from "@/src/sim/world"
 import { at as clockTo, DAY, HOUR } from "../sim/saturday"
-import { coversOf, seenAt } from "./looking"
+import { coversOf, createSight, seenAt } from "./looking"
 import { at, game, sceneOf } from "./shownInn"
 
 /*
@@ -19,6 +21,8 @@ const CELLAR = world.cellar!
 const room = world.rooms[CELLAR]
 const built = buildRoom(room, new MeshLambertMaterial()).group
 const floor = areaOf(room.floors[0], CONFIG)
+/** How much lower its floor is than its door */
+const deep = depthOf(room)
 
 describe("the room", () => {
   it("has walls of stone, with no plaster, paper or panels", () => {
@@ -40,24 +44,22 @@ describe("the room", () => {
       expect(share).toBeGreaterThan(0.25)
       expect(share).toBeLessThan(0.75)
     }
-    expect(bulb.y).toBeGreaterThan(1.5)
-    expect(bulb.y).toBeLessThan(WALL_HEIGHT)
+    expect(bulb.y).toBeGreaterThan(1.5 - deep)
+    expect(bulb.y).toBeLessThan(WALL_HEIGHT - deep)
   })
 
-  it("has steps right before its door, too low to hide anybody's feet", () => {
-    const door = areaOf(room.doors[0], CONFIG)
-    const middle = door.x + door.width / 2
-    for (const away of [0.2, 0.5, 0.8])
-      expect(
-        seenAt(built, { x: middle, y: 0.03, z: floor.z + away }),
-        `${away}`,
-      ).toBe("steps")
-    expect(
-      seenAt(built, { x: middle, y: 0.03, z: floor.z + floor.depth / 2 }),
-    ).toBe("floor")
-    const { geometry } = built.getObjectByName("steps") as Mesh
-    geometry.computeBoundingBox()
-    expect(geometry.boundingBox!.max.y).toBeLessThan(0.1)
+  it("has its stairs in sight, from the door down to the floor, and who is on them", () => {
+    const { landing, steps } = room.descent!
+    const { y } = middleOf(steps)
+    const isClear = createSight(built)
+    const end = steps.x + steps.width + CONFIG.unitsPerTile
+    for (let x = landing.x + CONFIG.unitsPerTile; x <= end; x += 800) {
+      const place = { x, y }
+      const name = x >= steps.x + steps.width ? "floor" : "stairs"
+      expect(seenAt(built, toStanding(world, place, -0.02)), `${x}`).toBe(name)
+      for (const up of [0.4, 0.9, 1.5])
+        expect(isClear(toStanding(world, place, up)), `${x}, ${up}`).toBe(true)
+    }
   })
 })
 

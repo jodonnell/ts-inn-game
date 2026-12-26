@@ -204,39 +204,40 @@ const inWashing = (): BufferGeometry => {
 /** How fast what is in a washer or a dryer goes round. */
 const TURNS_PER_SECOND = 0.6
 /** What the washer and the dryer have in them, and their lamps, and the washer itself. */
-export const createMachineViews = (stage: Stage) => {
+export const createMachineViews = (stage: Stage, map: string) => {
   const { world, config, inn, roomOf, material, materialOf, meshOf } = stage
+  const { furniture } = world.rooms[map]
+  if (!furniture.some(({ kind }) => kind === "washer" || kind === "dryer"))
+    return undefined
   const lampLight = createLampLight()
-  const machines = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
-    (["washer", "dryer"] as const).flatMap((kind) => {
-      const piece = furniture.find((each) => each.kind === kind)
-      if (!piece) return []
-      const area = areaOf(piece, config)
-      // The washer may walk off, to where other lamps are: see walkingWasher.ts in src/sim/.
-      const own = kind === "washer" ? material : materialOf(map)
-      const load = meshOf(inWashing(), `${kind}: laundry`, own)
-      const { x, y, z } = inDrum(area)
-      load.position.set(x, y, z)
-      const lamps = lampsOf(area).map(({ name, at, color }) => {
-        const shape = litLamp(at, LAMP, color)
-        const lamp = readyMesh(shape, lampLight, `${kind}: ${name}`)
-        // Seen through a door before it just as the machine is
-        lamp.renderOrder = -1
-        return lamp
-      })
-      const all = [load, ...lamps]
-      if (kind === "dryer") roomOf(map).group.add(...all)
-      const walking =
-        kind === "washer"
-          ? createWalkingView(stage, [
-              meshOf(join(washer(area)), kind, own),
-              ...all,
-            ])
-          : undefined
-      if (walking) inn.add(walking.group)
-      return [{ kind, load, lamps, walk: walking?.show }]
-    }),
-  )
+  const machines = (["washer", "dryer"] as const).flatMap((kind) => {
+    const piece = furniture.find((each) => each.kind === kind)
+    if (!piece) return []
+    const area = areaOf(piece, config)
+    // The washer may walk off, to where other lamps are: see walkingWasher.ts in src/sim/.
+    const own = kind === "washer" ? material : materialOf(map)
+    const load = meshOf(inWashing(), `${kind}: laundry`, own)
+    const { x, y, z } = inDrum(area)
+    load.position.set(x, y, z)
+    const lamps = lampsOf(area).map(({ name, at, color }) => {
+      const shape = litLamp(at, LAMP, color)
+      const lamp = readyMesh(shape, lampLight, `${kind}: ${name}`)
+      // Seen through a door before it just as the machine is
+      lamp.renderOrder = -1
+      return lamp
+    })
+    const all = [load, ...lamps]
+    if (kind === "dryer") roomOf(map).group.add(...all)
+    const walking =
+      kind === "washer"
+        ? createWalkingView(stage, [
+            meshOf(join(washer(area)), kind, own),
+            ...all,
+          ])
+        : undefined
+    if (walking) inn.add(walking.group)
+    return [{ kind, load, lamps, walk: walking?.show }]
+  })
   const show = (
     frame: Frame,
     /** The rooms that are drawn. */

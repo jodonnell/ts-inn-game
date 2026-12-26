@@ -1413,10 +1413,14 @@ const snowFightInInn = (world: World, saved: unknown) => {
 }
 
 /** The broken bed of a save, with the spare one where it is in this inn, or null if none is. */
-const brokenBedInInn = (world: World, saved: unknown) => {
+const brokenBedInInn = (
+  saved: unknown,
+  /** Where it is, clear of what stands there by now, as it is dragged like somebody walks */
+  spotOf: (spare: RoomPlace) => Place,
+) => {
   if (typeof saved !== "object" || saved === null) return null
   const { spare } = saved as Readonly<{ spare: RoomPlace }>
-  return { ...saved, spare: inInn(world, spare) }
+  return { ...saved, spare: spotOf(spare) }
 }
 
 /** How far apart the spots are that somebody stuck may be put on. */
@@ -1470,9 +1474,9 @@ const foamInInn = (world: World, saved: unknown) => {
 
 type Size = Readonly<{ width: number; height: number }>
 
-/** What stands in the middle of the lobby, and may be moved about there. */
-const SEATS: readonly RoomMap["furniture"][number]["kind"][] = [
-  ...(["settee", "armchair", "table"] as const),
+/** What stands in the middle of the lobby, and may be moved about there, and a banister. */
+const MOVED: readonly RoomMap["furniture"][number]["kind"][] = [
+  ...(["settee", "armchair", "table", "stairs"] as const),
 ]
 
 type Patch = Place & Size
@@ -1535,14 +1539,19 @@ export const placedInInn =
       )
     }
     /**
-     * Where something lies: as it did, or clear of a seat or a table that stands on it by
-     * now, as nobody would see it under there.
+     * Where something lies: as it did, or clear of a seat, a table, a banister or junk that
+     * is there by now, as nobody would see it under there.
      */
-    const clearOfSeats = <T extends Place>(at: T, room: string, size: Size) => {
+    const clearOfAll = <T extends Place>(at: T, room: string, size: Size) => {
       const middle = middleOf({ ...at, ...size })
-      const isUnder = world.rooms[room].furniture.some(
-        (piece) => SEATS.includes(piece.kind) && isWithin(middle, piece),
-      )
+      const { furniture, junk: pieces = [] } = world.rooms[room]
+      const isUnder =
+        furniture.some(
+          (piece) => MOVED.includes(piece.kind) && isWithin(middle, piece),
+        ) ||
+        pieces.some(
+          (each) => junk[each.id] !== "gone" && isWithin(middle, each),
+        )
       if (!isUnder) return at
       const spot = standingSpot(room, middle)
       const [x, y] = [at.x + spot.x - middle.x, at.y + spot.y - middle.y]
@@ -1558,7 +1567,7 @@ export const placedInInn =
             ? at
             : {
                 kind: "floor",
-                ...clearOfSeats(
+                ...clearOfAll(
                   inInn(world, at as RoomPlace),
                   at.room,
                   sizeOf(id),
@@ -1716,7 +1725,9 @@ export const placedInInn =
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),
       }),
-      brokenBed: brokenBedInInn(world, state.brokenBed),
+      brokenBed: brokenBedInInn(state.brokenBed, (spare) =>
+        standingSpot(spare.room, inInn(world, spare)),
+      ),
       shoe: state.shoe ?? null,
       mud: mud.flatMap((each) => {
         const placed = inInn(world, each)

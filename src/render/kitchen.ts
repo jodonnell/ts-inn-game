@@ -598,18 +598,12 @@ const PILED = [
 ]
 
 /** What is being made in the kitchen, the pan, and the trays on their shelf and beside the sink. */
-export const createKitchenView = (
-  stage: Stage,
-): Readonly<{
-  show: (frame: Frame, shown: readonly string[], isCalm: boolean) => void
-  dispose: () => void
-}> => {
+export const createKitchenView = (stage: Stage, map: string) => {
   const { world, config, roomOf, materialOf, meshOf } = stage
-  const { kitchen } = world
-  if (kitchen === undefined) return { show: () => {}, dispose: () => {} }
-  const own = materialOf(kitchen)
-  const { furniture } = world.rooms[kitchen]
-  const { group } = roomOf(kitchen)
+  if (map !== world.kitchen) return undefined
+  const own = materialOf(map)
+  const { furniture } = world.rooms[map]
+  const { group } = roomOf(map)
   const add = (shape: BufferGeometry, name: string) => {
     const mesh = meshOf(shape, name, own)
     mesh.visible = false
@@ -634,7 +628,7 @@ export const createKitchenView = (
   }
   const frying =
     range && grill
-      ? createFryingView(stage, kitchen, {
+      ? createFryingView(stage, map, {
           toast: {
             ...middleOn(areaOf(grill, config)),
             y: COUNTER + TOASTER.height,
@@ -698,8 +692,8 @@ export const createKitchenView = (
     mesh.rotation.set(0.85, 0, 0)
     return [mesh]
   }).flat()
-  const showSlips = createSlipsView(stage, kitchen)
-  const menu = createMenuView(stage, kitchen, {
+  const showSlips = createSlipsView(stage, map)
+  const menu = createMenuView(stage, map, {
     skillet: panShape("skillet"),
     floor: PAN.floor,
   })
@@ -728,8 +722,8 @@ export const createKitchenView = (
     })
   }
   return {
-    show(frame, shown, isCalm) {
-      if (!shown.includes(kitchen)) return
+    show(frame: Frame, shown: readonly string[], isCalm: boolean) {
+      if (!shown.includes(map)) return
       showThings(frame.current)
       menu.show(frame, isCalm)
       showSlips(frame.current)

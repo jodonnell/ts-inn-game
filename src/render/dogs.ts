@@ -8,6 +8,7 @@ import { createDog, makeDogShape } from "./dog"
 import { lerp, nearing, smooth } from "./easing"
 import type { Frame } from "./frame"
 import { makeReady, SHADED } from "./readyMesh"
+import type { Here } from "./stage"
 
 /*
  * The dog while there is one, where he is and what he does: he lies where he rests, and up
@@ -45,7 +46,7 @@ const aimOf = (
 }
 
 export const createDogs = (
-  world: World,
+  here: Here,
   config: Config,
   makeMaterial: () => Material,
 ) => {
@@ -56,7 +57,7 @@ export const createDogs = (
   mesh.visible = false
   mesh.scale.setScalar(SIZE)
   group.add(mesh)
-  const follow = createTrack(world, config)
+  const follow = createTrack(here, config)
   let [down, up, going, last] = [0, 0, 0, 0]
 
   return {
@@ -71,10 +72,10 @@ export const createDogs = (
       const { previous, current, alpha } = frame
       const { dog } = current
       mesh.visible =
-        dog !== undefined && shown.includes(roomAt(world, dog.place))
+        dog !== undefined && shown.includes(roomAt(here.world, dog.place))
       if (!dog) return
       const from = previous.dog?.place ?? dog.place
-      const aim = aimOf(world, current, dog)
+      const aim = aimOf(here.world, current, dog)
       const { x, z, ground, heading, walked, pace } = follow(
         ...([frame, from, dog.place, seconds, aim] as const),
       )

@@ -72,6 +72,13 @@
   }
 }
 
+/* So that the first screen still shows all of its rows in a common low window */
+@media (max-height: 760px) {
+  .start {
+    gap: 1.35rem;
+  }
+}
+
 /* The same over a game, which can still be seen behind it */
 .over-game {
   gap: 1.4rem;
@@ -174,7 +181,8 @@
   display: none;
 }
 
-.start .moves button {
+.start .moves button,
+.start .ways .later-day {
   /* Enough for a finger */
   min-height: 44px;
   padding-block: 0.25em;
@@ -185,8 +193,17 @@
   text-underline-offset: 0.2em;
 }
 
-.start .moves button:hover {
+.start .moves button:hover,
+.start .ways .later-day:hover {
   color: var(--ink);
+}
+
+/* Right below what begins on the first day */
+.start .ways .later-day {
+  justify-self: center;
+  margin-block: -0.5rem;
+  box-shadow: none;
+  font-size: 0.75em;
 }
 
 /* In the corner, as the rows of the first menu leave no room for one more */

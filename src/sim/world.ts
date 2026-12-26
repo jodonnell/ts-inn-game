@@ -286,6 +286,13 @@ export type FixturePlan = StartingFixture & Readonly<{ seconds: number }>
 export type Junk = Rect &
   Readonly<{ id: string; kind: "chair" | "wardrobe" | "bedframe" }>
 
+/**
+ * Steps down in a room whose floor is `rise` lower than its door: from a landing before the
+ * door, along the back wall, down to the right. They are in one room, so they are no way
+ * between two, as `Stairs` are.
+ */
+export type Descent = Readonly<{ landing: Rect; steps: Rect; rise: number }>
+
 export type RoomPlan = Readonly<{
   /** Where its top left corner is in the inn. */
   at: Point
@@ -309,6 +316,7 @@ export type RoomPlan = Readonly<{
   frontDoor?: Rect
   /** A door that leads nowhere yet: see stuckDoor.ts. */
   stuckDoor?: StuckDoor
+  descent?: Descent
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
   /** How many more of it lie on the floor as a game starts, drawn by its seed. */
@@ -481,6 +489,7 @@ export type RoomMap = Rect &
     stairs?: readonly Stairs[]
     frontDoor?: Rect
     stuckDoor?: StuckDoor
+    descent?: Descent
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
     strewn?: number

@@ -115,7 +115,7 @@ describe("what Sally is seen doing at the coffee machine", () => {
 
 describe("how fast Sally is drawn", () => {
   it("is as fast as she walks by the rules, with a coffee or without", () => {
-    const { speedOf } = createMoving(world, CONFIG)
+    const { speedOf } = createMoving({ world }, CONFIG)
     const { speed, extras } = CONFIG.maid
     const quick = (speed * (100 + extras.coffeeBreaks.percentFaster)) / 100
     const who = { kind: "maid", id: SALLY } as const

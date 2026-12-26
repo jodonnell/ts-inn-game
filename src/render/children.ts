@@ -9,7 +9,7 @@ import { childrenAt } from "@/src/sim/children"
 import type { Config } from "@/src/sim/config"
 import { childrenLeftAt, leavingOf } from "@/src/sim/morningAfter"
 import type { GameState } from "@/src/sim/state"
-import { findRoom, type World } from "@/src/sim/world"
+import { findRoom } from "@/src/sim/world"
 import { LOOKS, makeChild } from "./childShapes"
 import { createFigure, type Figure } from "./figures"
 import { blowsAt, breathAt, restAt, WHISTLES, type Rest } from "./morningScore"
@@ -19,6 +19,7 @@ import { toSpace } from "./space"
 import { signOf, type Arm, type Side, type Stance } from "./stance"
 import { strideOf, walkAt } from "./stride"
 import type { ChildLeft } from "@/src/sim/morningPlan"
+import type { Here } from "./stage"
 
 /*
  * The children who pour into the inn at the end of the first day, and sleep all over it
@@ -108,7 +109,7 @@ export type Children = Readonly<{
 }>
 
 export const createChildrenView = (
-  world: World,
+  here: Here,
   /** What one of them is drawn with. */
   makeMaterial: () => Material,
   config: Config,
@@ -189,15 +190,15 @@ export const createChildrenView = (
   return {
     ...{ group, prepare },
     show(state, alpha, maps, isCalm) {
-      const left = childrenLeftAt(world, state, alpha, config)
+      const left = childrenLeftAt(here.world, state, alpha, config)
       const there =
-        left.length > 0 ? left : childrenAt(world, state, alpha, config)
+        left.length > 0 ? left : childrenAt(here.world, state, alpha, config)
       group.visible = there.length > 0
       if (!group.visible) return
       prepare()
       bubble.visible = false
       const past = alpha / config.stepsPerSecond
-      const leaving = leavingOf(world, state, config)
+      const leaving = leavingOf(here.world, state, config)
       const rest = restAt(
         leaving && { since: leaving.since + past, left: leaving.left - past },
         state.step / config.stepsPerSecond + past,
@@ -209,14 +210,14 @@ export const createChildrenView = (
       for (const each of left.toSorted(
         (one, other) => alongOf(one.place) - alongOf(other.place),
       )) {
-        const room = findRoom(world, each.place)
+        const room = findRoom(here.world, each.place)
         across.set(room, [...(across.get(room) ?? []), each])
       }
       figures.forEach((figure, i) => {
         const { mesh, hold } = figure
         const asleep = left.find(({ which }) => which === i)
         const child = left.length > 0 ? asleep : there[i]
-        const room = child && findRoom(world, child.place)
+        const room = child && findRoom(here.world, child.place)
         mesh.visible = room !== undefined && maps.includes(room)
         if (!child || room === undefined || !mesh.visible) return
         if (asleep) {
