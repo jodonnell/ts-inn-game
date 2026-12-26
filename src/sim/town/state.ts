@@ -72,6 +72,8 @@ export type Night = Readonly<{
   bags: readonly Bag[]
   /** It is missing once they live in the inn. */
   baker?: Freed
+  /** Somebody has been away from the inn's door, which leads home only then. */
+  isAway?: true
   /** For how many steps all who are up have stood in the inn's door. */
   leaves: number
 }>

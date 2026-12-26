@@ -59,6 +59,11 @@ export const NIGHT = {
     home: 7 * TILE,
   },
 
+  /**
+   * So far from the door somebody has to have been before it leads home: who comes out often
+   * still holds the key that leads back in.
+   */
+  away: 4 * TILE,
   /** Everybody has to be in the door for so long, */
   goesIn: 8,
   /** and for longer if they leave somebody behind. */
