@@ -1,4 +1,4 @@
-import { Group, type BufferGeometry, type Object3D } from "three"
+import { Group, type BufferGeometry, type Mesh, type Object3D } from "three"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { isClosed } from "@/src/sim/openRooms"
 import { isReserved } from "@/src/sim/reserved"
@@ -79,14 +79,14 @@ const isDrawn = (object: Object3D) => {
 }
 
 /** The racks on the walls of a room. */
-export const createKeyRacks = (
+export function* createKeyRacks(
   stage: Stage,
   map: string,
   /** Of all rooms whose keys there are. */
   all: Hooks,
   /** What the sign at the key of a room says that is kept for somebody. */
   reserved: string,
-) => {
+) {
   const { config, roomOf, materialOf, meshOf } = stage
   const hooks = all.filter(({ inRoom }) => inRoom === map)
   /** The group that the rack of each key is in, by its room. */
@@ -105,28 +105,35 @@ export const createKeyRacks = (
     const shape = keyRack(onWall.map(onRack))
     rack.add(meshOf(shape, "key rack", materialOf(map)))
     for (const hook of onWall) racks.set(hook.room, rack)
+    yield
   }
   /** Hangs something at each key, each to be seen for as long as something is so. */
-  const hangAll = (
+  function* hangAll(
     shapeAt: (hook: Hooks[number]) => BufferGeometry,
     name: string,
-  ) =>
-    hooks.map((hook) => {
+  ) {
+    const hung: Readonly<{ room: string; mesh: Mesh }>[] = []
+    for (const hook of hooks) {
       const mesh = meshOf(shapeAt(onRack(hook)), name, materialOf(map))
       mesh.visible = false
       racks.get(hook.room)!.add(mesh)
-      return { room: hook.room, mesh }
-    })
-  const reservedSigns = hangAll(
+      hung.push({ room: hook.room, mesh })
+      yield
+    }
+    return hung
+  }
+  const reservedSigns = yield* hangAll(
     (hook) => reservedSign(hook, reserved),
     "reserved sign",
   )
-  const planks = hangAll(planksAtKey, "planks at a key")
-  const [lit, dark] = [true, false].map((isLit) =>
-    hangAll(
-      (hook) => readyLamp(hook, isLit),
-      `${isLit ? "lit" : "dark"} lamp at a key`,
-    ),
+  const planks = yield* hangAll(planksAtKey, "planks at a key")
+  const lit = yield* hangAll(
+    (hook) => readyLamp(hook, true),
+    "lit lamp at a key",
+  )
+  const dark = yield* hangAll(
+    (hook) => readyLamp(hook, false),
+    "dark lamp at a key",
   )
   return {
     /** Whether the rack is drawn that the key of a room hangs on. */

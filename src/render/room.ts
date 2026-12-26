@@ -1,3 +1,4 @@
+import { atOnce } from "@/src/sim/bits"
 import {
   Group,
   Mesh,
@@ -36,6 +37,7 @@ import {
   isOnShared,
   wallPieces,
   type SharedWall,
+  type DoorPlace,
 } from "./walls"
 import { threadbare } from "./wear"
 
@@ -279,7 +281,7 @@ export type BuiltRoom = Readonly<{
 }>
 
 /** The shapes of all in a room that is on no wall it shares, by the name of their mesh. */
-const partShapes = (
+function* partShapes(
   room: RoomMap,
   /** The room with only what is on the walls that it shares with none. */
   apart: RoomMap,
@@ -287,20 +289,32 @@ const partShapes = (
   plain: ReturnType<typeof wallPieces>["plain"],
   condition: RoomCondition,
   config: Config,
-) => {
+): Generator<undefined, Record<string, BufferGeometry[]>> {
   const { scenery } = room
+  const furniture: BufferGeometry[] = []
+  // Which may walk off: see walkingWasher.ts.
+  const pieces = [...piecesOf(room), ...scenery.standing].filter(
+    ({ kind }) => kind !== "washer",
+  )
+  for (const { kind, ...piece } of pieces) {
+    furniture.push(
+      ...furnitureShapes(kind, areaOf(piece, config), condition.furniture),
+    )
+    yield
+  }
+  const ornaments = ornamentShapes(room)
+  yield
+  const hangings = hangingShapes(apart, room, condition.walls)
+  yield
+  const walls = wallShapes(room, config, plain, plain, condition.walls)
+  yield
+  const stairs = stairsShapes(room, config)
+  yield
   // What is in front comes first, so that little is drawn and then hidden.
   return {
-    furniture: [...piecesOf(room), ...scenery.standing]
-      // Which may walk off: see walkingWasher.ts.
-      .filter(({ kind }) => kind !== "washer")
-      .flatMap((piece) =>
-        furnitureShapes(piece.kind, areaOf(piece, config), condition.furniture),
-      ),
-    ornaments: ornamentShapes(room),
-    hangings: hangingShapes(apart, room, condition.walls),
+    ...{ furniture, ornaments, hangings },
     doors: drawings.flatMap(({ fixed }) => fixed),
-    walls: wallShapes(room, config, plain, plain, condition.walls),
+    walls,
     rugs: rugsOf(
       scenery.rugs.map((rug) => ({
         ...{ kind: rug.kind, area: areaOf(rug, config) },
@@ -309,7 +323,7 @@ const partShapes = (
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
     steps: stepShapes(room, config),
-    stairs: stairsShapes(room, config),
+    stairs,
     floor: [
       ...floorsOf(room).map((floor) =>
         floorShape(floor, config, condition.floor),
@@ -344,7 +358,7 @@ type Patchwork = ReturnType<typeof createPatchwork>
  * through. See `showDoors`. The glass of a door that shows the weather is of
  * `pane`, as that of windows is, and what hangs on its walls of `hung`.
  */
-export const buildRoom = (
+export function* buildingRoom(
   room: RoomMap,
   material: Material,
   config = CONFIG,
@@ -354,11 +368,12 @@ export const buildRoom = (
   hung: Material = material,
   /** Can't be seen, but hides what is behind it: see `Surfaces`. */
   mask: Material = createMask(),
-): BuiltRoom => {
-  const drawings = doorPlaces(room, config).map((door) => ({
-    door,
-    drawing: drawDoor(door),
-  }))
+): Generator<undefined, BuiltRoom> {
+  const drawings: Readonly<{ door: DoorPlace; drawing: Drawing }>[] = []
+  for (const door of doorPlaces(room, config)) {
+    drawings.push({ door, drawing: drawDoor(door) })
+    yield
+  }
   /** The doors in the wall that it shares by this one, or in those that it shares with none. */
   const drawingsOn = (wall?: string) =>
     drawings
@@ -378,15 +393,16 @@ export const buildRoom = (
     to.add(mesh)
     return mesh
   }
-  const addParts = (
+  function* addParts(
     to: Group,
     pieces: Readonly<Record<string, BufferGeometry[]>>,
-  ) => {
+  ) {
     for (const [name, shapes] of Object.entries(pieces)) {
       if (shapes.length === 0) continue
       const isFlat = SHADOWLESS.includes(name)
       const shape = join(shapes)
       addMesh(to, name, isFlat ? facingCamera(shape) : shape)
+      yield
     }
   }
   const cobwebs: Patchwork[] = []
@@ -404,9 +420,9 @@ export const buildRoom = (
   }
 
   const { plain } = walls
-  addParts(
+  yield* addParts(
     group,
-    partShapes(room, apart, drawingsOn(), plain, condition, config),
+    yield* partShapes(room, apart, drawingsOn(), plain, condition, config),
   )
   const below = maskBelow(room, config, mask)
   if (below) group.add(below)
@@ -419,10 +435,12 @@ export const buildRoom = (
     .map(({ id }) => id)
   // Whoever builds one without a game sees it as it is at first.
   if (boards) showBoards(boards, old, {})
+  yield
   addWebs(group)
+  yield
 
   const others = [...plain, ...Object.values(walls.thin).flat()]
-  const buildShared = ({ id }: SharedWall): SharedParts => {
+  function* buildShared({ id }: SharedWall): Generator<undefined, SharedParts> {
     const named = (name: string) => {
       const part = new Group()
       part.name = `${name} ${id}`
@@ -431,25 +449,26 @@ export const buildRoom = (
     }
     const doorway = room.doors.find((door) => door.id === id)?.doorway
     const side = named("side")
-    addParts(side, {
+    yield* addParts(side, {
       hangings: hangingShapes(on[id], room, condition.walls),
       doors: drawingsOn(id).flatMap(({ fixed }) => fixed),
       walls: wallFaceShapes(room, config, walls.thin[id], condition.walls),
     })
     addWebs(side, id)
     const wall = named("wall")
-    addParts(wall, {
+    yield* addParts(wall, {
       walls: wallBodies(room, config, walls.thin[id], others),
     })
     const through = named("through")
     through.visible = false
-    addParts(through, {
+    yield* addParts(through, {
       walls: wallBodies(room, config, walls.thick[id], others),
       floor: doorway ? [thresholdShape(areaOf(doorway, config))] : [],
     })
     return { id, side, wall, through }
   }
-  const sharedParts = shared.map(buildShared)
+  const sharedParts: SharedParts[] = []
+  for (const each of shared) sharedParts.push(yield* buildShared(each))
   const sideOf = (id?: string) =>
     sharedParts.find((part) => part.id === id)?.side ?? group
 
@@ -480,13 +499,17 @@ export const buildRoom = (
     group.add(pivot)
     return [{ id, pivot, turn: leaf.turn, isThrough, opening, frame: framed }]
   }
-  const leaves = drawings.flatMap(({ door, drawing }, index) =>
-    hangLeaf(
-      ...([door.id, drawing] as const),
-      room.doors[index]?.doorway !== undefined,
-      door.isArch,
-    ),
-  )
+  const leaves: HungLeaf[] = []
+  for (const [index, { door, drawing }] of drawings.entries()) {
+    leaves.push(
+      ...hangLeaf(
+        ...([door.id, drawing] as const),
+        room.doors[index]?.doorway !== undefined,
+        door.isArch,
+      ),
+    )
+    yield
+  }
 
   return {
     ...{ group, furniture, sideOf },
@@ -517,3 +540,7 @@ export const buildRoom = (
     },
   }
 }
+
+/** Builds all of it now. */
+export const buildRoom = (...what: Parameters<typeof buildingRoom>) =>
+  atOnce(buildingRoom(...what))

@@ -35,7 +35,7 @@ import { createMats } from "./mats"
 import type { IsRung } from "./deskBell"
 import type { DoorCards } from "./doorSignViews"
 import { createGlintLook } from "./glint"
-import { createGrowth, shapesIn, type Unit } from "./growing"
+import { createGrowth, shapesIn, type Preparing, type Unit } from "./growing"
 import { createRoomBuilder } from "./innRooms"
 import type { RoomNames } from "./keyViews"
 import { createLights, shadeWindowLight } from "./lights"
@@ -85,6 +85,11 @@ export type InnScene = Readonly<{
     playerId: string,
     reducedMotion?: boolean,
   ) => Place | undefined
+  /**
+   * Builds a bit of the inn that this one is about to become, or has the graphics card take in
+   * a bit of it with the next picture, for `growTo` to be quick. It says which.
+   */
+  prepare: (world: World) => Preparing
   /**
    * Has the inn be this one from the next picture on, with another wing. Rooms that it had
    * just so stay as they are.
@@ -264,6 +269,7 @@ export const createInnScene = (
     },
   })
   growth.growTo(world)
+  scene.add(growth.takingIn)
 
   /** What no door may hide: this much of everyone, and what is on floors. */
   const spotsToSee = (state: GameState, person: typeof CHEST): Spot[] => [
@@ -408,6 +414,7 @@ export const createInnScene = (
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },
+    prepare: growth.prepare,
     growTo(next) {
       growth.growTo(next)
       // The lights go by rooms that may be others now.
@@ -425,12 +432,14 @@ export const createInnScene = (
       for (const { seeThrough } of ofRooms((each) => each)) seeThrough.showAll()
       // Which has the air of dark rooms in view until they are shown again.
       light.forget()
+      growth.takeInAll()
       const air = new Set(isPlain ? inTheAir() : [])
       inn.traverse((object) => {
         object.visible = !air.has(object)
       })
     },
     dispose() {
+      growth.dispose()
       const shapes = shapesIn([scene])
       for (const each of shared.values())
         if (each instanceof BufferGeometry) shapes.add(each)

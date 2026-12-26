@@ -108,6 +108,7 @@ export function* roomViewsOf(
     ...([stage, map, whole.props.makeLaptop] as const),
     ...([crowd.isWorking, conditionIn] as const),
   )
+  yield
   const showShowers = createShowerViews(stage, map)
   const showBell = createBellView(stage, map, whole.isBellRung)
   const showCoins = createCoinsView(stage, map)
@@ -121,11 +122,12 @@ export function* roomViewsOf(
   yield
   const showTime = createClockViews(stage, map)
   const showBedding = createBeddingViews(stage, map)
+  yield
   const loose = whole.looseThings.ofRoom(stage, map, hook)
   for (const shape of loose.spares) spares.add(stage.meshOf(shape, "spare"))
   yield
-  const racks = createKeyRacks(stage, map, hooks, doorCards.reserved)
-  const showCards = createDoorSignViews(
+  const racks = yield* createKeyRacks(stage, map, hooks, doorCards.reserved)
+  const showCards = yield* createDoorSignViews(
     ...([stage, map, hooksNow, doorCards, spares] as const),
   )
   yield
@@ -157,6 +159,7 @@ export function* roomViewsOf(
   function hookNow(room: string) {
     return hooksNow().find((each) => each.room === room)!
   }
+  yield
   const showGlints = createGlintView(stage, map, whole.glints)
   const showGeyser = createGeyserView(stage, map)
   const mouse = isGuestRoom

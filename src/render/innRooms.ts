@@ -11,7 +11,7 @@ import type { conditionOf } from "./condition"
 import { shadeWindowLight, type createLights } from "./lights"
 import { screenShapes } from "./ornaments"
 import { readyMesh } from "./readyMesh"
-import { buildRoom, type BuiltRoom } from "./room"
+import { buildingRoom, type BuiltRoom } from "./room"
 import { fireShapes, type createShine } from "./shine"
 import type { createStirring } from "./stirring"
 import type { createSurfaces } from "./surfaces"
@@ -39,24 +39,23 @@ export type InnRoom = BuiltRoom &
     dispose: () => void
   }>
 
-/** Gives what builds any room of an inn. */
-export const createRoomBuilder =
-  (
-    config: Config,
-    conditionIn: typeof conditionOf,
-    {
-      surfaces,
-      lights,
-      shine,
-      stirring,
-    }: Readonly<{
-      surfaces: ReturnType<typeof createSurfaces>
-      lights: ReturnType<typeof createLights>
-      shine: ReturnType<typeof createShine>
-      stirring: ReturnType<typeof createStirring>
-    }>,
-  ) =>
-  (world: World, map: string): InnRoom => {
+/** Gives what builds any room of an inn, bit by bit. */
+export const createRoomBuilder = (
+  config: Config,
+  conditionIn: typeof conditionOf,
+  {
+    surfaces,
+    lights,
+    shine,
+    stirring,
+  }: Readonly<{
+    surfaces: ReturnType<typeof createSurfaces>
+    lights: ReturnType<typeof createLights>
+    shine: ReturnType<typeof createShine>
+    stirring: ReturnType<typeof createStirring>
+  }>,
+) =>
+  function* (world: World, map: string): Generator<undefined, InnRoom> {
     const room = world.rooms[map]
     const materials: Material[] = []
     /**
@@ -76,18 +75,20 @@ export const createRoomBuilder =
 
     const { pane, shade } = shine
     const shared = sharedWalls(world, map, config)
-    const built = buildRoom(
+    const built = yield* buildingRoom(
       ...([room, material, config, shared, pane] as const),
       ...([conditionIn(map), hung, surfaces.mask] as const),
     )
     const { group, furniture, walls } = built
     if (furniture) shadeWindowLight(furniture)
-    const air = walls.map(({ part, into }) => {
+    const air: Object3D[] = []
+    for (const { part, into } of walls) {
       into.add(buildWallThings(part, { solid: material, pane, shade }))
       const inIt = shine.inAir(part)
       into.add(inIt)
-      return inIt
-    })
+      air.push(inIt)
+      yield
+    }
     const addShining = (
       name: string,
       shape: BufferGeometry,

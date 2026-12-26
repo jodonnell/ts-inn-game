@@ -1,8 +1,10 @@
 import {
   Box3,
+  BufferGeometry,
   Mesh,
   PointLight,
   ShaderMaterial,
+  SkinnedMesh,
   type Material,
   Vector3,
   type Object3D,
@@ -14,7 +16,13 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type RoomMap, type World } from "@/src/sim/world"
-import { DAY_OPENED, grownInn, grownState, innWithWing } from "../sim/grownInn"
+import {
+  DAY_OPENED,
+  grownInn,
+  grownState,
+  innWithWing,
+  wing,
+} from "../sim/grownInn"
 import { tallInn, tallState } from "../sim/tallInn"
 import { partsIn, seenIn } from "./partsOfInn"
 import { shadersOf } from "./shadersOf"
@@ -179,5 +187,92 @@ describe("an inn that has grown twice", () => {
     }
     inn.dispose()
     for (const part of known) expect(freed.get(part)).toBe(1)
+  })
+})
+
+/** How many shapes have been made by now, also those that were only for a moment. */
+const shapesMade = () => {
+  const shape = new BufferGeometry()
+  shape.dispose()
+  return shape.id
+}
+const shapesShownIn = (scene: Object3D) => {
+  const shown = new Set<BufferGeometry>()
+  scene.traverseVisible((each) => {
+    if (each instanceof Mesh) shown.add(each.geometry as BufferGeometry)
+  })
+  return shown
+}
+
+describe("an inn that knows that it will grow", () => {
+  const old = still(inRoom(innWorld, before, "lobby"))
+  /** What each go made, and what of it the graphics card had to take in. */
+  let goes: readonly Readonly<{ made: number; taken: number }>[]
+  let inn: InnScene
+  let seen: ReadonlySet<unknown>
+  let isSame = true
+  beforeAll(() => {
+    inn = createInnScene(innWorld)
+    inn.show(old, "ann")
+    const first = seenIn(inn.scene).join()
+    // As the graphics card has taken in all of it while loading
+    const known = new Set<unknown>(partsIn(inn.scene))
+    const all: { made: number; taken: number }[] = []
+    let isReady = false
+    while (!isReady) {
+      const from = shapesMade()
+      isReady = inn.prepare(grownInn) === "ready"
+      const made = shapesMade() - from
+      inn.show(old, "ann")
+      const taken = [...shapesShownIn(inn.scene)].filter(
+        (shape) => !known.has(shape),
+      )
+      for (const shape of taken) known.add(shape)
+      all.push({ made, taken: taken.length })
+      isSame &&= seenIn(inn.scene).join() === first
+    }
+    goes = all
+    seen = known
+  })
+
+  it("builds what will be new bit by bit, no picture having much of it", () => {
+    for (const which of ["made", "taken"] as const) {
+      const each = goes.map((go) => go[which])
+      const total = each.reduce((sum, one) => sum + one, 0)
+      expect(total).toBeGreaterThan(200)
+      expect(Math.max(...each) / total).toBeLessThan(0.08)
+    }
+  })
+
+  it("shows none of it, as what the card takes in has no size", () => {
+    expect(isSame).toBe(true)
+  })
+
+  it("then only has to show it", () => {
+    const from = shapesMade()
+    inn.growTo(grownInn)
+    expect(shapesMade() - from).toBeLessThan(20)
+    for (const room of [wing.hallway, ...wing.guestRooms]) {
+      inn.show(still(inRoom(grownInn, grownState, room)), "ann")
+      inn.scene.traverseVisible((each) => {
+        if (each instanceof Mesh && !(each instanceof SkinnedMesh))
+          expect(seen).toContain(each.geometry)
+      })
+    }
+  })
+
+  it("frees what is ready but isn't used", () => {
+    const other = createInnScene(innWorld)
+    const freed = new Set<BufferGeometry>()
+    const known = new Set<BufferGeometry>()
+    while (other.prepare(grownInn) !== "ready")
+      for (const shape of shapesShownIn(other.scene)) {
+        if (known.has(shape)) continue
+        known.add(shape)
+        shape.addEventListener("dispose", () => freed.add(shape))
+      }
+    other.dispose()
+    expect(known.size).toBeGreaterThan(200)
+    expect([...known].filter((shape) => !freed.has(shape))).toHaveLength(0)
   })
 })

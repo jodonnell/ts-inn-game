@@ -50,14 +50,14 @@ export type DoorCards = Readonly<{
 }>
 
 /** Puts signs on the doors of a room, as seen from there, and shows the card on each as it is now. */
-export const createDoorSignViews = (
+export function* createDoorSignViews(
   stage: Stage,
   map: string,
   /** Of all rooms whose keys there are, now and as it was built. */
   hooksNow: () => Hooks,
   doorCards: DoorCards,
   spares: Object3D,
-) => {
+) {
   const { config, roomOf, materialOf, meshOf } = stage
   const hooks = hooksNow()
   /** The number of a room, which can hang on the door of any. */
@@ -140,8 +140,10 @@ export const createDoorSignViews = (
     const signs = meshOf(lowDoorSign({ ...door, wall }), "door signs", own)
     frame.add(signs)
     usual.push(signs)
+    yield
     const at = [door.middle, OVER_DOOR.height, wall] as const
     hangNumber(frame, door.room, at, own)
+    yield
   }
   const doors = signed.filter(({ facing }) => facing === "south")
   // Each with the wall it is on
@@ -151,14 +153,18 @@ export const createDoorSignViews = (
     const signs = meshOf(doorSigns(onIt), "door signs", materialOf(map))
     wall.add(signs)
     usual.push(signs)
+    yield
     const { height, out } = OVER_DOOR
-    for (const { room: name, middle, wall: z } of onIt)
+    for (const { room: name, middle, wall: z } of onIt) {
       hangNumber(wall, name, [middle, height, z + out], materialOf(map))
+      yield
+    }
   }
   for (const door of doors) {
     // On the leaf, which turns on its hinge
     const leaf = room.leafOf(door.id)
     hangCards(leaf, door, materialOf(map))
+    yield
     if (!door.name) continue
     const { x, z } = leaf.position
     const sign = doorName(door, door.name).translate(-x, 0, -z)

@@ -178,6 +178,7 @@ export const createPoseScene = (world: World, page: number): InnScene => {
       return middleOf(hallway.floors[0])
     },
     showEverything() {},
+    prepare: () => "ready",
     growTo: () => {},
     setQuality: ({ plain }) => lights.setPlain(plain),
     dispose() {

@@ -55,6 +55,8 @@ export const seenIn = (scene: Object3D): readonly string[] => {
   const seen: string[] = []
   scene.traverseVisible((object) => {
     if (!(object instanceof Mesh)) return
+    // Too small to be seen
+    if (object.matrixWorld.determinant() === 0) return
     const { name, castShadow, receiveShadow, renderOrder } = object
     const { transparent, opacity } = object.material as Material
     seen.push(
