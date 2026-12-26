@@ -3,7 +3,7 @@
 Guests who come back, and stories that go on over many days and turn out by what players did. There are six: an affair, the
 divorced Ostranders, Sally and Lyle, a lady who left something in 1987, somebody from the bank, and the taxi driver.
 
-**Status:** nothing is built. The affair comes first, as all others use what it needs.
+**Status:** under way, see the items below. The affair comes first, as all others use what it needs.
 
 ## Why
 
@@ -298,7 +298,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 1 Beats
 
-- [ ] 1.1 **A story has beats.** `LATER_EVENTS` can't hold them: an event there is drawn by chance, and comes again only
+- [x] 1.1 **A story has beats.** `LATER_EVENTS` can't hold them: an event there is drawn by chance, and comes again only
       once the rest were seen. So stories get a list and a file of their own. For each beat it says after which one it comes, how many days
       later at least, from when until when, and what has to be so. It is pure, and is tested with made-up stories.
       It also says which beat comes if several could, by the rules under [The six together](#the-six-together).
