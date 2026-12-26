@@ -13,6 +13,7 @@ import {
   type SaidId,
 } from "./dialogue"
 import { upFromSeat } from "./days"
+import { withCast } from "./stories/cast"
 import { isOffFeet } from "./beds"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
@@ -878,7 +879,7 @@ export const stepTalk = (
     player: withoutTalk(player),
     outcome: outcomeOf(talk),
   }
-  const guest = state.guests.find(({ id }) => id === talk.guest)
+  const guest = withCast(state).guests.find(({ id }) => id === talk.guest)
   if (guest?.plan === "leave" && choices.length > 0 && !isStopped) return ended
   if (isByPhone && isOffCord(world, state, player.place, config)) return ended
   const told = { line: talk.line, choices: choices.map(({ id }) => id) }

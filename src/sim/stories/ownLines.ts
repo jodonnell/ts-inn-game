@@ -9,4 +9,10 @@ export const STORY_OWN_LINES: Readonly<
     ...{ needsRoom: "smithArrives", needsRoomAngry: "smithArrives" },
     ...{ goodbyeHappy: "smithLeaves", goodbye: "smithLeaves" },
   },
+  jones: { needsRoom: "jonesArrives", needsRoomAngry: "jonesArrives" },
+  helen: { needsRoom: "helenArrives", needsRoomAngry: "helenArrives" },
+  helenKnowing: {
+    needsRoom: "helenArrivesKnowing",
+    needsRoomAngry: "helenArrivesKnowing",
+  },
 }

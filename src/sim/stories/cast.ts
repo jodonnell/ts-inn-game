@@ -3,6 +3,8 @@ import type { Config } from "../config"
 import { STORY_LOOKS } from "../config/storyPeople"
 import type { LineId } from "../dialogue"
 import type { GameState, Guest } from "../state"
+import { withChanged } from "../shared"
+import { isTalkedTo } from "../standing"
 import { walkToGoal } from "../strolling"
 import { AS_GUEST } from "../visitor"
 import { isStuck } from "../walking"
@@ -23,16 +25,23 @@ type Has = Pick<GameState, "stories">
 export const castOf = ({ stories }: Has, who: CastId): CastMember | undefined =>
   stories?.cast?.find((each) => each.who === who)
 
-const LOOKS: Readonly<Record<CastId, number>> = { bianca: STORY_LOOKS.bianca }
+const LOOKS: Readonly<Record<CastId, number>> = {
+  ...{ bianca: STORY_LOOKS.bianca, helen: STORY_LOOKS.helen },
+}
 
 /** One of them as a guest, whose id is who they are. */
-export const asGuest = ({ who, place, through, says }: CastMember): Guest => ({
-  ...{ ...AS_GUEST, id: who, room: null, look: LOOKS[who] },
-  ...{ place, plan: "leave" },
-  tired: { ...AS_GUEST.tired, isFalling: false },
-  ...(through && { through }),
-  ...(says && { says }),
-})
+export const asGuest = (member: CastMember): Guest => {
+  const { who, place, through, says, toTell, seat } = member
+  return {
+    ...{ ...AS_GUEST, id: who, room: null, look: LOOKS[who] },
+    ...{ place, plan: "leave" },
+    tired: { ...AS_GUEST.tired, isFalling: false },
+    ...(through && { through }),
+    ...(says && { says }),
+    ...(toTell && { toTell }),
+    ...(seat !== undefined && { seat, plan: "sit" }),
+  }
+}
 
 const known = new WeakMap<GameState, GameState>()
 
@@ -66,6 +75,33 @@ export const withMember = (state: GameState, member: CastMember): GameState => {
       : [...cast, member],
   })
 }
+
+/**
+ * The state in which a player talks to one of them, who says what they have to from `since`. It
+ * is the same if somebody else does.
+ */
+export const startCastTalk = <T extends Pick<GameState, "players" | "stories">>(
+  state: T,
+  playerId: string,
+  who: string,
+  since: number,
+): T => {
+  const line = state.stories?.cast?.find((each) => each.who === who)?.toTell
+  const others = state.players.filter(({ id }) => id !== playerId)
+  if (!line || isTalkedTo(others, who)) return state
+  const talk = { guest: who, line, since }
+  return {
+    ...state,
+    players: withChanged(state.players, playerId, (player) => ({
+      ...player,
+      talk,
+    })),
+  }
+}
+
+/** Whether somebody of a story who is no guest has this id. */
+export const isInCast = ({ stories }: Has, id: string): boolean =>
+  stories?.cast?.some(({ who }) => who === id) ?? false
 
 /** The state with one of them gone. */
 export const withoutMember = (state: GameState, who: CastId): GameState => {

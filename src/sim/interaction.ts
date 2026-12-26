@@ -26,6 +26,7 @@ import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { giveThingTapOf, placesForThing, type ThingTap } from "./stories/things"
+import { withCast } from "./stories/cast"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import type { KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -222,7 +223,8 @@ const guestsFor = (
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
-  const taps = talkTapsFrom(world, { ...state, players }, place, config)
+  const there = withCast({ ...state, players })
+  const taps = talkTapsFrom(world, there, place, config)
   if (!talk) return player.reeks ? visitor : [...taps, ...visitor]
   const kept = keptRoomsOf(world, state)
   const guests = taps.filter(
@@ -247,7 +249,9 @@ const isByTheirGuest = (
   if (isOnPhone(player)) return true
   if (player.talk?.guest === VISITOR)
     return canReachThem(world, state, player.place, config)
-  const guest = state.guests.find(({ id }) => id === player.talk?.guest)
+  const guest = withCast(state).guests.find(
+    ({ id }) => id === player.talk?.guest,
+  )
   return (
     guest !== undefined && isInTalkingReach(world, player.place, guest, config)
   )

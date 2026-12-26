@@ -21,10 +21,27 @@ export type AffairLineId =
   | "helenBelieves"
   | "helenUnderstands"
   | "helenIsTold"
+  | "jonesArrives"
+  | "helenArrives"
+  | "helenArrivesKnowing"
+  | "helenSits"
+  | "helenDoubts"
+  | "helenGivesUp"
+  | "biancaIsBack"
+  | "biancaGoesUp"
+  | "biancaWaits"
+  | "biancaAgain"
+  | "biancaGoesHome"
 
 /** What a player can answer to them, which no other line has. */
 export type AffairChoiceId =
-  "nobodyByThatName" | "heWasHere" | "ofCourse" | "noGossip"
+  | "mustBeMistake"
+  | "goRightUp"
+  | "pleaseWait"
+  | "nobodyByThatName"
+  | "heWasHere"
+  | "ofCourse"
+  | "noGossip"
 
 /** Those that nobody has to be asked for: the rest are answers. */
 export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
@@ -37,6 +54,14 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "itsABrochure",
   "smithGetsEarring",
   "helenPhones",
+  "jonesArrives",
+  "helenArrives",
+  "helenArrivesKnowing",
+  "helenSits",
+  "helenGivesUp",
+  "biancaIsBack",
+  "biancaAgain",
+  "biancaGoesHome",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -69,4 +94,35 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   helenBelieves: { ...plain(32), isByPhone: true },
   helenUnderstands: { ...plain(6, 37), isByPhone: true },
   helenIsTold: { ...plain(10, 29), isByPhone: true },
+  jonesArrives: { ...NEEDS_ROOM, sentences: [24, 21] },
+  helenArrives: { ...NEEDS_ROOM, sentences: [36, 25] },
+  helenArrivesKnowing: { ...NEEDS_ROOM, sentences: [29, 24] },
+  helenSits: {
+    sentences: [22, 22],
+    choices: [{ id: "mustBeMistake", next: "helenDoubts" }],
+    isStopped: true,
+  },
+  helenDoubts: { ...plain(34), isStopped: true },
+  helenGivesUp: plain(27, 21),
+  biancaIsBack: {
+    sentences: [26, 20],
+    choices: [
+      { id: "goRightUp", next: "biancaGoesUp" },
+      { id: "pleaseWait", next: "biancaWaits" },
+    ],
+    isStopped: true,
+    isShouted: true,
+  },
+  biancaGoesUp: { ...plain(18), isStopped: true },
+  biancaWaits: { ...plain(31), isStopped: true },
+  biancaAgain: {
+    sentences: [15, 18],
+    choices: [
+      { id: "goRightUp", next: "biancaGoesUp" },
+      { id: "pleaseWait", next: "biancaWaits" },
+    ],
+    isStopped: true,
+    isShouted: true,
+  },
+  biancaGoesHome: { ...plain(23, 22), isShouted: true },
 }

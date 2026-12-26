@@ -244,12 +244,22 @@ const storiesToRows = (world: World, { beats, cast, ...rest }: Stories) => ({
   ]),
 })
 
-const storiesOfRows = (data: unknown, withPlace: (each: Placed) => unknown) => {
+const storiesOfRows = (
+  world: World,
+  data: unknown,
+  withPlace: (each: Placed) => unknown,
+) => {
   const { beats, cast, ...rest } = asRecord(data)
   return {
     ...rest,
     ...(cast !== undefined && {
-      cast: asList(cast).map((each) => withPlace(each as Placed)),
+      cast: asList(cast).map((each) => {
+        // Who sits is in their seat, where nobody stands.
+        const { seat } = asRecord(each)
+        return seat === undefined
+          ? withPlace(each as Placed)
+          : { ...(each as Placed), place: inInn(world, (each as Placed).place) }
+      }),
     }),
     beats: asList(beats).map((row) => {
       const [beat, day, over, ...did] = asList(row)
@@ -1593,7 +1603,7 @@ export const placedInInn =
         toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
       }),
       ...(state.stories !== undefined && {
-        stories: storiesOfRows(state.stories, withPlace),
+        stories: storiesOfRows(world, state.stories, withPlace),
       }),
       brokenBed: brokenBedInInn(world, state.brokenBed),
       shoe: state.shoe ?? null,

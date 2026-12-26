@@ -27,7 +27,15 @@ export const STORIES = {
         earring: 10,
       },
       /** When Bianca comes, for how long she asks at the desk, and how long she stays up there. */
-      bianca: { comes: 19 * 60, asks: 4, stays: 120, within: 180 },
+      bianca: {
+        ...{ comes: 19 * 60, asks: 4, stays: 120, within: 180 },
+        /** How long she waits out front on the second visit, before she goes in, */
+        front: 45,
+        /** how long each time that she is asked to, and how often she lets herself be. */
+        ...{ waits: 60, mostWaits: 3 },
+      },
+      /** When Helen comes on the day of that, and until when she sits in the lobby. */
+      helen: { comes: 16 * 60 + 30, until: 22 * 60 },
       /** By when what is left of his visit is settled, on the day after, in minutes after midnight. */
       settledBy: 22 * 60,
     },

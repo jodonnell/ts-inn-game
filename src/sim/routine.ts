@@ -180,12 +180,13 @@ type Taken = Pick<GameState, "guests">
 /** The seats that nobody sits or sleeps in, or is on the way to. */
 export const freeSeats = (
   world: World,
-  around: Pick<Around, "step" | "playFrom" | "visit" | "guests">,
+  around: Pick<Around, "step" | "playFrom" | "visit" | "guests" | "stories">,
   config: Config,
 ): readonly Seat[] =>
   world.seats.filter(
     ({ id, down }) =>
       !around.guests.some(({ seat }) => seat === id) &&
+      !around.stories?.cast?.some(({ seat }) => seat === id) &&
       !isSleptIn(world, around, down, config),
   )
 

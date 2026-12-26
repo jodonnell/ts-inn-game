@@ -30,12 +30,13 @@ export type DeedId = (typeof DEEDS)[number]
 export type PastBeat = Past<BeatId, DeedId>
 
 /** Who comes in for a story and is no guest. */
-export const CAST_IDS = ["bianca"] as const
+export const CAST_IDS = ["bianca", "helen"] as const
 export type CastId = (typeof CAST_IDS)[number]
 
 /** What they can be up to, by turns. */
 export const CAST_DOES = [
   ...(["comes", "asks", "goesUp", "visits", "leaves"] as const),
+  ...(["waits", "waitsLonger", "sits"] as const),
 ] as const
 
 export type CastMember = Readonly<{
@@ -48,10 +49,16 @@ export type CastMember = Readonly<{
   since: number
   /** What they say with nobody talking to them. */
   says?: Guest["says"]
+  /** What they say to whoever talks to them. Nobody can without it. */
+  toTell?: StoryLineId
+  /** The seat they are in: see seats.ts. */
+  seat?: string
+  /** How often they have done it already. */
+  times?: number
 }>
 
 /** What comes at a time of a day that a story has set. */
-export const CUE_IDS = ["biancaComes"] as const
+export const CUE_IDS = ["biancaComes", "helenComes"] as const
 export type CueId = (typeof CUE_IDS)[number]
 
 /** Who is still to phone the desk from outside: see calls.ts. */

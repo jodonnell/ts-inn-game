@@ -22,6 +22,7 @@ import {
   isMinute,
   isStep,
   isTrue,
+  keyOf,
   listOf,
   maybe,
   recordOf,
@@ -54,6 +55,11 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
     does: oneOf(CAST_DOES),
     since: isStep,
     says: maybe(isSaid),
+    toTell: maybe(isStoryLine),
+    seat: maybe(
+      keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+    ),
+    times: maybe(whole(1, 100)),
   })
   return recordOf<Stories>({
     cast: maybe(

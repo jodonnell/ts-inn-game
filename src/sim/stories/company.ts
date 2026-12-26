@@ -10,7 +10,7 @@ type Has = Readonly<{ stories?: GameState["stories"] }>
 
 /** When company comes for one of them, and who that is. */
 const EXPECTS: Partial<Record<NonNullable<Guest["named"]>, CueId>> = {
-  smith: "biancaComes",
+  ...{ smith: "biancaComes", jones: "biancaComes" },
 }
 
 const isExpected = ({ named }: Pick<Guest, "named">) =>

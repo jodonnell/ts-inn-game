@@ -4,7 +4,13 @@ import type { SaidId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
-import type { BeatId, CastId, DeedId } from "@/src/sim/stories/memory"
+import { settle } from "@/src/sim/settle"
+import type {
+  BeatId,
+  CastId,
+  CastMember,
+  DeedId,
+} from "@/src/sim/stories/memory"
 import { beginBeat, dueOf } from "@/src/sim/stories/today"
 import { startTalk } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
@@ -175,3 +181,15 @@ export const settledIn = (
 /** Somebody of a story who is no guest, if they are there. */
 export const castIn = ({ stories }: GameState, who: CastId) =>
   stories?.cast?.find((each) => each.who === who)
+
+/** The first player beside somebody whom they have just begun to talk to. */
+export const talkedTo = (
+  state: GameState,
+  who: Readonly<{ place: Place }> & (Guest | CastMember),
+): GameState => {
+  const near = standingAt(state, who.place)
+  const did = { kind: "talk", guest: "who" in who ? who.who : who.id } as const
+  const stepped = [{ player: near.players[0], did: [did], worked: null }]
+  const settled = settle(world, near, stepped, CONFIG)
+  return { ...near, ...settled, step: near.step + 1 }
+}

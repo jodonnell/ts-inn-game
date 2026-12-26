@@ -55,6 +55,7 @@ import { showRound } from "./valuer"
 import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { isInCast, startCastTalk } from "./stories/cast"
 import { handOver } from "./stories/things"
 import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
@@ -180,6 +181,8 @@ export const settle = (
       if (served) return serve(current, served, player.id, step + 1)
       switch (did.kind) {
         case "talk":
+          if (isInCast(current, did.guest))
+            return startCastTalk(current, player.id, did.guest, step + 1)
           return startTalk(
             current,
             player.id,
