@@ -6,8 +6,16 @@ import { innPlan, innWorld } from "@/src/sim/rooms"
 import type { Seat } from "@/src/sim/seats"
 import type { GameState, Guest } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
-import { roomAt, type World } from "@/src/sim/world"
+import {
+  distance,
+  middleOf,
+  roomAt,
+  type Place,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import { guestIn, morning } from "../sim/downstairs"
+import { aTowel } from "../sim/towelsOf"
 import { castIn, begun, playedUntil, settledIn } from "../sim/stories/playing"
 
 /*
@@ -87,6 +95,60 @@ describe("a game read into an inn whose seats have moved", () => {
     )
     expect(castIn(read(state), "helen")!.place).toEqual(down)
   })
+
+  /** What stands there by now, each where there was still floor before. */
+  const chairs = later.rooms.lobby.furniture.filter(
+    ({ kind }) => kind === "armchair" || kind === "settee",
+  )
+  const middleAt = ({ x, y, width }: Rect) => ({
+    x: x + width / 2,
+    y: y + CONFIG.unitsPerTile / 10,
+  })
+  const sizeOf = ({ width, height }: Rect) => ({ width, height })
+  const lyingAt = (size: Pick<Rect, "width" | "height">, middle: Place) => ({
+    kind: "floor" as const,
+    x: middle.x - size.width / 2,
+    y: middle.y - size.height / 2,
+  })
+  it.each(chairs.map((chair) => [chair.kind, chair] as const))(
+    "has what lay where the %s is now lie clear of it, near by",
+    (_, chair) => {
+      const spot = middleAt(chair)
+      const { bagSize, towel, coffee } = CONFIG
+      const game = morning()
+      const [litter] = Object.values(innWorld.rooms).flatMap(
+        (room) => room.litter,
+      )
+      const things = {
+        bags: { "bag-room-1-3": [lyingAt(bagSize, spot), bagSize] },
+        towels: { "towel-1": [aTowel(lyingAt(towel.size, spot)), towel.size] },
+        cups: { "cup-1": [lyingAt(coffee.cupSize, spot), coffee.cupSize] },
+        litter: { [litter.id]: [lyingAt(litter, spot), sizeOf(litter)] },
+      } as const
+      const state = Object.entries(things).reduce<GameState>(
+        (state, [name, some]) => ({
+          ...state,
+          [name]: {
+            ...state[name as "bags"],
+            ...Object.fromEntries(
+              Object.entries(some).map(([id, [at]]) => [id, at]),
+            ),
+          },
+        }),
+        game,
+      )
+      expect(read(state, innWorld)).toEqual(state)
+      const now = read(state)
+      for (const [name, some] of Object.entries(things))
+        for (const [id, [, size]] of Object.entries(some)) {
+          const at = now[name as "bags"][id] as Place
+          const middle = middleOf({ ...at, ...size })
+          expect(isStuck(middle, later.rooms.lobby, CONFIG), id).toBe(false)
+          const far = distance(middle, spot)
+          expect(far, id).toBeLessThan(1.5 * CONFIG.unitsPerTile)
+        }
+    },
+  )
 
   it.each(EACH)("has who stands beside %s stand free there", (_, seat) => {
     const state = morning({ players: { ann: seat.beside, bob: seat.beside } })
