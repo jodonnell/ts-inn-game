@@ -11,7 +11,7 @@ import {
 } from "@/src/sim/world"
 import { flatten, type ScreenPoint, type View, type WindowSize } from "./camera"
 import { toSpace } from "./space"
-import { depthOf, groundAt } from "./stairs"
+import { depthOf, heightInView } from "./stairs"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./wallSize"
 
 export { WALL_HEIGHT, WALL_THICKNESS }
@@ -74,7 +74,7 @@ export const viewFrom = (
     flatten(toSpace({ x, y }, up, config))
   const east = room.x + room.width
   const south = room.y + room.height
-  const player = corner(place.x, place.y, groundAt(world, place, config))
+  const player = corner(place.x, place.y, heightInView(map, place, config))
   return {
     width,
     height,

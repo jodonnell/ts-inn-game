@@ -25,7 +25,8 @@ import { LOW_WALL_HEIGHT, sharedWalls } from "@/src/render/walls"
 import { buildWallThings, lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState } from "@/src/sim/state"
-import { middleOf, type Place } from "@/src/sim/world"
+import { middleOf, type Place, type Rect, type World } from "@/src/sim/world"
+import { stairsUpIn, tallInn } from "../sim/tallInn"
 import { pitInn } from "../sim/pitInn"
 import { isInSight, seenAt } from "./looking"
 import { still } from "./still"
@@ -80,6 +81,25 @@ describe("the view of such a room", () => {
     const free = [highest.y, WINDOW.height - lowest.y]
     expect(Math.min(...free)).toBeGreaterThan(0)
     expect(Math.abs(free[0] - free[1])).toBeLessThan(view.pixelsPerTile / 2)
+  })
+
+  it("goes down the steps evenly, and over other stairs as it does over a floor", () => {
+    const small = { width: 480, height: 300 }
+    const pace = (world: World, along: Rect) => {
+      const y = along.y + along.height / 2
+      const at = [0.3, 0.33, 0.36, 0.39, 0.42].map(
+        (share) =>
+          viewFrom(world, { x: along.x + along.width * share, y }, small, 3)
+            .centre.y,
+      )
+      const moves = at.slice(1).map((each, i) => each - at[i])
+      for (const move of moves) expect(move).toBeCloseTo(moves[0])
+      const flat = flatten(toSpace({ x: along.width * 0.03, y: 0 })).y
+      return moves[0] - flat
+    }
+    expect(pace(pitInn, steps)).toBeGreaterThan(0)
+    const [{ stairs }] = stairsUpIn(tallInn)
+    expect(pace(tallInn, stairs.steps)).toBeCloseTo(0)
   })
 
   it("follows who is on the floor by where they are seen", () => {

@@ -118,7 +118,25 @@ export const groundAt = (
 }
 
 /**
- * The same for what somebody at `from` pushes, which reaches to these places: it is on the
+ * How high the camera takes a place in that room to be: it goes down with who walks down there,
+ * evenly rather than step by step.
+ */
+export const heightInView = (
+  { descent }: Pick<RoomMap, "descent">,
+  place: Point,
+  config: Config = CONFIG,
+): number => {
+  if (!descent) return 0
+  const { steps } = descent
+  const flight = flightOf(descent)
+  const deep = descent.rise / config.unitsPerTile
+  return place.y <= steps.y + steps.height
+    ? (shareUp(flight, place) - 1) * deep
+    : -deep
+}
+
+/**
+ * How high the ground is for what somebody at `from` pushes, which reaches to these places: it is on the
  * highest of them. On stairs it stays as high as those are, also where it is past their end.
  */
 export const groundPushed = (
