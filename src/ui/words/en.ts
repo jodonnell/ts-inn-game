@@ -1264,12 +1264,12 @@ export const en: Language = {
   cleaners: {
     ramona: {
       name: "Ramona, housekeeper",
-      about: "Cleans the new wing, whole rooms at a time. Is never late.",
+      about: "Cleans the new wing, and is never late.",
       untilLetGo: "Hired for {{amount}} a day, until you let her go.",
     },
     mortimer: {
       name: "Mortimer, housekeeper",
-      about: "Cleans the second floor. Used to work with a quieter crowd.",
+      about: "Cleans the second floor. Was an undertaker.",
       untilLetGo: "Hired for {{amount}} a day, until you let him go.",
     },
   },
@@ -1287,11 +1287,10 @@ export const en: Language = {
     ],
   },
   wing: "A new wing",
-  aboutWing:
-    "{{rooms}} more rooms, {{boarded}} of them boarded up. It takes {{days}} days to build.",
+  aboutWing: "{{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
   floor: "A floor above",
   aboutFloor:
-    "Up new stairs, {{rooms}} more rooms, {{boarded}} of them boarded up. It takes {{days}} days to build.",
+    "Up new stairs. {{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
   missing: "You need {{amount}} more.",

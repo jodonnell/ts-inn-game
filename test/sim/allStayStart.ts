@@ -25,3 +25,6 @@ export const innPlan: typeof actual.innPlan = {
   ),
 }
 export const innWorld = buildWorld(innPlan)
+
+/** With wings it is the real one, as no test of these buys any. */
+export const { innWith } = actual

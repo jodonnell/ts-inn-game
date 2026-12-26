@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isToiletBlocked, toiletOf } from "@/src/sim/jobs"
 import type { ChoiceId } from "@/src/sim/dialogue"
@@ -243,6 +244,19 @@ describe("a plumber at work", () => {
     const done = play(before(FAR), isAtWork)
     expect(plumberIn(done)!.says?.line).toBe("plumberHelpsHimself")
     play(done, isGone)
+  })
+
+  it("helps himself also once he was answered, and then left to wait", () => {
+    const start = comeAs(FAKE)
+    const kept = stepsIn(CONFIG.keptWaitingMinutes, CONFIG) - 1
+    const guests = start.guests.map((guest) =>
+      guest.plumber
+        ? { ...guest, ...{ answer: "given" as const, waited: 0, kept } }
+        : guest,
+    )
+    const players = [{ id: "ann", place: FAR }]
+    const working = play({ ...start, guests, players }, isAtWork)
+    expect(plumberIn(working)!.says?.line).toBe("plumberHelpsHimself")
   })
 
   it("can still be sent off after the first of them", () => {

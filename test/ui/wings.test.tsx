@@ -46,12 +46,12 @@ it.each<[Locale, string, string]>([
   [
     "en",
     "A new wing",
-    `${wing.guestRooms.length} more rooms, ${wing.boardedUp.length} of them boarded up. It takes ${buildDays} days to build.`,
+    `${wing.guestRooms.length} rooms, ${wing.boardedUp.length} boarded up. Takes ${buildDays} days.`,
   ],
   [
     "es",
     "Un ala nueva",
-    `${wing.guestRooms.length} habitaciones más, ${wing.boardedUp.length} de ellas tapiadas. La obra dura ${buildDays} días.`,
+    `${wing.guestRooms.length} habitaciones, ${wing.boardedUp.length} tapiadas. Tarda ${buildDays} días.`,
   ],
 ])("is in the shop in %s", async (locale, name, about) => {
   const place = innWorld.rooms["manager-room"].markers["by-bed"]
@@ -79,12 +79,12 @@ it.each<[Locale, string, string]>([
   [
     "en",
     "A floor above",
-    `Up new stairs, ${floor.guestRooms.length} more rooms, ${floor.boardedUp.length} of them boarded up. It takes ${buildDays} days to build.`,
+    `Up new stairs. ${floor.guestRooms.length} rooms, ${floor.boardedUp.length} boarded up. Takes ${buildDays} days.`,
   ],
   [
     "es",
     "Una planta más",
-    `Por una escalera nueva, ${floor.guestRooms.length} habitaciones más, ${floor.boardedUp.length} de ellas tapiadas. La obra dura ${buildDays} días.`,
+    `Con escalera. ${floor.guestRooms.length} habitaciones, ${floor.boardedUp.length} tapiadas. Tarda ${buildDays} días.`,
   ],
 ])("is followed by a floor in the shop in %s", async (locale, name, about) => {
   const place = innWorld.rooms["manager-room"].markers["by-bed"]

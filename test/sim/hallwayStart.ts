@@ -19,3 +19,6 @@ export const innWorld: World = {
   ...inn,
   playerStarts: [door, { ...door, x: door.x + CONFIG.unitsPerTile }],
 }
+
+/** With wings it is the real one, as no test of these buys any. */
+export const { innWith } = actual
