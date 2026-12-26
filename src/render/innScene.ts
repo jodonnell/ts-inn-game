@@ -28,6 +28,7 @@ import { createMudView } from "./mudView"
 import { createSnowballView } from "./snowballs"
 import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
+import { growthOf } from "@/src/sim/wings"
 import { setsInView } from "./inView"
 import { createChildrenView } from "./children"
 import { withNappers } from "@/src/sim/naps"
@@ -119,14 +120,17 @@ export const createInnScene = (
   const surfaces = createSurfaces()
   const { material } = surfaces
 
-  /** Every set of rooms that can be in view at once. */
-  const sets = setsInView(world).map((maps) =>
-    maps.map((map) => world.rooms[map]),
+  /**
+   * Every set of rooms that can be in view at once, now or once the inn has grown: shaders are
+   * made for the largest of them, and making them anew in the middle of a game would be felt.
+   */
+  const sets = growthOf(world).flatMap((inn) =>
+    setsInView(inn).map((maps) => maps.map((map) => inn.rooms[map])),
   )
   const lights = createLights(sets)
   lights.light(material)
   const shine = createShine()
-  const surroundings = createSurroundings(sets)
+  const surroundings = createSurroundings(sets, Object.values(world.rooms))
   const outside = new Color()
   const stirring = createStirring(config)
   scene.background = outside
