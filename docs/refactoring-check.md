@@ -16,9 +16,9 @@ a circle, an event that isn't going on costs next to nothing, and the tests are 
 
 What is most worth doing, in this order:
 
-1. **Freeze the words that save codes are packed with** (finding 1). Small. Do it before the next stories, as each new
+1. **Done: freeze the words that save codes are packed with** (finding 1). Small. Do it before the next stories, as each new
    line in them can now make old codes say something else.
-2. **Take the copied lists out of the shared tests** (finding 2). Small, and it ends the largest single source of
+2. **Done: take the copied lists out of the shared tests** (finding 2). Small, and it ends the largest single source of
    conflicts.
 3. **Have each new event bring its own state, check, saving and step** (finding 3). The idea of one folder for each
    event is right, but with two short lists that name the events and their steps in order, and not with folders that
@@ -37,7 +37,13 @@ saved for up to a minute, and by the code it cuts off a friend as well.
 Every finding says whether it ends saved games. "Side by side" says whether it can be done on its own branch while other
 work goes on.
 
-### 1. Old save codes can come to say something else
+### 1. ~~Old save codes can come to say something else~~
+
+**Done on 2026-12-26.** The list is in `src/save/pieceList.ts` as it was at 4cba9f4d, and `test/save/pieces.test.ts` lets
+nothing in it change. Six codes of that version are kept in `test/save/old/` and have to open. Codes of today are as long
+as before. Had the lines of the six stories come after this, they would be 2 characters longer on average and 17 at most,
+of some 1,760, over 126 moments of three games of 21 days. With no words at all it would be 2,177. An event that is new and
+going on, with three fields and a line, takes some 90 characters, most of which it would take in any case.
 
 **What is wrong.** A code has one character for each of some 1,700 words, by the word's place in a list
 (`src/save/pieces.ts:210`). The end of that list is put together from the game's own lists:
@@ -63,7 +69,14 @@ long games with five rooms are 1,641 characters on average, against 1,181 now. T
 **Size and risk:** some 50 lines and the list. Low, if today's order is kept exactly. **Tests:** `pieces`, `code`,
 `longGames`. **Ends saved games:** no. **Before:** the next stories or lines. **Side by side:** yes.
 
-### 2. Shared tests hold copies of lists that are somewhere else
+### 2. ~~Shared tests hold copies of lists that are somewhere else~~
+
+**Done on 2026-12-26,** but for one thing: the fields aren't in a file for each event. The states that show them build on
+each other in one long function, so that would be a large change, and belongs to finding 3. A new event still adds its
+fields there. The type check now names a field of the state that no state shows. What saves name is in frozen lists in
+`test/save/old/names.ts`. The natures of 46 guests with a name were a copy too, which isn't in the table below. A room
+that moves needs no edit for itself, but it isn't harmless as said below: which floorboards are broken goes by where they
+are in the inn, and saves have those by their place in the list. The test still fails for that.
 
 **What is wrong.** Every event has to write its names once more into the same few tests.
 
@@ -407,8 +420,8 @@ None of these ends saved games, and all can go side by side.
 - **Renaming things in the state.** Not worth ending saves for.
 
 Dead code is little. Nothing uses `patternAt` (`src/render/room.ts`), `LETS_GO` (`src/sim/hiring.ts`) and `isWithOwner`
-(`src/sim/shoe.ts`). Only tests use `isRaccoonIn`, `isSearchedFor`, `isWaterShort`, `SAID_AT_NAP`, `IT_IS`,
-`PARTY_LINES`, `stayOf`, `STORY_OPENINGS` and `mouseStanding`. `src/net/index.ts` and `src/session/index.ts` export
+(`src/sim/shoe.ts`). Only tests use `isRaccoonIn`, `isSearchedFor`, `isWaterShort`, `IT_IS`,
+`stayOf` and `mouseStanding`. `src/net/index.ts` and `src/session/index.ts` export
 nothing, and nobody imports them. In `scripts/riffs/` are 13 pieces of music that the game doesn't play. Keeping those
 is a matter of taste.
 
@@ -448,7 +461,7 @@ as they are, and "read" that it follows from the code but wasn't made to happen.
    (`spareBed.ts:61`) and the drops off a wet coat (`dripping.ts:67`) don't ask how high the stairs are there.
 10. **A room with only a sleepwalker is dark to see, but lit for the bat.** Read. `innLight.ts:216` and `bats.ts:29` ask
     the same question differently.
-11. **Save codes that change their meaning.** Finding 1.
+11. ~~**Save codes that change their meaning.** Finding 1.~~ Done.
 12. **`scripts/perf-inn.mjs` can't run any more.** Read. It changes lines of `config.ts` and `state.ts` that have moved
     elsewhere. ARCHITECTURE.md still says to measure with it.
 13. **Two small leaks** each time the inn is built again: the mesh in `junk.ts:138` and the material in `stairs.ts:326`.

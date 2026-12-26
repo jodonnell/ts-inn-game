@@ -49,19 +49,6 @@ const AT_END = {
   badly: ["surpriseAnyway"],
   off: ["wrongWeek"],
 } as const satisfies Record<string, readonly LineId[]>
-/** All that is said of it, for who lists what can be. */
-export const PARTY_LINES: readonly LineId[] = [
-  ...PLAN,
-  ...STALLS.map(({ answer }) => answer),
-  ...Object.values(AT_END).flat(),
-  ...([
-    "whereDoIHide",
-    "cantStayDown",
-    "lightsAreOn",
-    "stopBreathing",
-  ] as const),
-  ...(["goesDown", "isSurprised", "sawItAll"] as const),
-]
 /** Between two of the friends who speak one after the other, in steps. */
 const PAUSE = 10
 

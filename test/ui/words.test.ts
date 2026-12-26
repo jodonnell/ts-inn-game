@@ -1,6 +1,7 @@
 import type { LetterId } from "@/src/sim/stories/letters"
 import { bankLettersEn } from "@/src/ui/words/bankLetters"
 import { describe, expect, it } from "vitest"
+import { en as english } from "@/src/ui/words/en"
 import { es as spanish } from "@/src/ui/words/es"
 import { CHOIR_SONG } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
@@ -11,6 +12,7 @@ import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import { innItemsIn } from "@/src/sim/shop"
 import type { Wrong } from "@/src/sim/state"
+import type { Reason } from "@/src/sim/stays"
 import { WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
@@ -1337,87 +1339,6 @@ describe.each([
     "en",
     ["End of the day", "Taken in today", "Checked out", "Left undone"],
     "Nobody today.",
-    [
-      "They could choose their room.",
-      "The bed wasn't made.",
-      "There was still stuff on the floor.",
-      "The bed wasn't made, and there was still stuff on the floor.",
-      "They waited a long time.",
-      "Somebody came into their room after they had settled in.",
-      "Noise in their room woke them up.",
-      "They were hungover, and wanted quiet.",
-      "Somebody came home singing, and woke them up.",
-      "A choir rehearsed in the lobby, and woke them up.",
-      "The washer rattled, and woke them up.",
-      "Somebody sang karaoke in the lobby, and woke them up.",
-      "Somebody's hiccups woke them up.",
-      "Somebody scared their hiccups away.",
-      "An alarm clock went on ringing near them.",
-      "They could hear the one they used to be married to through the wall.",
-      "They slept far away from the one they used to be married to.",
-      "A quarrel next door woke them up.",
-      "The washer banged at their door, and woke them up.",
-      "You walked off while they were talking to you.",
-      "They saw something left lying on the floor.",
-      "There were cobwebs wherever they looked.",
-      "They were around broken floorboards for hours.",
-      "The door of their room was left open.",
-      "There was a mouse in their room.",
-      "The mouse was chased out of their room in no time.",
-      "They saw a mouse running about the inn.",
-      "There was a bat in their room.",
-      "The bat was led out of their room in no time.",
-      "They saw a raccoon in the rubbish.",
-      "Percy Vale has Trevor back, and with him an act.",
-      "Trevor is gone. Percy Vale has no act without him.",
-      "They waded through foam.",
-      "The roof leaked onto their bed.",
-      "A goose bit them.",
-      "Something, or somebody, smelled of skunk.",
-      "Their door had no number, so they walked into another room.",
-      "Another guest took their room for their own.",
-      "They were locked in their bathroom for hours.",
-      "Somebody let them out of their bathroom in no time.",
-      "They slipped on an egg.",
-      "A bee stung them.",
-      "There was water up to their door.",
-      "The hot water ran out on them in the shower.",
-      "Smoke drove them out to the street.",
-      "The lights went out during their séance.",
-      "They held a séance, and it went well.",
-      "A snowball hit them, indoors.",
-      "Their runaway toddler was brought back to bed.",
-      "Nobody caught their runaway toddler.",
-      "You took them for a thief.",
-      "What they asked for came late, or not at all.",
-      "Next door got a coffee, and nobody answered their call.",
-      "They froze, as the fire was left to burn down.",
-      "They came for a coffee, and the machine was empty.",
-      "Nobody found them in time for their taxi.",
-      "The taxi had broken down, and they missed their train.",
-      "They were an hour early, and nobody told them.",
-      "Their room was made up while they were out.",
-      "Nobody made up their room while they were out.",
-      "They expected more for what they paid.",
-      "Their luggage was in their room in no time.",
-      "Their luggage came very late, or not at all.",
-      "They had to carry their luggage down themselves.",
-      "But there were cookies at the desk.",
-      "There were bathrobes in it, too.",
-      "They waited in the lobby for hours, and found nothing wrong.",
-      "They fell out with a friend, and you got them talking again.",
-      "They fell out with a friend, and nobody could mend it.",
-      "Their breakfast was hot and in time.",
-      "Their breakfast was burnt.",
-      "Their breakfast came late.",
-      "Their breakfast was cold.",
-      "Their breakfast never came.",
-      "They wouldn't leave, and you brought them what they love.",
-      "Their sheets and towels were carried off from under them.",
-      "Their bed broke, and they had another in no time.",
-      "Their bed broke, and nobody brought another.",
-      "They found the manager asleep on the floor.",
-    ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
       "The master bedroom isn't made up. It pays $90.",
@@ -1438,87 +1359,6 @@ describe.each([
     "es",
     ["Fin del día", "Ingresos de hoy", "Cuentas pagadas", "Quedó pendiente"],
     "Hoy, nadie.",
-    [
-      "Pudo elegir su habitación.",
-      "La cama estaba sin hacer.",
-      "Había cosas tiradas por el suelo.",
-      "La cama estaba sin hacer y había cosas tiradas por el suelo.",
-      "Esperó mucho tiempo.",
-      "Alguien entró en su habitación cuando ya se había instalado.",
-      "Le despertó el ruido en su habitación.",
-      "Tenía resaca y quería tranquilidad.",
-      "Alguien volvió cantando y le despertó.",
-      "Un coro ensayó en el vestíbulo y le despertó.",
-      "El traqueteo de la lavadora le despertó.",
-      "Alguien cantó en el karaoke del vestíbulo y le despertó.",
-      "El hipo de alguien le despertó.",
-      "Alguien le quitó el hipo de un susto.",
-      "Un despertador no paraba de sonar cerca.",
-      "Oían a su ex a través de la pared.",
-      "Durmieron bien lejos de su ex.",
-      "Una pelea en la habitación de al lado les despertó.",
-      "La lavadora aporreó su puerta y le despertó.",
-      "Te fuiste mientras te estaba hablando.",
-      "Vio algo tirado por el suelo.",
-      "Había telarañas por todas partes.",
-      "Pasó horas entre tablas rotas.",
-      "Dejaron abierta la puerta de su habitación.",
-      "Había un ratón en su habitación.",
-      "Echaron al ratón de su habitación enseguida.",
-      "Vio un ratón suelto por la posada.",
-      "Había un murciélago en su habitación.",
-      "Sacaron al murciélago de su habitación enseguida.",
-      "Vio un mapache en la basura.",
-      "Percy Vale recuperó a Trevor, y con él su número.",
-      "Trevor se fue. Sin él, Percy Vale no tiene número.",
-      "Tuvo que andar entre espuma.",
-      "Le cayó una gotera en la cama.",
-      "Le mordió un ganso.",
-      "Algo, o alguien, olía a mofeta.",
-      "Su puerta no tenía número y se metió en otra habitación.",
-      "Otro huésped se metió en su habitación creyendo que era la suya.",
-      "Pasó horas sin poder salir del baño.",
-      "Le abrieron la puerta del baño enseguida.",
-      "Resbaló con un huevo.",
-      "Le picó una abeja.",
-      "El agua le llegaba hasta la puerta.",
-      "Se quedó sin agua caliente en plena ducha.",
-      "El humo les echó a la calle.",
-      "Se fue la luz en plena sesión de espiritismo.",
-      "Su sesión de espiritismo salió bien.",
-      "Le dieron con una bola de nieve, y dentro.",
-      "Le devolvieron al peque fugado para dormir.",
-      "Nadie atrapó a su peque fugado.",
-      "Se le acusó de robar.",
-      "Lo que pidió llegó tarde o no llegó.",
-      "La habitación de al lado tuvo café, y nadie cogió su llamada.",
-      "Pasó mucho frío, porque nadie echó leña al fuego.",
-      "Quiso tomarse un café y la cafetera estaba vacía.",
-      "Nadie lo encontró a tiempo para su taxi.",
-      "El taxi estaba averiado, y perdió su tren.",
-      "Iba una hora adelantado y nadie se lo dijo.",
-      "Arreglaron su habitación mientras estaba fuera.",
-      "Nadie arregló su habitación mientras estaba fuera.",
-      "Esperaba más por lo que pagó.",
-      "Su equipaje llegó a su habitación enseguida.",
-      "Su equipaje llegó muy tarde, o nunca.",
-      "Tuvo que bajar su equipaje sin ayuda.",
-      "Pero había galletas en recepción.",
-      "Y además había albornoces.",
-      "Esperó horas en el vestíbulo, y todo estaba bien.",
-      "Hizo las paces con alguien, gracias a sus recados.",
-      "Se había peleado con alguien, y nadie lo arregló.",
-      "El desayuno llegó caliente y a su hora.",
-      "El desayuno estaba quemado.",
-      "El desayuno llegó tarde.",
-      "El desayuno estaba frío.",
-      "El desayuno no llegó nunca.",
-      "No quería irse, y le trajeron lo que más le gusta.",
-      "Le quitaron las sábanas y las toallas antes de irse.",
-      "Se le rompió la cama y enseguida tuvo otra.",
-      "Se le rompió la cama y nadie le llevó otra.",
-      "Se encontró a alguien del hotel durmiendo en el suelo.",
-    ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
       "La habitación principal está sin hacer. Por ella se pagan $90.",
@@ -1537,7 +1377,7 @@ describe.each([
   ],
 ] as const)(
   "the report in %s",
-  (locale, headings, ends, reasons, stars, undone, binsLeft, train, goOn) => {
+  (locale, headings, ends, stars, undone, binsLeft, train, goOn) => {
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
@@ -1547,70 +1387,7 @@ describe.each([
       expect(words.choice("goOn", null)).toBe(goOn)
     })
 
-    it("gives each reason for the stars, and reads them out", () => {
-      const all = [
-        ...["couldChoose", "bed", "floor", "both"],
-        ...[
-          "longWait",
-          "disturbed",
-          "woken",
-          "hungover",
-          "heardSinging",
-          "heardChoir",
-          ...["heardWasher", "heardKaraoke"],
-          "heardHiccups",
-          "hiccupsCured",
-          "heardAlarm",
-          "quarreled",
-          "keptApart",
-          ...["heardQuarrel", "washerBanged"],
-          "ignored",
-          "sawLitter",
-          "sawCobwebs",
-          "sawBrokenFloor",
-          "doorLeftOpen",
-        ],
-        ...["mouse", "mouseGoneAtOnce", "sawMouse"],
-        ...[
-          "bat",
-          "batOutAtOnce",
-          "sawRaccoon",
-          "trevorHome",
-          "trevorGone",
-          "inFoam",
-          "wetBed",
-        ],
-        ...[
-          ...["gooseBit", "smelledSkunk"],
-          "lostWay",
-          "strangerIn",
-          "stuckLong",
-          "letOutSoon",
-          "slipped",
-          "stung",
-        ],
-        ...["wetSlippers", "coldShower", "smokedOut"],
-        ...["sawGhost", "goodSeance", "snowed"],
-        ...["toddlerBack", "toddlerLate", "accused"],
-        ...[
-          "lateWish",
-          "leftOut",
-          "wasCold",
-          "noCoffee",
-          "missedTaxi",
-          "noTaxi",
-          "hourEarly",
-        ],
-        ...["madeUp", "notMadeUp", "expectedMore"],
-        ...["luggageSoon", "luggageLate", "carriedLuggage"],
-        ...["cookies", "bathrobes", "likedLobby"],
-        ...["madePeace", "stillNotSpeaking"],
-        ...["goodBreakfast", "burntBreakfast", "lateBreakfast"],
-        ...["coldBreakfast", "noBreakfast"],
-        ...["coaxed", "carriedOut"],
-        ...["newBedSoon", "noNewBed", "foundAsleep"],
-      ] as const
-      expect(all.map(words.reason)).toEqual(reasons)
+    it("reads the stars out", () => {
       expect([2, 1].map(words.stars)).toEqual(stars)
     })
 
@@ -1629,6 +1406,16 @@ describe.each([
     })
   },
 )
+
+it("gives each reason for the stars in both languages, none of them the same", () => {
+  const all = { ...english.reason, ...spanish.reason }
+  const said = LOCALES.map(createWords).flatMap(({ reason }) =>
+    (Object.keys(all) as Reason[]).map(reason),
+  )
+  // One without words would show its key.
+  for (const text of said) expect(text).toMatch(/^[^{}]+ [^{}]+[.!]$/)
+  expect(new Set(said).size).toBe(said.length)
+})
 
 it("keeps a number and its percent sign on one line in Spanish", () => {
   const texts = JSON.stringify(spanish)
