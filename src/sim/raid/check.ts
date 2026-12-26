@@ -9,15 +9,24 @@ import {
   whole,
   type Is,
 } from "../check/is"
-import { MOST_ROUNDS, type Arm, type FoundId, type Gear, type Kit } from "./kit"
+import {
+  MOST_ROUNDS,
+  TAKES,
+  type Rounds,
+  type Arm,
+  type FoundId,
+  type Gear,
+  type Kit,
+} from "./kit"
 import type { Point } from "../world"
 import type { Mind } from "./state"
 
 /* Whether data from outside is something of a raid. */
 
 const isMany = whole(0, MOST_ROUNDS)
-const isFound: Is<FoundId> = keyOf({
-  ...{ shotgun: 0, nailer: 0, mop: 0 },
+export const isFound: Is<FoundId> = keyOf(TAKES)
+export const isRounds: Is<Rounds> = recordOf<Rounds>({
+  ...{ shells: isMany, nails: isMany },
 })
 
 export const isKit: Is<Kit> = recordOf<Kit>({

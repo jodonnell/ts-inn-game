@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
 import { render, screen } from "@testing-library/react"
-import { NO_KIT, withKit, type Kit } from "@/src/sim/raid/kit"
+import type { Kit } from "@/src/sim/raid/kit"
 import type { Fighter } from "@/src/sim/yard/state"
 import { handsOf } from "@/src/ui/raid/hands"
 import { RaidHands } from "@/src/ui/raid/RaidHands"
 import { RAID_WORDS } from "@/src/ui/raid/raidWords"
+import { NO_KIT, withKit } from "../../sim/raid/having"
 import { quietYard } from "../../sim/yard/play"
 
 const { ann } = quietYard().fighters

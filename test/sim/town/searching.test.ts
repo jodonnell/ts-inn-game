@@ -135,7 +135,7 @@ describe("a backpack", () => {
 
   it("has places, of which things take up some", () => {
     expect(new Set(LOOT.map((each) => FOUND[each].size))).toEqual(
-      new Set([1, 2, 4]),
+      new Set([0, 1, 2, 4]),
     )
     const small = withNight(one, { places: FOUND.wood.size - 1 })
     expect(after(small, 1, saying("take 0")).night.packs.ann).toEqual([])

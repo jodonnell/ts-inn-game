@@ -1,4 +1,5 @@
 import { inputOf, type Inputs } from "../input"
+import { NO_ROUNDS, type Rounds } from "../raid/kit"
 import { stepRaid } from "../raid/step"
 import { freshFighter } from "../yard/create"
 import { isUp } from "../yard/fighters"
@@ -6,13 +7,14 @@ import { YARD } from "../yard/numbers"
 import type { Fighter, Yard } from "../yard/state"
 import { canHelp } from "../yard/waves"
 import { arenasOf } from "./arenas"
+import { armed, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawFoes, drawLies } from "./drawn"
 import { gearFor, type KitId, type MealId, type WareId } from "./gives"
 import type { LootId, TownMap } from "./place"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
-import type { Bag, Night } from "./state"
+import type { Bag, Kept, Night } from "./state"
 
 /* A night in the street: a fight in which one sees only what is before one, see raid/, and all that one is out there for. */
 
@@ -26,6 +28,8 @@ type Begins = Readonly<{
     id: string
     meals: readonly MealId[]
     kits?: readonly KitId[]
+    /** What they have to fight with. */
+    kept?: Kept
   }>[]
   owns: readonly WareId[]
   places: number
@@ -52,32 +56,37 @@ export const beginStreet = (
     const fresh = freshFighter(starts[i % starts.length])
     return [id, { ...fresh, hearts, rounds, gear }]
   })
-  return {
-    yard: {
-      ...{ arena: "street", seed: seed >>> 0 },
-      phase: { kind: "fight", since: step },
-      ...{ wave: 0, come: 0, many: players.length, burst: 0 },
-      fighters: Object.fromEntries(fighters),
-      ...{ foes, shots: {}, spits: {}, puddles: {} },
-    },
-    night: {
-      ...{ seed: seed >>> 0, began: step, hats: about.hats, places },
-      ...{
-        lies: drawLies(map, seed, had),
-        uncovered: {},
-        bags: lie,
-        leaves: 0,
-      },
-      packs: Object.fromEntries(players.map(({ id }) => [id, []])),
-      searches: {},
-      ...(!isBakerHome && {
-        baker: {
-          ...{ ...map.people.baker, way: 0 },
-          ...{ does: "waits", since: step, helped: 0 },
-        },
-      }),
-    },
+  const yard: Yard = {
+    ...{ arena: "street", seed: seed >>> 0 },
+    phase: { kind: "fight", since: step },
+    ...{ wave: 0, come: 0, many: players.length, burst: 0 },
+    fighters: Object.fromEntries(fighters),
+    ...{ foes, shots: {}, spits: {}, puddles: {} },
   }
+  const night: Night = {
+    ...{ seed: seed >>> 0, began: step, hats: about.hats, places },
+    ...{
+      lies: drawLies(map, seed, had),
+      uncovered: {},
+      bags: lie,
+      leaves: 0,
+    },
+    packs: Object.fromEntries(
+      players.map(({ id, kept }) => [id, kept?.arms ?? []]),
+    ),
+    searches: {},
+    ...(!isBakerHome && {
+      baker: {
+        ...{ ...map.people.baker, way: 0 },
+        ...{ does: "waits", since: step, helped: 0 },
+      },
+    }),
+  }
+  const pockets = players.map(({ id, kept }) => [id, kept?.rounds ?? NO_ROUNDS])
+  return armed(
+    { yard, night },
+    Object.fromEntries(pockets) as Record<string, Rounds>,
+  )
 }
 
 /** One step in the street, from the state of the game at `step` on. */
@@ -114,22 +123,24 @@ export const stepStreet = (
     )
   const isBusy = (id: string) =>
     helps.includes(id) || canFree(night.baker, fought.fighters[id])
-  let lies: Night = { ...night, ...(baker && { baker }) }
-  const fetches: string[] = []
+  const packs = withoutUsed(night.packs, yard.fighters, fought.fighters)
+  let lies: Night = { ...night, packs, ...(baker && { baker }) }
+  const fetches: Record<string, Rounds> = {}
   for (const id of all) {
     if (!given[id].interactPressed || isBusy(id)) continue
     const bag = bagBeside(lies, fought.fighters[id])
     if (bag === null) continue
-    lies = takingUp(lies, id, bag)
-    fetches.push(id)
+    const { night: next, rounds } = takingUp(lies, id, bag)
+    lies = next
+    fetches[id] = rounds
   }
   const searched = stepSearching(
     map,
     lies,
     fought.fighters,
     (id) => given[id],
-    all.filter((id) => isBusy(id) || fetches.includes(id)),
+    all.filter((id) => isBusy(id) || fetches[id] !== undefined),
     now,
   )
-  return { yard: fought, night: searched }
+  return armed({ yard: fought, night: searched }, fetches)
 }

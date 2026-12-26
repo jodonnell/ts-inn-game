@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { kitOf, roundsOf } from "@/src/sim/raid/kit"
+import { RAID } from "@/src/sim/raid/numbers"
+import { FOUND, LOOT, ROUNDS, takenUp } from "@/src/sim/town/gives"
+import type { LootId } from "@/src/sim/town/place"
+import { TOWN } from "@/src/sim/town/theMap"
+import { doing } from "../yard/play"
+import {
+  at,
+  played,
+  street,
+  withFighter,
+  withNight,
+  type Street,
+} from "./field"
+
+/* What one finds to fight with is a thing as all others, until one has it in hand. */
+
+const spot = "first"
+/** Ann before something that is searched already, with this in it. */
+const before = (
+  lies: readonly LootId[],
+  pack: readonly LootId[] = [],
+): Street =>
+  withNight(withFighter(street(), at(20.5, 11.7)), {
+    lies: { [spot]: lies },
+    uncovered: { [spot]: { shown: lies.length, took: 0 } },
+    searches: { ann: { spot, since: 0, stands: true } },
+    packs: { ann: pack },
+  })
+const step = (from: Street, inputs: Inputs = {}, steps = 1) =>
+  played(from, steps, inputs).at(-1)!
+const saying = (choice: string): Inputs => ({ ann: { ...NO_INPUT, choice } })
+const annOf = ({ yard }: Street) => yard.fighters.ann
+const armsOf = (street: Street) =>
+  kitOf(annOf(street)).arms.map(({ kind }) => kind)
+
+describe("something to fight with", () => {
+  it("is at hand once it is in the backpack, and takes up room there", () => {
+    const has = step(before(["shotgun", "shells"]), saying("all"))
+    expect(has.night.packs.ann).toEqual(["shotgun"])
+    expect(takenUp(has.night.packs.ann)).toBeGreaterThan(0)
+    expect(armsOf(has)).toEqual(["shotgun"])
+    // Rounds are in one's pockets.
+    expect(roundsOf(annOf(has)).shells).toBe(ROUNDS.shells)
+    expect(kitOf(annOf(has)).arms[0].loaded).toBe(RAID.arms.shotgun.holds)
+  })
+
+  it("isn't any more once it is put back", () => {
+    const has = step(before(["mop"]), saying("all"))
+    expect(armsOf(has)).toEqual(["mop"])
+    const without = step(has, saying("drop 0"))
+    expect(armsOf(without)).toEqual([])
+    expect(without.night.lies[spot]).toEqual(["mop"])
+  })
+
+  it("is taken only once of each kind", () => {
+    const two = step(before(["nailer", "nailer"]), saying("all"))
+    expect(two.night.packs.ann).toEqual(["nailer"])
+    expect(two.night.lies[spot]).toContain("nailer")
+  })
+
+  it("has a bandage gone from the backpack once it is used", () => {
+    const packs = { ann: ["bandage", "wood", "bandage"] } as const
+    const hurt = withFighter(withNight(street(), { packs }), { hearts: 1 })
+    const ready = step(hurt)
+    const { takes, hearts } = RAID.bandage
+    const inputs = (_: Street, now: number) => ({
+      ann: doing(now === 1 ? { binds: true } : {}),
+    })
+    const after = played(ready, takes + 3, inputs, { first: 1 }).at(-1)!
+    expect(annOf(after).hearts).toBe(1 + hearts)
+    expect(after.night.packs.ann).toEqual(["wood", "bandage"])
+    expect(kitOf(annOf(after)).bandages).toBe(1)
+  })
+})
+
+describe("what lies in the town to fight with", () => {
+  const nights = Array.from(
+    { length: 20 },
+    (_, seed) => street(["ann"], TOWN, seed).night.lies,
+  )
+  const ARMS = ["shotgun", "nailer", "mop"] as const
+
+  it("is there every night, and never without rounds for it", () => {
+    for (const lies of nights)
+      expect(
+        Object.values(lies)
+          .flat()
+          .some((each) => ARMS.some((arm) => arm === each)),
+      ).toBe(true)
+    const all = nights.flatMap((lies) => Object.values(lies))
+    const with_ = (what: LootId) => all.filter((each) => each.includes(what))
+    expect(with_("shotgun").every((each) => each.includes("shells"))).toBe(true)
+    expect(with_("nailer").every((each) => each.includes("nails"))).toBe(true)
+  })
+
+  it("has the shotgun further from the inn than the mop", () => {
+    const worth = (what: LootId) => {
+      const { lies } = FOUND[what]
+      const sum = ([1, 2, 3, 4] as const).map((danger) => [
+        ...[lies[danger], lies[danger] * danger],
+      ])
+      const [many, weighed] = [0, 1].map((i) =>
+        sum.reduce((all, each) => all + each[i], 0),
+      )
+      return weighed / many
+    }
+    expect(worth("shotgun")).toBeGreaterThan(worth("mop"))
+    expect(LOOT).toEqual(expect.arrayContaining([...ARMS]))
+  })
+})

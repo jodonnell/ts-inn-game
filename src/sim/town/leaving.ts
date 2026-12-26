@@ -3,8 +3,10 @@ import type { Config } from "../config"
 import { withEarned } from "../money"
 import type { GameState, Player } from "../state"
 import type { World } from "../world"
+import { hasRounds, NO_ROUNDS, roundsOf } from "../raid/kit"
 import { chance } from "../yard/chance"
 import { farBetween } from "../yard/geometry"
+import { isArm } from "./arming"
 import { leftBehind } from "./bags"
 import { FOUND, KIT_IDS, LOOT, placesIn, type KitId } from "./gives"
 import { NIGHT } from "./numbers"
@@ -41,6 +43,7 @@ export const goOut = (state: GameState, town: Town): GameState => {
     ...{ seed: chance(town.seed, "night", nights, 2 ** 32), step },
     players: state.players.map(({ id }, i) => ({
       ...{ id, meals: town.meals[id] ?? [], kits: kits[i] },
+      ...(town.kept[id] && { kept: town.kept[id] }),
     })),
     ...{ owns: town.owns, places: placesIn(town.owns) },
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
@@ -184,8 +187,21 @@ export const comeHome = (
     return how === "home" && fighter !== undefined && !fighter.down
   }
   const brought = Object.entries(night.packs).flatMap(([id, pack]) =>
-    isIn(id) ? pack : [],
+    isIn(id) ? pack.filter((each) => !isArm(each)) : [],
   )
+  // What they had before is no news.
+  const had = (id: string) => rest.kept[id]?.arms ?? []
+  const news = Object.entries(night.packs).flatMap(([id, pack]) =>
+    isIn(id)
+      ? pack.filter((each) => !isArm(each) || !had(id).includes(each))
+      : [],
+  )
+  const kept = Object.entries(night.packs).flatMap(([id, pack]) => {
+    const arms = pack.filter(isArm)
+    const rounds = yard ? roundsOf(yard.fighters[id]) : NO_ROUNDS
+    const isAny = arms.length > 0 || hasRounds(rounds)
+    return isIn(id) && isAny ? [[id, { arms, rounds }] as const] : []
+  })
   const began = timeOf({ ...state, step: night.began }, config)
   // After midnight it is still that evening's night.
   const day = dayOf(began - 4 * 60, config)
@@ -197,12 +213,13 @@ export const comeHome = (
     ...{ ...paid, players: inBed(world, paid.players, day) },
     town: {
       ...town,
+      kept: Object.fromEntries(kept),
       // Whatever still lay there is gone for good.
       bags: yard ? leftBehind(yard, night.packs, isIn) : [],
       meals: {},
       ...(isBakerNew && { baker: { since: day + 1, place } }),
       news: {
-        ...{ kind: how, at: state.step, brought },
+        ...{ kind: how, at: state.step, brought: news },
         ...(isBakerNew && { baker: true as const }),
       },
     },

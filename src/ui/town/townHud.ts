@@ -111,7 +111,8 @@ const promptOf = (
   if (canFree(night.baker, own)) return "free"
   const bag = bagBeside(night, own)
   if (bag !== null)
-    return night.bags[bag].what.some((each) => hasRoomFor(night, id, each))
+    return night.bags[bag].rounds ||
+      night.bags[bag].what.some((each) => hasRoomFor(night, id, each))
       ? "fetchBag"
       : "bagIsFull"
   return spotBeside(map, night, own) ? "search" : null

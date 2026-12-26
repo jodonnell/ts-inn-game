@@ -1,3 +1,4 @@
+import type { FoundId, Rounds } from "../raid/kit"
 import type { Place, Point } from "../world"
 import type { FoeKind } from "../yard/state"
 import type { MealId, WareId } from "./gives"
@@ -15,9 +16,14 @@ export type Bag = Point &
   Readonly<{
     owner: string
     what: readonly LootId[]
+    /** What was in their pockets, and in their weapons. */
+    rounds?: Rounds
     /** Who stood around them. */
     foes: readonly FoeKind[]
   }>
+
+/** What somebody has to fight with from night to night, for as long as they come home. */
+export type Kept = Readonly<{ arms: readonly FoundId[]; rounds: Rounds }>
 
 export type Freed = Point &
   Readonly<{
@@ -100,6 +106,8 @@ export type Town = Readonly<{
   nights: number
   /** What was brought home and isn't used yet. Money is with that of the inn. */
   stock: Readonly<Record<LootId, number>>
+  /** What each player has at home to fight with, and takes along. */
+  kept: Readonly<Record<string, Kept>>
   /** What of all that has ever been brought. */
   had: readonly LootId[]
   /** What lies out there on the next night that anybody goes out, and only on that. */

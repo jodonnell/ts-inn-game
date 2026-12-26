@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Inputs, PlayerInput } from "@/src/sim/input"
-import { kitOf, NO_KIT, withKit, type Kit } from "@/src/sim/raid/kit"
+import { kitOf, type Kit } from "@/src/sim/raid/kit"
 import { mindAt } from "@/src/sim/raid/minds"
 import { RAID } from "@/src/sim/raid/numbers"
 import type { Mind } from "@/src/sim/raid/state"
@@ -17,6 +17,7 @@ import {
   TILE,
   withFighter,
 } from "../yard/play"
+import { NO_KIT, withKit } from "./having"
 
 const { arms, bandage } = RAID
 const START = EMPTY.starts[0]
@@ -195,6 +196,11 @@ describe("a bandage", () => {
     const most = YARD.fighter.hearts
     const nearly = annWith(kit, { hearts: most - 1 })
     expect(annOf(played(nearly, 80, press({ binds: true }))).hearts).toBe(most)
+    // Who has eaten something has more to fill.
+    const { speed, rounds } = { ...YARD.fighter, ...YARD.pistol }
+    const gear = { hearts: most + 1, speed, rounds }
+    const fed = annWith(kit, { hearts: most, gear })
+    expect(annOf(played(fed, 80, press({ binds: true }))).hearts).toBe(most + 1)
   })
 
   it("is kept if something comes in between: a roll, a shot, or being hurt", () => {

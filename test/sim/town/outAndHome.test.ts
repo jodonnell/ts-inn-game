@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { outfitted, roundsOf } from "@/src/sim/raid/kit"
 import { DAY } from "@/src/sim/town/hours"
 import { NIGHT } from "@/src/sim/town/numbers"
 import { TOWN } from "@/src/sim/town/theMap"
@@ -78,6 +79,40 @@ describe("coming home", () => {
     expect(home.town!.stock).toMatchObject({ flour: 1, wood: 1 })
     expect(moneyOf(home)).toBeGreaterThan(moneyOf(loaded))
     expect(home.town!.night).toBeUndefined()
+  })
+
+  it("has what they fight with stay with them, for the next night too", () => {
+    const { ann } = loaded.yard!.fighters
+    const rounds = { shells: 5, nails: 0 }
+    const armed = inStreet(outside, door, "ann", { ann: ["shotgun", "tins"] })
+    const fighters = {
+      ann: outfitted(
+        { ...ann, ...door },
+        { arms: ["shotgun"], bandages: 0 },
+        rounds,
+      ),
+    }
+    const back = until({ ...armed, yard: { ...armed.yard!, fighters } }, isHome)
+    expect(back.town!.kept).toEqual({ ann: { arms: ["shotgun"], rounds } })
+    expect(back.town!.stock.shotgun).toBe(0)
+    expect(back.town!.news!.brought).toContain("shotgun")
+    expect(stateOf(back, innWorld)).not.toBeNull()
+    const goingOut = (state: GameState) =>
+      until(
+        withAt(atTime(state, DAY.opens + 10), innWorld.wayOut!),
+        ({ yard }) => Boolean(yard),
+      )
+    const up = until(back, ({ players }) =>
+      players.every(({ inBed }) => inBed === undefined),
+    )
+    const again = goingOut(up)
+    expect(again.town!.night!.packs.ann).toEqual(["shotgun"])
+    expect(roundsOf(again.yard!.fighters.ann)).toEqual(rounds)
+    // What was theirs before is no news.
+    const { packs } = again.town!.night!
+    const home = until(inStreet(again, door, "ann", packs), isHome)
+    expect(home.town!.news!.brought).toEqual([])
+    expect(home.town!.kept!.ann.arms).toEqual(["shotgun"])
   })
 
   it("has them in bed, and then it is morning", () => {

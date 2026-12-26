@@ -1,4 +1,5 @@
 import type { World } from "../world"
+import { isFound, isRounds } from "../raid/check"
 import { TURN } from "../yard/geometry"
 import {
   isDay,
@@ -19,7 +20,7 @@ import { placesIn } from "../check/places"
 import { FOUND, LOOT, MEALS, WARES } from "./gives"
 import { LINES } from "./lines"
 import type { LootId } from "./place"
-import type { Bag, Freed, Housemate, Night, Talk, Town } from "./state"
+import type { Bag, Freed, Housemate, Kept, Night, Talk, Town } from "./state"
 import { NIGHT } from "./numbers"
 
 /* Whether data from a friend's window is a town with a night in it. */
@@ -45,6 +46,7 @@ const isPack = listOf(isLoot)
 const isBags = listOf(
   recordOf<Bag>({
     ...{ ...PLACE, owner: isId, what: isPack },
+    rounds: maybe(isRounds),
     foes: listOf(
       keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0 }),
     ),
@@ -91,6 +93,7 @@ export const townIn = (world: World): Is<Town> => {
       ) as Readonly<Record<LootId, Is<number>>>,
     ),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
+    kept: listed(recordOf<Kept>({ arms: setOf(isFound), rounds: isRounds })),
     ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
     patient: recordOf<Town["patient"]>({
       ...{ id: isId, since: maybe(isDay) },

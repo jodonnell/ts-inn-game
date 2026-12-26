@@ -88,7 +88,7 @@ const bind = (
   now: number,
 ): Fighter => {
   const { binds, hurt, found, ...rest } = fighter
-  const most = YARD.fighter.hearts
+  const most = fighter.gear?.hearts ?? YARD.fighter.hearts
   if (binds === undefined) {
     const isOf = fight?.binds && found && found.kit.bandages > 0
     if (!isOf || fighter.hearts >= most || fighter.rolls !== undefined)

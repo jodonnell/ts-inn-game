@@ -22,6 +22,8 @@ export type LootId =
   | "coffee"
   | "silver"
   | "painting"
+  /** To fight with out there: see raid/kit.ts. */
+  | ("mop" | "nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 

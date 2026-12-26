@@ -1,0 +1,10 @@
+import type { Kit } from "@/src/sim/raid/kit"
+import type { Fighter } from "@/src/sim/yard/state"
+
+export const NO_KIT: Kit = { arms: [], shells: 0, nails: 0, bandages: 0 }
+
+/** Somebody who has just this, to try out what they do with it. */
+export const withKit = (fighter: Fighter, kit: Kit): Fighter => {
+  const second = kit.arms.at(0)?.kind
+  return { ...fighter, found: { kit, ...(second && { second }) } }
+}

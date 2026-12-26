@@ -3,7 +3,7 @@ import { chance } from "../yard/chance"
 import { TURN } from "../yard/geometry"
 import { YARD } from "../yard/numbers"
 import type { Foe, FoeKind } from "../yard/state"
-import { FOUND, LOOT } from "./gives"
+import { FOUND, GOES_WITH, LOOT } from "./gives"
 import type { Danger, LootId, TownMap } from "./place"
 import type { Night } from "./state"
 
@@ -32,7 +32,7 @@ export const drawLies = (
       const many = MANY[worth][chance(seed, `${id} many`, 0, 4)]
       const drawn = Array.from({ length: many }, (_, i) =>
         drawLoot(seed, id, i, worth),
-      )
+      ).flatMap((each) => [each, GOES_WITH[each] ?? []].flat())
       // What one has come for isn't the first that one sees.
       const all = always && !had.includes(always) ? [...drawn, always] : drawn
       return all.length > 0 ? [[id, all]] : []

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { NO_KIT, withKit } from "@/src/sim/raid/kit"
+import { NO_KIT, withKit } from "./having"
 import { mindAt } from "@/src/sim/raid/minds"
 import type { Mind } from "@/src/sim/raid/state"
 import { stepRaid } from "@/src/sim/raid/step"
