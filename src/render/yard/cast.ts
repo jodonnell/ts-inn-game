@@ -9,6 +9,7 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
+import type { Mind } from "@/src/sim/raid/state"
 import type { Fighter, Foe, FoeKind } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { TURN } from "@/src/sim/yard/geometry"
@@ -126,6 +127,62 @@ type Actor = {
 export type Seen = Readonly<{ x: number; y: number; z: number }>
 
 const NONE = new Matrix4().makeScale(0, 0, 0)
+
+/** How somebody holds themselves out there, by what they know of anybody: see raid/minds.ts. */
+const atEase = (
+  { mood, there }: Mind,
+  stance: Stance,
+  now: number,
+  sway: number,
+): Partial<Stance> => {
+  const both = (arm: Arm) => ({ left: arm, right: arm })
+  const { body, face } = stance
+  if (mood === "dozes") {
+    // Asleep on their feet: the chin sinks, and comes up again with a start.
+    const sinks = 0.5 + 0.5 * Math.sin(now * 0.11 + sway * 0.2)
+    return {
+      arms: both(HANGS),
+      body: { ...body, lean: 0.14 + 0.1 * sinks, roll: sway * 0.05 },
+      head: { turn: 0, nod: 0.35 + 0.3 * sinks, tilt: 0.16 },
+      face: { ...face, eyes: 0.08, worry: 0, open: 0.25 * sinks, smile: -0.2 },
+    }
+  }
+  if (mood === "wanders")
+    return {
+      arms: both(HANGS),
+      body: { ...body, roll: body.roll * 0.7, lean: 0.08 },
+      face: { ...face, eyes: 0.5, worry: 0.1, open: 0.15 },
+    }
+  if (mood === "listens")
+    return {
+      // A hand at the ear
+      arms: {
+        left: HANGS,
+        right: { forward: 2.2, out: 0.35, reach: 0.62, elbow: 0.9 },
+      },
+      body: { ...body, lean: 0.02, roll: 0.06, rise: 0.02 },
+      head: { turn: 0.25, nod: -0.12, tilt: 0.28 },
+      face: { ...face, eyes: 1.2, worry: 0.2, brows: 1, open: 0.2, smile: 0 },
+    }
+  if (mood === "chases") return {}
+  const isEager = mood === "seeks"
+  // The hand over the eyes, and the head goes from one side to the other.
+  const looks = there === undefined ? 0.25 : 0.7
+  return {
+    arms: {
+      left: { forward: 2.35, out: -0.25, reach: 0.68, elbow: 0.8 },
+      right: HANGS,
+    },
+    body: { ...body, lean: isEager ? 0.3 : 0.18, roll: body.roll * 0.5 },
+    head: { turn: Math.sin(now * 0.22) * looks, nod: 0, tilt: 0 },
+    face: {
+      ...face,
+      eyes: isEager ? 1.3 : 1.05,
+      worry: isEager ? -0.8 : 0.2,
+      open: 0.2,
+    },
+  }
+}
 
 export const createCast = (
   { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
@@ -521,6 +578,7 @@ export const createCast = (
         smile: -0.5,
       }
       if (!isSpitter) suitcaseAt = drags()
+      if (foe.mind) Object.assign(stance, atEase(foe.mind, stance, now, sway))
     }
     const hasBags = shown > 0.5
     if (suitcaseAt && hasBags) giveBag("suitcase", suitcaseAt)
