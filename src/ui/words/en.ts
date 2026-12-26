@@ -46,11 +46,7 @@ export const en: Language = {
       "I'll keep walking",
       "and hope somewhere else has space.",
     ],
-    assigned: [
-      "Thank you for the key.",
-      "I'll pay when I check out.",
-      "I can finally get some rest.",
-    ],
+    assigned: ["Thank you for the key.", "I can finally get some rest."],
     reassigned: [
       "Thank you for the other room.",
       "Here is the old key for the rack.",
@@ -112,11 +108,7 @@ export const en: Language = {
     writesItDown: ["I'm not saying anything.", "I'm writing it down."],
     notOneCobweb: ["Not one cobweb.", "I looked."],
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
-    assignedToday: [
-      "Thank you for the key.",
-      "I'll pay when I check out.",
-      "I'll go and have a look.",
-    ],
+    assignedToday: ["Thank you for the key.", "I'll go and have a look."],
     reassignedToday: [
       "Thank you for the other room.",
       "Here is the old key for the rack.",

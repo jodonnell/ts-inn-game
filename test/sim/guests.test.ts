@@ -328,7 +328,7 @@ describe("a guest inspecting their room", () => {
   })
 
   it("isn't stopped by someone talking to them, though they then wait", () => {
-    const talk = { guest: "gus", line: "assigned", since: 0 } as const
+    const talk = { guest: "gus", line: "reassigned", since: 0 } as const
     const players = [{ id: "ann", place: two.guestDestination, talk }]
     const later = after(90, gameOf([looking], { players }))
     expect(later.guests[0]).toStrictEqual({
