@@ -1114,8 +1114,11 @@ const guestInBed = () => {
   ])
 }
 
+/** Of the players alone. */
+export const makeManagers = () => [firstManager(), secondManager()]
+
 export const makePeopleShapes = (): PeopleShapes => ({
-  managers: [firstManager(), secondManager()],
+  managers: makeManagers(),
   maid: sally(),
   visitor: visitor(),
   handyman: lyle(),
