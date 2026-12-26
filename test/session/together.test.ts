@@ -5,6 +5,7 @@ import type { InputSource } from "@/src/session/controls"
 import { createHostGame, followHost } from "@/src/session/together"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
+import { moneyOf } from "@/src/sim/money"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { fakeFrames } from "./fakeFrames"
@@ -51,6 +52,19 @@ it("lets in one after another to play as player 2", () => {
   second.take({ kind: "input", number: 1, input: NO_INPUT })
   frames.pass(STEP_MS)
   expect(second.sent.at(-1)!.used.input).toBe(1)
+  game.stop()
+})
+
+it("has player 2 cheat for both, once, also with steps that come late", () => {
+  const { game, admit } = host()
+  const { take, sent } = admit()
+  game.start()
+  const input = { ...NO_INPUT, cheats: true }
+  take({ kind: "input", number: 1, input })
+  for (let i = 0; i < 4; i += 1) frames.pass(STEP_MS)
+  const { cheatGives } = CONFIG
+  expect(moneyOf(game.getFrame().current)).toBe(cheatGives)
+  expect(moneyOf(sent.at(-1)!.state)).toBe(cheatGives)
   game.stop()
 })
 

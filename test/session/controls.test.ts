@@ -120,6 +120,31 @@ describe("the controls", () => {
     expect(controls.isFastForward?.()).toBe(false)
   })
 
+  it("cheats once for each press, one in each step, and runs on", () => {
+    const runs = { ...NO_INPUT, moveX: 1, moveY: -1, runs: true }
+    keyboard.press("run", "right", "cheat", "cheat")
+    expect(controls.takeInput(null)).toEqual({ ...runs, cheats: true })
+    expect(controls.takeInput(null)).toEqual({ ...runs, cheats: true })
+    expect(controls.takeInput(null)).toEqual(runs)
+  })
+
+  it("cheats while something is asked, also as the screen is clicked", () => {
+    const asked = told("needsRoom")
+    controls.takeInput(asked)
+    keyboard.press("cheat")
+    controls.confirm()
+    const { cheats, choice } = controls.takeInput(asked)
+    expect([cheats, choice]).toEqual([true, asked.choices[0]])
+    expect(controls.takeInput(asked).cheats).toBeUndefined()
+  })
+
+  it("forgets a cheat that was pressed before all was let go", () => {
+    keyboard.press("cheat", "cheat")
+    controls.takeInput(null)
+    controls.release()
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
+  })
+
   it("combines what is down on every device", () => {
     keyboard.press("up")
     gamepad.press("right")
