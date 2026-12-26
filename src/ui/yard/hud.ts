@@ -3,6 +3,7 @@ import { chance } from "@/src/sim/yard/chance"
 import { YARD } from "@/src/sim/yard/numbers"
 import { farBetween } from "@/src/sim/yard/geometry"
 import type { Point } from "@/src/sim/world"
+import { isUnaware } from "@/src/sim/raid/moods"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
 import { LINES, type LineKind } from "./yardWords"
@@ -55,7 +56,7 @@ export const yardHudOf = (
   )?.[1]
   const isOver = phase.kind === "lost" || phase.kind === "won"
   const last = Object.values(yard.foes).find(
-    (foe) => foe.kind === "last" && isNear(yard, foe, id),
+    (foe) => foe.kind === "last" && !isUnaware(foe) && isNear(yard, foe, id),
   )
   const most =
     YARD.foes.last.left * (yard.many > 1 ? percent(YARD.waves.forTwo) : 1)

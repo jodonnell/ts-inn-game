@@ -1,8 +1,8 @@
 import type { Point } from "../world"
 import type { Arena } from "./arena"
-import { TURN, turned, wayOf, wayTo } from "./geometry"
+import { RAID } from "../raid/numbers"
+import { farBetween, meets, TURN, turned, wayOf, wayTo } from "./geometry"
 import { YARD } from "./numbers"
-import { isClear } from "./paths"
 import type { Yard } from "./state"
 
 /** How far off an aim may be to be helped, */
@@ -26,8 +26,10 @@ export const helpedAim = (
     const off = turned(aim, wayTo(from, foe))
     if (Math.abs(off) > WIDEST || (best && Math.abs(off) >= Math.abs(best)))
       continue
-    if (Math.hypot(foe.x - from.x, foe.y - from.y) > YARD.pistol.range) continue
-    if (isClear(arena, from, foe, 0)) best = off
+    // Where one doesn't see everybody, it would tell of who is out of sight.
+    const most = foe.mind ? RAID.sight.far : YARD.pistol.range
+    if (farBetween(foe, from) > most) continue
+    if (meets(from, foe, arena.stops ?? arena.things) === null) best = off
   }
   return best === null ? aim : wayOf(aim + Math.round((best * HELP) / 100))
 }

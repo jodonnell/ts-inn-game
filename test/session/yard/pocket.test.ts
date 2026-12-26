@@ -108,7 +108,10 @@ describe("while one looks into something", () => {
     const input = press(A)
     expect(input.choice).toBe("take 2")
     expect(input.fight).not.toHaveProperty("rolls")
-    expect(press(Y).choice).toBe("all")
+    const all = press(Y)
+    expect(all.choice).toBe("all")
+    // Elsewhere it changes weapons.
+    expect(all.fight).not.toHaveProperty("swaps")
     press(UP)
     expect(press(LEFT)).toMatchObject({ moveX: 0, moveY: 0 })
     expect(press(B).choice).toBe("leave")

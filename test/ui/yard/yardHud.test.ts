@@ -3,6 +3,7 @@ import { YARD } from "@/src/sim/yard/numbers"
 import type { Yard } from "@/src/sim/yard/state"
 import { MOST_SAYING, sayingIn, yardHudOf } from "@/src/ui/yard/hud"
 import { LINES } from "@/src/ui/yard/yardWords"
+import { mindAt } from "@/src/sim/raid/minds"
 import { quietYard, runner, spitter, withFighter } from "../../sim/yard/play"
 
 const { hearts } = YARD.fighter
@@ -136,6 +137,18 @@ describe("in the street, which is long", () => {
       yardHudOf(street({ foes: lastAt(x) }), 1, "ann")?.last
     expect(at(x + FAR)).toBeNull()
     expect(at(x + 3200)).not.toBeNull()
+  })
+
+  it("doesn't tell of the last guest before they know of anybody", () => {
+    const { last } = lastAt(x + 3200)
+    const mind = mindAt({ x, y, wanders: 0 }, 0)
+    const seen = (more: Partial<typeof mind>) =>
+      yardHudOf(
+        street({ foes: { last: { ...last, mind: { ...mind, ...more } } } }),
+        ...([1, "ann"] as const),
+      )?.last
+    expect(seen({})).toBeNull()
+    expect(seen({ mood: "chases" })).not.toBeNull()
   })
 
   it("has only those near say anything", () => {

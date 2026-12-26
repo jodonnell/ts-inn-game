@@ -134,8 +134,9 @@ export const createFightControls = (
       const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
       const taken = pocket.take()
       if (taken) {
-        // A is for what the mark is on, and B leaves it.
-        for (const each of ["act", "reload"] as const) pressed.delete(each)
+        // A is for what the mark is on, Y for all of it, and B leaves it.
+        for (const each of ["act", "reload", "swap"] as const)
+          pressed.delete(each)
         if (taken.choice === "leave") pressed.delete("roll")
       }
       const rolls = pressed.has("roll") || (pressed.has("act") && !helps)

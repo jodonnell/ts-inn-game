@@ -1,6 +1,7 @@
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { actOf, type Act } from "@/src/sim/town/acts"
+import { isArm } from "@/src/sim/town/arming"
 import { bagBeside } from "@/src/sim/town/bags"
 import { TOWN_CONFIG } from "@/src/sim/town/config"
 import { canFree } from "@/src/sim/town/baker"
@@ -233,11 +234,11 @@ export const homeHudOf = (
       isOwn: bag.owner === id,
       place: placeNameOf(map, bag),
     })),
-    stock: LOOT.flatMap((each) =>
-      town.stock[each] > 0 && each !== "trophy"
-        ? [[each, town.stock[each]] as const]
-        : [],
-    ),
+    stock: LOOT.flatMap((each) => {
+      const isOwn = isArm(each) && town.kept[id]?.arms.includes(each)
+      const many = town.stock[each] + (isOwn ? 1 : 0)
+      return many > 0 && each !== "trophy" ? [[each, many] as const] : []
+    }),
     door: isOpen ? "open" : "closed",
     waits:
       town.waits === undefined || state.players.length < 2
