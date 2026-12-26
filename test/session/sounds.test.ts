@@ -1,3 +1,4 @@
+import { BOX, lyingOnDesk } from "@/src/sim/boxOnDesk"
 import { CLUCKS_EVERY } from "@/src/session/sounds/hen"
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
@@ -1924,6 +1925,22 @@ describe("the switch of the sign out front", () => {
     const states = [on, off, at(2, off), at(3, on)]
     expect(heardBy("ann", states)).toEqual([[], ["latch"], [], ["latch"]])
     expect(heardBy("bob", states).flat()).toEqual([])
+  })
+})
+
+describe("the box on the desk", () => {
+  const players = [{ id: "ann", place: BEHIND_DESK }]
+  const up = lyingOnDesk(innWorld, CONFIG)
+  const down = { ...up, y: up.y + 3 * CONFIG.unitsPerTile }
+  const withBoxAt = (step: number, thing: GameState["keepsakes"][string]) =>
+    at(step, { ...newGame, players, guests: [], keepsakes: { [BOX]: thing } })
+
+  it("thuds as it falls off, but not as it is put down", () => {
+    const falls = [withBoxAt(1, up), withBoxAt(2, down), withBoxAt(3, down)]
+    expect(heardBy("ann", falls)).toEqual([[], ["clunk"], []])
+    const inHand = withBoxAt(2, { kind: "carried", by: "ann" })
+    const isPutDown = [withBoxAt(1, up), inHand, withBoxAt(3, down)]
+    expect(heardBy("ann", isPutDown).flat()).not.toContain("clunk")
   })
 })
 

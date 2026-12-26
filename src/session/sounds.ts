@@ -27,6 +27,7 @@ import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung, stuckRingOf } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBedEars } from "./sounds/bed"
+import { createBoxEars } from "./sounds/box"
 import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
@@ -62,7 +63,7 @@ export type Sound =
   | "cluck"
   | "cackle"
   | "splat"
-  /** A thump of the washer that walks. */
+  /** A thump of the washer that walks, or of a box that falls. */
   | "clunk"
   | "birds"
   | "voice"
@@ -185,6 +186,7 @@ export const createEars = ({
   })
 
   const hearNumbers = createNumberEars({ listener, play, config })
+  const hearBox = createBoxEars({ world, listener, play, config })
   const hearSign = createSignEars({ world, listener, play })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
@@ -417,6 +419,7 @@ export const createEars = ({
     hearBed(last, state)
     hearDrain(last, state)
     hearNumbers(last, state)
+    hearBox(last, state)
     hearSign(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearGeyser(last, state)
