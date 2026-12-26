@@ -123,7 +123,7 @@ const dayWith = (
 ): Worth => {
   const begun = morningWith(seed, orders, isChefIn, menu)
   const bot = new Bot(PLAYERS[kind], seed * 31, CONFIG)
-  const { state, meals } = playDay(begun, bot, seed, CONFIG)
+  const { state, meals } = playDay(begun, [bot], seed, CONFIG)
   const sum = (of: (guest: Guest) => number) =>
     state.guests
       .filter(({ id }) => id.startsWith("sleeper-"))

@@ -11,11 +11,13 @@ import {
   eveningsShort,
   moneyOf,
   mortgageOf,
+  mortgageOn,
   payEvening,
   wagesOf,
 } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
 import type { GameState } from "@/src/sim/state"
+import { innWorld } from "@/src/sim/rooms"
 import { quietInn as inn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight } from "./saturday"
@@ -362,5 +364,29 @@ describe("what a guest pays for their stars", () => {
           const amount = amountFor(nights * price, stars, CONFIG)
           expect(Number.isInteger(amount)).toBe(true)
         }
+  })
+})
+
+describe("an inn that grows", () => {
+  const { roomPrices, wing, stars } = CONFIG
+  const byPart = Object.entries(innWorld.wings!).map(([, { guestRooms }]) =>
+    guestRooms.reduce((all, room) => all + roomPrices[room], 0),
+  )
+  const oneNight = Object.values(roomPrices).reduce((all, each) => all + each)
+
+  it("has a wing pay for itself with one full night, even with two stars", () => {
+    for (const price of byPart)
+      expect(amountFor(price, stars.least + 1, CONFIG)).toBeGreaterThan(
+        wing.price,
+      )
+  })
+
+  it("has each new part bring more than the one before it", () => {
+    for (const [i, price] of byPart.entries())
+      if (i > 0) expect(price).toBeGreaterThan(byPart[i - 1])
+  })
+
+  it("isn't outgrown by its mortgage in four weeks", () => {
+    expect(mortgageOn(4 * 7 - 1, CONFIG)).toBeLessThan(oneNight / 3)
   })
 })

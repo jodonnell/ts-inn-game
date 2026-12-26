@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { MESSAGES } from "@/src/sim/messages"
 
@@ -39,8 +40,10 @@ describe("the dialogue", () => {
     }
   })
 
-  it("has a guest who may choose take the master bedroom, the dearest", () => {
-    const prices = Object.entries(CONFIG.roomPrices)
+  it("has a guest who may choose take the master bedroom, the dearest at first", () => {
+    const prices = Object.keys(innWorld.guestRooms).map(
+      (room) => [room, CONFIG.roomPrices[room]] as const,
+    )
     const [[dearest]] = prices.toSorted(([, one], [, other]) => other - one)
     expect(DIALOGUE.choosesMaster.chooses).toBe(dearest)
   })

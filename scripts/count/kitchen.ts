@@ -91,12 +91,12 @@ export const playKitchen = (
   const days: KitchenDay[] = []
   for (let i = 0; i < DAYS; i += 1) {
     const bot = new Bot(habits, seed * 31 + i, CONFIG)
-    const day = playDay(state, bot, seed, CONFIG)
+    const day = playDay(state, [bot], seed, CONFIG)
     const today = FROM + i
     const { guests } = day.state
     if (i > 0)
       days.push({
-        ...{ meals: day.meals, food: day.food, gaveUp: day.gaveUp },
+        ...{ meals: day.meals, food: day.food, gaveUp: day.tally.gaveUp },
         taken: sumOf(paidOn(day.state, today, CONFIG)),
         stars:
           guests.reduce((sum, each) => sum + starsOf(each, CONFIG), 0) /

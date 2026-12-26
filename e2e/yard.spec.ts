@@ -28,16 +28,18 @@ test("one walks, shoots and rolls in the yard, by the keys and the mouse", async
   expect((await fighterOf(page)).y).toBeGreaterThan(y)
 
   // The right button rolls, and opens no menu of the browser.
-  const asked = page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        window.addEventListener("contextmenu", (event) =>
-          resolve(event.defaultPrevented),
-        )
-      }),
-  )
+  // Listened for before the click, which may otherwise come first
+  const asked = await page.evaluateHandle(() => {
+    const heard: { prevented?: boolean } = {}
+    window.addEventListener("contextmenu", (event) => {
+      heard.prevented = event.defaultPrevented
+    })
+    return heard
+  })
   await page.mouse.click(700, 200, { button: "right" })
-  expect(await asked).toBe(true)
+  await expect
+    .poll(() => asked.evaluate(({ prevented }) => prevented))
+    .toBe(true)
   await expect
     .poll(async () => (await fighterOf(page)).rested)
     .toBeGreaterThan(0)

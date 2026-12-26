@@ -489,6 +489,8 @@ export const createYardView = ({
         ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
       })
+      // The shadows of a picture are drawn by the lights of the one before it.
+      drawScene()
       drawScene()
     }
     cast.begin({})
