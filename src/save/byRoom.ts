@@ -36,6 +36,7 @@ import type {
   Snowball,
   Whereabouts,
 } from "@/src/sim/state"
+import type { Stories } from "@/src/sim/stories/memory"
 import { firstLaundry } from "@/src/sim/state"
 import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
@@ -226,6 +227,26 @@ const troublesOfLetters = (data: unknown) => {
       return { id: idOf(letter), at }
     }),
     seen: [...String(seen)].map(idOf),
+  }
+}
+
+/** The stories, with each beat in a row, as they stay for good. */
+const storiesToRows = ({ beats, ...rest }: Stories) => ({
+  ...rest,
+  beats: beats.map(({ beat, day, did, over }) => [
+    ...[beat, day, over ? 1 : 0],
+    ...did,
+  ]),
+})
+
+const storiesOfRows = (data: unknown) => {
+  const { beats, ...rest } = asRecord(data)
+  return {
+    ...rest,
+    beats: asList(beats).map((row) => {
+      const [beat, day, over, ...did] = asList(row)
+      return { beat, day, did, ...(over === 1 && { over: true }) }
+    }),
   }
 }
 
@@ -1118,6 +1139,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
         spare: byRoom(world, state.brokenBed.spare),
       }
     : undefined,
+  ...(state.stories && { stories: storiesToRows(state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -1561,6 +1583,9 @@ export const placedInInn =
       }),
       ...(state.toddler !== undefined && {
         toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
+      }),
+      ...(state.stories !== undefined && {
+        stories: storiesOfRows(state.stories),
       }),
       brokenBed: brokenBedInInn(world, state.brokenBed),
       shoe: state.shoe ?? null,

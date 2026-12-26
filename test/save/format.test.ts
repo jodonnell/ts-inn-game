@@ -268,8 +268,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
           ]
         }),
     ),
-    // No guest of theirs has a dog.
-  } satisfies Record<Exclude<keyof typeof there, "dog">, unknown>)
+    // No guest of theirs has a dog, and no story has begun.
+  } satisfies Record<Exclude<keyof typeof there, "dog" | "stories">, unknown>)
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {
@@ -1051,7 +1051,7 @@ it.each([
   // The last with a mouse of its own, and not a list of what later days bring
   94,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(95)
+  expect(SAVE_VERSION).toBe(96)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

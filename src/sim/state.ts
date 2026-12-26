@@ -24,6 +24,7 @@ import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Mark } from "./oldKeys"
 import type { Reason } from "./stays"
+import type { Stories } from "./stories/memory"
 import type { Place, Rect } from "./world"
 
 export { type GameOptions, firstLaundry, createGame } from "./createGame"
@@ -1668,4 +1669,6 @@ export type GameState = Readonly<{
   }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number
+  /** What has come of the stories of many days. It is missing until one begins. */
+  stories?: Stories
 }>

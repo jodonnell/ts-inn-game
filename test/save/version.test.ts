@@ -2381,7 +2381,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 95,
+    version: 96,
     events: [
       ...["mouse", "goose-returns", "hen", "bees", "raccoon", "mouse-rubbish"],
       ...["trevor", "coffee-envy", "edgar", "hiccups", "alarms", "stuck-bell"],

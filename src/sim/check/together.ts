@@ -918,6 +918,12 @@ const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   troubles.due.some(({ id }) => id === "roof-leaks") ||
   Object.keys(leaks).length + Object.keys(buckets).length === 0
 
+/** No beat of a story has come before its day. */
+const areStoriesRight: Rule = (_, state, config) =>
+  (state.stories?.beats ?? []).every(
+    ({ day }) => day <= dayOf(timeOf(state, config), config),
+  )
+
 const RULES: readonly Rule[] = [
   ...[
     areEventsInTime,
@@ -942,7 +948,7 @@ const RULES: readonly Rule[] = [
   ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
   ...[isCatRight, isKitchenRight, areOrdersRight, areTraysRight],
   ...[isValuerRight, isDogRight, isWeddingRight],
-  ...[isRingRight, areLeaksRight, isSeanceRight],
+  ...[isRingRight, areLeaksRight, isSeanceRight, areStoriesRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */
