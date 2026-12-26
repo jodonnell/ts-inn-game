@@ -1625,6 +1625,7 @@ export const es: Language = {
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
   inspecting: {
     title: "Inspección de sanidad.",
+    bank: "El director del banco.",
     next: "Ahora: {{place}}.",
     nextRoom: "Ahora: habitación {{room}}.",
     leaving: "Ya termina.",

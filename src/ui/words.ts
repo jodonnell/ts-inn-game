@@ -261,7 +261,7 @@ export const createWords = (locale: Locale) => {
                 place: i18n.t(`inspecting.${next.place}`),
               })
       const found = foundIn(list.found) || i18n.t("inspecting.nothing")
-      return `${i18n.t("inspecting.title")} ${where} ${found}`
+      return `${i18n.t(list.isFromBank ? "inspecting.bank" : "inspecting.title")} ${where} ${found}`
     },
     inspected: ({ found, fine }: Inspected) =>
       i18n.t(fine > 0 ? "inspectionFailed" : "inspectionPassed", {

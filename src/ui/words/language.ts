@@ -191,6 +191,8 @@ export type Inspecting = Readonly<{
   next:
     Readonly<{ room: string }> | Readonly<{ place: "lobby" | "closet" }> | null
   found: Inspection["found"]
+  /** It is the director of the bank who looks: see stories/bank.ts. */
+  isFromBank?: true
 }>
 /** What came of it. */
 export type Inspected = Pick<Inspection, "found" | "fine">
@@ -493,7 +495,14 @@ export type Language = Readonly<{
   stormGotInto: string
   /** The list of the health inspector, with nothing on it yet and with something. */
   inspecting: Texts<
-    "title" | "nothing" | "next" | "nextRoom" | "leaving" | "lobby" | "closet"
+    | "title"
+    | "bank"
+    | "nothing"
+    | "next"
+    | "nextRoom"
+    | "leaving"
+    | "lobby"
+    | "closet"
   >
   /** One of each thing on it, and more. */
   finding: Texts<Finding>

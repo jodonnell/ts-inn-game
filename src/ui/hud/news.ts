@@ -132,7 +132,10 @@ export const inspectingFor = (
         : ({
             place: room === roomAt(world, world.desk) ? "lobby" : "closet",
           } as const)
-  return { next, found: foundBy(inspector) }
+  return {
+    ...{ next, found: foundBy(inspector) },
+    ...(inspector.isFromBank && { isFromBank: true }),
+  }
 }
 
 const isNews = (

@@ -54,6 +54,19 @@ describe("the health inspector on screen", () => {
     expect(hudIn(start({ inspector: null })).inspecting).toBeNull()
   })
 
+  it("has the same of who looks at the inn for the bank, by another name", () => {
+    const { inspector } = start()
+    const bank = { ...inspector!, isFromBank: true } as const
+    const theirs = hudIn(start({ inspector: bank })).inspecting!
+    expect(theirs).toMatchObject({ found: {}, isFromBank: true })
+    for (const locale of LOCALES) {
+      const { inspecting } = createWords(locale)
+      const [his, usual] = [theirs, { ...theirs, isFromBank: undefined }]
+      expect(inspecting(his)).not.toBe(inspecting(usual))
+      expect(inspecting(his)).toMatch(/bank|banco/)
+    }
+  })
+
   it("is followed by the news of what came of it, for a while", () => {
     const came = { day: 0, at: 500, found: { mud: 2 }, fine: 20 }
     const over = { inspector: null, inspections: [came] }

@@ -1570,6 +1570,7 @@ export const en: Language = {
   checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
   inspecting: {
     title: "Health inspector.",
+    bank: "The director of the bank.",
     next: "Next: {{place}}.",
     nextRoom: "Next: Room {{room}}.",
     leaving: "Nearly done.",
