@@ -1608,6 +1608,17 @@
   font-size: calc(var(--u) * 32);
 }
 
+/*
+ * With its label only for screen readers there is room to read it in a small window, beside
+ * the coins.
+ */
+.takings .in-all[data-is-plain="true"] {
+  margin-left: calc(var(--u) * 130);
+  padding-bottom: calc(var(--u) * 16);
+  line-height: 1;
+  font-size: calc(var(--u) * 46);
+}
+
 .paper {
   position: absolute;
   top: calc(var(--u) * 520);
@@ -1904,6 +1915,10 @@
   line-height: 1.02;
   text-wrap: balance;
   white-space: normal;
+}
+
+.item > .about[data-is-missing="true"] {
+  color: #7d2430;
 }
 
 .item > .price {

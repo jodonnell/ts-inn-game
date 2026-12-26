@@ -619,7 +619,7 @@ describe("the shop over the game", () => {
       expect(document.querySelector(".item")!.contains(sale())).toBe(true)
       expect(sale()!.textContent).toBe(`+$${pays}`)
       expect(sale()!.closest(".item")!.textContent).toContain(
-        `${3 * woodFor1} wood and 4 metal, which no repair needs.`,
+        `${3 * woodFor1} wood and 4 metal to spare.`,
       )
       fireEvent.click(sale()!)
       expect(await show(dug(some))).toBe("sellJunk")
@@ -654,7 +654,7 @@ describe("the shop over the game", () => {
       open("Para la posada")
       expect(dialog().textContent).toContain("Vender madera y metal")
       expect(dialog().textContent).toContain(
-        `${3 * woodFor1} de madera y 4 de metal que ninguna reparación necesita.`,
+        `Sobran ${3 * woodFor1} de madera y 4 de metal.`,
       )
     })
   })
@@ -695,7 +695,7 @@ describe("the shop over the game", () => {
       open("Repairs")
       expect(dialog().textContent).toContain("Repair Room 4")
       expect(dialog().textContent).toContain(
-        `Takes ${needs.wood} wood and ${needs.metal} metal. Opens tomorrow, filthy.`,
+        `For ${needs.wood} wood and ${needs.metal} metal. Opens tomorrow.`,
       )
       expect(repair().textContent).toBe(`$${cheap}`)
       fireEvent.click(repair())
@@ -743,6 +743,19 @@ describe("the shop over the game", () => {
       },
     )
 
+    it("says so where there is room for it, if it isn't only money", async () => {
+      const { show } = await mount(lacking(cheap, 3, 1))
+      open("Repairs")
+      const [about, price] = [".about", ".price"].map(
+        (part) => () => document.querySelector(`.item ${part}`)!.textContent,
+      )
+      expect(about()).toBe("You need 3 wood and 1 metal more.")
+      expect(price()).toBe(`$${cheap}`)
+      await show(lacking(cheap - 5, 0, 0))
+      expect(about()).toContain("Opens tomorrow.")
+      expect(price()).toBe(`$${cheap}You need $5 more.`)
+    })
+
     it("says nothing of wood and metal for a room that takes none", () => {
       const [boarded] = GROWN.wings![WING].boardedUp
       const state = { ...game(1000), closedRooms: [boarded] }
@@ -773,7 +786,7 @@ describe("the shop over the game", () => {
       open("Reparaciones")
       expect(dialog().textContent).toContain("Reparar la habitación 4")
       expect(dialog().textContent).toContain(
-        `Lleva ${needs.wood} de madera y ${needs.metal} de metal. Abre mañana, sucia.`,
+        `${needs.wood} de madera y ${needs.metal} de metal. Abre mañana.`,
       )
       cleanup()
       await mount(lacking(cheap - 5, 3, 1), "es")

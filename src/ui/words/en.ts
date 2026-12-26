@@ -1430,8 +1430,8 @@ export const en: Language = {
     "Up new stairs. {{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
-  aboutRepairWith: "Takes {{stock}}. Opens tomorrow, filthy.",
-  aboutSale: "{{stock}}, which no repair needs.",
+  aboutRepairWith: "For {{stock}}. Opens tomorrow.",
+  aboutSale: "{{stock}} to spare.",
   stock: { wood: "{{amount}} wood", metal: "{{amount}} metal" },
   missing: "You need {{amount}} more.",
   reason: {

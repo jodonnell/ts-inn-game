@@ -1,6 +1,7 @@
 import { writeSave } from "@/src/save/format"
 import { quietInn as innWorld } from "../test/quietInn"
 import { CONFIG } from "@/src/sim/config"
+import { junkOf } from "@/src/sim/junk"
 import { amountFor } from "@/src/sim/money"
 import { createGame, type GameState } from "@/src/sim/state"
 import { createWords } from "@/src/ui/words"
@@ -116,6 +117,16 @@ const FULLEST_SHOP: GameState = {
     stormHit: { "room-4": 0, "room-5": 0 },
   },
   spent: { ...SAVED.spent, mortgage: TAKEN },
+}
+
+/** The same with all wood and no metal, so that some of it can be sold. */
+const WITH_WOOD: GameState = {
+  ...FULLEST_SHOP,
+  junk: Object.fromEntries(
+    [...junkOf(innWorld).values()]
+      .filter(({ kind }) => CONFIG.cellar.junk[kind].metal === 0)
+      .map(({ id }) => [id, "gone"]),
+  ),
 }
 
 /** It is all in the window, and its paper doesn't scroll, as the keys can't do that. */
@@ -271,6 +282,10 @@ for (const [width, height] of [
       ...["Lyle, manitas", "Reparar la habitación 4"],
     ])
       expect(all).toContain(each)
+    await openSaved(page, "&locale=es", WITH_WOOD)
+    await canClose(page)
+    const withWood = await onEachPage(page, expectAllInView)
+    expect(withWood).toContain("Vender madera y metal")
     // What is missing takes more room in English.
     await openSaved(page, "&locale=en", FULLEST_SHOP)
     await canClose(page)

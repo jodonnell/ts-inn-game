@@ -1482,8 +1482,8 @@ export const es: Language = {
     "Con escalera. {{rooms}} habitaciones, {{boarded}} tapiadas. Tarda {{days}} días.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
-  aboutRepairWith: "Lleva {{stock}}. Abre mañana, sucia.",
-  aboutSale: "{{stock}} que ninguna reparación necesita.",
+  aboutRepairWith: "{{stock}}. Abre mañana.",
+  aboutSale: "Sobran {{stock}}.",
   stock: { wood: "{{amount}} de madera", metal: "{{amount}} de metal" },
   missing: "Te faltan {{amount}}.",
   reason: {

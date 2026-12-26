@@ -103,6 +103,10 @@ type ItemProps = Readonly<{
 const Item = ({ item, isMarked, words, controls }: ItemProps) => {
   const { id, missing, canBuy } = item
   const { name, about } = textsOf(item, words)
+  const isShort = Object.values(missing).some((amount) => amount > 0)
+  // There is only room under the price for money.
+  const lacksStock = missing.wood + missing.metal > 0
+  const told = lacksStock ? words.missing(missing) : about
   const button = useRef<HTMLButtonElement>(null)
   // The one with the focus is always the marked one.
   useLayoutEffect(() => {
@@ -117,9 +121,10 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
       </dt>
       <dd
         className="about"
-        style={{ fontSize: units(sizeFor(about, 47, TWO_LINES, 0.43)) }}
+        data-is-missing={lacksStock}
+        style={{ fontSize: units(sizeFor(told, 47, TWO_LINES, 0.43)) }}
       >
-        {about}
+        {told}
       </dd>
       <dd className="price">
         <button
@@ -135,7 +140,7 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
         >
           {label}
         </button>
-        {Object.values(missing).some((amount) => amount > 0) && (
+        {isShort && !lacksStock && (
           <span className="missing">{words.missing(missing)}</span>
         )}
       </dd>
@@ -265,7 +270,10 @@ export const Shop = ({
         amount={words.money(money)}
         under={
           stock
-            ? { label: words.shop("stock"), amount: words.stock(stock) }
+            ? {
+                ...{ label: words.shop("stock"), amount: words.stock(stock) },
+                isPlain: true,
+              }
             : undefined
         }
       />
