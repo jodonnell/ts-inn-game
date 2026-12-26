@@ -281,7 +281,11 @@ describe("closing each door of the inn", () => {
     // is only for guests and the phone.
     const isMostlyCounter =
       counter?.room === room && door.to.room === "manager-room"
-    expect(now).toBeGreaterThan(isMostlyCounter ? before : 1.25 * before)
+    // And E is for the junk that is in reach on the floor down in the cellar.
+    const isMostlyJunk = room === innWorld.cellar
+    expect(now).toBeGreaterThan(
+      isMostlyCounter || isMostlyJunk ? before : 1.25 * before,
+    )
   })
 
   it("is nothing for who stands behind the counter, as all but guests", () => {

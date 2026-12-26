@@ -23,9 +23,13 @@ it("lists the guest rooms that are open and can be given, in their order", () =>
 it.each(rooms)(
   "closes the bathroom of %s with it, and nothing else",
   (room) => {
-    const closed = Object.keys(world.rooms).filter((each) =>
-      isClosed(world, bought([room]), each),
-    )
+    const shutWith = (closedRooms: readonly string[]) =>
+      Object.keys(world.rooms).filter((each) =>
+        isClosed(world, bought(closedRooms), each),
+      )
+    // The cellar's door is stuck on that day.
+    const before = shutWith([])
+    const closed = shutWith([room]).filter((each) => !before.includes(each))
     const { bathroom } = world.guestRooms[room]
     expect(new Set(closed)).toEqual(new Set([room, bathroom]))
   },

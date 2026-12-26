@@ -19,6 +19,9 @@ const TILED = ["bathroom", "kitchen", "street"]
 const isBoarded = ({ floors }: RoomMap) =>
   floors.some(({ kind }) => !TILED.includes(kind))
 
+/** Nobody cleans down there. */
+const isUpstairs = ([name]: readonly [string, RoomMap]) => name !== world.cellar
+
 /** Whether somebody can stand anywhere in a room to reach this. */
 const canBeReached = (name: string, thing: Parameters<typeof isInReach>[1]) => {
   const room = world.rooms[name]
@@ -43,18 +46,21 @@ it("has an id of its own for each web and board", () => {
 })
 
 describe("the cobwebs of the inn", () => {
-  it.each(indoors)("hang on the walls of %s, in reach", (name, room) => {
-    const { webs = [], floors } = room
-    expect(webs.length).toBeGreaterThan(0)
-    for (const { on, ...web } of webs) {
-      const isOnEdge = floors.some(({ x, y }) =>
-        on.facing === "south" ? on.y === y : on.x === x,
-      )
-      expect(isOnEdge, web.id).toBe(true)
-      expect(canBeReached(name, web), web.id).toBe(true)
-    }
-    expect(webs.filter(({ kind }) => kind === "corner")).toHaveLength(1)
-  })
+  it.each(indoors.filter(isUpstairs))(
+    "hang on the walls of %s, in reach",
+    (name, room) => {
+      const { webs = [], floors } = room
+      expect(webs.length).toBeGreaterThan(0)
+      for (const { on, ...web } of webs) {
+        const isOnEdge = floors.some(({ x, y }) =>
+          on.facing === "south" ? on.y === y : on.x === x,
+        )
+        expect(isOnEdge, web.id).toBe(true)
+        expect(canBeReached(name, web), web.id).toBe(true)
+      }
+      expect(webs.filter(({ kind }) => kind === "corner")).toHaveLength(1)
+    },
+  )
 
   it("are more of them along a longer wall", () => {
     const along = (name: string) =>
@@ -69,27 +75,35 @@ describe("the cobwebs of the inn", () => {
   })
 })
 
+it("has no web or broken board in the cellar", () => {
+  expect(world.rooms[world.cellar!]).not.toHaveProperty("webs")
+  expect(world.rooms[world.cellar!]).not.toHaveProperty("boards")
+})
+
 describe("the broken boards of the inn", () => {
-  it.each(rooms)("are in the open in %s, if it has boards", (name, room) => {
-    const { boards = [], floors, walls, furniture, fixtures, litter } = room
-    if (!isBoarded(room)) return expect(room.boards).toBeUndefined()
-    // Fewer where hardly any floor is free, as between the machines of the closet
-    expect(boards.length).toBeGreaterThanOrEqual(2)
-    const inTheWay = [
-      ...[walls, furniture, fixtures].flat(),
-      ...litter.flatMap((thing) =>
-        (thing.landsAt ?? []).map((at) => ({ ...thing, ...at })),
-      ),
-    ]
-    boards.forEach((board, i) => {
-      const { x, y, width, height } = board
-      expect([x, y, width, height].every(Number.isInteger)).toBe(true)
-      expect(floors.some((floor) => isOverlapping(board, floor))).toBe(true)
-      for (const other of [...inTheWay, ...boards.slice(i + 1)])
-        expect(isOverlapping(board, other), board.id).toBe(false)
-      expect(canBeReached(name, board), board.id).toBe(true)
-    })
-    // Not all in the same way
-    expect(new Set(boards.map(({ kind }) => kind)).size).toBeGreaterThan(1)
-  })
+  it.each(rooms.filter(isUpstairs))(
+    "are in the open in %s, if it has boards",
+    (name, room) => {
+      const { boards = [], floors, walls, furniture, fixtures, litter } = room
+      if (!isBoarded(room)) return expect(room.boards).toBeUndefined()
+      // Fewer where hardly any floor is free, as between the machines of the closet
+      expect(boards.length).toBeGreaterThanOrEqual(2)
+      const inTheWay = [
+        ...[walls, furniture, fixtures].flat(),
+        ...litter.flatMap((thing) =>
+          (thing.landsAt ?? []).map((at) => ({ ...thing, ...at })),
+        ),
+      ]
+      boards.forEach((board, i) => {
+        const { x, y, width, height } = board
+        expect([x, y, width, height].every(Number.isInteger)).toBe(true)
+        expect(floors.some((floor) => isOverlapping(board, floor))).toBe(true)
+        for (const other of [...inTheWay, ...boards.slice(i + 1)])
+          expect(isOverlapping(board, other), board.id).toBe(false)
+        expect(canBeReached(name, board), board.id).toBe(true)
+      })
+      // Not all in the same way
+      expect(new Set(boards.map(({ kind }) => kind)).size).toBeGreaterThan(1)
+    },
+  )
 })
