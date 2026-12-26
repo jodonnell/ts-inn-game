@@ -19,7 +19,7 @@ const saved = {
 test("moves a game to another browser as a file, chosen or dropped", async ({
   openPage,
   openElsewhere,
-}) => {
+}, testInfo) => {
   const here = await openPage()
   await here.evaluate(([key, text]) => localStorage.setItem(key, text), [
     ALONE,
@@ -28,13 +28,22 @@ test("moves a game to another browser as a file, chosen or dropped", async ({
   await here.reload()
   await press(here, "Take your game to another computer")
   const downloading = here.waitForEvent("download")
+  // It takes a moment to make the code: until then keys are for the menu before.
+  await expect(
+    here.getByRole("button", { name: "Copy the code" }),
+  ).toBeFocused()
   // By the keys of the game alone
   await here.keyboard.press("ArrowDown")
+  await expect(
+    here.getByRole("button", { name: "Download as a file" }),
+  ).toBeFocused()
   await here.keyboard.press("e")
   const download = await downloading
   expect(download.suggestedFilename()).toBe("Innsane, Friday, Spring 13.txt")
   await expect(here.getByText(/^Look for the file/)).toBeVisible()
-  const path = await download.path()
+  // The browser may be on another computer, or in Windows: see docs/windows-browser.md.
+  const path = testInfo.outputPath("game.txt")
+  await download.saveAs(path)
 
   const there = await openElsewhere()
   await press(there, BRING)
