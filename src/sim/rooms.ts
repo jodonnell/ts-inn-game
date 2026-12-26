@@ -1113,7 +1113,8 @@ const WINGS: Readonly<Record<string, WingPlan>> = {
       { number: 10, side: "behind", isBoardedUp: true },
     ],
     // On the left wall behind the desk. Whoever faces it has the first on their left.
-    keys: { room: "lobby", first: { x: 0.5, y: 6.6 }, apart: -0.6 },
+    // They are as close as this to have each be the nearest from somewhere along the wall.
+    keys: { room: "lobby", first: { x: 0.5, y: 6.35 }, apart: -0.55 },
   },
 }
 
@@ -1264,6 +1265,9 @@ const withDoorsTo = (
     return { ...now, [room]: joined }
   }, rooms)
 
+/** How wide and high the place of a key on a rack is. */
+const KEY_SIZE = 0.5
+
 /** The guest rooms of a wing, each with its key on the wing's own rack. */
 const guestRoomsOfWing = ({
   hallway,
@@ -1277,12 +1281,23 @@ const guestRoomsOfWing = ({
         ...guestRoom(number),
         hallwayEntrance: { room: hallway, marker: `room-${number}-door` },
         keySlot: {
-          ...box(first.x, first.y + i * apart, 0.5, 0.5),
+          ...box(first.x, first.y + i * apart, KEY_SIZE, KEY_SIZE),
           ...{ room, label: `${number}`, facing: "east" as const },
         },
       },
     ]),
   )
+
+/** Where who stands behind the desk only sees to guests: clear of the keys of wings too. */
+const behindDesk = (wings: readonly WingPlan[]) => {
+  const end = 8
+  const reach = CONFIG.reach / CONFIG.unitsPerTile
+  const left = Math.max(
+    1,
+    ...wings.map(({ keys: { first } }) => first.x + KEY_SIZE + reach),
+  )
+  return box(left, 5, end - left, 2)
+}
 
 /** What rules know of a wing. */
 const wingOf = ({ hallway, cleaner, rooms, joins }: WingPlan): Wing => {
@@ -1365,7 +1380,7 @@ export const innPlanWith = (
     counter: {
       room: "lobby",
       // Not right at the wall, where one reaches for keys and the manager's door
-      behind: box(1, 5, 7, 2),
+      behind: behindDesk(wings.map(([, wing]) => wing)),
       front: box(1, 8, 13, 1),
     },
     // Past the settee, where there is nothing to use, and clear of the front wall, which

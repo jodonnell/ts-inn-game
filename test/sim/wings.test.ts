@@ -7,7 +7,8 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { nextRepair } from "@/src/sim/repairs"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
+import { isStuck } from "@/src/sim/walking"
 import { roomAt } from "@/src/sim/world"
 import { nextWing, worldOf } from "@/src/sim/wings"
 import { frozenTick } from "./frozen"
@@ -120,6 +121,40 @@ describe("a wing that opens", () => {
       expect(bed.done).toBe(!isFilthy)
       const mud = opened.mud.filter(({ id }) => id.endsWith(room))
       expect(mud.length > 0).toBe(isFilthy)
+    }
+  })
+
+  it("has its keys within reach, also with a guest to talk to at the desk", () => {
+    const { lobby } = grown.rooms
+    // Hardly off the wall or the desk
+    const clear = CONFIG.playerHalfSize + CONFIG.unitsPerTile / 20
+    const all = { ...opened, closedRooms: [] }
+    for (const room of wing.guestRooms) {
+      const { keySlot } = grown.guestRooms[room]
+      // As close to the wall as one gets, right before the hook or as near to that as one can
+      const place = {
+        x: lobby.floors[0].x + clear,
+        y: Math.min(
+          Math.max(keySlot.y + keySlot.height / 2, lobby.floors[0].y + clear),
+          lobby.furniture.find(({ kind }) => kind === "desk")!.y - clear,
+        ),
+      }
+      expect(isStuck(place, lobby, CONFIG), room).toBe(false)
+      const ann = { id: "ann", place }
+      const tapWith = (change: Partial<GameState>) =>
+        interactionsOf(
+          grown,
+          { ...all, ...change, players: [ann] },
+          ann,
+          CONFIG,
+        ).tap
+      expect(tapWith({})).toEqual({ kind: "takeKey", room })
+      const guests = createGame(world, { seed: 1, players: ["ann"] }).guests
+      expect(tapWith({ guests }), room).toEqual({ kind: "takeKey", room })
+      const keys = { ...all.keys, [room]: { kind: "player", id: "ann" } }
+      expect(tapWith({ keys } as Partial<GameState>)).toEqual({
+        ...{ kind: "returnKey", room },
+      })
     }
   })
 
