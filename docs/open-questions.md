@@ -2847,3 +2847,11 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   isn't enough in the first cellar for more. The storm's rooms are still repaired first.
 - (4.1) When does the other door come into view? Default: with half of the pieces gone, whichever those are, or once nothing stands
   right before it, if that is sooner. It is seen through while junk is left behind it, and only says that it is stuck.
+- Wood and metal hang on a sign under the plaque. It is there everywhere from the first piece that is broken up, and stays with
+  none left for as long as a repair still takes some, also one of a room that the storm has yet to get into. Then it is only
+  in the cellar. Default: so.
+- The money doesn't count up on the plaque as wood and metal do, but changes at once as before. Should it count too?
+  Default: no, as only these were asked for.
+- In the shop the wood and metal of a repair are under its price, so what is missing takes the place of "It opens tomorrow
+  morning, filthy." also if that is only money. What is for sale stays in words, as pictures under "+$20" would look like
+  something to pay. Default: so.
