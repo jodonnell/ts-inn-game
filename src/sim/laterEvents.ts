@@ -47,6 +47,7 @@ import { allLeaveThen, allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startTrain } from "./train"
 import { startPriscilla } from "./priscilla"
+import { leaveBox } from "./mothersBox"
 import { missShoe } from "./shoe"
 import { startSleepwalk } from "./sleepwalking"
 import { startThief } from "./thief"
@@ -613,5 +614,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
     start: startPriscilla,
     tryOut: { prepare: withPriscilla },
+  },
+  {
+    id: "box",
+    ...{ weight: 1, fromDay: 1 },
+    // While people check out, and with hours left for whose it is to come by
+    comes: { from: 10 * 60, to: 13 * 60 },
+    // Two who ring and come by for what they left would be the same thing twice.
+    notWith: ["shoe"],
+    start: leaveBox,
+    tryOut: { prepare: withSomebodyLeaving(10) },
   },
 ]

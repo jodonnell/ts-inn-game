@@ -709,4 +709,34 @@ export const TROUBLES = {
     /** What they pay for it. */
     tip: 10,
   },
+  /** The box that somebody leaves on the desk, with their mother in it: see mothersBox.ts. */
+  mother: {
+    /** Somebody else has left it if no guest checks out for so many minutes. */
+    leftWithin: 60,
+    /** How far along the desk it stands, of its length: clear of the bell and the lamps. */
+    along: 0.83,
+    /** How wide and deep it is, as what a guest gives away: see keepsakes.ts. */
+    size: { width: 1600, height: 1400 },
+    /** How far it is shoved in each step in which somebody stands at the desk. */
+    // Off the edge in some 10 seconds
+    shove: 8,
+    /** They ring so many minutes after they have left it, */
+    ringsAfter: 20,
+    /** up to so often, so many minutes after nobody heard them out, */
+    tries: 3,
+    again: 20,
+    /** and never from then on. Then they come all the same. */
+    until: 17 * 60,
+    /** She can lie on a floor, or be out in the street, for less than so many steps. */
+    // 20 seconds
+    mindsAfter: 400,
+    /** They come by so many minutes after the call, */
+    comesAfter: 120,
+    /** and wait for so many, or so many more if they are asked to. */
+    waits: 60,
+    waitsLonger: 45,
+    /** What they pay if she was looked after, and if she wasn't. */
+    tip: 15,
+    tipIfCold: 5,
+  },
 }

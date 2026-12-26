@@ -1,3 +1,5 @@
+import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
+import { childAt } from "@/src/sim/mothersBox"
 import { ownerAt, ownerDoes } from "@/src/sim/shoe"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
@@ -291,4 +293,27 @@ export const isShoeWaitedFor = (
   const at = ownerAt(world, state, config)
   const isWaiting = ownerDoes(world, state, config) === "waits"
   return at !== null && isWaiting && !isSeen(at)
+}
+
+/** Whether somebody waits in the lobby for the box with their mother, the same way. */
+export const isMotherWaitedFor = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  const child = childAt(world, state, config)
+  return child?.does === "waits" && !isSeen(child.place)
+}
+
+/** Whether she lies on a floor, but for who sees her there. Until somebody rings, it is a box. */
+export const isMotherOnFloor = (
+  world: World,
+  { mother, keepsakes }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  if (mother?.told === undefined || !Object.hasOwn(keepsakes, BOX)) return false
+  const at = keepsakes[BOX]
+  return at.kind === "floor" && !isOnDesk(world, at, config) && !isSeen(at)
 }

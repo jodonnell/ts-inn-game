@@ -1,3 +1,4 @@
+import { givenAway } from "./keepsakes"
 import { isRingingIn } from "./alarmClocks"
 import { isSleepwalking, isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
@@ -170,7 +171,7 @@ const isToBeFetched = (
   room: string,
 ) =>
   priscilla?.wants === true &&
-  Object.values(keepsakes).some(
+  Object.values(givenAway(keepsakes)).some(
     (thing) => thing.kind === "floor" && isInSuite(world, room, thing),
   )
 

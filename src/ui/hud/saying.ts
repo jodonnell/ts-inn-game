@@ -15,6 +15,7 @@ import { FIXED_OFFERS, OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
+import { isOutsider } from "@/src/sim/outsiders"
 import { OWNER, roomOfShoe } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
@@ -104,13 +105,15 @@ const aboutTalker = (
   }
 }
 
-/** Who a player talks to who is no guest: they left a shoe in a room. */
-const aboutOwner = (
+/** Who a player talks to who is no guest: they left a shoe in a room, or something else. */
+const aboutOutsider = (
   world: World,
   { shoe }: GameState,
   id: string | undefined,
 ): AboutGuest | undefined => {
-  const room = shoe && id === OWNER && roomOfShoe(world, shoe.id)
+  if (id === undefined || !isOutsider(id)) return undefined
+  if (id !== OWNER) return ABOUT_NOBODY
+  const room = shoe && roomOfShoe(world, shoe.id)
   return room ? { ...ABOUT_NOBODY, room: numberOf(world, room) } : undefined
 }
 
@@ -174,7 +177,7 @@ export const toldFor = (
     const at = visitorAt(world, state, config)?.place
     return at ? { ...told, about: ABOUT_NOBODY, other: null, at } : null
   }
-  const owner = aboutOwner(world, state, viewer.talk?.guest)
+  const owner = aboutOutsider(world, state, viewer.talk?.guest)
   if (told && owner)
     return { ...told, ...phoneOf(world, told.line), about: owner, other: null }
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
@@ -225,7 +228,7 @@ export const saidBy = (
       ? aboutCaller(world, state, config)
       : guest
         ? aboutTalker(world, state, guest, config)
-        : aboutOwner(world, state, talk?.guest)
+        : aboutOutsider(world, state, talk?.guest)
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =

@@ -59,6 +59,17 @@ const wayIn = (world: World, config: Config) => {
   )
 }
 
+/** The parts of the way, with how many steps each takes. */
+const legsIn = (world: World, config: Config) =>
+  wayIn(world, config)?.map(({ from, to }) => ({
+    ...{ from, to },
+    steps: Math.max(1, Math.ceil(distance(from, to) / config.guestSpeed)),
+  }))
+
+/** How many steps they take from the street to where they wait. */
+export const stepsInside = (world: World, config: Config): number =>
+  (legsIn(world, config) ?? []).reduce((sum, { steps }) => sum + steps, 0)
+
 /** Where they are and what they do in a step, or null before they come. */
 export const strangerAt = (
   world: World,
@@ -66,12 +77,8 @@ export const strangerAt = (
   step: number,
   config: Config,
 ): Stranger | null => {
-  const way = wayIn(world, config)
-  if (!way || step < comes) return null
-  const legs = way.map(({ from, to }) => ({
-    ...{ from, to },
-    steps: Math.max(1, Math.ceil(distance(from, to) / config.guestSpeed)),
-  }))
+  const legs = legsIn(world, config)
+  if (!legs || step < comes) return null
   const [street, lobby] = legs
   const takes = street.steps + lobby.steps
   const gone =

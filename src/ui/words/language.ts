@@ -102,6 +102,9 @@ export type TapHint =
         | "apologize"
         | "giveShoe"
         | "askToWait"
+        | "giveBox"
+        | "holdOnForBox"
+        | "setOnDesk"
         | "giveKeepsake"
         | TowelTap["kind"]
         | CupTap["kind"]
@@ -438,6 +441,8 @@ export type Language = Readonly<{
   newAtDesk: string
   fedUpAtDesk: string
   shoeWaitedFor: string
+  motherWaitedFor: string
+  motherOnFloor: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string

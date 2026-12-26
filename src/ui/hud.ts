@@ -58,6 +58,8 @@ import {
   inspectingFor,
   isClatteringFor,
   haveClocksGoneBackFor,
+  isMotherOnFloor,
+  isMotherWaitedFor,
   isShoeWaitedFor,
   repairedFor,
   skunkInFor,
@@ -132,6 +134,10 @@ export type Hud = Readonly<{
   isFedUpAtDesk: boolean
   /** Whose shoe it is waits out front, where this player can't see them. */
   isShoeWaitedFor: boolean
+  /** Somebody waits in the lobby for the box with their mother, where this player can't see them. */
+  isMotherWaitedFor: boolean
+  /** She lies on a floor, where this player can't see it. */
+  isMotherOnFloor: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -264,6 +270,8 @@ export const hudOf = (
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
     isShoeWaitedFor: isShoeWaitedFor(world, current, isSeen, config),
+    isMotherWaitedFor: isMotherWaitedFor(world, current, isSeen, config),
+    isMotherOnFloor: isMotherOnFloor(world, current, isSeen, config),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     inspecting: inspectingFor(world, current, config),

@@ -38,7 +38,10 @@ import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
-import { isWithOwner, OWNER } from "../shoe"
+import { BOX } from "../boxOnDesk"
+import { CHILD } from "../mothersBox"
+import { isOutsider } from "../outsiders"
+import { OWNER } from "../shoe"
 import type {
   Call,
   GameState,
@@ -143,9 +146,13 @@ const areEventsInTime: Rule = (_, state, config) => {
     (state.clocks?.day ?? 0) <= today &&
     (state.clocks?.all ?? []).every(({ rings = 0 }) => rings <= step) &&
     (state.priscilla?.since ?? 0) <= now &&
-    [state.shoe?.told, state.shoe?.left].every((since = 0) => since <= step) &&
+    [state.shoe, state.mother].every(
+      (each) =>
+        (each?.told ?? 0) <= step &&
+        (each?.left ?? 0) <= step &&
+        (each?.says?.since ?? 0) <= step + config.replySteps,
+    ) &&
     // They answer a little after a player has spoken, as Sally does.
-    (state.shoe?.says?.since ?? 0) <= step + config.replySteps &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
@@ -388,6 +395,10 @@ const isBrokenBedRight: Rule = (_, state) => {
 const isShoeCall = ({ phone, shoe }: GameState) =>
   phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
 
+/** Or for who has left a box: see mothersBox.ts. */
+const isMothersCall = ({ phone, mother }: GameState) =>
+  phone.rings?.by === CHILD && mother?.ringsAt !== undefined
+
 /** Or for one who wants their luggage brought down: see awaiting.ts. */
 const isLuggageCall = ({ phone, guests }: GameState) =>
   guests.some(
@@ -421,6 +432,7 @@ const isPhoneRight: Rule = (world, state, config) => {
       ((callers.includes(rings.by) ||
         rings.by === CALLER ||
         isShoeCall(state) ||
+        isMothersCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
@@ -467,10 +479,13 @@ const isTalkRight: Rule = (_, state, config) => {
         (id === VISITOR && isWaiting(state, config)) ||
         // That they are is held against who phones: see `areBookingsRight`.
         id === CALLER ||
-        (id === OWNER && state.shoe !== null),
+        (id === OWNER && state.shoe !== null) ||
+        (id === CHILD && state.mother?.look !== undefined),
     ) &&
-    // Who has left a shoe is only ever on the phone.
-    players.filter(isWithOwner).every(isOnPhone) &&
+    // They are only ever on the phone.
+    players
+      .filter(({ talk }) => talk && isOutsider(talk.guest))
+      .every(isOnPhone) &&
     areAllDifferent(talkedTo) &&
     players.every(
       ({ talk, said }) =>
@@ -543,6 +558,9 @@ const areThingsOfInn: Rule = (world, state, config) => {
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
     Object.keys(keepsakes).every((id) => keepsakeOf(id) !== undefined) &&
+    // The box is there from when somebody has left it until it is fetched.
+    Object.hasOwn(keepsakes, BOX) ===
+      (state.mother?.look !== undefined && state.mother.left === undefined) &&
     Object.values(bins).every((count) => count <= binHoldsOf(state, config)) &&
     Object.keys(trays).every((id) => trayIds.includes(id))
   )

@@ -148,6 +148,9 @@ describe("the dialogue", () => {
       ...["breakfastIsCold", "givesUpOnBreakfast"],
       ...["leftShoe", "cameForShoe", "waitsForShoe"],
       ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
+      // By whose mother is in a box: see mothersBox.test.ts
+      ...["leftBox", "cameForBox", "waitsForBox"],
+      ...["getsBox", "getsBoxCold", "fetchesMother"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...DOG_LINES,
       ...[...MINDS, "notMyLuggage"],

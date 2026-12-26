@@ -570,6 +570,15 @@ export type LineId =
   /** The same by somebody who has left, and as somebody will look for it: see shoe.ts. */
   | "leftShoe"
   | "comesForShoe"
+  /** By whose mother is in the box on the desk, on the phone and as they come for her: see mothersBox.ts. */
+  | "leftBox"
+  | "motherIsInIt"
+  | "comesForMother"
+  | "cameForBox"
+  | "waitsForBox"
+  | "getsBox"
+  | "getsBoxCold"
+  | "fetchesMother"
   /** And as they come by for it, are asked to wait for it, get it, or don't. */
   | "cameForShoe"
   | "waitsForShoe"
@@ -866,6 +875,8 @@ export type ChoiceId =
   | "bringCoffee"
   | "bringSheets"
   | "lookForShoe"
+  | "sheIsRightHere"
+  | "whoIsInTheBox"
   | "onMyWay"
   /** To who phones for a room for the next day: see bookings.ts. */
   | "keepRoom"
@@ -989,12 +1000,15 @@ export type SnowWordId = "brr" | "takeThat" | "takeItOutside"
 /** What a player says to who comes by for the shoe that they left, or whose room it is in: see shoe.ts. */
 export type ShoeWordId = "hereIsShoe" | "shoeIsComing" | "sorryForShoe"
 
+/** What a player says to who comes by for their mother: see mothersBox.ts. */
+export type MotherWordId = "hereIsMother" | "motherIsComing"
+
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
   | (DogWordId | SkunkWordId | StallId)
-  | (SootheId | TimeId | SnowWordId | ShoeWordId)
+  | (SootheId | TimeId | SnowWordId | ShoeWordId | MotherWordId)
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -1741,6 +1755,21 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leavesWithoutShoe: plain(21, 45),
   forgivesForShoe: plain(25, 33),
   comesForShoe: { ...plain(14, 40), isByPhone: true },
+  leftBox: {
+    sentences: [39, 35, 21],
+    choices: [
+      { id: "sheIsRightHere", next: "comesForMother" },
+      { id: "whoIsInTheBox", next: "motherIsInIt" },
+    ],
+    isByPhone: true,
+  },
+  motherIsInIt: { ...plain(36, 35, 37), isByPhone: true },
+  comesForMother: { ...plain(37, 20, 37), isByPhone: true },
+  cameForBox: plain(15, 26),
+  waitsForBox: plain(10, 38),
+  getsBox: plain(22, 31),
+  getsBoxCold: plain(16, 32),
+  fetchesMother: plain(24, 28),
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),

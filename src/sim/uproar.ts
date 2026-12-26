@@ -7,6 +7,7 @@ import { endingAt } from "./ending"
 import { isInTheWay, looksOut, type LookingOut } from "./lookingOut"
 import { isOut } from "./outings"
 import { withOwner } from "./shoeOwner"
+import { withStrangers } from "./strangersSeen"
 import type { GameState, Guest } from "./state"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
@@ -210,7 +211,7 @@ const withParty = (
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
  * with the choir while there is one, those who are there for a wedding and whose shoe it is
- * while they come by for it, and as it is at any other time.
+ * while they come by for it, or who else does, and as it is at any other time.
  */
 export const asSeen = (
   world: World,
@@ -220,14 +221,18 @@ export const asSeen = (
   const now = endingAt(state, 0, config)
   const isUproar = now?.part === "children"
   if (!isUproar && !state.choir && !state.wedding)
-    return withOwner(world, state, config)
+    return withStrangers(world, withOwner(world, state, config), config)
   const before = known.get(state)
   if (before) return before
   const seen = isUproar
     ? seenIn(world, state, { state, seconds: now.seconds, config })
-    : withOwner(
+    : withStrangers(
         world,
-        withParty(world, withChoir(state, config), config),
+        withOwner(
+          world,
+          withParty(world, withChoir(state, config), config),
+          config,
+        ),
         config,
       )
   known.set(state, seen)

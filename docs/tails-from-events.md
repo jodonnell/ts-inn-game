@@ -1,7 +1,8 @@
 # Tails from events
 
 Ideas for events of later days, after true stories on
-[r/TalesFromTheFrontDesk](https://www.reddit.com/r/TalesFromTheFrontDesk/). Nothing here is decided or built.
+[r/TalesFromTheFrontDesk](https://www.reddit.com/r/TalesFromTheFrontDesk/). What is built says so, with how it differs.
+The rest isn't decided.
 
 They come from 775 posts of its top lists, of all time and of the year, as of 2026-12-25. All titles were skimmed, and
 about 65 posts read, some only in part. What the events in `src/sim/laterEvents.ts` cover already was left out.
@@ -26,6 +27,9 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 - After: [Whose Bob is this?!](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/a2cfiw/whose_bob_is_this/)
 
 ### ★ 2. The box on the desk (small)
+
+**Built** (`?event=box`): see "The box on the desk" in ARCHITECTURE.md. She minds the floor and the street, and can't be put
+in the trash. Who stands at the counter shoves her off it.
 
 - **What happens:** somebody checks out in a hurry and leaves a box on the desk. Later they phone: it's Mother. They will
   come back for her.

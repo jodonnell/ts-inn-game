@@ -1,3 +1,4 @@
+import { BOX, deskForBox, type SetOnDeskTap } from "./boxOnDesk"
 import { bucketsIn } from "./buckets"
 import { CONFIG, type Config } from "./config"
 import { isUsedCup } from "./cups"
@@ -15,7 +16,7 @@ import {
   type Carrier,
   type Size,
 } from "./loose"
-import { keepsakeOf, type Keepsake } from "./keepsakes"
+import { keepsakeOf, type Kept } from "./keepsakes"
 import { luggageKindOf, luggageSizeOf, type LuggageKind } from "./luggage"
 import { doorsToHangOn, type HangNumberTap } from "./numbers"
 import type { OldKeyId } from "./oldKeys"
@@ -63,7 +64,7 @@ export type Carried =
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
-  | Keepsake
+  | Kept
   | LuggageKind
   | OldKeyId
   | "number"
@@ -165,6 +166,7 @@ export type LitterTap =
   | DumpTap
   | HangNumberTap
   | BigBinFullTap
+  | SetOnDeskTap
 
 const LINEN_KINDS = {
   ...{ used: "usedLinen", wet: "wetLinen", clean: "cleanLinen" },
@@ -467,6 +469,7 @@ export type PlaceTap =
   | DumpTap
   | HangNumberTap
   | BigBinFullTap
+  | SetOnDeskTap
 
 /** How many things a bin of the inn holds, as it is now. */
 export const binHoldsOf = (
@@ -497,6 +500,7 @@ export const placesFor = (
   const { bin, dumpster, can, rail, fixtures, furniture } = world.rooms[room]
   // Put down anywhere, and never thrown away
   if (isGood(id)) return []
+  if (id === BOX) return deskForBox(world, room)
   if (Object.hasOwn(bags, id)) {
     const tap: PlaceTap =
       cans[room] < config.canHolds

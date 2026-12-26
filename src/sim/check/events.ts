@@ -52,6 +52,7 @@ import type {
   Ring,
   Seance,
   Toddler,
+  MothersBox,
   Shoe,
   Priscilla,
   Troubles,
@@ -151,7 +152,7 @@ export const eventsIn = (
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
   | "roused"
-  | ("thiefWaits" | "shoe" | "priscilla" | "priscillaWaits")
+  | ("thiefWaits" | "shoe" | "mother" | "priscilla" | "priscillaWaits")
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const isMouseOf = ({
@@ -837,6 +838,30 @@ export const eventsIn = (
         : ringsAt === undefined && missed === undefined),
   )
 
+  /** It is still to be left, told of, or fetched. */
+  const isMother = where(
+    recordOf<MothersBox>({
+      waits: maybe(isMinute),
+      look: maybe(whole(0, config.arrivals.looks - 1)),
+      ringsAt: maybe(isMinute),
+      missed: maybe(whole(1, config.mother.tries - 1)),
+      told: maybe(isStep),
+      cold: maybe(whole(1, config.mother.mindsAfter)),
+      asked: maybe(isTrue),
+      left: maybe(isStep),
+      says: maybe(isSaid),
+    }),
+    ({ waits, look, ringsAt, missed, told, cold, asked, left, says }) =>
+      waits !== undefined
+        ? (look ?? ringsAt ?? missed ?? told) === undefined &&
+          (cold ?? asked ?? left ?? says) === undefined
+        : look !== undefined &&
+          (told === undefined
+            ? ringsAt !== undefined &&
+              (cold ?? asked ?? left ?? says) === undefined
+            : ringsAt === undefined && missed === undefined),
+  )
+
   const isPriscilla = recordOf<Priscilla>({
     guest: isId,
     since: isMinute,
@@ -1002,6 +1027,7 @@ export const eventsIn = (
     roused: maybe(isMinute),
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),
+    mother: maybe(isMother),
     priscilla: maybe(isPriscilla),
     priscillaWaits: maybe(isMinute),
     phone: isPhone,
