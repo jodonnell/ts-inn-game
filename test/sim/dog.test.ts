@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { bedOf } from "@/src/sim/beds"
+import { bedOf, wayToBed } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -387,6 +387,26 @@ describe("the barking", () => {
     expect(reasonsOf(other, CONFIG)).toContain("heardDog")
     expect(other.says?.line).toBe("hearsDog")
     expect(stateOf(states.at(-1)!, world)).toBe(states.at(-1))
+  })
+
+  it("wakes who sleeps, whose tiredness is then that of somebody awake", () => {
+    const { guestDestination } = world.guestRooms[OTHER]
+    const bed = wayToBed(world, {}, OTHER, guestDestination, CONFIG)!
+    const sleeper: Guest = {
+      ...settled(OTHER),
+      ...{ doing: "sleeping", abed: true, place: bed.down },
+      tired: { ...settled(OTHER).tired, level: 90_000, isFalling: true },
+    }
+    const config = { ...CONFIG, dog: { ...rules, wakes: 100 } }
+    const isWoken = ({ guests }: GameState) =>
+      guests.some(({ heardDog }) => heardDog)
+    let state = withDog(inn([OWNER, sleeper], []))
+    expect(stateOf(state, world)).toBe(state)
+    for (let i = 0; i < stepsIn(120, CONFIG) && !isWoken(state); i += 1)
+      state = tick(world, state, {}, config)
+    expect(state.guests[1].says?.line).toBe("hearsDog")
+    expect(state.guests[1].tired.isFalling).toBe(false)
+    expect(stateOf(state, world)).toBe(state)
   })
 
   it("bothers nobody if the door is opened soon", () => {

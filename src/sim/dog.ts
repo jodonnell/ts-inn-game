@@ -14,6 +14,7 @@ import type { LineId } from "./dialogue"
 import { allOpen, upToDoor, waysFrom } from "./goose"
 import { isInSuite } from "./intruding"
 import { withBedSoiled } from "./linen"
+import { turnMeters } from "./meters"
 import { isBusy } from "./minding"
 import { patchAt, withPatch } from "./mud"
 import { numberIn, randomBelow } from "./random"
@@ -524,7 +525,9 @@ const reactions = (
     if (guest.heardDog) return guest
     return { ...guest, heardDog: true, ...says(guest, "hearsDog") }
   })
-  return { guests: shared(guests, next), dog: { ...dog, random } }
+  // Who sleeps has been seen to by now, in the step that he goes after.
+  const woken = turnMeters({ ...state, guests: shared(guests, next) }, config)
+  return { guests: woken, dog: { ...dog, random } }
 }
 
 /** What his paws leave on the floor, on his way from a place: none in a doorway or outside. */
