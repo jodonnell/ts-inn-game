@@ -141,7 +141,7 @@ export const createInnScene = (
   stillHere = () => {},
 ): InnScene => {
   const scene = new Scene()
-  const surfaces = createSurfaces()
+  const surfaces = createSurfaces(stillHere)
   const { material } = surfaces
 
   /** Every set of rooms that can be in view at once. */

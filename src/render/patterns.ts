@@ -591,8 +591,8 @@ const paintByRows = function* () {
 let painting: ReturnType<typeof paintByRows> | undefined
 let painted: Uint8Array<ArrayBuffer> | undefined
 
-/** Goes on for so many rows, or to the end. */
-const goOn = (rows = Infinity) => {
+/** Goes on for so many rows. */
+const goOn = (rows: number) => {
   painting ??= paintByRows()
   for (let row = 0; row < rows && !painted; row += 1) {
     const { done, value } = painting.next()
@@ -600,14 +600,20 @@ const goOn = (rows = Infinity) => {
   }
 }
 
-/** They are the same every time, so they are painted only once. */
-export const paintPatterns = () => {
-  goOn()
-  return painted!
-}
-
 /** So many take some milliseconds. */
 const ROWS_AT_ONCE = 16
+
+/**
+ * They are the same every time, so they are painted only once. `stillHere` is called over
+ * and over meanwhile: see `createGameView`.
+ */
+export const paintPatterns = (stillHere = () => {}) => {
+  while (!painted) {
+    goOn(ROWS_AT_ONCE)
+    stillHere()
+  }
+  return painted
+}
 
 /**
  * Paints them bit by bit from now on, while the page goes on as ever. All of it takes

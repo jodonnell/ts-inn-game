@@ -38,12 +38,14 @@ describe("the soft light on people", () => {
 
 describe("the patterns on everything", () => {
   it("are painted only as the first picture asks for them, as that takes long", () => {
-    const { material } = createSurfaces()
+    const stillHere = vi.fn()
+    const { material } = createSurfaces(stillHere)
     const patterns = compiled(material).uniforms.uPatterns
       .value as DataArrayTexture
     const { width, height, depth } = patterns.image
     expect(paintPatterns).not.toHaveBeenCalled()
     expect(patterns.image.data).toHaveLength(width * height * depth * 4)
+    expect(paintPatterns).toHaveBeenCalledWith(stillHere)
     expect(patterns.image.data).toBe(paintPatterns())
   })
 })

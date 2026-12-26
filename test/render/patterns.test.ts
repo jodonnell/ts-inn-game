@@ -99,6 +99,16 @@ describe("painting them ahead", () => {
     expect(Buffer.compare(fresh.paintPatterns(), pixels)).toBe(0)
   })
 
+  it("tells whoever needs them sooner over and over that it goes on", async () => {
+    const fresh = await unpainted()
+    const goesOn = vi.fn()
+    fresh.paintPatterns(goesOn)
+    const { length } = goesOn.mock.calls
+    expect(length).toBeGreaterThan(PATTERNS.length)
+    fresh.paintPatterns(goesOn)
+    expect(goesOn).toHaveBeenCalledTimes(length)
+  })
+
   it("leaves the rest to whoever needs them sooner", async () => {
     const fresh = await unpainted()
     fresh.paintAhead()
