@@ -97,7 +97,7 @@ export type Deed = Readonly<{
   /** The hand that does it, if only one does. */
   hand?: Side
   /** What Sally does with the cup in her hand, while she has one. */
-  cup?: "fills" | "sips"
+  cup?: "fills" | "sips" | "holds"
   /** How they are with reduced motion in place of a pose that is too sudden. */
   calm?: PoseName
   /** How many seconds ahead of others they are with it, if at all. */
@@ -611,13 +611,13 @@ const doneByChef = (world: World, state: GameState, config: Config): Doing => {
   if (!here) return STANDING
   const { place, sits, coffee, busy } = here
   if (sits) {
-    // To the front, where he is seen from
-    const towards = { x: place.x, y: place.y + config.unitsPerTile }
+    // To his board, with the hand that has the cup to the front, where it is seen from
+    const towards = { x: place.x + config.unitsPerTile, y: place.y }
     const { task, isMoreToCome } = chefTaskOf(world, state, true, config)
     const isDone = coffee !== undefined && !task && !isMoreToCome
     return {
       ...{ ...STANDING, pose: "onStool", towards },
-      ...(isDone && { cup: "sips" }),
+      ...(isDone && { cup: "holds" }),
     }
   }
   if (!busy) return STANDING

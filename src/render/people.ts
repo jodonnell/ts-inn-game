@@ -820,6 +820,9 @@ const auguste = () => {
       lump([0, 0.335, 0.045], [0.135, 0.075, 0.105], fold, {
         ...{ sides: 16, rings: 8 },
       }),
+      lump([0, 0.41, 0.045], [0.131, 0.016, 0.115], 0xc8342c, {
+        ...{ sides: 16, rings: 5 },
+      }),
       // Two rows of buttons
       ...[0.55, 0.61, 0.67].flatMap((y) =>
         SIDES.map((side) =>
@@ -871,11 +874,11 @@ const auguste = () => {
               ),
             ])
           }),
-          // Over his ears
+          // Before his ears
           ...SIDES.map((side) =>
             lump(
-              head.on([signOf(side), 0.2, -0.3], 0.002),
-              ...([[0.04, 0.11, 0.12], hair] as const),
+              head.on([signOf(side), 0.1, 0.12], -0.012),
+              ...([[0.025, 0.085, 0.032], hair] as const),
             ),
           ),
           // The hat: a stiff band, and all that is puffed up out of it

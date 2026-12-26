@@ -45,7 +45,10 @@ describe("what the chef is seen doing", () => {
   it("is sitting on his stool, with a cup only once he is done", () => {
     const over = idleChef()
     expect(over.chef!.here!.coffee).toBeGreaterThan(0)
-    expect(deed(over)).toMatchObject({ pose: "onStool", cup: "sips" })
+    expect(deed(over)).toMatchObject({ pose: "onStool", cup: "holds" })
+    // He looks at his board, and not away from who looks at him.
+    const { x: from } = over.chef!.here!.place
+    expect(deed(over).towards!.x).toBeGreaterThan(from)
     const waits = states.find(({ chef }) => chef?.here?.sits)!
     const { x, y } = over.chef!.here!.place
     const sitting = {
@@ -75,6 +78,18 @@ describe("the picture", () => {
     inn.show(still(chopping), "ann")
     expect(shownIn(inn.scene)).toContain(CHEF)
     expect(made()).toEqual([])
+  })
+
+  it("has a cup in his hand over his coffee, and none at work", () => {
+    const cupIn = (state: GameState) => {
+      inn.show(still(seenIn(state)), "ann")
+      const him = inn.scene.getObjectByName(CHEF)!
+      return him.children.some(
+        ({ name, visible }) => name.endsWith("cup") && visible,
+      )
+    }
+    expect(cupIn(idleChef())).toBe(true)
+    expect(cupIn(chopping)).toBe(false)
   })
 
   it("has a card on a tray that is ready, with the number of the room", () => {
