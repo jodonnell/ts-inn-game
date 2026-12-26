@@ -439,10 +439,17 @@ export const playOn = (
     const buys: Buys = (state, choices, player) => {
       // It takes nothing that they could still need.
       if (choices.includes(SELL_JUNK) && crew.habits.digs) return SELL_JUNK
-      for (const [i, want] of left.entries()) {
+      // Whatever the bank has left them goes into a room first.
+      const isInDebt = eveningBill(state, day, config).due > 0
+      const isRepair = (want: string) => want === "repair"
+      const wants = [...left.entries()].toSorted(
+        ([, one], [, other]) =>
+          Number(isInDebt && isRepair(other)) -
+          Number(isInDebt && isRepair(one)),
+      )
+      for (const [i, want] of wants) {
         const isBig = plan.savesFor?.includes(want) === true
-        if (isBig && plan.paysFirst && eveningBill(state, day, config).due > 0)
-          return null
+        if (isBig && plan.paysFirst && isInDebt) return null
         const found = choices.find(
           (each) => each === want || each.startsWith(`${want}:`),
         )
