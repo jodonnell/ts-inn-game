@@ -1833,17 +1833,24 @@ export const es: Language = {
     takeAway: "Llevar tu partida a otro ordenador",
     bringIn: "Traer una partida de otro ordenador",
     aboutCode:
-      "Un código contiene esta partida tal como está ahora. En el otro ordenador, pulsa «Traer una partida de otro ordenador» en el menú y pégalo allí. Aquí también sigue guardada.",
+      "Un código o un archivo contiene esta partida tal como está ahora. En el otro ordenador, pulsa «Traer una partida de otro ordenador» en el menú y pega allí el código o elige el archivo. Aquí también sigue guardada.",
     copyCode: "Copiar el código",
     codeCopied: "Copiado. Ahora envíalo al otro ordenador.",
+    saveFile: "Descargar como archivo",
+    fileSaved: "Busca el archivo en tus descargas y llévalo al otro ordenador.",
+    longCode:
+      "Este código es demasiado largo para algunos chats. El archivo contiene la misma partida y es más fácil de enviar.",
     saveCode: "Código de la partida",
     whereFrom:
-      "Consigue el código en el otro ordenador, con «Llevar tu partida a otro ordenador». Luego pégalo aquí.",
+      "Consigue un código o un archivo en el otro ordenador, con «Llevar tu partida a otro ordenador». Luego tráelo aquí.",
+    chooseFile: "Elegir un archivo",
+    dropFile: "o suéltalo aquí",
     bringItIn: "Traerla",
     bringThisIn: "¿Traer esta partida?",
     codeTakesPlace: "Ocupará el lugar de la guardada.",
     savedHere: "Guardada aquí",
     inCode: "En el código",
+    inFile: "En el archivo",
     newGame: "¿Empezar una partida nueva?",
     takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
     hasChanged:
@@ -1974,7 +1981,7 @@ export const es: Language = {
     unsupported:
       "Este navegador no puede crear ni leer códigos de partida. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
     notACode:
-      "Eso no es un código de partida. Empieza por INN4 y tiene cientos de letras y números.",
+      "Eso no es un código de partida. Empieza por INN4 y sigue con una larga fila de letras y números.",
     damaged:
       "Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
     newer:
@@ -1983,6 +1990,20 @@ export const es: Language = {
       "Este código es de una versión anterior del juego, que ya no lo puede abrir. Empieza una partida nueva.",
     notKept:
       "El código es correcto, pero en este navegador no se puede guardar la partida.",
+  },
+  fileProblem: {
+    unsupported:
+      "Este navegador no puede abrir el archivo. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
+    notACode:
+      "Ese archivo no es de una partida guardada. Elige el que descargaste en el otro ordenador.",
+    damaged:
+      "Este archivo está incompleto o dañado. Descárgalo otra vez en el otro ordenador.",
+    newer:
+      "Este archivo es de una versión más nueva del juego. Recarga la página para tener esa versión y elígelo otra vez.",
+    older:
+      "Este archivo es de una versión anterior del juego, que ya no se puede abrir. Empieza una partida nueva.",
+    notKept:
+      "El archivo es correcto, pero en este navegador no se puede guardar la partida.",
   },
   friend: {
     isHere: "{{name}} ya está aquí. Pulsad «Listo» los dos para empezar.",

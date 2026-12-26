@@ -343,11 +343,10 @@ describe("a code of a saved game", () => {
     const menu = openMenu()
     localStorage.setItem(ALONE, writeSave(alone, { window: "w" }))
     menu.getCode()
-    await vi.waitFor(() =>
-      expect(menu.view()).toEqual({ kind: "code", code: expect.anything() }),
-    )
+    await vi.waitFor(() => expect(menu.view()).toMatchObject({ kind: "code" }))
     expect(menu.view()).toEqual({
       ...{ kind: "code", code: await writeSaveCode(alone) },
+      at: { step: alone.step, playFrom: alone.playFrom },
     })
   })
 
@@ -359,7 +358,8 @@ describe("a code of a saved game", () => {
     menu.getCode()
     await vi.waitFor(() => expect(menu.view()).toMatchObject({ kind: "code" }))
     const code = await writeSaveCode(both, G1)
-    expect(menu.view()).toEqual({ kind: "code", code, isTogether: true })
+    const at = { step: both.step, playFrom: both.playFrom }
+    expect(menu.view()).toEqual({ kind: "code", code, at, isTogether: true })
   })
 
   it("is made only where that game is offered", async () => {
@@ -585,5 +585,89 @@ describe("a code of a saved game", () => {
     await vi.waitFor(() =>
       expect(old.view()).toMatchObject({ kind: "main", wentOn: true }),
     )
+  })
+})
+
+describe("a file of a saved game", () => {
+  const alone = {
+    ...createGame(innWorld, { seed: 1, players: ["p1"] }),
+    ...{ step: 500 },
+  }
+  const later = { ...alone, step: 900 }
+  const both = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+  const ALONE = "inn-game/save/alone"
+  beforeEach(() => void vi.useRealTimers())
+
+  const fileWith = (text: string) => ({
+    ...{ size: text.length, text: async () => text },
+  })
+  const fileOf = async (...save: Parameters<typeof writeSaveCode>) =>
+    fileWith((await writeSaveCode(...save))!)
+
+  it("brings in a game, to be gone on with", async () => {
+    const menu = openMenu()
+    menu.enterSaveCode()
+    await menu.bringInFile(await fileOf(alone))
+    const save = { ok: true, state: alone }
+    expect(menu.view()).toEqual({ kind: "main", save })
+    expect(readSave(localStorage.getItem(ALONE))).toEqual(save)
+  })
+
+  it("brings in one with a friend, still known as the same", async () => {
+    const menu = openMenu()
+    menu.enterSaveCode()
+    await menu.bringInFile(await fileOf(both, G1))
+    const save = { ok: true, state: both, game: G1 }
+    expect(menu.view()).toEqual({ kind: "friend", save })
+  })
+
+  it("says what is wrong with it, and that it was a file", async () => {
+    const menu = openMenu()
+    menu.enterSaveCode()
+    const wrong = (problem: string) => ({
+      ...{ kind: "bringIn", problem, isFile: true },
+    })
+    await menu.bringInFile(fileWith("Hello!"))
+    expect(menu.view()).toEqual(wrong("notACode"))
+    const others = createGame(innWorld, { seed: 1, players: ["ann"] })
+    await menu.bringInFile(await fileOf(others))
+    expect(menu.view()).toEqual(wrong("damaged"))
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("No", "QuotaExceededError")
+    })
+    await menu.bringInFile(await fileOf(alone))
+    vi.restoreAllMocks()
+    expect(menu.view()).toEqual(wrong("notKept"))
+    // And no more of a file once it is a code
+    await menu.bringIn("Hello!")
+    expect(menu.view()).toEqual({ kind: "bringIn", problem: "notACode" })
+  })
+
+  it("asks before it takes the place of a game, as often as that changes", async () => {
+    localStorage.setItem(ALONE, writeSave(later))
+    const menu = openMenu()
+    menu.enterSaveCode()
+    await menu.bringInFile(await fileOf(alone))
+    const asks = { kind: "takeOver", isFile: true }
+    expect(menu.view()).toMatchObject({ ...asks, save: { state: later } })
+    const latest = { ...alone, step: 1300 }
+    localStorage.setItem(ALONE, writeSave(latest))
+    menu.replaceSave()
+    expect(menu.view()).toMatchObject({
+      ...{ ...asks, save: { state: latest }, hasChanged: true },
+    })
+    menu.replaceSave()
+    const save = { ok: true, state: alone }
+    expect(menu.view()).toEqual({ kind: "main", save })
+  })
+
+  it("isn't brought in for who has gone elsewhere meanwhile", async () => {
+    const menu = openMenu()
+    menu.enterSaveCode()
+    const reading = menu.bringInFile(await fileOf(alone))
+    menu.goBack()
+    await reading
+    expect(menu.view()).toEqual({ kind: "main" })
+    expect(localStorage).toHaveLength(0)
   })
 })

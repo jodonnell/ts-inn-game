@@ -26,6 +26,7 @@ export const CopyText = ({
   copiedId,
   fieldId,
   isInGame = false,
+  isSecond = false,
 }: Readonly<{
   words: Words
   text: string
@@ -35,6 +36,8 @@ export const CopyText = ({
   /** What the text is, where it is shown. */
   fieldId: MenuId
   isInGame?: boolean
+  /** Whether something else on the screen is the better way. */
+  isSecond?: boolean
 }>) => {
   const [copy, setCopy] = useState<"copied" | "failed" | null>(null)
   const field = useRef<HTMLInputElement>(null)
@@ -56,8 +59,8 @@ export const CopyText = ({
     <>
       <button
         type="button"
-        className="primary"
-        data-focus
+        className={isSecond ? undefined : "primary"}
+        data-focus={isSecond ? undefined : true}
         onMouseDown={(event) => {
           if (isInGame) event.preventDefault()
         }}
