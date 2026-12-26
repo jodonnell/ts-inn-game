@@ -589,6 +589,11 @@ export const speakUp = <
 const isImpatient = ({ plan, claims }: Guest) =>
   (plan === "wait" && !claims?.sitsIn) || plan === "checkOut"
 
+const silenced = ({ says: _, ...guest }: Guest): Guest => {
+  void _
+  return guest
+}
+
 /** What a guest in each mood calls out, if anything. */
 const CALLS = {
   ...{ calm: null, impatient: "callsOut", angry: "callsOutAngry" },
@@ -612,9 +617,7 @@ export const callOut = <
     const { says } = guest
     const isInTalk = isTalkedTo(players, guest.id)
     if (isInTalk ? !says : !isImpatient(guest)) return guest
-    const { says: _, ...silent } = guest
-    void _
-    const quiet = says ? silent : guest
+    const quiet = says ? silenced(guest) : guest
     if (isInTalk) return quiet
     if (says && since < says.since + config.callEvery) return guest
     const line =
