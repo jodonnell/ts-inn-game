@@ -202,6 +202,57 @@ describe("in a fight", () => {
     expect(fight.aimsBy()).toBe("stick")
   })
 
+  it("changes what is in hand by Q, the wheel and Y, and takes more out by X and a bumper", () => {
+    const [Y, LEFT_BUMPER, RIGHT_BUMPER] = [3, 4, 5]
+    for (const press of [
+      () => key("keydown", "KeyQ"),
+      () => window.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 })),
+      () => void (pads = [padWith([Y])]),
+    ]) {
+      press()
+      expect(took().swaps).toBe(true)
+      expect(took().swaps).toBeUndefined()
+    }
+    key("keydown", "KeyX")
+    expect(took().takes).toBe(true)
+    pads = [padWith([RIGHT_BUMPER])]
+    expect(took().takes).toBe(true)
+    key("keydown", "KeyF")
+    expect(took().binds).toBe(true)
+    pads = [padWith([LEFT_BUMPER])]
+    expect(took().binds).toBe(true)
+  })
+
+  it("goes through the weapons once for a turn of the wheel, however many events it has", () => {
+    const turn = () =>
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY: 9 }))
+    turn()
+    expect(took().swaps).toBe(true)
+    time += 30
+    turn()
+    expect(took().swaps).toBeUndefined()
+  })
+
+  it("runs by Shift, or once the left stick was pressed until it is let go", () => {
+    key("keydown", "KeyD")
+    expect(take().runs).toBeUndefined()
+    key("keydown", "ShiftLeft")
+    expect(take().runs).toBe(true)
+    key("keyup", "ShiftLeft")
+    expect(take().runs).toBeUndefined()
+    key("keyup", "KeyD")
+
+    const STICK = 10
+    pads = [padWith([STICK], [1, 0, 0, 0])]
+    expect(take().runs).toBe(true)
+    pads = [padWith([], [1, 0, 0, 0])]
+    expect(take().runs).toBe(true)
+    pads = [padWith([])]
+    expect(take().runs).toBeUndefined()
+    pads = [padWith([], [1, 0, 0, 0])]
+    expect(take().runs).toBeUndefined()
+  })
+
   it("tells what is held now without using up a press", () => {
     key("keydown", "Space")
     mouse("mousemove", { clientX: 5 })

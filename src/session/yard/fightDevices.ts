@@ -8,6 +8,11 @@ export type FightAction =
   | "act"
   | "help"
   | "reload"
+  /** The other weapon, the next one out of the backpack, and a bandage: see sim/raid. */
+  | "swap"
+  | "take"
+  | "bind"
+  | "run"
 
 type Spot = Readonly<{ x: number; y: number }>
 
@@ -26,11 +31,19 @@ const KEYS: ReadonlyMap<string, FightAction> = new Map([
   ["NumpadEnter", "act"],
   ["KeyE", "help"],
   ["KeyR", "reload"],
+  ["KeyQ", "swap"],
+  ["KeyX", "take"],
+  ["KeyF", "bind"],
+  ["ShiftLeft", "run"],
+  ["ShiftRight", "run"],
 ])
 const MOUSE: ReadonlyMap<number, FightAction> = new Map([
   [0, "shoot"],
   [2, "roll"],
 ])
+
+/** The wheel has come to rest after so long without an event, in ms. */
+const WHEEL_MS = 140
 
 /** Whether a press goes to something on the screen, and not to the fight. */
 const isForScreen = ({ target }: Event) =>
@@ -41,6 +54,7 @@ const isForScreen = ({ target }: Event) =>
 export const createFightKeys = (
   isOn: () => boolean,
   onMove: (spot: Spot) => void,
+  now: () => number,
 ): FightDevice => {
   const held = new Map<string | number, FightAction>()
   let pressed: FightAction[] = []
@@ -74,6 +88,14 @@ export const createFightKeys = (
   const onMenu = (event: Event) => {
     if (isOn()) event.preventDefault()
   }
+  /** When the wheel was turned last: one turn of it has many events. */
+  let wheeledAt = -Infinity
+  const onWheel = ({ deltaY }: WheelEvent) => {
+    if (!isOn() || deltaY === 0) return
+    const at = now()
+    if (at - wheeledAt > WHEEL_MS) pressed.push("swap")
+    wheeledAt = at
+  }
   const listeners = [
     ["keydown", onKeyDown],
     ["keyup", onKeyUp],
@@ -81,6 +103,7 @@ export const createFightKeys = (
     ["mouseup", onMouseUp],
     ["mousemove", onMouseMove],
     ["contextmenu", onMenu],
+    ["wheel", onWheel],
     // Neither tells of what is let go.
     ["blur", release],
     ["dragstart", release],
@@ -118,6 +141,13 @@ const BUTTONS: readonly (readonly [number, readonly FightAction[]])[] = [
   [1, ["roll"]],
   // X
   [2, ["help", "reload"]],
+  // Y
+  [3, ["swap"]],
+  // The bumpers
+  [4, ["bind"]],
+  [5, ["take"]],
+  // The left stick
+  [10, ["run"]],
   // The triggers
   [6, ["roll"]],
   [7, ["shoot"]],

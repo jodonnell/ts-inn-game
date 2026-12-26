@@ -31,7 +31,10 @@ it("skips no press of a fight, but what goes on as before, wherever one aims", (
   const fight = (more: object) => input({ fight: { aim: 1, ...more } })
   const [aims, other] = [fight({}), fight({ aim: 9 })]
   expect(goesOn(aims, other)).toBe(true)
-  for (const press of ["shoots", "rolls", "reloads", "starts"])
+  for (const press of [
+    ...["shoots", "rolls", "reloads", "starts"],
+    ...["swaps", "takes", "binds"],
+  ])
     expect(goesOn(aims, fight({ [press]: true }))).toBe(false)
   expect(goesOn(fight({ shoots: true }), fight({ shoots: true }))).toBe(true)
   expect(goesOn(aims, fight({ way: 4 }))).toBe(false)

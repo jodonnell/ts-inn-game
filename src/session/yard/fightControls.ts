@@ -56,6 +56,8 @@ export const createFightControls = (
   let turnedAt = -Infinity
   let aim = 0
   let clicked = 0
+  /** The left stick was pressed, and hasn't been let go since. */
+  let runsByPad = false
   let last = NO_INPUT
 
   const moves = (what: "mouse" | "stick") => {
@@ -70,6 +72,7 @@ export const createFightControls = (
       spot = to
       moves("mouse")
     },
+    now,
   )
   const pad = createFightPad(pads)
 
@@ -107,6 +110,8 @@ export const createFightControls = (
       pad.update()
       if (pad.aims() !== null) turnedAt = now()
       if (pad.aims() !== null || pad.walks() !== null) moves("stick")
+      if (pad.held().has("run")) runsByPad = true
+      if (pad.walks() === null) runsByPad = false
     },
     takeInput(told) {
       const input = base.takeInput(told)
@@ -123,12 +128,20 @@ export const createFightControls = (
       const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
       const rolls = pressed.has("roll") || (pressed.has("act") && !helps)
       const isHelping = held.has("help") || held.has("act")
+      // What runs in the inn may shoot here.
+      const { runs: _, ...others } = input
+      void _
+      const runs = runsByPad || keys.held().has("run")
       last = {
-        ...{ ...input, interactHeld: input.interactHeld || isHelping },
+        ...{ ...others, interactHeld: input.interactHeld || isHelping },
+        ...(runs && { runs }),
         fight: {
           ...goingOn(shoots),
           ...(rolls && { rolls }),
           ...(pressed.has("reload") && { reloads: true }),
+          ...(pressed.has("swap") && { swaps: true }),
+          ...(pressed.has("take") && { takes: true }),
+          ...(pressed.has("bind") && { binds: true }),
           ...(pressed.size > 0 && { starts: true }),
         },
       }
