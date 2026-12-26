@@ -1,6 +1,6 @@
 import { isBarOpen, isBarSeat, isBarTime, whoIsInBar } from "./bar"
 import { getUp, headOut } from "./days"
-import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
+import { MINUTES_PER_DAY, dayOf, minutesIntoDay, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { isHangoverTime } from "./hangovers"
 import { getTipsy } from "./singing"
@@ -95,6 +95,8 @@ const letIn = (world: World, state: State, now: number, config: Config) => {
     random: drawn.random,
   }
   if (now < next || isReeking(state, world.bar)) return later
+  const { closes, lastComes } = config.bar
+  if (minutesIntoDay(now, config) >= closes - lastComes) return later
   const seats = freeSeats(world, state)
   const up = guests.filter((guest) =>
     isUpForDrink(state, guest, isTended, now, config),

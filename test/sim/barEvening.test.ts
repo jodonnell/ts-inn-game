@@ -109,6 +109,17 @@ describe("who comes to the bar", () => {
     )
   })
 
+  it("is nobody who would only get there as it closes", () => {
+    const late = evening({ minutes: closes - CONFIG.bar.lastComes })
+    expect(comes(late, 1)).toBe(false)
+    const inTime = evening({ minutes: closes - CONFIG.bar.lastComes - HOUR })
+    const states = play(inTime, closes)
+    expect(states.some((state) => atSeats(state).length > 0)).toBe(true)
+    const before = states.filter((state) => minutesOf(state) < closes - 1)
+    const [on] = before.flatMap(comeDown).slice(-1)
+    expect(["sit", "goUp"]).toContain(on.plan)
+  })
+
   it("is nobody who works tomorrow, sleeps, or has a hangover", () => {
     // The first day is a Friday, so that they are up early only from Monday on.
     const onSunday = 2

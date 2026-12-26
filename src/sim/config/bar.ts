@@ -15,6 +15,8 @@ export const BAR = {
     drumsAfter: 50,
     /** Nobody comes, or has another, with less time than this until they are to be elsewhere. */
     leavesBefore: 40,
+    /** For how many minutes before it closes nobody comes any more, as it takes them up to 50. */
+    lastComes: 60,
     /** How many drinks one has in an evening, if they get them. */
     most: { from: 1, to: 5 },
     /** How many glasses there are, and how many of them one can carry. */
