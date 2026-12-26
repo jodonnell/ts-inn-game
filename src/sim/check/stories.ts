@@ -14,6 +14,7 @@ import {
   type StoryCall,
   type Stories,
 } from "../stories/memory"
+import { QUARREL_IDS, type QuarrelId } from "../stories/quarrels"
 import type { Config } from "../config"
 import { STORY_THINGS, type StoryThing } from "../keepsakes"
 import { DIALOGUE } from "../dialogue"
@@ -69,6 +70,18 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
       recordOf<NonNullable<Stories["hidden"]>>({
         thing: oneOf<StoryThing>(STORY_THINGS),
         room: keyOf(world.guestRooms),
+      }),
+    ),
+    quarrels: maybe(
+      recordOf<NonNullable<Stories["quarrels"]>>({
+        told: setOf(oneOf<QuarrelId>(QUARREL_IDS)),
+        on: isDay,
+      }),
+    ),
+    words: maybe(
+      recordOf<NonNullable<Stories["words"]>>({
+        quarrel: oneOf<QuarrelId>(QUARREL_IDS),
+        since: isStep,
       }),
     ),
     cast: maybe(

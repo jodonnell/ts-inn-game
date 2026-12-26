@@ -87,6 +87,8 @@ describe("Lyle and Sally as they meet", () => {
   const inHall = (place: Place, random = 1): GameState => ({
     ...some,
     maid: { ...some.maid, here: { place: middle } },
+    // They have had a longer one today: see stories/quarrels.ts.
+    stories: { beats: [], quarrels: { told: [], on: LYLES_DAY } },
     handyman: { ...some.handyman!, random, here: { place } },
   })
   /** The step in which they come near each other. */

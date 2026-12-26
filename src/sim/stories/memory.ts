@@ -2,6 +2,7 @@ import type { StoryThing } from "../keepsakes"
 import type { Guest } from "../state"
 import type { Past } from "./beats"
 import type { StoryLineId } from "./lines"
+import type { QuarrelId } from "./quarrels"
 
 /*
  * What the state holds of the stories that go on over many days: see beats.ts. It is short,
@@ -17,6 +18,9 @@ export const BEAT_IDS = [
   ...(["ostranders-0", "ostranders-1", "ostranders-2"] as const),
   ...(["ostranders-3", "ostranders-4-marry"] as const),
   ...(["ostranders-4-friends", "ostranders-4-strangers"] as const),
+  // Of Sally and Lyle
+  ...(["sally-1", "sally-2", "sally-3", "sally-4"] as const),
+  ...(["sally-5-stays", "sally-5-leaves"] as const),
 ] as const
 export type BeatId = (typeof BEAT_IDS)[number]
 
@@ -44,6 +48,8 @@ export const DEEDS = [
   // They had only a wall between them, and what has become of them
   ...(["neighbors", "marry", "friends", "strangers"] as const),
   "wed",
+  // The spider that Sally knows by name lives, or its web was swept
+  ...(["joanStays", "joanGone"] as const),
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
@@ -102,6 +108,10 @@ export type Stories = Readonly<{
   herRoom?: string
   /** What waits in the wardrobe of a room for somebody to look there. */
   hidden?: Readonly<{ thing: StoryThing; room: string }>
+  /** The written quarrels that Sally and Lyle have had, and on which day the last: see quarrels.ts. */
+  quarrels?: Readonly<{ told: readonly QuarrelId[]; on: number }>
+  /** The one that they have right now, and since which step. */
+  words?: Readonly<{ quarrel: QuarrelId; since: number }>
   /** The beats that have come, oldest first. */
   beats: readonly PastBeat[]
   /** Those who are there for one and are no guests: see cast.ts. It is missing if there are none. */

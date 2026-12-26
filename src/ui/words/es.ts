@@ -1,5 +1,6 @@
 import { affairEs } from "./affair"
 import { ostrandersEs } from "./ostranders"
+import { staffEs } from "./staff"
 import type { Language } from "./language"
 
 export const es: Language = {
@@ -1031,6 +1032,7 @@ export const es: Language = {
     ],
     ...affairEs.line,
     ...ostrandersEs.line,
+    ...staffEs.line,
   },
   complaint: {
     bed: [
@@ -1051,6 +1053,7 @@ export const es: Language = {
   choice: {
     ...affairEs.choice,
     ...ostrandersEs.choice,
+    ...staffEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
     offerRoom5: "Tengo la habitación 5 para usted. {{price}}.",
     offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",

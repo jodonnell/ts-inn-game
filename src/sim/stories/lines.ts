@@ -12,20 +12,32 @@ import {
   type OstrandersLineId,
 } from "./ostrandersLines"
 
+import {
+  STAFF_LINES,
+  STAFF_OPENINGS,
+  type StaffChoiceId,
+  type StaffLineId,
+} from "./staffLines"
+
 /*
  * What is said in all stories of many days. Each has its lines in a file of its own.
  */
 
-export type StoryLineId = AffairLineId | OstrandersLineId
-export type StoryChoiceId = AffairChoiceId | OstrandersChoiceId
+export type StoryLineId = AffairLineId | OstrandersLineId | StaffLineId
+export type StoryChoiceId = AffairChoiceId | OstrandersChoiceId | StaffChoiceId
 
 // A save code has a character for each, by its place here: new stories go to the end.
-export const STORY_LINES = { ...AFFAIR_LINES, ...OSTRANDERS_LINES }
+export const STORY_LINES = {
+  ...AFFAIR_LINES,
+  ...OSTRANDERS_LINES,
+  ...STAFF_LINES,
+}
 
 /** Those that aren't answers to anything. */
 export const STORY_OPENINGS: readonly StoryLineId[] = [
   ...AFFAIR_OPENINGS,
   ...OSTRANDERS_OPENINGS,
+  ...STAFF_OPENINGS,
 ]
 
 /** Whether a line is one of these. */

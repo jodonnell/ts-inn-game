@@ -1,3 +1,4 @@
+import { haveWords } from "./stories/quarrels"
 import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import {
@@ -346,7 +347,7 @@ export const stepMaid = (
       ? withHer(state, { place: wayOut })
       : state
   const { until } = shift
-  if (isStopping(state, here, config)) return state
+  if (haveWords(state) || isStopping(state, here, config)) return state
   const times = { spot, wayOut, until }
   const next = stepHere(world, state, here, now, times, config)
   const said = lookingAround(world, here, next, config)

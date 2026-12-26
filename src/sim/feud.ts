@@ -1,9 +1,11 @@
+import { dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { randomBelow } from "./random"
 import { distanceSquared } from "./reach"
 import { isSaidBy, lineSteps } from "./speech"
 import type { GameState, Handyman, Maid } from "./state"
+import { beginWords, haveWords, nextWords, stepWords } from "./stories/quarrels"
 import { roomAt, type World } from "./world"
 
 /*
@@ -75,7 +77,8 @@ export const stepFeud = (
   before: GameState,
   state: GameState,
   config: Config,
-): Pick<GameState, "maid" | "handyman"> => {
+): Pick<GameState, "maid" | "handyman" | "stories"> => {
+  if (haveWords(state)) return stepWords(state, config)
   const { maid, handyman, step } = state
   const none = { maid, ...(handyman && { handyman }) }
   const [hers, his] = [maid.here, handyman?.here]
@@ -89,6 +92,9 @@ export const stepFeud = (
   const chance = randomBelow(handyman.random, 100)
   const him: Handyman = { ...handyman, random: chance.random }
   if (chance.value >= wordsPercent) return { maid, handyman: him }
+  const today = dayOf(timeOf(state, config), config)
+  const written = nextWords(state, today)
+  if (written) return beginWords({ ...state, handyman: him }, written, config)
   const { value, random } = randomBelow(chance.random, QUARRELS.length)
   const { begins, sally, lyle } = QUARRELS[value]
   const first = begins === "sally" ? sally : lyle

@@ -9,6 +9,7 @@ import { canBeGiven, isClosed } from "./openRooms"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
+import { haveWords } from "./stories/quarrels"
 import { isStuck } from "./walking"
 import { suiteOf, roomAt, type Place, type Rect, type World } from "./world"
 
@@ -309,7 +310,9 @@ export const stepHandyman = (
   const { here, shift } = him
   const known = him === state.handyman ? state : { ...state, handyman: him }
   if (!shift) return known
-  if (here && isQuarrelling(here.says, state.step, config)) return known
+  const stops =
+    here && (haveWords(state) || isQuarrelling(here.says, state.step, config))
+  if (stops) return known
   if (here) return stepHere(world, known, him, here, now, shift.until, config)
   return now >= shift.from && now < shift.until
     ? withHim(known, him, { place: world.wayOut })
