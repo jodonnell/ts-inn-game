@@ -23,7 +23,7 @@ import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { Bot, type Does, type Habits } from "./bot"
 
 /** Who plays, by the id that somebody alone has in the game, so that it opens there. */
-const ME = SEATS[1]
+export const ME = SEATS[1]
 
 /*
  * Whole games, from the first morning to the evening of a day, by the rules alone: the bot
@@ -104,6 +104,8 @@ export type Day = Readonly<{
   gaveUp: number
   stalled: number
   meals: Meals
+  /** What guests ate that day, by the prices of it. */
+  food: number
 }>
 
 /** Whether sheets or towels wait in a machine for somebody, and a free room for them. */
@@ -141,7 +143,7 @@ export const playDay = (
   config: Config,
 ): Day => {
   let [state, before] = [begun, begun]
-  let [gaveUp, stalled] = [0, 0]
+  let [gaveUp, stalled, food] = [0, 0, 0]
   const meals: Partial<Record<Meal, number>> = {}
   while (pageOf(state.players[0]) !== "shop") {
     if (pageOf(state.players[0]) === "mortgage") before = state
@@ -158,6 +160,7 @@ export const playDay = (
       if (!last?.breakfast || guest.breakfast) continue
       const meal = mealOf(last, guest)
       meals[meal] = (meals[meal] ?? 0) + 1
+      food += (guest.ate?.costs ?? 0) - (last.ate?.costs ?? 0)
     }
     if (state.step % config.stepsPerSecond === 0 && isStalled(state, config))
       stalled += 1
@@ -166,7 +169,7 @@ export const playDay = (
         `The day never ends, with seed ${seed}: ${bot.describe(state)}`,
       )
   }
-  return { state, before, bot, gaveUp, stalled, meals }
+  return { state, before, bot, gaveUp, stalled, meals, food }
 }
 
 type Buys = Parameters<Bot["play"]>[2]

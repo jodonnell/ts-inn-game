@@ -1,10 +1,18 @@
 import { bedOf } from "@/src/sim/beds"
 import { isBedtime } from "@/src/sim/bedtime"
 import { ordersIn } from "@/src/sim/breakfast"
-import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
-import type { Config } from "@/src/sim/config"
-import { cookedOn, isClean, PAN, traysLeft } from "@/src/sim/cooking"
-import { coursesOf } from "@/src/sim/recipes"
+import { minutesIntoDay, stepsIn, timeOf, todayOf } from "@/src/sim/clock"
+import { CONFIG, type Config } from "@/src/sim/config"
+import {
+  cookedOn,
+  isClean,
+  isToTurn,
+  placeOfVessel,
+  traysLeft,
+  trayOf,
+  vesselOf,
+} from "@/src/sim/cooking"
+import { COURSES, coursesOf } from "@/src/sim/recipes"
 import { hasCup } from "@/src/sim/cups"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
@@ -43,7 +51,14 @@ import { isReserved } from "@/src/sim/reserved"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { isOrderOn } from "@/src/sim/serving"
 import { bodyOf, isAtFrontDesk } from "@/src/sim/standing"
-import type { Course, GameState, Guest, Player } from "@/src/sim/state"
+import type {
+  Breakfast,
+  Course,
+  GameState,
+  Guest,
+  Player,
+  Tray,
+} from "@/src/sim/state"
 import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
 import { waitsAt } from "@/src/sim/visit"
 import { wantingIn } from "@/src/sim/wishes"
@@ -144,6 +159,8 @@ const spotOf = (at: Rect): Spot => ({ room: roomAt(inn, middleOf(at)), at })
 
 /** Where to leave what can't be put anywhere, with the machines to be got at. */
 const ASIDE = pieces("dryer").map(({ room }) => cellAsideIn(room))
+/** The same in the kitchen, where everything stands along the walls and the front. */
+const IN_KITCHEN = [cellAsideIn(inn.kitchen!)]
 const TO_BED: Target = {
   ...{ does: "idle", spots: [...pieces("bed"), ...pieces("daybed")] },
   can: ({ tap }) => tap?.kind === "goToBed",
@@ -152,6 +169,17 @@ const TO_BED: Target = {
 const LATE = 21.5 * 60
 /** How many minutes before a breakfast is due they begin to make it. */
 const BEGINS_BEFORE = 65
+
+/** Whether something is made on the tray itself, of what an order says. */
+const isFilled = (course: Course): boolean => {
+  const { begins } = CONFIG.recipes[course]
+  return typeof begins === "object" && "fillings" in begins
+}
+/** Whether there is anything on a tray that isn't in an order. */
+const hasMore = (tray: Tray, { what, fillings = [] }: Breakfast): boolean =>
+  COURSES.some(
+    (course) => tray[course] !== undefined && !coursesOf(what).includes(course),
+  ) || (tray.fillings ?? []).some((each) => !fillings.includes(each))
 
 export class Bot {
   private target: Target | null = null
@@ -871,11 +899,16 @@ export class Bot {
       }
   }
 
-  /** Breakfast, from the first that is due: made, put on a tray and brought, and the dishes. */
+  /**
+   * What guests have ordered, from the first that is due: made, put on a tray and brought,
+   * and the dishes. All of it goes by the recipes, so that this knows of no meal by its name.
+   */
   private *breakfast(state: GameState): Generator<Target> {
     const { config } = this
+    const { recipes } = config
     const me = this.me(state)
     if (!state.kitchen || !this.habits.cooks) return
+    const { kitchen } = state
     const at = (
       kind: Furniture["kind"],
       ...taps: readonly string[]
@@ -885,8 +918,10 @@ export class Bot {
     })
     const now = timeOf(state, config)
     const how = (course: Course) => cookedOn(state, course, config)
+    const isReady = (course: Course) =>
+      isFilled(course) || how(course) === "good"
     // They begin in time, unless there is nothing left to make it of.
-    const { left } = state.kitchen
+    const { left } = kitchen
     const orders = ordersIn(state).filter(
       ({ by, guest, what }) =>
         now >= by - BEGINS_BEFORE &&
@@ -895,22 +930,24 @@ export class Bot {
         ) &&
         this.hasNoticed(state, `${guest} breakfast ${by}`),
     )
-    const [next] = orders
-    const eggs = how("eggs")
-    const tray = Object.values(state.trays).find(
-      (each) => each.kind === "carried" && each.by === me.id,
-    )
-    if (tray && this.panIn(state)) {
-      if (tray.eggs) yield at("trash", "tipPan")
-      else yield at("cooker", "returnPan")
+    const pan = vesselOf(state, me.id)
+    if (pan) {
+      const [vessel, { kind: _, ...within }] = pan
+      void _
+      const isFull = COURSES.some((course) => Object.hasOwn(within, course))
+      if (isFull) yield at("trash", "tipPan")
+      else yield at(placeOfVessel(vessel, config), "returnPan")
       return
     }
+    const tray = trayOf(state, me.id)?.[1]
     if (tray) {
       if (tray.used) {
         yield at("sink", "toWash")
         return
       }
-      const theirs = orders.filter((order) => isOrderOn(order, tray))
+      const theirs = orders.filter(
+        (order) => isOrderOn(order, tray) && !hasMore(tray, order),
+      )
       for (const order of theirs) {
         const guest = state.guests.find(({ id }) => id === order.guest)!
         yield {
@@ -923,23 +960,62 @@ export class Bot {
             tap?.kind === "serveBreakfast" && tap.guest === order.guest,
         }
       }
-      for (const course of coursesOf(next?.what ?? "both"))
-        if (next && !tray[course] && how(course) === "good")
-          yield at(config.recipes[course].madeOn, "plate")
+      if (theirs.length > 0) return
+      const order = orders.find((each) => !hasMore(tray, each))
+      if (order)
+        for (const course of coursesOf(order.what)) {
+          if (isFilled(course)) {
+            const { fillings = [] } = order
+            for (const filling of fillings)
+              if (!tray.fillings?.includes(filling)) yield at(filling, "fill")
+          } else if (!tray[course] && how(course) === "good")
+            yield at(recipes[course].madeOn, "plate")
+        }
       if (isClean(tray)) yield at("trays", "returnTray")
+      // Nobody wants it any more, or what was to go on it is gone.
+      else if (!order) yield at("trash", "tipTray")
       return
     }
-    if (allCarriedBy(state, me.id).length > 0) return
-    if (eggs === "burnt") yield at("cooker", "liftPan")
+    if (allCarriedBy(state, me.id).length > 0) {
+      // What was in hand waits on the floor of the kitchen.
+      if (orders.length > 0)
+        yield {
+          ...{ does: "breakfast", spots: IN_KITCHEN },
+          can: ({ tap }) => tap?.kind === "putDown",
+        }
+      return
+    }
+    for (const course of COURSES) {
+      const { madeOn, vessel } = recipes[course]
+      if (isToTurn(state, course, config)) yield at(madeOn, "turn")
+      if (how(course) === "burnt" && vessel) yield at(madeOn, "liftPan")
+    }
     const isAnyClean = traysLeft(state, config) > 0
+    const [next, after] = orders
     if (next) {
-      const courses = coursesOf(next.what)
-      const toCook = courses.filter((each) => how(each) === null)
-      for (const course of toCook)
-        yield at(config.recipes[course].madeOn, "cook")
-      if (toCook.length === 0 && isAnyClean) {
-        if (courses.every((each) => how(each) === "good"))
-          yield at("trays", "takeTray")
+      const toMake = coursesOf(next.what).filter((each) => how(each) === null)
+      // For the one after that they begin what doesn't burn if they are late for it.
+      const besides = coursesOf(after?.what ?? []).filter(
+        (each) =>
+          how(each) === null && recipes[each].steps.at(-1)!.burnsAfter === null,
+      )
+      for (const course of [...toMake, ...besides]) {
+        const { madeOn, begins, goesWith } = recipes[course]
+        if (begins === "tap") {
+          const since = goesWith && kitchen[goesWith.course]
+          const isOn =
+            !goesWith ||
+            (since !== undefined &&
+              state.step - since >= stepsIn(goesWith.after, config))
+          if (isOn) yield at(madeOn, "cook")
+        } else if ("workSteps" in begins)
+          yield {
+            ...{ does: "breakfast", spots: pieces(madeOn), holds: true },
+            can: ({ hold }) => hold?.type === "juice",
+          }
+      }
+      if (isAnyClean) {
+        if (coursesOf(next.what).every(isReady)) yield at("trays", "takeTray")
         // They stay with it until it is ready.
         yield {
           ...{ does: "breakfast", spots: pieces("trays"), waits: true },
@@ -967,12 +1043,6 @@ export class Bot {
         can: ({ tap }) =>
           tap?.kind === "pickUp" && used.some(({ at }) => at.id === tap.id),
       }
-  }
-
-  /** Whether they have the pan in hand. */
-  private panIn(state: GameState): boolean {
-    const pan = Object.hasOwn(state.trays, PAN) ? state.trays[PAN] : undefined
-    return pan?.kind === "carried" && pan.by === this.me(state).id
   }
 
   /** From when the cellar opens. Until then they do as anybody does. */
