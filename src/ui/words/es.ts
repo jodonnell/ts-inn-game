@@ -1979,7 +1979,7 @@ export const es: Language = {
     bed: "Hacer la cama",
     coffee: "Hacer café",
     toilet: "Desatascar el váter",
-    fire: "Echar leña al fuego",
+    fire: "Echar leña al fuego: los huéspedes esperan más",
     douse: "Apagar el fuego",
     flue: "Deshollinar la chimenea",
     fuses: "Volver a dar la luz",

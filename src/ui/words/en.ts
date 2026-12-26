@@ -1920,7 +1920,7 @@ export const en: Language = {
     bed: "Make the bed",
     coffee: "Make coffee",
     toilet: "Unblock the toilet",
-    fire: "Put wood on the fire",
+    fire: "Put wood on the fire: guests wait longer",
     douse: "Put out the fire",
     flue: "Clear the chimney",
     fuses: "Put the power back on",
