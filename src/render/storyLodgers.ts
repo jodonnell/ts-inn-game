@@ -125,7 +125,7 @@ export const STORY_LODGERS: readonly Lodger[] = [
   {
     // Ida Thripp: white wisps, a hat that isn't hers, round glasses, and one coat over another
     head: {
-      ...{ skin: 0xe8bfa6, size: [0.33, 0.35, 0.32], pear: 0.1 },
+      ...{ skin: 0xe8bfa6, size: [0.355, 0.32, 0.33], pear: 0.1 },
       lumps: [
         [1, -0.5, 0.3, 0.06, 0.07],
         [-1, -0.5, 0.3, 0.06, 0.07],
@@ -157,8 +157,8 @@ export const STORY_LODGERS: readonly Lodger[] = [
         { tilt: -0.12, sides: 16, rings: 6 },
       ),
       lump(
-        head.on([0.1, 1, 0], 0.06),
-        ...([[0.16, 0.1, 0.15], 0x8c4a6a] as const),
+        head.on([0.1, 1, 0], 0.035),
+        ...([[0.16, 0.07, 0.15], 0x8c4a6a] as const),
         { tilt: -0.12, sides: 14, rings: 8 },
       ),
     ],
@@ -168,13 +168,13 @@ export const STORY_LODGERS: readonly Lodger[] = [
   {
     // Prudence Tull: red hair in a tight knot with two pens in it, and everything buttoned up
     head: {
-      ...{ skin: 0xf3d3bf, size: [0.325, 0.36, 0.31], pear: -0.02 },
+      ...{ skin: 0xf3d3bf, size: [0.35, 0.335, 0.32], pear: -0.02 },
       lumps: [
         [1, -0.4, 0.3, 0.03, 0.05],
         [-1, -0.4, 0.3, 0.03, 0.05],
       ],
       ...{ eye: 0.162, pupil: 0.17 },
-      mouth: { wide: 0.09, open: 0.12, hang: 0.01 },
+      mouth: { wide: 0.12, open: 0.122, hang: 0.02 },
       teeth: [[0, 0.09, 0.05, 0]],
     },
     top: (head) => [
@@ -185,7 +185,7 @@ export const STORY_LODGERS: readonly Lodger[] = [
           [-0.35, 0.95, 0, 0.09],
           [0.35, 0.95, 0, 0.09],
           [0.85, 0.55, 0, 0.085],
-          [0, 1.05, -0.3, 0.14],
+          [0, 0.95, -0.55, 0.13],
         ] as const
       ).map(([x, up, z, size]) =>
         lump(
@@ -197,8 +197,8 @@ export const STORY_LODGERS: readonly Lodger[] = [
       ...[-1, 1].map((side) =>
         rod(
           [
-            head.on([-0.5 * side, 1, -0.3], 0.17),
-            head.on([0.5 * side, 1, -0.3], 0.1),
+            head.on([-0.5 * side, 0.9, -0.55], 0.16),
+            head.on([0.5 * side, 0.9, -0.55], 0.1),
           ],
           ...([0.012, side > 0 ? 0x2f5aa8 : 0xe8c33c, 6] as const),
         ),
@@ -210,13 +210,13 @@ export const STORY_LODGERS: readonly Lodger[] = [
   {
     // Mr. Crewe: tall, bald and pale, with a chain that a watch hangs on
     head: {
-      ...{ skin: 0xdcc7b4, size: [0.31, 0.385, 0.31], pear: 0.02 },
+      ...{ skin: 0xdcc7b4, size: [0.355, 0.348, 0.325], pear: 0.02 },
       lumps: [
         [1, -0.65, 0.2, 0.05, 0.07],
         [-1, -0.65, 0.2, 0.05, 0.07],
       ],
       ...{ eye: 0.142, pupil: 0.15 },
-      mouth: { wide: 0.13, open: 0.11, hang: 0.06 },
+      mouth: { wide: 0.13, open: 0.125, hang: 0.045 },
       teeth: [[0, 0.08, 0.05, 0]],
     },
     top: (head) => [
