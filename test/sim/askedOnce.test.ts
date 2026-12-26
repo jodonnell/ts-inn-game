@@ -1,0 +1,55 @@
+import { expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
+import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
+import { innWorld as world } from "@/src/sim/rooms"
+import { createGame } from "@/src/sim/state"
+
+/*
+ * What there is more of in a bigger inn is gone through once, and not again while it is as it
+ * was: rules ask for it many times in each step.
+ */
+
+const game = createGame(world, { seed: 1, players: ["ann"] })
+const ANN = { id: "ann" }
+
+/** The same things, with a count of how often anybody looks at one, or goes through all. */
+const watched = <T extends object>(things: T) => {
+  const seen = { looks: 0 }
+  const all = new Proxy(things, {
+    ownKeys(them) {
+      seen.looks += 1
+      return Reflect.ownKeys(them)
+    },
+    get(them, id) {
+      seen.looks += 1
+      return Reflect.get(them, id) as unknown
+    },
+  })
+  return { all, seen }
+}
+
+/** How often anybody looks at things as it is asked again, and that it says the same. */
+const looksAgain = (seen: { looks: number }, ask: () => unknown): number => {
+  const first = ask()
+  expect(seen.looks).toBeGreaterThan(0)
+  seen.looks = 0
+  expect(ask()).toStrictEqual(first)
+  return seen.looks
+}
+
+it("goes once through all things for what is in somebody's hands", () => {
+  const { all: litter, seen } = watched(game.litter)
+  const state = { ...game, litter }
+  expect(looksAgain(seen, () => hasRoomFor(state, "litter", ANN, CONFIG))).toBe(
+    0,
+  )
+})
+
+it("says who has what as soon as it is so", () => {
+  const [id] = Object.keys(game.litter)
+  expect(allHeldOf(game.litter, ANN.id)).toEqual([])
+  const held = { kind: "carried", by: ANN.id } as const
+  const litter = { ...game.litter, [id]: held }
+  expect(allHeldOf(litter, ANN.id)).toEqual([[id, held]])
+  expect(allHeldOf(litter, "bob")).toEqual([])
+})
