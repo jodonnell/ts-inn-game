@@ -125,6 +125,8 @@ export type LooseOfRoom = Readonly<{
   things: readonly Readonly<{ thing: Litter; mesh: Mesh }>[]
   number?: LooseKind & Readonly<{ id: string }>
   luggage?: LuggageOf
+  /** The card on a tray that the chef has made ready for it. */
+  card?: LooseKind & Readonly<{ room: string }>
   /** What there may be none of as it is first shown. */
   spares: readonly BufferGeometry[]
 }>
@@ -406,10 +408,18 @@ export const createLooseThings = (
       ...{ shape: lyingNumber(hook), size: config.numbers.size },
     }
     const luggage = hook && luggageFor(hook, into)
+    const guestRoom = Object.hasOwn(world.guestRooms, map)
+      ? world.guestRooms[map]
+      : undefined
+    const card = guestRoom && {
+      ...{ room: map, shape: roomCard(guestRoom.keySlot.label) },
+      ...{ size: config.breakfast.traySize, fromHand: null },
+    }
     return {
-      ...{ things, number, luggage },
+      ...{ things, number, luggage, card },
       spares: [
         ...(number ? [number.shape] : []),
+        ...(card ? [card.shape] : []),
         ...(luggage ? spareLuggage(luggage) : []),
       ],
     }
@@ -470,15 +480,8 @@ export const createLooseThings = (
       ),
     ),
   ]
-  /** The card on a tray that the chef has made ready, by the number of the room it is for. */
+  /** The cards on trays that the chef has made ready, each with the number of a room. */
   const cards = new Map<string, Mesh>()
-  const cardKinds = new Map(
-    Object.entries(stage.world.guestRooms).map(([room, { keySlot }]) => {
-      const { traySize } = config.breakfast
-      const shape = roomCard(keySlot.label)
-      return [room, { shape, size: traySize, fromHand: null }] as const
-    }),
-  )
   const cardThings = ({ trays, guests }: GameState): LooseThings => {
     const rooms = new Map<string, string>()
     const loose: Record<string, Loose> = {}
@@ -491,7 +494,8 @@ export const createLooseThings = (
     return {
       loose,
       meshes: cards,
-      kindOf: (id) => cardKinds.get(rooms.get(id)!)!,
+      kindOf: (id) =>
+        ofRooms().find(({ card }) => card?.room === rooms.get(id))!.card!,
     }
   }
   /**
@@ -652,7 +656,6 @@ export const createLooseThings = (
       ),
       ...spareLuggage(ofNobody),
       ...[...oldKeyKinds.values()].map(({ shape }) => shape),
-      ...[...cardKinds.values()].map(({ shape }) => shape),
       ...Object.values(keepsakeKinds).map(({ shape }) => shape),
     ],
   }

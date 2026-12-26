@@ -2,6 +2,7 @@ import {
   Box3,
   BufferGeometry,
   Mesh,
+  MeshBasicMaterial,
   PointLight,
   ShaderMaterial,
   SkinnedMesh,
@@ -12,11 +13,16 @@ import {
 import { beforeAll, describe, expect, it } from "vitest"
 import { areaOf, inset } from "@/src/render/areas"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
+import { buildingRoom } from "@/src/render/room"
+import { sharedWalls } from "@/src/render/walls"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { trayIdsOf } from "@/src/sim/cooking"
+import { CHEF } from "@/src/sim/hiring"
+import { spotOnPass } from "@/src/sim/pass"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type RoomMap, type World } from "@/src/sim/world"
+import { roomAt, type Rect, type RoomMap, type World } from "@/src/sim/world"
 import {
   DAY_OPENED,
   grownInn,
@@ -24,6 +30,7 @@ import {
   innWithWing,
   wing,
 } from "../sim/grownInn"
+import { ordered, play } from "../sim/chefsMorning"
 import { tallInn, tallState } from "../sim/tallInn"
 import { partsIn, seenIn } from "./partsOfInn"
 import { shadersOf } from "./shadersOf"
@@ -192,6 +199,85 @@ describe("an inn that has grown twice", () => {
   })
 })
 
+describe("the kitchen and the cellar of an inn that has grown twice", () => {
+  const { kitchen, cellar, guestRooms } = tallInn
+  const [first, last] = [0, -1].map((i) => Object.keys(guestRooms).at(i)!)
+  const { descent, doors } = tallInn.rooms[cellar!]
+  const [{ id: down, to: outside }] = doors
+  const middleOfArea = ({ x, y, width, height }: Rect) => ({
+    x: x + Math.round(width / 2),
+    y: y + Math.round(height / 2),
+  })
+  const [tray, other] = trayIdsOf(CONFIG)
+  const chops = play(ordered([["both", 7]]), 7).states.find(({ chef }) =>
+    chef?.here?.busy?.id.startsWith("chop"),
+  )!
+  /** The chef at work, two breakfasts ready, one for a room that has just been built. */
+  const state: GameState = {
+    ...inRoom(tallInn, tallState, kitchen!),
+    ...{ chef: chops.chef, kitchen: { opensOn: 0 } },
+    guests: [first, last].map((room) => ({
+      ...guestAt(tallInn.desk),
+      ...{ id: `eater in ${room}`, room },
+    })),
+    trays: Object.fromEntries(
+      [tray, other].map((id, i) => [
+        id,
+        {
+          ...spotOnPass(tallInn, id, CONFIG)!,
+          ...{ toast: "good", for: `eater in ${[first, last][i]}` },
+        } as const,
+      ]),
+    ),
+    doors: { ...tallState.doors, [down]: true },
+  }
+  let grown: InnScene
+  let built: InnScene
+  let shaders: ReadonlySet<string>
+  beforeAll(() => {
+    grown = createInnScene(innWorld)
+    shaders = shadersOf(grown.scene)
+    grown.growTo(grownInn)
+    grown.growTo(tallInn)
+    built = createInnScene(tallInn)
+  })
+
+  it("has the chef, and a card with its number on the tray for each room", () => {
+    const [one, two] = [grown, built].map(({ scene, show }) => {
+      show(still(state), "ann")
+      return { seen: seenIn(scene), scene }
+    })
+    expect(one.scene.getObjectByName(CHEF)?.visible).toBe(true)
+    for (const id of [tray, other])
+      expect(find(one.scene, `card of ${id}`).visible).toBe(true)
+    expect(one.seen).toEqual(two.seen)
+  })
+
+  it.each([
+    { where: "on the landing", place: middleOfArea(descent!.landing) },
+    { where: "on the steps", place: middleOfArea(descent!.steps) },
+    { where: "below", place: middleOfArea(tallInn.rooms[cellar!].floors[0]) },
+    {
+      where: "at its open door",
+      place: tallInn.rooms[outside.room].markers[outside.marker],
+    },
+  ])("goes down to the cellar as if it had been built so: $where", (at) => {
+    const there = { ...state, players: [{ id: "ann", place: at.place }] }
+    const [one, two] = [grown, built].map(({ scene, show }) => {
+      show(still(there), "ann")
+      return seenIn(scene)
+    })
+    expect(one).toEqual(two)
+  })
+
+  it("needs no shader for any of it that it didn't have", () => {
+    const anew = [...shadersOf(grown.scene)].filter(
+      (each) => !shaders.has(each),
+    )
+    expect(anew).toEqual([])
+  })
+})
+
 it("hangs a slip in the kitchen for each breakfast of the inn as it is now", () => {
   const inn = createInnScene(innWorld)
   inn.growTo(grownInn)
@@ -233,6 +319,24 @@ const shapesShownIn = (scene: Object3D) => {
   })
   return shown
 }
+
+it("builds a room that lies lower than its door bit by bit too", () => {
+  const cellar = tallInn.cellar!
+  const building = buildingRoom(
+    ...([tallInn.rooms[cellar], new MeshBasicMaterial(), CONFIG] as const),
+    sharedWalls(tallInn, cellar, CONFIG),
+  )
+  const made: number[] = []
+  let isDone = false
+  while (!isDone) {
+    const from = shapesMade()
+    isDone = building.next().done === true
+    made.push(shapesMade() - from)
+  }
+  const total = made.reduce((sum, one) => sum + one, 0)
+  expect(total).toBeGreaterThan(100)
+  expect(Math.max(...made) / total).toBeLessThan(0.5)
+})
 
 describe("an inn that knows that it will grow", () => {
   const old = still(inRoom(innWorld, before, "lobby"))
