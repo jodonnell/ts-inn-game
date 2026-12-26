@@ -134,7 +134,8 @@ const createSwarmShape = () => {
   }
 }
 
-export const createSwarmView = ({ world, config, inn, meshOf }: Stage) => {
+export const createSwarmView = (stage: Stage) => {
+  const { config, inn, meshOf } = stage
   const swarm = createSwarmShape()
   const mesh = meshOf(swarm.shape, "swarm")
   mesh.castShadow = false
@@ -150,10 +151,10 @@ export const createSwarmView = ({ world, config, inn, meshOf }: Stage) => {
     ) {
       const { bees } = current
       mesh.visible =
-        bees !== undefined && shown.includes(roomAt(world, bees.place))
+        bees !== undefined && shown.includes(roomAt(stage.world, bees.place))
       if (!bees || !mesh.visible) return
       const place = placeBetween(previous.bees?.place, bees.place, alpha)
-      mesh.position.copy(toStanding(world, place, 0, config))
+      mesh.position.copy(toStanding(stage.world, place, 0, config))
       swarm.fly(isCalm ? 0 : seconds)
     },
     dispose: swarm.dispose,

@@ -11,7 +11,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { roomAt } from "@/src/sim/world"
 import { nextWing } from "@/src/sim/shop"
-import { worldOf } from "@/src/sim/wings"
+import { comingInn, growthOf, worldOf } from "@/src/sim/wings"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
@@ -49,6 +49,31 @@ describe("the inn before a wing is open", () => {
     }
     for (const room of [wing.hallway, ...wing.guestRooms])
       expect(world.rooms).not.toHaveProperty([room])
+  })
+
+  it("can be known with each wing that it will have, one after the other", () => {
+    const all = growthOf(world)
+    expect(all[0]).toBe(world)
+    expect(all[1]).toBe(grown)
+    expect(all).toHaveLength(1 + Object.keys(world.wings!).length)
+    expect(growthOf(grown)).toEqual(all.slice(1))
+    expect(growthOf({ ...world, wings: undefined })).toHaveLength(1)
+  })
+
+  it("is known to become the one with the wing as soon as that is bought", () => {
+    expect(comingInn(world, inn(OPENING, null))).toBeUndefined()
+    expect(comingInn(world, inn(OPENING, OPENING + 2))).toBe(grown)
+    expect(comingInn(world, opened)).toBeUndefined()
+  })
+
+  it("is known to become the one with the wing that opens first of two", () => {
+    const [, other] = Object.keys(world.wings!)
+    const wings = (first: number, second: number) => ({
+      ...inn(OPENING, null),
+      wings: { [WING]: { opensOn: first }, [other]: { opensOn: second } },
+    })
+    expect(comingInn(world, wings(5, 6))).toBe(grown)
+    expect(comingInn(world, wings(5, 5))).toBe(growthOf(world).at(-1))
   })
 
   it("can't have it open before its day", () => {

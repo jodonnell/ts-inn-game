@@ -51,13 +51,8 @@ const BACK_DOOR = 0.145
 const LOW_DOOR = 0.07
 
 /** Has the doors of closed rooms boarded up, as they are seen from outside. */
-export const createDoorBoardViews = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
+export const createDoorBoardViews = (stage: Stage, map: string) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
   const toBuy = [
     [world.passage, passageDoorOf(world)] as const,
     [world.kitchen, kitchenDoorOf(world)] as const,
@@ -75,29 +70,31 @@ export const createDoorBoardViews = ({
         : [],
     ),
   ]
-  const boards = closable.flatMap(({ room, id, map }) => {
-    const door = doorPlaces(world.rooms[map], config).find(
-      (each) => each.id === id,
-    )
-    if (id === undefined || !door) return []
-    const { middle, wall } = door
-    const { standingDoors, sideOf } = roomOf(map)
-    // On the frame of a low one, as one sees through both together
-    const low = standingDoors.find((each) => each.id === id)
-    const front = low ? low.pivot.position.z + LOW_DOOR : wall + BACK_DOOR
-    const mesh = meshOf(
-      ...([
-        boardsShape(middle, front),
-        `planks ${id}`,
-        materialOf(map),
-      ] as const),
-    )
-    mesh.visible = false
-    ;(low?.frame ?? sideOf(id)).add(mesh)
-    return [{ room, mesh }]
-  })
+  const boards = closable
+    .filter((each) => each.map === map)
+    .flatMap(({ room, id }) => {
+      const door = doorPlaces(world.rooms[map], config).find(
+        (each) => each.id === id,
+      )
+      if (id === undefined || !door) return []
+      const { middle, wall } = door
+      const { standingDoors, sideOf } = roomOf(map)
+      // On the frame of a low one, as one sees through both together
+      const low = standingDoors.find((each) => each.id === id)
+      const front = low ? low.pivot.position.z + LOW_DOOR : wall + BACK_DOOR
+      const mesh = meshOf(
+        ...([
+          boardsShape(middle, front),
+          `planks ${id}`,
+          materialOf(map),
+        ] as const),
+      )
+      mesh.visible = false
+      ;(low?.frame ?? sideOf(id)).add(mesh)
+      return [{ room, mesh }]
+    })
   return (state: Pick<GameState, "closedRooms"> & WhenBought) => {
     for (const { room, mesh } of boards)
-      mesh.visible = isClosed(world, state, room, config)
+      mesh.visible = isClosed(stage.world, state, room, config)
   }
 }

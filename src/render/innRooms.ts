@@ -1,105 +1,93 @@
-import {
-  Group,
+import type {
   Mesh,
-  type BufferGeometry,
-  type Material,
-  type Object3D,
-  type ShaderMaterial,
+  BufferGeometry,
+  Material,
+  Object3D,
+  ShaderMaterial,
 } from "three"
 import type { Config } from "@/src/sim/config"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt, type RoomMap, type World } from "@/src/sim/world"
 import type { conditionOf } from "./condition"
 import { shadeWindowLight, type createLights } from "./lights"
 import { screenShapes } from "./ornaments"
-import { readyMesh, SHADED } from "./readyMesh"
-import { buildRoom, type BuiltRoom } from "./room"
+import { readyMesh } from "./readyMesh"
+import { buildingRoom, type BuiltRoom } from "./room"
 import { fireShapes, type createShine } from "./shine"
-import type { Stage } from "./stage"
-import { createStirring } from "./stirring"
+import type { createStirring } from "./stirring"
 import type { createSurfaces } from "./surfaces"
 import { sharedWalls } from "./walls"
 import { buildWallThings } from "./windowsAndLamps"
 
 /*
- * The rooms of the inn as they are built, each with its windows and lamps, and what the
- * parts of the inn are made with.
+ * The rooms of the inn as they are built, each with its windows and lamps.
  */
 
-/** Builds every room, and adds it to the inn. */
-export const createInnRooms = (
-  world: World,
+/** A room as it is built, with what lights it. */
+export type InnRoom = BuiltRoom &
+  Readonly<{
+    /** What it was built from, by which its light goes. */
+    room: RoomMap
+    /** What is in this room only is drawn with it. */
+    material: Material
+    /** The light in its air, which is gone while it is dark. */
+    air: readonly Object3D[]
+    /** Of phones: each is there only while it is on. */
+    screens: readonly Mesh[]
+    /** Makes another material like its own. */
+    makeMaterial: () => Material
+    /** Frees its materials. Its shapes are freed by who has the scene. */
+    dispose: () => void
+  }>
+
+/** Gives what builds any room of an inn, bit by bit. */
+export const createRoomBuilder = (
   config: Config,
   conditionIn: typeof conditionOf,
   {
-    inn,
     surfaces,
     lights,
     shine,
-    stillHere,
+    stirring,
   }: Readonly<{
-    inn: Group
     surfaces: ReturnType<typeof createSurfaces>
     lights: ReturnType<typeof createLights>
     shine: ReturnType<typeof createShine>
-    /** Called after each room. */
-    stillHere: () => void
+    stirring: ReturnType<typeof createStirring>
   }>,
-) => {
-  const { material } = surfaces
-  /**
-   * What is in one room only is lit by its windows alone, which is quicker to
-   * work out than going by where each spot of it is.
-   */
-  const materials = new Map(
-    Object.entries(world.rooms).map(([map, room]) => {
+) =>
+  function* (world: World, map: string): Generator<undefined, InnRoom> {
+    const room = world.rooms[map]
+    const materials: Material[] = []
+    /**
+     * What is in one room only is lit by its windows alone, which is quicker to
+     * work out than going by where each spot of it is.
+     */
+    const makeMaterial = () => {
       const own = surfaces.roomMaterial()
       lights.light(own, room)
-      return [map, own]
-    }),
-  )
-  const materialOf = (map: string) => materials.get(map)!
-  const meshOf = (
-    shape: BufferGeometry,
-    name: string,
-    own: Material = material,
-  ) => {
-    const mesh = readyMesh(shape, own, name, SHADED)
-    shadeWindowLight(mesh)
-    return mesh
-  }
-
-  const stirring = createStirring(config)
-  /** What hangs on the walls of a room, which is lit as the rest of it. */
-  const hungIn = (map: string) => {
-    const hung = surfaces.roomMaterial()
-    lights.light(hung, world.rooms[map])
+      materials.push(own)
+      return own
+    }
+    const material = makeMaterial()
+    // What hangs on its walls is lit as the rest of it.
+    const hung = makeMaterial()
     stirring.stir(hung, map === roomAt(world, world.desk))
-    return hung
-  }
 
-  const rooms = new Map<string, BuiltRoom>()
-  /** The light in the air of each room, which is gone while it is dark. */
-  const airOf = new Map<string, Object3D[]>()
-  /** What is left out of the plainest picture. */
-  const inTheAir: Object3D[] = []
-  /** Of phones: each is there only while it is on. */
-  const screens: Mesh[] = []
-  for (const [map, room] of Object.entries(world.rooms)) {
     const { pane, shade } = shine
     const shared = sharedWalls(world, map, config)
-    const built = buildRoom(
-      ...([room, materialOf(map), config, shared, pane] as const),
-      ...([conditionIn(map), hungIn(map)] as const),
+    const built = yield* buildingRoom(
+      ...([room, material, config, shared, pane] as const),
+      ...([conditionIn(map), hung, surfaces.mask] as const),
     )
-    rooms.set(map, built)
     const { group, furniture, walls } = built
     if (furniture) shadeWindowLight(furniture)
+    const air: Object3D[] = []
     for (const { part, into } of walls) {
-      into.add(buildWallThings(part, { solid: materialOf(map), pane, shade }))
-      const air = shine.inAir(part)
-      into.add(air)
-      airOf.set(map, [...(airOf.get(map) ?? []), air])
-      inTheAir.push(...air.children)
+      into.add(buildWallThings(part, { solid: material, pane, shade }))
+      const inIt = shine.inAir(part)
+      into.add(inIt)
+      air.push(inIt)
+      yield
     }
     const addShining = (
       name: string,
@@ -110,19 +98,15 @@ export const createInnRooms = (
       group.add(mesh)
       return mesh
     }
-    for (const shape of screenShapes(room)) {
-      screens.push(addShining("screen", shape, shine.screen))
+    const screens = screenShapes(room).map((shape) =>
+      addShining("screen", shape, shine.screen),
+    )
+    for (const shape of fireShapes(room)) addShining("fire", shape, shine.fire)
+    return {
+      ...built,
+      ...{ room, material, air, screens, makeMaterial },
+      dispose() {
+        for (const each of materials) each.dispose()
+      },
     }
-    for (const shape of fireShapes(room)) {
-      addShining("fire", shape, shine.fire)
-    }
-    inn.add(group)
-    stillHere()
   }
-
-  const stage: Stage = {
-    ...{ world, config, inn, material, meshOf, materialOf },
-    roomOf: (map) => rooms.get(map)!,
-  }
-  return { stage, rooms, airOf, inTheAir, screens, stirring }
-}

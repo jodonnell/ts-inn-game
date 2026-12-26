@@ -1,13 +1,14 @@
 import { Group, type BufferGeometry, type Material } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt } from "@/src/sim/world"
 import { createTrack } from "./animalTrack"
 import { lump } from "./bodies"
 import type { Frame } from "./frame"
 import { readyMesh, SHADED } from "./readyMesh"
 import { cover, cutout, join, type Corner } from "./shapes"
 import { SIDES, signOf } from "./stance"
+import type { Here } from "./stage"
 
 /*
  * The bat while it is about: larger than life, as the mouse is, for all to see it at once.
@@ -85,7 +86,7 @@ const makeWing = (sign: number): BufferGeometry =>
   ])
 
 export const createBatView = (
-  world: World,
+  here: Here,
   config: Config,
   material: Material,
 ) => {
@@ -103,7 +104,7 @@ export const createBatView = (
     group.add(wing)
     return { wing, sign }
   })
-  const follow = createTrack(world, config)
+  const follow = createTrack(here, config)
   const placeIn = ({ bat }: GameState) => bat?.flies.place
 
   return {
@@ -117,7 +118,7 @@ export const createBatView = (
     ) {
       const place = placeIn(frame.current)
       group.visible =
-        place !== undefined && shown.includes(roomAt(world, place))
+        place !== undefined && shown.includes(roomAt(here.world, place))
       if (!place) return
       const from = placeIn(frame.previous) ?? place
       const { x, z, heading } = follow(frame, from, place, seconds)

@@ -171,16 +171,18 @@ const shakenAt = (seconds: number) => {
 /** The phone at the front desk, and its handset, if the inn has one. */
 export const createPhoneView = (
   { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
   handsetOf: Crowd["handsetOf"],
 ) => {
-  if (!world.phone) return null
+  if (!world.phone) return undefined
   const middle = middleOf(world.phone)
-  const own = materialOf(roomAt(world, middle))
+  if (map !== roomAt(world, middle)) return undefined
+  const own = materialOf(map)
   const at = toSpace(middle, TOPS.desk, config)
   const body = meshOf(deskPhone(), "desk phone", own)
   const held = meshOf(handset(), "handset", own)
   body.position.copy(at)
-  roomOf(roomAt(world, middle)).group.add(body, held)
+  roomOf(map).group.add(body, held)
   return ({ current, alpha }: Frame, isCalm: boolean) => {
     const { rings } = current.phone
     const steps = rings ? current.step + alpha - rings.since : 0

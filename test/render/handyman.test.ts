@@ -85,7 +85,7 @@ describe("Lyle and Sally, having words", () => {
 })
 
 it("draws Lyle as fast as he walks by the rules", () => {
-  const { speedOf } = createMoving(world, CONFIG)
+  const { speedOf } = createMoving({ world }, CONFIG)
   const who = { kind: "handyman", id: LYLE } as const
   const him = { id: LYLE, place: world.desk }
   const { speed } = CONFIG.handyman

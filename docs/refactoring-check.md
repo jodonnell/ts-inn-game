@@ -321,20 +321,20 @@ sum of the whole along with it now and then. **Tests:** `online`, `together`, `m
 
 ### 8. The whole inn is built and kept for drawing
 
-**What is wrong.** All rooms are built at the start, and all of it is built again when a wing opens
-(`src/render/gameView.ts:304`), in the middle of play.
+**What is wrong.** All rooms are built at the start. When a wing opens only what is new is built, bit by bit before
+that (`src/render/growing.ts`); until then all of it was built again, in the middle of play.
 
 **Evidence,** without a graphics card: 2.1 s and 204 MB of shapes with 5 rooms, 3.3 s and 338 MB with 15, 6.5 s and 751
 MB with 45. That is some 14 MB for each room, so a thousand rooms can't work. three.js also goes through hidden rooms
 for each picture. Two views are worse than even:
 
-- **Numbers on doors** (`src/render/doorSignViews.ts:96`): each door has the number of every room on it, hidden, for
-  when numbers get mixed up. That is 25 with 5 rooms, 2,025 with 45, and a million with 1000.
+- ~~**Numbers on doors**: each door has the number of every room on it, hidden, for when numbers get mixed up. That is
+  25 with 5 rooms, 2,025 with 45, and a million with 1000.~~ Each has one now.
 - **Cards on doors** (`:160`): what a door's card says is worked out for each of its 12 cards, in each picture.
 
 **What to do.**
 
-1. One number for each door, whose shape is changed. What a card says once for each room. Some 30 lines, low risk, now.
+1. ~~One number for each door, whose shape is changed.~~ What a card says once for each room. Low risk, now.
 2. Build furniture, doors and beds of the same shape once, and place them. Take hidden rooms out of the scene.
 3. Build a room when somebody gets near it, and let far ones go. Large, and only before some 50 rooms. New shapes and
    shaders then come in during play, which `takeIn` is there to avoid.

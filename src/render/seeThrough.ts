@@ -60,21 +60,22 @@ const meshesIn = (object: Object3D) => {
 }
 
 /**
- * Has these doors seen through while they hide something. Whatever is on their
+ * Has these doors of a room seen through while they hide something. Whatever is on their
  * leaves has to be there already.
  */
 export const createSeeThrough = (
-  doors: readonly (StandingDoor &
-    Readonly<{ room: string; makeMaterial: () => Material }>)[],
+  room: string,
+  doors: readonly StandingDoor[],
+  makeMaterial: () => Material,
 ) => {
-  const veiled = doors.map(({ id, room, pivot, turn, frame, makeMaterial }) => {
+  const veiled = doors.map(({ id, pivot, turn, frame }) => {
     const shut = obstacleOf(pivot, frame)
     const before = pivot.rotation.y
     pivot.rotation.y = turn
     const open = obstacleOf(pivot)
     pivot.rotation.y = before
     return {
-      ...{ id, room, shut, open, name: `${room} ${id}` },
+      ...{ id, shut, open },
       showLeaf: createVeil(meshesIn(pivot), makeMaterial()),
       showFrame: createVeil(meshesIn(frame), makeMaterial()),
     }
@@ -93,19 +94,19 @@ export const createSeeThrough = (
       reducedMotion: boolean,
     ) {
       const hiding: Record<string, boolean> = {}
-      for (const { id, room, name, shut, open } of veiled) {
-        const isShown = rooms.includes(room)
+      const isShown = rooms.includes(room)
+      for (const { id, shut, open } of veiled) {
         const isHiding = isShown && spots.some((spot) => hides(shut, spot))
-        hiding[`frame ${name}`] = isHiding
-        hiding[`leaf ${name}`] =
+        hiding[`frame ${id}`] = isHiding
+        hiding[`leaf ${id}`] =
           openOf(id) === 0
             ? isHiding
             : isShown && pastOpen.some((spot) => hides(open, spot))
       }
       const shareOf = fades.at(hiding, seconds, reducedMotion)
-      for (const { name, showLeaf, showFrame } of veiled) {
-        showLeaf(shareOf(`leaf ${name}`))
-        showFrame(shareOf(`frame ${name}`))
+      for (const { id, showLeaf, showFrame } of veiled) {
+        showLeaf(shareOf(`leaf ${id}`))
+        showFrame(shareOf(`frame ${id}`))
       }
     },
     /** All seen through, for the graphics card to take that in. */

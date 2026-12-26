@@ -89,35 +89,48 @@ const starMaterial = () =>
 const swell = (share: number) =>
   share < 0.35 ? smooth(share / 0.35) : 1 - smooth((share - 0.35) / 0.65)
 
-/** The glints of every bed. They need a bed to be seen before it is made. */
-export const createGlintView = ({ world, config, roomOf }: Stage) => {
-  const shape = starShape()
+/** What all glints are drawn with. */
+export const createGlintLook = () => {
   const material = starMaterial()
-  const beds = Object.entries(world.rooms).flatMap(([map, { fixtures }]) =>
-    fixtures
-      .filter(({ type }) => type === "bed")
-      .map((bed) => {
-        const { x, z, width, depth } = areaOf(bed, config)
-        const stars = SPOTS.map(([across, up, along]) => {
-          const star = readyMesh(shape, material, "glint")
-          star.position.set(x + across * width, up, z + along * depth)
-          star.renderOrder = 2
-          // It is only light: what is behind it is what one sees.
-          star.raycast = () => {}
-          roomOf(map).group.add(star)
-          return star
-        })
-        return { id: bed.id, map, stars, madeAt: -Infinity }
-      }),
-  )
+  return {
+    ...{ shape: starShape(), material },
+    /** Has them as bright as they are, for the picture that comes. */
+    begin() {
+      material.uniforms.uLevel.value = 1
+    },
+    dispose: () => material.dispose(),
+  }
+}
+
+/** The glints of the beds in a room. They need a bed to be seen before it is made. */
+export const createGlintView = (
+  { world, config, roomOf }: Stage,
+  map: string,
+  { shape, material }: ReturnType<typeof createGlintLook>,
+) => {
+  const beds = world.rooms[map].fixtures
+    .filter(({ type }) => type === "bed")
+    .map((bed) => {
+      const { x, z, width, depth } = areaOf(bed, config)
+      const stars = SPOTS.map(([across, up, along]) => {
+        const star = readyMesh(shape, material, "glint")
+        star.position.set(x + across * width, up, z + along * depth)
+        star.renderOrder = 2
+        // It is only light: what is behind it is what one sees.
+        star.raycast = () => {}
+        roomOf(map).group.add(star)
+        return star
+      })
+      return { id: bed.id, stars, madeAt: -Infinity }
+    })
+  if (beds.length === 0) return undefined
   let last: Readonly<{ state: GameState; maps: readonly string[] }> | undefined
 
-  const show = (frame: Frame, maps: readonly string[], isCalm: boolean) => {
+  return (frame: Frame, maps: readonly string[], isCalm: boolean) => {
     const { current } = frame
     const now = secondsOf(frame, config)
-    material.uniforms.uLevel.value = 1
     for (const bed of beds) {
-      const wasSeen = last?.maps.includes(bed.map) && maps.includes(bed.map)
+      const wasSeen = last?.maps.includes(map) && maps.includes(map)
       const isNew =
         current.fixtures[bed.id].done && !last?.state.fixtures[bed.id].done
       if (wasSeen && isNew) bed.madeAt = current.step / config.stepsPerSecond
@@ -140,5 +153,4 @@ export const createGlintView = ({ world, config, roomOf }: Stage) => {
     }
     last = { state: current, maps }
   }
-  return { show, dispose: () => material.dispose() }
 }

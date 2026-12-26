@@ -36,33 +36,29 @@ const lockShape = (mark: Mark) => {
   ]).rotateY(Math.PI / 2)
 }
 
-export const createLockViews = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const shapes = MARKS.map((mark) => ({ mark, shape: lockShape(mark) }))
-  const locks = Object.keys(world.guestRooms).flatMap((room) => {
-    const id = bathroomDoorOf(world, room)?.id
-    const door = doorPlaces(world.rooms[room], config).find(
-      (each) => each.id === id,
-    )
-    // On a wall on the left, as all of them are
-    if (id === undefined || door?.facing !== "east") return []
-    const leaf = roomOf(room).leafOf(id)
-    const { x, z } = leaf.position
-    return shapes.map(({ mark, shape }) => {
-      const mesh = meshOf(shape, `lock ${id} ${mark}`, materialOf(room))
-      mesh.position.set(door.wall + OUT - x, UP, door.middle - z)
-      mesh.visible = false
-      leaf.add(mesh)
-      return { id, mark, mesh }
-    })
+export const createLockViews = (stage: Stage, map: string) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
+  if (!Object.hasOwn(world.guestRooms, map)) return undefined
+  const id = bathroomDoorOf(world, map)?.id
+  const door = doorPlaces(world.rooms[map], config).find(
+    (each) => each.id === id,
+  )
+  // On a wall on the left, as all of them are
+  if (id === undefined || door?.facing !== "east") return undefined
+  const leaf = roomOf(map).leafOf(id)
+  const { x, z } = leaf.position
+  const shapes = stage.shared("locks", () =>
+    MARKS.map((mark) => ({ mark, shape: lockShape(mark) })),
+  )
+  const locks = shapes.map(({ mark, shape }) => {
+    const mesh = meshOf(shape, `lock ${id} ${mark}`, materialOf(map))
+    mesh.position.set(door.wall + OUT - x, UP, door.middle - z)
+    mesh.visible = false
+    leaf.add(mesh)
+    return { mark, mesh }
   })
   return ({ lockedIn }: Pick<GameState, "lockedIn">) => {
-    for (const { id, mark, mesh } of locks)
+    for (const { mark, mesh } of locks)
       mesh.visible = lockedIn?.door === id && lockedIn.mark === mark
   }
 }

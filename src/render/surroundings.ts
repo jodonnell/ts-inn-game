@@ -75,9 +75,10 @@ const STREAKS = /* glsl */ `
   }
 `
 
-/** `sets` are the rooms that can be in view at once. */
+/** `sets` are the rooms that can be in view at once, and `all` those that rain may fall in. */
 export const createSurroundings = (
   sets: readonly (readonly RoomMap[])[],
+  all: readonly RoomMap[] = sets.flat(),
 ): Surroundings => {
   const most = Math.max(
     1,
@@ -192,9 +193,9 @@ export const createSurroundings = (
       }
     `,
   })
-  const outdoors = [
-    ...new Set(sets.flat().flatMap(({ floors }) => floors)),
-  ].filter(({ kind }) => isOutside(kind))
+  const outdoors = [...new Set(all.flatMap(({ floors }) => floors))].filter(
+    ({ kind }) => isOutside(kind),
+  )
   const rain =
     outdoors.length > 0 ? new Mesh(rainShape(outdoors), rainMaterial) : null
   if (rain) {

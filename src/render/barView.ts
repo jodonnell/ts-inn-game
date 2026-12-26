@@ -435,14 +435,20 @@ export const createBarView = (
     }
   }
 
-  return (frame: Frame, maps: readonly string[], isCalm: boolean) => {
-    const { current } = frame
-    group.visible = maps.includes(map)
-    if (current.bar?.glasses || trays.size > 0) showTrays(current)
-    if (!group.visible) return
-    const seconds = secondsOf(frame, config)
-    showGlasses(current, seconds, isCalm)
-    showOrders(current, seconds, isCalm)
-    showMaking(current, seconds, isCalm)
+  return {
+    show: (frame: Frame, maps: readonly string[], isCalm: boolean) => {
+      const { current } = frame
+      group.visible = maps.includes(map)
+      if (current.bar?.glasses || trays.size > 0) showTrays(current)
+      if (!group.visible) return
+      const seconds = secondsOf(frame, config)
+      showGlasses(current, seconds, isCalm)
+      showOrders(current, seconds, isCalm)
+      showMaking(current, seconds, isCalm)
+    },
+    /** Takes away what isn't in the room itself. */
+    dispose: () => {
+      for (const one of trays.values()) inn.remove(one.group)
+    },
   }
 }

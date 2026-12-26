@@ -2,9 +2,10 @@ import { Group, MeshPhongMaterial, TorusGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { ringOf } from "@/src/sim/weddingParty"
-import { partWay, roomAt, type World } from "@/src/sim/world"
+import { partWay, roomAt } from "@/src/sim/world"
 import { makeReady, readyMesh } from "./readyMesh"
 import { toStanding } from "./stairs"
+import type { Here } from "./stage"
 
 /*
  * The ring of a wedding, once it has rolled off: see weddingParty.ts in src/sim/. It is far
@@ -19,7 +20,7 @@ const TURNS = 2.4
 /** How high it is over whoever has it, in tiles. */
 const HELD_UP = 1.75
 
-export const createWeddingRingView = (world: World, config: Config) => {
+export const createWeddingRingView = (here: Here, config: Config) => {
   const group = new Group()
   const ring = readyMesh(
     new TorusGeometry(RING.radius, RING.tube, 10, 28),
@@ -41,18 +42,18 @@ export const createWeddingRingView = (world: World, config: Config) => {
       shown: readonly string[],
       isCalm: boolean,
     ) {
-      const lost = ringOf(world, state, config)
+      const lost = ringOf(here.world, state, config)
       const holder = state.players.find(({ id }) => id === lost?.by)
       const seconds = lost ? (lost.since + alpha) / config.stepsPerSecond : 0
       const share = isCalm ? 1 : Math.min(1, seconds / ROLLS)
       const place =
         lost &&
         (holder?.place ?? partWay(lost.from, lost.place, share * (2 - share)))
-      ring.visible = Boolean(place && shown.includes(roomAt(world, place)))
+      ring.visible = Boolean(place && shown.includes(roomAt(here.world, place)))
       if (!place) return
       const lies = RING.radius + RING.tube
       const up = holder ? HELD_UP : lies
-      ring.position.copy(toStanding(world, place, up, config))
+      ring.position.copy(toStanding(here.world, place, up, config))
       ring.rotation.y = isCalm ? 0.8 : (2 * Math.PI * seconds) / TURNS
     },
     // Its shape is freed with all others of the scene.
