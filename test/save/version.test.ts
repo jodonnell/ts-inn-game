@@ -48,6 +48,13 @@ import {
   untilSo,
 } from "../sim/downstairs"
 import { beforeEarly, isSeated, playedUntil } from "../sim/earlyMorning"
+import {
+  DAY_OPENED,
+  grownInn,
+  grownState,
+  innWithWing,
+  wing,
+} from "../sim/grownInn"
 import { partyNight, singerOf } from "../sim/party"
 import { COMES, valuersDay } from "../sim/valuersDay"
 import { nightOfTwo } from "../sim/twoSingers"
@@ -117,6 +124,28 @@ const fieldsIn = (data: unknown, path = ""): string[] => {
   return Object.entries(data).flatMap(([key, value]) =>
     fieldsIn(value, path ? `${path}.${key}` : key),
   )
+}
+
+/** A wing is being built, is open, and then somebody cleans it. */
+const grown = (): GameState[] => {
+  const [room] = wing.guestRooms
+  const { guestDestination } = grownInn.guestRooms[room]
+  const here = {
+    ...{ place: guestDestination, room, busy: { id: "bed", steps: 1 } },
+    through: { from: roomAt(innWorld, innWorld.desk), to: room, shut: true },
+    says: { line: "ramonaComes" as const, since: 1 },
+  }
+  const cleaner = { hired: [DAY_OPENED], here }
+  return [
+    innWithWing(DAY_OPENED - 1, DAY_OPENED),
+    // What lies about and is to do in its rooms is as in all others.
+    {
+      ...grownState,
+      litter: {},
+      fixtures: {},
+      cleaners: { [wing.cleaner!]: cleaner },
+    },
+  ]
 }
 
 /** One who won't check out. */
@@ -397,6 +426,18 @@ const SHAPE = [
   "choir[][7]: number",
   "choir[][8][]: number",
   "choir[][8][]: string",
+  "cleaners.ramona.here.busy.id: string",
+  "cleaners.ramona.here.busy.steps: number",
+  "cleaners.ramona.here.place.room: string",
+  "cleaners.ramona.here.place.x: number",
+  "cleaners.ramona.here.place.y: number",
+  "cleaners.ramona.here.room: string",
+  "cleaners.ramona.here.says.line: string",
+  "cleaners.ramona.here.says.since: number",
+  "cleaners.ramona.here.through.from: string",
+  "cleaners.ramona.here.through.shut: boolean",
+  "cleaners.ramona.here.through.to: string",
+  "cleaners.ramona.hired[]: number",
   "clocks.all[]: number",
   "clocks.all[][0]: number",
   "clocks.all[][1]: number",
@@ -1245,11 +1286,29 @@ const SHAPE = [
   "wind.blows: number",
   "wind.over: number",
   "wind: null",
+  "wings.east-wing.isOpen: boolean",
+  "wings.east-wing.opensOn: number",
   "wrongHook.hook: string",
   "wrongHook.key: string",
   "wrongHook.told: string",
   "wrongNumbers[]: string",
-]
+] as const
+
+/** What comes first in one of those: `players` in `players[].id: string`. */
+type FieldOf<Path extends string> =
+  Path extends `${infer Field}${"." | "[" | ":"}${string}`
+    ? Field extends `${string}${"." | "[" | ":"}${string}`
+      ? never
+      : Field
+    : never
+/**
+ * Each field of the state is in one of the states below, or the type check says here which one
+ * is missing.
+ */
+const NOT_SHOWN: Record<
+  Exclude<keyof GameState, FieldOf<(typeof SHAPE)[number]>>,
+  never
+> = {}
 
 it("has a new version whenever older saves may not fit any more", () => {
   // Then the morning on which guests check out, and pass by somebody on
@@ -2511,8 +2570,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
     ...[askedToSkip(), ...playTogether().history, inBed, shops, kept],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
-    ...[morning.at(-1)!, outing.at(-1)!, withBags, ...valued],
+    ...[morning.at(-1)!, outing.at(-1)!, withBags, ...valued, ...grown()],
   ]
+  expect(NOT_SHOWN).toEqual({})
   expect(
     {
       shape: shapeOf(states),
