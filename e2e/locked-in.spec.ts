@@ -6,7 +6,8 @@ import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { placeOf } from "@/src/sim/world"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import { getState, startAt } from "./helpers/newGame"
 
 test("the old key with the mark of the lock lets a guest out", async ({

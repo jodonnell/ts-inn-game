@@ -11,6 +11,7 @@ import { tick } from "@/src/sim/tick"
 import { findRoom, middleOf, type Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
+import { mustBeDrawn } from "./drawing"
 
 export const getPlace = (page: Page, playerId = "p1") =>
   page.evaluate(
@@ -43,6 +44,7 @@ export const pixelsOf = (base64: string): number[] => {
 
 /** What is drawn on the page, as the colour of each pixel of it. */
 export const getPicture = async (page: Page) => {
+  await mustBeDrawn(page)
   const png = (await page.screenshot()).toString("base64")
   const pixels = await page.evaluate(async (data) => {
     const response = await fetch(`data:image/png;base64,${data}`)

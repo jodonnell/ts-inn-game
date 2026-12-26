@@ -1,5 +1,6 @@
 import type { Connection, Status, Transport } from "@/src/net/connection"
-import { test as base, expect, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test as base } from "./helpers/drawing"
 import { stayLocal } from "./helpers/localNetwork"
 
 declare global {

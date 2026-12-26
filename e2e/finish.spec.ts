@@ -3,7 +3,8 @@ import type { SpacePoint } from "@/src/render/space"
 import { lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   DAWN,
   getDrawing,
@@ -19,7 +20,7 @@ const room = "room-3"
 const place = innWorld.guestRooms[room].guestDestination
 
 // The one test of everything at once
-test("the finish shades corners and has lamps glow, at the same brightness", async ({
+test("the finish shades corners and has lamps glow, at the same brightness @draws", async ({
   page,
 }) => {
   await openEmptyPage(page)
@@ -62,7 +63,7 @@ test("the finish shades corners and has lamps glow, at the same brightness", asy
 })
 
 // With everything on: the finish, shadows and window light have most to lose.
-test("the picture comes back the same after losing the graphics card", async ({
+test("the picture comes back the same after losing the graphics card @draws", async ({
   page,
 }) => {
   await openEmptyPage(page)

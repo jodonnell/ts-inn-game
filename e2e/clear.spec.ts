@@ -17,7 +17,8 @@ import {
   type Place,
   type Rect,
 } from "@/src/sim/world"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   ALL_LIGHT,
   BEHIND_DESK,
@@ -182,7 +183,7 @@ function middleOf(rect: Rect, y = 0): SpacePoint {
 }
 
 for (const { name, place, undone, things } of ROOMS) {
-  test(`what matters in the ${name} stands out at every hour`, async ({
+  test(`what matters in the ${name} stands out at every hour @draws`, async ({
     page,
   }) => {
     await openEmptyPage(page)
@@ -342,7 +343,9 @@ function middleOfFloor(room: string): Place {
   return { x: x + width / 2, y: y + height / 2 }
 }
 
-test("where what one holds goes stands out at every hour", async ({ page }) => {
+test("where what one holds goes stands out at every hour @draws", async ({
+  page,
+}) => {
   await openEmptyPage(page)
   for (const quality of [PLAINEST, ALL_LIGHT]) {
     for (const hour of [DAWN, MIDDAY, NIGHT]) {
