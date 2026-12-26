@@ -31,12 +31,14 @@ const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */
 const ANY_START = /^INN([1-9]\d*)-/
 
-/**
- * In characters, without spaces. A real code has less than two thousand. Browsers
- * unpack far ahead of who reads, so this is what bounds the memory it takes: what
- * this many unpack to is some 50 MB at most.
- */
+/** In characters, without spaces. A real code has less than two thousand. */
 const LONGEST_CODE = 2 ** 16
+
+/**
+ * In bytes. Browsers unpack all of what they are given at once, up to a thousand times its
+ * length, so this is what bounds the memory it takes: some 4 MB for each part.
+ */
+const PART = 2 ** 12
 
 /** As base64 that an address can hold too, without + or / or = in it. */
 const toText = (bytes: Uint8Array) =>
@@ -54,10 +56,22 @@ const toBytes = (text: string) =>
 /** It has a checksum, by which a code that isn't whole is known. */
 const FORMAT = "deflate"
 
+/** Bytes a part at a time, and no more once nobody reads on. */
+const inParts = (bytes: Uint8Array<ArrayBuffer>) => {
+  let at = 0
+  return new ReadableStream<Uint8Array<ArrayBuffer>>({
+    pull(controller) {
+      if (at >= bytes.length) return controller.close()
+      controller.enqueue(bytes.slice(at, at + PART))
+      at += PART
+    },
+  })
+}
+
 const through = (
   bytes: Uint8Array<ArrayBuffer>,
   change: CompressionStream | DecompressionStream,
-) => new Response(bytes).body!.pipeThrough(change)
+) => inParts(bytes).pipeThrough(change)
 
 /**
  * The text that a stream gives, or null as soon as it is longer than any save: a

@@ -181,6 +181,27 @@ it("stops unpacking once there is more than any save can have", async () => {
   expect(unpacked).toBeLessThan(1.5 * LONGEST_SAVE)
 })
 
+it("unpacks a long code bit by bit, so that one to choke on stops soon", async () => {
+  const given: number[] = []
+  // As much as anything packed can hold: a thousand times its length
+  class Bomb extends TransformStream<Uint8Array, Uint8Array> {
+    constructor() {
+      super({
+        transform(chunk, controller) {
+          given.push(chunk.length)
+          controller.enqueue(new Uint8Array(1000 * chunk.length))
+        },
+      })
+    }
+  }
+  vi.stubGlobal("DecompressionStream", Bomb)
+  const read = await readSaveCode(`INN4-${"A".repeat(2 ** 16 - 5)}`)
+  vi.unstubAllGlobals()
+  expect(read).toEqual({ ok: false, problem: "damaged" })
+  const all = given.reduce((sum, each) => sum + each, 0)
+  expect(1000 * all).toBeLessThan(16 * LONGEST_SAVE)
+})
+
 it("makes no code where the browser can't, and says so", async () => {
   vi.stubGlobal("CompressionStream", undefined)
   const code = await writeSaveCode(game)
