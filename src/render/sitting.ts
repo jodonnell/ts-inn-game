@@ -32,7 +32,9 @@ export const atDeskAt = (
 }
 
 /** The way to look for who sits facing there. */
-const TURNS = { south: 0, east: Math.PI / 2, north: Math.PI }
+const TURNS = {
+  ...{ south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 },
+}
 /**
  * Where the hips are of who sits in a seat, from the middle of it: so far ahead, to
  * be near its front, and towards the middle of the sofa, clear of its arms. And how
@@ -42,6 +44,8 @@ const IN_SEAT = {
   settee: { ahead: 0.12, inwards: 0.115, clear: 0.6 },
   armchair: { ahead: 0.12, inwards: 0, clear: 0.6 },
   games: { ahead: 0.17, inwards: 0, clear: 0.55 },
+  stool: { ahead: 0, inwards: 0, clear: 0.55 },
+  barchair: { ahead: 0.12, inwards: 0, clear: 0.55 },
   // Nobody sits there: they stand.
   spot: { ahead: 0, inwards: 0, clear: 0 },
 } as const
@@ -82,6 +86,9 @@ type Spot = Readonly<{ x: number; z: number }>
 const beforeSeat = ({ kind, facing }: Seat, { hip }: Lying): Spot => {
   const { clear } = IN_SEAT[kind]
   if (kind === "games") return { x: hip.x - clear, z: hip.z }
+  // What they look at stands right before these.
+  if (kind === "stool") return { x: hip.x, z: hip.z + clear }
+  if (kind === "barchair") return { x: hip.x, z: hip.z - clear }
   const turn = TURNS[facing]
   return {
     x: hip.x + clear * Math.sin(turn),

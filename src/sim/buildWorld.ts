@@ -619,6 +619,7 @@ export const buildWorld = (
     ...(passage !== undefined && { passage }),
     ...(cellar !== undefined && { cellar }),
     ...{ seats, spots },
+    ...(bar !== undefined && { barSeats: seatsIn(rooms[bar], config) }),
     ...(coffee && { coffee }),
     guestRooms: mapValues(plan.guestRooms, (room, name) => ({
       hallwayEntrance: placeOf(rooms, room.hallwayEntrance),

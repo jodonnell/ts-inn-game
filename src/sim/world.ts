@@ -547,6 +547,8 @@ export type World = Readonly<{
   seats: readonly Seat[]
   /** Where people stand about there who find none free, if anywhere: see stormIn.ts. */
   spots?: readonly Seat[]
+  /** Where they can in the bar, if there is one: none of them is for anything else. */
+  barSeats?: readonly Seat[]
   /** The coffee machine of that room, if there is one. */
   coffee?: CoffeeSpot
   /** By their names. */
