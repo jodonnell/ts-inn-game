@@ -10,6 +10,7 @@ import {
 } from "@/src/sim/awaiting"
 import { PRAISES_OF_CLOCKS, WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { PROOF_LINES } from "@/src/sim/claims"
+import { CLEANER_LINES } from "@/src/sim/cleaners"
 import { CLUES } from "@/src/sim/clues"
 import { ASKS_TO_BOOK, COMES_FOR_ROOM } from "@/src/sim/booked"
 import { CHOIR_LINES } from "@/src/sim/choir"
@@ -152,6 +153,9 @@ describe("the dialogue", () => {
       ...DOG_LINES,
       ...[...MINDS, "notMyLuggage"],
       ...OF_KEEPSAKES,
+      ...Object.values(CLEANER_LINES).flatMap(
+        ({ comes, done, idle, leaves }) => [comes, ...done, idle, leaves],
+      ),
       ...[...ASKS_FOR_LUGGAGE, ...ASKS_DOWN, THANKS_FOR_DOWN],
       "phonesLuggageDown",
       ...Object.values(THANKS_FOR_LUGGAGE),
