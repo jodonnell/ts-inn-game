@@ -64,7 +64,7 @@ Counted again on 2026-12-26, once the kitchen had its menu and stood behind the 
 
 | On the menu                        | Before the passage: 3, 4, 5 ordered | Behind it: 3, 4, 5 ordered |
 | ---------------------------------- | ----------------------------------- | -------------------------- |
-| Toast and eggs                     | $41, $45, $59, each ±18             | $29, $27, $53, each ±17    |
+| Toast and eggs                     | $41, $45, $59, each ±18             | $27, $24, $43, each ±18    |
 | The same, and two more trays       | $41, $45, $69                       | not counted                |
 | All breakfasts                     | $70, $90, $98                       | not counted                |
 | All breakfasts, five trays, a lamp | $86, $126, $107, each ±22           | $86, $102, $76, each ±24   |
@@ -73,9 +73,10 @@ So two more trays by themselves are worth nothing to him: with one player to car
 The meals are what makes him worth it. With all breakfasts on the menu he brings in two or three times his $40, and with
 toast and eggs only about that. With 10 rooms and all of it he brought in $109 and $127 (±40, before the passage).
 
-The way through the passage lets nothing get cold: 4 of 96 breakfasts were, and 5 before. But it made more of them late, so he
-puts them on their trays 4 minutes earlier since. The count of toast and eggs behind the passage is with 6 minutes, the
-other one without any.
+The way through the passage hardly makes breakfasts cold: 4 of the 96 with toast and eggs only, and 5 before it. But more of them
+come late: 36 in place of 30, and 31 are done well in place of 43. He puts them on their trays 4 minutes earlier since, which
+gave 34 done well and 34 late, and with 6 minutes it was 38 and 31. All of that is within what chance does, so it isn't shown to
+help. The row of toast and eggs behind the passage is with the 4 minutes, and the row of all breakfasts was counted without.
 
 ## The menu
 
