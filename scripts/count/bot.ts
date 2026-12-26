@@ -37,11 +37,13 @@ import { isPowerOut } from "@/src/sim/power"
 import { isInReach } from "@/src/sim/reach"
 import { askedOf } from "@/src/sim/report"
 import { isReserved } from "@/src/sim/reserved"
-import { innWorld as inn } from "@/src/sim/rooms"
+import { innWorld } from "@/src/sim/rooms"
 import { bodyOf, isAtFrontDesk } from "@/src/sim/standing"
 import type { GameState, Guest, Player } from "@/src/sim/state"
+import { seenFrom } from "@/src/sim/stairs"
 import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
 import { waitsAt } from "@/src/sim/visit"
+import { worldOf } from "@/src/sim/wings"
 import { wantingIn } from "@/src/sim/wishes"
 import {
   suiteOf,
@@ -52,20 +54,11 @@ import {
   type Furniture,
   type Place,
   type Rect,
+  type World,
 } from "@/src/sim/world"
 import { copes, drives, DOOR, INSIDE } from "@/test/sim/bots"
 import { Digger, DOWN, isDown, isToDig } from "./dig"
-import {
-  cellAsideIn,
-  cellNear,
-  cellsBy,
-  doorOfCell,
-  farFrom,
-  placeOfCell,
-  placesBy,
-  wayFrom,
-  type Spot,
-} from "./ways"
+import { NOWHERE, waysOf, type Spot } from "./ways"
 
 /*
  * Built on the bots of the tests, which see to the mouse, the goose and the way about.
@@ -120,28 +113,50 @@ type Target = Readonly<{
 /** What the bot knows where to bring. What else is loose came with an event, and it leaves that. */
 const CAN_TIDY = ["litter", "bags", "linen", "towels", "cups", "trays"] as const
 
-const { counter } = inn
-const PUBLIC = Object.keys(inn.rooms).filter(
-  (room) => suiteOf(inn, room) === undefined,
-)
-const pieces = (kind: Furniture["kind"]): Spot[] =>
-  PUBLIC.flatMap((room) =>
-    inn.rooms[room].furniture
+const publicIn = (world: World) =>
+  Object.keys(world.rooms).filter((room) => suiteOf(world, room) === undefined)
+const piecesIn = (world: World, kind: Furniture["kind"]): Spot[] =>
+  publicIn(world).flatMap((room) =>
+    world.rooms[room].furniture
       .filter((each) => each.kind === kind)
       .map((at) => ({ room, at })),
   )
+const groundsIn = (world: World) => {
+  const ways = waysOf(world)
+  const toBed: Target = {
+    does: "idle",
+    spots: [...piecesIn(world, "bed"), ...piecesIn(world, "daybed")],
+    can: ({ tap }) => tap?.kind === "goToBed",
+  }
+  return {
+    ...{ ways, toBed, public: publicIn(world) },
+    /** Where to leave what can't be put anywhere, with the machines to be got at. */
+    aside: piecesIn(world, "dryer").map(({ room }) => ways.cellAsideIn(room)),
+  }
+}
+const known = new WeakMap<World, ReturnType<typeof groundsIn>>()
+/**
+ * The inn as it stands in the state that is looked at, which has more rooms once a wing is
+ * open, and what is worked out of it once.
+ */
+let inn = innWorld
+let grounds = groundsIn(inn)
+known.set(inn, grounds)
+const lookAt = (state: GameState) => {
+  const world = worldOf(innWorld, state)
+  if (world === inn) return
+  inn = world
+  grounds = known.get(world) ?? groundsIn(world)
+  known.set(world, grounds)
+}
+
+const pieces = (kind: Furniture["kind"]) => piecesIn(inn, kind)
 const roomsOf = (own: string): string[] => {
   const { bathroom } = inn.guestRooms[own]
   return bathroom === undefined ? [own] : [own, bathroom]
 }
 const spotOf = (at: Rect): Spot => ({ room: roomAt(inn, middleOf(at)), at })
 
-/** Where to leave what can't be put anywhere, with the machines to be got at. */
-const ASIDE = pieces("dryer").map(({ room }) => cellAsideIn(room))
-const TO_BED: Target = {
-  ...{ does: "idle", spots: [...pieces("bed"), ...pieces("daybed")] },
-  can: ({ tap }) => tap?.kind === "goToBed",
-}
 /** When they go to bed, whatever is left to do. */
 const LATE = 21.5 * 60
 
@@ -213,6 +228,7 @@ export class Bot {
     seed: number,
     buys: (state: GameState, choices: readonly string[]) => string | null,
   ): PlayerInput {
+    lookAt(state)
     const me = this.me(state)
     if (me.reads !== undefined) {
       this.drop()
@@ -295,6 +311,7 @@ export class Bot {
 
   /** What they are at, for who wonders why nothing goes on. */
   describe(state: GameState): string {
+    lookAt(state)
     const me = this.me(state)
     const { x, y } = me.place
     const wishes = [...this.wishes(state)].map((each) => this.keyOf(each))
@@ -324,22 +341,22 @@ export class Bot {
 
   /** Works out the way to the nearest place from where E would do it, if there is any. */
   private aim(state: GameState, target: Target): boolean {
-    const start = cellNear(this.me(state).place)
-    const far = farFrom(start)
+    const start = grounds.ways.cellNear(this.me(state).place)
+    const far = grounds.ways.farFrom(start)
     const best = target.spots
-      .flatMap((spot) => cellsBy(spot))
-      .filter((cell) => far[cell] < Infinity)
+      .flatMap((spot) => grounds.ways.cellsBy(spot))
+      .filter((cell) => far[cell] < NOWHERE)
       .toSorted((one, other) => far[one] - far[other])
       .slice(0, 80)
       .find((cell) => {
-        const place = placeOfCell(cell)
+        const place = grounds.ways.placeOfCell(cell)
         return target.can(this.can(state, place), place)
       })
     const last =
       best === undefined
         ? target.spots
-            .flatMap((spot) => placesBy(spot))
-            .filter(({ cell }) => far[cell] < Infinity)
+            .flatMap((spot) => grounds.ways.placesBy(spot))
+            .filter(({ cell }) => far[cell] < NOWHERE)
             .slice(0, 40)
             .find(({ place }) => target.can(this.can(state, place), place))
         : undefined
@@ -349,7 +366,7 @@ export class Bot {
       return false
     }
     this.target = target
-    this.way = wayFrom(start, end)
+    this.way = grounds.ways.wayFrom(start, end)
     this.last = last?.place
     this.at = 0
     this.stuck = 0
@@ -417,15 +434,18 @@ export class Bot {
       // Something else is nearer than the door: from another side of it, it isn't.
       const isDoor = ({ tap }: Interactions) =>
         tap?.kind === "door" && tap.door === shut.id && tap.opens
-      const cell = cellsBy({ room: roomAt(inn, me.place), at: shut.at })
-        .filter((each) => isDoor(this.can(state, placeOfCell(each))))
+      const cell = grounds.ways
+        .cellsBy({ room: roomAt(inn, me.place), at: shut.at })
+        .filter((each) =>
+          isDoor(this.can(state, grounds.ways.placeOfCell(each))),
+        )
         .toSorted(
           (one, other) =>
-            farFrom(one)[cellNear(me.place)] -
-            farFrom(other)[cellNear(me.place)],
+            grounds.ways.farFrom(one)[grounds.ways.cellNear(me.place)] -
+            grounds.ways.farFrom(other)[grounds.ways.cellNear(me.place)],
         )[0]
       if (cell !== undefined) {
-        this.way = wayFrom(cellNear(me.place), cell)
+        this.way = grounds.ways.wayFrom(grounds.ways.cellNear(me.place), cell)
         this.last = undefined
         this.at = 0
         const next = this.towards(me)
@@ -459,7 +479,7 @@ export class Bot {
     )
     const isAhead = this.way
       .slice(this.at)
-      .some((cell) => doorOfCell(cell) === tap.door)
+      .some((cell) => grounds.ways.doorOfCell(cell) === tap.door)
     if (room === undefined || isAhead) return false
     const here = suiteOf(inn, roomAt(inn, this.me(state).place))
     return here === undefined && !this.forgets(state, room)
@@ -482,7 +502,7 @@ export class Bot {
   private shutAhead({ doors }: GameState) {
     const id = this.way
       .slice(this.at, this.at + 8)
-      .map(doorOfCell)
+      .map(grounds.ways.doorOfCell)
       .find((door) => door !== undefined && !doors[door])
     if (id === undefined) return null
     const door = Object.values(inn.rooms)
@@ -501,8 +521,11 @@ export class Bot {
       tired < this.config.running.steps - 2 &&
       this.way.length - this.at > 4
     while (this.at < this.way.length + (this.last ? 1 : 0)) {
-      const to =
-        this.at < this.way.length ? placeOfCell(this.way[this.at]) : this.last!
+      const next =
+        this.at < this.way.length
+          ? grounds.ways.placeOfCell(this.way[this.at])
+          : this.last!
+      const to = seenFrom(inn, place, next)
       const near = this.at === this.way.length ? 290 : runs ? 620 : 380
       const [x, y] = [to.x - place.x, to.y - place.y]
       if (Math.abs(x) > near || Math.abs(y) > near)
@@ -670,8 +693,8 @@ export class Bot {
     const room = roomAt(inn, guest.place)
     return [
       { room, at: bodyOf(guest, this.config) },
-      ...(counter && counter.room === room
-        ? [{ room, at: counter.behind }]
+      ...(inn.counter && inn.counter.room === room
+        ? [{ room, at: inn.counter.behind }]
         : []),
     ]
   }
@@ -725,7 +748,7 @@ export class Bot {
     const me = this.me(state)
     const minute = minutesIntoDay(timeOf(state, config), config)
     if (this.isOnlyDigging(state)) {
-      if (isBedtime(state, config) && minute >= LATE) yield TO_BED
+      if (isBedtime(state, config) && minute >= LATE) yield grounds.toBed
       yield* this.digging(state)
       return
     }
@@ -756,12 +779,12 @@ export class Bot {
     if (held.length > 0) yield* this.withHands(state, held)
     else yield* this.brings(state)
     // Whatever is left to do is left for the morning.
-    if (isBedtime(state, config) && minute >= LATE) yield TO_BED
+    if (isBedtime(state, config) && minute >= LATE) yield grounds.toBed
     const machine = inn.coffee?.machine
     if (machine && !state.fixtures[machine].done && minute < 17 * 60)
       yield {
         ...{ does: "coffee", holds: true },
-        spots: this.jobs(state, PUBLIC, ({ id }) => id === machine),
+        spots: this.jobs(state, grounds.public, ({ id }) => id === machine),
         can: ({ hold }) => hold?.id === machine,
       }
     if (held.length === 0) {
@@ -795,7 +818,7 @@ export class Bot {
     // Those are what guests have around them for hours.
     const theirs = Object.keys(inn.rooms).filter(
       (room) =>
-        !PUBLIC.includes(room) &&
+        !grounds.public.includes(room) &&
         this.isOpenTo(state, room) &&
         canBeGiven(inn, state, suiteOf(inn, room)!, config),
     )
@@ -808,7 +831,7 @@ export class Bot {
     }
     yield* this.doorsToShut(state, false)
     if (held.length === 0 && minute > 19 * 60)
-      yield* PUBLIC.flatMap((room): Target[] => {
+      yield* grounds.public.flatMap((room): Target[] => {
         const { can } = inn.rooms[room]
         return can && state.cans[room] >= 5
           ? [
@@ -819,7 +842,7 @@ export class Bot {
             ]
           : []
       })
-    if (isBedtime(state, config)) yield TO_BED
+    if (isBedtime(state, config)) yield grounds.toBed
     const stove = stoveIn(inn.rooms.lobby)
     if (habits.chores.includes("fire") && stove && isFireLow(state, config))
       yield {
@@ -829,7 +852,7 @@ export class Bot {
     if (habits.digs === "first") yield* this.digging(state)
     for (const chore of ["web", "board"] as const) {
       if (!habits.chores.includes(chore)) continue
-      yield* this.repairs(state, PUBLIC, chore)
+      yield* this.repairs(state, grounds.public, chore)
     }
     if (habits.digs) yield* this.digging(state)
     // Then they wait by the phone.
@@ -915,7 +938,7 @@ export class Bot {
       }
     const machine = inn.coffee?.machine
     if (!wants("coffee") || !machine) return
-    const spots = PUBLIC.flatMap((room) =>
+    const spots = grounds.public.flatMap((room) =>
       inn.rooms[room].fixtures
         .filter(({ id }) => id === machine)
         .map((at) => ({ room, at })),
@@ -959,7 +982,7 @@ export class Bot {
       const machine = inn.coffee!.machine
       yield {
         ...{ does: "coffeeUp" },
-        spots: PUBLIC.flatMap((room) =>
+        spots: grounds.public.flatMap((room) =>
           inn.rooms[room].fixtures
             .filter(({ id }) => id === machine)
             .map((at) => ({ room, at })),
@@ -1120,7 +1143,7 @@ export class Bot {
       }
     // It can't go anywhere now, as what it needs runs: aside with it, out of the way there
     yield {
-      ...{ does: "tidy", spots: ASIDE },
+      ...{ does: "tidy", spots: grounds.aside },
       can: ({ tap }) => tap?.kind === "putDown",
     }
   }
@@ -1212,7 +1235,7 @@ export class Bot {
     if (lacksSheets || lacksTowels) {
       const isWanted = (is: "linen" | "towels") =>
         is === "linen" ? lacksSheets : lacksTowels
-      const clean = PUBLIC.flatMap((at) =>
+      const clean = grounds.public.flatMap((at) =>
         litterIn(inn, state, at, config)
           .filter(
             ({ kind }) =>
@@ -1247,7 +1270,7 @@ export class Bot {
 
   /** What lies in the lobby, the hallway or the street, for guests to mind. */
   private *lyingAbout(state: GameState): Generator<Target> {
-    const lying = PUBLIC.flatMap((room) =>
+    const lying = grounds.public.flatMap((room) =>
       litterIn(inn, state, room, this.config)
         .filter(({ id, kind }) => {
           if (Object.hasOwn(state.linen, id) || Object.hasOwn(state.towels, id))
@@ -1306,7 +1329,7 @@ export class Bot {
     })
     if (isDone("dryer")) yield takes("dryer")
     if (isDone("washer") && isIdle("dryer")) yield takes("washer")
-    const lying = PUBLIC.flatMap((room) =>
+    const lying = grounds.public.flatMap((room) =>
       litterIn(inn, state, room, config)
         .filter(
           ({ kind }) =>
