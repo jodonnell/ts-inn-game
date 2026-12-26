@@ -12,6 +12,7 @@ import {
 import { beforeAll, describe, expect, it } from "vitest"
 import { areaOf, inset } from "@/src/render/areas"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
+import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -26,6 +27,7 @@ import {
 import { tallInn, tallState } from "../sim/tallInn"
 import { partsIn, seenIn } from "./partsOfInn"
 import { shadersOf } from "./shadersOf"
+import { find, guestAt } from "./shownInn"
 import { still } from "./still"
 
 /*
@@ -188,6 +190,34 @@ describe("an inn that has grown twice", () => {
     inn.dispose()
     for (const part of known) expect(freed.get(part)).toBe(1)
   })
+})
+
+it("hangs a slip in the kitchen for each breakfast of the inn as it is now", () => {
+  const inn = createInnScene(innWorld)
+  inn.growTo(grownInn)
+  inn.growTo(tallInn)
+  const { kitchen, guestRooms } = tallInn
+  const guests = Object.keys(guestRooms).flatMap((room, i) =>
+    [0, 1].map((which) => ({
+      ...guestAt(tallInn.desk),
+      ...{ id: `eater ${i} ${which}`, room },
+      breakfast: { what: "both" as const, by: MINUTES_PER_DAY * 30 },
+    })),
+  )
+  const state = {
+    ...inRoom(tallInn, tallState, kitchen!),
+    ...{ guests, kitchen: { opensOn: 0 } },
+  }
+  const [grown, built] = [inn, createInnScene(tallInn)].map(
+    ({ scene, show }) => {
+      show(still(state), "ann")
+      const { geometry } = find(scene, "order slips") as Mesh
+      const { array } = geometry.getAttribute("position")
+      return [geometry.drawRange.count, ...array]
+    },
+  )
+  expect(built[0]).toBeGreaterThan(0)
+  expect(grown).toEqual(built)
 })
 
 /** How many shapes have been made by now, also those that were only for a moment. */

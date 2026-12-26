@@ -3,6 +3,7 @@ import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { Dish, GameState } from "@/src/sim/state"
+import { growthOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { FIGURES } from "./keys"
@@ -351,10 +352,8 @@ const FULLEST: Slip = {
 const SLEEP_IN = 2
 
 /** Shows them on the wall of the kitchen. They are drawn anew only when an order changes. */
-export const createSlipsView = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
-  room: string,
-) => {
+export const createSlipsView = (stage: Stage, room: string) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
   const { group } = roomOf(room)
   const own = materialOf(room)
   const { x: west } = areaOf(world.rooms[room], config)
@@ -374,7 +373,11 @@ export const createSlipsView = (
   )
   group.add(meshOf(join(rails), "rails for slips", own))
 
-  const most = Object.keys(world.guestRooms).length * SLEEP_IN
+  // Also once the inn has grown, as this kitchen stays as it is then
+  const guestRooms = growthOf(world).map(
+    (inn) => Object.keys(inn.guestRooms).length,
+  )
+  const most = Math.max(...guestRooms) * SLEEP_IN
   const size = most * cornersOf(FULLEST)
   const listOf = (each: number) =>
     new BufferAttribute(new Float32Array(size * each), each)
@@ -397,7 +400,7 @@ export const createSlipsView = (
   const color = new Color()
   let shown = ""
   return (state: GameState) => {
-    const slips = slipsOf(world, state, config).slice(0, most)
+    const slips = slipsOf(stage.world, state, config).slice(0, most)
     mesh.visible = slips.length > 0
     const now = JSON.stringify(slips)
     if (now === shown) return
