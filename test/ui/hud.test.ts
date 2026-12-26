@@ -2063,6 +2063,31 @@ describe("the news that the clocks went back", () => {
   })
 })
 
+describe("the news that the fire burns well", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const NOON = 12 * 60
+  const after = (seconds: number, change: Partial<GameState> = {}) => {
+    const fed = at(gameWith(places, { fire: { fed: NOON, work: 0 } }), NOON)
+    const step = fed.step + seconds * CONFIG.stepsPerSecond
+    return ["ann", "bob"].map(
+      (id) => hudFor({ ...fed, step, ...change }, id)?.isFireFed,
+    )
+  }
+
+  it("is told to everybody once there is wood on it, for a little while", () => {
+    expect(after(0)).toEqual([true, true])
+    expect(after(4)).toEqual([true, true])
+    expect(after(30)).toEqual([false, false])
+  })
+
+  it("isn't as a game begins, or while it only smokes", () => {
+    const { fire, step } = gameWith(places)
+    expect(after(0, { fire, step })).toEqual([false, false])
+    const smoke = { since: 0, thick: 0, work: 0 }
+    expect(after(0, { smoke })).toEqual([false, false])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>

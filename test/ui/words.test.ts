@@ -1156,7 +1156,7 @@ describe("the words of hints", () => {
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
-      ...["Unblock the toilet", "Put wood on the fire"],
+      ...["Unblock the toilet", "Put wood on the fire: guests wait longer"],
       ...["Put the power back on", "Put out the fire", "Clear the chimney"],
       ...["Pull the plug", "Take the washer by its cord"],
     ])
@@ -1168,6 +1168,13 @@ describe("the words of hints", () => {
       ...["Pulling the plug", "Taking the cord"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
+  })
+
+  it("say at the stove what a good fire is for", () => {
+    expect(en.job("fire")).toBe("Put wood on the fire: guests wait longer")
+    expect(es.job("fire")).toBe(
+      "Echar leña al fuego: los huéspedes esperan más",
+    )
   })
 })
 
