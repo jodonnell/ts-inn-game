@@ -55,8 +55,19 @@ export const BAR = {
     washSteps: 16,
     /** People from the town, who come in from the street: see townspeople.ts. */
     town: {
-      /** How many come on an evening. */
-      come: 5,
+      /**
+       * How many come on an evening: by how far word has got round of the bar, which is one
+       * further after an evening on which more people were served than waited in vain, and one
+       * back after any other on which somebody did.
+       */
+      come: {
+        byWord: [2, 4, 5, 6, 7, 8, 9],
+        begins: 1,
+        /** On Friday and Saturday, and while only one player is there, in percent of that. */
+        ...{ weekend: 140, alone: 65 },
+        /** Never more than these, as two players couldn't serve them. */
+        most: 12,
+      },
       /** How often two come together, in percent, and how many steps one is behind the other. */
       ...{ pairs: 35, apartSteps: 18 },
       /** The last ones come so many minutes before it closes. */

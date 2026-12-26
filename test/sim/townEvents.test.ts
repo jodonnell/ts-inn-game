@@ -15,6 +15,7 @@ import {
   emptyEvening,
   last,
   minuteOf,
+  only,
   playUntil,
   sitting,
   townIn,
@@ -23,7 +24,7 @@ import {
 
 /* What people from the town do as something goes wrong in the inn on their evening out. */
 
-const many = townRules({ come: 8 })
+const many = townRules({ come: only(8) })
 const start = emptyEvening()
 const cut = (state: GameState) => cutPower(state, true)
 const reek = (state: GameState): GameState => ({

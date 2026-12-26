@@ -1085,6 +1085,11 @@ export type Town = Readonly<{
   came: number
   /** When the next may come, in minutes. */
   next: number
+  /** How far word of the bar has got round, as an index of `come.byWord` in the config. */
+  word: number
+  /** How many of that evening went after a drink, or waited for one in vain. */
+  pleased?: number
+  vain?: number
   /** Those who are about, also in the street. */
   people: readonly Townsperson[]
 }>

@@ -16,11 +16,12 @@ export const BEHIND = markers.behind
 export const AT_DOOR = markers.entrance
 export const { opens, closes } = CONFIG.bar
 
+const NOBODY = { ...CONFIG.bar.town.come, most: 0 }
 /** Nothing else has guests leave their rooms, or go to bed early, and nobody comes from the town. */
 export const QUIET: Config = {
   ...CONFIG,
   restless: { ...CONFIG.restless, goFrom: CONFIG.restless.full + 1 },
-  bar: { ...CONFIG.bar, town: { ...CONFIG.bar.town, come: 0 } },
+  bar: { ...CONFIG.bar, town: { ...CONFIG.bar.town, come: NOBODY } },
 }
 export const ROOMS = Object.keys(world.guestRooms).slice(0, 5)
 

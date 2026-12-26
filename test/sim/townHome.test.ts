@@ -12,6 +12,7 @@ import {
   emptyEvening,
   last,
   minuteOf,
+  only,
   SATURDAY,
   playUntil,
   sitting,
@@ -21,7 +22,7 @@ import {
 
 /* How people from the town leave the bar, and go home. */
 
-const one = townRules({ come: 1 })
+const one = townRules({ come: only(1) })
 const sits = last(
   playUntil(emptyEvening(), (state) => sitting(state).length > 0, one),
 )

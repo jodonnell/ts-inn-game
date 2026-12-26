@@ -1,6 +1,6 @@
 import { isBarOpen, isBarTime, whoIsInBar } from "./bar"
 import { freeSeats, isShut, nextInVisit, ordered, settledUp } from "./barVisits"
-import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
+import { dayOf, MINUTES_PER_DAY, timeOf, weekdayOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isPowerOut } from "./power"
@@ -22,6 +22,9 @@ import { distance, roomAt, type Place, type World } from "./world"
  * They are no guests: they have no room and no key, and give no stars. They are in the state of
  * the bar, with random numbers of their own, so that nothing else that is drawn changes with
  * them. An inn without a bar has nothing of it.
+ *
+ * How many come follows what they say of the bar: more after an evening on which they were
+ * served, and fewer after one on which they waited in vain.
  */
 
 /**
@@ -46,6 +49,8 @@ type Turn = Readonly<{
   who: Townsperson | null
   doors: GameState["doors"]
   random: number
+  /** Whether they go after a drink, or have waited in vain, as they get up. */
+  was?: "pleased" | "vain"
 }>
 
 /** Them a step further towards somewhere in the inn. */
@@ -212,12 +217,14 @@ const sitOn = (
     case "inVain": {
       const isAlone = whoIsInBar(world, state).length === 0
       const line = isAlone ? TOWN_LINES.nobody : TOWN_LINES.waited
-      return { who: saying(getUp(who, step), line, step), doors, random }
+      const goes = saying(getUp(who, step), line, step)
+      return { who: goes, doors, random, was: "vain" }
     }
     case "hadEnough": {
+      const was = who.bar.had ? { was: "pleased" as const } : {}
       // Such as that they were only warming up
       if (who.says && !isSaidBy(who.says, step, config))
-        return { who: getUp(who, step), doors, random }
+        return { who: getUp(who, step), doors, random, ...was }
       const drawn = randomBelow(random, TOWN_LINES.leaves.length)
       const isKept = isKeptHome(state, world.bar!, now, config)
       const line = isKept
@@ -225,7 +232,7 @@ const sitOn = (
         : TOWN_LINES.leaves[drawn.value]
       return {
         ...{ who: saying(getUp(who, step), line, step), doors },
-        random: drawn.random,
+        ...{ random: drawn.random, ...was },
       }
     }
   }
@@ -285,11 +292,32 @@ const thisEvening = (
   const day = dayOf(now, config)
   const { town } = bar!
   if (town?.day === day) return town
-  const { random, people } = town ?? {
-    random: seedRandom(step ^ 0x70a),
-    people: [],
+  const { come } = config.bar.town
+  const next = Math.floor(now)
+  if (!town) {
+    const random = seedRandom(step ^ 0x70a)
+    return { random, day, came: 0, next, word: come.begins, people: [] }
   }
-  return { random, day, came: 0, next: Math.floor(now), people }
+  const { random, people, pleased = 0, vain = 0 } = town
+  const word = town.word + Math.sign(pleased - vain)
+  return {
+    ...{ random, people, day, came: 0, next },
+    word: Math.max(0, Math.min(come.byWord.length - 1, word)),
+  }
+}
+
+/** How many come on the evening of a day, with word having got so far round. */
+export const howManyCome = (
+  { players }: Pick<GameState, "players">,
+  word: number,
+  day: number,
+  config: Config,
+): number => {
+  const { byWord, weekend, alone, most } = config.bar.town.come
+  const isWeekend = ["friday", "saturday"].includes(weekdayOf(day))
+  const isAlone = players.filter(({ away }) => !away).length < 2
+  const percent = (isWeekend ? weekend : 100) * (isAlone ? alone : 100)
+  return Math.min(most, Math.round((byWord[word] * percent) / 10_000))
 }
 
 /** The town with one more on their way, as they are drawn, maybe with who has just set off. */
@@ -331,9 +359,9 @@ const letIn = (
   now: number,
   config: Config,
 ): Town => {
-  const { come, lastComes, pairs, apartSteps } = config.bar.town
+  const { lastComes, pairs, apartSteps } = config.bar.town
   const until = town.day * MINUTES_PER_DAY + config.bar.closes - lastComes
-  const left = come - town.came
+  const left = howManyCome(state, town.word, town.day, config) - town.came
   if (now < town.next || now >= until || left <= 0) return town
   if (isShut(state, now, config)) return town
   if (isKeptHome(state, world.bar!, now, config)) return town
@@ -376,10 +404,13 @@ export const stepTown = (
       const people = before!.people.flatMap((each) =>
         each !== who ? [each] : turn.who ? [turn.who] : [],
       )
-      return {
-        ...{ ...around, doors: turn.doors },
-        bar: { ...bar, town: { ...before!, random: turn.random, people } },
+      const { was } = turn
+      const tally = was && { [was]: (before![was] ?? 0) + 1 }
+      const next: Town = {
+        ...{ ...before!, random: turn.random, people },
+        ...tally,
       }
+      return { ...around, doors: turn.doors, bar: { ...bar, town: next } }
     },
     about === bar.town ? state : { ...state, bar: { ...bar, town: about } },
   )

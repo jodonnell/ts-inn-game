@@ -58,6 +58,8 @@ const townIn = (world: World, config: Config): Is<Town> => {
   )
   return recordOf<Town>({
     ...{ random: isRandom, day: isDay, came: isWhole, next: isMinute },
+    word: whole(0, config.bar.town.come.byWord.length - 1),
+    ...{ pleased: maybe(isWhole), vain: maybe(isWhole) },
     people: where(
       listOf(isTownsperson),
       (all) => new Set(all.map(({ id }) => id)).size === all.length,

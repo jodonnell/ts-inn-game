@@ -12,6 +12,7 @@ import { distance, roomAt } from "@/src/sim/world"
 import {
   emptyEvening,
   last,
+  only,
   playUntil,
   sitting,
   townIn,
@@ -23,7 +24,7 @@ import {
 /* What people from the town say as they come, find no seat, and go, and those who come in twos. */
 
 const LOBBY = roomAt(world, world.desk)
-const alone = townRules({ come: 1, pairs: 0 })
+const alone = townRules({ come: only(1), pairs: 0 })
 const saidBy = (states: readonly GameState[], id: string): readonly LineId[] =>
   [
     ...new Map(
@@ -107,7 +108,7 @@ describe("who goes home", () => {
 })
 
 describe("two who come together", () => {
-  const two = townRules({ come: 2, pairs: 100 })
+  const two = townRules({ come: only(2), pairs: 100 })
   const states = playUntil(
     emptyEvening(),
     (state) => sitting(state).length === 2,

@@ -41,6 +41,11 @@ export const emptyEvening = ({
 /** The minute of the day of a state. */
 export const minuteOf = (state: GameState) => minutesOf(state) % DAY
 
+/** So many come on every evening. */
+export const only = (count: number): Rules["come"] => ({
+  ...{ byWord: CONFIG.bar.town.come.byWord.map(() => count), begins: 1 },
+  ...{ weekend: 100, alone: 100, most: count },
+})
 const TOWN = townRules({})
 
 export const townIn = ({ bar }: GameState): readonly Townsperson[] =>
@@ -79,7 +84,7 @@ export const waitingFromTown = (
     ...change,
   }
   const town = {
-    ...{ random: 1, day: SATURDAY, came: 1, people: [who] },
+    ...{ random: 1, day: SATURDAY, came: 1, word: 1, people: [who] },
     next: SATURDAY * DAY + opens + 2 * 60,
   }
   return { ...start, bar: { ...start.bar!, town } }
