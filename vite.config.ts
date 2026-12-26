@@ -2,6 +2,7 @@ import { availableParallelism } from "node:os"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { fileURLToPath, URL } from "node:url"
+import { directImports } from "./directImports"
 import { rulesVersion } from "./rulesVersion"
 
 /**
@@ -14,7 +15,7 @@ const MAX_WORKERS =
   process.platform === "darwin" ? 3 : Math.min(6, availableParallelism())
 
 export default defineConfig(({ command }) => ({
-  plugins: [react()],
+  plugins: [react(), directImports()],
   base: "./",
   define: {
     "import.meta.env.VITE_RULES_VERSION": JSON.stringify(rulesVersion()),
