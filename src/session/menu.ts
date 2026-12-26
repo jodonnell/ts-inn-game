@@ -128,7 +128,10 @@ type MenuOptions = Readonly<{
    * only to try something out: it is never saved, and leaves the saved one as it is.
    */
   begin?: (players: readonly string[]) => GameState
-  /** A new game with a friend begins in it too, and is no more saved than one alone. */
+  /**
+   * A new game with a friend begins in it too, and is no more saved than one alone. No
+   * saved game is offered then.
+   */
   isForTwo?: boolean
   memory: Memory
   openTransport: (code: string) => Transport
@@ -187,11 +190,14 @@ export const createMenu = ({
   /** What to show once the player lets it take the place of their save. */
   let asked: Extract<RoomView, { gameId: string }> | null = null
 
+  /** What is saved, to be gone on with. A link to try out a fight leads to nothing else. */
+  const offered = (saves: typeof alone) =>
+    begin && isForTwo ? undefined : (saves.read() ?? undefined)
   const mainView = (about: { wentOn?: true } = {}): MenuView => ({
-    ...{ kind: "main", save: alone.read() ?? undefined, ...about },
+    ...{ kind: "main", save: offered(alone), ...about },
   })
   const friendView = (about: { wentOn?: true } = {}): MenuView => ({
-    ...{ kind: "friend", save: together.read() ?? undefined, ...about },
+    ...{ kind: "friend", save: offered(together), ...about },
   })
   const show = (next: MenuView) => {
     view = next

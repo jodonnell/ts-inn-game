@@ -8,8 +8,8 @@ managers have a pistol and a roll. It is there to find out whether that is fun, 
 - `npm run dev`, then open `/?event=yard`. "Play alone" begins the fight. For two on one computer, open
   `/?event=yard&seat=1` and `/?event=yard&seat=2` in two windows.
 - For two on two computers, both open the address of the same dev server (`npm run dev -- --host`) with `?event=yard`,
-  one hosts, and the other joins with the code. As with `?event=bar`, only development builds know the address.
-- Nothing of it is ever saved, and a saved game isn't touched.
+  one hosts, and the other joins with the code. In every build the address works, also in the one for players.
+- Nothing of it is ever saved. A saved game stays as it is, and isn't offered at that address, or Enter would lead there.
 
 |             | Keyboard and mouse  | Gamepad                                                   |
 | ----------- | ------------------- | --------------------------------------------------------- |

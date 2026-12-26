@@ -114,6 +114,22 @@ describe("a game with a friend", () => {
     expect(localStorage.getItem(KEY)).toBe(OTHER)
   })
 
+  it("isn't offered where only a fight is tried out, nor is a game alone", () => {
+    const state = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+    localStorage.setItem(KEY, writeSave(state, { game: createToken() }))
+    const begin = (players: readonly string[]) =>
+      nightInYard(innWorld, { seed: 1, players })
+    localStorage.setItem(
+      "inn-game/save/alone",
+      writeSave(createGame(innWorld, { seed: 1, players: ["p1"] })),
+    )
+    const menu = openMenu("/?new", begin, true)
+    // Whoever has saved a game would go on with that by a single press.
+    expect(menu.view()).toEqual({ kind: "main" })
+    menu.withFriend()
+    expect(menu.view()).toEqual({ kind: "friend" })
+  })
+
   it("can begin on the second day, and is saved as any other", async () => {
     const menu = openMenu()
     menu.withFriend()
