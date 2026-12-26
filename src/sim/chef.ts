@@ -3,13 +3,17 @@ import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import { chefTaskOf, type ChefTask } from "./chefsWork"
 import type { Config } from "./config"
 import { traysLeft, trayIdsOf } from "./cooking"
+import type { LineId } from "./dialogue"
 import { holdsOn } from "./extras"
 import { isAtTask, spotFor } from "./housework"
 import { isKitchenOpen } from "./kitchen"
 import { kitchenPiece } from "./pass"
+import { isPowerOut } from "./power"
+import { distanceSquared } from "./reach"
+import { isSaidBy } from "./speech"
 import type { Chef, GameState } from "./state"
 import { walkTowards, walkToGoal } from "./strolling"
-import { middleOf, type Place, type World } from "./world"
+import { middleOf, roomAt, type Place, type World } from "./world"
 
 /*
  * Auguste, the chef: hired by the day in the shop, see hiring.ts, once there is a kitchen. He
@@ -25,6 +29,48 @@ const withHim = (state: GameState, here: Here | undefined): GameState => {
   void _
   return { ...state, chef: here ? { ...chef, here } : chef }
 }
+
+/** With him saying something, unless he is still saying something else. */
+const saying = (
+  state: GameState,
+  line: LineId | undefined,
+  config: Config,
+): GameState => {
+  const here = state.chef?.here
+  if (!here || line === undefined || here.says?.line === line) return state
+  if (here.says && !isSaidBy(here.says, state.step, config)) return state
+  return withHim(state, { ...here, says: { line, since: state.step } })
+}
+
+/** Whether a player stands right where he is. */
+const isInHisWay = (
+  { players }: GameState,
+  { place }: Here,
+  { playerHalfSize }: Config,
+): boolean =>
+  players.some(
+    (each) =>
+      !each.away &&
+      distanceSquared(each.place, place) < (2 * playerHalfSize) ** 2,
+  )
+
+/** With what comes to his mind as he works, if he has been quiet for a while. */
+const remarking = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const here = state.chef?.here
+  if (!here || roomAt(world, here.place) !== world.kitchen) return state
+  const { says } = here
+  if (says && state.step < says.since + config.chef.quietFor) return state
+  if (isInHisWay(state, here, config)) return shouting(state, here)
+  return isPowerOut(state) ? saying(state, "chefInDark", config) : state
+}
+
+/** He does so again, if they still are. */
+const shouting = (state: GameState, here: Here): GameState =>
+  withHim(state, { ...here, says: { line: "chefWantsWay", since: state.step } })
 
 const isAt = (one: Place, other: Place) =>
   one.x === other.x && one.y === other.y
@@ -85,7 +131,7 @@ const work = (
   const steps = (busy?.id === task.id ? busy.steps : 0) + 1
   return steps < task.steps
     ? withHim(state, { ...rest, busy: { id: task.id, steps } })
-    : task.done(withHim(state, rest), here.place)
+    : saying(task.done(withHim(state, rest), here.place), task.says, config)
 }
 
 /** The state after a step of his on the stool, or of the way to it. */
@@ -108,7 +154,13 @@ const sit = (
   const { coffee = 0 } = here
   // The coffee is for afterwards, and one is enough.
   const had = isDone ? Math.min(coffee + 1, config.chef.coffeeSteps) : coffee
-  return withHim(state, { ...rest, ...(had > 0 && { coffee: had }) })
+  const sitting = { ...rest, ...(had > 0 && { coffee: had }) }
+  const isIdle = isDone && !here.cooks
+  return saying(
+    withHim(state, sitting),
+    isIdle ? "chefIdle" : undefined,
+    config,
+  )
 }
 
 /** The state after a step of his on the way home. */
@@ -121,7 +173,11 @@ const goHome = (
 ): GameState => {
   const wayOut = world.wayOut!
   if (here.through || here.sits || !isAt(here.place, wayOut))
-    return walk(world, state, here, wayOut, config)
+    return saying(
+      walk(world, state, here, wayOut, config),
+      "chefLeaves",
+      config,
+    )
   const gone = withHim(state, undefined)
   return { ...gone, chef: { ...gone.chef!, wentOn: day } }
 }
@@ -146,10 +202,14 @@ export const stepChef = (
   const { here } = chef
   if (!here)
     return isDue && chef.wentOn !== day
-      ? withHim(state, { place: world.wayOut })
+      ? saying(
+          withHim(state, { place: world.wayOut }),
+          ...(["chefComes", config] as const),
+        )
       : state
   const { task, isMoreToCome } = chefTaskOf(world, state, isDue, config)
-  if (task) return work(world, state, here, task, config)
+  if (task)
+    return remarking(world, work(world, state, here, task, config), config)
   const isDone = !isMoreToCome && ordersIn(state).length === 0
   const isOver = isDone && (here.coffee ?? 0) >= coffeeSteps
   return isDue && !(isOver && areTraysBack(state, config))

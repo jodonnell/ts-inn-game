@@ -32,6 +32,8 @@ export const CHEF = {
     },
     /** So many minutes before what he has made burns he takes it off, whatever for */
     savesBefore: 6,
+    /** He shouts at who is in his way only once he has said nothing for so many steps */
+    quietFor: 300,
     /** How many steps he sits over his coffee, before he goes home */
     // 20 seconds
     coffeeSteps: 400,

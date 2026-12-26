@@ -1,108 +1,32 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { ordersIn } from "@/src/sim/breakfast"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { cookedOn, isHot, trayIdsOf, traysLeft } from "@/src/sim/cooking"
 import { CHEF } from "@/src/sim/hiring"
 import { interactionsOf } from "@/src/sim/interaction"
-import { isOnPass, passOf } from "@/src/sim/pass"
+import { passOf } from "@/src/sim/pass"
 import { COURSES } from "@/src/sim/recipes"
 import { innWorld as world } from "@/src/sim/rooms"
-import { isOrderOn } from "@/src/sim/serving"
-import type { Course, Dish, GameState } from "@/src/sim/state"
+import type { Course, GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf } from "@/src/sim/world"
-import { HUNGRY, inn, KITCHEN, MORNING } from "./breakfastTime"
-import { DAY, HOUR, NO_TROUBLE } from "./saturday"
+import { HUNGRY, KITCHEN } from "./breakfastTime"
+import {
+  idleChef,
+  MIDNIGHT,
+  ordered,
+  play,
+  readyIn,
+  served,
+  type Wish,
+} from "./chefsMorning"
+import { HOUR } from "./saturday"
 import { PRESS } from "./states"
 
 /* How the chef works off the orders of a morning: see chefsWork.ts. */
 
-const MIDNIGHT = MORNING * DAY
-type Wish = readonly [Dish, number]
-
-/** A morning before the chef comes, on which guests want these, each by an hour. */
-const ordered = (
-  wishes: readonly Wish[],
-  change: Partial<GameState> = {},
-): GameState => {
-  const start = inn(
-    MIDNIGHT + CONFIG.chef.comes - 5,
-    { decided: MORNING },
-    {
-      rooms: Object.keys(world.guestRooms).slice(0, wishes.length),
-      players: { ann: world.rooms.lobby.markers.desk },
-    },
-  )
-  expect(start.guests).toHaveLength(wishes.length)
-  return {
-    ...start,
-    troubles: { ...NO_TROUBLE.troubles, day: MORNING },
-    chef: { hired: [MORNING] },
-    guests: start.guests.map((guest, i) => ({
-      ...guest,
-      breakfast: { what: wishes[i][0], by: MIDNIGHT + wishes[i][1] * HOUR },
-    })),
-    ...change,
-  }
-}
-
-const orderOf = (state: GameState, guest: string) =>
-  ordersIn(state).find((each) => each.guest === guest)
-/** The trays that are ready on the pass, with whose they are. */
-const readyIn = (state: GameState) =>
-  Object.entries(state.trays).flatMap(([id, tray]) => {
-    const order = tray.for === undefined ? null : orderOf(state, tray.for)
-    return order && isOnPass(world, tray, CONFIG) && isOrderOn(order, tray)
-      ? [{ id, tray, order }]
-      : []
-  })
-
-/** Hands each its breakfast as soon as they are up for it, and takes the tray to the sink. */
-const served = (state: GameState): GameState => {
-  const now = timeOf(state, CONFIG)
-  const [first] = readyIn(state).filter(
-    ({ order }) => now >= order.by - CONFIG.breakfast.wakesBefore,
-  )
-  if (!first) return state
-  const { [first.id]: _, ...trays } = state.trays
-  void _
-  const { sink = 0 } = state.kitchen!
-  return {
-    ...{ ...state, trays },
-    kitchen: { ...state.kitchen!, sink: sink + 1 },
-    guests: state.guests.map((guest) => {
-      if (guest.id !== first.order.guest) return guest
-      const { breakfast, ...fed } = guest
-      void breakfast
-      return fed
-    }),
-  }
-}
-
-type Played = Readonly<{
-  states: readonly GameState[]
-  /** Each tray as it was first ready, in this order. */
-  ready: readonly (ReturnType<typeof readyIn>[number] & { at: GameState })[]
-}>
-const play = (
-  start: GameState,
-  until: number,
-  between: (state: GameState) => GameState = (state) => state,
-): Played => {
-  const states = [start]
-  const ready: Played["ready"][number][] = []
-  while (timeOf(states.at(-1)!, CONFIG) < MIDNIGHT + until * HOUR) {
-    const next = tick(world, between(states.at(-1)!), {}, HUNGRY)
-    states.push(next)
-    for (const each of readyIn(next))
-      if (!ready.some(({ order }) => order.guest === each.order.guest))
-        ready.push({ ...each, at: next })
-  }
-  return { states, ready }
-}
 /** How often something was begun. */
 const begunIn = (states: readonly GameState[], course: Course) =>
   states.filter(
@@ -219,8 +143,7 @@ describe("the chef and a player in one kitchen", () => {
     state.step - stepsIn(minutes, CONFIG)
   const carried = (by: string) => ({ kind: "carried", by }) as const
   const [{ takes, burnsAfter }] = CONFIG.recipes.eggs.steps
-  /** The first morning after he has come in, with nobody waiting for anything. */
-  const idle = play(ordered([]), 6.2).states.at(-1)!
+  const idle = idleChef()
   /** The same with orders, as he hasn't begun on any. */
   const busy = play(ordered([["eggs", 8]]), 6.2).states.at(-1)!
   const lastOf = (start: GameState, until: number) =>

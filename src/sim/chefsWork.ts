@@ -14,6 +14,7 @@ import {
   type KitchenPiece,
   type KitchenTap,
 } from "./cooking"
+import type { LineId } from "./dialogue"
 import { handle, type HandlingTap } from "./handling"
 import { CHEF } from "./hiring"
 import type { Task } from "./housework"
@@ -36,7 +37,11 @@ import { findRoom, middleOf, type Place, type Rect, type World } from "./world"
  */
 
 /** What he is at. He chops while he waits for something, and nothing comes of that. */
-export type ChefTask = Omit<Task, "kind">
+export type ChefTask = Omit<Task, "kind"> &
+  Readonly<{
+    /** What he says once it is done, if he has nothing else to say then. */
+    says?: LineId
+  }>
 
 /** A breakfast that he is to make, */
 type Wanted = Readonly<{
@@ -262,13 +267,17 @@ const setReady = (all: Kitchen, id: string, guest: string): ChefTask => {
   const { world, config } = all
   const spot = spotOnPass(world, id, config)!
   const at = { ...spot, ...config.breakfast.traySize }
-  return taskAt(all, `ready-${id}`, at, (now) =>
+  const { trays, chef } = all.state
+  const isPraised = chef?.here?.says?.line === "chefPraisesEggs"
+  const says = trays[id].eggs && !isPraised ? "chefPraisesEggs" : "chefCalls"
+  const task = taskAt(all, `ready-${id}`, at, (now) =>
     withTray(now, id, (tray) => ({
       ...Object.fromEntries(on(tray).map((course) => [course, tray[course]])),
       ...{ ...spot, for: guest },
       ...(tray.since !== undefined && { since: tray.since }),
     })),
   )
+  return { ...task, says }
 }
 
 /** Which of the breakfasts to make gets what is on each piece, or ready there: the first that lacks it. */
@@ -387,21 +396,25 @@ const lyingNext = (all: Kitchen): ChefTask | undefined => {
 }
 
 /** Has him wash up one more of what is in the sink. */
-const wash = (all: Kitchen): ChefTask =>
-  taskAt(
+const wash = (all: Kitchen): ChefTask => ({
+  ...taskAt(
     ...([all, "wash", pieceFor(all, "sink")] as const),
     (now) =>
       now.kitchen?.sink ? { ...now, kitchen: withOneWashed(now.kitchen) } : now,
     all.config.breakfast.washing.workSteps,
-  )
+  ),
+  // Of the last one, as he has seen them all by then
+  ...(all.state.kitchen?.sink === 1 && { says: "chefInsulted" }),
+})
 
 /** Has him eat what nobody wants any more, or what would burn as there is no tray for it. */
 const eat = (all: Kitchen, course: Course): ChefTask => {
   const { madeOn } = all.config.recipes[course]
-  return taskAt(all, `eat-${course}`, pieceFor(all, madeOn), (now) => ({
+  const task = taskAt(all, `eat-${course}`, pieceFor(all, madeOn), (now) => ({
     ...now,
     kitchen: now.kitchen && withoutCourses(now.kitchen, [course]),
   }))
+  return { ...task, says: "chefEatsIt" }
 }
 
 const withEmptyHands = (all: Kitchen): ChefTask | undefined => {
@@ -424,7 +437,8 @@ const withEmptyHands = (all: Kitchen): ChefTask | undefined => {
       config.recipes[course].vessel === PAN &&
       cookedOn(state, course, config) === "burnt",
   )
-  if (burnt) return tapAt(all, { kind: "liftPan" })
+  if (burnt)
+    return { ...tapAt(all, { kind: "liftPan" }), says: "chefFindsBurnt" }
   const { sink = 0, rack = 0 } = state.kitchen ?? {}
   return (
     cookNext(all) ??
