@@ -1,4 +1,5 @@
 import { clockSpots } from "../alarmClocks"
+import { leastApart } from "../arrivals"
 import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
@@ -433,12 +434,14 @@ export const eventsIn = (
       day > 0
         ? later
         : { ...first, comes: { ...first.comes, to: config.firstDay.quiet } }
+    // By how many could have come, as some of them may be here by now
+    const gap = day > 0 ? leastApart(most, { comes, apart }) : apart
     return (
       due.length <= Math.max(0, most) &&
       (met === undefined || met.length > 0) &&
       (day > 0 || came <= onFirst) &&
       due.every((at) => isIn(comes, at - day * MINUTES_PER_DAY)) &&
-      due.every((at, i) => i === 0 || at - due[i - 1] >= apart)
+      due.every((at, i) => i === 0 || at - due[i - 1] >= gap)
     )
   }
 
