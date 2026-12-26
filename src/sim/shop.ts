@@ -21,7 +21,6 @@ import {
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
-import { nextWing } from "./wings"
 import type { World } from "./world"
 
 /*
@@ -119,6 +118,14 @@ type Stock = Pick<
   | "handyman"
   | "cleaners"
 >
+
+/** The next wing that the inn can buy, by its name, if there is any more. */
+export const nextWing = (
+  world: World,
+  { wings = {} }: Pick<GameState, "wings">,
+): string | null =>
+  Object.keys(world.wings ?? {}).find((name) => !Object.hasOwn(wings, name)) ??
+  null
 
 /** Everything for one player that it ever has. */
 export const itemsIn = ({ shop }: Config): readonly ItemId[] =>

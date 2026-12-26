@@ -1,7 +1,8 @@
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { nextWing, worldOf } from "@/src/sim/wings"
+import { nextWing } from "@/src/sim/shop"
+import { worldOf } from "@/src/sim/wings"
 import { emptyInn } from "./sallysDay"
 import { HOUR } from "./saturday"
 

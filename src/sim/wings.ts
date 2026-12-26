@@ -46,11 +46,6 @@ export const inOneWorld = <
     : { world, frame: { ...frame, previous: current } }
 }
 
-/** The next wing that the inn can buy, by its name, if there is any more. */
-export const nextWing = (world: World, { wings = {} }: Wings): string | null =>
-  Object.keys(world.wings ?? {}).find((name) => !Object.hasOwn(wings, name)) ??
-  null
-
 /** What a state says of rooms that nobody has been in yet: all is done, and nothing about. */
 const newRooms = (world: World, isNew: (room: string) => boolean) => {
   const rooms = Object.entries(world.rooms).filter(([name]) => isNew(name))
