@@ -7,7 +7,7 @@ import type { LineId } from "@/src/sim/dialogue"
 import { isQuarrelling } from "@/src/sim/feud"
 import { faultsIn } from "@/src/sim/faults"
 import { isLooseGoose } from "@/src/sim/goose"
-import { SALLY, taskOf, type Task } from "@/src/sim/housework"
+import { SALLY, sallyBy, taskOf, type Task } from "@/src/sim/housework"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { cutStrikes } from "@/src/sim/lightning"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
@@ -536,7 +536,8 @@ const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   if (typeof here?.smokes === "number") return { ...STANDING, pose: "smoke" }
   if (here && isAtCoffee(world, here))
     return atCoffeeMachine(world, state, here, config)
-  const task = here?.busy && taskOf(world, state, here.room, config)
+  const task =
+    here?.busy && taskOf(world, state, here.room, sallyBy(config), config)
   if (!task) return STANDING
   const pose = POSE_FOR[task.kind]
   return {

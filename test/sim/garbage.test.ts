@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { dumpBag, truckOn } from "@/src/sim/garbage"
-import { taskOf } from "@/src/sim/housework"
+import { sallyBy, taskOf } from "@/src/sim/housework"
 import { interactionsOf } from "@/src/sim/interaction"
 import { weekdayOf } from "@/src/sim/clock"
 import { bagIdOf, bigBagIdOf } from "@/src/sim/litter"
@@ -132,7 +132,7 @@ describe("the big bin", () => {
       taskOf(
         world,
         { ...with1, dumpsters: { [STREET]: level } },
-        ...([room, CONFIG] as const),
+        ...([room, sallyBy(CONFIG), CONFIG] as const),
       )
     expect(nextFor(0)).toMatchObject({ id: `bin-${room}` })
     expect(nextFor(rules.binHolds)).toBeUndefined()
