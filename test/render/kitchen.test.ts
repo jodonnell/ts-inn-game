@@ -4,9 +4,11 @@ import { areaOf } from "@/src/render/areas"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { PAN, trayIdsOf } from "@/src/sim/cooking"
+import { spotOnPass } from "@/src/sim/pass"
 import type { GameState, Kitchen } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
+import { COUNTER } from "@/src/render/kitchen"
 import { shownIn } from "./looking"
 import { builtOnce, find, game } from "./shownInn"
 import { still } from "./still"
@@ -114,6 +116,19 @@ describe("the kitchen", () => {
       expect(partsOf({ [second]: both }, second)).toBe(3)
       expect(partsOf({ [first]: { ...at, used: true } }, first)).toBe(2)
     }
+  })
+
+  it("shows a tray on the pass up on it, and not on the floor", () => {
+    const heightOf = (at: GameState["trays"][string]) => {
+      const { scene, show } = inn()
+      const start = game({ ann: entrance }, { kitchen: { opensOn: 0 } })
+      show(still({ ...start, step: 5000, trays: { [first]: at } }), "ann")
+      return find(scene as Scene, first).position.y
+    }
+    const { x, y } = entrance
+    const onFloor = heightOf({ kind: "floor", x, y })
+    const ready = heightOf(spotOnPass(world, first, CONFIG)!)
+    expect(ready - onFloor).toBeCloseTo(COUNTER)
   })
 
   describe("the steam of a meal", () => {

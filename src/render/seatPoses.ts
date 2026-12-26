@@ -89,6 +89,22 @@ export const sitBack = (moment: Moment): Stance => {
   }
 }
 
+/** Upright on a stool, with their hands on their knees. */
+export const onStool = (moment: Moment): Stance => {
+  const calm = sitBack(moment)
+  const body = { ...calm.body, lean: 0.06 + 0.01 * sway(moment, 0.27) }
+  return {
+    ...calm,
+    arms: bothArms(
+      body,
+      (side) => ({ x: signOf(side) * 0.15, y: SEATED + 0.07, z: 0.2 }),
+      0.9,
+    ),
+    body,
+    head: { ...calm.head, nod: 0.02 },
+  }
+}
+
 /** The same with a phone in both hands, held as in bed. */
 export const readInSeat = (moment: Moment): Stance => {
   const { arms, head, face } = readInBed(moment)

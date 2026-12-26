@@ -12,7 +12,8 @@ import type { Place } from "@/src/sim/world"
 const { entrance: KITCHEN } = innWorld.rooms[innWorld.kitchen!].markers
 const START = 1000
 const [tray] = trayIdsOf(CONFIG)
-const { toast, eggs } = CONFIG.breakfast.cooks
+const [toast] = CONFIG.recipes.toast.steps
+const [eggs] = CONFIG.recipes.eggs.steps
 const at = (step: number, change: Partial<GameState>, place: Place = KITCHEN) =>
   ({
     ...createGame(innWorld, { seed: 1, players: [] }),
@@ -66,6 +67,20 @@ describe("the sounds of the kitchen", () => {
     expect(upstairs.frying).toBe(0)
     const { loops } = heardIn([at(START, { kitchen: { opensOn: 0 } })])
     expect([loops.frying, loops.sizzle]).toEqual([0, 0])
+  })
+
+  it("has the chef chop, near him only, and only while he does", () => {
+    const { x, y } = KITCHEN
+    const chopping = (id: string, place?: Place) => {
+      const busy = { id, steps: 5 }
+      const chef = { hired: [0], here: { place: { x, y }, busy } }
+      return heardIn([at(START, { chef }, place)]).loops.chopping
+    }
+    expect(chopping("chop")).toBeGreaterThan(0.5)
+    expect(chopping("wash")).toBe(0)
+    const [upstairs] = Object.values(innWorld.guestRooms)
+    expect(chopping("chop", upstairs.guestDestination)).toBe(0)
+    expect(heardIn([at(START, {})]).loops.chopping).toBe(0)
   })
 
   it("has food land in the trash can, off a tray and out of the pan", () => {

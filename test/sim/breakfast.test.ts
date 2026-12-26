@@ -63,7 +63,7 @@ describe("ordering breakfast", () => {
       const start = evening()
       const later = { ...start, step: start.step + i }
       for (const { breakfast } of step(later, {}, CONFIG).guests)
-        seen.add(breakfast?.what ?? "nothing")
+        seen.add(String(breakfast?.what ?? "nothing"))
     }
     expect(seen).toEqual(new Set(["toast", "eggs", "both", "nothing"]))
   })

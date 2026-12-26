@@ -1,12 +1,12 @@
 import { isAsleep } from "./beds"
 import { MINUTES_PER_DAY, dayOf, minutesIntoDay, timeOf } from "./clock"
 import type { Config } from "./config"
-import { coursesOf } from "./cooking"
 import type { LineId } from "./dialogue"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isBothered } from "./mice"
 import { isWorkday } from "./purposes"
 import { numberIn, randomBelow, seedRandom } from "./random"
+import { COURSES, priceOf } from "./recipes"
 import { shared } from "./shared"
 import { withoutSaid } from "./speech"
 import type { Breakfast, Dish, GameState, Guest, Meal } from "./state"
@@ -18,7 +18,7 @@ import type { Breakfast, Dish, GameState, Guest, Meal } from "./state"
  * is made is in cooking.ts, and how it is brought in serving.ts.
  */
 
-const DISHES: readonly Dish[] = ["toast", "eggs", "both"]
+const DISHES: readonly Dish[] = [...COURSES, "both"]
 
 /** Whether somebody orders before they go to sleep now, if they want any. */
 const isOrdering = (
@@ -95,14 +95,11 @@ export const hasGivenUpOn = (
 export const withMeal = (
   { breakfast, ...guest }: Guest,
   meal: Meal,
-  { breakfast: { prices } }: Config,
+  config: Config,
 ): Guest => {
   if (!breakfast) return guest
   const { costs = 0, were = [] } = guest.ate ?? {}
-  const price = coursesOf(breakfast.what).reduce(
-    (sum, course) => sum + prices[course],
-    0,
-  )
+  const price = priceOf(breakfast.what, config)
   const ate = {
     costs: meal === "none" ? costs : costs + price,
     were: were.includes(meal) ? were : [...were, meal],

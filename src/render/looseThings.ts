@@ -2,12 +2,15 @@ import { Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
-import { PAN } from "@/src/sim/cooking"
+import { isAnyOn, PAN } from "@/src/sim/cooking"
+import { COURSES, eatenAtNight } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
 import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
+import { CHEF } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
+import { isOnPass } from "@/src/sim/pass"
 import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
 import { numberIdOf } from "@/src/sim/numbers"
@@ -36,7 +39,15 @@ import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
-import { burntInPan, leftOnTray, onTray, panShape, trayShape } from "./kitchen"
+import {
+  burntInPan,
+  COUNTER,
+  leftOnTray,
+  onTray,
+  panShape,
+  trayShape,
+} from "./kitchen"
+import { roomCard } from "./orderSlips"
 import { goodShape } from "./goods"
 import { lyingNumber } from "./doorSigns"
 import { keepsakeShape } from "./keepsakes"
@@ -251,7 +262,8 @@ export const createLooseThings = (
       mesh.rotation.y = 0
       const isOnBed = beds.some((bed) => isOn(middle, bed))
       const isUp = id === BOX && isOnDesk(world, at, config)
-      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : 0
+      const isReady = fromHand === null && isOnPass(world, at, config)
+      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : isReady ? COUNTER : 0
       mesh.position.copy(toStanding(world, middle, from, config))
       return
     }
@@ -285,6 +297,7 @@ export const createLooseThings = (
   const holderOf = (by: string) => {
     if (by === SALLY) return "maid"
     if (Object.hasOwn(config.cleaners, by)) return "cleaner"
+    if (by === CHEF) return "chef"
     return guestIds.has(by) ? "guest" : "player"
   }
 
@@ -403,15 +416,39 @@ export const createLooseThings = (
   const trayParts = [
     // Who carries the pan has its handle to them.
     partOf(panShape().rotateY(Math.PI), (_, id) => id === PAN),
-    partOf(burntInPan(), ({ eggs }, id) => id === PAN && eggs !== undefined),
+    partOf(burntInPan(), (pan, id) => id === PAN && isAnyOn(pan)),
     wholeTrays,
     ofTray(leftOnTray(), ({ used }) => used === true),
-    ...(["toast", "eggs"] as const).flatMap((course) =>
+    ...COURSES.flatMap((course) =>
       (["good", "burnt"] as const).map((how) =>
         ofTray(onTray[course](how), (tray) => tray[course] === how),
       ),
     ),
   ]
+  /** The card on a tray that the chef has made ready, by the number of the room it is for. */
+  const cards = new Map<string, Mesh>()
+  const cardKinds = new Map(
+    Object.entries(world.guestRooms).map(([room, { keySlot }]) => {
+      const { traySize } = config.breakfast
+      const shape = roomCard(keySlot.label)
+      return [room, { shape, size: traySize, fromHand: null }] as const
+    }),
+  )
+  const cardThings = ({ trays, guests }: GameState): LooseThings => {
+    const rooms = new Map<string, string>()
+    const loose: Record<string, Loose> = {}
+    for (const [id, tray] of Object.entries(trays)) {
+      const room = guests.find((guest) => guest.id === tray.for)?.room
+      if (!room) continue
+      rooms.set(`card of ${id}`, room)
+      loose[`card of ${id}`] = tray
+    }
+    return {
+      loose,
+      meshes: cards,
+      kindOf: (id) => cardKinds.get(rooms.get(id)!)!,
+    }
+  }
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
    * and loses it once it is gone.
@@ -448,7 +485,7 @@ export const createLooseThings = (
       if (guest.cheese?.does === "eats") {
         const tray: Tray = {
           ...{ kind: "carried", by: guest.id },
-          ...{ toast: "good", eggs: "good" },
+          ...eatenAtNight(config),
         }
         return { ...all, trays: { ...all.trays, [id]: tray } }
       }
@@ -485,6 +522,7 @@ export const createLooseThings = (
       ),
       ...{ meshes, kindOf: () => kind },
     })),
+    cardThings(state),
     {
       ...{ loose: state.oldKeys, meshes: oldKeys },
       kindOf: (id) => oldKeyKinds.get(id)!,
@@ -571,6 +609,7 @@ export const createLooseThings = (
         unpacked.holdall.shape,
       ]),
       ...[...oldKeyKinds.values()].map(({ shape }) => shape),
+      ...[...cardKinds.values()].map(({ shape }) => shape),
       ...Object.values(numberKinds).map(({ shape }) => shape),
       ...Object.values(keepsakeKinds).map(({ shape }) => shape),
     ],

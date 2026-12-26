@@ -172,8 +172,8 @@ describe("caught at it", () => {
     const may = told(half, "goAhead")
     const after = until(may, (state) => eaterIn(state).cheese!.does === "fed")
     expect(after.kitchen!.gone).toEqual({ toast: 1, eggs: 1 })
-    const { toast, eggs } = CONFIG.breakfast.prices
-    expect(eaterIn(after).ate?.costs).toBe(toast + eggs)
+    const { toast, eggs } = CONFIG.recipes
+    expect(eaterIn(after).ate?.costs).toBe(toast.price + eggs.price)
     expect(happinessOf(eaterIn(after), CONFIG)).toBe(
       happinessOf(before, CONFIG) + CONFIG.cheese.stars.fed,
     )
@@ -287,8 +287,11 @@ describe("once somebody knows who it was", () => {
   it("can have it on their bill, and minds that", () => {
     const state = at()
     const after = told(state, "ontoYourBill")
-    const { toast, eggs } = CONFIG.breakfast.prices
-    expect(eaterIn(after).ate).toEqual({ costs: toast + eggs, were: [] })
+    const { toast, eggs } = CONFIG.recipes
+    expect(eaterIn(after).ate).toEqual({
+      costs: toast.price + eggs.price,
+      were: [],
+    })
     expect(happinessOf(eaterIn(after), CONFIG)).toBe(
       happinessOf(eaterIn(state), CONFIG) + CONFIG.cheese.stars.billed,
     )

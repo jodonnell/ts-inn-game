@@ -6,15 +6,14 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import {
   cookedOn,
-  coursesOf,
   isClean,
-  MADE_ON,
   trayIdsOf,
   trayOf,
   traysLeft,
 } from "@/src/sim/cooking"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
+import { coursesOf } from "@/src/sim/recipes"
 import { innWorld as world } from "@/src/sim/rooms"
 import { isOrderOn } from "@/src/sim/serving"
 import type { Course, Dish, GameState } from "@/src/sim/state"
@@ -111,12 +110,12 @@ const cook = (state: GameState): PlayerInput => {
   const how = (course: Course) => cookedOn(state, course, CONFIG)
   if (tray) {
     const course = coursesOf(next.what).find((each) => !tray[each])!
-    return goAndPress(state, by(MADE_ON[course]), "plate")
+    return goAndPress(state, by(CONFIG.recipes[course].madeOn), "plate")
   }
   const toCook = coursesOf(next.what).find((each) => how(each) === null)
   const isAnyClean = traysLeft(state, CONFIG) > 0
   if (toCook && isAnyClean)
-    return goAndPress(state, by(MADE_ON[toCook]), "cook")
+    return goAndPress(state, by(CONFIG.recipes[toCook].madeOn), "cook")
   return isAnyClean
     ? goAndPress(state, by("trays"), "takeTray")
     : washesUp(state)

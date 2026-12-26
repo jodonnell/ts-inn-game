@@ -170,6 +170,7 @@ type Money = Pick<
       | "extras"
       | "handyman"
       | "cleaners"
+      | "chef"
     )
   | ("valued" | "inspections" | "stories")
 >

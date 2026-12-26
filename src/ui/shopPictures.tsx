@@ -989,6 +989,31 @@ export const BedPicture = FineBed
 export const LylePicture = Tools
 export const CleanerPicture = Broom
 
+/** A tall hat with folds, over a mustache with waxed ends. */
+export const ChefPicture = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path
+        d="M50 48Q28 44 34 26Q42 10 58 18Q74 0 92 18Q110 10 117 27Q121 44 100 48L98 72H52Z"
+        fill="#fdf8ec"
+        strokeWidth="5"
+      />
+      <path
+        d="M65 28L66 52M84 28L83 52"
+        fill="none"
+        stroke="#c9bfa8"
+        strokeWidth="4"
+      />
+      <path d="M50 56H100V74H50Z" fill="#fdf8ec" strokeWidth="5" />
+      <path
+        d="M75 88Q62 80 52 92Q42 101 32 90Q34 107 52 105Q68 104 75 95Q82 104 98 105Q116 107 118 90Q108 101 98 92Q88 80 75 88Z"
+        fill="#3a2418"
+        strokeWidth="4"
+      />
+    </g>
+  </svg>
+)
+
 export const SHELF_PICTURES: Readonly<Record<ShelfId, Picture>> = {
   own: Manager,
   inn: Inn,
