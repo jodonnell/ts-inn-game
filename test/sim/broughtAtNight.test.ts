@@ -3,12 +3,15 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
+import { wokenBy } from "@/src/sim/singing"
 import type { GameState, Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { Person, type Script, type Target } from "./play"
-import { fridayNight } from "./saturday"
+import { fridayNight, HOUR, minutesOf } from "./saturday"
+import { awakeSince } from "./tired"
 import { guestOf, withGuest } from "./states"
 import { towelsOf } from "./towelsOf"
 
@@ -41,13 +44,18 @@ const target = (room: string, ...kinds: readonly string[]): Target => ({
     [tap?.kind, hold?.type].some((each) => each && kinds.includes(each)),
   maps: () => [room],
 })
-/** Every state while Ann does this. */
-const play = (start: GameState, does: (ann: Person) => Script) => {
+/** Every state while somebody does this. */
+const play = (
+  start: GameState,
+  does: (somebody: Person) => Script,
+  id = "ann",
+  config = LOUD,
+) => {
   const seen = { state: start, seconds: 0 }
-  const script = does(new Person(seen, "ann", world))
+  const script = does(new Person(seen, id, world))
   const states = [start]
   for (let next = script.next(); !next.done; next = script.next()) {
-    seen.state = tick(world, seen.state, { ann: next.value }, LOUD)
+    seen.state = tick(world, seen.state, { [id]: next.value }, config)
     seen.seconds += 1 / CONFIG.stepsPerSecond
     states.push(seen.state)
   }
@@ -133,3 +141,114 @@ describe.each(Object.entries(BROUGHT))(
     })
   },
 )
+
+describe("a guest who got what they asked for a while ago", () => {
+  const { start, does } = BROUGHT.toilet
+  const GRATEFUL = stepsIn(CONFIG.gratefulMinutes, CONFIG)
+  const BOB = world.guestRooms["room-5"].hallwayEntrance
+  const wait = (state: GameState, steps: number) => {
+    let now = state
+    for (let i = 0; i < steps; i += 1) now = tick(world, now, {}, LOUD)
+    return now
+  }
+  /** Up all the while, as they had only just gone to bed. */
+  const awake = {
+    ...withGuest(start, ASKED, {
+      ...awakeSince(minutesOf(start) - 1),
+      ...{ doing: "reading", busyUntil: minutesOf(start) + 5 * HOUR },
+    }),
+    players: [
+      { id: "ann", place: hallwayEntrance },
+      { id: "bob", place: BOB },
+    ],
+  }
+  const { abed: _, ...up } = guestOf(awake, ASKED)
+  void _
+  const reads: GameState = {
+    ...awake,
+    guests: awake.guests.map((each) => (each.id === ASKED ? up : each)),
+  }
+  const inAndOut = function* (somebody: Person): Script {
+    yield* somebody.goThroughDoorTo(ROOM)
+    yield* somebody.goThroughDoorTo("hallway")
+  }
+  const shoutsIn = (states: readonly GameState[]) =>
+    states.flatMap((state) => {
+      const { says } = guestOf(state, ASKED)
+      return says && DIALOGUE[says.line].isShouted ? [says.line] : []
+    })
+
+  describe.each([
+    ["asleep", start],
+    ["awake", reads],
+  ])("and is %s", (_, asks) => {
+    const done = play(asks, function* (ann) {
+      yield* does(ann)
+      yield* ann.goThroughDoorTo("hallway")
+    }).at(-1)!
+
+    it("minds nobody who comes back at once, nor somebody else", () => {
+      const both = { ...done, players: reads.players }
+      for (const id of ["ann", "bob"]) {
+        const states = play(both, inAndOut, id)
+        expect(shoutsIn(states)).toEqual([])
+        expect(guestOf(states.at(-1)!, ASKED).disturbed).toBeUndefined()
+        expect(guestOf(states.at(-1)!, ASKED).woken).toBeUndefined()
+      }
+    })
+
+    it("shouts as ever at who comes in long after", () => {
+      const states = play(wait(done, 2 * GRATEFUL), inAndOut)
+      expect(shoutsIn(states).length).toBeGreaterThan(0)
+      const { disturbed, woken } = guestOf(states.at(-1)!, ASKED)
+      expect(disturbed ?? woken).toBeTruthy()
+    })
+  })
+
+  it("minds nobody who has stayed for long, as they go", () => {
+    const stays = play(start, function* (ann) {
+      yield* does(ann)
+      for (let i = 0; i < 2 * GRATEFUL; i += 1) yield NO_INPUT
+      yield* ann.goThroughDoorTo("hallway")
+    })
+    expect(shoutsIn(stays)).toEqual([])
+    expect(guestOf(stays.at(-1)!, ASKED).woken).toBeUndefined()
+  })
+})
+
+it("isn't as it says of a guest that they got something in a step to come", () => {
+  const { start } = BROUGHT.towel
+  const { step } = start
+  expect(
+    stateOf(withGuest(start, ASKED, { expects: step }), world),
+  ).toBeTruthy()
+  const later = withGuest(start, ASKED, { expects: step + 1 })
+  expect(stateOf(later, world)).toBeNull()
+})
+
+describe("a guest who sleeps and has asked for something", () => {
+  it("isn't angry at who is there with it as somebody's song wakes them", () => {
+    const { start } = BROUGHT.towel
+    const { says, woken } = wokenBy(
+      ...(["heardSinging", guestOf(tick(world, start, {}), ASKED)] as const),
+      ...([true, start.step] as const),
+    )
+    expect(DIALOGUE[says!.line].isShouted).toBeUndefined()
+    expect(woken).toBeUndefined()
+  })
+
+  it("shouts as ever at who runs about in their room", () => {
+    const quiet = { ...LOUD, noise: { door: 0, runStep: 100 } }
+    const states = play(
+      BROUGHT.towel.start,
+      function* (ann) {
+        yield* ann.goThroughDoorTo(ROOM)
+        for (let i = 0; i < CONFIG.stepsPerSecond; i += 1)
+          yield { ...NO_INPUT, moveX: i % 10 < 5 ? 1 : -1, runs: true }
+      },
+      "ann",
+      quiet,
+    )
+    expect(guestOf(states.at(-1)!, ASKED).woken).toBe(1)
+  })
+})

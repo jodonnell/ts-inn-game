@@ -83,9 +83,10 @@ export const toldToGetOut = (
 }
 
 /**
- * Whether a guest expects somebody to come in: they have called for something, or wait
- * for their luggage, or are up and wait for their breakfast or to hear that somebody is sorry, or who shares their room does, or a ring is down its drain, or their
- * bed is broken.
+ * Whether a guest expects somebody to come in: they have called for something, or only just
+ * got it, see awaited.ts, or wait for their luggage, or are up and wait for their breakfast
+ * or to hear that somebody is sorry, or who shares their room does, or a ring is down its
+ * drain, or their bed is broken.
  * They don't mind who comes without it either.
  */
 export const isExpecting = (
@@ -94,10 +95,11 @@ export const isExpecting = (
     ring,
     brokenBed,
   }: Pick<GameState, "guests" | "ring"> & Partial<Pick<GameState, "brokenBed">>,
-  { room }: Guest,
+  { room, expects }: Guest,
 ): boolean =>
   room !== null &&
-  (roomWithRing({ guests, ring }) === room ||
+  (expects !== undefined ||
+    roomWithRing({ guests, ring }) === room ||
     brokenBed?.room === room ||
     guests.some(
       (guest) =>

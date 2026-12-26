@@ -220,7 +220,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
     guests: stepRoomWishes(world, state, config),
   }),
   // Once it is known what is done by this step, and before anybody is woken or minds
-  (_, state, config) => ({ guests: stepAwaited(state, config) }),
+  (world, state, config) => ({ guests: stepAwaited(world, state, config) }),
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
