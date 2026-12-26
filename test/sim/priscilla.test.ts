@@ -311,8 +311,18 @@ describe("the morning after", () => {
       void _
       return { ...her, duet, hungover: true as const }
     })
-    const state = { ...asks, guests }
-    expect(stateOf(state, world)).toBe(state)
+    const ownerIn = (state: GameState) =>
+      state.guests.find(({ id }) => id === owner.id)!
+    // Until she has given up on it, and is back in her room
+    const morning = untilSo(
+      { ...asks, guests },
+      (state) => ownerIn(state).plan === "stay",
+      15 * 60,
+    )
+    const plans = new Set(morning.map((state) => ownerIn(state).plan))
+    expect([...plans]).toEqual(["potter", "goUp", "stay"])
+    for (const state of morning.filter((_, i) => i % 20 === 0))
+      expect(stateOf(state, world), ownerIn(state).plan).toBe(state)
   })
 
   it("has until ten, as she says", () => {
