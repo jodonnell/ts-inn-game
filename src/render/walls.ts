@@ -104,6 +104,8 @@ export type DoorPlace = Span &
     isFront: boolean
     /** Of a door to another room. */
     id?: string
+    /** It is only an arch, with no leaf in it. */
+    isArch?: true
   }>
 
 /** Where one is drawn that is here in a wall. */
@@ -135,7 +137,11 @@ export const doorPlaces = (
       frontDoor !== undefined &&
       door.x === frontDoor.x &&
       door.y === frontDoor.y
-    return { ...placeOfDoor(door, isFront, config), id: door.id }
+    const { id, isArch } = door
+    return {
+      ...placeOfDoor(door, isFront, config),
+      ...(isArch ? { id, isArch } : { id }),
+    }
   })
 
 /**

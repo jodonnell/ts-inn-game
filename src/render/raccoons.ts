@@ -36,7 +36,7 @@ export const createRaccoons = (
   mesh.scale.setScalar(LARGER)
   const group = new Group()
   group.add(mesh)
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
   const act = createMouseActor(7)
 
   return {
@@ -54,7 +54,7 @@ export const createRaccoons = (
       if (!raccoon || room === undefined) return
       const { place, does } = raccoon
       const { bin } = world.rooms[room]
-      const { x, z, heading, walked, pace } = follow(
+      const { x, z, ground, heading, walked, pace } = follow(
         { previous, current, alpha },
         ...([previous.raccoon?.place ?? place, place, seconds] as const),
         does === "digs" && bin ? middleOf(bin) : undefined,
@@ -63,7 +63,7 @@ export const createRaccoons = (
         does && !isCalm
           ? RUMMAGES.far * Math.sin(2 * Math.PI * RUMMAGES.often * seconds)
           : 0
-      mesh.position.set(x, 0, z)
+      mesh.position.set(x, ground, z)
       mesh.rotation.y = heading + rummages
       hold(
         act(

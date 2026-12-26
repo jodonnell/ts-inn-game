@@ -763,6 +763,49 @@ const ramona = () => {
   ])
 }
 
+/**
+ * Mortimer, who has worked in a morgue: long and pale, in a black suit that fits nobody, with
+ * heavy lids and gray hair combed over.
+ */
+const mortimer = () => {
+  const [skin, hair, black] = [0xdcc9b6, 0x8b8a88, 0x26262c]
+  return join([
+    ...plainClothes(black, 0x1f1f24, 0xf0ede4)(skin),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.285, 0.41, 0.3], pear: -0.03 },
+        lumps: [
+          [1, 0.05, 0.6, 0.035, 0.05],
+          [-1, 0.05, 0.6, 0.035, 0.05],
+          [0, -1, 0.55, 0.055, 0.05],
+        ],
+        ...{ eye: 0.135, pupil: 0.18 },
+        mouth: { wide: 0.12, open: 0.02, hang: 0.035 },
+        teeth: [],
+      },
+      top: (head) => [
+        ...brows(head, softBrow(0.17, -0.03), ...([0.017, hair] as const)),
+        // Over his ears, and what is left across the top
+        ...SIDES.map((side) =>
+          lump(
+            head.on([signOf(side), 0.15, -0.35], 0.004),
+            ...([[0.045, 0.12, 0.13], hair] as const),
+            { sides: 9, rings: 7 },
+          ),
+        ),
+        ...[-0.3, -0.12, 0.06, 0.24].map((back) =>
+          rod(
+            [-0.75, -0.3, 0.2, 0.7].map((side) =>
+              head.on([side, 0.95 - 0.5 * side * side, back], 0.004),
+            ),
+            ...([0.011, hair, 5] as const),
+          ),
+        ),
+      ],
+    }),
+  ])
+}
+
 /** A plumber, real or not: in a cap and blue dungarees, with a moustache to be trusted. */
 const plumber = () => {
   const [skin, blue, hair] = [0xd99a72, 0x3f6489, 0x4a3226]
@@ -967,7 +1010,7 @@ export const makePeopleShapes = (): PeopleShapes => ({
   maid: sally(),
   visitor: visitor(),
   handyman: lyle(),
-  cleaners: { ramona: ramona() },
+  cleaners: { ramona: ramona(), mortimer: mortimer() },
   plumber: plumber(),
   valuer: valuer(),
   inspector: inspector(),

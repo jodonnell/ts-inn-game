@@ -1,6 +1,7 @@
 import { cartAtHome } from "./cart"
 import { arrivalsFor } from "./arrivals"
 import { CONFIG, type Config } from "./config"
+import { untouchedDoors } from "./doors"
 import { NO_EXTRAS } from "./extras"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
@@ -118,11 +119,7 @@ export const createGame = (
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),
     wrongHook: null,
-    doors: Object.fromEntries(
-      Object.values(world.rooms).flatMap((room) =>
-        room.doors.map(({ id }) => [id, false]),
-      ),
-    ),
+    doors: untouchedDoors(world),
     mud,
     guests,
     arrivals: arrivalsFor(world, seed),

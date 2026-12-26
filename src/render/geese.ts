@@ -54,7 +54,7 @@ export const createGeese = (
   makeReady(mesh, "goose", SHADED)
   mesh.visible = false
   group.add(mesh)
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
   const act = createGooseActor(1)
   const gooseIn = ({ goose }: GameState) =>
     isLooseGoose(goose) ? goose : undefined
@@ -77,7 +77,7 @@ export const createGeese = (
       const from = gooseIn(previous)?.place ?? place
       const aim = aimOf(world, current, goose)
       // As it backs off, it goes where it looks.
-      const { x, z, heading, walked, pace } = follow(
+      const { x, z, ground, heading, walked, pace } = follow(
         ...([frame, from, place, seconds, aim] as const),
       )
       const since = seconds - goose.since / config.stepsPerSecond
@@ -88,7 +88,7 @@ export const createGeese = (
           : 0
       mesh.position.set(
         x + leap * Math.sin(heading),
-        0,
+        ground,
         z + leap * Math.cos(heading),
       )
       mesh.rotation.y = heading

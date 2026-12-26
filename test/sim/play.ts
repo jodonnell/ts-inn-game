@@ -280,6 +280,9 @@ const WAYS = DIRECTIONS.flatMap((moveX) =>
   .filter(({ moveX, moveY }) => moveX !== 0 || moveY !== 0)
   .toSorted((a, b) => Math.abs(a.moveX * a.moveY) - Math.abs(b.moveX * b.moveY))
 
+/** More steps than any inn is deep. */
+const ROWS = 1_000_000
+
 /** The quickest way around the furniture to a target as things are now. */
 const routeTo = (
   world: World,
@@ -296,10 +299,10 @@ const routeTo = (
     x: Math.min(...rooms.map(({ x }) => x)),
     y: Math.min(...rooms.map(({ y }) => y)),
   }
+  // As one number, as a way may take thousands of them
   const spotOf = ({ place }: Player) =>
-    [place.x - corner.x, place.y - corner.y]
-      .map((each) => Math.round(each / CONFIG.playerSpeed))
-      .join()
+    Math.round((place.x - corner.x) / CONFIG.playerSpeed) * ROWS +
+    Math.round((place.y - corner.y) / CONFIG.playerSpeed)
 
   const queue: Reached[] = [{ at: player, way: null, from: null }]
   const seen = new Set([spotOf(player)])

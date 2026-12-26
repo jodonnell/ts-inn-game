@@ -1,3 +1,4 @@
+import { farApart } from "./stairs"
 import { ringIn } from "./ring"
 import { isAsleep } from "./beds"
 import { isNight } from "./bedtime"
@@ -281,7 +282,7 @@ const follow = (around: Around, toddler: Toddler): Toddler => {
   const holder = state.players.find(({ id }) => id === toddler.by)
   const { by: _, ...loose } = toddler
   void _
-  const far = holder ? distance(holder.place, toddler.place) : Infinity
+  const far = holder ? farApart(world, holder.place, toddler.place) : Infinity
   if (!holder || !isUp(holder) || holder.bitten) return giggle(loose, config)
   if (far > set.letsGoTiles * unitsPerTile) return giggle(loose, config)
   if (isAtHome(around, toddler)) return goHome(toddler, true)
@@ -359,7 +360,7 @@ const leavePrints = (
   toddler: Toddler,
 ): Pick<GameState, "mud" | "toddler"> => {
   const { mud, step } = state
-  const far = toddler.far + Math.round(distance(before, toddler.place))
+  const far = toddler.far + Math.round(farApart(world, before, toddler.place))
   const isInHall = !Object.hasOwn(
     world.guestRooms,
     roomAt(world, toddler.place),

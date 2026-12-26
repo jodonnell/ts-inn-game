@@ -16,6 +16,9 @@ import {
   type Fixture,
   type RoomMap,
   type World,
+  type Furniture,
+  type Stairs,
+  type StairsPlan,
   isOverlapping,
   placeOf,
 } from "./world"
@@ -89,9 +92,12 @@ const buildScenery = (
   ),
 })
 
+const idBetween = (room: string, other: string) =>
+  [room, other].toSorted().join("/")
+
 /** The id of a door, from the room it is in and the one it leads to. */
 export const doorIdOf = (room: string, { to }: Pick<Door, "to">) =>
-  [room, to.room].toSorted().join("/")
+  idBetween(room, to.room)
 
 /** The gap a tile deep in the wall that a door is in, behind it. */
 const gapBehind = (
@@ -131,6 +137,66 @@ const withDoorways = (
       }
     }),
   }))
+
+/** How wide the banister of a staircase is, in tiles */
+const BANISTER = 0.1
+
+/** What is in the way at stairs: their banisters, and all of the half that is walked elsewhere. */
+const besideStairs = (
+  { steps, leads }: Stairs,
+  { unitsPerTile: tile }: Config,
+): Furniture[] => {
+  const { x, y, width, height } = steps
+  const thin = Math.round(BANISTER * tile)
+  // Clear of who takes their last step before the middle
+  const far = Math.floor(width / 2) - tile
+  return [
+    box(x, y, width, thin),
+    box(x, y + height - thin, width, thin),
+    box(leads === "up" ? x : x + width - far, y, far, height),
+  ].map((area) => ({ ...area, kind: "stairs" }))
+}
+
+/** The rooms with the stairs between them, each in both of its rooms. */
+const withStairs = (
+  rooms: Record<string, RoomMap>,
+  plans: readonly StairsPlan[],
+  config: Config,
+): Record<string, RoomMap> =>
+  plans.reduce((now, { lower, upper, rise }) => {
+    const below = moveBy(now[lower.room])(rectToUnits(lower.steps, config))
+    const above = {
+      ...below,
+      ...moveBy(now[upper.room])(pointToUnits(upper.at, config)),
+    }
+    const add = (
+      room: string,
+      steps: Rect,
+      other: Rect,
+      to: Pick<Stairs, "to" | "leads">,
+    ) => {
+      const stairs: Stairs = {
+        ...{ ...to, id: idBetween(room, to.to), steps },
+        apart: { x: other.x - steps.x, y: other.y - steps.y },
+        rise: toUnits(rise, config),
+      }
+      const { furniture, stairs: others = [] } = now[room]
+      return {
+        ...now[room],
+        furniture: [...furniture, ...besideStairs(stairs, config)],
+        stairs: [...others, stairs],
+      }
+    }
+    return {
+      ...now,
+      [lower.room]: add(lower.room, below, above, {
+        ...{ to: upper.room, leads: "up" },
+      }),
+      [upper.room]: add(upper.room, above, below, {
+        ...{ to: lower.room, leads: "down" },
+      }),
+    }
+  }, rooms)
 
 const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
   const corner = pointToUnits(plan.at, config)
@@ -443,10 +509,11 @@ export const buildWorld = (
   config: Config = CONFIG,
   before?: World,
 ): World => {
-  const rooms = withDoorways(
+  const apart = withDoorways(
     mapValues(plan.rooms, (room) => buildRoom(room, config)),
     config,
   )
+  const rooms = withStairs(apart, plan.stairs ?? [], config)
   const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
   const hooksIn = (name: string) => [
@@ -505,7 +572,9 @@ export const buildWorld = (
     ...(plan.wings && {
       wings: mapValues(plan.wings, (wing) => ({
         ...wing,
-        site: { ...wing.site, ...inRoom(wing.site.room, wing.site) },
+        ...(wing.site && {
+          site: { ...wing.site, ...inRoom(wing.site.room, wing.site) },
+        }),
       })),
     }),
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),

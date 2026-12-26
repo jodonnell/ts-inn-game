@@ -155,10 +155,13 @@ export const createPrediction = (
       }
       const to = playerIn(predicted).place
       const { x, y } = way.current
-      const next =
-        roomAt(world, to) === roomAt(world, from)
-          ? { x: x + to.x - from.x, y: y + to.y - from.y }
-          : to
+      const [out, into] = [from, to].map((place) => roomAt(world, place))
+      // Over stairs they walk on, though the next room is elsewhere on the map.
+      const over = world.rooms[out].stairs?.find((each) => each.to === into)
+      const apart = out === into ? NONE : over?.apart
+      const next = apart
+        ? { x: x + to.x - from.x - apart.x, y: y + to.y - from.y - apart.y }
+        : to
       way = { previous: way.current, current: next }
       previous = current
       current = ease(to)

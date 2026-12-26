@@ -566,6 +566,11 @@ export const es: Language = {
     ],
     ramonaIdle: ["No queda nada que limpiar.", "Yo llevaba cruceros."],
     ramonaLeaves: ["Está todo limpio.", "Que siga así."],
+    mortimerComes: ["Buenos días.", "No se levante nadie."],
+    mortimerNext: ["En paz.", "El siguiente."],
+    mortimerLaidOut: ["Lo he dejado todo dispuesto.", "Ni una queja."],
+    mortimerIdle: ["Todo está en calma.", "Yo trabajaba en una morgue."],
+    mortimerLeaves: ["Han quedado muy naturales.", "Descansen."],
     walksAroundIt: ["Entonces la rodeo."],
     inspectorComes: [
       "¡Inspección de sanidad!",
@@ -1358,6 +1363,7 @@ export const es: Language = {
     wages: "Personal: Sally",
     lyle: "Personal: Lyle",
     ramona: "Personal: Ramona",
+    mortimer: "Personal: Mortimer",
     fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
@@ -1446,6 +1452,11 @@ export const es: Language = {
       about: "Limpia el ala nueva. Nunca llega tarde.",
       untilLetGo: "Contratada por {{amount}} al día, hasta que la despidas.",
     },
+    mortimer: {
+      name: "Mortimer, camarero de piso",
+      about: "Limpia la planta de arriba. Era enterrador.",
+      untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
+    },
   },
   untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
   lyleExcuses: {
@@ -1463,6 +1474,9 @@ export const es: Language = {
   wing: "Un ala nueva",
   aboutWing:
     "{{rooms}} habitaciones, {{boarded}} tapiadas. Tarda {{days}} días.",
+  floor: "Una planta más",
+  aboutFloor:
+    "Con escalera. {{rooms}} habitaciones, {{boarded}} tapiadas. Tarda {{days}} días.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",
@@ -1636,6 +1650,8 @@ export const es: Language = {
   cellarNew:
     "La puerta atascada del cuarto de limpieza se ha soltado. El sótano está lleno de trastos.",
   wingNew: "El ala nueva está abierta. Sus habitaciones están sucísimas.",
+  floorNew:
+    "La planta de arriba está abierta. Sus habitaciones están sucísimas.",
   kitchenNew:
     "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
   kitchen: {

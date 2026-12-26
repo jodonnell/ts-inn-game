@@ -183,6 +183,8 @@ const ADDED: readonly string[] = words(
   ...["wentWithout", "paysForCheese", "isLetOff"],
   ...["ramonaComes", "ramonaEatsOff", "ramonaIdle", "ramonaLeaves"],
   "ramonaNext",
+  ...["mortimerComes", "mortimerNext", "mortimerLaidOut", "mortimerIdle"],
+  "mortimerLeaves",
 )
 
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */

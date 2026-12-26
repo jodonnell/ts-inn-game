@@ -3,8 +3,11 @@ import type { Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isNear, nearest } from "./reach"
 import { staffIn } from "./staff"
+import { hasStairs, passageOnStairs } from "./stairs"
 import type { GameState } from "./state"
 import {
+  findRoom,
+  type Stairs,
   isOverlapping,
   placeOf,
   roomAt,
@@ -31,6 +34,16 @@ export type DoorTap = Readonly<{
   /** It closes a door that is out of ordinary reach. */
   isFar?: true
 }>
+
+/** All doors of an inn as nobody has touched them: shut, but for arches. */
+export const untouchedDoors = ({
+  rooms,
+}: Pick<World, "rooms">): GameState["doors"] =>
+  Object.fromEntries(
+    Object.values(rooms).flatMap(({ doors }) =>
+      doors.map(({ id, isArch = false }) => [id, isArch]),
+    ),
+  )
 
 /** Whether the body of somebody at a place is in a doorway, or touches it. */
 export const isTouching = (
@@ -117,7 +130,7 @@ export const doorTapOf = (
   state: Doors,
   config: Config,
 ): DoorTap | null => {
-  if (isBarred(world, state, door.id, config)) return null
+  if (door.isArch || isBarred(world, state, door.id, config)) return null
   const isOpen = state.doors[door.id] ?? false
   if (isOpen && isInDoorway(door, state, config)) return null
   return { kind: "door", door: door.id, opens: !isOpen }
@@ -134,7 +147,10 @@ export const farCloseTapOf = (
   config: Config,
 ): DoorTap | null => {
   const open = world.rooms[roomAt(world, place)].doors.filter(
-    (door) => state.doors[door.id] && isNear(place, door, config.closeReach),
+    (door) =>
+      state.doors[door.id] &&
+      !door.isArch &&
+      isNear(place, door, config.closeReach),
   )
   const door = nearest(place, open)
   const tap = door && doorTapOf(world, door, state, config)
@@ -212,17 +228,22 @@ export const cellarDoorOf = ({
   cellar === undefined ? undefined : rooms[cellar].doors[0]
 
 /** A way from one room to the next: where to walk, and where that leads. */
-export type Passage = Readonly<{ at: Place; beyond: Place }>
+export type Passage = Readonly<{
+  at: Place
+  beyond: Place
+  /** It is on stairs: `beyond` is right after it, however far off on the map. */
+  isNextStep?: true
+}>
 
 /**
- * The doors out of a room, each with the spot in front of it, which is where
+ * The doors and stairs out of a room, each with the spot in front of it, which is where
  * the door on its other side leads back to. One with no way back is left out.
  */
 const passagesFrom = (
   { rooms }: World,
   room: string,
-): (Passage & Readonly<{ door: string; room: string }>)[] =>
-  rooms[room].doors.flatMap(({ id, to }) => {
+): (Passage & Readonly<{ door: string; room: string }>)[] => [
+  ...rooms[room].doors.flatMap(({ id, to }) => {
     const back = rooms[to.room].doors.find((door) => door.to.room === room)
     return back
       ? [
@@ -232,7 +253,11 @@ const passagesFrom = (
           },
         ]
       : []
-  })
+  }),
+  ...(rooms[room].stairs ?? []).map((stairs) => ({
+    ...{ ...passageOnStairs(stairs), door: stairs.id, room: stairs.to },
+  })),
+]
 
 /**
  * The way out of one room that is the first on the way to the nearest of these,
@@ -256,14 +281,52 @@ const firstTowards = (world: World, from: string, to: readonly string[]) => {
   return undefined
 }
 
+type Known = Map<string, ReturnType<typeof firstTowards> | null>
+/** What was found before in each inn, as all who walk ask for it in every step. */
+const found = new WeakMap<World["rooms"], Known>()
+
+const firstTo = (world: World, from: string, to: string) => {
+  const known: Known = found.get(world.rooms) ?? new Map()
+  found.set(world.rooms, known)
+  const key = `${from} ${to}`
+  const before = known.get(key)
+  if (before !== undefined) return before
+  const first = firstTowards(world, from, [to]) ?? null
+  known.set(key, first)
+  return first
+}
+
 /** The same as a place to walk to, or none if they are the same room. */
 export const passageTowards = (
   world: World,
   from: string,
   to: string,
 ): Passage | undefined => {
-  const first = firstTowards(world, from, [to])
-  return first && { at: first.at, beyond: first.beyond }
+  const first = firstTo(world, from, to)
+  if (!first) return undefined
+  const { at, beyond, isNextStep } = first
+  return { at, beyond, ...(isNextStep && { isNextStep }) }
+}
+
+/** The stairs on the way from one place to another, one after another. */
+export const flightsBetween = (
+  world: World,
+  from: Place,
+  to: Place,
+): Stairs[] => {
+  const flights: Stairs[] = []
+  if (!hasStairs(world)) return flights
+  const there = findRoom(world, to)
+  let here = findRoom(world, from)
+  while (here !== undefined && there !== undefined && here !== there) {
+    const first = firstTo(world, here, there)
+    if (!first) return flights
+    const { stairs = [] } = world.rooms[here]
+    const flight = stairs.find(({ id }) => id === first.door)
+    if (flight) flights.push(flight)
+    here = first.room
+  }
+  return flights
 }
 
 /** The door that is first on the way to the nearest of these rooms, by its id. */
@@ -303,6 +366,7 @@ export const shutDoorsBetween = (
       seen.add(room)
       for (const { id, to: beyond } of rooms[room].doors)
         (doors[id] ? next : behind).push(beyond.room)
+      next.push(...(rooms[room].stairs ?? []).map(({ to: beyond }) => beyond))
     }
     next = behind
   }

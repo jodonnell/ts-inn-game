@@ -36,6 +36,7 @@ import { canBeGiven } from "./openRooms"
 import { distanceSquared, isInReach } from "./reach"
 import type { GameState, Linen } from "./state"
 import {
+  nextTowelId,
   isRailBare,
   towelsOfPlayer,
   usedOnRailIn,
@@ -238,7 +239,7 @@ const washTaskOf = (
   return undefined
 }
 
-/** The used towels on the rail of a room's bathroom, to take off. */
+/** The used towels on the rail of a room's bathroom, to take off, if there can be any more about. */
 const railTask = (
   world: World,
   state: GameState,
@@ -247,7 +248,8 @@ const railTask = (
   config: Config,
 ): Task | undefined => {
   const { bathroom } = world.guestRooms[own]
-  if (bathroom === undefined) return undefined
+  if (bathroom === undefined || nextTowelId(world, state, config) === undefined)
+    return undefined
   const [used] = usedOnRailIn(world, state, bathroom)
   if (!used) return undefined
   const { tap, ...at } = used

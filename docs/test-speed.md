@@ -126,3 +126,41 @@ some 20 s, in which one looks at what changed.
   machine takes much longer than the others, copy the new times from the table of
   the slowest files on the page of a run.
 - Before the unit tests got faster, 8 machines took 489 s, and 9 tests failed for time.
+
+## Unit tests after the many events, 2026-12-26
+
+Whole suite, each before and after on the same computer:
+
+| | workers | tests | before | after |
+| --- | --- | --- | --- | --- |
+| cloud VM, 4 cores | 4 | 11,488 and 11,605 | 29 min 15 s, 19 failed | 11 min 46 s, none failed |
+| the PC | 6 | 11,645 | 8 min 22 s | 3 min 29 s |
+
+These are the times of the first part, merged as 19ccc1cf. The whole suite was not timed
+again after the second part, but its files were, alone or a few together on the VM:
+
+| s before | s after | file |
+| --- | --- | --- |
+| 97 | 25 | test/render/gameView.test.ts |
+| 50 | 25 | six files on what people do, such as atWork and asleep |
+| 54 | 39 | test/sim/busyStart.test.ts |
+| 11 | 0.7 | test/render/dogs.test.ts |
+| 9 | 5 | test/render/growingView.test.ts |
+| 34 | 32 | test/sim/randomPlay.test.ts |
+| 32 | 27 | test/sim/keys.test.ts |
+
+How it got slow, from 29.8 s for 3,105 tests on 2026-12-21:
+
+- Four times as many tests, in 487 files and not 126.
+- A step of the game took 30 times as long: 0.012 to 0.016 ms with nobody doing
+  anything on 12-21, some 0.2 on 12-24 and 0.41 to 0.46 before this. Each new event
+  added a rule that copied the state, or went through the whole inn, in each step, even
+  with nothing of it going on. The test that a state is plain data went through all of it
+  as well. Two thirds of the time of the tests in test/sim is steps.
+- Tests of pictures looked through the whole inn, or placed all of it, for each picture.
+
+What is left is spread evenly: the slowest 50 tests are a quarter of the time, and no rule
+of a step stands out. These made no difference beyond the drift: isolation off, more
+memory for young objects, Vitest's cache of modules and Node's cache of compiled code.
+Building the inn takes 1.6 s, spread over hundreds of shapes; making its blocks without
+three.js gained 4%, and was left out.

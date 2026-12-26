@@ -1,3 +1,4 @@
+import { farApart, seenFrom } from "./stairs"
 import type { Config } from "./config"
 import { doorTapOf, shutDoorsBetween, type DoorTap } from "./doors"
 import type { PlayerInput } from "./input"
@@ -116,10 +117,11 @@ const pulled = (
   world: World,
   { doors, junk }: Pick<GameState, "doors" | "junk">,
   spare: Place,
-  to: Place,
+  goal: Place,
   slack: number,
   config: Config,
 ): Place => {
+  const to = seenFrom(world, spare, goal)
   const far = distance(spare, to)
   if (far <= slack) return spare
   const share = Math.min(far - slack, config.brokenBed.follows) / far
@@ -162,12 +164,14 @@ export const haul = (
       inBed === undefined &&
       !bitten &&
       // Or something has moved them elsewhere.
-      distance(place, brokenBed.spare) <= 2 * grip,
+      farApart(world, place, brokenBed.spare) <= 2 * grip,
   )
   const heldBy = brokenBed.heldBy.filter((id) =>
     holders.some((holder) => holder.id === id),
   )
-  const [one, other] = holders.map(({ place }) => place)
+  const [one, other] = holders.map(({ place }) =>
+    seenFrom(world, brokenBed.spare, place),
+  )
   const to = other
     ? {
         x: Math.round((one.x + other.x) / 2),
@@ -183,8 +187,8 @@ export const haul = (
   const heldBack = players.map((player) => {
     const was = before.find(({ id }) => id === player.id)
     if (!was || !heldBy.includes(player.id)) return player
-    const far = distance(player.place, spare)
-    return far > grip && far > distance(was.place, spare)
+    const far = farApart(world, player.place, spare)
+    return far > grip && far > farApart(world, was.place, spare)
       ? { ...player, place: was.place }
       : player
   })

@@ -103,7 +103,7 @@ export const createBatView = (
     group.add(wing)
     return { wing, sign }
   })
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
   const placeIn = ({ bat }: GameState) => bat?.flies.place
 
   return {

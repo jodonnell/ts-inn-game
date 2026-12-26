@@ -73,6 +73,9 @@ user plays, new ones go to the cloud. This was tried on 2026-12-25 with Claude C
   empty commit named `Done: ...` as the last thing, and wait for its branch in a background command, which does wake you:
   `until git fetch -q origin claude/<job> && git log -1 --format=%s FETCH_HEAD | grep -q ^Done; do sleep 60; done`.
   Look at its events now and then as well, as it may be stuck.
+- **One can freeze** in the middle of a step, and then reads no messages either. Have the command that waits also end when
+  nothing has been pushed for 75 minutes. `ListAgents` says "waiting on a human" of such a one, and its last event is
+  hours old. Then start another from what it had pushed, on a branch of its own, and tell the old one to stop.
 - **Long runs there** go in the background with their output in a file, not through `tail`, which shows nothing until the end.
 - **The task says all of it:** what to build, what is decided, which files others work on, to follow this file, to push only its own `claude/<job>` branch, early and after each commit, and what to report. A VM that has
   been idle can be cleared away, with all that wasn't pushed.
@@ -90,6 +93,11 @@ The inn keeps growing, so tests should keep passing when rooms move or are added
   length), never as a number written in the test.
 - Building the inn in 3D is slow. Build it once per file and share it between the tests that only look, rather
   than calling `createInnScene` in each test.
+- A test that shows many pictures in a row looks only for what it asks about in each, with `finderIn` and `boxAround`
+  (`test/render/finding.ts`), and doesn't place or go through the whole inn.
+- Tests that need the same long stretch of play share it, played once per file, and only read it.
+- Most of the time of the tests is steps of the game. A new rule first asks whether anything of it is going on, and only
+  then copies the state or goes through rooms, guests or things.
 - A browser test checks only what needs a browser: drawing, input, sound, saving and real links. Rules are tested
   in `test/sim/`.
 - A browser test starts next to what it is about, with `startAt`, rather than walking there. Its game runs fast,

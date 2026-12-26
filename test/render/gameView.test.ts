@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import { OVER, SERVED, startOf } from "../ending"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest"
 import {
   WebGLRenderTarget,
   type Camera,
@@ -10,6 +18,7 @@ import {
 import { toScreen } from "@/src/render/camera"
 import { JOINTS } from "@/src/render/figures"
 import type { Frame } from "@/src/render/frame"
+import { createInnScene, type InnScene } from "@/src/render/innScene"
 import {
   createGameView,
   pixelRatioFor,
@@ -23,6 +32,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { createWords } from "@/src/ui/words"
 import { FakeRenderer } from "./fakeRenderer"
+import "./ownArrays"
 import { still } from "./still"
 
 vi.mock("three", async (original) => ({
@@ -31,6 +41,9 @@ vi.mock("three", async (original) => ({
 }))
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
+
+/** Long after any step that a test shows */
+const LONG_AFTER = 100 * CONFIG.stepsPerDay
 
 describe("how sharp the picture is", () => {
   it("is as sharp as the screen, up to twice", () => {
@@ -65,13 +78,27 @@ describe("the view of the game", () => {
       devicePixelRatio: ratio,
     })
   }
+  let built: InnScene | undefined
+  /**
+   * The inn as it is built for a view, but once for all that only look at what is drawn. It
+   * is as if new, with nobody in it whom a view has shown, and stays whole as a view ends.
+   */
+  const createScene = (): InnScene => {
+    built ??= createInnScene(innWorld)
+    const empty = { ...state, step: LONG_AFTER, players: [], guests: [] }
+    built.show(still(empty), "nobody")
+    return { ...built, dispose() {} }
+  }
+  afterAll(() => built?.dispose())
+  const inItsOwnInn = (quality?: number) =>
+    createGameView({
+      ...{ world: innWorld, playerId: "ann", quality },
+      ...{ getFrame: () => frame, container: document.body },
+    })
   const create = (quality?: number) =>
     createGameView({
-      world: innWorld,
-      playerId: "ann",
-      getFrame: () => frame,
-      container: document.body,
-      quality,
+      ...{ world: innWorld, playerId: "ann", quality, createScene },
+      ...{ getFrame: () => frame, container: document.body },
     })
 
   beforeEach(() => {
@@ -98,7 +125,7 @@ describe("the view of the game", () => {
   })
 
   it("has everything drawn at its best and its plainest, then the game", () => {
-    create()
+    inItsOwnInn()
     const { drawings } = FakeRenderer.last
     expect(drawings).toHaveLength(3)
     expect(drawings[2]).toEqual(expect.arrayContaining(["ann", "rugs"]))
@@ -297,6 +324,7 @@ describe("the view of the game", () => {
       reducedMotion = true
       let zoom = 1
       createGameView({
+        createScene,
         world: innWorld,
         playerId: "ann",
         getFrame: () => frame,
@@ -348,6 +376,7 @@ describe("the view of the game", () => {
   it("glides into the room its player goes into, or cuts with reduced motion", () => {
     const views: Picture["view"][] = []
     createGameView({
+      createScene,
       world: innWorld,
       playerId: "ann",
       getFrame: () => frame,
@@ -387,6 +416,7 @@ describe("the view of the game", () => {
     const views: Picture["view"][] = []
     let zoom = 1
     createGameView({
+      createScene,
       world: innWorld,
       playerId: "ann",
       getFrame: () => frame,
@@ -421,6 +451,7 @@ describe("the view of the game", () => {
   it("goes a little closer while its player talks, but not with reduced motion", () => {
     const views: Picture["view"][] = []
     createGameView({
+      createScene,
       ...{ world: innWorld, playerId: "ann", container: document.body },
       getFrame: () => frame,
       onDraw: (picture) => {
@@ -465,7 +496,7 @@ describe("the view of the game", () => {
   })
 
   it("takes everything in again after losing the graphics card", () => {
-    const view = create()
+    const view = inItsOwnInn()
     const { canvas, drawings } = FakeRenderer.last
     drawFrame()
     const before = drawings.length
@@ -498,6 +529,7 @@ describe("the view of the game", () => {
     const pictures: (Picture | null)[] = []
     const drawnBy: number[] = []
     createGameView({
+      createScene,
       world: innWorld,
       playerId: "ann",
       getFrame: () => frame,
@@ -591,7 +623,7 @@ describe("the view of the game", () => {
       .mockImplementation(function (this: unknown) {
         freed.add(this)
       })
-    const view = create()
+    const view = inItsOwnInn()
     drawFrame()
     const used = new Set(
       FakeRenderer.last.setRenderTarget.mock.calls
@@ -606,7 +638,7 @@ describe("the view of the game", () => {
   })
 
   it("stops and frees everything at the end", () => {
-    const view = create()
+    const view = inItsOwnInn()
     const { drawScene, dispose, forceContextLoss } = FakeRenderer.last
     drawFrame()
     const [[scene]] = drawScene.mock.calls

@@ -5,6 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { biteGuest } from "@/src/sim/bitten"
+import { expectNamed } from "@/src/sim/arrivals"
 import { REMARKED } from "@/src/sim/earlyGuest"
 import { bagIdOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -62,6 +63,17 @@ describe("a guest who comes far too early", () => {
     )
     expect(rung).toHaveLength(1)
     expect(theEarly(rung[0]).plan).toBe("wait")
+  })
+
+  it("is none of those with a story of their own who are to come later that day", () => {
+    const start = beforeEarly()
+    const { troubles } = start
+    const expected = expectNamed(expectNamed(start, "neil"), "carla")
+    expect(expected.troubles).not.toBe(troubles)
+    const came = playedUntil(expected, (state) => !!earlyIn(state)).at(-1)!
+    expect(theEarly(came).named).toBeUndefined()
+    expect(came.troubles.named).toEqual(expected.troubles.named)
+    expect(stateOf(came, world)).toBe(came)
   })
 
   it("sits down in the lobby once nobody has answered for a while", () => {

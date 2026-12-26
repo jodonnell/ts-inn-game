@@ -13,7 +13,8 @@ import { lump } from "./bodies"
 import type { Frame } from "./frame"
 import { join } from "./shapes"
 import { placeBetween } from "./smoothing"
-import { toSpace, type SpacePoint } from "./space"
+import type { SpacePoint } from "./space"
+import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /*
@@ -152,8 +153,7 @@ export const createSwarmView = ({ world, config, inn, meshOf }: Stage) => {
         bees !== undefined && shown.includes(roomAt(world, bees.place))
       if (!bees || !mesh.visible) return
       const place = placeBetween(previous.bees?.place, bees.place, alpha)
-      const { x, z } = toSpace(place, 0, config)
-      mesh.position.set(x, 0, z)
+      mesh.position.copy(toStanding(world, place, 0, config))
       swarm.fly(isCalm ? 0 : seconds)
     },
     dispose: swarm.dispose,

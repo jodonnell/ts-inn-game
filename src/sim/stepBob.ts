@@ -8,6 +8,7 @@ import { turnMeters } from "./meters"
 import { isBusy } from "./minding"
 import { hungUpBy, isOnLine, stepOutsideCall } from "./outsideCall"
 import { randomBelow } from "./random"
+import { farApart } from "./stairs"
 import type { Bob, GameState, Guest, Player } from "./state"
 import { walkToGoal } from "./strolling"
 import { distance, isInStreet, roomAt, type Place, type World } from "./world"
@@ -127,6 +128,7 @@ const heardAt = (
 
 /** Who has him by the arm, if they are up and near him still. */
 const leaderOf = (
+  world: World,
   { players }: GameState,
   { by, place }: Bob,
   { bob: { letsGoTiles }, unitsPerTile }: Config,
@@ -136,7 +138,7 @@ const leaderOf = (
       player.id === by &&
       !player.away &&
       player.inBed === undefined &&
-      distance(player.place, place) <= letsGoTiles * unitsPerTile,
+      farApart(world, player.place, place) <= letsGoTiles * unitsPerTile,
   )
 
 /** Him with a player, or on his own again once he has lost them. */
@@ -146,7 +148,7 @@ const follow = (
   bob: Bob,
   config: Config,
 ): GameState => {
-  const leader = leaderOf(state, bob, config)
+  const leader = leaderOf(world, state, bob, config)
   if (!leader)
     return {
       ...state,

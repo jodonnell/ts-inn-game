@@ -49,7 +49,9 @@ const textsOf = (item: ItemHud, words: Words) => {
     case "repair":
       return { name: words.repairRoom(item.room), about: words.aboutRepair() }
     case "wing":
-      return { name: words.wing(), about: words.aboutWing(item) }
+      return item.isFloor
+        ? { name: words.floor(), about: words.aboutFloor(item) }
+        : { name: words.wing(), about: words.aboutWing(item) }
     case "extra":
       return {
         name: words.item(item.extra),

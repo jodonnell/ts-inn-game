@@ -1166,17 +1166,32 @@ type WingPlan = Readonly<{
   hallway: string
   /** Who can be hired to clean it, by their id in the config */
   cleaner: CleanerId
-  /** Where the corner of the hallway is, with its left wall on the right wall of that room */
-  at: Point
-  /** That room, the door to it in there, and the place before that */
-  joins: Wing["site"] & Readonly<{ before: Point }>
   rooms: readonly WingRoom[]
   /** Where the keys of its rooms hang: the hook of the first of them, and each one's label */
   keys: Readonly<{ room: string; first: Point; apart: number }>
-}>
+}> &
+  (
+    | Readonly<{
+        /** Where the corner of the hallway is, with its left wall on the right wall of that room */
+        at: Point
+        /** That room, the door to it in there, and the place before that */
+        joins: Site & Readonly<{ before: Point }>
+        over?: undefined
+      }>
+    | Readonly<{
+        /** It is the floor above this wing, or above this floor: see `stairwellOf`. */
+        over: string
+      }>
+  )
 
-/** Every wing that the inn can have, in the order in which they are built. */
-const WINGS: Readonly<Record<string, WingPlan>> = {
+type Site = NonNullable<Wing["site"]>
+type WingPlans = Readonly<Record<string, WingPlan>>
+
+/**
+ * Every wing that the inn can have, and every floor above one, in the order in which they
+ * are built.
+ */
+export const WINGS: Readonly<Record<string, WingPlan>> = {
   "east-wing": {
     cleaner: "ramona",
     hallway: "east-hallway",
@@ -1197,7 +1212,50 @@ const WINGS: Readonly<Record<string, WingPlan>> = {
     // They are as close as this to have each be the nearest from somewhere along the wall.
     keys: { room: "lobby", first: { x: 0.5, y: 6.35 }, apart: -0.55 },
   },
+  "second-floor": {
+    cleaner: "mortimer",
+    hallway: "second-hallway",
+    over: "east-wing",
+    rooms: [
+      { number: 201, side: "behind" },
+      { number: 202, side: "inFront" },
+      { number: 203, side: "behind" },
+      { number: 204, side: "inFront", isBoardedUp: true },
+      { number: 205, side: "behind", isBoardedUp: true },
+    ],
+    // On the same wall by the front corner, where a window was, as far from the door to the
+    // hallway as they can be
+    keys: { room: "lobby", first: { x: 0.5, y: 13.2 }, apart: -0.5 },
+  },
 }
+
+/**
+ * How far down the map each floor is from the one below: so far that whatever goes by how
+ * near two places are finds nothing of another floor near: see `DEEPEST` in stairs.ts.
+ */
+const FLOORS_APART = 96
+
+/** Where the corner of the hallway of a wing or a floor is. */
+const cornerOf = (plan: WingPlan, plans: WingPlans): Point => {
+  if (plan.over === undefined) return plan.at
+  const { x, y } = cornerOf(plans[plan.over], plans)
+  return { x, y: y + FLOORS_APART }
+}
+
+/** The floor right above a wing or a floor, if it is one of these. */
+const floorOver = (name: string, plans: WingPlans) =>
+  Object.values(plans).find(({ over }) => over === name)
+
+/** Where the arch to its stairs is in a hallway: in the front wall, at its left end */
+const ARCH = { ...box(8.5, 9, 2, 1), facing: "north" } as const
+/** The steps in a stairwell: those up at the back, and those down at the front */
+const STEPS_UP = box(2.75, 4, 5.25, 2)
+const STEPS_DOWN = { x: 2.75, y: 8 }
+/** How many tiles a floor is above the one below */
+// As high as walls are drawn
+const RISE = 2
+
+const stairwellIn = (hallway: string) => `${hallway}-stairs`
 
 /** How much of the hallway each room behind it takes, with its bathroom */
 const PLOT = 17
@@ -1217,7 +1275,12 @@ const plotsOf = ({ rooms }: WingPlan) =>
 const markerTo = (name: string) => `${name}-door`
 
 /** The hallway of a wing, furnished alike along each of the rooms behind it. */
-const hallwayOf = (name: string, plan: WingPlan): RoomPlan => {
+const hallwayOf = (
+  name: string,
+  plan: WingPlan,
+  at: Point,
+  hasStairs: boolean,
+): RoomPlan => {
   const plots = plotsOf(plan)
   const along = plots.filter(({ side }) => side === "behind")
   const inside = PLOTS_FROM + along.length * PLOT - 1
@@ -1225,7 +1288,7 @@ const hallwayOf = (name: string, plan: WingPlan): RoomPlan => {
   const each = <T>(make: (from: number, i: number) => T): T[] =>
     along.map(({ from }, i) => make(from, i))
   return {
-    ...{ at: plan.at, width: inside + 2, height: 11 },
+    ...{ at, width: inside + 2, height: 11 },
     walls: [
       box(1, 5, inside, 1), // back wall, the front wall of the rooms behind it
       box(0, 6, 1, 4), // left wall, the right wall of the room it joins
@@ -1269,7 +1332,8 @@ const hallwayOf = (name: string, plan: WingPlan): RoomPlan => {
       })),
     },
     markers: {
-      "way-out": { x: 3, y: 8 },
+      ...(plan.over === undefined && { "way-out": { x: 3, y: 8 } }),
+      ...(hasStairs && { stairs: { x: ARCH.x + ARCH.width / 2, y: 8 } }),
       ...Object.fromEntries(
         plots.map(({ room, side, from }) => [
           `${room}-door`,
@@ -1278,11 +1342,24 @@ const hallwayOf = (name: string, plan: WingPlan): RoomPlan => {
       ),
     },
     doors: [
-      {
-        ...box(1, 7, 1, 2),
-        facing: "east",
-        to: { room: plan.joins.room, marker: markerTo(name) },
-      },
+      ...(plan.over === undefined
+        ? [
+            {
+              ...box(1, 7, 1, 2),
+              facing: "east" as const,
+              to: { room: plan.joins.room, marker: markerTo(name) },
+            },
+          ]
+        : []),
+      ...(hasStairs
+        ? [
+            {
+              ...ARCH,
+              to: { room: stairwellIn(plan.hallway), marker: "entrance" },
+              isArch: true as const,
+            },
+          ]
+        : []),
       ...plots.map(({ room, side, from }) =>
         side === "behind"
           ? {
@@ -1300,14 +1377,75 @@ const hallwayOf = (name: string, plan: WingPlan): RoomPlan => {
   }
 }
 
-/** All rooms of a wing, each with its bathroom. */
+/**
+ * The stairs off a hallway, right in front of its left end. All of them are alike: those up
+ * are at the back, and those down before them, with a way in between. So who looks at the
+ * ones doesn't have the others in the way.
+ */
+const stairwellOf = (
+  hallway: string,
+  { x, y }: Point,
+  { leadsDown, leadsUp }: Readonly<{ leadsDown: boolean; leadsUp: boolean }>,
+): RoomPlan => {
+  const deep = leadsDown ? 10 : 6
+  const { x: from, y: back, width, height } = STEPS_UP
+  return {
+    ...{ at: { x: x + 1, y: y + 10 }, width: 11, height: deep + 1 },
+    walls: [
+      box(1, 0, 9, 1), // back wall, the hallway's front wall
+      box(0, 0, 1, deep), // left wall
+      box(10, 0, 1, deep + 1), // right wall
+      box(0, deep, 10, 1), // front wall
+    ],
+    furniture: [
+      // What was never thrown away stands where the next stairs would begin.
+      ...(leadsUp
+        ? []
+        : [{ ...box(from, back, width, height), kind: "stored" as const }]),
+      // Nobody gets in under the head of the stairs.
+      ...(leadsUp
+        ? [{ ...box(1, back, from - 1, height), kind: "stairs" as const }]
+        : []),
+    ],
+    floors: [{ ...box(1, 1, 9, deep - 1), kind: "hallway" }],
+    windows: [],
+    lamps: [
+      { x: 2.2, y: 1, facing: "south", kind: "wall" },
+      { x: 6.4, y: 1, facing: "south", kind: "wall" },
+    ],
+    scenery: {
+      ...{ rugs: [], standing: [], onTop: [] },
+      hanging: [
+        { x: 3.6, y: 1, facing: "south", width: 0.6, kind: "landscape" },
+        { x: 5, y: 1, facing: "south", width: 0.6, kind: "seascape" },
+      ],
+    },
+    markers: { entrance: { x: ARCH.x - 1 + ARCH.width / 2, y: 2.5 } },
+    doors: [
+      {
+        ...box(ARCH.x - 1, 1, ARCH.width, 1),
+        to: { room: hallway, marker: "stairs" },
+        isArch: true,
+      },
+    ],
+    fixtures: [],
+  }
+}
+
+/** All rooms of a wing, each with its bathroom, and its stairs if it has any. */
 const roomsOfWing = (
   name: string,
   plan: WingPlan,
   sizeOf: (room: string) => RoomSize,
+  /** Those that are built, and all that can be */
+  [built, plans]: readonly [WingPlans, WingPlans],
 ): InnPlan["rooms"] => {
   const plots = plotsOf(plan)
-  const { hallway, at } = plan
+  const { hallway } = plan
+  const at = cornerOf(plan, plans)
+  const leadsDown = plan.over !== undefined
+  const leadsUp = floorOver(name, built) !== undefined
+  const hasStairs = leadsDown || leadsUp
   const all = plots.map(({ room, side, from }): InnPlan["rooms"] => {
     const x = at.x + from
     const isLast = plots.findLast((each) => each.side === side)?.room === room
@@ -1323,19 +1461,42 @@ const roomsOfWing = (
     return {
       [room]: roomInFront(room, plot, IN_FRONT[sizeOf(room)], hallway),
       [`${room}-bathroom`]: bathroomInFront(room, plot, {
-        hasWindow: first && !isLast,
+        // The stairs are on the other side of its wall.
+        hasWindow: first && !isLast && !hasStairs,
       }),
     }
   })
-  return Object.assign({ [hallway]: hallwayOf(name, plan) }, ...all)
+  return Object.assign(
+    { [hallway]: hallwayOf(name, plan, at, hasStairs) },
+    ...all,
+    hasStairs && {
+      [stairwellIn(hallway)]: stairwellOf(hallway, at, { leadsDown, leadsUp }),
+    },
+  )
 }
+
+/** The stairs to each floor that is built. */
+const stairsTo = (built: WingPlans): NonNullable<InnPlan["stairs"]> =>
+  Object.values(built).flatMap(({ hallway, over }) =>
+    over === undefined
+      ? []
+      : [
+          {
+            lower: { room: stairwellIn(built[over].hallway), steps: STEPS_UP },
+            upper: { room: stairwellIn(hallway), at: STEPS_DOWN },
+            rise: RISE,
+          },
+        ],
+  )
 
 /** The rooms with doors to these wings, in the rooms that they join. */
 const withDoorsTo = (
   rooms: InnPlan["rooms"],
   wings: readonly (readonly [string, WingPlan])[],
 ): InnPlan["rooms"] =>
-  wings.reduce((now, [name, { hallway, joins }]) => {
+  wings.reduce((now, [name, plan]) => {
+    if (plan.over !== undefined) return now
+    const { hallway, joins } = plan
     const { room, before, ...door } = joins
     const { markers, doors } = now[room]
     const joined: RoomPlan = {
@@ -1380,14 +1541,64 @@ const behindDesk = (wings: readonly WingPlan[]) => {
   return box(left, 5, end - left, 2)
 }
 
+/** The keys of floors hang where a window was. */
+const withoutWindowAt = (
+  room: RoomPlan,
+  [y, end]: readonly [number, number],
+) => {
+  const isClear = (each: Point & { facing: string; width: number }) =>
+    each.facing !== "east" ||
+    each.y + each.width / 2 <= y ||
+    each.y - each.width / 2 >= end
+  return {
+    ...room,
+    windows: room.windows.filter(isClear),
+    scenery: {
+      ...room.scenery!,
+      hanging: room.scenery!.hanging.filter(isClear),
+    },
+  }
+}
+
+/** The rooms with the walls clear on which the keys of these wings hang. */
+const withKeysOf = (
+  rooms: InnPlan["rooms"],
+  wings: WingPlans,
+): InnPlan["rooms"] =>
+  Object.values(wings).reduce((now, { rooms: own, keys }) => {
+    const { room, first, apart } = keys
+    const last = first.y + (own.length - 1) * apart
+    const along = [
+      Math.min(first.y, last),
+      Math.max(first.y, last) + KEY_SIZE,
+    ] as const
+    return { ...now, [room]: withoutWindowAt(now[room], along) }
+  }, rooms)
+
+/** Where a wing or a floor is to be built, if what it is built onto is there. */
+const siteOf = (plan: WingPlan, built: WingPlans): Site | undefined => {
+  if (plan.over === undefined) {
+    const { before: _, ...site } = plan.joins
+    void _
+    return site
+  }
+  if (!Object.hasOwn(built, plan.over)) return undefined
+  const { hallway, over } = built[plan.over]
+  // Those of the first floor above have yet to be built. Later they only go on.
+  return over === undefined
+    ? { ...ARCH, room: hallway }
+    : { ...box(3, 1, 2, 1), room: stairwellIn(hallway), facing: "south" }
+}
+
 /** What rules know of a wing. */
-const wingOf = ({ hallway, cleaner, rooms, joins }: WingPlan): Wing => {
-  const { before: _, ...site } = joins
-  void _
+const wingOf = (plan: WingPlan, built: WingPlans): Wing => {
+  const { hallway, cleaner, rooms, over } = plan
+  const site = siteOf(plan, built)
   const named = (all: readonly WingRoom[]) =>
     all.map(({ number }) => `room-${number}`)
   return {
-    ...{ hallway, guestRooms: named(rooms), site },
+    ...{ hallway, guestRooms: named(rooms), ...(site && { site }) },
+    ...(over !== undefined && { over }),
     boardedUp: named(rooms.filter(({ isBoardedUp }) => isBoardedUp)),
     cleaner,
   }
@@ -1404,8 +1615,15 @@ export const innPlanWith = (
   sizeOf: (room: string) => RoomSize,
   /** The wings that it has, by their names. */
   built: readonly string[] = [],
+  /** All that it can have */
+  plans: WingPlans = WINGS,
 ): InnPlan => {
-  const wings = Object.entries(WINGS).filter(([name]) => built.includes(name))
+  const has = (name: string): boolean => {
+    const { over } = plans[name]
+    return built.includes(name) && (over === undefined || has(over))
+  }
+  const wings = Object.entries(plans).filter(([name]) => has(name))
+  const those: WingPlans = Object.fromEntries(wings)
   const behind = (room: GuestRoomName) =>
     roomBehind(room, PLOTS[room], BEHIND[sizeOf(room)])
   const inFront = (room: GuestRoomName) =>
@@ -1436,11 +1654,14 @@ export const innPlanWith = (
   return {
     rooms: Object.assign(
       {},
-      withDoorsTo(rooms, wings),
-      ...wings.map(([name, wing]) => roomsOfWing(name, wing, sizeOf)),
+      withKeysOf(withDoorsTo(rooms, wings), those),
+      ...wings.map(([name, wing]) =>
+        roomsOfWing(name, wing, sizeOf, [those, plans]),
+      ),
     ),
+    stairs: stairsTo(those),
     wings: Object.fromEntries(
-      Object.entries(WINGS).map(([name, wing]) => [name, wingOf(wing)]),
+      Object.entries(plans).map(([name, wing]) => [name, wingOf(wing, those)]),
     ),
     playerStarts: [
       { room: "manager-room", marker: "by-bed" },

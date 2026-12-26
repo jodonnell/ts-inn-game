@@ -56,7 +56,7 @@ import {
   lyleNewsFor,
   isCellarNew,
   isKitchenNew,
-  isWingNew,
+  wingNewsFor,
   inspectedFor,
   inspectingFor,
   isClatteringFor,
@@ -166,8 +166,8 @@ export type Hud = Readonly<{
   repaired: readonly string[]
   /** The kitchen is, for as long too, */
   isKitchenNew: boolean
-  /** or a new wing, */
-  isWingNew: boolean
+  /** or a new wing or floor, */
+  newWing: "wing" | "floor" | null
   /** or the cellar. */
   isCellarNew: boolean
   /** Who wants what for breakfast, by when it is due. */
@@ -305,7 +305,7 @@ export const hudOf = (
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),
-    isWingNew: isWingNew(current, config),
+    newWing: wingNewsFor(world, current, config),
     isCellarNew: isCellarNew(world, current, config),
     orders: ordersFor(world, current, player, config),
     cooking: cookingFor(world, current, player, config),

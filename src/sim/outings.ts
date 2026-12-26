@@ -55,7 +55,12 @@ const minutesToStreet = (
 ): number => {
   const door = insideFrontDoor(world)
   if (!door || room === null) return 0
-  return minutesToWalk(world.guestRooms[room].guestDestination, door, config)
+  return minutesToWalk(
+    world,
+    world.guestRooms[room].guestDestination,
+    door,
+    config,
+  )
 }
 
 /** Whether a day is one on which somebody can go out: neither their first nor last. */
@@ -181,7 +186,8 @@ export const withDayPlanned = (
   // They are in the lobby when others are out of the front door, a bit further on.
   const comes = outing.at + minutesToStreet(world, guest, config)
   const { guestDestination } = world.guestRooms[guest.room]
-  const from = comes - minutesToWalk(guestDestination, world.desk, config)
+  const from =
+    comes - minutesToWalk(world, guestDestination, world.desk, config)
   const shift = { from, until: comes + outing.lasts }
   return { guest: { ...staying, shift, leavesMess: true }, random }
 }

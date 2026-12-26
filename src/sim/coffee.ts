@@ -121,17 +121,18 @@ export const isMachineFree = (
 
 /** How many minutes it takes to a seat from somewhere, with a stop at the machine. */
 export const minutesByMachine = (
-  { coffee }: World,
+  world: World,
   guest: Guest,
   { beside }: Seat,
   config: Config,
 ): number => {
+  const { coffee } = world
   const pace = paceOf(guest, config)
   return coffee
-    ? minutesToWalk(guest.place, coffee.beside, config, pace) +
+    ? minutesToWalk(world, guest.place, coffee.beside, config, pace) +
         config.coffee.pours +
-        minutesToWalk(coffee.beside, beside, config, pace)
-    : minutesToWalk(guest.place, beside, config, pace)
+        minutesToWalk(world, coffee.beside, beside, config, pace)
+    : minutesToWalk(world, guest.place, beside, config, pace)
 }
 
 /** Somebody whose cup is empty, if they had one. */
@@ -162,7 +163,9 @@ const takeCup = (
   const praises = randomBelow(drinks.random, oneInPraises)
   const seat = seatWith(world, guest.seat)
   const pace = paceOf(guest, config)
-  const walks = seat ? minutesToWalk(guest.place, seat.beside, config, pace) : 0
+  const walks = seat
+    ? minutesToWalk(world, guest.place, seat.beside, config, pace)
+    : 0
   const line = PRAISES[step % PRAISES.length]
   return {
     guest: {

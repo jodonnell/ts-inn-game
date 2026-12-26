@@ -18,7 +18,7 @@ describe("the place where a wing is built", () => {
   const name = `building site ${WING}`
 
   it("is seen from when it is bought, with the day on which it opens", () => {
-    expect(site.room).toBe("lobby")
+    expect(site?.room).toBe("lobby")
     expect(inLobby(innWithWing(DAY_OPENED, null))).not.toContain(name)
     for (const opensOn of [DAY_OPENED + 1, DAY_OPENED + 2]) {
       const shown = inLobby(innWithWing(DAY_OPENED, opensOn))

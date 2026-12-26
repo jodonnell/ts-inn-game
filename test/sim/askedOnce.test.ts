@@ -6,9 +6,11 @@ import { stepWebs } from "@/src/sim/cobwebs"
 import { doorOf } from "@/src/sim/doors"
 import { litterIn, luggageIn } from "@/src/sim/litter"
 import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
+import { stockIn } from "@/src/sim/laundry"
 import { stepMice } from "@/src/sim/panic"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
+import { stepDoorClosers } from "@/src/sim/doorClosers"
 import { middleOf, roomAt, suiteOf } from "@/src/sim/world"
 import { lyingAt, OWNER, SUITCASE } from "./withLuggage"
 
@@ -185,4 +187,28 @@ it("puts what lies in a room together once, and again with each more", () => {
     ...litterIn(inn, game, room).map(({ id }) => id),
     "bag-lobby-1",
   ])
+})
+
+it("looks once for both sides of a door that shuts itself", () => {
+  const { all: rooms, seen } = watched(world.rooms)
+  const inn = { ...world, rooms }
+  const { id } = doorOf(world, "room-1")!
+  const doors = { ...game.doors, [id]: true }
+  const state = { ...game, players: [], innOwns: ["doorClosers"], doors }
+  const shuts = () => stepDoorClosers(inn, state as GameState, CONFIG)
+  expect(looksAgain(seen, shuts)).toBe(0)
+})
+
+it("looks in nobody's hands for shelves that a room doesn't have", () => {
+  const { all: linen, seen } = watched(game.linen)
+  const { all: towels, seen: seenTowels } = watched(game.towels)
+  const state = { ...game, linen, towels }
+  const by = { ...ANN, owns: [] }
+  const closet = Object.keys(world.rooms).find((room) =>
+    world.rooms[room].furniture.some(({ kind }) => kind === "linens"),
+  )!
+  expect(stockIn(world, state, by, "lobby", CONFIG)).toEqual([])
+  expect(seen.looks + seenTowels.looks).toBe(0)
+  expect(stockIn(world, state, by, closet, CONFIG)).not.toEqual([])
+  expect(seen.looks).toBeGreaterThan(0)
 })

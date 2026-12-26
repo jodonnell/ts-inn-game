@@ -47,7 +47,8 @@ type NewsProps = Readonly<{
   repaired: readonly string[]
   /** So is the kitchen, for the first time. */
   isKitchenNew: boolean
-  isWingNew: boolean
+  /** Which of these is open since this morning, if any. */
+  newWing: "wing" | "floor" | null
   /** The door of the cellar has come loose. */
   isCellarNew: boolean
   /** The handyman is late today, or doesn't come. */
@@ -93,7 +94,7 @@ export const News = ({
   repaired,
   lyle,
   isKitchenNew,
-  isWingNew,
+  newWing,
   isCellarNew,
   wedding,
   haveClocksGoneBack,
@@ -203,9 +204,9 @@ export const News = ({
         <p>{words.lyleExcuse(lyle)}</p>
       </div>
     )}
-    {isWingNew && (
+    {newWing && (
       <div className="note">
-        <p>{words.wingNew()}</p>
+        <p>{newWing === "floor" ? words.floorNew() : words.wingNew()}</p>
       </div>
     )}
     {isKitchenNew && (

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
 import { JOINTS } from "@/src/render/figures"
-import { FURNITURE } from "@/src/render/furniture"
+import { FURNITURE, piecesOf } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { BODY, HEAD } from "@/src/render/stance"
@@ -13,6 +13,7 @@ import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
 import { EAGER, guestIn, morning, untilSo } from "../sim/downstairs"
+import { finderIn } from "./finding"
 import { shownIn } from "./looking"
 import { still, newShapesIn } from "./still"
 
@@ -21,6 +22,7 @@ import { still, newShapesIn } from "./still"
  */
 
 const inn = createInnScene(world)
+const find = finderIn(inn.scene)
 afterAll(() => inn.dispose())
 const LOBBY = world.rooms[roomAt(world, world.desk)]
 const start = morning({ players: { ann: world.desk } })
@@ -43,7 +45,7 @@ const visitTo = (seat: Seat) => {
   return { down: walk.slice(-SECOND), sit: sit.slice(1), off: off.slice(1) }
 }
 
-const figure = () => inn.scene.getObjectByName(id) as SkinnedMesh
+const figure = () => find<SkinnedMesh>(id)
 const at = (joint: (typeof JOINTS)[number]) =>
   figure().skeleton.bones[JOINTS.indexOf(joint)].getWorldPosition(new Vector3())
 const PICTURES = 3
@@ -53,7 +55,6 @@ const play = (states: readonly GameState[], isCalm = false) =>
     Array.from({ length: PICTURES }, (_, picture) => {
       const alpha = picture / PICTURES
       inn.show({ previous: states[i], current, alpha }, "ann", isCalm)
-      inn.scene.updateMatrixWorld(true)
       return {
         state: current,
         ...{ hips: at("body"), head: at("head") },
@@ -83,7 +84,7 @@ describe.each(world.seats.map((seat) => [seat.id, seat] as const))(
     // Once they have sat down
     const there = seated.slice(3 * SECOND * PICTURES)
     const ahead = WAYS[seat.facing]
-    const piece = LOBBY.furniture.find(
+    const piece = piecesOf(LOBBY).find(
       ({ kind, x, y, width, height }) =>
         kind === seat.kind &&
         Math.abs(x + width / 2 - seat.down.x) <= width / 2 &&
@@ -173,9 +174,8 @@ it("shows two on the sofa side by side, neither in the other nor in its arms", (
   }
   forget()
   inn.show(still(state), "ann")
-  inn.scene.updateMatrixWorld(true)
   const [one, other] = guests.map((guest) =>
-    inn.scene.getObjectByName(guest.id)!.getWorldPosition(new Vector3()),
+    find(guest.id).getWorldPosition(new Vector3()),
   )
   // As wide as heads are, which are the widest there is of them
   expect(Math.abs(one.x - other.x)).toBeGreaterThan(2 * HEAD.radius)

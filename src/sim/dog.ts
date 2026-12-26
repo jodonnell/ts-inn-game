@@ -1,3 +1,4 @@
+import { farApart } from "./stairs"
 import { bedOf, isAsleep, wayToBed, withBedUnmade } from "./beds"
 import { isNight } from "./bedtime"
 import { isCatOn } from "./cat"
@@ -545,7 +546,7 @@ const leaveMud = (
   }
   const { paws: left, ...clean } = dog
   if (left === undefined) return { mud, dog }
-  const sinceMud = dog.sinceMud + Math.round(distance(from, dog.place))
+  const sinceMud = dog.sinceMud + Math.round(farApart(world, from, dog.place))
   const isInDoorway = floor.cells[floor.cellAt(dog.place)].door !== undefined
   if (sinceMud < pawsEvery * config.unitsPerTile || isInDoorway) {
     const most = pawsEvery * config.unitsPerTile

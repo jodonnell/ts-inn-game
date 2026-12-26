@@ -1,7 +1,7 @@
 import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
-import { isBroken, stepsToMend } from "./disrepair"
+import { isBroken, stepsToMend, type LooseBoard } from "./disrepair"
 import { plungingIn } from "./erupting"
 import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
@@ -24,6 +24,7 @@ import {
   type Fixture,
   type Junk,
   type Rect,
+  type RoomMap,
   type World,
 } from "./world"
 
@@ -281,6 +282,17 @@ const websIn = (
     return [{ id, x, y, width, height, type: "web", workSteps, work }]
   })
 
+/**
+ * Those of a room that were broken at first, worked out once. A room never changes: an inn
+ * that grows is a new one.
+ */
+const broken = new WeakMap<RoomMap, readonly LooseBoard[]>()
+const brokenOf = (room: RoomMap): readonly LooseBoard[] => {
+  const known = broken.get(room) ?? (room.boards ?? []).filter(isBroken)
+  broken.set(room, known)
+  return known
+}
+
 /** The broken floorboards of a room. */
 const boardsIn = (
   { rooms }: World,
@@ -288,7 +300,7 @@ const boardsIn = (
   room: string,
   config: Config,
 ): Job[] =>
-  (rooms[room].boards ?? []).filter(isBroken).flatMap((each): Job[] => {
+  brokenOf(rooms[room]).flatMap((each): Job[] => {
     const { id, x, y, width, height, isTucked } = each
     const board = state.boards[id] ?? { work: 0 }
     if (board === "mended") return []

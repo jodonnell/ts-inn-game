@@ -1,3 +1,4 @@
+import { farApart } from "./stairs"
 import { bedOf, isAsleep, isInBed, isSleepwalking, wayToBed } from "./beds"
 import { minutesIntoDay, timeAfter } from "./clock"
 import type { Config } from "./config"
@@ -124,14 +125,23 @@ const wake = (guest: Guest, now: number): Guest => ({
   says: { line: "wokeInHallway", since: now },
 })
 
-/** Who they follow: the nearest beside them, in the same room or through an open door. */
+/**
+ * Who they follow: the nearest beside them, in the same room, through an open door, or on the
+ * same stairs.
+ */
 const leaderOf = (
   world: World,
   { players, doors }: Around,
   { place }: Walker,
   { sleepwalk, unitsPerTile }: Config,
 ): Player | undefined => {
-  const inView = roomsInView(world, doors, roomAt(world, place))
+  const here = roomAt(world, place)
+  const { stairs = [] } = world.rooms[here]
+  const near = [
+    ...roomsInView(world, doors, here),
+    ...stairs.map(({ to }) => to),
+  ]
+  const far = (player: Player) => farApart(world, place, player.place)
   return players
     .filter(
       ({ away, inBed, place: theirs }) =>
@@ -140,24 +150,26 @@ const leaderOf = (
         // Nobody is led out into the street in their pyjamas, nor down to the cellar.
         !isInStreet(world, theirs) &&
         roomAt(world, theirs) !== world.cellar &&
-        distance(theirs, place) <= sleepwalk.followTiles * unitsPerTile &&
-        inView.includes(roomAt(world, theirs)),
+        farApart(world, place, theirs) <=
+          sleepwalk.followTiles * unitsPerTile &&
+        near.includes(roomAt(world, theirs)),
     )
-    .toSorted(
-      (one, other) => distance(one.place, place) - distance(other.place, place),
-    )[0]
+    .toSorted((one, other) => far(one) - far(other))[0]
 }
 
-/** The room they are off to: the nearest that is open, or else where they were going. */
+/** The room off their hallway that they go to: the nearest that is open, or where they were going. */
 const roomFor = (
   world: World,
   { guests, doors }: Around,
   { room, place, doing }: Walker,
 ): string | undefined => {
+  const outsideOf = (each: string) =>
+    roomAt(world, world.guestRooms[each].hallwayEntrance)
   const far = (to: string) =>
     distance(world.guestRooms[to].hallwayEntrance, place)
   const rooms = Object.keys(world.guestRooms)
     .filter((each) => each !== room && bedOf(world, each))
+    .filter((each) => outsideOf(each) === outsideOf(room))
     .filter((each) =>
       guests.some(
         (guest) => guest.room === each && isAsleepAtHome(world, guest),
@@ -278,7 +290,7 @@ const wander = (
     )
       return { guest: doingSo({ sleepwalks: "home", steps: 0 }), doors }
     const follows = doingSo({ sleepwalks: "about", steps: 0 })
-    return distance(place, leader.place) <= far(sleepwalk.besideTiles)
+    return farApart(world, place, leader.place) <= far(sleepwalk.besideTiles)
       ? { guest: follows, doors }
       : go(world, around, follows, leader.place, false, config)
   }
