@@ -49,6 +49,12 @@ export default defineConfig({
       connectOptions: { wsEndpoint: `ws://127.0.0.1:${bridgePort}/inn` },
     }),
   },
+  // Whose tests they are: see docs/areas.md. All run, unless some are asked for.
+  projects: [
+    { name: "inn", testIgnore: ["outside/**", "game/**"] },
+    { name: "outside", testMatch: "outside/**/*.spec.ts" },
+    { name: "game", testMatch: "game/**/*.spec.ts" },
+  ],
   webServer: [
     {
       // Fails if the port is taken, and doesn't use what is there: that could be

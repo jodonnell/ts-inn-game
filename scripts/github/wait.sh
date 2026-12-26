@@ -3,14 +3,32 @@
 # names of those that failed. It fails if they did.
 #
 #   scripts/github/wait.sh [commit]
+#   scripts/github/wait.sh --all
+#
+# With --all it has all tests run first, for the last commit of this branch, and waits for
+# that: a push runs only those that its changes need.
 #
 # All by `gh api`, as nothing else of gh works on a cloud VM.
+event=push
+if [ "$1" = --all ]; then
+  shift
+  event=workflow_dispatch
+fi
 commit=$(git rev-parse "${1:-HEAD}") || exit 1
 runs=repos/{owner}/{repo}/actions/runs
 
+if [ $event = workflow_dispatch ]; then
+  branch=$(git branch --show-current)
+  if [ "$(gh api "repos/{owner}/{repo}/commits/$branch" --jq .sha)" != "$commit" ]; then
+    echo "GitHub has another commit of $branch: push it first." >&2
+    exit 2
+  fi
+  gh api -X POST "repos/{owner}/{repo}/actions/workflows/tests.yml/dispatches" -f ref="$branch" || exit 2
+fi
+
 # In seconds. The run is there soon after the push, or it never comes.
 waited=0
-until run=$(gh api "$runs?head_sha=$commit" --jq '[.workflow_runs[] | select(.name == "Tests")][0].id // empty') && [ -n "$run" ]; do
+until run=$(gh api "$runs?head_sha=$commit" --jq '[.workflow_runs[] | select(.name == "Tests" and .event == "'$event'")][0].id // empty') && [ -n "$run" ]; do
   if [ $waited -ge 120 ]; then
     echo "GitHub has no run of the tests for $commit, or can't be reached. Is it pushed?" >&2
     exit 2
