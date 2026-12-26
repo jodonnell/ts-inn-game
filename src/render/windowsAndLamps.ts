@@ -191,10 +191,10 @@ const cordShape = (at: OnWall) => {
   const { height, away } = LAMPS.bare
   const cord = rod(
     [
-      [0, WALL_HEIGHT - 0.05, 0],
+      [0, WALL_HEIGHT - 0.08, 0],
       [0, height + 0.22, away * 0.35],
       [0, height + 0.24, away * 0.75],
-      [0, height + 0.26, away],
+      [0, height + 0.22, away],
       [0, height + 0.12, away],
     ],
     ...([0.014, IRON, 16] as const),
