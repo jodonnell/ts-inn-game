@@ -38,7 +38,7 @@ import type { Frame } from "./frame"
 import { lyingNumber } from "./doorSigns"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
-import { trayShape } from "./kitchen"
+import { panShape, trayShape } from "./kitchen"
 import { bucketShape } from "./buckets"
 import { bagShape, bigBagShape } from "./bins"
 import {
@@ -256,7 +256,7 @@ const lyingShapes = (
     bucket: () => bucketShape(0, areaRound(config.leaks.bucketSize, config)),
     emptyCup: () => cupInHand(true),
     ...{ breakfastTray: trayShape, emptyTray: trayShape },
-    usedTray: trayShape,
+    ...{ usedTray: trayShape, pan: panShape, panOfEggs: panShape },
     number: () => lyingNumber({ color: 0, label: "" }),
     ...ofPriscilla,
     box: () => keepsakeShape("box"),

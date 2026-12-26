@@ -14,7 +14,7 @@ import type {
   Player,
   Person,
 } from "@/src/sim/state"
-import { isTray } from "@/src/sim/litter"
+import { isInBothHands } from "@/src/sim/litter"
 import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -410,7 +410,7 @@ export const createCrowd = (
         pose: pose === "jolt" && isCalm ? (deed.calm ?? "scold") : pose,
         isWalking: isOnFoot,
         carrying:
-          holds !== null && isTray(holds)
+          holds !== null && isInBothHands(holds)
             ? "both"
             : (holdsKey && member.isKeyOut) || holds !== null
               ? hand

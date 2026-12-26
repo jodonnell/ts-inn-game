@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { cookedOn, MADE_ON, traysLeft } from "@/src/sim/cooking"
+import { cookedOn, MADE_ON, PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
@@ -126,20 +126,33 @@ export const toaster = (area: Area): BufferGeometry[] => {
   ]
 }
 
-const PAN = { radius: 0.23, up: COUNTER + 0.1 }
+/** How far the pan reaches, and how high it is on the cooker. */
+const PAN = { radius: 0.3, up: COUNTER + 0.085 }
 
-/** An iron range, with an oven under a pan. */
+/** The pan, around the middle of its underside, with its handle to the front. */
+export const panShape = (): BufferGeometry => {
+  const { radius } = PAN
+  const side: Corner[] = [
+    [0, 0],
+    [0.84 * radius, 0],
+    [radius, 0.06],
+    [radius - 0.015, 0.06],
+    [0.8 * radius, 0.012],
+    [0, 0.012],
+  ]
+  return join([
+    spindle({ x: 0, z: 0 }, side, ...([0x3b3f45, 26] as const)),
+    block(
+      { x: -0.025, z: radius - 0.01, width: 0.05, depth: 0.24 },
+      ...([0.035, 0.03, 0x5a3220, 0.012] as const),
+    ),
+  ])
+}
+
+/** An iron range, with an oven under where the pan stands. */
 export const cooker = (area: Area): BufferGeometry[] => {
   const { x, z, width } = area
   const pan = middleOn(area)
-  const rim: Corner[] = [
-    [0, 0],
-    [0.8 * PAN.radius, 0],
-    [PAN.radius, 0.06],
-    [PAN.radius - 0.015, 0.06],
-    [0.76 * PAN.radius, 0.012],
-    [0, 0.012],
-  ]
   return [
     glazed(
       block(
@@ -171,21 +184,11 @@ export const cooker = (area: Area): BufferGeometry[] => {
         { x: pan.x + off, z: pan.z },
         [
           [0.17, COUNTER + 0.02],
-          [0.17, PAN.up - 0.02],
-          [0, PAN.up - 0.02],
+          [0.17, PAN.up],
+          [0, PAN.up],
         ],
         ...([0x4a4f55, 16] as const),
       ),
-    ),
-    spindle(
-      pan,
-      rim.map(([out, up]): Corner => [out, PAN.up - 0.015 + up]),
-      ...([0x3b3f45, 22] as const),
-    ),
-    // Its handle, to the front
-    block(
-      { x: pan.x - 0.025, z: pan.z + PAN.radius, width: 0.05, depth: 0.22 },
-      ...([PAN.up + 0.02, 0.03, 0x5a3220, 0.012] as const),
     ),
   ]
 }
@@ -321,8 +324,8 @@ const beingMade: Readonly<
   eggs: (area, how) => {
     const { x, z } = middleOn(area)
     return [
-      ...friedEgg({ x: x - 0.08, z: z - 0.03 }, PAN.up, how),
-      ...friedEgg({ x: x + 0.08, z: z + 0.05 }, PAN.up + 0.002, how),
+      ...friedEgg({ x: x - 0.08, z: z - 0.03 }, PAN.up + 0.012, how),
+      ...friedEgg({ x: x + 0.08, z: z + 0.05 }, PAN.up + 0.014, how),
     ]
   },
 }
@@ -404,6 +407,13 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
       ),
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
+
+/** Burnt eggs in the pan, while that isn't on the cooker. */
+export const burntInPan = (): BufferGeometry =>
+  join([
+    ...friedEgg({ x: -0.08, z: -0.03 }, 0.012, "burnt"),
+    ...friedEgg({ x: 0.08, z: 0.05 }, 0.014, "burnt"),
+  ])
 
 /** What is left on a plate that somebody has eaten from: crumbs, and yolk. */
 export const leftOnTray = (): BufferGeometry =>
@@ -491,6 +501,12 @@ export const createKitchenView = ({
       ),
     }))
   })
+  const range = furniture.find(({ kind }) => kind === MADE_ON.eggs)
+  const pan = add([panShape()], "pan on the cooker")
+  if (range) {
+    const { x, z } = middleOn(areaOf(range, config))
+    pan.position.set(x, PAN.up, z)
+  }
   const shelf = furniture.find(({ kind }) => kind === "trays")
   const trays = Array.from({ length: config.breakfast.trays }, (_, i) => {
     if (!shelf) return []
@@ -514,6 +530,7 @@ export const createKitchenView = ({
   return (state) => {
     for (const { course, how, mesh } of appliances)
       mesh.visible = cookedOn(state, course, config) === how
+    pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
     const left = traysLeft(state, config)
     trays.forEach((mesh, i) => {
       mesh.visible = i < left

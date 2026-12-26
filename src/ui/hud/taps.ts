@@ -6,7 +6,7 @@ import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
-import { MADE_ON, type KitchenPiece } from "@/src/sim/cooking"
+import { placeOfTap, type KitchenPiece } from "@/src/sim/cooking"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { deskOf, eggArea } from "@/src/sim/eggs"
 import { doorOf } from "@/src/sim/doors"
@@ -287,18 +287,19 @@ export const tapMarkOf = (
       return { kind: "coffee", id, area: areaOf(machine) }
     }
     case "cook":
-    case "scrape":
     case "outOfFood":
     case "plate":
-      return pieceMark(MADE_ON[tap.course])
     case "takeTray":
     case "returnTray":
     case "notWashed":
-      return pieceMark("trays")
     case "toWash":
-      return pieceMark("sink")
     case "tipTray":
-      return pieceMark("trash")
+    case "liftPan":
+    case "tipPan":
+    case "returnPan":
+    case "panFull":
+    case "noPan":
+      return pieceMark(placeOfTap(tap))
     case "search": {
       const place = hidingPlaces(world, config).find(({ id }) => id === tap.at)!
       return { kind: "hideout", id: tap.at, area: areaOf(place) }
@@ -423,7 +424,6 @@ export const hintFor = (
       return { kind, ...nameOf(world, tap.room) }
     }
     case "cook":
-    case "scrape":
     case "outOfFood":
     case "plate":
       return { kind: tap.kind, course: tap.course }

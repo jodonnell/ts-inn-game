@@ -70,7 +70,7 @@ describe.each(COURSES)("cooking $course", ({ course, piece }) => {
   })
 
   it("leaves nothing to do for empty hands while it is good", () => {
-    const COOKING = ["cook", "scrape", "plate"]
+    const COOKING = ["cook", "liftPan", "plate"]
     // There may be something else in reach, such as a tray.
     for (const steps of [0, takesOf(course)])
       expect(COOKING).not.toContain(tapOf(later(started, steps))?.kind)
@@ -109,6 +109,7 @@ describe.each(COURSES)("cooking $course", ({ course, piece }) => {
   })
 })
 
+/** What is done about burnt eggs is in pan.test.ts. */
 describe("what has been on for long", () => {
   const longOn = (course: Course) =>
     later(
@@ -126,12 +127,6 @@ describe("what has been on for long", () => {
         CONFIG,
       )
     expect([at(BURNS - 5), at(BURNS + 1)]).toEqual(["good", "burnt"])
-  })
-
-  it("is thrown away if it is burnt eggs", () => {
-    expect(tapOf(longOn("eggs"))).toEqual({ kind: "scrape", course: "eggs" })
-    const scraped = press(longOn("eggs"))
-    expect(tapOf(scraped)).toEqual({ kind: "cook", course: "eggs" })
   })
 
   it("is as good as ever if it is toast, which waits", () => {

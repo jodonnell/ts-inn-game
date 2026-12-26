@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { Scene } from "three"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { trayIdsOf } from "@/src/sim/cooking"
+import { PAN, trayIdsOf } from "@/src/sim/cooking"
 import type { GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
@@ -76,6 +76,27 @@ describe("the kitchen", () => {
       // It steams while it is hot.
       expect(partsOf({ [second]: { ...both, since: 4990 } }, second)).toBe(4)
     }
+  })
+
+  it("has the pan on the cooker, unless somebody has taken it from there", () => {
+    const { x, y } = entrance
+    const lying = { kind: "floor", x, y } as const
+    const pansIn = (trays: GameState["trays"]) => {
+      const names = seen({ trays })
+      return ["pan on the cooker", PAN].map(
+        (name) => names.filter((each) => each === name).length,
+      )
+    }
+    expect(pansIn({})).toEqual([1, 0])
+    expect(pansIn({ [PAN]: lying })).toEqual([0, 1])
+    const full = { ...lying, eggs: "burnt", since: 1 } as const
+    expect(pansIn({ [PAN]: full })).toEqual([0, 2])
+    // It is no tray, nor is there one less on the shelf.
+    expect(
+      seen({ trays: { [PAN]: full } }).filter((name) =>
+        name.endsWith("on its shelf"),
+      ),
+    ).toHaveLength(trayIdsOf(CONFIG).length)
   })
 
   it("has them hold it before them with both hands, wherever they look", () => {

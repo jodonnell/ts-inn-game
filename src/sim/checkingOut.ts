@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { trayOf } from "./cooking"
+import { areHandsFull } from "./cooking"
 import { headOut } from "./days"
 import { canTakeKey } from "./keys"
 import { isHoldingOut } from "./holdingOut"
@@ -88,7 +88,7 @@ export const payBill = <
   const canTake =
     player !== undefined &&
     // Which takes both hands
-    trayOf(state, player.id) === undefined &&
+    !areHandsFull(state, player.id) &&
     !kept.includes(room) &&
     canTakeKey(keys, player)
   const stars = starsOf(guest, config)

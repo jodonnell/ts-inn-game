@@ -133,10 +133,15 @@ export type TapHint =
         | "toWash"
         | "notWashed"
         | "tipTray"
+        | "liftPan"
+        | "tipPan"
+        | "returnPan"
+        | "panFull"
+        | "noPan"
         | ServeTap["kind"]
     }>
   | Readonly<{
-      kind: "cook" | "scrape" | "outOfFood" | "plate"
+      kind: "cook" | "outOfFood" | "plate"
       course: Course
     }>
   | Readonly<{
