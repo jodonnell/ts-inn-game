@@ -3,6 +3,10 @@ import { expect, it } from "vitest"
 import { NO_INPUT } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import { goOut } from "@/src/sim/town/leaving"
+import { arenasOf } from "@/src/sim/town/arenas"
+import { spotBeside } from "@/src/sim/town/searching"
+import { YARD } from "@/src/sim/yard/numbers"
+import { isClear } from "@/src/sim/yard/paths"
 import { TILE, type LootId } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
 import type { Night } from "@/src/sim/town/state"
@@ -12,8 +16,27 @@ import { openBoth, pass } from "./windows"
 
 /* Two windows are out in the street together, over a link that takes its time. */
 
-const box = TOWN.spots.find(({ id }) => id === "chemist-shelf")!
 const LIES: readonly LootId[] = ["tins", "money", "bottle"]
+const STANDING = goOut(begun(["ann"]), begun(["ann"]).town!).yard!.fighters.ann
+const NOBODY = { lies: {}, uncovered: {} }
+/** Something wide enough for two to stand before it, side by side, and where they do. */
+const [box, places] = TOWN.spots
+  .flatMap((spot) => {
+    const places = [-0.35, 0.35].map((side) => ({
+      x: Math.round(spot.x + spot.width / 2 + side * TILE),
+      y: Math.round(spot.y + spot.height + 0.4 * TILE),
+    }))
+    const { ways } = arenasOf(TOWN)
+    const lies = { [spot.id]: LIES }
+    const isFine = places.every(
+      (place) =>
+        isClear(ways, place, place, YARD.fighter.radius) &&
+        spotBeside(TOWN, { ...NOBODY, lies }, { ...STANDING, ...place })?.id ===
+          spot.id,
+    )
+    return isFine ? [[spot, places] as const] : []
+  })
+  .at(0)!
 
 /** Both stand before a shelf, with nobody about. */
 const atShelf = (players: readonly string[]): GameState => {
@@ -30,8 +53,7 @@ const atShelf = (players: readonly string[]): GameState => {
       id,
       {
         ...fighter,
-        x: box.x + (0.5 + i * 1.2) * TILE,
-        y: box.y + box.height + 0.5 * TILE,
+        ...places[i],
       },
     ]),
   )
