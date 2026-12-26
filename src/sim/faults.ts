@@ -25,36 +25,59 @@ const strewnIn = (world: World, state: Around, room: string): Lying[] =>
 const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>
   rooms[room].fixtures.filter(({ id }) => !fixtures[id].done)
 
+/** What a room can lack, as anybody who looks into it can see. */
+export type Lack = Exclude<Wrong, "both">
+
 /**
- * What is wrong with a room, as a guest sees it: an unmade bed, and then whatever
- * lies on its floor.
+ * What is wrong with a room, as a guest sees it: an unmade bed, whatever lies on its floor,
+ * no pillow on its bed, and then no clean towels on the rail of its bathroom. Its own things
+ * that are neither in it nor missed there are nobody's business.
  */
+const lacksIn = (
+  world: World,
+  state: Around,
+  room: string,
+): readonly Readonly<{ what: Lack; at: Rect }>[] => {
+  const { fixtures } = world.rooms[room]
+  const { bathroom } = world.guestRooms[room] ?? {}
+  const rail = bathroom && world.rooms[bathroom]?.rail
+  const lying = strewnIn(world, state, room)
+  const missed = outOfPlaceIn(world, state, room).filter(
+    ({ id }) => !lying.some((each) => each.id === id),
+  )
+  const isMissed = (what: Lying["kind"]) =>
+    missed.some(({ kind }) => kind === what)
+  return [
+    ...undoneIn(world, state, room).map((at) => ({ what: "bed", at }) as const),
+    ...lying.map((at) => ({ what: "floor", at }) as const),
+    ...(isMissed("pillow") && fixtures.length > 0
+      ? [{ what: "pillow", at: fixtures[0] } as const]
+      : []),
+    ...(isMissed("towels") && rail
+      ? [{ what: "towels", at: rail } as const]
+      : []),
+  ]
+}
+
+/** Where all of that is, the first first. */
 export const faultsIn = (
   world: World,
   state: Around,
   room: string,
-): readonly Rect[] => [
-  ...undoneIn(world, state, room),
-  ...strewnIn(world, state, room),
-]
+): readonly Rect[] => lacksIn(world, state, room).map(({ at }) => at)
 
 /**
- * The same in a word, for the guest to say. It is null for a room that is ready.
- * Its floor is wrong while anything lies on it, and while a thing of its own is
- * anywhere but where it belongs.
+ * The same in a word, for the guest to say. It is null for a room that is ready. What is
+ * missing is only told of once the bed is made and nothing lies about.
  */
 export const wrongIn = (
   world: World,
   state: Around,
   room: string,
 ): Wrong | null => {
-  const isBed = undoneIn(world, state, room).length > 0
-  const isFloor =
-    strewnIn(world, state, room).length > 0 ||
-    outOfPlaceIn(world, state, room).length > 0
-  if (isBed && isFloor) return "both"
-  if (isBed) return "bed"
-  return isFloor ? "floor" : null
+  const all = lacksIn(world, state, room).map(({ what }) => what)
+  if (all.includes("bed") && all.includes("floor")) return "both"
+  return all[0] ?? null
 }
 
 /** What lies on the floor of a guest room's bathroom. */
@@ -64,8 +87,8 @@ const litterInBathroomOf = (world: World, state: Around, room: string) => {
 }
 
 /**
- * Whether a guest room is fully cleaned: nothing is wrong with it, nothing lies in
- * its bathroom, and its bin is empty, if it has one. A guest who looks at a room
+ * Whether a guest room is fully cleaned: nothing is wrong with it, all its things are back
+ * where they belong, nothing lies in its bathroom, and its bin is empty, if it has one. A guest who looks at a room
  * asks for less: see `wrongIn`. Mud and water don't count.
  */
 export const isFullyClean = (
@@ -74,6 +97,7 @@ export const isFullyClean = (
   room: string,
 ): boolean =>
   wrongIn(world, state, room) === null &&
+  outOfPlaceIn(world, state, room).length === 0 &&
   litterInBathroomOf(world, state, room).length === 0 &&
   !(state.bins[room] > 0)
 
@@ -133,5 +157,5 @@ export const leftUndoneIn = (
   )
     return "room"
   const isTold = !mayHaveBeenOut(state, room, today)
-  return isTold && !isFullyClean(world, state, room) ? "bin" : null
+  return isTold && state.bins[room] > 0 ? "bin" : null
 }

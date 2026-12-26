@@ -1205,6 +1205,14 @@ export const es: Language = {
       "y había cosas tiradas por el suelo.",
       "Así no puedo dormir ahí.",
     ],
+    pillow: [
+      "Disculpe, pero la cama no tenía almohada.",
+      "Así no puedo dormir ahí.",
+    ],
+    towels: [
+      "Disculpe, pero no había toallas limpias.",
+      "Así no puedo dormir ahí.",
+    ],
   },
   choice: {
     sellJunk: "Vender madera y metal",
@@ -1510,6 +1518,8 @@ export const es: Language = {
     bed: "La cama estaba sin hacer.",
     floor: "Había cosas tiradas por el suelo.",
     both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
+    pillow: "La cama no tenía almohada.",
+    towels: "No había toallas limpias.",
     longWait: "Esperó mucho tiempo.",
     disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
     woken: "Le despertó el ruido en su habitación.",

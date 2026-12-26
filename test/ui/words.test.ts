@@ -200,7 +200,7 @@ describe.each(LOCALES)("the words in %s", (locale) => {
 
 describe.each(LOCALES)("the sentences of guests in %s", (locale) => {
   const words = createWords(locale)
-  const wrongs = ["bed", "floor", "both"] as const
+  const wrongs = ["bed", "floor", "both", "pillow", "towels"] as const
   // Every line and each complaint.
   const everySaid = [
     ...lineIds.map((id) => [id, ABOUT] as const),
@@ -282,6 +282,16 @@ it.each([
     "both",
     "Excuse me, but the bed wasn't made, and there was still stuff on the floor. I can't sleep in there like that.",
     "Disculpe, pero la cama estaba sin hacer y había cosas tiradas por el suelo. Así no puedo dormir ahí.",
+  ],
+  [
+    "pillow",
+    "Excuse me, but the bed had no pillow. I can't sleep in there like that.",
+    "Disculpe, pero la cama no tenía almohada. Así no puedo dormir ahí.",
+  ],
+  [
+    "towels",
+    "Excuse me, but there were no clean towels. I can't sleep in there like that.",
+    "Disculpe, pero no había toallas limpias. Así no puedo dormir ahí.",
   ],
 ] as const)("has a guest name what was wrong: %s", (wrong, ...complaints) => {
   const about = { ...ABOUT, wrong }
@@ -768,7 +778,9 @@ it("has a guest who has settled in speak of no key or money", () => {
 })
 
 it("has every line take as long to say as the rules say, in whichever language is slowest", () => {
-  const wrongs: readonly Wrong[] = ["bed", "floor", "both"]
+  const wrongs: readonly Wrong[] = [
+    ...(["bed", "floor", "both", "pillow", "towels"] as const),
+  ]
   /** Every way a line can be said, as words.ts says it. */
   const aboutsOf = (key: LineId) => {
     if (key === "complaint") return wrongs.map((wrong) => ({ ...ABOUT, wrong }))

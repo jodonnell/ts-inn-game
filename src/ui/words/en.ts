@@ -1154,6 +1154,14 @@ export const en: Language = {
       "and there was still stuff on the floor.",
       "I can't sleep in there like that.",
     ],
+    pillow: [
+      "Excuse me, but the bed had no pillow.",
+      "I can't sleep in there like that.",
+    ],
+    towels: [
+      "Excuse me, but there were no clean towels.",
+      "I can't sleep in there like that.",
+    ],
   },
   choice: {
     sellJunk: "Sell wood and metal",
@@ -1458,6 +1466,8 @@ export const en: Language = {
     bed: "The bed wasn't made.",
     floor: "There was still stuff on the floor.",
     both: "The bed wasn't made, and there was still stuff on the floor.",
+    pillow: "The bed had no pillow.",
+    towels: "There were no clean towels.",
     longWait: "They waited a long time.",
     disturbed: "Somebody came into their room after they had settled in.",
     woken: "Noise in their room woke them up.",
