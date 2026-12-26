@@ -87,6 +87,71 @@ describe("the bed in the evening", () => {
   })
 })
 
+describe("an hour before midnight", () => {
+  const { warnsAt, at: midnight } = CONFIG.bedtime.falls
+  const LATE = TOMORROW + warnsAt - from
+
+  it("tells who is still up that they will fall asleep where they are", () => {
+    const tells = (later: number, change = {}) =>
+      hudFor(evening({ ann: { place: IN_LOBBY, ...change } }, later)).isLastCall
+    expect(tells(LATE - 1)).toBe(false)
+    expect(tells(LATE)).toBe(true)
+    expect(tells(LATE, { inBed: 1 })).toBe(false)
+    expect(tells(LATE + (midnight - warnsAt) / 2)).toBe(false)
+  })
+
+  it.each([
+    [
+      "en",
+      "An hour to midnight. Be in bed by then, or you'll fall asleep where you are.",
+    ],
+    [
+      "es",
+      "Falta una hora para medianoche. Acuéstate antes o te dormirás donde estés.",
+    ],
+  ] as const)("does so in words: %s", async (locale, text) => {
+    const container = await mount(
+      evening({ ann: { place: IN_LOBBY } }, LATE),
+      locale,
+    )
+    expect(container.querySelector(".news")!.textContent).toBe(text)
+  })
+})
+
+describe("somebody asleep on the floor", () => {
+  const { at: midnight } = CONFIG.bedtime.falls
+  const NIGHT = midnight - from + 30
+  const onFloor = { place: IN_LOBBY, inBed: 0 }
+  const night = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>(".night")!.dataset
+
+  it("can be seen by whoever plays them, until all pages are closed", async () => {
+    const reads = evening({ ann: { ...onFloor, reads: 0 } }, NIGHT)
+    expect(night(await mount(reads)).isDim).toBe("true")
+    const closed = evening({ ann: onFloor }, NIGHT)
+    expect(night(await mount(closed)).isDim).toBe("false")
+    const inBedAndReads = evening({ ann: { ...inBed, reads: 0 } }, NIGHT)
+    expect(night(await mount(inBedAndReads)).isDim).toBe("false")
+  })
+
+  it("isn't said to be in bed", async () => {
+    const state = evening({ ann: { place: IN_LOBBY }, bob: onFloor }, NIGHT)
+    expect((await mount(state)).textContent).toContain("Asleep on the floor")
+    expect((await mount(state, "es")).textContent).toContain(
+      "Duerme en el suelo",
+    )
+    expect((await mount(state)).textContent).not.toContain("In bed")
+  })
+
+  it("isn't told how to get up, as nobody can after midnight", async () => {
+    const reads = { ...onFloor, reads: 0 }
+    const waits = (later: number) =>
+      mount(evening({ ann: inBed, bob: reads }, later))
+    expect((await waits(NIGHT)).textContent).not.toContain("Get up")
+    expect((await waits(60)).textContent).toContain("Get up")
+  })
+})
+
 describe("the night", () => {
   const dark = (container: HTMLElement) =>
     container.querySelector<HTMLElement>(".night")!.dataset.isDark

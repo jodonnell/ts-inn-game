@@ -315,7 +315,10 @@ export const createWords = (locale: Locale) => {
     away: () => i18n.t("away"),
     /** Over a player who is in bed. */
     asleep: () => i18n.t("asleep"),
+    /** Or who has fallen asleep somewhere else. */
+    asleepOnFloor: () => i18n.t("asleepOnFloor"),
     bedtime: () => i18n.t("bedtime"),
+    lastCall: () => i18n.t("lastCall"),
     /** Said to who is in bed, while the other player is still up. */
     bedWaiting: (name: string) =>
       i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),

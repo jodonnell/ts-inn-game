@@ -47,6 +47,8 @@ type NewsProps = Readonly<{
   haveClocksGoneBack: boolean
   /** It is late enough to go to bed. */
   isLate: boolean
+  /** Who isn't in bed in an hour falls asleep. */
+  isLastCall: boolean
   words: Words
 }>
 
@@ -78,6 +80,7 @@ export const News = ({
   wedding,
   haveClocksGoneBack,
   isLate,
+  isLastCall,
   words,
 }: NewsProps) => (
   <div className="news" aria-live="polite">
@@ -169,6 +172,11 @@ export const News = ({
     {isLate && (
       <div className="note">
         <p>{words.bedtime()}</p>
+      </div>
+    )}
+    {isLastCall && (
+      <div className="note">
+        <p>{words.lastCall()}</p>
       </div>
     )}
     {news && (

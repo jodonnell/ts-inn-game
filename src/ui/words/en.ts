@@ -1749,7 +1749,10 @@ export const en: Language = {
   woof: "WOOF!",
   away: "Away",
   asleep: "In bed",
+  asleepOnFloor: "Asleep on the floor",
   bedtime: "It's getting late. You can go to bed in your room.",
+  lastCall:
+    "An hour to midnight. Be in bed by then, or you'll fall asleep where you are.",
   bedWaiting: "Waiting for the other player to go to bed",
   bedWaitingFor: "Waiting for {{name}} to go to bed",
   otherPlayer: "the other player",

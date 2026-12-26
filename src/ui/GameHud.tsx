@@ -161,6 +161,7 @@ export const GameHud = ({
         wedding={hud.wedding}
         haveClocksGoneBack={hud.haveClocksGoneBack}
         isLate={hud.isLate}
+        isLastCall={hud.isLastCall}
         words={words}
       />
       <Breakfast hud={hud} words={words} />
