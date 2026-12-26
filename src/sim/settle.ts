@@ -400,13 +400,21 @@ export const settle = (
         case "giveCoffee":
         case "leaveCoffee":
         case "cook":
-        case "scrape":
         case "plate":
         case "takeTray":
         case "returnTray":
         case "toWash":
         case "outOfFood":
         case "notWashed":
+        case "takeWashed":
+        case "tipTray":
+        case "liftPan":
+        case "tipPan":
+        case "returnPan":
+        case "panFull":
+        case "noPan":
+        case "noTrays":
+        case "keyInHand":
         case "serveBreakfast":
         case "notOrdered":
           return handle(world, current, did, player, state, config)

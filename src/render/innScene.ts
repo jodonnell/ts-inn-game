@@ -84,6 +84,7 @@ import { createMice } from "./mice"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSmokeView } from "./smoke"
+import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
@@ -229,7 +230,7 @@ export const createInnScene = (
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showStuckBell = createStuckBellView(stage)
   const machines = createMachineViews(stage)
-  const showKitchen = createKitchenView(stage)
+  const kitchen = createKitchenView(stage)
   const junk = createJunkView(stage)
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
@@ -243,6 +244,8 @@ export const createInnScene = (
   const looseThings = createLooseThings(stage, crowd, props, {
     ...{ hooks, piecesOn: cart.piecesOn },
   })
+  const steam = createSteamView(config, looseThings.trayOn)
+  inn.add(steam.group)
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
@@ -422,7 +425,7 @@ export const createInnScene = (
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
       machines.show(frame, shown, reducedMotion)
-      showKitchen(current)
+      kitchen.show(frame, shown, reducedMotion)
       junk.show(frame, shown, reducedMotion)
       stuckDoor.show(current)
       // After the crowd too, for whose hand it is in
@@ -432,11 +435,12 @@ export const createInnScene = (
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
+      steam.show(frame, reducedMotion)
       showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showSigns(current)
-      showCards(current)
+      showCards(current, playerId)
       showDoorBoards(current)
       showSites(current)
       showBoughtMat?.(current)
@@ -493,7 +497,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[flood],
-        ...[smoke, glint, mats, weddingRing, veil, ring],
+        ...[smoke, glint, mats, weddingRing, veil, ring, kitchen, steam],
       ]
       for (const each of all) {
         each.dispose()

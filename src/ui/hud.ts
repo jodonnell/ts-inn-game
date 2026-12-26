@@ -9,7 +9,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
-import type { GameState, Kitchen, Player } from "@/src/sim/state"
+import type { GameState, Player } from "@/src/sim/state"
 import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { inOneWorld } from "@/src/sim/wings"
@@ -91,16 +91,6 @@ import {
   type ShopHud,
   type InBedHud,
 } from "./hud/evening"
-import {
-  cookingFor,
-  hasNoTrays,
-  foodLeftFor,
-  needsBothHands,
-  ordersFor,
-  trayFor,
-  type CookingHud,
-  type OrderHud,
-} from "./hud/kitchen"
 import { tapMarkOf, hintFor, type Mark } from "./hud/taps"
 import { isNewAtDesk } from "@/src/sim/standing"
 
@@ -174,18 +164,6 @@ export type Hud = Readonly<{
   newWing: "wing" | "floor" | null
   /** or the cellar. */
   isCellarNew: boolean
-  /** Who wants what for breakfast, by when it is due. */
-  orders: readonly OrderHud[]
-  /** What is being made for it, for who is in the kitchen. */
-  cooking: readonly CookingHud[]
-  /** Whether what they have on a tray in hand is still hot, or null for none. */
-  tray: "hot" | "cold" | null
-  /** They can take no tray there, as they have a key in hand. */
-  needsBothHands: boolean
-  /** There is no clean one left there. */
-  hasNoTrays: boolean
-  /** How much is left for breakfast, if that is too little, for who sees who has ordered. */
-  foodLeft: Kitchen["left"] | null
   /** That the handyman is late today, or doesn't come, for a while in the morning. */
   lyle: LyleNews | null
   /** What there is to know of a wedding in the lobby, for everybody. */
@@ -315,12 +293,6 @@ export const hudOf = (
     isKitchenNew: isKitchenNew(current, config),
     newWing: wingNewsFor(world, current, config),
     isCellarNew: isCellarNew(world, current, config),
-    orders: ordersFor(world, current, player, config),
-    cooking: cookingFor(world, current, player, config),
-    tray: trayFor(current, player, config),
-    needsBothHands: needsBothHands(world, current, player),
-    foodLeft: foodLeftFor(world, current, player, config),
-    hasNoTrays: hasNoTrays(world, current, player, config),
     wedding: weddingNewsFor(world, current, config),
     haveClocksGoneBack: haveClocksGoneBackFor(current, config),
     isFireFed: isFireFedFor(current, config),

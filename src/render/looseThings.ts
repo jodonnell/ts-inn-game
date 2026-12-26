@@ -2,7 +2,7 @@ import { Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
-import { isHot } from "@/src/sim/cooking"
+import { PAN } from "@/src/sim/cooking"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
 import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
@@ -36,7 +36,7 @@ import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
-import { leftOnTray, onTray, steamShape, trayShape } from "./kitchen"
+import { burntInPan, leftOnTray, onTray, panShape, trayShape } from "./kitchen"
 import { goodShape } from "./goods"
 import { lyingNumber } from "./doorSigns"
 import { keepsakeShape } from "./keepsakes"
@@ -386,10 +386,10 @@ export const createLooseThings = (
         return kinds[luggageKindOf(id)][isOwn ? piece!.number - 1 : 0]
       },
     }))
-  /** A tray, and each thing that can be on it, in the same place. */
-  const ofTray = (
+  /** A tray or the pan, and each thing that can be on it, in the same place. */
+  const partOf = (
     shape: BufferGeometry,
-    isOn: (tray: Tray, step: number) => boolean,
+    isOn: (tray: Tray, id: string) => boolean,
   ) => ({
     ...{ isOn, meshes: new Map<string, Mesh>() },
     kind: {
@@ -397,10 +397,15 @@ export const createLooseThings = (
       fromHand: null,
     },
   })
+  const ofTray = (shape: BufferGeometry, isOn: (tray: Tray) => boolean) =>
+    partOf(shape, (tray, id) => id !== PAN && isOn(tray))
+  const wholeTrays = ofTray(trayShape(), () => true)
   const trayParts = [
-    ofTray(trayShape(), () => true),
+    // Who carries the pan has its handle to them.
+    partOf(panShape().rotateY(Math.PI), (_, id) => id === PAN),
+    partOf(burntInPan(), ({ eggs }, id) => id === PAN && eggs !== undefined),
+    wholeTrays,
     ofTray(leftOnTray(), ({ used }) => used === true),
-    ofTray(steamShape(), (tray, step) => isHot(tray, step, config)),
     ...(["toast", "eggs"] as const).flatMap((course) =>
       (["good", "burnt"] as const).map((how) =>
         ofTray(onTray[course](how), (tray) => tray[course] === how),
@@ -476,9 +481,7 @@ export const createLooseThings = (
     ...luggageThings(state),
     ...trayParts.map(({ isOn, meshes, kind }) => ({
       loose: Object.fromEntries(
-        Object.entries(state.trays).filter(([, tray]) =>
-          isOn(tray, state.step),
-        ),
+        Object.entries(state.trays).filter(([id, tray]) => isOn(tray, id)),
       ),
       ...{ meshes, kindOf: () => kind },
     })),
@@ -551,6 +554,8 @@ export const createLooseThings = (
 
   return {
     ...{ show, spotsOnFloors },
+    /** What a tray is drawn as, once it has been. */
+    trayOn: (id: string) => wholeTrays.meshes.get(id),
     /** What there may be none of as play starts. */
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapeOfBasket, shapes.emptyCup],

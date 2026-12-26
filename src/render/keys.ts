@@ -32,7 +32,7 @@ export const KEY_COLORS = [
 ]
 
 /** How each figure is written, from its bottom left to its top right corner. */
-const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
+export const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
   0: [
     [0.5, 0],
     [0.15, 0.2],

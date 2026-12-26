@@ -1051,10 +1051,11 @@ const kitchen: RoomPlan = {
     // Along the back wall, a tile from both sides of the door
     { ...box(1, 1, 1.5, 1), kind: "trays" },
     { ...box(2.5, 1, 1.5, 1), kind: "toaster" },
-    { ...box(8, 1, 1.5, 1), kind: "cooker" },
-    { ...box(9.5, 1, 1.5, 1), kind: "sink" },
+    { ...box(8, 1, 1.1, 1), kind: "cooker" },
+    { ...box(9.1, 1, 0.9, 1), kind: "sink" },
+    { ...box(10, 1, 1, 1), kind: "rack" },
     { ...box(10, 4, 1, 1), kind: "cabinet" },
-    { ...box(1, 4, 1, 1), kind: "plant" },
+    { ...box(1, 4, 1, 1), kind: "trash" },
   ],
   floors: [{ ...box(1, 1, 10, 4), kind: "kitchen" }],
   // The lobby is behind it, and the front wall is never seen.
@@ -1067,10 +1068,7 @@ const kitchen: RoomPlan = {
   scenery: {
     rugs: [{ ...box(2, 2.5, 8, 0.9), kind: "runner" }],
     standing: [],
-    hanging: [
-      { x: 1, y: 3.7, facing: "east", width: 1, kind: "shelf" },
-      { x: 8.75, y: 1, facing: "south", width: 0.9, kind: "notes" },
-    ],
+    hanging: [{ x: 1, y: 3.7, facing: "east", width: 1, kind: "shelf" }],
     onTop: [
       { x: 10.35, y: 4.4, kind: "mug" },
       { x: 10.65, y: 4.6, kind: "mug" },
