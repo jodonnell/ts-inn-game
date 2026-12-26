@@ -72,7 +72,8 @@ test("one comes home with the baker, and sees what was brought", async ({
   page,
 }) => {
   const [start] = TOWN.home.starts
-  const state = outAt(start)
+  // They have been away from the door before.
+  const state = outAt(start, { isAway: true })
   const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
   const night = { ...state.town!.night!, baker, packs: { p1: ["silver"] } }
   await open(page, {
@@ -101,17 +102,22 @@ test("two go out by the front door together", async ({ context }) => {
   for (const page of pages) await expect(hearts(page)).toBeVisible()
 })
 
-test("going out makes no shader anew @draws", async ({ page }) => {
+test("no shader is made anew out there, once the sheet over the town is gone @draws", async ({
+  page,
+}) => {
   const programs = await countPrograms(page)
   const state = evening(PLAYERS.slice(0, 1))
-  const players = state.players.map((each) => ({
-    ...each,
-    place: innWorld.wayOut!,
-  }))
-  await open(page, { ...state, players: [{ ...players[0] }] })
+  const [player] = state.players
+  await open(page, {
+    ...state,
+    players: [{ ...player, place: innWorld.wayOut! }],
+  })
+  await expect(hearts(page)).toBeVisible()
+  await expect(
+    page.getByText("The door of the inn shuts behind you."),
+  ).toHaveCount(0)
   const before = await programs()
   expect(before).toBeGreaterThan(0)
-  await expect(hearts(page)).toBeVisible()
   await page.keyboard.press("e")
   await page.waitForTimeout(1000)
   expect(await programs()).toBe(before)
