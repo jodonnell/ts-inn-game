@@ -56,6 +56,11 @@ import cackle from "@/assets/sfx/cackle.wav"
 import cluck from "@/assets/sfx/cluck.wav"
 import splat from "@/assets/sfx/splat.wav"
 import yelp from "@/assets/sfx/yelp.wav"
+import clink from "@/assets/sfx/clink.wav"
+import murmur from "@/assets/sfx/murmur.wav"
+import pour from "@/assets/sfx/pour.wav"
+import shaker from "@/assets/sfx/shaker.wav"
+import tune from "@/assets/sfx/tune.wav"
 import { CALLS } from "@/src/session/outdoors"
 import type { Loop, Sound } from "@/src/session/sounds"
 import { GOOSE_CALLS } from "@/src/session/sounds/animals"
@@ -115,6 +120,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   sigh: { src: sigh, volume: 0.8, patience: 300 },
   // The same door, slammed
   slam: { src: slam, volume: 0.9, patience: 250 },
+  // A glass in the bar, made by scripts/make-bar.mjs, as all that is heard of it
+  clink: { src: clink, volume: 0.45, patience: 250 },
   // A mouse, made by scripts/make-mouse.mjs, with feet that come often, so softly
   squeak: { src: squeak, volume: 0.45, patience: 150 },
   patter: { src: patter, volume: 0.3, patience: 100 },
@@ -206,6 +213,7 @@ export type HowPlayed = Readonly<{
 
 /** Heard so often that they are played a little differently each time. */
 const VARIED: readonly Sound[] = [
+  "clink",
   "unlatch",
   "latch",
   "squeak",
@@ -263,6 +271,11 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   chopping: { src: chopping, volume: 0.3, fadeMs: 80 },
   // The teeth of a séance, made by scripts/make-chatter.mjs: louder as one comes near
   chatter: { src: chatter, volume: 0.3, fadeMs: 150 },
+  // The guests in the bar, its jukebox, and what is poured and shaken
+  murmur: { src: murmur, volume: 0.3, fadeMs: 500 },
+  tune: { src: tune, volume: 0.28, fadeMs: 600 },
+  pour: { src: pour, volume: 0.35, fadeMs: 60 },
+  shaker: { src: shaker, volume: 0.4, fadeMs: 40 },
   // Outdoors when it is dry: made by scripts/make-air.mjs, and always there,
   air: { src: air, volume: 0.25, fadeMs: 800 },
   // and by scripts/make-crickets.mjs, at night. They are high, so softer.

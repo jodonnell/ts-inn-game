@@ -164,6 +164,7 @@ export const GameHud = ({
         repaired={hud.repaired}
         lyle={hud.lyle}
         isKitchenNew={hud.isKitchenNew}
+        isBarNew={hud.isBarNew}
         newWing={hud.newWing}
         isCellarNew={hud.isCellarNew}
         wedding={hud.wedding}

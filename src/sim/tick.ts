@@ -1,4 +1,6 @@
 import { letBatIn, stepBat } from "./bat"
+import { stepBar } from "./barVisits"
+import { stepBarWork } from "./barWork"
 import { stepAlarms } from "./alarms"
 import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
@@ -182,7 +184,7 @@ type Moment = Readonly<{
   /** The guests as they were before they walked. */
   atRest: GameState["guests"]
   /** What was worked on. */
-  worked: readonly Work[]
+  worked: readonly (Work & Readonly<{ by: string }>)[]
   /** What time it is after the step. */
   minutes: number
 }>
@@ -232,6 +234,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before anything else that has them leave their room
   stepThief,
   stepSitting,
+  // Before days.ts has them do something else up there
+  stepBar,
   // Before anybody else takes the seat
   beginHiccups,
   stepCoffee,
@@ -332,6 +336,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config, { worked }) =>
     stepWashingUp(world, state, worked, config),
+  (world, state, config, { worked }) =>
+    stepBarWork(world, state, worked, config),
   (_, state, config, { worked }) => ({
     bell: stepStuckBell(state, worked, config),
   }),

@@ -1011,6 +1011,23 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
   (`for` on the tray). Whatever needs a piece of the kitchen asks for it by its kind.
 - `?event=chef` begins a game as he comes in, with breakfast ordered (`chefMorning.ts`).
 
+### The passage and the bar
+
+The lobby's front door leads to a passage (`passage.ts`), with the doors of the kitchen and the bar in it. It is boarded up
+until one of them is open. In a save nothing says so: places are kept by room, so whoever was in the kitchen is in it still.
+
+`bar` in the state is missing until the inn owns it, and has the day it opens on (`bar.ts`), and what isn't as usual in it.
+
+- **Guests** (`barVisits.ts`) who are up in their rooms with nothing to do come down between 5 and 10 PM, by the plans of who sits
+  in the lobby. `bar` on a guest says what they have ordered, since when, and how many they have had. More come, and they wait
+  longer, while a player is there. Nobody minds anything.
+- **Making drinks** (`barWork.ts`) are jobs at the stations of `barStations.ts`. `pours` has how far each is. The tap runs for as
+  long as it is held, and what is in the glass is settled as it is let go.
+- **Glasses:** only those that are out of the rack are in the state. A player who leaves the bar leaves theirs in its sink.
+- **Drink** (`barVisits.ts`): from the third on they go home as those do who come from a party (`tipsy`), and wake up `hungover`.
+- **What interact does** there is in `barUse.ts`: a tap is for guests and glasses, holding on for what is behind the counter.
+- `firstBarNight` in `barTryOut.ts` begins a game as it opens, with `?event=bar`.
+
 ### Happiness
 
 Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to

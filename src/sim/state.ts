@@ -1052,6 +1052,43 @@ export type Kitchen = Readonly<{
    */
   Readonly<Partial<Record<Course, number>>>
 
+/** The bar, once the inn has bought it: see bar.ts. */
+export type Bar = Readonly<{
+  /** The day as which it is open. */
+  opensOn: number
+  /** When the next guest may come down, in minutes: see barVisits.ts. It is missing at first. */
+  next?: number
+  /** The glasses that aren't clean in the rack, by their ids: see barWork.ts. */
+  glasses?: Readonly<Record<string, Glass>>
+  /**
+   * What somebody works on there, for how many steps by now. It is `over` if it is done, but
+   * they still hold on.
+   */
+  pours?: Readonly<
+    Partial<
+      Record<
+        Drink | "glasses",
+        Readonly<{ by: string; steps: number; over?: true }>
+      >
+    >
+  >
+}>
+
+/** What is served there. */
+export type Drink = "whiskey" | "beer" | "cocktail"
+
+/** A glass of the bar that is in use, and where. */
+export type Glass = Readonly<{
+  /** What is in it. It is missing if that is drunk up. */
+  drink?: Drink
+  /** Of that there is only half a glass. */
+  half?: true
+  at:
+    | Readonly<{ kind: "carried"; by: string }>
+    | Readonly<{ kind: "seat"; seat: string }>
+    | Readonly<{ kind: "sink" }>
+}>
+
 /** The guest who is locked in their bathroom: see lockedIn.ts. */
 export type LockedIn = Readonly<{
   /** Who it is, and the door that won't open, by their ids. */
@@ -1797,6 +1834,8 @@ export type GameState = Readonly<{
   ajar?: Readonly<Record<string, number>>
   /** It is null until the inn has bought it. */
   kitchen: Kitchen | null
+  /** It is missing until the inn has bought it. */
+  bar?: Bar
   /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
    * them on she does, from the second not any more, and so on by turns. That of gum is

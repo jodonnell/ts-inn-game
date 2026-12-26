@@ -1,5 +1,6 @@
 import type { BufferGeometry } from "three"
 import type { GameState } from "@/src/sim/state"
+import { suiteOf } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { CLOTH } from "./linen"
 import { ball, BRASS, join, polished, rod, surface, type Area } from "./shapes"
@@ -61,36 +62,29 @@ const CLOUDS = 5
 const [LASTS, RISES] = [3.2, 0.8]
 
 /** Builds a curtain and steam for the bath of each guest room, and shows them in use. */
-export const createShowerViews = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const baths = Object.entries(world.guestRooms).flatMap(
-    ([room, { bathroom }]) => {
-      const bath =
-        bathroom &&
-        world.rooms[bathroom].furniture.find(({ kind }) => kind === "bath")
-      if (!bathroom || !bath) return []
+export const createShowerViews = (stage: Stage, map: string) => {
+  const { config, roomOf, materialOf, meshOf } = stage
+
+  const room = suiteOf(stage.world, map)
+  const baths = stage.world.rooms[map].furniture
+    .filter(({ kind }) => kind === "bath" && room !== undefined && room !== map)
+    .map((bath) => {
       const area = areaOf(bath, config)
-      const own = materialOf(bathroom)
+      const own = materialOf(map)
       const curtain = meshOf(
-        ...([drawnCurtain(area), `${bathroom}: shower curtain`, own] as const),
+        ...([drawnCurtain(area), `${map}: shower curtain`, own] as const),
       )
       const shape = cloud()
       const clouds = Array.from({ length: CLOUDS }, () => {
-        const mesh = meshOf(shape, `${bathroom}: steam`, own)
+        const mesh = meshOf(shape, `${map}: steam`, own)
         mesh.castShadow = mesh.receiveShadow = false
         return mesh
       })
-      roomOf(bathroom).group.add(curtain, ...clouds)
-      return [{ room, area, curtain, clouds }]
-    },
-  )
+      roomOf(map).group.add(curtain, ...clouds)
+      return { area, curtain, clouds }
+    })
   return ({ guests }: GameState, seconds: number, isCalm: boolean) => {
-    for (const { room, area, curtain, clouds } of baths) {
+    for (const { area, curtain, clouds } of baths) {
       const isInUse = guests.some(
         (guest) => guest.room === room && guest.plan === "showers",
       )

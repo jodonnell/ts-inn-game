@@ -2,6 +2,7 @@ import { longestCeremony } from "../ceremony"
 import type { Config } from "../config"
 import {
   DIALOGUE,
+  type BarWordId,
   type BeeWordId,
   type DogWordId,
   type GooseWordId,
@@ -58,7 +59,8 @@ const SEARCH: Readonly<Record<SearchWordId, 0>> = {
   ...{ thereYouAre: 0, nobodyHere: 0 },
 }
 const TIME: Readonly<Record<TimeId, 0>> = { clocksWentBack: 0 }
-const HUSH: Readonly<Record<HushId | DogWordId | SootheId, 0>> = {
+const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
+  lastOne: 0,
   ...{ keepItDown: 0, comeHereDog: 0, willTellTheWeather: 0 },
 }
 const HICCUP_WORDS: Readonly<Record<HiccupWordId, 0>> = {

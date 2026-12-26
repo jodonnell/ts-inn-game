@@ -146,14 +146,15 @@ const pinned = (kind: Pin["kind"], place: number) => {
 /** Has it hang there or not, with as much on it as there is, by the state. */
 export const createStoryBoardView = (
   { world, roomOf, materialOf, meshOf }: Stage,
+  map: string,
   config: Config,
 ) => {
   const at = boardAt(world)
-  const map = roomAt(world, world.desk)
+  if (!at || map !== roomAt(world, world.desk)) return undefined
   const [floor] = world.rooms[map].floors
   const { group } = roomOf(map)
   const hang = (shape: ReturnType<typeof board>, name: string) => {
-    const onWall = putOnWall(shape, { x: floor.x, y: at!.y, facing: "east" })
+    const onWall = putOnWall(shape, { x: floor.x, y: at.y, facing: "east" })
     const mesh = meshOf(onWall, name, materialOf(map))
     group.add(mesh)
     return mesh
@@ -161,7 +162,7 @@ export const createStoryBoardView = (
   let shown: readonly ReturnType<typeof hang>[] = []
   let has = ""
   return (state: GameState) => {
-    if (!at || (!state.stories && has === "")) return
+    if (!state.stories && has === "") return
     const pins = pinnedIn(state, config).slice(-PLACES.length)
     const now = pins.map(({ kind }) => kind).join()
     if (now === has) return
@@ -200,16 +201,14 @@ const card = () =>
   ])
 
 /** The card on the front desk, beside the bell, for as long as it has to be answered. */
-export const createStoryCardView = ({
-  world,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const map = roomAt(world, world.desk)
+export const createStoryCardView = (
+  { world, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
+  if (map !== roomAt(world, world.desk)) return undefined
   const desk = deskOf(world)
   const [bell] = spotsOnTop(world.rooms[map], "bell")
-  if (!desk || !bell) return () => undefined
+  if (!desk || !bell) return undefined
   const mesh = meshOf(card(), STORY_CARD, materialOf(map))
   mesh.position.copy(bell)
   const along = desk.width > desk.height ? "x" : "z"

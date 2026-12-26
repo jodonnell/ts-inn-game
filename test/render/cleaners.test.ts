@@ -38,7 +38,7 @@ it("is seen at work, with her face to it", () => {
 })
 
 it("is drawn as fast as she walks by the rules", () => {
-  const { speedOf } = createMoving(grownInn, CONFIG)
+  const { speedOf } = createMoving({ world: grownInn }, CONFIG)
   const { speed } = CONFIG.cleaners[HER]
   expect(speedOf(who, { id: HER, place }, speed - 2)).toBe(speed)
 })

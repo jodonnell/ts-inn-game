@@ -7,7 +7,7 @@ import { ON_BED } from "./beds"
 import { join, rod, type Corner3 } from "./shapes"
 import { WATER } from "./buckets"
 import { toSpace } from "./space"
-import type { Stage } from "./stage"
+import { workedOut, type Stage } from "./stage"
 import { drop } from "./toolShapes"
 
 /*
@@ -49,10 +49,14 @@ const ring = () => {
   ])
 }
 
-export const createLeaksView = ({ world, config, meshOf }: Stage) => {
+export const createLeaksView = (stage: Stage) => {
+  const { config, meshOf } = stage
   const group = new Group()
   const shapes = { drop: drop(), ring: ring() }
-  const spots = new Map(leakSpots(world, config).map((spot) => [spot.id, spot]))
+  const spots = workedOut(
+    stage,
+    (world) => new Map(leakSpots(world, config).map((spot) => [spot.id, spot])),
+  )
   /** One for each leak, from when it is first seen. */
   const views = new Map<string, ReturnType<typeof makeView>>()
   const makeView = (id: string) => {
@@ -76,7 +80,7 @@ export const createLeaksView = ({ world, config, meshOf }: Stage) => {
       if (!Object.hasOwn(leaks, id)) falling.visible = spreading.visible = false
     const step = current.step + frame.alpha
     Object.entries(leaks).forEach(([id, wait], i) => {
-      const spot = spots.get(id)
+      const spot = spots().get(id)
       if (!spot) return
       const isSeen = wait >= 0 && maps.includes(spot.room)
       if (!isSeen && !views.has(id)) return

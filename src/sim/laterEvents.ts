@@ -651,7 +651,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     id: "night-cheese",
     ...{ weight: 1, fromDay: 1 },
     // Late enough for most to be in bed, and so that all of it is over before midnight
-    comes: { from: 21 * 60 + 30, to: 22 * 60 + 15 },
+    comes: { from: 21 * 60 + 30, to: 22 * 60 + 5 },
     needs: "kitchen",
     // In each of these somebody else is up and about in the hallway that night.
     notWith: ["sleepwalker", "broken-bed", "priscilla", "bob", "hiccups"],

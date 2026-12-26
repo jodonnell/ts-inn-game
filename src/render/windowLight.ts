@@ -190,7 +190,10 @@ export const createWindowLight = (
   /** Of what may be in any room */
   const anywhere = windowsOf(most)
   /** Of each room that has its own */
-  const ofRooms = new Map<object, ReturnType<typeof windowsOf>>()
+  const ofRooms = new Map<
+    object,
+    ReturnType<typeof windowsOf> & { materials: Set<Material> }
+  >()
   const open = (
     { uOpenings, uWalls, uWindowRooms }: ReturnType<typeof windowsOf>,
     openings: readonly (Opening & Pick<WindowRoom, "bounds">)[],
@@ -233,21 +236,38 @@ export const createWindowLight = (
     ],
   ].reduce((code, [part, by]) => replaceIn(code, part, by), lightsFragment)
 
-  const lit: Material[] = []
+  const lit = new Set<Material>()
   let isPlain = false
 
   return {
     light(material, room) {
-      lit.push(material)
-      const own = room && (ofRooms.get(room) ?? windowsOf(perRoom))
-      if (room && own) ofRooms.set(room, own)
+      lit.add(material)
+      const own =
+        room &&
+        (ofRooms.get(room) ?? {
+          ...windowsOf(perRoom),
+          materials: new Set<Material>(),
+        })
+      if (room && own) {
+        ofRooms.set(room, own)
+        own.materials.add(material)
+      }
+      // Rooms can go before the inn does.
+      material.addEventListener("dispose", () => {
+        lit.delete(material)
+        own?.materials.delete(material)
+        if (room && own?.materials.size === 0) ofRooms.delete(room)
+      })
       const count = own ? perRoom : most
       // Each kind is made once, and kept while the other is drawn with.
       const keyOf = (before: string) =>
         `${isPlain ? "plain" : `windows ${count} ${own ? "own" : "any"}`} ${before}`
       changeShader(material, keyOf, (shader) => {
         if (isPlain) return
-        Object.assign(shader.uniforms, common, own ?? anywhere)
+        const { uOpenings, uWalls, uWindowRooms } = own ?? anywhere
+        Object.assign(shader.uniforms, common, {
+          ...{ uOpenings, uWalls, uWindowRooms },
+        })
         shader.vertexShader = replaceIn(
           `varying vec3 vPlace;\n${shader.vertexShader}`,
           "#include <project_vertex>",

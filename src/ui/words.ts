@@ -290,6 +290,7 @@ export const createWords = (locale: Locale) => {
     wingNew: () => i18n.t("wingNew"),
     floorNew: () => i18n.t("floorNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
+    barNew: () => i18n.t("barNew"),
     cellarNew: () => i18n.t("cellarNew"),
     /** What a wedding in the lobby still needs, or what has come of it. */
     wedding: (news: WeddingNews) => {

@@ -8,7 +8,7 @@ import {
 } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { makeReady, SHADED } from "./readyMesh"
@@ -17,6 +17,7 @@ import { skunkStanceAt } from "./skunkMoves"
 import { distance, placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { toStanding } from "./stairs"
+import type { Here } from "./stage"
 
 /*
  * The skunk while it is about, and the smell of it: green puffs that rise from whoever
@@ -67,7 +68,7 @@ const inBurst = (x: number, z: number, since: number): Puff[] =>
   })
 
 export const createSkunkView = (
-  world: World,
+  here: Here,
   config: Config,
   makeMaterial: () => Material,
 ) => {
@@ -84,7 +85,7 @@ export const createSkunkView = (
   stench.visible = false
   const group = new Group()
   group.add(mesh, stench)
-  const follow = createTrack(world, config)
+  const follow = createTrack(here, config)
   const at = new Matrix4()
 
   /** The puffs all over a room, fewer the less it still reeks. */
@@ -92,7 +93,7 @@ export const createSkunkView = (
     { room, left }: NonNullable<GameState["fumes"]>,
     seconds: number,
   ): Puff[] => {
-    const [{ x, y, width, height }] = world.rooms[room].floors
+    const [{ x, y, width, height }] = here.world.rooms[room].floors
     const count = Math.ceil((PUFFS.room * left) / config.skunk.fumesSteps)
     return Array.from({ length: count }, (_, i) => {
       const life = (seconds * 0.09 + lookOf(i, 5)) % 1
@@ -115,13 +116,13 @@ export const createSkunkView = (
     seconds: number,
   ) => {
     const { players, fumes, skunk } = current
-    const isShown = (place: Place) => shown.includes(roomAt(world, place))
+    const isShown = (place: Place) => shown.includes(roomAt(here.world, place))
     const puffs = [
       ...players.flatMap(({ id, place, reeks, away }) => {
         if (!reeks || away || !isShown(place)) return []
         const from = previous.players.find((each) => each.id === id)?.place
         const at = placeBetween(from ?? place, place, alpha)
-        const { x, y: ground, z } = toStanding(world, at, 0, config)
+        const { x, y: ground, z } = toStanding(here.world, at, 0, config)
         return aroundPerson(x, z, seconds).map((puff) => ({
           ...puff,
           y: ground + puff.y,
@@ -159,15 +160,18 @@ export const createSkunkView = (
       const { previous, current } = frame
       const { skunk, players, doors } = current
       mesh.visible =
-        skunk !== undefined && shown.includes(roomAt(world, skunk.place))
+        skunk !== undefined && shown.includes(roomAt(here.world, skunk.place))
       if (!skunk) return
       const { place, does, since } = skunk
       // It looks at who is nearest, or at the door that they come out of.
-      const front = world.rooms[roomAt(world, place)].doors.find(
+      const front = here.world.rooms[roomAt(here.world, place)].doors.find(
         ({ id, doorway }) => doorway && !doors[id],
       )?.doorway
       const [nearest] = players
-        .filter((each) => roomAt(world, each.place) === roomAt(world, place))
+        .filter(
+          (each) =>
+            roomAt(here.world, each.place) === roomAt(here.world, place),
+        )
         .map((each) => each.place)
         .toSorted((one, other) => distance(place, one) - distance(place, other))
       const aim = nearest ?? (front && middleOf(front))

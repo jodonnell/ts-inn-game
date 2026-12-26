@@ -29,7 +29,7 @@ export const createSwings = (length = SWING_SECONDS) => {
       for (const id in doors) {
         const to = doors[id] ? 1 : 0
         if (!before) swings.delete(id)
-        else if (before[id] !== doors[id]) {
+        else if (id in before && before[id] !== doors[id]) {
           swings.set(id, { from: drawn.get(id) ?? 1 - to, begun: seconds })
         }
         const swing = swings.get(id)

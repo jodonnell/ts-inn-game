@@ -54,6 +54,13 @@ describe("a key that changes hands", () => {
     expect(handings.at(keys("rack"), back + 0.2)).toHaveLength(1)
   })
 
+  it("isn't seen for one of a room that has only just been built", () => {
+    const handings = createHandings()
+    handings.at(keys("rack"), 1)
+    const more = { ...keys("rack"), "room-6": ann, "room-7": "rack" } as const
+    expect(handings.at(more, 1.1)).toEqual([])
+  })
+
   it("is no longer on its way to someone when it goes back by itself", () => {
     const handings = createHandings()
     handings.at(keys(ann), 1)

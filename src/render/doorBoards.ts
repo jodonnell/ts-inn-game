@@ -1,4 +1,9 @@
-import { doorOf, kitchenDoorOf } from "@/src/sim/doors"
+import {
+  barDoorOf,
+  doorOf,
+  kitchenDoorOf,
+  passageDoorOf,
+} from "@/src/sim/doors"
 import type { WhenBought } from "@/src/sim/kitchen"
 import { isClosed } from "@/src/sim/openRooms"
 import type { GameState } from "@/src/sim/state"
@@ -9,8 +14,8 @@ import type { Stage } from "./stage"
 import { DOOR, doorPlaces } from "./walls"
 
 /*
- * The boards that are nailed across the door of a closed guest room, or of the kitchen until
- * that is bought, from one side of its frame to the other. All are made at the start, and
+ * The boards that are nailed across the door of a closed guest room, or of the kitchen and the
+ * passage to it until that is bought, from one side of its frame to the other. All are made at the start, and
  * shown while their room is closed.
  */
 
@@ -46,47 +51,50 @@ const BACK_DOOR = 0.145
 const LOW_DOOR = 0.07
 
 /** Has the doors of closed rooms boarded up, as they are seen from outside. */
-export const createDoorBoardViews = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const inKitchen = kitchenDoorOf(world)
+export const createDoorBoardViews = (stage: Stage, map: string) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
+  const toBuy = [
+    [world.passage, passageDoorOf(world)] as const,
+    [world.kitchen, kitchenDoorOf(world)] as const,
+    [world.bar, barDoorOf(world)] as const,
+  ]
   /** Each room that can be closed, with its door and the room that this is seen from. */
   const closable = [
     ...Object.entries(world.guestRooms).map(([room, { hallwayEntrance }]) => ({
       ...{ room, id: doorOf(world, room)?.id },
       map: roomAt(world, hallwayEntrance),
     })),
-    ...(world.kitchen !== undefined && inKitchen
-      ? [{ room: world.kitchen, id: inKitchen.id, map: inKitchen.to.room }]
-      : []),
+    ...toBuy.flatMap(([room, door]) =>
+      room !== undefined && door
+        ? [{ room, id: door.id, map: door.to.room }]
+        : [],
+    ),
   ]
-  const boards = closable.flatMap(({ room, id, map }) => {
-    const door = doorPlaces(world.rooms[map], config).find(
-      (each) => each.id === id,
-    )
-    if (id === undefined || !door) return []
-    const { middle, wall } = door
-    const { standingDoors, sideOf } = roomOf(map)
-    // On the frame of a low one, as one sees through both together
-    const low = standingDoors.find((each) => each.id === id)
-    const front = low ? low.pivot.position.z + LOW_DOOR : wall + BACK_DOOR
-    const mesh = meshOf(
-      ...([
-        boardsShape(middle, front),
-        `planks ${id}`,
-        materialOf(map),
-      ] as const),
-    )
-    mesh.visible = false
-    ;(low?.frame ?? sideOf(id)).add(mesh)
-    return [{ room, mesh }]
-  })
+  const boards = closable
+    .filter((each) => each.map === map)
+    .flatMap(({ room, id }) => {
+      const door = doorPlaces(world.rooms[map], config).find(
+        (each) => each.id === id,
+      )
+      if (id === undefined || !door) return []
+      const { middle, wall } = door
+      const { standingDoors, sideOf } = roomOf(map)
+      // On the frame of a low one, as one sees through both together
+      const low = standingDoors.find((each) => each.id === id)
+      const front = low ? low.pivot.position.z + LOW_DOOR : wall + BACK_DOOR
+      const mesh = meshOf(
+        ...([
+          boardsShape(middle, front),
+          `planks ${id}`,
+          materialOf(map),
+        ] as const),
+      )
+      mesh.visible = false
+      ;(low?.frame ?? sideOf(id)).add(mesh)
+      return [{ room, mesh }]
+    })
   return (state: Pick<GameState, "closedRooms"> & WhenBought) => {
     for (const { room, mesh } of boards)
-      mesh.visible = isClosed(world, state, room, config)
+      mesh.visible = isClosed(stage.world, state, room, config)
   }
 }

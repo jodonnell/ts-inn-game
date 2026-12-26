@@ -1,7 +1,7 @@
-import { Group } from "three"
 import { eruptionIn, isGurgling } from "@/src/sim/erupting"
 import { floodIn } from "@/src/sim/flood"
 import { toiletOf } from "@/src/sim/jobs"
+import { suiteOf } from "@/src/sim/world"
 import { BOWL } from "./flood"
 import { secondsOf, type Frame } from "./frame"
 import { cover, surface, type Corner } from "./shapes"
@@ -62,44 +62,38 @@ const JET = { from: 0.4, most: 1.8, least: 0.6, turns: 5 }
 /** And what bubbles: how high at least, how much higher, how wide, and how often a second. */
 const BUBBLES = { least: 0.12, more: 0.16, wide: 0.5, often: 1.4 }
 
-export const createGeyserView = ({ world, config, inn, meshOf }: Stage) => {
-  const shape = createShape()
-  const group = new Group()
-  inn.add(group)
-  const jets = Object.entries(world.guestRooms).flatMap(
-    ([room, { bathroom }]) => {
-      const toilet = toiletOf(world, room)
-      if (bathroom === undefined || !toilet) return []
-      const mesh = meshOf(shape, "geyser")
-      mesh.castShadow = false
-      const corner = toSpace(toilet, 0, config)
-      const middle = corner.x + toilet.width / config.unitsPerTile / 2
-      mesh.position.set(middle, JET.from, corner.z + BOWL)
-      group.add(mesh)
-      return [{ room, bathroom, mesh }]
-    },
-  )
+export const createGeyserView = (stage: Stage, map: string) => {
+  const { world, config, inn, meshOf } = stage
+  const room = suiteOf(world, map)
+  const toilet =
+    room === undefined || room === map ? undefined : toiletOf(world, room)
+  if (room === undefined || !toilet) return undefined
+  const shape = stage.shared("geyser", createShape)
+  const mesh = meshOf(shape, "geyser")
+  mesh.castShadow = false
+  const corner = toSpace(toilet, 0, config)
+  const middle = corner.x + toilet.width / config.unitsPerTile / 2
+  mesh.position.set(middle, JET.from, corner.z + BOWL)
+  inn.add(mesh)
 
   return (frame: Frame, maps: readonly string[], isCalm: boolean) => {
     const { current } = frame
     const seconds = isCalm ? 0 : secondsOf(frame, config)
-    for (const { room, bathroom, mesh } of jets) {
-      const isUp = eruptionIn(current, room) !== undefined
-      const isSeen = isUp || isGurgling(current, room)
-      mesh.visible = isSeen && maps.includes(bathroom)
-      if (!mesh.visible) continue
-      mesh.rotation.y = -JET.turns * seconds
-      if (isUp) {
-        const level = floodIn(current, room, config)
-        const high = JET.least + (JET.most - JET.least) * level
-        const sways =
-          0.07 * Math.sin(11 * seconds) + 0.04 * Math.sin(17 * seconds)
-        mesh.scale.set(1, high * (1 + sways), 1)
-      } else {
-        const swells = Math.abs(Math.sin(Math.PI * BUBBLES.often * seconds))
-        const high = BUBBLES.least + BUBBLES.more * swells
-        mesh.scale.set(BUBBLES.wide, high, BUBBLES.wide)
-      }
+    const isUp = eruptionIn(current, room) !== undefined
+    const isSeen = isUp || isGurgling(current, room)
+    mesh.visible = isSeen && maps.includes(map)
+    if (!mesh.visible) return
+    mesh.rotation.y = -JET.turns * seconds
+    if (isUp) {
+      const level = floodIn(current, room, config)
+      const high = JET.least + (JET.most - JET.least) * level
+      const sways =
+        0.07 * Math.sin(11 * seconds) + 0.04 * Math.sin(17 * seconds)
+      mesh.scale.set(1, high * (1 + sways), 1)
+    } else {
+      const swells = Math.abs(Math.sin(Math.PI * BUBBLES.often * seconds))
+      const high = BUBBLES.least + BUBBLES.more * swells
+      mesh.scale.set(BUBBLES.wide, high, BUBBLES.wide)
     }
   }
 }

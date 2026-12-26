@@ -216,6 +216,10 @@ export const repairedFor = (
 export const isKitchenNew = (state: GameState, config: Config): boolean =>
   state.kitchen !== null && isMorningOf(state.kitchen.opensOn, state, config)
 
+/** And the bar. */
+export const isBarNew = (state: GameState, config: Config): boolean =>
+  state.bar !== undefined && isMorningOf(state.bar.opensOn, state, config)
+
 /** Whether the door of the cellar has come loose since that morning. */
 export const isCellarNew = (
   { cellar }: World,

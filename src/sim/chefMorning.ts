@@ -18,7 +18,7 @@ const AFTER = 2
 const WISHES: readonly Dish[] = ["both", "eggs", "toast"]
 const APART = 20
 
-/** Nothing else goes wrong on that day. Players are in the lobby, in front of the kitchen. */
+/** Nothing else goes wrong on that day. Players are right in front of the kitchen. */
 export const chefMorning = (
   world: World,
   {

@@ -19,8 +19,13 @@ const TILED = ["bathroom", "kitchen", "street"]
 const isBoarded = ({ floors }: RoomMap) =>
   floors.some(({ kind }) => !TILED.includes(kind))
 
-/** Nobody cleans down there. */
-const isUpstairs = ([name]: readonly [string, RoomMap]) => name !== world.cellar
+/**
+ * Nobody cleans in the cellar. The passage and the bar came later, and saves of before
+ * know of nothing broken there.
+ */
+const NONE_IN = [world.cellar!, world.passage!, world.bar!]
+const isUpstairs = ([name]: readonly [string, RoomMap]) =>
+  !NONE_IN.includes(name)
 
 /** Whether somebody can stand anywhere in a room to reach this. */
 const canBeReached = (name: string, thing: Parameters<typeof isInReach>[1]) => {
@@ -75,9 +80,9 @@ describe("the cobwebs of the inn", () => {
   })
 })
 
-it("has no web or broken board in the cellar", () => {
-  expect(world.rooms[world.cellar!]).not.toHaveProperty("webs")
-  expect(world.rooms[world.cellar!]).not.toHaveProperty("boards")
+it.each(NONE_IN)("has no web or broken board in the %s", (name) => {
+  expect(world.rooms[name]).not.toHaveProperty("webs")
+  expect(world.rooms[name]).not.toHaveProperty("boards")
 })
 
 describe("the broken boards of the inn", () => {

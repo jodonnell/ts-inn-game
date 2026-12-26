@@ -1,13 +1,14 @@
 import { Group, type Material } from "three"
 import type { Config } from "@/src/sim/config"
 import type { Raccoon } from "@/src/sim/state"
-import { middleOf, roomAt, type World } from "@/src/sim/world"
+import { middleOf, roomAt } from "@/src/sim/world"
 import { createTrack } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createMouse } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
 import { makeRaccoonShape } from "./raccoon"
 import { makeReady, SHADED } from "./readyMesh"
+import type { Here } from "./stage"
 
 /*
  * The raccoon while it is about, where it is, and facing the way it runs or the bin that it
@@ -25,7 +26,7 @@ const moodOf = ({ way, flees }: Raccoon): MouseMood => {
 }
 
 export const createRaccoons = (
-  world: World,
+  here: Here,
   config: Config,
   makeMaterial: () => Material,
 ) => {
@@ -36,7 +37,7 @@ export const createRaccoons = (
   mesh.scale.setScalar(LARGER)
   const group = new Group()
   group.add(mesh)
-  const follow = createTrack(world, config)
+  const follow = createTrack(here, config)
   const act = createMouseActor(7)
 
   return {
@@ -49,11 +50,11 @@ export const createRaccoons = (
       isCalm: boolean,
     ) {
       const { raccoon } = current
-      const room = raccoon && roomAt(world, raccoon.place)
+      const room = raccoon && roomAt(here.world, raccoon.place)
       mesh.visible = room !== undefined && shown.includes(room)
       if (!raccoon || room === undefined) return
       const { place, does } = raccoon
-      const { bin } = world.rooms[room]
+      const { bin } = here.world.rooms[room]
       const { x, z, ground, heading, walked, pace } = follow(
         { previous, current, alpha },
         ...([previous.raccoon?.place ?? place, place, seconds] as const),
