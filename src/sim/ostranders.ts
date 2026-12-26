@@ -6,6 +6,7 @@ import type { LineId } from "./dialogue"
 import { isBothered } from "./mice"
 import { randomBelow } from "./random"
 import { shared } from "./shared"
+import { closerBy } from "./stories/ostrandersSoFar"
 import { WOKEN_BY_NOISE } from "./singing"
 import { isSaidBy, withoutSaid } from "./speech"
 import { isTalkedTo } from "./standing"
@@ -24,7 +25,11 @@ import { roomAt, type World } from "./world"
 /** Both, in the order they come. */
 const BOTH = ["neil", "carla"] as const satisfies readonly NamedId[]
 
-const isOne = ({ named }: Guest) => BOTH.some((each) => each === named)
+/** The same two, by who they are once they come again: see stories/ostranders.ts. */
+const AGAIN = ["neilAgain", "carlaAgain"] as const satisfies readonly NamedId[]
+const ALL: readonly NamedId[] = [...BOTH, ...AGAIN]
+
+const isOne = ({ named }: Guest) => named !== undefined && ALL.includes(named)
 
 /**
  * The state once the first two who are to come on this day are these. Nothing changes if no
@@ -89,8 +94,16 @@ const THROUGH_WALL = [
   ...(["toStopCoughing", "toStopWhistling"] as const),
 ] as const satisfies readonly LineId[]
 
+/** And what they say through it, softly, once it has gone well for them. */
+const SOFTLY = [
+  ...(["neilAsksIfAsleep", "carlaSaysYes"] as const),
+  ...(["neilIsToo", "carlaMissesSnoring"] as const),
+  ...(["neilOnWall", "carlaOnWall"] as const),
+] as const satisfies readonly LineId[]
+const THROUGH_ANY: readonly LineId[] = [...THROUGH_WALL, ...SOFTLY]
+
 export const isThroughWall = (line: LineId): boolean =>
-  THROUGH_WALL.some((each) => each === line)
+  THROUGH_ANY.includes(line)
 
 /** Somebody with their key and a room of their own to be in. */
 type Housed = Guest & Readonly<{ room: string }>
@@ -120,8 +133,10 @@ export const turnedAwayFor = (
 }
 
 /** Whether it is that late, or early. It goes on past midnight. */
-const isNight = (minutes: number, { ostranders }: Config) =>
-  minutes >= ostranders.quarrel.from || minutes < ostranders.quarrel.until
+const isNight = (minutes: number, { ostranders }: Config, isSoft = false) =>
+  isSoft
+    ? minutes >= ostranders.quarrel.from && minutes < ostranders.softUntil
+    : minutes >= ostranders.quarrel.from || minutes < ostranders.quarrel.until
 
 /** Whether somebody can shout from their room now, awake or not. */
 const canShout = (
@@ -173,7 +188,7 @@ const shoutThroughWall = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "random" | "phone"
+  "step" | "playFrom" | "players" | "guests" | "random" | "phone" | "stories"
 >
 
 /** What comes of where the two sleep, in the step that begins a turn or ends the night. */
@@ -204,17 +219,19 @@ const stepNight = (
       : { guests, random }
   }
   const turn = Math.floor(now / every)
-  if (!isNight(minutes, config) || turn === Math.floor(before / every))
+  const isSoft = neil.named !== "neil" && closerBy(after) > 0
+  if (!isNight(minutes, config, isSoft) || turn === Math.floor(before / every))
     return { guests, random }
   const shouting = turn % 2 === 0 ? neil : carla
   const listening = shouting === neil ? carla : neil
   const canQuarrel =
     canShout(after, shouting, config) && listening.plan === "stay"
   if (!canQuarrel) return { guests, random }
-  const line = THROUGH_WALL[turn % THROUGH_WALL.length]
+  const lines = isSoft ? SOFTLY : THROUGH_WALL
+  const line = lines[turn % lines.length]
   const rooms = [neil.room, carla.room]
   const shouted = shoutThroughWall(world, after, shouting, rooms, line, config)
-  if (neil.quarreled && carla.quarreled) return shouted
+  if (isSoft || (neil.quarreled && carla.quarreled)) return shouted
   return {
     ...shouted,
     guests: shouted.guests.map((each) =>
@@ -274,16 +291,21 @@ export const stepOstranders = (
     after.guests,
     after.guests.map((guest) =>
       isOne(guest)
-        ? withoutSaid(guest, THROUGH_WALL, after.step, config)
+        ? withoutSaid(guest, THROUGH_ANY, after.step, config)
         : guest,
     ),
   )
-  const [neil, carla] = BOTH.map((name) => housedAs(guests, name))
+  const [neil, carla] = (
+    guests.some(({ named }) => named === "neilAgain") ? AGAIN : BOTH
+  ).map((name) => housedAs(guests, name))
   const { random, phone } = after
   if (!neil || !carla) return { guests, random, phone }
   const night = stepNight(world, { ...after, guests }, neil, carla, config)
   return {
     ...night,
-    phone: withTheirCalls(before.guests, after, neil, carla, config),
+    phone:
+      neil.named === "neil"
+        ? withTheirCalls(before.guests, after, neil, carla, config)
+        : phone,
   }
 }

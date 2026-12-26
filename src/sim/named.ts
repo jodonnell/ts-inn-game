@@ -40,6 +40,8 @@ const OWN_LINES: Readonly<Record<NamedId, Own>> = {
 const CROSS: Partial<Readonly<Record<NamedId, LineId>>> = {
   neil: "neilLeavesCross",
   carla: "carlaLeavesCross",
+  neilAgain: "neilLeavesCross",
+  carlaAgain: "carlaLeavesCross",
 }
 const isGoodbye = (line: LineId) =>
   line === "goodbyeHappy" || line === "goodbye" || line === "goodbyeUnhappy"

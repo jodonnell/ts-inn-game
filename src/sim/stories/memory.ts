@@ -15,6 +15,7 @@ export const BEAT_IDS = [
   ...(["affair-4-told", "affair-5-told"] as const),
   ...(["affair-4-collided", "affair-5-collided"] as const),
   ...(["ostranders-0", "ostranders-1", "ostranders-2"] as const),
+  ...(["ostranders-3"] as const),
 ] as const
 export type BeatId = (typeof BEAT_IDS)[number]
 
@@ -39,6 +40,8 @@ export const DEEDS = [
   "umbrellaTaken",
   // And what she was told of him
   ...(["heAsked", "lookedWell"] as const),
+  // They had only a wall between them, and what has become of them
+  ...(["neighbors", "marry", "friends", "strangers"] as const),
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
@@ -76,6 +79,7 @@ export type CastMember = Readonly<{
 export const CUE_IDS = [
   ...(["biancaComes", "helenComes", "brownComes"] as const),
   ...(["buyerOneComes", "buyerTwoComes"] as const),
+  "carlaComes",
 ] as const
 export type CueId = (typeof CUE_IDS)[number]
 

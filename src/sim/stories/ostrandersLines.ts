@@ -18,6 +18,18 @@ export type OstrandersLineId =
   | "carlaIsAnnoyed"
   | "carlaTakesUmbrella"
   | "carlaLeavesAlone"
+  | "neilComesAgain"
+  | "carlaComesAgain"
+  | "neilAsksIfAsleep"
+  | "carlaSaysYes"
+  | "neilIsToo"
+  | "carlaMissesSnoring"
+  | "neilOnWall"
+  | "carlaOnWall"
+  | "neilLeavesNear"
+  | "carlaLeavesNear"
+  | "neilLeavesFar"
+  | "carlaLeavesFar"
 
 /** What a player can answer to them, which no other line has. */
 export type OstrandersChoiceId =
@@ -33,6 +45,18 @@ export const OSTRANDERS_OPENINGS: readonly OstrandersLineId[] = [
   "carlaAsks",
   "carlaTakesUmbrella",
   "carlaLeavesAlone",
+  "neilComesAgain",
+  "carlaComesAgain",
+  "neilAsksIfAsleep",
+  "carlaSaysYes",
+  "neilIsToo",
+  "carlaMissesSnoring",
+  "neilOnWall",
+  "carlaOnWall",
+  "neilLeavesNear",
+  "carlaLeavesNear",
+  "neilLeavesFar",
+  "carlaLeavesFar",
 ]
 
 export const OSTRANDERS_LINES: Readonly<Record<OstrandersLineId, Line>> = {
@@ -56,4 +80,16 @@ export const OSTRANDERS_LINES: Readonly<Record<OstrandersLineId, Line>> = {
   carlaIsAnnoyed: { ...plain(8, 25), isStopped: true },
   carlaTakesUmbrella: plain(20, 20),
   carlaLeavesAlone: plain(25, 13),
+  neilComesAgain: { ...NEEDS_ROOM, sentences: [26, 17] },
+  carlaComesAgain: { ...NEEDS_ROOM, sentences: [31, 31] },
+  neilAsksIfAsleep: plain(15),
+  carlaSaysYes: plain(4),
+  neilIsToo: plain(11),
+  carlaMissesSnoring: plain(23, 20),
+  neilOnWall: plain(19),
+  carlaOnWall: plain(20),
+  neilLeavesNear: plain(22, 38),
+  carlaLeavesNear: plain(22, 11),
+  neilLeavesFar: plain(20, 17),
+  carlaLeavesFar: plain(34, 16),
 }

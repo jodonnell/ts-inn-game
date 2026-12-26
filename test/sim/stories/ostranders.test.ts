@@ -3,9 +3,12 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG, type NamedId } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
 import { thingIdOf } from "@/src/sim/keepsakes"
+import { areNeighbors } from "@/src/sim/ostranders"
 import { settle } from "@/src/sim/settle"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import type { DeedId } from "@/src/sim/stories/memory"
+import { reasonsOf } from "@/src/sim/stays"
 import { STORY_BEATS } from "@/src/sim/stories/list"
 import { beginBeat } from "@/src/sim/stories/today"
 import { comeIn } from "@/src/sim/stories/visits"
@@ -27,6 +30,12 @@ const UMBRELLA = thingIdOf("umbrella")
 const HERS = "room-1"
 const OTHER = "room-3"
 const CAME = ["ostranders-0"] as const
+const ROOMS = Object.keys(world.guestRooms)
+const pairs = ROOMS.flatMap((one) =>
+  ROOMS.filter((other) => other !== one).map((other) => [one, other] as const),
+)
+const NEAR = pairs.find(([one, other]) => areNeighbors(world, one, other))!
+const FAR = pairs.find(([one, other]) => !areNeighbors(world, one, other))!
 const beat = (id: string) => STORY_BEATS.find((each) => each.id === id)!
 
 /** Somebody who has just come in for a story, once they stand at the desk. */
@@ -160,5 +169,73 @@ describe("Carla, who comes back alone", () => {
     const { day } = beatIn(later, "ostranders-2")!
     const gone = playedFor(at(later, (day + 1) * DAY + 13 * 60), 2)
     expect(beatIn(gone, "ostranders-2")!.over).toBe(true)
+  })
+})
+
+describe("both, who come on the same day by chance", () => {
+  const { quarrel, softUntil, every } = CONFIG.ostranders
+  const past = (...did: DeedId[]) =>
+    [CAME, ["ostranders-1"], ["ostranders-2", ...did]] as const
+  /** The evening on which both have a room, by what was done before. */
+  const evening = ([his, hers]: readonly string[], ...did: DeedId[]) => {
+    const start = begun("ostranders-3", { past: past(...did) })
+    const both = playedUntil(start, (now) => !!namedIn(now, "carlaAgain"), 60)
+    const one = settledIn(both, "neilAgain", his, quarrel.from - 1)
+    return settledIn(one, "carlaAgain", hers, quarrel.from - 1)
+  }
+  /** What the two say in so many minutes, one after another. */
+  const saidIn = (start: GameState, minutes: number) => {
+    const said: string[] = []
+    const end = playedFor(start, minutes, (state) => {
+      for (const { named, says } of state.guests)
+        if (named && says?.since === state.step) said.push(says.line)
+      return state
+    })
+    return { said, end }
+  }
+
+  it("talk softly through the wall if it has gone well so far", () => {
+    const { said, end } = saidIn(evening(NEAR, "heAsked"), 5 * every)
+    expect(said).toContain("neilAsksIfAsleep")
+    expect(said).toContain("carlaSaysYes")
+    expect(beatIn(end, "ostranders-3")!.did).toEqual(["neighbors"])
+    for (const who of ["neilAgain", "carlaAgain"] as const)
+      expect(reasonsOf(namedIn(end, who)!, CONFIG)).not.toContain("quarreled")
+    expect(stateOf(end, world)).toBe(end)
+  })
+
+  it("do so until late, and not all night", () => {
+    const start = evening(NEAR, "heAsked")
+    const day = beatIn(start, "ostranders-3")!.day
+    const late = at(start, day * DAY + softUntil + 1)
+    expect(saidIn(late, 3 * every).said).toEqual([])
+  })
+
+  it("shout as on the first night if it hasn't", () => {
+    const { said, end } = saidIn(evening(NEAR), 5 * every)
+    expect(said).not.toContain("neilAsksIfAsleep")
+    expect(said.length).toBeGreaterThan(2)
+    expect(beatIn(end, "ostranders-3")!.did).toEqual(["neighbors"])
+    expect(reasonsOf(namedIn(end, "neilAgain")!, CONFIG)).toContain("quarreled")
+  })
+
+  it("say nothing far apart", () => {
+    const { said, end } = saidIn(evening(FAR, "heAsked"), 5 * every)
+    expect(said).toEqual([])
+    expect(beatIn(end, "ostranders-3")!.did).toEqual([])
+  })
+
+  it.each([
+    [[], NEAR, "friends"],
+    [["heAsked"], NEAR, "marry"],
+    [["heAsked"], FAR, "friends"],
+    [["heAsked", "umbrellaTaken"], FAR, "marry"],
+    [[], FAR, "strangers"],
+  ] as const)("come to an end by what was done: %s", (did, rooms, how) => {
+    const night = playedFor(evening(rooms, ...did), 3 * every)
+    const { day } = beatIn(night, "ostranders-3")!
+    const over = playedFor(at(night, (day + 1) * DAY + 13 * 60), 2)
+    expect(beatIn(over, "ostranders-3")).toMatchObject({ over: true })
+    expect(beatIn(over, "ostranders-3")!.did).toContain(how)
   })
 })

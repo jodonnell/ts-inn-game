@@ -1,17 +1,20 @@
 import { roomsFreeOn } from "../arrivals"
-import { todayOf } from "../clock"
+import { MINUTES_PER_DAY, timeOf, todayOf } from "../clock"
 import type { Config, NamedId } from "../config"
 import type { ChoiceId } from "../dialogue"
+import { isThroughWall } from "../ostranders"
 import { isTalkedTo } from "../standing"
 import type { GameState, Guest } from "../state"
 import type { World } from "../world"
 import type { Answer } from "./answers"
 import { beatOf, hasDone, underWay, withDeed } from "./deeds"
+import { isDue, withCue, withoutCue } from "./cast"
 import type { DeedId } from "./memory"
+import { closerBy } from "./ostrandersSoFar"
 import type { StoryBeat } from "./story"
-import { CROWDS, overNextDay } from "./suits"
+import { CROWDS, hasRooms, overNextDay } from "./suits"
 import { keepAll, withHidden, withoutHidden } from "./things"
-import { comeIn, guestCalled } from "./visits"
+import { comeIn, guestCalled, renamed } from "./visits"
 
 /*
  * Neil and Carla Ostrander, who are divorced, and mean it less each time. Their first visit is
@@ -34,6 +37,14 @@ const hersIsFree: StoryBeat["needs"] = ({ world, state, day, config }) => {
   const free = roomsFreeOn(world, state, day, config)
   const hers = state.stories?.herRoom
   return hers === undefined ? free.length > 0 : free.includes(hers)
+}
+
+/** The state with her on her way as well, a little after him. */
+const carlaFollows = (state: GameState, config: Config): GameState => {
+  const today = todayOf(state, config)
+  const now = timeOf(state, config) - today * MINUTES_PER_DAY
+  const { apart } = config.stories.ostranders
+  return withCue(state, "carlaComes", today, now + apart)
 }
 
 export const OSTRANDERS_BEATS: readonly StoryBeat[] = [
@@ -67,6 +78,22 @@ export const OSTRANDERS_BEATS: readonly StoryBeat[] = [
           ["ostranders-1", "umbrellaKept"],
         ],
         "ostranders-2": [["ostranders-0"], ["ostranders-1"]],
+      },
+    },
+  },
+  {
+    ...{ id: "ostranders-3", story: "ostranders", notWith: CROWDS },
+    ...{ after: { beat: "ostranders-2", days: 2 }, needs: hasRooms(2) },
+    comes: { from: 13 * HOUR, to: 14 * HOUR },
+    start: (world, state, config) =>
+      carlaFollows(comeIn(world, state, "neilAgain", config), config),
+    tryOut: {
+      past: {
+        "ostranders-3-softly": [
+          ...([["ostranders-0"], ["ostranders-1", "umbrellaKept"]] as const),
+          ["ostranders-2", "heAsked", "umbrellaTaken"],
+        ],
+        "ostranders-3": [["ostranders-0"], ["ostranders-1"], ["ostranders-2"]],
       },
     },
   },
@@ -127,15 +154,54 @@ const stepUmbrella = (state: GameState): GameState => {
   return withDeed({ ...state, guests }, "ostranders-2", "umbrellaTaken")
 }
 
+/** Both on the same day: whether they talk through a wall, and how it was as they leave. */
+const stepBoth = (
+  world: World,
+  given: GameState,
+  config: Config,
+): GameState => {
+  if (!underWay(given, "ostranders-3")) return given
+  const state = isDue(given, "carlaComes", config)
+    ? comeIn(world, withoutCue(given, "carlaComes"), "carlaAgain", config)
+    : given
+  const both = [
+    { him: guestCalled(state, "neilAgain"), near: "neilNear" },
+    { him: guestCalled(state, "carlaAgain"), near: "carlaNear" },
+  ] as const
+  const isTalking = both.some(
+    ({ him }) => him?.says && isThroughWall(him.says.line),
+  )
+  const talked = isTalking
+    ? withDeed(state, "ostranders-3", "neighbors")
+    : state
+  if (!hasDone(talked, "ostranders-3", "neighbors")) return talked
+  return both.reduce(
+    (now, { him, near }) =>
+      him && !him.quarreled && him.checkOutAt !== undefined
+        ? renamed(now, him.named!, { named: near })
+        : now,
+    talked,
+  )
+}
+
+/** How it ends, by how much has brought them closer. */
+const endOf = (state: GameState): GameState => {
+  const closer = closerBy(state)
+  const how = closer >= 2 ? "marry" : closer === 1 ? "friends" : "strangers"
+  return withDeed(state, "ostranders-3", how)
+}
+
 /** What of all that goes on in a step. */
 export const stepOstrandersStory = (
+  world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  const seen = stepUmbrella(state)
+  const seen = stepBoth(world, stepUmbrella(state), config)
   // What is still about of the umbrella is at the desk by then, unless nobody has looked.
   const one = overNextDay(seen, "ostranders-1", config, (now) =>
     withoutHidden(keepAll(now, ["umbrella"])),
   )
-  return overNextDay(one, "ostranders-2", config)
+  const two = overNextDay(one, "ostranders-2", config)
+  return overNextDay(two, "ostranders-3", config, endOf)
 }

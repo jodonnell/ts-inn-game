@@ -29,7 +29,7 @@ import { billed, putOut } from "./putOut"
 import { settleDown, upAgain } from "./seated"
 import type { StoryBeat } from "./story"
 import { hasRooms, overNextDay } from "./suits"
-import { comeIn, guestCalled } from "./visits"
+import { comeIn, guestCalled, renamed } from "./visits"
 
 /*
  * What becomes of the Pells once it has come out, or hasn't: see affairEndings.ts. He thinks
@@ -164,18 +164,6 @@ const answered = (state: GameState, did: DeedId, config: Config): GameState => {
     "affair-5-secret",
   )
 }
-
-/** The state in which a guest goes by another name from now on, by what they know. */
-const renamed = (
-  state: GameState,
-  who: NamedId,
-  change: Partial<Guest>,
-): GameState => ({
-  ...state,
-  guests: state.guests.map((guest) =>
-    guest.named === who ? { ...guest, ...change } : guest,
-  ),
-})
 
 const HELEN_WAS: Partial<Record<Answer["choice"], DeedId>> = {
   conference: "lied",

@@ -34,6 +34,6 @@ export const stepStories = (
     called,
   )
   const affair = stepAffair(world, before, heard, config)
-  const divorce = stepOstrandersStory(affair, config)
+  const divorce = stepOstrandersStory(world, affair, config)
   return stepRegulars(world, divorce, config)
 }

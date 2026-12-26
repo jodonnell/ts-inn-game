@@ -15,6 +15,18 @@ export const guestCalled = (
   who: NamedId,
 ): Guest | undefined => guests.find(({ named }) => named === who)
 
+/** The state in which a guest goes by another name from now on, by what they know. */
+export const renamed = (
+  state: GameState,
+  who: NamedId,
+  change: Partial<Guest>,
+): GameState => ({
+  ...state,
+  guests: state.guests.map((guest) =>
+    guest.named === who ? { ...guest, ...change } : guest,
+  ),
+})
+
 /** The state with one of them at the end of the street, on their way in. */
 export const comeIn = (
   world: World,
