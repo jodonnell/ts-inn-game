@@ -2,15 +2,16 @@ import { canGetUp } from "@/src/sim/bedtime"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import type { Frame } from "@/src/render/frame"
 import { isBellRung, stuckRingOf } from "@/src/sim/bell"
-import { stockOf, type Stock } from "@/src/sim/junk"
+import { hasHadStock, stockOf, type Stock } from "@/src/sim/junk"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
-import type { GameState, Kitchen, Player } from "@/src/sim/state"
+import type { GameState, Player } from "@/src/sim/state"
 import { isLookingOn } from "@/src/sim/ending"
+import { isStockNeeded } from "@/src/sim/repairs"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { inOneWorld } from "@/src/sim/wings"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
@@ -91,16 +92,6 @@ import {
   type ShopHud,
   type InBedHud,
 } from "./hud/evening"
-import {
-  cookingFor,
-  hasNoTrays,
-  foodLeftFor,
-  needsBothHands,
-  ordersFor,
-  trayFor,
-  type CookingHud,
-  type OrderHud,
-} from "./hud/kitchen"
 import { tapMarkOf, hintFor, type Mark } from "./hud/taps"
 import { isNewAtDesk } from "@/src/sim/standing"
 
@@ -120,7 +111,7 @@ export type Hud = Readonly<{
   clock: Omit<Clock, "night"> | null
   /** All that guests have paid, less what has been spent. */
   money: number
-  /** What there is of wood and metal, for who is down in the cellar. */
+  /** What there is of wood and metal, where that is shown: see `stockFor`. */
   stock: Stock | null
   /** The phone rings, or a guest has just rung the bell of the desk. */
   isBellShaking: boolean
@@ -174,18 +165,6 @@ export type Hud = Readonly<{
   newWing: "wing" | "floor" | null
   /** or the cellar. */
   isCellarNew: boolean
-  /** Who wants what for breakfast, by when it is due. */
-  orders: readonly OrderHud[]
-  /** What is being made for it, for who is in the kitchen. */
-  cooking: readonly CookingHud[]
-  /** Whether what they have on a tray in hand is still hot, or null for none. */
-  tray: "hot" | "cold" | null
-  /** They can take no tray there, as they have a key in hand. */
-  needsBothHands: boolean
-  /** There is no clean one left there. */
-  hasNoTrays: boolean
-  /** How much is left for breakfast, if that is too little, for who sees who has ordered. */
-  foodLeft: Kitchen["left"] | null
   /** That the handyman is late today, or doesn't come, for a while in the morning. */
   lyle: LyleNews | null
   /** What there is to know of a wedding in the lobby, for everybody. */
@@ -243,6 +222,23 @@ export type Hud = Readonly<{
 }>
 
 /**
+ * What there is of wood and metal: always for who is down in the cellar. Elsewhere only once
+ * there has been some, and until all is used up and no repair takes any more.
+ */
+const stockFor = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): Stock | null => {
+  const isDown = room === world.cellar
+  if (!isDown && !hasHadStock(state)) return null
+  const stock = stockOf(world, state, config)
+  const isAny = stock.wood + stock.metal > 0
+  return isDown || isAny || isStockNeeded(world, state, config) ? stock : null
+}
+
+/**
  * It is null for someone who isn't in the game. That a guest has rung the bell is up
  * to `createHud`, as one moment doesn't tell.
  */
@@ -281,8 +277,7 @@ export const hudOf = (
   return {
     clock: scene ? null : clock,
     money: moneyOf(current),
-    stock:
-      map === world.cellar && !isInBed ? stockOf(world, current, config) : null,
+    stock: isInBed ? null : stockFor(world, current, map, config),
     isBellShaking: current.phone.rings !== undefined,
     scene,
     shout: isShouting(current, config),
@@ -315,12 +310,6 @@ export const hudOf = (
     isKitchenNew: isKitchenNew(current, config),
     newWing: wingNewsFor(world, current, config),
     isCellarNew: isCellarNew(world, current, config),
-    orders: ordersFor(world, current, player, config),
-    cooking: cookingFor(world, current, player, config),
-    tray: trayFor(current, player, config),
-    needsBothHands: needsBothHands(world, current, player),
-    foodLeft: foodLeftFor(world, current, player, config),
-    hasNoTrays: hasNoTrays(world, current, player, config),
     wedding: weddingNewsFor(world, current, config),
     haveClocksGoneBack: haveClocksGoneBackFor(current, config),
     isFireFed: isFireFedFor(current, config),

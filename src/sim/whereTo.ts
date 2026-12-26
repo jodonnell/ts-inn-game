@@ -9,6 +9,7 @@ import {
   coursesOf,
   isClean,
   MADE_ON,
+  PAN,
   type KitchenPiece,
 } from "./cooking"
 import { doorTowards, roomsInView } from "./doors"
@@ -194,7 +195,7 @@ const inKitchen = (
 /**
  * Where something in hand goes in each room. Clean sheets, a clean towel and a coffee go
  * to who or what lacks them anywhere, and only else back. So does a tray to who waits for
- * what is on it.
+ * what is on it. The pan goes to the trash can with eggs in it, and else on the cooker.
  */
 const goalsFor = (
   world: World,
@@ -245,6 +246,8 @@ const goalsFor = (
   }
   if (Object.hasOwn(state.trays, id)) {
     const tray = state.trays[id]
+    if (id === PAN)
+      return (room) => pieceIn(world, room, tray.eggs ? "trash" : "cooker")
     return orBack(
       (room) => eatersIn(world, state, tray, room),
       (room) => inKitchen(world, state, tray, room, config),

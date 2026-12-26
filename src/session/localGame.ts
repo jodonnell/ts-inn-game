@@ -35,6 +35,11 @@ export type Game = Readonly<{
   /** Runs the game. While the page is hidden, it pauses unless others play too. */
   start: () => void
   stop: () => void
+  /**
+   * Whoever holds this window up for long, as building the inn does, calls it now and
+   * then meanwhile. Else a friend's window takes this one for gone.
+   */
+  stillHere?: () => void
 }>
 
 /**

@@ -6,7 +6,7 @@ import { hasGivenUpOn } from "../breakfast"
 import { cartOnFloor, onCart } from "../cart"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
-import { hasKey, trayIdsOf, trayOf, traysLeft } from "../cooking"
+import { areHandsFull, hasKey, PAN, trayIdsOf, traysLeft } from "../cooking"
 import { isGood } from "../goods"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
@@ -592,7 +592,9 @@ const areThingsOfInn: Rule = (world, state, config) => {
   ]
   const linenIds = linenIdsOf(world, state, config)
   const towelIds = towelIdsOf(world, config)
-  const trayIds = isKitchenOpen(state, config) ? trayIdsOf(config) : []
+  const trayIds = isKitchenOpen(state, config)
+    ? [PAN, ...trayIdsOf(config)]
+    : []
   const bucketIds = bucketIdsOf(config)
   return (
     Object.keys(buckets).every((id) => bucketIds.includes(id)) &&
@@ -717,7 +719,7 @@ const areHandsRight: Rule = (_, state, config) => {
   const { oldKeys, guests, numbers, buckets } = state
   const { players, maid, step } = state
   if (Object.values(trays).some(({ since = 0 }) => since > step)) return false
-  if (players.some(({ id }) => trayOf(state, id) && hasKey(state, id)))
+  if (players.some(({ id }) => areHandsFull(state, id) && hasKey(state, id)))
     return false
   // Guests help themselves to one each: see priscilla.ts.
   const guestIds = new Set([
@@ -860,7 +862,7 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
   )
 }
 
-/** Each tray is in one place, and nobody eats for longer than they do. */
+/** Each tray is in one place, and so is the pan. Nobody eats for longer than they do. */
 const areTraysRight: Rule = (_, state, config) => {
   const { kitchen, trays } = state
   if (!kitchen) return true
@@ -870,7 +872,8 @@ const areTraysRight: Rule = (_, state, config) => {
     traysLeft(state, config) >= 0 &&
     !Object.keys(eaten).some((id) => Object.hasOwn(trays, id)) &&
     Object.values(eaten).every(({ until }) => until <= latest) &&
-    !(work && !sink)
+    !(work && !sink) &&
+    !(kitchen.eggs !== undefined && Object.hasOwn(trays, PAN))
   )
 }
 

@@ -85,6 +85,8 @@ type Options = Readonly<{
   doorCards?: DoorCards
   /** Whether the bell of the desk has rung, for it to shake. */
   isBellRung?: IsRung
+  /** Called over and over while the inn is built, which holds up the window for long. */
+  stillHere?: () => void
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -134,9 +136,11 @@ export const createGameView = ({
   roomNames,
   doorCards,
   isBellRung,
+  stillHere = () => {},
   createScene = (inn) =>
     createInnScene(
       ...([inn, CONFIG, roomNames, doorCards, undefined, isBellRung] as const),
+      stillHere,
     ),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
@@ -295,11 +299,13 @@ export const createGameView = ({
     const now = step
     const steps = onlyStep === undefined ? [PLAINEST, 0] : [onlyStep]
     for (const each of steps) {
+      stillHere()
       goTo(each)
       resize({ width: 1, height: 1, ratio: 1 })
       inn.showEverything()
       drawScene()
     }
+    stillHere()
     goTo(now)
     // Over that at once, so it is never seen.
     drawNow()

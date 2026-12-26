@@ -67,10 +67,15 @@ export const createLink = (wire: Wire) => {
     shut(reason)
     wire.close()
   }
+  let lastBeatAt = -Infinity
+  const beat = () => {
+    lastBeatAt = performance.now()
+    post("beat")
+  }
   const heart = setInterval(() => {
     silentBeats += 1
     if (silentBeats > MAX_SILENT_BEATS) end("gone")
-    else post("beat")
+    else beat()
   }, BEAT_MS)
 
   const connection: Connection = {
@@ -81,6 +86,9 @@ export const createLink = (wire: Wire) => {
       else wire.send(text)
     },
     waiting: () => (isOpen ? wire.waiting() : 0),
+    stillHere() {
+      if (isOpen && performance.now() - lastBeatAt >= BEAT_MS) beat()
+    },
     onMessage: (listener) => onMessage.push(listener),
     onClose: (listener) => onClose.push(listener),
     close(reason = "gone") {

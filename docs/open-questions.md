@@ -2292,21 +2292,24 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.2) Who has ordered stays in their room until it comes, or until an hour after it was due. So they check out or go to
   work later than they would have, and minds nobody who comes in meanwhile. Default: so.
 - (6.2) The note with all orders is at the right edge of the screen for everybody from 6 AM on, and in the evening only in
-  the kitchen. Default: so.
+  the kitchen. Default: so. **Settled 2026-12-26: no, the note is gone everywhere. Slips of paper on the wall
+  of the kitchen say it now.**
 - (6.2) What is drawn for an order goes by the step in which they fall asleep, so that nothing else in the game is drawn
   differently, and nothing more has to be kept. Default: so.
 - (6.3) Toast takes 10 seconds and burns after 10 more, eggs 17 and 12. There is one toaster and one pan, each for one
   breakfast at a time. It is `breakfast.cooks` in `src/sim/config/wishes.ts`. Default: so.
 - (6.3) E with empty hands begins either, and throws it away once it has burnt. With a tray in hand E puts it on that, good
-  or burnt. What is done stays where it is until then, and burns. Default: so.
+  or burnt. What is done stays where it is until then, and burns. Default: so. **Settled 2026-12-26: toast waits and never burns, and
+  burnt eggs go to a trash can in their pan.**
 - (6.3) A lamp on each says how far it is: amber, green and red. In the kitchen the note says so as well, but nothing is
-  heard. A sound once something is done? Default: later.
+  heard. A sound once something is done? Default: later. **Settled 2026-12-26: the lamps are gone too, as the food shows it by
+  itself, and both are heard.**
 - (6.3) There are three trays, each with one plate, which are one thing. Default: so.
 - (6.3) Bread and eggs cost nothing and never run out. Default: so.
 - (6.4) A tray takes both hands: nobody takes one with a key in hand, or a key, a call or any work with one. The note says
-  so in the kitchen. Doors they still open. Default: so.
+  so in the kitchen. Doors they still open. Default: so. **Settled 2026-12-26: it is said at the shelf of the trays instead.**
 - (6.4) What is on a tray is hot for 28 seconds from the first thing that is put on it. The way to the furthest room is some
-  16 at a walk. It steams until then, and the note says when it is cold. Default: so.
+  16 at a walk. It steams until then, and the note says when it is cold. Default: so. **Settled 2026-12-26: less and less steam is all that says so.**
 - (6.4) Guests are handed it once they are awake, in bed or at their desk, and not while they sleep. All that they ordered has
   to be on the tray, and more does no harm. Nobody eats at a table: it is gone at once. Default: so.
 - (6.4) Toast costs 15 and eggs 20, on top of the nights. The stars change what they pay for all of it. Default: so. With
@@ -2320,13 +2323,33 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.5) A used tray in the hallway bothers no guest, as an empty cup doesn't. One with food on it that lies about does, and
   so does any in a guest's room. Default: so.
 - (6.5) Used trays go in the sink with E, one at a time, and there E is held to wash them up, 2.5 seconds for each. So does a
-  tray with something on it that nobody wants any more. Default: so.
+  tray with something on it that nobody wants any more. Default: so. **Settled 2026-12-26: what was washed stands on a rack beside
+  the sink until somebody takes it, and food can go in the trash can too.**
 - (6.5) Sally leaves trays to the players, and washes nothing up. Default: so.
-- (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so.
+- (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so. **Settled 2026-12-26: it is said at their shelf.**
 - (6.4) A guest at the desk in their room can be handed breakfast from right in front of their chair. For a coffee or a towel
   one has to stand beside it, as in front they are out of reach by a hair. The same for those? Default: left as it was.
 - (6.6) One test player who does one thing after another manages three breakfasts an hour or more apart, all good, but not
   four that are 45 minutes apart. To be counted in 6.6.
+- (6.7) The trash can stands where a plant was, in the front corner on the west side, and the rack where the end of the
+  cupboards was. So nobody can be on either spot in a saved game, and nothing has to be moved. Default: so.
+- (6.7) The pan is kept among the trays, by the id `pan`, only while it isn't on the cooker. A saved game without it has it
+  there. SAVE_VERSION stays as it is. Default: so.
+- (6.7) Only burnt eggs can be taken away in the pan, not raw or ready ones. It takes both hands as a tray does. Default: so.
+- (6.7) With two at one pan or one tray, the first gets it, and the other's press does nothing. Default: so.
+- (6.7) The trash can takes food from a tray whether it is good or not, and leaves the tray clean, not used. Default: so.
+- (6.7) From the rack a tray is taken in hand, and from there it is used at once or put back on its shelf. Default: so.
+- (6.7) Prompts such as that there is no clean tray, or that a key is in hand, are read out by a screen reader only, as all
+  prompts of E are. Others see the mark over the shelf, no tray on it, and nothing happens. Should they be shown as text?
+- (6.7) The slips are all of one size, as large as there is room for: with six or fewer they are half as wide again as with
+  ten, and in a small window with more than ten the time is hard to read. What is due first hangs on the left. A late one
+  is red. They are seen from the evening before on. Default: so.
+- (6.7) On the door the dish shows only to the player who has all of that order on the tray in hand, over any other card
+  there, and only on the doors of guest rooms. Food that is burnt or cold counts too. Default: so.
+- (6.7) Basket and carton hold twelve each. If more than that is left after a night, they are as full as ever. Default: so.
+- (6.7) The steam is what tells hot from cold: it thins out over the 28 seconds, and ends with them. Default: so.
+- (6.7) Raw eggs fry low, ready ones sizzle higher from that moment on, and burnt ones hardly do. The toaster is heard in the
+  lobby too, the pan only a little. Default: so.
 
 ## Animals of later days
 
@@ -2847,6 +2870,14 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   isn't enough in the first cellar for more. The storm's rooms are still repaired first.
 - (4.1) When does the other door come into view? Default: with half of the pieces gone, whichever those are, or once nothing stands
   right before it, if that is sooner. It is seen through while junk is left behind it, and only says that it is stuck.
+- Wood and metal hang on a sign under the plaque. It is there everywhere from the first piece that is broken up, and stays with
+  none left for as long as a repair still takes some, also one of a room that the storm has yet to get into. Then it is only
+  in the cellar. Default: so.
+- The money doesn't count up on the plaque as wood and metal do, but changes at once as before. Should it count too?
+  Default: no, as only these were asked for.
+- In the shop the wood and metal of a repair are under its price, so what is missing takes the place of "It opens tomorrow
+  morning, filthy." also if that is only money. What is for sale stays in words, as pictures under "+$20" would look like
+  something to pay. Default: so.
 
 ## A good fire
 

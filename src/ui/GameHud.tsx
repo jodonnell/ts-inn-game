@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
 import type { World } from "@/src/sim/world"
-import { Breakfast } from "./Breakfast"
 import { Cheated } from "./Cheated"
 import { Conversation } from "./Conversation"
 import { Floating, overManager } from "./Floating"
@@ -125,11 +124,11 @@ export const GameHud = ({
         <Plaque
           clock={hud.clock}
           money={hud.money}
+          stock={hud.stock}
           isBellShaking={hud.isBellShaking}
           words={words}
         />
       )}
-      {hud.stock && <p className="stock note">{words.stock(hud.stock)}</p>}
       {/* Under the report too, for the focus to go back to it. */}
       {(canOpen || isOpen || (menu && isReading)) && (
         <button
@@ -174,7 +173,6 @@ export const GameHud = ({
         isLastCall={hud.isLastCall}
         words={words}
       />
-      <Breakfast hud={hud} words={words} />
       {hud.scene && (
         <SkipScene
           scene={hud.scene}

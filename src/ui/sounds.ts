@@ -17,6 +17,7 @@ import clang from "@/assets/sfx/clang.wav"
 import clunk from "@/assets/sfx/clunk.wav"
 import crash from "@/assets/sfx/crash.wav"
 import knock from "@/assets/sfx/knock.wav"
+import frying from "@/assets/sfx/frying.wav"
 import goose from "@/assets/sfx/goose.wav"
 import clatter from "@/assets/sfx/clatter.wav"
 import drain from "@/assets/sfx/drain.wav"
@@ -38,6 +39,7 @@ import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import sigh from "@/assets/sfx/sigh.wav"
+import sizzle from "@/assets/sfx/sizzle.wav"
 import slam from "@/assets/sfx/slam.wav"
 import song from "@/assets/sfx/song.wav"
 import sparks from "@/assets/sfx/sparks.wav"
@@ -45,6 +47,7 @@ import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import title from "@/assets/sfx/title.wav"
 import titleRise from "@/assets/sfx/title-rise.wav"
+import toaster from "@/assets/sfx/toaster.wav"
 import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
@@ -127,6 +130,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   cluck: { src: cluck, volume: 0.3, patience: 150 },
   cackle: { src: cackle, volume: 0.45, patience: 250 },
   splat: { src: splat, volume: 0.7, patience: 150 },
+  // Toast that is done, made by scripts/make-kitchen.mjs: one waits for it
+  toaster: { src: toaster, volume: 0.6, patience: 250 },
   // A big dog, made by scripts/make-bark.mjs
   bark: { src: bark, volume: 0.6, patience: 200 },
   // The washer that walks, made by scripts/make-clunk.mjs: it comes often
@@ -250,6 +255,9 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   flood: { src: flood, volume: 0.25, fadeMs: 250 },
   // Bees, made by scripts/make-bees.mjs: soft, as they may be about for hours.
   bees: { src: bees, volume: 0.22, fadeMs: 250 },
+  // Eggs in the pan, raw and then ready, made by scripts/make-kitchen.mjs
+  frying: { src: frying, volume: 0.3, fadeMs: 200 },
+  sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },
   // The teeth of a séance, made by scripts/make-chatter.mjs: louder as one comes near
   chatter: { src: chatter, volume: 0.3, fadeMs: 150 },
   // Outdoors when it is dry: made by scripts/make-air.mjs, and always there,

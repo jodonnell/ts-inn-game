@@ -72,6 +72,8 @@ export type Whole = Readonly<{
 /** What is shown in every picture that is drawn. */
 export type Moment = Readonly<{
   frame: Frame
+  /** Who it is drawn for */
+  playerId: string
   /** The state with those in it who are only there to be drawn. */
   drawn: GameState
   /** The rooms in view, and the one that the player is in. */
@@ -116,7 +118,7 @@ export function* roomViewsOf(
   const showStuckBell = createStuckBellView(stage, map)
   yield
   const machines = createMachineViews(stage, map)
-  const showKitchen = createKitchenView(stage, map)
+  const kitchen = createKitchenView(stage, map)
   yield
   const junk = createJunkView(stage, map)
   yield
@@ -179,7 +181,7 @@ export function* roomViewsOf(
     ...{ loose, marks, seeThrough, junkToSee: stuckDoor.junkToSee },
     isRackSeen: racks.isSeen,
     /** After everyone in it has been shown, as they have some of it in hand. */
-    show({ frame, drawn, shown, own, seconds, isCalm }: Moment) {
+    show({ frame, playerId, drawn, shown, own, seconds, isCalm }: Moment) {
       const { current } = frame
       showTime(frame)
       showBell?.(frame, isCalm)
@@ -193,14 +195,14 @@ export function* roomViewsOf(
       showShowers(current, seconds, isCalm)
       mouse?.show(frame, shown, seconds, isCalm)
       machines?.show(frame, shown, isCalm)
-      showKitchen?.(current)
+      kitchen?.show(frame, shown, isCalm)
       junk?.show(frame, shown, isCalm)
       stuckDoor.show(current)
       showPhone?.(frame, isCalm)
       showStuckBell?.(frame, isCalm)
       showKey?.(frame, own)
       racks.showSigns(current)
-      showCards(current)
+      showCards(current, playerId)
       showDoorBoards(current)
       showSites(current)
       showBoughtMat?.(current)
@@ -212,7 +214,8 @@ export function* roomViewsOf(
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {
-      for (const each of [machines, junk, mouse, flood]) each?.dispose()
+      for (const each of [machines, kitchen, junk, mouse, flood])
+        each?.dispose()
     },
   }
 }

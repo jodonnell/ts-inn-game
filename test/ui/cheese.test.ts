@@ -22,18 +22,12 @@ it("tells who can't see it that somebody is in the kitchen", () => {
   expect(from(by("sink"))).toBe(false)
 })
 
-it("says what is left for breakfast, to who sees the orders", () => {
-  const left = { toast: 1, eggs: 0 }
+it("says at the cooker that there are no eggs left", () => {
   const morning = (players: Parameters<typeof theMorning>[1]): GameState => {
     const state = withGuest(theMorning({}, players), EATER, order("eggs"))
+    const left = { toast: 1, eggs: 0 }
     return { ...state, kitchen: { ...state.kitchen!, left } }
   }
-  const atDesk = morning({ players: { ann: world.desk } })
-  expect(hudFor(atDesk).foodLeft).toEqual(left)
-  const { left: _, ...enough } = atDesk.kitchen!
-  void _
-  expect(hudFor({ ...atDesk, kitchen: enough }).foodLeft).toBeNull()
-
   const atCooker = hudFor(morning({ players: { ann: by("cooker") } }))
   expect(atCooker.tap).toEqual({ kind: "outOfFood", course: "eggs" })
   expect(atCooker.marks).toMatchObject([{ kind: "cooker" }])

@@ -2,6 +2,7 @@ import { brokenIn } from "../boards"
 import { junkOf } from "../junk"
 import { CONFIG, type Config } from "../config"
 import { stepsIn } from "../clock"
+import { PAN } from "../cooking"
 import { linenIdsOf } from "../linen"
 import { luggageSizeOf } from "../luggage"
 import { bagKindOf, bagSizeOf } from "../litter"
@@ -321,9 +322,11 @@ export const thingsIn = (
         used: maybe(isTrue),
       }),
       (trays) =>
-        Object.values(trays).every(
-          ({ toast, eggs, since, used }) =>
-            (toast ?? eggs) === undefined || (since !== undefined && !used),
+        Object.entries(trays).every(
+          ([id, { toast, eggs, since, used }]) =>
+            ((toast ?? eggs) === undefined || (since !== undefined && !used)) &&
+            // The pan is only taken with burnt eggs in it.
+            !(id === PAN && (toast || eggs === "good" || used)),
         ),
     ),
     oldKeys: isLoose(() => config.lockedIn.keySize),

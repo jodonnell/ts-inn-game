@@ -38,7 +38,7 @@ import type { Frame } from "./frame"
 import { lyingNumber } from "./doorSigns"
 import { fuseBox } from "./powerCut"
 import { FURNITURE } from "./furniture"
-import { trayShape } from "./kitchen"
+import { panShape, trayShape } from "./kitchen"
 import { bucketShape } from "./buckets"
 import { bagShape, bigBagShape } from "./bins"
 import {
@@ -222,6 +222,8 @@ const SHAPES: Readonly<
   toaster: (area) => join(FURNITURE.toaster(area)),
   cooker: (area) => join(FURNITURE.cooker(area)),
   sink: (area) => join(FURNITURE.sink(area)),
+  rack: (area) => join(FURNITURE.rack(area)),
+  trash: (area) => join(FURNITURE.trash(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   desk: (area) => join(FURNITURE.desk(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
@@ -256,7 +258,7 @@ const lyingShapes = (
     bucket: () => bucketShape(0, areaRound(config.leaks.bucketSize, config)),
     emptyCup: () => cupInHand(true),
     ...{ breakfastTray: trayShape, emptyTray: trayShape },
-    usedTray: trayShape,
+    ...{ usedTray: trayShape, pan: panShape, panOfEggs: panShape },
     number: () => lyingNumber({ color: 0, label: "" }),
     ...ofPriscilla,
     box: () => keepsakeShape("box"),
@@ -281,6 +283,7 @@ const goalsIn = ({ rooms }: World, room: string) => {
     ...{ washer: pieceOf("washer"), dryer: pieceOf("dryer") },
     ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
     ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
+    ...{ rack: pieceOf("rack"), trash: pieceOf("trash") },
     // For what its guest forgot, in a guest room
     wardrobe: pieceOf("wardrobe"),
     // For eggs, in the lobby

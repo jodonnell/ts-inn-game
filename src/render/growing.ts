@@ -12,6 +12,7 @@ import type { createRoomBuilder, InnRoom } from "./innRooms"
 import { hooksIn } from "./keyViews"
 import { roomViewsOf, type RoomViews, type Whole } from "./roomViews"
 import type { Stage } from "./stage"
+import { restUnseen } from "./unseen"
 import { sharedWalls } from "./walls"
 
 /*
@@ -100,6 +101,7 @@ export const createGrowth = ({
   buildRoom,
   shared,
   setWorld,
+  stillHere,
 }: Readonly<{
   stage: Stage
   /** The rooms that there are, which are none at the start. */
@@ -109,6 +111,8 @@ export const createGrowth = ({
   /** What `stage.shared` has made */
   shared: ReadonlyMap<string, unknown>
   setWorld: (world: World) => void
+  /** Called over and over while there is something to build. */
+  stillHere: () => void
 }>) => {
   const { inn } = stage
   let plans: ReadonlyMap<string, string> = new Map()
@@ -217,6 +221,7 @@ export const createGrowth = ({
     coming = undefined
   }
   const prepare = (world: World): Preparing => {
+    stillHere()
     if (coming?.world !== world) {
       forget()
       coming = { world, building: build(world), lots: [] }
@@ -261,6 +266,9 @@ export const createGrowth = ({
       addition.begin()
       for (const { roots } of addition.units.values()) {
         inn.add(roots.room, roots.around)
+        // Most rooms are out of view, with most of what the inn has.
+        for (const each of [roots.room, ...roots.around.children])
+          restUnseen(each)
         whole.crowd.spares.add(roots.spares)
       }
       const now = new Set(units.values())

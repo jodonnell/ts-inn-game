@@ -1,8 +1,21 @@
 import type { BufferGeometry } from "three"
-import { cookedOn, MADE_ON, traysLeft } from "@/src/sim/cooking"
+import { MADE_ON, PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
+import {
+  basketShape,
+  cartonShape,
+  drawSome,
+  dropsOn,
+  eggsInCarton,
+  foamOn,
+  slicesInBasket,
+} from "./dishes"
+import type { Frame } from "./frame"
+import { BURNT_EGGS, stillEggs } from "./friedEggs"
+import { createFryingView } from "./frying"
+import { createSlipsView } from "./orderSlips"
 import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
@@ -17,11 +30,12 @@ import {
   type Corner,
 } from "./shapes"
 import type { Stage } from "./stage"
+import { slice, TOAST } from "./toast"
 
 /*
  * The kitchen: its cupboards along the back wall, with a toaster and a cooker, what is
- * being made on them, the trays for it, and a sink to wash those up. Each of the two has a lamp that says how far that is:
- * amber while it is on, green once it is done, and red once it burns.
+ * being made on them, the trays for it, a sink to wash those up with a rack beside it, and a trash can.
+ * What is made shows by itself how far it is: see frying.ts.
  */
 
 /** How high the worktop is. */
@@ -33,7 +47,6 @@ const ENAMEL = 0xf1ede2
 const CHINA = 0xa9c6d8
 
 /** What each looks like, once it is off or while it is on. */
-const TOAST = { raw: 0xf0dcb0, good: 0xc98a3f, burnt: 0x2a1d17 } as const
 const WHITE = { raw: 0xdfe4d6, good: 0xfdfcf5, burnt: 0x3a2c22 } as const
 const YOLK = { raw: 0xf0b83a, good: 0xf5a81c, burnt: 0x1f1612 } as const
 const CHEESE = 0xf2c230
@@ -100,6 +113,9 @@ export const trayShelf = (area: Area): BufferGeometry[] => [
 
 const TOASTER = { width: 0.44, depth: 0.26, height: 0.24 }
 
+/** How far from its middle the bread and the eggs stand. */
+const BESIDE = 0.51
+
 /** On a cupboard: rounded and shiny, with a slot for each of two slices. */
 export const toaster = (area: Area): BufferGeometry[] => {
   const { x, z } = middleOn(area)
@@ -114,32 +130,43 @@ export const toaster = (area: Area): BufferGeometry[] => {
         ...([COUNTER + height + 0.018, 0.006, IRON, 0] as const),
       ),
     ),
-    // Its lever, and a loaf beside it
+    // Its lever
     block(
       { x: x + width / 2, z: z - 0.03, width: 0.04, depth: 0.06 },
       ...([COUNTER + 0.16, 0.03, IRON, 0.008] as const),
     ),
-    block(
-      { x: area.x + 0.1, z: area.z + 0.2, width: 0.32, depth: 0.2 },
-      ...([COUNTER, 0.16, 0xa9713a, 0.06] as const),
-    ),
+    // What it is made of, on both sides
+    basketShape().translate(x - BESIDE, COUNTER, z),
+    cartonShape().translate(x + BESIDE, COUNTER, z),
   ]
 }
 
-const PAN = { radius: 0.23, up: COUNTER + 0.1 }
+/** How far the pan reaches, and how high it is on the cooker. */
+const PAN = { radius: 0.35, up: COUNTER + 0.085, floor: 0.012 }
 
-/** An iron range, with an oven under a pan. */
+/** The pan, around the middle of its underside, with its handle to the front. */
+export const panShape = (): BufferGeometry => {
+  const { radius } = PAN
+  const side: Corner[] = [
+    [0, 0],
+    [0.84 * radius, 0],
+    [radius, 0.06],
+    [radius - 0.015, 0.06],
+    [0.82 * radius, PAN.floor],
+    [0, PAN.floor],
+  ]
+  return join([
+    spindle({ x: 0, z: 0 }, side, ...([0x545a62, 26] as const)),
+    block(
+      { x: -0.025, z: radius - 0.01, width: 0.05, depth: 0.24 },
+      ...([0.035, 0.03, 0x5a3220, 0.012] as const),
+    ),
+  ])
+}
+
+/** An iron range, with an oven under where the pan stands. */
 export const cooker = (area: Area): BufferGeometry[] => {
   const { x, z, width } = area
-  const pan = middleOn(area)
-  const rim: Corner[] = [
-    [0, 0],
-    [0.8 * PAN.radius, 0],
-    [PAN.radius, 0.06],
-    [PAN.radius - 0.015, 0.06],
-    [0.76 * PAN.radius, 0.012],
-    [0, 0.012],
-  ]
   return [
     glazed(
       block(
@@ -166,31 +193,24 @@ export const cooker = (area: Area): BufferGeometry[] => {
       { x, z: z + 0.02, width, depth: DEEP - 0.02 },
       ...([COUNTER - 0.03, 0.05, IRON, 0.015] as const),
     ),
-    ...[-0.28 * width, 0, 0.28 * width].map((off) =>
-      spindle(
-        { x: pan.x + off, z: pan.z },
-        [
-          [0.17, COUNTER + 0.02],
-          [0.17, PAN.up - 0.02],
-          [0, PAN.up - 0.02],
-        ],
-        ...([0x4a4f55, 16] as const),
-      ),
-    ),
     spindle(
-      pan,
-      rim.map(([out, up]): Corner => [out, PAN.up - 0.015 + up]),
-      ...([0x3b3f45, 22] as const),
-    ),
-    // Its handle, to the front
-    block(
-      { x: pan.x - 0.025, z: pan.z + PAN.radius, width: 0.05, depth: 0.22 },
-      ...([PAN.up + 0.02, 0.03, 0x5a3220, 0.012] as const),
+      middleOn(area),
+      [
+        [0.24, COUNTER + 0.02],
+        [0.24, PAN.up],
+        [0, PAN.up],
+      ],
+      ...([0x4a4f55, 20] as const),
     ),
   ]
 }
 
-const SINK = { width: 0.72, depth: 0.42 }
+const SINK = { width: 0.8, depth: 0.56, rim: 0.05 }
+/** The water in it, and how high that is. */
+const WATER = {
+  ...{ width: SINK.width - 2 * SINK.rim, depth: SINK.depth - 2 * SINK.rim },
+  up: COUNTER + 0.055,
+}
 
 /** A basin let into the worktop, with a tap behind it. */
 export const sink = (area: Area): BufferGeometry[] => {
@@ -205,10 +225,10 @@ export const sink = (area: Area): BufferGeometry[] => {
     glazed(
       block(
         {
-          ...{ x: rim.x + 0.05, z: rim.z + 0.05 },
-          ...{ width: width - 0.1, depth: depth - 0.1 },
+          ...{ x: rim.x + SINK.rim, z: rim.z + SINK.rim },
+          ...{ width: WATER.width, depth: WATER.depth },
         },
-        ...([COUNTER + 0.045, 0.01, 0x8fb8c8, 0] as const),
+        ...([WATER.up - 0.01, 0.01, 0x7fb0c4, 0] as const),
       ),
     ),
     polished(
@@ -232,12 +252,91 @@ export const sink = (area: Area): BufferGeometry[] => {
   ]
 }
 
-/** Two slices, each on a side of its own, lying or standing. */
-const slice = (color: number) =>
-  block(
-    { x: -0.085, z: -0.018, width: 0.17, depth: 0.036 },
-    ...([0, 0.17, color, 0.012] as const),
-  )
+/** Of wood on a cupboard, with a rail for each tray to stand behind. */
+export const rack = (area: Area): BufferGeometry[] => {
+  const { x, z } = middleOn(area)
+  const wood = 0xc79a63
+  const [width, depth] = [0.84, 0.56]
+  const [west, north] = [x - width / 2, z - depth / 2]
+  return [
+    ...cupboard(area),
+    ...[west, x + width / 2 - 0.04].map((from) =>
+      varnished(
+        block(
+          { x: from, z: north, width: 0.04, depth },
+          ...([COUNTER, 0.07, wood, 0.01] as const),
+        ),
+      ),
+    ),
+    ...Array.from({ length: 4 }, (_, i) =>
+      varnished(
+        block(
+          {
+            ...{ x: west, z: north + (i * (depth - 0.03)) / 3 },
+            ...{ width, depth: 0.03 },
+          },
+          ...([COUNTER + 0.06, 0.03, wood, 0.01] as const),
+        ),
+      ),
+    ),
+  ]
+}
+
+/** How big the trash can is, from its middle and up to its rim. */
+const TRASH = { radius: 0.3, height: 0.62 }
+
+/** Of steel, with a pedal at the front, and its lid up for all to see what it is. */
+export const trash = (area: Area): BufferGeometry[] => {
+  const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+  const { radius, height } = TRASH
+  const side: Corner[] = [
+    [0.92 * radius, 0.05],
+    [radius, height - 0.03],
+    [radius + 0.02, height],
+    [radius - 0.03, height],
+    [radius - 0.05, height - 0.1],
+    [0, height - 0.1],
+  ]
+  const lid: Corner[] = [
+    // Its underside is what is seen of it, as it is up.
+    [0, 0],
+    [radius, 0],
+    [radius, 0.03],
+    [0.6 * radius, 0.07],
+    [0, 0.08],
+  ]
+  return [
+    spindle(
+      middle,
+      [
+        [radius, 0],
+        [radius, 0.05],
+        [0, 0.05],
+      ],
+      ...([IRON, 24] as const),
+    ),
+    polished(spindle(middle, side, ...([CHROME, 24] as const))),
+    // The dark inside
+    spindle(
+      middle,
+      [
+        [radius - 0.045, height - 0.09],
+        [0, height - 0.09],
+      ],
+      ...([0x23211f, 24] as const),
+    ),
+    polished(spindle({ x: 0, z: radius }, lid, ...([CHROME, 24] as const)))
+      .rotateX(-1.25)
+      .translate(middle.x, height, middle.z - radius),
+    block(
+      {
+        ...{ x: middle.x - 0.06, z: middle.z + radius - 0.03 },
+        ...{ width: 0.12, depth: 0.1 },
+      },
+      ...([0.03, 0.025, IRON, 0.008] as const),
+    ),
+  ]
+}
 
 const friedEgg = (spot: { x: number; z: number }, up: number, how: How) => [
   spindle(
@@ -251,49 +350,6 @@ const friedEgg = (spot: { x: number; z: number }, up: number, how: How) => [
   ),
   ball(spot, up + 0.018, 0.036, YOLK[how], 0.6),
 ]
-
-/** What is in the toaster or the pan of a piece of the kitchen. */
-const beingMade: Readonly<
-  Record<Course, (area: Area, how: How) => BufferGeometry[]>
-> = {
-  toast: (area, how) => {
-    const { x, z } = middleOn(area)
-    // It pops up as it is done.
-    const up = COUNTER + TOASTER.height - (how === "raw" ? 0.12 : 0.05)
-    return [-0.06, 0.06].map((off) =>
-      slice(TOAST[how]).translate(x, up, z + off),
-    )
-  },
-  eggs: (area, how) => {
-    const { x, z } = middleOn(area)
-    return [
-      ...friedEgg({ x: x - 0.08, z: z - 0.03 }, PAN.up, how),
-      ...friedEgg({ x: x + 0.08, z: z + 0.05 }, PAN.up + 0.002, how),
-    ]
-  },
-}
-
-/** Smoke over what has burnt: a few puffs, one over another. */
-const smoke = (area: Area) => {
-  const { x, z } = middleOn(area)
-  return [0, 1, 2, 3].map((i) =>
-    ball(
-      { x: x + 0.05 * Math.sin(2.1 * i), z: z + 0.03 * Math.cos(3 * i) },
-      ...([COUNTER + 0.45 + 0.15 * i, 0.06 + 0.02 * i, 0x6b6460] as const),
-    ),
-  )
-}
-
-const LAMPS = { raw: 0xffb020, good: 0x4fe06a, burnt: 0xff3b28 } as const
-const lamp = ({ x, z, width }: Area, how: How) =>
-  polished(
-    ball(
-      { x: x + width - 0.14, z: z + DEEP - 0.08 },
-      ...([COUNTER + 0.05, 0.06, LAMPS[how]] as const),
-    ),
-  )
-
-const HOWS: readonly How[] = ["raw", "good", "burnt"]
 
 /*
  * A tray, and what is on it, each around the middle of the underside of the tray.
@@ -351,6 +407,10 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
 
+/** Burnt eggs in the pan, while that isn't on the cooker. */
+export const burntInPan = (): BufferGeometry =>
+  stillEggs(BURNT_EGGS).translate(0, PAN.floor, 0)
+
 /** What is left on a plate that somebody has eaten from: crumbs, and yolk. */
 export const leftOnTray = (): BufferGeometry =>
   join([
@@ -364,10 +424,10 @@ export const leftOnTray = (): BufferGeometry =>
       ...([YOLK.good, 7] as const),
     ),
     ...[
-      [-0.16, 0.05],
-      [-0.12, -0.08],
-      [-0.02, -0.11],
-      [0.05, 0.1],
+      [-0.18, 0.07],
+      [-0.15, 0.1],
+      [-0.2, -0.02],
+      [0.06, -0.06],
     ].map(([x, z]) => ball({ x, z }, PLATE + 0.022, 0.014, 0x8a5a2a)),
   ])
 
@@ -388,56 +448,51 @@ export const crumbsShape = (): BufferGeometry => {
   )
 }
 
-/** Over what is hot: a few pale wisps. */
-export const steamShape = (): BufferGeometry =>
-  join(
-    [-0.14, 0, 0.1].flatMap((x, i) =>
-      [0, 1, 2].map((up) =>
-        ball(
-          { x: x + 0.025 * Math.sin(2 * up + i), z: 0.02 * Math.cos(3 * i) },
-          ...([0.17 + 0.075 * up + 0.02 * i, 0.028 - 0.006 * up] as const),
-          ...([0xf7f3ea, 1.5] as const),
-        ),
-      ),
-    ),
-  )
+/** How each dish in the sink lies on the ones before. */
+const PILED = [
+  { turn: 0.05, right: 0.01, tilt: 0.05 },
+  { turn: -0.09, right: -0.02, tilt: -0.04 },
+  { turn: 0.07, right: 0.015, tilt: 0.05 },
+]
 
-/** What is being made in the kitchen, how far it is, and the trays on their shelf. */
-export const createKitchenView = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
-  map: string,
-) => {
+/** What is being made in the kitchen, the pan, and the trays on their shelf and beside the sink. */
+export const createKitchenView = (stage: Stage, map: string) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
   if (map !== world.kitchen) return undefined
   const own = materialOf(map)
   const { furniture } = world.rooms[map]
   const { group } = roomOf(map)
-  const add = (shapes: readonly BufferGeometry[], name: string) => {
-    const mesh = meshOf(join(shapes), name, own)
+  const add = (shape: BufferGeometry, name: string) => {
+    const mesh = meshOf(shape, name, own)
     mesh.visible = false
     group.add(mesh)
     return mesh
   }
-  const appliances = (Object.keys(MADE_ON) as Course[]).flatMap((course) => {
-    const piece = furniture.find(({ kind }) => kind === MADE_ON[course])
-    if (!piece) return []
-    const area = areaOf(piece, config)
-    return HOWS.map((how) => ({
-      ...{ course, how },
-      mesh: add(
-        [
-          ...beingMade[course](area, how),
-          lamp(area, how),
-          ...(how === "burnt" ? smoke(area) : []),
-        ],
-        `${course}: ${how}`,
-      ),
-    }))
-  })
+  const range = furniture.find(({ kind }) => kind === MADE_ON.eggs)
+  const pan = add(panShape(), "pan on the cooker")
+  if (range) {
+    const { x, z } = middleOn(areaOf(range, config))
+    pan.position.set(x, PAN.up, z)
+  }
+  const grill = furniture.find(({ kind }) => kind === MADE_ON.toast)
+  const frying =
+    range && grill
+      ? createFryingView(stage, map, {
+          toast: {
+            ...middleOn(areaOf(grill, config)),
+            y: COUNTER + TOASTER.height,
+          },
+          eggs: {
+            ...middleOn(areaOf(range, config)),
+            y: PAN.up + PAN.floor,
+          },
+        })
+      : null
   const shelf = furniture.find(({ kind }) => kind === "trays")
   const trays = Array.from({ length: config.breakfast.trays }, (_, i) => {
     if (!shelf) return []
     const { x, z } = middleOn(areaOf(shelf, config))
-    const mesh = add([trayShape()], `tray ${i + 1} on its shelf`)
+    const mesh = add(trayShape(), `tray ${i + 1} on its shelf`)
     mesh.position.set(x, COUNTER + 0.07 * i, z)
     return [mesh]
   }).flat()
@@ -446,16 +501,49 @@ export const createKitchenView = (
     if (!basin) return []
     const { x, z } = middleOn(areaOf(basin, config))
     const name = `tray ${i + 1} in the sink`
-    const mesh = add([trayShape(), leftOnTray()], name)
-    // Each leans in it on one side
-    mesh.position.set(x - 0.1 + 0.1 * i, COUNTER + 0.2, z + 0.02)
-    mesh.rotation.set(0, 0, 1.1)
-    mesh.scale.setScalar(0.7)
+    const mesh = add(join([trayShape(), leftOnTray()]), name)
+    // On top of each other, not quite straight, the lowest of them half under water
+    const { turn, right, tilt } = PILED[i % PILED.length]
+    mesh.position.set(x + right, WATER.up - 0.02 + 0.055 * i, z)
+    mesh.rotation.set(tilt, turn, -tilt)
+    mesh.scale.setScalar(0.72)
     return [mesh]
   }).flat()
-  return (state: GameState) => {
-    for (const { course, how, mesh } of appliances)
-      mesh.visible = cookedOn(state, course, config) === how
+  const foam = foamOn(WATER, config.breakfast.trays)
+  const suds = add(foam.shape, "foam on the water")
+  if (basin) {
+    const { x, z } = middleOn(areaOf(basin, config))
+    suds.position.set(x, WATER.up, z)
+  }
+  const [bread, eggs] = [slicesInBasket(), eggsInCarton()]
+  const food = [
+    { course: "toast", all: bread, x: -BESIDE, name: "slices of bread" },
+    { course: "eggs", all: eggs, x: BESIDE, name: "eggs in their carton" },
+  ] as const
+  const stores = food.map(({ course, all, x: off, name }) => {
+    const mesh = add(all.shape, name)
+    if (grill) {
+      const { x, z } = middleOn(areaOf(grill, config))
+      mesh.position.set(x + off, COUNTER, z)
+    }
+    return { course, all, mesh }
+  })
+  const drainer = furniture.find(({ kind }) => kind === "rack")
+  const onRack = Array.from({ length: config.breakfast.trays }, (_, i) => {
+    if (!drainer) return []
+    const { x, z } = middleOn(areaOf(drainer, config))
+    const mesh = add(
+      join([trayShape(), dropsOn(TRAY, PLATE + 0.02)]),
+      `tray ${i + 1} on the rack`,
+    )
+    // Each on its long side, leaning far back, not to hide the slips on the wall
+    mesh.position.set(x, COUNTER + 0.27, z - 0.11 + 0.11 * i)
+    mesh.rotation.set(0.85, 0, 0)
+    return [mesh]
+  }).flat()
+  const showSlips = createSlipsView(stage, map)
+  const showThings = (state: GameState) => {
+    pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
     const left = traysLeft(state, config)
     trays.forEach((mesh, i) => {
       mesh.visible = i < left
@@ -464,5 +552,26 @@ export const createKitchenView = (
     inSink.forEach((mesh, i) => {
       mesh.visible = i < toWash
     })
+    suds.visible = toWash > 0
+    drawSome(foam, toWash)
+    const { left: rest } = state.kitchen ?? {}
+    for (const { course, all, mesh } of stores) {
+      const count = rest?.[course] ?? all.most
+      mesh.visible = grill !== undefined && count > 0
+      drawSome(all, count)
+    }
+    const washed = state.kitchen?.rack ?? 0
+    onRack.forEach((mesh, i) => {
+      mesh.visible = i < washed
+    })
+  }
+  return {
+    show(frame: Frame, shown: readonly string[], isCalm: boolean) {
+      if (!shown.includes(map)) return
+      showThings(frame.current)
+      showSlips(frame.current)
+      frying?.show(frame, shown, isCalm)
+    },
+    dispose: () => frying?.dispose(),
   }
 }

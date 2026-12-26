@@ -17,6 +17,8 @@ import {
 } from "vitest"
 import type { Frame } from "@/src/render/frame"
 import { createGameView } from "@/src/render/gameView"
+import { createInnScene } from "@/src/render/innScene"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
@@ -55,7 +57,38 @@ describe("the view of a game whose inn grows", () => {
   })
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     document.body.replaceChildren()
+  })
+
+  it("says that it is there while it builds, and as a wing opens", () => {
+    const saysSo = vi.fn()
+    createInnScene(
+      ...([grownInn, CONFIG, {}, undefined, undefined, undefined] as const),
+      saysSo,
+    )
+    const rooms = Object.keys(grownInn.rooms).length
+    expect(saysSo.mock.calls.length).toBeGreaterThan(rooms)
+
+    const before = at(innWithWing(DAY_OPENED - 2, null), innWorld.desk)
+    let frame: Frame = still(before)
+    const done: string[] = []
+    vi.spyOn(FakeRenderer.prototype, "render").mockImplementation((scene) => {
+      if (scene instanceof Scene) done.push("draw")
+    })
+    createGameView({
+      ...{ world: innWorld, playerId: "ann", container: document.body },
+      getFrame: () => frame,
+      stillHere: () => done.at(-1) !== "here" && done.push("here"),
+    })
+    expect(done.splice(0)).toEqual(
+      Array.from({ length: 3 }, () => ["here", "draw"]).flat(),
+    )
+    // A wing that nothing is ready for is built at once.
+    const current = at(grownState, innWorld.desk)
+    frame = { previous: before, current, alpha: 0 }
+    frames.splice(0, 1)[0](0)
+    expect(done).toEqual(["here", "draw"])
   })
 
   it("goes on in the inn with its new wing", () => {

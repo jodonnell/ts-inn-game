@@ -205,6 +205,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ),
         sink: maybe(whole(1, config.breakfast.trays)),
         work: maybe(whole(1, config.breakfast.washing.workSteps - 1)),
+        rack: maybe(whole(1, config.breakfast.trays)),
         gone: maybe(isFood),
         left: maybe(isFood),
       }),

@@ -64,10 +64,12 @@ import { createSkunkView } from "./skunkView"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSmokeView } from "./smoke"
+import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
+import { restUnseen } from "./unseen"
 
 export type { DoorCards, RoomNames }
 
@@ -125,9 +127,11 @@ export const createInnScene = (
   },
   conditionIn = conditionOf,
   isBellRung: IsRung = () => false,
+  /** Called over and over, as it takes long: see `createGameView`. */
+  stillHere = () => {},
 ): InnScene => {
   const scene = new Scene()
-  const surfaces = createSurfaces()
+  const surfaces = createSurfaces(stillHere)
   const { material } = surfaces
 
   /**
@@ -193,10 +197,12 @@ export const createInnScene = (
     config,
   )
   inn.add(crowd.group, crowd.spares)
+  stillHere()
   const children = createChildrenView(stage, personMaterial, config)
   inn.add(children.group)
   const toddler = createToddler(stage, config, personMaterial)
   inn.add(toddler.group)
+  stillHere()
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
@@ -217,6 +223,7 @@ export const createInnScene = (
     ...[dogs.group, skunk.group, spareBed.mesh, mats.group],
     ...[weddingRing.group, veil.group, ring.mesh, smoke.group],
   )
+  stillHere()
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
   const showAlarmClocks = createAlarmClockViews(stage)
@@ -225,6 +232,9 @@ export const createInnScene = (
     ofRooms: () => ofRooms(({ loose }) => loose),
     piecesOn: cart.piecesOn,
   })
+  const steam = createSteamView(config, looseThings.trayOn)
+  inn.add(steam.group)
+  stillHere()
 
   const mud = createMudView(stage)
   const glints = createGlintLook()
@@ -263,11 +273,13 @@ export const createInnScene = (
     isRackSeen: (map, room) => units.get(map)!.views.isRackSeen(room),
   }
   const growth = createGrowth({
-    ...{ stage, units, whole, buildRoom, shared },
+    ...{ stage, units, whole, buildRoom, shared, stillHere },
     setWorld(next) {
       now = next
     },
   })
+  // Most is out of view, as are most rooms: see growing.ts.
+  inn.children.forEach(restUnseen)
   growth.growTo(world)
   scene.add(growth.takingIn)
 
@@ -388,7 +400,7 @@ export const createInnScene = (
       // After the crowd, as it knows who has lain down
       glints.begin()
       const moment = {
-        ...{ frame, drawn, shown, own: map, seconds },
+        ...{ frame, playerId, drawn, shown, own: map, seconds },
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
@@ -407,6 +419,7 @@ export const createInnScene = (
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
+      steam.show(frame, reducedMotion)
       showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
@@ -460,7 +473,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
-        ...[smoke, glints, mats, weddingRing, veil, ring],
+        ...[smoke, glints, mats, weddingRing, veil, ring, steam],
       ]
       for (const each of all) {
         each.dispose()
