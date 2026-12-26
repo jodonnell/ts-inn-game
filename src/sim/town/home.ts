@@ -18,7 +18,7 @@ import type { Housemate, Town } from "./state"
  */
 
 /** Look of the baker: see townLodgers.ts in src/render. */
-export const BAKER_LOOK = 29
+export const BAKER_LOOK = 28
 
 /* ---- Who is hurt, and who can't sleep ---- */
 

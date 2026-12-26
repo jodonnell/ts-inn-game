@@ -9,6 +9,9 @@ import {
 import type { PlayerInput } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
+import { arenasOf } from "@/src/sim/town/arenas"
+import { TOWN } from "@/src/sim/town/theMap"
+import type { Night } from "@/src/sim/town/state"
 import { arenaOf } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
@@ -27,6 +30,8 @@ import {
 import type { SpacePoint } from "../space"
 import { createSurfaces } from "../surfaces"
 import { createArenaScene } from "./arenaScene"
+import { createLeftThings } from "./leftThings"
+import { createStreetScene } from "./streetScene"
 import {
   aimYardCamera,
   createYardCamera,
@@ -41,6 +46,7 @@ import { createFlying, createMarks, GUN } from "./flying"
 import { createPlaces } from "./places"
 
 const UNITS = 3200
+const NOWHERE = { x: 0, y: 0, z: 0 }
 const NIGHT = 0x141a2e
 /** So many tiles across a window that is as high as it is wide. */
 const TILES = 15
@@ -60,6 +66,10 @@ const MUZZLE = { bright: 15, fades: 0.06 }
 /** A picture of the fight that was drawn, for what is over it. */
 export type YardPicture = Readonly<{
   yard: Yard
+  /** What else there is of a night in the town. */
+  night?: Night
+  /** Of the window. */
+  size: Readonly<{ width: number; height: number }>
   /** The moment that is drawn, in steps. */
   now: number
   /** Where somebody or something is in the window. */
@@ -133,12 +143,19 @@ export const createYardView = ({
   const surfaces = createSurfaces(stillHere)
   const scene = new Scene()
   scene.background = new Color(NIGHT)
-  const ground = createArenaScene(arena, surfaces.material)
+  const isStreet = first.arena === "street"
+  const ground = isStreet
+    ? createStreetScene(TOWN, surfaces.material)
+    : createArenaScene(arena, surfaces.material)
   stillHere()
-  const cast = createCast(surfaces, players)
+  const cast = createCast(surfaces, players, isStreet)
+  const left = isStreet ? createLeftThings(surfaces.material) : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
-  const flying = createFlying(arena, effects.drip)
+  const flying = createFlying(
+    isStreet ? arenasOf(TOWN).flights : arena,
+    effects.drip,
+  )
   const marks = createMarks(players, playerId)
   const muzzles = new Map(
     players.map((id) => [id, new PointLight(0xffb766, 0, 7, 1.7)]),
@@ -146,6 +163,7 @@ export const createYardView = ({
   scene.add(
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
+    ...(left ? [left.group] : []),
   )
   const camera = createYardCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -352,6 +370,17 @@ export const createYardView = ({
       if (foe.does === "runs" && Math.random() < seconds * 18)
         effects.dust(spot.x, spot.z)
     }
+    const night = current.town?.night
+    const baker = night?.baker
+    if (baker) {
+      const old = previous.town?.night?.baker ?? baker
+      shown.set("baker", inTiles(places("baker", old, baker, ahead, passed)))
+    }
+    cast.showFreed(
+      baker,
+      ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
+    )
+    left?.show(night, (id) => shown.get(id), now)
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
     flying.showShots(yard, current.step, now)
@@ -369,7 +398,8 @@ export const createYardView = ({
     })
     drawScene()
     onDraw?.({
-      ...{ yard, now, pixelsPerTile: view.pixelsPerTile },
+      ...{ yard, night, now, pixelsPerTile: view.pixelsPerTile },
+      size: { width: size.width, height: size.height },
       toScreen: (point) => yardToScreen(view, point),
       placeOf: (id) => shown.get(id),
     })
@@ -385,6 +415,7 @@ export const createYardView = ({
       cast.showEverything()
       flying.showEverything()
       effects.showEverything()
+      left?.showEverything()
       aimYardCamera(camera, {
         ...{ width: 1, height: 1, pixelsPerTile: 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
@@ -421,6 +452,7 @@ export const createYardView = ({
       finish?.dispose()
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
+      left?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()

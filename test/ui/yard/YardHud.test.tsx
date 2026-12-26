@@ -15,7 +15,7 @@ const onOpen = vi.fn()
 beforeEach(() => vi.clearAllMocks())
 
 const pictureOf = (yard: Yard, now = 1): YardPicture => ({
-  ...{ yard, now, pixelsPerTile: 50 },
+  ...{ yard, now, pixelsPerTile: 50, size: { width: 800, height: 600 } },
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),
   placeOf: () => ({ x: 1, y: 0, z: 1 }),
 })
