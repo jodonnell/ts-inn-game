@@ -99,8 +99,8 @@ export type Player = Readonly<{
   /** What they have bought, in that order: see shop.ts. It is missing until they have. */
   owns?: readonly ItemId[]
   /**
-   * They have gone to bed, at the end of this day, counted as `dayOf` does: see
-   * bedtime.ts. It is missing while they are up.
+   * They have gone to bed, at the end of this day, counted as `dayOf` does, or sleep on the
+   * floor where they are: see bedtime.ts. It is missing while they are up.
    */
   inBed?: number
   /** They have asked to skip the opening scene. It is missing once it is over. */
@@ -1565,6 +1565,11 @@ export type GameState = Readonly<{
    * first midnight. It is missing but on such a night on which nobody was in bed in time.
    */
   bedWaits?: number
+  /**
+   * When somebody last had to be seen to in the night, in minutes since the game's first
+   * midnight. It is missing unless that was not long ago: see bedtime.ts.
+   */
+  roused?: number
   /**
    * Until when one of the guests is to be a thief as soon as one can be, in minutes since
    * the game's first midnight. It is missing but on such a day: see thief.ts.

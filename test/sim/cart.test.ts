@@ -210,7 +210,12 @@ describe("somebody who pushes the cart", () => {
   })
 
   it("leaves it beside the bed they go to", () => {
-    const bed = freeBedIn(world, stateWith(pushedBy(), {}, PILE), OWN_ROOM)!
+    const bed = freeBedIn(
+      world,
+      stateWith(pushedBy(), {}, PILE),
+      OWN_ROOM,
+      CONFIG,
+    )!
     const place = {
       x: bed.x + bed.width / 2,
       y: bed.y + bed.height + CONFIG.playerHalfSize + 1,

@@ -1328,6 +1328,7 @@ export const es: Language = {
     strangerCameIn:
       "Un desconocido entró en su habitación, y nadie se disculpó.",
     foundInBed: "Había en su cama alguien a quien no conocía.",
+    foundAsleep: "Se encontró a alguien del hotel durmiendo en el suelo.",
     mouse: "Había un ratón en su habitación.",
     mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
     toddlerBack: "Le devolvieron al peque fugado para dormir.",

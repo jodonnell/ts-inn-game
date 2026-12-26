@@ -272,7 +272,7 @@ export const tapMarkOf = (
       return { kind: "hideout", id: tap.at, area: areaOf(place) }
     }
     case "goToBed": {
-      const bed = freeBedIn(world, state, room)!
+      const bed = freeBedIn(world, state, room, config)!
       return { kind: "bed", id: bed.kind, area: areaOf(bed) }
     }
     case "catchRing": {

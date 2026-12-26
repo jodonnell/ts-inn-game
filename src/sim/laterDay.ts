@@ -1,3 +1,4 @@
+import { getUp } from "./bedtime"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf, todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
@@ -135,6 +136,9 @@ export const laterDay = (
   const state = ways?.[name]?.(played) ?? played
   if (!inBed) return state
   const today = todayOf(state, config)
-  const players = state.players.map((each) => ({ ...each, inBed: today }))
+  const players = state.players.map((each) => ({
+    ...getUp(each),
+    inBed: today,
+  }))
   return { ...state, players }
 }

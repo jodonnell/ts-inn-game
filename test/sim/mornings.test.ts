@@ -12,7 +12,7 @@ import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
 import { calmInn as world } from "../calmInn"
-import { QUIET_DAYS, NO_TROUBLE, stayingFriday } from "./saturday"
+import { QUIET_DAYS, NO_TROUBLE, stayingFriday, UP_ALL_NIGHT } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { PRESS } from "./states"
 import { allDone } from "./allDone"
@@ -367,7 +367,7 @@ describe("someone woken by noise", () => {
       tired: { ...asleepSince(NIGHT).tired, level },
     })
     const start = {
-      ...asleep,
+      ...{ ...asleep, ...UP_ALL_NIGHT },
       players: [
         { id: "ann", place: OUTSIDE },
         { id: "bob", place: world.desk },

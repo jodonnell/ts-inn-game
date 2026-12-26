@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY, minutesIntoDay, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import { isEndingOver } from "./ending"
 import type { Inputs, PlayerInput } from "./input"
+import { isOnFloor } from "./onTheFloor"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
 import { strayOf } from "./sleepwalking"
@@ -12,7 +13,8 @@ import { roomAt, type Furniture, type Place, type World } from "./world"
 /*
  * Players go to bed in the manager's room, once it is evening. When everybody who
  * is there has, the night goes by many steps at a time, by the same rules as ever:
- * guests come home, sleep and get up as they would have. Then it is morning.
+ * guests come home, sleep and get up as they would have. Then it is morning. Whoever
+ * isn't in bed by midnight falls asleep where they are, and that is as good.
  */
 
 /** What a tap at a bed that is free does in the evening. */
@@ -29,8 +31,11 @@ export const freeBedIn = (
     brokenBed,
   }: Pick<GameState, "players"> & Partial<Pick<GameState, "brokenBed">>,
   room: string,
+  config: Config,
 ): Furniture | undefined => {
-  const taken = players.filter(({ inBed }) => inBed !== undefined).length
+  const taken = players.filter(
+    (player) => player.inBed !== undefined && !isOnFloor(world, player, config),
+  ).length
   // With a guest in the first, they squeeze into the second.
   const next = brokenBed?.takes ? "daybed" : BEDS[taken]
   return world.rooms[room].furniture.find(({ kind }) => kind === next)
@@ -62,7 +67,7 @@ export const bedtimeTapOf = (
   place: Place,
   config: Config,
 ): BedtimeTap | null => {
-  const bed = freeBedIn(world, state, roomAt(world, place))
+  const bed = freeBedIn(world, state, roomAt(world, place), config)
   return bed && isInReach(place, bed, config) && isBedtime(state, config)
     ? { kind: "goToBed" }
     : null
@@ -93,6 +98,40 @@ export const getUp = (before: Player): Player => {
 }
 
 type Sleeping = Pick<GameState, "players" | "guests">
+type Trouble = Pick<GameState, "guests" | "brokenBed" | "roused">
+
+/** Whether somebody has to be seen to who is about in their sleep, or whose bed is broken. */
+const isSomebodyInNeed = ({ guests, brokenBed }: Trouble): boolean =>
+  strayOf({ guests }) !== undefined || (brokenBed !== null && !brokenBed.takes)
+
+/**
+ * Whether it is so late that nobody can be up: who is falls asleep on the floor where they
+ * are. But somebody may have to be seen to, or had to a little while ago.
+ */
+export const isPastMidnight = (
+  state: Evening & Trouble,
+  config: Config,
+): boolean => {
+  const { at, rousedFor } = config.bedtime.falls
+  const now = timeOf(state, config)
+  const { roused = -Infinity } = state
+  return (
+    minutesIntoDay(now, config) >= at &&
+    isBedtime(state, config) &&
+    now >= roused + rousedFor &&
+    !isSomebodyInNeed(state)
+  )
+}
+
+/** The state after a step, with when somebody last had to be seen to in the night. */
+export const stepRoused = (state: GameState, config: Config): GameState => {
+  const { roused, ...others } = state
+  const now = Math.floor(timeOf(state, config))
+  if (isSomebodyInNeed(state) && isBedtime(state, config))
+    return roused === now ? state : { ...state, roused: now }
+  if (roused === undefined) return state
+  return now < roused + config.bedtime.falls.rousedFor ? state : others
+}
 
 /**
  * Whether everybody who is there is in bed and has closed all pages, and somebody is.
@@ -110,12 +149,20 @@ export const isNight = ({ players, guests }: Sleeping): boolean => {
   )
 }
 
-/** A step of someone in bed: until it is night, they can get up again. */
+/** Whether who is in bed can get up again: until it is night, or past midnight. */
+export const canGetUp = (
+  state: Sleeping & Evening & Trouble,
+  config: Config,
+): boolean => !isNight(state) && !isPastMidnight(state, config)
+
+/** A step of someone in bed. */
 export const stepInBed = (
-  state: Sleeping,
+  state: Sleeping & Evening & Trouble,
   player: Player,
   { interactPressed }: PlayerInput,
-): Player => (interactPressed && !isNight(state) ? getUp(player) : player)
+  config: Config,
+): Player =>
+  interactPressed && canGetUp(state, config) ? getUp(player) : player
 
 /**
  * The state after a step, with whoever is in bed up again if it is morning, also if

@@ -1,7 +1,7 @@
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { Place, World } from "@/src/sim/world"
-import { at, DAY, HOUR, NOBODY_COMES } from "./saturday"
+import { at, DAY, HOUR, NOBODY_COMES, UP_ALL_NIGHT } from "./saturday"
 import { asleepSince, onlyResting, outOfBed } from "./tired"
 
 /*
@@ -44,7 +44,7 @@ export const partyNight = (
   const mice = Object.fromEntries(
     Object.keys(game.mice).map((room) => [room, "gone" as const]),
   )
-  const quiet = { mice, mud: [], ...NOBODY_COMES }
+  const quiet = { mice, mud: [], ...NOBODY_COMES, ...UP_ALL_NIGHT }
   return at({ ...game, guests, ...quiet }, now)
 }
 

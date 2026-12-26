@@ -9,7 +9,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR } from "./saturday"
+import { at, DAY, HOUR, UP_ALL_NIGHT } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
@@ -346,7 +346,15 @@ describe("what is said", () => {
 
   it("fits who is up after midnight, and wishes nobody who leaves a good sleep", () => {
     const said = (change: Partial<Guest>) =>
-      new Set(wordsSaid(gameWith({ ann: HERE }, change, DAY + HOUR), 6))
+      new Set(
+        wordsSaid(
+          {
+            ...gameWith({ ann: HERE }, change, DAY + HOUR),
+            ...UP_ALL_NIGHT,
+          },
+          6,
+        ),
+      )
     expect(said({})).toEqual(new Set([...NIGHT, "enjoyYourStay"]))
     for (const plan of ["bringKey", "leave"] as const)
       expect(said({ plan })).toEqual(new Set(["goodEvening", "safeTravels"]))
@@ -358,7 +366,10 @@ describe("what is said", () => {
     ["evening", eveningFrom, AFTERNOON, EVENING],
     ["night", DAY, EVENING, NIGHT],
   ])("changes to the %s right on time", (_, minutes, before, after) => {
-    const start = gameWith({ ann: HERE }, {}, minutes)
+    const start = {
+      ...gameWith({ ann: HERE }, {}, minutes),
+      ...UP_ALL_NIGHT,
+    }
     /** All they could say at a time so many steps later. */
     const wordsAt = (later: number) =>
       new Set(

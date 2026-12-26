@@ -1289,6 +1289,7 @@ export const en: Language = {
     wrongRoom: "You sent them to somebody else's room.",
     strangerCameIn: "You sent a stranger to their room, and nobody said sorry.",
     foundInBed: "Somebody they had never met was in their bed.",
+    foundAsleep: "They found the manager asleep on the floor.",
     mouse: "There was a mouse in their room.",
     mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
     toddlerBack: "Their runaway toddler was brought back to bed.",

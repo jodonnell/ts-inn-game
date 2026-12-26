@@ -1,6 +1,6 @@
 import { bedOf, isInBed, isRising, isUpset, wayToBed } from "./beds"
 import { getUp } from "./bedtime"
-import { MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
+import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { turnMeters } from "./meters"
@@ -13,7 +13,7 @@ import { isTalkedTo } from "./standing"
 import { middleOf, roomAt, type Place, type World } from "./world"
 
 /*
- * On some later days a guest's bed breaks at midnight. They sit in what is left of it and
+ * On some later days a guest's bed breaks right before midnight. They sit in what is left of it and
  * shout, until players have brought the spare bed from the supply closet: see spareBed.ts.
  * If that takes too long they take the manager's bed, and go home from there in the morning.
  */
@@ -160,8 +160,8 @@ const takeManagersBed = (
 const isMorning = (state: Around, config: Config) => {
   const { step, brokenBed, playFrom } = state
   const began = timeOf({ step: brokenBed.since, playFrom }, config)
-  const midnight = Math.floor(began / MINUTES_PER_DAY) * MINUTES_PER_DAY
-  return timeOf({ step, playFrom }, config) >= midnight + config.bedtime.wakeAt
+  const next = (dayOf(began, config) + 1) * MINUTES_PER_DAY
+  return timeOf({ step, playFrom }, config) >= next + config.bedtime.wakeAt
 }
 
 /** A step of who has the manager's bed: there, in it, and home again. */

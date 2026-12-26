@@ -9,7 +9,7 @@ import type { GameState, Player } from "@/src/sim/state"
 import { cupsIn, isMade, MACHINE, withCups } from "./coffeeTime"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
-import { DAY, HOUR, minutesOf } from "./saturday"
+import { DAY, HOUR, minutesOf, UP_ALL_NIGHT } from "./saturday"
 import { PRESS } from "./states"
 
 /*
@@ -87,7 +87,10 @@ it("is the only thing for the inn that changes how many it holds", () => {
 })
 
 it("is the inn's for good, and is empty each morning too", () => {
-  let state = step(evening(holds), BUY)
+  let state: GameState = {
+    ...step(evening(holds), BUY),
+    ...UP_ALL_NIGHT,
+  }
   const { innOwns } = state
   while (minutesOf(state) < (EVENING + 1) * DAY + CONFIG.newDay + 1)
     state = step(state)
