@@ -19,6 +19,7 @@ import { longestAnswer, QUARREL_LINES } from "../feud"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
+import { staffIn } from "../staff"
 import { isInSuite } from "../intruding"
 import { isKitchenOpen } from "../kitchen"
 import { keepsakeOf } from "../keepsakes"
@@ -175,8 +176,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.inspections.every(({ day, at }) => day <= today && at <= step) &&
     (state.inspector?.says?.since ?? 0) <= step + config.replySteps &&
     // Sally answers a little after a player has begun to speak, or Lyle, and he her.
-    [state.maid.here?.says, state.handyman?.here?.says].every(
-      (says) =>
+    staffIn(state).every(
+      ({ says }) =>
         !says ||
         says.since <=
           step +
@@ -756,6 +757,9 @@ const areHandsRight: Rule = (_, state, config) => {
   const people: readonly Carrier[] = [
     ...players,
     ...(maid.here ? [{ id: SALLY }] : []),
+    ...Object.entries(state.cleaners ?? {}).flatMap(([id, { here }]) =>
+      here ? [{ id }] : [],
+    ),
   ]
   const takers = byGuests.flatMap((at) =>
     at.kind === "carried" ? [at.by] : [],
@@ -830,11 +834,10 @@ const isWrongHookRight: Rule = (_, { wrongHook, keys }) => {
 }
 
 const areClosedRoomsRight: Rule = (world, state, config) => {
-  const { players, guests, maid, handyman, inspector } = state
+  const { players, guests, inspector, cleaners = {} } = state
   const everybody = [
     ...[...players, ...guests],
-    ...(maid.here ? [maid.here] : []),
-    ...(handyman?.here ? [handyman.here] : []),
+    ...staffIn(state),
     ...(inspector ? [inspector] : []),
     ...(state.valuer?.here ? [state.valuer.here] : []),
   ]
@@ -848,7 +851,9 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
       ) &&
       !isTaken(state.guests, room) &&
       !isReserved(world, state, room, config) &&
-      state.maid.here?.room !== room &&
+      ![state.maid, ...Object.values(cleaners)].some(
+        ({ here }) => here?.room === room,
+      ) &&
       !state.doors[doorOf(world, room)?.id ?? ""],
   )
 }
@@ -873,10 +878,10 @@ const areTraysRight: Rule = (_, state, config) => {
  * since later than now.
  */
 const isKitchenRight: Rule = (world, state, config) => {
-  const { step, players, guests, maid, handyman, kitchen, doors } = state
+  const { step, players, guests, kitchen, doors } = state
   const { valuer, inspector } = state
   const everybody = [
-    ...[...players, ...guests, maid.here, handyman?.here],
+    ...[...players, ...guests, ...staffIn(state)],
     ...[valuer?.here, inspector],
   ]
   const today = dayOf(timeOf(state, config), config)
@@ -898,16 +903,27 @@ const isKitchenRight: Rule = (world, state, config) => {
   )
 }
 
+/** A wing is open from the day on for which it is bought, and none takes longer to build. */
+const areWingsRight: Rule = (_, state, config) => {
+  const today = dayOf(timeOf(state, config), config)
+  return Object.values(state.wings ?? {}).every(
+    ({ opensOn, isOpen = false }) =>
+      isOpen === opensOn <= today &&
+      opensOn <= today + 1 + config.wing.buildDays,
+  )
+}
+
 /**
- * What is repaired has been closed by the storm, and is closed until the day on which it
+ * What is repaired has been closed by the storm or came with a wing, and is closed until the day on which it
  * is open again: the next one at the latest.
  */
-const areRepairsRight: Rule = (_, state, config) => {
+const areRepairsRight: Rule = ({ wings = {} }, state, config) => {
   const { reopensOn, closedRooms, stormHit } = state
+  const ofWings = Object.values(wings).flatMap(({ boardedUp }) => boardedUp)
   const today = dayOf(timeOf(state, config), config)
   return Object.entries(reopensOn).every(
     ([room, day]) =>
-      Object.hasOwn(stormHit, room) &&
+      (Object.hasOwn(stormHit, room) || ofWings.includes(room)) &&
       day <= today + 1 &&
       closedRooms.includes(room) === day > today,
   )
@@ -925,7 +941,10 @@ const areExtrasRight: Rule = (_, state, config) => {
   const { lasts, looksAgain } = config.maid.extras.coffeeBreaks
   const coffee = maid.here?.coffee
   return (
-    [...Object.values(extras), handyman?.hired ?? []].every((days) =>
+    [
+      ...[...Object.values(extras), handyman?.hired ?? []],
+      ...Object.values(state.cleaners ?? {}).map(({ hired }) => hired),
+    ].every((days) =>
       days.every(
         (day, i) =>
           day > (days[i - 1] ?? config.maid.firstDay) && day <= today + 1,
@@ -1015,7 +1034,13 @@ const RULES: readonly Rule[] = [
     areNumbersRight,
   ],
   ...[areTakingsRight, areKeysRight, isWrongHookRight, areClosedRoomsRight],
-  ...[areRepairsRight, areExtrasRight, isCoffeeRight, areDoorsAjar],
+  ...[
+    areWingsRight,
+    areRepairsRight,
+    areExtrasRight,
+    isCoffeeRight,
+    areDoorsAjar,
+  ],
   ...[isCatRight, isKitchenRight, areOrdersRight, areTraysRight],
   ...[isValuerRight, isDogRight, isWeddingRight],
   ...[isRingRight, areLeaksRight, isSeanceRight, areStoriesRight],

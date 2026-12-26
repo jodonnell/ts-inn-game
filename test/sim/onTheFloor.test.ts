@@ -6,7 +6,8 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import { askedOf } from "@/src/sim/report"
 import { innWorld as inn } from "@/src/sim/rooms"
-import type { GameState, Player } from "@/src/sim/state"
+import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { speakUp } from "@/src/sim/talking"
 import { reasonsOf, starsOf } from "@/src/sim/stays"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
@@ -66,6 +67,17 @@ describe("midnight for who is still up", () => {
     expect(ann).toMatchObject({ place: HALLWAY, inBed: 0 })
     expect(ann.reads).toBeGreaterThan(0)
     expect(isOnFloor(inn, ann, CONFIG)).toBe(true)
+  })
+
+  it("has nobody at the desk speak to who sleeps there", () => {
+    const game = createGame(inn, { seed: 1, players: ["ann"] })
+    const waits = game.guests.find(({ plan }) => plan === "wait")!
+    const [ann] = game.players
+    const beside = { ...ann, place: waits.place }
+    const talkOf = (player: Player) =>
+      speakUp(inn, { ...game, players: [player] }, 1, CONFIG).players[0].talk
+    expect(talkOf(beside)?.guest).toBe(waits.id)
+    expect(talkOf({ ...beside, inBed: 0 })).toBeUndefined()
   })
 
   it("leaves them lying there for a moment before the report is there", () => {

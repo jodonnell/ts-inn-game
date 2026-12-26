@@ -28,8 +28,8 @@ import {
   timeOf,
   type Clock,
 } from "@/src/sim/clock"
-import { hirePayOn } from "@/src/sim/hiring"
-import type { Config } from "@/src/sim/config"
+import { cleanerPayOn, cleanersIn, hirePayOn } from "@/src/sim/hiring"
+import type { CleanerId, Config } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { forecastFor, type Forecast } from "@/src/sim/weather"
 import { valuedOn } from "@/src/sim/valued"
@@ -112,6 +112,8 @@ export type MortgageHud = Readonly<{
   wages: number
   /** And for the handyman, if he was hired for it. */
   lyle: number
+  /** And for each who cleans a wing, of those who were. */
+  cleaners: readonly Readonly<{ id: CleanerId; pay: number }>[]
   /** What the health inspector has fined the inn on that day. */
   fine: number
   before: number
@@ -139,11 +141,15 @@ export const mortgageFor = (
   const { before, due, pays, left } = eveningBill(state, day, config)
   const staff = wagesOf(state, day, config).today
   const lyle = Math.min(staff, hirePayOn(state, day, config))
+  const cleaners = cleanersIn(config)
+    .map((id) => ({ id, pay: cleanerPayOn(state, id, day, config) }))
+    .filter(({ pay }) => pay > 0)
+  const theirs = cleaners.reduce((sum, { pay }) => sum + pay, 0)
   const { today } = mortgageOf(state, day, config)
   const valued = Math.min(valuedOn(state, day, config), today)
   return {
     ...{ mortgage: today - valued, valued },
-    ...{ wages: staff - lyle, lyle },
+    ...{ wages: Math.max(0, staff - lyle - theirs), lyle, cleaners },
     fine: fineOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{
@@ -156,8 +162,12 @@ export const mortgageFor = (
   }
 }
 
+/** How many rooms a wing has, how many of those are boarded up, and for how long it is built. */
+type AboutWing = Readonly<Record<"rooms" | "boarded" | "days", number>>
+type Shown<W> = W extends Readonly<{ kind: "wing" }> ? W & AboutWing : W
+
 /** Something in the shop, with the number of the room if it is a repair. */
-export type ItemHud = Ware &
+export type ItemHud = Shown<Ware> &
   Readonly<{
     /** How much more money it takes to buy it. */
     missing: number
@@ -193,6 +203,13 @@ export const shopFor = (
     const about = {
       missing: isBought(ware) ? 0 : Math.max(0, priceOf(ware) - money),
       canBuy: canClose && buyable.some(({ id }) => id === ware.id),
+    }
+    if (ware.kind === "wing") {
+      const { guestRooms, boardedUp } = world.wings![ware.wing]
+      return {
+        ...{ ...ware, ...about, days: config.wing.buildDays },
+        ...{ rooms: guestRooms.length, boarded: boardedUp.length },
+      }
     }
     return ware.kind === "repair"
       ? { ...ware, ...about, room: numberOf(world, ware.room) }

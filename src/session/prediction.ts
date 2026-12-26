@@ -6,6 +6,7 @@ import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
+import { worldOf } from "@/src/sim/wings"
 import { goesOn, MOST_KEPT } from "./inputQueue"
 
 /** Further than this from where they should be, they go there at once. */
@@ -39,11 +40,13 @@ export type Prediction = Readonly<{
  * them on the way. Only the player's place is taken from that.
  */
 export const createPrediction = (
-  world: World,
+  inn: World,
   first: Answer,
   playerId: string,
 ): Prediction => {
   let answer = first
+  /** The inn as the last answer has it: see wings.ts. */
+  let world = worldOf(inn, first.state)
   /** The last input that the answer has used. */
   let last: PlayerInput = NO_INPUT
   let unused: readonly Sent[] = []
@@ -164,6 +167,7 @@ export const createPrediction = (
     receive(next) {
       const { input: number } = next.used
       answer = next
+      world = worldOf(inn, next.state)
       last = unused.find((sent) => sent.number === number)?.input ?? last
       unused = unused.filter((sent) => sent.number > number)
       for (const each of doors.keys()) if (each <= number) doors.delete(each)

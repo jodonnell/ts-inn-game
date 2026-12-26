@@ -2,7 +2,7 @@ import { dayPaid } from "./ceremony"
 import { minutesIntoDay, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { wageOn, wagesUntil } from "./extras"
-import { hirePayOn, hirePayUntil } from "./hiring"
+import { staffPayOn, staffPayUntil } from "./hiring"
 import { inputOf, type Inputs } from "./input"
 import type { GameState, Payment } from "./state"
 import { reliefOf } from "./stories/relief"
@@ -152,6 +152,7 @@ type Money = Pick<
       | "spent"
       | "extras"
       | "handyman"
+      | "cleaners"
     )
   | ("valued" | "inspections" | "stories")
 >
@@ -175,8 +176,8 @@ const billOf = (
 /** What the staff is owed on the evening of a day, counted as `dayOf` does. */
 export const wagesOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    wageOn(state, day, config) + hirePayOn(state, day, config),
-    wagesUntil(state, day, config) + hirePayUntil(state, day, config),
+    wageOn(state, day, config) + staffPayOn(state, day, config),
+    wagesUntil(state, day, config) + staffPayUntil(state, day, config),
     ...([state.spent.wages, moneyOf(state)] as const),
   )
 

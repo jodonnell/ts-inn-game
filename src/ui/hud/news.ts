@@ -196,6 +196,15 @@ export const repairedFor = (
 export const isKitchenNew = (state: GameState, config: Config): boolean =>
   state.kitchen !== null && isMorningOf(state.kitchen.opensOn, state, config)
 
+/** Whether a wing is open since that morning. */
+export const isWingNew = (
+  { wings = {}, ...state }: GameState,
+  config: Config,
+): boolean =>
+  Object.values(wings).some(({ opensOn }) =>
+    isMorningOf(opensOn, state, config),
+  )
+
 /** That the handyman is late or doesn't come, for as long after he has let everybody know. */
 export const lyleNewsFor = (
   state: GameState,

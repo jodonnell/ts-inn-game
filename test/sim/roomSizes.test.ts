@@ -126,8 +126,9 @@ describe("a standard room that is small", () => {
     expect(STANDARD).toEqual(
       Object.keys(CONFIG.roomPrices).filter(
         (room) =>
+          Object.hasOwn(largeInn.guestRooms, room) &&
           CONFIG.roomPrices[room] <
-          Math.max(...Object.values(CONFIG.roomPrices)),
+            Math.max(...Object.values(CONFIG.roomPrices)),
       ),
     )
     for (const name of STANDARD) {

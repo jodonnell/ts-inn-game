@@ -3,6 +3,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { askedOf } from "@/src/sim/report"
 import { tick } from "@/src/sim/tick"
+import { worldOf } from "@/src/sim/wings"
 import type { Point } from "@/src/sim/world"
 import type { InputSource } from "./controls"
 import { createLoop, type LoopTime } from "./loop"
@@ -97,7 +98,9 @@ export const createLocalGame = ({
         Object.entries(players).map(([id, source]) => [
           id,
           {
-            ...source.takeInput(askedOf(innWorld, current, id)),
+            ...source.takeInput(
+              askedOf(worldOf(innWorld, current), current, id),
+            ),
             ...(skipsScene && { interactPressed: true }),
           },
         ]),

@@ -1,20 +1,55 @@
-import type { Config, ExtraId } from "./config"
+import type { CleanerId, Config, ExtraId } from "./config"
 import { daysHeld, holdsOn, turnedOn } from "./extras"
 import { seedRandom } from "./random"
 import type { GameState } from "./state"
+import type { Wing, World } from "./world"
 
 /*
  * Lyle the handyman is hired in the shop by the day, for all players, and let go there. As
  * with what Sally is paid more for (extras.ts), either holds from the next day on, and he
  * costs nothing until the evening of the first day that he is hired for. What he does is in
  * handyman.ts. There is nothing of him in the state until he is hired for the first time.
+ *
+ * So it is with whoever cleans a wing, from the evening before that opens on: what they do
+ * is in cleaners.ts.
  */
 
 export const LYLE = "lyle" as const
 
+/** Everybody who can be hired by the day. */
+export type Hand = typeof LYLE | CleanerId
+
+/** All who clean a wing, */
+export const cleanersIn = ({ cleaners }: Config): readonly CleanerId[] =>
+  Object.keys(cleaners) as CleanerId[]
+
+/** and the wing that is theirs, whether the inn has it or not. */
+export const wingOf = (
+  { wings = {} }: Pick<World, "wings">,
+  id: CleanerId,
+): Wing | undefined =>
+  Object.values(wings).find(({ cleaner }) => cleaner === id)
+
+/** Those whom the inn can hire on the evening of a day: their wing is open the next. */
+export const cleanersForHire = (
+  world: Pick<World, "wings">,
+  { wings = {} }: Pick<GameState, "wings">,
+  day: number,
+  config: Config,
+): readonly CleanerId[] =>
+  cleanersIn(config).filter((id) =>
+    Object.entries(world.wings ?? {}).some(
+      ([name, { cleaner }]) =>
+        cleaner === id &&
+        Object.hasOwn(wings, name) &&
+        wings[name].opensOn <= day + 1,
+    ),
+  )
+
 /** What is picked in the shop to hire him, and to let him go. */
-export type HireId = typeof LYLE | `end:${typeof LYLE}`
-export const LETS_GO = `end:${LYLE}` as const
+export type HireId = Hand | `end:${Hand}`
+export const letGoIdOf = <T extends Hand>(hand: T): `end:${T}` => `end:${hand}`
+export const LETS_GO = letGoIdOf(LYLE)
 
 /** What Sally has an opinion on as it changes: see grumbling.ts. */
 export type TellId = ExtraId | typeof LYLE
@@ -26,6 +61,32 @@ export const daysOfTell = (
 ): readonly number[] => (id === LYLE ? handyman?.hired : extras[id]) ?? []
 
 type Hiring = Pick<GameState, "handyman">
+type Cleaners = Pick<GameState, "cleaners">
+
+/** Whether one who cleans a wing is hired for a day, as far as it is agreed by now. */
+export const isCleanerOn = (
+  { cleaners }: Cleaners,
+  id: CleanerId,
+  day: number,
+): boolean => holdsOn(cleaners?.[id]?.hired ?? [], day)
+
+/** All of them once one is hired on the evening of a day, or let go if they were. */
+export const changeCleaner = (
+  { cleaners }: Cleaners,
+  id: CleanerId,
+  day: number,
+): NonNullable<GameState["cleaners"]> => {
+  const { hired, ...her } = cleaners?.[id] ?? { hired: [] }
+  return { ...cleaners, [id]: { ...her, hired: turnedOn(hired, day) } }
+}
+
+/** What one of them is paid for a day. */
+export const cleanerPayOn = (
+  state: Cleaners,
+  id: CleanerId,
+  day: number,
+  { cleaners }: Config,
+): number => (isCleanerOn(state, id, day) ? cleaners[id].perDay : 0)
 
 /** Whether he is hired for a day, as far as it is agreed by now. */
 export const isHiredOn = ({ handyman }: Hiring, day: number): boolean =>
@@ -80,3 +141,28 @@ export const hirePayUntil = (
     handyman.perDay * (daysHeld(hired, day) - without) + sally.raise * withMore
   )
 }
+
+/** What all who are hired by the day are paid for one, */
+export const staffPayOn = (
+  state: Hiring & Cleaners,
+  day: number,
+  config: Config,
+): number =>
+  cleanersIn(config).reduce(
+    (sum, id) => sum + cleanerPayOn(state, id, day, config),
+    hirePayOn(state, day, config),
+  )
+
+/** and for all days until this one, and with it. */
+export const staffPayUntil = (
+  state: Hiring & Cleaners,
+  day: number,
+  config: Config,
+): number =>
+  cleanersIn(config).reduce(
+    (sum, id) =>
+      sum +
+      config.cleaners[id].perDay *
+        daysHeld(state.cleaners?.[id]?.hired ?? [], day),
+    hirePayUntil(state, day, config),
+  )

@@ -5,7 +5,7 @@ import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInReach, isWithin } from "@/src/sim/reach"
-import { innWorld } from "@/src/sim/rooms"
+import { innWith, innWorld } from "@/src/sim/rooms"
 import {
   createGame,
   type GameState,
@@ -101,8 +101,9 @@ describe("the inn", () => {
 
   it("has a price for each guest room, with the master bedroom's higher", () => {
     const { [MASTER_BEDROOM]: highest, ...others } = CONFIG.roomPrices
+    const whole = innWith(Object.keys(innWorld.wings!))
     expect(Object.keys(CONFIG.roomPrices)).toEqual(
-      Object.keys(innWorld.guestRooms),
+      Object.keys(whole.guestRooms),
     )
     for (const price of Object.values(others)) {
       expect(price).toBeGreaterThan(0)

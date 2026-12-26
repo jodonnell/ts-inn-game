@@ -6,6 +6,7 @@ import type { Game } from "@/src/session/localGame"
 import { CONFIG } from "@/src/sim/config"
 import { frenzyOf } from "@/src/sim/frenzy"
 import { leavingOf } from "@/src/sim/morningAfter"
+import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { createJukebox } from "./jukebox"
 import { createMorningMood } from "./morningMood"
@@ -49,8 +50,9 @@ export const createGameAudio = ({
   }
   setVolume(setting)
   watch((state) => {
-    music?.follow(frenzyOf(world, state))
-    mood?.follow(leavingOf(world, state, CONFIG))
+    const inn = worldOf(world, state)
+    music?.follow(frenzyOf(inn, state))
+    mood?.follow(leavingOf(inn, state, CONFIG))
     jukebox?.follow(recordAt(state))
   })
   // After the music, which has snores of its own, and none is to run on into it.

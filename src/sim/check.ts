@@ -42,6 +42,7 @@ import type {
   WrongHook,
   Tip,
 } from "./state"
+import { worldOf } from "./wings"
 import type { World } from "./world"
 
 /*
@@ -142,6 +143,14 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         ...{ key: isGuestRoom, hook: isGuestRoom, told: maybe(isId) },
       }),
     ),
+    wings: maybe(
+      areOf(
+        new Set(Object.keys(world.wings ?? {})),
+        recordOf<NonNullable<GameState["wings"]>[string]>({
+          ...{ opensOn: isDay, isOpen: maybe(isTrue) },
+        }),
+      ),
+    ),
     noVacancy: maybe(isTrue),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
@@ -207,14 +216,19 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
   return isState
 }
 
-/** The state in this data, or null if any of it is wrong. */
+/**
+ * The state in this data, or null if any of it is wrong. It may have grown out of the world
+ * that is given: see wings.ts.
+ */
 export const stateOf = (
   data: unknown,
   world: World,
   config: Config = CONFIG,
-): GameState | null =>
-  stateIn(world, config)(data) && goesTogether(world, data, config)
+): GameState | null => {
+  const inn = worldOf(world, data as GameState | null | undefined)
+  return stateIn(inn, config)(data) && goesTogether(inn, data, config)
     ? data
     : null
+}
 
 export { isMudPatch } from "./check/things"

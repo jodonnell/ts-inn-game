@@ -425,8 +425,15 @@ const findProblems = (
   return problems
 }
 
-/** Throws an error listing everything wrong with the plan, a line each. */
-export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
+/**
+ * Throws an error listing everything wrong with the plan, a line each. An inn that has
+ * grown is given with what it was before: that is as worn as it was, and the rest is new.
+ */
+export const buildWorld = (
+  plan: InnPlan,
+  config: Config = CONFIG,
+  before?: World,
+): World => {
   const rooms = withDoorways(
     mapValues(plan.rooms, (room) => buildRoom(room, config)),
     config,
@@ -435,7 +442,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   if (problems.length > 0) throw new Error(problems.join("\n"))
   const hooksIn = (name: string) => [
     ...Object.values(plan.guestRooms)
-      .filter(({ keySlot }) => keySlot.room === name)
+      .filter(({ keySlot }) => keySlot.room === name && !keySlot.facing)
       .map(({ keySlot }) => moveBy(rooms[name])(rectToUnits(keySlot, config))),
     ...[plan.phone, plan.fuseBox].flatMap((thing) =>
       thing?.room === name
@@ -444,8 +451,12 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     ),
   ]
   const worn = mapValues(rooms, (room, name): RoomMap => {
-    const webs = websIn(name, room, hooksIn(name), config)
-    const boards = boardsIn(name, room, hooksIn(name), config)
+    const { webs = [], boards = [] } = before
+      ? (before.rooms[name] ?? {})
+      : {
+          webs: websIn(name, room, hooksIn(name), config),
+          boards: boardsIn(name, room, hooksIn(name), config),
+        }
     return {
       ...room,
       furniture: room.furniture.filter(({ kind }) => kind !== "cart"),
@@ -482,6 +493,12 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   )
   return {
     rooms: worn,
+    ...(plan.wings && {
+      wings: mapValues(plan.wings, (wing) => ({
+        ...wing,
+        site: { ...wing.site, ...inRoom(wing.site.room, wing.site) },
+      })),
+    }),
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
     desk: placeOf(rooms, plan.desk),
     ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),

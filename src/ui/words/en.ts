@@ -549,6 +549,11 @@ export const en: Language = {
     stillFirstRoom: ["Still on your first room?"],
     stillFirstJob: ["Still on your first job?"],
     justFixedThat: ["Mind that board, I just fixed it."],
+    ramonaComes: ["Morning.", "Stand clear, please."],
+    ramonaNext: ["Done.", "Next."],
+    ramonaEatsOff: ["You could eat off that floor now.", "Please do not."],
+    ramonaIdle: ["Nothing left to clean.", "I ran cruise ships."],
+    ramonaLeaves: ["All of it is clean.", "Keep it so."],
     walksAroundIt: ["Then I'll walk around it."],
     inspectorComes: ["Health inspection!", "Don't mind me. Mind the mud."],
     notesMouse: ["A mouse. Is it registered?"],
@@ -1317,6 +1322,7 @@ export const en: Language = {
     valued: "For what the valuer saw",
     wages: "Staff: Sally",
     lyle: "Staff: Lyle",
+    ramona: "Staff: Ramona",
     fine: "Health inspector",
     before: "From the days before",
     paid: "It's all paid.",
@@ -1386,6 +1392,13 @@ export const en: Language = {
     about: "Sees to cobwebs and floorboards. Maybe.",
     letGo: "Let go",
   },
+  cleaners: {
+    ramona: {
+      name: "Ramona, housekeeper",
+      about: "Cleans the new wing, and is never late.",
+      untilLetGo: "Hired for {{amount}} a day, until you let her go.",
+    },
+  },
   untilLetGo: "Hired for {{amount}} a day, until you let him go.",
   lyleExcuses: {
     late: [
@@ -1400,6 +1413,8 @@ export const en: Language = {
     ],
     isTrue: ["Lyle isn't coming today. He sent a card."],
   },
+  wing: "A new wing",
+  aboutWing: "{{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
   missing: "You need {{amount}} more.",
@@ -1567,6 +1582,7 @@ export const en: Language = {
     "The storm got into Room {{room}}. It's closed until it's repaired.",
   clatter: "Something clattered in the hallway.",
   repaired: "Room {{room}} is repaired. It's filthy.",
+  wingNew: "The new wing is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
   kitchen: {
@@ -1741,6 +1757,15 @@ export const en: Language = {
     doNotDisturb: "Do not disturb",
     makeUpRoom: "Make up room",
     reserved: "Reserved",
+    opens: {
+      friday: "Opens Friday",
+      saturday: "Opens Saturday",
+      sunday: "Opens Sunday",
+      monday: "Opens Monday",
+      tuesday: "Opens Tuesday",
+      wednesday: "Opens Wednesday",
+      thursday: "Opens Thursday",
+    },
   },
   pickUp: {
     goldClock: "Pick up the gold clock",

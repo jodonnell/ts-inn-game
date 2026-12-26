@@ -11,6 +11,7 @@ import { isMorningAfter } from "./morningAfter"
 import { isClosing } from "./openRooms"
 import { withoutRoom } from "./booked"
 import { isReservedByWorld } from "./reserved"
+import { staffIn } from "./staff"
 import type { GameState } from "./state"
 import { isOn, middleOf, type Place, type World } from "./world"
 
@@ -28,14 +29,14 @@ const placesOf = ({
   guests,
   maid,
   handyman,
+  cleaners,
   inspector,
   goose,
 }: GameState): Place[] =>
   [
     ...players,
     ...guests,
-    ...(maid.here ? [maid.here] : []),
-    ...(handyman?.here ? [handyman.here] : []),
+    ...staffIn({ maid, handyman, cleaners }),
     ...(inspector ? [inspector] : []),
     ...(isLooseGoose(goose) ? [goose] : []),
   ].map(({ place }) => place)
@@ -56,20 +57,20 @@ const isAnybodyThere = (
   room: string,
   config: Config,
 ): boolean => {
-  const { guests, maid, handyman, goose } = state
+  const { guests, maid, cleaners = {}, goose } = state
   const here = {
     ...state,
     players: state.players.filter(({ away }) => !away),
   }
   const door = doorOf(world, room)
-  const walkers = [...guests, maid.here, handyman?.here]
+  const walkers = [...guests, ...staffIn(state)]
   return (
     placesOf(here).some((place) => isBehind(world, room, place)) ||
     (door !== undefined &&
       (isInDoorway(door, here, config) ||
         (isLooseGoose(goose) && goose.door === door.id))) ||
     walkers.some((each) => each?.through?.to === room) ||
-    maid.here?.room === room
+    [maid, ...Object.values(cleaners)].some(({ here }) => here?.room === room)
   )
 }
 

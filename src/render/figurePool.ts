@@ -1,8 +1,9 @@
+import { cleanersIn } from "@/src/sim/hiring"
 import { isUpToEat } from "@/src/sim/breakfast"
 import { Group, type BufferGeometry, type Material, type Object3D } from "three"
 import { isInBed, isSleepwalking } from "@/src/sim/beds"
 import { isOutInPajamas } from "@/src/sim/smokedOut"
-import { CONFIG } from "@/src/sim/config"
+import { type CleanerId, CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
 import { BOB } from "@/src/sim/bob"
 import { VISITOR } from "@/src/sim/ending"
@@ -75,10 +76,15 @@ export const createFigurePool = (make: MakeProps) => {
   const valuerLook = plumberLook + 1
   /** And that of the health inspector. */
   const inspectorLook = valuerLook + 1
+  /** And those of who cleans a wing each. */
+  const cleanerIds = cleanersIn(CONFIG)
+  const firstCleaner = inspectorLook + 1
+  const cleanerOf = (look: number) => cleanerIds[look - firstCleaner]
   const figures: Figure[] = []
   const unused: Equipped[][] = [
     ...shapes.managers,
     ...[null, null, null, null, null, null, null],
+    ...cleanerIds,
   ].map(() => [])
   const spares = new Group()
 
@@ -136,6 +142,8 @@ export const createFigurePool = (make: MakeProps) => {
     if (look === maidLook) return makeMaid()
     if (look === handymanLook) return withTools(makeFigure(shapes.handyman))
     if (look === plumberLook) return withTools(makeFigure(shapes.plumber))
+    if (cleanerOf(look))
+      return withTools(makeFigure(shapes.cleaners[cleanerOf(look)]))
     return withTools(makeFigure(shapes.managers[look]))
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
@@ -145,6 +153,8 @@ export const createFigurePool = (make: MakeProps) => {
   putAway(plumberLook, makeFor(plumberLook))
   putAway(valuerLook, makeFor(valuerLook))
   putAway(inspectorLook, makeFor(inspectorLook))
+  for (const [i] of cleanerIds.entries())
+    putAway(firstCleaner + i, makeFor(firstCleaner + i))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -172,6 +182,8 @@ export const createFigurePool = (make: MakeProps) => {
         return guestLook
       if (kind === "maid") return maidLook
       if (kind === "handyman") return handymanLook
+      if (kind === "cleaner")
+        return firstCleaner + cleanerIds.indexOf(id as CleanerId)
       if (kind === "valuer") return valuerLook
       if (kind === "inspector") return inspectorLook
       const wearers = (look: number) =>
@@ -233,6 +245,7 @@ export const createFigurePool = (make: MakeProps) => {
         shapes.plumber,
         shapes.valuer,
         shapes.inspector,
+        ...Object.values(shapes.cleaners),
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

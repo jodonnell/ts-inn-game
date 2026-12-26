@@ -10,6 +10,13 @@ import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
 import { roomAt, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
+import {
+  DAY_OPENED,
+  grownInn,
+  grownState,
+  innWithWing,
+  wing,
+} from "../sim/grownInn"
 
 const { playerSpeed } = CONFIG
 const right: PlayerInput = { ...NO_INPUT, moveX: 1 }
@@ -540,4 +547,21 @@ it("leaves the night to the window that runs the game", () => {
   me.step({ input: right, number: 1 })
   expect(me.shown().current).toEqual(bed)
   expect(tick(innWorld, asleep, {}).step).toBe(step + nightSteps)
+})
+
+it("walks through a wing that opens during the game", () => {
+  const { markers } = grownInn.rooms[wing.hallway]
+  const place: Place = { ...Object.values(markers)[0] }
+  const players = [{ id: "me", place }]
+  const before = innWithWing(DAY_OPENED, null)
+  const prediction = createPrediction(
+    ...([
+      innWorld,
+      answerOf({ ...before, players: [{ id: "me", place: start }] }),
+      "me",
+    ] as const),
+  )
+  prediction.receive(answerOf({ ...grownState, players }))
+  prediction.step({ input: right, number: 1 })
+  expect(prediction.shown().current.x).toBeGreaterThan(place.x)
 })

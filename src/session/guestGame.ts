@@ -3,6 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { askedOf } from "@/src/sim/report"
+import { worldOf } from "@/src/sim/wings"
 import type { Place } from "@/src/sim/world"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
@@ -93,8 +94,9 @@ export const createGuestGame = ({
         onLost(true)
       }
       if (isLost) return prediction.step(null)
+      const latest = timeline.latest()
       const input = controls.takeInput(
-        askedOf(innWorld, timeline.latest(), playerId),
+        askedOf(worldOf(innWorld, latest), latest, playerId),
       )
       const sent = { input, number: (lastNumber += 1) }
       send(sent)

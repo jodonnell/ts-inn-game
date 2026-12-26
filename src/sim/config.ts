@@ -5,6 +5,7 @@ import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
 import { GARBAGE } from "./config/garbage"
 import { GUESTS } from "./config/guests"
+import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
 import { INSPECTOR } from "./config/inspector"
@@ -37,6 +38,8 @@ export type {
 } from "./config/guests"
 export type { Caller, CallerId } from "./config/bookings"
 export type { ExtraId } from "./config/chores"
+/** Those who clean a wing each. */
+export type CleanerId = keyof typeof CLEANERS.cleaners
 export type { BedId, InnItemId, ItemId } from "./config/money"
 export type { Named, NamedId } from "./config/named"
 export type { HeardFar, TimeRange } from "./config/ranges"
@@ -55,6 +58,7 @@ const NUMBERS = {
   ...TALK,
   ...CHORES,
   ...HANDYMAN,
+  ...CLEANERS,
   ...WISHES,
   ...HAPPINESS,
   ...LUGGAGE,

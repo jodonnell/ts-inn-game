@@ -242,8 +242,9 @@ export type Bin = Rect &
     startsWith: number
   }>
 
-/** Where a room's key hangs when nobody has it. */
-export type KeySlot = Rect & Readonly<{ room: string; label: string }>
+/** Where a room's key hangs when nobody has it: on a wall that faces south, unless it says. */
+export type KeySlot = Rect &
+  Readonly<{ room: string; label: string; facing?: "east" }>
 
 /**
  * People talk over it, though it is wider than anyone's reach: whoever stands in
@@ -342,8 +343,23 @@ export type GuestRoomPlan = Readonly<{
   closesOn?: number
 }>
 
+/** A part of the inn that isn't there until it is bought and built: see wings.ts. */
+export type Wing = Readonly<{
+  hallway: string
+  /** The rooms guests can be given there, by their names. */
+  guestRooms: readonly string[]
+  /** Those that are still boarded up as it opens. */
+  boardedUp: readonly string[]
+  /** Who can be hired to clean them, by their id in the config. */
+  cleaner?: string
+  /** Where the door to it is to be, in a wall of a room that there is. */
+  site: Rect & Readonly<{ room: string; facing: NonNullable<Door["facing"]> }>
+}>
+
 export type InnPlan = Readonly<{
   rooms: ByName<RoomPlan>
+  /** All that it can have, in the order in which they are built. */
+  wings?: ByName<Wing>
   /** Where each player starts, in their order. More of them share places. */
   playerStarts: readonly MarkerRef[]
   /** Where guests wait for a room, and come back to complain. */
@@ -434,6 +450,7 @@ export type GuestRoom = Readonly<{
 
 export type World = Readonly<{
   rooms: ByName<RoomMap>
+  wings?: ByName<Wing>
   /** In the order of the players. There is at least one. */
   playerStarts: readonly Place[]
   desk: Place

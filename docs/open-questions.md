@@ -2749,6 +2749,20 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Guests put their luggage away one piece after another, but never while a player sees into the room, so nothing jumps
   before their eyes. It is shut again on their last day, or once they ask for it to be brought down. Default: so.
 
+## The first new wing (docs/growing-plan.md)
+
+- A wing costs $400, and opens on the third morning after it is bought. It is sold from Saturday evening on, not on Friday.
+  Default: so.
+- Rooms 6, 7 and 8 cost $60 a night, 9 and 10 $85. Default: so.
+- Repairs are sold one at a time in the order of the rooms, so Rooms 4 and 5 come before 9 and 10. Default: so.
+- Its rooms are new, so there are no cobwebs or broken floorboards in them. But its walls are as shabby as the rest of the
+  inn until that is upgraded. Default: so.
+- The keys of the wing hang on the side wall behind the desk. The portrait that the inn can buy has moved along that wall
+  for them. Default: so.
+- Ramona costs $40 a day, works from 9 AM to 5 PM, and only in the wing. She is always in time, never smokes and never
+  quarrels, and says a line now and then. She can't be spoken to. Default: so.
+- Without Ramona, Sally does the rooms of the wing too, after all others. Default: so.
+
 ## The box on the desk (docs/tails-from-events.md, 2)
 
 - It is worth 15 if she lay on a floor or was out in the street for less than 20 seconds since the call, and else 5. If they

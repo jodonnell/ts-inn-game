@@ -1,3 +1,4 @@
+import type { CleanerId } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
@@ -11,7 +12,14 @@ import type { RoomName } from "../words"
 /** Someone in the inn. */
 export type Person = Readonly<{
   kind:
-    "player" | "guest" | "maid" | "handyman" | "valuer" | "inspector" | "rider"
+    | "player"
+    | "guest"
+    | "maid"
+    | "handyman"
+    | "cleaner"
+    | "valuer"
+    | "inspector"
+    | "rider"
   id: string
 }>
 
@@ -46,6 +54,7 @@ export const placeOf = (
     guests,
     maid,
     handyman,
+    cleaners,
     valuer,
     inspector,
     bus,
@@ -56,6 +65,7 @@ export const placeOf = (
   ({
     maid: maid.here?.place,
     handyman: handyman?.here?.place,
+    cleaner: cleaners?.[id as CleanerId]?.here?.place,
     valuer: valuer?.here?.place,
     inspector: inspector?.place,
     player: players.find((each) => each.id === id)?.place,

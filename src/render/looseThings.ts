@@ -283,6 +283,7 @@ export const createLooseThings = (
   /** Who has something in hand, by the id of whoever it is. */
   const holderOf = (by: string) => {
     if (by === SALLY) return "maid"
+    if (Object.hasOwn(config.cleaners, by)) return "cleaner"
     return guestIds.has(by) ? "guest" : "player"
   }
 

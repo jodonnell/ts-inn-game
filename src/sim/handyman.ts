@@ -81,17 +81,18 @@ const roomsIn = (
       : canBeGiven(world, state, suite, config)
   })
 
-/** Whether Sally is at work in a room, or makes up the guest room that it belongs to. */
-const isSallysNow = (
+/** Whether Sally or another who cleans is at work in a room, or makes up the guest room that it belongs to. */
+const isCleanedNow = (
   world: World,
-  { maid: { here } }: GameState,
+  { maid, cleaners = {} }: GameState,
   room: string,
 ): boolean => {
-  if (!here) return false
   const suite = suiteOf(world, room)
-  return (
-    (suite !== undefined && here.room === suite) ||
-    (here.busy !== undefined && roomAt(world, here.place) === room)
+  return [maid, ...Object.values(cleaners)].some(
+    ({ here }) =>
+      here !== undefined &&
+      ((suite !== undefined && here.room === suite) ||
+        (here.busy !== undefined && roomAt(world, here.place) === room)),
   )
 }
 
@@ -100,7 +101,7 @@ const canWorkIn = (world: World, state: GameState, room: string): boolean => {
   const suite = suiteOf(world, room)
   return (
     (suite === undefined || !isGuestIn(world, state, suite)) &&
-    !isSallysNow(world, state, room)
+    !isCleanedNow(world, state, room)
   )
 }
 

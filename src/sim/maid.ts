@@ -9,6 +9,7 @@ import {
   isGuestIn,
   nextRoom,
   SALLY,
+  sallyBy,
   spotFor,
   taskOf,
   type Task,
@@ -225,7 +226,7 @@ const stepHere = (
   const isOver =
     room !== undefined
       ? held === undefined
-        ? !canGoOnIn(world, state, room, config)
+        ? !canGoOnIn(world, state, room, sallyBy(config), config)
         : isGuestIn(world, state, room)
       : held === undefined && isInTheWay(world, state, before)
   const here: Here = isOver ? { ...others, smokes: "onWay" } : before
@@ -252,7 +253,7 @@ const stepHere = (
   const own =
     here.room ??
     (held === undefined && !isLastRoom
-      ? nextRoom(world, state, config)
+      ? nextRoom(world, state, sallyBy(config), config)
       : undefined)
   const begun: Here = {
     ...working,
@@ -260,7 +261,7 @@ const stepHere = (
     // She still wants to once her hands are free.
     ...(held !== undefined && smokes !== undefined && { smokes }),
   }
-  const task = taskOf(world, state, own, config)
+  const task = taskOf(world, state, own, sallyBy(config), config)
   if (task) return work(world, state, begun, task, !isLastRoom, config)
   if (held === undefined) return withHer(state, { ...begun, smokes: "onWay" })
   // Not in a doorway, where it would be in the way

@@ -24,6 +24,7 @@ type Around = Pick<
   | "guests"
   | "maid"
   | "handyman"
+  | "cleaners"
   | "valuer"
   | "inspector"
   | "doors"

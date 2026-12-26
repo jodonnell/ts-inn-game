@@ -1063,6 +1063,17 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     },
   }),
+  ...(state.cleaners && {
+    cleaners: Object.fromEntries(
+      Object.entries(state.cleaners).map(([id, { here, ...her }]) => [
+        id,
+        {
+          ...her,
+          ...(here && { here: { ...here, place: byRoom(world, here.place) } }),
+        },
+      ]),
+    ),
+  }),
   ...(state.valuer?.here && {
     valuer: {
       ...state.valuer,
@@ -1532,6 +1543,20 @@ export const placedInInn =
       },
       ...(him.here !== undefined && {
         handyman: { ...him, here: withPlace(him.here as Placed) },
+      }),
+      ...(state.cleaners !== undefined && {
+        cleaners: Object.fromEntries(
+          Object.entries(asRecord(state.cleaners)).map(([id, saved]) => {
+            const her = asRecord(saved)
+            const { here } = her
+            return [
+              id,
+              here === undefined
+                ? her
+                : { ...her, here: withPlace(here as Placed) },
+            ]
+          }),
+        ),
       }),
       ...(state.valuer !== undefined && {
         valuer: valuerInInn(asRecord(state.valuer)),

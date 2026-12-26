@@ -90,8 +90,13 @@ const goOn = (
   step: number,
   config: Config,
 ): Walker => {
-  const doors = Object.keys(world.guestRooms).filter(
-    (room) => room !== walker.door,
+  // Those of a wing are along another hallway.
+  const doors = Object.entries(world.guestRooms).flatMap(
+    ([room, { hallwayEntrance }]) =>
+      room !== walker.door &&
+      roomAt(world, hallwayEntrance) === hallwayOf(world)
+        ? [room]
+        : [],
   )
   if (doors.length === 0) return begin(walker, "bangs", step)
   const { value, random } = randomBelow(walker.random, doors.length)

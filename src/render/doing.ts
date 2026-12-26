@@ -2,13 +2,14 @@ import { isInSeat, isSleepwalking, isUpset } from "@/src/sim/beds"
 import { lootInHand, type Loot } from "@/src/sim/loot"
 import { childrenAt } from "@/src/sim/children"
 import { playStepAt, timeOf } from "@/src/sim/clock"
-import type { Config } from "@/src/sim/config"
+import type { CleanerId, Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { isQuarrelling } from "@/src/sim/feud"
 import { faultsIn } from "@/src/sim/faults"
 import { isLooseGoose } from "@/src/sim/goose"
+import { workerOf } from "@/src/sim/cleaners"
+import { SALLY, sallyBy, taskOf, type Task } from "@/src/sim/housework"
 import { storesOf } from "@/src/sim/cheese"
-import { SALLY, taskOf, type Task } from "@/src/sim/housework"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { cutStrikes } from "@/src/sim/lightning"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
@@ -69,6 +70,7 @@ export type Who = Readonly<{
     | "guest"
     | "maid"
     | "handyman"
+    | "cleaner"
     | "valuer"
     | "inspector"
     | "visitor"
@@ -541,13 +543,33 @@ const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
   if (typeof here?.smokes === "number") return { ...STANDING, pose: "smoke" }
   if (here && isAtCoffee(world, here))
     return atCoffeeMachine(world, state, here, config)
-  const task = here?.busy && taskOf(world, state, here.room, config)
+  const task =
+    here?.busy && taskOf(world, state, here.room, sallyBy(config), config)
   if (!task) return STANDING
   const pose = POSE_FOR[task.kind]
   return {
     ...{ pose, job: middleOf(task.at) },
     towards: edgeOf(task.at, here.place),
   }
+}
+
+/** Who cleans a wing, at what they do in it. */
+const doneByCleaner = (
+  world: World,
+  state: GameState,
+  id: CleanerId,
+  config: Config,
+): Doing => {
+  const { here } = state.cleaners?.[id] ?? {}
+  if (!here?.busy) return STANDING
+  const who = workerOf(world, id, config)
+  const task = taskOf(world, state, here.room, who, config)
+  return task
+    ? {
+        ...{ pose: POSE_FOR[task.kind], job: middleOf(task.at) },
+        towards: edgeOf(task.at, here.place),
+      }
+    : STANDING
 }
 
 /** Lyle at a cobweb or a board, as a player would be. */
@@ -686,6 +708,11 @@ export const deedOf = (
   if (kind === "maid") {
     const holds = heldBy(world, state, SALLY)
     return { ...doneByMaid(world, state, config), holdsKey, holds }
+  }
+  if (kind === "cleaner") {
+    const holds = heldBy(world, state, id)
+    const does = doneByCleaner(world, state, id as CleanerId, config)
+    return { ...does, holdsKey, holds }
   }
   if (kind === "handyman")
     return { ...doneByHandyman(world, state, config), holdsKey, holds: null }
