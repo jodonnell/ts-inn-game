@@ -392,8 +392,7 @@ export const allCarriedBy = (things: Carriables, playerId: string): string[] =>
       things.buckets,
     ],
   ]
-    .flatMap((all) => Object.entries<Whereabouts>(all))
-    .filter(([, at]) => isHeldBy(at, playerId))
+    .flatMap((all) => allHeldOf<Whereabouts>(all, playerId))
     .map(([id]) => id)
 
 /** The first of them, if any. */
