@@ -63,12 +63,47 @@ describe("how the stay of a guest went", () => {
     expect(stayOf({ ...guest, cookies, ignored: true })).toEqual({
       ...{ stars: 4, reasons: ["ignored", "cookies"] },
     })
+    // Two small things cost one star, and are made up for by it.
     const twice = { ignored: true, sawLitter: true } as const
-    expect(stayOf({ ...guest, cookies, ...twice })?.stars).toBe(3)
+    expect(stayOf({ ...guest, cookies, ...twice })?.stars).toBe(4)
+    const thrice = { ...twice, lateWish: true } as const
+    expect(stayOf({ ...guest, cookies, ...thrice })?.stars).toBe(3)
     // What pleases them still counts in full.
     const pleased = { ignored: true, madeUp: true } as const
     expect(stayOf({ ...guest, ...pleased })?.stars).toBe(4)
     expect(stayOf({ ...guest, cookies, ...pleased })?.stars).toBe(5)
+  })
+
+  it("loses a star for every two small things that bothered them, from the first on", () => {
+    const small = ["ignored", "sawLitter", "lateWish", "doorLeftOpen"] as const
+    const starsAfter = (count: number) =>
+      stayOf({
+        ...guest,
+        ...Object.fromEntries(small.slice(0, count).map((of) => [of, true])),
+      })?.stars
+    expect([0, 1, 2, 3, 4].map(starsAfter)).toEqual([4, 3, 3, 2, 2])
+  })
+
+  it("still tells of each small thing, also of one that cost no more", () => {
+    const { reasons } = stayOf({ ...guest, ignored: true, sawLitter: true })!
+    expect(reasons).toEqual(["ignored", "sawLitter"])
+  })
+
+  it("loses all that something bad costs, besides the small things", () => {
+    const { ready, woken } = CONFIG.stars
+    const small = { ignored: true, sawLitter: true } as const
+    const bothered = { ...guest, woken: 1, ...small }
+    expect(happinessOf(bothered)).toBe(ready + woken - 1)
+  })
+
+  it("minds cobwebs and broken floorboards as one thing, and tells of both", () => {
+    const shabby = { ...guest, sawCobwebs: true, sawBrokenFloor: true } as const
+    expect(stayOf(shabby)).toEqual({
+      ...{ stars: 3, reasons: ["sawCobwebs", "sawBrokenFloor"] },
+    })
+    // So one more small thing doesn't cost another star yet, but two do.
+    expect(stayOf({ ...shabby, ignored: true })?.stars).toBe(3)
+    expect(stayOf({ ...shabby, ignored: true, lateWish: true })?.stars).toBe(2)
   })
 
   it("is a star less if they saw something lying on the floor", () => {
@@ -119,7 +154,8 @@ describe("how the stay of a guest went", () => {
     })
     expect(stayOf({ ...slow, ...chosen, sawLitter: true })).toEqual({
       ...{
-        stars: 1,
+        // The second small thing costs no more.
+        stars: 2,
         reasons: ["couldChoose", "both", "longWait", "sawLitter"],
       },
     })
