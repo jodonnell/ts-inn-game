@@ -163,8 +163,9 @@ export const stepClocks = (
       const isWondering =
         each.hourOff === "about" && each.plan !== "stay" && each.plan !== "out"
       const guest = isWondering ? each : withoutSaid(each, LINES, step, config)
+      if (guest.hourOff === undefined || guest.hourOff === "foundOut")
+        return guest
       const { hourOff, ...knows } = guest
-      if (hourOff === undefined || hourOff === "foundOut") return guest
       const isGone = guest.plan === "out"
       const isSilent =
         isGone ||

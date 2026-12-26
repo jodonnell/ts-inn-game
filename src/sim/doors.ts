@@ -183,13 +183,32 @@ export const pressDoor = (
     : { ...state.doors, [door]: opens }
 }
 
+/** Worked out once for the rooms of each inn, as they never change. */
+const doorsOut = new WeakMap<
+  World["rooms"],
+  Readonly<{
+    guestRooms: World["guestRooms"]
+    byRoom: Map<string, InnDoor | undefined>
+  }>
+>()
+
 /** The door by which a guest room is entered from the hallway. */
 export const doorOf = (
   { rooms, guestRooms }: Pick<World, "rooms" | "guestRooms">,
   room: string,
 ): InnDoor | undefined => {
-  const outside = roomAt({ rooms }, guestRooms[room].hallwayEntrance)
-  return rooms[room].doors.find(({ to }) => to.room === outside)
+  let known = doorsOut.get(rooms)
+  if (known?.guestRooms !== guestRooms) {
+    known = { guestRooms, byRoom: new Map() }
+    doorsOut.set(rooms, known)
+  }
+  const { byRoom } = known
+  if (!byRoom.has(room)) {
+    const outside = roomAt({ rooms }, guestRooms[room].hallwayEntrance)
+    const door = rooms[room].doors.find(({ to }) => to.room === outside)
+    byRoom.set(room, door)
+  }
+  return byRoom.get(room)
 }
 
 /** The door by which the kitchen is entered, if there is one. */

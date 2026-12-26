@@ -205,6 +205,12 @@ export const shortened = (save: string): string =>
     escaped(save),
   )
 
-/** And the JSON that such a text was made of. */
+const LONG = new Map(PIECES.map(({ long, short }) => [short, long]))
+
+/** And the JSON that such a text was made of. In one go, as the text may be one to choke on. */
 export const lengthened = (text: string): string =>
-  PIECES.reduce((save, { long, short }) => save.replaceAll(short, long), text)
+  text.replace(
+    // eslint-disable-next-line no-control-regex
+    /[\0-\x1f\u0080-\u07ff]/g,
+    (short) => LONG.get(short) ?? short,
+  )

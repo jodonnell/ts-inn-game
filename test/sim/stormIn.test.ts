@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { writeSaveCode } from "@/src/save/code"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
@@ -259,19 +258,4 @@ it("begins a game to try it out as it storms, and soon enough they complain", ()
   }
   expect(most).toBeGreaterThan(residents)
   expect(stateOf(state, world)).toBe(state)
-})
-
-it("has a save code that fits in a message at any time of such a day", async () => {
-  let state = laterDay(world, {
-    ...{ seed: 4, players: ["ann", "bob"], event: "storm-in" },
-  })
-  const { until: over } = state.stormIn!
-  let most = 0
-  while (minutesOf(state) < over) {
-    state = tick(world, state, {})
-    if (state.step % 200 > 0) continue
-    most = Math.max(most, (await writeSaveCode(state))!.length)
-  }
-  // As in longGames.test.ts
-  expect(most).toBeLessThan(2000)
 })

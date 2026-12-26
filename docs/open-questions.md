@@ -153,7 +153,7 @@
 - (4.2b) Whoever hosts a friend's copy is the first manager in it, and looks like it: the two change clothes, but not places or keys. Default: so.
 - (4.2b) The friend is told that either of them can host the game again if their own browser has it saved. Whether the host's has too, they can't know. Default: so, as it nearly always has.
 - (4.2b) Nothing in the lobby says whether the game is a new one or goes on. Should it, for the friend? Default: not yet.
-- (4.3) A save code is 350 to 710 characters, which fits in one chat message. Offer it as a file too? Default: no, it's short enough to paste.
+- (4.3) A save code is 350 to 710 characters, which fits in one chat message. Offer it as a file too? Default: no, it's short enough to paste. **Settled 2026-12-26: yes, see "A saved game as a file" below.**
 - (4.3) The game stays on the first computer as well, so it can go on in both places, and the two then differ. Take it away there? Default: no, as a code that got lost would lose the game.
 - (4.3) A code is of the moment it is made, and can be used as often as one likes, also to go back to that moment. Default: fine, a save was never a secret.
 - (4.3) Bringing in a code always asks if a game of the same kind is saved, also if it is the very same one at the same time. Default: so, as it's one press more and never a surprise.
@@ -1092,7 +1092,7 @@ nobody does, it comes back by itself at 8 PM, for the end of the day to be seen.
 - With the wind's mud, the longest save code of a full inn that nobody cleans has close to 1900 characters, which is its
   goal instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere, as the
   mud of the wind does: a save says whose they are, and not where each patch lies.
-  Default: so.
+  Default: so. **Settled 2026-12-26: codes have no limit any more, see "A saved game as a file" below.**
 
 ## The mouse in Room 3
 
@@ -2763,3 +2763,19 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Ramona costs $40 a day, works from 9 AM to 5 PM, and only in the wing. She is always in time, never smokes and never
   quarrels, and says a line now and then. She can't be spoken to. Default: so.
 - Without Ramona, Sally does the rooms of the wing too, after all others. Default: so.
+
+## A saved game as a file
+
+- Save codes have no limit on their length any more, as the inn is to grow up to 1000 rooms. What packs them stays, so that
+  the codes that players have still open. What a new feature adds needs no packing. Default: so.
+- A file holds the same text as a code, and is a `.txt`, so that chat apps, mail and phones take it, and it can be opened and
+  pasted as a code. An ending of its own would look nicer, but some phones don't let one choose such a file. Default: so.
+- It is called "Innsane, Friday, Spring 13.txt", in the language of the game. Two of the same day get a number from the
+  browser. Should the time be in it too? Default: no, as no name can have a colon on Windows.
+- Over 2000 characters, the screen says that a code is too long for some chat messages, and offers the file first. No inn
+  has such a code often yet. Default: so.
+- A file can be dropped anywhere on the page while a game is brought in, but on no other screen. Default: so.
+- A gamepad can't open the choice of a file, as browsers ask for a key, a click or a touch for that. Default: so, as a code
+  can't be pasted with one either.
+- Saves can have up to 4 million characters and codes up to 1 million, which is five times and more than twice what 1000
+  full rooms take. Default: so.

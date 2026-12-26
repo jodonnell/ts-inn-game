@@ -15,6 +15,7 @@ import {
   QUIET_DAYS,
 } from "./saturday"
 import { allDone } from "./allDone"
+import { deepFreeze } from "./frozen"
 
 /*
  * Days on which Sally has the inn to herself, with some rooms to be made up.
@@ -51,6 +52,7 @@ export const playUntil = (start: GameState, minutes: number) => {
     states.push(tick(world, states.at(-1)!, {}, QUIET_DAYS))
   return states
 }
+type Mess = (state: GameState, rooms: readonly string[]) => GameState
 /** The same with these rooms as guests leave them for good. */
 export const withMess = (state: GameState, rooms: readonly string[]) =>
   rooms.reduce((dirty, room) => {
@@ -74,14 +76,28 @@ export const withAllLying = (state: GameState, rooms: readonly string[]) =>
     return withLinenUsed(world, { ...dirty, litter, bins }, room)
   }, state)
 
-/** Every state of a day on which these rooms are to be made up, and nothing goes wrong. */
-export const dayWith = (
-  rooms: readonly string[],
-  seed = 1,
-  mess = withMess,
-) => {
+const playDay = (rooms: readonly string[], seed: number, mess: Mess) => {
   const troubles = { ...NO_TROUBLE.troubles, day: firstDay }
   const inn = { ...emptyInn(firstDay, 9 * HOUR, seed), troubles }
   // The day after begins later.
   return playUntil(mess(inn, rooms), firstDay * DAY + 27 * HOUR)
+}
+
+const played = new Map<Mess, Map<string, readonly GameState[]>>()
+
+/**
+ * Every state of a day on which these rooms are to be made up, and nothing goes wrong. It
+ * is played once for all tests of a file that look at it, so none of them can change it.
+ */
+export const dayWith = (
+  rooms: readonly string[],
+  seed = 1,
+  mess: Mess = withMess,
+): readonly GameState[] => {
+  const days = played.get(mess) ?? new Map<string, readonly GameState[]>()
+  played.set(mess, days)
+  const key = JSON.stringify([seed, rooms])
+  const day = days.get(key) ?? deepFreeze(playDay(rooms, seed, mess))
+  days.set(key, day)
+  return day
 }

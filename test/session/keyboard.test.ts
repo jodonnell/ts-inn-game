@@ -102,6 +102,35 @@ describe("the keyboard", () => {
     expect(key("keydown", "ArrowDown").defaultPrevented).toBe(true)
   })
 
+  it("cheats once for each press of M with Shift, and still runs", () => {
+    const shifted = { shiftKey: true }
+    key("keydown", "ShiftLeft", shifted)
+    pressed()
+    for (let i = 0; i < 2; i += 1) {
+      key("keydown", "KeyM", shifted)
+      key("keydown", "KeyM", { ...shifted, repeat: true })
+      key("keyup", "KeyM", shifted)
+    }
+    expect(pressed()).toEqual(["cheat", "cheat"])
+    expect(held()).toEqual(["run"])
+  })
+
+  it("does nothing for M without Shift, also if that comes while it is down", () => {
+    expect(key("keydown", "KeyM").defaultPrevented).toBe(false)
+    key("keydown", "ShiftLeft", { shiftKey: true })
+    key("keydown", "KeyM", { shiftKey: true, repeat: true })
+    expect(pressed()).toEqual(["run"])
+  })
+
+  it("doesn't cheat for a capital M that is typed in a field", () => {
+    const field = document.createElement("input")
+    document.body.append(field)
+    const init = { code: "KeyM", key: "M", shiftKey: true, bubbles: true }
+    field.dispatchEvent(new KeyboardEvent("keydown", init))
+    expect(pressed()).toEqual([])
+    field.remove()
+  })
+
   it("holds on while either of two keys for the same thing is down", () => {
     key("keydown", "KeyW")
     key("keydown", "Digit1")

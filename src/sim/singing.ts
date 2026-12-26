@@ -219,9 +219,10 @@ const wakesAt = (
   new Map(
     after.flatMap((guest) => {
       const { id, tipsy, place, room, booked } = guest
-      const was = before.find((each) => each.id === id)
       const voice = tipsy?.voice
-      if (!was || !voice) return []
+      if (!voice) return []
+      const was = before.find((each) => each.id === id)
+      if (!was) return []
       const here = roomAt(world, place)
       const sings = booked && config.bookings.callers[booked].sings
       const { wakes } = sings ?? config.singing
