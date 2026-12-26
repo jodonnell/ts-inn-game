@@ -224,8 +224,12 @@ describe("a call", () => {
       expect(playerOf(states.at(-1)!).talk).toBeUndefined()
       expect(states.at(-1)!.phone.calls).toEqual([])
       // Nothing else has become of them.
-      const { wants, calledAt, ...same } = guestOf(states.at(-1)!, CALLER)
+      const { wants, calledAt, expects, ...same } = guestOf(
+        states.at(-1)!,
+        CALLER,
+      )
       expect(wants).toBeDefined()
+      expect(expects).toBe("now")
       expect(calledAt).toBe(Math.floor(minutesOf(asked(taken))))
       expect(same).toEqual(guestOf(taken, CALLER))
     }

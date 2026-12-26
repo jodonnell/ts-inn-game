@@ -604,7 +604,7 @@ The plan is `docs/done/list.md`.
   desk it takes 19 to 29 seconds to bring one. In time it earns nothing. Should it? Default: no.
 - (15) A card with a towel hangs on the door of whoever wants one, in place of "Do not disturb". Default: so.
 - (15) Who brings the towel doesn't disturb the guest. If they are asleep or out, it is laid on their bed. The noise of the
-  door can still wake them. Default: so.
+  door can still wake them. **Since 2026-12-26 they are thankful then: see "Who has asked for something" below.**
 - (15) While who wants a towel or a coffee is up in their room, it is handed to them, and can't be left at their bed.
   Default: so.
 - (15) A towel from the closet can't be put down: it goes to a guest or back to the shelves. With one that nobody wants
@@ -633,7 +633,8 @@ The plan is `docs/done/list2.md`.
 - (4) Any guest who is awake in their room gets angry each time a player comes in, and shouts again every 8 seconds while
   one stays. They calm down 6 seconds after. It costs 1 star, once a stay, as before. Default: so.
 - (4) Nobody gets angry at who brings the towel they asked for, while their room leaks, for half an hour of the clock (19
-  seconds) after that was fixed, or while a player is already talking to them. Default: so.
+  seconds) after that was fixed, or while a player is already talking to them. Default: so. **Since 2026-12-26 it lasts
+  longer for what was asked for: see "Who has asked for something" below.**
 - (4) A guest who has only just settled in gets angry too. Default: so.
 - (4) Who is on the phone with the desk as somebody walks in hangs up, and calls again if they hadn't said what they want.
   Default: so.
@@ -1990,7 +1991,8 @@ and those of the stars in `src/sim/config/happiness.ts`. None of them has been p
   Default: so.
 - They only ask for it aloud where they are, and there is a card with a suitcase on their door. A note as well?
   Default: no.
-- Who waits for luggage isn't disturbed by who comes in, but the door can still wake them, as with a towel. Default: so.
+- Who waits for luggage isn't disturbed by who comes in. If the door wakes them, they are thankful, as with a towel: see
+  "Who has asked for something" below.
 - Luggage of somebody else in a guest's room bothers them as litter does, and costs the same star once. In the lobby or
   the hallway nobody minds any. Default: so.
 - Who is turned away, gives up or leaves has all of theirs in hand at once, also out of a player's hands. Default: so.
@@ -3011,3 +3013,22 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   nothing. Default: so.
 - What lies on the desk or before it is still for who stands on the guests' side. Default: so.
 - Right at the keys and the manager's door it is as it was: what lies in reach comes first there, whoever waits. Default: so.
+
+## Who has asked for something
+
+Asked for on 2026-12-26, after a playtest: nobody shouts at who brings or does what they have asked for. The rule is in
+`src/sim/awaited.ts`, and all that can be asked for is gone through in `test/sim/everythingAsked.test.ts`.
+
+- The door can still wake them. They sit up, say something sleepy and thankful, and sleep again a little later. It costs no
+  star. Should they sleep on instead? Default: they wake, as the door is as loud as ever.
+- It counts from when they ask until an hour of the clock (38 seconds) after it is done, and then for as long as a player is
+  still in there. It counts for both players, whatever they have in hand, and for all who share the room. Is an hour right?
+  Default: `gratefulMinutes`, 60.
+- Who runs about in there wakes them as ever, and is shouted at, also with what they have asked for in hand. Default: so.
+- Breakfast is ordered for the morning. So who sleeps only expects it once a player has a tray in hand with all of it on.
+  Whoever comes in before that is shouted at. Default: so.
+- With the card on the door that asks to make up the room, it counts if a player is in there while the guest is out, or if
+  it isn't done as they come back. Who comes in within the hour after that isn't shouted at either. Default: so.
+- Who has complained about their room, and is on their way to one again, minds nobody for that hour. Default: so.
+- What nobody of the room has asked for is as it was: a mouse, a bat, a toilet that erupts, the shoe and what Priscilla
+  misses. While those last, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.

@@ -5,6 +5,7 @@ import { stepAlarms } from "./alarms"
 import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { stepBookings } from "./bookings"
+import { stepAwaited } from "./awaited"
 import { stepAstray } from "./astray"
 import { isNight, onlyAway, stepRoused, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
@@ -220,6 +221,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (world, state, config) => ({
     guests: stepRoomWishes(world, state, config),
   }),
+  // Once it is known what is done by this step, and before anybody is woken or minds
+  (world, state, config) => ({ guests: stepAwaited(world, state, config) }),
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
