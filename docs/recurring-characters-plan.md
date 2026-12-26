@@ -390,7 +390,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 - [x] 11.2 **She hints** at the next beat, whichever it is. Each beat has a line for it, so a beat without one doesn't pass the type check.
 - [x] 11.3 **She passes on** what she was told about Gordon.
 - [x] 11.4 **The breakdown, the guest she brings and her last ride.**
-- [ ] 11.5 **A bot plays every way through it.**
+- [x] 11.5 **A bot plays every way through it.**
 
 ### 12 All six
 
