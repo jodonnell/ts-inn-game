@@ -2,7 +2,7 @@ import { brokenIn } from "@/src/sim/boards"
 import { junkOf } from "@/src/sim/junk"
 import { bucketIdsOf } from "@/src/sim/buckets"
 import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
-import { isAsleep, isOffFeet } from "@/src/sim/beds"
+import { isAsleep, isInSeat, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { untouchedDoors } from "@/src/sim/doors"
@@ -19,6 +19,7 @@ import { isLoose } from "@/src/sim/mice"
 import { numberIdOf } from "@/src/sim/numbers"
 import { OLD_KEYS } from "@/src/sim/oldKeys"
 import { isWithin } from "@/src/sim/reach"
+import { seatWith } from "@/src/sim/seats"
 import type {
   AlarmClock,
   Choir,
@@ -261,7 +262,10 @@ const storiesOfRows = (
         const { seat } = asRecord(each)
         return seat === undefined
           ? withPlace(each as Placed)
-          : { ...(each as Placed), place: inInn(world, (each as Placed).place) }
+          : {
+              ...(each as Placed),
+              place: inSeat(world, seat, (each as Placed).place),
+            }
       }),
     }),
     beats: asList(beats).map((row) => {
@@ -1313,6 +1317,12 @@ const inInn = <T extends RoomPlace>(world: World, { room, ...rest }: T) => {
   return { ...rest, x: corner.x + rest.x, y: corner.y + rest.y }
 }
 
+/** Where somebody sits who has this seat: it may stand elsewhere in the lobby by now. */
+const inSeat = (world: World, seat: unknown, place: RoomPlace): Place => {
+  const was = inInn(world, place)
+  return seatWith(world, seat as string | undefined)?.down ?? was
+}
+
 const choirInInn = (world: World, saved: unknown) => {
   const { singers, ...choir } = choirOfRow(saved)
   return {
@@ -1470,7 +1480,8 @@ const isOnNothing = (world: World, room: string, mud: unknown) => {
  * the order it was, so the same game is always written the same.
  *
  * Nobody is stuck: whoever can't stand where they were, as their room changed,
- * is put on its nearest spot where they can. Who is in bed or on a chair stays there. Somebody in the doorway of an open
+ * is put on its nearest spot where they can. Who is in bed or on a chair stays there, and
+ * goes along with a seat of the lobby that has moved. Somebody in the doorway of an open
  * door can. Mud on nothing is gone. The doors are this inn's.
  */
 export const placedInInn =
@@ -1533,6 +1544,8 @@ export const placedInInn =
         }),
       }
       // Nobody can stand there.
+      if (isInSeat(each))
+        return { ...each, place: inSeat(world, each.seat, each.place) }
       return isOffFeet(each)
         ? { ...each, place: inInn(world, each.place) }
         : withPlace(each)
