@@ -139,6 +139,22 @@ export const isRunning = (
 }
 
 /**
+ * How much of what is in a machine it has done, from 0 to 1, or null while it is empty.
+ * It stays the same while the power is out.
+ */
+export const shareDoneOf = (
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "innOwns">,
+  machine: Machine,
+  config: Config,
+): number | null => {
+  const load = state.laundry[machine]
+  if (!load) return null
+  const left = load.until - nowIn(state, config)
+  const share = 1 - left / minutesFor(state, machine, config)
+  return Math.min(Math.max(share, 0), 1)
+}
+
+/**
  * The laundry as the power comes back: what wasn't done yet as it went out still takes as
  * long as it had to go then.
  */
