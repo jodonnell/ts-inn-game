@@ -90,7 +90,7 @@ describe("telling Mrs. Pell", () => {
   })
 
   it("can be left for later", () => {
-    const said = answered(withHelen(both("hinted")), "enjoyYourStay")
+    const said = answered(withHelen(both("hinted")), "enjoyTheQuiet")
     expect(deedsIn(said)).toEqual([])
     const again = withHelen(playedFor(said, 5))
     expect(lineOf(again)).toBe("helenIsAtEase")

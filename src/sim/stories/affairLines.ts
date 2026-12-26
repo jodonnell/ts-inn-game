@@ -120,7 +120,7 @@ export type AffairChoiceId =
   | "heWasHereAll"
   | "hereAreKeys"
   | "heIsAsleep"
-  | "enjoyYourStay"
+  | "enjoyTheQuiet"
   | "jonesEnjoys"
   | "heIsHere"
   | "showEarring"
@@ -285,7 +285,7 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   helenAsks: {
     sentences: [33, 11],
     choices: [
-      { id: "enjoyYourStay", next: "helenEnjoys" },
+      { id: "enjoyTheQuiet", next: "helenEnjoys" },
       { id: "heIsHere", next: "helenKnows" },
       { id: "showEarring", next: "helenGetsEarring", when: "hasEarring" },
     ],
@@ -294,7 +294,7 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   helenIsAtEase: {
     sentences: [22, 30],
     choices: [
-      { id: "enjoyYourStay", next: "helenEnjoys" },
+      { id: "enjoyTheQuiet", next: "helenEnjoys" },
       { id: "heIsHere", next: "helenKnows" },
       { id: "showEarring", next: "helenGetsEarring", when: "hasEarring" },
     ],
