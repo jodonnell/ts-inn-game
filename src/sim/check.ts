@@ -26,6 +26,7 @@ import {
 } from "./check/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
+import { storiesIn } from "./check/stories"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
@@ -213,6 +214,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       coffeeBreaks: listOf(isDay),
       gum: maybe(listOf(isDay)),
     }),
+    stories: maybe(storiesIn(world, config)),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

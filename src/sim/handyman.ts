@@ -1,14 +1,20 @@
-import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeOf, todayOf } from "./clock"
 import { sweptUntil } from "./cobwebs"
 import type { Config } from "./config"
 import { isQuarrelling } from "./feud"
 import { isAtTask, isGuestIn, spotFor } from "./housework"
-import { isHiredOn } from "./hiring"
+import { isHiredOn, LYLE } from "./hiring"
 import { isChore, jobsIn } from "./jobs"
 import { canBeGiven, isClosed } from "./openRooms"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
+import { areFriendly, lastWayOf, toolRoom } from "./stories/bothEnds"
+import { mendsTaxi } from "./stories/dotSoFar"
+import { toolsIn } from "./stories/things"
+import { joanFor } from "./stories/joan"
+import { turnsUpFor } from "./stories/lylesDays"
+import { isHeldUp } from "./stories/staff"
 import { isStuck } from "./walking"
 import { suiteOf, roomAt, type Place, type Rect, type World } from "./world"
 
@@ -26,6 +32,8 @@ import { suiteOf, roomAt, type Place, type Rect, type World } from "./world"
  *
  * He can't be relied on: on some days he is late, and on some he doesn't come, but is paid
  * all the same. It is drawn as players get up, and they hear of it before he is due.
+ *
+ * Once the two get on, he takes a break whenever she does: see stories/bothEnds.ts.
  *
  * He has random numbers of his own, so that he changes nothing else that is drawn.
  */
@@ -49,14 +57,17 @@ const choresIn = (
   state: GameState,
   room: string,
   config: Config,
-): readonly Chore[] =>
-  jobsIn(world, state, room, config)
+): readonly Chore[] => {
+  const joan = joanFor(state, config)
+  return jobsIn(world, state, room, config)
     .filter(isChore)
+    .filter(({ id }) => joan?.is !== "left" || id !== joan.id)
     .map(({ id, type, workSteps, work, ...at }) => ({
       ...{ id, type: type as Chore["type"], at, room },
       steps: Math.ceil(workSteps / config.handyman.quickness),
       isBegun: work > 0,
     }))
+}
 
 /** The rooms he works in at all: none that is closed, or about to be, nor a kitchen that is shut. */
 const roomsIn = (
@@ -124,6 +135,10 @@ const nextChore = (
     .map((room) =>
       choresIn(world, state, room, config).filter(({ isBegun }) => !isBegun),
     )
+  const joan = joanFor(state, config)
+  const hers =
+    joan?.is === "next" && byRoom.flat().find(({ id }) => id === joan.id)
+  if (hers) return hers
   const own = here.through?.to ?? roomAt(world, here.place)
   const inOwn = byRoom.find(([first]) => first?.room === own)
   if (inOwn) return nearestOf(world, here, inOwn, config)
@@ -234,6 +249,46 @@ const waitingSpot = (
 const isAt = (one: Place, other: Place) =>
   one.x === other.x && one.y === other.y
 
+/** Until when he keeps Sally company while she smokes, in minutes, if he does now. */
+const breakOf = (
+  state: GameState,
+  { pause }: Here,
+  now: number,
+  config: Config,
+): number | "onWay" | undefined => {
+  // He is at the taxi all day: see stories/dot.ts.
+  if (mendsTaxi(state, todayOf(state, config))) return "onWay"
+  const smokes = state.maid.here?.smokes
+  if (smokes === undefined || !areFriendly(state)) return undefined
+  const { apart } = config.stories.sally.breaks
+  if (pause !== undefined && now < pause) return pause
+  return pause === undefined || now >= pause + apart ? smokes : undefined
+}
+
+/** The state after a step on the day on which he only comes for his tools. */
+const fetchTools = (
+  world: World,
+  state: GameState,
+  him: Handyman,
+  here: Here,
+  way: "tools" | "waits" | "home",
+  config: Config,
+): GameState => {
+  const room = toolRoom(world)
+  const tools = room === undefined ? undefined : toolsIn(world, room)
+  const goal =
+    way === "home" || !tools || room === undefined
+      ? world.wayOut!
+      : way === "waits"
+        ? waitingSpot(world, config)
+        : spotFor(world, { at: tools, room }, config)
+  if (here.through || !isAt(here.place, goal))
+    return walk(world, state, him, here, goal, config)
+  return isAt(goal, world.wayOut!)
+    ? { ...state, handyman: gone(him) }
+    : withHim(state, him, here)
+}
+
 /** Him once he is gone for the day. */
 const gone = ({ here: _, shift: __, ...him }: Handyman): Handyman => {
   void [_, __]
@@ -251,10 +306,25 @@ const stepHere = (
   config: Config,
 ): GameState => {
   const isLate = now >= until
+  const last = lastWayOf(state)
+  if (last)
+    return fetchTools(
+      ...([world, state, him, before, isLate ? "home" : last, config] as const),
+    )
+  const begun = isLate ? undefined : choreOf(world, state, before, config)
+  const pause = isLate ? undefined : breakOf(state, before, now, config)
+  if (pause !== undefined && !(begun && before.busy!.steps > 0)) {
+    const { busy: _, ...idle } = before
+    void _
+    const here = pause === "onWay" ? idle : { ...idle, pause }
+    const spot = waitingSpot(world, config)
+    return here.through || !isAt(here.place, spot)
+      ? walk(world, state, him, here, spot, config)
+      : withHim(state, him, here)
+  }
   const chore = isLate
     ? undefined
-    : (choreOf(world, state, before, config) ??
-      nextChore(world, state, before, config))
+    : (begun ?? nextChore(world, state, before, config))
   if (chore) return work(world, state, him, before, chore, now, config)
   const { busy: _, ...here } = before
   void _
@@ -287,8 +357,10 @@ const planDay = (
   if (!isHiredOn(state, day)) return { ...before, day }
   const { comes, late, goes, latePercent, absentPercent } = config.handyman
   const { value, random } = randomBelow(him.random, 100)
-  if (value < absentPercent) return { ...before, day, random, turnsUp: "never" }
-  const isLate = value < absentPercent + latePercent
+  const surely = turnsUpFor(state, day)
+  if (surely !== "surely" && (surely === "never" || value < absentPercent))
+    return { ...before, day, random, turnsUp: "never" }
+  const isLate = !surely && value < absentPercent + latePercent
   const from = numberIn(isLate ? late : comes, random)
   const until = numberIn(goes, from.random)
   return {
@@ -310,7 +382,11 @@ export const stepHandyman = (
   const { here, shift } = him
   const known = him === state.handyman ? state : { ...state, handyman: him }
   if (!shift) return known
-  if (here && isQuarrelling(here.says, state.step, config)) return known
+  const stops =
+    here &&
+    (isHeldUp(state, LYLE, config) ||
+      isQuarrelling(here.says, state.step, config))
+  if (stops) return known
   if (here) return stepHere(world, known, him, here, now, shift.until, config)
   return now >= shift.from && now < shift.until
     ? withHim(known, him, { place: world.wayOut })

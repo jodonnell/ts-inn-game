@@ -63,6 +63,7 @@ import {
 import { OF_KEEPSAKES } from "@/src/sim/priscilla"
 import { MUMBLES as SNORES } from "@/src/sim/vanished"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
+import { STORY_OPENINGS } from "@/src/sim/stories/lines"
 import { TREVOR_CRIES } from "@/src/sim/trevor"
 import { CHANTS } from "@/src/sim/sitIn"
 import { RING_LINES } from "@/src/sim/stepRing"
@@ -268,6 +269,8 @@ describe("the dialogue", () => {
       ...["wontSpeakFirst", "wantsMessenger", "wantsToHear"],
       ...["makesUp", "makesUpToo", "hadEnough", "hadEnoughToo"],
       ...OF_STORM,
+      // In the stories of many days: see stories/
+      ...STORY_OPENINGS,
       // By a guest who is stopped: see confronting.test.ts
       ...["whatIsIt", "isCaught", "goodbyeWithLoot"],
     ]

@@ -1,11 +1,11 @@
 import { priceOfNight } from "@/src/sim/betterBeds"
 import { ceremonyAt, ceremonyOf, type Revealed } from "@/src/sim/ceremony"
+import { letterOn, type BankLetter } from "@/src/sim/stories/letters"
 import {
   eveningBill,
-  eveningsShort,
   moneyOf,
   mortgageOf,
-  mortgageOn,
+  mortgageDueOn,
   fineOf,
   wagesOf,
 } from "@/src/sim/money"
@@ -128,8 +128,8 @@ export type MortgageHud = Readonly<{
   tomorrow: number
   /** What the weather will be then, if there is anything to say of it. */
   forecast: Forecast | null
-  /** On how many evenings in a row the bank isn't paid in full, for which it writes. */
-  short: number
+  /** What the bank writes, if it does. */
+  letter: BankLetter | null
   canClose: boolean
 }>
 
@@ -154,9 +154,12 @@ export const mortgageFor = (
     ...{ wages: Math.max(0, staff - lyle - theirs), lyle, cleaners },
     fine: fineOf(state, day, config).today,
     ...{ before, due, pays, left },
-    ...{ money: moneyOf(state), tomorrow: mortgageOn(day + 1, config) },
+    ...{
+      money: moneyOf(state),
+      tomorrow: mortgageDueOn(state, day + 1, config),
+    },
     forecast: forecastFor(day + 1, config),
-    short: eveningsShort(state, day, config),
+    letter: letterOn(state, day, config),
     canClose: player.reads === 0,
   }
 }

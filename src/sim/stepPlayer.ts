@@ -37,6 +37,9 @@ import type { CatchToddlerTap } from "./toddler"
 import type { PhoneTap } from "./phone"
 import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
+import type { BoardTap } from "./stories/board"
+import type { CardTap } from "./stories/card"
+import type { ThingTap } from "./stories/things"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import type { CatchTap } from "./ring"
@@ -111,6 +114,9 @@ export type Stepped = Readonly<{
 
 export type Did =
   | KeyTap
+  | ThingTap
+  | BoardTap
+  | CardTap
   | TalkTap
   | HandlingTap
   | BasketFullTap

@@ -1,3 +1,4 @@
+import { moneyOf } from "./money"
 import { hasBetterBed } from "./betterBeds"
 import { isClaimant, isTrueProof, PROOF_LINES, refuseRival } from "./claims"
 import { COMES_FOR_ROOM, roomAskedFor, roomBookedFor } from "./booked"
@@ -13,6 +14,10 @@ import {
   type SaidId,
 } from "./dialogue"
 import { upFromSeat } from "./days"
+import { hasDone } from "./stories/deeds"
+import { withCast } from "./stories/cast"
+import { withStaff } from "./stories/staff"
+import { isOffFeet } from "./beds"
 import { caughtLineOf } from "./cheese"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
@@ -124,6 +129,10 @@ const isSo = (
   guestId: string,
   condition: Condition,
 ): boolean => {
+  if (condition === "hasEarring")
+    return hasDone(state, "affair-1", "earringKept")
+  if (condition === "canPayBack")
+    return moneyOf(state) >= CONFIG.stories.affair.pay.silence
   if (condition === "canKeep") {
     const room = roomAskedFor(state)
     return room !== null && canBeKept(world, state, room)
@@ -186,7 +195,11 @@ const isSo = (
 }
 
 /** The choices of the line in a conversation that are there as things are now. */
-const choicesFor = (world: World, state: GameState, { guest, line }: Talk) =>
+export const choicesFor = (
+  world: World,
+  state: GameState,
+  { guest, line }: Talk,
+) =>
   DIALOGUE[line].choices.filter(
     ({ when }) => !when || isSo(world, state, guest, when),
   )
@@ -249,6 +262,10 @@ const TALKS: readonly Guest["plan"][] = [
   ...(["return", "complain", "checkOut", "ask", "plumb", "asks"] as const),
 ]
 
+/** Whether a story has them say something, which waits until they have a room. */
+const hasToTell = ({ toTell, plan }: Guest) =>
+  toTell !== undefined && plan !== "wait" && plan !== "comeIn"
+
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
@@ -256,6 +273,7 @@ const TALKS: readonly Guest["plan"][] = [
  */
 export const canTalk = (guest: Guest, feud: GameState["feud"] = null) => {
   if (hasMessages(feud, guest) && !guest.bitten) return true
+  if (hasToTell(guest)) return !isOffFeet(guest) && !guest.bitten
   const { plan, doing, bitten } = guest
   if (isWaitingSeated(guest)) return !bitten
   const isAtEase =
@@ -363,7 +381,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * are only for the way to its room.
  */
 export const greetingOf = (guest: Guest, config: Config): LineId =>
-  asSaidBy(guest, firstOf(guest, config))
+  hasToTell(guest) ? guest.toTell! : asSaidBy(guest, firstOf(guest, config))
 
 /**
  * A guest who sets off for their room, or for good, with nothing more to ask at
@@ -880,7 +898,9 @@ export const stepTalk = (
     player: withoutTalk(player),
     outcome: outcomeOf(talk),
   }
-  const guest = state.guests.find(({ id }) => id === talk.guest)
+  const guest = withStaff(withCast(state)).guests.find(
+    ({ id }) => id === talk.guest,
+  )
   if (guest?.plan === "leave" && choices.length > 0 && !isStopped) return ended
   if (isByPhone && isOffCord(world, state, player.place, config)) return ended
   const told = { line: talk.line, choices: choices.map(({ id }) => id) }

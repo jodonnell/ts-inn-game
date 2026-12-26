@@ -1,9 +1,13 @@
+import { dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { randomBelow } from "./random"
 import { distanceSquared } from "./reach"
 import { isSaidBy, lineSteps } from "./speech"
 import type { GameState, Handyman, Maid } from "./state"
+import { beginWords, haveWords, nextWords, stepWords } from "./stories/quarrels"
+import { lastWayOf } from "./stories/bothEnds"
+import { isSilent } from "./stories/joan"
 import { roomAt, type World } from "./world"
 
 /*
@@ -75,11 +79,16 @@ export const stepFeud = (
   before: GameState,
   state: GameState,
   config: Config,
-): Pick<GameState, "maid" | "handyman"> => {
+): Pick<GameState, "maid" | "handyman" | "stories"> => {
+  if (isSilent(state, config))
+    return { maid: state.maid, handyman: state.handyman }
+  if (haveWords(state)) return stepWords(state, config)
   const { maid, handyman, step } = state
+  // As he comes for his tools there is only one thing left to say.
+  const isLast = lastWayOf(state) !== undefined
   const none = { maid, ...(handyman && { handyman }) }
   const [hers, his] = [maid.here, handyman?.here]
-  if (!handyman || !hers || !his) return none
+  if (!handyman || !hers || !his || isLast) return none
   if (!areNear(world, state, config) || areNear(world, before, config))
     return none
   const { wordsApart, wordsPercent } = config.handyman
@@ -89,6 +98,9 @@ export const stepFeud = (
   const chance = randomBelow(handyman.random, 100)
   const him: Handyman = { ...handyman, random: chance.random }
   if (chance.value >= wordsPercent) return { maid, handyman: him }
+  const today = dayOf(timeOf(state, config), config)
+  const written = nextWords(state, today)
+  if (written) return beginWords({ ...state, handyman: him }, written, config)
   const { value, random } = randomBelow(chance.random, QUARRELS.length)
   const { begins, sally, lyle } = QUARRELS[value]
   const first = begins === "sally" ? sally : lyle

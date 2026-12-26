@@ -4,8 +4,7 @@ import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import type { LineId } from "./dialogue"
-import { BOX } from "./boxOnDesk"
-import { givenAway, KEEPSAKES, keepsakeIdOf } from "./keepsakes"
+import { givenAway, KEEPSAKES, keepsakeIdOf, notGivenAway } from "./keepsakes"
 import { heldOf } from "./loose"
 import { shared, withChanged, withChanges } from "./shared"
 import { withoutSaid } from "./speech"
@@ -333,18 +332,16 @@ const takeHome = (
 
 /** The state without any of it, given what has come of it for her, if she is there. */
 const isOver = (
-  { priscilla, ...state }: GameState,
+  { priscilla, keepsakes, ...state }: GameState,
   end: Guest["keepsakes"],
   config: Config,
 ): GameState => {
-  const { keepsakes } = state
   const line = end === "back" ? "hasAllBack" : "leavesTheRest"
   const { checksOut } =
     state.guests.find(({ id }) => id === priscilla?.guest) ?? {}
   const wakes = config.wakeToCheckOut.from
   return {
-    ...state,
-    keepsakes: Object.hasOwn(keepsakes, BOX) ? { [BOX]: keepsakes[BOX] } : {},
+    ...{ ...state, keepsakes: notGivenAway(keepsakes) },
     guests: state.guests.map((guest) => {
       const her = guest.pottersTo ? leaveIt(guest) : guest
       return end === undefined || guest.id !== priscilla?.guest

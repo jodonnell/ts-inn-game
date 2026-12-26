@@ -21,7 +21,7 @@ import {
   type TidiedInto,
 } from "./litter"
 import { BOX } from "./boxOnDesk"
-import { givenAway } from "./keepsakes"
+import { givenAway, storyThingOf } from "./keepsakes"
 import { CHILD, childAt } from "./mothersBox"
 import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
 import { isOrderOn, waitingIn } from "./serving"
@@ -210,6 +210,9 @@ const goalsFor = (
     roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
+  if (storyThingOf(id))
+    return (room) =>
+      storyThingOf(id) === "casserole" ? pieceIn(world, room, "linens") : []
   if (Object.hasOwn(state.keepsakes, id) && id !== BOX)
     return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {

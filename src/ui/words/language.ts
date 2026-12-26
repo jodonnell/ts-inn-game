@@ -1,3 +1,4 @@
+import type { LetterId } from "@/src/sim/stories/letters"
 import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
@@ -29,6 +30,9 @@ import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
+import type { BoardTap } from "@/src/sim/stories/board"
+import type { CardTap } from "@/src/sim/stories/card"
+import type { ThingTap } from "@/src/sim/stories/things"
 import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -111,6 +115,9 @@ export type TapHint =
         | "holdOnForBox"
         | "setOnDesk"
         | "giveKeepsake"
+        | ThingTap["kind"]
+        | BoardTap["kind"]
+        | CardTap["kind"]
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -186,6 +193,8 @@ export type Inspecting = Readonly<{
   next:
     Readonly<{ room: string }> | Readonly<{ place: "lobby" | "closet" }> | null
   found: Inspection["found"]
+  /** It is the director of the bank who looks: see stories/bank.ts. */
+  isFromBank?: true
 }>
 /** What came of it. */
 export type Inspected = Pick<Inspection, "found" | "fine">
@@ -232,7 +241,12 @@ export type MortgageId =
   | "paid"
 
 /** That the handyman is late on a day, or doesn't come, and on which day that is. */
-export type LyleNews = Readonly<{ turnsUp: "late" | "never"; day: number }>
+export type LyleNews = Readonly<{
+  turnsUp: "late" | "never"
+  day: number
+  /** What he says of it is so: see src/sim/stories/card.ts. */
+  isTrue?: true
+}>
 
 /** What is said of the handyman where he is hired. */
 export type LyleId = "name" | "about" | "letGo"
@@ -399,7 +413,7 @@ type Said<Id extends string> = Readonly<Record<Id, Sentences>>
 /** The most letters in what the bank writes, for it to fit beside or under the bill. */
 export const LONGEST_LETTER = 150
 
-/** What the bank writes to who can't pay all of the mortgage, and how it signs that. */
+/** What the bank writes, above all to who can't pay all of the mortgage, and how it signs that. */
 export type Letter = Readonly<{ text: string; signed: string }>
 
 /** Every word in one language. Leaving any of it out is a type error. */
@@ -416,7 +430,7 @@ export type Language = Readonly<{
   forecast: Texts<Forecast>
   bankWrites: string
   /** On the first evening in a row, the second, and all after that. */
-  letters: readonly [Letter, Letter, Letter]
+  bankLetters: Readonly<Record<LetterId, Letter>>
   shop: Texts<ShopId>
   /** What each of its shelves is for, and how one is called with something new to pay for. */
   shelf: Texts<ShelfId>
@@ -439,7 +453,9 @@ export type Language = Readonly<{
   >
   untilLetGo: string
   /** What he lets everybody know in the morning if he is late, or doesn't come. */
-  lyleExcuses: Readonly<Record<LyleNews["turnsUp"], readonly string[]>>
+  lyleExcuses: Readonly<
+    Record<LyleNews["turnsUp"] | "isTrue", readonly string[]>
+  >
   /** A wing that the inn can be given, and how many rooms and days that is. */
   wing: string
   aboutWing: string
@@ -488,7 +504,14 @@ export type Language = Readonly<{
   stormGotInto: string
   /** The list of the health inspector, with nothing on it yet and with something. */
   inspecting: Texts<
-    "title" | "nothing" | "next" | "nextRoom" | "leaving" | "lobby" | "closet"
+    | "title"
+    | "bank"
+    | "nothing"
+    | "next"
+    | "nextRoom"
+    | "leaving"
+    | "lobby"
+    | "closet"
   >
   /** One of each thing on it, and more. */
   finding: Texts<Finding>

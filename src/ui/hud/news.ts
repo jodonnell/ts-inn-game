@@ -1,3 +1,4 @@
+import { turnsUpFor } from "@/src/sim/stories/lylesDays"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import { childAt } from "@/src/sim/mothersBox"
 import { waiterAt } from "@/src/sim/otherLobby"
@@ -131,7 +132,10 @@ export const inspectingFor = (
         : ({
             place: room === roomAt(world, world.desk) ? "lobby" : "closet",
           } as const)
-  return { next, found: foundBy(inspector) }
+  return {
+    ...{ next, found: foundBy(inspector) },
+    ...(inspector.isFromBank && { isFromBank: true }),
+  }
 }
 
 const isNews = (
@@ -228,7 +232,9 @@ export const lyleNewsFor = (
   const isNew =
     now >= told &&
     stepsIn(now - told, config) < ROOM_SECONDS * config.stepsPerSecond
-  return isNew ? { turnsUp, day } : null
+  if (!isNew) return null
+  const isTrue = turnsUpFor(state, day) === "never"
+  return { ...{ turnsUp, day }, ...(isTrue && { isTrue }) }
 }
 
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */

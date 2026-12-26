@@ -111,6 +111,7 @@ import { stepToilets } from "./toilets"
 import { stepTrevor } from "./trevor"
 import { stepNotes } from "./reviewer"
 import { stepRing } from "./stepRing"
+import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepVanished } from "./vanished"
 import { stepValuer } from "./valuer"
@@ -499,7 +500,8 @@ const stepPlay = (
   const met = stepOtherLobby(world, state, boxed, config)
   const looked = stepBob(world, state, met, config)
   const fed = stepCheese(world, looked, config)
-  return stepPriscilla(world, stepRoused(fed, config), config)
+  const wanted = stepPriscilla(world, stepRoused(fed, config), config)
+  return stepStories(world, state, wanted, config)
 }
 
 /**

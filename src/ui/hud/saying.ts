@@ -18,6 +18,10 @@ import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
 import { isOutsider } from "@/src/sim/outsiders"
 import { OWNER, roomOfShoe } from "@/src/sim/shoe"
+import { withStaff } from "@/src/sim/stories/staff"
+import { BOARD, boardAt } from "@/src/sim/stories/board"
+import { CASE } from "@/src/sim/stories/suitcase"
+import { CARD, cardAt } from "@/src/sim/stories/card"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
 import {
@@ -33,6 +37,7 @@ import {
   INSPECTOR_THERE,
   PARROT_THERE,
   SALLY_THERE,
+  talkerOf,
   VALUER_THERE,
   VISITOR_THERE,
   areaOf,
@@ -102,6 +107,8 @@ const aboutTalker = (
   const envied = envyOf(state, guest.room)
   return {
     ...aboutOf(world, guest, config),
+    ...(guest.toTell === "idaKnowsRoom" &&
+      state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
     ...(envied && { envied: numberOf(world, envied) }),
   }
 }
@@ -222,8 +229,14 @@ export const saidBy = (
   config: Config,
 ): SaidHud[] => {
   const isVisitor = talk?.guest === VISITOR
-  const at = isVisitor ? visitorAt(world, state, config)?.place : undefined
-  const guest = state.guests.find((each) => each.id === talk?.guest)
+  const at = isVisitor
+    ? visitorAt(world, state, config)?.place
+    : talk?.guest === BOARD
+      ? boardAt(world)
+      : talk?.guest === CARD || talk?.guest === CASE
+        ? cardAt(world)
+        : undefined
+  const guest = withStaff(state).guests.find((each) => each.id === talk?.guest)
   const isCaller = talk?.guest === CALLER
   const about = at
     ? ABOUT_NOBODY
@@ -238,7 +251,7 @@ export const saidBy = (
     talk && talk.since <= state.step && about && from && isSeen(from)
       ? [
           {
-            by: at ? VISITOR_THERE : { kind: "guest", id: talk.guest },
+            by: at ? VISITOR_THERE : talkerOf(talk.guest),
             ...{ ...lineOf(talk), ...onPhone, ...(at && { at }), about },
           },
         ]
@@ -438,8 +451,14 @@ export const inspectorSays = (
   isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
-  const { place, says } = inspector ?? {}
-  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+  const { place, says, isFromBank } = inspector ?? {}
+  if (
+    isFromBank ||
+    !place ||
+    !says ||
+    step < says.since ||
+    isSaidBy(says, step, config)
+  )
     return []
   const about = { ...ABOUT_NOBODY, bill: inspections.at(-1)?.fine ?? 0 }
   return isSeen(place) ? [{ by: INSPECTOR_THERE, ...says, about }] : []

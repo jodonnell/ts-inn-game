@@ -3,7 +3,7 @@
 Guests who come back, and stories that go on over many days and turn out by what players did. There are six: an affair, the
 divorced Ostranders, Sally and Lyle, a lady who left something in 1987, somebody from the bank, and the taxi driver.
 
-**Status:** nothing is built. The affair comes first, as all others use what it needs.
+**Status:** under way, see the items below. The affair comes first, as all others use what it needs.
 
 ## Why
 
@@ -298,47 +298,47 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 1 Beats
 
-- [ ] 1.1 **A story has beats.** `LATER_EVENTS` can't hold them: an event there is drawn by chance, and comes again only
+- [x] 1.1 **A story has beats.** `LATER_EVENTS` can't hold them: an event there is drawn by chance, and comes again only
       once the rest were seen. So stories get a list and a file of their own. For each beat it says after which one it comes, how many days
       later at least, from when until when, and what has to be so. It is pure, and is tested with made-up stories.
       It also says which beat comes if several could, by the rules under [The six together](#the-six-together).
-- [ ] 1.2 **The inn remembers** which beats are over, on which day, and what was done in each, in the state and in saves.
+- [x] 1.2 **The inn remembers** which beats are over, on which day, and what was done in each, in the state and in saves.
       This raises `SAVE_VERSION`, with no upgrade of old saves.
-- [ ] 1.3 **A beat takes the place of the second event** of its day. It has `notWith` as events do. If its day doesn't suit it, for
+- [x] 1.3 **A beat takes the place of the second event** of its day. It has `notWith` as events do. If its day doesn't suit it, for
       want of a room for example, it waits for the next. The draws of days without a beat stay as they are.
-- [ ] 1.4 **`?event=` begins a beat too,** with what was done before it as `ways`, such as `affair-3-told`.
+- [x] 1.4 **`?event=` begins a beat too,** with what was done before it as `ways`, such as `affair-3-told`.
 
 ### 2 Mr. Smith
 
-- [ ] 2.1 **Gordon is a named guest** who may come more than once, under another name each time. `named.ts` has one set of lines
+- [x] 2.1 **Gordon is a named guest** who may come more than once, under another name each time. `named.ts` has one set of lines
       for each, so it needs one for each visit.
-- [ ] 2.2 **He asks for discretion,** and the $20 goes to the money of the day.
-- [ ] 2.3 **Bianca comes and goes.** She is no guest of the inn, but drawn and heard like one, as the friends of the
+- [x] 2.2 **He asks for discretion,** and the $20 goes to the money of the day.
+- [x] 2.3 **Bianca comes and goes.** She is no guest of the inn, but drawn and heard like one, as the friends of the
       surprise party are. _The riskiest item:_ she goes into a guest's room and shuts the door, and has to get out again if he
       goes out, falls asleep or is woken, or if the room is on fire. Whoever walks in finds them standing, dressed, over a brochure.
-- [ ] 2.4 **The earring** lies in his room the next day. It is carried and put down as the keepsakes are, and can be given, kept or
+- [x] 2.4 **The earring** lies in his room the next day. It is carried and put down as the keepsakes are, and can be given, kept or
       thrown out. One that is left anywhere is at the desk by the next morning.
 
 ### 3 Mrs. Pell phones
 
-- [ ] 3.1 **She phones from outside,** as the owner of the shoe does, with the three answers above. What was said is remembered.
-- [ ] 3.2 **Nobody answers:** she tries three times, and that counts as hinted.
+- [x] 3.1 **She phones from outside,** as the owner of the shoe does, with the three answers above. What was said is remembered.
+- [x] 3.2 **Nobody answers:** she tries three times, and that counts as hinted.
 
 ### 4 All three
 
-- [ ] 4.1 **Helen comes in,** by what the inn has said. Gordon is there already, and Bianca is due two hours later.
-- [ ] 4.2 **Warn, stall, tell:** a tap beside each of the three does it, and the earring can be handed to Helen.
-- [ ] 4.3 **They collide** if she sees either. It uses the noise that wakes guests already, and happens once.
-- [ ] 4.4 **The three endings,** with money and stars. Each ends by the next morning, whatever players do, also if they sleep.
-- [ ] 4.5 **Gordon wants his money back,** if it was taken and she was told.
+- [x] 4.1 **Helen comes in,** by what the inn has said. Gordon is there already, and Bianca is due two hours later.
+- [x] 4.2 **Warn, stall, tell:** a tap beside each of the three does it, and the earring can be handed to Helen.
+- [x] 4.3 **They collide** if she sees either. It uses the noise that wakes guests already, and happens once.
+- [x] 4.4 **The three endings,** with money and stars. Each ends by the next morning, whatever players do, also if they sleep.
+- [x] 4.5 **Gordon wants his money back,** if it was taken and she was told.
 
 ### 5 What becomes of them
 
-- [ ] 5.1 **After the secret:** the room kept for him, and the lie for $60.
-- [ ] 5.2 **After it was told:** Helen in his room, and her two buyers.
-- [ ] 5.3 **After they collided:** Gordon's three nights, and the car keys.
-- [ ] 5.4 **The board behind the desk,** with the postcard, and Bianca as a guest.
-- [ ] 5.5 **A bot plays every way through it,** one for each answer and ending, and also does nothing at all. All of them end,
+- [x] 5.1 **After the secret:** the room kept for him, and the lie for $60.
+- [x] 5.2 **After it was told:** Helen in his room, and her two buyers.
+- [x] 5.3 **After they collided:** Gordon's three nights, and the car keys.
+- [x] 5.4 **The board behind the desk,** with the postcard, and Bianca as a guest.
+- [x] 5.5 **A bot plays every way through it,** one for each answer and ending, and also does nothing at all. All of them end,
       and leave a right state. Every story below gets the same as its last item, before it counts as done.
 
 ### 6 An inn that lasts six weeks
@@ -351,50 +351,50 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 7 The Ostranders
 
-- [ ] 7.1 **They may come again.** They are `once` guests now, whom the state has as `met`.
-- [ ] 7.2 **Beats 1 and 2:** the umbrella in the wardrobe, found as the shoe is, and what Carla is told.
-- [ ] 7.3 **Beat 3:** they talk through the wall, softly or not, by what went before.
-- [ ] 7.4 **The wedding with these two in it,** the friends, and the other Neil.
-- [ ] 7.5 **A bot plays every way through it.**
+- [x] 7.1 **They may come again.** They are `once` guests now, whom the state has as `met`.
+- [x] 7.2 **Beats 1 and 2:** the umbrella in the wardrobe, found as the shoe is, and what Carla is told.
+- [x] 7.3 **Beat 3:** they talk through the wall, softly or not, by what went before.
+- [x] 7.4 **The wedding with these two in it,** the friends, and the other Neil.
+- [x] 7.5 **A bot plays every way through it.**
 
 ### 8 Sally and Lyle
 
-- [ ] 8.1 **The quarrels** from the writers' room that aren't in the game, each once and in order. Now they are drawn from five.
-- [ ] 8.2 **Joan's cobweb,** which players can leave and tell Lyle to leave.
-- [ ] 8.3 **The grandmother,** with the card on the desk, and whether he is paid.
-- [ ] 8.4 **The casserole,** carried to the closet, and the mouse if it is forgotten.
-- [ ] 8.5 **The offer and both ends:** the break that they take together, and the goodbye with the comb.
-- [ ] 8.6 **A bot plays every way through it,** also with Lyle let go after each beat and hired again.
+- [x] 8.1 **The quarrels** from the writers' room that aren't in the game, each once and in order. Now they are drawn from five.
+- [x] 8.2 **Joan's cobweb,** which players can leave and tell Lyle to leave.
+- [x] 8.3 **The grandmother,** with the card on the desk, and whether he is paid.
+- [x] 8.4 **The casserole,** carried to the closet, and the mouse if it is forgotten.
+- [x] 8.5 **The offer and both ends:** the break that they take together, and the goodbye with the comb.
+- [x] 8.6 **A bot plays every way through it,** also with Lyle let go after each beat and hired again.
 
 ### 9 Ida Thripp
 
-- [ ] 9.1 **She takes what isn't hers,** and gives it back when asked. The thief has rules for both, but she isn't one: it costs no stars.
-- [ ] 9.2 **The panel,** in one room by the state's own random numbers, and the clues that go by where that room is. A test goes through every
+- [x] 9.1 **She takes what isn't hers,** and gives it back when asked. The thief has rules for both, but she isn't one: it costs no stars.
+- [x] 9.2 **The panel,** in one room by the state's own random numbers, and the clues that go by where that room is. A test goes through every
       room, open or not, and asks that the clues leave exactly one by the third visit.
-- [ ] 9.3 **The suitcase:** opened or closed, and with the money and the letter or without.
-- [ ] 9.4 **The four endings,** with her walk to the bus.
-- [ ] 9.5 **A bot plays every way through it.**
+- [x] 9.3 **The suitcase:** opened or closed, and with the money and the letter or without.
+- [x] 9.4 **The four endings,** with her walk to the bus.
+- [x] 9.5 **A bot plays every way through it.**
 
 ### 10 The bank
 
-- [ ] 10.1 **Prudence stays,** and reads from her draft, by which letters the inn has had.
-- [ ] 10.2 **Three kinds of letters,** in English and Spanish, and the one with something between the lines.
-- [ ] 10.3 **Mr. Crewe comes,** by the rules of the health inspector, never on a day with him or the valuer.
-- [ ] 10.4 **The endings change the mortgage** from the next evening on, also on the page with the bill. Count it again after that.
-- [ ] 10.5 **A bot plays every way through it.**
+- [x] 10.1 **Prudence stays,** and reads from her draft, by which letters the inn has had.
+- [x] 10.2 **Three kinds of letters,** in English and Spanish, and the one with something between the lines.
+- [x] 10.3 **Mr. Crewe comes,** by the rules of the health inspector, never on a day with him or the valuer.
+- [x] 10.4 **The endings change the mortgage** from the next evening on, also on the page with the bill. Count it again after that.
+- [x] 10.5 **A bot plays every way through it.**
 
 ### 11 The taxi driver
 
-- [ ] 11.1 **Dot comes in** on some mornings, leans on the desk and leaves again. She is drawn and heard as other visitors are, and never in the
+- [x] 11.1 **Dot comes in** on some mornings, leans on the desk and leaves again. She is drawn and heard as other visitors are, and never in the
       way of who wants to check out.
-- [ ] 11.2 **She hints** at the next beat, whichever it is. Each beat has a line for it, so a beat without one doesn't pass the type check.
-- [ ] 11.3 **She passes on** what she was told about Gordon.
-- [ ] 11.4 **The breakdown, the guest she brings and her last ride.**
-- [ ] 11.5 **A bot plays every way through it.**
+- [x] 11.2 **She hints** at the next beat, whichever it is. Each beat has a line for it, so a beat without one doesn't pass the type check.
+- [x] 11.3 **She passes on** what she was told about Gordon.
+- [x] 11.4 **The breakdown, the guest she brings and her last ride.**
+- [x] 11.5 **A bot plays every way through it.**
 
 ### 12 All six
 
-- [ ] 12.1 **A bot plays six weeks** in many games, with choices drawn by chance. Every story ends in each, no beat waits for longer than a week
+- [x] 12.1 **A bot plays six weeks** in many games, with choices drawn by chance. Every story ends in each, no beat waits for longer than a week
       while its story may go on, and no two get in each other's way.
 - [ ] 12.2 **Play it.** Is it noticed that something follows from what one did? Is there time for it beside the work? Does one look forward to
       somebody coming back?

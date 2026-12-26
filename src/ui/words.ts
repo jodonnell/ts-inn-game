@@ -1,7 +1,8 @@
 import i18next from "i18next"
+import type { BankLetter, LetterId } from "@/src/sim/stories/letters"
 import type { Seat } from "@/src/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
-import type { Clock } from "@/src/sim/clock"
+import { weekdayOf, type Clock } from "@/src/sim/clock"
 import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
 import {
   CONFIG,
@@ -170,10 +171,19 @@ export const createWords = (locale: Locale) => {
     /** What the weather of the next day will be. */
     forecast: (id: Forecast) => i18n.t(`forecast.${id}`),
     bankWrites: () => i18n.t("bankWrites"),
-    /** What the bank writes on so many evenings in a row that it isn't paid in full. */
-    letter: (evenings: number) => {
-      const { letters } = LANGUAGES[locale]
-      return letters[Math.min(evenings, letters.length) - 1]
+    /** What the bank writes, and how it signs that. */
+    letter: ({
+      id,
+      day,
+      isSigned,
+    }: BankLetter): Language["bankLetters"][LetterId] => {
+      const { bankLetters } = LANGUAGES[locale]
+      const { text, signed } = bankLetters[id]
+      const on = day === undefined ? "" : weekday({ weekday: weekdayOf(day) })
+      return {
+        text: text.replace("{{day}}", on),
+        signed: isSigned ? bankLetters.afterBooks.signed : signed,
+      }
     },
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
     shelf: (id: ShelfId) => i18n.t(`shelf.${id}`),
@@ -211,8 +221,9 @@ export const createWords = (locale: Locale) => {
     untilLetGo: (amount: number) =>
       i18n.t("untilLetGo", { amount: money(amount) }),
     /** What he says of one day is the same for everybody, and mostly not that of the last. */
-    lyleExcuse: ({ turnsUp, day }: LyleNews) => {
-      const excuses = LANGUAGES[locale].lyleExcuses[turnsUp]
+    lyleExcuse: ({ turnsUp, day, isTrue }: LyleNews) => {
+      const { lyleExcuses } = LANGUAGES[locale]
+      const excuses = lyleExcuses[isTrue ? "isTrue" : turnsUp]
       return excuses[day % excuses.length]
     },
     wing: () => i18n.t("wing"),
@@ -282,7 +293,7 @@ export const createWords = (locale: Locale) => {
                 place: i18n.t(`inspecting.${next.place}`),
               })
       const found = foundIn(list.found) || i18n.t("inspecting.nothing")
-      return `${i18n.t("inspecting.title")} ${where} ${found}`
+      return `${i18n.t(list.isFromBank ? "inspecting.bank" : "inspecting.title")} ${where} ${found}`
     },
     inspected: ({ found, fine }: Inspected) =>
       i18n.t(fine > 0 ? "inspectionFailed" : "inspectionPassed", {

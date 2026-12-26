@@ -1,5 +1,6 @@
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { STORY_LINES } from "@/src/sim/stories/lines"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 
 /*
@@ -185,6 +186,8 @@ const ADDED: readonly string[] = words(
   "ramonaNext",
   ...["mortimerComes", "mortimerNext", "mortimerLaidOut", "mortimerIdle"],
   "mortimerLeaves",
+  ...Object.keys(STORY_LINES),
+  "noTaxi",
 )
 
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */

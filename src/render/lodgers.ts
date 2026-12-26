@@ -13,6 +13,7 @@ import {
 import { brows, strokes, wisps, type Head, type HeadLook } from "./heads"
 import { BRASS, polished, rod, spindle } from "./shapes"
 import { SIDES, signOf } from "./stance"
+import { STORY_LODGERS } from "./storyLodgers"
 
 /*
  * The guests who look like nobody else, by the number of their look.
@@ -630,4 +631,5 @@ export const LODGERS: readonly Lodger[] = [
     night: 0xe9dcc8,
     day: spottedDress,
   },
+  ...STORY_LODGERS,
 ]

@@ -1,3 +1,6 @@
+import { areFriendly } from "./stories/bothEnds"
+import { isSilent, slowedBy } from "./stories/joan"
+import { isHeldUp } from "./stories/staff"
 import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import {
@@ -119,9 +122,15 @@ const smoke = (
     return walk(world, state, here, spot, config)
   if (smokes === "onWay") {
     const { value, random } = numberIn(config.maid.smokes, state.maid.random)
-    const lasts = hasExtraOn(state, "gum", state.maid.day)
-      ? Math.round((value * config.maid.extras.gum.smokesPercent) / 100)
+    const { gum } = config.maid.extras
+    const alone = hasExtraOn(state, "gum", state.maid.day)
+      ? Math.round((value * gum.smokesPercent) / 100)
       : value
+    const { percent } = config.stories.sally.breaks
+    const lasts =
+      areFriendly(state) && state.handyman?.here
+        ? Math.round((alone * percent) / 100)
+        : alone
     // If she isn't due yet, she makes the most of it.
     const from = state.maid.shift?.from ?? 0
     const until = Math.max(from, Math.floor(now) + lasts)
@@ -159,7 +168,7 @@ const work = (
   const steps =
     (busy?.id === task.id ? busy.steps : 0) +
     stepsDoneIn(state.step, here, timeOf(state, config), config)
-  if (steps < task.steps)
+  if (steps < slowedBy(state, task.steps, config))
     return withHer(state, { ...here, busy: { id: task.id, steps } })
   const done = withHer(task.done(state, here.place), here)
   const isFree = carriedBy(done, SALLY) === undefined
@@ -309,6 +318,7 @@ const lookingAround = (
     here.through === undefined &&
     world.wayOut !== undefined &&
     through.from === roomAt(world, world.wayOut)
+  if (isSilent(state, config)) return state
   if (hasComeIn && state.maid.tells && isHeard(world, state, here.place))
     return {
       ...state,
@@ -347,12 +357,17 @@ export const stepMaid = (
       ? withHer(state, { place: wayOut })
       : state
   const { until } = shift
-  if (isStopping(state, here, config)) return state
+  if (isHeldUp(state, SALLY, config) || isStopping(state, here, config))
+    return state
   const times = { spot, wayOut, until }
   const next = stepHere(world, state, here, now, times, config)
   const said = lookingAround(world, here, next, config)
   const { tells, here: her } = said.maid
-  return her && !tells && !her.through && isHeard(world, said, her.place)
+  return her &&
+    !tells &&
+    !isSilent(said, config) &&
+    !her.through &&
+    isHeard(world, said, her.place)
     ? withHer(said, gloat(said, her, config))
     : said
 }

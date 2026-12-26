@@ -1,3 +1,10 @@
+import { affairEs } from "./affair"
+import { bankEs } from "./bank"
+import { bankLettersEs } from "./bankLetters"
+import { dotEs } from "./dot"
+import { idaEs } from "./ida"
+import { ostrandersEs } from "./ostranders"
+import { staffEs } from "./staff"
 import type { Language } from "./language"
 
 export const es: Language = {
@@ -1166,6 +1173,12 @@ export const es: Language = {
       "Solo iba a lavarlo.",
       "Tome, se lo devuelvo todo.",
     ],
+    ...affairEs.line,
+    ...bankEs.line,
+    ...dotEs.line,
+    ...idaEs.line,
+    ...ostrandersEs.line,
+    ...staffEs.line,
   },
   complaint: {
     bed: [
@@ -1185,6 +1198,12 @@ export const es: Language = {
   },
   choice: {
     sellJunk: "Vender madera y metal",
+    ...affairEs.choice,
+    ...bankEs.choice,
+    ...dotEs.choice,
+    ...idaEs.choice,
+    ...ostrandersEs.choice,
+    ...staffEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
     offerRoom5: "Tengo la habitación 5 para usted. {{price}}.",
     offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
@@ -1378,20 +1397,7 @@ export const es: Language = {
     thunderstorm: "Mañana habrá tormenta.",
   },
   bankWrites: "Una carta del banco",
-  letters: [
-    {
-      text: "Nos dicen que esta noche no puede pagarlo todo. Le pasa a la mejor de las posadas. Tenga la bondad de enviar el resto mañana.",
-      signed: "Un cordial saludo, el banco",
-    },
-    {
-      text: "Otra vez falta dinero. Lo de ayer nos pareció un despiste, y ahora sospechamos que es una costumbre. Haga el favor de encontrarlo.",
-      signed: "Saludos, el banco",
-    },
-    {
-      text: "Hemos financiado gallineros mejor llevados y con sábanas más limpias. Tu posada es una pocilga, y tus cuentas también. Paga ya.",
-      signed: "Sin saludos, el banco",
-    },
-  ],
+  bankLetters: bankLettersEs,
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
     takeBack: "Anular",
@@ -1473,6 +1479,7 @@ export const es: Language = {
       "Lyle no viene hoy. Dice que se ha muerto su abuela. Otra vez.",
       "Lyle no viene hoy. Dice que le duele la otra espalda.",
     ],
+    isTrue: ["Lyle no viene hoy. Ha mandado una tarjeta."],
   },
   wing: "Un ala nueva",
   aboutWing:
@@ -1559,6 +1566,7 @@ export const es: Language = {
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     leftOut: "La habitación de al lado tuvo café, y nadie cogió su llamada.",
     missedTaxi: "Nadie lo encontró a tiempo para su taxi.",
+    noTaxi: "El taxi estaba averiado, y perdió su tren.",
     wasCold: "Pasó mucho frío, porque nadie echó leña al fuego.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     goodBreakfast: "El desayuno llegó caliente y a su hora.",
@@ -1623,6 +1631,7 @@ export const es: Language = {
     "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
   inspecting: {
     title: "Inspección de sanidad.",
+    bank: "El director del banco.",
     next: "Ahora: {{place}}.",
     nextRoom: "Ahora: habitación {{room}}.",
     leaving: "Ya termina.",
@@ -1731,6 +1740,7 @@ export const es: Language = {
     holdOnForBox: "Pedirle que espere un poco más",
     setOnDesk: "Poner la caja en el mostrador",
     takeShoe: "Sacar el zapato del armario",
+    findThing: "Mirar en el armario",
     chat: "Hablar con Sally",
     silence: "Apagar el despertador",
     coax: "Pedirle que salga",
@@ -1778,6 +1788,12 @@ export const es: Language = {
     pourCoffee: "Servir una taza de café",
     returnCup: "Devolver la taza",
     giveKeepsake: "Devolvérselo",
+    giveThing: "Dárselo",
+    keepThing: "Guardarlo en recepción",
+    leaveForLyle: "Dejarlo con sus herramientas",
+    readBoard: "Leer lo que hay en el tablón",
+    readCard: "Leer la tarjeta",
+    binThing: "Tirarlo a la basura",
     giveCoffee: "Entregar el café",
     leaveCoffee: "Dejar el café junto a la cama",
     giveSheets: "Cambiar las sábanas por las usadas",
@@ -1850,6 +1866,9 @@ export const es: Language = {
     clock: "Recoger el reloj de mesa",
     portrait: "Recoger el retrato",
     silverCandlestick: "Recoger el candelabro",
+    earring: "Recoger el pendiente",
+    umbrella: "Recoger el paraguas",
+    casserole: "Recoger el guiso",
     towels: "Recoger las toallas",
     pillow: "Recoger la almohada",
     bottle: "Recoger la botella",
@@ -1895,6 +1914,9 @@ export const es: Language = {
     clock: "Dejar el reloj de mesa",
     portrait: "Dejar el retrato",
     silverCandlestick: "Dejar el candelabro",
+    earring: "Dejar el pendiente",
+    umbrella: "Dejar el paraguas",
+    casserole: "Dejar el guiso",
     towels: "Dejar las toallas",
     pillow: "Dejar la almohada",
     bottle: "Dejar la botella",

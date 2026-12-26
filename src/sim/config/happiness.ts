@@ -137,6 +137,8 @@ export const HAPPINESS = {
     noCoffee: -1,
     /** Nobody found them before their taxi left: see vanished.ts. */
     missedTaxi: -1,
+    /** Or it had broken down: see stories/dot.ts. */
+    noTaxi: -1,
     /** They had reserved a room, and got another: see reservation.ts. */
     notReserved: -2,
     /** They were up and about an hour early, and nobody told them: see clocksBack.ts. */

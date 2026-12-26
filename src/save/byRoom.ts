@@ -38,6 +38,7 @@ import type {
   Snowball,
   Whereabouts,
 } from "@/src/sim/state"
+import { BEAT_IDS, type Stories } from "@/src/sim/stories/memory"
 import { firstLaundry } from "@/src/sim/state"
 import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
@@ -200,34 +201,73 @@ const USUAL_GUEST = {
 /** What is so for the fire while nobody puts wood on it. */
 const NOT_BEGUN = { work: 0 }
 
-/** One for each event of later days, in the order of their list. */
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-
-/** What went wrong on later days, by letters, as a long game has seen them all. */
-const troublesByLetter = ({ due, seen, ...rest }: GameState["troubles"]) => {
-  const letterOf = (event: string) =>
-    LETTERS[LATER_EVENTS.findIndex(({ id }) => id === event)]
+/**
+ * What went wrong on later days, with each event as its number in their list, as a long game
+ * has seen them all. A beat of a story isn't in that, and goes by its name.
+ */
+const troublesByNumber = ({ due, seen, ...rest }: GameState["troubles"]) => {
+  const numberOf = (event: string) => {
+    const number = LATER_EVENTS.findIndex(({ id }) => id === event)
+    return number < 0 ? event : number
+  }
   return {
     ...rest,
-    due: orNothing(due.map(({ id, at }) => [letterOf(id), at])),
-    seen: seen.map(letterOf).join("") || undefined,
+    due: orNothing(due.map(({ id, at }) => [numberOf(id), at])),
+    seen: orNothing(seen.map(numberOf)),
   }
 }
 
-const troublesOfLetters = (data: unknown) => {
-  const { due = [], seen = "", ...rest } = asRecord(data)
-  const idOf = (letter: unknown) => {
-    const event = LATER_EVENTS[LETTERS.indexOf(String(letter))]
-    if (!event) throw new Error(`No event has the letter ${String(letter)}`)
+const troublesOfNumbers = (data: unknown) => {
+  const { due = [], seen = [], ...rest } = asRecord(data)
+  const idOf = (saved: unknown) => {
+    if (BEAT_IDS.some((id) => id === saved)) return String(saved)
+    const event = LATER_EVENTS[Number(saved)]
+    if (!event) throw new Error(`No event has the number ${String(saved)}`)
     return event.id
   }
   return {
     ...rest,
     due: asList(due).map((each) => {
-      const [letter, at] = asList(each, 2)
-      return { id: idOf(letter), at }
+      const [event, at] = asList(each, 2)
+      return { id: idOf(event), at }
     }),
-    seen: [...String(seen)].map(idOf),
+    seen: asList(seen).map(idOf),
+  }
+}
+
+/** The stories, with each beat in a row, as they stay for good. */
+const storiesToRows = (world: World, { beats, cast, ...rest }: Stories) => ({
+  ...rest,
+  ...(cast && {
+    cast: cast.map((each) => withPlaces(each, (place) => byRoom(world, place))),
+  }),
+  beats: beats.map(({ beat, day, did, over }) => [
+    ...[beat, day, over ? 1 : 0],
+    ...did,
+  ]),
+})
+
+const storiesOfRows = (
+  world: World,
+  data: unknown,
+  withPlace: (each: Placed) => unknown,
+) => {
+  const { beats, cast, ...rest } = asRecord(data)
+  return {
+    ...rest,
+    ...(cast !== undefined && {
+      cast: asList(cast).map((each) => {
+        // Who sits is in their seat, where nobody stands.
+        const { seat } = asRecord(each)
+        return seat === undefined
+          ? withPlace(each as Placed)
+          : { ...(each as Placed), place: inInn(world, (each as Placed).place) }
+      }),
+    }),
+    beats: asList(beats).map((row) => {
+      const [beat, day, over, ...did] = asList(row)
+      return { beat, day, did, ...(over === 1 && { over: true }) }
+    }),
   }
 }
 
@@ -396,7 +436,7 @@ const CAN_BE_SO = [
     "dogWalked",
   ] as const),
   ...(["leftOut", "heardChoir", "heardHiccups", "hiccupsCured"] as const),
-  ...(["heardAlarm", "reviews", "missedTaxi"] as const),
+  ...(["heardAlarm", "reviews", "missedTaxi", "noTaxi"] as const),
   ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
@@ -1137,6 +1177,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
         spare: byRoom(world, state.brokenBed.spare),
       }
     : undefined,
+  ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -1163,7 +1204,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   foam: foamToSave(world, state.foam),
   smoke: state.smoke ?? undefined,
   stormIn: state.stormIn ?? undefined,
-  troubles: troublesByLetter(state.troubles),
+  troubles: troublesByNumber(state.troubles),
   webs: websToSave(world, state.webs),
   phone: phoneToSave(state.phone),
   wrongHook: state.wrongHook ?? undefined,
@@ -1607,6 +1648,9 @@ export const placedInInn =
       ...(state.strayBob !== undefined && {
         strayBob: withPlace(state.strayBob as Placed),
       }),
+      ...(state.stories !== undefined && {
+        stories: storiesOfRows(world, state.stories, withPlace),
+      }),
       brokenBed: brokenBedInInn(world, state.brokenBed),
       shoe: state.shoe ?? null,
       mud: mud.flatMap((each) => {
@@ -1644,7 +1688,7 @@ export const placedInInn =
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       smoke: state.smoke ?? null,
       stormIn: state.stormIn ?? null,
-      troubles: troublesOfLetters(state.troubles),
+      troubles: troublesOfNumbers(state.troubles),
       cans: {
         ...emptyIn(world, "can"),
         ...(state.cans !== undefined && asRecord(state.cans)),

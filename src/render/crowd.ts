@@ -509,7 +509,7 @@ export const createCrowd = (
             },
           ]
         : []),
-      ...(inspector
+      ...(inspector && !inspector.isFromBank
         ? [
             {
               kind: "inspector" as const,

@@ -5,7 +5,7 @@ import type { Config } from "@/src/sim/config"
 import { isHot } from "@/src/sim/cooking"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
-import { KEEPSAKES, keepsakeIdOf } from "@/src/sim/keepsakes"
+import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
 import { lootInHand } from "@/src/sim/loot"
@@ -161,7 +161,7 @@ export const createLooseThings = (
     Record<string, Readonly<{ shape: BufferGeometry; size: Size }>>
   > = {
     ...Object.fromEntries(
-      KEEPSAKES.map((kind) => [
+      [...KEEPSAKES, ...STORY_THINGS].map((kind) => [
         keepsakeIdOf(kind),
         { shape: keepsakeShape(kind), size: config.keepsakes.size },
       ]),

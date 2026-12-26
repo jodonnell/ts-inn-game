@@ -41,6 +41,13 @@ import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
+import { BOARD, pinnedIn } from "../stories/board"
+import { CASE } from "../stories/suitcase"
+import { CARD } from "../stories/card"
+import { beatOf } from "../stories/deeds"
+import { isInCast } from "../stories/cast"
+import { isStaffThere } from "../stories/staff"
+import { callerIdOf, isStoryCaller } from "../stories/callers"
 import { BOX } from "../boxOnDesk"
 import { CHILD } from "../mothersBox"
 import { JANE } from "../bob"
@@ -411,6 +418,11 @@ const isBrokenBedRight: Rule = (_, state) => {
 const isShoeCall = ({ phone, shoe }: GameState) =>
   phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
 
+/** Or for who phones in a story, until they have been heard out. */
+const isStoryCall = ({ phone, stories }: GameState) =>
+  (stories?.calls ?? []).some(
+    ({ line }) => callerIdOf(line) === phone.rings?.by,
+  )
 /** Or for who is in another lobby: see otherLobby.ts. */
 const isLobbyCall = ({ phone, otherLobby }: GameState) =>
   phone.rings?.by === CALLS && otherLobby?.ringsAt !== undefined
@@ -456,6 +468,7 @@ const isPhoneRight: Rule = (world, state, config) => {
       ((callers.includes(rings.by) ||
         rings.by === CALLER ||
         isShoeCall(state) ||
+        isStoryCall(state) ||
         isMothersCall(state) ||
         isLobbyCall(state) ||
         isBobsCall(state) ||
@@ -506,9 +519,15 @@ const isTalkRight: Rule = (_, state, config) => {
         // That they are is held against who phones: see `areBookingsRight`.
         id === CALLER ||
         (id === OWNER && state.shoe !== null) ||
+        isStoryCaller(id) ||
+        isInCast(state, id) ||
+        isStaffThere(state, id) ||
+        (id === CARD && beatOf(state, "sally-2") !== undefined) ||
         (id === CHILD && state.mother?.look !== undefined) ||
         (id === CALLS && state.otherLobby !== undefined) ||
-        (id === JANE && state.strayBob !== undefined),
+        (id === JANE && state.strayBob !== undefined) ||
+        (id === CASE && state.stories?.ida?.case !== undefined) ||
+        (id === BOARD && pinnedIn(state, config).length > 0),
     ) &&
     // They are only ever on the phone.
     players
@@ -701,7 +720,10 @@ const areHandsRight: Rule = (_, state, config) => {
   if (players.some(({ id }) => trayOf(state, id) && hasKey(state, id)))
     return false
   // Guests help themselves to one each: see priscilla.ts.
-  const guestIds = idsOf(guests)
+  const guestIds = new Set([
+    ...idsOf(guests),
+    ...(state.stories?.cast ?? []).map(({ who }) => who),
+  ])
   const [byGuests, ofPlayers] = [true, false].map((isGuests) =>
     Object.values(keepsakes).filter(
       (at) => (at.kind === "carried" && guestIds.has(at.by)) === isGuests,
@@ -1008,6 +1030,16 @@ const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   troubles.due.some(({ id }) => id === "roof-leaks") ||
   Object.keys(leaks).length + Object.keys(buckets).length === 0
 
+/** No beat of a story has come before its day. */
+const areStoriesRight: Rule = (_, state, config) =>
+  (state.stories?.beats ?? []).every(
+    ({ day }) => day <= dayOf(timeOf(state, config), config),
+  ) &&
+  (state.stories?.cast ?? []).every(
+    ({ since, says }) =>
+      since <= state.step && (says?.since ?? since) <= state.step,
+  )
+
 const RULES: readonly Rule[] = [
   ...[
     areEventsInTime,
@@ -1039,7 +1071,7 @@ const RULES: readonly Rule[] = [
   ],
   ...[isCatRight, isKitchenRight, isCellarRight, areOrdersRight, areTraysRight],
   ...[isValuerRight, isDogRight, isWeddingRight],
-  ...[isRingRight, areLeaksRight, isSeanceRight],
+  ...[isRingRight, areLeaksRight, isSeanceRight, areStoriesRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

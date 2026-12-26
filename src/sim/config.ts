@@ -23,6 +23,7 @@ import { RING } from "./config/ring"
 import { SNOW } from "./config/snow"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
+import { STORIES } from "./config/stories"
 import { TROUBLES } from "./config/troubles"
 import { FOAM } from "./config/foam"
 import { WASHER } from "./config/washer"
@@ -66,6 +67,7 @@ const NUMBERS = {
   ...CREATURES,
   ...HEN,
   ...STORY,
+  ...STORIES,
   ...TROUBLES,
   ...BOOKINGS,
   ...BELL_STICKS,

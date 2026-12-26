@@ -5,6 +5,7 @@ import { wageOn, wagesUntil } from "./extras"
 import { staffPayOn, staffPayUntil } from "./hiring"
 import { inputOf, type Inputs } from "./input"
 import type { GameState, Payment } from "./state"
+import { reliefOf } from "./stories/relief"
 import { valuedOn, valuedUntil } from "./valued"
 
 /*
@@ -91,6 +92,20 @@ export const moneyOf = ({
     (spent.stolen ?? 0))
 
 /**
+ * The state once so much has been paid at once, or all that there is if that is less. It is no
+ * fine, or the next of those would count as paid: what a thief has cost is counted the same.
+ */
+export const withCost = <T extends Parameters<typeof moneyOf>[0]>(
+  state: T,
+  amount: number,
+): T => {
+  const pays = Math.min(amount, moneyOf(state))
+  if (pays <= 0) return state
+  const { spent } = state
+  return { ...state, spent: { ...spent, stolen: (spent.stolen ?? 0) + pays } }
+}
+
+/**
  * The state with what players have just cheated, for trying things out. It is with what was
  * taken on days that are over, so the report on this one doesn't tell of it.
  */
@@ -156,7 +171,7 @@ type Money = Pick<
       | "handyman"
       | "cleaners"
     )
-  | ("valued" | "inspections")
+  | ("valued" | "inspections" | "stories")
 >
 
 /**
@@ -216,11 +231,40 @@ const mortgageUntil = (day: number, config: Config): number => {
   return perDay * (day + 1) + (climbs * times * (times + 1)) / 2
 }
 
+/** The same with what the bank has let the inn off since: see stories/relief.ts. */
+export const mortgageDueOn = (
+  state: Pick<GameState, "stories">,
+  day: number,
+  config: Config,
+): number => {
+  const relief = reliefOf(state)
+  const usual = mortgageOn(day, config)
+  return relief && day >= relief.from
+    ? usual - Math.floor(usual / relief.parts)
+    : usual
+}
+
+/** And what that has come to until a day, and with it. */
+const letOffUntil = (
+  state: Pick<GameState, "stories">,
+  day: number,
+  config: Config,
+): number => {
+  const relief = reliefOf(state)
+  if (!relief) return 0
+  let all = 0
+  for (let each = relief.from; each <= day; each += 1)
+    all += mortgageOn(each, config) - mortgageDueOn(state, each, config)
+  return all
+}
+
 /** The mortgage on that evening, for which there is what those two leave. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    mortgageOn(day, config) + valuedOn(state, day, config),
-    mortgageUntil(day, config) + valuedUntil(state, day, config),
+    mortgageDueOn(state, day, config) + valuedOn(state, day, config),
+    mortgageUntil(day, config) -
+      letOffUntil(state, day, config) +
+      valuedUntil(state, day, config),
     state.spent.mortgage,
     moneyOf(state) -
       wagesOf(state, day, config).pays -

@@ -1,3 +1,6 @@
+import { CARD } from "@/src/sim/stories/card"
+import { toolsIn } from "@/src/sim/stories/things"
+import { boardIn } from "@/src/sim/stories/board"
 import { clockSpots } from "@/src/sim/alarmClocks"
 import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
@@ -42,6 +45,7 @@ import {
   numberOf,
   INSPECTOR_THERE,
   SALLY_THERE,
+  talkerOf,
   VALUER_THERE,
   VISITOR_THERE,
   areaOf,
@@ -51,7 +55,7 @@ import { keptRoomsOf } from "@/src/sim/freeRooms"
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{
-      kind: "guest" | "maid" | "valuer" | "inspector" | "fighter"
+      kind: "guest" | "maid" | "handyman" | "valuer" | "inspector" | "fighter"
       id: string
     }>
   /** Who has reserved a room, and where they stand. */
@@ -167,6 +171,7 @@ export const tapMarkOf = (
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
     }
     case "throwAway":
+    case "binThing":
     case "binFull":
     case "takeOut":
       return {
@@ -183,6 +188,7 @@ export const tapMarkOf = (
     case "tidyAway":
       return pieceMark(tap.into)
     case "takeShoe":
+    case "findThing":
       return pieceMark("wardrobe")
     case "hangBack":
     case "takeUsedTowels":
@@ -199,7 +205,7 @@ export const tapMarkOf = (
     case "talk": {
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
-      return { kind: "guest", id: tap.guest }
+      return talkerOf(tap.guest)
     }
     case "coax":
       return { kind: "guest", id: tap.singer }
@@ -255,6 +261,7 @@ export const tapMarkOf = (
     case "serveBreakfast":
     case "notOrdered":
     case "giveKeepsake":
+    case "giveThing":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":
@@ -337,7 +344,14 @@ export const tapMarkOf = (
       return { kind: "litter", id: egg.id, area: eggArea(egg, config) }
     }
     case "leaveEggs":
+    case "keepThing":
       return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
+    case "leaveForLyle":
+      return { kind: "linens", id: room, area: areaOf(toolsIn(world, room)!) }
+    case "readCard":
+      return { kind: "desk", id: CARD, area: areaOf(deskOf(world)!) }
+    case "readBoard":
+      return { kind: "desk", id: "board", area: areaOf(boardIn(world)!) }
     default:
       return {
         kind: "hook",

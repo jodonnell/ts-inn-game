@@ -25,6 +25,7 @@ import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createBoughtMatView } from "./boughtMat"
 import { createStuckBellView } from "./stuckBell"
+import { createStoryBoardView, createStoryCardView } from "./storyBoard"
 import { createCertificateView } from "./certificate"
 import { createDoorBoardViews } from "./doorBoards"
 import { createLockViews } from "./lockView"
@@ -248,6 +249,8 @@ export const createInnScene = (
   const showBoughtMat = createBoughtMatView(stage)
   const showUpgrades = createUpgradeViews(stage)
   const showCertificate = createCertificateView(stage)
+  const showStoryBoard = createStoryBoardView(stage, config)
+  const showStoryCard = createStoryCardView(stage)
   const showLocks = createLockViews(stage)
   const stuckDoor = createStuckDoorView(stage)
 
@@ -438,6 +441,8 @@ export const createInnScene = (
       showBoughtMat?.(current)
       showUpgrades(current)
       showCertificate(current)
+      showStoryBoard(current)
+      showStoryCard(current)
       showLocks(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)

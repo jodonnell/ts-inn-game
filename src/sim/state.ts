@@ -25,6 +25,7 @@ import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Mark } from "./oldKeys"
 import type { Reason } from "./stays"
+import type { Stories } from "./stories/memory"
 import type { Place, Rect } from "./world"
 
 export { type GameOptions, firstLaundry, createGame } from "./createGame"
@@ -927,6 +928,8 @@ export type Inspector = Readonly<{
   through?: Guest["through"]
   /** The rooms they have looked at, in that order. */
   seen: readonly string[]
+  /** It is the director of the bank, who costs no fine and is seen as himself: see stories/bank.ts. */
+  isFromBank?: true
   /** For how many steps they have looked around where they have stopped. It is missing while they walk. */
   looks?: number
   /** What they have written down, each once: see `notedId` in inspector.ts. */
@@ -949,6 +952,10 @@ export type Handyman = Readonly<{
   random: number
   /** The last day for which it was drawn when he comes: at first that on which he was hired. */
   day: number
+  /** The days for which he is hired and not paid: see stories/card.ts. It is missing if there are none. */
+  unpaid?: readonly number[]
+  /** The day as of which he gets more, if he does: see stories/offer.ts. */
+  raised?: number
   /** That he is late on that day, or doesn't come. It is missing if he is in time. */
   turnsUp?: "late" | "never"
   /** When he comes and goes on that day. It is missing if he doesn't, and once he has gone. */
@@ -960,6 +967,8 @@ export type Handyman = Readonly<{
     through?: Guest["through"]
     /** The cobweb or board he goes to or is at, and for how many steps he has been at it. */
     busy?: Readonly<{ id: string; steps: number }>
+    /** Until when he keeps Sally company, or last did, in minutes: see stories/bothEnds.ts. */
+    pause?: number
     /** What he last said to Sally, or is about to answer her: see feud.ts. */
     says?: Guest["says"]
   }>
@@ -1121,6 +1130,8 @@ export type Wedding = Readonly<{
   booked: number
   /** When it is to begin, in minutes since the game's first midnight. */
   hour: number
+  /** Who the two are, if they are known in the inn: see stories/ostranders.ts. */
+  of?: "ostranders"
   /** For each of its guests, the seat they were shown to and since which step, or null. */
   seats: readonly (Readonly<{ seat: string; since: number }> | null)[]
   /** The player who has the ring that was lost. It is missing while nobody does. */
@@ -1799,4 +1810,6 @@ export type GameState = Readonly<{
   }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number
+  /** What has come of the stories of many days. It is missing until one begins. */
+  stories?: Stories
 }>

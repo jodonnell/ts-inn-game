@@ -11,6 +11,7 @@ import {
   changeCleaner,
   changeHire,
   cleanersForHire,
+  hireCostOn,
   isCleanerOn,
   isHiredOn,
   letGoIdOf,
@@ -225,7 +226,7 @@ export const waresFor = (
             kind: "hire" as const,
             ...{ hand: LYLE, id: isHired ? letGoIdOf(LYLE) : LYLE },
             isAgreed: isHired,
-            perDay: config.handyman.perDay,
+            perDay: hireCostOn(state, day + 1, config),
           },
         ]
       : []),

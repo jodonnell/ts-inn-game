@@ -105,6 +105,7 @@ import {
   isIn,
   idsOf,
 } from "./is"
+import { isBeat } from "./stories"
 import { placesIn, isShift, isSaid, isPerson, isWant } from "./places"
 
 /** What is checked of all who come and go but guests, and of what goes wrong. */
@@ -520,7 +521,12 @@ export const eventsIn = (
     recordOf<Troubles>({
       random: isRandom,
       day: whole(-1, MOST_DAYS),
-      due: listOf(recordOf({ id: isEvent, at: isMinute })),
+      due: listOf(
+        recordOf({
+          id: (id): id is string => isEvent(id) || isBeat(id),
+          at: isMinute,
+        }),
+      ),
       seen: setOf(isEvent),
       envy: maybe(isEnvy),
       hiccupsAt: maybe(isMinute),
@@ -550,7 +556,8 @@ export const eventsIn = (
       return (
         idsOf(due).size === due.length &&
         due.every(({ id, at }) => {
-          const { comes } = LATER_EVENTS.find((each) => each.id === id)!
+          const comes = LATER_EVENTS.find((each) => each.id === id)?.comes
+          if (!comes) return true
           if ("inRain" in comes) {
             const rain = rainOn(day, config)
             return rain !== undefined && at >= rain.from && at < rain.over
@@ -610,6 +617,7 @@ export const eventsIn = (
     place: isPlace,
     through: maybe(isThrough),
     seen: setOf(keyOf(world.rooms)),
+    isFromBank: maybe(isTrue),
     looks: maybe(whole(1, looksSteps - 1)),
     noted: setOf(isId),
     writes: maybe(whole(1, writesSteps)),
@@ -742,6 +750,7 @@ export const eventsIn = (
     recordOf<Wedding>({
       booked: isStep,
       hour: isMinute,
+      of: maybe(keyOf({ ostranders: 0 })),
       seats: listOf(orNull(isShown)),
       ringBy: maybe(isId),
       over: maybe(
@@ -973,6 +982,8 @@ export const eventsIn = (
     hired: listOf(isDay),
     random: isRandom,
     day: isDay,
+    unpaid: maybe(listOf(isDay)),
+    raised: maybe(isDay),
     turnsUp: maybe(keyOf({ late: 0, never: 0 })),
     shift: maybe(where(isShift, ({ from, until }) => from < until)),
     here: maybe(
@@ -980,6 +991,7 @@ export const eventsIn = (
         place: isPlace,
         through: maybe(isThrough),
         busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
+        pause: maybe(isMinute),
         says: maybe(isSaid),
       }),
     ),

@@ -59,6 +59,11 @@ import { showRound } from "./valuer"
 import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { readBoard } from "./stories/board"
+import { readCard } from "./stories/card"
+import { isInCast, startCastTalk } from "./stories/cast"
+import { isStaff, startStaffTalk } from "./stories/staff"
+import { handOver } from "./stories/things"
 import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
 import { catchToddler } from "./toddler"
@@ -143,6 +148,7 @@ type Shared = Pick<
   | "noVacancy"
   | "junk"
   | "junkSpent"
+  | "stories"
 >
 
 /**
@@ -188,6 +194,10 @@ export const settle = (
       if (served) return serve(current, served, player.id, step + 1)
       switch (did.kind) {
         case "talk":
+          if (isInCast(current, did.guest))
+            return startCastTalk(current, player.id, did.guest, step + 1)
+          if (isStaff(did.guest))
+            return startStaffTalk(current, player.id, did.guest, step + 1)
           return startTalk(
             current,
             player.id,
@@ -412,6 +422,16 @@ export const settle = (
         case "takeEgg":
         case "leaveEggs":
           return tapEgg(current, did, player.id, config)
+        case "readCard":
+          return readCard(current, player, step + 1)
+        case "readBoard":
+          return readBoard(state, current, player, step + 1, config)
+        case "giveThing":
+        case "keepThing":
+        case "leaveForLyle":
+        case "binThing":
+        case "findThing":
+          return handOver(current, did, player.id, step + 1, config)
         case "showToSeat":
           return showToSeat(current, did, step + 1)
         case "takeRing":
@@ -491,6 +511,7 @@ export const settle = (
         keepsakes,
       },
       ...(rewards && { rewards }),
+      ...(state.stories && { stories: state.stories }),
       ...(state.mother && { mother: state.mother }),
       ...(state.otherLobby && { otherLobby: state.otherLobby }),
       ...(state.strayBob && { strayBob: state.strayBob }),

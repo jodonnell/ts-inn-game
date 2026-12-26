@@ -19,7 +19,7 @@ import {
 import { withKitchen } from "@/src/sim/tryingOut"
 import { forecastFor } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
-import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf, NO_STORIES } from "./saturday"
 
 const { troubles: rules } = CONFIG
 /** From its first later day on, so many. */
@@ -49,7 +49,7 @@ const played = (start: GameState, minutes: number) => {
 const allOnRack = ({ keys }: GameState): GameState["keys"] =>
   Object.fromEntries(Object.keys(keys).map((room) => [room, "rack"]))
 
-/** What is drawn on each of these days, of one game. */
+/** What is drawn on each of these days, of one game without the stories of many days. */
 const drawnOn = (
   seed: number,
   days = DAYS,
@@ -61,7 +61,7 @@ const drawnOn = (
   }
   return days.map((day) => {
     const morning = at(state, day * DAY + CONFIG.newDay + 1)
-    state = { ...morning, ...stepTroubles(world, morning, CONFIG) }
+    state = { ...morning, ...stepTroubles(world, morning, NO_STORIES) }
     return state
   })
 }
@@ -125,11 +125,13 @@ describe("what goes wrong on later days", () => {
       at(state, state.troubles.day * DAY + 22 * HOUR),
     )
     evenings.slice(1).forEach(({ troubles }, i) => {
-      expect(comingTomorrow(evenings[i], CONFIG)).toEqual(troubles.due)
+      expect(comingTomorrow(world, evenings[i], NO_STORIES)).toEqual(
+        troubles.due,
+      )
     })
     const friday = createGame(world, { seed: 1, players: ["ann"] })
     const late = { ...CONFIG, troubles: { ...rules, fromDay: 2 } }
-    expect(comingTomorrow(friday, late)).toEqual([])
+    expect(comingTomorrow(world, friday, late)).toEqual([])
   })
 
   it("is kept by a save, and must be of its day", () => {

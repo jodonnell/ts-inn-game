@@ -3,6 +3,7 @@ import type { BufferGeometry, Mesh, Object3D } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { makePeopleShapes } from "@/src/render/people"
 import { stepArrivals } from "@/src/sim/arrivals"
+import { STORY_LOOKS } from "@/src/sim/config/storyPeople"
 import { CONFIG } from "@/src/sim/config"
 import { besideToilet } from "@/src/sim/plumbing"
 import { innWorld } from "@/src/sim/rooms"
@@ -88,7 +89,9 @@ it("has as many looks as the rules say, awake and in bed", () => {
   // Without that of the walk-in from the storm, and then those of guests with a name, of
   // whom Priscilla Oake is another
   const named = Object.values(CONFIG.named).flatMap(({ look }) => look ?? [])
-  const own = [...named, CONFIG.keepsakes.look]
+  // Who comes under several names has one look in all of them.
+  const ofStories = Object.values(STORY_LOOKS)
+  const own = [...new Set([...named, ...ofStories, CONFIG.keepsakes.look])]
   const count = looks - 1 + own.length
   expect(sleepers).toHaveLength(count)
   expect(dressed).toHaveLength(count)

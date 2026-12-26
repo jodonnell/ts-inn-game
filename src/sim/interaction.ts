@@ -25,6 +25,16 @@ import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
+import {
+  giveThingTapOf,
+  placesForThing,
+  wardrobeWithThing,
+  type ThingTap,
+} from "./stories/things"
+import { boardTapOf, type BoardTap } from "./stories/board"
+import { cardTapOf, type CardTap } from "./stories/card"
+import { withCast } from "./stories/cast"
+import { withStaff } from "./stories/staff"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import type { KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -131,6 +141,8 @@ export type NeedsHandsTap = Readonly<{
 /** What a tap would act on. */
 export type TapTarget =
   | StuckDoorTap
+  | BoardTap
+  | CardTap
   | KeyTap
   | TalkTap
   | LitterTap
@@ -142,6 +154,7 @@ export type TapTarget =
   | SwapSheetsTap
   | LaundryTap
   | GiveKeepsakeTap
+  | ThingTap
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
@@ -231,7 +244,8 @@ const guestsFor = (
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
-  const taps = talkTapsFrom(world, { ...state, players }, place, config)
+  const there = withStaff(withCast({ ...state, players }))
+  const taps = talkTapsFrom(world, there, place, config)
   if (!talk) return player.reeks ? visitor : [...taps, ...visitor]
   const kept = keptRoomsOf(world, state)
   const guests = taps.filter(
@@ -256,7 +270,9 @@ const isByTheirGuest = (
   if (isOnPhone(player)) return true
   if (player.talk?.guest === VISITOR)
     return canReachThem(world, state, player.place, config)
-  const guest = state.guests.find(({ id }) => id === player.talk?.guest)
+  const guest = withStaff(withCast(state)).guests.find(
+    ({ id }) => id === player.talk?.guest,
+  )
   return (
     guest !== undefined && isInTalkingReach(world, player.place, guest, config)
   )
@@ -383,7 +399,11 @@ const tapTarget = (
   const forEggs = deskForEggs(world, player, room)
   if (isBehindCounter(world, place)) {
     const eggs = nearestInReach(place, forEggs, config)?.tap
-    return guest?.tap ?? hush ?? tell ?? eggs ?? thrown
+    const [kept] = placesForThing(world, state, player, room)
+    const read = boardTapOf(world, state, place, config)
+    const card = cardTapOf(world, state, place, config)
+    const first = guest?.tap ?? hush ?? tell ?? eggs ?? kept?.tap ?? card
+    return first ?? read ?? thrown
   }
   // Both hands are needed for them, as they bite.
   if (hasTeeth) {
@@ -420,6 +440,8 @@ const tapTarget = (
   if (sorry) return sorry
   const givesBack = giveKeepsakeTapOf(world, state, player, config)
   if (givesBack) return givesBack
+  const handsOver = giveThingTapOf(world, state, player, config)
+  if (handsOver) return handsOver
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
@@ -460,8 +482,10 @@ const tapTarget = (
       ...placesFor(world, state, id, room, config),
       ...cartForHeld(world, state, id, room, config),
     ]),
+    ...placesForThing(world, state, player, room),
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...(isEmpty ? wardrobeToOpenIn(world, state, room) : []),
+    ...(isEmpty ? wardrobeWithThing(world, state, room) : []),
     ...ifRoom("linen", toStripIn(world, state, room)),
     ...ifRoom("towels", usedOnRailIn(world, state, room)),
     ...(isOpen && !isEmpty
