@@ -623,6 +623,20 @@ mind (`notReserved`), or goes. It is over once they have a room, or are gone.
 The room is drawn shortly before players get up (`reserveRoom`), and one fewer comes in on that day. `?event=reservation`
 begins an hour before the first of the two comes, in an inn without guests.
 
+### The sign out front
+
+A neon VACANCY sign stands in the street, and its switch is on the wall of the manager's room (`vacancy` in the plan and
+the `World`). `vacancy.ts` has what it does: E at the switch puts the sign out or on again (`flipSign`, which says which of
+the two, so that two who press at once don't undo each other). `noVacancy` in the state is there only while it is off.
+Then whoever is due in `arrivals.ts` goes by instead, for good, but for a few in a hundred (`desperatePercent`): those are
+`desperate`, and beg for a room. The guest who comes far too early and the one who bids for a reserved room stay away too.
+Who has booked or reserved comes as ever, and so does everybody who wants no room. The rules go by the switch alone, so a
+power cut keeps nobody away.
+
+`neonSign.ts` in `src/render/` draws it. While it is on, some of its red comes in at the manager's window: on the glass,
+and as light in the room by way of `shineIn` in `windowLight.ts`. While it is off only the NO is lit, without a glow. It
+is dark while the power is out.
+
 ### A geyser
 
 On some later days a toilet erupts (`geyser.ts`), of somebody who can shout about it if there is anybody. `GameState.geyser`

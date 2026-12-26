@@ -18,6 +18,7 @@ import { secondsOf, type Frame } from "./frame"
 import { withHeadlights } from "./headlights"
 import type { createInnRooms } from "./innRooms"
 import type { createLights } from "./lights"
+import { createNeonSign } from "./neonSign"
 import { openingAt } from "./opening"
 import { smallLampSpots } from "./ornaments"
 import {
@@ -49,7 +50,7 @@ import { lampSpots } from "./windowsAndLamps"
 
 /** Built last, as rooms and people are what it falls on. */
 export const createInnLight = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
+  stage: Stage,
   {
     lights,
     shine,
@@ -66,6 +67,8 @@ export const createInnLight = (
     screens,
   }: Pick<ReturnType<typeof createInnRooms>, "airOf" | "screens">,
 ) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
+  const showSign = createNeonSign(stage, { shine, lights })
   const strikes = { scene: sceneStrikes(config), play: strikesOf(config) }
   /** The lightning of play, with what is left of the opening scene's. */
   const flashIn = (
@@ -155,6 +158,11 @@ export const createInnLight = (
     const seconds = isCalm ? 0 : secondsOf(frame, config)
     const snow = snowIn(current, config)(played)
     shine.follow(daylight, seconds, within, snow)
+    showSign?.(
+      current,
+      { dusk: daylight.lamps, power: now.lamps },
+      daylight.sky.color,
+    )
     const wet = wetnessAt(played, config)
     // With reduced motion, no drop would come down.
     shine.wet(wet, isCalm ? 0 : wet)

@@ -88,6 +88,8 @@ export type TapHint =
         | "shoo"
         | "lightLamps"
         | "putOutLamps"
+        | "lightSign"
+        | "putOutSign"
         | "apologizeForShoe"
         | LockTap["kind"]
         | PartyTap["kind"]

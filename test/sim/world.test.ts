@@ -460,6 +460,23 @@ describe("buildWorld", () => {
     expect(problemsOf(withBox(box(3, 0, 0, 1)))).toHaveLength(1)
   })
 
+  it("puts the sign out front and its switch in their rooms, and reports either in none or of no size", () => {
+    expect(buildWorld(smallInn())).not.toHaveProperty("vacancy")
+    const withSign = (area: Rect, room = "den") => ({
+      ...smallInn(),
+      vacancy: {
+        sign: { ...box(1, 0, 1, 1), room: "den" },
+        switch: { ...area, room },
+      },
+    })
+    expect(buildWorld(withSign(box(3, 0, 1, 1))).vacancy).toEqual({
+      sign: box(DEN + 3200, 0, 3200, 3200),
+      switch: box(DEN + 9600, 0, 3200, 3200),
+    })
+    expect(problemsOf(withSign(box(3, 0, 1, 1), "attic"))).toHaveLength(1)
+    expect(problemsOf(withSign(box(3, 0, 0, 1)))).toHaveLength(1)
+  })
+
   it("reports an inn where nobody can start", () => {
     expect(problemsOf({ ...smallInn(), playerStarts: [] })).toEqual([
       "There is no place for players to start",

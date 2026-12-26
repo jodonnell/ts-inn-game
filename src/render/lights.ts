@@ -1,4 +1,5 @@
 import {
+  type Color,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -83,6 +84,8 @@ export type InnLights = Readonly<{
   moveTo: (rooms: readonly RoomMap[]) => void
   /** Lamps are only on within the circle, if there is one. */
   follow: (daylight: Daylight, within?: Circle) => void
+  /** Has light of this colour come in by the window whose middle is here: see windowLight.ts. */
+  shineIn: (middle: SpacePoint, color: Color) => void
   /**
    * Has the lamps shine as these for as long as they are off, until this is called with
    * none. The first count most, if there are more than lamps.
@@ -316,6 +319,7 @@ export const createLights = (
         })),
       )
     },
+    shineIn: windows.shineIn,
     follow(daylight, within = EVERYWHERE) {
       const { shift, sun: shining, key: soft, sky: around } = daylight
       aim(key, KEY_SHIFT)

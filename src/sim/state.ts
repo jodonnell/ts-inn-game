@@ -1584,6 +1584,11 @@ export type GameState = Readonly<{
    * the game's first midnight. It is missing but on such an evening: see priscilla.ts.
    */
   priscillaWaits?: number
+  /**
+   * Players have switched off the sign out front that says there are rooms. It is missing
+   * while it is on, as at first: see vacancy.ts.
+   */
+  noVacancy?: true
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

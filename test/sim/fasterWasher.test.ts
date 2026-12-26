@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type InnItemId } from "@/src/sim/config"
-import { isRunning, tapLaundry } from "@/src/sim/laundry"
+import { isRunning, shareDoneOf, tapLaundry } from "@/src/sim/laundry"
 import { WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Load } from "@/src/sim/state"
@@ -65,6 +65,11 @@ describe("the faster washer", () => {
     expect(lasts(OWNED)).toBeLessThanOrEqual(washes + 1)
     expect(lasts(OWNED)).toBeGreaterThanOrEqual(washes)
     expect(lasts([])).toBeGreaterThanOrEqual(CONFIG.linen.washes)
+  })
+
+  it("is half done after half of its own time", () => {
+    const half = washing(OWNED, washes / 2)
+    expect(shareDoneOf(half, "washer", CONFIG)).toBeCloseTo(0.5, 1)
   })
 
   it("wakes who sleeps near it while it runs, and nobody further away", () => {

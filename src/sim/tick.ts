@@ -426,7 +426,13 @@ const stepPlay = (
   const promised = keepPromises(world, settled, state)
   const kept = keptRoomsOf(world, state)
   const asked = speakUp(world, promised, now, config, kept)
-  const called = { ...state, ...callOut(world, asked, now, config) }
+  // `settle` says whether the sign is off, and leaves it out if a player has just lit it.
+  const { noVacancy: _, ...others } = state
+  void _
+  const called: GameState = {
+    ...others,
+    ...callOut(world, asked, now, config),
+  }
   const jobs = stepJobs(world, called, worked, config)
   const acted = {
     ...withBedsMade(world, called, called.fixtures, jobs.fixtures, worked),

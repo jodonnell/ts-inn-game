@@ -6,7 +6,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { isRunning, type Machine } from "@/src/sim/laundry"
+import { isRunning, shareDoneOf, type Machine } from "@/src/sim/laundry"
 import { withLinenUsed } from "@/src/sim/linen"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -305,6 +305,26 @@ describe("used sheets and towels", () => {
     expect(sheetsIn(put)).toMatchObject([{ is: "used", by: "bob" }])
     const out = press(inn(places, { washer: loadOf(0) }), "ann", "bob")
     expect(sheetsIn(out)).toMatchObject([{ is: "wet", by: "ann" }])
+  })
+})
+
+describe("how much of it a machine has done", () => {
+  it("goes from none to all of it, and is nothing while it is empty", () => {
+    const start = inn({ ann: WASHER }, {}, both("used"))
+    expect(shareDoneOf(start, "washer", CONFIG)).toBeNull()
+    const washing = press(start, "ann")
+    const shareAfter = (minutes: number) =>
+      shareDoneOf(later(washing, minutes), "washer", CONFIG)
+    expect(shareAfter(0)).toBeCloseTo(0, 1)
+    expect(shareAfter(washes / 2)).toBeCloseTo(0.5, 1)
+    expect(shareAfter(washes + 1)).toBe(1)
+    expect(shareAfter(5 * washes)).toBe(1)
+  })
+
+  it("goes by how long that machine takes", () => {
+    const start = inn({ ann: DRYER }, {}, both("wet"))
+    const half = later(press(start, "ann"), dries / 2)
+    expect(shareDoneOf(half, "dryer", CONFIG)).toBeCloseTo(0.5, 1)
   })
 })
 

@@ -573,6 +573,8 @@ export const createShine = () => {
   const handScreen = createBulb()
   /** The lamp of the fuse box. */
   const fuseLamp = createBulb()
+  /** The tubes of the sign out front, of its first word and the others, and its glow. */
+  const neon = { no: createBulb(), vacancy: createBulb(), glow: createHalo() }
   const halo = createHalo()
   const fire = createFire()
   /** Its light. It has the shader of halos. */
@@ -588,6 +590,7 @@ export const createShine = () => {
     screen,
     handScreen,
     fuseLamp,
+    neon,
     fire,
     /** The light in the air of a room. */
     inAir(room: RoomMap): Group {
@@ -680,6 +683,7 @@ export const createShine = () => {
         screen,
         handScreen,
         fuseLamp,
+        ...Object.values(neon),
         halo,
         beam,
         fire,

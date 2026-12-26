@@ -90,7 +90,14 @@ export const MARK_HEIGHTS: Readonly<
   >
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
-  ...{ coffee: 1.15, mud: 0.1, puddle: 0.1, phone: 1.25, lamp: 1.6 },
+  ...{
+    coffee: 1.15,
+    mud: 0.1,
+    puddle: 0.1,
+    phone: 1.25,
+    lamp: 1.6,
+    switch: 1.6,
+  },
   ...{
     linens: 1.7,
     towels: 1.7,
