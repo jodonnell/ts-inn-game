@@ -117,8 +117,12 @@ const PLANS: Readonly<Record<string, Plan>> = {
   c4: { buys: [...SMALL, ...FIXED, "wing", "kitchen", "ramona", "auguste"] },
   // Whoever grows: each step is saved for, with who helps with it as soon as it is there
   grow: {
-    buys: [...BEGIN, "wing", "ramona", ...REST, "kitchen", "auguste", "wing"],
-    savesFor: ["wing", "kitchen"],
+    buys: [
+      ...[...BEGIN, "wing", "ramona", "repair", "runningShoes", "repair"],
+      ...["wing", "mortimer", "repair", "repair", ...REST],
+      ...["kitchen", "auguste", "bar"],
+    ],
+    savesFor: ["wing", "kitchen", "bar"],
   },
   cook: {
     buys: [...BEGIN, "kitchen", ...REST, "wing", "ramona", "wing", "mortimer"],
