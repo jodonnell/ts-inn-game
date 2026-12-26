@@ -40,6 +40,12 @@ export const CLEANER_LINES = {
     idle: "ramonaIdle",
     leaves: "ramonaLeaves",
   },
+  mortimer: {
+    comes: "mortimerComes",
+    done: ["mortimerNext", "mortimerLaidOut"],
+    idle: "mortimerIdle",
+    leaves: "mortimerLeaves",
+  },
 } as const satisfies Record<
   CleanerId,
   Readonly<Record<"comes" | "idle" | "leaves", LineId>> &

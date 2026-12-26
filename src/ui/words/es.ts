@@ -566,6 +566,11 @@ export const es: Language = {
     ],
     ramonaIdle: ["No queda nada que limpiar.", "Yo llevaba cruceros."],
     ramonaLeaves: ["Está todo limpio.", "Que siga así."],
+    mortimerComes: ["Buenos días.", "No se levante nadie."],
+    mortimerNext: ["En paz.", "El siguiente."],
+    mortimerLaidOut: ["Lo he dejado todo dispuesto.", "Ni una queja."],
+    mortimerIdle: ["Todo está en calma.", "Yo trabajaba en una morgue."],
+    mortimerLeaves: ["Han quedado muy naturales.", "Descansen."],
     walksAroundIt: ["Entonces la rodeo."],
     inspectorComes: [
       "¡Inspección de sanidad!",
@@ -1215,6 +1220,7 @@ export const es: Language = {
     wages: "Personal: Sally",
     lyle: "Personal: Lyle",
     ramona: "Personal: Ramona",
+    mortimer: "Personal: Mortimer",
     fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
@@ -1303,6 +1309,12 @@ export const es: Language = {
       about:
         "Limpia el ala nueva, habitación por habitación. Nunca llega tarde.",
       untilLetGo: "Contratada por {{amount}} al día, hasta que la despidas.",
+    },
+    mortimer: {
+      name: "Mortimer, camarero de piso",
+      about:
+        "Limpia la planta de arriba. Antes trabajaba con gente más callada.",
+      untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
     },
   },
   untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",

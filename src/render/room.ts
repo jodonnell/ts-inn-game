@@ -14,7 +14,7 @@ import { areaOf, around, inset, overlap } from "./areas"
 import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
 import { drawDoor, type Drawing } from "./doorDrawings"
-import { furnitureShapes } from "./furniture"
+import { furnitureShapes, piecesOf } from "./furniture"
 import { hangingShapes } from "./hangings"
 import { partsByWall } from "./inView"
 import { looseBoardShapes } from "./looseBoards"
@@ -271,7 +271,7 @@ const partShapes = (
   const { scenery } = room
   // What is in front comes first, so that little is drawn and then hidden.
   return {
-    furniture: [...room.furniture, ...scenery.standing]
+    furniture: [...piecesOf(room), ...scenery.standing]
       // Which may walk off: see walkingWasher.ts.
       .filter(({ kind }) => kind !== "washer")
       .flatMap((piece) =>

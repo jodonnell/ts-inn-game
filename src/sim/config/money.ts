@@ -110,6 +110,9 @@ const ROOM_PRICES: Readonly<Record<string, number>> = {
   // Those of the first wing, which are new
   ...{ "room-6": 60, "room-7": 60, "room-8": 60 },
   ...{ "room-9": 85, "room-10": 85 },
+  // and of the first floor above
+  ...{ "room-201": 60, "room-202": 60, "room-203": 60 },
+  ...{ "room-204": 85, "room-205": 85 },
 }
 
 /** The same for a secret reviewer, as others read what they write. */

@@ -563,7 +563,9 @@ export const buildWorld = (
     ...(plan.wings && {
       wings: mapValues(plan.wings, (wing) => ({
         ...wing,
-        site: { ...wing.site, ...inRoom(wing.site.room, wing.site) },
+        ...(wing.site && {
+          site: { ...wing.site, ...inRoom(wing.site.room, wing.site) },
+        }),
       })),
     }),
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),

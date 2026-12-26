@@ -96,6 +96,8 @@ export type Furniture = Rect &
       | "sink"
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
+      // Old things under a sheet, where stairs to a further floor would begin
+      | "stored"
   }>
 
 /**
@@ -358,8 +360,8 @@ export type Wing = Readonly<{
   boardedUp: readonly string[]
   /** Who can be hired to clean them, by their id in the config. */
   cleaner?: string
-  /** Where the door to it is to be, in a wall of a room that there is. */
-  site: Rect & Readonly<{ room: string; facing: NonNullable<Door["facing"]> }>
+  /** Where the door to it is to be, in a wall of a room, once there is that room. */
+  site?: Rect & Readonly<{ room: string; facing: NonNullable<Door["facing"]> }>
 }>
 
 /** Stairs between two rooms: the steps in the lower one, and their corner in the upper one. */

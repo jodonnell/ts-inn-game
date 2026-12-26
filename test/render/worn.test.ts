@@ -18,7 +18,7 @@ import {
   type Condition,
   type RoomCondition,
 } from "@/src/render/condition"
-import { furnitureShapes } from "@/src/render/furniture"
+import { furnitureShapes, piecesOf } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { PATTERNS } from "@/src/render/patterns"
 import { buildRoom } from "@/src/render/room"
@@ -223,8 +223,8 @@ describe("furniture that is worn", () => {
     }
     return box
   }
-  const pieces = rooms.flatMap(([, { furniture, scenery }]) =>
-    [...furniture, ...scenery.standing].map((piece) => ({
+  const pieces = rooms.flatMap(([, room]) =>
+    [...piecesOf(room), ...room.scenery.standing].map((piece) => ({
       kind: piece.kind,
       area: areaOf(piece, CONFIG),
     })),

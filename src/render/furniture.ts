@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import type { Fixture, Furniture, Standing } from "@/src/sim/world"
+import type { Fixture, Furniture, RoomMap, Standing } from "@/src/sim/world"
 import { inset, middleOf } from "./areas"
 import { basin, bath, toilet, towelRail } from "./bathroom"
 import { ownBed } from "./beds"
@@ -44,7 +44,16 @@ import { aged, isInCloth, seedOf, threadbare, withered } from "./wear"
  * its back to the north, where its wall is, or to the west if it says so.
  */
 
-export type Piece = Furniture["kind"] | Standing["kind"]
+/** Stairs are drawn as a whole, and not each side of them for itself: see stairs.ts. */
+export type Piece = Exclude<Furniture["kind"], "stairs"> | Standing["kind"]
+
+type Placed = Omit<Furniture, "kind"> & Readonly<{ kind: Piece }>
+
+/** The furniture of a room that is drawn piece by piece. */
+export const piecesOf = ({ furniture }: Pick<RoomMap, "furniture">): Placed[] =>
+  furniture.flatMap(({ kind, ...area }) =>
+    kind === "stairs" ? [] : [{ ...area, kind }],
+  )
 
 const LEATHER = 0x8c5a34
 
@@ -736,6 +745,28 @@ export const furnitureShapes = (
   })
 }
 
+/** Old pieces of all sizes side by side, each under a dust sheet that hangs to the floor. */
+const stored = (area: Area) => {
+  const heaps = [
+    [0.02, 0.27, 1.15, 0.86],
+    [0.3, 0.2, 0.62, 0.7],
+    [0.51, 0.3, 0.95, 0.94],
+    [0.82, 0.16, 1.35, 0.6],
+  ] as const
+  return heaps.flatMap(([from, share, height, deep], i) => {
+    const under = {
+      ...{ x: area.x + from * area.width, width: share * area.width },
+      ...{ z: area.z, depth: deep * area.depth },
+    }
+    const color = [0xd9cfba, 0xcfc4ad, 0xe0d7c4][i % 3]
+    // The sheet over it, and its hem, a little wider
+    return [
+      block(inset(under, 0.02), 0, height, color, 0.14),
+      block(under, 0, 0.12, color, 0.05),
+    ].map((shape) => cover(shape, "plain", 0.95))
+  })
+}
+
 export const FURNITURE: Readonly<
   Record<Piece, (area: Area) => BufferGeometry[]>
 > = {
@@ -757,6 +788,5 @@ export const FURNITURE: Readonly<
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width)),
   cart: luggageCart,
   vase: (area) => flowers(middleOf(area), 0, 1.02),
-  // They are drawn as a whole, and not each side of them for itself.
-  stairs: () => [],
+  stored,
 }

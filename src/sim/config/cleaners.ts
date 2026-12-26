@@ -19,5 +19,10 @@ export const CLEANERS = {
       /** How many steps anything else takes her that others do with a tap */
       tapSteps: 12,
     },
+    // It is far from the floor above to the supply closet. So he has long legs, and long days.
+    mortimer: {
+      ...{ perDay: 40, comes: 8 * 60, goes: 18 * 60, windsDown: 45 },
+      ...{ speed: 600, slowness: 1.5, tapSteps: 12 },
+    },
   },
 }
