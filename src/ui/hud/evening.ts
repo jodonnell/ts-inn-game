@@ -14,6 +14,7 @@ import {
   isWorthALook,
   leavesFor,
   missingFor,
+  saleForBill,
   type Missing,
   type ShelfId,
   type Ware,
@@ -134,6 +135,8 @@ export type MortgageHud = Readonly<{
   pays: number
   left: number
   money: number
+  /** What wood and metal can be sold for towards it, or null. */
+  sells: number | null
   /** What the mortgage alone will be for the next day. */
   tomorrow: number
   /** What the weather will be then, if there is anything to say of it. */
@@ -144,6 +147,7 @@ export type MortgageHud = Readonly<{
 }>
 
 export const mortgageFor = (
+  world: World,
   state: GameState,
   player: Player,
   config: Config,
@@ -171,6 +175,7 @@ export const mortgageFor = (
       money: moneyOf(state),
       tomorrow: mortgageDueOn(state, day + 1, config),
     },
+    sells: saleForBill(world, state, day, config)?.pays ?? null,
     forecast: forecastFor(day + 1, config),
     letter: letterOn(state, day, config),
     canClose: player.reads === 0,

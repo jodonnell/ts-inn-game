@@ -18,6 +18,7 @@ import {
   innItemsIn,
   itemsIn,
   leavesFor,
+  saleForBill,
   SELL_JUNK,
   type Ware,
   type WareId,
@@ -176,8 +177,13 @@ export const askedOf = (
   }
   const canPick = player.reads === 0
   // What closes it is first, as that is marked: nothing is bought by mistake.
-  if (page !== "shop")
-    return { line: page, choices: canPick ? [CLOSES[page]] : [] }
+  if (page !== "shop") {
+    const isSelling =
+      page === "mortgage" &&
+      saleForBill(world, state, player.inBed ?? 0, config) !== null
+    const choices = [CLOSES[page], ...(isSelling ? [SELL_JUNK] : [])]
+    return { line: page, choices: canPick ? choices : [] }
+  }
   const idsOf = (wares: readonly Ware[]) => wares.map(({ id }) => id)
   const wares = buyableFor(world, state, player, config)
   return {
@@ -191,12 +197,12 @@ export const askedOf = (
 
 /** What they do on a page that others share in, for `settle` in tick.ts. */
 export type PageDeed =
-  | Readonly<{ kind: "payMortgage"; day: number }>
+  | Readonly<{ kind: "payMortgage" | "sellForBill"; day: number }>
   | Readonly<{ kind: "buy"; ware: WareId; day: number }>
 
 /**
  * A step of someone who has a page open: all they can do is close it, buy something
- * in the shop, and skip the reveal of the report. None of it can be done at once, as the press may be meant for
+ * in the shop, sell wood and metal for the bill, and skip the reveal of the report. None of it can be done at once, as the press may be meant for
  * something else.
  */
 export const stepReader = (
@@ -220,6 +226,8 @@ export const stepReader = (
     const ware = wares.find(({ id }) => id === choice)?.id
     if (ware) return { player, did: [{ kind: "buy", ware, day }] }
   }
+  if (page === "mortgage" && choice === SELL_JUNK)
+    return { player, did: [{ kind: "sellForBill", day }] }
   if (choice !== CLOSES[page ?? "report"]) return { player, did: [] }
   const opened = (page: Player["page"]) => ({
     ...{ ...closed, page, reads: closeSteps },

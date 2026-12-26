@@ -109,6 +109,14 @@ const LARGEST_BILL: GameState = {
   handyman: { hired: [STORM_NEXT], random: 1, day: STORM_NEXT - 1 },
 }
 
+/** The same with something to sell for it. */
+const BILL_WITH_SALE: GameState = {
+  ...LARGEST_BILL,
+  junk: Object.fromEntries(
+    [...junkOf(innWorld).keys()].map((id) => [id, "gone"]),
+  ),
+}
+
 /** The shop with all that it can have, and no money, which is too little for all but Sally. */
 const FULLEST_SHOP: GameState = {
   ...SAVED,
@@ -133,7 +141,8 @@ const WITH_WOOD: GameState = {
 
 /** It is all in the window, and its paper doesn't scroll, as the keys can't do that. */
 const expectToFit = async (page: Page, width: number, height: number) => {
-  for (const each of [report(page), report(page).getByRole("button")]) {
+  const buttons = await report(page).getByRole("button").all()
+  for (const each of [report(page), ...buttons]) {
     const box = (await each.boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(8)
     expect(box.y).toBeGreaterThanOrEqual(8)
@@ -252,6 +261,10 @@ for (const [width, height] of [
     await expect(report(page)).toContainText("El banco te deja")
     await expect(report(page)).toContainText("Hipoteca de mañana")
     await expect(report(page)).toContainText("Mañana habrá tormenta.")
+    await expectToFit(page, width, height)
+    await expectLetterToFit(page, width, height)
+    await openSaved(page, "&locale=es", BILL_WITH_SALE)
+    await expect(report(page)).toContainText("Vender madera y metal")
     await expectToFit(page, width, height)
     await expectLetterToFit(page, width, height)
   })

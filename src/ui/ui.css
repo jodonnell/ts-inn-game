@@ -1951,6 +1951,21 @@
   outline-offset: calc(var(--u) * 4);
 }
 
+/* On the bill, as one of its lines */
+.paper .sale {
+  color: #2f5a3c;
+  grid-template-columns: 1fr auto;
+}
+
+.paper .sale dt {
+  grid-column: 1;
+}
+
+.paper .sale button {
+  margin-right: calc(var(--u) * 14);
+  padding-block: 0;
+}
+
 /* Why, under it */
 .paper .reason {
   color: #6b4836;

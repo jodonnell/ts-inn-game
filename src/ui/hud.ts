@@ -314,7 +314,7 @@ export const hudOf = (
     haveClocksGoneBack: haveClocksGoneBackFor(current, config),
     isFireFed: isFireFedFor(current, config),
     report: reportFor(world, current, player, config),
-    mortgage: mortgageFor(current, player, config),
+    mortgage: mortgageFor(world, current, player, config),
     shop: shopFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,

@@ -10,11 +10,13 @@ import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { mortgageOn, payEvening } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
+import { saleOf } from "@/src/sim/repairs"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
+import { DUG } from "../sim/dug"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 const { perDay, leaves } = CONFIG.mortgage
@@ -276,6 +278,52 @@ describe("the mortgage over the game", () => {
     expect(document.activeElement).toBe(button())
     await show({ ...game(3 * perDay), players: [up] })
     expect(document.activeElement).toBe(before)
+  })
+
+  describe("with wood and metal to sell", () => {
+    const poor: GameState = { ...game(10), junk: DUG }
+    const { pays } = saleOf(innWorld, poor, CONFIG)
+    const sale = () =>
+      screen.queryByRole("button", { name: /^(Sell wood|Vender madera)/ })
+
+    it.each([
+      ["en" as const, "Sell wood and metal"],
+      ["es" as const, "Vender madera y metal"],
+    ])("offers that towards the bill: %s", async (locale, name) => {
+      const { show } = await mount(poor, locale)
+      expect(sale()!.getAttribute("aria-label")).toBe(`${name}, +$${pays}`)
+      expect(dialog().textContent).toContain(name)
+      fireEvent.click(sale()!)
+      expect(await show(poor)).toBe("sellJunk")
+      await show({ ...poor, junk: {} })
+      expect(sale()).toBeNull()
+      await show({ ...game(perDay), junk: DUG })
+      expect(sale()).toBeNull()
+    })
+
+    it("pays at first, and sells once that is marked", async () => {
+      const { show } = await mount(poor)
+      const close = dialog().querySelector<HTMLElement>(".close")!
+      expect(document.activeElement).toBe(close)
+      down.push("interact")
+      expect(await show(poor)).toBe("payMortgage")
+      down.push("up")
+      await show(poor)
+      expect(document.activeElement).toBe(sale())
+      down.push("interact")
+      expect(await show(poor)).toBe("sellJunk")
+      // Its own button and Escape still pay
+      fireEvent.click(close)
+      expect(await show(poor)).toBe("payMortgage")
+    })
+
+    it("can't be sold before the page can be closed", async () => {
+      const early = { ...game(10, { reads: 5 }), junk: DUG }
+      const { show } = await mount(early)
+      expect(sale()!.getAttribute("aria-disabled")).toBe("true")
+      fireEvent.click(sale()!)
+      expect(await show(early)).toBeNull()
+    })
   })
 
   it("is in Spanish too", async () => {
