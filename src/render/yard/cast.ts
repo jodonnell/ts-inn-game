@@ -19,6 +19,7 @@ import { makeHead } from "../heads"
 import { LODGERS } from "../lodgers"
 import { luggageShape } from "../luggage"
 import { makeManagers } from "../people"
+import { makeFading } from "../raid/dither"
 import { makeReady, readyMesh, SHADED } from "../readyMesh"
 import { block, BRASS, IRON, join, polished, post } from "../shapes"
 import { standing, type Arm, type Stance } from "../stance"
@@ -118,6 +119,8 @@ type Actor = {
   turned: number
   /** For how long they are lit up, in seconds. */
   flash: number
+  /** Sets how much of them is drawn. */
+  fade?: (shown: number) => void
 }
 
 export type Seen = Readonly<{ x: number; y: number; z: number }>
@@ -127,6 +130,8 @@ const NONE = new Matrix4().makeScale(0, 0, 0)
 export const createCast = (
   { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
   players: readonly string[],
+  /** Guests can fade, as when they go out of sight. */
+  canFade = false,
 ) => {
   const group = new Group()
   const managers = makeManagers()
@@ -157,8 +162,9 @@ export const createCast = (
     holdall: bagsOf(holdall, material, MOST_FOES),
   }
 
-  const makeActor = (shape: BufferGeometry): Actor => {
+  const makeActor = (shape: BufferGeometry, fades = false): Actor => {
     const own = makeMaterial() as MeshLambertMaterial
+    const fade = fades ? makeFading(own) : undefined
     const figure = createFigure(shape, own)
     const tumble = new Group()
     makeReady(figure.mesh, "somebody", SHADED)
@@ -167,7 +173,7 @@ export const createCast = (
     tumble.visible = false
     return {
       ...{ figure, material: own, tumble, id: null },
-      ...{ x: 0, z: 0, strides: 0, turned: 0, flash: 0 },
+      ...{ x: 0, z: 0, strides: 0, turned: 0, flash: 0, fade },
     }
   }
   const own = new Map(
@@ -181,7 +187,7 @@ export const createCast = (
     }),
   )
   const foes = Array.from({ length: MOST_FOES }, () =>
-    makeActor(shapes.runner[0]),
+    makeActor(shapes.runner[0], canFade),
   )
 
   const goTo = (actor: Actor, { x, z }: Seen, passed: number, back = false) => {
@@ -377,9 +383,13 @@ export const createCast = (
     passed: number,
     wide: number,
     deep: number,
+    /** How much of them is to be seen, from 0 to 1. */
+    shown = 1,
   ) => {
     const actor = actorOf(id, foe.kind, at)
     if (!actor) return
+    actor.fade?.(shown)
+    actor.figure.mesh.castShadow = shown > 0.5
     const { figure, tumble } = actor
     const isLast = foe.kind === "last"
     const isSpitter =
@@ -512,13 +522,14 @@ export const createCast = (
       }
       if (!isSpitter) suitcaseAt = drags()
     }
-    if (suitcaseAt) giveBag("suitcase", suitcaseAt)
-    if (foe.kind === "spitter")
+    const hasBags = shown > 0.5
+    if (suitcaseAt && hasBags) giveBag("suitcase", suitcaseAt)
+    if (foe.kind === "spitter" && hasBags)
       giveBag(
         "holdall",
         bagAt({ x, y, z }, actor.turned, [-0.27, 0.12 + y, 0.02], 0, 1, true),
       )
-    if (isLast) {
+    if (isLast && hasBags) {
       // What they have gathered in all the years
       giveBag(
         "suitcase",
@@ -539,6 +550,11 @@ export const createCast = (
     group,
     showFighter,
     showFoe,
+    /** They are there, but nobody sees them. */
+    hide(id: string) {
+      const actor = lent.get(id)
+      if (actor) actor.tumble.visible = false
+    },
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
       counts.suitcase = counts.holdall = 0
