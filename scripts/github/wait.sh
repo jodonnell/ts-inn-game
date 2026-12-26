@@ -23,12 +23,14 @@ if [ $event = workflow_dispatch ]; then
     echo "GitHub has another commit of $branch: push it first." >&2
     exit 2
   fi
+  # One that was asked for earlier isn't meant.
+  earlier=$(gh api "$runs?head_sha=$commit&event=$event" --jq '.workflow_runs[0].id // empty')
   gh api -X POST "repos/{owner}/{repo}/actions/workflows/tests.yml/dispatches" -f ref="$branch" || exit 2
 fi
 
 # In seconds. The run is there soon after the push, or it never comes.
 waited=0
-until run=$(gh api "$runs?head_sha=$commit" --jq '[.workflow_runs[] | select(.name == "Tests" and .event == "'$event'")][0].id // empty') && [ -n "$run" ]; do
+until run=$(gh api "$runs?head_sha=$commit" --jq '[.workflow_runs[] | select(.name == "Tests" and .event == "'$event'" and .id != '${earlier:-0}')][0].id // empty') && [ -n "$run" ]; do
   if [ $waited -ge 120 ]; then
     echo "GitHub has no run of the tests for $commit, or can't be reached. Is it pushed?" >&2
     exit 2

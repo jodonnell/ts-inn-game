@@ -122,7 +122,7 @@ Electron don't always go together. `electron/main.js` would need the address wit
 - Hooks in what is shared: the first line of `tick`, `yard?` in the state and `fight?` in the input with their checks,
   autosave and menu (never saved), `prediction.ts` and `guestGame.ts` (foreseeing), `newGame.ts` and `App.tsx` (showing).
 
-To throw it away, delete the four folders, their tests, `scripts/make-yard.mjs`, `assets/sfx/yard-*` and `e2e/yard.spec.ts`, and
+To throw it away, delete the four folders, their tests, `scripts/make-yard.mjs`, `assets/sfx/yard-*` and `e2e/outside/yard.spec.ts`, and
 follow the type checker through the hooks.
 
 ## What isn't there
