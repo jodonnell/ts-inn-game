@@ -27,11 +27,18 @@ type Around = Pick<
   | "bus"
 >
 
-/** Each door as it is seen from either side, by its id. */
-const sidesIn = ({ rooms }: World, door: string): readonly InnDoor[] =>
-  Object.values(rooms).flatMap(({ doors }) =>
-    doors.filter(({ id }) => id === door),
-  )
+/** Each door as it is seen from either side, by its id, looked up once for the same rooms. */
+const sides = new WeakMap<World["rooms"], Map<string, InnDoor[]>>()
+const sidesIn = ({ rooms }: World, door: string): readonly InnDoor[] => {
+  let known = sides.get(rooms)
+  if (!known) {
+    known = new Map()
+    for (const each of Object.values(rooms).flatMap(({ doors }) => doors))
+      known.set(each.id, [...(known.get(each.id) ?? []), each])
+    sides.set(rooms, known)
+  }
+  return known.get(door) ?? []
+}
 
 /** Whether a player could shut it by hand, or somebody is in it or about to be. */
 const isSomebodyBy = (
@@ -42,8 +49,8 @@ const isSomebodyBy = (
 ): boolean => {
   const { players, guests, valuer, inspector } = around
   const riders = around.bus?.riders ?? []
-  const sides = sidesIn(world, door)
-  const rooms = sides.map(({ to }) => to.room)
+  const both = sidesIn(world, door)
+  const rooms = both.map(({ to }) => to.room)
   const walkers = [
     ...[...guests, ...riders, ...staffIn(around)],
     ...[valuer?.here, inspector],
@@ -55,7 +62,7 @@ const isSomebodyBy = (
         rooms.includes(each.through.from) &&
         rooms.includes(each.through.to),
     ) ||
-    sides.some(
+    both.some(
       (side) =>
         players.some(
           ({ away, place }) => !away && isNear(place, side, config.closeReach),
