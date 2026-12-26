@@ -25,6 +25,18 @@ adds somebody to look after them, and what players do changes as the inn grows.
 - More guests come with more open rooms, by the rule there is: one for each free room, and up to two besides.
 - The mortgage and the stars are left as they are. The user decides about those.
 
+## Measured with ten rooms open against five
+
+- **Save codes.** Over five days they are 1,330 to 1,570 characters long on average, against 1,070 to 1,190. About one
+  in 27 is over 2,000, by 153 at most. The names of the wing's rooms aren't among the words that codes shorten: adding
+  them makes another way to write codes.
+- **Time for each step.** Half of all steps take 0.21 to 0.25 ms instead of 0.16 in a neglected inn, and 0.49 instead of
+  0.26 in one that is well played. But there the slowest twentieth took about 40 ms, against 18 with five rooms, on a
+  busy computer. A step has 50 ms, so find out what those do before the next wing.
+- **Drawing.** Each room is drawn alone, so it stays at 60 pictures a second. That was with nobody in the rooms.
+- **Money.** One bot can't tell: it can't pay its bills with five rooms either, and guests of the wing give up on it.
+  Full, rooms 6 to 8 bring $180 a night, against $400 for the wing and $40 a day for Ramona.
+
 ## Later, only an outline
 
 - **More wings**: one more entry in the list. Each needs a place on the map, and a wall for its keys.
