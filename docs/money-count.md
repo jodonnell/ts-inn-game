@@ -40,6 +40,23 @@ Measured, with 20 games for each number, by the scripted player only:
 - **In time**, shoes give the careless player 50 seconds a day more with nothing to do, the average one 14 and the attentive one 9,
   with three rooms. Sally's full days give the careless one 18, and the others nothing that can be told from chance.
 
+## The chef
+
+Counted later, on 2026-12-26, by `scripts/count/run.mjs chef` (see `chef.ts` there): one player alone plays the same day
+with and without him, with every room taken and so many breakfasts ordered. What he brings in is what all guests would pay
+more by the evening, for what they ate and by their stars. His wage isn't taken off. `±` is the standard error.
+
+| Player    | Rooms | Days | Breakfasts ordered: what he brings in                     |
+| --------- | ----- | ---- | --------------------------------------------------------- |
+| attentive | 5     | 16   | 3: $33, 4: $43, 5: $60, each ±10 or so                    |
+| attentive | 10    | 4    | 4: $42 ±41, 5: $59 ±19, 6: $42 ±14, 7: $36 ±31, 8: $32 ±51 |
+| attentive | 15    | 4    | 5: $75 ±13, 6: $73 ±32, 7: $70 ±28, 8: $48 ±25            |
+| careless  | 5     | 6    | 2: $21, 3: $17, 4: $8, 5: $14, each ±12 or less           |
+
+So at $40 a day he pays for himself from some four breakfasts on for an attentive player, and never for a careless one, who
+doesn't get them carried up. More than five bring no more, as one player alone can't carry them, and there are three trays.
+Half of what he brings in or more is stars, not breakfasts. Two players who share the work weren't counted.
+
 ## Recommended, not done
 
 Nothing in `CONFIG` was changed. The first list was tried on a copy, **with 6 games of each kind only**, all at once: so

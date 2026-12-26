@@ -4,7 +4,7 @@ export const CHEF = {
   /** What he does is in chef.ts, and how he is hired in hiring.ts. */
   chef: {
     /** What he is paid for each day, whether anybody has ordered or not */
-    perDay: 45,
+    perDay: 40,
     /**
      * When he comes in, in minutes after midnight, and when he goes at the latest. The first
      * eggs have to be on well before the first breakfast is due.
