@@ -2384,6 +2384,7 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
   Should they stop there too? Default: no.
 - Five tastes go by personality, and no guest of a story has one of their own. Should Dot or the Ostranders always want the
   same? Default: no, until their lines speak of it.
+
 ## The chef
 
 - He is Auguste, proud and quick to take offence, for $40 a day whether anybody orders or not. By the count that is what he

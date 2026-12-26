@@ -13,7 +13,7 @@ import {
   type Plan,
   type PlayerKind,
 } from "./games"
-import { playKitchen, type KitchenDay } from "./kitchen"
+import { menuOf, playKitchen, type KitchenDay } from "./kitchen"
 import { printSaturday } from "./saturday"
 
 /*
@@ -23,9 +23,9 @@ import { printSaturday } from "./saturday"
  *   worth [things] [seeds]     what each thing saves or earns a day, had for nothing from
  *                              the first evening it can be on
  *   kitchen [menus] [seeds]    what a kitchen comes to a day, for menus such as juice+pancakes,
- *                              or none, with --rooms=5,10. --wings is for the inn with all of them
+ *                              or none, with --rooms=5,10. More than 5 need --wings=1 or 2
  *   chef [orders] [seeds]      what the chef brings in on a day, by how many breakfasts are
- *                              ordered, as "2-6": see chef.ts
+ *                              ordered, as "2-6", with --menu=juice+trays: see chef.ts
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -37,7 +37,7 @@ import { printSaturday } from "./saturday"
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
- *   --wings=2           with so many wings open, of 5 rooms each: only for `chef`
+ *   --wings=2           with so many wings open, of 5 rooms each: for `chef` and `kitchen`
  *   --json=file         all that was counted, besides
  */
 
@@ -302,7 +302,7 @@ export const count = async (args: readonly string[]) => {
       { length: (most ?? least) - least + 1 },
       (_, i) => least + i,
     )
-    return printChef(players, counts, all)
+    return printChef(players, counts, all, menuOf(flag("menu")[0] ?? "none"))
   }
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
