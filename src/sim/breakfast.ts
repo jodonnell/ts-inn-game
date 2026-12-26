@@ -7,7 +7,7 @@ import { isBothered } from "./mice"
 import { isWorkday } from "./purposes"
 import { numberIn, randomBelow, seedOf, seedRandom } from "./random"
 import { addedOn, coursesOn } from "./menu"
-import { COURSES, priceOf } from "./recipes"
+import { COURSES, priceOf, SANDWICHES } from "./recipes"
 import { shared } from "./shared"
 import { withoutSaid } from "./speech"
 import type {
@@ -145,12 +145,16 @@ const supperOf = (
   const dish = randomBelow(wants.random, dishes.length)
   const { until, last: latest } = config.supper
   const { every } = config.breakfast
-  const due = at + numberIn(until, dish.random).value
+  const wait = numberIn(until, dish.random)
+  const due = at + wait.value
   const by =
     day * MINUTES_PER_DAY + Math.min(latest, every * Math.ceil(due / every))
   // They would rather go out than wait for it.
   if (outing && outing.at < by) return undefined
-  return { what: dishes[dish.value], by }
+  const what = dishes[dish.value]
+  if (!what.includes("sandwich")) return { what, by }
+  const of = randomBelow(wait.random, SANDWICHES.length).value
+  return { what, fillings: SANDWICHES[of], by }
 }
 
 /** All that there is for supper, while guests order it. */

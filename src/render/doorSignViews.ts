@@ -1,6 +1,7 @@
 import { Box3, type BufferGeometry, type Material, type Object3D } from "three"
 import { hasItsNumber, numberOn } from "@/src/sim/numbers"
-import type { Dish, GameState } from "@/src/sim/state"
+import type { Ordered } from "./dishDrawings"
+import type { GameState } from "@/src/sim/state"
 import type { OpensOn } from "./buildingSite"
 import {
   DOOR_CARDS,
@@ -64,7 +65,7 @@ export const createDoorSignViews = (
     mesh: Object3D
   }>[] = []
   /** Those with a dish are made as they are first needed, as there are many of them. */
-  const hangDish = new Map<string, (what: Dish) => void>()
+  const hangDish = new Map<string, (what: Ordered) => void>()
   /** Hangs all of them on the leaf of a door, which they turn with. */
   const hangCards = (
     leaf: Object3D,

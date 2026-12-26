@@ -1,5 +1,6 @@
 import type { BufferGeometry, Mesh, Vector3Like } from "three"
 import { hasOnMenu } from "@/src/sim/menu"
+import { FILLINGS } from "@/src/sim/recipes"
 import { stepsToPress } from "@/src/sim/kitchen"
 import type { Kitchen } from "@/src/sim/state"
 import type { Furniture } from "@/src/sim/world"
@@ -16,6 +17,7 @@ import {
   UNDER_PRESS,
 } from "./meals"
 import { createSoupView } from "./soup"
+import { bowlOf } from "./sandwiches"
 import type { Stage } from "./stage"
 
 /*
@@ -50,12 +52,12 @@ export const createMenuView = (
     group.add(mesh)
     return mesh
   }
-  const topOf = (id: OnCounter) => {
-    const piece = world.rooms[room].furniture.find(
-      ({ kind }) => kind === STANDS_ON[id],
-    )!
+  const topOfPiece = (kind: Furniture["kind"]) => {
+    const { furniture } = world.rooms[room]
+    const piece = furniture.find((each) => each.kind === kind)!
     return middleOnTop(areaOf(piece, config))
   }
+  const topOf = (id: OnCounter) => topOfPiece(STANDS_ON[id])
   const NAMES: Readonly<Record<OnCounter, string>> = {
     juice: "press for juice",
     pancakes: "hot plate",
@@ -66,6 +68,10 @@ export const createMenuView = (
       id,
       add(BOUGHT[id](), NAMES[id], topOf(id)),
     ],
+  )
+
+  const bowls = FILLINGS.map((filling) =>
+    add(bowlOf(filling), `bowl of ${filling}`, topOfPiece(filling)),
   )
 
   const press = topOf("juice")
@@ -102,6 +108,7 @@ export const createMenuView = (
       const { kitchen, trays } = frame.current
       if (!kitchen) return
       for (const [id, mesh] of bought) mesh.visible = hasOnMenu(kitchen, id)
+      for (const bowl of bowls) bowl.visible = hasOnMenu(kitchen, "sandwiches")
       showJuice(kitchen)
       skillet.visible =
         hasOnMenu(kitchen, "pancakes") && !Object.hasOwn(trays, "skillet")

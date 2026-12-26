@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry } from "three"
-import { coursesOf } from "@/src/sim/recipes"
-import type { Course, Dish } from "@/src/sim/state"
+import { coursesOf, FILLINGS } from "@/src/sim/recipes"
+import type { Breakfast, Course, Filling } from "@/src/sim/state"
 import { paint, type Corner } from "./shapes"
 
 /*
@@ -19,6 +19,9 @@ const DRAWN = {
   straw: 0xc8322e,
   lean: 0xa8281c,
   fat: 0xffc27a,
+  ham: 0xf08a94,
+  cheese: 0xffcf3a,
+  tomato: 0xd8281e,
   soup: 0xe2561c,
   cream: 0xfff3dc,
   china: 0x2f8f86,
@@ -26,6 +29,9 @@ const DRAWN = {
   batter: 0xf3cf86,
   butter: 0xffef7a,
 }
+
+/** What is ordered, as far as it is drawn. */
+export type Ordered = Pick<Breakfast, "what" | "fillings">
 
 /** Something flat to draw with, in three corners each, and how far out from the paper. */
 export type Drawn = Readonly<{
@@ -224,8 +230,41 @@ const drawnSoup = ([x, y]: Corner, size: number): Drawn[] => [
   },
 ]
 
+/** From the side: two slices of bread, and between them what is in it. */
+const drawnSandwich = (
+  [x, y]: Corner,
+  size: number,
+  fillings: readonly Filling[] = FILLINGS,
+): Drawn[] => {
+  const each = 0.56 / fillings.length
+  const slice = (up: number, high: number): Drawn => ({
+    corners: [
+      ...rectangle([x, y + up * size], 0.84 * size, high * size),
+      ...[-0.42, 0.42].flatMap((off) =>
+        disc(
+          [x + off * size, y + up * size],
+          ...([0.07 * size, (high / 2) * size] as const),
+        ),
+      ),
+    ],
+    ...{ color: DRAWN.crust, out: 0.014 },
+  })
+  const layers = FILLINGS.filter((filling) => fillings.includes(filling))
+  return [
+    slice(-0.38, 0.18),
+    slice(0.38, 0.22),
+    ...layers.map((filling, i) => ({
+      corners: rectangle(
+        [x, y + (0.28 - (i + 0.5) * each) * size],
+        ...([1.02 * size, 0.88 * each * size] as const),
+      ),
+      ...{ color: DRAWN[filling], out: 0.02 },
+    })),
+  ]
+}
+
 const DRAWINGS: Readonly<
-  Record<Course, (middle: Corner, size: number) => Drawn[]>
+  Record<Exclude<Course, "sandwich">, (middle: Corner, size: number) => Drawn[]>
 > = {
   toast: drawnToast,
   eggs: drawnEgg,
@@ -257,7 +296,7 @@ const SPREAD: readonly (readonly Readonly<{ at: Corner; by: number }>[])[] = [
 
 /** What an order is drawn as, around a spot, no larger than this each way. */
 export const drawnDish = (
-  what: Dish,
+  { what, fillings }: Ordered,
   [x, y]: Corner,
   size: number,
 ): Drawn[] => {
@@ -265,12 +304,15 @@ export const drawnDish = (
   const spread = SPREAD[Math.min(courses.length, SPREAD.length) - 1]
   return courses.flatMap((course, i) => {
     const { at, by } = spread[i % spread.length]
-    return DRAWINGS[course]([x + at[0] * size, y + at[1] * size], by * size)
+    const middle: Corner = [x + at[0] * size, y + at[1] * size]
+    return course === "sandwich"
+      ? drawnSandwich(middle, by * size, fillings)
+      : DRAWINGS[course](middle, by * size)
   })
 }
 
 /** The same as a shape, which faces south, with its middle at the origin. */
-export const dishShape = (what: Dish, size: number): BufferGeometry[] =>
+export const dishShape = (what: Ordered, size: number): BufferGeometry[] =>
   drawnDish(what, [0, 0], size).map(({ corners, color, out }) => {
     const places = corners.flatMap(([x, y]) => [x, y, out])
     const normals = corners.flatMap(() => [0, 0, 1])

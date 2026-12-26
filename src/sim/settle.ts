@@ -415,6 +415,9 @@ export const settle = (
         case "panFull":
         case "noPan":
         case "noTrays":
+        case "fill":
+        case "trayFirst":
+        case "isInAlready":
         case "keyInHand":
         case "serveBreakfast":
         case "notOrdered":

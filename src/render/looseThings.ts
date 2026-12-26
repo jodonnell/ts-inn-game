@@ -3,7 +3,7 @@ import { roomOnTag } from "@/src/sim/bringing"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
 import { isAnyOn, isVessel, VESSELS } from "@/src/sim/cooking"
-import { COURSES, eatenAtNight } from "@/src/sim/recipes"
+import { COURSES, eatenAtNight, FILLINGS } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
 import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
@@ -37,7 +37,13 @@ import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
-import { leftOnTray, onTray, trayShape, VESSEL_SHAPES } from "./kitchen"
+import {
+  inSandwich,
+  leftOnTray,
+  onTray,
+  trayShape,
+  VESSEL_SHAPES,
+} from "./kitchen"
 import { goodShape } from "./goods"
 import { lyingNumber } from "./doorSigns"
 import { keepsakeShape } from "./keepsakes"
@@ -415,6 +421,12 @@ export const createLooseThings = (
     ...COURSES.flatMap((course) =>
       (["good", "burnt"] as const).map((how) =>
         ofTray(onTray[course](how), (tray) => tray[course] === how),
+      ),
+    ),
+    ...FILLINGS.map((each) =>
+      ofTray(
+        inSandwich(each),
+        ({ fillings }) => fillings?.includes(each) === true,
       ),
     ),
   ]

@@ -13,6 +13,7 @@ import type { ServeTap } from "@/src/sim/serving"
 import type { MenuWareId, ShelfId } from "@/src/sim/shop"
 import type {
   Course,
+  Filling,
   Finding,
   Inspection,
   MenuId as KitchenMenuId,
@@ -136,6 +137,8 @@ export type TapHint =
         | "tipTray"
         | PanTap["kind"]
         | "noTrays"
+        | "trayFirst"
+        | "isInAlready"
         | "keyInHand"
         | ServeTap["kind"]
     }>
@@ -143,6 +146,7 @@ export type TapHint =
       kind: PanTap["kind"]
       vessel: NonNullable<PanTap["vessel"]>
     }>
+  | Readonly<{ kind: "fill"; filling: Filling }>
   | Readonly<{
       kind: "cook" | "turn" | "outOfFood" | "plate"
       course: Course
@@ -537,6 +541,8 @@ export type Language = Readonly<{
   dish: Texts<Course>
   /** How each is gone on with that is made in several steps, */
   turn: Readonly<Record<"pancakes" | "soup", string>>
+  /** what is put in a sandwich, */
+  fill: Texts<Filling>
   /** and what is done with each pan but that for eggs. */
   panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
   clatter: string
@@ -566,7 +572,7 @@ export type Language = Readonly<{
   leaves: string
   masterLeaves: string
   leavingBrings: string
-  tap: Texts<Exclude<TapHint["kind"], OfThing | "turn">>
+  tap: Texts<Exclude<TapHint["kind"], OfThing | "turn" | "fill">>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
   /** On the doors of guest rooms. */

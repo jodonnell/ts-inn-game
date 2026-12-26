@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
 import { PAN as PAN_ID, traysLeft, type Vessel } from "@/src/sim/cooking"
-import type { Cooked, Course, GameState } from "@/src/sim/state"
+import type { Cooked, Course, Filling, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
 import {
@@ -19,6 +19,7 @@ import { createSlipsView } from "./orderSlips"
 import { glassOfJuice, stackOfPancakes } from "./meals"
 import { hasOnMenu } from "@/src/sim/menu"
 import { bowlOfSoup, burntSoup, potShape } from "./soup"
+import { breadShape, fillingShape } from "./sandwiches"
 import { rawBacon, stillBacon } from "./bacon"
 import { burntPancake } from "./griddle"
 import { createMenuView } from "./menuView"
@@ -405,6 +406,8 @@ export const trayShape = (): BufferGeometry => {
   ])
 }
 
+const SANDWICH_AT = [0.09, PLATE + 0.012, 0.03] as const
+
 /** What lies on the plate, good or burnt. */
 export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
   {
@@ -425,9 +428,15 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
       stillBacon(2, 0.72, { done: 1, burns: how === "burnt" ? 1 : 0 })
         .rotateY(0.25)
         .translate(0.02, PLATE + 0.03, 0.09),
+    // Beside where soup stands, and without what is in it
+    sandwich: () => breadShape().translate(...SANDWICH_AT),
     soup: (how) => join(bowlOfSoup({ x: -0.15, z: 0.03 }, PLATE + 0.012, how)),
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
+
+/** Each thing in the sandwich on a tray. */
+export const inSandwich = (filling: Filling): BufferGeometry =>
+  fillingShape(filling).translate(...SANDWICH_AT)
 
 /** Burnt eggs in the pan, while that isn't on the cooker. */
 export const burntInPan = (): BufferGeometry =>

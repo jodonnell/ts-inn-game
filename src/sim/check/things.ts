@@ -6,6 +6,7 @@ import { isAnyOn, isVessel } from "../cooking"
 import { COURSES, perCourse } from "../recipes"
 import { linenIdsOf } from "../linen"
 import { luggageSizeOf } from "../luggage"
+import { isSandwich } from "./guests"
 import { bagKindOf, bagSizeOf } from "../litter"
 import { leakSpots } from "../leaks"
 import type {
@@ -326,11 +327,13 @@ export const thingsIn = (
       isLooseWith<Tray>(config.breakfast.traySize, {
         ...perCourse(() => maybe(isCooked)),
         since: maybe(isStep),
+        fillings: maybe(isSandwich),
         used: maybe(isTrue),
       }),
       (trays) =>
         Object.entries(trays).every(
           ([id, tray]) =>
+            (tray.sandwich !== undefined) === (tray.fillings !== undefined) &&
             (!isAnyOn(tray) || (tray.since !== undefined && !tray.used)) &&
             // A pan is only taken with something burnt in it.
             !(isVessel(id) && (tray.used || !isPanOf(id, tray, config))),

@@ -160,6 +160,9 @@ export const handle = <T extends Handled>(
     case "panFull":
     case "noPan":
     case "noTrays":
+    case "fill":
+    case "trayFirst":
+    case "isInAlready":
     case "keyInHand":
       return tapKitchen(state, tap, by.id, step, config)
     default: {

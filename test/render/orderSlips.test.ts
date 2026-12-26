@@ -3,8 +3,8 @@ import { Box3, Color, type Mesh } from "three"
 import { slipsOf } from "@/src/render/orderSlips"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { COURSES } from "@/src/sim/recipes"
-import type { Breakfast, Dish, Guest } from "@/src/sim/state"
+import { COURSES, FILLINGS } from "@/src/sim/recipes"
+import type { Breakfast, Dish, Filling, Guest } from "@/src/sim/state"
 import { quietInn as world } from "../quietInn"
 import { builtOnce, cornerOf, find, game, guestAt } from "./shownInn"
 import { still } from "./still"
@@ -52,8 +52,18 @@ describe("the slips for breakfast", () => {
     const slips = slipsOf(world, stateWith(guests), CONFIG)
     const labelOf = (i: number) => world.guestRooms[rooms[i]].keySlot.label
     expect(slips).toMatchObject([
-      { number: labelOf(1), what: "eggs", time: "7:15", isLate: false },
-      { number: labelOf(0), what: "both", time: "9:00", isLate: false },
+      {
+        number: labelOf(1),
+        order: { what: "eggs" },
+        time: "7:15",
+        isLate: false,
+      },
+      {
+        number: labelOf(0),
+        order: { what: "both" },
+        time: "9:00",
+        isLate: false,
+      },
     ])
     const later = slipsOf(world, stateWith(guests, DAY + 7 * 60 + 20), CONFIG)
     expect(later.map(({ isLate }) => isLate)).toEqual([true, false])
@@ -110,8 +120,9 @@ describe("the slips for breakfast", () => {
 
   it("draw each dish in colours of its own, also beside others", () => {
     const { scene, show } = inn()
-    const colorsOf = (what: Dish) => {
-      show(still(stateWith(ordered([{ what, by: DAY + 9 * 60 }]))), "ann")
+    const colorsOf = (what: Dish, fillings?: readonly Filling[]) => {
+      const order = { what, by: DAY + 9 * 60, ...(fillings && { fillings }) }
+      show(still(stateWith(ordered([order]))), "ann")
       const { geometry } = find(scene, "order slips") as Mesh
       const colors = geometry.getAttribute("color")
       const color = new Color()
@@ -127,6 +138,12 @@ describe("the slips for breakfast", () => {
       const own = colorsOf([course]).difference(others)
       expect(own.size, course).toBeGreaterThan(0)
       expect(own.isSubsetOf(all), course).toBe(true)
+    }
+    // And each thing in a sandwich
+    const full = colorsOf(["sandwich"], FILLINGS)
+    for (const each of FILLINGS) {
+      const others = FILLINGS.filter((other) => other !== each)
+      expect(colorsOf(["sandwich"], others).size).toBe(full.size - 1)
     }
   })
 

@@ -1,6 +1,5 @@
 import type { BufferGeometry } from "three"
-import type { Dish } from "@/src/sim/state"
-import { dishShape } from "./dishDrawings"
+import { dishShape, type Ordered } from "./dishDrawings"
 import { block, cover, cutout, type Corner } from "./shapes"
 
 /*
@@ -202,7 +201,7 @@ export const cupSign = (place: SignPlace): BufferGeometry[] =>
   ])
 
 /** A sign with a dish on it, or several. */
-export const dishSign = (place: SignPlace, what: Dish): BufferGeometry[] => [
+export const dishSign = (place: SignPlace, what: Ordered): BufferGeometry[] => [
   ...pictureSign(place, []),
   ...dishShape(what, 0.72 * PICTURE_HEIGHT).map((shape) =>
     shape.translate(place.x, place.top - PICTURE_HEIGHT / 2, place.z + DEPTH),

@@ -1430,6 +1430,10 @@ export const es: Language = {
       name: "Sopa",
       about: "Se remueve dos veces y aguanta: cuatro platos, para la cena.",
     },
+    sandwiches: {
+      name: "Sándwiches",
+      about: "Con una bandeja en la mano: solo lleva lo que pone la nota.",
+    },
   },
   menuAfter: "tras: {{name}}",
   aboutItem: {
@@ -1694,8 +1698,14 @@ export const es: Language = {
     pancakes: "tortitas",
     bacon: "beicon",
     soup: "sopa",
+    sandwich: "sándwich",
   },
   turn: { pancakes: "Dar la vuelta a las tortitas", soup: "Remover la sopa" },
+  fill: {
+    ham: "Poner jamón en el sándwich",
+    cheese: "Poner queso en el sándwich",
+    tomato: "Poner tomate en el sándwich",
+  },
   panTap: {
     skillet: {
       liftPan: "Tomar la plancha con las tortitas quemadas",
@@ -1867,6 +1877,8 @@ export const es: Language = {
     panFull: "Antes hay que tirar a la basura los huevos quemados",
     noPan: "La sartén no está en el fuego",
     noTrays: "No hay ninguna bandeja limpia",
+    trayFirst: "Primero hace falta una bandeja",
+    isInAlready: "Eso ya lo lleva",
     keyInHand: "Hacen falta las dos manos, y en una hay una llave",
     serveBreakfast: "Servir la bandeja",
     notOrdered: "No es lo que ha pedido",

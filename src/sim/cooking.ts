@@ -4,8 +4,8 @@ import { keyCarriedBy } from "./keys"
 import { withoutWashed, withToWash } from "./kitchen"
 import { firstFree, heldOf, without } from "./loose"
 import { hasOnMenu } from "./menu"
-import { COURSES } from "./recipes"
-import type { Cooked, Course, GameState, Tray } from "./state"
+import { COURSES, FILLINGS } from "./recipes"
+import type { Cooked, Course, Filling, GameState, Tray } from "./state"
 import type { Furniture, Rect, World } from "./world"
 
 /*
@@ -16,7 +16,8 @@ import type { Furniture, Rect, World } from "./world"
  * is only one: no eggs are made until it is back on the cooker. While it is away from there
  * the state has it among the trays. Bacon goes in there beside the eggs. Pancakes
  * have a skillet of their own, and are turned halfway, with empty hands too. Soup has a pot,
- * is stirred now and then, and is enough for several trays: it stays in there until then.
+ * is stirred now and then, and is enough for several trays: it stays in there until then. A
+ * sandwich is put together on the tray, of what is in the bowls.
  *
  * There are so many trays, each with its plate. One takes both hands. The state keeps those
  * that are off their shelf, in hand or lying about, with what is on them. So the shelf has
@@ -30,7 +31,8 @@ type Keys = Pick<GameState, "keys">
 type Appliance = Config["recipes"][Course]["madeOn"]
 
 /** The pieces of a kitchen that something is done at. */
-export type KitchenPiece = Appliance | "trays" | "sink" | "rack" | "trash"
+export type KitchenPiece =
+  Appliance | Filling | "trays" | "sink" | "rack" | "trash"
 
 /** What burns is carried to the trash can in one of these. */
 export type Vessel = NonNullable<Config["recipes"][Course]["vessel"]>
@@ -160,6 +162,10 @@ export type KitchenTap =
   | Readonly<{ kind: "outOfFood"; course: Course }>
   /** Puts it on the tray that is in hand. */
   | Readonly<{ kind: "plate"; course: Course }>
+  /** Puts something in the sandwich on it, which that begins, */
+  | Readonly<{ kind: "fill"; filling: Filling }>
+  /** or only says that it takes a tray, or that it is in there. */
+  | Readonly<{ kind: "trayFirst" | "isInAlready"; filling: Filling }>
   | Readonly<{ kind: "takeTray" | "returnTray" }>
   /** Puts a tray in the sink, with whatever is still on it, */
   | Readonly<{ kind: "toWash" }>
@@ -207,6 +213,10 @@ export const placeOfTap = (
     case "panFull":
     case "noPan":
       return placeOfVessel(tap.vessel ?? PAN, { recipes })
+    case "fill":
+    case "trayFirst":
+    case "isInAlready":
+      return tap.filling
     case "keyInHand":
       return tap.at
   }
@@ -222,6 +232,13 @@ export const isClean = (tray: Tray): boolean => !isAnyOn(tray) && !tray.used
 /** All that is made on a piece of the kitchen, if anything is. */
 const madeOn = (kind: KitchenPiece, { recipes }: Config): readonly Course[] =>
   COURSES.filter((each) => recipes[each].madeOn === kind)
+
+const isFilling = (kind: KitchenPiece): kind is Filling =>
+  FILLINGS.some((each) => each === kind)
+
+/** Whether there is anything in the bowls. */
+const isForSandwiches = ({ kitchen }: Kitchen, { recipes }: Config): boolean =>
+  hasOnMenu(kitchen ?? {}, recipes.sandwich.onMenu)
 
 type Tapped = Kitchen & Trays & Keys & Pick<GameState, "step">
 
@@ -244,6 +261,8 @@ const emptyHandedTapAt = (
     return state.kitchen?.rack
       ? withBothHands(kind, { kind: "takeWashed" })
       : null
+  if (isFilling(kind) && isForSandwiches(state, config))
+    return { kind: "trayFirst", filling: kind }
   const taps = madeOn(kind, config).flatMap(
     (course) => cookTapFor(state, course, config) ?? [],
   )
@@ -293,6 +312,12 @@ const trayTapAt = (
   if (kind === "trays")
     return { kind: isClean(tray) ? "returnTray" : "notWashed" }
   if (kind === "trash") return isAnyOn(tray) ? { kind: "tipTray" } : null
+  if (isFilling(kind)) {
+    const isIn = tray.fillings?.includes(kind) === true
+    return isForSandwiches(state, config) && !tray.used
+      ? { kind: isIn ? "isInAlready" : "fill", filling: kind }
+      : null
+  }
   const course = madeOn(kind, config).find((each) => {
     const how = cookedOn(state, each, config)
     return (how === "good" || how === "burnt") && !tray[each]
@@ -327,6 +352,7 @@ const tapAt = (
 const PIECES: readonly KitchenPiece[] = [
   ...(["trays", "sink", "rack", "trash"] as const),
   ...COURSES.map((course) => CONFIG.recipes[course].madeOn),
+  ...FILLINGS,
 ]
 const isPiece = (kind: Furniture["kind"]): kind is KitchenPiece =>
   PIECES.some((each) => each === kind)
@@ -350,8 +376,8 @@ export const kitchenTapsIn = (
 }
 
 /** A tray or the pan without the food that is on it. */
-const emptied = ({ since: _, ...tray }: Tray): Tray => {
-  void _
+const emptied = ({ since: _, fillings: __, ...tray }: Tray): Tray => {
+  void [_, __]
   return withoutCourses(tray, COURSES)
 }
 
@@ -421,8 +447,19 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
     case "panFull":
     case "noPan":
     case "noTrays":
+    case "trayFirst":
+    case "isInAlready":
     case "keyInHand":
       return state
+    case "fill": {
+      const [id, tray] = held!
+      const filled: Tray = {
+        ...{ ...tray, sandwich: "good" },
+        since: tray.since ?? step + 1,
+        fillings: [...(tray.fillings ?? []), tap.filling],
+      }
+      return { ...state, trays: { ...trays, [id]: filled } }
+    }
     case "cook": {
       const { left } = kitchen
       const { course } = tap

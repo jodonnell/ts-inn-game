@@ -116,11 +116,31 @@ const Soup = () => (
   </svg>
 )
 
+/** A sandwich with ham, cheese and tomato in it. */
+const Sandwiches = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" stroke="#2b1a12" strokeWidth="5">
+      <rect x="22" y="82" width="106" height="20" rx="8" fill="#c9843c" />
+      <rect x="18" y="68" width="114" height="15" rx="7" fill="#d8281e" />
+      <path d="M16 54H134L112 70L92 56L70 70L52 56L36 68Z" fill="#ffcf3a" />
+      <path
+        d="M16 48Q24 36 38 44T62 44T86 44T110 44T134 48Q134 58 122 56H28Q16 58 16 48Z"
+        fill="#f08a94"
+      />
+      <path
+        d="M22 38Q22 10 75 10T128 38Q128 42 122 42H28Q22 42 22 38Z"
+        fill="#d8954a"
+      />
+    </g>
+  </svg>
+)
+
 export const MENU_PICTURES: Readonly<Record<MenuId, Picture>> = {
   juice: Juice,
   pancakes: Pancakes,
   fullBreakfast: FullBreakfast,
   soup: Soup,
+  sandwiches: Sandwiches,
 }
 
 /** An open card with a dish on it, for the shelf. */

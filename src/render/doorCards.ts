@@ -6,7 +6,8 @@ import { isKept } from "@/src/sim/reserved"
 import { roomWithRing } from "@/src/sim/ring"
 import { isShoeWantedIn } from "@/src/sim/shoe"
 import { isOrderOn } from "@/src/sim/serving"
-import type { Dish, GameState, Want } from "@/src/sim/state"
+import type { Ordered } from "./dishDrawings"
+import type { GameState, Want } from "@/src/sim/state"
 import { isStayingOn } from "@/src/sim/stays"
 import type { World } from "@/src/sim/world"
 
@@ -28,8 +29,10 @@ export const DOOR_CARDS = [
 export type DoorCard = (typeof DOOR_CARDS)[number]
 /** And the one with whatever is ordered there. */
 export type DishCard = `wants ${string}`
-export const dishCardOf = (what: Dish): DishCard =>
-  `wants ${coursesOf(what).join(" and ")}`
+export const dishCardOf = ({ what, fillings }: Ordered): DishCard => {
+  const all = `wants ${coursesOf(what).join(" and ")}` as const
+  return fillings ? `${all} of ${fillings.join(" and ")}` : all
+}
 
 /** The one for each thing that a guest can want. */
 const WANTED = {
@@ -47,7 +50,7 @@ export const dishFor = (state: GameState, room: string, playerId: string) => {
       guest.room === room &&
       guest.breakfast &&
       isOrderOn(guest.breakfast, tray),
-  )?.breakfast?.what
+  )?.breakfast
 }
 
 /**

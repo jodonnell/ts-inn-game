@@ -72,5 +72,11 @@ describe("the dish on the door of who ordered it", () => {
     const tray = { toast: "good", eggs: "good", juice: "good" } as const
     show(still({ ...withTray(tray), guests: [thirsty, ...others] }), "ann")
     expect(cards()).toContain("wants toast and juice")
+    const fillings = ["ham", "tomato"] as const
+    const lunch = { what: ["sandwich"], fillings, by: 60 * 24 * 3 } as const
+    const made = { sandwich: "good", fillings } as const
+    const picky = [{ ...first, breakfast: lunch }, ...others]
+    show(still({ ...withTray(made), guests: picky }), "ann")
+    expect(cards()).toContain("wants sandwich of ham and tomato")
   })
 })

@@ -10,23 +10,31 @@ import type { PersonalityId, TraitId } from "./guests"
  * through its `steps`, one after another. After the last it is put on a tray.
  */
 
+/** What there is for sandwiches, each in a bowl of its own, which is a piece of the kitchen. */
+const FILLINGS = ["ham", "cheese", "tomato"] as const
+type FillingId = (typeof FILLINGS)[number]
+
 type RecipeStep = Readonly<{ takes: number; burnsAfter: number | null }>
 
 /** One thing that is made. */
 export type Recipe = Readonly<{
   /** The kind of the piece of the kitchen that it is made on. */
-  madeOn: "toaster" | "cooker" | "juicer" | "griddle" | "pot"
+  madeOn: "toaster" | "cooker" | "juicer" | "griddle" | "pot" | FillingId
   /** What has to be bought for it: see menu.ts. What has none is made from the first. */
-  onMenu: "juice" | "pancakes" | "fullBreakfast" | "soup" | null
+  onMenu: "juice" | "pancakes" | "fullBreakfast" | "soup" | "sandwiches" | null
   /** When it is had. */
   meal: "breakfast" | "supper"
   /** Who loves it, and orders it far more often than anything else. */
   lovedBy: readonly (PersonalityId | TraitId)[]
   /**
    * It is begun with a tap, or made by holding for so many steps of work, by all who do. Both
-   * are done with empty hands.
+   * are done with empty hands. Or it is put together on a tray in hand, of some of these with
+   * a tap each, and is ready at once.
    */
-  begins: "tap" | Readonly<{ workSteps: number }>
+  begins:
+    | "tap"
+    | Readonly<{ workSteps: number }>
+    | Readonly<{ fillings: readonly FillingId[] }>
   /**
    * If it goes into the pan beside something else, which that is, and for how many minutes
    * that has to be on before. It is missing for all that is made by itself.
@@ -125,10 +133,22 @@ const ALL = {
     price: 18,
     eatenAtNight: 0,
   },
+  sandwich: {
+    // And on the two beside it
+    madeOn: "ham",
+    ...{ onMenu: "sandwiches", meal: "supper", lovedBy: ["easygoing"] },
+    begins: { fillings: FILLINGS },
+    steps: [{ takes: 0, burnsAfter: null }],
+    isHot: false,
+    vessel: null,
+    price: 22,
+    eatenAtNight: 0,
+  },
 } satisfies Readonly<Record<string, Recipe>>
 export type CourseId = keyof typeof ALL
 
 export const RECIPES = {
+  fillings: FILLINGS,
   recipes: ALL as Readonly<
     Record<
       CourseId,

@@ -302,6 +302,9 @@ export const tapMarkOf = (
     case "panFull":
     case "noPan":
     case "noTrays":
+    case "fill":
+    case "trayFirst":
+    case "isInAlready":
     case "keyInHand":
       return pieceMark(placeOfTap(tap, config))
     case "search": {
@@ -432,6 +435,8 @@ export const hintFor = (
     case "outOfFood":
     case "plate":
       return { kind: tap.kind, course: tap.course }
+    case "fill":
+      return { kind: tap.kind, filling: tap.filling }
     case "liftPan":
     case "tipPan":
     case "returnPan":

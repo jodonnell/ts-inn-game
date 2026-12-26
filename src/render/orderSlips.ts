@@ -3,10 +3,16 @@ import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { COURSES } from "@/src/sim/recipes"
-import type { Dish, GameState } from "@/src/sim/state"
+import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { areaOf } from "./areas"
-import { drawnDish, rectangle, stroke, type Drawn } from "./dishDrawings"
+import {
+  drawnDish,
+  rectangle,
+  stroke,
+  type Drawn,
+  type Ordered,
+} from "./dishDrawings"
 import { FIGURES } from "./keys"
 import { join, varnished, block, type Corner } from "./shapes"
 import type { Stage } from "./stage"
@@ -20,7 +26,7 @@ import type { Stage } from "./stage"
 
 type Slip = Readonly<{
   number: string
-  what: Dish
+  order: Ordered
   time: string
   isLate: boolean
   /** The middle of it, from the west of the room and up, in tiles, and its size. */
@@ -180,9 +186,10 @@ export const slipsOf = (
   if (orders.length === 0) return []
   const now = timeOf(state, config)
   const places = placesFor(orders.length, spansOf(world, config))
-  return orders.map(({ room, what, by }: Order, i) => ({
+  return orders.map(({ room, what, fillings, by }: Order, i) => ({
     number: world.guestRooms[room].keySlot.label,
-    ...{ what, time: timeOfDay(by), isLate: now > by },
+    order: { what, ...(fillings && { fillings }) },
+    ...{ time: timeOfDay(by), isLate: now > by },
     ...places[i],
   }))
 }
@@ -222,7 +229,7 @@ const written = (text: string, { x, up, wide, tall }: Part): Corner[] => {
 }
 
 /** All of a slip, around its middle. */
-const drawnSlip = ({ number, what, time, isLate, width, height }: Slip) => {
+const drawnSlip = ({ number, order, time, isLate, width, height }: Slip) => {
   const is = isLate ? "late" : "fresh"
   const layout = layoutFor(width, height)
   const { x, up, wide, tall } = layout.dish
@@ -238,7 +245,7 @@ const drawnSlip = ({ number, what, time, isLate, width, height }: Slip) => {
       ],
       ...{ color: INK[is], out: 0.012 },
     },
-    ...drawnDish(what, [x, up], Math.min(wide, tall)),
+    ...drawnDish(order, [x, up], Math.min(wide, tall)),
   ] satisfies Drawn[]
 }
 
@@ -246,7 +253,7 @@ const drawnSlip = ({ number, what, time, isLate, width, height }: Slip) => {
 const cornersOf = (slip: Slip) =>
   drawnSlip(slip).reduce((sum, { corners }) => sum + corners.length, 0)
 const FULLEST: Slip = {
-  ...{ number: "88", what: COURSES, time: "18:88", isLate: true },
+  ...{ number: "88", order: { what: COURSES }, time: "18:88", isLate: true },
   ...{ x: 0, up: 0, width: 1, height: 1 },
 }
 /** A room has as many beds at most. */

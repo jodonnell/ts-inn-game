@@ -1379,6 +1379,10 @@ export const en: Language = {
       name: "Soup",
       about: "Stir it twice, then it keeps: four bowls, for supper.",
     },
+    sandwiches: {
+      name: "Sandwiches",
+      about: "With a tray in hand: only what the slip shows goes in.",
+    },
   },
   menuAfter: "after: {{name}}",
   aboutItem: {
@@ -1639,8 +1643,14 @@ export const en: Language = {
     pancakes: "pancakes",
     bacon: "bacon",
     soup: "soup",
+    sandwich: "sandwich",
   },
   turn: { pancakes: "Turn the pancakes", soup: "Stir the soup" },
+  fill: {
+    ham: "Put ham in the sandwich",
+    cheese: "Put cheese in the sandwich",
+    tomato: "Put tomato in the sandwich",
+  },
   panTap: {
     skillet: {
       liftPan: "Pick up the skillet with the burnt pancakes",
@@ -1810,6 +1820,8 @@ export const en: Language = {
     panFull: "The burnt eggs have to go in the trash first",
     noPan: "The pan isn't on the cooker",
     noTrays: "There is no clean tray",
+    trayFirst: "Take a tray first",
+    isInAlready: "That is in it already",
     keyInHand: "That takes both hands, and there is a key in one",
     serveBreakfast: "Serve the tray",
     notOrdered: "That isn't what they ordered",

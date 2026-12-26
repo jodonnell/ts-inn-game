@@ -602,6 +602,9 @@ export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 /** Something that is made in the kitchen: see recipes.ts. */
 export type Course = keyof Config["recipes"]
 
+/** Something that a sandwich is made of. */
+export type Filling = Config["fillings"][number]
+
 /** Something that is bought for the kitchen's menu: see menu.ts. */
 export type MenuId = keyof Config["menu"]
 
@@ -615,7 +618,12 @@ export type Dish = Course | "both" | readonly Course[]
  * The breakfast that a guest has ordered, and by when, in minutes since the game's first
  * midnight: see breakfast.ts.
  */
-export type Breakfast = Readonly<{ what: Dish; by: number }>
+export type Breakfast = Readonly<{
+  what: Dish
+  /** What is to be in their sandwich, if there is one. */
+  fillings?: readonly Filling[]
+  by: number
+}>
 
 /** What became of something as somebody took it off. */
 export type Cooked = "good" | "burnt"
@@ -632,6 +640,8 @@ export type Tray = Loose &
      * It is missing while nothing is.
      */
     since?: number
+    /** What is in the sandwich on it, if there is one. */
+    fillings?: readonly Filling[]
     /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
     used?: true
   }>

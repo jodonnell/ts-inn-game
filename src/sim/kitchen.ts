@@ -23,7 +23,9 @@ export const PRESSING = "juice"
 /** How many steps of work a glass takes. */
 export const stepsToPress = ({ recipes }: Config): number => {
   const { begins } = recipes.juice
-  return begins === "tap" ? 0 : begins.workSteps
+  return typeof begins === "object" && "workSteps" in begins
+    ? begins.workSteps
+    : 0
 }
 
 /** The kitchen with one more tray that somebody in a room eats from. */
