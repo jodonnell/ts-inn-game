@@ -94,7 +94,7 @@ describe("a better bed in the shop", () => {
     expect(isPageChoice(world, bedIdOf("lobby"))).toBe(false)
     const read = (innOwns: readonly string[]) =>
       stateOf(
-        { ...shopping(0), innOwns, kitchen: null, bar: null } as GameState,
+        { ...shopping(0), innOwns, kitchen: null, bar: undefined } as GameState,
         world,
       )
     expect(read([bedIdOf(first)])).not.toBeNull()
