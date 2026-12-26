@@ -56,9 +56,43 @@ const Pancakes = () => (
   </svg>
 )
 
+/** Toast, eggs and two strips of bacon, on one plate. */
+const FullBreakfast = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <ellipse cx="75" cy="62" rx="70" ry="44" fill="#dbe6ee" strokeWidth="5" />
+      <path
+        d="M24 46Q18 24 36 22Q44 10 56 20Q74 20 68 42L64 66H28Z"
+        fill="#e0a04a"
+        strokeWidth="5"
+      />
+      <path
+        d="M76 44Q76 26 98 28Q122 24 128 46Q132 66 106 66Q78 68 76 44Z"
+        fill="#fffefa"
+        strokeWidth="5"
+      />
+      <circle cx="102" cy="46" r="12" fill="#f59a0c" strokeWidth="4" />
+      <g fill="none">
+        <path d="M34 80Q48 68 62 80T90 80T118 78" strokeWidth="21" />
+        <path
+          d="M34 80Q48 68 62 80T90 80T118 78"
+          stroke="#b8332a"
+          strokeWidth="12"
+        />
+        <path
+          d="M34 80Q48 68 62 80T90 80T118 78"
+          stroke="#ffc9a0"
+          strokeWidth="4"
+        />
+      </g>
+    </g>
+  </svg>
+)
+
 export const MENU_PICTURES: Readonly<Record<MenuId, Picture>> = {
   juice: Juice,
   pancakes: Pancakes,
+  fullBreakfast: FullBreakfast,
 }
 
 /** An open card with a dish on it, for the shelf. */

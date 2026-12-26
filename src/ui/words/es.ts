@@ -1422,6 +1422,10 @@ export const es: Language = {
       name: "Tortitas",
       about: "Dales la vuelta cuando hagan burbujas. Desayunos hasta las 10.",
     },
+    fullBreakfast: {
+      name: "Desayuno completo",
+      about: "El beicon va con los huevos y se quema antes. Hasta las 10:30.",
+    },
   },
   menuAfter: "tras: {{name}}",
   aboutItem: {
@@ -1684,6 +1688,7 @@ export const es: Language = {
     eggs: "huevos",
     juice: "zumo",
     pancakes: "tortitas",
+    bacon: "beicon",
   },
   turn: { pancakes: "Dar la vuelta a las tortitas" },
   panTap: {

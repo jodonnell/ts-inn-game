@@ -1371,6 +1371,10 @@ export const en: Language = {
       name: "Pancakes",
       about: "Turn them once they bubble. Breakfast until 10.",
     },
+    fullBreakfast: {
+      name: "Full breakfast",
+      about: "Bacon goes in with the eggs, and burns first. Until 10:30.",
+    },
   },
   menuAfter: "after: {{name}}",
   aboutItem: {
@@ -1624,7 +1628,13 @@ export const en: Language = {
   floorNew: "The floor above is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
-  dish: { toast: "toast", eggs: "eggs", juice: "juice", pancakes: "pancakes" },
+  dish: {
+    toast: "toast",
+    eggs: "eggs",
+    juice: "juice",
+    pancakes: "pancakes",
+    bacon: "bacon",
+  },
   turn: { pancakes: "Turn the pancakes" },
   panTap: {
     skillet: {

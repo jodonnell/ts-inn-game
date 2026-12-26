@@ -232,11 +232,12 @@ export const stackOfPancakes = (
   ]
 }
 
-/** What stands on the counter for each, around the middle of its top. */
-export const BOUGHT: Readonly<Record<MenuId, () => BufferGeometry>> = {
+/** What stands on the counter for each that has a place there, around the middle of its top. */
+export const BOUGHT = {
   juice: () => join(juicer()),
   pancakes: () => join(hotPlate()),
-}
+} satisfies Partial<Record<MenuId, () => BufferGeometry>>
+export type OnCounter = keyof typeof BOUGHT
 
 /** The juice in the glass under the press, up from its foot: as high as that is full. */
 export const juiceShape = (): BufferGeometry =>

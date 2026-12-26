@@ -17,6 +17,8 @@ const DRAWN = {
   yolk: 0xf59a0c,
   juice: 0xff7a12,
   straw: 0xc8322e,
+  lean: 0xa8281c,
+  fat: 0xffc27a,
   cake: 0xc9752a,
   batter: 0xf3cf86,
   butter: 0xffef7a,
@@ -160,6 +162,21 @@ const drawnPancakes = ([x, y]: Corner, size: number): Drawn[] => [
   },
 ]
 
+/** Two strips that curl, each with a line of fat. */
+const drawnBacon = ([x, y]: Corner, size: number): Drawn[] =>
+  [0.2, -0.2].flatMap((up, i) => {
+    const bends = [-0.45, -0.15, 0.15, 0.45].map((right, k): Corner => [
+      x + right * size,
+      y + (up + (k % 2 === i ? 0.09 : -0.09)) * size,
+    ])
+    const line = (thick: number) =>
+      bends.slice(1).flatMap((bend, k) => stroke(bends[k], bend, thick * size))
+    return [
+      { corners: line(0.27), color: DRAWN.lean, out: 0.044 },
+      { corners: line(0.08), color: DRAWN.fat, out: 0.05 },
+    ]
+  })
+
 const DRAWINGS: Readonly<
   Record<Course, (middle: Corner, size: number) => Drawn[]>
 > = {
@@ -167,6 +184,7 @@ const DRAWINGS: Readonly<
   eggs: drawnEgg,
   juice: drawnJuice,
   pancakes: drawnPancakes,
+  bacon: drawnBacon,
 }
 
 /** Where each of so many on one slip is drawn, and how large, to the size of one alone. */

@@ -1,12 +1,13 @@
 import type { BufferGeometry, Mesh, Vector3Like } from "three"
-import { hasOnMenu, MENU } from "@/src/sim/menu"
+import { hasOnMenu } from "@/src/sim/menu"
 import { stepsToPress } from "@/src/sim/kitchen"
-import type { Kitchen, MenuId } from "@/src/sim/state"
+import type { Kitchen } from "@/src/sim/state"
 import type { Furniture } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import type { Frame } from "./frame"
 import { createGriddleView } from "./griddle"
 import {
+  type OnCounter,
   BOUGHT,
   ON_PLATE,
   juiceShape,
@@ -22,7 +23,7 @@ import type { Stage } from "./stage"
  */
 
 /** The piece of the counter that each stands on. */
-const STANDS_ON: Readonly<Record<MenuId, Furniture["kind"]>> = {
+const STANDS_ON: Readonly<Record<OnCounter, Furniture["kind"]>> = {
   juice: "juicer",
   pancakes: "griddle",
 }
@@ -47,20 +48,22 @@ export const createMenuView = (
     group.add(mesh)
     return mesh
   }
-  const topOf = (id: MenuId) => {
+  const topOf = (id: OnCounter) => {
     const piece = world.rooms[room].furniture.find(
       ({ kind }) => kind === STANDS_ON[id],
     )!
     return middleOnTop(areaOf(piece, config))
   }
-  const NAMES: Readonly<Record<MenuId, string>> = {
+  const NAMES: Readonly<Record<OnCounter, string>> = {
     juice: "press for juice",
     pancakes: "hot plate",
   }
-  const bought = MENU.map((id): readonly [MenuId, Mesh] => [
-    id,
-    add(BOUGHT[id](), NAMES[id], topOf(id)),
-  ])
+  const bought = (Object.keys(BOUGHT) as OnCounter[]).map(
+    (id): readonly [OnCounter, Mesh] => [
+      id,
+      add(BOUGHT[id](), NAMES[id], topOf(id)),
+    ],
+  )
 
   const press = topOf("juice")
   const arm = add(lever(), "lever of the press", press)

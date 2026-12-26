@@ -17,6 +17,8 @@ import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
 import { createSlipsView } from "./orderSlips"
 import { glassOfJuice, stackOfPancakes } from "./meals"
+import { hasOnMenu } from "@/src/sim/menu"
+import { rawBacon, stillBacon } from "./bacon"
 import { burntPancake } from "./griddle"
 import { createMenuView } from "./menuView"
 import { RUG_HEIGHT } from "./rugs"
@@ -417,6 +419,11 @@ export const onTray: Readonly<Record<Course, (how: Cooked) => BufferGeometry>> =
     juice: () => join(glassOfJuice({ x: -0.33, z: -0.16 }, 0.02)),
     pancakes: (how) =>
       join(stackOfPancakes({ x: -0.02, z: 0 }, PLATE + 0.014, how)),
+    // Across the front of the plate, clear of the toast and the eggs
+    bacon: (how) =>
+      stillBacon(2, 0.72, { done: 1, burns: how === "burnt" ? 1 : 0 })
+        .rotateY(0.25)
+        .translate(0.02, PLATE + 0.03, 0.09),
     eggs: (how) => join(friedEgg({ x: 0.03, z: -0.01 }, PLATE + 0.014, how)),
   }
 
@@ -509,6 +516,11 @@ export const createKitchenView = (
   const grill = furniture.find(
     ({ kind }) => kind === config.recipes.toast.madeOn,
   )
+  const rasher = add(rawBacon(), "raw bacon")
+  if (range) {
+    const { x, z } = middleOn(areaOf(range, config))
+    rasher.position.set(x - 0.44, COUNTER + 0.02, z - 0.1)
+  }
   const frying =
     range && grill
       ? createFryingView(stage, kitchen, {
@@ -581,6 +593,7 @@ export const createKitchenView = (
     floor: PAN.floor,
   })
   const showThings = (state: GameState) => {
+    rasher.visible = hasOnMenu(state.kitchen ?? {}, "fullBreakfast")
     pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
     const left = traysLeft(state, config)
     trays.forEach((mesh, i) => {

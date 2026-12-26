@@ -17,7 +17,7 @@ export type Recipe = Readonly<{
   /** The kind of the piece of the kitchen that it is made on. */
   madeOn: "toaster" | "cooker" | "juicer" | "griddle"
   /** What has to be bought for it: see menu.ts. What has none is made from the first. */
-  onMenu: "juice" | "pancakes" | null
+  onMenu: "juice" | "pancakes" | "fullBreakfast" | null
   /** When it is had. */
   meal: "breakfast"
   /** Who loves it, and orders it far more often than anything else. */
@@ -27,6 +27,11 @@ export type Recipe = Readonly<{
    * are done with empty hands.
    */
   begins: "tap" | Readonly<{ workSteps: number }>
+  /**
+   * If it goes into the pan beside something else, which that is, and for how many minutes
+   * that has to be on before. It is missing for all that is made by itself.
+   */
+  goesWith?: Readonly<{ course: string; after: number }>
   /**
    * Each goes on by itself for so long, and is then ready for somebody. If nobody comes, it
    * burns so long after that, or never. With more than one, a tap begins the next.
@@ -76,6 +81,18 @@ const ALL = {
     price: 8,
     eatenAtNight: 0,
   },
+  bacon: {
+    madeOn: "cooker",
+    ...{ onMenu: "fullBreakfast", meal: "breakfast", lovedBy: ["partyAnimal"] },
+    begins: "tap",
+    // Quicker than the eggs, so it is best not to hurry with it
+    goesWith: { course: "eggs", after: 5 },
+    steps: [{ takes: 14, burnsAfter: 14 }],
+    isHot: true,
+    vessel: "pan",
+    price: 15,
+    eatenAtNight: 0,
+  },
   pancakes: {
     madeOn: "griddle",
     ...{ onMenu: "pancakes", meal: "breakfast", lovedBy: ["earlyBird"] },
@@ -94,5 +111,11 @@ const ALL = {
 export type CourseId = keyof typeof ALL
 
 export const RECIPES = {
-  recipes: ALL as Readonly<Record<CourseId, Recipe>>,
+  recipes: ALL as Readonly<
+    Record<
+      CourseId,
+      Recipe &
+        Readonly<{ goesWith?: Readonly<{ course: CourseId; after: number }> }>
+    >
+  >,
 }

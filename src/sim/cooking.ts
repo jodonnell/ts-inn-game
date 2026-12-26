@@ -14,7 +14,7 @@ import type { Furniture, Rect, World } from "./world"
  * has in hand. Toast has popped up by then, and waits. Eggs burn. They can be put on one all
  * the same, or carried to the trash can in their pan. That takes both hands as well, and there
  * is only one: no eggs are made until it is back on the cooker. While it is away from there
- * the state has it among the trays. Pancakes have a skillet of their own, and are turned
+ * the state has it among the trays. Bacon goes in there beside the eggs. Pancakes have a skillet of their own, and are turned
  * halfway, with empty hands too.
  *
  * There are so many trays, each with its plate. One takes both hands. The state keeps those
@@ -218,9 +218,9 @@ export const isAnyOn = (tray: Tray): boolean =>
 /** Whether a tray can go back on its shelf as it is. */
 export const isClean = (tray: Tray): boolean => !isAnyOn(tray) && !tray.used
 
-/** What is made on a piece of the kitchen, if anything is. */
-const madeOn = (kind: KitchenPiece, { recipes }: Config): Course | undefined =>
-  COURSES.find((each) => recipes[each].madeOn === kind)
+/** All that is made on a piece of the kitchen, if anything is. */
+const madeOn = (kind: KitchenPiece, { recipes }: Config): readonly Course[] =>
+  COURSES.filter((each) => recipes[each].madeOn === kind)
 
 type Tapped = Kitchen & Trays & Keys & Pick<GameState, "step">
 
@@ -243,21 +243,43 @@ const emptyHandedTapAt = (
     return state.kitchen?.rack
       ? withBothHands(kind, { kind: "takeWashed" })
       : null
-  const course = madeOn(kind, config)
-  if (!course) return null
-  const { onMenu, begins, vessel, madeOn: at } = config.recipes[course]
+  const taps = madeOn(kind, config).flatMap(
+    (course) => cookTapFor(state, course, config) ?? [],
+  )
+  // What has burnt goes before what could be made beside it.
+  const tap = taps.find((each) => each.kind === "liftPan") ?? taps[0]
+  if (!tap) return null
+  return tap.kind === "liftPan" ? withBothHands(kind as Appliance, tap) : tap
+}
+
+/** What it does for one thing that is made there. */
+const cookTapFor = (
+  state: Tapped,
+  course: Course,
+  config: Config,
+): KitchenTap | null => {
+  const { onMenu, begins, vessel, goesWith } = config.recipes[course]
   if (!hasOnMenu(state.kitchen ?? {}, onMenu) || begins !== "tap") return null
   if (vessel && Object.hasOwn(state.trays, vessel))
     return panTap("noPan", vessel)
   const how = cookedOn(state, course, config)
   if (how === null) {
+    if (goesWith && !isOnFor(state, goesWith, config)) return null
     const isOut = state.kitchen?.left?.[course] === 0
     return { kind: isOut ? "outOfFood" : "cook", course }
   }
   if (isToTurn(state, course, config)) return { kind: "turn", course }
-  return how === "burnt" && vessel
-    ? withBothHands(at, panTap("liftPan", vessel))
-    : null
+  return how === "burnt" && vessel ? panTap("liftPan", vessel) : null
+}
+
+/** Whether something has been on for so many minutes, for more to go in beside it. */
+const isOnFor = (
+  { kitchen, step }: Tapped,
+  { course, after }: Readonly<{ course: Course; after: number }>,
+  config: Config,
+): boolean => {
+  const since = kitchen?.[course]
+  return since !== undefined && step - since >= stepsIn(after, config)
 }
 
 const trayTapAt = (
@@ -270,13 +292,11 @@ const trayTapAt = (
   if (kind === "trays")
     return { kind: isClean(tray) ? "returnTray" : "notWashed" }
   if (kind === "trash") return isAnyOn(tray) ? { kind: "tipTray" } : null
-  const course = madeOn(kind, config)
-  if (!course) return null
-  const how = cookedOn(state, course, config)
-  const isReady = how === "good" || how === "burnt"
-  return isReady && !tray[course] && !tray.used
-    ? { kind: "plate", course }
-    : null
+  const course = madeOn(kind, config).find((each) => {
+    const how = cookedOn(state, each, config)
+    return (how === "good" || how === "burnt") && !tray[each]
+  })
+  return course && !tray.used ? { kind: "plate", course } : null
 }
 
 const panTapAt = (
