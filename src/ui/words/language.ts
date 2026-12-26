@@ -167,6 +167,8 @@ type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
 export type AboutGuest = Readonly<{
   /** What they pay for all their nights, or 0 without a room. */
   bill: number
+  /** What one night costs them. It is missing without a room. */
+  night?: number
   /** What they had to complain of. */
   wrong: Wrong | null
   /** The number of theirs, or of the one they have come for, or nothing without any. */
@@ -175,13 +177,8 @@ export type AboutGuest = Readonly<{
   envied?: string
 }>
 
-/** A room that a guest is offered. */
-export type OtherRoom = Readonly<{
-  /** Its number. */
-  room: string
-  /** What a night in it costs. */
-  price: number
-}>
+/** A room that a player names to a guest, by its number. */
+export type OtherRoom = Readonly<{ room: string }>
 
 /** A guest who has just checked out: their room, what they paid and its stars. */
 export type CheckedOut = Readonly<{
@@ -466,8 +463,6 @@ export type Language = Readonly<{
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
-  /** The same if it takes wood and metal besides. */
-  aboutRepairWith: string
   /** What of it is for sale. */
   aboutSale: string
   /** So much of what the junk in the cellar gives. */

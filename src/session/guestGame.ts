@@ -25,6 +25,7 @@ type GuestGameOptions = LoopTime &
     send: (sent: Sent) => void
     /** Called when the states stop coming, and when they come again. */
     onLost: (isLost: boolean) => void
+    stillHere?: Game["stillHere"]
   }>
 
 export type GuestGame = Game &
@@ -68,6 +69,7 @@ export const createGuestGame = ({
   controls,
   send,
   onLost,
+  stillHere,
   ...time
 }: GuestGameOptions): GuestGame => {
   const timeline = createTimeline(first.state)
@@ -134,5 +136,6 @@ export const createGuestGame = ({
     watchHost: hostWatchers.watch,
     start: loop.start,
     stop: loop.stop,
+    stillHere,
   }
 }

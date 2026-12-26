@@ -1,5 +1,19 @@
 import { vi } from "vitest"
 import type { CloseReason, Connection } from "@/src/net/connection"
+import { changed } from "@/src/net/changes"
+import type { ChangeMessage, StateMessage } from "@/src/net/messages"
+import type { GameState } from "@/src/sim/state"
+
+/** The states in what a host sent, as the other end puts them together. */
+export const statesIn = (sent: readonly unknown[]): GameState[] => {
+  let state: unknown
+  return (sent as (StateMessage | ChangeMessage)[]).flatMap((message) => {
+    if (message.kind === "state") state = message.state
+    else if (message.kind === "change") state = changed(state, message.change)
+    else return []
+    return [state as GameState]
+  })
+}
 
 /** A link whose other end is the test. */
 export const fakeLink = (waiting = 0) => {
@@ -10,6 +24,7 @@ export const fakeLink = (waiting = 0) => {
   const connection: Connection = {
     send: (message) => sent.push(message),
     waiting: () => link.waiting,
+    stillHere: vi.fn(),
     onMessage: (listener) => onMessage.push(listener),
     onClose: (listener) => onClose.push(listener),
     close: vi.fn((reason = "gone") => onClose.forEach((each) => each(reason))),

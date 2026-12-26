@@ -161,7 +161,7 @@ describe("somebody who sits in the lobby without a room", () => {
 describe("what is said aside", () => {
   const [ann] = evening.players
   const since = evening.step
-  const answered = { choice: "offerRoom5", since } as const
+  const answered = { choice: "weHaveRoom", since } as const
   const talk = {
     ...({ guest: evening.guests[0].id, line: "assigned" } as const),
     since: since + CONFIG.replySteps,

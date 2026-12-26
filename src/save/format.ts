@@ -5,6 +5,7 @@ import { worldOf } from "@/src/sim/wings"
 import type { GameState } from "@/src/sim/state"
 import { isToken } from "@/src/sim/token"
 import { placedByRoom, placedInInn } from "./byRoom"
+import { withNewAnswers } from "./oldAnswers"
 
 /**
  * Which version of saves this game writes. Raise it when a save of the one before
@@ -69,7 +70,7 @@ const parse = (text: unknown): unknown => {
 const placedIn = (world: World, state: unknown): unknown => {
   try {
     const saved = state as Readonly<Record<string, unknown>>
-    return placedInInn(worldOf(world, saved))(saved)
+    return placedInInn(worldOf(world, saved))(withNewAnswers(saved))
   } catch {
     return null
   }

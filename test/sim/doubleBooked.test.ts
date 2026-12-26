@@ -6,7 +6,7 @@ import { stepClaimants } from "@/src/sim/doubleBooked"
 import { pieceOf } from "@/src/sim/luggage"
 import { stepsIn } from "@/src/sim/clock"
 import { claimantsOf, isTrueProof, PROOF_LINES } from "@/src/sim/claims"
-import { isTaken, roomToOffer } from "@/src/sim/freeRooms"
+import { isReadyToGive, isTaken } from "@/src/sim/freeRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -44,6 +44,7 @@ const before = (random = 1): GameState => {
   }
 }
 const latest = (day + 1) * DAY
+const ROOMS = Object.keys(world.guestRooms)
 const bothWait = ({ guests }: GameState) =>
   guests.length === 2 && guests.every(({ plan }) => plan === "wait")
 const atDesk = (random = 1) =>
@@ -112,7 +113,7 @@ describe("two guests who have booked the same room", () => {
     const { guests, ...state } = atDesk()
     const { room } = claimantsOf(guests)[0].claims
     expect(isTaken(guests, room)).toBe(true)
-    expect(roomToOffer(world, { ...state, guests })).not.toBe(room)
+    expect(isReadyToGive(world, { ...state, guests }, room)).toBe(false)
   })
 
   it("wait for a room to be free, and don't come at all if none is in time", () => {
@@ -311,7 +312,7 @@ describe("a sit-in at the desk", () => {
   })
 
   it("is over as they get another room, and they think less of the stay", () => {
-    const other = roomToOffer(world, sits)!
+    const other = ROOMS.find((each) => !isTaken(sits.guests, each))!
     const held: GameState = {
       ...sits,
       players: sits.players.map(withoutTalk),
@@ -352,10 +353,10 @@ describe("a sit-in at the desk", () => {
       {
         inputs: (state): Inputs => {
           const told = toldTo(world, state, "ann")
-          const choice = told?.choices.find((each) =>
-            ["offerRoom5", "offerRoom"].includes(each),
-          )
-          return choice === undefined ? {} : { ann: { ...NO_INPUT, choice } }
+          const choice = "weHaveRoom"
+          return told?.choices.includes(choice)
+            ? { ann: { ...NO_INPUT, choice } }
+            : {}
         },
         latest,
       },

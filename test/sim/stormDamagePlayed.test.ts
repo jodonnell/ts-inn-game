@@ -107,7 +107,7 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
     const asked = askedOf(world, state, "ann")
     if (asked) {
       const offer = asked.choices.find((id) =>
-        ["roomIsReady", "offerRoom", "offerMaster"].includes(id),
+        ["roomIsReady", "weHaveRoom"].includes(id),
       )
       return { ...NO_INPUT, choice: offer ?? asked.choices[0] ?? null }
     }

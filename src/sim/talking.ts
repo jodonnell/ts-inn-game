@@ -5,8 +5,6 @@ import { COMES_FOR_ROOM, roomAskedFor, roomBookedFor } from "./booked"
 import { CONFIG, type CallerId, type Config } from "./config"
 import {
   DIALOGUE,
-  MASTER_BEDROOM,
-  ROOM_5,
   type ChoiceId,
   type Condition,
   type Line,
@@ -32,7 +30,7 @@ import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { ownLineOf } from "./named"
 import { turnedAwayFor } from "./ostranders"
 import { distanceSquared } from "./reach"
-import { isKept, isKeptFor, isReserved } from "./reserved"
+import { isKept, isKeptFor } from "./reserved"
 import { withoutBooking } from "./setOff"
 import { shared, replaced, withChanged, withChanges } from "./shared"
 import type { GameState, Guest, KeyHolder, Player, Want } from "./state"
@@ -41,14 +39,12 @@ import { visitorAt } from "./visitor"
 import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
 import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
-import { canBeGiven } from "./openRooms"
 import {
   canBeKept,
+  isAnyReady,
   isTaken,
-  otherRoomFor,
   roomForSale,
   roomInstead,
-  roomToOffer,
   isFull,
   isHad,
   type WhenOpen,
@@ -91,37 +87,14 @@ export type Outcome = Readonly<{
 export const OFFERS: Partial<
   Record<SaidId, (world: World, state: GameState) => string | null>
 > = {
-  ...{ offerOther: otherRoomFor, offerRoom: roomToOffer },
   keepRoom: (_, state) => roomAskedFor(state),
   giveBooked: (_, state) => state.bookings.kept?.room ?? null,
   ...{ offerInstead: roomInstead, sellRoom: roomForSale },
 }
 
-/** Those that always name the same room, with what a night in it costs. */
-export const FIXED_OFFERS = {
-  ...{ offerRoom5: ROOM_5, offerMaster: MASTER_BEDROOM },
-} as const satisfies Partial<Record<SaidId, string>>
-
-/** That there is a room for somebody who has none. */
-const OF_ROOMS: readonly Condition[] = [
-  ...(["masterIsFree", "room5IsFree", "hasRoom"] as const),
-]
-
-/** The room that an answer gives a guest to know as theirs, if any. */
-const roomNamedBy = (
-  world: World,
-  state: GameState,
-  choice: SaidId,
-): string | null => {
-  if (choice === "letThemChoose") return MASTER_BEDROOM
-  const fixed: Partial<Record<SaidId, string>> = FIXED_OFFERS
-  return fixed[choice] ?? OFFERS[choice]?.(world, state) ?? null
-}
-
 /**
- * Whether a condition of an answer to a guest is met. A room is free if nobody
- * else has it. The other conditions are not for one who isn't at the desk: they
- * say what they have to, and go on there.
+ * Whether a condition of an answer to a guest is met. Those of who complains are not for one
+ * who isn't at the desk: they say what they have to, and go on there.
  */
 const isSo = (
   world: World,
@@ -147,23 +120,9 @@ const isSo = (
   if (condition === "hasBooked") return hasTheirs
   if (condition === "mustStay") return mustStay
   if (condition === "mayLeave") return !mustStay
-  if (mustStay || (hasTheirs && OF_ROOMS.includes(condition))) return false
-  if (condition === "masterIsFree") {
-    return (
-      !isTaken(state.guests, MASTER_BEDROOM, guestId) &&
-      canBeGiven(world, state, MASTER_BEDROOM) &&
-      !isReserved(world, state, MASTER_BEDROOM)
-    )
-  }
-  if (condition === "room5IsFree")
-    return (
-      !isTaken(state.guests, ROOM_5, guestId) &&
-      canBeGiven(world, state, ROOM_5) &&
-      !isReserved(world, state, ROOM_5) &&
-      // Another that is ready goes before it. Who says that it is theirs can still have it.
-      (isTaken(state.guests, ROOM_5) || roomToOffer(world, state) === null)
-    )
-  if (condition === "hasRoom") return roomToOffer(world, state) !== null
+  if (mustStay) return false
+  if (condition === "hasRoom")
+    return !hasTheirs && !isFull(world, state.guests, state, guestId)
   const guest = state.guests.find(({ id }) => id === guestId)
   if (condition === "isForSale")
     return guest?.bids !== undefined && isKept(state, guest.bids)
@@ -190,7 +149,7 @@ const isSo = (
     case "isNotReady":
       return !isReady
     case "hasOther":
-      return otherRoomFor(world, state) !== null
+      return isAnyReady(world, state)
   }
 }
 
@@ -228,10 +187,16 @@ export const toldTo = (
   return { line: talk.line, choices }
 }
 
+/** What is said to who asks for a room, which none but they are told. */
+const ROOM_ANSWERS: readonly ChoiceId[] = [
+  ...(["cleanFirst", "weHaveRoom", "noRoomTonight"] as const),
+]
+
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
- * there are to it: not on the phone or as they check out, and the first guest is only
- * told that their room is to be cleaned. Who asks for a shower can be told to wait as it is.
+ * there are to it: not on the phone or as they check out. Nor to who asks for a room, as
+ * a yes says as much, and the first guest is only told that theirs is to be cleaned. Who
+ * asks for a shower can be told to wait as it is.
  */
 export const canPutOff = ({ line, choices }: Told) => {
   const { isByPhone, isStopped, answersItself, isMessage } = DIALOGUE[line]
@@ -242,7 +207,7 @@ export const canPutOff = ({ line, choices }: Told) => {
     !answersItself &&
     choices.length > 0 &&
     !choices.includes("notYet") &&
-    !choices.includes("cleanFirst")
+    !ROOM_ANSWERS.some((id) => choices.includes(id))
   )
 }
 
@@ -664,7 +629,7 @@ export const answer = <T extends Pick<GameState, "guests">>(
     : state
 
 /**
- * The state after those who wait for the key of a room they were offered have
+ * The state after those who wait for the key of a room they were promised have
  * noticed whether there is still one to have. Once others have them all, they
  * want an answer again, and once a room is free, they wait for its key as before. A room
  * that is reserved is there for who has done so.
@@ -742,18 +707,6 @@ export const letWork = <T extends Pick<GameState, "guests">>(
   guests: withChanged(state.guests, guestId, (guest) =>
     guest.plumber && guest.plan === "wait" ? setOff(guest, "plumb") : guest,
   ),
-})
-
-/** A guest who could choose their room is one who was asked from then on. */
-export const letChoose = <T extends Pick<GameState, "guests">>(
-  state: T,
-  guestId: string,
-): T => ({
-  ...state,
-  guests: withChanged(state.guests, guestId, (guest) => ({
-    ...guest,
-    asked: true,
-  })),
 })
 
 /** A guest who complains goes to their room again, and looks at it anew. */
@@ -940,7 +893,6 @@ export const stepTalk = (
     const room = OFFERS[picked.id]?.(world, state)
     const said = { choice: picked.id, since, ...(room && { room }) }
     const kind = isByPhone ? null : doneBy(picked.id)
-    const named = roomNamedBy(world, state, picked.id)
     const keeps = { kind: "keeps", guest: talk.guest } as const
     const byPhone = picked.id === "keepRoom" ? keeps : null
     return {
@@ -951,7 +903,7 @@ export const stepTalk = (
           : !isMessage && kind
             ? {
                 ...{ kind, guest: talk.guest },
-                ...(named && { room: named }),
+                ...(room && { room }),
               }
             : null,
     }

@@ -10,7 +10,7 @@ import {
   type Guest,
   type Keys,
 } from "@/src/sim/state"
-import { keyToGive, toldTo } from "@/src/sim/talking"
+import { canPutOff, keyToGive, toldTo } from "@/src/sim/talking"
 import { walk } from "@/src/sim/walking"
 import {
   box,
@@ -291,7 +291,7 @@ describe("a tap at a guest", () => {
       next,
       ...idle(asked("needsRoomAgain", next.step) - next.step),
     )
-    const later = run(heard, { bob: pick("offerRoom5") })
+    const later = run(heard, { bob: pick("weHaveRoom") })
     expect(later.players.map(({ talk }) => talk?.line)).toEqual([
       "needsRoomAgain",
       "willWait",
@@ -310,7 +310,7 @@ describe("a tap at a guest", () => {
     expect(sinces(both)).toEqual([annFirst.step, both.step])
     const annAsked = asked("needsRoomAgain", annFirst.step)
     const later = run(both, ...idle(annAsked - both.step))
-    const answered = run(later, { ann: pick("offerRoom5") })
+    const answered = run(later, { ann: pick("weHaveRoom") })
     expect(answered.players[0].talk).toEqual(
       saying("willWait", answered.step + config.replySteps).talk,
     )
@@ -360,12 +360,6 @@ describe("a player who is talking", () => {
     expect(next.players[0]).toMatchObject(saying("assigned", next.step))
   })
 
-  it("is still known to have let them choose if a key cuts that short", () => {
-    const keys: Keys = { den: { kind: "player", id: "ann" }, loft: "rack" }
-    const next = run(talking("choosesMaster", { keys }), { ann: press })
-    expect(next.guests[0]).toMatchObject({ room: "den", asked: true })
-  })
-
   it("can't give a key to one they have just turned away", () => {
     const keys: Keys = { den: { kind: "player", id: "ann" }, loft: "rack" }
     const next = run(talking("turnedAway", { keys }), { ann: press })
@@ -401,8 +395,8 @@ describe("a player who is talking", () => {
   })
 
   it.each<[string, PlayerInput]>([
-    ["alone", pick("offerRoom5")],
-    ["with E", { ...press, choice: "offerRoom5" }],
+    ["alone", pick("weHaveRoom")],
+    ["with E", { ...press, choice: "weHaveRoom" }],
   ])("gets the answer to the choice they pick, %s", (_, input) => {
     const answered = run(talking("needsRoom"), { ann: input })
     const next = run(answered, { ann: HOLD })
@@ -410,23 +404,8 @@ describe("a player who is talking", () => {
       id: "ann",
       place: below,
       ...saying("willWait", answered.step + config.replySteps),
-      said: { choice: "offerRoom5", since: answered.step },
+      said: { choice: "weHaveRoom", since: answered.step },
     })
-  })
-
-  it("is told that the guest waits for the key of the master bedroom", () => {
-    const next = run(talking("needsRoom"), { ann: pick("offerMaster") })
-    expect(next.players[0].talk).toEqual(
-      saying("willWaitLonger", next.step + config.replySteps).talk,
-    )
-    expect(next.guests).toEqual([gus])
-  })
-
-  it("hears which room the guest would like, if they may choose", () => {
-    const next = run(talking("needsRoom"), { ann: pick("letThemChoose") })
-    expect(next.players[0].talk).toEqual(
-      saying("choosesMaster", next.step + config.replySteps).talk,
-    )
   })
 
   it.each(["", "toString", "__proto__", "0", "willWait"])(
@@ -541,8 +520,6 @@ describe("a player who is talking", () => {
           players: [{ id: "ann", place: atEdge, ...saying(line, START) }],
         })
       expect(run(talkingAt("turnedAway"), { ann: away }).guests).toEqual([])
-      const chose = run(talkingAt("choosesMaster"), { ann: away })
-      expect(chose.guests[0].asked).toBe(true)
       const complaining = { ...gus, plan: "complain", room: "den" } as const
       const back = talking("willLookAgain", {
         guests: [complaining],
@@ -638,8 +615,8 @@ describe("an answer that a player picks", () => {
   const { answerSteps } = config
 
   it("is over their head from the next step, for as long as the config says", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom5") })
-    const said = { choice: "offerRoom5", since: answered.step }
+    const answered = run(talking("needsRoom"), { ann: pick("weHaveRoom") })
+    const said = { choice: "weHaveRoom", since: answered.step }
     expect(answered.players[0]).toStrictEqual({
       id: "ann",
       place: below,
@@ -666,12 +643,12 @@ describe("an answer that a player picks", () => {
     const start = talking("needsRoom", {
       players: [{ id: "ann", place: atEdge, ...saying("needsRoom", START) }],
     })
-    const answered = run(start, { ann: pick("offerRoom5") })
+    const answered = run(start, { ann: pick("weHaveRoom") })
     const away = { ann: { ...NO_INPUT, moveY: 1 } } as const
     const walked = run(answered, away)
     expect(walked.players[0].talk).toBeUndefined()
     expect(walked.players[0].said).toEqual({
-      choice: "offerRoom5",
+      choice: "weHaveRoom",
       since: answered.step,
     })
     const gone = run(walked, ...idle(answered.step + answerSteps - walked.step))
@@ -695,16 +672,16 @@ describe("an answer that a player picks", () => {
         ],
       },
     )
-    const first = run(start, { ann: pick("offerMaster") })
-    const second = run(first, { bob: pick("letThemChoose") })
+    const first = run(start, { ann: pick("weHaveRoom") })
+    const second = run(first, { bob: pick("noRoomTonight") })
     expect(second.players.map(({ said }) => said)).toEqual([
-      { choice: "offerMaster", since: first.step },
-      { choice: "letThemChoose", since: second.step },
+      { choice: "weHaveRoom", since: first.step },
+      { choice: "noRoomTonight", since: second.step },
     ])
     const later = run(second, ...idle(first.step + answerSteps - second.step))
     expect(later.players.map(({ said }) => said)).toEqual([
       undefined,
-      { choice: "letThemChoose", since: second.step },
+      { choice: "noRoomTonight", since: second.step },
     ])
   })
 })
@@ -731,12 +708,7 @@ it("knows what each player is being told", () => {
 })
 
 describe("a guest's question", () => {
-  const allAnswers = [
-    "offerRoom5",
-    "offerMaster",
-    "letThemChoose",
-    "noRoomTonight",
-  ]
+  const allAnswers = ["weHaveRoom", "noRoomTonight"]
 
   it("has its answers only once its last sentence has typed out", () => {
     const start = talking("needsRoom", { step: START })
@@ -746,24 +718,24 @@ describe("a guest's question", () => {
       line: "needsRoom",
       choices: [],
     })
-    const tooSoon = run(before, { ann: pick("offerRoom5") })
+    const tooSoon = run(before, { ann: pick("weHaveRoom") })
     expect(tooSoon.step).toBe(asked)
     expect(tooSoon.players).toStrictEqual(start.players)
     expect(toldTo(world, tooSoon, "ann")?.choices).toEqual(allAnswers)
   })
 
   it("is answered once the player's answer has been said", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom5") })
+    const answered = run(talking("needsRoom"), { ann: pick("weHaveRoom") })
     expect(answered.players[0]).toStrictEqual({
       id: "ann",
       place: below,
       ...saying("willWait", answered.step + config.replySteps),
-      said: { choice: "offerRoom5", since: answered.step },
+      said: { choice: "weHaveRoom", since: answered.step },
     })
   })
 
   it("ends a reply without answers once it has been said, after the wait", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom5") })
+    const answered = run(talking("needsRoom"), { ann: pick("weHaveRoom") })
     const end = saidOut("willWait", answered.step + config.replySteps)
     const before = run(answered, ...idle(end - 1 - answered.step))
     expect(before.players[0].talk).toBeDefined()
@@ -786,11 +758,31 @@ describe('"I\'ll be right with you"', () => {
   const { unitsPerTile, playerSpeed } = config
   const { allTiles, noneTiles } = config.earshot
   const away = { ...NO_INPUT, moveY: 1 } as const
-  const dan: Guest = { ...asking, id: "dan", place: inDen(5000, 8000) }
+  /** Gus, who has come back down as something is wrong in his room. */
+  const upset: Guest = { ...asking, plan: "complain", room: "den" }
+  const dan: Guest = { ...upset, id: "dan", place: inDen(5000, 8000) }
   const atDan = inDen(5000, 10000)
 
+  it("can't be said to who asks for a room, as a yes says as much", () => {
+    const asks = talking("needsRoom", { guests: [asking] })
+    const same = run(asks, { ann: later })
+    expect(same.players).toBe(asks.players)
+    expect(same.guests[0].answer).toBeUndefined()
+  })
+
+  it.each([
+    ["needsRoom", ["weHaveRoom", "noRoomTonight"], false],
+    ["needsRoom", ["noRoomTonight"], false],
+    ["sitsIn", ["showProof", "weHaveRoom"], false],
+    ["sitsIn", ["showProof"], true],
+    ["bidsForRoom", ["sellRoom", "keepReserved"], true],
+    ["complaint", ["getItReady"], true],
+  ] as const)("goes with %s and %j: %s", (line, choices, isThere) => {
+    expect(canPutOff({ line, choices })).toBe(isThere)
+  })
+
   it("is said over their head, and ends the talk, with the guest told", () => {
-    const start = talking("needsRoom", { guests: [asking] })
+    const start = talking("complaint", { guests: [upset] })
     const told = run(start, { ann: later })
     expect(told.players[0]).toStrictEqual({
       id: "ann",
@@ -799,7 +791,7 @@ describe('"I\'ll be right with you"', () => {
     })
     expect(told.guests).toStrictEqual([
       {
-        ...{ ...asking, waited: told.guests[0].waited, answer: "told" },
+        ...{ ...upset, waited: told.guests[0].waited, answer: "told" },
         kept: 1,
       },
     ])
@@ -808,7 +800,7 @@ describe('"I\'ll be right with you"', () => {
   })
 
   it("lets them walk on as they say it", () => {
-    const start = talking("needsRoom", { guests: [asking] })
+    const start = talking("complaint", { guests: [upset] })
     const told = run(start, { ann: { ...later, moveX: 1 } })
     expect(told.players[0].talk).toBeUndefined()
     const right = { ...NO_INPUT, moveX: 1 } as const
@@ -821,9 +813,10 @@ describe('"I\'ll be right with you"', () => {
 
   it("keeps their patience as it was", () => {
     // As for one who was answered, and is left to wait as long
-    const start = talking("needsRoom", { guests: [asking] })
+    const start = talking("complaint", { guests: [upset] })
     const told = run(start, { ann: later }, ...idle(10))
-    const answered = gameOf({ ann: atGus }, { guests: [gus] })
+    const waits = { ...upset, answer: "given" } as const
+    const answered = gameOf({ ann: atGus }, { guests: [waits] })
     const left = run(answered, ...idle(11))
     expect(told.guests[0].waited).toBe(left.guests[0].waited)
     expect(told.guests[0].waited).toBeGreaterThan(0)
@@ -838,7 +831,7 @@ describe('"I\'ll be right with you"', () => {
   })
 
   it("isn't ignoring them, once one walks off", () => {
-    const start = talking("needsRoom", { guests: [asking] })
+    const start = talking("complaint", { guests: [upset] })
     const told = run(start, { ann: later })
     const far = Math.ceil((noneTiles * unitsPerTile) / playerSpeed) + 1
     const gone = run(
@@ -854,9 +847,9 @@ describe('"I\'ll be right with you"', () => {
       gus.place.x,
       gus.place.y + noneTiles * unitsPerTile - playerSpeed / 2,
     )
-    const start = talking("needsRoom", {
-      guests: [asking],
-      players: [{ id: "ann", place: atEdge, ...saying("needsRoom", START) }],
+    const start = talking("complaint", {
+      guests: [upset],
+      players: [{ id: "ann", place: atEdge, ...saying("complaint", START) }],
     })
     const next = run(start, { ann: { ...later, moveY: 1 } })
     expect(next.players[0].talk).toBeUndefined()
@@ -865,22 +858,19 @@ describe('"I\'ll be right with you"', () => {
   })
 
   it("keeps them from speaking first with anyone, until someone taps them", () => {
-    const near = inHall(
-      asking.place.x,
-      asking.place.y + allTiles * unitsPerTile,
-    )
+    const near = inHall(upset.place.x, upset.place.y + allTiles * unitsPerTile)
     const start = gameOf(
       {},
       {
-        guests: [asking],
+        guests: [upset],
         players: [
-          { id: "ann", place: below, ...saying("needsRoom", START) },
+          { id: "ann", place: below, ...saying("complaint", START) },
           { id: "bob", place: near },
         ],
       },
     )
     const told = run(start, { ann: later })
-    const waited = run(told, ...idle(saidOut("needsRoom") - START))
+    const waited = run(told, ...idle(saidOut("complaint") - START))
     expect(waited.players.map(({ talk }) => talk)).toEqual([
       undefined,
       undefined,
@@ -888,12 +878,12 @@ describe('"I\'ll be right with you"', () => {
     // In short, as they have asked already
     const tapped = run(waited, { ann: tap })
     expect(tapped.players[0].talk).toEqual(
-      saying("needsRoomAgain", tapped.step).talk,
+      saying("complaintAgain", tapped.step).talk,
     )
   })
 
   it("leaves a guest who is talked to again ignored, if they are walked off from", () => {
-    const told = { ...asking, answer: "told" } as const
+    const told = { ...upset, answer: "told" } as const
     const atEdge = inHall(
       gus.place.x,
       gus.place.y + noneTiles * unitsPerTile - playerSpeed / 2,
@@ -903,7 +893,7 @@ describe('"I\'ll be right with you"', () => {
       {
         guests: [told],
         players: [
-          { id: "ann", place: atEdge, ...saying("needsRoomAgain", START) },
+          { id: "ann", place: atEdge, ...saying("complaintAgain", START) },
         ],
       },
     )
@@ -915,10 +905,10 @@ describe('"I\'ll be right with you"', () => {
     const start = gameOf(
       {},
       {
-        guests: [asking, dan],
+        guests: [upset, dan],
         players: [
-          { id: "ann", place: below, ...saying("needsRoom", START) },
-          { id: "bob", place: atDan, ...saying("needsRoom", START, "dan") },
+          { id: "ann", place: below, ...saying("complaint", START) },
+          { id: "bob", place: atDan, ...saying("complaint", START, "dan") },
         ],
       },
     )
@@ -939,8 +929,8 @@ describe('"I\'ll be right with you"', () => {
   })
 })
 
-describe("letting a guest choose", () => {
-  it("is remembered of them once the conversation ends", () => {
+describe("a line of an old save, which nobody says any more", () => {
+  it("ends with nothing come of it but that they wait for a key", () => {
     const pat = { ...gus, id: "pat", waited: null }
     const start = talking("choosesMaster", {
       guests: [pat, gus],
@@ -951,7 +941,7 @@ describe("letting a guest choose", () => {
       ...start,
       step: start.step + 1,
       players: [{ id: "ann", place: below }, start.players[1]],
-      guests: [pat, { ...gus, asked: true, waited: 1, kept: 1 }],
+      guests: [pat, { ...gus, waited: 1, kept: 1 }],
     })
   })
 })

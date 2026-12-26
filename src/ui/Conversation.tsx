@@ -40,7 +40,7 @@ type ConversationProps = Readonly<{
  * controls, as they do for the rest of the game: see `cursor`.
  */
 export const Conversation = ({
-  told: { line, choices, other, prices, phone, at },
+  told: { line, choices, other, phone, at },
   words,
   controls,
   playerId,
@@ -114,7 +114,7 @@ export const Conversation = ({
                 onClick={() => controls.choose(id)}
               >
                 <kbd aria-hidden="true">{index + 1}</kbd>
-                <span>{words.choice(id, other, prices?.[id])}</span>
+                <span>{words.choice(id, other)}</span>
               </button>
             </li>
           ))}

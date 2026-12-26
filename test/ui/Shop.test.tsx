@@ -630,7 +630,12 @@ describe("the shop over the game", () => {
       ["es", `Del sótano${some.wood} de madera y ${some.metal} de metal`],
     ] as const)("is counted under the money: %s", async (locale, text) => {
       await mount(dug(some), locale)
-      expect(document.querySelector(".takings")!.textContent).toContain(text)
+      const takings = document.querySelector(".takings")!
+      expect(takings.textContent).toContain(text)
+      // On screen in pictures and numbers
+      const drawn = takings.querySelector(".in-all [aria-hidden]")!
+      expect(drawn.textContent).toBe(`${some.wood}${some.metal}`)
+      expect(drawn.querySelectorAll("svg")).toHaveLength(2)
     })
 
     it("isn't counted while the cellar is shut, nor once there is no more", () => {
@@ -695,12 +700,32 @@ describe("the shop over the game", () => {
       open("Repairs")
       expect(dialog().textContent).toContain("Repair Room 4")
       expect(dialog().textContent).toContain(
-        `For ${needs.wood} wood and ${needs.metal} metal. Opens tomorrow.`,
+        "It opens tomorrow morning, filthy.",
       )
       expect(repair().textContent).toBe(`$${cheap}`)
       fireEvent.click(repair())
       expect(await show(closed(cheap))).toBe("repair:room-4")
     })
+
+    it.each([
+      ["en", "Repairs", `${needs.wood} wood and ${needs.metal} metal`],
+      [
+        "es",
+        "Reparaciones",
+        `${needs.wood} de madera y ${needs.metal} de metal`,
+      ],
+    ] as const)(
+      "has the wood and metal it takes under its price, in pictures: %s",
+      async (locale, shelf, text) => {
+        await mount(closed(cheap), locale)
+        open(shelf)
+        const price = document.querySelector(".item .price")!
+        const drawn = price.querySelector("[aria-hidden]")!
+        expect(drawn.textContent).toBe(`${needs.wood}${needs.metal}`)
+        expect(drawn.querySelectorAll("svg")).toHaveLength(2)
+        expect(price.textContent).toBe(`$${cheap}${text}${drawn.textContent}`)
+      },
+    )
 
     it("then offers the next, but not to a press meant for the first", async () => {
       const money = cheap + dear
@@ -743,17 +768,18 @@ describe("the shop over the game", () => {
       },
     )
 
-    it("says so where there is room for it, if it isn't only money", async () => {
+    it("says so in place of what comes of it, as its whole price stays", async () => {
       const { show } = await mount(lacking(cheap, 3, 1))
       open("Repairs")
       const [about, price] = [".about", ".price"].map(
         (part) => () => document.querySelector(`.item ${part}`)!.textContent,
       )
+      const whole = price()
       expect(about()).toBe("You need 3 wood and 1 metal more.")
-      expect(price()).toBe(`$${cheap}`)
+      expect(whole).toContain(`$${cheap}${needs.wood} wood`)
       await show(lacking(cheap - 5, 0, 0))
-      expect(about()).toContain("Opens tomorrow.")
-      expect(price()).toBe(`$${cheap}You need $5 more.`)
+      expect(about()).toBe("You need $5 more.")
+      expect(price()).toBe(whole)
     })
 
     it("says nothing of wood and metal for a room that takes none", () => {
@@ -786,7 +812,7 @@ describe("the shop over the game", () => {
       open("Reparaciones")
       expect(dialog().textContent).toContain("Reparar la habitación 4")
       expect(dialog().textContent).toContain(
-        `${needs.wood} de madera y ${needs.metal} de metal. Abre mañana.`,
+        "Abre mañana por la mañana, sucia.",
       )
       cleanup()
       await mount(lacking(cheap - 5, 3, 1), "es")

@@ -4,12 +4,11 @@ import { stepArrivals } from "@/src/sim/arrivals"
 import { billOf } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { cupIdsOf } from "@/src/sim/cups"
-import { ROOM_5 } from "@/src/sim/dialogue"
 import { isFullyClean } from "@/src/sim/faults"
 import { linenIdsOf } from "@/src/sim/linen"
 import { bagIdOf, isRubbish } from "@/src/sim/litter"
 import { towelIdsOf } from "@/src/sim/towels"
-import { isFull, otherRoomFor, roomToOffer } from "@/src/sim/freeRooms"
+import { isAnyReady, isFull } from "@/src/sim/freeRooms"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
@@ -148,10 +147,7 @@ describe("a room that the storm is about to get into", () => {
   const day = dayOfClosing(room)
 
   it("is given to nobody from that day on, until it is repaired", () => {
-    const offers = (state: GameState) => {
-      const given = [roomToOffer(world, state), otherRoomFor(world, state)]
-      return CLOSING.some((each) => given.includes(each))
-    }
+    const offers = (state: GameState) => isAnyReady(world, state)
     const full = (on: number, change = {}) => {
       const state = { ...heldIn(on, ...LASTING), ...change }
       return isFull(world, state.guests, state)
@@ -162,12 +158,6 @@ describe("a room that the storm is about to get into", () => {
     expect(full(day - 1)).toBe(false)
     expect(full(day)).toBe(true)
     expect(full(day, ALL_REPAIRED)).toBe(false)
-  })
-
-  it("isn't named at the desk, though nobody has it", () => {
-    // Somebody has to have Room 5 for another to be offered, but not from that day on.
-    expect(roomToOffer(world, inn(dayOfClosing(ROOM_5) - 1))).toBeNull()
-    expect(LASTING).toContain(roomToOffer(world, inn(dayOfClosing(ROOM_5))))
   })
 
   it("keeps its key on its hook, and who has that can give it to nobody", () => {
