@@ -18,14 +18,14 @@ type Kit = {
 }
 ```
 
-| Function                | What it does                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `kitOf(fighter)`        | All of it, whole, with the rounds that are in the weapons. `NO_KIT` for who has nothing          |
-| `withoutKit(fighter)`   | The same player with nothing left but the pistol                                                 |
-| `withKit(fighter, kit)` | The same player with this too. Of a weapon that they have already, they only get the rounds      |
-| `added(one, other)`     | Two of them as one, by the same rule                                                             |
-| `isEmpty(kit)`          | Whether there is nothing in it                                                                   |
-| `isKit(data)`           | In `src/sim/raid/check.ts`: whether data from outside is one. For a bag in a state of the town   |
+| Function                | What it does                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| `kitOf(fighter)`        | All of it, whole, with the rounds that are in the weapons. `NO_KIT` for who has nothing        |
+| `withoutKit(fighter)`   | The same player with nothing left but the pistol                                               |
+| `withKit(fighter, kit)` | The same player with this too. Of a weapon that they have already, they only get the rounds    |
+| `added(one, other)`     | Two of them as one, by the same rule                                                           |
+| `isEmpty(kit)`          | Whether there is nothing in it                                                                 |
+| `isKit(data)`           | In `src/sim/raid/check.ts`: whether data from outside is one. For a bag in a state of the town |
 
 - **The pistol is no part of it.** It is always there, and always has rounds. So `withoutKit` leaves nobody stuck.
 - Who goes down for good leaves `kitOf(fighter)` in the bag and goes on as `withoutKit(fighter)`. Who gets to the bag is
@@ -33,4 +33,4 @@ type Kit = {
 - Also what is found by searching is given like that: a shotgun with two rounds in it and four more is
   `{ ...NO_KIT, arms: [{ kind: "shotgun", loaded: 2 }], shells: 4 }`.
 - Going down and being helped up takes nothing away: only `withoutKit` does.
-- It lies on the fighter as `gear.kit`. The rest of `gear`, such as what is in hand, is nobody else's concern.
+- It lies on the fighter as `found.kit`. The rest of `found`, such as what is in hand, is nobody else's concern.

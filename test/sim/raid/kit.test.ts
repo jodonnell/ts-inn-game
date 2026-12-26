@@ -57,10 +57,10 @@ describe("what one has found to fight with", () => {
   it("is still there for who goes down", () => {
     const yard = quietYard()
     const { x, y } = yard.fighters.ann
-    const { gear } = withKit(fresh, KIT)
+    const { found } = withKit(fresh, KIT)
     const [after] = played(
       {
-        ...withFighter(yard, { hearts: 1, gear }),
+        ...withFighter(yard, { hearts: 1, found }),
         foes: { one: runner(x + 100, y) },
       },
       1,

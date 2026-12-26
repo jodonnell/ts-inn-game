@@ -42,7 +42,7 @@ export type Fighter = Point &
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
-    gear?: Gear
+    found?: Gear
     /** Since when they stand still, where that matters: see raid/sight.ts. */
     stands?: number
   }>

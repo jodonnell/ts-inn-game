@@ -53,7 +53,7 @@ const isFighter = recordOf<Fighter>({
     }),
   ),
   away: maybe(isTrue),
-  gear: maybe(isGear),
+  found: maybe(isGear),
   stands: maybe(isStep),
 })
 

@@ -41,10 +41,10 @@ export const TAKES = {
   mop: null,
 } as const satisfies Readonly<Record<FoundId, "shells" | "nails" | null>>
 
-type Geared = Pick<Fighter, "gear">
+type Geared = Pick<Fighter, "found">
 
 /** All that somebody has found, to keep or to put elsewhere. */
-export const kitOf = ({ gear }: Geared): Kit => gear?.kit ?? NO_KIT
+export const kitOf = ({ found }: Geared): Kit => found?.kit ?? NO_KIT
 
 export const isEmpty = ({ arms, shells, nails, bandages }: Kit) =>
   arms.length === 0 && shells + nails + bandages === 0
@@ -70,18 +70,18 @@ export const added = (one: Kit, other: Kit): Kit => {
 /** Somebody who has this too now. */
 export const withKit = <T extends Geared>(fighter: T, kit: Kit): T => {
   if (isEmpty(kit)) return fighter
-  const { gear } = fighter
+  const { found } = fighter
   const all = added(kitOf(fighter), kit)
-  const second = gear?.second ?? all.arms.at(0)?.kind
+  const second = found?.second ?? all.arms.at(0)?.kind
   return {
     ...fighter,
-    gear: { ...gear, kit: all, ...(second && { second }) },
+    found: { ...found, kit: all, ...(second && { second }) },
   }
 }
 
 /** Somebody who has nothing left but the pistol. */
 export const withoutKit = <T extends Geared>(fighter: T): T => {
-  const { gear: _, ...rest } = fighter
+  const { found: _, ...rest } = fighter
   void _
   return rest as T
 }
