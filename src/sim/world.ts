@@ -90,6 +90,8 @@ export type Furniture = Rect &
       | "cooker"
       // Where trays are washed up
       | "sink"
+      // The sides of a staircase, and what is under it: see `Stairs`
+      | "stairs"
   }>
 
 /**
@@ -356,8 +358,17 @@ export type Wing = Readonly<{
   site: Rect & Readonly<{ room: string; facing: NonNullable<Door["facing"]> }>
 }>
 
+/** Stairs between two rooms: the steps in the lower one, and their corner in the upper one. */
+export type StairsPlan = Readonly<{
+  lower: Readonly<{ room: string; steps: Rect }>
+  upper: Readonly<{ room: string; at: Point }>
+  /** How high the upper room is above the lower one */
+  rise: number
+}>
+
 export type InnPlan = Readonly<{
   rooms: ByName<RoomPlan>
+  stairs?: readonly StairsPlan[]
   /** All that it can have, in the order in which they are built. */
   wings?: ByName<Wing>
   /** Where each player starts, in their order. More of them share places. */
@@ -409,6 +420,20 @@ export const box = (
 /** `workSteps` is how many steps one person takes to finish it. */
 export type Fixture = StartingFixture & Readonly<{ workSteps: number }>
 
+/** Stairs as they are in the room at one end of them: see stairs.ts. */
+export type Stairs = Readonly<{
+  /** From the names of the two rooms, as of a door */
+  id: string
+  /** The room at their other end */
+  to: string
+  leads: "up" | "down"
+  /** All of them, which go up to the left */
+  steps: Rect
+  /** How far off they are in the other room */
+  apart: Point
+  rise: number
+}>
+
 /** A room, and all in it, where it is in the inn. */
 export type RoomMap = Rect &
   Readonly<{
@@ -422,6 +447,7 @@ export type RoomMap = Rect &
     scenery: Scenery
     markers: ByName<Point>
     doors: readonly InnDoor[]
+    stairs?: readonly Stairs[]
     frontDoor?: Rect
     fixtures: readonly Fixture[]
     litter: readonly Litter[]

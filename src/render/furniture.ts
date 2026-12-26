@@ -757,4 +757,6 @@ export const FURNITURE: Readonly<
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width)),
   cart: luggageCart,
   vase: (area) => flowers(middleOf(area), 0, 1.02),
+  // They are drawn as a whole, and not each side of them for itself.
+  stairs: () => [],
 }

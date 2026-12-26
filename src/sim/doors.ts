@@ -2,6 +2,7 @@ import type { Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isNear, nearest } from "./reach"
 import { staffIn } from "./staff"
+import { passageOnStairs } from "./stairs"
 import type { GameState } from "./state"
 import {
   isOverlapping,
@@ -184,17 +185,22 @@ export const kitchenDoorOf = ({
   kitchen === undefined ? undefined : rooms[kitchen].doors[0]
 
 /** A way from one room to the next: where to walk, and where that leads. */
-export type Passage = Readonly<{ at: Place; beyond: Place }>
+export type Passage = Readonly<{
+  at: Place
+  beyond: Place
+  /** It is on stairs: `beyond` is right after it, however far off on the map. */
+  isNextStep?: true
+}>
 
 /**
- * The doors out of a room, each with the spot in front of it, which is where
+ * The doors and stairs out of a room, each with the spot in front of it, which is where
  * the door on its other side leads back to. One with no way back is left out.
  */
 const passagesFrom = (
   { rooms }: World,
   room: string,
-): (Passage & Readonly<{ door: string; room: string }>)[] =>
-  rooms[room].doors.flatMap(({ id, to }) => {
+): (Passage & Readonly<{ door: string; room: string }>)[] => [
+  ...rooms[room].doors.flatMap(({ id, to }) => {
     const back = rooms[to.room].doors.find((door) => door.to.room === room)
     return back
       ? [
@@ -204,7 +210,11 @@ const passagesFrom = (
           },
         ]
       : []
-  })
+  }),
+  ...(rooms[room].stairs ?? []).map((stairs) => ({
+    ...{ ...passageOnStairs(stairs), door: stairs.id, room: stairs.to },
+  })),
+]
 
 /**
  * The way out of one room that is the first on the way to the nearest of these,
@@ -235,7 +245,9 @@ export const passageTowards = (
   to: string,
 ): Passage | undefined => {
   const first = firstTowards(world, from, [to])
-  return first && { at: first.at, beyond: first.beyond }
+  if (!first) return undefined
+  const { at, beyond, isNextStep } = first
+  return { at, beyond, ...(isNextStep && { isNextStep }) }
 }
 
 /** The door that is first on the way to the nearest of these rooms, by its id. */
@@ -275,6 +287,7 @@ export const shutDoorsBetween = (
       seen.add(room)
       for (const { id, to: beyond } of rooms[room].doors)
         (doors[id] ? next : behind).push(beyond.room)
+      next.push(...(rooms[room].stairs ?? []).map(({ to: beyond }) => beyond))
     }
     next = behind
   }

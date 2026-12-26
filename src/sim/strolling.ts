@@ -117,7 +117,8 @@ export const lengthOfWay = (
       goTo(distance(at, next) > 0 ? next : end)
     }
     if (!passage) return far
-    goTo(passage.beyond)
+    if (passage.isNextStep) at = passage.beyond
+    else goTo(passage.beyond)
   }
 }
 

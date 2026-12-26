@@ -1,5 +1,6 @@
 import type { Config } from "./config"
 import type { PlayerInput } from "./input"
+import { acrossStairs } from "./stairs"
 import type { GameState, Player } from "./state"
 import type { Point, Rect, RoomMap, World } from "./world"
 
@@ -129,7 +130,7 @@ const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
 
 /**
  * The player after one step of walking. The walls of every room are in the way,
- * but for the doorways of open doors.
+ * but for the doorways of open doors. Past the middle of stairs they are on the next floor.
  */
 export const walk = (
   world: World,
@@ -157,5 +158,5 @@ export const walk = (
   )
   return x === place.x && y === place.y
     ? player
-    : { ...player, place: { ...place, x, y } }
+    : { ...player, place: acrossStairs(world, { ...place, x, y }) }
 }
