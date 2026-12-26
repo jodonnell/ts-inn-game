@@ -48,6 +48,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   them talks to a player. That changes nothing about what they do. In place of the lines about a
   night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`), and only who comes in wet speaks of
   the flooded road. They stay in until the next day.
+- **How long they stay** is drawn, but looked at once more as they settle in (`leavingDay.ts`): if nobody else would check out
+  on the next day, or on a Sunday that they could stay until, they do then. On a Sunday it takes two of five rooms or more.
+  Not those who have a name, a booking or a reservation, a review to write, or things to give away.
   Players tell them yes or no (`NEEDS_ROOM` in `answered.ts`). A yes names no room: which one they get is up to the key that they are
   handed. In a full inn (`isFull` in `freeRooms.ts`) there is only the no, and who is turned away then says that it is full. It costs nothing.
   A yes keeps no room: whoever gets the key first has it. Once others have all rooms, one who was told yes is `letDown`:
@@ -810,6 +813,9 @@ By day, but for the first, one who is up in their room may ring the phone at the
 what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
 does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
 change nothing else that is drawn.
+Calls, and who comes in from the street, keep out of the way of each other and of all else that is new (`pace.ts`): they wait
+while two new things came just now or are about to, and the next one comes sooner after long without any. When the last
+two came is `news` of the phone's state.
 On some evenings from Saturday on somebody phones from outside (`bookings.ts`), on the same line, by an id that is no guest's
 (`CALLER` in `booked.ts`). They ask for a room for the next day and say what they pay: who may ask, and all that sets
 them apart, is in `config/bookings.ts`. A yes keeps a room for them (`bookings.kept`): one that nobody has, or else one
@@ -936,6 +942,8 @@ guests in the same step. While it lasts (`here.coffee`) she walks and works fast
 is drawn upright rather than bent. With none left she says so, and from then on only goes there once she sees some from
 the lobby. While she is at the machine nobody can speak to her, or she would be in the way of who makes coffee.
 The mortgage climbs from Sunday on (`CONFIG.mortgage`), and that page tells what the next day's will be.
+If there isn't enough for all of it, the bank leaves the inn some of the money (`leaves`), which can be spent in the shop,
+and wood and metal can be sold on that page. That goes to the bank at once (`sellForBill` in `shop.ts`).
 Who can't pay all of it finds a letter from the bank there, ruder on each evening in a row (`eveningsShort`). For that the
 state keeps the last day on which all was paid (`paidUp`), which stays as it is however many players close the bill.
 
@@ -974,6 +982,7 @@ them is drawn by chance. `staffIn` (`staff.ts`) is whoever of the staff is there
 A floor is an entry in `WINGS` too, that says which hallway it is `over` in place of the room whose wall it joins. It lies
 `FLOORS_APART` tiles further down the same flat map, so a place has no third number, and what goes by how near two places are
 finds nothing of another floor.
+
 - **Stairs** (`stairs.ts`) are on the map twice, in the stairwell at each end, and are the same steps so far `apart`. They go up
   to the left. Their lower half is walked in the lower room and the upper half in the upper one: who gets past the middle goes
   on in the other (`acrossStairs`). Ways lead over them as through a door (`doors.ts`), and there is no door to open.

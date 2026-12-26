@@ -546,10 +546,11 @@ const isTalkRight: Rule = (_, state, config) => {
     areAllDifferent(talkedTo) &&
     players.every(
       ({ talk, said }) =>
-        // A line is said from a step that has come, or is a reply to an answer.
+        // A line is said from a step that has come, or soon, as a reply to an answer. That may
+        // no longer be over their head, as they yelped since.
         (talk === undefined ||
           talk.since <= step ||
-          talk.since === (said && said.since + config.replySteps)) &&
+          (said !== undefined && talk.since <= step + config.replySteps)) &&
         // An answer is over a head from its step, for so long.
         (said === undefined ||
           (said.since <= step &&

@@ -82,6 +82,7 @@ import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
 import { stepParrot } from "./parrot"
 import { endWalks, stepPassing } from "./passingBy"
+import { noteGuests, noteLast } from "./pace"
 import { stepPhone } from "./phone"
 import { stepRaccoon } from "./raccoon"
 import { stepPriscilla } from "./priscilla"
@@ -257,6 +258,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepGoods,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
+  noteLast,
   stepArrivals,
   stepBooked,
   stepReservation,
@@ -308,6 +310,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepClocks(world, state, config) }),
   (world, state, config, { before }) =>
     stepEnvy(world, before.guests, state, config),
+  // Before the phone, for it not to ring as somebody comes in
+  (_, state, config, { before }) => noteGuests(before, state, config),
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
   stepBookings,

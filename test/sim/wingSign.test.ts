@@ -32,7 +32,11 @@ const comeIn = (change: Partial<GameState>, desperatePercent: number) => {
     { ...morning, ...change, guests: [], arrivals },
     noon + rooms.length,
   )
-  const next = { ...state, ...stepArrivals(grownInn, state, config) }
+  // One in each step
+  const next = rooms.reduce<GameState>(
+    (each) => ({ ...each, ...stepArrivals(grownInn, each, config) }),
+    state,
+  )
   expect(stateOf(next, innWorld)).toBe(next)
   expect(next.arrivals.due).toEqual([])
   return { rooms, guests: next.guests }

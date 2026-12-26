@@ -224,7 +224,10 @@ describe("two guests who aren't speaking", () => {
 
   it("are talked to, and not only greeted, while it lasts", () => {
     const { from } = sides(seated)
-    const at = beside(seated, from)
+    const pair = pairOf(seated)
+    // With nobody else near them who could be greeted
+    const guests = seated.guests.filter(({ id }) => pair.includes(id))
+    const at = beside({ ...seated, guests }, from)
     expect(greetTapOf(world, at, playerOf(at).place, CONFIG)).toBeNull()
   })
 
