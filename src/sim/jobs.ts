@@ -277,7 +277,10 @@ const websIn = (
     return [{ id, x, y, width, height, type: "web", workSteps, work }]
   })
 
-/** Those of a room that were broken at first, worked out once, as the inn never changes. */
+/**
+ * Those of a room that were broken at first, worked out once. A room never changes: an inn
+ * that grows is a new one.
+ */
 const broken = new WeakMap<RoomMap, readonly LooseBoard[]>()
 const brokenOf = (room: RoomMap): readonly LooseBoard[] => {
   const known = broken.get(room) ?? (room.boards ?? []).filter(isBroken)
