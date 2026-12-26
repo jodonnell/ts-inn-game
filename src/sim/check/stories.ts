@@ -62,6 +62,7 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
     times: maybe(whole(1, 100)),
   })
   return recordOf<Stories>({
+    hisRoom: maybe(keyOf(world.guestRooms)),
     cast: maybe(
       where(
         listOf(isMember),

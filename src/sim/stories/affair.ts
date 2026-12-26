@@ -5,6 +5,12 @@ import type { ChoiceId } from "../dialogue"
 import type { GameState } from "../state"
 import type { World } from "../world"
 import { answerBianca, stepBianca } from "./affairBianca"
+import {
+  AFTER_BEATS,
+  answerAfter,
+  stepAfter,
+  unheardAfter,
+} from "./affairAfter"
 import { answerInMeeting, stepEndings } from "./affairEndings"
 import { stepMeeting } from "./affairMeeting"
 import type { Answer } from "./answers"
@@ -88,6 +94,7 @@ export const AFFAIR_BEATS: readonly StoryBeat[] = [
       },
     },
   },
+  ...AFTER_BEATS,
 ]
 
 /** What Helen Pell has been, on the phone, by what she was told there. */
@@ -125,14 +132,19 @@ export const answerInAffair = (
     const did = HELEN_WAS[choice]
     return did ? toldOnPhone(state, did) : state
   }
-  return answerInMeeting(world, state, answer, config)
+  const met = answerInMeeting(world, state, answer, config)
+  return answerAfter(met, answer, config)
 }
 
 /** The state after somebody has given up phoning, as nobody has heard them out. */
 export const unheardInAffair = (
   state: GameState,
   line: StoryLineId,
-): GameState => (line === "helenPhones" ? toldOnPhone(state, "hinted") : state)
+  config: Config,
+): GameState =>
+  line === "helenPhones"
+    ? toldOnPhone(state, "hinted")
+    : unheardAfter(state, line, config)
 
 /** What of it goes on in a step that began with `before`. */
 export const stepAffair = (
@@ -143,7 +155,8 @@ export const stepAffair = (
 ): GameState => {
   const met = stepMeeting(world, given, config)
   const visited = stepBianca(world, met, config)
-  const state = stepEndings(world, before, visited, config)
+  const ended = stepEndings(world, before, visited, config)
+  const state = stepAfter(world, before, ended, config)
   const now = timeOf(state, config)
   const smith = underWay(state, "affair-1")
   // All that is left of his visit is settled by the next evening.

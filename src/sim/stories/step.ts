@@ -21,6 +21,9 @@ export const stepStories = (
     stepAsking(before, state, config),
   )
   const { state: called, gaveUp } = stepCalls(world, before, asked, config)
-  const given = gaveUp.reduce(unheardInAffair, called)
+  const given = gaveUp.reduce(
+    (now, line) => unheardInAffair(now, line, config),
+    called,
+  )
   return stepAffair(world, before, given, config)
 }

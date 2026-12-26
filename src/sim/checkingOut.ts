@@ -31,7 +31,7 @@ import { isTrainDue, withoutTrain } from "./train"
  */
 export const fullPriceOf = (
   { room, cameOn, checksOut, fineBed, booked, bids, ate, ...guest }: Guest,
-  { roomPrices, betterBed, bookings: { callers }, ...config }: Config,
+  { roomPrices, betterBed, bookings: { callers }, named, ...config }: Config,
 ): number => {
   const eaten = ate?.costs ?? 0
   if (room === null) return eaten
@@ -40,7 +40,9 @@ export const fullPriceOf = (
   const agreed = booked === undefined ? 100 : callers[booked].pays
   const { bidsPercent } = config.troubles.reservation
   const percent = bids === room ? bidsPercent : agreed
-  const nights = Math.round(((checksOut - cameOn) * perNight * percent) / 100)
+  const free = (guest.named && named[guest.named].nightsFree) ?? 0
+  const paidFor = Math.max(checksOut - cameOn - free, 0)
+  const nights = Math.round((paidFor * perNight * percent) / 100)
   const paidToGo = guest.wontLeave === "paid" ? config.wontLeave.pays : 0
   return Math.max(0, nights - paidToGo) + eaten
 }

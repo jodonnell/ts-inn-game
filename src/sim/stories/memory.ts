@@ -26,6 +26,12 @@ export const DEEDS = [
   ...(["secret", "collided"] as const),
   // He knows that she is there
   "warned",
+  // A room was kept for him, or not, and whether it was the best
+  ...(["kept", "refused", "best", "other"] as const),
+  // He has been promised a lie
+  "took",
+  // What she was told as she came for his keys
+  ...(["keys", "asleep"] as const),
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
@@ -60,7 +66,10 @@ export type CastMember = Readonly<{
 }>
 
 /** What comes at a time of a day that a story has set. */
-export const CUE_IDS = ["biancaComes", "helenComes"] as const
+export const CUE_IDS = [
+  ...(["biancaComes", "helenComes", "brownComes"] as const),
+  ...(["buyerOneComes", "buyerTwoComes"] as const),
+] as const
 export type CueId = (typeof CUE_IDS)[number]
 
 /** Who is still to phone the desk from outside: see calls.ts. */
@@ -73,6 +82,8 @@ export type StoryCall = Readonly<{
 }>
 
 export type Stories = Readonly<{
+  /** The last room that Gordon Pell has had: see affairAfter.ts. */
+  hisRoom?: string
   /** The beats that have come, oldest first. */
   beats: readonly PastBeat[]
   /** Those who are there for one and are no guests: see cast.ts. It is missing if there are none. */

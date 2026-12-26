@@ -32,6 +32,8 @@ export type Beat<Inn, Id extends string, Deed extends string> = Readonly<{
     did?: Deed
     /** And what must not have been. */
     not?: Deed
+    /** Another that it may come after in place of that, and what was done in it. */
+    or?: Readonly<{ beat: Id; did: Deed }>
   }>
   /** What it waits for, but for a week at most: it has a way to go without. */
   needs?: (inn: Inn) => boolean
@@ -57,13 +59,15 @@ const follows = <Id extends string, Deed extends string>(
   past: readonly Past<Id, Deed>[],
 ): Past<Id, Deed> | undefined =>
   after &&
-  past.find(
-    ({ beat, did, over }) =>
+  past.findLast(({ beat, did, over }) => {
+    if (!over) return false
+    if (beat === after.or?.beat) return did.includes(after.or.did)
+    return (
       beat === after.beat &&
-      over &&
       (after.did === undefined || did.includes(after.did)) &&
-      (after.not === undefined || !did.includes(after.not)),
-  )
+      (after.not === undefined || !did.includes(after.not))
+    )
+  })
 
 /** The first day on which a beat could come, or null if it can't, or has. */
 export const awaitedFrom = <Inn, Id extends string, Deed extends string>(

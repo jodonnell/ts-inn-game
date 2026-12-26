@@ -6,7 +6,21 @@ import type { Named } from "./named"
  */
 
 export type StoryPersonId =
-  "smith" | "jones" | "helen" | "helenKnowing" | "helenTold" | "helenCross"
+  | "smith"
+  | "jones"
+  | "helen"
+  | "helenKnowing"
+  | "helenTold"
+  | "helenCross"
+  | "brown"
+  | "brownSulks"
+  | "pell"
+  | "pellAlone"
+  | "helenAlone"
+  | "helenRested"
+  | "helenBusiness"
+  | "buyerOne"
+  | "buyerTwo"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = { gordon: 14, bianca: 15, helen: 16 } as const
@@ -42,5 +56,45 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   helenCross: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1, look: helen },
+  },
+  /** Him once more, as nobody has said a word: by whether a room is kept for him. */
+  brown: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: gordon },
+  },
+  brownSulks: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: gordon },
+  },
+  /** Him as himself, with nowhere to go, and once his wife has fetched the car. */
+  pell: {
+    ...{ personality: "hurried", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 3, nightsFree: 1, look: gordon },
+  },
+  pellAlone: {
+    ...{ personality: "hurried", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 3, nightsFree: 1, look: gordon },
+  },
+  /** Her by herself, before and after she has seen the room that he had, */
+  helenAlone: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: helen },
+  },
+  helenRested: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: helen },
+  },
+  /** and on business, with those who buy from her. */
+  helenBusiness: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: helen },
+  },
+  buyerOne: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1 },
+  },
+  buyerTwo: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1 },
   },
 }

@@ -33,4 +33,49 @@ export const STORY_OWN_LINES: Readonly<
     ...{ goodbye: "helenLeavesCollided", goodbyeHappy: "helenLeavesCollided" },
     goodbyeUnhappy: "helenLeavesCollided",
   },
+  brown: {
+    ...{ needsRoom: "brownArrives", needsRoomAngry: "brownArrives" },
+    ...{ goodbye: "brownLeaves", goodbyeHappy: "brownLeaves" },
+    goodbyeUnhappy: "brownLeaves",
+  },
+  brownSulks: {
+    ...{
+      needsRoom: "brownArrivesSulking",
+      needsRoomAngry: "brownArrivesSulking",
+    },
+    ...{ goodbye: "brownLeaves", goodbyeHappy: "brownLeaves" },
+    goodbyeUnhappy: "brownLeaves",
+  },
+  pell: {
+    ...{ needsRoom: "pellArrives", needsRoomAngry: "pellArrives" },
+    settledIn: "pellSettles",
+    ...{ goodbye: "pellLeaves", goodbyeHappy: "pellLeaves" },
+    goodbyeUnhappy: "pellLeaves",
+  },
+  pellAlone: {
+    settledIn: "pellIsAlone",
+    ...{ goodbye: "pellIsAlone", goodbyeHappy: "pellIsAlone" },
+    goodbyeUnhappy: "pellIsAlone",
+  },
+  helenAlone: {
+    ...{ needsRoom: "helenComesBack", needsRoomAngry: "helenComesBack" },
+    assigned: "helenGetsRoom",
+    ...{ goodbye: "helenSleptElsewhere", goodbyeHappy: "helenSleptElsewhere" },
+    goodbyeUnhappy: "helenSleptElsewhere",
+  },
+  helenRested: {
+    ...{ goodbye: "helenSleptWell", goodbyeHappy: "helenSleptWell" },
+    goodbyeUnhappy: "helenSleptWell",
+  },
+  helenBusiness: {
+    ...{ needsRoom: "helenOnBusiness", needsRoomAngry: "helenOnBusiness" },
+    ...{ goodbye: "helenLeavesBusiness", goodbyeHappy: "helenLeavesBusiness" },
+    goodbyeUnhappy: "helenLeavesBusiness",
+  },
+  buyerOne: {
+    ...{ needsRoom: "buyerOneArrives", needsRoomAngry: "buyerOneArrives" },
+  },
+  buyerTwo: {
+    ...{ needsRoom: "buyerTwoArrives", needsRoomAngry: "buyerTwoArrives" },
+  },
 }

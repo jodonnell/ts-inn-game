@@ -1,5 +1,4 @@
 import { bedOf, isAsleep } from "../beds"
-import { payBill } from "../checkingOut"
 import { MINUTES_PER_DAY, timeOf } from "../clock"
 import type { Config, NamedId } from "../config"
 import type { LineId } from "../dialogue"
@@ -27,7 +26,8 @@ import {
 import { endBeat, hasDone, underWay, withDeed } from "./deeds"
 import type { StoryLineId } from "./lines"
 import { settleDown, upAgain } from "./seated"
-import type { DeedId } from "./memory"
+import type { CastMember, DeedId } from "./memory"
+import { billed, putOut } from "./putOut"
 
 /*
  * How the affair comes out on the day on which all three are in the inn, see affairMeeting.ts:
@@ -60,36 +60,15 @@ const herAs = (state: GameState, named: NamedId): GameState => ({
   }),
 })
 
-/** Gordon out of his room, and no guest any more: his key is on its hook. */
-const putOut = (
+/** Gordon out of his room, and no guest any more. */
+const throwOut = (
   world: World,
   state: GameState,
-  does: "asks" | "leaves" | "comes",
+  does: CastMember["does"],
   line?: LineId,
 ): GameState => {
   const him = gordonIn(state)
-  if (!him) return state
-  const { room, through } = him
-  // Whoever is in bed gets up behind their door.
-  const isUp = room === null || him.doing === undefined
-  const place = isUp ? him.place : world.guestRooms[room].guestDestination
-  const out = {
-    ...state,
-    guests: state.guests.filter((each) => each !== him),
-    players: state.players.map((player) => {
-      if (player.talk?.guest !== him.id) return player
-      const { talk: _, ...others } = player
-      void _
-      return others
-    }),
-    keys:
-      room === null ? state.keys : { ...state.keys, [room]: "rack" as const },
-  }
-  return withMember(out, {
-    ...{ who: "gordon", place, does, since: state.step },
-    ...(through && isUp && { through }),
-    ...(line && { says: { line, since: state.step } }),
-  })
+  return him ? putOut(world, state, him, { who: "gordon", does }, line) : state
 }
 
 /** Bianca on her way out, or not on her way at all. */
@@ -104,7 +83,7 @@ const tell = (world: World, state: GameState): GameState => {
   if (endingOf(state)) return state
   const known = withDeed(state, "affair-3", "told")
   const hasPaid = hasDone(state, "affair-1", "paid")
-  const out = putOut(world, known, hasPaid ? "asks" : "leaves")
+  const out = throwOut(world, known, hasPaid ? "asks" : "leaves")
   const her = castOf(out, "helen")
   const goes = her ? doing(out, upAgain(world, her), "leaves") : out
   const isUp = castOf(goes, "bianca")?.does === "visits"
@@ -176,21 +155,8 @@ const collide = (
   const known = withDeed({ ...state, guests }, "affair-3", "collided")
   const him = gordonIn(known)
   // He pays for the night that he won't have.
-  const paid =
-    him && him.room !== null
-      ? payBill(
-          {
-            ...known,
-            guests: guests.map((each) =>
-              each.id === him.id
-                ? { ...each, plan: "checkOut" as const }
-                : each,
-            ),
-          },
-          ...([him.id, null, step, config] as const),
-        )
-      : known
-  const out = putOut(world, paid, "comes", "gordonIsCaught")
+  const paid = him ? billed(known, him, config) : known
+  const out = throwOut(world, paid, "comes", "gordonIsCaught")
   const home = sendHome(out, seen === "bianca" ? "biancaIsCaught" : undefined)
   const sits = castOf(home, "helen")
   const heard = sits ? withMember(home, { ...sits, says }) : home

@@ -54,9 +54,57 @@ export type AffairLineId =
   | "gordonOnSettee"
   | "gordonLeavesCollided"
   | "gordonTips"
+  | "gordonBooks"
+  | "gordonIsBooked"
+  | "gordonSulks"
+  | "brownArrives"
+  | "brownArrivesSulking"
+  | "brownIsPleased"
+  | "brownIsHurt"
+  | "brownLeaves"
+  | "gordonOffers"
+  | "gordonIsSaved"
+  | "gordonHopes"
+  | "helenAsksAgain"
+  | "helenHangsUp"
+  | "helenHopedSooner"
+  | "helenKnowsAlready"
+  | "helenComesBack"
+  | "helenGetsRoom"
+  | "helenSeesRoom"
+  | "helenSleptWell"
+  | "helenSleptElsewhere"
+  | "helenOnBusiness"
+  | "helenLeavesBusiness"
+  | "buyerOneArrives"
+  | "buyerTwoArrives"
+  | "pellArrives"
+  | "pellSettles"
+  | "pellLeaves"
+  | "pellIsAlone"
+  | "helenForKeys"
+  | "helenTakesKeys"
+  | "helenWaits"
+  | "helenIsWaiting"
+  | "helenGivesUpKeys"
+  | "gordonIsUp"
+  | "gordonTalks"
+  | "helenListens"
+  | "gordonGoesOn"
+  | "helenGoesOn"
+  | "helenDrivesHome"
+  | "gordonDrivesBehind"
 
 /** What a player can answer to them, which no other line has. */
 export type AffairChoiceId =
+  | "keepBest"
+  | "noKeeping"
+  | "takeSixty"
+  | "noLie"
+  | "conference"
+  | "heWasHereAll"
+  | "hereAreKeys"
+  | "heIsAsleep"
   | "enjoyYourStay"
   | "jonesEnjoys"
   | "heIsHere"
@@ -106,6 +154,37 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "gordonOnSettee",
   "gordonLeavesCollided",
   "gordonTips",
+  "gordonBooks",
+  "brownArrives",
+  "brownArrivesSulking",
+  "brownIsPleased",
+  "brownIsHurt",
+  "brownLeaves",
+  "gordonOffers",
+  "helenAsksAgain",
+  "helenComesBack",
+  "helenGetsRoom",
+  "helenSeesRoom",
+  "helenSleptWell",
+  "helenSleptElsewhere",
+  "helenOnBusiness",
+  "helenLeavesBusiness",
+  "buyerOneArrives",
+  "buyerTwoArrives",
+  "pellArrives",
+  "pellSettles",
+  "pellLeaves",
+  "pellIsAlone",
+  "helenForKeys",
+  "helenIsWaiting",
+  "helenGivesUpKeys",
+  "gordonIsUp",
+  "gordonTalks",
+  "helenListens",
+  "gordonGoesOn",
+  "helenGoesOn",
+  "helenDrivesHome",
+  "gordonDrivesBehind",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -226,4 +305,74 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   gordonOnSettee: { ...plain(16, 18), isStopped: true },
   gordonLeavesCollided: plain(29),
   gordonTips: plain(38),
+  gordonBooks: {
+    sentences: [30, 33, 19],
+    choices: [
+      { id: "keepBest", next: "gordonIsBooked" },
+      { id: "noKeeping", next: "gordonSulks" },
+    ],
+    isByPhone: true,
+  },
+  gordonIsBooked: { ...plain(22), isByPhone: true },
+  gordonSulks: { ...plain(33), isByPhone: true },
+  brownArrives: { ...NEEDS_ROOM, sentences: [20, 24] },
+  brownArrivesSulking: { ...NEEDS_ROOM, sentences: [26, 26] },
+  brownIsPleased: plain(14, 24),
+  brownIsHurt: plain(20, 24),
+  brownLeaves: plain(27, 9),
+  gordonOffers: {
+    sentences: [22, 37, 31],
+    choices: [
+      { id: "takeSixty", next: "gordonIsSaved" },
+      { id: "noLie", next: "gordonHopes" },
+    ],
+    isByPhone: true,
+  },
+  gordonIsSaved: { ...plain(30), isByPhone: true },
+  gordonHopes: { ...plain(27), isByPhone: true },
+  helenAsksAgain: {
+    sentences: [20, 31, 25],
+    choices: [
+      { id: "conference", next: "helenHangsUp" },
+      { id: "heWasHereAll", next: "helenHopedSooner" },
+      { id: "noGossip", next: "helenKnowsAlready" },
+    ],
+    isByPhone: true,
+  },
+  helenHangsUp: { ...plain(17), isByPhone: true },
+  helenHopedSooner: { ...plain(10, 28), isByPhone: true },
+  helenKnowsAlready: { ...plain(17, 24), isByPhone: true },
+  helenComesBack: { ...NEEDS_ROOM, sentences: [20, 31] },
+  helenGetsRoom: plain(10, 26),
+  helenSeesRoom: plain(16, 30),
+  helenSleptWell: plain(21, 23),
+  helenSleptElsewhere: plain(25, 20),
+  helenOnBusiness: { ...NEEDS_ROOM, sentences: [32, 33] },
+  helenLeavesBusiness: plain(22, 33),
+  buyerOneArrives: { ...NEEDS_ROOM, sentences: [25, 33] },
+  buyerTwoArrives: { ...NEEDS_ROOM, sentences: [32, 16] },
+  pellArrives: { ...NEEDS_ROOM, sentences: [31, 32] },
+  pellSettles: plain(24, 16),
+  pellLeaves: plain(17, 20),
+  pellIsAlone: plain(17, 27),
+  helenForKeys: {
+    sentences: [33],
+    choices: [
+      { id: "hereAreKeys", next: "helenTakesKeys" },
+      { id: "heIsAsleep", next: "helenWaits" },
+    ],
+    isStopped: true,
+    isShouted: true,
+  },
+  helenTakesKeys: { ...plain(32), isStopped: true },
+  helenWaits: { ...plain(16), isStopped: true },
+  helenIsWaiting: { ...plain(34), isStopped: true },
+  helenGivesUpKeys: plain(31),
+  gordonIsUp: { ...plain(7), isStopped: true },
+  gordonTalks: plain(21),
+  helenListens: plain(11),
+  gordonGoesOn: plain(28),
+  helenGoesOn: plain(21),
+  helenDrivesHome: plain(25, 9),
+  gordonDrivesBehind: plain(13),
 }

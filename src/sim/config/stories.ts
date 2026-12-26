@@ -50,6 +50,24 @@ export const STORIES = {
       gordonAsks: 45,
       /** Until when he sleeps in the lobby, once she has. */
       settee: { until: 8 * 60 },
+      /** What becomes of them: see affairAfter.ts. */
+      after: {
+        /** When Mr. Brown comes, and how much more he pays for the best room. */
+        ...{ brownComes: 14 * 60 + 30, morePercent: 50 },
+        /** When Helen asks about a conference on glass, and what it is worth to him. */
+        ...{ helenAsks: 18 * 60 + 30, lie: 60 },
+        /** Until when she sleeps in the room that he had. */
+        sleepsUntil: 10 * 60,
+        /** How many minutes after her, and after each other, her buyers come. */
+        buyersApart: 6,
+        /** How often he rings for something in his three nights, and between which times. */
+        ...{ pellRings: 90, ringsFrom: 9 * 60, ringsUntil: 21 * 60 },
+        /**
+         * How many minutes she waits for his car keys to be given to her, and then for him to
+         * be up, and how many there are between what they say to each other.
+         */
+        ...{ keysAsked: 45, gordonIsUp: 12, talksEvery: 25 },
+      },
       /** By when what is left of his visit is settled, on the day after, in minutes after midnight. */
       settledBy: 22 * 60,
     },

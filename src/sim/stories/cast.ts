@@ -232,7 +232,7 @@ export const withCue = (
   withStories(state, {
     cues: [
       ...(state.stories?.cues ?? []).filter((each) => each.cue !== cue),
-      { cue, at: day * MINUTES_PER_DAY + minutes },
+      { cue, at: day * MINUTES_PER_DAY + Math.ceil(minutes) },
     ],
   })
 

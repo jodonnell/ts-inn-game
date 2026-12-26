@@ -17,6 +17,8 @@ export type Named = Readonly<{
   purpose: PurposeId
   /** How many nights they stay. Without it that is drawn too. */
   nights?: number
+  /** For how many of them they pay nothing. */
+  nightsFree?: number
   /**
    * Their own look, which nobody else has. Those come after all others: see `looks` in
    * guests.ts, and lodgers.ts in src/render. Without one it is any.
