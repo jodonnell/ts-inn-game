@@ -145,11 +145,26 @@ describe("several stories", () => {
   ]
 
   it("have the beat come that has waited longest", () => {
-    // The third of the first has waited since day 6, the others since day 3.
+    // The third of the first has waited since day 6, the second of another since day 12.
+    const before = [past("one-1", 2), past("one-2", 4), past("two-1", 10)]
+    expect(pick(four, 12, before)).toBe("one-3")
+    // Neither of the others has begun, and both could since day 3.
+    expect(pick(four, 5, before.slice(0, 2))).toBe("two-1")
+  })
+
+  it("go on before another begins, however long that has waited", () => {
     const before = [past("one-1", 2), past("one-2", 4)]
-    expect(pick(four, 9, before)).toBe("two-1")
-    const later = [...before, past("two-1", 9), past("three-1", 10)]
-    expect(pick(four, 12, later)).toBe("one-3")
+    expect(pick(four, 9, before)).toBe("one-3")
+  })
+
+  it("go on once begun, though as many as may are open besides", () => {
+    // Another end, which comes by itself, and not after a beat
+    const end = { id: "one-end", story: "one", comes, begins: () => 6 }
+    const open = ["two-1", "three-1", "four-1"].map((beat) => past(beat, 5))
+    const [first] = four
+    expect(pick([...four.slice(4), first, end], 6, [past("one-1", 1), ...open]))
+      // Those of the others may come from day 7 on.
+      .toBe("one-end")
   })
 
   it("leave every third day without a beat at least", () => {

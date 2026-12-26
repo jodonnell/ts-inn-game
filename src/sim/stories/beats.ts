@@ -148,7 +148,8 @@ export const bookedOn = <Inn, Id extends string, Deed extends string>(
 
 /**
  * The beat that a day has, if any: of those that could come the one that has waited
- * longest, or the first listed of these. One that doesn't go with the events of that day
+ * longest, or the first listed of these. A story that has begun goes on before another
+ * begins, and however many are open. One that doesn't go with the events of that day
  * waits for another, and leaves this one to the others.
  */
 export const pickBeat = <Inn, Id extends string, Deed extends string>(
@@ -166,8 +167,14 @@ export const pickBeat = <Inn, Id extends string, Deed extends string>(
   )
   if (isBusy) return undefined
   const open = openOf(beats, past, inn)
+  const begun = new Set(
+    beats
+      .filter(({ id }) => past.some(({ beat }) => beat === id))
+      .map(({ story }) => story),
+  )
+  const hasBegun = ({ story }: Beat<Inn, Id, Deed>) => begun.has(story)
   const could = beats.flatMap((beat) => {
-    if (!open.has(beat.story) && open.size >= mostOpen) return []
+    if (!hasBegun(beat) && open.size >= mostOpen) return []
     if (beat.notWith?.some((id) => events.includes(id))) return []
     if (beat.only && !beat.only(inn)) return []
     const from = awaitedFrom(beat, past, inn)
@@ -175,7 +182,10 @@ export const pickBeat = <Inn, Id extends string, Deed extends string>(
     const isReady = !beat.needs || beat.needs(inn) || day >= from + waits
     return isReady ? [{ beat, from }] : []
   })
-  return could.toSorted((one, other) => one.from - other.from).at(0)?.beat
+  const goOn = could.filter(({ beat }) => hasBegun(beat))
+  return (goOn.length > 0 ? goOn : could)
+    .toSorted((one, other) => one.from - other.from)
+    .at(0)?.beat
 }
 
 /** As good as by chance, for the time of a beat to differ from day to day. */
