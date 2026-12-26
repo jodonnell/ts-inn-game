@@ -90,7 +90,7 @@ Basil Crumb is freed by holding E, and then follows whoever is nearest. He ducks
 behind. A first hit is a scare. After a second he runs back into the bakery and can't be freed again that night. He never
 dies. He comes in too if he is within 7 tiles of the door.
 
-At the inn he has a day of his own: he bakes in the kitchen, sits in the lobby, and goes to bed. The first loaves need no
+At the inn he has a day of his own: he bakes in the kitchen, and sits in the lobby at three times a day. The first loaves need no
 flour, and after that a sack is a day of bread. Guests ask for it. Coffee has them pay more. He thanks each player, and tells
 of the Grand Hotel, the reason to go further.
 
