@@ -303,13 +303,13 @@ describe("who gets the key from the wrong hook", () => {
       ...back,
       players: back.players.map((ann) => ({ ...ann, place: world.desk })),
     }
-    const answer = (from: GameState, choice: "sorryForThat" | "offerRoom") => {
+    const answer = (from: GameState, choice: "sorryForThat" | "weHaveRoom") => {
       const isThere = (state: GameState) =>
         toldTo(world, state, "ann")?.choices.includes(choice) === true
       const asked = until(world, from, isThere, { latest: 4 * DAY }).at(-1)!
       return tick(world, asked, { ann: { ...NO_INPUT, choice } })
     }
-    const offered = answer(answer(near, "sorryForThat"), "offerRoom")
+    const offered = answer(answer(near, "sorryForThat"), "weHaveRoom")
     const inHand: GameState = {
       ...offered,
       keys: { ...offered.keys, [FREE]: { kind: "player", id: "ann" } },
@@ -337,27 +337,37 @@ describe("who gets the key from the wrong hook", () => {
 })
 
 describe("who has been told the room on the tag", () => {
-  /** With the guest asking Ann for a room, who has taken the key meanwhile or not. */
-  const asking = (hasKey: boolean) => {
+  /**
+   * With the guest asking Ann for a room, who has taken the key meanwhile or not. The one
+   * that they had reserved is sold, as only they are told which other they can have.
+   */
+  const asking = (hasKey: boolean, choice: ChoiceId = "offerInstead") => {
     const { guests, ...state } = hungWrong()
     const [{ doing: _, abed: __, wasHere: ___, ...like }] = guests
     void [_, __, ___]
     const guest: Guest = {
       ...{ ...like, ...awakeSince(MONDAY), id: NEW, cameLater: true },
       ...{ plan: "wait", room: null, place: world.desk, cameOn: 3 },
+      ...(choice === "offerInstead" && { reserves: THEIRS }),
     }
     const start: GameState = {
       ...{ ...state, guests: [...guests, guest] },
       arrivals: { ...state.arrivals, came: 1 },
+      troubles: {
+        ...state.troubles,
+        ...(choice === "offerInstead" && {
+          reservation: { room: THEIRS, sold: true },
+        }),
+      },
       players: state.players.map((ann) => ({ ...ann, place: world.desk })),
     }
     const isAsked = (now: GameState) =>
-      toldTo(world, now, "ann")?.choices.includes("offerRoom") === true
+      toldTo(world, now, "ann")?.choices.includes(choice) === true
     const asked = until(world, start, isAsked, { latest: 4 * DAY }).at(-1)!
     return hasKey ? { ...asked, keys: { ...asked.keys, [FREE]: HELD } } : asked
   }
   const HELD = { kind: "player", id: "ann" } as const
-  const tell = (state: GameState, choice: ChoiceId = "offerRoom") =>
+  const tell = (state: GameState, choice: ChoiceId = "offerInstead") =>
     tick(world, state, { ann: { ...NO_INPUT, choice } })
   const give = (state: GameState) => {
     const held = { ...state, keys: { ...state.keys, [FREE]: HELD } }
@@ -388,8 +398,13 @@ describe("who has been told the room on the tag", () => {
     expect(newOne(give({ ...told, wrongHook }))).toMatchObject({
       sentTo: THEIRS,
     })
-    const other = tell(asking(false), "offerMaster")
-    expect(newOne(give(other))).toMatchObject({ sentTo: THEIRS })
+  })
+
+  it("is nobody who only hears that there is a room, as that names none", () => {
+    const told = tell(asking(false, "weHaveRoom"), "weHaveRoom")
+    expect(newOne(told).answer).toBe("given")
+    expect(told.wrongHook).toEqual({ key: FREE, hook: THEIRS })
+    expect(newOne(give(told))).toMatchObject({ sentTo: THEIRS })
   })
 })
 

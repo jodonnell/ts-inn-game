@@ -34,7 +34,7 @@ export const state: GameState = {
     {
       ...ann,
       talk: { guest: guest.id, line: "assigned", since: 84 },
-      said: { choice: "offerRoom5", since: 80 },
+      said: { choice: "weHaveRoom", since: 80 },
     },
     { ...bob, workIn: 2, away: true },
   ],

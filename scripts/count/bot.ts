@@ -572,29 +572,15 @@ export class Bot {
     }
     const pick = (...ids: string[]) =>
       ids.find((id) => choices.some((each) => each === id))
-    const isMasterReady = wrongIn(inn, state, "room-1") === null
-    const today = todayOf(state, this.config)
-    const isSoonFree = state.guests.some(
-      ({ checksOut, room, plan }) =>
-        checksOut === today &&
-        room !== null &&
-        plan !== "leave" &&
-        canBeGiven(inn, state, room, this.config),
-    )
     const choice =
-      (this.habits.knowsGuests && isMasterReady
-        ? pick("letThemChoose")
-        : undefined) ??
-      pick("offerRoom5", "offerRoom", "letThemChoose", "roomIsReady") ??
+      pick("weHaveRoom", "roomIsReady") ??
       pick("offerOther", "getItReady") ??
-      (choices[0] === "noRoomTonight" && isSoonFree
-        ? "rightWithYou"
-        : choices[0])
+      choices[0]
     return { ...NO_INPUT, choice }
   }
 
   /** The room to give a guest who waits for a key, if one is ready. */
-  private roomFor(state: GameState, guest: Guest): string | undefined {
+  private roomFor(state: GameState): string | undefined {
     const kept = keptRoomsOf(inn, state)
     const ready = roomsToGiveIn(inn, state, this.config).filter(
       (room) =>
@@ -602,11 +588,6 @@ export class Bot {
         !isTaken(state.guests, room) &&
         wrongIn(inn, state, room) === null,
     )
-    if (guest.asked) {
-      const isFree = !isTaken(state.guests, "room-1")
-      if (isFree && !kept.includes("room-1"))
-        return ready.find((room) => room === "room-1")
-    }
     // The dearest first
     return ready.toSorted(
       (one, other) =>
@@ -664,7 +645,7 @@ export class Bot {
       const { id, plan, answer } = guest
       if (!this.hasNoticed(state, `${id} ${plan}`)) continue
       const wants = plan === "wait" || plan === "complain"
-      const room = wants ? this.roomFor(state, guest) : undefined
+      const room = wants ? this.roomFor(state) : undefined
       // Who has been answered only waits for a room.
       if (answer === "given" || (answer === "told" && wants)) {
         if (room !== undefined) yield bring(room, id, guest)

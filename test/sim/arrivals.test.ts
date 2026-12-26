@@ -19,7 +19,6 @@ import { inRoom } from "../places"
 import { quietInn as world } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
-import { roomToOffer } from "@/src/sim/freeRooms"
 import { counterOf, isAtFrontDesk } from "@/src/sim/standing"
 import { allDone } from "./allDone"
 
@@ -479,9 +478,9 @@ describe("somebody new at the desk", () => {
   })
 })
 
-describe("the rooms to offer somebody new", () => {
-  /** What Ann can offer, with these rooms had by others, who are in them. */
-  const offers = (
+describe("what somebody new can be told", () => {
+  /** Ann's answers, with these rooms had by others, who are in them. */
+  const answers = (
     taken: readonly string[],
     /** Those whose bed isn't made. */
     unmade: readonly string[] = [],
@@ -504,44 +503,23 @@ describe("the rooms to offer somebody new", () => {
       start,
       (state) => (toldTo(world, state, "ann")?.choices.length ?? 0) > 0,
     ).at(-1)!
-    return {
-      choices: toldTo(world, asked, "ann")!.choices,
-      room: roomToOffer(world, asked),
-    }
+    return toldTo(world, asked, "ann")!.choices
   }
-  const master = "room-1"
+  const rooms = Object.keys(world.guestRooms)
+  const YES_OR_NO = ["weHaveRoom", "noRoomTonight"]
 
-  it("are Room 5 while it is free, and then another that is", () => {
-    expect(offers([master]).choices).toEqual(["offerRoom5", "noRoomTonight"])
-    const { choices, room } = offers([master, "room-5", "room-2"])
-    expect(choices).toEqual(["offerRoom", "noRoomTonight"])
-    expect(["room-3", "room-4"]).toContain(room)
+  it("is yes, and then no, whichever room is left", () => {
+    expect(answers([])).toEqual(YES_OR_NO)
+    for (const left of rooms)
+      expect(answers(rooms.filter((room) => room !== left))).toEqual(YES_OR_NO)
   })
 
-  it("are one that is ready, rather than Room 5 while that isn't", () => {
-    const { choices, room } = offers([master, "room-2"], ["room-3", "room-5"])
-    expect(choices).toEqual(["offerRoom", "noRoomTonight"])
-    expect(room).toBe("room-4")
-    const none = offers([master], ["room-2", "room-3", "room-4", "room-5"])
-    expect(none.choices).toEqual(["offerRoom5", "noRoomTonight"])
+  it("is yes too while no room is ready, as one can be made up", () => {
+    expect(answers([], rooms)).toEqual(YES_OR_NO)
   })
 
-  it("are the master bedroom too, unless somebody has it", () => {
-    expect(offers(["room-5"]).choices).toEqual([
-      ...["offerRoom", "offerMaster", "letThemChoose", "noRoomTonight"],
-    ])
-    const others = Object.keys(world.guestRooms).filter(
-      (room) => room !== master,
-    )
-    expect(offers(others).choices).toEqual([
-      ...["offerMaster", "letThemChoose", "noRoomTonight"],
-    ])
-  })
-
-  it("are none in a full inn", () => {
-    expect(offers(Object.keys(world.guestRooms)).choices).toEqual([
-      "noRoomTonight",
-    ])
+  it("is only no in a full inn", () => {
+    expect(answers(rooms)).toEqual(["noRoomTonight"])
   })
 })
 
@@ -896,7 +874,7 @@ describe("the last room, offered to two", () => {
     },
   )
 
-  it("can be offered until the other player gives it away", () => {
+  it("can be told yes until the other player gives it away", () => {
     const { answer: __, ...asks } = second
     void __
     const both = promised(["bob", "ann"])
@@ -911,17 +889,17 @@ describe("the last room, offered to two", () => {
           { id: "bob", place: facing(first) },
         ],
       },
-      (state) => !!toldTo(world, state, "ann")?.choices.includes("offerRoom"),
+      (state) => !!toldTo(world, state, "ann")?.choices.includes("weHaveRoom"),
     ).at(-1)!
-    const offers = { ann: { ...NO_INPUT, choice: "offerRoom" } } as const
-    const offered = tick(world, asked, offers)
+    const yes = { ann: { ...NO_INPUT, choice: "weHaveRoom" } } as const
+    const offered = tick(world, asked, yes)
     expect(offered.players[0].talk?.line).toBe("willWait")
     expect(other(offered)?.answer).toBe("given")
 
     const tap = { ...NO_INPUT, interactPressed: true, interactHeld: true }
     const given = tick(world, tick(world, asked, { bob: tap }), {})
     expect(given.keys[LAST]).toEqual(heldBy(first.id))
-    const late = tick(world, given, offers)
+    const late = tick(world, given, yes)
     expect(late.players[0]).toEqual(given.players[0])
     expect(other(late)?.answer).toBeUndefined()
   })

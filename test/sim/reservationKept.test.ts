@@ -3,7 +3,6 @@ import { stateOf } from "@/src/sim/check"
 import { billOf } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { pieceOf } from "@/src/sim/luggage"
-import { MASTER_BEDROOM, ROOM_5 } from "@/src/sim/dialogue"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isKept } from "@/src/sim/reserved"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -91,8 +90,8 @@ describe("somebody who offers more for a reserved room", () => {
     const price = CONFIG.roomPrices[RESERVED]
     expect(billOf(bidderIn(has)!)).toBe(2 * price)
     // Any other is worth no more to them.
-    const other: Guest = { ...bidderIn(has)!, room: ROOM_5 }
-    expect(billOf(other)).toBe(CONFIG.roomPrices[ROOM_5])
+    const other: Guest = { ...bidderIn(has)!, room: OTHERS[0] }
+    expect(billOf(other)).toBe(CONFIG.roomPrices[OTHERS[0]])
   })
 
   it("leaves the room reserved again if they go before they have it", () => {
@@ -181,7 +180,7 @@ describe("whoever has reserved a room", () => {
     expect(choicesIn(asked(start))).toEqual(["offerInstead", "admitSold"])
     const after = answered(start, "offerInstead")
     expect(holderIn(after)).toMatchObject({ plan: "wait", answer: "given" })
-    const has = holderIn(given(after, ROOM_5, holderIn))!
+    const has = holderIn(given(after, OTHERS[0], holderIn))!
     expect(reasonsOf(has, CONFIG)).toEqual(["notReserved"])
     expect(starsOf(has, CONFIG)).toBe(
       CONFIG.stars.ready + CONFIG.stars.notReserved,
@@ -224,15 +223,8 @@ describe("a reservation that nobody sees to", () => {
 })
 
 describe("others at the desk while a room is reserved", () => {
-  it.each([
-    [ROOM_5, "offerRoom5"],
-    [MASTER_BEDROOM, "offerMaster"],
-  ] as const)("are not offered it: %s", (room, offer) => {
-    const start = reservedDay()
-    const at = asked({
-      ...start,
-      troubles: { ...start.troubles, reservation: { room: RESERVED } },
-    })
+  it("are told that there is no room if it is the last", () => {
+    const at = asked(reservedDay({ taken: OTHERS }))
     /** As anybody else who has come in */
     const guests = at.guests.map(({ bids: _, ...guest }) => {
       void _
@@ -240,11 +232,15 @@ describe("others at the desk while a room is reserved", () => {
     })
     const [ann] = at.players
     const talk = { ...ann.talk!, line: "needsRoomAgain" } as const
-    const asking = { ...at, guests, players: [{ ...ann, talk }] }
-    const { troubles } = asking
-    const without = { ...troubles, reservation: { room } }
-    const settled = { ...asking, step: asking.step + 200 }
-    expect(choicesIn(settled)).toContain(offer)
-    expect(choicesIn({ ...settled, troubles: without })).not.toContain(offer)
+    const settled = {
+      ...{ ...at, guests, players: [{ ...ann, talk }] },
+      step: at.step + 200,
+    }
+    expect(choicesIn(settled)).toEqual(["noRoomTonight"])
+    const { reservation: _, ...troubles } = settled.troubles
+    void _
+    expect(choicesIn({ ...settled, troubles })).toEqual([
+      ...["weHaveRoom", "noRoomTonight"],
+    ])
   })
 })
