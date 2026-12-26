@@ -52,7 +52,10 @@ export const YARD = {
     /** For how long what is left of it is told of. */
     lingers: 3,
   },
-  /** How far a shot pushes who is hit in the first step, and how much is left of it in the next, in percent. */
+  /**
+   * How far a shot pushes who is hit in the first step, and how much is left of it in the
+   * next, in percent. How much of it each kind of guest gives way to is with them.
+   */
   push: { first: 520, left: 45, least: 60 },
   spit: {
     /** In a step. 5.6 tiles a second */
@@ -69,7 +72,7 @@ export const YARD = {
     /** They climb in for so long, and hurt nobody. */
     comes: 16,
     runner: {
-      ...{ radius: 1050, left: 3, speed: 250 },
+      ...{ radius: 1050, left: 3, speed: 250, gives: 100 },
       /** From how near they run, and what comes before it. */
       runsFrom: 6 * TILE,
       warns: 13,
@@ -80,13 +83,13 @@ export const YARD = {
       waits: 24,
     },
     spitter: {
-      ...{ radius: 1050, left: 2, speed: 300 },
+      ...{ radius: 1050, left: 2, speed: 300, gives: 100 },
       /** They go away from who is nearer, and closer to who is further off. */
       ...{ near: 5 * TILE, far: 7.5 * TILE },
       ...{ warns: 15, fixed: 5, rests: 8, waits: 44 },
     },
     last: {
-      ...{ radius: 1900, left: 60, speed: 290 },
+      ...{ radius: 1900, left: 60, speed: 290, gives: 12 },
       ...{ warns: 18, fixed: 5, rests: 24, waits: 16 },
       run: { speed: 1180, steps: 22 },
       /** How many spits a fan has, and how far it opens. A ring goes all round. */
