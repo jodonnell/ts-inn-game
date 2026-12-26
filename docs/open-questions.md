@@ -2732,3 +2732,19 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Guests phone about their luggage up to 45 minutes before they would have called out for it, and still call out if
   nobody answers, or the line is taken. Edgar doesn't answer that call. Default: so.
 - The lamps for the key rack cost $20. A room that is reserved or closed isn't lit. Default: so.
+
+## Two players, midnight and unpacked luggage
+
+- While two players are there, guests call about a third more often and wait a quarter less, from Saturday on,
+  as the first day goes by a script. A friend who joins or drops out changes how fast patience goes from then on, never
+  what is left of it. Default: so.
+- Who is up at midnight falls asleep on the floor. In the hallway or the lobby half of the guests take a star off for it,
+  in a guest's room or bathroom whoever has it does, once a night. It costs nothing in the manager's room, nor in the
+  closet, the kitchen or the street. Default: so.
+- They keep what is in their hands, and only let go of the luggage cart. Default: so.
+- Somebody whose link is lost falls asleep once they are back, not while they are gone. Default: so.
+- A sleepwalker or a broken bed can still be seen to after midnight, with an hour to get back to bed. But nobody is up
+  any more to hush guests who come home singing between 1 and 3 AM, or the two who sing. Should those come home earlier?
+  Default: left as it is.
+- Guests put their luggage away one piece after another, but never while a player sees into the room, so nothing jumps
+  before their eyes. It is shut again on their last day, or once they ask for it to be brought down. Default: so.
