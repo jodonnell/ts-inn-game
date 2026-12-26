@@ -91,6 +91,8 @@ export type Plan = Readonly<{
   buys: readonly string[]
   /** They buy nothing else while they save up for the next thing. */
   saves?: true
+  /** Or only while it is one of these that comes next. */
+  savesFor?: readonly string[]
 }>
 
 export type Evening = Readonly<{
@@ -348,9 +350,28 @@ const eveningOf = (
   }
 }
 
-/** What the mortgage of a day is above a cap. There is no such rule in the game. */
-const letOffOn = (day: number, cap: number, config: Config) =>
-  Math.max(0, mortgageOn(day, config) - cap)
+/**
+ * What the bank wants otherwise than by the rules of the game, which has none of this: never
+ * more than so much a day, and so much more a day for each wing and the kitchen, in place of
+ * what those cost at once, or for each room that can be let.
+ */
+export type Bank = Readonly<{ cap?: number; credit?: number; perRoom?: number }>
+
+/** How much less of the mortgage of a day that is, or more if it is below 0. */
+const letOffOn = (
+  state: GameState,
+  day: number,
+  { cap = Infinity, credit = 0, perRoom = 0 }: Bank,
+  config: Config,
+) => {
+  const wings = Object.values(state.wings ?? {}).map(({ opensOn }) => opensOn)
+  const steps = [...wings, ...(state.kitchen ? [state.kitchen.opensOn] : [])]
+  const open = steps.filter((opensOn) => opensOn <= day)
+  const rooms = roomsToGiveIn(worldOf(innWorld, state), state, config).length
+  const asked = mortgageOn(day, config)
+  const wanted = Math.min(asked, cap) + credit * open.length + perRoom * rooms
+  return asked - wanted
+}
 
 /** From the shop on the first evening to that of the last day, by a plan of what to buy. */
 export const playOn = (
@@ -360,8 +381,8 @@ export const playOn = (
     plan,
     seed,
     lastDay,
-    cap = Infinity,
-  }: Readonly<{ plan: Plan; seed: number; lastDay: number; cap?: number }>,
+    bank = {},
+  }: Readonly<{ plan: Plan; seed: number; lastDay: number; bank?: Bank }>,
   config: Config = CONFIG,
   watch: Watch = () => {},
 ): readonly Evening[] => {
@@ -386,6 +407,7 @@ export const playOn = (
           bought.push(found)
           return found
         }
+        if (plan.savesFor?.includes(want)) return null
         if (plan.saves && !["fullDays", "coffeeBreaks"].includes(want))
           return null
       }
@@ -398,7 +420,7 @@ export const playOn = (
     evenings.push({ ...evening, newBill })
     for (const { failed } of today.bots) watch(failed)
     if (day === lastDay) return evenings
-    const letOff = letOffOn(day + 1, cap, config)
+    const letOff = letOffOn(state, day + 1, bank, config)
     const morning = {
       ...{ ...state, takenBefore: state.takenBefore + letOff },
       spent: { ...state.spent, mortgage: state.spent.mortgage + letOff },
