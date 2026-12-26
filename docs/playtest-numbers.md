@@ -1,10 +1,10 @@
 # Is the inn still manageable? By numbers
 
-**Second version, 26 December: the first table of the recommended numbers.** It is from 4 games for each kind of player.
+**Third version, 26 December: the recommended numbers, with people from the town in the bar.** It is from 4 games for each kind of player.
 More rounds are being played. They replace this.
 
-Players made by a script play from Saturday, the second day, for four weeks. The game is `main` of e55aa113, with the bar,
-the menu, the chef and the fairer days. Nothing in the game was changed. The numbers below were tried in a copy.
+Players made by a script play from Saturday, the second day, for four weeks. The game is `main` of e55aa113 with
+`more-work` of 7e13df7a: the bar and those from the town, the menu, the chef and the fairer days. Nothing in the game was changed. The numbers below were tried in a copy.
 
 ## The numbers that I recommend
 
@@ -26,23 +26,24 @@ Money taken in a day / the new bill of that day with all wages, and what is owed
 | Days | Two careful | owed | One careful | owed | Two usual | owed | One usual | owed |
 | ---- | ----------- | ---- | ----------- | ---- | --------- | ---- | --------- | ---- |
 | 1, 2 | $254 / $133 | $0 | $242 / $105 | $0 | $233 / $131 | $0 | $243 / $105 | $0 |
-| 3, 4 | $231 / $151 | $21 | $163 / $113 | $6 | $204 / $151 | $6 | $148 / $113 | $6 |
-| 5, 6 | $148 / $180 | $178 | $91 / $146 | $36 | $161 / $189 | $145 | $107 / $150 | $80 |
-| 7, 8 | $336 / $231 | $160 | $276 / $180 | $25 | $333 / $231 | $231 | $246 / $180 | $178 |
-| 9, 10 | $511 / $256 | $73 | $348 / $193 | $39 | $378 / $255 | $99 | $311 / $198 | $152 |
-| 11, 12 | $408 / $285 | $61 | $215 / $236 | $42 | $350 / $285 | $123 | $323 / $241 | $119 |
-| 13, 14 | $571 / $365 | $138 | $305 / $254 | $25 | $367 / $320 | $235 | $408 / $270 | $31 |
-| 15, 16 | $573 / $385 | $197 | $453 / $278 | $25 | $476 / $345 | $295 | $503 / $288 | $38 |
-| 17, 18 | $523 / $405 | $183 | $350 / $322 | $138 | $374 / $376 | $354 | $356 / $317 | $66 |
-| 19, 20 | $620 / $425 | $104 | $370 / $335 | $178 | $656 / $415 | $208 | $275 / $325 | $86 |
-| 21, 22 | $532 / $445 | $142 | $517 / $354 | $38 | $415 / $435 | $293 | $246 / $338 | $174 |
-| 23, 24 | $611 / $465 | $70 | $372 / $361 | $117 | $776 / $455 | $213 | $498 / $351 | $97 |
-| 25, 26 | $595 / $485 | $38 | $459 / $375 | $66 | $544 / $475 | $38 | $434 / $370 | $107 |
-| 27, 28 | $683 / $505 | $38 | $419 / $388 | $38 | $460 / $495 | $117 | $377 / $388 | $247 |
+| 3, 4 | $231 / $151 | $21 | $163 / $113 | $0 | $204 / $151 | $0 | $148 / $113 | $0 |
+| 5, 6 | $148 / $180 | $178 | $91 / $146 | $24 | $161 / $196 | $145 | $107 / $150 | $67 |
+| 7, 8 | $336 / $231 | $147 | $276 / $193 | $0 | $333 / $231 | $219 | $246 / $187 | $159 |
+| 9, 10 | $511 / $263 | $42 | $348 / $199 | $14 | $378 / $274 | $74 | $320 / $198 | $149 |
+| 11, 12 | $408 / $304 | $30 | $215 / $248 | $23 | $350 / $298 | $117 | $288 / $247 | $139 |
+| 13, 14 | $571 / $378 | $107 | $305 / $260 | $0 | $367 / $326 | $229 | $355 / $270 | $148 |
+| 15, 16 | $576 / $391 | $160 | $453 / $278 | $0 | $476 / $345 | $283 | $556 / $294 | $43 |
+| 17, 18 | $583 / $405 | $145 | $350 / $329 | $119 | $374 / $383 | $341 | $415 / $317 | $0 |
+| 19, 20 | $545 / $431 | $79 | $370 / $335 | $160 | $656 / $415 | $183 | $272 / $325 | $0 |
+| 21, 22 | $481 / $445 | $122 | $517 / $360 | $0 | $415 / $441 | $275 | $229 / $360 | $182 |
+| 23, 24 | $864 / $465 | $39 | $372 / $374 | $92 | $776 / $455 | $188 | $506 / $361 | $239 |
+| 25, 26 | $701 / $485 | $0 | $467 / $375 | $29 | $564 / $481 | $0 | $434 / $375 | $219 |
+| 27, 28 | $745 / $505 | $0 | $400 / $388 | $0 | $436 / $501 | $92 | $386 / $388 | $287 |
 
 The first wing comes on day 3 or 4, which is sooner than the fifth to seventh day that was asked for.
 
 ## A mistake in the game
 
 What the bank's valuer adds to the bill can never be paid. It stays owed for good, and the bank writes each evening. The
-step that pays the bill (`settle.ts`) doesn't hand `valued` on to `payEvening`. Up to $50 of what is owed above is that.
+step that pays the bill (`settle.ts`) doesn't hand `valued` on to `payEvening`. The
+count pays it for the players, so it isn't in the table.

@@ -90,6 +90,12 @@ const GROW = [
   ...["wing", "mortimer", "repair", "repair", ...REST],
   ...["kitchen", "auguste", "menu", "menu", "menu", "bar"],
 ]
+/** The same with the bar before the kitchen. */
+const BAR_FIRST = GROW.filter((each) => each !== "bar").toSpliced(
+  GROW.indexOf("kitchen"),
+  0,
+  "bar",
+)
 const BIG = ["wing", "kitchen", "bar"]
 const PLANS: Readonly<Record<string, Plan>> = {
   nothing: { buys: [] },
@@ -133,6 +139,7 @@ const PLANS: Readonly<Record<string, Plan>> = {
   c4: { buys: [...SMALL, ...FIXED, "wing", "kitchen", "ramona", "auguste"] },
   // Whoever grows: each step is saved for, with who helps with it as soon as it is there
   grow: { buys: GROW, savesFor: BIG },
+  barFirst: { buys: BAR_FIRST, savesFor: BIG },
   // And who owes nothing as they do
   prudent: { buys: GROW, savesFor: BIG, paysFirst: true },
   cook: {
