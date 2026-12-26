@@ -396,7 +396,7 @@ const BLOW = {
 /** How far a hammer is raised, from 0 to 1: up slowly, down at once, and a short rest. */
 const raisedAt = ({ seconds, isCalm }: Moment) => {
   const at = isCalm ? 0 : (seconds * HAMMER.perSecond) % 1
-  return at < 0.62
+  return at < 0.54
     ? smooth(at / 0.55)
     : Math.max(0, 1 - ((at - 0.62) / 0.16) ** 2)
 }
@@ -453,13 +453,13 @@ const SMASH = {
 
 /**
  * How far a sledgehammer is raised, from 0 to 1. It lands as the time of a blow begins, and
- * lies there for a moment. Then it goes up, waits, and comes down ever faster.
+ * lies there for a moment. Then it goes up, and comes down ever faster.
  */
 const heavedAt = ({ seconds, isCalm }: Moment) => {
   const at = isCalm ? 0 : (seconds / SMASHES_IN) % 1
-  return at < 0.76
-    ? smooth((at - 0.1) / 0.5)
-    : Math.max(0, 1 - ((at - 0.76) / 0.24) ** 2)
+  return at < 0.54
+    ? smooth((at - 0.08) / 0.46)
+    : Math.max(0, 1 - ((at - 0.54) / 0.46) ** 1.4)
 }
 
 export const sledgeAt = (moment: Moment) => {
