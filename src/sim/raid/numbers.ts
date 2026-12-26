@@ -23,7 +23,7 @@ export const RAID = {
   },
   /** How far something is heard with nothing in between. */
   noises: {
-    ...{ walk: 1.8 * TILE, run: 7 * TILE, roll: 4 * TILE },
+    ...{ walk: 1.8 * TILE, run: 8.5 * TILE, roll: 4 * TILE },
     ...{ shot: 18 * TILE, shotgun: 27 * TILE, nailer: 3.5 * TILE },
     mop: 2 * TILE,
     /** Somebody calls for the manager. */
@@ -66,7 +66,7 @@ export const RAID = {
     mutters: 22,
   },
   /** How fast one walks and runs, in percent of how fast one is in the yard. */
-  paces: { walks: 78, runs: 122 },
+  paces: { walks: 78, runs: 115 },
   foes: {
     /** A hit takes so many times as much from who knows of nobody. */
     surprise: 3,
@@ -94,7 +94,14 @@ export const RAID = {
     /** How far they turn in a step. */
     turns: 230,
     /** How fast they wander, go home, and go to look, in a step. */
-    ...{ wanders: 110, goesHome: 230, looks: 230, seeks: 330 },
+    ...{ wanders: 110, goesHome: 230, looks: 230, seeks: 560 },
+    /**
+     * How fast they are after somebody who isn't near enough yet for what they do: faster than
+     * one walks, and slower than one runs.
+     */
+    hurries: 640,
+    /** They go for where somebody who runs is about to be, so many steps ahead at most. */
+    foresees: 18,
     /** How long they doze, at least, and how much longer at most. */
     ...{ dozes: 70, longer: 160 },
     /** They never look for somebody for longer than this. */

@@ -83,4 +83,36 @@ describe("a step of going out", () => {
     expect(shots(yardWith(5))).toBeLessThan(shots(awake))
     expect(shots(yardWith(5, spitter))).toBeLessThanOrEqual(2)
   })
+
+  it("has those who are after one catch up with who walks, but not with who runs", () => {
+    const farAfter = (input: PlayerInput) => {
+      const { ann } = quietYard().fighters
+      const yard = yardWith(10)
+      const { foe } = yard.foes
+      const mind = { ...foe.mind!, mood: "chases", saw: 0, at: ann } as const
+      const all = played(
+        { ...yard, foes: { foe: { ...foe, mind } } },
+        40,
+        input,
+      )
+      const far = ({ foes, fighters }: Yard) =>
+        farBetween(foes.foe, fighters.ann)
+      return far(all.at(-1)!) - far(all[0])
+    }
+    const away = doing({ way: TURN / 2, aim: 0 })
+    expect(farAfter(away)).toBeLessThan(0)
+    expect(farAfter({ ...away, runs: true })).toBeGreaterThan(0)
+  })
+
+  it("has whoever goes for one who runs aim for where they are going", () => {
+    const yard = yardWith(5)
+    const { ann } = yard.fighters
+    // She runs past them.
+    const foe = { ...yard.foes.foe, x: ann.x + 3 * TILE, y: ann.y - 4 * TILE }
+    const mind = { ...foe.mind!, mood: "chases", saw: 0, at: ann } as const
+    const chased = { ...yard, foes: { foe: { ...foe, mind, way: TURN / 2 } } }
+    const on = played(chased, 45, running)
+    expect(on.some(({ foes }) => foes.foe.does === "runs")).toBe(true)
+    expect(on.at(-1)!.fighters.ann.hearts).toBeLessThan(ann.hearts)
+  })
 })

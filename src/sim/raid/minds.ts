@@ -276,6 +276,28 @@ const heavily = (before: Foe, foe: Foe, { numbers }: Around): Foe => {
   return { ...foe, way: wayOf(before.way + Math.sign(by) * turns) }
 }
 
+/** Somebody who runs, as they are by the time that what is meant for them gets there. */
+const aheadOf = (foe: Known, goal: Fighter, { numbers }: Around): Fighter => {
+  if (!goal.runs || foe.does !== "warns") return goal
+  const kind = numbers.foes[foe.kind]
+  const flies = "run" in kind && kind.run.speed > 0 ? kind.run.speed : null
+  const takes =
+    kind.fixed + farBetween(foe, goal) / (flies ?? numbers.spit.speed)
+  const { speed } = numbers.fighter
+  const runs = (speed * RAID.paces.runs) / 100
+  const by = along(goal.way, runs * Math.min(FEEL.foresees, takes))
+  return { ...goal, x: goal.x + by.x, y: goal.y + by.y }
+}
+
+/** Whether they are too far from somebody for all that they do. With luggage nobody hurries. */
+const isFarFrom = (foe: Known, goal: Point, { now, numbers }: Around) => {
+  if (foe.does !== "walks" || foe.kind === "hider" || now < foe.ready)
+    return false
+  const kind = numbers.foes[foe.kind]
+  const near = "far" in kind ? kind.far : "runsFrom" in kind ? kind.runsFrom : 0
+  return farBetween(foe, goal) > near
+}
+
 const stepOne = (
   before: Known,
   id: string,
@@ -296,7 +318,10 @@ const stepOne = (
           ({ x, y }) => x === mind.at!.x && y === mind.at!.y,
         )!
       : null
-    if (goal || foe.does !== "walks") return act(foe, id, goal, around)
+    if (goal && isFarFrom(foe, goal, around))
+      return { foe: walksRound(foe, goal, FEEL.hurries, around) }
+    if (goal || foe.does !== "walks")
+      return act(foe, id, goal && aheadOf(foe, goal, around), around)
     return { foe: walksRound(foe, mind.at!, FEEL.seeks, around) }
   }
   // Whatever they were about to do they do first.
