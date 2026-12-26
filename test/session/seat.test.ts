@@ -10,6 +10,7 @@ import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
 import { createEars } from "@/src/session/sounds"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { stepsFelt } from "@/src/sim/patience"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
@@ -736,7 +737,11 @@ describe("each link", () => {
       rubbish.forEach(host.receive)
       one.each.pass(STEP_MS)
     }
-    const guests = first.guests.map((each) => ({ ...each, unanswered: 8 }))
+    // The fire burns well, so not every step feels like one to them.
+    const unanswered = Array.from({ length: 8 }, (_, step) =>
+      stepsFelt({ ...first, step }, CONFIG),
+    ).reduce((sum, felt) => sum + felt)
+    const guests = first.guests.map((each) => ({ ...each, unanswered }))
     expect(one.each.state()).toEqual({ ...first, step: 8, guests })
     expect(two.each.state()).toEqual(first)
     // Once for each link, so that a mistake in the check itself is no riddle.

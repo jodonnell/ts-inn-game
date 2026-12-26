@@ -8,13 +8,16 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { BY_GUEST, IN_ROOM_1, anyGuestOf, at, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
+import { withLowFire } from "./states"
 
 const opening = anyGuestOf(gameWith({}))
 const patience = patienceOf(opening, CONFIG)
 
-/** Ann is far from the guest, unless she is put somewhere else. */
+/** Ann is far from the guest, unless she is put somewhere else, and the fire is low. */
 const gameOf = (change: Partial<Guest> = {}, place = IN_ROOM_1): GameState =>
-  gameWith({ ann: { place } }, { guests: [{ ...opening, ...change }] })
+  withLowFire(
+    gameWith({ ann: { place } }, { guests: [{ ...opening, ...change }] }),
+  )
 const step = (state: GameState, inputs: Inputs = {}, world = innWorld) =>
   frozenTick(world, state, inputs)
 const after = (steps: number, start: GameState, world = innWorld) => {
@@ -239,6 +242,37 @@ describe("with a sofa in the lobby", () => {
     const [guest] = after(longer(steps), seated(start)).guests
     expect(Math.abs(guest.waited! - steps)).toBeLessThanOrEqual(1)
     expect(Math.abs(guest.kept! - steps)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe("with a good fire in the lobby", () => {
+  const { percentLonger } = CONFIG.fire
+  const goodFire = (state: GameState): GameState => ({
+    ...state,
+    fire: { fed: minutesAt(state.step, CONFIG), work: 0 },
+  })
+  const blocked = (state: GameState): GameState => ({
+    ...goodFire(state),
+    smoke: { since: state.step, thick: 0, work: 0 },
+  })
+  const steps = 300
+  const worn = (state: GameState) => after(steps, state).guests[0].unanswered
+
+  it("a guest at the desk loses patience that much more slowly", () => {
+    expect(percentLonger).toBeGreaterThan(0)
+    expect(worn(gameOf())).toBe(steps)
+    const felt = (steps * 100) / (100 + percentLonger)
+    expect(Math.abs(worn(goodFire(gameOf())) - felt)).toBeLessThanOrEqual(1)
+  })
+
+  it("they don't while its chimney is blocked and it only smokes", () => {
+    expect(worn(blocked(gameOf()))).toBe(steps)
+  })
+
+  it("a sofa helps besides", () => {
+    const seated = { ...gameOf(), innOwns: ["lobbySofa"] } as const
+    expect(worn(goodFire(seated))).toBeLessThan(worn(goodFire(gameOf())))
+    expect(worn(goodFire(seated))).toBeLessThan(worn(seated))
   })
 })
 

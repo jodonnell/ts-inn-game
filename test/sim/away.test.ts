@@ -10,11 +10,14 @@ import { roomAt } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { DAY, fridayNight, HOUR, minutesOf } from "./saturday"
+import { withLowFire } from "./states"
 
 const BRIEFLY: PlayerInput = { ...NO_INPUT, away: "briefly" }
 const GUEST = "soaked-guest"
 
-const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const game = withLowFire(
+  createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
+)
 /** A game in which Bob is like this. */
 const withBob = (bob: Partial<Player>, change: Partial<GameState> = {}) => ({
   ...{ ...game, ...change },

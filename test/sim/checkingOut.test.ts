@@ -484,6 +484,19 @@ describe("a guest whom nobody serves as they check out", () => {
     expect(Math.abs(later.step - far.step - longer)).toBeLessThanOrEqual(2)
   })
 
+  it("does so later by a good fire", () => {
+    const untilLeft = (fed: number) => {
+      const start = { ...far, fire: { fed, work: 0 } }
+      const isOff = (state: GameState) =>
+        guestOf(state, LEAVER)?.plan === "leave"
+      return until(world, start, isOff).at(-1)!.step - far.step
+    }
+    const now = minutesOf(far)
+    const longer = (100 + CONFIG.fire.percentLonger) / 100
+    const usual = untilLeft(now - CONFIG.fire.lasts)
+    expect(Math.abs(untilLeft(now) - usual * longer)).toBeLessThanOrEqual(2)
+  })
+
   it("goes too if a player walks off as their patience is about to end", () => {
     const late = at(atDesk, LATEST + 1)
     const most = patienceOf(LEAVER, CONFIG)

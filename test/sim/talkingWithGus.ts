@@ -17,6 +17,7 @@ import {
 import { askedAt, saidOut as saidOutAt, type Said } from "./heard"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
+import { withLowFire } from "./states"
 import { atEase, wornOut } from "./tired"
 import { EMPTY_ROOM } from "./emptyRoom"
 
@@ -125,12 +126,16 @@ export type Change = Partial<GameState>
 /** The step a new game starts on. */
 export const START = createGame(world, { seed: 1, players: [] }).step
 
-export const gameOf = (places: Record<string, Place>, change: Change = {}) => ({
-  ...createGame(world, { seed: 1, players: [] }),
-  players: Object.entries(places).map(([id, place]): Player => ({ id, place })),
-  guests: [gus],
-  ...change,
-})
+export const gameOf = (places: Record<string, Place>, change: Change = {}) =>
+  withLowFire({
+    ...createGame(world, { seed: 1, players: [] }),
+    players: Object.entries(places).map(([id, place]): Player => ({
+      id,
+      place,
+    })),
+    guests: [gus],
+    ...change,
+  })
 
 export const open = { kind: "door", door: "den/hall", opens: true }
 

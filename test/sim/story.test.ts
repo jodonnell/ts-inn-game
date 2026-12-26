@@ -33,6 +33,7 @@ import { isInBed } from "@/src/sim/beds"
 import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
 import { withoutSally } from "./withoutSally"
+import { withLowFire } from "./states"
 import { NO_TROUBLE, NOBODY_COMES, PILE_UP_OVER } from "./saturday"
 import { wellKept } from "../dusted"
 
@@ -85,7 +86,8 @@ const storyWithMudInHall = (ids: readonly string[]) => {
 /** A story whose guest isn't the first, and may be offered any room, or none. */
 const storyOfAnother = (ids: readonly string[]) => {
   const story = new Story(ids)
-  story.state = { ...story.state, guests: [anyGuestOf(story.state)] }
+  const guests = [anyGuestOf(story.state)]
+  story.state = withLowFire({ ...story.state, guests })
   story.history[0] = story.state
   return story
 }

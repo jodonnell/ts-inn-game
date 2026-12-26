@@ -4,13 +4,14 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frozenTick } from "./frozen"
+import { withLowFire } from "./states"
 
 const { hallwayEntrance, guestDestination } = innWorld.guestRooms["room-1"]
 
-const alone = createGame(innWorld, { seed: 7, players: ["ann"] })
+const alone = withLowFire(createGame(innWorld, { seed: 7, players: ["ann"] }))
 
 const inDifferentRooms: GameState = {
-  ...createGame(innWorld, { seed: 8, players: ["ann", "bob"] }),
+  ...withLowFire(createGame(innWorld, { seed: 8, players: ["ann", "bob"] })),
   players: [
     { id: "ann", place: hallwayEntrance },
     { id: "bob", place: guestDestination },

@@ -20,6 +20,7 @@ import { tick } from "@/src/sim/tick"
 import { inRoom } from "../places"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { at, DAY, HOUR } from "./saturday"
+import { withLowFire } from "./states"
 import { fitting } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { middleOf, type Place } from "@/src/sim/world"
@@ -370,7 +371,8 @@ describe("stateOf", () => {
 
   it("takes one who has had enough, and leaves without their room", () => {
     const place = innWorld.desk
-    const left = tick(innWorld, keptFor(longest - 1, { place }), {})
+    const last = withLowFire(keptFor(longest - 1, { place }))
+    const left = tick(innWorld, last, {})
     expect(left.guests[0]).toMatchObject({ plan: "leave", room: null })
     expect(read(copy(left))).toEqual(left)
   })
