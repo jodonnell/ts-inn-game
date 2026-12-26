@@ -32,6 +32,7 @@ import {
   type ThingTap,
 } from "./stories/things"
 import { boardTapOf, type BoardTap } from "./stories/board"
+import { cardTapOf, type CardTap } from "./stories/card"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
@@ -135,6 +136,7 @@ export type NeedsHandsTap = Readonly<{
 /** What a tap would act on. */
 export type TapTarget =
   | BoardTap
+  | CardTap
   | KeyTap
   | TalkTap
   | LitterTap
@@ -388,7 +390,8 @@ const tapTarget = (
     const eggs = nearestInReach(place, forEggs, config)?.tap
     const [kept] = placesForThing(world, state, player, room)
     const read = boardTapOf(world, state, place, config)
-    const first = guest?.tap ?? hush ?? tell ?? eggs ?? kept?.tap
+    const card = cardTapOf(world, state, place, config)
+    const first = guest?.tap ?? hush ?? tell ?? eggs ?? kept?.tap ?? card
     return first ?? read ?? thrown
   }
   // Both hands are needed for them, as they bite.

@@ -51,10 +51,28 @@ export type StaffLineId =
   | "lyleAsksOfWeb"
   | "lyleLeavesWeb"
   | "lyleSweepsWeb"
+  | "cardOfLyle"
+  | "cardIsPaid"
+  | "cardIsUnpaid"
+  | "sallyAsksOfLyle"
+  | "sallyAsksWhich"
+  | "sallyIsntAsking"
+  | "lyleIsBack"
+  | "lyleOfHer"
+  | "lyleOfBoards"
 
 /** What a player can answer to them, which no other line has. */
 export type StaffChoiceId =
-  "joanCanStay" | "itIsACobweb" | "leaveThatOne" | "sweepIt"
+  | "payForDay"
+  | "noWorkNoPay"
+  | "grandmotherDied"
+  | "notComing"
+  | "soSorry"
+  | "boardsAreWaiting"
+  | "joanCanStay"
+  | "itIsACobweb"
+  | "leaveThatOne"
+  | "sweepIt"
 
 /** Those that nobody has to be asked for: the rest are answers. */
 export const STAFF_OPENINGS: readonly StaffLineId[] = [
@@ -98,6 +116,9 @@ export const STAFF_OPENINGS: readonly StaffLineId[] = [
   "lyleCalls",
   "sallyAsksForJoan",
   "lyleAsksOfWeb",
+  "cardOfLyle",
+  "sallyAsksOfLyle",
+  "lyleIsBack",
 ]
 
 export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
@@ -159,4 +180,34 @@ export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
   },
   lyleLeavesWeb: { ...plain(33), isStopped: true },
   lyleSweepsWeb: { ...plain(27), isStopped: true },
+  cardOfLyle: {
+    sentences: [28, 19],
+    choices: [
+      { id: "payForDay", next: "cardIsPaid" },
+      { id: "noWorkNoPay", next: "cardIsUnpaid" },
+    ],
+    isStopped: true,
+  },
+  cardIsPaid: { ...plain(29), isStopped: true },
+  cardIsUnpaid: { ...plain(32), isStopped: true },
+  sallyAsksOfLyle: {
+    sentences: [17, 26],
+    choices: [
+      { id: "grandmotherDied", next: "sallyAsksWhich" },
+      { id: "notComing", next: "sallyIsntAsking" },
+    ],
+    isStopped: true,
+  },
+  sallyAsksWhich: { ...plain(15, 18), isStopped: true },
+  sallyIsntAsking: { ...plain(23, 28), isStopped: true },
+  lyleIsBack: {
+    sentences: [22, 23],
+    choices: [
+      { id: "soSorry", next: "lyleOfHer" },
+      { id: "boardsAreWaiting", next: "lyleOfBoards" },
+    ],
+    isStopped: true,
+  },
+  lyleOfHer: { ...plain(25, 34), isStopped: true },
+  lyleOfBoards: { ...plain(21, 17), isStopped: true },
 }

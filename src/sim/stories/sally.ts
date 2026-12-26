@@ -1,3 +1,4 @@
+import { todayOf } from "../clock"
 import type { Config } from "../config"
 import { isHiredOn } from "../hiring"
 import type { GameState } from "../state"
@@ -48,12 +49,24 @@ export const SALLY_BEATS: readonly StoryBeat[] = [
     },
     tryOut: { prepare: withLyle },
   },
+  {
+    ...{ id: "sally-2", story: "sally", only: isHiredThen },
+    after: { beat: "sally-1", days: 3 },
+    comes: { from: 7 * HOUR, to: 7.5 * HOUR },
+    // He isn't there, and the card is: see card.ts.
+    start: (_, state) => state,
+    tryOut: {
+      prepare: withLyle,
+      past: { "sally-2": [["sally-1", "joanStays"]] },
+    },
+  },
 ]
 
 /** The state after an answer to one of the two, if it was one. */
 export const answerInSally = (
   state: GameState,
   { line, choice }: Answer,
+  config: Config,
 ): GameState => {
   if (line === "sallyAsksForJoan") return withoutTelling(state, "sally")
   if (line === "lyleAsksOfWeb")
@@ -64,7 +77,40 @@ export const answerInSally = (
         choice === "leaveThatOne" ? "joanStays" : "mayGo",
       ] as const),
     )
-  return state
+  if (line === "cardOfLyle")
+    return withDayPaid(state, choice === "payForDay", config)
+  if (line === "sallyAsksOfLyle") {
+    const told = withoutTelling(state, "sally")
+    return choice === "grandmotherDied"
+      ? withDeed(told, "sally-2", "sallyTold")
+      : told
+  }
+  return line === "lyleIsBack" ? withoutTelling(state, "lyle") : state
+}
+
+/** The state once the card is read, and he is paid for the day, or not. She misses him. */
+const withDayPaid = (
+  state: GameState,
+  isPaid: boolean,
+  config: Config,
+): GameState => {
+  const { handyman } = state
+  const done = withDeed(state, "sally-2", isPaid ? "lylePaid" : "lyleUnpaid")
+  const asks = withTelling(done, "sally", "sallyAsksOfLyle")
+  if (isPaid || !handyman) return asks
+  const unpaid = [...(handyman.unpaid ?? []), todayOf(state, config)]
+  return { ...asks, handyman: { ...handyman, unpaid } }
+}
+
+/** The day of the card, and the morning after it, on which he is back. */
+const stepCard = (state: GameState, config: Config): GameState => {
+  const beat = underWay(state, "sally-2")
+  if (!beat) return state
+  const isBack = state.handyman?.here && !beat.did.includes("isBack")
+  const back = isBack
+    ? withDeed(withTelling(state, "lyle", "lyleIsBack"), "sally-2", "isBack")
+    : state
+  return overNextDay(back, "sally-2", config, (over) => withoutTelling(over))
 }
 
 /** The day on which Lyle comes across the web. */
@@ -91,4 +137,5 @@ export const stepSally = (
   world: World,
   state: GameState,
   config: Config,
-): GameState => stepCalling(world, stepJoan(state, config), config)
+): GameState =>
+  stepCalling(world, stepCard(stepJoan(state, config), config), config)

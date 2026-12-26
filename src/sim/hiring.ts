@@ -52,11 +52,18 @@ export const hirePayOn = (
   state: Hiring,
   day: number,
   { handyman }: Config,
-): number => (isHiredOn(state, day) ? handyman.perDay : 0)
+): number =>
+  isHiredOn(state, day) && !state.handyman?.unpaid?.includes(day)
+    ? handyman.perDay
+    : 0
 
 /** And for all days until this one, and with it. */
 export const hirePayUntil = (
   state: Hiring,
   day: number,
   { handyman }: Config,
-): number => handyman.perDay * daysHeld(state.handyman?.hired ?? [], day)
+): number => {
+  const { hired = [], unpaid = [] } = state.handyman ?? {}
+  const without = unpaid.filter((each) => each <= day).length
+  return handyman.perDay * (daysHeld(hired, day) - without)
+}

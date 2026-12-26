@@ -887,6 +887,7 @@ export const eventsIn = (
     hired: listOf(isDay),
     random: isRandom,
     day: isDay,
+    unpaid: maybe(listOf(isDay)),
     turnsUp: maybe(keyOf({ late: 0, never: 0 })),
     shift: maybe(where(isShift, ({ from, until }) => from < until)),
     here: maybe(

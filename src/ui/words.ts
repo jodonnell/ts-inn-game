@@ -186,8 +186,9 @@ export const createWords = (locale: Locale) => {
     untilLetGo: (amount: number) =>
       i18n.t("untilLetGo", { amount: money(amount) }),
     /** What he says of one day is the same for everybody, and mostly not that of the last. */
-    lyleExcuse: ({ turnsUp, day }: LyleNews) => {
-      const excuses = LANGUAGES[locale].lyleExcuses[turnsUp]
+    lyleExcuse: ({ turnsUp, day, isTrue }: LyleNews) => {
+      const { lyleExcuses } = LANGUAGES[locale]
+      const excuses = lyleExcuses[isTrue ? "isTrue" : turnsUp]
       return excuses[day % excuses.length]
     },
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),

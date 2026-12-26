@@ -18,6 +18,7 @@ import { sighOf } from "@/src/sim/morningAfter"
 import { OWNER, roomOfShoe } from "@/src/sim/shoe"
 import { withStaff } from "@/src/sim/stories/staff"
 import { BOARD, boardAt } from "@/src/sim/stories/board"
+import { CARD, cardAt } from "@/src/sim/stories/card"
 import { isStoryCaller } from "@/src/sim/stories/callers"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
@@ -225,7 +226,9 @@ export const saidBy = (
     ? visitorAt(world, state, config)?.place
     : talk?.guest === BOARD
       ? boardAt(world)
-      : undefined
+      : talk?.guest === CARD
+        ? cardAt(world)
+        : undefined
   const guest = withStaff(state).guests.find((each) => each.id === talk?.guest)
   const isCaller = talk?.guest === CALLER
   const about = at

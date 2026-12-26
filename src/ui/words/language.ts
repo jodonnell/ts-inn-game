@@ -29,6 +29,7 @@ import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
 import type { BoardTap } from "@/src/sim/stories/board"
+import type { CardTap } from "@/src/sim/stories/card"
 import type { ThingTap } from "@/src/sim/stories/things"
 import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
@@ -107,6 +108,7 @@ export type TapHint =
         | "giveKeepsake"
         | ThingTap["kind"]
         | BoardTap["kind"]
+        | CardTap["kind"]
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
@@ -224,7 +226,12 @@ export type MortgageId =
   | "paid"
 
 /** That the handyman is late on a day, or doesn't come, and on which day that is. */
-export type LyleNews = Readonly<{ turnsUp: "late" | "never"; day: number }>
+export type LyleNews = Readonly<{
+  turnsUp: "late" | "never"
+  day: number
+  /** What he says of it is so: see src/sim/stories/card.ts. */
+  isTrue?: true
+}>
 
 /** What is said of the handyman where he is hired. */
 export type LyleId = "name" | "about" | "letGo"
@@ -426,7 +433,9 @@ export type Language = Readonly<{
   lyle: Texts<LyleId>
   untilLetGo: string
   /** What he lets everybody know in the morning if he is late, or doesn't come. */
-  lyleExcuses: Readonly<Record<LyleNews["turnsUp"], readonly string[]>>
+  lyleExcuses: Readonly<
+    Record<LyleNews["turnsUp"] | "isTrue", readonly string[]>
+  >
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string

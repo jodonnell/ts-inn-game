@@ -39,6 +39,8 @@ import { cupsHeld } from "../pot"
 import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
 import { BOARD, pinnedIn } from "../stories/board"
+import { CARD } from "../stories/card"
+import { beatOf } from "../stories/deeds"
 import { isInCast } from "../stories/cast"
 import { isStaffThere } from "../stories/staff"
 import { callerIdOf, isStoryCaller } from "../stories/callers"
@@ -482,6 +484,7 @@ const isTalkRight: Rule = (_, state, config) => {
         isStoryCaller(id) ||
         isInCast(state, id) ||
         isStaffThere(state, id) ||
+        (id === CARD && beatOf(state, "sally-2") !== undefined) ||
         (id === BOARD && pinnedIn(state, config).length > 0),
     ) &&
     // Who has left a shoe is only ever on the phone.

@@ -1,3 +1,4 @@
+import { turnsUpFor } from "@/src/sim/stories/lylesDays"
 import { ownerAt, ownerDoes } from "@/src/sim/shoe"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
@@ -204,7 +205,9 @@ export const lyleNewsFor = (
   const isNew =
     now >= told &&
     stepsIn(now - told, config) < ROOM_SECONDS * config.stepsPerSecond
-  return isNew ? { turnsUp, day } : null
+  if (!isNew) return null
+  const isTrue = turnsUpFor(state, day) === "never"
+  return { ...{ turnsUp, day }, ...(isTrue && { isTrue }) }
 }
 
 /** The rooms of those who wait at the desk to check out, but for who sees them there. */

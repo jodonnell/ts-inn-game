@@ -29,6 +29,7 @@ export const stepStories = (
       answerInSally(
         answerInOstranders(answerInAffair(world, now, answer, config), answer),
         answer,
+        config,
       ),
     stepAsking(before, state, config),
   )

@@ -56,6 +56,7 @@ import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import { readBoard } from "./stories/board"
+import { readCard } from "./stories/card"
 import { isInCast, startCastTalk } from "./stories/cast"
 import { isStaff, startStaffTalk } from "./stories/staff"
 import { handOver } from "./stories/things"
@@ -393,6 +394,8 @@ export const settle = (
         case "takeEgg":
         case "leaveEggs":
           return tapEgg(current, did, player.id, config)
+        case "readCard":
+          return readCard(current, player, step + 1)
         case "readBoard":
           return readBoard(state, current, player, step + 1, config)
         case "giveThing":

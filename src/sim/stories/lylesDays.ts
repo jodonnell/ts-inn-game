@@ -14,6 +14,7 @@ export const turnsUpFor = (
   const { due, day: drawn } = state.troubles
   const beat = drawn === day && due.find(({ id }) => id.startsWith("sally-"))
   if (beat) return beat.id === "sally-2" ? "never" : "surely"
+  // The day after that he has something to say.
   const mourns = underWay(state, "sally-2")
   return mourns && mourns.day + 1 === day ? "surely" : undefined
 }
