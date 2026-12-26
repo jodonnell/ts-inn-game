@@ -112,10 +112,11 @@ import { VISITOR } from "./ending"
 import { flipSignTapOf, type FlipSignTap } from "./vacancy"
 import { toSearchIn, type SearchTap } from "./vanished"
 import { valuerIn, type ShowRoundTap } from "./valuer"
-import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
+import { canReachThem, hasTheirKey, isKeyWanted, visitorTapsFor } from "./visit"
 import { weddingTapOf, type WeddingTap } from "./wedding"
 import { middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
+import { hasKeyFor, whoGetsKey } from "./whoseKey"
 import { apologyTapOf, hookTapAt, type ApologyTap } from "./wrongHook"
 import { bodyOf, isBehindCounter, isInTalkingReach } from "./standing"
 
@@ -232,10 +233,11 @@ const hooksFor = (
 }
 
 /**
- * The guests that a tap would talk to. Who talks already can only give their
- * guest a key, unless they have just turned them away. Nobody talks to who reeks.
+ * The guest that a tap would talk to: who gets the key in hand, see whoseKey.ts, or the nearest.
+ * Who talks already can only give a key, to their guest unless they have just turned them away,
+ * or to who was promised it. Nobody talks to who reeks.
  */
-const guestsFor = (
+const guestFor = (
   world: World,
   state: GameState,
   player: Player,
@@ -243,18 +245,27 @@ const guestsFor = (
 ) => {
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
+  if (!talk && player.reeks) return nearest(place, visitor)
   const players = state.players.filter((player) => player.id !== id)
   const there = withStaff(withCast({ ...state, players }))
-  const taps = talkTapsFrom(world, there, place, config)
-  if (!talk) return player.reeks ? visitor : [...taps, ...visitor]
-  const kept = keptRoomsOf(world, state)
-  const guests = taps.filter(
-    ({ tap: { guest } }) =>
-      guest === talk.guest &&
-      !turnsAway(talk) &&
-      keyToGive(state, id, guest, kept) !== null,
+  const taps = talkTapsFrom(world, there, place, config).filter(
+    ({ tap: { guest } }) => !talk || guest !== talk.guest || !turnsAway(talk),
   )
-  return [...guests, ...visitor]
+  const kept = keptRoomsOf(world, state)
+  // Who has a key in hand for nobody by them goes on with their talk.
+  const isOnlyTheirs =
+    talk && (isOnPhone(player) || !hasKeyFor(state, id, talk.guest, kept))
+  const reached = isOnlyTheirs ? [] : taps
+  const gets = whoGetsKey(state, player, reached, kept, config, talk?.guest)
+  if (gets) return gets
+  // Theirs is for nobody else, so whoever has it in hand means them.
+  if (visitor.length > 0 && hasTheirKey(state.keys, id)) return visitor[0]
+  if (!talk) return nearest(place, [...taps, ...visitor])
+  const theirs = taps.filter(
+    ({ tap: { guest } }) =>
+      guest === talk.guest && keyToGive(state, id, guest, kept) !== null,
+  )
+  return nearest(place, [...theirs, ...visitor])
 }
 
 /**
@@ -383,7 +394,7 @@ const tapTarget = (
   const forWedding = weddingTapOf(world, state, player, config)
   if (forWedding) return forWedding
   const room = roomAt(world, place)
-  const guest = nearest(place, guestsFor(world, state, player, config))
+  const guest = guestFor(world, state, player, config)
   const isPushing = hasCart(state, player.id)
   const tell = player.talk ? null : tellTimeTapOf(world, state, place, config)
   const hush =

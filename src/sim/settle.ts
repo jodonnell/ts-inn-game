@@ -67,6 +67,7 @@ import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
 import { catchToddler } from "./toddler"
 import type { World } from "./world"
+import { promiseKey } from "./whoseKey"
 import { acceptSorry, tapHook, tellOfRoom } from "./wrongHook"
 
 /*
@@ -213,10 +214,14 @@ export const settle = (
         case "answered": {
           // With both hands full they have the key hung on its hook.
           const taker = hasSuitcase(current, player.id) ? null : player.id
+          const known = did.room
+            ? tellOfRoom(current, did.guest, did.room)
+            : current
+          const choice = player.said?.choice
           return payBill(
-            answer(
-              did.room ? tellOfRoom(current, did.guest, did.room) : current,
-              ...([did.guest, "given"] as const),
+            promiseKey(
+              answer(known, did.guest, "given"),
+              ...([did.guest, choice, step + 1] as const),
             ),
             ...([did.guest, taker, step + 1, config, kept] as const),
           )

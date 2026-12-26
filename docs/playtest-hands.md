@@ -141,7 +141,8 @@ All this was played with money from Shift+M, as no game earned enough for any of
   They come back and say so.
 - **"There was still stuff on the floor" for what isn't there.** Give the key of a room whose towels are in the wash, or
   of which something lies in another room.
-- **A key goes to somebody else than was promised it.** Two wait at the desk, one has been told yes. Bring a key, and the one who came later may take it. Seen more than once: "Thank you for the other room." One can't choose.
+- ~~**A key goes to somebody else than was promised it.** Two wait at the desk, one has been told yes. Bring a key, and the one who came later may take it. Seen more than once: "Thank you for the other room." One can't choose.~~
+  Fixed: E was for the nearest, whoever that was. Now it is for who was told first, or for whom one stands right before.
 - **The pillow behind the desk** ([picture](playtest-hands/pillow-behind-desk.jpg)) can only be picked up from one spot below the key rack. On the second morning, after the children.
 - **The goose** says to somebody "And stay out!" and then follows them again, seen once on the first day.
 

@@ -2947,3 +2947,22 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - The hint at the stove says that guests wait longer, but only screen readers tell hints. So a note in the corner says it
   for six seconds, to everybody, each time somebody has put wood on. Not on a freezing evening, when guests speak of
   the fire themselves. Should it stop after the first few times? That would have to be kept in a save. Default: each time.
+
+## Whose key it is at the desk
+
+- With several who wait, the key in hand is for who was promised one, wherever the player stands, and of several for who was
+  told first. Who glows is who gets it. Default: so.
+- A player still chooses by standing right before somebody else who was promised one, which is within a quarter of a tile of
+  them, or by talking to them. Default: so.
+- Who hasn't been told yes gets no key that somebody else at the desk was promised, not even if a player stands before them or
+  talks to them: E is then for the other. It takes a yes to them first. Default: so. Only who sits in the lobby since the early
+  morning gets it at their seat all the same, as nobody goes there by mistake.
+- While nobody was promised any, it is for whomever the player goes to, as before. Default: so.
+- Who booked or reserved a certain room, was sold one, or was told that the room booked twice is theirs, comes first for that one,
+  whoever was told before them. Another key they get only if nobody else wants it, or the player turns to them. Default: so.
+- Who complains is promised a key by "I'll find you another room.", and not by being told that theirs is seen to. If they hear
+  that later, the promise is off. Default: so.
+- With several keys on the ring, each gets their own room first, and then one that nobody else there has booked. Default: so.
+- Two players who press in the same step, both for who was told first: one gives the key, and the other keeps theirs for the
+  next one, with another press. Default: so.
+- A game saved before doesn't say who was told first, so there it is who has been kept waiting longest. Default: so.
