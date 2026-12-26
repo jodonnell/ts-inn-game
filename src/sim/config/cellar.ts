@@ -5,6 +5,8 @@ export const CELLAR = {
     /** On which day its door comes unstuck, counted from the first, which is 0. */
     // Saturday, on which the storm gets into Rooms 4 and 5
     opensOn: 1,
+    /** After how many steps each time a blow lands on junk that is worked on, to see and hear. */
+    hitEvery: 14,
     /**
      * Each kind of junk: how many steps one person takes to break a piece of it up, and how
      * much wood and metal is left of it.

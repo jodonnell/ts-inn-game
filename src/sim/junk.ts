@@ -63,3 +63,14 @@ export const stockOf = (
   const { wood = 0, metal = 0 } = junkSpent ?? {}
   return { wood: inAll("wood") - wood, metal: inAll("metal") - metal }
 }
+
+/**
+ * How many blows land from one state to the next, on whatever is hit then. That goes by the
+ * time alone, so it is seen and heard at once, and for everybody.
+ */
+export const hitsBetween = (
+  before: Pick<GameState, "step">,
+  after: Pick<GameState, "step">,
+  { cellar: { hitEvery } }: Config,
+): number =>
+  Math.floor(after.step / hitEvery) - Math.floor(before.step / hitEvery)

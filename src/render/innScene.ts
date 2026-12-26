@@ -45,6 +45,7 @@ import {
   hooksIn,
   type RoomNames,
 } from "./keyViews"
+import { createJunkView } from "./junk"
 import { createKitchenView } from "./kitchen"
 import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
@@ -225,6 +226,7 @@ export const createInnScene = (
   const showStuckBell = createStuckBellView(stage)
   const showMachines = createMachineViews(stage)
   const showKitchen = createKitchenView(stage)
+  const showJunk = createJunkView(stage)
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
 
@@ -412,6 +414,7 @@ export const createInnScene = (
       spareBed.show(frame, shown, seconds)
       showMachines(frame, shown, reducedMotion)
       showKitchen(current)
+      showJunk(frame, shown, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showStuckBell?.(frame, reducedMotion)
