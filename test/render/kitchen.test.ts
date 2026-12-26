@@ -29,6 +29,7 @@ const seen = (change: Partial<GameState> = {}) => {
 describe("the kitchen", () => {
   it.each(["toast", "eggs"] as const)("shows how far the %s is", (course) => {
     const { takes, burnsAfter } = cooks[course]
+    const LONG = takes + (burnsAfter ?? 60) + 1
     const seenAfter = (minutes: number) => {
       const since = 5000 - stepsIn(minutes, CONFIG)
       return seen({ kitchen: { opensOn: 0, [course]: since } }).filter((name) =>
@@ -37,7 +38,8 @@ describe("the kitchen", () => {
     }
     expect(seenAfter(1)).toEqual([`${course}: raw`])
     expect(seenAfter(takes + 1)).toEqual([`${course}: good`])
-    expect(seenAfter(takes + burnsAfter + 1)).toEqual([`${course}: burnt`])
+    const is = burnsAfter === null ? "good" : "burnt"
+    expect(seenAfter(LONG)).toEqual([`${course}: ${is}`])
     expect(seen().some((name) => name.startsWith(course))).toBe(false)
   })
 

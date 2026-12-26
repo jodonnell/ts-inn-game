@@ -8,8 +8,8 @@ import type { Furniture, Rect, World } from "./world"
 
 /*
  * What is done in the kitchen. Toast and eggs are begun with empty hands, and each takes a
- * while by itself. Once it is done it is put on a tray that somebody has in hand, or it
- * burns: that can be put on one too, or thrown away.
+ * while by itself. Once it is done it is put on a tray that somebody has in hand. Toast has
+ * popped up by then, and waits. Eggs burn: that can be put on one too, or thrown away.
  *
  * There are so many trays, each with its plate. One takes both hands. The state keeps those
  * that are off their shelf, in hand or lying about, with what is on them. So the shelf has
@@ -51,6 +51,7 @@ export const cookedOn = (
   const { takes, burnsAfter } = config.breakfast.cooks[course]
   const cooks = step - since
   if (cooks < stepsIn(takes, config)) return "raw"
+  if (burnsAfter === null) return "good"
   return cooks < stepsIn(takes + burnsAfter, config) ? "good" : "burnt"
 }
 

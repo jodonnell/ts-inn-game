@@ -21,8 +21,9 @@ const COURSES = [
 ] as const
 const { cooks, trays: ALL } = CONFIG.breakfast
 const takesOf = (course: Course) => stepsIn(cooks[course].takes, CONFIG)
-const burnsOf = (course: Course) =>
-  takesOf(course) + stepsIn(cooks[course].burnsAfter, CONFIG)
+const BURNS = takesOf("eggs") + stepsIn(cooks.eggs.burnsAfter, CONFIG)
+/** Far longer than anything takes to burn */
+const LONG = 10 * BURNS
 
 const tapOf = (state: GameState, id = "ann") =>
   interactionsOf(
@@ -66,28 +67,21 @@ describe.each(COURSES)("cooking $course", ({ course, piece }) => {
     const at = (steps: number) => ({ ...started, step: since + steps })
     expect(how(at(takesOf(course) - 5))).toBe("raw")
     expect(how(at(takesOf(course) + 1))).toBe("good")
-    expect(how(at(burnsOf(course) - 5))).toBe("good")
-    expect(how(at(burnsOf(course) + 1))).toBe("burnt")
   })
 
-  it("leaves nothing to do for empty hands before it burns, and then it is thrown away", () => {
+  it("leaves nothing to do for empty hands while it is good", () => {
     const COOKING = ["cook", "scrape", "plate"]
     // There may be something else in reach, such as a tray.
     for (const steps of [0, takesOf(course)])
       expect(COOKING).not.toContain(tapOf(later(started, steps))?.kind)
-    const burnt = later(started, burnsOf(course))
-    expect(tapOf(burnt)).toEqual({ kind: "scrape", course })
-    const scraped = press(burnt)
-    expect(how(scraped)).toBeNull()
-    expect(tapOf(scraped)).toEqual({ kind: "cook", course })
   })
 
-  it("puts it on a tray that is in hand, good or burnt, but not raw", () => {
+  it("puts it on a tray that is in hand, but not raw", () => {
     const held = { ...started, trays: trayOf("ann") }
     expect(tapOf(held)?.kind).not.toBe("plate")
     for (const [steps, is] of [
       [takesOf(course), "good"],
-      [burnsOf(course), "burnt"],
+      [LONG, course === "eggs" ? "burnt" : "good"],
     ] as const) {
       const ready = later(held, steps)
       expect(tapOf(ready)).toEqual({ kind: "plate", course })
@@ -112,6 +106,36 @@ describe.each(COURSES)("cooking $course", ({ course, piece }) => {
     const plated = step(step(ready), { ann: PRESS, bob: PRESS })
     const full = Object.values(plated.trays).filter((tray) => tray[course])
     expect(full).toHaveLength(1)
+  })
+})
+
+describe("what has been on for long", () => {
+  const longOn = (course: Course) =>
+    later(
+      press(inKitchen({ ann: by(course === "eggs" ? "cooker" : "toaster") })),
+      LONG,
+    )
+
+  it("is burnt if it is eggs, which goes gradually up to then", () => {
+    const { step: since } = longOn("eggs")
+    expect(cookedOn(longOn("eggs"), "eggs", CONFIG)).toBe("burnt")
+    const at = (steps: number) =>
+      cookedOn(
+        { step: since + steps, kitchen: { opensOn: 1, eggs: since } },
+        "eggs",
+        CONFIG,
+      )
+    expect([at(BURNS - 5), at(BURNS + 1)]).toEqual(["good", "burnt"])
+  })
+
+  it("is thrown away if it is burnt eggs", () => {
+    expect(tapOf(longOn("eggs"))).toEqual({ kind: "scrape", course: "eggs" })
+    const scraped = press(longOn("eggs"))
+    expect(tapOf(scraped)).toEqual({ kind: "cook", course: "eggs" })
+  })
+
+  it("is as good as ever if it is toast, which waits", () => {
+    expect(cookedOn(longOn("toast"), "toast", CONFIG)).toBe("good")
   })
 })
 
