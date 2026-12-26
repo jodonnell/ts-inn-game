@@ -534,26 +534,25 @@ export const goToHallway = async (page: Page, playerId = "p1") => {
   await goPastGuest(page, playerId)
 }
 
-/** In the middle of the way between the desk and the seats, above the hallway's door. */
-const aboveSeats = (): Place => {
-  const { furniture } = innWorld.rooms.lobby
-  const desk = furniture.find(({ kind }) => kind === "desk")!
-  const seats = furniture.filter(
-    ({ kind }) => kind === "settee" || kind === "armchair",
+/**
+ * In front of the door to the hallway, and as far up as it takes to come there along the
+ * desk clear of the armchairs, which reach nearly up to the middle of the door: `walkTo`
+ * may be a quarter of a tile off its way.
+ */
+const BY_HALLWAY_DOOR = (() => {
+  const { x, y } = frontOf("lobby", "hallway")
+  const armchairs = innWorld.rooms.lobby.furniture.filter(
+    ({ kind }) => kind === "armchair",
   )
-  const top = Math.min(...seats.map(({ y }) => y))
-  return {
-    x: frontOf("lobby", "hallway").x,
-    y: Math.round((desk.y + desk.height + top) / 2),
-  }
-}
+  const top = Math.min(...armchairs.map((each) => each.y))
+  const { playerHalfSize, unitsPerTile } = CONFIG
+  return { x, y: Math.min(y, top - playerHalfSize - unitsPerTile / 4) }
+})()
 
 /** From the front of the desk out to the hallway, whatever the guest asks. */
 export const goPastGuest = async (page: Page, playerId = "p1") => {
-  // Clear of the armchairs, as `walkTo` keeps only roughly to its way.
-  await walkTo(page, aboveSeats(), null, playerId)
   // In front of the door, the guest at the desk can hear them.
-  await walkTo(page, frontOf("lobby", "hallway"), null, playerId)
+  await walkTo(page, BY_HALLWAY_DOOR, null, playerId)
   await answerIfAsked(page, playerId)
   await goOutToHallway(page, playerId)
 }
