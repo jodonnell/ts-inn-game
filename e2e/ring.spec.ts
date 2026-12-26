@@ -2,7 +2,8 @@ import { CONFIG } from "@/src/sim/config"
 import { basinOf } from "@/src/sim/ring"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import { startAt } from "./helpers/newGame"
 
 test("one plunges the basin for a ring, and catches it as it comes up", async ({

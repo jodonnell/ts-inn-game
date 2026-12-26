@@ -2,7 +2,8 @@ import { bedNight } from "../test/sim/bedNight"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import { getState, startAt } from "./helpers/newGame"
 
 /** The night on which a bed has just broken. */

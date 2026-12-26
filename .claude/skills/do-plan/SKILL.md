@@ -66,8 +66,9 @@ Tell the user in one or two lines what the item added and any notable decision, 
 
 ## Stop when
 
-- Every item is checked. Run both whole suites, `npm run test` and `npm run test:e2e`; rerun alone any test that failed, and
-  fix any that still fails, test first, as one more commit. Then give a short summary of the whole run.
+- Every item is checked. Run all tests as said under "Tests at GitHub" in `AGENTS.md`, or here if nothing may be
+  pushed: `npm run test` and `npm run test:e2e`. Fix any that fails, test first, as one more
+  commit. Then give a short summary of the whole run.
 - The plan says to stop here.
 - An item keeps failing after 2 fix rounds. Commit nothing broken: explain where it's stuck and what you need.
 - The user interrupts.

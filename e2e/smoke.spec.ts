@@ -2,7 +2,8 @@ import { CONFIG } from "@/src/sim/config"
 import { stoveIn } from "@/src/sim/fire"
 import { innWorld } from "@/src/sim/rooms"
 import { roomAt, type Place } from "@/src/sim/world"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   ALL_LIGHT,
   lookAt,
@@ -22,7 +23,7 @@ const BY_STOVE: Place = {
 }
 const { most } = CONFIG.smoke
 
-test("smoke is seen in the lobby, but doesn't hide it, and makes no shader anew", async ({
+test("smoke is seen in the lobby, but doesn't hide it, and makes no shader anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)

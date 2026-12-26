@@ -11,7 +11,8 @@ import {
   sceneTexts,
   type ScenePart,
 } from "@/src/sim/scene"
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   ALL_LIGHT,
   contrastOf,
@@ -50,7 +51,7 @@ const runUntil = async (page: Page, part: ScenePart) => {
   }
 }
 
-test("is quite black at first, until the room comes up in the dark", async ({
+test("is quite black at first, until the room comes up in the dark @draws", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
@@ -218,7 +219,7 @@ test("shows who waits for whom when one of two has asked to skip", async ({
   }
 })
 
-test("the bedroom is dark until the lamps come on, but for the windows", async ({
+test("the bedroom is dark until the lamps come on, but for the windows @draws", async ({
   page,
 }) => {
   await openEmptyPage(page)
@@ -266,7 +267,7 @@ test("the bedroom is dark until the lamps come on, but for the windows", async (
   }
 })
 
-test("the room comes up lit and soon when the scene is skipped in black", async ({
+test("the room comes up lit and soon when the scene is skipped in black @draws", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
