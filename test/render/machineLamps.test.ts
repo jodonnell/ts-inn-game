@@ -65,6 +65,9 @@ describe("the lamps of the washer and the dryer that are on", () => {
         expect(halo.max.y).toBeGreaterThan(body.max.y)
         expect(halo.min.y).toBeLessThan(body.min.y)
         expect(halo.min.y).toBeGreaterThan(drum.max.y)
+        // Further up, where there is no other lamp, onto the machine itself
+        const [across, up] = [halo.max.x - body.max.x, halo.max.y - body.max.y]
+        expect(up).toBeGreaterThan(1.4 * across)
         if (i > 0)
           expect(halo.min.x).toBeGreaterThan(boxOf(lamps[i - 1], "body").max.x)
         if (i < lamps.length - 1)
