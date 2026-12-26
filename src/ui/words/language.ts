@@ -449,6 +449,8 @@ export type Language = Readonly<{
   aboutRepair: string
   /** The same if it takes wood and metal besides. */
   aboutRepairWith: string
+  /** What of it is for sale. */
+  aboutSale: string
   /** So much of what the junk in the cellar gives. */
   stock: Texts<keyof Stock>
   missing: string

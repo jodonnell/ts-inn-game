@@ -9,7 +9,7 @@ import {
 import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
 import { extrasIn, NO_EXTRAS } from "@/src/sim/extras"
 import { askedOf } from "@/src/sim/report"
-import { stockOf } from "@/src/sim/junk"
+import { stockOf, type Stock } from "@/src/sim/junk"
 import { innWorld } from "@/src/sim/rooms"
 import { leavesFor } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
@@ -587,6 +587,54 @@ describe("the shop over the game", () => {
       expect(dialog().textContent).toContain("Café para Sally")
       expect(dialog().textContent).toContain(
         "Con una taza va un 50\u00a0% más rápido.",
+      )
+    })
+  })
+
+  describe("with wood and metal that no repair needs", () => {
+    const dug = (left: Stock): GameState => {
+      const start = { ...game(0), junk: DUG }
+      const all = stockOf(innWorld, start, CONFIG)
+      const [wood, metal] = [all.wood - left.wood, all.metal - left.metal]
+      return { ...start, junkSpent: { wood, metal, paid: 0 } }
+    }
+    const needed = CONFIG.cellar.repairs.reduce((sum, { wood, metal }) => ({
+      ...{ wood: sum.wood + wood, metal: sum.metal + metal },
+    }))
+    const { woodFor1, metalPays } = CONFIG.cellar.sells
+    const some = {
+      wood: needed.wood + 3 * woodFor1,
+      metal: needed.metal + 4,
+    }
+    const pays = 3 + 4 * metalPays
+    const sale = () => screen.queryByRole("button", { name: /^Sell/ })
+
+    it("takes all of it for so much, first on the shelf of the inn", async () => {
+      const { show } = await mount(dug(some))
+      open("For the inn")
+      expect(document.querySelector(".item")!.contains(sale())).toBe(true)
+      expect(sale()!.textContent).toBe(`+$${pays}`)
+      expect(sale()!.closest(".item")!.textContent).toContain(
+        `${3 * woodFor1} wood and 4 metal, which no repair needs.`,
+      )
+      fireEvent.click(sale()!)
+      expect(await show(dug(some))).toBe("sellJunk")
+    })
+
+    it("isn't there with nothing to sell, and is no news of something to buy", async () => {
+      const { show } = await mount(dug(some))
+      expect(shelf("For the inn").ariaLabel).toBe("For the inn")
+      open("For the inn")
+      await show(dug(needed))
+      expect(sale()).toBeNull()
+    })
+
+    it("is in Spanish too", async () => {
+      await mount(dug(some), "es")
+      open("Para la posada")
+      expect(dialog().textContent).toContain("Vender madera y metal")
+      expect(dialog().textContent).toContain(
+        `${3 * woodFor1} de madera y 4 de metal que ninguna reparación necesita.`,
       )
     })
   })

@@ -1133,6 +1133,7 @@ export const en: Language = {
     ],
   },
   choice: {
+    sellJunk: "Sell wood and metal",
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     offerRoom5: "I have room 5 for you. {{price}}.",
     offerRoom: "I have room {{room}} for you. {{price}}.",
@@ -1428,6 +1429,7 @@ export const en: Language = {
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
   aboutRepairWith: "Takes {{stock}}. Opens tomorrow, filthy.",
+  aboutSale: "{{stock}}, which no repair needs.",
   stock: { wood: "{{amount}} wood", metal: "{{amount}} metal" },
   missing: "You need {{amount}} more.",
   reason: {

@@ -8,7 +8,7 @@ import type { GameState, Payment } from "./state"
 import { valuedOn, valuedUntil } from "./valued"
 
 /*
- * What the inn has: all that guests and others have paid, with tips, that machines earned, and a little for eggs, less what
+ * What the inn has: all that guests and others have paid, with tips, that machines earned, and a little for eggs and for wood and metal, less what
  * has been spent. The mortgage
  * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired, and
  * what the health inspector has fined the inn: see inspector.ts.
@@ -62,6 +62,7 @@ export const moneyOf = ({
   takenBefore,
   earned,
   eggMoney = 0,
+  junkSpent,
   tips,
   rewards = [],
   spent,
@@ -71,6 +72,7 @@ export const moneyOf = ({
   | "takenBefore"
   | "earned"
   | "eggMoney"
+  | "junkSpent"
   | "tips"
   | "rewards"
   | "spent"
@@ -80,6 +82,7 @@ export const moneyOf = ({
   sumOf(rewards) +
   (earned?.inAll ?? 0) +
   eggMoney +
+  (junkSpent?.paid ?? 0) +
   tips -
   (spent.mortgage +
     spent.shop +

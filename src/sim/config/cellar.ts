@@ -28,5 +28,8 @@ export const CELLAR = {
       { wood: 12, metal: 2 },
       { wood: 24, metal: 6 },
     ],
+    /** What the shop pays: a dollar for so much wood, and so much for each metal. */
+    // Poor pay: a guest is always worth more
+    sells: { woodFor1: 2, metalPays: 1 },
   },
 }

@@ -10,6 +10,7 @@ import {
   CleanerPicture,
   LylePicture,
   RepairPicture,
+  SalePicture,
   SHELF_PICTURES,
   WARE_PICTURES,
   WingPicture,
@@ -35,6 +36,7 @@ const BUTTON_WIDTH = 212
 const pictureOf = (item: ItemHud) => {
   if (item.kind === "repair") return <RepairPicture />
   if (item.kind === "wing") return <WingPicture />
+  if (item.kind === "sell") return <SalePicture />
   if (item.kind === "hire")
     return item.hand === LYLE ? <LylePicture /> : <CleanerPicture />
   const id = item.kind === "extra" ? item.extra : item.id
@@ -50,6 +52,11 @@ const textsOf = (item: ItemHud, words: Words) => {
       return {
         name: words.repairRoom(item.room),
         about: words.aboutRepair(item.needs),
+      }
+    case "sell":
+      return {
+        name: words.choice(item.id, null),
+        about: words.aboutSale(item.sells),
       }
     case "wing":
       return item.isFloor
@@ -78,6 +85,7 @@ const textsOf = (item: ItemHud, words: Words) => {
 
 /** What its button says: a price, unless there is nothing to pay at once. */
 const labelOf = (item: ItemHud, words: Words) => {
+  if (item.kind === "sell") return words.gain(item.pays)
   if (item.kind === "extra")
     return item.isAgreed ? words.shop("takeBack") : words.aDay(item.perDay)
   if (item.kind === "hire")

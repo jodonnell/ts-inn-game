@@ -157,6 +157,8 @@ export const createWords = (locale: Locale) => {
       }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
+    /** Money that is to be had. */
+    gain: (amount: number) => `+${money(amount)}`,
     /** Money that is to be spent. */
     cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
     /** What is left of it once all the money there is has gone into it. */
@@ -229,6 +231,8 @@ export const createWords = (locale: Locale) => {
         ? i18n.t("aboutRepairWith", { stock: listOf(list) })
         : i18n.t("aboutRepair")
     },
+    aboutSale: (sells: Stock) =>
+      i18n.t("aboutSale", { stock: listOf(stockIn(sells)) }),
     /** How much more something in the shop takes: money, wood and metal. */
     missing: ({ money: amount, ...stock }: Missing) =>
       i18n.t("missing", {

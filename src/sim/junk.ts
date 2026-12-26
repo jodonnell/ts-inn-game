@@ -64,10 +64,11 @@ export const stockOf = (
   return { wood: inAll("wood") - wood, metal: inAll("metal") - metal }
 }
 
-/** What is kept once some of it is spent. */
+/** What is kept once some of it is spent, or sold for this. */
 export const spend = (
   { junkSpent }: Pick<GameState, "junkSpent">,
   { wood, metal }: Stock,
+  pays = 0,
 ): Pick<GameState, "junkSpent"> => {
   const before = junkSpent ?? { wood: 0, metal: 0, paid: 0 }
   if (wood + metal === 0) return { ...(junkSpent && { junkSpent }) }
@@ -76,6 +77,7 @@ export const spend = (
       ...before,
       wood: before.wood + wood,
       metal: before.metal + metal,
+      paid: before.paid + pays,
     },
   }
 }

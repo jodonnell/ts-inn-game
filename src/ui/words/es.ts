@@ -1184,6 +1184,7 @@ export const es: Language = {
     ],
   },
   choice: {
+    sellJunk: "Vender madera y metal",
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
     offerRoom5: "Tengo la habitación 5 para usted. {{price}}.",
     offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
@@ -1480,6 +1481,7 @@ export const es: Language = {
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   aboutRepairWith: "Lleva {{stock}}. Abre mañana, sucia.",
+  aboutSale: "{{stock}} que ninguna reparación necesita.",
   stock: { wood: "{{amount}} de madera", metal: "{{amount}} de metal" },
   missing: "Te faltan {{amount}}.",
   reason: {

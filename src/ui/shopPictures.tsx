@@ -963,6 +963,26 @@ const Tools = () => (
   </svg>
 )
 
+/** Boards with a nail in one, and a piece of pipe across them. */
+const Scrap = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" strokeLinecap="round" stroke="#2b1a12">
+      <path d="M8 84L132 70L134 90L10 104Z" fill="#8a5a2a" strokeWidth="5" />
+      <path d="M14 58L140 62L139 82L13 78Z" fill="#c08a4a" strokeWidth="5" />
+      <path
+        d="M28 67L74 69M92 71L124 72M28 94L66 90"
+        stroke="#6b431f"
+        strokeWidth="4"
+      />
+      <path d="M30 60V40M22 40H38" fill="none" strokeWidth="7" />
+      <path d="M52 62L108 14" stroke="#2b1a12" strokeWidth="22" />
+      <path d="M52 62L108 14" stroke="#b9b2a4" strokeWidth="12" />
+      <path d="M96 8L118 32L128 23L106 0Z" fill="#8f897d" strokeWidth="5" />
+    </g>
+  </svg>
+)
+
+export const SalePicture = Scrap
 export const RepairPicture = Hammer
 export const WingPicture = Inn
 export const BedPicture = FineBed
