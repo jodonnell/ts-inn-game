@@ -62,9 +62,12 @@ it(
   "gives back each game of ten days in which players see to everything",
   async () => {
     const most = await lookAt(wellPlayedGame(3))
-    // As much as is paid for some nights in every room
+    // As much as is paid for some nights in every room that there is at first
     const { roomPrices } = CONFIG
-    const night = Object.values(roomPrices).reduce((sum, each) => sum + each, 0)
+    const night = Object.keys(innWorld.guestRooms).reduce(
+      (sum, room) => sum + roomPrices[room],
+      0,
+    )
     expect(most.takenBefore).toBeGreaterThan(2 * night)
   },
   TIMEOUT,

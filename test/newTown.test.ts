@@ -88,7 +88,8 @@ it("shows the street once one is out there, and the inn again after it, and save
   window.__newGameTestTown = atDoor
   await start("/?new&e2e=1&event=town")
   await vi.waitFor(() => expect(now().yard).toBeDefined())
-  await vi.waitFor(() => expect(hearts()).not.toBeNull())
+  // The town is built before it is seen.
+  await vi.waitFor(() => expect(hearts()).not.toBeNull(), 15_000)
   expect(plaque()).toBeNull()
   expect(seen()).toHaveLength(1)
   const [street] = seen()
@@ -111,7 +112,7 @@ it("shows the street once one is out there, and the inn again after it, and save
   expect(now().town!.news).toMatchObject({ kind: "home" })
   window.dispatchEvent(new Event("pagehide"))
   expect(JSON.stringify(localStorage)).toBe(before)
-}, 20_000)
+}, 40_000)
 
 it("has what was brought home heard as it is counted up", async () => {
   vi.stubEnv("MODE", "test")

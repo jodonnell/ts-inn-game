@@ -153,7 +153,7 @@ import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
 import { stepSent, stepWrongHook } from "./wrongHook"
 import { stepTown as stepTownAround } from "./town/step"
-import { stepYard } from "./yard/step"
+import { stepYard } from "./yard/stepYard"
 
 type Tick = (
   world: World,

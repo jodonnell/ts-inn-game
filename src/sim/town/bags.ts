@@ -2,6 +2,7 @@ import type { Point } from "../world"
 import { chance } from "../yard/chance"
 import { isUp } from "../yard/fighters"
 import { along, farBetween, TURN } from "../yard/geometry"
+import { nearby } from "../yard/nearby"
 import { YARD } from "../yard/numbers"
 import type { Fighter, Foe, FoeKind, Yard } from "../yard/state"
 import { byWorth } from "./gives"
@@ -21,14 +22,18 @@ const SQUARE = 1600
 /** More of them would be too much for a bag. */
 const MOST_FOES = 3
 
+const RADIUS = YARD.fighter.radius
 /** Whether somebody can stand there. */
 const isFreeAt = ({ things }: TownMap, { x, y }: Point): boolean =>
-  !things.some(
+  !nearby(
+    things,
+    ...([x - RADIUS, y - RADIUS, x + RADIUS, y + RADIUS] as const),
+  ).some(
     (thing) =>
       Math.hypot(
         Math.max(thing.x - x, 0, x - thing.x - thing.width),
         Math.max(thing.y - y, 0, y - thing.y - thing.height),
-      ) < YARD.fighter.radius,
+      ) < RADIUS,
   )
 
 const known = new WeakMap<TownMap, readonly Point[]>()

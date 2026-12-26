@@ -1,20 +1,25 @@
 import {
   Color,
+  HalfFloatType,
   NeutralToneMapping,
   PCFShadowMap,
   PointLight,
   Scene,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from "three"
+import { CONFIG } from "@/src/sim/config"
 import type { PlayerInput } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
 import { arenasOf } from "@/src/sim/town/arenas"
+import { playedTown } from "@/src/sim/town/map/played"
+import { townOn } from "@/src/sim/town/map/town"
 import { TOWN } from "@/src/sim/town/theMap"
 import { TOWN_CONFIG } from "@/src/sim/town/config"
 import { nightMinute } from "@/src/sim/town/step"
 import type { Town } from "@/src/sim/town/state"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
@@ -23,6 +28,7 @@ import type { Fighter, Yard } from "@/src/sim/yard/state"
 import type { ScreenPoint } from "../camera"
 import { createFinish, EXPOSURE } from "../finish"
 import { pixelRatioFor } from "../gameView"
+import { paintSome } from "../patterns"
 import {
   createQualityWatch,
   isDrawnBySoftware,
@@ -31,9 +37,13 @@ import {
 } from "../quality"
 import type { SpacePoint } from "../space"
 import { createSurfaces } from "../surfaces"
+import { createCurtain } from "../town/curtain"
+import type { Heard } from "../town/life"
+import { lightInTown } from "../town/material"
+import { dawnAfter, dawnAt } from "../town/sky"
+import { createTownScene, type TownScene } from "../town/townScene"
 import { createArenaScene } from "./arenaScene"
 import { createLeftThings } from "./leftThings"
-import { createStreetScene } from "./streetScene"
 import {
   aimYardCamera,
   createYardCamera,
@@ -65,6 +75,14 @@ const APART = 170
 /** The muzzle's light, and how quickly it is gone, in seconds. */
 const MUZZLE = { bright: 15, fades: 0.06 }
 
+const STEPS = CONFIG.stepsPerSecond
+/** The inn's door in the town. */
+const HOME = { x: 92, y: 1, z: 78 }
+/** So long a town may be built in each picture, in ms. */
+const BUILDS = 12
+/** and so long while something else is seen: people are still at the inn. */
+const BUILDS_ASIDE = 3
+
 /** A picture of the fight that was drawn, for what is over it. */
 export type YardPicture = Readonly<{
   yard: Yard
@@ -95,9 +113,14 @@ type Options = Readonly<{
   container: HTMLElement
   onDraw?: (picture: YardPicture) => void
   onHappening?: (what: Happening) => void
+  /** What is heard of a town: a dog, or a shutter. */
+  onHeard?: (what: Heard) => void
+  /** In which language what is written in a town is. */
+  locale?: "en" | "es"
   stillHere?: () => void
   /** What to get ready for before there is a fight. Without it, the one that there is. */
-  first?: Readonly<{ arena: Yard["arena"]; players: readonly string[] }>
+  first?: Readonly<{ arena: Yard["arena"]; players: readonly string[] }> &
+    Pick<Yard, "stroll">
 }>
 
 const startRenderer = (canvas: HTMLCanvasElement) => {
@@ -117,6 +140,21 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
   return isDrawnBySoftware(String(name))
 }
 
+/** How late it is in the town, by its nights or by how long a stroll has gone on. */
+const skyTimeOf = (state: GameState, yard: Yard, since: number) => ({
+  since,
+  night: yard.stroll?.night ?? state.town?.nights ?? 0,
+  dawn: yard.stroll
+    ? dawnAfter(since)
+    : dawnAt(nightMinute(state, TOWN_CONFIG)),
+})
+
+/** All that is made for a town before it is seen, bit by bit. */
+const buildTown = function* (town: TownScene) {
+  yield* town.build()
+  while (!paintSome()) yield
+}
+
 /** Draws a fight over the whole window, or is null where the browser can't. */
 export const createYardView = ({
   playerId,
@@ -126,13 +164,14 @@ export const createYardView = ({
   container,
   onDraw,
   onHappening,
+  onHeard,
+  locale = "en",
   stillHere = () => {},
   first: ready,
 }: Options) => {
   const begun = getFrame().current.yard
   const first =
-    ready ??
-    (begun && { arena: begun.arena, players: Object.keys(begun.fighters) })
+    ready ?? (begun && { ...begun, players: Object.keys(begun.fighters) })
   if (!first) return null
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)
@@ -147,15 +186,30 @@ export const createYardView = ({
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
 
-  const arena = arenaOf(first.arena)
+  const arena = arenaOf(first.arena, first.stroll?.night)
   const { players } = first
-  const surfaces = createSurfaces(stillHere)
-  const scene = new Scene()
-  scene.background = new Color(NIGHT)
   const isStreet = first.arena === "street"
-  const ground = isStreet
-    ? createStreetScene(TOWN, surfaces.material)
-    : createArenaScene(arena, surfaces.material)
+  const around = first.stroll
+    ? townOn(first.stroll.night)
+    : isStreet
+      ? playedTown
+      : null
+  const town = around && createTownScene(around, locale, onHeard)
+  const curtain = town && createCurtain(container, locale)
+  /** A town is built from picture to picture, and drawn when that is done. */
+  let building = town ? buildTown(town) : null
+  const plainSurfaces = createSurfaces(stillHere)
+  const surfaces = town
+    ? {
+        ...plainSurfaces,
+        material: lightInTown(plainSurfaces.material, town.uniforms),
+        makeMaterial: () =>
+          lightInTown(plainSurfaces.makeMaterial(), town.uniforms),
+      }
+    : plainSurfaces
+  const scene = new Scene()
+  scene.background = town?.background ?? new Color(NIGHT)
+  const ground = town ?? createArenaScene(ARENAS.front, surfaces.material)
   stillHere()
   const cast = createCast(surfaces, players, isStreet)
   const left = isStreet ? createLeftThings(surfaces.material) : null
@@ -398,6 +452,22 @@ export const createYardView = ({
     flying.showPuddles(yard, now)
     flying.showLanes(yard, now, foeAt)
     const shaken = effects.show(moving, motion.matches)
+    if (town) {
+      const seen = (id: string) => shown.get(id) ?? []
+      town.show({
+        ...{ time: now / STEPS, passed: seconds, middle: view.middle },
+        ...skyTimeOf(current, yard, (now - yard.phase.since) / STEPS),
+        own: own && inTiles(own),
+        players: Object.keys(yard.fighters).flatMap(seen),
+        // Who only stands somewhere isn't given away by a roof that opens.
+        foes: Object.entries(yard.foes).flatMap(([id, { does, x, y }]) => {
+          const last = was.foes[id]
+          const isAwake = does !== "walks" || last?.x !== x || last.y !== y
+          return isAwake ? seen(id) : []
+        }),
+      })
+      curtain?.showHome(yardToScreen(view, HOME), size)
+    }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
       ...view,
@@ -428,22 +498,65 @@ export const createYardView = ({
       effects.showEverything()
       left?.showEverything()
       aimYardCamera(camera, {
-        ...{ width: 1, height: 1, pixelsPerTile: 1 / 60 },
+        ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
       })
+      // The shadows of a picture are drawn by the lights of the one before it.
+      drawScene()
       drawScene()
     }
     cast.begin({})
     goTo(now)
     drawNow(performance.now())
   }
-  takeIn()
-  canvas.addEventListener("webglcontextrestored", takeIn)
+  let [isGone, isReady, isGettingReady] = [false, building === null, false]
+  /** Shaders are made on the side while a town is still behind its curtain. */
+  const compileAhead = async () => {
+    cast.showEverything()
+    flying.showEverything()
+    effects.showEverything()
+    left?.showEverything()
+    // As it is drawn before the finish: onto a picture, whose shaders are others.
+    const target =
+      finish && new WebGLRenderTarget(1, 1, { type: HalfFloatType })
+    renderer.setRenderTarget(target ?? null)
+    const compiled = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    await compiled
+    target?.dispose()
+  }
+  const getReady = () => {
+    if (isGettingReady) return
+    isGettingReady = true
+    const show = () => {
+      if (isGone) return
+      isReady = true
+      takeIn()
+      curtain?.lift()
+    }
+    // If that fails they are made as the town is first drawn, which takes a moment.
+    void compileAhead().then(show, show)
+  }
+  if (isReady) takeIn()
+  const onRestored = () => {
+    if (isReady) takeIn()
+  }
+  canvas.addEventListener("webglcontextrestored", onRestored)
 
   let nextFrame = 0
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
-    if (!getFrame().current.yard) return
+    const isOut = getFrame().current.yard !== undefined
+    // Not in the middle of the hosting, as it takes long: once they are out there.
+    if (!isReady && isOut) curtain?.drop()
+    if (building) {
+      const until = performance.now() + (isOut ? BUILDS : BUILDS_ASIDE)
+      while (performance.now() < until && !building.next().done);
+      if (performance.now() >= until) return
+      building = null
+    }
+    if (!isOut) return
+    if (!isReady) return getReady()
     if (onlyStep === undefined)
       goTo(quality.frame(at, `${seed}`, window.devicePixelRatio))
     drawNow(at)
@@ -459,9 +572,11 @@ export const createYardView = ({
       return wayTo(own, { x: to.x * UNITS, y: to.z * UNITS })
     },
     dispose() {
+      isGone = true
       cancelAnimationFrame(nextFrame)
-      canvas.removeEventListener("webglcontextrestored", takeIn)
+      canvas.removeEventListener("webglcontextrestored", onRestored)
       finish?.dispose()
+      curtain?.dispose()
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
       left?.dispose()

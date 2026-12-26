@@ -35,6 +35,7 @@ import { needsRainOn } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { GameState } from "./sim/state"
+import { strollInTown } from "./sim/town/stroll"
 import { afternoonInTown } from "./sim/town/begin"
 import { nightInYard } from "./sim/yard/night"
 import { mountUi } from "./ui"
@@ -83,9 +84,9 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = ["garbage", "bar", "chef", "yard", "town"]
+const SET_UP = ["garbage", "bar", "chef", "yard", "town", "stroll"]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard", "town"]
+const FOR_PLAYERS = ["yard", "town", "stroll"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -97,6 +98,15 @@ const beginOn = (day: string | null) => {
   return undefined
 }
 
+/** What of the town was asked for besides. */
+const stroll = () => {
+  const night = Number(searchParams().get("night") ?? NaN)
+  return {
+    isQuiet: searchParams().has("quiet"),
+    ...(Number.isInteger(night) && night >= 0 && { night }),
+  }
+}
+
 /**
  * With `?event=mouse`, and `&day=3` for a day of its own, a development build begins new
  * games shortly before that event of a later day. It is missing otherwise, also for an
@@ -106,6 +116,8 @@ const beginOn = (day: string | null) => {
  * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. And `?event=town`
  * is an inn with a town around it, which one goes out into at night: see sim/town/. Those can
  * be played in every build.
+ * `?event=stroll` is a walk through the town, in the same way: see sim/town/. With
+ * `&quiet` nobody else is about, and `&night=3` is that one of its nights.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -147,6 +159,8 @@ const beginLater = () => {
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
     if (event === "yard") return nightInYard(innWorld, game)
+    if (event === "stroll")
+      return strollInTown(innWorld, { ...game, ...stroll() })
     if (event === "town") {
       const afternoon = afternoonInTown(innWorld, game)
       const begin = isBrowserTest() ? window.__newGameTestTown : undefined
@@ -180,6 +194,10 @@ const showForTest = (game: Game) => {
   }
 }
 
+/** In which language what is written on the signs of a town is. */
+const localeNow = () =>
+  localeOf(searchParams().get("locale") ?? navigator.language)
+
 /** The same as `showGame` for a fight in the yard. */
 const showFight = ({
   game,
@@ -189,7 +207,10 @@ const showFight = ({
   gate,
   container,
 }: ShowGameOptions) => {
-  const shown = showYard({ game, playerId, controls, fight, container })
+  const shown = showYard({
+    ...{ game, playerId, controls, fight, container },
+    locale: localeNow(),
+  })
   showForTest(game)
   const isAlone = game.getFrame().current.players.length === 1
   let hasEnded = false
@@ -327,6 +348,7 @@ const showTown = (
     inn.playing &&
     showYard({
       ...{ game, playerId, controls, fight, container: streetStage },
+      locale: localeNow(),
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
   let was: boolean | null = null
@@ -392,7 +414,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const stage = document.createElement("div")
   const root = document.createElement("div")
   document.body.append(stage, root)
-  const locale = localeOf(searchParams().get("locale") ?? navigator.language)
+  const locale = localeNow()
   const words = createWords(locale)
   const doorCards = words.doorCards()
   const ui = mountUi(root, { locale, playing: null, notice: null })

@@ -1,76 +1,49 @@
 import { Howl } from "howler"
-import bell from "@/assets/sfx/bell.mp3"
-import clink from "@/assets/sfx/clink.wav"
-import clunk from "@/assets/sfx/clunk.wav"
-import latch from "@/assets/sfx/latch.wav"
-import register from "@/assets/sfx/register.wav"
-import rustle from "@/assets/sfx/rustle.wav"
-import up from "@/assets/sfx/yard-up.wav"
-import { FOUND, type Rarity } from "@/src/sim/town/gives"
-import type { Night } from "@/src/sim/town/state"
+import bark from "@/assets/sfx/bark.wav"
+import patter from "@/assets/sfx/patter.wav"
+import ring from "@/assets/sfx/ring.wav"
+import slam from "@/assets/sfx/slam.wav"
+import type { Heard } from "@/src/render/town/life"
+import type { Point } from "@/src/sim/world"
 
-/* What is heard of searching, and of what one has for it: nothing else says so without looking. */
+/* What is heard of a town besides a fight: see yardAudio.ts. */
 
-type Noise = Readonly<{ src: string; volume: number; rate?: number }>
-const NOISES = {
-  opens: { src: latch, volume: 0.5 },
-  common: { src: clunk, volume: 0.35 },
-  uncommon: { src: clink, volume: 0.45 },
-  rare: { src: bell, volume: 0.28, rate: 1.35 },
-  odd: { src: bell, volume: 0.45, rate: 0.9 },
-  takes: { src: rustle, volume: 0.5 },
-  /** Somebody or something is with one again. */
-  joins: { src: up, volume: 0.6 },
-  counts: { src: clink, volume: 0.4 },
-  total: { src: register, volume: 0.5 },
-} as const satisfies Readonly<Record<Rarity | string, Noise>>
-type NoiseName = keyof typeof NOISES
+const TILE = 3200
+/** From so many tiles away something is half as loud, and from so many it isn't heard. */
+const HALF = 5
+const FAR = 26
 
-/** What a player hears as one night becomes the next step of it. */
-const heardIn = (before: Night, now: Night, id: string): NoiseName[] => {
-  const heard: NoiseName[] = []
-  const spot = now.searches[id]?.spot
-  if (spot !== undefined) {
-    if (before.searches[id]?.spot !== spot) heard.push("opens")
-    const was = before.uncovered[spot]?.shown ?? 0
-    const what = now.lies[spot]?.[was]
-    if ((now.uncovered[spot]?.shown ?? 0) > was && what)
-      heard.push(FOUND[what].rarity)
-  }
-  const isFetched = now.bags.length < before.bags.length
-  const isFree = before.baker?.does === "waits" && now.baker?.does === "follows"
-  if (isFetched || isFree) heard.push("joins")
-  else if (now.packs[id]?.length !== before.packs[id]?.length)
-    heard.push("takes")
-  return heard
+const NOISES: Readonly<
+  Record<Heard["what"], Readonly<{ src: string; volume: number }>>
+> = {
+  bark: { src: bark, volume: 0.3 },
+  bang: { src: slam, volume: 0.16 },
+  ring: { src: ring, volume: 0.32 },
 }
 
-export const createTownAudio = (playerId: string) => {
+export const createTownAudio = ({ rain }: Readonly<{ rain: number }>) => {
   const howls = Object.fromEntries(
-    Object.entries(NOISES).map(([name, { src, volume }]) => [
-      name,
+    Object.entries(NOISES).map(([what, { src, volume }]) => [
+      what,
       new Howl({ src: [src], volume }),
     ]),
-  ) as Record<NoiseName, Howl>
-  const play = (name: NoiseName) => {
-    const howl = howls[name]
-    if (howl.state() !== "loaded") return
-    const id = howl.play()
-    const noise: Noise = NOISES[name]
-    if (noise.rate !== undefined) howl.rate(noise.rate, id)
-  }
-  let last: Night | undefined
+  ) as Record<Heard["what"], Howl>
+  const falls =
+    rain > 0
+      ? new Howl({ src: [patter], volume: 0.3 * rain, loop: true })
+      : null
+  falls?.play()
   return {
-    /** To be told of the night in every picture, or that there is none. */
-    follow(night: Night | undefined) {
-      if (night === last) return
-      if (night && last) heardIn(last, night, playerId).forEach(play)
-      last = night
+    /** Plays it as heard from where this player is. */
+    hear({ what, x, z }: Heard, from: Point) {
+      const far = Math.hypot(x - from.x / TILE, z - from.y / TILE)
+      const howl = howls[what]
+      if (far > FAR || howl.state() !== "loaded") return
+      const id = howl.play()
+      howl.volume((NOISES[what].volume * HALF) / (HALF + far), id)
     },
-    /** What was brought home is counted up. */
-    count: (piece: "piece" | "all") =>
-      play(piece === "piece" ? "counts" : "total"),
-    dispose: () => Object.values(howls).forEach((howl) => howl.unload()),
+    dispose() {
+      for (const howl of [...Object.values(howls), falls]) howl?.unload()
+    },
   }
 }
-export type TownAudio = ReturnType<typeof createTownAudio>

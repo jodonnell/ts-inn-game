@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { FOUND, LOOT, takenUp } from "@/src/sim/town/gives"
 import { NIGHT } from "@/src/sim/town/numbers"
-import type { LootId } from "@/src/sim/town/place"
+import { TILE, type LootId } from "@/src/sim/town/place"
+import { spotBeside } from "@/src/sim/town/searching"
 import { TOWN } from "@/src/sim/town/theMap"
 import { doing } from "../yard/play"
 import {
   at,
+  FIELD,
   played,
   street,
   withFighter,
@@ -176,4 +178,22 @@ describe("what lies in the street", () => {
     const all = nights.flatMap((lies) => Object.values(lies).flat())
     expect(new Set(all)).toEqual(new Set(LOOT))
   })
+})
+
+it("lets nobody search through a wall", () => {
+  const [spot] = FIELD.spots
+  const { x, width } = spot
+  const wall = {
+    ...{ kind: "wall", x: x - TILE, width: width + 2 * TILE },
+    ...{ y: spot.y + spot.height + TILE / 8, height: TILE / 8 },
+  }
+  const { yard, night } = withFighter(street(), {
+    ...{ x: x + width / 2, y: spot.y + spot.height + 0.7 * TILE },
+  })
+  const { ann } = yard.fighters
+  // It stands among the things as well.
+  const things = [{ ...spot, kind: "crate" }]
+  expect(spotBeside({ ...FIELD, things }, night, ann)).toBe(spot)
+  const walled = { ...FIELD, things: [...things, wall] }
+  expect(spotBeside(walled, night, ann)).not.toBe(spot)
 })

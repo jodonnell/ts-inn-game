@@ -5,7 +5,7 @@ import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { placeOfTalker } from "@/src/sim/town/acts"
-import { TILE } from "@/src/sim/town/place"
+import { TOWN } from "@/src/sim/town/theMap"
 import { createPictures } from "@/src/ui/pictures"
 import { TownHud } from "@/src/ui/town/TownHud"
 import { TOWN_WORDS } from "@/src/ui/town/townWords"
@@ -74,7 +74,7 @@ it("counts up what was brought home piece by piece, and is gone after a while", 
 
 it("says in the morning what lies out there, and that there is one chance", () => {
   const { building, bakery } = (() => {
-    const at = { x: 36 * TILE, y: 4 * TILE }
+    const at = TOWN.people.baker
     return { building: at, bakery: text.places.bakery }
   })()
   const bag = { ...building, owner: "ann", what: ["wood"], foes: [] } as const

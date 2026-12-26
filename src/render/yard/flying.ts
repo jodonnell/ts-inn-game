@@ -57,7 +57,7 @@ export const shotFar = (
     flownTo(shot, known),
     flownTo(shot, Math.min(range, flown)),
   ]
-  let share = meets(from, to, arena.things) ?? 1
+  let share = meets(from, to, arena.stops ?? arena.things) ?? 1
   for (const foe of foes) {
     const met = meetsCircle(from, to, foe, YARD.foes[foe.kind].radius)
     if (met !== null && met < share) share = met

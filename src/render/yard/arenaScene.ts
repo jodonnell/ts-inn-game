@@ -9,7 +9,7 @@ import {
   type Material,
 } from "three"
 import type { Rect } from "@/src/sim/world"
-import type { Arena, ThingKind } from "@/src/sim/yard/arena"
+import type { DrawnArena, ThingKind } from "@/src/sim/yard/arena"
 import { lump } from "../bodies"
 import { readyMesh, SHADED } from "../readyMesh"
 import {
@@ -578,7 +578,7 @@ const LIT_WINDOW = [2.6, 1.55, 0.6] as const
 export const isKnown = (kind: string): kind is ThingKind =>
   Object.hasOwn(MAKERS, kind)
 
-export const createArenaScene = (arena: Arena, material: Material) => {
+export const createArenaScene = (arena: DrawnArena, material: Material) => {
   const width = arena.size.width / UNITS
   const depth = arena.size.height / UNITS
   const group = new Group()

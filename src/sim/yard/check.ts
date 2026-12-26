@@ -12,7 +12,8 @@ import {
   type Is,
 } from "../check/is"
 import type { Point } from "../world"
-import { arenaOf, ARENAS } from "./arena"
+import { NIGHTS } from "../town/map/town"
+import { ARENA_IDS, arenaOf } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
 import type { Fighter, Foe, Phase, Puddle, Shot, Spit, Yard } from "./state"
@@ -108,7 +109,13 @@ const listed =
 
 export const isYard: Is<Yard> = where(
   recordOf<Yard>({
-    arena: keyOf(ARENAS),
+    arena: keyOf(ARENA_IDS),
+    stroll: maybe(
+      recordOf<NonNullable<Yard["stroll"]>>({
+        night: whole(0, NIGHTS - 1),
+        quiet: maybe(isTrue),
+      }),
+    ),
     seed: isRandom,
     phase: recordOf<Phase>({
       kind: keyOf({ breath: 0, fight: 0, lost: 0, won: 0 }),
@@ -121,7 +128,9 @@ export const isYard: Is<Yard> = where(
     spits: listed(recordOf<Spit>({ ...PLACE, way: isWay, since: isStep })),
     puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
   }),
-  ({ arena, wave }) => wave < arenaOf(arena).waves.length,
+  ({ arena, stroll, wave }) =>
+    wave < arenaOf(arena).waves.length &&
+    (arena === "stroll") === (stroll !== undefined),
 )
 
 /** Whether there is a fighter for each of these players, and no other. */

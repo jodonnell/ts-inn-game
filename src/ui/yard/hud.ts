@@ -37,7 +37,7 @@ const NEAR = 12 * 3200
 /** Whether somebody is near enough to be of interest. In the yard, all are. */
 const isNear = (yard: Yard, foe: Point, id: string | undefined): boolean => {
   const own = id === undefined ? undefined : yard.fighters[id]
-  return yard.arena !== "street" || !own || farBetween(own, foe) < NEAR
+  return yard.arena === "front" || !own || farBetween(own, foe) < NEAR
 }
 
 const percent = (share: number) => share / 100
@@ -81,7 +81,11 @@ export const yardHudOf = (
     canHelp: canHelp(yard, id, YARD),
     last: last ? last.left / most : null,
     // The street tells of its own keys.
-    isNew: wave === 0 && !isOver && yard.arena !== "street",
+    isNew:
+      wave === 0 &&
+      !isOver &&
+      yard.arena !== "street" &&
+      (!yard.stroll || now - phase.since < 300),
   }
 }
 

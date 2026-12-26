@@ -615,6 +615,12 @@ export const paintPatterns = (stillHere = () => {}) => {
   return painted
 }
 
+/** Paints some more of them, and says whether all are done. */
+export const paintSome = () => {
+  goOn(ROWS_AT_ONCE)
+  return painted !== undefined
+}
+
 /**
  * Paints them bit by bit from now on, while the page goes on as ever. All of it takes
  * most of a second, for which the game would else stand still as it starts.

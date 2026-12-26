@@ -73,7 +73,8 @@ const bag: Bag = {
 }
 
 describe("what is over the street", () => {
-  const spot = TOWN.spots.find(({ kind }) => kind === "crate")!
+  // One that somebody can stand before, to the south of it
+  const spot = TOWN.spots.find(({ always }) => always === "medicine")!
   const beside = (state: GameState) =>
     standingAt(state, spot.x + spot.width / 2, spot.y + spot.height + TILE / 2)
 
