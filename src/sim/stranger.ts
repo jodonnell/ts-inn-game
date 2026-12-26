@@ -1,0 +1,95 @@
+import type { Config } from "./config"
+import { isStuck } from "./walking"
+import { insideFrontDoor } from "./ways"
+import {
+  distance,
+  partWay,
+  placeOf,
+  roomAt,
+  type Place,
+  type World,
+} from "./world"
+
+/*
+ * Somebody who comes in from the street, waits in the lobby and leaves again, and is no
+ * guest: who has left a box, see box.ts. Where they are follows from the step, so nothing
+ * of that is in the state.
+ */
+
+/** From which step on they come, and since which they leave, if they do. */
+export type Visit = Readonly<{ comes: number; leaves?: number }>
+
+export type Stranger = Readonly<{
+  place: Place
+  does: "comes" | "waits" | "leaves" | "isGone"
+  /** Whether they pass through the front door. */
+  isAtDoor: boolean
+}>
+
+/** They wait so many tiles beside the way in, */
+const ASIDE = 1.4
+/** and the front door is open for them for so many steps on either side of it. */
+const AT_DOOR = 12
+
+/** Where they wait: beside the way from the front door to the desk. */
+export const waitingSpotIn = (world: World, config: Config): Place | null => {
+  const inside = insideFrontDoor(world)
+  if (!inside) return null
+  const room = world.rooms[roomAt(world, inside)]
+  const off = Math.round(ASIDE * config.unitsPerTile)
+  const beside = [off, -off].map((by) => ({ ...inside, x: inside.x + by }))
+  return beside.find((spot) => !isStuck(spot, room, config)) ?? inside
+}
+
+/** Up to the front door, and from there on inside. */
+const wayIn = (world: World, config: Config) => {
+  const { rooms, wayOut, desk } = world
+  const spot = waitingSpotIn(world, config)
+  const inside = insideFrontDoor(world)
+  if (!wayOut || !spot || !inside) return null
+  const street = roomAt(world, wayOut)
+  const out = rooms[roomAt(world, desk)].doors.find(
+    ({ to }) => to.room === street,
+  )
+  return (
+    out && [
+      { from: wayOut, to: placeOf(rooms, out.to) },
+      { from: inside, to: spot },
+    ]
+  )
+}
+
+/** Where they are and what they do in a step, or null before they come. */
+export const strangerAt = (
+  world: World,
+  { comes, leaves }: Visit,
+  step: number,
+  config: Config,
+): Stranger | null => {
+  const way = wayIn(world, config)
+  if (!way || step < comes) return null
+  const legs = way.map(({ from, to }) => ({
+    ...{ from, to },
+    steps: Math.max(1, Math.ceil(distance(from, to) / config.guestSpeed)),
+  }))
+  const [street, lobby] = legs
+  const takes = street.steps + lobby.steps
+  const gone =
+    leaves !== undefined && step >= leaves
+      ? takes - (step - leaves)
+      : Math.min(takes, step - comes)
+  const isLeaving = leaves !== undefined && step >= leaves
+  const does = isLeaving
+    ? gone <= 0
+      ? "isGone"
+      : "leaves"
+    : gone < takes
+      ? "comes"
+      : "waits"
+  const place =
+    gone < street.steps
+      ? partWay(street.from, street.to, Math.max(0, gone) / street.steps)
+      : partWay(lobby.from, lobby.to, (gone - street.steps) / lobby.steps)
+  const isAtDoor = does !== "waits" && Math.abs(gone - street.steps) <= AT_DOOR
+  return { place, does, isAtDoor }
+}
