@@ -91,7 +91,15 @@ it("has as many looks as the rules say, awake and in bed", () => {
   const named = Object.values(CONFIG.named).flatMap(({ look }) => look ?? [])
   // Who comes under several names has one look in all of them.
   const ofStories = Object.values(STORY_LOOKS)
-  const own = [...new Set([...named, ...ofStories, CONFIG.keepsakes.look])]
+  // Last come people from the town, who may stay as guests too.
+  const { looks: town, regulars } = CONFIG.bar.town
+  const ofTown = [
+    ...Array.from({ length: town.to - town.from }, (_, i) => town.from + i),
+    ...Object.values(regulars).map(({ look }) => look),
+  ]
+  const own = [
+    ...new Set([...named, ...ofStories, CONFIG.keepsakes.look, ...ofTown]),
+  ]
   const count = looks - 1 + own.length
   expect(sleepers).toHaveLength(count)
   expect(dressed).toHaveLength(count)
