@@ -1000,6 +1000,22 @@ export type Cleaner = Readonly<{
 export type Chef = Readonly<{
   /** The days as of which he is hired and let go by turns, as for `extras`. */
   hired: readonly number[]
+  /** The last day on which he has gone home. It is missing until he has. */
+  wentOn?: number
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** What he is at there, and for how many steps he has been. */
+    busy?: Readonly<{ id: string; steps: number }>
+    /** He is on his stool, or on the last bit of the way onto it or off it. */
+    sits?: true
+    /** For how many steps he has sat there today. It is missing until he has. */
+    coffee?: number
+    /** What he last said, since the step it begins. */
+    says?: Guest["says"]
+  }>
 }>
 
 /** So many portions of what is made in the kitchen: missing for what it isn't about. */

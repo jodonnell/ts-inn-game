@@ -1012,7 +1012,20 @@ export const eventsIn = (
     ),
   })
 
-  const isChef = recordOf<Chef>({ hired: listOf(isDay) })
+  const isChef = recordOf<Chef>({
+    hired: listOf(isDay),
+    wentOn: maybe(isDay),
+    here: maybe(
+      recordOf<NonNullable<Chef["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
+        sits: maybe(isTrue),
+        coffee: maybe(whole(0, config.chef.coffeeSteps)),
+        says: maybe(isSaid),
+      }),
+    ),
+  })
 
   const isValuer = recordOf<Valuer>({
     day: whole(0, MOST_DAYS),

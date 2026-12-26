@@ -15,7 +15,7 @@ import { bathroomDoorOf } from "../lockedIn"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
 import { cellarDoorOf, doorOf, kitchenDoorOf } from "../doors"
 import { hasExtraOn } from "../extras"
-import { daysOfTell } from "../hiring"
+import { CHEF, daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
@@ -765,6 +765,7 @@ const areHandsRight: Rule = (_, state, config) => {
     ...Object.entries(state.cleaners ?? {}).flatMap(([id, { here }]) =>
       here ? [{ id }] : [],
     ),
+    ...(state.chef?.here ? [{ id: CHEF }] : []),
   ]
   const takers = byGuests.flatMap((at) =>
     at.kind === "carried" ? [at.by] : [],

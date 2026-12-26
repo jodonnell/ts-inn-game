@@ -4030,7 +4030,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       cellar: "44800 x 32000 at 137600, 80000, 2491f955898c",
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
-      kitchen: "38400 x 19200 at 179200, 73600, c89c38c795a7",
+      kitchen: "38400 x 19200 at 179200, 73600, 22db6ecf5f58",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",
       "room-3-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",
