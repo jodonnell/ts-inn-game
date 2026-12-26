@@ -553,11 +553,19 @@ const hintOf = (kind: "takeKey" | "returnKey", room: string) =>
     isMaster: room === MASTER_BEDROOM,
   })
 
-/** From behind the front desk, to a key on the wall, and takes it. */
+/**
+ * From behind the front desk, to a key on the wall, and takes it. Window 1 may still have
+ * a player of window 2 out of reach as they press, and then they try again.
+ */
 export const takeKey = async (page: Page, room: string, playerId = "p1") => {
-  await walkUpTo(page, hookOf(room), hintOf("takeKey", room), playerId)
-  await page.keyboard.press("e")
-  await expect(page.getByText(hintOf("returnKey", room))).toBeVisible()
+  const isTaken = page.getByText(hintOf("returnKey", room))
+  await expect(async () => {
+    if (!(await isTaken.isVisible())) {
+      await walkUpTo(page, hookOf(room), hintOf("takeKey", room), playerId)
+      await page.keyboard.press("e")
+    }
+    await expect(isTaken).toBeVisible({ timeout: 3000 })
+  }).toPass({ timeout: 30_000 })
 }
 
 /** From the hallway, into a guest room. */
