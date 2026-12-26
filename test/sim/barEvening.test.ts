@@ -48,7 +48,8 @@ const play = (start: GameState, until: number, config = QUIET) => {
 }
 
 describe("guests who come down to the bar", () => {
-  const states = play(evening(), opens + 2 * HOUR)
+  // Until the first ones have come, and waited in vain
+  const states = play(evening(), opens + 2 * HOUR + CONFIG.bar.patience.tended)
 
   it("sit down on seats of their own, one after another, and order", () => {
     const most = states.reduce((a, b) =>
@@ -70,7 +71,10 @@ describe("guests who come down to the bar", () => {
   })
 
   it("go back up to their rooms if nobody brings them anything, and mind nothing", () => {
-    const [first] = states.flatMap(atSeats)
+    // Who is bitten by the goose there has a reason of their own to go.
+    const isSpared = ({ id }: { id: string }) =>
+      !states.at(-1)!.guests.find((guest) => guest.id === id)!.gooseBit
+    const first = states.flatMap(atSeats).find(isSpared)!
     const later = states.at(-1)!.guests.find(({ id }) => id === first.id)!
     const { patience } = CONFIG.bar
     const { since } = states

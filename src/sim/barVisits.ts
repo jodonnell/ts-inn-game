@@ -127,8 +127,10 @@ const goUp = (
   random: number,
   config: Config,
 ): Drawn => {
+  const { busyUntil: _, ...others } = guest
+  void _
   const up: Guest = {
-    ...{ ...guest, plan: "goUp", doing: getUp("seat", "toBed") },
+    ...{ ...others, plan: "goUp", doing: getUp("seat", "toBed") },
     bar: settledUp(visit),
   }
   if ((visit.had ?? 0) < config.bar.drunkFrom) return { guest: up, random }
@@ -149,7 +151,8 @@ const sitOn = (
   const { random, step } = state
   const { wants, since = step, until, had = 0, most } = visit
   const leaves = () => goUp(guest, visit, random, config)
-  if (isShut(state, now, config)) return leaves()
+  // Smoke has everybody get up: see smokedOut.ts.
+  if (isShut(state, now, config) || guest.busyUntil === 0) return leaves()
   if (until !== undefined && now < until) return { guest, random }
   if (wants !== undefined) {
     const waits =
