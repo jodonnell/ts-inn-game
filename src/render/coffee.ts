@@ -12,11 +12,13 @@ import {
   type Area,
   type Corner,
 } from "./shapes"
-import { NO_COFFEE, noCoffeeSign, PICTURE_HEIGHT } from "./signs"
+import { NO_COFFEE, noCoffeeSign } from "./signs"
 
 /*
  * The lobby's coffee machine, on a low cupboard with its back to the north. One
- * sees from afar how much coffee there is: by the beans on top, and by the pot.
+ * sees from afar how much coffee there is: by a board before it with a cup for
+ * each that is left, or a sign in its place once there is none. The beans on top and
+ * the pot show it too.
  */
 
 export const COFFEE = 0x3a2114
@@ -150,17 +152,74 @@ const cup = (x: number, z: number) =>
     ),
   )
 
-/** How high the sign of an empty one is. */
-const SIGN = 0.54
+/** How far the front of the cupboard is from the back of its place. */
+const FRONT = 0.86
 
-/** It stands before the machine, as over it one would hide what is behind. */
-const emptySign = (x: number, z: number) =>
-  noCoffeeSign({ x: 0, top: 0, z: 0, width: 1, rim: NO_COFFEE }).map(
-    (shape) => {
-      const size = SIGN / PICTURE_HEIGHT
-      return shape.scale(size, size, size).translate(x, TOP + SIGN, z)
-    },
-  )
+/** As high as the machine, for the low wall before it to hide little of it. */
+const SIGN_TOP = 1.06
+
+/** It stands before the cupboard and is as wide, as over it one would hide what is behind. */
+const emptySign = ({ x, z, width }: Area) =>
+  noCoffeeSign({
+    ...{ x: x + width / 2, top: SIGN_TOP, z: z + FRONT },
+    ...{ width: 0.98 * width, rim: NO_COFFEE },
+  })
+
+/** The cups on the board: dark for one that is left, and pale for one that is gone. */
+export const CUPS = { left: 0x5a2c17, gone: 0xdccdb0 }
+/** It stands on the edge of the cupboard, as the low wall hides what is lower. */
+const BOARD = { bottom: TOP - 0.01, height: 0.5, rim: 0.03, enamel: 0xf8ecd2 }
+/** In how many rows the cups on it are, and how wide each is at most. */
+const ROWS = 2
+const WIDEST = 0.42
+
+/**
+ * The board before the machine, with as many cups as the machine holds. Those
+ * that are left are the first of them, row by row from the top.
+ */
+export const cupsBoard = (
+  { x, z, width }: Area,
+  left: number,
+  holds: number,
+): BufferGeometry[] => {
+  const { bottom, height, rim, enamel } = BOARD
+  const front = z + FRONT
+  const plate = (edge: number, depth: number, color: number) =>
+    block(
+      { x: x + 0.01 + edge, z: front, width: width - 0.02 - 2 * edge, depth },
+      ...([bottom + edge, height - 2 * edge, color, 0] as const),
+    )
+  const inRow = Math.ceil(holds / ROWS)
+  const apart = (width - 0.02 - 2 * rim) / inRow
+  const wide = Math.min(apart, WIDEST)
+  const tall = (height - 2 * rim) / ROWS
+  const cupAt = (i: number) => {
+    const color = i < left ? CUPS.left : CUPS.gone
+    const fromLeft = x + 0.01 + rim + (i % inRow) * apart + (apart - wide) / 2
+    const up =
+      bottom + rim + (ROWS - 1 - Math.floor(i / inRow)) * tall + 0.16 * tall
+    const part = (from: number, to: number, low: number, high: number) =>
+      block(
+        {
+          ...{ x: fromLeft + from * wide, width: (to - from) * wide },
+          ...{ z: front + 0.04, depth: 0.012 },
+        },
+        ...([up + low * tall, (high - low) * tall, color, 0] as const),
+      )
+    // The cup, and its handle to the right
+    return [
+      part(0.12, 0.7, 0, 0.68),
+      part(0.7, 0.9, 0.46, 0.56),
+      part(0.7, 0.9, 0.14, 0.24),
+      part(0.81, 0.9, 0.24, 0.46),
+    ]
+  }
+  return [
+    plate(0, 0.03, BRASS),
+    plate(rim, 0.04, enamel),
+    ...Array.from({ length: holds }, (_, i) => cupAt(i)).flat(),
+  ]
+}
 
 /**
  * The machine with such a share of its coffee left, from 0 to 1. With none, a sign before
@@ -232,7 +291,7 @@ export const coffeeMachine = (area: Area, share: number): BufferGeometry[] => {
       ],
       ...([IRON, 14] as const),
     ),
-    ...(share > 0 ? [] : emptySign(middle, z + depth + 0.01)),
+    ...(share > 0 ? [] : emptySign(area)),
     cup(area.x + 0.22, z + 0.2),
     cup(area.x + 0.33, z + 0.34),
     cup(area.x + 0.2, z + 0.44),
