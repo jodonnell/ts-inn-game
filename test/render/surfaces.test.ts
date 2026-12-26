@@ -1,14 +1,23 @@
-import { describe, expect, it } from "vitest"
-import { ShaderLib, type Material } from "three"
+import { describe, expect, it, vi } from "vitest"
+import { ShaderLib, type DataArrayTexture, type Material } from "three"
+import { paintPatterns } from "@/src/render/patterns"
 import { createSurfaces } from "@/src/render/surfaces"
 
-/** What a material has for its pixels. */
-const shaderOf = (material: Material) => {
+vi.mock("@/src/render/patterns", async (original) => {
+  const real = await original<typeof import("@/src/render/patterns")>()
+  return { ...real, paintPatterns: vi.fn(real.paintPatterns) }
+})
+
+/** All that a material has for the graphics card. */
+const compiled = (material: Material) => {
   const { vertexShader, fragmentShader } = ShaderLib.lambert
-  const shader = { uniforms: {}, vertexShader, fragmentShader }
+  const uniforms: Record<string, { value: unknown }> = {}
+  const shader = { uniforms, vertexShader, fragmentShader }
   material.onBeforeCompile(shader as never, undefined as never)
-  return shader.fragmentShader
+  return shader
 }
+/** What a material has for its pixels. */
+const shaderOf = (material: Material) => compiled(material).fragmentShader
 
 describe("the soft light on people", () => {
   const { material, makeMaterial } = createSurfaces()
@@ -24,5 +33,17 @@ describe("the soft light on people", () => {
     const [one, other] = [makeMaterial(), makeMaterial()]
     expect(shaderOf(one)).toBe(shaderOf(other))
     expect(one.customProgramCacheKey()).toBe(other.customProgramCacheKey())
+  })
+})
+
+describe("the patterns on everything", () => {
+  it("are painted only as the first picture asks for them, as that takes long", () => {
+    const { material } = createSurfaces()
+    const patterns = compiled(material).uniforms.uPatterns
+      .value as DataArrayTexture
+    const { width, height, depth } = patterns.image
+    expect(paintPatterns).not.toHaveBeenCalled()
+    expect(patterns.image.data).toHaveLength(width * height * depth * 4)
+    expect(patterns.image.data).toBe(paintPatterns())
   })
 })

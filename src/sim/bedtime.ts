@@ -126,12 +126,15 @@ export const isPastMidnight = (
 
 /** The state after a step, with when somebody last had to be seen to in the night. */
 export const stepRoused = (state: GameState, config: Config): GameState => {
-  const { roused, ...others } = state
+  const { roused } = state
   const now = Math.floor(timeOf(state, config))
   if (isSomebodyInNeed(state) && isBedtime(state, config))
     return roused === now ? state : { ...state, roused: now }
   if (roused === undefined) return state
-  return now < roused + config.bedtime.falls.rousedFor ? state : others
+  if (now < roused + config.bedtime.falls.rousedFor) return state
+  const { roused: _, ...others } = state
+  void _
+  return others
 }
 
 /**

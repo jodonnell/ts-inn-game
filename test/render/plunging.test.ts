@@ -72,12 +72,12 @@ describe("someone who unblocks a toilet", () => {
         showAt(state, stepsPerSecond)
         const heights: number[] = []
         const seen: (string | undefined)[] = []
-        const names = shownIn(showAt(state, 0))
+        const names = shownIn(stage.shown())
         for (let i = 0; i < goSteps; i += 2) {
           const scene = showAt(state, 2)
           expect(fromBowl(room, "ann: plunger"), at).toBeLessThan(0.06)
           const foot = spotOf("ann: plunger")
-          const [handle] = scene.getObjectByName("ann: plunger")!.children
+          const [handle] = stage.named("ann: plunger").children
           const line = new Line3(
             foot,
             handle.localToWorld(new Vector3(0, 1, 0)),
@@ -206,7 +206,7 @@ describe("someone who unblocks a toilet", () => {
     const inBowl: number[] = []
     const lengths: number[] = []
     throughGo(state, () => {
-      const cup = showAt(state, 0).getObjectByName("ann: plunger")!
+      const cup = stage.named("ann: plunger")
       if (spotOf("ann: plunger").y < SEAT_TOP) inBowl.push(cup.scale.y)
       const [handle] = cup.children
       const [foot, end] = [0, 1].map((y) =>
@@ -237,7 +237,7 @@ describe("someone who unblocks a toilet", () => {
       const seen: { isOut: boolean; drops: Vector3[] }[] = []
       throughGo(state, () => {
         const isOut = spotOf("ann: plunger").y > SEAT_TOP
-        seen.push({ isOut, drops: dropsIn(showAt(state, 0)) })
+        seen.push({ isOut, drops: dropsIn(stage.shown()) })
       })
       const popping = seen.filter(({ isOut }) => isOut)
       expect(
@@ -253,7 +253,7 @@ describe("someone who unblocks a toilet", () => {
       const [ann] = state.players
       const resting = { ...state, players: [{ ...ann, workIn: undefined }] }
       showAt(resting, stepsPerSecond)
-      expect(dropsIn(showAt(resting, 0))).toEqual([])
+      expect(dropsIn(stage.shown())).toEqual([])
       for (let i = 0; i < goSteps; i += 1) {
         expect(dropsIn(showAt(state, 1, true))).toEqual([])
       }

@@ -201,7 +201,9 @@ const getUp = (
   config: Config,
   drawnBefore: number,
 ): Drawn => {
-  const { abed, alarm, ...rest } = guest
+  const { abed, alarm } = guest
+  // Who is up, with no alarm set, has nothing to get up for.
+  if (!abed && alarm === undefined) return { guest, random: drawnBefore }
   const today = dayOf(now, config)
   const tiredness = tirednessAt(guest, now, config)
   const early = aheadBy(guest, config)
@@ -215,6 +217,8 @@ const getUp = (
   const isUpToEat = abed && isUpForBreakfast(guest, now, config)
   if (!isRinging && !hasSlept && !isUpToEat)
     return { guest, random: drawnBefore }
+  const { abed: _, alarm: __, ...rest } = guest
+  void [_, __]
   let random = drawnBefore
   const misses = missesAlarm({ innOwns }, config)
   if (isRinging && !hasSlept && isAsleep(guest) && misses > 0) {
@@ -263,15 +267,14 @@ export const stepSleepers = (
   const minutes = timeAfter(before, config)
   const minutesBefore = timeOf(before, config)
   const { innOwns } = before
+  const isNextDay = dayOf(minutes, config) > dayOf(minutesBefore, config)
   let { random } = before
   /** When two get up in the same step, the second knows when the first goes down. */
   let known = after.guests
   const guests = after.guests.map((each, index) => {
     if (hasBrokenBed(after, each)) return each
     const isNewDay =
-      (dayOf(minutes, config) > dayOf(minutesBefore, config) ||
-        goesOutAtOnce(each)) &&
-      isUpForTheDay(each, minutes, config)
+      (isNextDay || goesOutAtOnce(each)) && isUpForTheDay(each, minutes, config)
     const up = isNewDay
       ? withOuting(world, each, minutes, config, random)
       : getUp(world, each, { guests: known, innOwns }, minutes, config, random)

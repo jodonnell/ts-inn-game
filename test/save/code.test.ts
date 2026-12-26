@@ -1,15 +1,12 @@
 import { randomBytes } from "node:crypto"
 import { expect, it, vi } from "vitest"
-import { readSaveCode, writeSaveCode } from "@/src/save/code"
+import { LONGEST_CODE, readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
-import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
 import { en } from "@/src/ui/words/en"
 import { es } from "@/src/ui/words/es"
-import { DAY, minutesOf } from "../sim/saturday"
 import { playAlone, playTogether } from "./stories"
 
 /** An id of a game, as it is made up for one. */
@@ -26,41 +23,6 @@ it("gives back the game that a code was made of", async () => {
 
 it("is made of nothing that a chat app or an address would change", async () => {
   expect(await writeCode(game)).toMatch(/^INN4-[\w-]+$/)
-})
-
-it.each([
-  ["alone", playAlone],
-  ["with a friend", playTogether],
-])("is short enough for a message, all through a game %s", async (_, play) => {
-  const { history } = play()
-  const most = history.reduce((before, state) =>
-    state.mud.length > before.mud.length ? state : before,
-  )
-  // A chat app takes a few times as much.
-  for (const state of [history[0], most, history.at(-1)!])
-    expect((await writeCode(state)).length).toBeLessThan(1800)
-})
-
-it("is so after two days on which nobody cleans or makes up a room", async () => {
-  // Of 30 such games, in which nobody gets a room either, the one with the longest code
-  let state = createGame(innWorld, { seed: 103, players: ["p1", "p2"] })
-  const lengths: number[] = []
-  let mostLying = 0
-  while (minutesOf(state) < 2 * DAY) {
-    state = tick(innWorld, state, {})
-    if (state.step % (30 * CONFIG.stepsPerSecond) !== 0) continue
-    lengths.push((await writeCode(state)).length)
-    const lying = Object.values(state.litter).filter(
-      ({ kind }) => kind === "floor",
-    )
-    mostLying = Math.max(mostLying, lying.length)
-  }
-  // More than Room 5 alone has
-  const atFirst = Object.values(game.litter).filter(
-    ({ kind }) => kind === "floor",
-  )
-  expect(mostLying).toBeGreaterThan(atFirst.length)
-  expect(Math.max(...lengths)).toBeLessThan(1800)
 })
 
 it("says which game it is", async () => {
@@ -219,6 +181,27 @@ it("stops unpacking once there is more than any save can have", async () => {
   expect(unpacked).toBeLessThan(1.5 * LONGEST_SAVE)
 })
 
+it("unpacks a long code bit by bit, so that one to choke on stops soon", async () => {
+  const given: number[] = []
+  // As much as anything packed can hold: a thousand times its length
+  class Bomb extends TransformStream<Uint8Array, Uint8Array> {
+    constructor() {
+      super({
+        transform(chunk, controller) {
+          given.push(chunk.length)
+          controller.enqueue(new Uint8Array(1000 * chunk.length))
+        },
+      })
+    }
+  }
+  vi.stubGlobal("DecompressionStream", Bomb)
+  const read = await readSaveCode(`INN4-${"A".repeat(2 ** 16 - 5)}`)
+  vi.unstubAllGlobals()
+  expect(read).toEqual({ ok: false, problem: "damaged" })
+  const all = given.reduce((sum, each) => sum + each, 0)
+  expect(1000 * all).toBeLessThan(16 * LONGEST_SAVE)
+})
+
 it("makes no code where the browser can't, and says so", async () => {
   vi.stubGlobal("CompressionStream", undefined)
   const code = await writeSaveCode(game)
@@ -234,18 +217,30 @@ it("says so too where the browser can't read one", async () => {
   expect(read).toEqual({ ok: false, problem: "unsupported" })
 })
 
-it("doesn't unpack a code that is far longer than any", async () => {
+/** A code that can't be packed any smaller, with some more in it that nobody asks for. */
+const codeWith = (length: number) => {
   const about = JSON.parse(writeSave(game)) as object
-  // It can't be packed any smaller, and a save with more in it can be read.
-  const codeWith = (bytes: number) =>
-    codeOf(
-      JSON.stringify({ ...about, more: randomBytes(bytes).toString("base64") }),
-    )
-  const long = await codeWith(40_000)
-  expect(long.length).toBeLessThan(2 ** 16)
+  const more = randomBytes(Math.ceil((length * 3) / 4)).toString("base64")
+  return codeOf(JSON.stringify({ ...about, more }))
+}
+
+it("reads the code of an inn with 1000 rooms, even one three times as full", async () => {
+  const { guestRooms } = innWorld
+  const times = 3 * (1000 / Object.keys(guestRooms).length)
+  const [state] = playTogether().history.slice(-1)
+  const save = writeSave(state).length * times
+  const length = (await writeCode(state)).length * times
+  const long = await codeWith(length)
+  expect(long.length).toBeGreaterThan(length)
   expect(await readSaveCode(long)).toEqual({ ok: true, state: game })
-  const tooLong = await codeWith(50_000)
-  expect(tooLong.length).toBeLessThan(2 ** 17)
+  const full = await codeOf(writeSave(game).padEnd(save))
+  expect(await readSaveCode(full)).toEqual({ ok: true, state: game })
+})
+
+it("doesn't unpack a code that is far longer than any", async () => {
+  const tooLong = await codeWith(LONGEST_CODE)
+  expect(tooLong.length).toBeLessThan(2 * LONGEST_CODE)
+  expect(tooLong.length).toBeLessThan(LONGEST_SAVE)
   expect(await readSaveCode(tooLong)).toEqual({
     ...{ ok: false, problem: "notACode" },
   })

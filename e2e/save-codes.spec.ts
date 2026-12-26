@@ -43,7 +43,6 @@ test("moves a game alone to another browser", async ({
   await press(here, "Copy the code")
   await expect(here.getByText(/^Copied/)).toBeVisible()
   const code = await here.title()
-  expect(code.length).toBeLessThan(1400)
 
   const there = await openElsewhere()
   await press(there, BRING)
@@ -175,7 +174,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height })
     const fits = async (text: string | RegExp) => {
       await expect(page.locator(".start").getByText(text)).toBeVisible()
-      const all = page.locator(".start :is(button, p, input)")
+      const all = page.locator(".start :is(button, p, input:not([hidden]))")
       for (const each of await all.all()) {
         const box = (await each.boundingBox())!
         expect(box.x).toBeGreaterThanOrEqual(12)

@@ -72,6 +72,14 @@ const mistakenFor = (
   return bare[step % bare.length]
 }
 
+/** The guest once they aren't lost any more, or the same one if they weren't. */
+const foundRoom = (guest: Guest): Guest => {
+  if (!guest.astray) return guest
+  const { astray: _, ...others } = guest
+  void _
+  return others
+}
+
 /** The guest after a step on their way to their room, or once that is over. */
 const stepLost = (
   world: World,
@@ -79,9 +87,8 @@ const stepLost = (
   guest: Guest,
   config: Config,
 ): Guest => {
-  const { astray, ...others } = guest
-  const { room, place, through } = guest
-  if (!isGoingToRoom(guest) || room === null) return astray ? others : guest
+  const { astray, room, place, through } = guest
+  if (!isGoingToRoom(guest) || room === null) return foundRoom(guest)
   if (!astray) {
     const outside = outsideOf(world, room)
     const isOutside =
@@ -121,9 +128,9 @@ export const stepAstray = (
   const { step, guests } = state
   /** The rooms that somebody has walked into by mistake in this step. */
   const entered = guests.flatMap(({ id, astray, place }) => {
+    if (!astray) return []
     const was = before.find((guest) => guest.id === id)
-    return astray &&
-      was &&
+    return was &&
       findRoom(world, place) === astray.room &&
       findRoom(world, was.place) !== astray.room
       ? [astray.room]

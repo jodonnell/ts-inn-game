@@ -1804,17 +1804,25 @@ export const en: Language = {
     takeAway: "Take your game to another computer",
     bringIn: "Bring in a game from another computer",
     aboutCode:
-      "A code holds this game as it is now. On the other computer, press “Bring in a game from another computer” in the menu, and paste it there. The game stays saved here too.",
+      "A code or a file holds this game as it is now. On the other computer, press “Bring in a game from another computer” in the menu, and paste the code or choose the file there. The game stays saved here too.",
     copyCode: "Copy the code",
     codeCopied: "Copied. Now send it to your other computer.",
+    saveFile: "Download as a file",
+    fileSaved:
+      "Look for the file in your downloads, and take it to your other computer.",
+    longCode:
+      "This code is too long for some chat messages. The file holds the same game, and is easier to send.",
     saveCode: "Save code",
     whereFrom:
-      "Get the code on the other computer, with “Take your game to another computer”. Then paste it here.",
+      "Get a code or a file on the other computer, with “Take your game to another computer”. Then bring it in here.",
+    chooseFile: "Choose a file",
+    dropFile: "or drop it here",
     bringItIn: "Bring it in",
     bringThisIn: "Bring in this game?",
     codeTakesPlace: "It takes the place of your saved one.",
     savedHere: "Saved here",
     inCode: "In the code",
+    inFile: "In the file",
     newGame: "Start a new game?",
     takesPlace: "A new game takes the place of your saved one.",
     hasChanged:
@@ -1946,7 +1954,7 @@ export const en: Language = {
     unsupported:
       "This browser can't make or read save codes. Try a recent Chrome, Edge, Firefox or Safari.",
     notACode:
-      "That is no save code. One starts with INN4, and is some hundred letters and digits long.",
+      "That is no save code. One starts with INN4, and goes on with a long row of letters and digits.",
     damaged:
       "This code is cut short or damaged. Copy all of it again, and paste it here.",
     newer:
@@ -1954,6 +1962,19 @@ export const en: Language = {
     older:
       "This code was made by an older version of the game, which can't open it any more. Start a new game instead.",
     notKept: "The code is right, but this browser can't save the game.",
+  },
+  fileProblem: {
+    unsupported:
+      "This browser can't open the file. Try a recent Chrome, Edge, Firefox or Safari.",
+    notACode:
+      "That is no file of a saved game. Choose the one that you downloaded on the other computer.",
+    damaged:
+      "This file is incomplete or damaged. Download it again on the other computer.",
+    newer:
+      "This file was made by a newer version of the game. Refresh the page to get that version, and then choose it again.",
+    older:
+      "This file was made by an older version of the game, which can't be opened any more. Start a new game instead.",
+    notKept: "The file is right, but this browser can't save the game.",
   },
   friend: {
     isHere: "{{name}} is here. Press Ready, both of you, to start.",

@@ -14,9 +14,10 @@ import { placedByRoom, placedInInn } from "./byRoom"
 export const SAVE_VERSION = 96
 
 /**
- * In characters. A game takes a few thousand. So no game gets to it, but a text to choke on does.
+ * In characters. A game takes some 800 for each room of the inn when it is full, so one with
+ * 1000 rooms has a fifth of this. No game gets to it, but a text to choke on does.
  */
-export const LONGEST_SAVE = 2 ** 20
+export const LONGEST_SAVE = 2 ** 22
 
 /** Why a save can't be loaded. */
 export type SaveProblem =

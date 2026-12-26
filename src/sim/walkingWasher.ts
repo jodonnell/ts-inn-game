@@ -374,8 +374,8 @@ export const stepWalker = (
   worked: readonly Work[],
   config: Config,
 ): GameState => {
+  if (!state.walker) return state
   const { walker: before, ...others } = state
-  if (!before) return state
   const { step, playFrom } = state
   const [today, itsDay] = [step, before.began].map((each) =>
     dayOf(timeOf({ step: each, playFrom }, config), config),

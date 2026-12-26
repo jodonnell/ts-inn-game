@@ -969,6 +969,9 @@ starts higher. Which guests find them is worked out from the step in which it ha
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
   the text of a save, with one character for each of the pieces that most lengthen it (`pieces.ts`), packed.
+  A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
+- Codes and files can come from anybody. So what is longer than an inn of 1000 rooms could make is refused before it is
+  read, and a code is unpacked in small parts, as a short one can unpack to a thousand times its length.
 - A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
   more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
   never overwritten without asking.
@@ -982,8 +985,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. Cobwebs and floorboards are a list each, with a value for every
-  one of the inn, in the order of their ids. A code stays under the 2000 characters that a chat app takes
-  for ten days and more, also that of a full inn that nobody cleans: `test/save/longGames.test.ts` checks both.
+  one of the inn, in the order of their ids. How long a code gets has no limit to keep to, so nothing new needs
+  packing for it. `test/save/longGames.test.ts` checks that games of ten days come back as they were.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

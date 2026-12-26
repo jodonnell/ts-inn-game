@@ -11,7 +11,7 @@ import type { Controls } from "@/src/session/controls"
 
 type Screen = RefObject<HTMLElement | null>
 
-const FIELDS = "button:not(:disabled), input"
+const FIELDS = "button:not(:disabled), input:not([hidden])"
 
 /**
  * Has the game's own controls work a screen of buttons, so that a gamepad does

@@ -48,14 +48,14 @@ describe("someone who sees to the fire", () => {
   afterAll(() => stage.dispose())
   const { showAt, spotOf, handsOf, headOf } = stage
   /** What is in someone's hands: from the end of it that is at work to the other. */
-  const heldBy = (state: GameState, id: string) => {
-    const scene = showAt(state, 0)
+  const heldBy = (id: string) => {
+    const scene = stage.shown()
     const kinds = shownIn(scene)
       .filter((name) => name.startsWith(`${id}: `))
       .map((name) => name.slice(id.length + 2))
     expect(kinds).toHaveLength(1)
     const [kind] = kinds
-    const [handle] = scene.getObjectByName(`${id}: ${kind}`)!.children
+    const [handle] = stage.named(`${id}: ${kind}`).children
     const end = handle.localToWorld(new Vector3(0, 1, 0))
     return { kind, line: new Line3(spotOf(`${id}: ${kind}`), end) }
   }
@@ -68,7 +68,7 @@ describe("someone who sees to the fire", () => {
       const seen = new Set<string>()
       const depths: Record<string, number[]> = { log: [], poker: [] }
       watch(stage, state, STEPS, () => {
-        const { kind, line } = heldBy(state, "ann")
+        const { kind, line } = heldBy("ann")
         depths[kind].push(door.z - line.start.z)
         const left = Math.hypot(line.end.x - door.x, line.end.z - door.z)
         // Until a log is let go of, by the end that is still out of the stove
@@ -93,7 +93,7 @@ describe("someone who sees to the fire", () => {
           expect(y, `${kind} ${at}`).toBeLessThan(OPENING.top)
         }
         if (seen.has(kind)) return
-        const scene = showAt(state, 0)
+        const scene = stage.shown()
         const isSeen = [0.2, 0.4, 0.6].some((share) => {
           const name = seenAt(scene, line.at(share, new Vector3()))
           return name === "handle"
@@ -125,7 +125,7 @@ describe("someone who sees to the fire", () => {
     for (const place of [there[0], there[there.length - 1]]) {
       const state = holding([place])
       watch(stage, state, STEPS, () => {
-        const { kind, line } = heldBy(state, "ann")
+        const { kind, line } = heldBy("ann")
         const near = handsOf("ann")
           .map((hand) => ({
             hand,
@@ -159,7 +159,7 @@ describe("someone who sees to the fire", () => {
       watch(stage, state, STEPS, () => {
         const between = headOf("ann").distanceTo(headOf("bob"))
         expect(between).toBeGreaterThan(2 * HEAD.radius)
-        const kinds = ["ann", "bob"].map((id) => heldBy(state, id).kind)
+        const kinds = ["ann", "bob"].map((id) => heldBy(id).kind)
         expect(kinds.toSorted()).toEqual(["log", "poker"])
       })
     }

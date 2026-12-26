@@ -41,19 +41,20 @@ const loudIn = (
   config: Config,
 ): readonly Loud[] => {
   const { innShop } = config
-  const washer = placeOf(world, "washer")
   // One that walks about bangs at doors instead: see washerNoise.ts.
   const isWashing =
     state.innOwns.includes("fasterWasher") &&
     !state.walker &&
     isRunning(state, "washer", config)
-  const karaoke = spotOf(world, "karaoke", config)
+  // Mostly nothing is, and nobody looks for where it would be.
+  const washer = isWashing && placeOf(world, "washer")
+  const karaoke = isKaraokeOn(state, config) && spotOf(world, "karaoke", config)
   const { fasterWasher } = innShop
   return [
-    ...(washer && isWashing
+    ...(washer
       ? [{ at: washer, heard: "heardWasher" as const, how: fasterWasher.loud }]
       : []),
-    ...(karaoke && isKaraokeOn(state, config)
+    ...(karaoke
       ? [
           {
             ...{ at: middleOf(karaoke.area), heard: "heardKaraoke" as const },

@@ -252,13 +252,19 @@ export const MENU_IDS = [
   "aboutCode",
   "copyCode",
   "codeCopied",
+  "saveFile",
+  "fileSaved",
+  "longCode",
   "saveCode",
   "whereFrom",
+  "chooseFile",
+  "dropFile",
   "bringItIn",
   "bringThisIn",
   "codeTakesPlace",
   "savedHere",
   "inCode",
+  "inFile",
   "newGame",
   "takesPlace",
   "hasChanged",
@@ -554,6 +560,7 @@ export type Language = Readonly<{
   saved: Texts<SavedGameId>
   saveProblem: Texts<SaveProblem>
   codeProblem: Texts<BringInProblem>
+  fileProblem: Texts<BringInProblem>
   friend: Texts<FriendId>
   builtAt: string
   skip: string

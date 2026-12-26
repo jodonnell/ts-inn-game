@@ -27,6 +27,8 @@ export const stepMouseSeen = (
     .filter(isLoose)
     .map(({ place }) => ({ place, room: roomAt(world, place) }))
   const sees = (guest: Guest) =>
+    // Mostly there is none.
+    places.length > 0 &&
     // Percy knows him.
     !isPercy(guest) &&
     !isUpForMouse(guest.doing) &&
