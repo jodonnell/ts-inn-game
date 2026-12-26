@@ -1,3 +1,5 @@
+import { fightIn, type FightInput } from "./yard/input"
+
 /** A step back, none, or a step forward, along one axis. */
 export type Direction = -1 | 0 | 1
 
@@ -30,6 +32,8 @@ export type PlayerInput = Readonly<{
   isLate?: true
   /** Nobody plays this player now, so the rest of the input says nothing. */
   away?: Away
+  /** What they do in a fight. It says nothing in the inn: see yard/. */
+  fight?: FightInput
 }>
 
 /** Each player's input for one step, by player id. */
@@ -72,6 +76,7 @@ export const readInput = (sent: unknown): PlayerInput | null => {
   const late = ownField(sent, "isLate") === true && { isLate: true as const }
   const how = AWAY.find((each) => each === ownField(sent, "away"))
   const away = how && { away: how }
+  const fights = fightIn(ownField(sent, "fight"))
   return moveX !== undefined &&
     moveY !== undefined &&
     typeof interactPressed === "boolean" &&
@@ -80,6 +85,7 @@ export const readInput = (sent: unknown): PlayerInput | null => {
     ? {
         ...{ moveX, moveY, interactPressed, interactHeld, choice },
         ...{ ...runs, ...cheats, ...late, ...away },
+        ...(fights && { fight: fights }),
       }
     : null
 }
