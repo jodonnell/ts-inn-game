@@ -187,7 +187,9 @@ describe("guests on a freezing evening", () => {
   })
 
   it("leave the lobby once the fire is left to burn down", () => {
-    const warm = played(freezing(0, 0), 2 * HOUR, true).at(-1)!
+    // As the evening leaves it, however lately it was fed
+    const fedAgo = CONFIG.fire.lasts - rules.firstLow
+    const warm = played(freezing(0, fedAgo), 2 * HOUR, true).at(-1)!
     expect(sits(warm)).toBeGreaterThan(0)
     const left = played(warm, rules.fireLasts + rules.leaveAfter + 30)
     expect(sits(left.at(-1)!)).toBe(0)

@@ -21,6 +21,7 @@ import { MENU_PICTURES } from "./menuPictures"
 import { MenuTree } from "./MenuTree"
 import { SIGN } from "./ReportSign"
 import { Sign, Takings, units } from "./Sign"
+import { StockLine } from "./StockSign"
 import type { Words } from "./words"
 
 /** How high each thing is, with two lines on what it does. */
@@ -57,7 +58,7 @@ const textsOf = (item: ItemHud, words: Words) => {
     case "repair":
       return {
         name: words.repairRoom(item.room),
-        about: words.aboutRepair(item.needs),
+        about: words.aboutRepair(),
       }
     case "sell":
       return {
@@ -112,9 +113,11 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
   const { id, missing, canBuy } = item
   const { name, about } = textsOf(item, words)
   const isShort = Object.values(missing).some((amount) => amount > 0)
-  // There is only room under the price for money.
-  const lacksStock = missing.wood + missing.metal > 0
-  const told = lacksStock ? words.missing(missing) : about
+  const needs = item.kind === "repair" ? item.needs : null
+  const takesStock = needs !== null && needs.wood + needs.metal > 0
+  // Under its price there is only room for that, or for how much money is missing.
+  const isToldBeside = isShort && takesStock
+  const told = isToldBeside ? words.missing(missing) : about
   const comesAfter =
     item.kind === "menu" && !item.isOpen ? CONFIG.menu[item.item].after : null
   const button = useRef<HTMLButtonElement>(null)
@@ -131,7 +134,7 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
       </dt>
       <dd
         className="about"
-        data-is-missing={lacksStock}
+        data-is-missing={isToldBeside}
         style={{ fontSize: units(sizeFor(told, 47, TWO_LINES, 0.43)) }}
       >
         {told}
@@ -150,7 +153,10 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
         >
           {label}
         </button>
-        {isShort && !lacksStock && !comesAfter && (
+        {takesStock && (
+          <StockLine stock={needs} told={words.needs(needs)} isPrice />
+        )}
+        {isShort && !isToldBeside && !comesAfter && (
           <span className="missing">{words.missing(missing)}</span>
         )}
         {comesAfter && (
@@ -295,7 +301,8 @@ export const Shop = ({
         under={
           stock
             ? {
-                ...{ label: words.shop("stock"), amount: words.stock(stock) },
+                label: words.shop("stock"),
+                amount: <StockLine stock={stock} told={words.stock(stock)} />,
                 isPlain: true,
               }
             : undefined

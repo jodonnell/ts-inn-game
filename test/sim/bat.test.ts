@@ -8,7 +8,7 @@ import { doorOf } from "@/src/sim/doors"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import { seedRandom } from "@/src/sim/random"
 import { withAsked } from "@/src/sim/troubles"
 import { tick } from "@/src/sim/tick"
@@ -86,6 +86,21 @@ const roomsOf = (states: readonly GameState[]) => [
     states.flatMap(({ bat }) => (bat ? [roomAt(world, bat.flies.place)] : [])),
   ),
 ]
+
+it("finds a room dark while who stays there walks in their sleep", () => {
+  const { bat } = withBat()
+  const night = at(fridayNight(world), EVENING)
+  const [guest] = night.guests
+  const lit = (doing: Guest["doing"]) =>
+    isLampLit(
+      world,
+      { ...night, bat, guests: [{ ...guest, plan: "stay", doing }] },
+      guest.room!,
+    )
+  expect(lit("reading")).toBe(true)
+  expect(lit("sleeping")).toBe(false)
+  expect(lit({ sleepwalks: "about", steps: 0 })).toBe(false)
+})
 
 describe("a bat in a guest's room", () => {
   it("stays where a lamp is lit, though the door is open to a lit hallway", () => {

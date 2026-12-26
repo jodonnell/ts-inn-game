@@ -7,7 +7,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { keepPromises, toldTo } from "@/src/sim/talking"
 import { at, DAY, HOUR } from "./saturday"
-import { otherRoomFor } from "@/src/sim/freeRooms"
+import { isAnyReady } from "@/src/sim/freeRooms"
 import { allDone } from "./allDone"
 
 const NOON = 12 * HOUR
@@ -73,12 +73,12 @@ describe("the master bedroom, which is reserved for the first evening", () => {
     expect(atItsHook(inn(DAY + NOON, OTHERS))).toEqual(key)
   })
 
-  it("can't be offered until then, in any way", () => {
-    const offers = ["offerMaster", "letThemChoose"]
-    expect(answers(inn(NOON))).toEqual(["offerRoom5", "noRoomTonight"])
-    expect(answers(inn(DAY + NOON))).toEqual(expect.arrayContaining(offers))
-    expect(otherRoomFor(world, inn(NOON, OTHERS))).toBeNull()
-    expect(otherRoomFor(world, inn(DAY + NOON, OTHERS))).toBe(MASTER_BEDROOM)
+  it("is no room to say yes for until then", () => {
+    expect(answers(inn(NOON, OTHERS))).toEqual(["noRoomTonight"])
+    const later = inn(DAY + NOON, OTHERS)
+    expect(answers(later)).toEqual(["weHaveRoom", "noRoomTonight"])
+    expect(isAnyReady(world, inn(NOON, OTHERS))).toBe(false)
+    expect(isAnyReady(world, later)).toBe(true)
   })
 
   it("is no room to wait for, once others have all the rest", () => {

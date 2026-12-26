@@ -8,7 +8,7 @@ import type { Hiccups } from "./guestState"
 import { isSomebodyIn } from "./intruding"
 import { randomBelow } from "./random"
 import { distanceSquared, nearestInReach } from "./reach"
-import { isFree } from "./routine"
+import { freeSeats, isFree } from "./routine"
 import { hasRun } from "./running"
 import { seatWith, type Seat } from "./seats"
 import { shared, withChanged } from "./shared"
@@ -59,10 +59,6 @@ export const awaitHiccups = (
   },
 })
 
-/** The seats that nobody has. */
-const freeSeats = ({ seats }: World, guests: readonly Guest[]) =>
-  seats.filter(({ id }) => !guests.some(({ seat }) => seat === id))
-
 /**
  * The state as somebody gets the hiccups, once it is time for it: who is up in their room
  * with nothing to do, or else sits in the lobby already. If there is nobody for too long,
@@ -80,7 +76,7 @@ export const beginHiccups = (
   const { waits, lasts } = config.troubles.hiccups
   if (now >= hiccupsAt + waits) return { guests, troubles: none }
   const hiccups: Hiccups = { until: Math.floor(now) + lasts, seen: [] }
-  const [seat] = freeSeats(world, guests)
+  const [seat] = freeSeats(world, state, config)
   const able = guests.filter(({ named }) => named !== "edgar")
   const upstairs = able.find(
     (guest) =>

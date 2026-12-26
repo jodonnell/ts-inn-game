@@ -2,7 +2,7 @@ import { canGetUp } from "@/src/sim/bedtime"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import type { Frame } from "@/src/render/frame"
 import { isBellRung, stuckRingOf } from "@/src/sim/bell"
-import { stockOf, type Stock } from "@/src/sim/junk"
+import { hasHadStock, stockOf, type Stock } from "@/src/sim/junk"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -11,6 +11,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import type { GameState, Player } from "@/src/sim/state"
 import { isLookingOn } from "@/src/sim/ending"
+import { isStockNeeded } from "@/src/sim/repairs"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { inOneWorld } from "@/src/sim/wings"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
@@ -62,6 +63,7 @@ import {
   inspectingFor,
   isClatteringFor,
   haveClocksGoneBackFor,
+  isFireFedFor,
   bobNews,
   isEatenInKitchen,
   isLobbyWaitedIn,
@@ -109,7 +111,7 @@ export type Hud = Readonly<{
   clock: Omit<Clock, "night"> | null
   /** All that guests have paid, less what has been spent. */
   money: number
-  /** What there is of wood and metal, for who is down in the cellar. */
+  /** What there is of wood and metal, where that is shown: see `stockFor`. */
   stock: Stock | null
   /** The phone rings, or a guest has just rung the bell of the desk. */
   isBellShaking: boolean
@@ -169,6 +171,8 @@ export type Hud = Readonly<{
   wedding: WeddingNews | null
   /** The clocks went back in the night, for as long too. */
   haveClocksGoneBack: boolean
+  /** Somebody has just put wood on the fire in the lobby. */
+  isFireFed: boolean
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What the day cost, which comes after it. */
@@ -218,6 +222,23 @@ export type Hud = Readonly<{
 }>
 
 /**
+ * What there is of wood and metal: always for who is down in the cellar. Elsewhere only once
+ * there has been some, and until all is used up and no repair takes any more.
+ */
+const stockFor = (
+  world: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): Stock | null => {
+  const isDown = room === world.cellar
+  if (!isDown && !hasHadStock(state)) return null
+  const stock = stockOf(world, state, config)
+  const isAny = stock.wood + stock.metal > 0
+  return isDown || isAny || isStockNeeded(world, state, config) ? stock : null
+}
+
+/**
  * It is null for someone who isn't in the game. That a guest has rung the bell is up
  * to `createHud`, as one moment doesn't tell.
  */
@@ -256,8 +277,7 @@ export const hudOf = (
   return {
     clock: scene ? null : clock,
     money: moneyOf(current),
-    stock:
-      map === world.cellar && !isInBed ? stockOf(world, current, config) : null,
+    stock: isInBed ? null : stockFor(world, current, map, config),
     isBellShaking: current.phone.rings !== undefined,
     scene,
     shout: isShouting(current, config),
@@ -292,6 +312,7 @@ export const hudOf = (
     isCellarNew: isCellarNew(world, current, config),
     wedding: weddingNewsFor(world, current, config),
     haveClocksGoneBack: haveClocksGoneBackFor(current, config),
+    isFireFed: isFireFedFor(current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(current, player, config),
     shop: shopFor(world, current, player, config),

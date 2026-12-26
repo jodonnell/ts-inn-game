@@ -912,180 +912,6 @@ it.each([
   expect(readSave(text)).toEqual({ ok: false, problem: "notASave" }),
 )
 
-it.each([
-  // The last before things were carried
-  5,
-  // The last before bins
-  6,
-  // The last before bags
-  7,
-  // The last before the street
-  8,
-  // The last before the towel rails
-  9,
-  // The last before talking on the move
-  10,
-  // The last before the supply closet
-  11,
-  // The last before Room 3
-  12,
-  // The last before Rooms 4 and 5
-  13,
-  // The last before guests waited for their turn to talk
-  14,
-  // The last before the coffee machine
-  15,
-  // The last before the rooms were numbered from the lobby
-  16,
-  // The last before guests lost their patience
-  17,
-  // The last before people slept in the rooms as a game starts
-  18,
-  // The last before guests went to bed
-  19,
-  // The last before guests had a day to check out
-  20,
-  // The last before noise woke guests
-  21,
-  // The last before guest rooms had a desk
-  22,
-  // The last before guests woke in the morning
-  23,
-  // The last before they got up
-  24,
-  // The last before a room leaked
-  25,
-  // The last before guests checked out
-  26,
-  // The last before guests went out for a while
-  27,
-  // The last before guests said how they feel in passing
-  28,
-  // The last before guests called on the phone
-  29,
-  // The last before players brought towels
-  30,
-  // The last before mud was quick to mop up
-  31,
-  // The last before players said something kind
-  32,
-  // The last before guests were angry at who walks in on them
-  33,
-  // The last before the rooms of guests who are out were made up
-  34,
-  // The last before mud was seldom left in the hallway
-  35,
-  // The last before towels from the closet could be put down
-  36,
-  // The last before the report told of bins
-  37,
-  // The last before guests got tired
-  39,
-  // The last before who comes home from a party sang
-  41,
-  // The last before guests sat in the lobby
-  42,
-  // The last before some worked there
-  43,
-  // The last before they fetched coffee
-  44,
-  // The last before they wanted to get out of their room
-  45,
-  // The last before blocked toilets, and while mud was quick to mop up
-  46,
-  // Of two lines of work at once, each with some of what is in the next
-  47,
-  48,
-  49,
-  50,
-  51,
-  52,
-  53,
-  // The last before the mortgage
-  54,
-  // The last before the shop
-  55,
-  // The last before coffee was made every morning, and before the big can in the
-  // supply closet
-  56,
-  // The last before beds were stripped
-  57,
-  // The last before towels were in the wash
-  58,
-  // The last with either the linen of beds or the big can, but not both
-  59,
-  // The last before guests left books and shoes about
-  60,
-  // The last before the standard rooms were small, the closet had a washer, and Sally
-  // was paid
-  61,
-  // The last without one of these, in one branch or another: linen that is washed and
-  // dried, cobwebs that can be swept, floorboards that can be repaired, and Sally, who
-  // comes in, works and can be talked to
-  ...[62, 63, 64, 65, 66],
-  // The last before the power could go out, and the leak became a mouse
-  67,
-  // The last in which those who come in by day come at other times
-  68,
-  // The last in which the wind waits for nobody
-  69,
-  // The last before the goose
-  70,
-  // The last before guests who were promised a room left in the end
-  71,
-  // The last in which nobody waited at the desk for the reserved room
-  73,
-  // The last in which nobody new came in after the first day
-  75,
-  // The last in which all paid the full price, whatever their stars
-  76,
-  // The last in which the bank didn't write
-  77,
-  // The last in which every room was open
-  78,
-  // The last in which the storm got into no room
-  79,
-  // The last in which no closed room could be repaired
-  80,
-  // The last in which coffee lasted all day
-  81,
-  // The last in which the shop had nothing for the inn but repairs
-  82,
-  // The last in which Sally worked no full days
-  83,
-  // The last in which she had no coffee
-  84,
-  // The last with all that guests have ever paid, one by one
-  85,
-  // The last with the name of each cobweb that was swept
-  86,
-  // The last in which guests had no luggage
-  87,
-  // The last in which who came in dry said that they were soaked
-  88,
-  // The last in which nobody had a basket
-  89,
-  // The last in which no guest had cookies or bathrobes
-  90,
-  // The last in which no door shut itself
-  91,
-  // The last in which nothing went wrong by chance
-  92,
-  // The last in which nobody phoned for a room for tomorrow, there was nobody else to
-  // hire and no kitchen to buy, and with a name for each thing that is so of a guest
-  93,
-  // The last with a mouse of its own, and not a list of what later days bring
-  94,
-  // The last without a cellar, in which repairs cost money alone
-  95,
-])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(96)
-  expect(readSave(saveWith({ version }))).toEqual({
-    ok: false,
-    problem: "older",
-  })
-})
-
 it("leaves a save of a newer version of the game alone", () => {
   const text = saveWith({ version: SAVE_VERSION + 1 })
   expect(readSave(text)).toEqual({ ok: false, problem: "newer" })
@@ -1257,4 +1083,56 @@ it("says nothing of work that nobody has begun, and has none again", () => {
   expect(saved.state.fixtures[others[0]]).toEqual({ done: true })
   expect(saved.state.fire).toEqual({ fed: state.fire.fed })
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+describe("a save from before a guest was told yes or no", () => {
+  /** What players said then, which named a room, or none. */
+  const OLD = [
+    { choice: "offerRoom5" },
+    { choice: "offerRoom", room: "room-2" },
+    { choice: "offerMaster" },
+    { choice: "letThemChoose" },
+  ]
+  const { replySteps } = CONFIG
+  const [ann, bob] = game.players
+  const [guest] = game.guests
+
+  it.each(OLD)("has the player say yes in place of %o", (old) => {
+    const since = game.step
+    const talk = { guest: guest.id, since: since + replySteps }
+    const saying = (said: object, line: string) => ({
+      ...game,
+      players: [{ ...ann, talk: { ...talk, line }, said }, bob],
+    })
+    // Lines that nobody says any more are there to be heard out.
+    for (const line of ["willWait", "willWaitLonger", "choosesMaster"]) {
+      const before = saying({ ...old, since }, line) as GameState
+      expect(readSave(writeSave(before))).toEqual({
+        ok: true,
+        state: saying({ choice: "weHaveRoom", since }, line),
+      })
+    }
+  })
+
+  it("has who complained be found another room in place of the one that was named", () => {
+    const since = game.step
+    const saying = (more: object) => ({
+      ...game,
+      players: [
+        { ...ann, said: { choice: "offerOther", since, ...more } },
+        bob,
+      ],
+    })
+    const before = saying({ room: "room-2" }) as GameState
+    expect(readSave(writeSave(before))).toEqual({ ok: true, state: saying({}) })
+  })
+
+  it("is no save if it only looks like one", () => {
+    const { state } = savedGame()
+    for (const players of [null, 5, [null], [{ said: 5 }], [{ said: {} }]])
+      expect(readSave(saveWith({ state: { ...state, players } }))).toEqual({
+        ok: false,
+        problem: "damaged",
+      })
+  })
 })

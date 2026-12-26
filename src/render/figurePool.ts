@@ -71,7 +71,7 @@ export const createFigurePool = (make: MakeProps) => {
   /** And that of the handyman. */
   const handymanLook = visitorLook + 1
   /** And that of a plumber: see plumber.ts in src/sim. */
-  const plumberLook = visitorLook + 1
+  const plumberLook = handymanLook + 1
   /** And that of the bank's valuer. */
   const valuerLook = plumberLook + 1
   /** And that of the health inspector. */

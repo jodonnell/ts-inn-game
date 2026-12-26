@@ -124,11 +124,11 @@ export const GameHud = ({
         <Plaque
           clock={hud.clock}
           money={hud.money}
+          stock={hud.stock}
           isBellShaking={hud.isBellShaking}
           words={words}
         />
       )}
-      {hud.stock && <p className="stock note">{words.stock(hud.stock)}</p>}
       {/* Under the report too, for the focus to go back to it. */}
       {(canOpen || isOpen || (menu && isReading)) && (
         <button
@@ -168,6 +168,7 @@ export const GameHud = ({
         isCellarNew={hud.isCellarNew}
         wedding={hud.wedding}
         haveClocksGoneBack={hud.haveClocksGoneBack}
+        isFireFed={hud.isFireFed}
         isLate={hud.isLate}
         isLastCall={hud.isLastCall}
         words={words}

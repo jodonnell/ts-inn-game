@@ -3,6 +3,7 @@ import { dayOf, MINUTES_PER_DAY, timeAfter, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { upFromSeat } from "./days"
 import type { LineId } from "./dialogue"
+import { freeSeats } from "./routine"
 import { shared, replaced } from "./shared"
 import { withoutSaid } from "./speech"
 import { isTalkedTo, isWaitingSeated } from "./standing"
@@ -118,26 +119,24 @@ type Around = Pick<
       | "webs"
       | "boards"
     )
-  | "numbers"
+  | ("numbers" | "stories" | "wedding" | "party")
 >
 
 /** Somebody at the desk, who sits down once they were answered, or have stood there for long enough. */
 const stand = (
   world: World,
-  { guests, step }: Around,
+  state: Around,
   guest: Guest,
-  { earlyGuest }: Config,
+  config: Config,
 ): Guest => {
   const { answer, kept: _, ...others } = guest
   void _
   // Whatever they were told, it isn't the key of a room.
   const isAnswered = answer !== undefined && answer !== "none"
-  const hasStood = guest.unanswered >= earlyGuest.standsSteps
-  const seat = world.seats.find(
-    ({ id }) => !guests.some((each) => each.seat === id),
-  )
+  const hasStood = guest.unanswered >= config.earlyGuest.standsSteps
+  const [seat] = freeSeats(world, state, config)
   if (!(isAnswered || hasStood) || !seat) return guest
-  const says = { line: "dontMindMe", since: step + 1 } as const
+  const says = { line: "dontMindMe", since: state.step + 1 } as const
   return { ...others, says, plan: "goSit", seat: seat.id }
 }
 

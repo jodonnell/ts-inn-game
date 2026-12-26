@@ -1,4 +1,4 @@
-import { isAsleep } from "./beds"
+import { needsNoLamp } from "./beds"
 import type { Config } from "./config"
 import { isPowerOut } from "./power"
 import { isNear, nearest } from "./reach"
@@ -26,7 +26,7 @@ const isDarkForSleep = (
   const staying = guests.filter(
     (guest) => guest.plan === "stay" && guest.room === own,
   )
-  return own !== undefined && staying.length > 0 && staying.every(isAsleep)
+  return own !== undefined && staying.length > 0 && staying.every(needsNoLamp)
 }
 
 /** Whether there is light in a room for a bat to fly to. In the street there always is. */

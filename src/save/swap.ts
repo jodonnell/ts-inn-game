@@ -32,6 +32,8 @@ export const swapPlayers = (state: GameState): GameState => {
     dog,
     wedding,
     walker,
+    strayBob,
+    snowFight,
     seance,
     toddler,
     brokenBed,
@@ -83,6 +85,19 @@ export const swapPlayers = (state: GameState): GameState => {
     }),
     ...(walker?.by !== undefined && {
       walker: { ...walker, by: other(walker.by) },
+    }),
+    ...(strayBob?.by !== undefined && {
+      strayBob: { ...strayBob, by: other(strayBob.by) },
+    }),
+    // Those who come in from the street keep what they have thrown.
+    ...(snowFight && {
+      snowFight: {
+        ...snowFight,
+        balls: snowFight.balls.map((ball) => ({
+          ...ball,
+          by: other(ball.by),
+        })),
+      },
     }),
     ...(seance?.teeth.by !== undefined && {
       seance: {
