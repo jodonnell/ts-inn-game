@@ -26,9 +26,9 @@ kitchen ─┬─ juice $80 ──── pancakes $140 ── full breakfast $19
 
 | Bought         | How it is made                                                                        | Goes wrong                             | Guest pays |
 | -------------- | ------------------------------------------------------------------------------------- | -------------------------------------- | ---------- |
-| Juice          | Hold E at the press until the glass is full                                           | Nothing. It is cold anyway             | $8         |
-| Pancakes       | Pour, and turn them once bubbles stand on them, then wait for the other side          | Either side burns: smoke, brown, black | $25        |
-| Full breakfast | Bacon goes into the pan beside eggs that are on already. It is quicker than they are  | It curls up and burns before the eggs  | $15 more   |
+| Juice          | Hold E at the press until the glass is full                                           | Nothing. It is cold anyway             | $10        |
+| Pancakes       | Pour, and turn them once bubbles stand on them, then wait for the other side          | Either side burns: smoke, brown, black | $40        |
+| Full breakfast | Bacon goes into the pan beside eggs that are on already. It is quicker than they are  | It curls up and burns before the eggs  | $25 more   |
 | Soup           | Put the pot on and stir it now and then until it is done. It is four bowls, and keeps | It catches, and smokes                 | $18        |
 | Sandwiches     | On a tray, of what the slip shows: two or three of ham, cheese and tomato             | It isn't what they wanted: tip it out  | $22        |
 | More trays     | Five in place of three                                                                |                                        |            |
@@ -38,7 +38,8 @@ kitchen ─┬─ juice $80 ──── pancakes $140 ── full breakfast $19
 
 - **Breakfast** is ordered at bedtime as now. 80 of 100 guests want one, and 5 more for each of its three meals. The last
   time for it is 9:30, and half an hour later with pancakes and with the full breakfast each.
-- Juice comes beside half of all breakfasts. The full breakfast is toast, eggs and bacon on one tray.
+- Juice comes beside half of all breakfasts. The full breakfast is toast, eggs and bacon on one tray. Pancakes and the full
+  breakfast are ordered twice as often as anything that was there before, for them to be worth their price.
 - **Supper** is ordered in the afternoon by who is in their room, for between 5:15 and 8:30 PM. Soup alone has 45 of 100
   want it, and with sandwiches it is 70, some of whom want both.
 - **Tastes:** early birds love pancakes, who is in a hurry juice, party animals the full breakfast, night owls soup, and the

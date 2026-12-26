@@ -38,7 +38,11 @@ const ALL = {
 } satisfies Readonly<Record<string, MenuItem>>
 
 /** What can be on one tray, for who orders. */
-type Order = Readonly<{ what: readonly CourseId[] }>
+type Order = Readonly<{
+  what: readonly CourseId[]
+  /** How much likelier than others it is. It is missing for what is as likely as any. */
+  times?: number
+}>
 
 export const MENU_ITEMS = {
   menu: ALL as Readonly<
@@ -53,8 +57,8 @@ export const MENU_ITEMS = {
     { what: ["toast"] },
     { what: ["eggs"] },
     { what: ["toast", "eggs"] },
-    { what: ["pancakes"] },
-    { what: ["toast", "eggs", "bacon"] },
+    { what: ["pancakes"], times: 2 },
+    { what: ["toast", "eggs", "bacon"], times: 2 },
     // For supper
     { what: ["soup"] },
     { what: ["sandwich"] },

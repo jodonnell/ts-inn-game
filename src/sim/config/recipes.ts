@@ -3,7 +3,7 @@ import type { PersonalityId, TraitId } from "./guests"
 /*
  * All meals that guests can order, in the one table that everything about them goes by: what
  * each is made on and how, what it costs, and how it is put away if it burns. Times are in
- * minutes of the inn. What each looks like is in `onTray` in src/render/kitchen.ts, by the
+ * minutes of the inn. What each looks like is in src/render/dishDrawings.ts, by the
  * same names, and what it is called in `dish` in src/ui/words.
  *
  * Whoever makes one begins it with empty hands at the piece that it is made on. It then goes
@@ -88,7 +88,7 @@ const ALL = {
     steps: [{ takes: 0, burnsAfter: null }],
     isHot: false,
     vessel: null,
-    price: 8,
+    price: 10,
     eatenAtNight: 0,
   },
   bacon: {
@@ -100,7 +100,7 @@ const ALL = {
     steps: [{ takes: 14, burnsAfter: 14 }],
     isHot: true,
     vessel: "pan",
-    price: 15,
+    price: 25,
     eatenAtNight: 0,
   },
   pancakes: {
@@ -114,7 +114,7 @@ const ALL = {
     ],
     isHot: true,
     vessel: "skillet",
-    price: 25,
+    price: 40,
     eatenAtNight: 0,
   },
   soup: {

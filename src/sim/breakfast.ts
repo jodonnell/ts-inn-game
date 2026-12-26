@@ -60,9 +60,10 @@ const dishesFor = (
 ): readonly (readonly Course[])[] =>
   config.dishes
     .filter(({ what }) => what.every((course) => onMenu.includes(course)))
-    .flatMap(({ what }) => {
+    .flatMap(({ what, times = 1 }) => {
       const isLoved = what.some((course) => loves(guest, course, config))
-      return Array.from({ length: isLoved ? config.lovesTimes : 1 }, () => what)
+      const length = times * (isLoved ? config.lovesTimes : 1)
+      return Array.from({ length }, () => what)
     })
 
 /** What they want beside it, of all that some have beside anything. */
