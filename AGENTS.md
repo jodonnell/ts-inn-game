@@ -90,6 +90,11 @@ The inn keeps growing, so tests should keep passing when rooms move or are added
   length), never as a number written in the test.
 - Building the inn in 3D is slow. Build it once per file and share it between the tests that only look, rather
   than calling `createInnScene` in each test.
+- A test that shows many pictures in a row looks only for what it asks about in each, with `finderIn` and `boxAround`
+  (`test/render/finding.ts`), and doesn't place or go through the whole inn.
+- Tests that need the same long stretch of play share it, played once per file, and only read it.
+- Most of the time of the tests is steps of the game. A new rule first asks whether anything of it is going on, and only
+  then copies the state or goes through rooms, guests or things.
 - A browser test checks only what needs a browser: drawing, input, sound, saving and real links. Rules are tested
   in `test/sim/`.
 - A browser test starts next to what it is about, with `startAt`, rather than walking there. Its game runs fast,
