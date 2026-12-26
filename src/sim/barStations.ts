@@ -15,7 +15,8 @@ const ALONG: Readonly<
   Record<Station, Readonly<{ on: Furniture["kind"]; at?: number }>>
 > = {
   whiskey: { on: "bottles", at: 0.24 },
-  beer: { on: "counter", at: 0.35 },
+  // Between two stools as the camera sees it, or a head would be before it
+  beer: { on: "counter", at: 0.45 },
   cocktail: { on: "bottles", at: 0.78 },
   // All of it
   glasses: { on: "barsink" },

@@ -7,8 +7,9 @@ import type { Moment } from "./limbs"
 import { mixLying, nearTurn, upright, type Lying } from "./lying"
 import { poseAt } from "./poses"
 import { SEATED } from "./seatPoses"
+import { STOOL } from "./barRoom"
 import { toSpace } from "./space"
-import { standing, type Stance } from "./stance"
+import { standing, type Leg, type Stance } from "./stance"
 import { strideOf, walkAt } from "./stride"
 
 /*
@@ -50,13 +51,41 @@ const IN_SEAT = {
   spot: { ahead: 0, inwards: 0, clear: 0 },
 } as const
 
+/** How somebody sits in the bar: whether they drum, and how near a glass is to their mouth. */
+export type AtBar = Readonly<{ drums: boolean; sips: number }>
+
+/** How much higher one sits on a stool than anywhere else. */
+const HIGHER = STOOL - SEATED
+
+/** Up on a stool, with their feet on its ring, or on a low chair. */
+const inBar = (
+  { drums, sips }: AtBar,
+  isOnStool: boolean,
+  moment: Moment,
+): Stance => {
+  const calm = poseAt(drums ? "drum" : "sitAtBar", moment)
+  const stance = sips > 0 ? mix(calm, poseAt("sipAtBar", moment), sips) : calm
+  if (!isOnStool) return stance
+  const { body, legs } = stance
+  const raised = (leg: Leg): Leg => ({ ...leg, up: leg.up + HIGHER })
+  return {
+    ...stance,
+    body: { ...body, rise: body.rise + HIGHER },
+    legs: { left: raised(legs.left), right: raised(legs.right) },
+  }
+}
+
 /**
  * Someone who sits in this seat, and has taken up their phone so far, from 0 to 1,
  * or works on a laptop.
  */
 export const inSeatAt = (
   { kind, down, facing, beside }: Seat,
-  { reads, works }: Readonly<{ reads: number; works: boolean }>,
+  {
+    reads,
+    works,
+    bar,
+  }: Readonly<{ reads: number; works: boolean; bar?: AtBar }>,
   moment: Moment,
   config: Config = CONFIG,
 ): Lying => {
@@ -66,17 +95,19 @@ export const inSeatAt = (
   return {
     hip: {
       x: x + ahead * Math.sin(turn) + inwards * Math.sign(down.x - beside.x),
-      y: SEATED,
+      y: kind === "stool" ? STOOL : SEATED,
       z: z + ahead * Math.cos(turn),
     },
     ...{ turn, tip: 0 },
-    stance: works
-      ? poseAt("workInSeat", moment)
-      : mix(
-          poseAt("sitBack", moment),
-          poseAt("readInSeat", moment),
-          smooth(reads),
-        ),
+    stance: bar
+      ? inBar(bar, kind === "stool", moment)
+      : works
+        ? poseAt("workInSeat", moment)
+        : mix(
+            poseAt("sitBack", moment),
+            poseAt("readInSeat", moment),
+            smooth(reads),
+          ),
   }
 }
 

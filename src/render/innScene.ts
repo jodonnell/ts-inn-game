@@ -48,6 +48,7 @@ import {
 } from "./keyViews"
 import { createJunkView } from "./junk"
 import { createKitchenView } from "./kitchen"
+import { createBarView } from "./barView"
 import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
@@ -229,6 +230,7 @@ export const createInnScene = (
   const showStuckBell = createStuckBellView(stage)
   const machines = createMachineViews(stage)
   const showKitchen = createKitchenView(stage)
+  const showBar = createBarView(stage, crowd)
   const junk = createJunkView(stage)
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
@@ -422,6 +424,7 @@ export const createInnScene = (
       spareBed.show(frame, shown, seconds)
       machines.show(frame, shown, reducedMotion)
       showKitchen(current)
+      showBar(frame, shown, reducedMotion)
       junk.show(frame, shown, reducedMotion)
       stuckDoor.show(current)
       // After the crowd too, for whose hand it is in
