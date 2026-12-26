@@ -7,6 +7,8 @@ import { placesOnPass } from "@/src/sim/pass"
 import { COURSES } from "@/src/sim/recipes"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, MenuId } from "@/src/sim/state"
+import { findRoom } from "@/src/sim/world"
+import { KITCHEN } from "./breakfastTime"
 import { ordered, play, served, type Played, type Wish } from "./chefsMorning"
 
 /* How the chef makes what is bought for the menu besides: see chefsWork.ts. */
@@ -112,4 +114,25 @@ it("leaves supper to the players, as he goes home at noon", () => {
   const start = withMenu([[["soup"], 11.5]], "soup")
   const { states } = play(start, 11.4)
   expect(states.every(({ kitchen }) => kitchen!.soup === undefined)).toBe(true)
+})
+
+describe("a breakfast that is only half done", () => {
+  const start = play(withMenu([["both", 7.5]]), 6.2).states.at(-1)!
+  const [{ id: guest }] = start.guests
+  const half = { toast: "good", for: guest, since: start.step - 5 } as const
+  const after = (tray: GameState["trays"][string]) =>
+    play({ ...start, trays: { "breakfast-tray-1": tray } }, 7).states
+
+  it("stays with a player who has it in their hands", () => {
+    const states = after({ ...half, kind: "carried", by: "ann" })
+    for (const { chef } of states)
+      expect(findRoom(world, chef!.here!.place)).toBe(KITCHEN)
+  })
+
+  it("stays where it lies outside of the kitchen", () => {
+    const { x, y } = world.rooms.lobby.markers.desk
+    const states = after({ ...half, kind: "floor", x, y })
+    for (const { chef } of states)
+      expect(findRoom(world, chef!.here!.place)).toBe(KITCHEN)
+  })
 })

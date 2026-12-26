@@ -155,11 +155,11 @@ const lookAround = (
         open.find((order) => isPartOf(tray, order)),
     )
   }
+  /** Whether he goes on with what is on a tray, which he can only where he gets hold of it. */
   const isHis = (id: string) => {
     const tray = trays[id]
-    return (
-      tray.for !== undefined || (tray.kind === "carried" && tray.by === CHEF)
-    )
+    if (tray.kind === "carried") return tray.by === CHEF
+    return tray.for !== undefined && isInKitchen(world, tray, config)
   }
   const isThere = (course: Course) =>
     kitchen?.left?.[course] !== 0 || kitchen[course] !== undefined
@@ -444,13 +444,17 @@ const cookNext = (all: Kitchen): ChefTask | undefined => {
   return undefined
 }
 
+/** Whether a tray lies on the floor of the kitchen, or on the pass. */
+const isInKitchen = (world: World, tray: Tray, config: Config): boolean =>
+  tray.kind === "floor" &&
+  findRoom(world, middleOf({ ...tray, ...config.breakfast.traySize })) ===
+    world.kitchen
+
 /** What lies about in the kitchen that he takes up: what is ready, used, cold or of no use. */
 const lyingNext = (all: Kitchen): ChefTask | undefined => {
   const { world, state, config, taken } = all
   const found = Object.entries(state.trays).find(([id, tray]) => {
-    if (tray.kind !== "floor") return false
-    const middle = middleOf({ ...tray, ...config.breakfast.traySize })
-    if (findRoom(world, middle) !== world.kitchen) return false
+    if (!isInKitchen(world, tray, config)) return false
     if (isVessel(id)) return true
     if (!taken.has(id)) return true
     const isWhole = ordersIn(state).some((order) => isOrderOn(order, tray))
