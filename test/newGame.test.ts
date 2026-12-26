@@ -819,6 +819,12 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
+  it("begins in a kitchen that makes everything, if asked for its menu", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=menu")
+    await start()
+    expect(stateNow()!.kitchen!.menu).toHaveProperty("soup")
+  })
+
   it.each([
     "not-speaking",
     "tour-bus",

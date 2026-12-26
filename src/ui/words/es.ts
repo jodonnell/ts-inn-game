@@ -1415,7 +1415,7 @@ export const es: Language = {
   shelfWithNews: "{{shelf}}: hay algo nuevo que puedes pagar",
   kitchenMenu: {
     juice: {
-      name: "Zumo de naranja",
+      name: "Zumo",
       about: "Exprimido a mano, con el desayuno. Nunca se enfría.",
     },
     pancakes: {
@@ -1423,15 +1423,15 @@ export const es: Language = {
       about: "Dales la vuelta cuando hagan burbujas. Desayunos hasta las 10.",
     },
     fullBreakfast: {
-      name: "Desayuno completo",
+      name: "Gran desayuno",
       about: "El beicon va con los huevos y se quema antes. Hasta las 10:30.",
     },
     trays: {
-      name: "Dos bandejas más",
+      name: "Más bandejas",
       about: "Cinco en vez de tres.",
     },
     warmer: {
-      name: "Lámpara térmica",
+      name: "Lámpara",
       about: "Mantiene calientes dos bandejas.",
     },
     soup: {

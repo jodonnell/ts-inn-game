@@ -1376,11 +1376,11 @@ export const en: Language = {
       about: "Bacon goes in with the eggs, and burns first. Until 10:30.",
     },
     trays: {
-      name: "Two more trays",
+      name: "More trays",
       about: "Five in place of three.",
     },
     warmer: {
-      name: "Warming lamp",
+      name: "Heat lamp",
       about: "Two trays stay hot under it.",
     },
     soup: {

@@ -106,7 +106,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
   clock before it, or as its `tryOut` says, with guests in the inn. They are asleep if that is before the morning. A development build does so with `?event=mouse`, and `&day=3` for another day
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
-  never saved, and leaves the saved one as it is. An event about somebody who checks out has its `tryOut` see to that
+  never saved, and leaves the saved one as it is. `?event=menu`, `menu-supper` and `menu-shop` begin in the same way with a
+  kitchen that makes everything, at breakfast or before supper, or with the money to buy all that in the evening
+  (`tryMenu.ts`). An event about somebody who checks out has its `tryOut` see to that
   there is one (`leavingToday.ts`).
 - **Stories that go on over many days** are in `stories/`, and are not drawn by chance. Each is a row of beats: a visit, a call,
   or something among the staff. `beats.ts` picks the beat of a day from what was done in those before it, and knows no
