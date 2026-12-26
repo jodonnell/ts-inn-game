@@ -1,11 +1,12 @@
 # Is the game slow anywhere?
 
-Measured on 2026-12-26 at 9ac84f93, on a cloud VM with 4 cores and no graphics card.
+Measured on 2026-12-26 at 9ac84f93, on a cloud VM with 4 cores and no graphics card. Four things were worth doing, and are
+built: see "What was built". All numbers outside of that part are from before.
 
 ## The answer
 
-The rules are fast, and will be for a long time. Playing alone is smooth in JavaScript. Three things are slow, and
-players notice them today:
+The rules are fast, and will be for a long time. Playing alone is smooth in JavaScript. Three things were slow, and
+players noticed them:
 
 1. **A friend on a slow computer never gets in.** Building the inn holds their window up. After some 5 seconds of
    silence the host gives the link up. The friend is let back in, builds the inn again, and is dropped again, on and on.
@@ -17,8 +18,35 @@ players notice them today:
 A fourth is felt on slow computers as soon as the inn grows: each picture works out where all things of all rooms are, also
 of those that nobody sees.
 
-These four are worth doing now. All else can wait, or never needs doing. The next thing to be hit as the inn grows is
+These four were worth doing at once. All else can wait, or never needs doing. The next thing to be hit as the inn grows is
 memory, at some 30 to 50 rooms.
+
+## What was built
+
+Each can be left out without the others. The painting has a second commit, which has it say "still here" too. Taking out the
+first of them, what is sent, clashes with "still here" over two lines of `ARCHITECTURE.md` and nothing else.
+
+| | before | after |
+| --- | --- | --- |
+| **Only what is new goes to a friend** (`src/net/changes.ts`), 15 rooms | 395 kB a second | 2 kB |
+| of 20 states a second, with 1% of packets lost: 5 rooms | 11, longest gap 0.34 to 0.48 s | 20, 0.06 s |
+| the same with 15 rooms | 5, longest gap 0.44 to 0.50 s | 20, 0.06 s |
+| **"Still here" while the inn is built**, a friend 3 times slower | built it 5 to 7 times, never got in | in at the first try |
+| the same, 4, 6 and 8 times slower | | in at the first try |
+| the same with 15 rooms, 4 times slower | | in at the first try |
+| **Patterns painted while the menu is open**: standstill after the click, 5 rooms | 4.0 s | 3.0 s |
+| the same, slowed 4 times | 14.2 s | 11.3 s |
+| **Hidden rooms left alone**: JavaScript for a picture, 15 rooms | 3.3 ms | 2.4 ms |
+| the same with 55 rooms | 8.9 ms | 6.2 ms |
+
+- **What is new** is told apart in 0.05 to 0.09 ms a step, and put together in 0.03 to 0.06 ms. The friend still checks all of
+  the state each time. If the network can't keep up, a step is left out as before, and the next one makes up for it.
+  The first state is still sent whole. So the limit of 256 KB, at some 180 rooms, is still there for that one message.
+- **"Still here"** leaves the limit of 5 s as it is. The window says it at most once a second, and only between two parts of the
+  work, so one that hangs for good still counts as gone. The longest silence was 2.9 s, on a computer 8 times slower. Getting in
+  isn't all, though: that one then takes in some 7 states a second of 20.
+- **Patterns** are painted in pieces of some milliseconds, for a few seconds after the page has opened. Whoever plays at once
+  waits for the rest, as before: 4.1 s either way.
 
 ## The numbers
 
@@ -127,7 +155,7 @@ wing takes some of that back.
 
 ## What could be done
 
-### Now
+### Now: all four are built
 
 | | gain | size | risk |
 | --- | --- | --- | --- |
@@ -138,6 +166,7 @@ wing takes some of that back.
 
 ### Later
 
+- **Send the first state to a friend in parts: before 180 rooms.** It is the only message left that grows with the inn. Small.
 - **Rooms of the same plan share their shapes: at some 30 rooms.** They are the same but for where they stand. It would save
   up to 100 ms and 13 MB for each room. Large: the shapes are made where they stand, and some go by that.
 - **Go through less in each picture: at some 50 rooms.** Then `show` takes 4 of 9 ms, a third of it on the cards at the doors
