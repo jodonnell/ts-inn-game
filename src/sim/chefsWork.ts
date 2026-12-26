@@ -18,7 +18,7 @@ import type { LineId } from "./dialogue"
 import { handle, type HandlingTap } from "./handling"
 import { CHEF } from "./hiring"
 import type { Task } from "./housework"
-import { kitchenPiece, passOf, spotOnPass, isOnPass } from "./pass"
+import { boardOf, kitchenPiece, passOf, spotOnPass, isOnPass } from "./pass"
 import { COURSES, coursesOf } from "./recipes"
 import { isOrderOn } from "./serving"
 import type { Course, GameState, Tray } from "./state"
@@ -474,8 +474,8 @@ export const chefTaskOf = (
       ({ plates, lacks }) =>
         now >= plates - takesOf(lacks, config) - config.chef.before.chops,
     )
-  const pass = passOf(world)!
-  const chop = taskAt(all, "chop", pass, (after) => after)
+  const board = boardOf(passOf(world)!, config)
+  const chop = taskAt(all, "chop", board, (after) => after)
   return {
     ...(isSoon && { task: chop }),
     isMoreToCome:

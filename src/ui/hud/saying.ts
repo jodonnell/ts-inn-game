@@ -33,6 +33,7 @@ import {
 } from "@/src/sim/world"
 import type { AboutGuest, OtherRoom } from "../words"
 import {
+  CHEF_THERE,
   LYLE_THERE,
   INSPECTOR_THERE,
   PARROT_THERE,
@@ -383,17 +384,18 @@ export const criedIn = (
 }
 
 /**
- * What Sally grumbles to a player, she and Lyle say to each other, or who cleans a wing says, for whoever is in a
+ * What Sally grumbles to a player, she and Lyle say to each other, or the chef or who cleans a wing says, for whoever is in a
  * room in view.
  */
 export const grumbledBy = (
-  { maid, handyman, cleaners = {}, step }: GameState,
+  { maid, handyman, cleaners = {}, chef, step }: GameState,
   isSeen: IsSeen,
   config: Config,
 ): SaidHud[] =>
   [
     { by: SALLY_THERE, here: maid.here },
     { by: LYLE_THERE, here: handyman?.here },
+    { by: CHEF_THERE, here: chef?.here },
     ...Object.entries(cleaners).map(([id, { here }]) => ({
       by: { kind: "cleaner" as const, id },
       here,

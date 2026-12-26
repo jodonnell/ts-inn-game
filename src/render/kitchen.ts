@@ -296,6 +296,33 @@ export const pass = ({ x, z, width, depth }: Area): BufferGeometry[] => {
         ...([COUNTER - 0.05, 0.05, PAINT.top, 0.015] as const),
       ),
     ),
+    ...choppingBoard({ x: x + BOARD.x, z: north + 0.37 }),
+  ]
+}
+
+/** So far from the west end of the pass its middle is, and its size: see `boardOf` in pass.ts. */
+const BOARD = { x: 0.5, width: 0.5, depth: 0.36 }
+const HERBS = [0x3f8a3a, 0x58a548, 0x2f7434]
+
+/** A board on it, with parsley that is being chopped, and an onion. */
+const choppingBoard = ({ x, z }: Readonly<{ x: number; z: number }>) => {
+  const { width, depth } = BOARD
+  const random = randomFrom(11)
+  return [
+    varnished(
+      block(
+        { x: x - width / 2, z: z - depth / 2, width, depth },
+        ...([COUNTER, 0.025, 0xd9a766, 0.01] as const),
+      ),
+    ),
+    ...Array.from({ length: 22 }, (_, i) =>
+      ball(
+        { x: x - 0.02 + 0.2 * (random() - 0.5), z: z + 0.2 * (random() - 0.5) },
+        ...([COUNTER + 0.035, 0.014 + 0.012 * random()] as const),
+        HERBS[i % HERBS.length],
+      ),
+    ),
+    ball({ x: x + 0.19, z: z - 0.1 }, COUNTER + 0.07, 0.055, 0xe2b0c4),
   ]
 }
 

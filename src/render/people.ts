@@ -806,6 +806,110 @@ const mortimer = () => {
   ])
 }
 
+/** Auguste, the chef: all in white but for a red scarf, with a hat as high as he can carry, and a waxed moustache. */
+const auguste = () => {
+  const [skin, hair, white] = [0xeab38c, 0x2a1c18, 0xf7f4ec]
+  const fold = shade(white, 0.86)
+  return join([
+    ...plainClothes(white, 0x4b5866, white)(skin),
+    ...withBody([
+      // The apron, over a round belly, and the ends of its string
+      lump([0, 0.44, 0.045], [0.128, 0.13, 0.112], white, {
+        ...{ sides: 16, rings: 10 },
+      }),
+      lump([0, 0.335, 0.045], [0.135, 0.075, 0.105], fold, {
+        ...{ sides: 16, rings: 8 },
+      }),
+      // Two rows of buttons
+      ...[0.55, 0.61, 0.67].flatMap((y) =>
+        SIDES.map((side) =>
+          lump(
+            [signOf(side) * 0.036, y, 0.112 - 0.32 * (y - 0.55)],
+            ...([[0.012, 0.012, 0.009], hair] as const),
+            { sides: 7, rings: 5 },
+          ),
+        ),
+      ),
+      ...bowTie(0xc8342c),
+    ]),
+    ...headOf({
+      head: {
+        ...{ skin, size: [0.35, 0.345, 0.325], pear: 0.08 },
+        lumps: [
+          [1, -0.45, 0.35, 0.05, 0.07],
+          [-1, -0.45, 0.35, 0.05, 0.07],
+          [0, -1, 0.55, 0.055, 0.05],
+          [0, 0.2, -1, 0.05, 0.1],
+        ],
+        ...{ eye: 0.145, pupil: 0.19 },
+        mouth: { wide: 0.1, open: 0.06, hang: 0.02 },
+        teeth: [],
+      },
+      top: (head) => {
+        const [x, y, z] = head.on([0, 1, -0.05])
+        return [
+          ...brows(head, softBrow(0.205, 0.03), ...([0.018, hair] as const)),
+          // The moustache: full in the middle, and waxed up into a curl at each end
+          ...SIDES.map((side) => {
+            const at = (across: number, up: number, out: number) =>
+              head.before(signOf(side) * across, up, out)
+            return join([
+              lump(
+                at(0.045, -0.115, 0.012),
+                ...([[0.055, 0.024, 0.026], hair] as const),
+                { tilt: signOf(side) * -0.15, sides: 10, rings: 7 },
+              ),
+              rod(
+                [
+                  at(0.07, -0.118, 0.014),
+                  at(0.13, -0.112, 0.014),
+                  at(0.175, -0.07, 0.016),
+                  at(0.16, -0.035, 0.022),
+                  at(0.14, -0.05, 0.024),
+                ],
+                ...([0.011, hair] as const),
+              ),
+            ])
+          }),
+          // Over his ears
+          ...SIDES.map((side) =>
+            lump(
+              head.on([signOf(side), 0.2, -0.3], 0.002),
+              ...([[0.04, 0.11, 0.12], hair] as const),
+            ),
+          ),
+          // The hat: a stiff band, and all that is puffed up out of it
+          spindle(
+            { x, z },
+            [
+              [0.232, y - 0.1],
+              [0.236, y + 0.1],
+              [0.2, y + 0.11],
+              [0, y + 0.11],
+            ],
+            ...([white, 24] as const),
+          ),
+          ...Array.from({ length: 9 }, (_, i) => {
+            const turn = (i / 9) * 2 * Math.PI
+            return lump(
+              [
+                x + 0.165 * Math.sin(turn),
+                y + 0.19 + 0.02 * (i % 2),
+                z + 0.165 * Math.cos(turn),
+              ],
+              ...([[0.115, 0.115, 0.115], i % 2 ? white : fold] as const),
+              { sides: 10, rings: 8 },
+            )
+          }),
+          lump([x + 0.02, y + 0.25, z], [0.2, 0.1, 0.19], white, {
+            ...{ sides: 16, rings: 8 },
+          }),
+        ]
+      },
+    }),
+  ])
+}
+
 /** A plumber, real or not: in a cap and blue dungarees, with a moustache to be trusted. */
 const plumber = () => {
   const [skin, blue, hair] = [0xd99a72, 0x3f6489, 0x4a3226]
@@ -982,6 +1086,8 @@ export type PeopleShapes = Readonly<{
   handyman: BufferGeometry
   /** Each who cleans a wing. */
   cleaners: Readonly<Record<CleanerId, BufferGeometry>>
+  /** Auguste, who cooks. */
+  chef: BufferGeometry
   /** Who has reserved a room, in the ending of the first day. */
   visitor: BufferGeometry
   /** A plumber, real or not. */
@@ -1011,6 +1117,7 @@ export const makePeopleShapes = (): PeopleShapes => ({
   visitor: visitor(),
   handyman: lyle(),
   cleaners: { ramona: ramona(), mortimer: mortimer() },
+  chef: auguste(),
   plumber: plumber(),
   valuer: valuer(),
   inspector: inspector(),

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { trayIdsOf } from "@/src/sim/cooking"
-import { isOnPass, passOf, spotOnPass } from "@/src/sim/pass"
+import { boardOf, isOnPass, passOf, spotOnPass } from "@/src/sim/pass"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
@@ -27,6 +27,7 @@ describe("the pass", () => {
       expect(spot.x + spot.width).toBeLessThanOrEqual(pass.x + pass.width)
       for (const other of spots.slice(i + 1))
         expect(isOverlapping(spot, other)).toBe(false)
+      expect(isOverlapping(spot, boardOf(pass, CONFIG))).toBe(false)
     }
   })
 
