@@ -4,7 +4,7 @@ import { jobsIn, toiletOf } from "@/src/sim/jobs"
 import { binHoldsOf } from "@/src/sim/litter"
 import { cupsHeld } from "@/src/sim/pot"
 import type { GameState, Laundry, Whereabouts } from "@/src/sim/state"
-import type { Fixture } from "@/src/sim/world"
+import { suiteOf, type Fixture } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { blockedToilet, towelsOnRail, usedTowelsOnRail } from "./bathroom"
 import { bagsIn, bagsInBigBin, rubbishIn } from "./bins"
@@ -31,13 +31,20 @@ const LEVELS = 4
 
 /** Builds all of it, and shows it as it is now. */
 export const createFixtureViews = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
+  stage: Stage,
+  map: string,
   makeLaptop: (name: string, own?: Material) => Mesh,
   isWorking: Crowd["isWorking"],
   conditionIn: typeof conditionOf,
 ) => {
+  const { config, roomOf, materialOf, meshOf } = stage
+  const { fixtures, bin, can, dumpster, furniture, rail } =
+    stage.world.rooms[map]
+  /** The guest room that this is, or that this is the bathroom of. */
+  const suite = suiteOf(stage.world, map)
+  const isBathroom = suite !== undefined && suite !== map
   const shown: ((state: GameState) => void)[] = []
-  const addCoffeeMachine = (map: string, fixture: Fixture) => {
+  const addCoffeeMachine = (fixture: Fixture) => {
     const { id } = fixture
     const area = areaOf(fixture, config)
     const own = materialOf(map)
@@ -77,16 +84,11 @@ export const createFixtureViews = (
       })
     })
   }
-  for (const [map, { fixtures }] of Object.entries(world.rooms)) {
-    fixtures
-      .filter(({ type }) => type === "coffee")
-      .forEach((machine) => addCoffeeMachine(map, machine))
-  }
+  fixtures.filter(({ type }) => type === "coffee").forEach(addCoffeeMachine)
 
-  /** The laptop on the desk of each guest room, while somebody works at it. */
-  for (const map of Object.keys(world.guestRooms)) {
-    const way = wayToDesk(world, map)
-    if (!way) continue
+  /** The laptop on the desk of a guest room, while somebody works at it. */
+  const way = suite === map ? wayToDesk(stage.world, map) : undefined
+  if (way) {
     const laptop = makeLaptop(`${map}: laptop`, materialOf(map))
     const { hip } = atDeskAt(way.down, { seconds: 0, isCalm: true }, config)
     laptop.position.set(
@@ -102,7 +104,6 @@ export const createFixtureViews = (
 
   /** What a bin holds, a mesh for each number of things in it. */
   const addLevels = (
-    map: string,
     most: number,
     shapeOf: (count: number) => BufferGeometry,
     kind: "bin" | "bigger bin" | "can" | "dumpster",
@@ -123,55 +124,51 @@ export const createFixtureViews = (
       })
     })
   }
-  for (const [map, { bin, can, dumpster }] of Object.entries(world.rooms)) {
-    const { binHolds, canHolds, innShop } = config
-    if (bin) {
-      // As much fills a bigger one less.
-      const sizes = {
-        bin: binHolds,
-        "bigger bin": innShop.biggerBins.holds,
-      }
-      for (const kind of ["bin", "bigger bin"] as const) {
-        const holds = sizes[kind]
-        const shapeOf = (count: number) =>
-          rubbishIn(areaOf(bin, config), count, holds)
-        addLevels(map, holds, shapeOf, kind, (state) =>
-          binHoldsOf(state, config) === holds ? state.bins[map] : 0,
-        )
-      }
+  const { binHolds, canHolds, innShop } = config
+  if (bin) {
+    // As much fills a bigger one less.
+    const sizes = {
+      bin: binHolds,
+      "bigger bin": innShop.biggerBins.holds,
     }
-    if (can) {
+    for (const kind of ["bin", "bigger bin"] as const) {
+      const holds = sizes[kind]
       const shapeOf = (count: number) =>
-        bagsIn(areaOf(can, config), count, canHolds)
-      addLevels(map, canHolds, shapeOf, "can", ({ cans }) => cans[map])
-    }
-    if (dumpster) {
-      const { binHolds: most } = config.garbage
-      const shapeOf = (count: number) =>
-        bagsInBigBin(areaOf(dumpster, config), count, most)
-      addLevels(
-        ...([map, most, shapeOf, "dumpster"] as const),
-        ({ dumpsters }) => dumpsters[map],
+        rubbishIn(areaOf(bin, config), count, holds)
+      addLevels(holds, shapeOf, kind, (state) =>
+        binHoldsOf(state, config) === holds ? state.bins[map] : 0,
       )
     }
   }
+  if (can) {
+    const shapeOf = (count: number) =>
+      bagsIn(areaOf(can, config), count, canHolds)
+    addLevels(canHolds, shapeOf, "can", ({ cans }) => cans[map])
+  }
+  if (dumpster) {
+    const { binHolds: most } = config.garbage
+    const shapeOf = (count: number) =>
+      bagsInBigBin(areaOf(dumpster, config), count, most)
+    addLevels(
+      ...([most, shapeOf, "dumpster"] as const),
+      ({ dumpsters }) => dumpsters[map],
+    )
+  }
 
   /**
-   * The towels on each guest room's rail, while they are nowhere else: clean, or used
+   * The towels on the rail of a guest room's bathroom, while they are nowhere else: clean, or used
    * and left by who has checked out.
    */
-  for (const [map, { bathroom }] of Object.entries(world.guestRooms)) {
-    const rail = bathroom === undefined ? undefined : world.rooms[bathroom].rail
-    if (bathroom === undefined || !rail) continue
+  if (isBathroom && rail) {
     const place = areaOf(rail, config)
-    const name = `${bathroom}: towels on the rail`
-    const clean = meshOf(towelsOnRail(place), name, materialOf(bathroom))
+    const name = `${map}: towels on the rail`
+    const clean = meshOf(towelsOnRail(place), name, materialOf(map))
     const used = meshOf(
       ...([usedTowelsOnRail(place), `${name}, used`] as const),
-      materialOf(bathroom),
+      materialOf(map),
     )
-    roomOf(bathroom).group.add(clean, used)
-    const towels = world.rooms[map].litter.filter(
+    roomOf(map).group.add(clean, used)
+    const towels = stage.world.rooms[suite].litter.filter(
       ({ kind }) => kind === "towels",
     )
     const areAll = (
@@ -184,40 +181,38 @@ export const createFixtureViews = (
     })
   }
 
-  /** What shows that the toilet of a guest room is blocked, for who comes to look. */
-  for (const [room, { bathroom }] of Object.entries(world.guestRooms)) {
-    const place = toiletOf(world, room)
-    if (bathroom === undefined || !place) continue
+  /** What shows that the toilet there is blocked, for who comes to look. */
+  const toilet = isBathroom ? toiletOf(stage.world, suite) : undefined
+  if (toilet) {
     const mesh = meshOf(
-      join(blockedToilet(areaOf(place, config))),
-      ...([`blocked toilet of ${room}`, materialOf(bathroom)] as const),
+      join(blockedToilet(areaOf(toilet, config))),
+      ...([`blocked toilet of ${suite}`, materialOf(map)] as const),
     )
-    roomOf(bathroom).group.add(mesh)
+    roomOf(map).group.add(mesh)
     shown.push((state) => {
-      mesh.visible = jobsIn(world, state, bathroom, config).some(
+      mesh.visible = jobsIn(stage.world, state, map, config).some(
         ({ type }) => type === "toilet",
       )
     })
   }
 
   /** The sheets and the towels on their shelves in the supply closet, one by one. */
-  for (const [map, { furniture }] of Object.entries(world.rooms))
-    for (const [kind, name, countIn] of [
-      ["linens", "sheets", ({ sheets }: Laundry) => sheets],
-      ["towels", "towels", ({ towels }: Laundry) => towels],
-    ] as const) {
-      const shelves = furniture.find((piece) => piece.kind === kind)
-      if (!shelves) continue
-      const stock = stockOf(kind, areaOf(shelves, config)).map((shape, i) =>
-        meshOf(shape, `${name} on the shelf, ${i + 1}`, materialOf(map)),
-      )
-      roomOf(map).group.add(...stock)
-      shown.push(({ laundry }) => {
-        stock.forEach((mesh, i) => {
-          mesh.visible = i < countIn(laundry)
-        })
+  for (const [kind, name, countIn] of [
+    ["linens", "sheets", ({ sheets }: Laundry) => sheets],
+    ["towels", "towels", ({ towels }: Laundry) => towels],
+  ] as const) {
+    const shelves = furniture.find((piece) => piece.kind === kind)
+    if (!shelves) continue
+    const stock = stockOf(kind, areaOf(shelves, config)).map((shape, i) =>
+      meshOf(shape, `${name} on the shelf, ${i + 1}`, materialOf(map)),
+    )
+    roomOf(map).group.add(...stock)
+    shown.push(({ laundry }) => {
+      stock.forEach((mesh, i) => {
+        mesh.visible = i < countIn(laundry)
       })
-    }
+    })
+  }
 
   return (state: GameState) => shown.forEach((showEach) => showEach(state))
 }

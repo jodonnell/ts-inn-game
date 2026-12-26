@@ -539,25 +539,22 @@ const byBeds = (world: World): readonly Seen[] =>
     ]
   })
 
-/** Builds all of it, and shows what the inn has by now. */
-export const createUpgradeViews = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
+/** Builds all of it that is in a room, and shows what the inn has by now. */
+export const createUpgradeViews = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
   const all = [
     ...standing(world, config),
     ...overBeds(world, config),
     ...byBeds(world),
     ...cats(world, config),
-  ]
-  const views = all.map(({ id, name, room, at, height, shapes, isThere }) => {
-    const mesh = meshOf(join(shapes()), name, materialOf(room))
+  ].filter(({ room }) => room === map)
+  const views = all.map(({ id, name, at, height, shapes, isThere }) => {
+    const mesh = meshOf(join(shapes()), name, materialOf(map))
     mesh.position.copy(toSpace(at, height, config))
     mesh.visible = false
-    roomOf(room).group.add(mesh)
+    roomOf(map).group.add(mesh)
     return { id, mesh, isThere }
   })
   return (state: GameState) => {

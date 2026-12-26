@@ -284,19 +284,18 @@ export const createBedding = ({ kind, area }: Bed): Bedding =>
   (kind === "bed" ? createQuilt : createBlanket)(area)
 
 /** What people sleep under in the opening scene. */
-export const createBeddingViews = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const bedding = bedsIn(world, config).map((bed) => {
-    const { shape, lay } = createBedding(bed)
-    const name = bed.kind === "bed" ? "quilt" : "blanket"
-    roomOf(bed.room).group.add(meshOf(shape, name, materialOf(bed.room)))
-    return { bed, lay }
-  })
+export const createBeddingViews = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
+  const bedding = bedsIn(world, config)
+    .filter(({ room }) => room === map)
+    .map((bed) => {
+      const { shape, lay } = createBedding(bed)
+      const name = bed.kind === "bed" ? "quilt" : "blanket"
+      roomOf(map).group.add(meshOf(shape, name, materialOf(map)))
+      return { bed, lay }
+    })
   return ({ current, alpha }: Frame, isCalm: boolean) => {
     for (const { bed, lay } of bedding) {
       lay(inBedAt(bed, current, alpha, isCalm, config)?.cover ?? null)

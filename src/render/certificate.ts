@@ -47,28 +47,22 @@ const certificate = () => {
 }
 
 /** Has it hang there or not, by the state. It is never seen in an inn without a counter. */
-export const createCertificateView = ({
-  world,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
+export const createCertificateView = (
+  { world, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
   const { behind } = world.counter ?? {}
-  const map = roomAt(world, world.desk)
+  if (!behind || map !== roomAt(world, world.desk)) return undefined
   const [floor] = world.rooms[map].floors
-  const mesh =
-    behind &&
-    meshOf(
-      putOnWall(certificate(), {
-        ...{ x: floor.x, y: behind.y + behind.height / 2, facing: "east" },
-      }),
-      ...([CERTIFICATE, materialOf(map)] as const),
-    )
-  if (mesh) {
-    mesh.visible = false
-    roomOf(map).group.add(mesh)
-  }
+  const mesh = meshOf(
+    putOnWall(certificate(), {
+      ...{ x: floor.x, y: behind.y + behind.height / 2, facing: "east" },
+    }),
+    ...([CERTIFICATE, materialOf(map)] as const),
+  )
+  mesh.visible = false
+  roomOf(map).group.add(mesh)
   return (state: Pick<GameState, "inspections">) => {
-    if (mesh) mesh.visible = hasCertificate(state)
+    mesh.visible = hasCertificate(state)
   }
 }
