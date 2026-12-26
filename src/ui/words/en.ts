@@ -1615,6 +1615,7 @@ export const en: Language = {
   floorNew: "The floor above is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
+  barNew: "The bar is open. Guests come down from 5 PM on.",
   kitchen: {
     ...{ breakfast: "Breakfast", late: "late" },
     ...{ raw: "cooking", good: "ready!", burnt: "burnt!" },

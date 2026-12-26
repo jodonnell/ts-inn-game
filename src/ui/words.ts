@@ -306,6 +306,7 @@ export const createWords = (locale: Locale) => {
     wingNew: () => i18n.t("wingNew"),
     floorNew: () => i18n.t("floorNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
+    barNew: () => i18n.t("barNew"),
     cellarNew: () => i18n.t("cellarNew"),
     kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
     dish: (dish: Dish) => i18n.t(`dish.${dish}`),

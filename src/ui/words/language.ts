@@ -523,6 +523,7 @@ export type Language = Readonly<{
   repaired: string
   /** On the morning on which it opens. */
   kitchenNew: string
+  barNew: string
   wingNew: string
   cellarNew: string
   floorNew: string

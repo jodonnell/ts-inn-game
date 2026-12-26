@@ -1671,6 +1671,7 @@ export const es: Language = {
     "La planta de arriba está abierta. Sus habitaciones están sucísimas.",
   kitchenNew:
     "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
+  barNew: "El bar está abierto. Los huéspedes bajan a partir de las 17 h.",
   kitchen: {
     ...{ breakfast: "Desayunos", late: "tarde" },
     ...{ raw: "haciéndose", good: "¡a punto!", burnt: "¡se han quemado!" },
