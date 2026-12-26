@@ -25,20 +25,24 @@ const HOUR = 60
 
 const isHiredThen = ({ state, day }: Inn) => isHiredOn(state, day)
 
-/** The inn as he has been hired for some days, to try out what comes then. */
-const withLyle = (_: World, state: GameState): GameState => ({
+/** The first day for which he can be hired: the shop opens on the evening before. */
+const hiredFirst = ({ maid }: Config) => maid.firstDay + 1
+
+/** The inn as he has been hired for as long as he can be, to try out what comes then. */
+const withLyle = (_: World, state: GameState, config: Config): GameState => ({
   ...state,
   handyman: {
-    ...{ hired: [state.maid.day], random: 1, day: state.maid.day },
+    ...{ hired: [hiredFirst(config)], random: 1, day: state.maid.day },
   },
 })
 
 /** The inn as he was let go again after that. */
-const withoutLyle = (_: World, state: GameState): GameState => {
-  const { day } = state.maid
+const withoutLyle = (_: World, state: GameState, config: Config): GameState => {
+  const from = hiredFirst(config)
+  const until = Math.max(from + 1, todayOf(state, config) - 1)
   return {
     ...state,
-    handyman: { ...{ hired: [day - 3, day - 1], random: 1, day } },
+    handyman: { hired: [from, until], random: 1, day: state.maid.day },
   }
 }
 
