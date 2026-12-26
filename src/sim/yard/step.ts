@@ -16,6 +16,12 @@ const withAway = (fighter: Fighter, isAway: boolean): Fighter => {
   return isAway ? { ...rest, away: true } : rest
 }
 
+/** What those who are after players do in a step. */
+type Moves = (
+  yard: Pick<Yard, "foes" | "fighters" | "spits" | "burst">,
+  around: Parameters<typeof stepFoes>[1],
+) => Pick<Yard, "foes" | "spits"> & Partial<Pick<Yard, "burst">>
+
 /** One step in an arena, from the state of the game at `step` on. */
 export const stepIn = (
   arena: Arena,
@@ -23,6 +29,8 @@ export const stepIn = (
   step: number,
   inputs: Inputs,
   numbers: Numbers,
+  /** What those who are after them do. */
+  moves: Moves = stepFoes,
 ): Yard => {
   const now = step + 1
   const fighters: Record<string, Fighter> = {}
@@ -33,16 +41,19 @@ export const stepIn = (
       fighters[id] = before
       continue
     }
-    const { fighter, shot } = stepFighter(
+    const { fighter, shot, more } = stepFighter(
       ...([arena, yard.seed, id, before] as const),
       ...([inputOf(inputs, id), now, numbers] as const),
     )
     fighters[id] = fighter
     if (shot) fired[`${id}-${fighter.fired}`] = shot
+    more?.forEach((each, i) => {
+      fired[`${id}-${fighter.fired}-${i}`] = each
+    })
   }
   const shot = stepShots(arena, { ...yard, shots: fired }, now, numbers)
   const { seed } = yard
-  const moved = stepFoes(
+  const moved = moves(
     { ...shot, fighters, spits: yard.spits },
     { arena, seed, now, numbers },
   )

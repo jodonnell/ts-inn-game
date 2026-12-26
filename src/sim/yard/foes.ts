@@ -13,7 +13,7 @@ import type { Fighter, Foe, Spit, Yard } from "./state"
  * last one can do either.
  */
 
-type Surroundings = Readonly<{
+export type Surroundings = Readonly<{
   arena: Arena
   seed: number
   now: number
@@ -21,7 +21,10 @@ type Surroundings = Readonly<{
 }>
 
 /** Who is nearest of those who are up, or null if nobody is. */
-const nearest = (fighters: Yard["fighters"], from: Point): Fighter | null => {
+export const nearest = (
+  fighters: Yard["fighters"],
+  from: Point,
+): Fighter | null => {
   let best: Fighter | null = null
   let least = Infinity
   for (const id in fighters) {
@@ -109,8 +112,9 @@ const wander = (
     ...slide(arena, foe, along(way, speed), radius),
   })
   const round = wayRound(arena, foe, goal, radius)
-  if (foe.kind !== "spitter") return { ...goes(round), way: round }
-  const { near, far } = numbers.foes.spitter
+  if (foe.kind !== "spitter" && foe.kind !== "caller")
+    return { ...goes(round), way: round }
+  const { near, far } = numbers.foes[foe.kind]
   const away = farBetween(foe, goal)
   if (away > far || !isClear(arena, foe, goal, radius)) return goes(round)
   // Every two seconds they may turn round.
@@ -123,6 +127,10 @@ const wander = (
   )
 }
 
+/** Whether acid comes after what they are about to do. */
+export const isSpitting = ({ kind, trick }: Foe) =>
+  kind === "spitter" || trick === "fan" || trick === "ring"
+
 /** Whether they can begin what they are here for. */
 const isReady = (
   foe: Foe,
@@ -130,16 +138,17 @@ const isReady = (
   { arena, now, numbers }: Surroundings,
 ) => {
   if (now < foe.ready) return false
-  const { runsFrom } = numbers.foes.runner
-  const { far } = numbers.foes.spitter
-  const from = foe.kind === "runner" ? runsFrom : far * 1.2
+  const kind = numbers.foes[foe.kind]
+  const from =
+    "runsFrom" in kind ? kind.runsFrom : numbers.foes.spitter.far * 1.2
   const { radius } = foe.kind === "spitter" ? numbers.spit : numbers.foes.runner
   return farBetween(foe, goal) <= from && isClear(arena, foe, goal, radius)
 }
 
-type Acted = Readonly<{ foe: Foe; spits?: Yard["spits"] }>
+export type Acted = Readonly<{ foe: Foe; spits?: Yard["spits"] }>
 
-const act = (
+/** What somebody does in a step who is after somebody. */
+export const act = (
   foe: Foe,
   id: string,
   goal: Fighter | null,
@@ -155,7 +164,7 @@ const act = (
   if (foe.does === "rests")
     return { foe: took < kind.rests ? foe : begin(foe, "walks", now) }
   if (foe.does === "runs") {
-    const { run } = numbers.foes[foe.kind === "last" ? "last" : "runner"]
+    const { run } = "run" in kind ? kind : numbers.foes.runner
     const by = along(foe.way, run.speed)
     const to = slide(arena, foe, by, kind.radius)
     const isStopped = to.x !== foe.x + by.x || to.y !== foe.y + by.y
@@ -174,7 +183,7 @@ const act = (
   }
   if (took < kind.warns) {
     if (!goal || took >= kind.warns - kind.fixed) return { foe }
-    const isRun = foe.kind === "runner" || foe.trick === "run"
+    const isRun = !isSpitting(foe)
     return {
       foe: {
         ...foe,
@@ -182,13 +191,12 @@ const act = (
       },
     }
   }
-  if (foe.kind === "runner" || foe.trick === "run")
-    return { foe: begin(foe, "runs", now) }
+  if (!isSpitting(foe)) return { foe: begin(foe, "runs", now) }
   return { foe: rest(foe, around, id), spits: spitsOf(foe, id, around) }
 }
 
 /** What still pushes them, for as long as it is worth it. */
-const pushed = (
+export const pushed = (
   foe: Foe,
   { arena, numbers }: Pick<Surroundings, "arena" | "numbers">,
 ): Foe => {
@@ -209,7 +217,7 @@ const pushed = (
 const APART = 260
 
 /** Those who stand in each other go apart. Who runs isn't held up. */
-const apart = (
+export const apart = (
   foes: Record<string, Foe>,
   { arena, numbers }: Pick<Surroundings, "arena" | "numbers">,
 ): Record<string, Foe> => {

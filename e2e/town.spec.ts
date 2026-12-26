@@ -28,7 +28,7 @@ const outAt = (at: Point, more: Partial<Night> = {}): GameState => {
   const out = goOut(state, state.town!)
   const yard = out.yard!
   const own = { ...yard.fighters.p1, ...at }
-  const night = { ...out.town!.night!, minds: {}, ...more }
+  const night = { ...out.town!.night!, ...more }
   return {
     ...out,
     yard: { ...yard, foes: {}, fighters: { p1: own } },

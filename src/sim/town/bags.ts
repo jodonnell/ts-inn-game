@@ -1,4 +1,6 @@
 import type { Point } from "../world"
+import { hasRounds, NO_ROUNDS, roundsOf, type Rounds } from "../raid/kit"
+import { mindAt } from "../raid/minds"
 import { chance } from "../yard/chance"
 import { isUp } from "../yard/fighters"
 import { along, farBetween, TURN } from "../yard/geometry"
@@ -9,7 +11,7 @@ import { byWorth } from "./gives"
 import { NIGHT } from "./numbers"
 import type { TownMap } from "./place"
 import { hasRoomFor } from "./searching"
-import type { Bag, Mind, Night } from "./state"
+import type { Bag, Night } from "./state"
 
 /*
  * What somebody had with them who didn't come home by themselves: it lies in a bag where that
@@ -92,9 +94,9 @@ export const foesAbout = (
   bags: readonly Bag[],
   seed: number,
   step: number,
-): Readonly<{ foes: Record<string, Foe>; minds: Record<string, Mind> }> => {
+): Readonly<{ foes: Record<string, Foe>; hats: Record<string, string> }> => {
   const foes: Record<string, Foe> = {}
-  const minds: Record<string, Mind> = {}
+  const hats: Record<string, string> = {}
   bags.forEach((bag, at) => {
     const kinds: readonly FoeKind[] =
       bag.foes.length > 0 ? bag.foes : ["runner"]
@@ -113,14 +115,12 @@ export const foesAbout = (
         ...{ ...place, kind, does: "walks", since: step, ready: step },
         way: chance(seed, `${id} looks`, 0, TURN),
         left: YARD.foes[kind].left,
+        mind: mindAt({ x: bag.x, y: bag.y, wanders: NIGHT.bag.about }, step),
       }
-      minds[id] = {
-        ...{ x: bag.x, y: bag.y, wanders: NIGHT.bag.about },
-        ...(i === 0 && { hat: bag.owner }),
-      }
+      if (i === 0) hats[id] = bag.owner
     })
   })
-  return { foes, minds }
+  return { foes, hats }
 }
 
 /** What stays out there of a night, with who stood around it. */
@@ -131,7 +131,9 @@ export const leftBehind = (
 ): readonly Bag[] =>
   Object.entries(packs).flatMap(([owner, what]) => {
     const fighter = fighters[owner]
-    if (what.length === 0 || !fighter || isIn(owner)) return []
+    if (!fighter || isIn(owner)) return []
+    const rounds = roundsOf(fighter)
+    if (what.length === 0 && !hasRounds(rounds)) return []
     const { x, y } = fighter
     const about = Object.values(foes)
       .filter(({ kind }) => kind !== "last")
@@ -139,7 +141,12 @@ export const leftBehind = (
       .filter(({ far }) => far < NIGHT.bag.got)
       .toSorted((one, other) => one.far - other.far)
       .map(({ kind }) => kind)
-    return [{ x, y, owner, what, foes: about.slice(0, MOST_FOES) }]
+    return [
+      {
+        ...{ x, y, owner, what, foes: about.slice(0, MOST_FOES) },
+        ...(hasRounds(rounds) && { rounds }),
+      },
+    ]
   })
 
 /** The bag that somebody can take up from where they are, by its number, or null. */
@@ -157,9 +164,17 @@ export const bagBeside = (
   return best
 }
 
-/** The night once somebody has taken up a bag: with all that fits, the best of it first. */
-export const takingUp = (night: Night, id: string, i: number): Night => {
-  const { what } = night.bags[i]
+/**
+ * The night once somebody has taken up a bag: with all that fits, the best of it first. The
+ * rounds in it always do.
+ */
+export const takingUp = (
+  night: Night,
+  id: string,
+  i: number,
+): Readonly<{ night: Night; rounds: Rounds }> => {
+  const { rounds = NO_ROUNDS, ...bag } = night.bags[i]
+  const { what } = bag
   const pack = [...night.packs[id]]
   const left = what.toSorted(byWorth).filter((each) => {
     const fits = hasRoomFor(
@@ -170,12 +185,13 @@ export const takingUp = (night: Night, id: string, i: number): Night => {
     if (fits) pack.push(each)
     return !fits
   })
-  if (left.length === what.length) return night
+  if (left.length === what.length && !hasRounds(rounds))
+    return { night, rounds }
+  const bags = night.bags.flatMap((each, at) =>
+    at !== i ? [each] : left.length > 0 ? [{ ...bag, what: left }] : [],
+  )
   return {
-    ...night,
-    packs: { ...night.packs, [id]: pack },
-    bags: night.bags.flatMap((bag, at) =>
-      at !== i ? [bag] : left.length > 0 ? [{ ...bag, what: left }] : [],
-    ),
+    night: { ...night, packs: { ...night.packs, [id]: pack }, bags },
+    rounds,
   }
 }

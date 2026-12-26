@@ -1,9 +1,19 @@
 import type { Point } from "../world"
-import type { FoeKind, Yard } from "./state"
+import type { Fighter, FoeKind, Shot, Yard } from "./state"
 
 /** Something in a fight to be seen and heard. Places are where it was. */
 export type Happening =
-  | (Point & Readonly<{ kind: "shot"; by: string; way: number }>)
+  | (Point &
+      Readonly<{
+        kind: "shot"
+        by: string
+        way: number
+        /** What it came out of, if that wasn't the pistol. */
+        arm?: Shot["arm"]
+      }>)
+  /** They swing a mop, begin to bandage themselves, or are done with it. */
+  | (Point & Readonly<{ kind: "swing" | "bind" | "bound"; id: string }>)
+  /** Somebody has taken what lay there: see raid/finds.ts. */
   /** A shot met what stands there. */
   | (Point & Readonly<{ kind: "knock"; way: number }>)
   | (Point & Readonly<{ kind: "hit"; id: string; what: FoeKind; way: number }>)
@@ -21,6 +31,15 @@ export type Happening =
 
 /** The same thing told of twice within so many steps is one: see `createYardWatch`. */
 const SAME = 6
+
+/** Whether there is more in what they hold than before. */
+const isMore = (before: Fighter, after: Fighter) =>
+  after.rounds > before.rounds ||
+  after.found?.kit.arms.some(({ kind, loaded }) =>
+    before.found?.kit.arms.some(
+      (arm) => arm.kind === kind && loaded > arm.loaded,
+    ),
+  )
 
 const last = <T>(all: readonly T[]) => all.at(-1)
 
@@ -65,10 +84,12 @@ export const createYardWatch = () => {
     const told: Happening[] = []
     const was = before ?? yard
     for (const [id, fighter] of Object.entries(yard.fighters)) {
-      const { x, y, rolls, hurt, loads, down, rounds } = fighter
+      const { x, y, rolls, hurt, loads, down } = fighter
       const old = was.fighters[id] ?? fighter
       const tell = (
-        kind: "roll" | "hurt" | "down" | "up" | "reload" | "loaded",
+        kind:
+          | ("roll" | "hurt" | "down" | "up" | "reload" | "loaded")
+          | ("swing" | "bind" | "bound"),
       ) => told.push({ kind, id, x, y })
       if (rolls !== undefined && isNews(`roll ${id}`, rolls)) tell("roll")
       // Who gets up is spared as if they had been hurt.
@@ -78,11 +99,25 @@ export const createYardWatch = () => {
       if (down && isNews(`down ${id}`, down.since)) tell("down")
       if (!down && old.down && isNews(`up ${id}`, now)) tell("up")
       if (loads !== undefined && isNews(`reload ${id}`, loads)) tell("reload")
-      if (loads === undefined && old.loads !== undefined && rounds > old.rounds)
+      const { swings, binds } = fighter
+      if (swings !== undefined && swings !== old.swings)
+        if (isNews(`swing ${id}`, swings)) tell("swing")
+      if (binds !== undefined && isNews(`bind ${id}`, binds)) tell("bind")
+      if (old.binds !== undefined && fighter.hearts > old.hearts)
+        if (isNews(`bound ${id}`, now)) tell("bound")
+      if (
+        loads === undefined &&
+        old.loads !== undefined &&
+        isMore(old, fighter)
+      )
         if (isNews(`loaded ${id}`, now)) tell("loaded")
     }
-    for (const [id, { by, x, y, way, over }] of Object.entries(yard.shots)) {
-      if (isNew(`shot ${id}`)) told.push({ kind: "shot", by, x, y, way })
+    for (const [id, shot] of Object.entries(yard.shots)) {
+      const { by, x, y, way, over, arm } = shot
+      // Of many that leave at once only the first one is told of.
+      const isFirst = !id.slice(by.length + 1).includes("-")
+      if (isFirst && isNew(`shot ${id}`))
+        told.push({ kind: "shot", by, x, y, way, ...(arm && { arm }) })
       if (over?.on !== "thing" || !isNew(`knock ${id}`)) continue
       const turn = (way / 4096) * 2 * Math.PI
       const [dx, dy] = [Math.cos(turn), Math.sin(turn)]

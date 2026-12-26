@@ -88,6 +88,23 @@ export const YARD = {
       ...{ near: 5 * TILE, far: 7.5 * TILE },
       ...{ warns: 15, fixed: 5, rests: 8, waits: 44 },
     },
+    hider: {
+      ...{ radius: 1150, left: 3, speed: 235, gives: 45 },
+      ...{ warns: 13, fixed: 4, rests: 24, waits: 22 },
+      /** A shove with all that they have, which doesn't go far. */
+      ...{ runsFrom: 2.7 * TILE, run: { speed: 1000, steps: 7 } },
+      /** How far their luggage keeps shots off, to either side, and how far they turn in a step. */
+      // 65 degrees, and a quarter of a turn in a second and a half
+      ...{ covers: 740, turns: 34 },
+    },
+    caller: {
+      ...{ radius: 1050, left: 2, speed: 300, gives: 100 },
+      ...{ near: 5 * TILE, far: 8 * TILE },
+      // They draw a breath of more than a second.
+      ...{ warns: 24, fixed: 24, rests: 16, waits: 170 },
+      /** They call for as long as others run. */
+      ...{ runsFrom: 13 * TILE, run: { speed: 0, steps: 18 } },
+    },
     last: {
       ...{ radius: 1900, left: 50, speed: 290, gives: 12 },
       ...{ warns: 18, fixed: 5, rests: 24, waits: 16 },
@@ -111,4 +128,8 @@ export const YARD = {
   // Three quarters of a second
   startsAfter: 15,
 } as const
-export type Numbers = typeof YARD
+export type Numbers = typeof YARD &
+  Readonly<{
+    /** How fast one walks and runs, in percent of that, where one can do both. */
+    paces?: Readonly<{ walks: number; runs: number }>
+  }>

@@ -1,4 +1,6 @@
 import type { Point } from "../world"
+import type { FoundId, Gear } from "../raid/kit"
+import type { Mind } from "../raid/state"
 import type { ArenaId } from "./arena"
 
 /*
@@ -16,6 +18,8 @@ export type Fighter = Point &
     way: number
     /** They walk now. */
     goes?: true
+    /** They run, where that makes a difference. */
+    runs?: true
     hearts: number
     /** Since when they roll, if they do. */
     rolls?: number
@@ -45,6 +49,14 @@ export type Fighter = Point &
     gear?: Readonly<{ hearts: number; speed: number; rounds: number }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
+    /** What they have found to fight with, if anything: see raid/kit.ts. */
+    found?: Gear
+    /** When they swung what is in their hands last, */
+    swings?: number
+    /** and since when they bandage themselves, if they do. */
+    binds?: number
+    /** Since when they stand still, where that matters: see raid/sight.ts. */
+    stands?: number
   }>
 
 /** A shot of a player, from where it left the pistol. */
@@ -52,13 +64,18 @@ export type Shot = Point &
   Readonly<{
     by: string
     way: number
+    /** What it came out of, if that wasn't the pistol. */
+    arm?: Exclude<FoundId, "mop">
     /** When it was there. */
     since: number
     /** It has met something, or come to its end: then, and so far from there. */
     over?: Readonly<{ at: number; far: number; on: "foe" | "thing" | "air" }>
   }>
 
-export type FoeKind = "runner" | "spitter" | "last"
+export type FoeKind =
+  | ("runner" | "spitter" | "last")
+  /** They are only there where one goes out: behind their luggage, and calling for the manager. */
+  | ("hider" | "caller")
 
 /** What a guest who never checked out is up to. */
 export type Doing =
@@ -88,6 +105,8 @@ export type Foe = Point &
     push?: Point
     /** Of the last one: what they are about to do. */
     trick?: "run" | "fan" | "ring"
+    /** What they know of anybody, where that matters: see raid/minds.ts. */
+    mind?: Mind
   }>
 
 /** Acid in the air, from where it left somebody's mouth. */

@@ -8,6 +8,8 @@ import type { Controls } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
+import { arenaOf } from "@/src/sim/yard/arena"
+import { createRaidAudio, type RaidAudio } from "../raid/raidAudio"
 import type { Locale } from "../words"
 import { createPlaceAudio } from "../town/placeAudio"
 import { createTownAudio, type TownAudio } from "../town/townAudio"
@@ -47,6 +49,7 @@ export const showYard = ({
   const { classList } = document.documentElement
   let isByStick = false
   let audio: ReturnType<typeof createYardAudio> | null = null
+  let raidAudio: RaidAudio | null = null
   let placeAudio: ReturnType<typeof createPlaceAudio> | null = null
   let townAudio: TownAudio | null = null
   const view: YardScreen | null = createYardView({
@@ -57,6 +60,8 @@ export const showYard = ({
       const next = fight.aimsBy() === "stick"
       if (next !== isByStick) classList.toggle(BY_STICK, (isByStick = next))
       pictures.show(picture)
+      const ear = picture.yard.fighters[playerId]
+      if (ear) raidAudio?.hear(picture.yard, Math.floor(picture.now), ear)
       townAudio?.follow(picture?.town?.night)
     },
     onHappening(what) {
@@ -70,7 +75,11 @@ export const showYard = ({
   })
   // A fight that can't be drawn isn't heard either.
   if (!view) return null
-  audio = createYardAudio({ playerId })
+  // Only out in the street things are heard from their side.
+  const hasSides =
+    Boolean(forStreet) || game.getFrame().current.yard?.arena === "street"
+  audio = createYardAudio({ playerId, hasSides })
+  if (hasSides) raidAudio = createRaidAudio(arenaOf("street"))
   if (forStreet) townAudio = createTownAudio(playerId)
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
@@ -110,6 +119,7 @@ export const showYard = ({
     dispose() {
       stop?.()
       audio?.dispose()
+      raidAudio?.dispose()
       townAudio?.dispose()
       placeAudio?.dispose()
       classList.remove(AIMS, BY_STICK)

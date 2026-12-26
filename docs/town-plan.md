@@ -104,31 +104,24 @@ of the Grand Hotel, the reason to go further.
 | What                                                  | Where                     |
 | ----------------------------------------------------- | ------------------------- |
 | What outside and inside give each other, and rarities | `src/sim/town/gives.ts`   |
-| How the night feels: noticing, searching, the baker   | `src/sim/town/numbers.ts` |
+| How the night feels: searching, the baker, a suitcase | `src/sim/town/numbers.ts` |
 | When what happens                                     | `src/sim/town/hours.ts`   |
 | How many are about, and how much lies where           | `src/sim/town/drawn.ts`   |
 
 `test/sim/town/bots.ts` has bots that play whole days and nights. On 14 first nights each, a careful one brought the baker
-home on about nine of ten, and a clumsy one on half. They know the way and aim better than people do, and are out for only one
+home on about nine of ten, and a clumsy one on half. That was before anybody saw by a cone and heard, and hasn't been
+counted again. They know the way and aim better than people do, and are out for only one
 minute: so how tense three minutes are for a person is still to be played.
 
-## Weapons, from `claude/raid`
+## Seeing, hearing and weapons
 
-That branch has settled their form: a `Kit` in `src/sim/raid/kit.ts`, which lies on the fighter as `found.kit`. It isn't here
-yet, so nothing uses it. What it takes to have weapons in the backpack and the suitcase:
-
-1. Each weapon is one more `LootId`, with its line in `FOUND`: rarity, places and worth.
-2. A suitcase gets `kit?: Kit`: `leftBehind` in `bags.ts` puts `kitOf(fighter)` there, and `takingUp` gives
-   `withKit(fighter, bag.kit)`. All who come home by themselves keep theirs. `isKit` checks it in `check.ts`.
-3. `beginStreet` makes fighters anew each night, so `Town` has to keep a kit for each player from one night to the next.
-4. `bandage` and `cartridges` of `FOUND` do by themselves what the kit's bandages and shells do. One of the two has to go.
-5. `wandering.ts` and the numbers for noticing in `NIGHT` make way for the minds of that branch.
+What one sees, who sees and hears one, and what one fights with is in [raid.md](raid.md), with weapons as things in the
+backpack and the suitcase.
 
 ## What comes next
 
 - The border of the town. The inn knows of it in few places: `tick.ts`, `state.ts`, `check.ts`, `seats.ts`, `uproar.ts`
-  and `autosave.ts`. But the town and the yard import each other, most of all in `yardView.ts`. Once `claude/raid` is in,
-  what both fight with should get a folder of its own, and lint a rule that keeps the inn and the town apart.
+  and `autosave.ts`. But the town and the yard import each other, most of all in `yardView.ts`. What both fight with should get a folder of its own, and lint a rule that keeps the inn and the town apart.
 - The Grand Hotel has things and enemies, but nobody to bring home yet.
 - What was bought hangs beside the door only as words: it has no look of its own.
 - A game with a town can't be saved.

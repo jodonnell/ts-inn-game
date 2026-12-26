@@ -1,3 +1,4 @@
+import { arenasOf } from "../town/arenas"
 import { TOWN } from "../town/theMap"
 import type { Point, Rect } from "../world"
 import { townOn } from "../town/map/town"
@@ -31,6 +32,8 @@ export type Arena = Readonly<{
   stops?: readonly Rect[]
   /** What blocks sight: not what is low, and no windows. */
   sight?: readonly Rect[]
+  /** Houses that one can go into, with their walls. */
+  houses?: readonly Rect[]
   /** Where players stand as it begins, one after another. */
   starts: readonly Point[]
   waves: readonly Wave[]
@@ -79,19 +82,20 @@ export const ARENAS = {
     ],
   },
 } as const satisfies Readonly<Record<string, DrawnArena>>
-/** The street of the town, where nobody comes in waves: see town/. */
-const STREET: Arena = {
-  ...{ size: TOWN.size, things: TOWN.things, starts: TOWN.home.starts },
-  waves: [{ foes: {}, atOnce: 0, every: 1 }],
-}
-/** `stroll` is a walk through the town: see town/stroll.ts. */
+/**
+ * `stroll` is a walk through the town, and `street` is where one goes out into it and sees
+ * only what is before one: see town/ and raid/.
+ */
 export type ArenaId = keyof typeof ARENAS | "street" | "stroll"
 export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
   ...{ front: 0, street: 0, stroll: 0 },
 }
 
-export const arenaOf = (id: ArenaId, night = 0): Arena =>
-  id === "stroll" ? townOn(night).arena : id === "street" ? STREET : ARENAS[id]
+export const arenaOf = (id: ArenaId, night = 0): Arena => {
+  if (id === "stroll") return townOn(night).arena
+  // The street of the town, where nobody comes in waves: see town/.
+  return id === "street" ? arenasOf(TOWN).ways : ARENAS[id]
+}
 /** That in which a fight goes on. */
 export const arenaIn = ({ arena, stroll }: Pick<Yard, "arena" | "stroll">) =>
   arenaOf(arena, stroll?.night)

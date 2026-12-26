@@ -47,7 +47,6 @@ const atShelf = (players: readonly string[]): GameState => {
   const night: Night = {
     ...out.town!.night!,
     lies: { [box.id]: LIES },
-    minds: {},
   }
   const fighters = Object.fromEntries(
     Object.entries(yard.fighters).map(([id, fighter], i) => [

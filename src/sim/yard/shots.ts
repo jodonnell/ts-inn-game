@@ -1,6 +1,8 @@
+import { isUnaware } from "../raid/moods"
+import { RAID } from "../raid/numbers"
 import type { Point } from "../world"
 import type { Arena } from "./arena"
-import { along, meets, meetsCircle } from "./geometry"
+import { along, meets, meetsCircle, TURN, turned } from "./geometry"
 import type { Numbers } from "./numbers"
 import type { Foe, Shot, Yard } from "./state"
 
@@ -34,16 +36,31 @@ const foeMet = (
   return met
 }
 
-/** Somebody who was hit by this shot, or null if that was the last they could take. */
-const hitBy = (
+/** Whether their luggage is between them and something that comes that way. */
+export const isCovered = (
+  { kind, way }: Pick<Foe, "kind" | "way">,
+  comes: number,
+  { foes }: Numbers,
+) =>
+  kind === "hider" &&
+  Math.abs(turned(way, comes + TURN / 2)) <= foes.hider.covers
+
+/** Somebody who was hit by something from there, or null if that was the last they could take. */
+export const hitBy = (
   foe: Foe,
-  { way }: Shot,
+  way: number,
   now: number,
   { push, foes }: Numbers,
+  /** How far that pushes them, in percent of what a pistol does. */
+  pushes = 100,
 ): Foe | null => {
-  if (foe.left <= 1) return null
-  const by = along(way, Math.round((push.first * foes[foe.kind].gives) / 100))
-  return { ...foe, left: foe.left - 1, hit: now, push: by }
+  const hurts = isUnaware(foe) ? RAID.foes.surprise : 1
+  if (foe.left <= hurts) return null
+  const by = along(
+    way,
+    Math.round((push.first * foes[foe.kind].gives * pushes) / 10_000),
+  )
+  return { ...foe, left: foe.left - hurts, hit: now, push: by }
 }
 
 /** All shots after a step, and whoever they have met. */
@@ -53,12 +70,15 @@ export const stepShots = (
   now: number,
   numbers: Numbers,
 ): Pick<Yard, "shots" | "foes" | "burst"> => {
-  const { range, lingers } = numbers.pistol
+  const { lingers } = numbers.pistol
   const shots: Record<string, Shot> = {}
   const foes: Record<string, Foe> = { ...yard.foes }
   let { burst } = yard
   for (const [id, shot] of Object.entries(yard.shots)) {
-    const { over, since } = shot
+    const { over, since, arm } = shot
+    const { range, pushes } = arm
+      ? RAID.arms[arm]
+      : { range: numbers.pistol.range, pushes: 100 }
     if (over) {
       if (now - over.at < lingers) shots[id] = shot
       continue
@@ -75,9 +95,12 @@ export const stepShots = (
       ...shot,
       over: { at: now, far: Math.round(far + (further - far) * share), on },
     })
-    if (met && (wall === null || met.share < wall)) {
+    const isMet = met && (wall === null || met.share < wall)
+    if (isMet && isCovered(foes[met.id], shot.way, numbers))
+      shots[id] = ends(met.share, "thing")
+    else if (isMet) {
       shots[id] = ends(met.share, "foe")
-      const left = hitBy(foes[met.id], shot, now, numbers)
+      const left = hitBy(foes[met.id], shot.way, now, numbers, pushes)
       if (left) foes[met.id] = left
       else {
         delete foes[met.id]

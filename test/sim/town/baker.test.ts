@@ -40,13 +40,16 @@ describe("the baker", () => {
     const { ann } = following.yard.fighters
     const place = { x: ann.x, y: ann.y + 4 * TILE }
     const near = withFoe(following, place, { way: 3072 })
-    expect(does(played(near, 3).at(-1)!)).toBe("ducks")
-    const gone = { ...played(near, 3).at(-1)! }
+    // Whoever knows of nobody is none.
+    const behind = withFoe(following, place, { way: 1024 })
+    expect(does(played(behind, 3).at(-1)!)).toBe("follows")
+    const gone = played(near, 40).find((each) => does(each) === "ducks")!
+    expect(gone).toBeDefined()
     const alone = {
       yard: { ...gone.yard, foes: {} },
-      night: { ...gone.night, minds: {} },
+      night: gone.night,
     }
-    expect(does(played(alone, 3, {}, { first: 3 }).at(-1)!)).toBe("follows")
+    expect(does(played(alone, 3, {}, { first: 40 }).at(-1)!)).toBe("follows")
   })
 
   it("has a scare first, and then runs back to where they were", () => {
@@ -59,12 +62,14 @@ describe("the baker", () => {
     expect(scared.night.baker!.hurt).toBeDefined()
     expect(does(scared)).not.toBe("flees")
     const first = NIGHT.baker.spared + 5
-    const again = withFoe(scared, scared.night.baker!, { does: "runs", way: 0 })
+    const again = withFoe(scared, scared.night.baker!, {
+      ...{ does: "runs", way: 0, since: first },
+    })
     const [fled] = played(again, 1, {}, { first })
     expect(does(fled)).toBe("flees")
     const quiet = {
       yard: { ...fled.yard, foes: {} },
-      night: { ...fled.night, minds: {} },
+      night: fled.night,
     }
     const last = played(quiet, 200, holding, { first: first + 1 }).at(-1)!
     expect(does(last)).toBe("hides")

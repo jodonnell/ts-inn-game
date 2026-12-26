@@ -4,6 +4,7 @@ import { isUp } from "../yard/fighters"
 import { isClear } from "../yard/paths"
 import type { Fighter } from "../yard/state"
 import { arenasOf } from "./arenas"
+import { isArm } from "./arming"
 import { byWorth, FOUND, takenUp } from "./gives"
 import { NIGHT } from "./numbers"
 import type { LootId, Spot, TownMap } from "./place"
@@ -155,7 +156,12 @@ export const hasRoomFor = (
   { packs, places }: Pick<Night, "packs" | "places">,
   id: string,
   what: LootId,
-): boolean => takenUp(packs[id] ?? []) + FOUND[what].size <= places
+): boolean => {
+  const pack = packs[id] ?? []
+  // Two mops are no more than one.
+  if (isArm(what) && pack.includes(what)) return false
+  return takenUp(pack) + FOUND[what].size <= places
+}
 
 const taking = (night: Night, id: string, spot: string, i: number): Night => {
   const what = canTake(night, spot, i)

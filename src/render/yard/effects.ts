@@ -115,6 +115,8 @@ const KINDS: Readonly<Record<BitName, BitKind>> = {
 const BURSTS: Readonly<Record<FoeKind, Partial<Record<BitName, number>>>> = {
   runner: { feather: 14, towel: 4, slipper: 2, bill: 5, puff: 7 },
   spitter: { feather: 9, towel: 3, slipper: 2, bill: 8, puff: 7 },
+  hider: { feather: 10, towel: 9, slipper: 4, bill: 6, puff: 9 },
+  caller: { feather: 12, towel: 2, slipper: 2, bill: 12, puff: 7 },
   last: { feather: 110, towel: 26, slipper: 14, bill: 60, puff: 26 },
 }
 const SLIPPERS = [0xd97b93, 0x7fa8c9, 0xe0b04e, 0x9ac27c]
@@ -232,6 +234,16 @@ export const createEffects = (material: Material, ownId: string) => {
           if (what.by === ownId) shake = Math.max(shake, SHAKES.shot * 2)
           return
         }
+        case "swing":
+          spray("puff", 3, { x, y: 0.3, z }, [0, 0, 2.2], [0.1, 0.6], () => ({
+            size: any(0.05, 0.1),
+          }))
+          return
+        case "bound":
+          spray("spark", 9, { x, y: 0.4, z }, [0, 0, 1.4], [1.4, 3], () => ({
+            size: any(0.02, 0.045),
+          }))
+          return
         case "knock":
           spray(
             "spark",

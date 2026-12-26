@@ -34,10 +34,12 @@ const ALWAYS: Readonly<Record<string, LootId>> = {
 const dangerOf = (danger: number) => Math.min(4, Math.max(1, danger)) as Danger
 
 const walls: readonly TownThing[] = HOUSES.flatMap((house) =>
-  (house.isShut ? [house] : wallsOf(house)).map((piece: Piece) => ({
-    ...rectOf(piece),
-    kind: "wall",
-  })),
+  (house.isShut ? [house] : wallsOf(house)).map(
+    (piece: Piece & Readonly<{ glass?: true }>) => ({
+      ...{ ...rectOf(piece), kind: "wall" },
+      ...(piece.glass && { glass: true as const }),
+    }),
+  ),
 )
 const things: readonly TownThing[] = playedTown.things.map((thing) => ({
   ...rectOf(thing),

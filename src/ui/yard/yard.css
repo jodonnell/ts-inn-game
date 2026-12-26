@@ -108,6 +108,19 @@
   font-weight: 700;
 }
 
+.yard-hud .yard-line.calls {
+  font-size: 1.35em;
+  animation: yard-calls 0.09s infinite alternate;
+}
+@keyframes yard-calls {
+  from {
+    transform: rotate(-1.2deg);
+  }
+  to {
+    transform: rotate(1.2deg) scale(1.04);
+  }
+}
+
 .yard-bar {
   width: 3.4rem;
   height: 0.42rem;
@@ -210,7 +223,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yard-says h2 {
+  .yard-says h2,
+  .yard-hud .yard-line.calls {
     animation: none;
   }
 }

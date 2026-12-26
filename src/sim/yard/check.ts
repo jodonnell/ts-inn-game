@@ -11,6 +11,7 @@ import {
   whole,
   type Is,
 } from "../check/is"
+import { isGear, isMind } from "../raid/check"
 import type { Point } from "../world"
 import { NIGHTS } from "../town/map/town"
 import { ARENA_IDS, arenaOf } from "./arena"
@@ -40,6 +41,7 @@ const isFighter = recordOf<Fighter>({
   aim: isWay,
   way: isWay,
   goes: maybe(isTrue),
+  runs: maybe(isTrue),
   hearts: whole(0, MOST_HEARTS),
   rolls: maybe(isStep),
   rested: isStep,
@@ -64,11 +66,17 @@ const isFighter = recordOf<Fighter>({
     }),
   ),
   away: maybe(isTrue),
+  found: maybe(isGear),
+  stands: maybe(isStep),
+  ...{ swings: maybe(isStep), binds: maybe(isStep) },
 })
+
+/** What pushes somebody most does so three times as much as a pistol. */
+const isPush = whole(-3 * YARD.push.first, 3 * YARD.push.first)
 
 const isFoe = recordOf<Foe>({
   ...PLACE,
-  kind: keyOf({ runner: 0, spitter: 0, last: 0 }),
+  kind: keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0 }),
   does: keyOf({ comes: 0, walks: 0, warns: 0, runs: 0, rests: 0 }),
   since: isStep,
   way: isWay,
@@ -77,17 +85,19 @@ const isFoe = recordOf<Foe>({
   hit: maybe(isStep),
   push: maybe(
     recordOf<Point>({
-      x: whole(-YARD.push.first, YARD.push.first),
-      y: whole(-YARD.push.first, YARD.push.first),
+      x: isPush,
+      y: isPush,
     }),
   ),
   trick: maybe(keyOf({ run: 0, fan: 0, ring: 0 })),
+  mind: maybe(isMind),
 })
 
 const isShot = recordOf<Shot>({
   ...PLACE,
   by: isId,
   way: isWay,
+  arm: maybe(keyOf({ shotgun: 0, nailer: 0 })),
   since: isStep,
   over: maybe(
     recordOf<NonNullable<Shot["over"]>>({

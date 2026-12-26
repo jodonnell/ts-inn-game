@@ -7,12 +7,17 @@ import {
   InstancedMesh,
   DynamicDrawUsage,
   type BufferGeometry,
+  type Mesh,
   type Material,
 } from "three"
+import { inHand, reloadOf } from "@/src/sim/raid/arms"
+import type { FoundId } from "@/src/sim/raid/kit"
+import type { Mind } from "@/src/sim/raid/state"
 import type { Freed } from "@/src/sim/town/state"
 import type { Fighter, Foe, FoeKind } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { TURN } from "@/src/sim/yard/geometry"
+import { armShape } from "../raid/armShapes"
 import { withHead } from "../bodies"
 import { dressingGown } from "../clothes"
 import { createFigure, type Figure } from "../figures"
@@ -21,6 +26,7 @@ import { BAKER } from "../baker"
 import { LODGERS } from "../lodgers"
 import { luggageShape } from "../luggage"
 import { makeManagers } from "../people"
+import { makeFading } from "../raid/dither"
 import { makeReady, readyMesh, SHADED } from "../readyMesh"
 import { block, BRASS, IRON, join, polished, post } from "../shapes"
 import { standing, type Arm, type Stance } from "../stance"
@@ -51,12 +57,24 @@ const GOWNS: Readonly<Record<FoeKind, readonly (readonly [number, number])[]>> =
       [0x5d7a35, 0xc2bfa0],
       [0x4a6f74, 0x8f9c7b],
     ],
+    // Behind all they have, in the brown of it
+    hider: [
+      [0x5b4636, 0xd0bd98],
+      [0x4a4f3a, 0xbfae8e],
+    ],
+    // One sees from afar who calls: they are in pink.
+    caller: [
+      [0xc2437a, 0xf0d9a8],
+      [0xb8405c, 0xe6d3b8],
+    ],
     last: [[0x4b2d6e, 0xd8b04a]],
   }
 
+/** Which of all lodgers is the first of each kind. */
+const FIRST = { runner: 0, spitter: 1, last: 0, hider: 8, caller: 9 }
+
 const guestShape = (kind: FoeKind, i: number) => {
-  const { head: look, top } =
-    GUESTS[(kind === "spitter" ? i * 2 + 1 : i * 2) % GUESTS.length]
+  const { head: look, top } = GUESTS[(i * 2 + FIRST[kind]) % GUESTS.length]
   const [cloth, night] = GOWNS[kind][i]
   const head = makeHead(look)
   return join([
@@ -102,6 +120,9 @@ const pistolShape = () =>
     ),
   ])
 
+/** So long the swing of a mop is seen, in steps. */
+const SWINGS = 6
+
 const HANGS: Arm = { forward: 0.15, out: 0.35, reach: 0.9, elbow: 0.5 }
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
 const turnOf = (way: number) => {
@@ -129,17 +150,106 @@ type Actor = {
   turned: number
   /** For how long they are lit up, in seconds. */
   flash: number
+  /** Sets how much of them is drawn. */
+  fade?: (shown: number) => void
 }
 
 export type Seen = Readonly<{ x: number; y: number; z: number }>
 
 const NONE = new Matrix4().makeScale(0, 0, 0)
 
+/** How somebody holds themselves out there, by what they know of anybody: see raid/minds.ts. */
+const atEase = (
+  { mood, there }: Mind,
+  stance: Stance,
+  now: number,
+  sway: number,
+): Partial<Stance> => {
+  const both = (arm: Arm) => ({ left: arm, right: arm })
+  const { body, face } = stance
+  if (mood === "dozes") {
+    // Asleep on their feet: the chin sinks, and comes up again with a start.
+    const sinks = 0.5 + 0.5 * Math.sin(now * 0.11 + sway * 0.2)
+    return {
+      arms: both(HANGS),
+      body: { ...body, lean: 0.14 + 0.1 * sinks, roll: sway * 0.05 },
+      head: { turn: 0, nod: 0.35 + 0.3 * sinks, tilt: 0.16 },
+      face: { ...face, eyes: 0.08, worry: 0, open: 0.25 * sinks, smile: -0.2 },
+    }
+  }
+  if (mood === "wanders")
+    return {
+      arms: both(HANGS),
+      body: { ...body, roll: body.roll * 0.7, lean: 0.08 },
+      face: { ...face, eyes: 0.5, worry: 0.1, open: 0.15 },
+    }
+  if (mood === "listens")
+    return {
+      // A hand at the ear
+      arms: {
+        left: HANGS,
+        right: { forward: 2.2, out: 0.35, reach: 0.62, elbow: 0.9 },
+      },
+      body: { ...body, lean: 0.02, roll: 0.06, rise: 0.02 },
+      head: { turn: 0.25, nod: -0.12, tilt: 0.28 },
+      face: { ...face, eyes: 1.2, worry: 0.2, brows: 1, open: 0.2, smile: 0 },
+    }
+  if (mood === "chases") return {}
+  const isEager = mood === "seeks"
+  // The hand over the eyes, and the head goes from one side to the other.
+  const looks = there === undefined ? 0.25 : 0.7
+  return {
+    arms: {
+      left: { forward: 2.35, out: -0.25, reach: 0.68, elbow: 0.8 },
+      right: HANGS,
+    },
+    body: { ...body, lean: isEager ? 0.3 : 0.18, roll: body.roll * 0.5 },
+    head: { turn: Math.sin(now * 0.22) * looks, nod: 0, tilt: 0 },
+    face: {
+      ...face,
+      eyes: isEager ? 1.3 : 1.05,
+      worry: isEager ? -0.8 : 0.2,
+      open: 0.2,
+    },
+  }
+}
+
+/** What somebody pushes along before them: how far aside, up and ahead each is, and how big. */
+const LOAD = [
+  [0, 0, 0.5, 1.35],
+  [-0.05, 0.62, 0.48, 1.1],
+] as const
+
+/** Both hands on their luggage, and the head down behind it. */
+const behind = (stance: Stance, { does }: Foe): Partial<Stance> => {
+  const isSpent = does === "rests"
+  const pushes: Arm = { forward: 1.35, out: 0.12, reach: 0.72, elbow: 0.5 }
+  return {
+    arms: { left: pushes, right: pushes },
+    body: { ...stance.body, lean: does === "runs" ? 0.45 : 0.22, twist: 0 },
+    head: { turn: 0, nod: isSpent ? 0.4 : 0.05, tilt: 0 },
+    face: { ...stance.face, eyes: isSpent ? 0.4 : 1.15, worry: 0.7, open: 0.2 },
+  }
+}
+
+/** They call at the top of their voice, with both hands at their mouth. */
+const calling = (base: Stance, now: number): Partial<Stance> => {
+  const shakes = Math.sin(now * 4.2) * 0.06
+  const cups: Arm = { forward: 2.05, out: -0.12, reach: 0.6, elbow: 0.9 }
+  return {
+    arms: { left: cups, right: cups },
+    body: { lean: 0.2, twist: shakes, roll: shakes, rise: 0.05 },
+    head: { turn: 0, nod: -0.3, tilt: shakes * 2 },
+    face: { ...base.face, eyes: 1.4, brows: -0.6, worry: -1, open: 1.25 },
+  }
+}
+
 export const createCast = (
   { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
   players: readonly string[],
+  /** They go out: guests fade as they get out of sight, and players find weapons. */
+  isOut = false,
   /** Somebody may be with them whom they have freed. */
-  hasBaker = false,
 ) => {
   const group = new Group()
   const managers = makeManagers()
@@ -147,8 +257,15 @@ export const createCast = (
     runner: GOWNS.runner.map((_, i) => guestShape("runner", i)),
     spitter: GOWNS.spitter.map((_, i) => guestShape("spitter", i)),
     last: [guestShape("last", 0)],
+    hider: isOut ? GOWNS.hider.map((_, i) => guestShape("hider", i)) : [],
+    caller: isOut ? GOWNS.caller.map((_, i) => guestShape("caller", i)) : [],
   }
   const pistol = pistolShape()
+  const founds = isOut
+    ? (["shotgun", "nailer", "mop"] as const).map(
+        (kind) => [kind, armShape(kind)] as const,
+      )
+    : []
   const suitcase = luggageShape(
     ...(["suitcase", { x: 0, z: 0, width: 0.72, depth: 0.32 }, null] as const),
   )
@@ -166,12 +283,13 @@ export const createCast = (
     return mesh
   }
   const bags = {
-    suitcase: bagsOf(suitcase, material, MOST_FOES + 6),
+    suitcase: bagsOf(suitcase, material, (isOut ? 3 : 1) * MOST_FOES + 6),
     holdall: bagsOf(holdall, material, MOST_FOES),
   }
 
-  const makeActor = (shape: BufferGeometry): Actor => {
+  const makeActor = (shape: BufferGeometry, fades = false): Actor => {
     const own = makeMaterial() as MeshLambertMaterial
+    const fade = fades ? makeFading(own) : undefined
     const figure = createFigure(shape, own)
     const tumble = new Group()
     makeReady(figure.mesh, "somebody", SHADED)
@@ -180,22 +298,29 @@ export const createCast = (
     tumble.visible = false
     return {
       ...{ figure, material: own, tumble, id: null },
-      ...{ x: 0, z: 0, strides: 0, turned: 0, flash: 0 },
+      ...{ x: 0, z: 0, strides: 0, turned: 0, flash: 0, fade },
     }
   }
   const own = new Map(
     players.map((id, i) => {
       const actor = makeActor(managers[i % managers.length])
-      const gun = readyMesh(pistol, material, "pistol", SHADED)
-      gun.position.set(0, -0.2, 0.02)
-      gun.rotation.x = Math.PI / 2
-      actor.figure.forearms.right.add(gun)
-      return [id, { actor, kick: 0 }]
+      const held = (shape: BufferGeometry, name: string) => {
+        const gun = readyMesh(shape, material, name, SHADED)
+        gun.position.set(0, -0.2, 0.02)
+        gun.rotation.x = Math.PI / 2
+        actor.figure.forearms.right.add(gun)
+        return gun
+      }
+      const guns = new Map<FoundId | null, Mesh>([
+        [null, held(pistol, "pistol")],
+        ...founds.map(([kind, shape]) => [kind, held(shape, kind)] as const),
+      ])
+      return [id, { actor, kick: 0, guns }]
     }),
   )
-  const freed = hasBaker ? makeActor(bakerShape()) : null
+  const freed = isOut ? makeActor(bakerShape()) : null
   const foes = Array.from({ length: MOST_FOES }, () =>
-    makeActor(shapes.runner[0]),
+    makeActor(shapes.runner[0], isOut),
   )
 
   const goTo = (actor: Actor, { x, z }: Seen, passed: number, back = false) => {
@@ -232,6 +357,8 @@ export const createCast = (
     const { figure, tumble } = actor
     tumble.visible = !fighter.away
     const { rolls, down, loads, hurt } = fighter
+    const arm = inHand(fighter)
+    for (const [kind, gun] of one.guns) gun.visible = kind === arm
     const facing = turnOf(aim)
     const walks = turnOf(fighter.way)
     const isBack = Math.abs(nearTurn(facing, walks)) > 1.8
@@ -291,7 +418,13 @@ export const createCast = (
       return
     }
     actor.turned += nearTurn(actor.turned, facing) * (1 - 0.0000001 ** passed)
-    tumble.rotation.set(0, actor.turned, 0)
+    // A mop goes all the way round from one side to the other.
+    const swung =
+      arm === "mop" && fighter.swings !== undefined
+        ? clamp((now - fighter.swings) / SWINGS)
+        : 1
+    const sweeps = Math.sin(swung * Math.PI) * 1.5 * Math.cos(swung * Math.PI)
+    tumble.rotation.set(0, actor.turned + sweeps, 0)
     const stance =
       pace > 0.3 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
     const { kick } = one
@@ -304,10 +437,30 @@ export const createCast = (
       ...{ reach: 0.94 - kick * 0.2, elbow: 0.3 },
     }
     const loading =
-      loads === undefined ? 0 : clamp((now - loads) / YARD.pistol.reload)
+      loads === undefined ? 0 : clamp((now - loads) / reloadOf(arm))
     const isLoading = loads !== undefined
     const shakes = Math.sin(loading * 25) * 0.12
     const loadsArm: Arm = { forward: 1.05, out: -0.2, reach: 0.72, elbow: 0.5 }
+    if (fighter.binds !== undefined) {
+      // Round and round the arm
+      const winds = now * 0.9
+      const wound: Arm = { forward: 1.35, out: -0.25, reach: 0.85, elbow: 0.4 }
+      figure.hold({
+        ...stance,
+        arms: {
+          left: wound,
+          right: {
+            forward: 1.35 + Math.sin(winds) * 0.22,
+            out: -0.45 + Math.cos(winds) * 0.12,
+            ...{ reach: 0.72, elbow: 0.7 },
+          },
+        },
+        body: { ...stance.body, twist: 0, lean: 0.25 },
+        head: { turn: 0.2, nod: 0.4, tilt: 0.1 },
+        face: { ...stance.face, eyes: 0.7, worry: 0.9, smile: -0.4 },
+      })
+      return
+    }
     figure.hold({
       ...stance,
       arms: isLoading
@@ -408,7 +561,12 @@ export const createCast = (
     return sum % many
   }
   const lent = new Map<string, Actor>()
-  const actorOf = (id: string, kind: FoeKind, at: Seen): Actor | null => {
+  const giveBack = (id: string, actor: Actor) => {
+    actor.id = null
+    actor.tumble.visible = false
+    lent.delete(id)
+  }
+  const actorOf = (id: string, { kind, way }: Foe, at: Seen): Actor | null => {
     const known = lent.get(id)
     if (known) return known
     const free = foes.find((each) => each.id === null)
@@ -417,7 +575,8 @@ export const createCast = (
     free.id = id
     free.figure.mesh.geometry = looks[lookOf(id, looks.length)]
     Object.assign(free, { x: at.x, z: at.z, strides: lookOf(id, 10) / 10 })
-    Object.assign(free, { flash: 0, turned: 0 })
+    // Who comes into sight looks where they look already.
+    Object.assign(free, { flash: 0, turned: isOut ? turnOf(way) : 0 })
     lent.set(id, free)
     return free
   }
@@ -430,9 +589,13 @@ export const createCast = (
     passed: number,
     wide: number,
     deep: number,
+    /** How much of them is to be seen, from 0 to 1. */
+    shown = 1,
   ) => {
-    const actor = actorOf(id, foe.kind, at)
+    const actor = actorOf(id, foe, at)
     if (!actor) return
+    actor.fade?.(shown)
+    actor.figure.mesh.castShadow = shown > 0.5
     const { figure, tumble } = actor
     const isLast = foe.kind === "last"
     const isSpitter =
@@ -473,11 +636,9 @@ export const createCast = (
       suitcaseAt = isSpitter
         ? null
         : bagAt({ x, y, z }, actor.turned, [0, 1.35 + y, 0.1], 0, scale)
-    } else if (foe.does === "warns" && !isSpitter) {
+    } else if (foe.does === "warns" && !isSpitter && foe.kind !== "caller") {
       // The case goes up over the head, and they paw the ground.
-      const share = clamp(
-        took / (isLast ? YARD.foes.last.warns : YARD.foes.runner.warns),
-      )
+      const share = clamp(took / YARD.foes[foe.kind].warns)
       const shakes = Math.sin(now * 5) * 0.05 * share
       const up: Arm = {
         forward: 1.2 + 1.7 * share,
@@ -509,7 +670,7 @@ export const createCast = (
       suitcaseAt = bagAt({ x, y, z }, actor.turned, [0, 0.4, 0.55], 0.15, scale)
     } else if (foe.does === "warns") {
       // They draw a deep breath, and their cheeks swell.
-      const { warns } = isLast ? YARD.foes.last : YARD.foes.spitter
+      const { warns } = YARD.foes[foe.kind]
       const share = clamp(took / warns)
       stance.body = { lean: -0.35 * share, twist: 0, roll: 0, rise: 0.02 }
       stance.head = { turn: 0, nod: -0.35 * share, tilt: 0 }
@@ -564,14 +725,40 @@ export const createCast = (
         smile: -0.5,
       }
       if (!isSpitter) suitcaseAt = drags()
+      if (foe.mind) Object.assign(stance, atEase(foe.mind, stance, now, sway))
     }
-    if (suitcaseAt) giveBag("suitcase", suitcaseAt)
-    if (foe.kind === "spitter")
+    if (foe.kind === "caller" && foe.mind) {
+      suitcaseAt = null
+      if (foe.does === "runs") Object.assign(stance, calling(base, now))
+    }
+    if (foe.kind === "hider") {
+      suitcaseAt = null
+      if (foe.mind?.mood !== "dozes") Object.assign(stance, behind(stance, foe))
+    }
+    const hasBags = shown > 0.5
+    if (foe.kind === "hider" && hasBags) {
+      // All they have in front of them, up to their nose
+      const jolts = foe.does === "runs" ? 0.14 : 0
+      const tips = foe.does === "warns" ? -0.16 : 0
+      for (const [side, up, ahead, size] of LOAD)
+        giveBag(
+          "suitcase",
+          bagAt(
+            { x, y, z },
+            actor.turned,
+            [side / size, up / size, (ahead + jolts) / size],
+            tips,
+            size,
+          ),
+        )
+    }
+    if (suitcaseAt && hasBags) giveBag("suitcase", suitcaseAt)
+    if (foe.kind === "spitter" && hasBags)
       giveBag(
         "holdall",
         bagAt({ x, y, z }, actor.turned, [-0.27, 0.12 + y, 0.02], 0, 1, true),
       )
-    if (isLast) {
+    if (isLast && hasBags) {
       // What they have gathered in all the years
       giveBag(
         "suitcase",
@@ -592,15 +779,17 @@ export const createCast = (
     group,
     showFighter,
     showFoe,
+    /** They are there, but nobody sees them. */
+    hide(id: string) {
+      const actor = lent.get(id)
+      if (actor) giveBack(id, actor)
+    },
     showFreed,
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
       counts.suitcase = counts.holdall = 0
       for (const [id, actor] of lent) {
-        if (id in ids) continue
-        actor.id = null
-        actor.tumble.visible = false
-        lent.delete(id)
+        if (!(id in ids)) giveBack(id, actor)
       }
     },
     end() {
@@ -627,6 +816,8 @@ export const createCast = (
         ...(freed ? [freed] : []),
       ])
         tumble.visible = true
+      for (const { guns } of own.values())
+        for (const gun of guns.values()) gun.visible = true
       for (const mesh of Object.values(bags)) {
         mesh.setMatrixAt(0, NONE)
         mesh.count = 1
@@ -642,9 +833,10 @@ export const createCast = (
         figure.dispose()
       freed?.figure.mesh.geometry.dispose()
       for (const mesh of Object.values(bags)) mesh.dispose()
-      const all = [managers, shapes.runner, shapes.spitter, shapes.last]
+      const all = [managers, ...Object.values(shapes)]
       for (const shape of [...all.flat(), pistol, suitcase, holdall])
         shape.dispose()
+      for (const [, shape] of founds) shape.dispose()
     },
   }
 }

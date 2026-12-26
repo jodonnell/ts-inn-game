@@ -2,7 +2,12 @@ import { Howl } from "howler"
 import crickets from "@/assets/sfx/crickets.wav"
 import type { Point } from "@/src/sim/world"
 import type { Happening } from "@/src/sim/yard/happenings"
-import { NOISES, type NoiseName } from "./noises"
+import { panOf } from "../raid/signs"
+import { RAID_NOISES, type RaidNoiseName } from "../raid/raidNoises"
+import { NOISES, type NoiseName, type Noise } from "./noises"
+
+type Name = NoiseName | RaidNoiseName
+const ALL: Readonly<Record<Name, Noise>> = { ...NOISES, ...RAID_NOISES }
 
 const TILE = 3200
 /** From so many tiles away something is half as loud. */
@@ -14,20 +19,26 @@ const OTHERS = 0.5
 
 type AudioOptions = Readonly<{
   playerId: string
+  /** What is on a side is heard from there. */
+  hasSides?: boolean
   /** The time in ms. */
   now?: () => number
 }>
 
-const noiseOf = (what: Happening): NoiseName | null => {
+const noiseOf = (what: Happening): Name | null => {
   switch (what.kind) {
     case "burst":
       return what.what === "last" ? "crash" : "burst"
     case "warns":
+      if (what.what === "caller") return "gasps"
       return what.what === "spitter" ? "gargle" : "shout"
+    case "runs":
+      return what.what === "caller" ? "calls" : null
     case "down":
       return "hurt"
+    case "shot":
+      return what.arm ?? "shot"
     case "comes":
-    case "runs":
     case "again":
       return null
     default:
@@ -38,17 +49,18 @@ const noiseOf = (what: Happening): NoiseName | null => {
 /** What is heard of a fight. */
 export const createYardAudio = ({
   playerId,
+  hasSides = false,
   now = () => performance.now(),
 }: AudioOptions) => {
   const howls = Object.fromEntries(
-    Object.entries(NOISES).map(([name, { src, volume }]) => [
+    Object.entries(hasSides ? ALL : NOISES).map(([name, { src, volume }]) => [
       name,
       new Howl({ src: [src], volume }),
     ]),
-  ) as Record<NoiseName, Howl>
+  ) as Readonly<Partial<Record<Name, Howl>>>
   const night = new Howl({ src: [crickets], volume: 0.16, loop: true })
   night.play()
-  const playedAt = new Map<NoiseName, number[]>()
+  const playedAt = new Map<Name, number[]>()
 
   return {
     /** Plays what has happened, as heard from where the player is. */
@@ -67,13 +79,13 @@ export const createYardAudio = ({
         by !== null && by !== playerId && !("what" in what) ? OTHERS : 1
       const far =
         "x" in what ? Math.hypot(what.x - from.x, what.y - from.y) / TILE : 0
-      const { volume, ...more } = NOISES[name]
-      const varies = "varies" in more ? more.varies : 0
+      const { volume, varies = 0, rate = 1 } = ALL[name]
       const howl = howls[name]
-      if (howl.state() !== "loaded") return
+      if (howl?.state() !== "loaded") return
       const id = howl.play()
       howl.volume((volume * isOthers * HALF) / (HALF + far), id)
-      howl.rate(1 + (Math.random() * 2 - 1) * varies, id)
+      if (hasSides && "x" in what) howl.stereo(panOf(from, what), id)
+      howl.rate(rate * (1 + (Math.random() * 2 - 1) * varies), id)
     },
     /** For a game that stands still. */
     setQuiet(isQuiet: boolean) {

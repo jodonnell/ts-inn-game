@@ -79,7 +79,7 @@ export const afternoonInTown = (
   const town: Town = {
     ...{ seed: options.seed >>> 0, nights: 0 },
     stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"],
-    ...{ had: [], bags: [], heard: [], owns: [], meals: {} },
+    ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
     ...{ patient: { id: hurt.id }, teller: awake.id },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },
   }

@@ -1,3 +1,4 @@
+import { isUnaware } from "../raid/moods"
 import type { Point } from "../world"
 import type { Arena } from "../yard/arena"
 import { isUp } from "../yard/fighters"
@@ -8,7 +9,7 @@ import { wayRound } from "../yard/paths"
 import { spitAt } from "../yard/spits"
 import type { Fighter, Yard } from "../yard/state"
 import { NIGHT } from "./numbers"
-import type { Freed, Night } from "./state"
+import type { Freed } from "./state"
 
 /*
  * Whoever is brought home. They wait to be freed, follow whoever is nearest, and duck in a
@@ -85,7 +86,6 @@ export const stepBaker = (
   home: Point,
   arena: Arena,
   yard: Pick<Yard, "foes" | "spits" | "fighters">,
-  minds: Night["minds"],
   holds: readonly string[],
   now: number,
   numbers: Numbers,
@@ -108,9 +108,8 @@ export const stepBaker = (
       : begin(baker, "flees", now)
   const goal = nearestTo(baker, Object.values(yard.fighters).filter(isUp))
   if (!goal) return begin(baker, "ducks", now)
-  const isDangerous = Object.entries(yard.foes).some(
-    ([id, foe]) =>
-      minds[id]?.after !== undefined && farBetween(foe, baker) < OWN.ducks,
+  const isDangerous = Object.values(yard.foes).some(
+    (foe) => !isUnaware(foe) && farBetween(foe, baker) < OWN.ducks,
   )
   const far = farBetween(baker, goal)
   if (isDangerous && far < OWN.left) return begin(baker, "ducks", now)

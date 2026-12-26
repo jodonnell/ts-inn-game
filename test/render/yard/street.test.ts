@@ -42,11 +42,8 @@ describe("what was left out there", () => {
   }
   const night = {
     bags: [bag],
-    minds: {
-      foe: { x: 0, y: 0, wanders: 0, hat: "ann" },
-      other: { x: 0, y: 0, wanders: 0 },
-    },
-  } satisfies Pick<Night, "bags" | "minds">
+    hats: { foe: "ann" },
+  } satisfies Pick<Night, "bags" | "hats">
   const seen = () => {
     const all: Object3D[] = []
     left.group.traverseVisible((each) => void all.push(each))
@@ -64,7 +61,7 @@ describe("what was left out there", () => {
 
   it("shows neither once they are gone", () => {
     left.show(night, () => ({ x: 3, z: 2 }), 0)
-    left.show({ bags: [], minds: night.minds }, () => undefined, 1)
+    left.show({ bags: [], hats: night.hats }, () => undefined, 1)
     expect([...named("bag"), ...named("hat")]).toEqual([])
   })
 })

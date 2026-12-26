@@ -15,6 +15,8 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
+import { RAID } from "@/src/sim/raid/numbers"
+import { isSpitting } from "@/src/sim/yard/foes"
 import type { Arena } from "@/src/sim/yard/arena"
 import { meets, meetsCircle, TURN } from "@/src/sim/yard/geometry"
 import { YARD } from "@/src/sim/yard/numbers"
@@ -47,7 +49,8 @@ export const shotFar = (
   step: number,
   now: number,
 ): number | null => {
-  const { speed, range } = YARD.pistol
+  const { speed } = YARD.pistol
+  const { range } = shot.arm ? RAID.arms[shot.arm] : YARD.pistol
   const flown = Math.max(0, now - shot.since) * speed
   if (shot.over) return flown < shot.over.far ? flown : null
   const known = Math.max(0, step - shot.since) * speed
@@ -217,8 +220,7 @@ export const createFlying = (
     // What is about to be spat grows at their mouths: it is the sign to get out of the way.
     for (const id in yard.foes) {
       const foe = yard.foes[id]
-      const isRun = foe.kind === "runner" || foe.trick === "run"
-      if (foe.does !== "warns" || isRun || i >= MOST.spits) continue
+      if (foe.does !== "warns" || !isSpitting(foe) || i >= MOST.spits) continue
       const { warns, radius } = YARD.foes[foe.kind]
       const share = Math.min(1, Math.max(0, (now - foe.since) / warns))
       const angle = angleOf(foe.way)
@@ -268,9 +270,9 @@ export const createFlying = (
     let i = 0
     for (const id in yard.foes) {
       const foe = yard.foes[id]
-      const isRun = foe.kind === "runner" || foe.trick === "run"
+      const kind = YARD.foes[foe.kind]
+      const isRun = "run" in kind && kind.run.speed > 0 && !isSpitting(foe)
       if (foe.does !== "warns" || !isRun || i >= MOST.lanes) continue
-      const kind = YARD.foes[foe.kind === "last" ? "last" : "runner"]
       const share = Math.min(1, Math.max(0, (now - foe.since) / kind.warns))
       const { x, y } = at(id, foe)
       const long = (kind.run.speed * kind.run.steps) / UNITS

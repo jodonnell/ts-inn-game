@@ -84,7 +84,7 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = ["garbage", "bar", "chef", "yard", "town", "stroll"]
+const SET_UP = [...["garbage", "bar", "chef", "yard", "town", "stroll"]]
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = ["yard", "town", "stroll"]
 
@@ -114,8 +114,8 @@ const stroll = () => {
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
  * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. And `?event=town`
- * is an inn with a town around it, which one goes out into at night: see sim/town/. Those can
- * be played in every build.
+ * is an inn with a town around it, which one goes out into at night: see sim/town/ and
+ * sim/raid/. Those can be played in every build.
  * `?event=stroll` is a walk through the town, in the same way: see sim/town/. With
  * `&quiet` nobody else is about, and `&night=3` is that one of its nights.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.

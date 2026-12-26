@@ -1,3 +1,4 @@
+import type { FoundId, Rounds } from "../raid/kit"
 import type { Place, Point } from "../world"
 import type { FoeKind } from "../yard/state"
 import type { MealId, WareId } from "./gives"
@@ -10,25 +11,19 @@ import type { LootId } from "./place"
  * the game's state. Places in the street are in units of the town's map.
  */
 
-/** Where somebody of the street belongs, and since when they are after anybody. */
-export type Mind = Point &
-  Readonly<{
-    /** How far from there they wander about. */
-    wanders: number
-    /** They have noticed somebody, and knew last where they are in this step. */
-    after?: number
-    /** They have the hat on of this player, whom they got the night before. */
-    hat?: string
-  }>
-
 /** What somebody had with them who didn't come home by themselves: see bags.ts. */
 export type Bag = Point &
   Readonly<{
     owner: string
     what: readonly LootId[]
+    /** What was in their pockets, and in their weapons. */
+    rounds?: Rounds
     /** Who stood around them. */
     foes: readonly FoeKind[]
   }>
+
+/** What somebody has to fight with from night to night, for as long as they come home. */
+export type Kept = Readonly<{ arms: readonly FoundId[]; rounds: Rounds }>
 
 export type Freed = Point &
   Readonly<{
@@ -53,7 +48,8 @@ export type Night = Readonly<{
   /** What lies where goes by it, and who is about. */
   seed: number
   began: number
-  minds: Readonly<Record<string, Mind>>
+  /** Who of those about has a player's hat on, whom they got the night before. */
+  hats: Readonly<Record<string, string>>
   /**
    * What lies in the places of each spot that has anything in it. Those that somebody has
    * emptied are null, so that all else stays where one saw it.
@@ -112,6 +108,8 @@ export type Town = Readonly<{
   nights: number
   /** What was brought home and isn't used yet. Money is with that of the inn. */
   stock: Readonly<Record<LootId, number>>
+  /** What each player has at home to fight with, and takes along. */
+  kept: Readonly<Record<string, Kept>>
   /** What of all that has ever been brought. */
   had: readonly LootId[]
   /** What lies out there on the next night that anybody goes out, and only on that. */

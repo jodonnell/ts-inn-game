@@ -10,8 +10,16 @@ import type { YardPicture } from "@/src/render/yard/yardView"
 import type { Controls } from "@/src/session/controls"
 import type { Pocket } from "@/src/session/yard/pocket"
 import type { FriendNews } from "@/src/session/room"
+import { arenaOf } from "@/src/sim/yard/arena"
+import type { Yard } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "../GameMenu"
+import { RAID } from "@/src/sim/raid/numbers"
+import { inHand, reloadOf } from "@/src/sim/raid/arms"
+import { handsOf, type Hands } from "../raid/hands"
+import { RaidHands } from "../raid/RaidHands"
+import { RaidSigns } from "../raid/RaidSigns"
+import { raidSayingIn } from "../raid/saying"
 import { freedShare, StreetHud } from "../town/StreetHud"
 import { streetHudOf, type StreetHud as StreetHudState } from "../town/townHud"
 import { TOWN_WORDS } from "../town/townWords"
@@ -19,7 +27,7 @@ import { TOWN } from "@/src/sim/town/theMap"
 import { useEachPicture, type Pictures } from "../pictures"
 import type { Locale, Words } from "../words"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
-import { LINES, YARD_WORDS } from "./yardWords"
+import { LINES, YARD_WORDS, type LineKind } from "./yardWords"
 import "./yard.css"
 
 export type YardPictures = Pictures<YardPicture>
@@ -39,10 +47,20 @@ export type YardPlaying = Readonly<{
 type Shown = Readonly<{
   hud: YardHudState
   saying: readonly Saying[]
+  /** Only where one goes out. */
+  hands: Hands | null
   /** What there is besides the fight, in the street. */
   street: StreetHudState | null
   minute: number
 }>
+
+/** One sees only what is before one there, and finds things to fight with. */
+const isOut = ({ arena }: Yard) => arena === "street"
+
+const sayingNow = (yard: Yard, now: number, id: string) =>
+  isOut(yard)
+    ? raidSayingIn(arenaOf(yard.arena), yard, now, id)
+    : sayingIn(yard, now, id)
 
 /** What is shown, which stays the same thing for as long as nothing of it changes. */
 const createShown = (pictures: YardPictures, id: string) => {
@@ -56,7 +74,8 @@ const createShown = (pictures: YardPictures, id: string) => {
     const hud = yardHudOf(yard, now, id)
     const minute = Math.floor(picture.minute / 5) * 5
     const next = hud && {
-      ...{ hud, saying: sayingIn(yard, now, id), minute },
+      ...{ hud, saying: sayingNow(yard, now, id), minute },
+      hands: isOut(yard) ? handsOf(yard.fighters[id]) : null,
       street: town?.night
         ? streetHudOf(TOWN, yard, town, { step: now, minute }, id)
         : null,
@@ -117,6 +136,11 @@ const Bar = ({
     if (now !== null) element.style.setProperty("--share", `${now}`)
   })
   return <div ref={ref} className={`yard-bar ${kind}`} hidden />
+}
+
+const SHOUTED: Partial<Record<LineKind, string>> = {
+  shout: "yard-line shout",
+  calls: "yard-line shout calls",
 }
 
 const Hearts = ({
@@ -198,17 +222,19 @@ export const YardHud = ({
     hurtRef.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], 420)
   }, [hearts])
   if (!hud) return null
+  const { hands } = shown
+  const loaded = hands?.loaded ?? hud.rounds
+  const holds =
+    hands && hands.inHand !== "pistol" ? hands.holds : hud.mostRounds
 
   const rounds = (
     <span
       className={hud.isLoading ? "yard-rounds loading" : "yard-rounds"}
       role="img"
-      aria-label={
-        hud.isLoading ? text.loading : text.rounds(hud.rounds, hud.mostRounds)
-      }
+      aria-label={hud.isLoading ? text.loading : text.rounds(loaded, holds)}
     >
-      {Array.from({ length: hud.mostRounds }, (_, i) => (
-        <i key={i} className={i < hud.rounds ? "full" : "gone"} />
+      {Array.from({ length: holds }, (_, i) => (
+        <i key={i} className={i < loaded ? "full" : "gone"} />
       ))}
     </span>
   )
@@ -224,7 +250,8 @@ export const YardHud = ({
             {...{ left: hud.hearts, most: hud.most }}
             label={text.hearts(hud.hearts, hud.most)}
           />
-          {rounds}
+          {holds > 0 && rounds}
+          {hands && <RaidHands {...{ locale, hands }} />}
           {hud.friend && (
             <span className="yard-friend">
               {friend || text.friend}{" "}
@@ -254,13 +281,15 @@ export const YardHud = ({
             </div>
           </div>
         )}
+        {hands && <RaidSigns {...{ pictures, playerId, locale }} />}
         {shown.saying.map(({ id, kind, line }) => (
           <Over
             key={`${id} ${kind} ${line}`}
             {...{ pictures, id }}
-            up={kind === "last" ? 3 : 1.75}
+            // Out there the sign of what they are at is right over them.
+            up={kind === "last" ? 3 : hands ? 2.6 : 1.75}
           >
-            <p className={kind === "shout" ? "yard-line shout" : "yard-line"}>
+            <p className={SHOUTED[kind] ?? "yard-line"}>
               {LINES[locale][kind][line]}
             </p>
           </Over>
@@ -269,9 +298,11 @@ export const YardHud = ({
           <Bar
             {...{ pictures, kind: "loads" }}
             share={({ yard, now }) => {
-              const since = yard.fighters[playerId]?.loads
-              if (since === undefined) return null
-              return Math.min(1, (now - since) / YARD.pistol.reload)
+              const own = yard.fighters[playerId]
+              if (own?.binds !== undefined)
+                return Math.min(1, (now - own.binds) / RAID.bandage.takes)
+              if (own?.loads === undefined) return null
+              return Math.min(1, (now - own.loads) / reloadOf(inHand(own)))
             }}
           />
         </Over>

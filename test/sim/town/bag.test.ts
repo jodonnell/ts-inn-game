@@ -8,7 +8,9 @@ import { takenUp } from "@/src/sim/town/gives"
 import { NIGHT } from "@/src/sim/town/numbers"
 import type { LootId } from "@/src/sim/town/place"
 import type { Bag } from "@/src/sim/town/state"
-import { beginStreet, type Street } from "@/src/sim/town/stepStreet"
+import { NO_ROUNDS, outfitted, roundsOf } from "@/src/sim/raid/kit"
+import { TOWN } from "@/src/sim/town/theMap"
+import { beginStreet, stepStreet, type Street } from "@/src/sim/town/stepStreet"
 import { farBetween } from "@/src/sim/yard/geometry"
 import { at, FIELD, played, withFighter, withNight } from "./field"
 import { DAY } from "@/src/sim/town/hours"
@@ -66,8 +68,8 @@ describe("a bag in the street", () => {
       "runner",
       "spitter",
     ])
-    const hats = Object.entries(night.minds).filter(([, { hat }]) => hat)
-    expect(hats.map(([, { hat }]) => hat)).toEqual(["ann"])
+    expect(Object.values(night.hats)).toEqual(["ann"])
+    expect(yard.foes).toHaveProperty(Object.keys(night.hats))
     // Somebody is there even if nobody is known to have done it.
     expect(Object.keys(withBags([bag()]).yard.foes)).toHaveLength(1)
   })
@@ -78,11 +80,12 @@ const goingOut = (state: GameState) =>
   until(withAt(state, innWorld.wayOut!), ({ yard }) => Boolean(yard))
 const out = goingOut(evening)
 const NOBODY = { foes: {}, spits: {}, shots: {}, puddles: {} }
-/** All are down out there, with this in their backpacks. */
+/** All are down out there, with this in their backpacks, and these rounds in their pockets. */
 const allDown = (
   state: GameState,
   packs: Readonly<Record<string, readonly LootId[]>>,
   where = at(40, 14),
+  rounds = NO_ROUNDS,
 ): GameState => ({
   ...state,
   town: { ...state.town!, night: { ...state.town!.night!, packs } },
@@ -93,7 +96,8 @@ const allDown = (
       Object.entries(state.yard!.fighters).map(([id, fighter]) => [
         id,
         {
-          ...{ ...fighter, ...where, hearts: 0 },
+          ...outfitted(fighter, { arms: [], bandages: 0 }, rounds),
+          ...{ ...where, hearts: 0 },
           down: { since: state.step, helped: 0 },
         },
       ]),
@@ -131,6 +135,35 @@ describe("who goes down for good", () => {
     ])
     for (const each of bags)
       expect(farBetween(each, at(40, 14))).toBeLessThan(2 * 3200)
+  })
+
+  it("loses weapons and rounds with it, and gets them back whole", () => {
+    const rounds = { shells: 7, nails: 3 }
+    const gone = home(
+      allDown(out, { ann: ["shotgun"], bob: [] }, at(40, 14), rounds),
+    )
+    expect(gone.town!.kept).toEqual({})
+    const back = nextOut(gone)
+    expect(back.town!.night!.packs.ann).toEqual([])
+    const { ann } = back.yard!.fighters
+    expect(roundsOf(ann)).toEqual(NO_ROUNDS)
+    expect(ann.rounds).toBeGreaterThan(0)
+    // Rounds are left there even by who had nothing else.
+    const { bags } = back.town!.night!
+    expect(bags.map(({ owner }) => owner)).toEqual(["ann", "bob"])
+    const street = { yard: back.yard!, night: back.town!.night! }
+    const [mine] = bags
+    const beside = withFighter(street, { x: mine.x, y: mine.y })
+    const alone = { ...beside, yard: { ...beside.yard, foes: {} } }
+    const [has] = [
+      stepStreet(TOWN, withNight(alone, { bags: [mine] }), back.step, {
+        ann: press,
+      }),
+    ]
+    expect(has.night.packs.ann).toEqual(["shotgun"])
+    expect(roundsOf(has.yard.fighters.ann)).toEqual(rounds)
+    expect(has.night.bags).toEqual([])
+    expect(stateOf(back, innWorld)).not.toBeNull()
   })
 
   it("is let in from a friend's window with it", () => {

@@ -1,0 +1,166 @@
+import { expect, type BrowserContext, type Page } from "@playwright/test"
+import { stepsIn, minutesIntoDay, timeOf } from "@/src/sim/clock"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { afternoonInTown } from "@/src/sim/town/begin"
+import { TOWN_CONFIG } from "@/src/sim/town/config"
+import { DAY } from "@/src/sim/town/hours"
+import { goOut } from "@/src/sim/town/leaving"
+import { PLACES } from "@/src/sim/town/map/places"
+import { TILE } from "@/src/sim/town/place"
+import { test } from "./helpers/drawing"
+import { countPrograms } from "./helpers/programs"
+
+const ROUNDS = { shells: 6, nails: 0 }
+/** Out in the town with a shotgun and a bandage, hurt, and with nobody about. */
+const outside = (players: readonly string[]): GameState => {
+  const state = afternoonInTown(innWorld, { seed: 5, players })
+  const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
+  const step = state.step + Math.round(stepsIn(DAY.opens - now, TOWN_CONFIG))
+  const kept = Object.fromEntries(
+    players.map((id) => [id, { arms: ["shotgun"], rounds: ROUNDS } as const]),
+  )
+  const out = goOut({ ...state, step }, { ...state.town!, kept })
+  const night = out.town!.night!
+  const packs = Object.fromEntries(
+    players.map((id) => [id, [...night.packs[id], "bandage" as const]]),
+  )
+  const fighters = Object.fromEntries(
+    Object.entries(out.yard!.fighters).map(([id, each]) => [
+      id,
+      { ...each, hearts: 2 },
+    ]),
+  )
+  return {
+    ...out,
+    yard: { ...out.yard!, foes: {}, fighters },
+    town: { ...out.town!, night: { ...night, packs } },
+  }
+}
+
+const open = async (page: Page, state: GameState, more = "") => {
+  await page.addInitScript((state) => {
+    window.__newGameTestTown = () => state
+  }, state)
+  await page.goto(`/?new&e2e=1&event=town${more}`)
+  if (!more) await page.getByRole("button", { name: "Play alone" }).click()
+  await page.waitForFunction(() => window.__newGameTestApi)
+}
+const isOutside = (page: Page) =>
+  expect(page.getByRole("img", { name: /hearts/ }).first()).toBeVisible()
+const own = (page: Page, i = 0) =>
+  page.evaluate(
+    (i) => Object.values(window.__newGameTestApi!.getState().yard!.fighters)[i],
+    i,
+  )
+const loaded = async (page: Page, i = 0) =>
+  (await own(page, i)).found!.kit.arms[0].loaded
+const hands = (page: Page) => page.locator(".raid-hands")
+
+test("one changes weapons, shoots and uses a bandage by the keys, and none of it is saved", async ({
+  page,
+}) => {
+  const kept = () => page.evaluate(() => JSON.stringify(localStorage))
+  await open(page, outside(["p1"]))
+  await isOutside(page)
+  const before = await kept()
+  await page.keyboard.press("f")
+  await expect.poll(async () => (await own(page)).hearts).toBeGreaterThan(2)
+  await expect(hands(page)).not.toContainText("Bandage")
+  await page.keyboard.press("q")
+  await expect(hands(page).locator("p").first()).toContainText("Shotgun")
+  const full = await loaded(page)
+  await page.mouse.move(700, 200)
+  await page.mouse.down()
+  await expect.poll(() => loaded(page)).toBeLessThan(full)
+  await page.mouse.up()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog")).toBeVisible()
+  expect(await kept()).toBe(before)
+})
+
+test("a gamepad does all of it too", async ({ page }) => {
+  await page.addInitScript(() => {
+    const pad = {
+      axes: [0, 0, 1, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+      ...{ connected: true, mapping: "standard", id: "pad", index: 0 },
+    }
+    Object.assign(window, { pad })
+    navigator.getGamepads = () => [pad as unknown as Gamepad, null, null, null]
+  })
+  const press = (button: number, isDown: boolean) =>
+    page.evaluate(
+      ([button, isDown]) => {
+        const { pad } = window as unknown as {
+          pad: { buttons: { pressed: boolean; value: number }[] }
+        }
+        pad.buttons[button as number] = {
+          ...{ pressed: Boolean(isDown), value: isDown ? 1 : 0 },
+        }
+      },
+      [button, isDown] as const,
+    )
+  const [Y, RT] = [3, 7]
+  await open(page, outside(["p1"]))
+  await isOutside(page)
+  await expect(hands(page).getByText("Y", { exact: true })).toBeVisible()
+  await press(Y, true)
+  await expect.poll(async () => (await own(page)).found!.isOut).toBe(true)
+  await press(Y, false)
+  const full = await loaded(page)
+  await press(RT, true)
+  await expect.poll(() => loaded(page)).toBeLessThan(full)
+})
+
+const openSeat = async (context: BrowserContext, seat: number) => {
+  const page = await context.newPage()
+  await open(page, outside(["p1", "p2"]), `&seat=${seat}`)
+  return page
+}
+
+test("what the one who joined has in hand and shoots is there for both", async ({
+  context,
+}) => {
+  const [one, two] = await Promise.all([
+    openSeat(context, 1),
+    openSeat(context, 2),
+  ])
+  for (const page of [one, two]) await isOutside(page)
+  const full = await loaded(two, 1)
+  await two.keyboard.press("q")
+  await two.mouse.move(700, 200)
+  await two.mouse.down()
+  for (const page of [two, one])
+    await expect.poll(() => loaded(page, 1)).toBeLessThan(full)
+  expect(await loaded(one, 0)).toBe(full)
+})
+
+test("walking about with a cone of sight makes no shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  // With all who are about, as they are drawn too.
+  const { step, ...state } = outside(["p1"])
+  const { yard } = goOut({ ...state, step }, state.town!)
+  const { foes } = yard!
+  expect(Object.keys(foes).length).toBeGreaterThan(9)
+  await open(page, { ...state, step, yard: { ...state.yard!, foes } })
+  await isOutside(page)
+  const first = await programs()
+  expect(first).toBeGreaterThan(0)
+  await page.keyboard.press("q")
+  for (const { at } of PLACES.slice(0, 5)) {
+    await page.evaluate(
+      ([x, y]) => {
+        const { yard } = window.__newGameTestApi!.getState()
+        Object.assign(Object.values(yard!.fighters)[0], { x, y })
+      },
+      [Math.round(at.x * TILE), Math.round(at.y * TILE)],
+    )
+    await page.waitForTimeout(400)
+  }
+  await page.mouse.click(700, 200)
+  await page.waitForTimeout(400)
+  expect(await programs()).toBe(first)
+})

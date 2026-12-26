@@ -12,7 +12,7 @@ export type Rarity = "common" | "uncommon" | "rare" | "odd"
 type Found = Readonly<{
   rarity: Rarity
   /** How many places it takes up in a backpack. */
-  size: 1 | 2 | 4
+  size: 0 | 1 | 2 | 4
   /** What it is worth in money, by the place it takes up or not. */
   worth: number
   /** How often it lies somewhere, by how good what lies there is. */
@@ -43,7 +43,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "rare", size: 1, worth: 50 },
     lies: { 1: 1, 2: 2, 3: 3, 4: 3 },
   },
-  /** For whoever goes out next: one more heart, */
+  /** For whoever is hurt out there, or at home for whoever goes out next: one more heart, */
   bandage: {
     ...{ rarity: "uncommon", size: 1, worth: 30 },
     lies: { 1: 3, 2: 3, 3: 3, 4: 3 },
@@ -82,6 +82,34 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "odd", size: 4, worth: 280, sold: true },
     lies: { 1: 0, 2: 0, 3: 1, 4: 4 },
   },
+  /** To fight with. Whoever has brought one home takes it along on each night, */
+  mop: {
+    ...{ rarity: "common", size: 1, worth: 8 },
+    lies: { 1: 2, 2: 2, 3: 1, 4: 0 },
+  },
+  nailer: {
+    ...{ rarity: "uncommon", size: 2, worth: 45 },
+    lies: { 1: 1, 2: 2, 3: 2, 4: 2 },
+  },
+  shotgun: {
+    ...{ rarity: "rare", size: 2, worth: 80 },
+    lies: { 1: 0, 2: 1, 3: 2, 4: 3 },
+  },
+  /** and rounds for them, which are in one's pockets: see ROUNDS. */
+  nails: {
+    ...{ rarity: "common", size: 0, worth: 4 },
+    lies: { 1: 1, 2: 2, 3: 2, 4: 2 },
+  },
+  shells: {
+    ...{ rarity: "uncommon", size: 0, worth: 8 },
+    lies: { 1: 1, 2: 1, 3: 2, 4: 3 },
+  },
+}
+/** How many rounds lie there in one. */
+export const ROUNDS = { shells: 6, nails: 24 } as const
+/** What lies there with a weapon, so that nobody finds one that is of no use. */
+export const GOES_WITH: Partial<Record<LootId, LootId>> = {
+  ...{ shotgun: "shells", nailer: "nails" },
 }
 export const LOOT = Object.keys(FOUND) as readonly LootId[]
 
@@ -91,7 +119,10 @@ export const takenUp = (all: readonly LootId[]): number =>
 
 /** What is worth most for the place it takes up is first. */
 export const byWorth = (one: LootId, other: LootId): number =>
-  FOUND[other].worth / FOUND[other].size - FOUND[one].worth / FOUND[one].size
+  worthByPlace(other) - worthByPlace(one)
+const worthByPlace = (each: LootId) =>
+  // What takes up no place comes first.
+  FOUND[each].size === 0 ? 1000 : FOUND[each].worth / FOUND[each].size
 
 /** What the kitchen makes for whoever goes out. It lasts for one night. */
 export const MEALS = {

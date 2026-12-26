@@ -46,7 +46,10 @@ const goesOnFighting = (before?: FightInput, next?: FightInput) =>
   before?.shoots === next?.shoots &&
   !next?.rolls &&
   !next?.reloads &&
-  !next?.starts
+  !next?.starts &&
+  !next?.swaps &&
+  !next?.takes &&
+  !next?.binds
 
 /** Whether a player only goes on in a step as in the one before. */
 export const goesOn = (before: PlayerInput, next: PlayerInput) =>

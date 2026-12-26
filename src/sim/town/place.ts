@@ -22,6 +22,8 @@ export type LootId =
   | "coffee"
   | "silver"
   | "painting"
+  /** To fight with out there: see raid/kit.ts. */
+  | ("mop" | "nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 
@@ -40,6 +42,8 @@ export type TownThing = Rect &
     kind: string
     /** One shoots and sees over it, as over a bench or a counter. It is missing if not. */
     low?: true
+    /** One sees through it. */
+    glass?: true
   }>
 
 export type Building = Readonly<{
