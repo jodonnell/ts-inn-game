@@ -11,7 +11,7 @@ const yardWith = (tiles: number, mood: Mood, make = runner): Yard => {
   const at = { x: EAR.x + tiles * TILE, y: EAR.y }
   const mind = { ...mindAt({ ...at, wanders: 0 }, 0), mood }
   const foe: Foe = make(at.x, at.y, { mind })
-  return { ...quietYard(), raid: {}, foes: { foe } }
+  return { ...quietYard(), raid: { lies: {} }, foes: { foe } }
 }
 /** All that is heard of them within so many slots. */
 const within = (yard: Yard, slots = 40, ground = EMPTY) =>

@@ -17,7 +17,7 @@ const yardWith = (tiles: number, make = runner): Yard => {
   const foe: Foe = make(at.x, at.y, {
     mind: mindAt({ ...at, wanders: 0 }, 0),
   })
-  return { ...quietYard(), raid: {}, foes: { foe } }
+  return { ...quietYard(), raid: { lies: {} }, foes: { foe } }
 }
 const played = (
   yard: Yard,

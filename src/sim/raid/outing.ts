@@ -1,4 +1,5 @@
 import { createGame, type GameState } from "../state"
+import { drawLies } from "./finds"
 import { mindAt } from "./minds"
 import { TOWN } from "../town/theMap"
 import type { World } from "../world"
@@ -43,7 +44,7 @@ export const firstOuting = (
   return {
     ...firstYard("raid", options, arenaOf("raid")),
     phase: { kind: "fight", since: step },
-    raid: {},
+    raid: { lies: drawLies(arenaOf("raid"), TOWN, seed >>> 0) },
     foes: foesOf(seed >>> 0, step),
   }
 }

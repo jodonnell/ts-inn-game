@@ -12,7 +12,7 @@ const yardWith = (mood: Mood, tiles = 4): Yard => {
   const at = { x: EAR.x + tiles * TILE, y: EAR.y }
   const mind = { ...mindAt({ ...at, wanders: 0 }, 0), mood }
   return {
-    ...{ ...quietYard(), arena: "raid", raid: {} },
+    ...{ ...quietYard(), arena: "raid", raid: { lies: {} } },
     foes: { foe: runner(at.x, at.y, { mind }) },
   }
 }

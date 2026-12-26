@@ -49,6 +49,8 @@ export const RAID = {
       ...{ reach: 1.55 * TILE, half: degrees(65), pushes: 260 },
     },
   },
+  /** So near one takes what lies there. */
+  lies: { reach: 0.9 * TILE },
   // Three seconds
   bandage: { takes: 60, hearts: 2 },
   /** What one hears of others: how far, and what is left of it behind a wall, in percent. */
