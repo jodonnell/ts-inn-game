@@ -7,7 +7,7 @@ import { getTipsy } from "./singing"
 import { bedtimeOf } from "./meters"
 import { isWorkday } from "./purposes"
 import { numberIn, randomBelow } from "./random"
-import { isFree, type Around } from "./routine"
+import { canComeDown, type Around } from "./routine"
 import { takenSeats, type Seat } from "./seats"
 import { replaced } from "./shared"
 import type { Drink, GameState, Guest } from "./state"
@@ -64,10 +64,12 @@ const isUpForDrink = (
   // Once in an evening, and again if they got nothing, but not to find nobody there
   if (bar && (bar.had !== undefined || !isTended)) return false
   if (guest.hungover || guest.shift || guest.hiccups) return false
+  // Nobody could bring them what they wait for, unless a player has found the time for the bar.
+  if (guest.wants && !isTended) return false
   if (state.party?.guest === guest.id || staysInFor(state, guest)) return false
   return (
     !isWorkday(guest, dayOf(now, config) + 1, config) &&
-    isFree(state, guest, now, config) &&
+    canComeDown(state, guest, now, config) &&
     hasTimeForDrink(guest, now, config)
   )
 }

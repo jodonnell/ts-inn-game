@@ -11,6 +11,7 @@ import { numberIn, randomBelow } from "./random"
 import {
   hasTimeByFire,
   hasTimeFor,
+  canComeDown,
   isFree,
   isWorkTime,
   latestByFire,
@@ -59,7 +60,7 @@ const setOff = (
   if (isUpset(guest.doing)) return guest
   // Those have rules of their own: see barVisits.ts.
   if (isBarSeat(world, seat.id))
-    return isFree(around, guest, now, config)
+    return canComeDown(around, guest, now, config)
       ? { ...headOut(guest, "goSit"), seat: seat.id }
       : withoutSeat(guest)
   // With the hiccups they go down however late it is: see hiccups.ts.

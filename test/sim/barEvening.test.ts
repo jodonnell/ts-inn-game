@@ -14,6 +14,7 @@ import {
   evening,
   opens,
   QUIET,
+  ROOMS,
   waiting,
 } from "./barNight"
 import { frozenTick } from "./frozen"
@@ -135,6 +136,26 @@ describe("who comes to the bar", () => {
       tired: { ...tired, level: 50_000, at: minutes, isFalling: true },
     }
     expect(comes(who({ change: { ...days, ...asleep } }), 0.5)).toBe(false)
+  })
+
+  it("is also who came only today, and has made no plans", () => {
+    const start = evening()
+    const guests = start.guests.map(({ decided: _, ...guest }) => {
+      void _
+      return guest
+    })
+    expect(comes({ ...start, guests })).toBe(true)
+  })
+
+  it("is who waits for a towel only if somebody is there for them", () => {
+    const wants = { what: "towel", since: opens } as const
+    const withWish = (place: typeof BEHIND) =>
+      evening({
+        ...{ rooms: ROOMS.slice(0, 1), players: { ann: place } },
+        change: { wants },
+      })
+    expect(comes(withWish(BEHIND))).toBe(true)
+    expect(comes(withWish(world.desk))).toBe(false)
   })
 
   it("is nobody while all players sleep", () => {
