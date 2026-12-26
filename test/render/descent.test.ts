@@ -1,10 +1,22 @@
-import { Box3, Mesh, MeshLambertMaterial, type Object3D } from "three"
+import {
+  Box3,
+  DirectionalLight,
+  Mesh,
+  MeshLambertMaterial,
+  Vector3,
+  type Object3D,
+  type ShaderMaterial,
+  type Vector4,
+} from "three"
 import { afterAll, describe, expect, it } from "vitest"
-import { toScreen } from "@/src/render/camera"
+import { flatten, toScreen } from "@/src/render/camera"
+import { daylightAt } from "@/src/render/daylight"
 import { createInnScene } from "@/src/render/innScene"
+import { createLights } from "@/src/render/lights"
 import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { groundAt, groundPushed } from "@/src/render/stairs"
+import { createSurroundings } from "@/src/render/surroundings"
 import { viewFrom, WALL_HEIGHT } from "@/src/render/view"
 import { LOW_WALL_HEIGHT, sharedWalls } from "@/src/render/walls"
 import { lampSpots } from "@/src/render/windowsAndLamps"
@@ -214,5 +226,40 @@ describe("all that is in such a room", () => {
       expect(over).toBeGreaterThan(0)
       expect(over).toBeLessThan(0.3)
     }
+  })
+})
+
+describe("around such a room", () => {
+  it("is ground that is drawn before it, with its light where one sees its floor", () => {
+    const { object, moveTo, dispose } = createSurroundings([[pit]])
+    moveTo([pit])
+    expect(object.renderOrder).toBeLessThan(0)
+    const { uniforms } = (object as Mesh).material as ShaderMaterial
+    const { x, y: z } = (uniforms.uFloors.value as Vector4[])[0]
+    const lit = flatten({ x, y: object.position.y, z })
+    const seen = flatten(toSpace(middleOf(floor), -DEEP))
+    expect(Math.hypot(lit.x - seen.x, lit.y - seen.y)).toBeLessThan(0.2)
+    dispose()
+  })
+
+  it("has the light that casts shadows reach all of it, down to its floor", () => {
+    const { group, moveTo, follow, dispose } = createLights([[pit]])
+    moveTo([pit])
+    follow(daylightAt(12 * 60))
+    const key = group.children.find(
+      (each) => each instanceof DirectionalLight && each.castShadow,
+    ) as DirectionalLight
+    group.updateMatrixWorld()
+    key.shadow.updateMatrices(key)
+    const { camera } = key.shadow
+    for (const x of [floor.x, floor.x + floor.width])
+      for (const y of [floor.y, floor.y + floor.height]) {
+        const at = new Vector3().copy(toSpace({ x, y }, -DEEP)).project(camera)
+        for (const each of [at.x, at.y, at.z])
+          expect(Math.abs(each)).toBeLessThan(1)
+      }
+    const { x, y, z } = key.target.position
+    expect({ x, y, z }).toEqual(toSpace(middleOf(floor), -DEEP))
+    dispose()
   })
 })

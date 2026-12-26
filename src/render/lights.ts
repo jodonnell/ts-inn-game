@@ -15,6 +15,7 @@ import type { Daylight } from "./daylight"
 import { changeShader, replaceIn } from "./shaders"
 import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
 import type { SpacePoint } from "./space"
+import { depthOf } from "./stairs"
 import { lampSpots, openingOf } from "./windowsAndLamps"
 import { createWindowLight } from "./windowLight"
 
@@ -245,7 +246,8 @@ export const createLights = (
       },
     )
 
-  let middle = { x: 0, z: 0 }
+  /** Of the floor of the first room, which may lie lower than others. */
+  let middle = { x: 0, y: 0, z: 0 }
   let reach = 1
   /** How strong each lamp of this room is. */
   let strengths: number[] = []
@@ -261,7 +263,7 @@ export const createLights = (
     light: DirectionalLight,
     { x, z }: Readonly<{ x: number; z: number }>,
   ) => {
-    light.target.position.set(middle.x, 0, middle.z)
+    light.target.position.copy(middle)
     light.position
       .set(-x, 1, -z)
       .setLength(reach * 2)
@@ -277,7 +279,7 @@ export const createLights = (
     moveTo(rooms) {
       const [room] = rooms
       const area = coveredBy(room)
-      middle = middleOf(area)
+      middle = { ...middleOf(area), y: -depthOf(room) }
       reach = Math.hypot(area.width, area.depth) / 2 + 1
       for (const { shadow } of [key, sun]) {
         const { camera } = shadow
