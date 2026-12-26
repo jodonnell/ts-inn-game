@@ -57,7 +57,7 @@ import { stepInspector } from "./inspector"
 import { stepLockedIn, stepStuck } from "./lockedIn"
 import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
-import { sumUpTakings } from "./money"
+import { sumUpTakings, withCheats } from "./money"
 import { stepPorter } from "./porter"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
@@ -490,8 +490,10 @@ const stepPlay = (
  * returns a new state, sharing what didn't change, and never writes to anything it
  * is given.
  */
-export const tick: Tick = (world, state, inputs, config = CONFIG) => {
-  if (state.playFrom === null) return stepScene(state, inputs, config)
+export const tick: Tick = (world, before, inputs, config = CONFIG) => {
+  if (before.playFrom === null) return stepScene(before, inputs, config)
+  // Also where players can do nothing else, as in the night
+  const state = withCheats(before, inputs, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)

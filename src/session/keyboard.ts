@@ -32,6 +32,10 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   ["Numpad4", "pick4"],
 ])
 
+/** Shift and M cheats: see `Action`. M alone is no key of the game. */
+const actionOf = ({ code, shiftKey }: KeyboardEvent): Action | undefined =>
+  code === "KeyM" && shiftKey ? "cheat" : KEYS.get(code)
+
 const isTyping = ({ target }: KeyboardEvent) =>
   target instanceof HTMLInputElement
 
@@ -54,7 +58,7 @@ export const createKeyboard = (): InputDevice => {
     pressed = []
   }
   const onKeyDown = (event: KeyboardEvent) => {
-    const action = KEYS.get(event.code)
+    const action = actionOf(event)
     // Shortcuts like Cmd+D are the browser's.
     if (!action || event.ctrlKey || event.metaKey || event.altKey) return
     if (isTyping(event) || isPressing(event)) return
