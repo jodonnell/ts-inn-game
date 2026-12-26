@@ -1,7 +1,9 @@
 import type { PlayerInput } from "../input"
 import type { Point } from "../world"
 import { isUp } from "../yard/fighters"
+import { isClear } from "../yard/paths"
 import type { Fighter } from "../yard/state"
+import { arenasOf } from "./arenas"
 import { byWorth, FOUND, takenUp } from "./gives"
 import { NIGHT } from "./numbers"
 import type { LootId, Spot, TownMap } from "./place"
@@ -14,12 +16,30 @@ import type { Night } from "./state"
  * stands still meanwhile.
  */
 
+/** So far before a thing one looks for what is in between, in units. */
+const SHORT = 20
+
 /** How far somebody is from what is there. */
 const farTo = ({ x, y }: Point, { width, height, ...from }: Spot) =>
   Math.hypot(
     Math.max(from.x - x, 0, x - from.x - width),
     Math.max(from.y - y, 0, y - from.y - height),
   )
+
+/** Whether no wall is between: rooms with thin ones would else be emptied from outside. */
+const isOpenTo = (map: TownMap, at: Point, spot: Spot): boolean => {
+  const { width, height } = spot
+  const nearest = {
+    x: Math.min(Math.max(at.x, spot.x), spot.x + width),
+    y: Math.min(Math.max(at.y, spot.y), spot.y + height),
+  }
+  // It mostly is among the things itself, so this stops just before it.
+  const short = {
+    x: nearest.x + Math.sign(at.x - nearest.x) * SHORT,
+    y: nearest.y + Math.sign(at.y - nearest.y) * SHORT,
+  }
+  return isClear(arenasOf(map).flights, at, short, 0)
+}
 
 /** Whether nothing is left in it, as somebody has seen. */
 export const isEmptied = (
@@ -36,16 +56,17 @@ export const isEmptied = (
 
 /** What somebody can look into from where they are: the nearest that may have anything in it. */
 export const spotBeside = (
-  { spots }: TownMap,
+  map: TownMap,
   night: Pick<Night, "lies" | "uncovered">,
   fighter: Fighter | undefined,
 ): Spot | null => {
   if (!fighter || !isUp(fighter)) return null
   let best: Spot | null = null
   let least: number = NIGHT.reach
-  for (const spot of spots) {
+  for (const spot of map.spots) {
     const far = farTo(fighter, spot)
     if (far >= least || isEmptied(night, spot.id)) continue
+    if (!isOpenTo(map, fighter, spot)) continue
     ;[best, least] = [spot, far]
   }
   return best
