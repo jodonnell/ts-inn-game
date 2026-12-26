@@ -31,9 +31,16 @@ export const SONG = {
   softly: ["singsSoftly", "singsSoftlyOn"],
 } as const satisfies Record<NonNullable<Tipsy["voice"]>, readonly LineId[]>
 
+/** Whoever can sing: a guest, or somebody from the town on their way home from the bar. */
+export type Singer = Pick<Guest, "id" | "says" | "tipsy">
+
 /** The same without what is left of the song over their head. */
-const withoutSong = ({ says, ...guest }: Guest): Guest =>
-  says && DIALOGUE[says.line].sung === undefined ? { ...guest, says } : guest
+const withoutSong = <Who extends Singer>(who: Who): Who => {
+  if (!who.says || DIALOGUE[who.says.line].sung === undefined) return who
+  const { says: _, ...silent } = who
+  void _
+  return silent as Who
+}
 
 /** What a tap beside a guest who sings does: it asks them to keep it down. */
 export type HushTap = Readonly<{ kind: "hush"; guest: string }>
@@ -69,11 +76,11 @@ export const saysHush = (player: Player, step: number): Player => ({
  * on. A second who asks the same finds them quiet. Who had begun again doesn't
  * once more.
  */
-export const askToHush = (
-  guests: GameState["guests"],
+export const askToHush = <Who extends Singer>(
+  guests: readonly Who[],
   { guest: id }: HushTap,
   since: number,
-): GameState["guests"] =>
+): readonly Who[] =>
   shared(
     guests,
     guests.map((guest) => {
@@ -111,13 +118,13 @@ const calmedDown = ({ tipsy: _, ...guest }: Guest): Guest => {
 }
 
 /** Who was asked to keep it down says sorry, and may begin again softly later. */
-const keepQuiet = (
-  guest: Guest,
+export const keepQuiet = <Who extends Singer>(
+  guest: Who,
   { hushed = 0, again }: Tipsy,
   step: number,
   config: Config,
-  other?: Guest,
-): Guest => {
+  other?: Singer,
+): Who => {
   if (step === hushed + config.replySteps) {
     const line = other?.tipsy?.voice ? "isTheOther" : "saysSorry"
     return { ...guest, says: { line, since: step } }
@@ -128,12 +135,12 @@ const keepQuiet = (
 }
 
 /** The next line of their song, once the one before is over, and a breath. */
-const singOn = (
-  guest: Guest,
+export const singOn = <Who extends Singer>(
+  guest: Who,
   voice: keyof typeof SONG,
   step: number,
   config: Config,
-): Guest => {
+): Who => {
   const { says } = guest
   const lines: readonly LineId[] = SONG[voice]
   const at = says ? lines.indexOf(says.line) : -1

@@ -8,7 +8,7 @@ import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
 import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
-import { saysLastOne, type BarTap } from "./barWork"
+import { saysInBar, type BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
 import type { CoaxTap } from "./choir"
 import { saysTime, type TellTimeTap } from "./clocksBack"
@@ -315,8 +315,8 @@ export const stepPlayer = (
   const acts =
     tap.kind === "hush" || tap.kind === "coax"
       ? saysHush(pressed, step)
-      : tap.kind === "lastOne"
-        ? saysLastOne(pressed, step)
+      : tap.kind === "lastOne" || tap.kind === "sendHome"
+        ? saysInBar(pressed, tap, step)
         : tap.kind === "apologize"
           ? saysSorryTo(pressed, state.step)
           : tap.kind === "callDog"

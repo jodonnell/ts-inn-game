@@ -2,6 +2,7 @@ import { isBarOpen, isBarSeat, isBarTime, whoIsInBar } from "@/src/sim/bar"
 import { barStationsIn, type Station } from "@/src/sim/barStations"
 import { timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
+import { drinkersIn } from "@/src/sim/drinkers"
 import { isPowerOut } from "@/src/sim/power"
 import type { GameState, Glass } from "@/src/sim/state"
 import { middleOf, type Place, type World } from "@/src/sim/world"
@@ -56,8 +57,8 @@ export const createBarEars = ({
     if (!state.bar || !placeIn(state)) return SILENT
     const heard = (at: Place | undefined, how: Heard) =>
       at ? loudnessAt(state, at, how) : 0
-    const guests = state.guests.filter(
-      ({ plan, seat }) => plan === "sit" && isBarSeat(world, seat),
+    const guests = drinkersIn(state).filter(({ seat }) =>
+      isBarSeat(world, seat),
     )
     const share = Math.min(1, guests.length / MURMUR.most)
     const [guest] = guests
@@ -95,8 +96,10 @@ export const createBarEars = ({
       (id) => was[id] !== undefined && whereIs(was[id]) !== whereIs(now[id]),
     )
     if (isMoved) play("clink", { loudness })
-    const hadBefore = new Map(last.guests.map(({ id, bar }) => [id, bar?.had]))
-    const isPaid = state.guests.some(
+    const hadBefore = new Map(
+      drinkersIn(last).map(({ id, bar }) => [id, bar?.had]),
+    )
+    const isPaid = drinkersIn(state).some(
       ({ id, bar: visit }) => (visit?.had ?? 0) > (hadBefore.get(id) ?? 0),
     )
     if (isPaid) play("register", { loudness: 0.5 * loudness })

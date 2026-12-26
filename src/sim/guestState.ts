@@ -784,6 +784,8 @@ export type Memories = Readonly<{
     wants?: Drink
     since?: number
     until?: number
+    /** Somebody from the town has fallen asleep over it: see townspeople.ts. */
+    asleep?: true
   }>
   /** They had so much in the bar on an evening that it gave them a hangover. */
   drank?: true

@@ -37,7 +37,6 @@ import type {
   Course,
   Dish,
   Filling,
-  Drink,
   Doing,
   Errand,
   Guest,
@@ -46,7 +45,6 @@ import type {
   Outing,
   Rising,
   Sleepwalking,
-  Tipsy,
   Upset,
   Wish,
   Wrong,
@@ -54,6 +52,7 @@ import type {
 import { isDownstairs, type Reason } from "../stays"
 import { hidingPlaces } from "../vanished"
 import { findRoom, isInStreet, roomAt, type Place, type World } from "../world"
+import { tipsyIn, visitIn } from "./bar"
 import {
   type Is,
   MOST_STEPS,
@@ -271,19 +270,7 @@ const doingBy = (config: Config) => {
     isFleeing(data) ||
     isAsleepAbout(data)
 
-  const { again, wakes } = config.singing
-  /** They sing, or were asked not to. Who has begun again doesn't once more. */
-  const isTipsy = where(
-    recordOf<Tipsy>({
-      voice: maybe(keyOf(wakes)),
-      hushed: maybe(isStep),
-      again: maybe(whole(again.after.from, again.after.to - 1)),
-    }),
-    (tipsy) =>
-      (tipsy.voice === undefined) === (tipsy.hushed !== undefined) &&
-      !(tipsy.voice === "softly" && tipsy.again !== undefined),
-  )
-
+  const isTipsy = tipsyIn(config)
   const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
     data === "noticed" || isStep(data)
   const isExpected = (data: unknown): data is NonNullable<Guest["expects"]> =>
@@ -575,21 +562,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     goodSeance: maybe(isTrue),
     snowed: maybe(isTrue),
     toddler: maybe(keyOf({ back: 0, late: 0 })),
-    bar: maybe(
-      where(
-        recordOf<NonNullable<Guest["bar"]>>({
-          day: isDay,
-          most: whole(1, config.bar.most.to),
-          had: maybe(whole(1, config.bar.most.to)),
-          wants: maybe(keyOf<Drink>(config.bar.drinks)),
-          since: maybe(isStep),
-          until: maybe(isMinute),
-        }),
-        ({ wants, since, until }) =>
-          (wants === undefined) === (since === undefined) &&
-          (wants === undefined || until === undefined),
-      ),
-    ),
+    bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
     bob: maybe(keyOf({ back: 0, lost: 0 })),
     cheese: maybe(
@@ -746,6 +719,9 @@ const isLikelyIn = (world: World, config: Config) => {
     const own = named && config.named[named].look
     if (own !== undefined) return look === own
     // Priscilla Oake is known by hers alone: see priscilla.ts.
+    const { looks } = config.bar.town
+    const isOfTown = look >= looks.from && look < looks.to
+    if (isOfTown) return true
     return look < config.arrivals.looks || look === config.keepsakes.look
   }
   /** They get less tired as they sleep, and only then. */

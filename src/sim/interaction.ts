@@ -79,6 +79,7 @@ import type { GameState, Player } from "./state"
 import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
 import { sootheTapOf, type SootheTap } from "./fedUp"
 import { hushTapOf, type HushTap } from "./singing"
+import { withTown } from "./townSeen"
 import { partyTapOf, type PartyTap } from "./surpriseParty"
 import { hushFightTapOf, throwTapOf, type SnowTap } from "./snowTaps"
 import { holdingTapOf, holdTapOf, type SpareTap } from "./spareBed"
@@ -478,7 +479,7 @@ const tapTarget = (
   const tell = player.talk ? null : tellTimeTapOf(world, state, place, config)
   const hush =
     sootheTapOf(world, state, place, config) ??
-    hushTapOf(world, state, place, config) ??
+    hushTapOf(world, withTown(state), place, config) ??
     scareTapOf(world, state, place, config) ??
     coaxTapOf(world, state, player, config)
   const all = allCarriedBy(state, player.id)
