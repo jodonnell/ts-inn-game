@@ -565,7 +565,7 @@ export class Bot {
   }
 
   /** The room to give a guest who waits for a key, if one is ready. */
-  private roomFor(state: GameState, guest: Guest): string | undefined {
+  private roomFor(state: GameState): string | undefined {
     const kept = keptRoomsOf(inn, state)
     const ready = roomsToGiveIn(inn, state, this.config).filter(
       (room) =>
@@ -630,7 +630,7 @@ export class Bot {
       const { id, plan, answer } = guest
       if (!this.hasNoticed(state, `${id} ${plan}`)) continue
       const wants = plan === "wait" || plan === "complain"
-      const room = wants ? this.roomFor(state, guest) : undefined
+      const room = wants ? this.roomFor(state) : undefined
       // Who has been answered only waits for a room.
       if (answer === "given" || (answer === "told" && wants)) {
         if (room !== undefined) yield bring(room, id, guest)
