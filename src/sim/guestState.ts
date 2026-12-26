@@ -752,6 +752,8 @@ export type Memories = Readonly<{
   snowed?: true
   /** The toddler they look after ran off, and was brought back, or came back late. */
   toddler?: "back" | "late"
+  /** Their Bob was brought to them, or lay in the hallway all night: see bob.ts. */
+  bob?: "back" | "lost"
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.

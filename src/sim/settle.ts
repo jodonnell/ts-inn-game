@@ -28,6 +28,7 @@ import { payEvening } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
 import { meetChild } from "./mothersBox"
+import { seeToBob } from "./bob"
 import { calmWaiting } from "./otherLobby"
 import { meetOwner } from "./shoe"
 import { apologize } from "./shoeSorry"
@@ -110,6 +111,7 @@ type Shared = Pick<
   | "shoe"
   | "mother"
   | "otherLobby"
+  | "strayBob"
   | "spent"
   | "party"
   | "power"
@@ -301,6 +303,9 @@ export const settle = (
         case "takeTeeth":
         case "showTeeth":
           return tapTeeth(current, did, player.id)
+        case "takeBob":
+        case "knockForBob":
+          return seeToBob(current, did, player.id, step + 1, config)
         case "catch":
           return {
             ...current,
@@ -472,6 +477,7 @@ export const settle = (
       ...(rewards && { rewards }),
       ...(state.mother && { mother: state.mother }),
       ...(state.otherLobby && { otherLobby: state.otherLobby }),
+      ...(state.strayBob && { strayBob: state.strayBob }),
       ...(earned && { earned }),
       ...{ tips, party, power },
       ...(cat && { cat }),

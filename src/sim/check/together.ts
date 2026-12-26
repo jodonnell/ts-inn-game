@@ -40,6 +40,7 @@ import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
 import { BOX } from "../boxOnDesk"
 import { CHILD } from "../mothersBox"
+import { JANE } from "../bob"
 import { CALLS } from "../otherLobby"
 import { isOutsider } from "../outsiders"
 import { OWNER } from "../shoe"
@@ -156,7 +157,7 @@ const areEventsInTime: Rule = (_, state, config) => {
     [
       ...[state.shoe?.told, state.mother?.told],
       ...[state.otherLobby?.since, state.otherLobby?.found],
-      state.otherLobby?.met,
+      ...[state.otherLobby?.met, state.strayBob?.since],
     ].every((since = 0) => since <= step) &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
@@ -226,6 +227,12 @@ const isToddlerRight: Rule = (_, { step, toddler, toddlerWaits, players }) =>
   (toddler.since <= step &&
     toddlerWaits === undefined &&
     (toddler.by === undefined || idsOf(players).has(toddler.by)))
+
+/** Who has Bob along is a player, and he speaks a little after they have. */
+const isBobRight: Rule = (_, { step, strayBob: bob, players }, config) =>
+  !bob ||
+  ((bob.says?.since ?? 0) <= step + config.replySteps &&
+    (bob.by === undefined || idsOf(players).has(bob.by)))
 
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
@@ -404,6 +411,10 @@ const isShoeCall = ({ phone, shoe }: GameState) =>
 const isLobbyCall = ({ phone, otherLobby }: GameState) =>
   phone.rings?.by === CALLS && otherLobby?.ringsAt !== undefined
 
+/** Or for who has lost her Bob: see bob.ts. */
+const isBobsCall = ({ phone, strayBob: bob }: GameState) =>
+  phone.rings?.by === JANE && bob?.ringsAt !== undefined
+
 /** Or for who has left a box: see mothersBox.ts. */
 const isMothersCall = ({ phone, mother }: GameState) =>
   phone.rings?.by === CHILD && mother?.ringsAt !== undefined
@@ -443,6 +454,7 @@ const isPhoneRight: Rule = (world, state, config) => {
         isShoeCall(state) ||
         isMothersCall(state) ||
         isLobbyCall(state) ||
+        isBobsCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
@@ -491,7 +503,8 @@ const isTalkRight: Rule = (_, state, config) => {
         id === CALLER ||
         (id === OWNER && state.shoe !== null) ||
         (id === CHILD && state.mother?.look !== undefined) ||
-        (id === CALLS && state.otherLobby !== undefined),
+        (id === CALLS && state.otherLobby !== undefined) ||
+        (id === JANE && state.strayBob !== undefined),
     ) &&
     // They are only ever on the phone.
     players
@@ -952,6 +965,7 @@ const RULES: readonly Rule[] = [
     areEventsInTime,
     isWindInTime,
     isToddlerRight,
+    isBobRight,
     isBrokenBedRight,
     areIdsTheirOwn,
     areNamesRight,

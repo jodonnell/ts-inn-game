@@ -17,6 +17,8 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 
 ### ★ 1. Whose Bob is this? (middle)
 
+**Built** (`?event=bob`): see "Bob" in ARCHITECTURE.md. He is no guest of his own, but only his wife is.
+
 - **What happens:** late in the evening a drunk man in a good suit comes in, looking for his wife. He knocks on one door
   after another and wakes who sleeps there. Left alone, he falls asleep on the floor of the hallway.
 - **Rules:** guests who are woken, walking somebody along, and lying on the floor.

@@ -1307,6 +1307,29 @@ export type MothersBox = Readonly<{
   says?: Guest["says"]
 }>
 
+/** Somebody who looks for his wife at night: see bob.ts. */
+export type Bob = Readonly<{
+  look: number
+  /** The guest who is his wife. */
+  wife: string
+  place: Place
+  /** The door that he walks through, as guests do. */
+  through?: Guest["through"]
+  does: "waits" | "goes" | "knocks" | "follows" | "lies" | "goesIn" | "leaves"
+  /** The step since which he does. */
+  since: number
+  /** The room that he is off to, knocks at or goes into. */
+  to?: string
+  /** Those at which he has knocked. */
+  tried: readonly string[]
+  /** The player who has him along. */
+  by?: string
+  /** When she rings the desk, as in `OtherLobby`. */
+  ringsAt?: number
+  missed?: number
+  says?: Guest["says"]
+}>
+
 /** Another inn, whose lobby somebody is in who thinks that they are here: see otherLobby.ts. */
 export type OtherInn = "mill" | "lighthouse" | "stag"
 
@@ -1639,6 +1662,10 @@ export type GameState = Readonly<{
   mother?: MothersBox
   /** It is missing but on a day on which two wait for each other: see otherLobby.ts. */
   otherLobby?: OtherLobby
+  /** It is missing but on an evening on which somebody looks for his wife: see bob.ts. */
+  strayBob?: Bob
+  /** When one can read what he wrote about the inn, in minutes since the game's first midnight. */
+  bobWrites?: number
   /** It is missing but for an evening and the morning after it, now and then. */
   priscilla?: Priscilla
   /**

@@ -307,6 +307,25 @@ export const isMotherWaitedFor = (
   return child?.does === "waits" && !isSeen(child.place)
 }
 
+export type BobNews = "knocks" | "lies" | "wrote"
+
+/** What there is to know of Bob, for who can't see it: see bob.ts. */
+export const bobNews = (
+  { strayBob: bob, bobWrites, step, playFrom }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): BobNews | null => {
+  if (bobWrites !== undefined)
+    return timeOf({ step, playFrom }, config) >= bobWrites ? "wrote" : null
+  if (!bob || isSeen(bob.place)) return null
+  if (bob.does === "lies") return "lies"
+  // Not before he has been at a door
+  const isAbout = ["waits", "goes", "knocks"].includes(bob.does)
+  return isAbout && (bob.does === "knocks" || bob.tried.length > 0)
+    ? "knocks"
+    : null
+}
+
 /** Whether somebody waits there for who is in another lobby, and hasn't been found yet. */
 export const isLobbyWaitedIn = (
   world: World,

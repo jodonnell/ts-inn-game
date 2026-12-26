@@ -58,6 +58,7 @@ import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { isAwaited } from "./reservation"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import { childTapOf, type ChildTap } from "./mothersBox"
+import { bobTapOf, knockTapOf, type BobTap } from "./bob"
 import { waiterTapOf, type WaiterTap } from "./otherLobby"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import { sorryTapOf, type SorryTap } from "./shoeSorry"
@@ -176,6 +177,7 @@ export type TapTarget =
   | ShoeTap
   | ChildTap
   | WaiterTap
+  | BobTap
   | SorryTap
 
 /**
@@ -481,6 +483,8 @@ const tapTarget = (
   if (child) return child
   const waiter = waiterTapOf(world, state, player, config)
   if (waiter) return waiter
+  const knock = knockTapOf(world, state, player, config)
+  if (knock) return knock
   const ask = askTapOf(world, state, player, config)
   if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {
@@ -520,7 +524,9 @@ const tapTarget = (
   const flip = player.talk ? null : flipSignTapOf(world, state, place, config)
   const area = world.vacancy?.switch
   const signSwitch = flip && area ? [{ ...area, tap: flip }] : []
+  const bob = player.talk ? null : bobTapOf(world, state, player, config)
   const near = [
+    ...(bob ? [bob] : []),
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
     ...[...beds, ...sally, ...cart, ...cats, ...forEggs, ...dog],
     ...[...hideouts, ...valuer, ...inspector, ...signSwitch],

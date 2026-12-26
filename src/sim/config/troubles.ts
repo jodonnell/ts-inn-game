@@ -759,4 +759,32 @@ export const TROUBLES = {
     tip: 15,
     tipIfLost: 8,
   },
+  /** Somebody who looks for his wife at night, and doesn't know her room: see bob.ts. */
+  bob: {
+    /** The looks of guests who wear a suit, of which he has one. */
+    looks: [1, 4, 7],
+    /** How far he walks in a step, on his own and with somebody, in place of `guestSpeed`. */
+    speed: 300,
+    follows: 520,
+    /** How near he keeps to who has him along, and from how far away he has lost them, in tiles. */
+    besideTiles: 1.2,
+    letsGoTiles: 7,
+    /** How many steps he knocks for, and how many he rests before the next door. */
+    // 2 and 6 seconds
+    knockSteps: 40,
+    rests: 120,
+    /** From then on he knocks no more on his own, and lies down, in minutes after midnight. */
+    until: 23 * 60 + 30,
+    /** Then he gets up and leaves in the morning, */
+    leavesAt: 6 * 60,
+    /** and this is when one can read what he thinks of the inn, for so many minutes. */
+    writesAt: 8 * 60,
+    readFor: 180,
+    /** She rings the desk so many minutes after he has come in: see outsideCall.ts. */
+    ringsAfter: 12,
+    calls: { tries: 3, again: 12, until: 23 * 60 + 45 },
+    /** What it moves the happiness of his wife by. */
+    // Not with the other stars, as each of those has a character in save codes
+    stars: { back: 1, lost: -1 },
+  },
 }

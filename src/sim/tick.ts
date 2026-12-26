@@ -87,6 +87,7 @@ import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import { stepSlipping } from "./slipping"
+import { stepBob } from "./stepBob"
 import { stepBox } from "./stepBox"
 import { stepOtherLobby } from "./stepOtherLobby"
 import { stepShoe } from "./stepShoe"
@@ -472,7 +473,8 @@ const stepPlay = (
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
   const boxed = stepBox(world, state, waited, config)
   const met = stepOtherLobby(world, state, boxed, config)
-  return stepPriscilla(world, stepRoused(met, config), config)
+  const looked = stepBob(world, state, met, config)
+  return stepPriscilla(world, stepRoused(looked, config), config)
 }
 
 /**

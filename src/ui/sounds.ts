@@ -13,6 +13,7 @@ import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
 import chomp from "@/assets/sfx/chomp.wav"
 import clunk from "@/assets/sfx/clunk.wav"
+import knock from "@/assets/sfx/knock.wav"
 import goose from "@/assets/sfx/goose.wav"
 import clatter from "@/assets/sfx/clatter.wav"
 import drain from "@/assets/sfx/drain.wav"
@@ -127,6 +128,8 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   bark: { src: bark, volume: 0.6, patience: 200 },
   // The washer that walks, made by scripts/make-clunk.mjs: it comes often
   clunk: { src: clunk, volume: 0.45, patience: 100 },
+  // Three raps on a door, made by scripts/make-knock.mjs
+  knock: { src: knock, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so

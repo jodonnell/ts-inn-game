@@ -28,6 +28,7 @@ import { hidingPlaces } from "@/src/sim/vanished"
 import { hasTheirKey } from "@/src/sim/visit"
 import { goesToWith } from "@/src/sim/wrongHook"
 import { CHILD } from "@/src/sim/mothersBox"
+import { BOB } from "@/src/sim/bob"
 import { WAITS } from "@/src/sim/otherLobby"
 import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
@@ -218,6 +219,12 @@ export const tapMarkOf = (
     case "giveBox":
     case "holdOnForBox":
       return { kind: "guest", id: CHILD }
+    case "takeBob":
+      return { kind: "guest", id: BOB }
+    case "knockForBob": {
+      const door = here.doors.find(({ to }) => to.room === tap.room)!
+      return { kind: "door", id: door.id, area: door }
+    }
     case "calmWaiting":
       return { kind: "guest", id: WAITS }
     case "setOnDesk":

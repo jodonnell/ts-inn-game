@@ -54,6 +54,7 @@ import type {
   Seance,
   Toddler,
   MothersBox,
+  Bob,
   OtherLobby,
   Shoe,
   Priscilla,
@@ -159,6 +160,8 @@ export const eventsIn = (
       | "shoe"
       | "mother"
       | "otherLobby"
+      | "strayBob"
+      | "bobWrites"
       | "priscilla"
       | "priscillaWaits"
     )
@@ -896,6 +899,33 @@ export const eventsIn = (
       (met === undefined || found !== undefined),
   )
 
+  /** He is off to a room only while he goes there, knocks or goes in, and led only by who has him along. */
+  const isBob = where(
+    recordOf<Bob>({
+      look: whole(0, config.arrivals.looks - 1),
+      wife: isId,
+      place: isPlace,
+      through: maybe(isThrough),
+      does: keyOf<Bob["does"]>({
+        ...{ waits: 0, goes: 0, knocks: 0, follows: 0 },
+        ...{ lies: 0, goesIn: 0, leaves: 0 },
+      }),
+      since: isStep,
+      to: maybe(keyOf(world.guestRooms)),
+      tried: setOf(keyOf(world.guestRooms)),
+      by: maybe(isId),
+      ringsAt: maybe(isMinute),
+      missed: maybe(whole(1, config.bob.calls.tries - 1)),
+      says: maybe(isSaid),
+    }),
+    ({ does, to, by, ringsAt, missed }) =>
+      ["goes", "knocks", "goesIn"].includes(does) === (to !== undefined) &&
+      (by === undefined
+        ? does !== "follows"
+        : does === "follows" || does === "knocks") &&
+      (ringsAt !== undefined || missed === undefined),
+  )
+
   const isPriscilla = recordOf<Priscilla>({
     guest: isId,
     since: isMinute,
@@ -1063,6 +1093,8 @@ export const eventsIn = (
     shoe: orNull(isShoe),
     mother: maybe(isMother),
     otherLobby: maybe(isOtherLobby),
+    strayBob: maybe(isBob),
+    bobWrites: maybe(isMinute),
     priscilla: maybe(isPriscilla),
     priscillaWaits: maybe(isMinute),
     phone: isPhone,

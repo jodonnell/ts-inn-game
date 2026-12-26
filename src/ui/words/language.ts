@@ -104,6 +104,8 @@ export type TapHint =
         | "askToWait"
         | "giveBox"
         | "calmWaiting"
+        | "takeBob"
+        | "knockForBob"
         | "holdOnForBox"
         | "setOnDesk"
         | "giveKeepsake"
@@ -445,6 +447,9 @@ export type Language = Readonly<{
   motherWaitedFor: string
   motherOnFloor: string
   waitsInLobby: string
+  bobKnocks: string
+  bobLies: string
+  bobWrote: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string

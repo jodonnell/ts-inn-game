@@ -849,6 +849,17 @@ choices of those lines lead to `readsTheSign` or `signSaysNo`, and the step goes
 again until somebody has told them where they are. Who waits gets worried, can be calmed once, and leaves at last. Both stand
 where `stranger.ts` has them, one on each side of the way in, and pay as they meet, less if one was sent astray.
 
+### Bob
+
+On some later evenings somebody in a good suit comes in who looks for his wife (`bob.ts`, `stepBob.ts`). `strayBob` in the
+state is missing but while he is there, and `wife` in it is the guest who is his, drawn as he comes. He is no guest, but
+walks as they do (`walkToGoal`), so his place is in the state and in saves by its room. On his own he goes to the nearest
+door that he hasn't knocked at (`tried`), but never to hers, and wakes who sleeps there. When none is left, or it is late, he
+lies down in front of hers until the morning, and she is less happy (`bobLost`). A player can take him along (`by`), and with
+him beside them a tap at a door has him knock there, once at each. At hers she claims him (`bobBack`). She rings the desk
+too, by `outsideCall.ts`, and says which room she has. Either way his review can be read the morning after (`bobWrites`). It
+is for reading only, and doesn't count for the stars of the inn.
+
 ### Sally
 
 Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on

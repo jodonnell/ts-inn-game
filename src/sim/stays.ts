@@ -73,6 +73,8 @@ export type Reason =
   | "sawGhost"
   | "goodSeance"
   | "snowed"
+  | "bobBack"
+  | "bobLost"
   | "toddlerBack"
   | "toddlerLate"
   | "accused"
@@ -244,6 +246,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
     [snowed === true && "snowed", stars.snowed],
+    [guest.bob === "back" && "bobBack", config.bob.stars.back],
+    [guest.bob === "lost" && "bobLost", config.bob.stars.lost],
     [guest.toddler === "back" && "toddlerBack", stars.toddlerBack],
     [guest.toddler === "late" && "toddlerLate", stars.toddlerLate],
     [accused === true && "accused", stars.accused],

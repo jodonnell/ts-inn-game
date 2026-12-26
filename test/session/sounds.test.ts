@@ -1,4 +1,5 @@
 import { BOX, lyingOnDesk } from "@/src/sim/boxOnDesk"
+import { inFrontOf, roomsOf, withBob } from "../sim/bobDay"
 import { CLUCKS_EVERY } from "@/src/session/sounds/hen"
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
@@ -33,6 +34,7 @@ import { bookedInn } from "../bookedInn"
 import { OVER, SERVED, startOf } from "../ending"
 import {
   createGame,
+  type Bob,
   type GameState,
   type Goose,
   type Skunk,
@@ -1941,6 +1943,24 @@ describe("the box on the desk", () => {
     const inHand = withBoxAt(2, { kind: "carried", by: "ann" })
     const isPutDown = [withBoxAt(1, up), inHand, withBoxAt(3, down)]
     expect(heardBy("ann", isPutDown).flat()).not.toContain("clunk")
+  })
+})
+
+describe("who looks for his wife", () => {
+  const start = withBob()
+  const { other } = roomsOf(start)
+  const place = inFrontOf(other)
+  const his = (step: number, does: Bob["does"]): GameState => ({
+    ...at(step, { ...start, players: [{ id: "ann", place }] }),
+    strayBob: { ...start.strayBob!, does, place },
+  })
+
+  it("is heard as he begins to knock, once for each door", () => {
+    const states = [his(1, "goes"), his(2, "knocks"), his(3, "knocks")]
+    const heard = heardBy("ann", states)
+    expect(heard.map((each) => each.includes("knock"))).toEqual([
+      ...[false, true, false],
+    ])
   })
 })
 

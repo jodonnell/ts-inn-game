@@ -149,6 +149,10 @@ describe("the dialogue", () => {
       ...["breakfastIsCold", "givesUpOnBreakfast"],
       ...["leftShoe", "cameForShoe", "waitsForShoe"],
       ...["getsShoe", "leavesWithoutShoe", "forgivesForShoe"],
+      // By who looks for his wife, those he wakes, and her: see bob.test.ts
+      ...["looksForJane", "youAreNotJane", "areYouJane", "softWall"],
+      ...["wallWasSoft", "thereSheIs", "noJaneAtAll", "wasAsleep"],
+      ...["notYourDoor", "noJaneHere", "tryNextDoor", "isHerBob", "lostBob"],
       // By who waits in a lobby, and who is in another: see otherLobby.test.ts
       ...Object.values(LINES_OF).flatMap(({ first, again }) => [first, again]),
       ...["meetsInLobby", "worriesInLobby", "staysInLobby", "leavesLobby"],

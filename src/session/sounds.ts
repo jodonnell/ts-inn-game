@@ -32,6 +32,7 @@ import { createCues } from "./sounds/cues"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createTaxiEars } from "./sounds/taxi"
+import { createKnockEars } from "./sounds/knock"
 import { createNumberEars } from "./sounds/numbers"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
@@ -65,6 +66,8 @@ export type Sound =
   | "splat"
   /** A thump of the washer that walks, or of a box that falls. */
   | "clunk"
+  /** Three raps on a door */
+  | "knock"
   | "birds"
   | "voice"
   | "hum"
@@ -187,6 +190,7 @@ export const createEars = ({
 
   const hearNumbers = createNumberEars({ listener, play, config })
   const hearBox = createBoxEars({ world, listener, play, config })
+  const hearKnock = createKnockEars(listener, play)
   const hearSign = createSignEars({ world, listener, play })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
@@ -420,6 +424,7 @@ export const createEars = ({
     hearDrain(last, state)
     hearNumbers(last, state)
     hearBox(last, state)
+    hearKnock(last, state)
     hearSign(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearGeyser(last, state)

@@ -579,6 +579,23 @@ export type LineId =
   | "getsBox"
   | "getsBoxCold"
   | "fetchesMother"
+  /** By who looks for his wife at night, as he knocks, is taken along and lies down: see bob.ts. */
+  | "looksForJane"
+  | "youAreNotJane"
+  | "areYouJane"
+  | "softWall"
+  | "wallWasSoft"
+  | "thereSheIs"
+  | "noJaneAtAll"
+  /** By those at whose doors he knocks, asleep until then or awake, and by who claims him. */
+  | "wasAsleep"
+  | "notYourDoor"
+  | "noJaneHere"
+  | "tryNextDoor"
+  | "isHerBob"
+  /** And by her on the phone. */
+  | "lostBob"
+  | "waitsUpForBob"
   /** By who is in the lobby of another inn and rings, for each inn: see otherLobby.ts. */
   | "inMillLobby"
   | "backInMillLobby"
@@ -900,6 +917,7 @@ export type ChoiceId =
   | "lookForShoe"
   | "sheIsRightHere"
   | "whoIsInTheBox"
+  | "willBringBob"
   | "whatDoYouSee"
   | "whatDoYouHear"
   | "itsTheMill"
@@ -1034,12 +1052,16 @@ export type MotherWordId = "hereIsMother" | "motherIsComing"
 /** What a player says to who waits in the lobby for somebody: see otherLobby.ts. */
 export type LobbyWordId = "weWillFindThem"
 
+/** What a player says as they take Bob along: see bob.ts. */
+export type BobWordId = "weWillFindJane"
+
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
   | (DogWordId | SkunkWordId | StallId)
   | (SootheId | TimeId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
+  | BobWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition =
@@ -1800,6 +1822,24 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   waitsForBox: plain(10, 38),
   getsBox: plain(22, 31),
   getsBoxCold: plain(16, 32),
+  looksForJane: shouted(6),
+  youAreNotJane: plain(17),
+  areYouJane: plain(15, 29),
+  softWall: plain(23, 31),
+  wallWasSoft: plain(14, 12),
+  thereSheIs: plain(32),
+  noJaneAtAll: plain(35, 25),
+  wasAsleep: shouted(18, 20),
+  notYourDoor: shouted(14, 34),
+  noJaneHere: shouted(25, 28),
+  tryNextDoor: shouted(23, 30),
+  isHerBob: shouted(19, 34),
+  lostBob: {
+    sentences: [29, 45, 19],
+    choices: [{ id: "willBringBob", next: "waitsUpForBob" }],
+    isByPhone: true,
+  },
+  waitsUpForBob: { ...plain(8, 26), isByPhone: true },
   // What can be seen and heard there tells which of the inns it is.
   inMillLobby: {
     sentences: [28, 28, 14],

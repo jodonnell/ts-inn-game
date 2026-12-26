@@ -1,3 +1,4 @@
+import type { BobNews } from "./hud/news"
 import type { FriendNews } from "@/src/session/room"
 import { Code, CopyLink } from "./Invite"
 import type { WeddingNews } from "./hud/news"
@@ -32,6 +33,7 @@ type NewsProps = Readonly<{
   isMotherOnFloor: boolean
   /** Somebody waits there for who is in another one: see otherLobby.ts. */
   isLobbyWaitedIn: boolean
+  bob: BobNews | null
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
   stormGotInto: readonly string[]
@@ -77,6 +79,7 @@ export const News = ({
   isMotherWaitedFor,
   isMotherOnFloor,
   isLobbyWaitedIn,
+  bob,
   checkedOut,
   stormGotInto,
   inspecting,
@@ -130,6 +133,17 @@ export const News = ({
     {isMotherWaitedFor && (
       <div className="note">
         <p>{words.motherWaitedFor()}</p>
+      </div>
+    )}
+    {bob && (
+      <div className="note">
+        <p>
+          {bob === "knocks"
+            ? words.bobKnocks()
+            : bob === "lies"
+              ? words.bobLies()
+              : words.bobWrote()}
+        </p>
       </div>
     )}
     {isLobbyWaitedIn && (

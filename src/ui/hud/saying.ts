@@ -1,3 +1,4 @@
+import { JANE, wifeOf } from "@/src/sim/bob"
 import { hasBetterBed, priceOfNight } from "@/src/sim/betterBeds"
 import { CALLER, priceFor } from "@/src/sim/booked"
 import type { Config } from "@/src/sim/config"
@@ -108,10 +109,12 @@ const aboutTalker = (
 /** Who a player talks to who is no guest: they left a shoe in a room, or something else. */
 const aboutOutsider = (
   world: World,
-  { shoe }: GameState,
+  { shoe, strayBob, guests }: GameState,
   id: string | undefined,
 ): AboutGuest | undefined => {
   if (id === undefined || !isOutsider(id)) return undefined
+  const hers = id === JANE && wifeOf({ strayBob, guests })?.room
+  if (hers) return { ...ABOUT_NOBODY, room: numberOf(world, hers) }
   if (id !== OWNER) return ABOUT_NOBODY
   const room = shoe && roomOfShoe(world, shoe.id)
   return room ? { ...ABOUT_NOBODY, room: numberOf(world, room) } : undefined

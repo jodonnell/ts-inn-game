@@ -48,6 +48,7 @@ import { startStormIn } from "./stormIn"
 import { startTrain } from "./train"
 import { startPriscilla } from "./priscilla"
 import { leaveBox } from "./mothersBox"
+import { bringBob } from "./bob"
 import { meetInLobby } from "./otherLobby"
 import { missShoe } from "./shoe"
 import { startSleepwalk } from "./sleepwalking"
@@ -633,5 +634,15 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Both have somebody who waits in the lobby and somebody who rings.
     notWith: ["shoe", "box"],
     start: meetInLobby,
+  },
+  {
+    id: "bob",
+    ...{ weight: 1, fromDay: 1 },
+    // Once most are asleep, with time left before midnight to see to him
+    comes: { from: 21 * 60 + 45, to: 22 * 60 + 10 },
+    // Each has people woken in the same evening.
+    notWith: ["hiccups", "broken-bed"],
+    start: bringBob,
+    tryOut: { prepare: stayOn },
   },
 ]

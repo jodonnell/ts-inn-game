@@ -1,3 +1,4 @@
+import { BOB } from "./bob"
 import type { Config } from "./config"
 import { CHILD, childAt } from "./mothersBox"
 import { CALLS, callerAt, metLines, WAITS, waiterAt } from "./otherLobby"
@@ -11,7 +12,7 @@ const known = new WeakMap<GameState, GameState>()
 /** One of them as a guest, for who draws and hears them. */
 const asGuest = (
   id: string,
-  { place }: Stranger,
+  { place }: Pick<Stranger, "place">,
   look: number,
   says: Guest["says"],
   step: number,
@@ -26,7 +27,7 @@ const strangersIn = (
   state: GameState,
   config: Config,
 ): readonly Readonly<{ guest: Guest; isAtDoor: boolean }>[] => {
-  const { mother, otherLobby, step } = state
+  const { mother, otherLobby, strayBob: bob, step } = state
   const said = otherLobby?.met && metLines(otherLobby.met, config)
   const [one = 0, other = 0] = otherLobby?.looks ?? []
   const all = [
@@ -37,7 +38,7 @@ const strangersIn = (
     ],
     [CALLS, callerAt(world, state, config), other, said && said[CALLS]],
   ] as const
-  return all.flatMap(([id, at, look, says]) =>
+  const strangers = all.flatMap(([id, at, look, says]) =>
     at && at.does !== "isGone"
       ? [
           {
@@ -47,6 +48,13 @@ const strangersIn = (
         ]
       : [],
   )
+  // He uses the doors as guests do, so that nothing is to be opened for him.
+  const lies = bob?.does === "lies" && ({ doing: "sleeping" } as const)
+  const his = bob && {
+    guest: { ...asGuest(BOB, bob, bob.look, bob.says, step), ...lies },
+    isAtDoor: false,
+  }
+  return his ? [...strangers, his] : strangers
 }
 
 /**
@@ -58,7 +66,7 @@ export const withStrangers = (
   state: GameState,
   config: Config,
 ): GameState => {
-  if (!state.mother && !state.otherLobby) return state
+  if (!state.mother && !state.otherLobby && !state.strayBob) return state
   const before = known.get(state)
   if (before) return before
   const there = strangersIn(world, state, config)
