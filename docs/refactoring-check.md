@@ -21,12 +21,16 @@ What is most worth doing, in this order:
 2. **Take the copied lists out of the shared tests** (finding 2). Small, and it ends the largest single source of
    conflicts.
 3. **Have each new event bring its own state, check, saving and step** (finding 3). The idea of one folder for each
-   event is right, but with a short list that names them in order, and not with folders that plug themselves in unseen.
+   event is right, but with two short lists that name the events and their steps in order, and not with folders that
+   plug themselves in unseen.
 4. **Have saves go by names, and open older ones** (finding 4). Best together with 3, as both change the same files.
 5. **Look rooms and guests up once** (finding 5). Small and safe, and worth doing before the next floor.
 
 Two things are no refactoring, but decide how far the inn can grow: the night, and what goes over the link (findings 6
 and 7). Both need a decision from you before some 30 to 50 rooms, and drawing does as well (finding 8).
+
+Of the 16 bugs in section 4, one should be fixed before any of this: a guest of a story can stop the game from being
+saved for up to a minute, and by the code it cuts off a friend as well.
 
 ## 2. Findings
 
@@ -272,9 +276,16 @@ with 10 rooms full, 23 with 15, 75 with 50 and 150 with 100. That is 3 MB each s
 at home can't send. Where a line is too slow, states are left out, so nothing breaks, but the friend sees everything
 jump. The comment there still speaks of 3,700 bytes. Checking takes 0.15 to 0.3 ms with five rooms.
 
-**What to do.** Send only the fields that have changed since the last state that was sent. That is cheap to know, as a
-state shares all that didn't change (`shared.ts`). Every few seconds, or when the friend asks, send all of it. First
-measure what is left: guests change in nearly each step, things and doors hardly ever.
+There is an end to it as well: a message of more than 256 KB is not sent at all, with only a warning in the console
+(`src/net/link.ts:32`, `:80`). By these sizes that is at some 170 full rooms. From then on nobody can join.
+
+The friend's window also plays a whole step for each input that isn't answered yet, only to know where its own player is
+(`src/session/prediction.ts:104`). That costs little now, but grows with the length of a step and of the line.
+
+**What to do.** Send only the fields that have changed since the last state that was sent. In a rough try by a helper
+that was 1.0 KB on average in place of 8.7, and 3.2 at most. That is cheap to know, as a state shares all that didn't
+change (`shared.ts`). Every few seconds, or when the friend asks, send all of it. The first state, when somebody joins,
+has to go in pieces once it is too long for one message. Later, let the friend's window step only its own player.
 
 **Size and risk:** some 150 lines in `net` and `session`. Medium: the friend's copy must never differ unseen, so send a
 sum of the whole along with it now and then. **Tests:** `online`, `together`, `messages`, the browser tests for two.
@@ -308,7 +319,7 @@ step 1 yes. Steps 2 and 3 not beside other work on `innScene.ts`.
 **What is wrong.** All eight look at guests. Only `routine.ts:189` also looks at the people of the stories. The others
 are in `hiccups.ts:63`, `earlyGuest.ts:136`, `notSpeaking.ts:50`, `seance.ts:104`, `surpriseParty.ts:137` and `:214`,
 and `wedding.ts:137`. The check of the state (`check/together.ts:277`) compares only guests, so nothing says a word when
-two sit on one seat. That makes a bug: the first in section 4.
+two sit on one seat. That makes a bug: the second in section 4.
 
 **What to do.** One function for who has which seat, for all eight. Begin with a test with somebody of a story in a
 seat.
@@ -317,13 +328,36 @@ seat.
 `hiccups`, `seance`, `notSpeaking`, `surpriseParty`, `wedding`, `earlyGuest`. **Ends saved games:** no, but don't add it
 to the check of the state, as that would refuse saves with two on one seat. **Side by side:** yes.
 
-### 10. Smaller things that are worth it when somebody is there anyway
+### 10. A new note to the players is written in eight places
 
+**What is wrong.** "Somebody waits in the lobby" and its like are one rule and one sentence each. But each is written in
+`hud/news.ts`, `hud.ts` (three times), `GameHud.tsx:145` to `:174`, `News.tsx` (three times), `words.ts`,
+`words/language.ts`, `en.ts` and `es.ts`. `GameHud` only hands on some 30 of them by name.
+
+**Evidence.** Since 2026-12-22 `words.ts` changed in 134 commits, `hud.ts` in 77, `GameHud.tsx` in 48 and `News.tsx`
+in 24. `session/sounds.ts` changed in 73, as it calls each of its some 20 ears by name in one function (from line 415
+on).
+
+**What to do.** Have `hudOf` return one list of notes, each with the name of its text and what goes into it, and have
+`News` show the list. A new note is then its rule and its words. Do the same for the sounds: one list of ears, in the
+order they have now.
+
+**Size and risk:** some 150 lines for the notes and 60 for the sounds. Low. The order of both has to stay. **Tests:**
+`GameHud`, `hud`, and `test/session/` for the sounds. **Ends saved games:** no. **Before:** the next events, like
+finding 3. **Side by side:** yes, but not beside a large merge of events.
+
+### 11. Smaller things that are worth it when somebody is there anyway
+
+- **Amounts and times in the words** are typed by hand: $80 in `words/dot.ts`, $120 in `words/ida.ts`, $200 in
+  `words/bank.ts`, and 9:15 and 8:50 for the train in `en.ts`, and all of it in Spanish too. They agree with the config
+  now. No test was found that would say so if one changes. One small test does it.
+- **What a tap would do** is a list of some 60 names in `words/language.ts:53`, though the rules have them in
+  `TapTarget` (`interaction.ts:142`). It can follow from that by type. Low.
 - **A new kind of person** is drawn from six files: `crowd.ts`, `doing.ts`, `figurePool.ts`, `moving.ts`, `innScene.ts`
-  and `people.ts`. The numbers in `figurePool.ts:64` are counted by hand, and two are the same (bug 3). One table for
+  and `people.ts`. The numbers in `figurePool.ts:64` are counted by hand, and two are the same (bug 4). One table for
   all kinds. Some 200 lines, medium. Guarded by `crowd`, `doing` and `figures`.
 - **Two players the other way round:** `src/save/swap.ts` lists by hand each field that names a player, and two are
-  missing (bug 5). With finding 3 each event says that itself.
+  missing (bug 6). With finding 3 each event says that itself.
 - **Free phone line** is asked in five places: `outsideCall.ts:68`, `stories/calls.ts:108`, `bookings.ts:111`,
   `phone.ts:409` and `:455`. Two of them differ on purpose. Some 20 lines, low.
 - **What a guest's `plan` means** is in some seven lists, such as `isWalking` in `guests.ts:87`. A new plan that is left
@@ -359,7 +393,13 @@ None of these ends saved games, and all can go side by side.
   calls. One base for all would only be full of exceptions.
 - **Who is free for an event.** Ten rules ask it each in their own way, and nearly all differences are meant.
 - **`doing.ts` in the drawing.** A long row of questions, because what somebody does goes by what comes first.
-- **`dialogue.ts`.** Long, but it is data with types.
+- **`dialogue.ts`.** Long, but it is data with types. Only some comments have lost the line they were about (227, 723,
+  806), and two name `talking.ts` for what has moved (918, 1139).
+- **The words.** By a helper's count no text is dead, and both languages have the same 2,065. A missing one is an error
+  by type. What stories do, with both languages in a file of their own, is right for events too.
+- **What is worked out for the screen.** Only when the state changes, some 0.1 ms, and no more with 15 rooms than
+  with 5.
+- **`newGame.ts`, `net/hello.ts` and `session/menu.ts`.** No event has to change them any more.
 - **Places and seeds in tests.** Rarer than I expected. Most numbers there are of small inns that the test builds
   itself. I would fix them as they fail.
 - **The version of the rules** (`rulesVersion.ts`). It follows from the files, so nobody raises it, and it never
@@ -368,50 +408,67 @@ None of these ends saved games, and all can go side by side.
 
 Dead code is little. Nothing uses `patternAt` (`src/render/room.ts`), `LETS_GO` (`src/sim/hiring.ts`) and `isWithOwner`
 (`src/sim/shoe.ts`). Only tests use `isRaccoonIn`, `isSearchedFor`, `isWaterShort`, `SAID_AT_NAP`, `IT_IS`,
-`PARTY_LINES`, `stayOf`, `STORY_OPENINGS` and `mouseStanding`. In `scripts/riffs/` are 13 pieces of music that the game
-doesn't play. Keeping those is a matter of taste.
+`PARTY_LINES`, `stayOf`, `STORY_OPENINGS` and `mouseStanding`. `src/net/index.ts` and `src/session/index.ts` export
+nothing, and nobody imports them. In `scripts/riffs/` are 13 pieces of music that the game doesn't play. Keeping those
+is a matter of taste.
 
 ## 4. Bugs found
 
-None is fixed. "Played" means that I or a helper of mine made it happen with the rules as they are, and "read" that it
-follows from the code but wasn't made to happen.
+None is fixed. The first is the one to fix soon. "Played" means that I or a helper of mine made it happen with the rules
+as they are, and "read" that it follows from the code but wasn't made to happen.
 
-1. **A guest sits down on Helen's seat.** Played. On a day on which somebody of a story sits in the lobby, begin the
+1. **Prudence Tull stops saving and the link.** Played. Begin `?event=bank-1`, give her a room, and leave what she then
+   asks for (a coffee, a toilet) undone until seven in the evening. `goesDown` (`src/sim/stories/bank.ts:112`) sends her
+   to a seat in the lobby with the wish still open. The check of the state refuses that (`isSeatLikely`,
+   `check/likely.ts:254`). With a bot as the player it happened in 2 of 3 games, for 600 and 1,175 steps, so 30 to 60
+   seconds. In that time the game isn't saved, though the last good save stays. By the code, a friend's window takes no
+   state either, so it says after a second that the link is lost, and nobody can join.
+2. **A guest sits down on Helen's seat.** Played. On a day on which somebody of a story sits in the lobby, begin the
    hiccups there. In 3 of 4 games two were on one seat, and with the surprise party in 2 of 3. The second event was put
    in by hand. Nothing I read rules it out on a real day. See finding 9.
-2. **A thrown snowball doesn't fly across.** Read, and played without a picture. Begin `?event=snowball-fight`. A ball
+3. **A thrown snowball doesn't fly across.** Read, and played without a picture. Begin `?event=snowball-fight`. A ball
    that goes more than one tile is at its goal from the first moment, and only goes up and down there:
    `src/render/snowballs.ts:38` uses `placeBetween`, which jumps when it is far.
-3. **Lyle looks like the plumber.** Read, and played without a picture. Have a plumber come and go, then Lyle.
+4. **Lyle looks like the plumber.** Read, and played without a picture. Have a plumber come and go, then Lyle.
    `figurePool.ts:72` and `:74` give both the same number, `visitorLook + 1`, so he gets the plumber's figure. It should
    be `handymanLook + 1`.
-4. **The event of Saturday decides who phones.** Played. `createGame.ts:135` and `:138` begin the bookings and the
+5. **The event of Saturday decides who phones.** Played. `createGame.ts:135` and `:138` begin the bookings and the
    troubles with the same random numbers, `~seed - 2`, though the comment says "another". They were the same in 50 of 50
    games. With a skunk it is always the hen party that calls. Putting it right changes what new games bring, not saved
    ones.
-5. **After a friend hosts, Bob follows the wrong player.** Played for the swap itself. Lead Bob along, have the link
+6. **After a friend hosts, Bob follows the wrong player.** Played for the swap itself. Lead Bob along, have the link
    end, and go on with the friend's copy. `src/save/swap.ts` leaves out `strayBob.by`, and also who threw a snowball
    that is in the air.
-6. **A bin with room left is said to be full.** Read. Buy the bigger bins, and have Edgar take the call about a bin, or
+7. **A bin with room left is said to be full.** Read. Buy the bigger bins, and have Edgar take the call about a bin, or
    have a guest ask about it at the desk while the bell is stuck. `porter.ts:198` and `stuckBellAsks.ts:169` set it to
    `config.binHolds`, where `phone.ts:370` asks `binHoldsOf`. A bin that has more in it even loses some.
-7. **Riders of the bus use a toilet that is blocked.** Played, with the toilet blocked by hand. `bus.ts:97` doesn't know
+8. **Riders of the bus use a toilet that is blocked.** Played, with the toilet blocked by hand. `bus.ts:97` doesn't know
    of toilets that the fake plumber left clogged, as `phone.ts:212` does. It needs both events on one day.
-8. **What is carried up the stairs stays on the floor below.** Read, and played without a picture. The spare bed
+9. **What is carried up the stairs stays on the floor below.** Read, and played without a picture. The spare bed
    (`spareBed.ts:61`) and the drops off a wet coat (`dripping.ts:67`) don't ask how high the stairs are there.
-9. **A room with only a sleepwalker is dark to see, but lit for the bat.** Read. `innLight.ts:216` and `bats.ts:29` ask
-   the same question differently.
-10. **Save codes that change their meaning.** Finding 1.
-11. **`scripts/perf-inn.mjs` can't run any more.** Read. It changes lines of `config.ts` and `state.ts` that have moved
+10. **A room with only a sleepwalker is dark to see, but lit for the bat.** Read. `innLight.ts:216` and `bats.ts:29` ask
+    the same question differently.
+11. **Save codes that change their meaning.** Finding 1.
+12. **`scripts/perf-inn.mjs` can't run any more.** Read. It changes lines of `config.ts` and `state.ts` that have moved
     elsewhere. ARCHITECTURE.md still says to measure with it.
-12. **Two small leaks** each time the inn is built again: the mesh in `junk.ts:138` and the material in `stairs.ts:326`.
+13. **Two small leaks** each time the inn is built again: the mesh in `junk.ts:138` and the material in `stairs.ts:326`.
     Read.
+14. **Trying out Sally's story begins with a state that is refused.** Played, for all six beats, such as
+    `?event=sally-1`. `withLyle` and `withoutLyle` (`stories/sally.ts:29`, `:37`) have him hired on day -1 or before,
+    and the check wants a day after the first. So such a game can't be saved or joined. Games of players don't begin so.
+15. **Answers to Sally and Lyle stand in the wrong place.** Read. Talk to Sally as she asks for Joan.
+    `Conversation.tsx:61` looks for a guest of that name, finds none, and puts the answers to the right without minding
+    what is said. `talkerOf` (`hud/places.ts:34`) knows them.
+16. **Squeaks, patter and clucks always sound the same.** Read. `ui/sounds.ts:202` lists them as sounds that vary. But
+    that is only used when a sound is played with nothing else said (`:471`), and these always come with a loudness.
 
 ## 5. What I didn't look at, or couldn't tell
 
 - **Not read in full:** most shapes and poses in `src/render/`, most tests, most browser tests, the code that makes
   sounds in `scripts/`, and the insides of some events, such as the leaks, the foam, the thief and most of the affair's
-  ends.
+  ends. Nor `ui.css`, the pictures in the shop, most of the menus and start pages, and the words themselves line by
+  line.
+- **Two computers.** No real link between two was tried. What a friend sees in bug 1 follows from the code.
 - **No graphics card here.** So nothing is said of how many pictures a second there are, and no bug was seen on a
   screen.
 - **No test suite was run,** as no code was changed.
