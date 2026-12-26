@@ -159,8 +159,12 @@ export const mortgageFor = (
   }
 }
 
-/** How many rooms a wing has, how many of those are boarded up, and for how long it is built. */
-type AboutWing = Readonly<Record<"rooms" | "boarded" | "days", number>>
+/**
+ * How many rooms a wing has, how many of those are boarded up, and for how long it is built,
+ * and whether it is a floor above another.
+ */
+type AboutWing = Readonly<Record<"rooms" | "boarded" | "days", number>> &
+  Readonly<{ isFloor: boolean }>
 type Shown<W> = W extends Readonly<{ kind: "wing" }> ? W & AboutWing : W
 
 /** Something in the shop, with the number of the room if it is a repair. */
@@ -202,10 +206,11 @@ export const shopFor = (
       canBuy: canClose && buyable.some(({ id }) => id === ware.id),
     }
     if (ware.kind === "wing") {
-      const { guestRooms, boardedUp } = world.wings![ware.wing]
+      const { guestRooms, boardedUp, over } = world.wings![ware.wing]
       return {
         ...{ ...ware, ...about, days: config.wing.buildDays },
         ...{ rooms: guestRooms.length, boarded: boardedUp.length },
+        isFloor: over !== undefined,
       }
     }
     return ware.kind === "repair"

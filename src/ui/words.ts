@@ -206,6 +206,11 @@ export const createWords = (locale: Locale) => {
     aboutWing: (
       about: Readonly<Record<"rooms" | "boarded" | "days", number>>,
     ) => i18n.t("aboutWing", about),
+    /** The same for a floor above. */
+    floor: () => i18n.t("floor"),
+    aboutFloor: (
+      about: Readonly<Record<"rooms" | "boarded" | "days", number>>,
+    ) => i18n.t("aboutFloor", about),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
     aboutRepair: () => i18n.t("aboutRepair"),
     /** How much more money something in the shop takes. */
@@ -247,6 +252,7 @@ export const createWords = (locale: Locale) => {
     clatter: () => i18n.t("clatter"),
     repaired: (room: string) => i18n.t("repaired", { room }),
     wingNew: () => i18n.t("wingNew"),
+    floorNew: () => i18n.t("floorNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
     kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
     dish: (dish: Dish) => i18n.t(`dish.${dish}`),

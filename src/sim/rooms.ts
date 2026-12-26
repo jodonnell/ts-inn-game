@@ -1511,12 +1511,13 @@ const siteOf = (plan: WingPlan, built: WingPlans): Site | undefined => {
 
 /** What rules know of a wing. */
 const wingOf = (plan: WingPlan, built: WingPlans): Wing => {
-  const { hallway, cleaner, rooms } = plan
+  const { hallway, cleaner, rooms, over } = plan
   const site = siteOf(plan, built)
   const named = (all: readonly WingRoom[]) =>
     all.map(({ number }) => `room-${number}`)
   return {
     ...{ hallway, guestRooms: named(rooms), ...(site && { site }) },
+    ...(over !== undefined && { over }),
     boardedUp: named(rooms.filter(({ isBoardedUp }) => isBoardedUp)),
     cleaner,
   }

@@ -18,6 +18,7 @@ import {
   wing,
   WING,
 } from "../sim/grownInn"
+import { FLOOR, floor, tallState } from "../sim/tallInn"
 import { at, DAY } from "../sim/saturday"
 import { pictureOf } from "./inn"
 
@@ -74,6 +75,30 @@ it.each<[Locale, string, string]>([
   expect(await show(state)).toBe(`wing:${WING}`)
 })
 
+it.each<[Locale, string, string]>([
+  [
+    "en",
+    "A floor above",
+    `Up new stairs, ${floor.guestRooms.length} more rooms, ${floor.boardedUp.length} of them boarded up. It takes ${buildDays} days to build.`,
+  ],
+  [
+    "es",
+    "Una planta más",
+    `Por una escalera nueva, ${floor.guestRooms.length} habitaciones más, ${floor.boardedUp.length} de ellas tapiadas. La obra dura ${buildDays} días.`,
+  ],
+])("is followed by a floor in the shop in %s", async (locale, name, about) => {
+  const place = innWorld.rooms["manager-room"].markers["by-bed"]
+  const state: GameState = {
+    ...grownState,
+    players: [{ id: "ann", place, inBed: DAY_OPENED, page: "shop", reads: 0 }],
+  }
+  await mount(state, locale)
+  const find = () => screen.queryByText(name)
+  for (let i = 0; i < 20 && !find(); i += 1)
+    fireEvent.click(document.querySelector(".turns.next")!)
+  expect(screen.getByRole("dialog").textContent).toContain(about)
+})
+
 describe("once it is open", () => {
   const inWing: GameState = {
     ...grownState,
@@ -87,6 +112,24 @@ describe("once it is open", () => {
     const morning = at(inWing, DAY_OPENED * DAY + CONFIG.bedtime.wakeAt)
     await mount(morning, locale)
     expect(document.querySelector(".news")!.textContent).toContain(text)
+  })
+
+  it.each<[Locale, string]>([
+    ["en", "The floor above is open. Its rooms are filthy."],
+    [
+      "es",
+      "La planta de arriba está abierta. Sus habitaciones están sucísimas.",
+    ],
+  ])("has the floor over it told of in %s", async (locale, text) => {
+    const players = [{ id: "ann", place: BEFORE_ROOM }]
+    const opened = tallState.wings![FLOOR].opensOn
+    const wing = { ...tallState.wings![WING], opensOn: opened - 1 }
+    const wings = { ...tallState.wings, [WING]: wing }
+    const minutes = opened * DAY + CONFIG.bedtime.wakeAt
+    await mount(at({ ...tallState, players, wings }, minutes), locale)
+    const news = document.querySelector(".news")!.textContent
+    expect(news).toContain(text)
+    expect(news).not.toContain(createWords(locale).wingNew())
   })
 
   it("has what can be done there shown, from the state before on", async () => {

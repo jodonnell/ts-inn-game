@@ -192,14 +192,18 @@ export const repairedFor = (
 export const isKitchenNew = (state: GameState, config: Config): boolean =>
   state.kitchen !== null && isMorningOf(state.kitchen.opensOn, state, config)
 
-/** Whether a wing is open since that morning. */
-export const isWingNew = (
+/** Whether a wing or a floor is open since that morning, and which of the two. */
+export const wingNewsFor = (
+  world: World,
   { wings = {}, ...state }: GameState,
   config: Config,
-): boolean =>
-  Object.values(wings).some(({ opensOn }) =>
-    isMorningOf(opensOn, state, config),
+): "wing" | "floor" | null => {
+  const opened = Object.keys(wings).find((wing) =>
+    isMorningOf(wings[wing].opensOn, state, config),
   )
+  if (opened === undefined) return null
+  return world.wings?.[opened].over === undefined ? "wing" : "floor"
+}
 
 /** That the handyman is late or doesn't come, for as long after he has let everybody know. */
 export const lyleNewsFor = (

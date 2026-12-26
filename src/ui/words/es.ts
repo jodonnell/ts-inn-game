@@ -1333,6 +1333,9 @@ export const es: Language = {
   wing: "Un ala nueva",
   aboutWing:
     "{{rooms}} habitaciones más, {{boarded}} de ellas tapiadas. La obra dura {{days}} días.",
+  floor: "Una planta más",
+  aboutFloor:
+    "Por una escalera nueva, {{rooms}} habitaciones más, {{boarded}} de ellas tapiadas. La obra dura {{days}} días.",
   repairRoom: "Reparar la habitación {{room}}",
   aboutRepair: "Abre mañana por la mañana, sucia.",
   missing: "Te faltan {{amount}}.",
@@ -1490,6 +1493,8 @@ export const es: Language = {
   clatter: "Algo cayó con estrépito en el pasillo.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
   wingNew: "El ala nueva está abierta. Sus habitaciones están sucísimas.",
+  floorNew:
+    "La planta de arriba está abierta. Sus habitaciones están sucísimas.",
   kitchenNew:
     "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
   kitchen: {

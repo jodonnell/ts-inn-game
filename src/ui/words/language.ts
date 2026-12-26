@@ -425,6 +425,9 @@ export type Language = Readonly<{
   /** A wing that the inn can be given, and how many rooms and days that is. */
   wing: string
   aboutWing: string
+  /** The same of a floor above. */
+  floor: string
+  aboutFloor: string
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
@@ -465,6 +468,7 @@ export type Language = Readonly<{
   /** On the morning on which it opens. */
   kitchenNew: string
   wingNew: string
+  floorNew: string
   /** On the note about breakfast. */
   kitchen: Texts<KitchenId>
   dish: Texts<Dish>

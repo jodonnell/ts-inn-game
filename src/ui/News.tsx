@@ -39,7 +39,8 @@ type NewsProps = Readonly<{
   repaired: readonly string[]
   /** So is the kitchen, for the first time. */
   isKitchenNew: boolean
-  isWingNew: boolean
+  /** Which of these is open since this morning, if any. */
+  newWing: "wing" | "floor" | null
   /** The handyman is late today, or doesn't come. */
   lyle?: LyleNews | null
   /** A wedding in the lobby: see hud/news.ts. */
@@ -78,7 +79,7 @@ export const News = ({
   repaired,
   lyle,
   isKitchenNew,
-  isWingNew,
+  newWing,
   wedding,
   haveClocksGoneBack,
   isLate,
@@ -156,9 +157,9 @@ export const News = ({
         <p>{words.lyleExcuse(lyle)}</p>
       </div>
     )}
-    {isWingNew && (
+    {newWing && (
       <div className="note">
-        <p>{words.wingNew()}</p>
+        <p>{newWing === "floor" ? words.floorNew() : words.wingNew()}</p>
       </div>
     )}
     {isKitchenNew && (
