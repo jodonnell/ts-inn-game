@@ -109,12 +109,13 @@ export type BedId = `bed:${string}`
 const ROOM_PRICES: Readonly<Record<string, number>> = {
   ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
   ...{ "room-4": 80, "room-5": 80 },
-  // Those of the first wing, which are new
-  ...{ "room-6": 60, "room-7": 60, "room-8": 60 },
-  ...{ "room-9": 85, "room-10": 85 },
+  // Those of the first wing are new, and dearer than any before: two players can't look after
+  // more than some six rooms a day, so that more of them only pay if a night costs more.
+  ...{ "room-6": 120, "room-7": 120, "room-8": 120 },
+  ...{ "room-9": 170, "room-10": 170 },
   // and of the first floor above
-  ...{ "room-201": 60, "room-202": 60, "room-203": 60 },
-  ...{ "room-204": 85, "room-205": 85 },
+  ...{ "room-201": 180, "room-202": 180, "room-203": 180 },
+  ...{ "room-204": 255, "room-205": 255 },
 }
 
 /** The same for a secret reviewer, as others read what they write. */
@@ -150,8 +151,9 @@ export const MONEY = {
    * for all of it, the bank `leaves` the inn so much, as far as it has that.
    */
   // From Sunday
-  // Enough for either repair, for who is in debt to get out of it
-  mortgage: { perDay: 90, climbs: 30, climbsFrom: 2, leaves: 70 },
+  // Enough for either repair, for who is in debt to get out of it. An inn that grows can keep up
+  // with this climb: see docs/playtest-numbers.md.
+  mortgage: { perDay: 90, climbs: 10, climbsFrom: 2, leaves: 70 },
   /** What each thing costs that the shop sells to a player, and does. */
   shop: {
     /** How much work one does with it in a step, instead of 1: at cobwebs, see tools.ts, */
@@ -192,8 +194,8 @@ export const MONEY = {
    * What a wing costs, for how many whole days it is built, and the first evening on which
    * it is sold: see wings.ts.
    */
-  // Not on that of the first day, which has enough to it
-  wing: { price: 400, buildDays: 2, firstEvening: 1 },
+  // Not before Monday, as the first days have enough to them
+  wing: { price: 250, buildDays: 2, firstEvening: 3 },
   /** How the report on a day is revealed before that: see ceremony.ts. */
   // 5 seconds with two guests, and 11 with a full inn
   ceremony: {

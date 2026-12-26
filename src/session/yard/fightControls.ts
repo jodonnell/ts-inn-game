@@ -3,9 +3,11 @@ import { helpedAim } from "@/src/sim/yard/aimHelp"
 import { arenaOf } from "@/src/sim/yard/arena"
 import type { FightInput } from "@/src/sim/yard/input"
 import { YARD } from "@/src/sim/yard/numbers"
+import type { Night } from "@/src/sim/town/state"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
 import type { InputSource } from "../controls"
+import { createPocket, type Pocket } from "./pocket"
 import {
   createFightKeys,
   createFightPad,
@@ -17,7 +19,7 @@ import {
 export type FightEyes = Readonly<{
   /** Which way it is from the player to a spot of the window, if it can be told. */
   aimAt: (spot: Readonly<{ x: number; y: number }>) => number | null
-  look: () => Readonly<{ yard: Yard; id: string }> | null
+  look: () => Readonly<{ yard: Yard; id: string; night?: Night }> | null
 }>
 
 /** Whatever aims goes on doing so for as long after it was moved last, in ms. */
@@ -37,6 +39,8 @@ export type FightControls = InputSource &
     live: () => PlayerInput
     /** What aims: the mouse has a pointer of its own, and a stick has none. */
     aimsBy: () => "mouse" | "stick"
+    /** What one does with what one has found: see pocket.ts. */
+    pocket: Pocket
     dispose: () => void
   }>
 
@@ -75,6 +79,7 @@ export const createFightControls = (
     now,
   )
   const pad = createFightPad(pads)
+  const pocket = createPocket(() => eyes?.look(), pads)
 
   /** Where they aim now. */
   const aimNow = (): number => {
@@ -108,6 +113,7 @@ export const createFightControls = (
       base.update()
       if (!eyes) return
       pad.update()
+      pocket.update()
       if (pad.aims() !== null) turnedAt = now()
       if (pad.aims() !== null || pad.walks() !== null) moves("stick")
       if (pad.held().has("run")) runsByPad = true
@@ -126,6 +132,12 @@ export const createFightControls = (
       clicked = Math.max(0, clicked - 1)
       const seen = eyes.look()
       const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
+      const taken = pocket.take()
+      if (taken) {
+        // A is for what the mark is on, and B leaves it.
+        for (const each of ["act", "reload"] as const) pressed.delete(each)
+        if (taken.choice === "leave") pressed.delete("roll")
+      }
       const rolls = pressed.has("roll") || (pressed.has("act") && !helps)
       const isHelping = held.has("help") || held.has("act")
       // What runs in the inn may shoot here.
@@ -135,6 +147,8 @@ export const createFightControls = (
       last = {
         ...{ ...others, interactHeld: input.interactHeld || isHelping },
         ...(runs && { runs }),
+        ...(taken && { interactPressed: false, choice: taken.choice }),
+        ...(taken?.isWay && { moveX: 0, moveY: 0 }),
         fight: {
           ...goingOn(shoots),
           ...(rolls && { rolls }),
@@ -169,7 +183,9 @@ export const createFightControls = (
       }
     },
     aimsBy: () => aimsBy,
+    pocket,
     dispose() {
+      pocket.dispose()
       keys.dispose()
       pad.dispose()
     },

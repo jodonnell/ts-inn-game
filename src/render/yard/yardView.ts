@@ -1,15 +1,24 @@
 import {
   Color,
+  HalfFloatType,
   NeutralToneMapping,
   PCFShadowMap,
   PointLight,
   Scene,
   WebGLRenderer,
+  WebGLRenderTarget,
 } from "three"
+import { CONFIG } from "@/src/sim/config"
 import type { PlayerInput } from "@/src/sim/input"
+import { RAID_NIGHT } from "@/src/sim/raid/street"
 import { RAID_YARD } from "@/src/sim/raid/step"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
+import { arenasOf } from "@/src/sim/town/arenas"
+import { TOWN } from "@/src/sim/town/theMap"
+import { TOWN_CONFIG } from "@/src/sim/town/config"
+import { nightMinute } from "@/src/sim/town/step"
+import type { Town } from "@/src/sim/town/state"
 import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
@@ -19,6 +28,7 @@ import type { Fighter, Yard } from "@/src/sim/yard/state"
 import type { ScreenPoint } from "../camera"
 import { createFinish, EXPOSURE } from "../finish"
 import { pixelRatioFor } from "../gameView"
+import { paintSome } from "../patterns"
 import {
   createQualityWatch,
   isDrawnBySoftware,
@@ -28,7 +38,13 @@ import {
 import { createRaidView, type RaidView } from "../raid/raidView"
 import type { SpacePoint } from "../space"
 import { createSurfaces } from "../surfaces"
+import { createCurtain } from "../town/curtain"
+import type { Heard } from "../town/life"
+import { lightInTown } from "../town/material"
+import { createTownScene, type TownScene } from "../town/townScene"
 import { createArenaScene } from "./arenaScene"
+import { createLeftThings } from "./leftThings"
+import { createStreetScene } from "./streetScene"
 import {
   aimYardCamera,
   createYardCamera,
@@ -43,6 +59,7 @@ import { createFlying, createMarks, GUN } from "./flying"
 import { createPlaces } from "./places"
 
 const UNITS = 3200
+const NOWHERE = { x: 0, y: 0, z: 0 }
 const NIGHT = 0x141a2e
 /** So many tiles across a window that is as high as it is wide. */
 const TILES = 15
@@ -61,9 +78,20 @@ const APART = 170
 /** The muzzle's light, and how quickly it is gone, in seconds. */
 const MUZZLE = { bright: 15, fades: 0.06 }
 
+const STEPS = CONFIG.stepsPerSecond
+/** The inn's door in the town. */
+const HOME = { x: 92, y: 1, z: 78 }
+/** So long a town may be built in each picture, in ms. */
+const BUILDS = 12
+
 /** A picture of the fight that was drawn, for what is over it. */
 export type YardPicture = Readonly<{
   yard: Yard
+  /** What else there is of a night in the town, and how late it is: see `nightMinute`. */
+  town?: Town
+  minute: number
+  /** Of the window. */
+  size: Readonly<{ width: number; height: number }>
   /** The moment that is drawn, in steps. */
   now: number
   /** Where somebody or something is in the window. */
@@ -86,7 +114,14 @@ type Options = Readonly<{
   container: HTMLElement
   onDraw?: (picture: YardPicture) => void
   onHappening?: (what: Happening) => void
+  /** What is heard of a town: a dog, or a shutter. */
+  onHeard?: (what: Heard) => void
+  /** In which language what is written in a town is. */
+  locale?: "en" | "es"
   stillHere?: () => void
+  /** What to get ready for before there is a fight. Without it, the one that there is. */
+  first?: Readonly<{ arena: Yard["arena"]; players: readonly string[] }> &
+    Pick<Yard, "stroll">
 }>
 
 const startRenderer = (canvas: HTMLCanvasElement) => {
@@ -106,6 +141,12 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
   return isDrawnBySoftware(String(name))
 }
 
+/** All that is made for a town before it is seen, bit by bit. */
+const buildTown = function* (town: TownScene) {
+  yield* town.build()
+  while (!paintSome()) yield
+}
+
 /** Draws a fight over the whole window, or is null where the browser can't. */
 export const createYardView = ({
   playerId,
@@ -115,9 +156,14 @@ export const createYardView = ({
   container,
   onDraw,
   onHappening,
+  onHeard,
+  locale = "en",
   stillHere = () => {},
+  first: ready,
 }: Options) => {
-  const first = getFrame().current.yard
+  const begun = getFrame().current.yard
+  const first =
+    ready ?? (begun && { ...begun, players: Object.keys(begun.fighters) })
   if (!first) return null
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)
@@ -132,24 +178,47 @@ export const createYardView = ({
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
 
-  const arena = arenaOf(first.arena)
-  const players = Object.keys(first.fighters)
-  const numbers = first.raid ? RAID_YARD : YARD
-  const surfaces = createSurfaces(stillHere)
-  const scene = new Scene()
-  scene.background = new Color(NIGHT)
-  const { toMouse, toStick } = first.raid
+  const arena = arenaOf(first.arena, first.stroll?.night)
+  const { players } = first
+  const isStreet = first.arena === "street"
+  const isRaid = first.arena === "raid"
+  const numbers = isRaid ? RAID_YARD : YARD
+  const { toMouse, toStick } = isRaid
     ? OUTSIDE
     : { toMouse: TO_MOUSE, toStick: TO_STICK }
-  /** Where one goes out and sees only what is before one. */
-  const raid = first.raid ? createRaidView(arena, surfaces.material) : null
+  const night = isRaid ? RAID_NIGHT : first.stroll?.night
+  const town =
+    night === undefined ? null : createTownScene(night, locale, onHeard)
+  const curtain = town && createCurtain(container, locale)
+  /** A town is built from picture to picture, and drawn when that is done. */
+  let building = town ? buildTown(town) : null
+  const plainSurfaces = createSurfaces(stillHere)
+  const surfaces = town
+    ? {
+        ...plainSurfaces,
+        material: lightInTown(plainSurfaces.material, town.uniforms),
+        makeMaterial: () =>
+          lightInTown(plainSurfaces.makeMaterial(), town.uniforms),
+      }
+    : plainSurfaces
+  const scene = new Scene()
+  scene.background = town?.background ?? new Color(NIGHT)
   const ground =
-    raid?.ground ?? createArenaScene(ARENAS.front, surfaces.material)
+    town ??
+    (isStreet
+      ? createStreetScene(TOWN, surfaces.material)
+      : createArenaScene(ARENAS.front, surfaces.material))
+  /** Where one goes out and sees only what is before one. */
+  const raid = isRaid ? createRaidView(arena, surfaces.material) : null
   stillHere()
-  const cast = createCast(surfaces, players, first.raid !== undefined)
+  const cast = createCast(surfaces, players, isRaid, isStreet)
+  const left = isStreet ? createLeftThings(surfaces.material) : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
-  const flying = createFlying(arena, effects.drip)
+  const flying = createFlying(
+    isStreet ? arenasOf(TOWN).flights : arena,
+    effects.drip,
+  )
   const marks = createMarks(players, playerId)
   const muzzles = new Map(
     players.map((id) => [id, new PointLight(0xffb766, 0, 7, 1.7)]),
@@ -158,6 +227,7 @@ export const createYardView = ({
   scene.add(
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
+    ...(left ? [left.group] : []),
   )
   raid?.cover(scene)
   const camera = createYardCamera()
@@ -205,7 +275,7 @@ export const createYardView = ({
   let heldUntil = 0
   let drawnAt: number | null = null
   let before = 0
-  let seed = first.seed
+  let seed = begun?.seed
   /** What the middle of the picture is, in tiles, and where the mouse is seen from it. */
   let middle: Readonly<{ x: number; z: number }> | null = null
   let mouse: ScreenPoint | null = null
@@ -298,8 +368,9 @@ export const createYardView = ({
   const drawNow = (at: number) => {
     fitWindow()
     const { previous, current, alpha } = getFrame()
-    const [was, yard] = [previous.yard, current.yard]
-    if (!was || !yard) return
+    const { yard } = current
+    if (!yard) return
+    const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
     before = at
     if (yard.seed !== seed) {
@@ -389,6 +460,17 @@ export const createYardView = ({
       if (foe.does === "runs" && Math.random() < seconds * 18)
         effects.dust(spot.x, spot.z)
     }
+    const night = current.town?.night
+    const baker = night?.baker
+    if (baker) {
+      const old = previous.town?.night?.baker ?? baker
+      shown.set("baker", inTiles(places("baker", old, baker, ahead, passed)))
+    }
+    cast.showFreed(
+      baker,
+      ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
+    )
+    left?.show(night, (id) => shown.get(id), now)
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
     flying.showShots(yard, current.step, now)
@@ -404,6 +486,22 @@ export const createYardView = ({
     flying.showPuddles(yard, now)
     flying.showLanes(known, now, foeAt)
     const shaken = effects.show(moving, motion.matches)
+    if (town) {
+      const seen = (id: string) => shown.get(id) ?? []
+      town.show({
+        ...{ time: now / STEPS, passed: seconds, middle: view.middle },
+        since: (now - yard.phase.since) / STEPS,
+        own: own && inTiles(own),
+        players: Object.keys(yard.fighters).flatMap(seen),
+        // Who only stands somewhere isn't given away by a roof that opens.
+        foes: Object.entries(yard.foes).flatMap(([id, { does, x, y }]) => {
+          const last = was.foes[id]
+          const isAwake = does !== "walks" || last?.x !== x || last.y !== y
+          return isAwake ? seen(id) : []
+        }),
+      })
+      curtain?.showHome(yardToScreen(view, HOME), size)
+    }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
       ...view,
@@ -414,7 +512,9 @@ export const createYardView = ({
     })
     drawScene()
     onDraw?.({
-      ...{ yard, now, pixelsPerTile: view.pixelsPerTile },
+      minute: nightMinute(current, TOWN_CONFIG),
+      ...{ yard, town: current.town, now, pixelsPerTile: view.pixelsPerTile },
+      size: { width: size.width, height: size.height },
       toScreen: (point) => yardToScreen(view, point),
       placeOf: (id) => shown.get(id),
     })
@@ -431,8 +531,9 @@ export const createYardView = ({
       flying.showEverything()
       effects.showEverything()
       raid?.showEverything()
+      left?.showEverything()
       aimYardCamera(camera, {
-        ...{ width: 1, height: 1, pixelsPerTile: 1 / 60 },
+        ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
       })
       // The shadows of a picture are drawn by the lights of the one before it.
@@ -443,12 +544,44 @@ export const createYardView = ({
     goTo(now)
     drawNow(performance.now())
   }
-  takeIn()
-  canvas.addEventListener("webglcontextrestored", takeIn)
+  let [isGone, isCompiled] = [false, building === null]
+  /** Shaders are made on the side while a town is still behind its curtain. */
+  const compileAhead = async () => {
+    cast.showEverything()
+    flying.showEverything()
+    effects.showEverything()
+    // As it is drawn before the finish: onto a picture, whose shaders are others.
+    const target =
+      finish && new WebGLRenderTarget(1, 1, { type: HalfFloatType })
+    renderer.setRenderTarget(target ?? null)
+    const compiled = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    await compiled
+    target?.dispose()
+  }
+  if (isCompiled) takeIn()
+  const onRestored = () => {
+    if (isCompiled) takeIn()
+  }
+  canvas.addEventListener("webglcontextrestored", onRestored)
 
   let nextFrame = 0
   const onFrame = (at: number) => {
     nextFrame = requestAnimationFrame(onFrame)
+    if (building) {
+      const until = performance.now() + BUILDS
+      while (performance.now() < until && !building.next().done);
+      if (performance.now() >= until) return
+      building = null
+      raid?.cover(scene)
+      void compileAhead().then(() => {
+        if (isGone) return
+        isCompiled = true
+        takeIn()
+        curtain?.lift()
+      })
+    }
+    if (!isCompiled || !getFrame().current.yard) return
     if (onlyStep === undefined)
       goTo(quality.frame(at, `${seed}`, window.devicePixelRatio))
     drawNow(at)
@@ -464,12 +597,15 @@ export const createYardView = ({
       return wayTo(own, { x: to.x * UNITS, y: to.z * UNITS })
     },
     dispose() {
+      isGone = true
       cancelAnimationFrame(nextFrame)
-      canvas.removeEventListener("webglcontextrestored", takeIn)
+      canvas.removeEventListener("webglcontextrestored", onRestored)
       finish?.dispose()
       raid?.dispose()
+      curtain?.dispose()
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
+      left?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()

@@ -109,6 +109,9 @@ export const careful: Bot = (known) => {
   const { own, seen, heard, step } = known
   const awake = seen.filter((foe) => !isUnaware(foe) && isClear(own, foe))
   const foe = nearestOf(own, awake)
+  const isWading = Object.values(known.yard.puddles).some(
+    (puddle) => farBetween(own, puddle) < 1.1 * TILE,
+  )
   // It walks round who hides behind their luggage, and shoots once it is behind them.
   if (foe?.kind === "hider") {
     const isOpen =
@@ -126,9 +129,12 @@ export const careful: Bot = (known) => {
     return doing({
       aim: aimAt(known, foe),
       shoots: true,
-      ...(farBetween(own, foe) < 6 * TILE && { way: awayFrom(known) }),
+      ...((isWading || farBetween(own, foe) < 6 * TILE) && {
+        way: awayFrom(known),
+      }),
       ...(isInDanger(known) && { rolls: true }),
     })
+  if (isWading) return doing({ aim: own.aim, way: awayFrom(known) })
   const on = wayOn(known)
   const way = on ?? own.aim
   // Who is right in the way gets the first shot, from as near as is good.

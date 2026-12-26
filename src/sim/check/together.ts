@@ -1143,8 +1143,15 @@ const areStoriesRight: Rule = (_, state, config) =>
 const isYardRight: Rule = (_, { yard, players }) =>
   yard === undefined || isFoughtBy(yard, players)
 
+/** Who is out in the town fights there, and nobody is out without that. */
+const isTownRight: Rule = (_, { yard, town, players }) =>
+  (yard?.arena === "street") === (town?.night !== undefined) &&
+  (!town?.night ||
+    (Object.keys(town.night.packs).length === players.length &&
+      players.every(({ id }) => Object.hasOwn(town.night!.packs, id))))
+
 const RULES: readonly Rule[] = [
-  isYardRight,
+  ...[isYardRight, isTownRight],
   ...[
     areEventsInTime,
     isWindInTime,

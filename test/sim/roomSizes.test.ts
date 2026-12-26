@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { isInReach, isWithin } from "@/src/sim/reach"
 import { isStuckIn } from "@/src/sim/walking"
@@ -126,9 +127,7 @@ describe("a standard room that is small", () => {
     expect(STANDARD).toEqual(
       Object.keys(CONFIG.roomPrices).filter(
         (room) =>
-          Object.hasOwn(largeInn.guestRooms, room) &&
-          CONFIG.roomPrices[room] <
-            Math.max(...Object.values(CONFIG.roomPrices)),
+          Object.hasOwn(largeInn.guestRooms, room) && room !== MASTER_BEDROOM,
       ),
     )
     for (const name of STANDARD) {

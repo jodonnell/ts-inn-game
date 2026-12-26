@@ -197,7 +197,7 @@ const stepFight = (
   now: number,
   numbers: Numbers,
 ): Yard => {
-  if (yard.raid) return yard
+  if (yard.stroll || yard.raid) return yard
   const { wave, come, many, phase, foes } = yard
   const of = arena.waves[wave]
   const there = Object.keys(foes).length

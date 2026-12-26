@@ -1,6 +1,7 @@
 import { expect, it } from "vitest"
 import { inputIn } from "@/src/net/messages"
 import { stateOf } from "@/src/sim/check"
+import { weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
@@ -16,8 +17,8 @@ import { tick } from "@/src/sim/tick"
 
 /* The first wing is bought in the shop, and takes days to build: see wings.ts. */
 
-const DAY_BOUGHT = 2
-const { price, buildDays } = CONFIG.wing
+const { price, buildDays, firstEvening } = CONFIG.wing
+const DAY_BOUGHT = firstEvening
 const ID = `wing:${WING}`
 const BUY = { ...NO_INPUT, choice: ID }
 
@@ -54,14 +55,13 @@ it("is on the shelf for repairs, until it is bought", () => {
   expect(onShelf(step(start, { ann: BUY }))).toEqual([])
 })
 
-it("isn't sold on the first evening, which has enough to it", () => {
-  const { firstEvening } = CONFIG.wing
+it("isn't sold before Monday, as the first days have enough to them", () => {
   const start = shopping(price)
   const onDay = (inBed: number) => ({
     ...start,
     players: start.players.map((each) => ({ ...each, inBed })),
   })
-  expect(firstEvening).toBeGreaterThan(0)
+  expect(weekdayOf(firstEvening)).toBe("monday")
   expect(onShelf(onDay(firstEvening - 1))).toEqual([])
   expect(onShelf(onDay(firstEvening))).toEqual([ID])
 })

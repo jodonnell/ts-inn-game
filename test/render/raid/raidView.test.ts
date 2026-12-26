@@ -25,16 +25,16 @@ it("has one see for the other, and turns with who looks", () => {
   expect(view.isInSight(behind)).toBe(true)
 })
 
-it("has a street to be drawn, of the size of the arena, darkened where unseen", () => {
+it("darkens what is solid, also what comes into the scene later", () => {
   const view = createRaidView(arenaOf("raid"), material)
-  expect(view.ground.size.width).toBe(arenaOf("raid").size.width / TILE)
   const scene = new Group()
-  scene.add(view.ground.group)
+  scene.add(new Mesh(undefined, material))
   view.cover(scene)
-  const drawn: Mesh[] = []
-  scene.traverse((each) => {
-    if (each instanceof Mesh) drawn.push(each)
-  })
-  expect(drawn.length).toBeGreaterThan(1)
   expect(material.customProgramCacheKey()).toContain("fog")
+  const later = new MeshLambertMaterial()
+  scene.add(new Mesh(undefined, later))
+  view.cover(scene)
+  expect(later.customProgramCacheKey()).toContain("fog")
+  // And nothing twice
+  expect(material.customProgramCacheKey().split("fog").length).toBe(2)
 })

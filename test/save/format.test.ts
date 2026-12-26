@@ -279,7 +279,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
   } satisfies Record<
     Exclude<
       keyof typeof there,
-      "dog" | "stories" | "wings" | "cleaners" | "bar" | "chef" | "yard"
+      | ("dog" | "stories" | "wings" | "cleaners" | "bar" | "chef")
+      | ("yard" | "town")
     >,
     unknown
   >)

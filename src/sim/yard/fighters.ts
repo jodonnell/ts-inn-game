@@ -107,7 +107,7 @@ const walk = (
     ...slide(
       arena,
       before,
-      along(way, Math.round((speed * pace) / 100)),
+      along(way, Math.round(((before.gear?.speed ?? speed) * pace) / 100)),
       radius,
     ),
   }
@@ -119,12 +119,13 @@ const load = (
   now: number,
   { pistol }: Numbers,
 ): Fighter => {
-  const { loads, rounds } = before
+  const { loads, rounds, gear } = before
+  const all = gear?.rounds ?? pistol.rounds
   if (loads !== undefined)
     return now - loads < pistol.reload
       ? before
-      : { ...without(before, "loads"), rounds: pistol.rounds }
-  const isAsked = fight?.reloads === true && rounds < pistol.rounds
+      : { ...without(before, "loads"), rounds: all }
+  const isAsked = fight?.reloads === true && rounds < all
   return isAsked || rounds === 0 ? { ...before, loads: now } : before
 }
 

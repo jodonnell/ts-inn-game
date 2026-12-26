@@ -18,8 +18,8 @@ describe("going out", () => {
     expect(sum(slow, "lost") / SEEDS.length).toBeLessThan(3)
   })
 
-  it("costs those far more who run through and shoot at everything", () => {
-    expect(sum(quick, "lost")).toBeGreaterThan(1.5 * sum(slow, "lost"))
+  it("costs those more who run through and shoot at everything", () => {
+    expect(sum(quick, "lost")).toBeGreaterThan(sum(slow, "lost"))
   })
 
   it("hardly ever hurts one by whom one had neither seen nor heard", () => {

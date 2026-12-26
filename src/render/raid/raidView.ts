@@ -1,24 +1,21 @@
 import type { Material, Object3D } from "three"
 import type { Point } from "@/src/sim/world"
 import type { Raid } from "@/src/sim/raid/state"
-import { TOWN } from "@/src/sim/town/theMap"
 import { turned, wayOf } from "@/src/sim/yard/geometry"
 import type { Arena } from "@/src/sim/yard/arena"
 import { createFades } from "./fades"
 import { createFog, type Viewer } from "./fog"
 import { createLies } from "./lies"
-import { createStreetScene } from "./streetScene"
 
 /*
- * What the picture of a fight has besides when one goes out: another place, and that one
- * sees only what is before one.
+ * What the picture of a fight has besides when one goes out: one sees only what is before
+ * one, and what lies there to be taken.
  */
 
 /** A friend's aim comes in steps, and is drawn so much of the way to it in a second. */
 const FOLLOWS = 0.05
 
 export const createRaidView = (arena: Arena, material: Material) => {
-  const ground = createStreetScene(TOWN, material)
   const fog = createFog(arena)
   const fades = createFades()
   const lies = createLies(material)
@@ -26,7 +23,6 @@ export const createRaidView = (arena: Arena, material: Material) => {
   let passed = 0
 
   return {
-    ground,
     lies: lies.group,
     /** What lies there is seen only for as long as somebody looks at it. */
     showLies: (all: Raid["lies"], now: number) =>

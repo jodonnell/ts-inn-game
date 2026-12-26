@@ -13,6 +13,7 @@ import {
 } from "../check/is"
 import { isGear, isMind, isRaid } from "../raid/check"
 import type { Point } from "../world"
+import { NIGHTS } from "../town/map/town"
 import { ARENA_IDS, arenaOf } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
@@ -28,6 +29,10 @@ const isFar = whole(-FURTHEST, FURTHEST)
 /** More of a kind at once would only be there to hold a window up. */
 const MOST = 2000
 
+/** More than any gear gives. */
+const MOST_HEARTS = 2 * YARD.fighter.hearts
+const MOST_ROUNDS = 3 * YARD.pistol.rounds
+
 const PLACE = { x: isFar, y: isFar }
 
 const isFighter = recordOf<Fighter>({
@@ -37,13 +42,13 @@ const isFighter = recordOf<Fighter>({
   way: isWay,
   goes: maybe(isTrue),
   runs: maybe(isTrue),
-  hearts: whole(0, YARD.fighter.hearts),
+  hearts: whole(0, MOST_HEARTS),
   rolls: maybe(isStep),
   rested: isStep,
   wants: maybe(isStep),
   hurt: maybe(isStep),
   wades: maybe(whole(1, YARD.fighter.wadesFor)),
-  rounds: whole(0, YARD.pistol.rounds),
+  rounds: whole(0, MOST_ROUNDS),
   ready: isStep,
   loads: maybe(isStep),
   fired: isCount,
@@ -51,6 +56,13 @@ const isFighter = recordOf<Fighter>({
     recordOf<NonNullable<Fighter["down"]>>({
       since: isStep,
       helped: whole(0, YARD.fighter.helpSteps),
+    }),
+  ),
+  gear: maybe(
+    recordOf<NonNullable<Fighter["gear"]>>({
+      hearts: whole(1, MOST_HEARTS),
+      speed: whole(1, 2 * YARD.fighter.speed),
+      rounds: whole(1, MOST_ROUNDS),
     }),
   ),
   away: maybe(isTrue),
@@ -109,6 +121,12 @@ export const isYard: Is<Yard> = where(
   recordOf<Yard>({
     arena: keyOf(ARENA_IDS),
     raid: maybe(isRaid),
+    stroll: maybe(
+      recordOf<NonNullable<Yard["stroll"]>>({
+        night: whole(0, NIGHTS - 1),
+        quiet: maybe(isTrue),
+      }),
+    ),
     seed: isRandom,
     phase: recordOf<Phase>({
       kind: keyOf({ breath: 0, fight: 0, lost: 0, won: 0 }),
@@ -121,8 +139,9 @@ export const isYard: Is<Yard> = where(
     spits: listed(recordOf<Spit>({ ...PLACE, way: isWay, since: isStep })),
     puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
   }),
-  ({ arena, raid, wave }) =>
+  ({ arena, stroll, raid, wave }) =>
     wave < arenaOf(arena).waves.length &&
+    (arena === "stroll") === (stroll !== undefined) &&
     (arena === "raid") === (raid !== undefined),
 )
 
