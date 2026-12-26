@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { STORY_BOARD } from "@/src/render/storyBoard"
+import { STORY_BOARD, STORY_CARD } from "@/src/render/storyBoard"
 import { CONFIG } from "@/src/sim/config"
 import { pinnedIn } from "@/src/sim/stories/board"
 import type { PastBeat } from "@/src/sim/stories/memory"
@@ -29,4 +29,16 @@ it("has a board hang behind the desk with as much on it as stories have left", (
   expect(pins).toBeGreaterThan(0)
   // And the board itself
   expect(names).toHaveLength(pins + 1)
+})
+
+it("has the card of Lyle lie on the desk until somebody has answered it", () => {
+  const { scene, show } = builtInn()
+  const isShownAfter = (...did: PastBeat["did"]) => {
+    const beats: PastBeat[] = [{ beat: "sally-2", day: 0, did }]
+    const state = game({ ann: world.desk }, { stories: { beats } })
+    show(still(state), "ann")
+    return shownIn(scene).includes(STORY_CARD)
+  }
+  expect(isShownAfter()).toBe(true)
+  expect(isShownAfter("lylePaid")).toBe(false)
 })

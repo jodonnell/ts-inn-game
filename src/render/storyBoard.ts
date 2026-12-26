@@ -1,7 +1,10 @@
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { boardAt, pinnedIn, type Pin } from "@/src/sim/stories/board"
+import { isCardThere } from "@/src/sim/stories/card"
+import { deskOf } from "@/src/sim/eggs"
 import { roomAt } from "@/src/sim/world"
+import { spotsOnTop } from "./ornaments"
 import { block, join } from "./shapes"
 import type { Stage } from "./stage"
 import { putOnWall } from "./windowsAndLamps"
@@ -142,3 +145,44 @@ export const createStoryBoardView = (
           ]
   }
 }
+
+export const STORY_CARD = "story-card"
+
+/** A white card with a black edge, folded to stand by itself. */
+const card = () =>
+  join([
+    block(
+      { x: -0.09, z: -0.012, width: 0.18, depth: 0.012 },
+      ...([0, 0.15, 0x1c1a1f, 0] as const),
+    ),
+    ...[-0.018, 0.001].map((z) =>
+      block(
+        { x: -0.075, z, width: 0.15, depth: 0.005 },
+        ...([0.015, 0.12, 0xfbf6ea, 0] as const),
+      ),
+    ),
+  ])
+
+/** The card on the front desk, beside the bell, for as long as it has to be answered. */
+export const createStoryCardView = ({
+  world,
+  roomOf,
+  materialOf,
+  meshOf,
+}: Stage) => {
+  const map = roomAt(world, world.desk)
+  const desk = deskOf(world)
+  const [bell] = spotsOnTop(world.rooms[map], "bell")
+  if (!desk || !bell) return () => undefined
+  const mesh = meshOf(card(), STORY_CARD, materialOf(map))
+  mesh.position.copy(bell)
+  const along = desk.width > desk.height ? "x" : "z"
+  mesh.position[along] += BESIDE
+  // Towards where players stand
+  mesh.rotation.y = along === "x" ? 0 : Math.PI / 2
+  roomOf(map).group.add(mesh)
+  return (state: GameState) => {
+    mesh.visible = isCardThere(state)
+  }
+}
+const BESIDE = -0.55
