@@ -26,7 +26,7 @@ const UNITS = 3200
 const WRITTEN = [
   ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
   ...[".town-carried", ".town-says > *", ".town-prompt", ".town-search"],
-  ...[".town-new"],
+  ...[".town-new > *"],
 ].join()
 
 /**
@@ -35,20 +35,20 @@ const WRITTEN = [
  */
 const Measure = ({
   pictures,
-  written,
-}: Readonly<{ pictures: Shown; written: RefObject<readonly Box[]> }>) => {
+  writtenRef,
+}: Readonly<{ pictures: Shown; writtenRef: RefObject<readonly Box[]> }>) => {
   const ref = useRef<HTMLDivElement>(null)
   const size = pictures.latest()?.size
   const measure = () => {
     const all = ref.current?.parentElement?.querySelectorAll(WRITTEN) ?? []
-    written.current = [...all].map((each) => each.getBoundingClientRect())
+    writtenRef.current = [...all].map((each) => each.getBoundingClientRect())
   }
   useLayoutEffect(measure)
-  const last = useRef(size)
+  const lastRef = useRef(size)
   useEachPicture(pictures, ({ size: now }) => {
-    const was = last.current
+    const was = lastRef.current
     if (was?.width === now.width && was.height === now.height) return
-    last.current = now
+    lastRef.current = now
     measure()
   })
   return <div ref={ref} hidden />
@@ -60,10 +60,10 @@ const EdgeMark = ({
   kind,
   label,
   at,
-  written,
+  writtenRef,
 }: Readonly<{
   pictures: Shown
-  written: RefObject<readonly Box[]>
+  writtenRef: RefObject<readonly Box[]>
   kind: "home" | "bag"
   label: string
   at: (picture: YardPicture) => Readonly<{ x: number; y: number }> | null
@@ -78,7 +78,7 @@ const EdgeMark = ({
     const spot =
       place &&
       picture.toScreen({ x: place.x / UNITS, y: 0.6, z: place.y / UNITS })
-    const edge = spot && atEdge(spot, picture.size, written.current)
+    const edge = spot && atEdge(spot, picture.size, writtenRef.current)
     element.hidden = !edge
     if (!edge) return
     const [dx, dy] = [spot.x - width / 2, spot.y - height / 2]
@@ -251,7 +251,7 @@ export const StreetHud = ({
   pocket: Pocket | undefined
 }>) => {
   const text = TOWN_WORDS[locale]
-  const written = useRef<readonly Box[]>([])
+  const writtenRef = useRef<readonly Box[]>([])
   const bags = pictures.latest()?.town?.night?.bags ?? []
   return (
     <>
@@ -262,16 +262,16 @@ export const StreetHud = ({
           {hud.worth > 0 && <b>{text.worth(hud.worth)}</b>}
         </span>
       </div>
-      <Measure {...{ pictures, written }} />
+      <Measure {...{ pictures, writtenRef }} />
       <EdgeMark
-        {...{ pictures, written, kind: "home", at: homeAt }}
+        {...{ pictures, writtenRef, kind: "home", at: homeAt }}
         label={text.home}
       />
       {bags.map(({ owner }, i) => (
         <EdgeMark
           key={owner}
-          {...{ pictures, written, kind: "bag" }}
-          label={owner === playerId ? "" : "·"}
+          {...{ pictures, writtenRef, kind: "bag" }}
+          label={owner === playerId ? text.yourSuitcase : text.friendsSuitcase}
           at={({ town }) => town?.night?.bags[i] ?? null}
         />
       ))}

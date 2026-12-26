@@ -65,6 +65,8 @@ export type TownWords = Readonly<{
   places_: (used: number, most: number) => string
   worth: (dollars: number) => string
   home: string
+  yourSuitcase: string
+  friendsSuitcase: string
   dawn: string
   leaving: string
   leavingSomebody: string
@@ -254,6 +256,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     places_: (used, most) => `${used} of ${most} places`,
     worth: (dollars) => `$${dollars}`,
     home: "Home",
+    yourSuitcase: "Your suitcase",
+    friendsSuitcase: "Your friend's",
     dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
@@ -447,6 +451,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     places_: (used, most) => `${used} de ${most} sitios`,
     worth: (dollars) => `$${dollars}`,
     home: "Casa",
+    yourSuitcase: "Tu maleta",
+    friendsSuitcase: "La de tu amigo",
     dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
