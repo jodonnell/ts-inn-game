@@ -30,9 +30,11 @@ adds somebody to look after them, and what players do changes as the inn grows.
 - **Save codes.** Over five days they are 1,330 to 1,570 characters long on average, against 1,070 to 1,190. About one
   in 27 is over 2,000, by 153 at most. The names of the wing's rooms aren't among the words that codes shorten: adding
   them makes another way to write codes.
-- **Time for each step.** Half of all steps take 0.21 to 0.25 ms instead of 0.16 in a neglected inn, and 0.49 instead of
-  0.26 in one that is well played. But there the slowest twentieth took about 40 ms, against 18 with five rooms, on a
-  busy computer. A step has 50 ms, so find out what those do before the next wing.
+- **Time for each step.** The slowest steps, of 40 ms and more, are those of the night: with all players in bed one step
+  plays 100 (`nightSteps` in the config). With ten rooms they take 15 ms on average since some rules look things up only
+  once, against 28 before, and the slowest twentieth 19 to 29 ms. They only get under 5 ms with fewer steps in one, so a
+  longer night. By day the slowest twentieth starts at 0.6 to 0.7 ms, against 1.7 to 2.5 before. That is by the rules
+  alone: a step has 50 ms.
 - **Drawing.** Each room is drawn alone, so it stays at 60 pictures a second. That was with nobody in the rooms.
 - **Money.** One bot can't tell: it can't pay its bills with five rooms either, and guests of the wing give up on it.
   Full, rooms 6 to 8 bring $180 a night, against $400 for the wing and $40 a day for Ramona.
