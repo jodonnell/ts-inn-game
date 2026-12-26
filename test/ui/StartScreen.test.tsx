@@ -567,6 +567,110 @@ describe("bringing in a game", () => {
     },
   )
 
+  const file = new File(["INN1-abc"], "a game.txt")
+  const fileInput = () =>
+    document.querySelector<HTMLInputElement>('input[type="file"]')!
+
+  it.each([
+    ["en", "Choose a file"],
+    ["es", "Elegir un archivo"],
+  ] as const)("takes a file that is chosen, in %s", (locale, name) => {
+    show({ kind: "bringIn" }, locale)
+    const open = vi.spyOn(fileInput(), "click")
+    fireEvent.click(button(name))
+    expect(open).toHaveBeenCalledOnce()
+    const setValue = vi.spyOn(fileInput(), "value", "set")
+    fireEvent.change(fileInput(), { target: { files: [file] } })
+    expect(menu.bringInFile).toHaveBeenCalledExactlyOnceWith(file)
+    // Else the browser says nothing if the same one is chosen again.
+    expect(setValue).toHaveBeenCalledExactlyOnceWith("")
+  })
+
+  it("takes no file if none is chosen after all", () => {
+    show({ kind: "bringIn" })
+    fireEvent.change(fileInput(), { target: { files: [] } })
+    expect(menu.bringInFile).not.toHaveBeenCalled()
+  })
+
+  it("has the keys and a screen reader pass by what the browser needs for it", async () => {
+    show({ kind: "bringIn" })
+    expect(fileInput().hidden).toBe(true)
+    button("Choose a file").focus()
+    down = ["down"]
+    await pause()
+    expect(document.activeElement).toBe(button("Back"))
+  })
+
+  const drag = (files: File[], types = ["Files"]) => ({
+    dataTransfer: { files, types },
+  })
+  const place = () => document.querySelector(".drop")!
+
+  it("takes a file that is dropped anywhere, and shows that it would", () => {
+    show({ kind: "bringIn" })
+    // The browser would open it in place of the game otherwise.
+    expect(fireEvent.dragOver(document.body, drag([]))).toBe(false)
+    expect(place().className).toContain("is-over")
+    fireEvent.dragLeave(document.body, { relatedTarget: null })
+    expect(place().className).not.toContain("is-over")
+    fireEvent.dragOver(document.body, drag([]))
+    expect(fireEvent.drop(document.body, drag([file]))).toBe(false)
+    expect(place().className).not.toContain("is-over")
+    expect(menu.bringInFile).toHaveBeenCalledExactlyOnceWith(file)
+  })
+
+  it("leaves a text that is dropped to the field", () => {
+    show({ kind: "bringIn" })
+    const text = drag([], ["text/plain"])
+    expect(fireEvent.dragOver(field("Save code"), text)).toBe(true)
+    expect(place().className).not.toContain("is-over")
+    expect(fireEvent.drop(field("Save code"), text)).toBe(true)
+    expect(menu.bringInFile).not.toHaveBeenCalled()
+  })
+
+  it("takes no dropped file on any other screen", () => {
+    const { next } = show({ kind: "bringIn" })
+    next({ kind: "main" })
+    fireEvent.drop(document.body, drag([file]))
+    expect(menu.bringInFile).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["notACode", "en", /^That is no file of a saved game/],
+    ["notACode", "es", /^Ese archivo no es de una partida guardada/],
+    ["damaged", "en", /^This file is incomplete or damaged\. Download it/],
+    ["damaged", "es", /^Este archivo está incompleto o dañado\. Descárgalo/],
+    ["newer", "en", /^This file .* newer version.*Refresh the page/],
+    ["newer", "es", /^Este archivo .* más nueva.*Recarga la página/],
+    ["older", "en", /^This file .* older version/],
+    ["older", "es", /^Este archivo .* versión anterior/],
+    ["unsupported", "en", /^This browser can't open the file/],
+    ["unsupported", "es", /^Este navegador no puede abrir el archivo/],
+    ["notKept", "en", /^The file is right, but this browser can't save/],
+    ["notKept", "es", /^El archivo es correcto, pero en este navegador/],
+  ] as const)(
+    "says what is wrong with a file: %s, in %s",
+    (problem, locale, text) => {
+      show({ kind: "bringIn", problem, isFile: true }, locale)
+      expect(screen.getByRole("alert").textContent).toMatch(text)
+      // The code isn't what is wrong.
+      const code = field(locale === "en" ? "Save code" : "Código de la partida")
+      expect(code.getAttribute("aria-invalid")).toBe("false")
+      expect(code.getAttribute("aria-describedby")).toBeNull()
+    },
+  )
+
+  it("says it again if the next file is as wrong", () => {
+    const wrong = () =>
+      ({ kind: "bringIn", problem: "notACode", isFile: true }) as const
+    const { next } = show(wrong())
+    fireEvent.change(fileInput(), { target: { files: [file] } })
+    // A screen reader only reads out what comes anew.
+    expect(screen.queryByRole("alert")).toBeNull()
+    next(wrong())
+    expect(screen.getByRole("alert")).toBeDefined()
+  })
+
   it("can be given up for the screen before", () => {
     show({ kind: "bringIn" })
     fireEvent.click(button("Back"))
@@ -604,6 +708,15 @@ describe("bringing in a game", () => {
       ])
     },
   )
+
+  it.each([
+    ["en", "In the file: Friday, Spring 13 05:47"],
+    ["es", "En el archivo: Viernes, 13 de primavera 05:47"],
+  ] as const)("says so if it is that of a file, in %s", (locale, there) => {
+    show({ kind: "takeOver", save: saved, brought, isFile: true }, locale)
+    const lines = [...document.querySelectorAll("p")]
+    expect(lines.at(-1)?.textContent).toBe(there)
+  })
 
   it("names the game with a friend if it is that one", () => {
     const save = { ok: true, state: gameAt(75, ["p1", "p2"]) } as const

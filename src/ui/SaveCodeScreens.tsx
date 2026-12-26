@@ -1,8 +1,9 @@
-import { useId, useState } from "react"
+import { useCallback, useId, useRef, useState } from "react"
 import type { MenuView } from "@/src/session/menu"
 import { clockAt, playStepAt } from "@/src/sim/clock"
 import { download } from "./download"
 import { BackButton, Sheet, type ScreenProps } from "./FriendScreens"
+import { useDroppedFile } from "./dropped"
 import { GAME_NAME } from "./gameName"
 import { CopyText } from "./Invite"
 
@@ -65,7 +66,39 @@ export const CodeScreen = ({
   </Sheet>
 )
 
-/** To enter the code of a game that was saved on another computer. */
+/** To choose a file, or to drop one, which can be done anywhere on the page. */
+const FileChoice = ({
+  words,
+  onFile,
+}: Readonly<{
+  words: ScreenProps["words"]
+  onFile: (file: File) => void
+}>) => {
+  const input = useRef<HTMLInputElement>(null)
+  const isOver = useDroppedFile(onFile)
+  return (
+    <div className={isOver ? "drop is-over" : "drop"}>
+      <button type="button" onClick={() => input.current?.click()}>
+        {words.menu("chooseFile")}
+      </button>
+      <small>{words.menu("dropFile")}</small>
+      <input
+        ref={input}
+        type="file"
+        accept=".txt"
+        hidden
+        onChange={({ target }) => {
+          const file = target.files?.[0]
+          // Else the browser doesn't tell if the same one is chosen again.
+          target.value = ""
+          if (file) onFile(file)
+        }}
+      />
+    </div>
+  )
+}
+
+/** To enter the code of a game that was saved on another computer, or choose its file. */
 export const BringInScreen = ({
   words,
   menu,
@@ -76,7 +109,15 @@ export const BringInScreen = ({
   /** What was shown as the code changed last: its problem is of the one before. */
   const [changedIn, setChangedIn] = useState<typeof view | null>(null)
   const problem = changedIn === view ? undefined : view.problem
+  const isOfCode = problem !== undefined && !view.isFile
   const problemId = useId()
+  const takeFile = useCallback(
+    (file: File) => {
+      setChangedIn(view)
+      void menu.bringInFile(file)
+    },
+    [menu, view],
+  )
   return (
     <Sheet
       title={words.menu("bringIn")}
@@ -90,8 +131,8 @@ export const BringInScreen = ({
           data-focus
           autoComplete="off"
           spellCheck={false}
-          aria-invalid={problem !== undefined}
-          aria-describedby={problemId}
+          aria-invalid={isOfCode}
+          aria-describedby={view.isFile ? undefined : problemId}
           onChange={({ target }) => {
             setTyped(target.value)
             setChangedIn(view)
@@ -99,11 +140,18 @@ export const BringInScreen = ({
         />
       </label>
       <div id={problemId}>
-        {problem && <p role="alert">{words.codeProblem(problem)}</p>}
+        {problem && (
+          <p role="alert">
+            {view.isFile
+              ? words.fileProblem(problem)
+              : words.codeProblem(problem)}
+          </p>
+        )}
       </div>
       <button type="submit" className="primary">
         {words.menu("bringItIn")}
       </button>
+      <FileChoice words={words} onFile={takeFile} />
       <BackButton words={words} menu={menu} />
     </Sheet>
   )

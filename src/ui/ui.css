@@ -432,6 +432,28 @@
   font-size: 0.9em;
 }
 
+/* Where a file can be chosen, or dropped from a folder */
+.sheet .drop {
+  display: grid;
+  gap: 0.35em;
+  justify-items: center;
+  padding: 0.8em;
+  border: 2px dashed var(--edge);
+  border-radius: 0.6em;
+}
+
+.sheet .drop.is-over {
+  border-color: #22665e;
+  background: #fffaf0;
+}
+
+/* Nothing is dropped with a finger */
+@media (pointer: coarse) {
+  .sheet .drop small {
+    display: none;
+  }
+}
+
 .sheet .status {
   overflow-wrap: anywhere;
   text-align: center;

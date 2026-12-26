@@ -93,7 +93,11 @@ const questionOf = (view: GiveWayView): Question => {
     const text = view.isTogether ? "theirsTakesPlace" : "codeTakesPlace"
     return {
       ...{ title: "bringThisIn", text, yes: "bringItIn" },
-      times: { here: "savedHere", there: "inCode", other },
+      times: {
+        here: "savedHere",
+        there: view.isFile ? "inFile" : "inCode",
+        other,
+      },
     }
   }
   const { theirs: other } = view
