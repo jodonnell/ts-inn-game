@@ -1,3 +1,4 @@
+import { isCellarOpen } from "./cellar"
 import type { Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isNear, nearest } from "./reach"
@@ -98,7 +99,7 @@ export const isBoardedUp = (
 ): boolean =>
   state.closedRooms.some((room) => doorOf(world, room)?.id === door) ||
   (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config)) ||
-  cellarDoorOf(world)?.id === door
+  (cellarDoorOf(world)?.id === door && !isCellarOpen(state, config))
 
 /** Whether nobody can open a door: it is boarded up, or locked with a guest behind it. */
 export const isBarred = (

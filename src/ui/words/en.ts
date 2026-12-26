@@ -1432,6 +1432,8 @@ export const en: Language = {
     "The storm got into Room {{room}}. It's closed until it's repaired.",
   clatter: "Something clattered in the hallway.",
   repaired: "Room {{room}} is repaired. It's filthy.",
+  cellarNew:
+    "The stuck door in the supply closet has come loose. The cellar is full of junk.",
   wingNew: "The new wing is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",

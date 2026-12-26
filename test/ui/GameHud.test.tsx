@@ -273,8 +273,8 @@ describe("what is shown over the game", () => {
     "tells in the morning that a room is repaired: %s",
     async (locale, text) => {
       const ann = { place: IN_HALLWAY }
-      const state = gameWith({ ann }, { reopensOn: { "room-4": 1 } })
-      await mount(at(state, DAY + CONFIG.bedtime.wakeAt), locale)
+      const state = gameWith({ ann }, { reopensOn: { "room-4": 2 } })
+      await mount(at(state, 2 * DAY + CONFIG.bedtime.wakeAt), locale)
       expect(document.querySelector(".news")!.textContent).toBe(text)
     },
   )
@@ -289,8 +289,28 @@ describe("what is shown over the game", () => {
     "tells on its first morning that the kitchen is open: %s",
     async (locale, text) => {
       const ann = { place: IN_HALLWAY }
-      const state = gameWith({ ann }, { kitchen: { opensOn: 1 } })
-      await mount(at(state, DAY + CONFIG.bedtime.wakeAt), locale)
+      const state = gameWith({ ann }, { kitchen: { opensOn: 2 } })
+      await mount(at(state, 2 * DAY + CONFIG.bedtime.wakeAt), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
+    [
+      "en",
+      "The stuck door in the supply closet has come loose. The cellar is full of junk.",
+    ],
+    [
+      "es",
+      "La puerta atascada del cuarto de limpieza se ha soltado. El sótano está lleno de trastos.",
+    ],
+  ] as const)(
+    "tells on Saturday morning that the cellar is open: %s",
+    async (locale, text) => {
+      const state = gameWith({ ann: { place: IN_HALLWAY } })
+      const { opensOn } = CONFIG.cellar
+      const morning = opensOn * DAY + CONFIG.bedtime.wakeAt
+      await mount(at(state, morning), locale)
       expect(document.querySelector(".news")!.textContent).toBe(text)
     },
   )

@@ -465,6 +465,7 @@ export type Language = Readonly<{
   /** On the morning on which it opens. */
   kitchenNew: string
   wingNew: string
+  cellarNew: string
   /** On the note about breakfast. */
   kitchen: Texts<KitchenId>
   dish: Texts<Dish>

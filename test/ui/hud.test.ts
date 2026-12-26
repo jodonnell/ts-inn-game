@@ -1836,6 +1836,25 @@ describe("the news that the kitchen is open", () => {
   })
 })
 
+describe("the news that the cellar is open", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const { opensOn } = CONFIG.cellar
+  const isNews = (seconds: number, on: number) => {
+    const morning = at(gameWith(places), on * DAY + CONFIG.bedtime.wakeAt)
+    const step = morning.step + seconds * CONFIG.stepsPerSecond
+    const state = { ...morning, step }
+    return ["ann", "bob"].map((id) => hudFor(state, id)?.isCellarNew)
+  }
+
+  it("tells everybody as they get up on that day, and no more after", () => {
+    expect(isNews(-1, opensOn)).toEqual([false, false])
+    expect(isNews(0, opensOn)).toEqual([true, true])
+    expect(isNews(9, opensOn)).toEqual([true, true])
+    expect(isNews(60, opensOn)).toEqual([false, false])
+    expect(isNews(0, opensOn + 1)).toEqual([false, false])
+  })
+})
+
 describe("the note with who wants what for breakfast", () => {
   const kitchen = innWorld.rooms[innWorld.kitchen!].markers.entrance
   const places = { ann: { place: IN_HALLWAY }, bob: { place: kitchen } }

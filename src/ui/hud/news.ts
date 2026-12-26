@@ -192,6 +192,14 @@ export const repairedFor = (
 export const isKitchenNew = (state: GameState, config: Config): boolean =>
   state.kitchen !== null && isMorningOf(state.kitchen.opensOn, state, config)
 
+/** Whether the door of the cellar has come loose since that morning. */
+export const isCellarNew = (
+  { cellar }: World,
+  state: GameState,
+  config: Config,
+): boolean =>
+  cellar !== undefined && isMorningOf(config.cellar.opensOn, state, config)
+
 /** Whether a wing is open since that morning. */
 export const isWingNew = (
   { wings = {}, ...state }: GameState,

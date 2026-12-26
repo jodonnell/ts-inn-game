@@ -248,6 +248,7 @@ export const createWords = (locale: Locale) => {
     repaired: (room: string) => i18n.t("repaired", { room }),
     wingNew: () => i18n.t("wingNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
+    cellarNew: () => i18n.t("cellarNew"),
     kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
     dish: (dish: Dish) => i18n.t(`dish.${dish}`),
     /** What a wedding in the lobby still needs, or what has come of it. */

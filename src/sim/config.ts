@@ -1,4 +1,5 @@
 import { BOOKINGS } from "./config/bookings"
+import { CELLAR } from "./config/cellar"
 import { CHOIR } from "./config/choir"
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
@@ -72,6 +73,7 @@ const NUMBERS = {
   ...INSPECTOR,
   ...OSTRANDERS,
   ...GARBAGE,
+  ...CELLAR,
   ...NAPS,
   ...RING,
   ...FOAM,

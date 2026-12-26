@@ -1,3 +1,4 @@
+import { isCellarOpen } from "./cellar"
 import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
@@ -10,7 +11,8 @@ import type { World } from "./world"
  * anybody could have or get into ask here. Those about all that the inn has, such as its
  * linen or its keys, go by the world alone.
  *
- * The kitchen is closed the same way, until it is bought: see kitchen.ts. So is the cellar.
+ * The kitchen is closed the same way, until it is bought: see kitchen.ts. So is the
+ * cellar, up to a day: see cellar.ts.
  *
  * On the day on which the storm gets into a room it is given to nobody new, and nobody
  * begins to clean it, though it may stay open for a while: see stormDamage.ts.
@@ -34,7 +36,7 @@ export const isClosed = (
 ): boolean =>
   room === kitchen
     ? !isKitchenOpen(state, config)
-    : room === cellar ||
+    : (room === cellar && !isCellarOpen(state, config)) ||
       state.closedRooms.some(
         (closed) => closed === room || guestRooms[closed]?.bathroom === room,
       )

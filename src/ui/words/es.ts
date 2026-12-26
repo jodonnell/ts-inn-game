@@ -1477,6 +1477,8 @@ export const es: Language = {
     "La tormenta entró en la habitación {{room}}. Estará cerrada hasta que la reparen.",
   clatter: "Algo cayó con estrépito en el pasillo.",
   repaired: "La habitación {{room}} está reparada. Está sucísima.",
+  cellarNew:
+    "La puerta atascada del cuarto de limpieza se ha soltado. El sótano está lleno de trastos.",
   wingNew: "El ala nueva está abierta. Sus habitaciones están sucísimas.",
   kitchenNew:
     "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
