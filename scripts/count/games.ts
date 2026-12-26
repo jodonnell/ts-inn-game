@@ -6,6 +6,7 @@ import { amountFor, eveningBill, moneyOf, sumOf } from "@/src/sim/money"
 import { isTaken } from "@/src/sim/freeRooms"
 import { isRunning, type Machine } from "@/src/sim/laundry"
 import { strippedIn } from "@/src/sim/linen"
+import { SELL_JUNK } from "@/src/sim/shop"
 import { paidOn } from "@/src/sim/ceremony"
 import { pageOf } from "@/src/sim/report"
 import { innWorld as inn } from "@/src/sim/rooms"
@@ -76,6 +77,8 @@ export type Evening = Readonly<{
   stalled: number
   /** Steps of the day by what they went on. */
   spent: Readonly<Partial<Record<Does, number>>>
+  /** How many pieces of junk are gone in the cellar. */
+  dug: number
   bedtime: number
 }>
 
@@ -215,6 +218,7 @@ const eveningOf = (
     rooms: roomsToGiveIn(inn, state, config).length,
     sleeping: sleeping.length,
     ...{ gaveUp, stalled, spent: bot.spent },
+    dug: Object.values(state.junk).filter((each) => each === "gone").length,
     bedtime: minutesIntoDay(timeOf(state, config), config),
   }
 }
@@ -237,6 +241,8 @@ export const playOn = (
   for (let day = 0; ; day += 1) {
     const bought: string[] = []
     const buys: Buys = (_, choices) => {
+      // It takes nothing that they could still need.
+      if (choices.includes(SELL_JUNK) && habits.digs) return SELL_JUNK
       for (const [i, want] of left.entries()) {
         const found = choices.find(
           (each) => each === want || each.startsWith(`${want}:`),

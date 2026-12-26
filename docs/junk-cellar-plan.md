@@ -3,7 +3,7 @@
 Something to do when there is nothing left to do, which pays for the big things. Under the inn is a cellar that every
 owner before has filled with junk. Players break it up for wood and metal, and dig their way to the next room behind it.
 
-**Status:** nothing is built. The first version is stages 1 to 4. Then stop and play it. What comes after is only a sketch.
+**Status:** the first version, stages 1 to 4, is built and counted. Now stop and play it. What comes after is only a sketch.
 
 ## Why
 
@@ -87,10 +87,37 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
 
 - [x] 4.1 **Another door** in the wall across from the first, which comes into view with about half of the junk gone. Once it can be reached
       it is stuck, and somebody says so.
-- [ ] 4.2 **Count it** with `scripts/count/`: a bot that digs whenever it has nothing else to do, next to one that never does. The one
+- [x] 4.2 **Count it** with `scripts/count/`: a bot that digs whenever it has nothing else to do, next to one that never does. The one
       that digs should repair both rooms sooner. One that only digs and looks after nobody must end up worst.
 
 **Stop here and play it,** from Saturday to Tuesday.
+
+## What the count says
+
+A bot played six games each until Wednesday, as a careful and as a sloppy player, alone. All of them buy the two repairs as soon as they
+can. `npm run in-turn -- node scripts/count/run.mjs evenings rooms 1-6 --digs=first`, or `last`, or `only`. "All" is the
+money after Wednesday's shop, less what is owed, and with what guests who stay would pay. It is off by some 40 to 60 either way.
+
+| Player  | Digs                              | Pieces gone by Wednesday | Rooms that can be given on Sunday, Monday, Wednesday | All on Wednesday |
+| ------- | --------------------------------- | ------------------------ | ---------------------------------------------------- | ---------------- |
+| Careful | before sweeping where nobody sleeps | 25.5 of 28             | 3.0, 4.7, 4.8                                        | $124             |
+| Careful | never                             | 0                        | 3.0, 3.0, 3.0                                        | $71              |
+| Careful | only, and looks after nobody      | 28, nearly all on Saturday | 5.0, 5.0, 5.0                                      | -$543            |
+| Careful | (repairs for money alone)         | 0                        | 5.0, 5.0, 5.0                                        | $211             |
+| Sloppy  | before sweeping where nobody sleeps | 21.2                   | 3.2, 3.8, 4.2                                        | -$90             |
+| Sloppy  | never                             | 0                        | 3.0, 3.0, 3.0                                        | -$121            |
+| Sloppy  | only, and looks after nobody      | 28                       | 5.0, 5.0, 5.0                                        | -$566            |
+| Sloppy  | (repairs for money alone)         | 0                        | 5.0, 5.0, 5.0                                        | -$69             |
+
+- **Who digs gets both rooms, and who never digs gets none,** as there is no other way to repair them. The careful one had both paid for
+  by Sunday evening in five games of six. With money alone, everybody paid for both on Saturday evening, so the cellar puts
+  the rooms off by about a day for the careful, and by one to never for the sloppy.
+- **Who only digs ends up worst by far.** The whole cellar is empty by Saturday night, both rooms are open on Sunday, and nobody
+  is there to give them to guests.
+- **Digging doesn't cost money, nor bring much by Wednesday.** What the diggers have more is within what chance does.
+- **There is never nothing else to do.** A bot that digs last of all, after every cobweb and board, broke up nothing at all. So whoever
+  digs lets something else lie: that is the choice there is.
+- **No number was changed,** as none of this asks for it.
 
 ## What to look for as you play
 

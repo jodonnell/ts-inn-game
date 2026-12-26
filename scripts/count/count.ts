@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs"
 import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
-import type { Does } from "./bot"
+import type { Digs, Does, Habits } from "./bot"
 import {
   beginGame,
   playOn,
@@ -28,6 +28,7 @@ import { printSaturday } from "./saturday"
  *   --until=9           the last day, counted from Friday, which is 0: 5 is Wednesday, as
  *                       without this, and 9 the second Sunday
  *   --with=repair       what they have in any case, for `worth`
+ *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
  *   --json=file         all that was counted, besides
  */
@@ -79,6 +80,9 @@ const withAllFree = <T>(run: () => T): T => {
     ...Object.keys(CONFIG.shop).map((id) => `shop.${id}.price`),
     ...Object.keys(CONFIG.innShop).map((id) => `innShop.${id}.price`),
     ...CONFIG.repair.prices.map((_, i) => `repair.prices.${i}`),
+    ...CONFIG.cellar.repairs.flatMap((_, i) =>
+      ["wood", "metal"].map((of) => `cellar.repairs.${i}.${of}`),
+    ),
   ]
   const before = paths.map((path) => [path, setNumber(path, 0)] as const)
   const result = run()
@@ -103,8 +107,11 @@ const busyOf = ({ spent }: Evening) => {
     all.reduce((sum, [does, steps]) => (isSo(does) ? sum + steps : sum), 0) /
     CONFIG.stepsPerSecond
   return {
-    must: sum((does) => does !== "idle" && !CHORES.includes(does)),
+    must: sum(
+      (does) => !["idle", "dig"].includes(does) && !CHORES.includes(does),
+    ),
     chores: sum((does) => CHORES.includes(does)),
+    digs: sum((does) => does === "dig"),
     all: sum(() => true),
   }
 }
@@ -128,7 +135,7 @@ type Column = readonly [
   of: (each: Evening) => number,
   digits?: number,
 ]
-const shareOf = (kind: "must" | "chores") => (each: Evening) =>
+const shareOf = (kind: "must" | "chores" | "digs") => (each: Evening) =>
   (100 * busyOf(each)[kind]) / busyOf(each).all
 /** Each is an average, and `+-` how far off that may be, as a standard error. */
 const COLUMNS: readonly Column[] = [
@@ -146,6 +153,8 @@ const COLUMNS: readonly Column[] = [
   ["stalled", ({ stalled }) => stalled],
   ["must%", shareOf("must")],
   ["chores%", shareOf("chores")],
+  ["digs%", shareOf("digs")],
+  ["dug", ({ dug }) => dug, 1],
 ]
 const WITH_ERROR = ["after", "all"]
 
@@ -243,18 +252,23 @@ export const count = async (args: readonly string[]) => {
   )
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
+  const [digs] = flag("digs") as Digs[]
+  const habitsOf = (player: PlayerKind): Habits => ({
+    ...PLAYERS[player],
+    ...(digs && { digs }),
+  })
   const begun = new Map<string, ReturnType<typeof beginGame>>()
   const failed: Record<string, number> = {}
   const play = (player: PlayerKind, plan: string, seed: number): Game => {
     const key = `${player} ${seed}`
-    const state = begun.get(key) ?? beginGame(seed, PLAYERS[player])
+    const state = begun.get(key) ?? beginGame(seed, habitsOf(player))
     begun.set(key, state)
     const watch = (of: Readonly<Record<string, number>>) => {
       for (const [does, times] of Object.entries(of))
         failed[does] = (failed[does] ?? 0) + times
     }
     const evenings = playOn(
-      ...([state, PLAYERS[player]] as const),
+      ...([state, habitsOf(player)] as const),
       { plan: planOf(plan), seed, lastDay },
       ...([CONFIG, watch] as const),
     )
