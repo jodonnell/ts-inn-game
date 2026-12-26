@@ -232,7 +232,7 @@ for (const [width, height] of [
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es")
-    await expect(report(page)).toContainText("La habitación principal")
+    await expect(report(page)).toContainText("la habitación principal: cama")
     await expect(report(page)).toContainText("papelera de la habitación 3")
     await expectToFit(page, width, height)
     // Drawn as part of the paper where it scrolls
