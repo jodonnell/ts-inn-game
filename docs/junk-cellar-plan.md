@@ -73,7 +73,7 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
       are gone, whatever the order: a test goes through that.
 - [x] 2.3 **Wood and metal are counted,** and saved. The state keeps which pieces are gone and the work on others, and what there is
       to spend follows from that, less what was spent. This raises `SAVE_VERSION`, with no upgrade of old saves.
-- [ ] 2.4 **It feels good.** Pieces show the damage in stages, shake as they are hit, and fall apart with a crash and dust. The digging
+- [x] 2.4 **It feels good.** Pieces show the damage in stages, shake as they are hit, and fall apart with a crash and dust. The digging
       is only as good as this. Sounds of splitting wood and of metal, made as the others are.
 
 ### 3 What it is for

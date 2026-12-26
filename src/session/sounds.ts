@@ -29,6 +29,7 @@ import { isBellRung, stuckRingOf } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBedEars } from "./sounds/bed"
 import { createCues } from "./sounds/cues"
+import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createTaxiEars } from "./sounds/taxi"
@@ -65,6 +66,10 @@ export type Sound =
   | "splat"
   /** A thump of the washer that walks. */
   | "clunk"
+  /** A blow on junk of wood, and on that of iron, and how it falls apart. */
+  | "chop"
+  | "clang"
+  | "crash"
   | "birds"
   | "voice"
   | "hum"
@@ -187,6 +192,7 @@ const createEarsIn = ({
 
   const hearNumbers = createNumberEars({ listener, play, config })
   const hearSign = createSignEars({ world, listener, play })
+  const hearJunk = createJunkEars({ world, listener, play, config })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
   const isNear = (place: Place, id: string) => {
@@ -419,6 +425,7 @@ const createEarsIn = ({
     hearDrain(last, state)
     hearNumbers(last, state)
     hearSign(last, state)
+    hearJunk(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearGeyser(last, state)
     hearDrips(last, state)
