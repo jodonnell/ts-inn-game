@@ -879,6 +879,13 @@ describe("startGame", () => {
     fireEvent.mouseUp(document.body, { button: 0 })
   })
 
+  it("begins in the yard in what is built for players too, for them to try it", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=yard")
+    await start()
+    expect(screen.getByRole("img", { name: /6 of 6/ })).toBeDefined()
+  })
+
   it("begins as the chef comes in, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
     await start()
