@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -53,10 +54,15 @@ describe("a morning with all of the breakfast menu", () => {
     expect(isAnyBurnt(morning)).toBe(false)
   })
 
-  it("is right in every state", () => {
+  it("is right in every state, and saved wherever he is", () => {
     const { states } = morning
-    for (let i = 0; i < states.length; i += 25)
+    for (let i = 0; i < states.length; i += 25) {
       expect(stateOf(states[i], world)).toBe(states[i])
+      const read = readSave(writeSave(states[i]))
+      expect(read.ok && read.state.chef).toEqual(states[i].chef)
+      expect(read.ok && read.state.kitchen).toEqual(states[i].kitchen)
+      expect(read.ok && read.state.trays).toEqual(states[i].trays)
+    }
   })
 
   it("has every pan clean and nothing on when he is done", () => {
