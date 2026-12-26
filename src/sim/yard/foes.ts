@@ -13,7 +13,7 @@ import type { Fighter, Foe, Spit, Yard } from "./state"
  * last one can do either.
  */
 
-type Surroundings = Readonly<{
+export type Surroundings = Readonly<{
   arena: Arena
   seed: number
   now: number
@@ -21,7 +21,10 @@ type Surroundings = Readonly<{
 }>
 
 /** Who is nearest of those who are up, or null if nobody is. */
-const nearest = (fighters: Yard["fighters"], from: Point): Fighter | null => {
+export const nearest = (
+  fighters: Yard["fighters"],
+  from: Point,
+): Fighter | null => {
   let best: Fighter | null = null
   let least = Infinity
   for (const id in fighters) {
@@ -137,9 +140,10 @@ const isReady = (
   return farBetween(foe, goal) <= from && isClear(arena, foe, goal, radius)
 }
 
-type Acted = Readonly<{ foe: Foe; spits?: Yard["spits"] }>
+export type Acted = Readonly<{ foe: Foe; spits?: Yard["spits"] }>
 
-const act = (
+/** What somebody does in a step who is after somebody. */
+export const act = (
   foe: Foe,
   id: string,
   goal: Fighter | null,
@@ -188,7 +192,7 @@ const act = (
 }
 
 /** What still pushes them, for as long as it is worth it. */
-const pushed = (
+export const pushed = (
   foe: Foe,
   { arena, numbers }: Pick<Surroundings, "arena" | "numbers">,
 ): Foe => {
@@ -209,7 +213,7 @@ const pushed = (
 const APART = 260
 
 /** Those who stand in each other go apart. Who runs isn't held up. */
-const apart = (
+export const apart = (
   foes: Record<string, Foe>,
   { arena, numbers }: Pick<Surroundings, "arena" | "numbers">,
 ): Record<string, Foe> => {

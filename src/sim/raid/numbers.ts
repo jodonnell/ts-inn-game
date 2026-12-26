@@ -21,5 +21,44 @@ export const RAID = {
     /** Standing still counts from then on, and has all of its effect after so long. */
     ...{ stillAfter: 6, stillFor: 14 },
   },
+  /** How far something is heard with nothing in between. */
+  noises: {
+    ...{ walk: 1.8 * TILE, run: 7 * TILE, roll: 4 * TILE, shot: 18 * TILE },
+  },
+  /** How fast one walks and runs, in percent of how fast one is in the yard. */
+  paces: { walks: 78, runs: 122 },
+  foes: {
+    /** A hit takes so many times as much from who knows of nobody. */
+    surprise: 3,
+    /** What they see, as above. */
+    sight: { near: 1.3 * TILE, half: degrees(55), far: 9 * TILE },
+    /**
+     * How sure they get in a step that somebody is there: so much right before them, and so
+     * much as far off as they see. At a hundred they are, and at `wonders` they ask themselves.
+     */
+    ...{ sureNear: 22, sureFar: 3.5, wonders: 30 },
+    /** So much of it is gone in a step in which they see nobody. */
+    forgets: 3,
+    /** Who dozes gets sure more slowly, and who looks for somebody more quickly, in percent. */
+    ...{ dozing: 55, looking: 170 },
+    /** What is left of a noise behind a wall, in percent. */
+    muffled: 65,
+    /** They know where somebody is for so long after they lost sight of them. */
+    knows: 14,
+    /** Nobody is chased who is further away than this. */
+    loses: 15 * TILE,
+    /** Whoever has just seen somebody gets their breath first. */
+    gasps: 9,
+    /** How long they listen, and look about where something was. */
+    ...{ listens: 18, looksAbout: 60, seeksAbout: 90 },
+    /** How far they turn in a step. */
+    turns: 230,
+    /** How fast they wander, go home, and go to look, in a step. */
+    ...{ wanders: 110, goesHome: 230, looks: 230, seeks: 330 },
+    /** How long they doze, at least, and how much longer at most. */
+    ...{ dozes: 70, longer: 160 },
+    /** They never look for somebody for longer than this. */
+    most: 500,
+  },
 } as const
 export type RaidNumbers = typeof RAID

@@ -1,6 +1,6 @@
 import type { Point } from "../world"
 import type { Gear } from "../raid/kit"
-import type { Raid } from "../raid/state"
+import type { Mind, Raid } from "../raid/state"
 import type { ArenaId } from "./arena"
 
 /*
@@ -18,6 +18,8 @@ export type Fighter = Point &
     way: number
     /** They walk now. */
     goes?: true
+    /** They run, where that makes a difference. */
+    runs?: true
     hearts: number
     /** Since when they roll, if they do. */
     rolls?: number
@@ -88,6 +90,8 @@ export type Foe = Point &
     push?: Point
     /** Of the last one: what they are about to do. */
     trick?: "run" | "fan" | "ring"
+    /** What they know of anybody, where that matters: see raid/minds.ts. */
+    mind?: Mind
   }>
 
 /** Acid in the air, from where it left somebody's mouth. */

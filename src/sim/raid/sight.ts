@@ -42,21 +42,27 @@ export const lookOf = (stands: number | null, now: number): Look => {
   }
 }
 
-/** Whether somebody sees a place. */
-export const isSeen = (
-  ground: Ground,
+/** Whether a place is beside somebody or before them, whatever stands in between. */
+export const isBefore = (
   eyes: Eyes,
   { near, half, far }: Look,
   to: Point,
 ): boolean => {
   const away = farBetween(eyes, to)
-  if (away > near) {
-    const isBefore =
-      away <= far && Math.abs(turned(eyes.aim, wayTo(eyes, to))) <= half
-    if (!isBefore) {
-      const house = houseAt(ground, eyes)
-      if (!house || houseAt(ground, to) !== house) return false
-    }
+  if (away <= near) return true
+  return away <= far && Math.abs(turned(eyes.aim, wayTo(eyes, to))) <= half
+}
+
+/** Whether a player sees a place. */
+export const isSeen = (
+  ground: Ground,
+  eyes: Eyes,
+  look: Look,
+  to: Point,
+): boolean => {
+  if (!isBefore(eyes, look, to)) {
+    const house = houseAt(ground, eyes)
+    if (!house || houseAt(ground, to) !== house) return false
   }
   return isOpen(ground, eyes, to)
 }
