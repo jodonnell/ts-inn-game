@@ -3,7 +3,8 @@ import { openingOf } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { nearnessOf, strikesOf } from "@/src/sim/storm"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   ALL_LIGHT,
   awayFrom,
@@ -54,7 +55,7 @@ const ONCE_DRY = 3 * CONFIG.stepsPerDay
 const colorfulness = ({ r, g, b }: Seen) =>
   (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b)
 
-test("rain runs past the windows under a dark sky, until it clears", async ({
+test("rain runs past the windows under a dark sky, until it clears @draws", async ({
   page,
 }) => {
   await openEmptyPage(page)
@@ -104,7 +105,7 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
   expect(changeBetween(glassIn(still), glassIn(calm))).toBeGreaterThan(10)
 })
 
-test("it rains by day on a later day, and that makes no shader anew", async ({
+test("it rains by day on a later day, and that makes no shader anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)
@@ -129,7 +130,7 @@ test("it rains by day on a later day, and that makes no shader anew", async ({
   expect(await programs()).toBe(before)
 })
 
-test("near lightning falls through the windows, and far only shows in them", async ({
+test("near lightning falls through the windows, and far only shows in them @draws", async ({
   page,
 }) => {
   await openEmptyPage(page)

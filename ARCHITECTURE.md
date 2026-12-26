@@ -1043,6 +1043,7 @@ starts higher. Which guests find them is worked out from the step in which it ha
     npm run dev          the game, at http://localhost:5173/
     npm run test         unit tests (Vitest)
     npm run test:e2e     browser tests (Playwright, headless). Leave the computer alone meanwhile
+                         :draws runs those that look at the picture alone, :undrawn the others
     npm run typecheck
     npm run build        into dist/
     npm run deploy       puts a build on the `deploy` branch, for the live site

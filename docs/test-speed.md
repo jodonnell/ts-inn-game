@@ -105,3 +105,24 @@ one inn. `npm run test` took 29.8 s for 126 files and 3,105 tests.
 - Nine specs went, as unit tests have the same rules: the pillow, the towels, the
   bottle and the tray, walking out of earshot, Q, answers by number, the voice,
   and two old addresses.
+
+## At GitHub, 2026-12-26
+
+263 s from push to end, twice, with the caches there. The machines start after
+some 20 s, in which one looks at what changed.
+
+| job | machines | each |
+| --- | --- | --- |
+| lint and types | 1 | 36 s |
+| unit tests | 6 | 146 to 230 s |
+| browser tests that don't draw | 3 | 161 to 211 s |
+
+- The machines have two cores that look like four, and no graphics card. With
+  more than 2 workers each test takes longer, and slow ones fail for time.
+- That is 10 of the 20 jobs which a free account runs at once, so two branches
+  can be tested side by side.
+- `scripts/github/seconds.json` says how long the slow unit test files take, to
+  split them evenly. Only the split depends on it, so it may be out of date. When one
+  machine takes much longer than the others, copy the new times from the table of
+  the slowest files on the page of a run.
+- Before the unit tests got faster, 8 machines took 489 s, and 9 tests failed for time.

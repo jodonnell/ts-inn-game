@@ -2,7 +2,7 @@ import type {} from "@/src/newGame"
 import type { GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { holdClock, letRun } from "./helpers/fastGame"
-import { host, press, status, test } from "./helpers/friends"
+import { areTogether, host, press, status, test } from "./helpers/friends"
 import {
   getRoom,
   getState,
@@ -165,7 +165,7 @@ test.describe("with a friend", () => {
     await press(bo, "Ready")
     await expect(status(ana)).toHaveText(/^Bo is ready/)
     await press(ana, "Ready")
-    for (const page of [ana, bo]) await hasStarted(page)
+    await areTogether(ana, bo)
     expect((await getState(bo)).playFrom).toBeNull()
     await expect(async () => {
       // Each time, as the start screen may still be there to take the first.
@@ -230,7 +230,10 @@ test.describe("with a friend", () => {
     }
     const closing = await join()
     await expect(status(ana)).toHaveText(/^Bo is here/)
+    await holdClock([ana, closing], true)
     for (const page of [closing, ana]) await press(page, "Ready")
+    await areTogether(ana, closing)
+    await holdClock([ana, closing], false)
     await skipScene(ana, closing)
     await goToLobby(closing, "p2")
     await walkUpTo(closing, hookOf("room-5"), "Take the Room 5 key", "p2")
@@ -293,7 +296,7 @@ test.describe("with a friend", () => {
     await holdClock([ana, bo], true)
     await press(bo, "Ready")
     await press(ana, "Ready")
-    for (const page of [ana, bo]) await hasStarted(page)
+    await areTogether(ana, bo, "W".repeat(20))
     const words = ana.getByText(/^W{20} wants to skip/)
     await expect(async () => {
       // Each time, as the start screen may still be there to take the first.

@@ -11,7 +11,7 @@ import { countPrograms } from "./helpers/programs"
 const MIDDLE = middleOf(innWorld.rooms[hallwayOf(innWorld)!].floors[0])
 const BESIDE = { ...MIDDLE, x: MIDDLE.x + CONFIG.unitsPerTile }
 
-test("the washer walks along the hallway without a shader made anew", async ({
+test("the washer walks along the hallway without a shader made anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)

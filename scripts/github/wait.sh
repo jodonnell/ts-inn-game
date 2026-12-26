@@ -1,0 +1,37 @@
+#!/bin/sh
+# Waits for the tests at GitHub of a commit that is pushed, and says how they went, with the
+# names of those that failed. It fails if they did.
+#
+#   scripts/github/wait.sh [commit]
+#
+# All by `gh api`, as nothing else of gh works on a cloud VM.
+commit=$(git rev-parse "${1:-HEAD}") || exit 1
+runs=repos/{owner}/{repo}/actions/runs
+
+# In seconds. The run is there soon after the push, or it never comes.
+waited=0
+until run=$(gh api "$runs?head_sha=$commit" --jq '[.workflow_runs[] | select(.name == "Tests")][0].id // empty') && [ -n "$run" ]; do
+  if [ $waited -ge 120 ]; then
+    echo "GitHub has no run of the tests for $commit, or can't be reached. Is it pushed?" >&2
+    exit 2
+  fi
+  sleep 10
+  waited=$((waited + 10))
+done
+
+# Longer than its jobs may take, one after another
+while ended=$(gh api "$runs/$run" --jq 'select(.status == "completed") | .conclusion'); [ -z "$ended" ]; do
+  if [ $waited -ge 2700 ]; then
+    echo "Still no end to it: https://github.com, run $run" >&2
+    exit 2
+  fi
+  sleep 15
+  waited=$((waited + 15))
+done
+
+echo "Run $run: $ended"
+[ "$ended" = success ] && exit 0
+gh api "$runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.conclusion): \(.name)  \(.html_url)"'
+last=$(gh api "$runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "All passed") | .id')
+[ -z "$last" ] || gh api "repos/{owner}/{repo}/actions/jobs/$last/logs" | sed 's/^[^ ]* //' | sed -n '/^## Failed tests/,/^## The slowest/{/^- /p;}'
+exit 1
