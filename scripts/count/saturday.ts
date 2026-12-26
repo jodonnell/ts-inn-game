@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { clockAt, playStepAt, todayOf, weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { leftUndoneIn } from "@/src/sim/faults"
+import { isBinLeftIn, lacksLeftIn } from "@/src/sim/faults"
 import { eveningBill, moneyOf } from "@/src/sim/money"
 import { innWorld as inn } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -33,9 +33,11 @@ const describe = (state: GameState): string[] => {
       : key === "rack"
         ? "nobody"
         : `${key.id}, who is about to leave`
-    const left = leftUndoneIn(inn, state, room, today)
-    const lacks = left && { room: "not made up", bin: "bin not empty" }[left]
-    return `  ${room}: ${who}${lacks ? `, ${lacks}` : ""}`
+    const lacks = [
+      ...lacksLeftIn(inn, state, room, today),
+      ...(isBinLeftIn(inn, state, room, today) ? ["bin"] : []),
+    ].join(", ")
+    return `  ${room}: ${who}${lacks ? `, lacks: ${lacks}` : ""}`
   })
   const count = (all: object) => Object.keys(all).length
   const { bags, towels, linen, cups, mud, innOwns, players } = state

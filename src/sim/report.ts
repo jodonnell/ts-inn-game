@@ -3,7 +3,7 @@ import { fullPriceOf } from "./checkingOut"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { endIdOf, extrasIn } from "./extras"
-import { leftUndoneIn } from "./faults"
+import { isBinLeftIn, lacksLeftIn, type Lack } from "./faults"
 import { CHEF, cleanersIn, letGoIdOf, LYLE } from "./hiring"
 import { truckOn } from "./garbage"
 import type { PlayerInput } from "./input"
@@ -29,17 +29,6 @@ import { comingTomorrow } from "./troubles"
 import { todayOf } from "./clock"
 import type { World } from "./world"
 
-/** The guest rooms that can be given, with this left undone in them, on this day. */
-const roomsLeftWith = (
-  world: World,
-  state: GameState,
-  what: "room" | "bin",
-  day: number,
-) =>
-  roomsToGiveIn(world, state).filter(
-    (room) => leftUndoneIn(world, state, room, day) === what,
-  )
-
 /** How a day went, for whoever goes to bed at the end of it. */
 export type DayReport = Readonly<{
   /** The money that guests paid, and machines and tips earned, on it. */
@@ -50,6 +39,8 @@ export type DayReport = Readonly<{
   checkedOut: readonly Omit<Payment, "guest" | "paidAt">[]
   /** The guest rooms that aren't made up, by their names. */
   undone: readonly string[]
+  /** What each of those lacks. */
+  lacks: Readonly<Record<string, readonly Lack[]>>
   /** Those that only lack an empty bin to be fully clean. */
   binsLeft: readonly string[]
   /**
@@ -80,6 +71,10 @@ export const dayReportOf = (
   const isTrainNext =
     day === todayOf(state, config) &&
     comingTomorrow(world, state, config).some(({ id }) => id === "train")
+  const rooms = roomsToGiveIn(world, state)
+  const lacking = rooms
+    .map((room) => [room, lacksLeftIn(world, state, room, day)] as const)
+    .filter(([, lacks]) => lacks.length > 0)
   return {
     taken: sumOf(onDay) + (earned?.day === day ? earned.onDay : 0),
     tips: sumOf(
@@ -93,8 +88,9 @@ export const dayReportOf = (
         ...(review && { review }),
       }),
     ),
-    undone: roomsLeftWith(world, state, "room", day),
-    binsLeft: roomsLeftWith(world, state, "bin", day),
+    undone: lacking.map(([room]) => room),
+    lacks: Object.fromEntries(lacking),
+    binsLeft: rooms.filter((room) => isBinLeftIn(world, state, room, day)),
     leaving: Object.keys(world.guestRooms).flatMap((room) =>
       state.guests
         .filter(

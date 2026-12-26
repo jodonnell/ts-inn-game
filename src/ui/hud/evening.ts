@@ -53,14 +53,16 @@ const namedIn = (
   state: GameState,
   {
     undone,
+    lacks,
     binsLeft,
     leaving,
-  }: Pick<DayReport, "undone" | "binsLeft" | "leaving">,
+  }: Pick<DayReport, "undone" | "lacks" | "binsLeft" | "leaving">,
   config: Config,
 ) => ({
   undone: undone.map((room) => ({
     ...nameOf(world, room),
     price: priceOfNight(state, room, config),
+    lacks: lacks[room],
   })),
   binsLeft: binsLeft.map((room) => nameOf(world, room)),
   leaving: leaving.map(({ room, about }) => ({

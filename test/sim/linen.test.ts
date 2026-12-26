@@ -341,7 +341,7 @@ describe("the towels of who has left", () => {
     const made = { [ROOM]: { done: true, work: 0 } }
     for (const kind of ["used", "inWash"] as const) {
       const state = withTowels(inn({ ann: beside }, made), { kind })
-      expect(wrongIn(world, state, ROOM)).toBe("floor")
+      expect(wrongIn(world, state, ROOM)).toBe("towels")
       expect(isToMakeUp(world, state, ROOM)).toBe(true)
       expect(readSave(writeSave(state))).toEqual({ ok: true, state })
     }

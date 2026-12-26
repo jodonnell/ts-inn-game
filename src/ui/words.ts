@@ -320,9 +320,10 @@ export const createWords = (locale: Locale) => {
         amount: money(Math.abs(change)),
       }),
     roomNumber: (room: string) => i18n.t("roomNumber", { room }),
-    notMadeUp: ({ isMaster, room, price }: Undone) =>
+    notMadeUp: ({ isMaster, room, price, lacks }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", {
         ...{ room, price: money(price) },
+        lacks: lacks.map((each) => i18n.t(`lack.${each}`)).join(", "),
       }),
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),

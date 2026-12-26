@@ -361,7 +361,7 @@ describe("a guest who checks out at the desk", () => {
     expect(dawn.fixtures[bed.id].done).toBe(true)
     const next = step(talking)
     // The bed, and the towels in the bathroom
-    expect(wrongIn(world, next, ROOM)).toBe("both")
+    expect(wrongIn(world, next, ROOM)).toBe("bed")
     const towels = world.rooms[ROOM].litter.find(
       ({ kind }) => kind === "towels",
     )!
@@ -713,7 +713,7 @@ describe("the first morning", () => {
           else expect(amount).toBeLessThan(fullPrice)
         }
         for (const { room } of goers) {
-          expect(wrongIn(world, end, room!)).toBe("both")
+          expect(wrongIn(world, end, room!)).toBe("bed")
           expect(end.keys[room!]).not.toMatchObject({ kind: "guest" })
         }
         expect(stateOf(end, world)).toBe(end)

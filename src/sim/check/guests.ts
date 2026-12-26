@@ -109,7 +109,9 @@ const isDish: Is<Dish> = (data): data is Dish =>
 const isMeal = keyOf<Meal>({
   ...{ good: 0, burnt: 0, late: 0, cold: 0, none: 0 },
 })
-const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
+const WRONG: Readonly<Record<Wrong, 0>> = {
+  ...{ bed: 0, floor: 0, both: 0, pillow: 0, towels: 0 },
+}
 const isWrong = keyOf(WRONG)
 /** What has moved the happiness of a guest. */
 export const isReason = keyOf<Reason>({

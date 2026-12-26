@@ -1163,6 +1163,14 @@ export const en: Language = {
       "and there was still stuff on the floor.",
       "I can't sleep in there like that.",
     ],
+    pillow: [
+      "Excuse me, but the bed had no pillow.",
+      "I can't sleep in there like that.",
+    ],
+    towels: [
+      "Excuse me, but there were no clean towels.",
+      "I can't sleep in there like that.",
+    ],
   },
   choice: {
     sellJunk: "Sell wood and metal",
@@ -1470,6 +1478,8 @@ export const en: Language = {
     bed: "The bed wasn't made.",
     floor: "There was still stuff on the floor.",
     both: "The bed wasn't made, and there was still stuff on the floor.",
+    pillow: "The bed had no pillow.",
+    towels: "There were no clean towels.",
     longWait: "They waited a long time.",
     disturbed: "Somebody came into their room after they had settled in.",
     woken: "Noise in their room woke them up.",
@@ -1654,8 +1664,10 @@ export const en: Language = {
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",
-  notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
-  masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
+  notMadeUp: "Room {{room}} isn't ready: {{lacks}}. It pays {{price}}.",
+  masterNotMadeUp:
+    "The master bedroom isn't ready: {{lacks}}. It pays {{price}}.",
+  lack: { bed: "bed", floor: "floor", pillow: "pillow", towels: "towels" },
   binLeft: "Room {{room}}'s bin wasn't emptied.",
   leaves: "Room {{room}} checks out: about {{about}}",
   masterLeaves: "The master bedroom checks out: about {{about}}",

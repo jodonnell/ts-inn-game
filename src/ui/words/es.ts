@@ -1214,6 +1214,14 @@ export const es: Language = {
       "y había cosas tiradas por el suelo.",
       "Así no puedo dormir ahí.",
     ],
+    pillow: [
+      "Disculpe, pero la cama no tenía almohada.",
+      "Así no puedo dormir ahí.",
+    ],
+    towels: [
+      "Disculpe, pero no había toallas limpias.",
+      "Así no puedo dormir ahí.",
+    ],
   },
   choice: {
     sellJunk: "Vender madera y metal",
@@ -1522,6 +1530,8 @@ export const es: Language = {
     bed: "La cama estaba sin hacer.",
     floor: "Había cosas tiradas por el suelo.",
     both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
+    pillow: "La cama no tenía almohada.",
+    towels: "No había toallas limpias.",
     longWait: "Esperó mucho tiempo.",
     disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
     woken: "Le despertó el ruido en su habitación.",
@@ -1709,10 +1719,9 @@ export const es: Language = {
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",
-  notMadeUp:
-    "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
-  masterNotMadeUp:
-    "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
+  notMadeUp: "En la habitación {{room}}: {{lacks}}. Paga {{price}}.",
+  masterNotMadeUp: "En la habitación principal: {{lacks}}. Paga {{price}}.",
+  lack: { bed: "cama", floor: "suelo", pillow: "almohada", towels: "toallas" },
   binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
   leaves: "Se va la habitación {{room}}: unos {{about}}",
   masterLeaves: "Se va la habitación principal: unos {{about}}",
