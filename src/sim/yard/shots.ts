@@ -2,7 +2,7 @@ import { isUnaware } from "../raid/moods"
 import { RAID } from "../raid/numbers"
 import type { Point } from "../world"
 import type { Arena } from "./arena"
-import { along, meets, meetsCircle } from "./geometry"
+import { along, meets, meetsCircle, TURN, turned } from "./geometry"
 import type { Numbers } from "./numbers"
 import type { Foe, Shot, Yard } from "./state"
 
@@ -35,6 +35,15 @@ const foeMet = (
   }
   return met
 }
+
+/** Whether their luggage is between them and something that comes that way. */
+export const isCovered = (
+  { kind, way }: Pick<Foe, "kind" | "way">,
+  comes: number,
+  { foes }: Numbers,
+) =>
+  kind === "hider" &&
+  Math.abs(turned(way, comes + TURN / 2)) <= foes.hider.covers
 
 /** Somebody who was hit by something from there, or null if that was the last they could take. */
 export const hitBy = (
@@ -86,7 +95,10 @@ export const stepShots = (
       ...shot,
       over: { at: now, far: Math.round(far + (further - far) * share), on },
     })
-    if (met && (wall === null || met.share < wall)) {
+    const isMet = met && (wall === null || met.share < wall)
+    if (isMet && isCovered(foes[met.id], shot.way, numbers))
+      shots[id] = ends(met.share, "thing")
+    else if (isMet) {
       shots[id] = ends(met.share, "foe")
       const left = hitBy(foes[met.id], shot.way, now, numbers, pushes)
       if (left) foes[met.id] = left

@@ -2,7 +2,10 @@ import type { Locale } from "../words"
 
 /* All that is said and written in the yard. It is kept apart from the words of the inn. */
 
-export type LineKind = "runner" | "spitter" | "last" | "shout" | "wonders"
+export type LineKind =
+  | ("runner" | "spitter" | "last" | "shout")
+  // Only where one goes out
+  | ("hider" | "caller" | "wonders" | "calls")
 
 type YardWords = Readonly<{
   wave: (number: number) => string
@@ -52,6 +55,19 @@ export const LINES: Readonly<
       "What... bill...",
     ],
     shout: ["Excuse me!!", "Hello?!", "Service!!", "HEY!"],
+    hider: [
+      "Mine... all mine...",
+      "Nobody touches... the luggage...",
+      "Is there... a porter...",
+      "Seven pieces... seven...",
+    ],
+    caller: [
+      "Who is... in charge here...",
+      "I want... a name...",
+      "This is... unacceptable...",
+      "My husband... is a lawyer...",
+    ],
+    calls: ["MANAGER!!", "I WANT THE MANAGER!!", "OVER HERE!! HERE!!"],
     wonders: ["Hm?", "Is somebody... there?", "Room service?", "Hello...?"],
   },
   es: {
@@ -82,6 +98,19 @@ export const LINES: Readonly<
       "¿Qué... cuenta...?",
     ],
     shout: ["¡¡Oiga!!", "¡¿Hola?!", "¡¡Servicio!!", "¡EH!"],
+    hider: [
+      "Es mío... todo mío...",
+      "El equipaje... no se toca...",
+      "¿No hay... un mozo...?",
+      "Siete bultos... siete...",
+    ],
+    caller: [
+      "¿Quién manda... aquí...?",
+      "Quiero... un nombre...",
+      "Esto es... inaceptable...",
+      "Mi marido... es abogado...",
+    ],
+    calls: ["¡¡ENCARGADO!!", "¡¡QUE VENGA EL ENCARGADO!!", "¡¡AQUÍ!! ¡¡AQUÍ!!"],
     wonders: [
       "¿Eh?",
       "¿Hay... alguien?",

@@ -112,8 +112,9 @@ const wander = (
     ...slide(arena, foe, along(way, speed), radius),
   })
   const round = wayRound(arena, foe, goal, radius)
-  if (foe.kind !== "spitter") return { ...goes(round), way: round }
-  const { near, far } = numbers.foes.spitter
+  if (foe.kind !== "spitter" && foe.kind !== "caller")
+    return { ...goes(round), way: round }
+  const { near, far } = numbers.foes[foe.kind]
   const away = farBetween(foe, goal)
   if (away > far || !isClear(arena, foe, goal, radius)) return goes(round)
   // Every two seconds they may turn round.
@@ -126,6 +127,10 @@ const wander = (
   )
 }
 
+/** Whether acid comes after what they are about to do. */
+export const isSpitting = ({ kind, trick }: Foe) =>
+  kind === "spitter" || trick === "fan" || trick === "ring"
+
 /** Whether they can begin what they are here for. */
 const isReady = (
   foe: Foe,
@@ -133,9 +138,9 @@ const isReady = (
   { arena, now, numbers }: Surroundings,
 ) => {
   if (now < foe.ready) return false
-  const { runsFrom } = numbers.foes.runner
-  const { far } = numbers.foes.spitter
-  const from = foe.kind === "runner" ? runsFrom : far * 1.2
+  const kind = numbers.foes[foe.kind]
+  const from =
+    "runsFrom" in kind ? kind.runsFrom : numbers.foes.spitter.far * 1.2
   const { radius } = foe.kind === "spitter" ? numbers.spit : numbers.foes.runner
   return farBetween(foe, goal) <= from && isClear(arena, foe, goal, radius)
 }
@@ -159,7 +164,7 @@ export const act = (
   if (foe.does === "rests")
     return { foe: took < kind.rests ? foe : begin(foe, "walks", now) }
   if (foe.does === "runs") {
-    const { run } = numbers.foes[foe.kind === "last" ? "last" : "runner"]
+    const { run } = "run" in kind ? kind : numbers.foes.runner
     const by = along(foe.way, run.speed)
     const to = slide(arena, foe, by, kind.radius)
     const isStopped = to.x !== foe.x + by.x || to.y !== foe.y + by.y
@@ -178,7 +183,7 @@ export const act = (
   }
   if (took < kind.warns) {
     if (!goal || took >= kind.warns - kind.fixed) return { foe }
-    const isRun = foe.kind === "runner" || foe.trick === "run"
+    const isRun = !isSpitting(foe)
     return {
       foe: {
         ...foe,
@@ -186,8 +191,7 @@ export const act = (
       },
     }
   }
-  if (foe.kind === "runner" || foe.trick === "run")
-    return { foe: begin(foe, "runs", now) }
+  if (!isSpitting(foe)) return { foe: begin(foe, "runs", now) }
   return { foe: rest(foe, around, id), spits: spitsOf(foe, id, around) }
 }
 

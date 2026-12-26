@@ -66,7 +66,10 @@ export type Shot = Point &
     over?: Readonly<{ at: number; far: number; on: "foe" | "thing" | "air" }>
   }>
 
-export type FoeKind = "runner" | "spitter" | "last"
+export type FoeKind =
+  | ("runner" | "spitter" | "last")
+  /** They are only there where one goes out: behind their luggage, and calling for the manager. */
+  | ("hider" | "caller")
 
 /** What a guest who never checked out is up to. */
 export type Doing =

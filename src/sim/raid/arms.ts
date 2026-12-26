@@ -1,8 +1,8 @@
 import type { PlayerInput } from "../input"
 import { chance } from "../yard/chance"
-import { along, farBetween, turned, wayOf, wayTo } from "../yard/geometry"
+import { along, farBetween, TURN, turned, wayOf, wayTo } from "../yard/geometry"
 import { YARD, type Numbers } from "../yard/numbers"
-import { hitBy } from "../yard/shots"
+import { hitBy, isCovered } from "../yard/shots"
 import type { Fighter, Shot, Yard } from "../yard/state"
 import { TAKES, type Arm, type FoundId, type Gear, type Kit } from "./kit"
 import { RAID } from "./numbers"
@@ -225,6 +225,16 @@ export const stepSwings = (
       if (far > reach + radius) continue
       const way = wayTo(fighter, foe)
       if (far > radius && Math.abs(turned(fighter.aim, way)) > half) continue
+      if (isCovered(foe, way, numbers)) {
+        // It gets under the luggage, and has them stand open to one side.
+        const side = turned(way + TURN / 2, foe.way) < 0 ? -1 : 1
+        const turnedBy = wayOf(way + TURN / 2 + (side * TURN) / 4)
+        left[id] = {
+          ...{ ...foe, does: "rests", since: now, way: turnedBy },
+          ready: now + numbers.foes.hider.rests,
+        }
+        continue
+      }
       const hit = hitBy(foe, way, now, numbers, pushes)
       if (!hit) {
         delete left[id]

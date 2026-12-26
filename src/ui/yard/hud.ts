@@ -83,7 +83,9 @@ export const sayingIn = (yard: Yard, now: number): readonly Saying[] => {
   })
   for (const id in yard.foes) {
     const { kind, does, since } = yard.foes[id]
-    if (does === "warns" && kind === "runner") {
+    if (kind === "caller" && does === "runs")
+      shouting.push(pick(id, "calls", since))
+    else if (does === "warns" && kind === "runner") {
       if (shouting.length < MOST_SHOUTING)
         shouting.push(pick(id, "shout", since))
     } else if (

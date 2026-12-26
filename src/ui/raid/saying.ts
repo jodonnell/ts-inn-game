@@ -26,7 +26,9 @@ export const raidSayingIn = (
   now: number,
   playerId: string,
 ): readonly Saying[] => {
-  const shouts = sayingIn(yard, now).filter(({ kind }) => kind === "shout")
+  const shouts = sayingIn(yard, now).filter(({ kind }) =>
+    ["shout", "calls"].includes(kind),
+  )
   const ear = yard.fighters[playerId]
   const mutters = heardFrom(ground, yard, now, ear).flatMap((each) => {
     const says = sayingOf(yard, each)

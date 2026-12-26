@@ -143,7 +143,7 @@ const minding = (
   }
   const heard = heardBy(foe, around)
   if (heard) {
-    if (heard.isCall) return into(mind, "seeks", now, heard)
+    if (heard.calls) return into(mind, "seeks", now, heard.calls)
     if (mood === "dozes" || mood === "wanders")
       return into(mind, "listens", now, heard)
     if (mood === "listens") return { ...mind, at: { x: heard.x, y: heard.y } }
@@ -256,6 +256,26 @@ const calmly = (foe: Known, id: string, around: Around): Known => {
   return walksRound(foe, at, isEager ? FEEL.seeks : FEEL.looks, around)
 }
 
+/** Whoever is hit as they draw their breath calls nobody. */
+const outOfBreath = (foe: Known, { now, numbers }: Around): Known => {
+  if (foe.kind !== "caller" || foe.does !== "warns" || foe.hit !== now)
+    return foe
+  const { rests, waits } = numbers.foes.caller
+  return {
+    ...{ ...foe, does: "rests", since: now },
+    ready: now + rests + Math.round(waits / 3),
+  }
+}
+
+/** Whoever is behind their luggage turns slowly, whatever they are at. */
+const heavily = (before: Foe, foe: Foe, { numbers }: Around): Foe => {
+  if (foe.kind !== "hider") return foe
+  const { turns } = numbers.foes.hider
+  const by = turned(before.way, foe.way)
+  if (Math.abs(by) <= turns) return foe
+  return { ...foe, way: wayOf(before.way + Math.sign(by) * turns) }
+}
+
 const stepOne = (
   before: Known,
   id: string,
@@ -266,7 +286,7 @@ const stepOne = (
   const mind = minding(before, fighters, around)
   const isNew = mind.mood === "chases" && before.mind.mood !== "chases"
   const foe: Known = {
-    ...{ ...before, mind },
+    ...{ ...outOfBreath(before, around), mind },
     ...(isNew && { ready: Math.max(before.ready, now + FEEL.gasps) }),
   }
   if (mind.mood === "chases") {
@@ -298,7 +318,7 @@ export const stepMinds = (
     const did = foe.mind
       ? stepOne(foe as Known, id, yard.fighters, around)
       : act(foe, id, nearest(yard.fighters, foe), around)
-    foes[id] = pushed(did.foe, around)
+    foes[id] = pushed(heavily(foe, did.foe, around), around)
     if (did.spits) spits = { ...spits, ...did.spits }
   }
   return { foes: apart(foes, around), spits }

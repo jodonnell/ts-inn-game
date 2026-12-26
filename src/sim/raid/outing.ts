@@ -1,6 +1,7 @@
 import { createGame, type GameState } from "../state"
 import { drawLies } from "./finds"
 import { mindAt } from "./minds"
+import type { Danger } from "../town/place"
 import { TOWN } from "../town/theMap"
 import type { World } from "../world"
 import { arenaOf } from "../yard/arena"
@@ -8,7 +9,7 @@ import { chance } from "../yard/chance"
 import { firstYard } from "../yard/create"
 import { TURN } from "../yard/geometry"
 import { YARD } from "../yard/numbers"
-import type { Foe, Yard } from "../yard/state"
+import type { Foe, FoeKind, Yard } from "../yard/state"
 
 /*
  * To try out how going out feels, without the loop around it: a game that is an outing from
@@ -17,13 +18,21 @@ import type { Foe, Yard } from "../yard/state"
 
 type Options = Readonly<{ seed: number; players: readonly string[] }>
 
+/** Who can be where, by how dangerous it is there. */
+const KINDS: Readonly<Record<Danger, readonly FoeKind[]>> = {
+  1: ["runner", "runner", "runner", "caller"],
+  2: ["runner", "runner", "spitter", "hider", "caller"],
+  3: ["runner", "spitter", "hider", "hider", "caller"],
+  4: ["runner", "spitter", "hider", "caller"],
+}
+
 /** Who is about as it begins: one in each den. */
 const foesOf = (seed: number, step: number): Yard["foes"] =>
   Object.fromEntries(
     TOWN.dens.map(({ x, y, danger, wanders }, i): [string, Foe] => {
       const id = `den-${i}`
-      const isSpitter = chance(seed, `${id} kind`, 0, 6) < danger - 1
-      const kind = isSpitter ? "spitter" : "runner"
+      const kinds = KINDS[danger]
+      const kind = kinds[chance(seed, `${id} kind`, 0, kinds.length)]
       return [
         id,
         {

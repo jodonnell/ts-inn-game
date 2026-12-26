@@ -26,6 +26,8 @@ export const RAID = {
     ...{ walk: 1.8 * TILE, run: 7 * TILE, roll: 4 * TILE },
     ...{ shot: 18 * TILE, shotgun: 27 * TILE, nailer: 3.5 * TILE },
     mop: 2 * TILE,
+    /** Somebody calls for the manager. */
+    call: 14 * TILE,
   },
   /** What is found out there to fight with. Ranges and noises are far from those of the pistol. */
   arms: {

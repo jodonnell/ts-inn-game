@@ -23,7 +23,7 @@ import { raidSayingIn } from "../raid/saying"
 import { useEachPicture, type Pictures } from "../pictures"
 import type { Locale, Words } from "../words"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
-import { LINES, YARD_WORDS } from "./yardWords"
+import { LINES, YARD_WORDS, type LineKind } from "./yardWords"
 import "./yard.css"
 
 export type YardPictures = Pictures<YardPicture>
@@ -123,6 +123,11 @@ const Bar = ({
     if (now !== null) element.style.setProperty("--share", `${now}`)
   })
   return <div ref={ref} className={`yard-bar ${kind}`} hidden />
+}
+
+const SHOUTED: Partial<Record<LineKind, string>> = {
+  shout: "yard-line shout",
+  calls: "yard-line shout calls",
 }
 
 const Hearts = ({
@@ -248,7 +253,7 @@ export const YardHud = ({
             {...{ pictures, id }}
             up={kind === "last" ? 3 : 1.75}
           >
-            <p className={kind === "shout" ? "yard-line shout" : "yard-line"}>
+            <p className={SHOUTED[kind] ?? "yard-line"}>
               {LINES[locale][kind][line]}
             </p>
           </Over>

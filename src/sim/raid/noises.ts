@@ -8,8 +8,8 @@ import { RAID } from "./numbers"
 export type Noise = Point &
   Readonly<{
     far: number
-    /** Somebody calls all others there. */
-    isCall?: true
+    /** Somebody calls all others to there. */
+    calls?: Point
   }>
 
 /** What players did in a step that can be heard, from how they were before and after it. */
@@ -29,6 +29,17 @@ export const noisesOf = (
       goes ? (runs ? noises.run : noises.walk) : 0,
     )
     if (far > 0) all.push({ x, y, far })
+  }
+  return all
+}
+
+/** Those who have begun to call in the step before this one. */
+export const callsIn = (foes: Yard["foes"], now: number): readonly Noise[] => {
+  const all: Noise[] = []
+  for (const id in foes) {
+    const { x, y, kind, does, since, mind } = foes[id]
+    if (kind !== "caller" || does !== "runs" || since !== now - 1) continue
+    all.push({ x, y, far: RAID.noises.call, calls: mind?.at ?? { x, y } })
   }
   return all
 }

@@ -55,12 +55,24 @@ const GOWNS: Readonly<Record<FoeKind, readonly (readonly [number, number])[]>> =
       [0x5d7a35, 0xc2bfa0],
       [0x4a6f74, 0x8f9c7b],
     ],
+    // Behind all they have, in the brown of it
+    hider: [
+      [0x5b4636, 0xd0bd98],
+      [0x4a4f3a, 0xbfae8e],
+    ],
+    // One sees from afar who calls: they are in pink.
+    caller: [
+      [0xc2437a, 0xf0d9a8],
+      [0xb8405c, 0xe6d3b8],
+    ],
     last: [[0x4b2d6e, 0xd8b04a]],
   }
 
+/** Which of all lodgers is the first of each kind. */
+const FIRST = { runner: 0, spitter: 1, last: 0, hider: 8, caller: 9 }
+
 const guestShape = (kind: FoeKind, i: number) => {
-  const { head: look, top } =
-    LODGERS[(kind === "spitter" ? i * 2 + 1 : i * 2) % LODGERS.length]
+  const { head: look, top } = LODGERS[(i * 2 + FIRST[kind]) % LODGERS.length]
   const [cloth, night] = GOWNS[kind][i]
   const head = makeHead(look)
   return join([
@@ -191,6 +203,36 @@ const atEase = (
   }
 }
 
+/** What somebody pushes along before them: how far aside, up and ahead each is, and how big. */
+const LOAD = [
+  [0, 0, 0.5, 1.35],
+  [-0.05, 0.62, 0.48, 1.1],
+] as const
+
+/** Both hands on their luggage, and the head down behind it. */
+const behind = (stance: Stance, { does }: Foe): Partial<Stance> => {
+  const isSpent = does === "rests"
+  const pushes: Arm = { forward: 1.35, out: 0.12, reach: 0.72, elbow: 0.5 }
+  return {
+    arms: { left: pushes, right: pushes },
+    body: { ...stance.body, lean: does === "runs" ? 0.45 : 0.22, twist: 0 },
+    head: { turn: 0, nod: isSpent ? 0.4 : 0.05, tilt: 0 },
+    face: { ...stance.face, eyes: isSpent ? 0.4 : 1.15, worry: 0.7, open: 0.2 },
+  }
+}
+
+/** They call at the top of their voice, with both hands at their mouth. */
+const calling = (base: Stance, now: number): Partial<Stance> => {
+  const shakes = Math.sin(now * 4.2) * 0.06
+  const cups: Arm = { forward: 2.05, out: -0.12, reach: 0.6, elbow: 0.9 }
+  return {
+    arms: { left: cups, right: cups },
+    body: { lean: 0.2, twist: shakes, roll: shakes, rise: 0.05 },
+    head: { turn: 0, nod: -0.3, tilt: shakes * 2 },
+    face: { ...base.face, eyes: 1.4, brows: -0.6, worry: -1, open: 1.25 },
+  }
+}
+
 export const createCast = (
   { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
   players: readonly string[],
@@ -203,6 +245,8 @@ export const createCast = (
     runner: GOWNS.runner.map((_, i) => guestShape("runner", i)),
     spitter: GOWNS.spitter.map((_, i) => guestShape("spitter", i)),
     last: [guestShape("last", 0)],
+    hider: isOut ? GOWNS.hider.map((_, i) => guestShape("hider", i)) : [],
+    caller: isOut ? GOWNS.caller.map((_, i) => guestShape("caller", i)) : [],
   }
   const pistol = pistolShape()
   const founds = isOut
@@ -228,7 +272,7 @@ export const createCast = (
     return mesh
   }
   const bags = {
-    suitcase: bagsOf(suitcase, material, MOST_FOES + 6),
+    suitcase: bagsOf(suitcase, material, (isOut ? 3 : 1) * MOST_FOES + 6),
     holdall: bagsOf(holdall, material, MOST_FOES),
   }
 
@@ -542,11 +586,9 @@ export const createCast = (
       suitcaseAt = isSpitter
         ? null
         : bagAt({ x, y, z }, actor.turned, [0, 1.35 + y, 0.1], 0, scale)
-    } else if (foe.does === "warns" && !isSpitter) {
+    } else if (foe.does === "warns" && !isSpitter && foe.kind !== "caller") {
       // The case goes up over the head, and they paw the ground.
-      const share = clamp(
-        took / (isLast ? YARD.foes.last.warns : YARD.foes.runner.warns),
-      )
+      const share = clamp(took / YARD.foes[foe.kind].warns)
       const shakes = Math.sin(now * 5) * 0.05 * share
       const up: Arm = {
         forward: 1.2 + 1.7 * share,
@@ -578,7 +620,7 @@ export const createCast = (
       suitcaseAt = bagAt({ x, y, z }, actor.turned, [0, 0.4, 0.55], 0.15, scale)
     } else if (foe.does === "warns") {
       // They draw a deep breath, and their cheeks swell.
-      const { warns } = isLast ? YARD.foes.last : YARD.foes.spitter
+      const { warns } = YARD.foes[foe.kind]
       const share = clamp(took / warns)
       stance.body = { lean: -0.35 * share, twist: 0, roll: 0, rise: 0.02 }
       stance.head = { turn: 0, nod: -0.35 * share, tilt: 0 }
@@ -635,7 +677,31 @@ export const createCast = (
       if (!isSpitter) suitcaseAt = drags()
       if (foe.mind) Object.assign(stance, atEase(foe.mind, stance, now, sway))
     }
+    if (foe.kind === "caller" && foe.mind) {
+      suitcaseAt = null
+      if (foe.does === "runs") Object.assign(stance, calling(base, now))
+    }
+    if (foe.kind === "hider") {
+      suitcaseAt = null
+      if (foe.mind?.mood !== "dozes") Object.assign(stance, behind(stance, foe))
+    }
     const hasBags = shown > 0.5
+    if (foe.kind === "hider" && hasBags) {
+      // All they have in front of them, up to their nose
+      const jolts = foe.does === "runs" ? 0.14 : 0
+      const tips = foe.does === "warns" ? -0.16 : 0
+      for (const [side, up, ahead, size] of LOAD)
+        giveBag(
+          "suitcase",
+          bagAt(
+            { x, y, z },
+            actor.turned,
+            [side / size, up / size, (ahead + jolts) / size],
+            tips,
+            size,
+          ),
+        )
+    }
     if (suitcaseAt && hasBags) giveBag("suitcase", suitcaseAt)
     if (foe.kind === "spitter" && hasBags)
       giveBag(
@@ -723,7 +789,7 @@ export const createCast = (
       ])
         figure.dispose()
       for (const mesh of Object.values(bags)) mesh.dispose()
-      const all = [managers, shapes.runner, shapes.spitter, shapes.last]
+      const all = [managers, ...Object.values(shapes)]
       for (const shape of [...all.flat(), pistol, suitcase, holdall])
         shape.dispose()
       for (const [, shape] of founds) shape.dispose()

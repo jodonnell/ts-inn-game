@@ -30,7 +30,10 @@ const noiseOf = (what: Happening): Name | null => {
     case "burst":
       return what.what === "last" ? "crash" : "burst"
     case "warns":
+      if (what.what === "caller") return "gasps"
       return what.what === "spitter" ? "gargle" : "shout"
+    case "runs":
+      return what.what === "caller" ? "calls" : null
     case "down":
       return "hurt"
     case "shot":
@@ -38,7 +41,6 @@ const noiseOf = (what: Happening): Name | null => {
     case "takes":
       return what.id === "trophy" ? "bell" : "takes"
     case "comes":
-    case "runs":
     case "again":
       return null
     default:
