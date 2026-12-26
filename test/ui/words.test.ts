@@ -252,8 +252,13 @@ it.each<[LineId, string, string]>([
   ],
   [
     "assigned",
-    "Thank you for the key. I'll pay when I check out. I can finally get some rest.",
-    "Gracias por la llave. Pagaré cuando me vaya. Por fin podré descansar.",
+    "Thank you for the key. I can finally get some rest.",
+    "Gracias por la llave. Por fin podré descansar.",
+  ],
+  [
+    "assignedToday",
+    "Thank you for the key. I'll go and have a look.",
+    "Gracias por la llave. Voy a ver la habitación.",
   ],
   [
     "reassigned",
