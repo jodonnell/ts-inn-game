@@ -562,7 +562,10 @@ export const stepMice = (
       const begun = beforeMouse(world, now, room, guest, config)
       const { mouse, doors } = begun
       const mice = mouse === state ? now.mice : { ...now.mice, [room]: mouse }
-      return { ...now, mice, doors, guests: withGuest(begun.guest) }
+      const guests = withGuest(begun.guest)
+      return mice === now.mice && doors === now.doors && guests === now.guests
+        ? now
+        : { ...now, mice, doors, guests }
     }
     const mouse = isLoose(state) ? afterStep(world, now, state, config) : null
     const mice =
@@ -570,7 +573,8 @@ export const stepMice = (
         ? now.mice
         : { ...now.mice, [room]: mouse ?? ("gone" as const) }
     // One with a bat in their room is seen to by bat.ts.
-    if (!guest || guest.bat || !isInScene(guest.doing)) return { ...now, mice }
+    if (!guest || guest.bat || !isInScene(guest.doing))
+      return mice === now.mice ? now : { ...now, mice }
     const { guest: changed, doors } = stepScene(
       ...([MOUSE, world, now, room, guest, mouse, config] as const),
     )

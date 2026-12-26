@@ -172,7 +172,6 @@ export const stepMinding = (
       const guest = withoutSaid(each, OVER_SOON, step, config)
       // Who waits for a room in the lobby takes longer over it: see earlyGuest.ts.
       if (guest.sawLitter || guest.early) return guest
-      const { seesLitter = 0, ...others } = guest
       const looks = isLooking(world, after, guest)
       const seesLuggage = looks && isLuggageMinded(world, after, guest, config)
       const isSeen =
@@ -183,7 +182,9 @@ export const stepMinding = (
               !isGood(lying.id) && isMinded(world, after, guest, lying, config),
           ) ||
             puddles.some((puddle) => isByPuddle(world, guest, puddle, config))))
-      if (!isSeen) return seesLitter > 0 ? others : guest
+      if (!isSeen && !guest.seesLitter) return guest
+      const { seesLitter = 0, ...others } = guest
+      if (!isSeen) return others
       if (seesLitter + 1 < config.minds.steps)
         return { ...guest, seesLitter: seesLitter + 1 }
       // As good as by chance, as nobody sees it at a set step

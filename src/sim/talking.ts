@@ -582,10 +582,13 @@ export const callOut = <
 ): T => {
   const { players, doors } = state
   const guests = state.guests.map((guest): Guest => {
-    const { says, ...silent } = guest
+    const { says } = guest
+    const isInTalk = isTalkedTo(players, guest.id)
+    if (isInTalk ? !says : !isImpatient(guest)) return guest
+    const { says: _, ...silent } = guest
+    void _
     const quiet = says ? silent : guest
-    if (isTalkedTo(players, guest.id)) return quiet
-    if (!isImpatient(guest)) return guest
+    if (isInTalk) return quiet
     if (says && since < says.since + config.callEvery) return guest
     const line =
       guest.trainAt === undefined ? CALLS[moodOf(guest, config)] : "callsTrain"

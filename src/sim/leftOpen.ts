@@ -71,10 +71,11 @@ const doorLeftIn = (
   /** The doors after what players did, before guests use them. */
   pressed: GameState["doors"],
   after: Around,
-  guest: Guest & Readonly<{ room: string }>,
+  guest: Guest,
+  room: string,
   config: Config,
 ): Guest["doorLeft"] => {
-  const { room, doorLeft } = guest
+  const { doorLeft } = guest
   if (!isStayingOn(guest)) return undefined
   // Whoever has the dog with them wants it open.
   if (after.dog?.owner === guest.id) return undefined
@@ -102,6 +103,14 @@ const seesDoor = (world: World, { room, place, doing }: Guest) =>
   !isSleepwalking(doing) &&
   !isUpForMouse(doing)
 
+/** The guest once their door isn't left open, or the same one if it wasn't. */
+const withoutDoorLeft = (guest: Guest): Guest => {
+  if (guest.doorLeft === undefined) return guest
+  const { room, doorLeft: _, ...others } = guest
+  void _
+  return { ...others, room }
+}
+
 /** The guests at the end of a step, some of whom find their door left open. */
 export const stepLeftOpen = (
   world: World,
@@ -113,14 +122,13 @@ export const stepLeftOpen = (
   shared(
     after.guests,
     after.guests.map((guest): Guest => {
-      const { room, doorLeft: was, ...others } = guest
+      const { room, doorLeft: was } = guest
       if (room === null) return guest
       const doorLeft = doorLeftIn(
         ...([world, before, pressed, after] as const),
-        ...([{ ...guest, room }, config] as const),
+        ...([guest, room, config] as const),
       )
-      if (doorLeft === undefined)
-        return was === undefined ? guest : { ...others, room }
+      if (doorLeft === undefined) return withoutDoorLeft(guest)
       const isNoticed =
         doorLeft !== "noticed" &&
         after.step - doorLeft >= config.leftOpenSteps &&

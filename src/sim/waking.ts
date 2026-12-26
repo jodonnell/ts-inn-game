@@ -201,7 +201,7 @@ const getUp = (
   config: Config,
   drawnBefore: number,
 ): Drawn => {
-  const { abed, alarm, ...rest } = guest
+  const { abed, alarm } = guest
   const today = dayOf(now, config)
   const tiredness = tirednessAt(guest, now, config)
   const early = aheadBy(guest, config)
@@ -215,6 +215,8 @@ const getUp = (
   const isUpToEat = abed && isUpForBreakfast(guest, now, config)
   if (!isRinging && !hasSlept && !isUpToEat)
     return { guest, random: drawnBefore }
+  const { abed: _, alarm: __, ...rest } = guest
+  void [_, __]
   let random = drawnBefore
   const misses = missesAlarm({ innOwns }, config)
   if (isRinging && !hasSlept && isAsleep(guest) && misses > 0) {
