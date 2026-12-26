@@ -8,7 +8,7 @@ import type { Fixture } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { blockedToilet, towelsOnRail, usedTowelsOnRail } from "./bathroom"
 import { bagsIn, bagsInBigBin, rubbishIn } from "./bins"
-import { coffeeMachine } from "./coffee"
+import { coffeeMachine, cupsBoard } from "./coffee"
 import type { conditionOf } from "./condition"
 import type { Crowd } from "./crowd"
 import { TOPS } from "./furniture"
@@ -52,10 +52,26 @@ export const createFixtureViews = (
         i === 0 ? "empty" : i === LEVELS ? "full" : `${i} of ${LEVELS}`
       return meshOf(shapeOf(i / LEVELS), `${id}: ${left}`, own)
     })
-    roomOf(map).group.add(...looks)
+    /** The board on it, for each number of cups that are left in either size of machine. */
+    const boards = [config.coffee.holds, config.innShop.bigCoffeeMachine.holds]
+      .flatMap((holds) =>
+        Array.from({ length: holds }, (_, i) => ({ holds, left: i + 1 })),
+      )
+      .map(({ holds, left }) => ({
+        ...{ holds, left },
+        mesh: meshOf(
+          join(cupsBoard(area, left, holds)),
+          ...([`cups left: ${left} of ${holds}`, own] as const),
+        ),
+      }))
+    roomOf(map).group.add(...looks, ...boards.map(({ mesh }) => mesh))
     shown.push((state) => {
       const { cups = 0 } = state.fixtures[id]
-      const level = Math.ceil((LEVELS * cups) / cupsHeld(state, config))
+      const most = cupsHeld(state, config)
+      boards.forEach(({ holds, left, mesh }) => {
+        mesh.visible = holds === most && left === cups
+      })
+      const level = Math.ceil((LEVELS * cups) / most)
       looks.forEach((look, i) => {
         look.visible = i === level
       })

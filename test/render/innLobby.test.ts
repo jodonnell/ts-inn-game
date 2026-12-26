@@ -221,6 +221,42 @@ describe("what players judge a room by", () => {
     expect(looksWith(1)).not.toEqual([`${id}: empty`])
   })
 
+  it("is how many cups are left on the board of the coffee machine", () => {
+    const { id } = innWorld.rooms.lobby.fixtures.find(
+      ({ type }) => type === "coffee",
+    )!
+    const start = game({ ann: innWorld.rooms.lobby.markers["hallway-door"] })
+    const { scene, show } = sceneOf(start)
+    const boardWith = (cups: number, innOwns: GameState["innOwns"] = []) => {
+      const machine = { done: cups > 0, work: 0, cups }
+      const fixtures = { ...start.fixtures, [id]: machine }
+      show(still({ ...start, fixtures, innOwns }), "ann")
+      return shownIn(scene).filter((name) => name.startsWith("cups left: "))
+    }
+    const { holds } = CONFIG.coffee
+    const { holds: more } = CONFIG.innShop.bigCoffeeMachine
+    // The sign of an empty one is in its place.
+    expect(boardWith(0)).toEqual([])
+    for (let cups = 1; cups <= holds; cups += 1)
+      expect(boardWith(cups)).toEqual([`cups left: ${cups} of ${holds}`])
+    for (let cups = 1; cups <= more; cups += 1)
+      expect(boardWith(cups, ["bigCoffeeMachine"])).toEqual([
+        `cups left: ${cups} of ${more}`,
+      ])
+    // All of it is clear of the low wall before it, down to its corners.
+    for (const [cups, innOwns] of [
+      [holds, []],
+      [more, ["bigCoffeeMachine"]],
+    ] as const) {
+      const [name] = boardWith(cups, innOwns)
+      scene.updateMatrixWorld()
+      const { min, max } = new Box3().setFromObject(find(scene, name))
+      for (const x of [min.x + 0.02, max.x - 0.02])
+        for (const y of [min.y + 0.02, max.y - 0.02])
+          expect(seenAt(scene, { x, y, z: max.z - 0.03 })).toBe(name)
+    }
+  })
+
   it("is what lies on its floor, until it is picked up", () => {
     const state = game({ ann: room1, bob: room3 })
     const litter = innWorld.rooms["room-1"].litter.filter(
