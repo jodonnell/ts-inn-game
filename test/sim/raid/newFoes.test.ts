@@ -61,14 +61,25 @@ describe("who hides behind their luggage", () => {
     expect(leftAfter(hider(TURN / 4))).toBeLessThan(left)
   })
 
-  it("turns so slowly that one gets round them", () => {
-    const before = hider(EAST, { does: "walks", ready: 1000 })
-    const ways = played(yardWith({ foe: before }), 60).map(
-      ({ foes }) => foes.foe.way,
-    )
-    const off = (way: number) => Math.abs(turned(way, WEST))
-    expect(off(ways[4])).toBeGreaterThan(TURN / 3)
-    expect(off(ways.at(-1)!)).toBeLessThan(TURN / 16)
+  it("turns to one in the end, but one who walks round them gets behind them", () => {
+    const off = ({ way, x, y }: Foe, to: Point) =>
+      Math.abs(turned(way, wayTo({ x, y }, to)))
+    const before = hider(EAST, { does: "walks", ready: 10000 })
+    const far = { ...before, ...east(7) }
+    const still = played(yardWith({ foe: far }), 75).at(-1)!.foes.foe
+    expect(off(still, START)).toBeLessThan(TURN / 16)
+
+    const facing = hider(WEST, { does: "walks", ready: 10000 })
+    let yard = yardWith({ foe: { ...facing, ...east(2) } })
+    let most = 0
+    for (let step = 0; step < 60; step += 1) {
+      const { foe } = yard.foes
+      const { ann } = yard.fighters
+      const way = (wayTo(ann, foe) + TURN / 4) % TURN
+      yard = stepRaid(EMPTY, yard, step, { ann: doing({ aim: way, way }) })
+      most = Math.max(most, off(yard.foes.foe, yard.fighters.ann))
+    }
+    expect(most).toBeGreaterThan(YARD.foes.hider.covers)
   })
 
   it("is turned aside by a mop, and stands open then", () => {

@@ -94,8 +94,8 @@ export const YARD = {
       /** A shove with all that they have, which doesn't go far. */
       ...{ runsFrom: 2.7 * TILE, run: { speed: 1000, steps: 7 } },
       /** How far their luggage keeps shots off, to either side, and how far they turn in a step. */
-      // 65 degrees, and a quarter of a turn in most of a second
-      ...{ covers: 740, turns: 62 },
+      // 65 degrees, and a quarter of a turn in a second and a half
+      ...{ covers: 740, turns: 34 },
     },
     caller: {
       ...{ radius: 1050, left: 2, speed: 300, gives: 100 },
