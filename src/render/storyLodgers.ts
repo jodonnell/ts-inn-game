@@ -98,7 +98,7 @@ export const STORY_LODGERS: readonly Lodger[] = [
         [-1, -0.45, 0.3, 0.05, 0.06],
       ],
       ...{ eye: 0.156, pupil: 0.19 },
-      mouth: { wide: 0.115, open: 0.11, hang: 0.03 },
+      mouth: { wide: 0.125, open: 0.126, hang: 0.03 },
       teeth: [[0, 0.09, 0.05, 0]],
     },
     top: (head) => [
