@@ -145,9 +145,19 @@ is true of what begins it, and of nothing else.
 // src/sim/events/skunk/index.ts
 export const skunk = eventPart({
   // As in LATER_EVENTS now
-  entry: { id: "skunk", weight: 1, fromDay: 1, comes: { from: 8 * 60, to: 15 * 60 }, dry: true, start: sendSkunk },
+  entry: {
+    id: "skunk",
+    weight: 1,
+    fromDay: 1,
+    comes: { from: 8 * 60, to: 15 * 60 },
+    dry: true,
+    start: sendSkunk,
+  },
   // From state.ts, check/events.ts and both halves of byRoom.ts
-  state: { skunk: { check: isSkunk, places: true }, fumes: { check: areFumes } },
+  state: {
+    skunk: { check: isSkunk, places: true },
+    fumes: { check: areFumes },
+  },
   // From guestState.ts, check/guests.ts and the bits in byRoom.ts
   guest: { smelledSkunk: isTrue },
   // From config/creatures.ts and config/happiness.ts
@@ -161,7 +171,12 @@ export const skunk = eventPart({
 export const EVENTS = [/* … */ dog, skunk /* … */] as const
 
 // src/sim/events/steps.ts: in the order in which they run in a step
-export const LATE_STEPS = [/* … */ stepHen, stepSkunk, airOut, letBatIn /* … */] as const
+export const LATE_STEPS = [
+  /* … */ stepHen,
+  stepSkunk,
+  airOut,
+  letBatIn /* … */,
+] as const
 ```
 
 It is a sketch, not code that I ran. The hours in it stand for what is in the config.
