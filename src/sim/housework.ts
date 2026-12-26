@@ -51,6 +51,7 @@ import {
   roomAt,
   type Place,
   type Rect,
+  type Wing,
   type World,
 } from "./world"
 
@@ -73,6 +74,8 @@ export type Worker = Readonly<{
   slowness: number
   /** How many steps anything else takes them that others do with a tap */
   tapSteps: number
+  /** The wing that is theirs, outside of which they do no rooms. Sally does all. */
+  wing?: Wing
 }>
 
 export const sallyBy = ({ maid }: Config): Worker => ({
@@ -479,6 +482,17 @@ export const canGoOnIn = (
   !isFullyClean(world, state, own) &&
   nextIn(world, state, own, who, config) !== undefined
 
+/** Whether a room is hers to do, which nobody else makes up now. */
+const isHers = (
+  { maid, cleaners = {} }: GameState,
+  room: string,
+  { id, wing }: Worker,
+): boolean =>
+  (wing?.guestRooms.includes(room) ?? true) &&
+  !Object.entries({ ...cleaners, [SALLY]: maid }).some(
+    ([other, { here }]) => other !== id && here?.room === room,
+  )
+
 /** The first guest room with anything for her to do in it. */
 export const nextRoom = (
   world: World,
@@ -488,6 +502,7 @@ export const nextRoom = (
 ): string | undefined =>
   Object.keys(world.guestRooms).find(
     (room) =>
+      isHers(state, room, who) &&
       isToMakeUp(world, state, room) &&
       canGoOnIn(world, state, room, who, config),
   )
@@ -508,11 +523,14 @@ export const taskOf = (
   if (own !== undefined) return nextIn(world, state, own, who, config)
   // Nobody mops behind boards, or where some are about to be, nor around a guest.
   const mud = state.mud.find((patch) => {
-    const suite = suiteOf(world, roomAt(world, middleOf(patch)))
+    const room = roomAt(world, middleOf(patch))
+    const suite = suiteOf(world, room)
+    if (suite === undefined)
+      return who.wing === undefined || who.wing.hallway === room
     return (
-      suite === undefined ||
-      (canBeGiven(world, state, suite, config) &&
-        !isGuestIn(world, state, suite))
+      isHers(state, suite, who) &&
+      canBeGiven(world, state, suite, config) &&
+      !isGuestIn(world, state, suite)
     )
   })
   if (!mud) return laundryTask(world, state, undefined, who, config)

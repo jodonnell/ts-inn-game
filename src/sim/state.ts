@@ -14,6 +14,7 @@ import type {
 import type {
   BedId,
   CallerId,
+  CleanerId,
   Config,
   ExtraId,
   InnItemId,
@@ -961,6 +962,24 @@ export type Handyman = Readonly<{
   }>
 }>
 
+/** Someone whom the inn can hire by the day to clean a wing: see cleaners.ts. */
+export type Cleaner = Readonly<{
+  /** The days as of which they are hired and let go by turns, as for `extras`. */
+  hired: readonly number[]
+  /** Where they are, and what they do. It is missing while they aren't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door they are going through, as for a guest. */
+    through?: Guest["through"]
+    /** The guest room they make up, until it is done. */
+    room?: string
+    /** What they are at there, and for how many steps they have been. */
+    busy?: Readonly<{ id: string; steps: number }>
+    /** What they last said, since the step it begins. */
+    says?: Guest["says"]
+  }>
+}>
+
 /** The kitchen, once the inn has bought it: see kitchen.ts. */
 export type Kitchen = Readonly<{
   /** The day as which it is open. */
@@ -1640,6 +1659,8 @@ export type GameState = Readonly<{
   maid: Maid
   /** It is missing until he is hired for the first time: see hiring.ts. */
   handyman?: Handyman
+  /** Those who clean a wing, by their ids. Whoever was never hired is missing. */
+  cleaners?: Readonly<Partial<Record<CleanerId, Cleaner>>>
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
   /** What guests paid before those, in all: see `sumUpTakings` in money.ts. */

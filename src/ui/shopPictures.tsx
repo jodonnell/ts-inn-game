@@ -967,6 +967,7 @@ export const RepairPicture = Hammer
 export const WingPicture = Inn
 export const BedPicture = FineBed
 export const LylePicture = Tools
+export const CleanerPicture = Broom
 
 export const SHELF_PICTURES: Readonly<Record<ShelfId, Picture>> = {
   own: Manager,

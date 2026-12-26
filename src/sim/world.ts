@@ -350,6 +350,8 @@ export type Wing = Readonly<{
   guestRooms: readonly string[]
   /** Those that are still boarded up as it opens. */
   boardedUp: readonly string[]
+  /** Who can be hired to clean them, by their id in the config. */
+  cleaner?: string
   /** Where the door to it is to be, in a wall of a room that there is. */
   site: Rect & Readonly<{ room: string; facing: NonNullable<Door["facing"]> }>
 }>

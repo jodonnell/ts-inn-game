@@ -7,12 +7,14 @@ import { isBought } from "@/src/sim/shop"
 import { Gold, sizeFor } from "./brass"
 import {
   BedPicture,
+  CleanerPicture,
   LylePicture,
   RepairPicture,
   SHELF_PICTURES,
   WARE_PICTURES,
   WingPicture,
 } from "./shopPictures"
+import { LYLE } from "@/src/sim/hiring"
 import { MANY_PRESSES } from "./menuKeys"
 import { SIGN } from "./ReportSign"
 import { Sign, Takings, units } from "./Sign"
@@ -33,7 +35,8 @@ const BUTTON_WIDTH = 212
 const pictureOf = (item: ItemHud) => {
   if (item.kind === "repair") return <RepairPicture />
   if (item.kind === "wing") return <WingPicture />
-  if (item.kind === "hire") return <LylePicture />
+  if (item.kind === "hire")
+    return item.hand === LYLE ? <LylePicture /> : <CleanerPicture />
   const id = item.kind === "extra" ? item.extra : item.id
   if (isBedId(id)) return <BedPicture />
   const Picture = WARE_PICTURES[id]
@@ -55,6 +58,8 @@ const textsOf = (item: ItemHud, words: Words) => {
           : words.aboutExtra(item.extra),
       }
     case "hire":
+      if (item.hand !== LYLE)
+        return words.cleaner(item.hand, item.isAgreed, item.perDay)
       return {
         name: words.lyle("name"),
         about: item.isAgreed

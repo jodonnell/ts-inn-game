@@ -538,6 +538,11 @@ export const en: Language = {
     stillFirstRoom: ["Still on your first room?"],
     stillFirstJob: ["Still on your first job?"],
     justFixedThat: ["Mind that board, I just fixed it."],
+    ramonaComes: ["Morning.", "Stand clear, please."],
+    ramonaNext: ["Done.", "Next."],
+    ramonaEatsOff: ["You could eat off that floor now.", "Please do not."],
+    ramonaIdle: ["Nothing left to clean.", "I ran cruise ships."],
+    ramonaLeaves: ["All of it is clean.", "Keep it so."],
     walksAroundIt: ["Then I'll walk around it."],
     inspectorComes: ["Health inspection!", "Don't mind me. Mind the mud."],
     notesMouse: ["A mouse. Is it registered?"],
@@ -1162,6 +1167,7 @@ export const en: Language = {
     valued: "For what the valuer saw",
     wages: "Staff: Sally",
     lyle: "Staff: Lyle",
+    ramona: "Staff: Ramona",
     fine: "Health inspector",
     before: "From the days before",
     paid: "It's all paid.",
@@ -1243,6 +1249,13 @@ export const en: Language = {
     name: "Lyle, handyman",
     about: "Sees to cobwebs and floorboards. Maybe.",
     letGo: "Let go",
+  },
+  cleaners: {
+    ramona: {
+      name: "Ramona, housekeeper",
+      about: "Cleans the new wing, whole rooms at a time. Is never late.",
+      untilLetGo: "Hired for {{amount}} a day, until you let her go.",
+    },
   },
   untilLetGo: "Hired for {{amount}} a day, until you let him go.",
   lyleExcuses: {

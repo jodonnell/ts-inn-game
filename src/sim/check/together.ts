@@ -19,6 +19,7 @@ import { longestAnswer, QUARREL_LINES } from "../feud"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
+import { staffIn } from "../staff"
 import { isInSuite } from "../intruding"
 import { isKitchenOpen } from "../kitchen"
 import { keepsakeOf } from "../keepsakes"
@@ -154,8 +155,8 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.inspections.every(({ day, at }) => day <= today && at <= step) &&
     (state.inspector?.says?.since ?? 0) <= step + config.replySteps &&
     // Sally answers a little after a player has begun to speak, or Lyle, and he her.
-    [state.maid.here?.says, state.handyman?.here?.says].every(
-      (says) =>
+    staffIn(state).every(
+      ({ says }) =>
         !says ||
         says.since <=
           step +
@@ -691,6 +692,9 @@ const areHandsRight: Rule = (_, state, config) => {
   const people: readonly Carrier[] = [
     ...players,
     ...(maid.here ? [{ id: SALLY }] : []),
+    ...Object.entries(state.cleaners ?? {}).flatMap(([id, { here }]) =>
+      here ? [{ id }] : [],
+    ),
   ]
   const takers = byGuests.flatMap((at) =>
     at.kind === "carried" ? [at.by] : [],
@@ -765,11 +769,10 @@ const isWrongHookRight: Rule = (_, { wrongHook, keys }) => {
 }
 
 const areClosedRoomsRight: Rule = (world, state, config) => {
-  const { players, guests, maid, handyman, inspector } = state
+  const { players, guests, inspector, cleaners = {} } = state
   const everybody = [
     ...[...players, ...guests],
-    ...(maid.here ? [maid.here] : []),
-    ...(handyman?.here ? [handyman.here] : []),
+    ...staffIn(state),
     ...(inspector ? [inspector] : []),
     ...(state.valuer?.here ? [state.valuer.here] : []),
   ]
@@ -783,7 +786,9 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
       ) &&
       !isTaken(state.guests, room) &&
       !isReserved(world, state, room, config) &&
-      state.maid.here?.room !== room &&
+      ![state.maid, ...Object.values(cleaners)].some(
+        ({ here }) => here?.room === room,
+      ) &&
       !state.doors[doorOf(world, room)?.id ?? ""],
   )
 }
@@ -808,10 +813,10 @@ const areTraysRight: Rule = (_, state, config) => {
  * since later than now.
  */
 const isKitchenRight: Rule = (world, state, config) => {
-  const { step, players, guests, maid, handyman, kitchen, doors } = state
+  const { step, players, guests, kitchen, doors } = state
   const { valuer, inspector } = state
   const everybody = [
-    ...[...players, ...guests, maid.here, handyman?.here],
+    ...[...players, ...guests, ...staffIn(state)],
     ...[valuer?.here, inspector],
   ]
   const today = dayOf(timeOf(state, config), config)
@@ -871,7 +876,10 @@ const areExtrasRight: Rule = (_, state, config) => {
   const { lasts, looksAgain } = config.maid.extras.coffeeBreaks
   const coffee = maid.here?.coffee
   return (
-    [...Object.values(extras), handyman?.hired ?? []].every((days) =>
+    [
+      ...[...Object.values(extras), handyman?.hired ?? []],
+      ...Object.values(state.cleaners ?? {}).map(({ hired }) => hired),
+    ].every((days) =>
       days.every(
         (day, i) =>
           day > (days[i - 1] ?? config.maid.firstDay) && day <= today + 1,

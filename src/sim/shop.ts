@@ -7,7 +7,17 @@ import {
   hasExtraOn,
   type EndId,
 } from "./extras"
-import { changeHire, isHiredOn, LETS_GO, LYLE, type HireId } from "./hiring"
+import {
+  changeCleaner,
+  changeHire,
+  cleanersForHire,
+  isCleanerOn,
+  isHiredOn,
+  letGoIdOf,
+  LYLE,
+  type Hand,
+  type HireId,
+} from "./hiring"
 import { moneyOf } from "./money"
 import { nextRepair, type Repair, type RepairId } from "./repairs"
 import type { GameState, Player } from "./state"
@@ -62,7 +72,8 @@ export type Ware =
     }>
   | Readonly<{
       kind: "hire"
-      /** He is hired by the one, and let go by the other. */
+      hand: Hand
+      /** They are hired by the one, and let go by the other. */
       id: HireId
       isAgreed: boolean
       perDay: number
@@ -93,13 +104,20 @@ type Shop = Pick<
   | "extras"
   | "laundry"
   | "handyman"
+  | "cleaners"
   | "maid"
 >
 
 /** What there is on its shelves goes by this. */
 type Stock = Pick<
   Shop,
-  "closedRooms" | "reopensOn" | "wings" | "innOwns" | "extras" | "handyman"
+  | "closedRooms"
+  | "reopensOn"
+  | "wings"
+  | "innOwns"
+  | "extras"
+  | "handyman"
+  | "cleaners"
 >
 
 /** Everything for one player that it ever has. */
@@ -166,12 +184,20 @@ export const waresFor = (
       ? [
           {
             kind: "hire" as const,
-            id: isHired ? LETS_GO : LYLE,
+            ...{ hand: LYLE, id: isHired ? letGoIdOf(LYLE) : LYLE },
             isAgreed: isHired,
             perDay: config.handyman.perDay,
           },
         ]
       : []),
+    ...cleanersForHire(world, state, day, config).map((hand) => {
+      const isAgreed = isCleanerOn(state, hand, day + 1)
+      return {
+        ...{ kind: "hire" as const, hand, isAgreed },
+        id: isAgreed ? letGoIdOf(hand) : hand,
+        perDay: config.cleaners[hand].perDay,
+      }
+    }),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
     ...(wing !== null
       ? [
@@ -335,7 +361,9 @@ const withWare = <T extends Shop>(
     case "hire":
       return {
         ...state,
-        handyman: changeHire(state, day),
+        ...(ware.hand === LYLE
+          ? { handyman: changeHire(state, day) }
+          : { cleaners: changeCleaner(state, ware.hand, day) }),
         players: heldBack(state.players, config),
       }
   }

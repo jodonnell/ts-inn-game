@@ -1,7 +1,7 @@
 import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
-import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
+import type { CleanerId, ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
@@ -214,6 +214,7 @@ export type MortgageId =
   | "wages"
   | "fine"
   | "lyle"
+  | CleanerId
   | "before"
   | "paid"
 
@@ -412,6 +413,10 @@ export type Language = Readonly<{
   untilTakenBack: string
   /** The handyman, who is for hire there, and what he costs once he is hired. */
   lyle: Texts<LyleId>
+  /** The same for each who cleans a wing. */
+  cleaners: Readonly<
+    Record<CleanerId, Readonly<Record<"name" | "about" | "untilLetGo", string>>>
+  >
   untilLetGo: string
   /** What he lets everybody know in the morning if he is late, or doesn't come. */
   lyleExcuses: Readonly<Record<LyleNews["turnsUp"], readonly string[]>>

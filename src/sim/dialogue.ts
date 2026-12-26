@@ -503,6 +503,12 @@ export type LineId =
   | "leftItForHer"
   | "stillFirstRoom"
   | "justFixedThat"
+  /** Said by Ramona, who cleans the first wing: see cleaners.ts. */
+  | "ramonaComes"
+  | "ramonaNext"
+  | "ramonaEatsOff"
+  | "ramonaIdle"
+  | "ramonaLeaves"
   /** Said by the valuer whom the bank sends: see valuer.ts. */
   | "comesFromBank"
   | "listsThat"
@@ -1559,6 +1565,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leftItForHer: shouted(25),
   stillFirstRoom: shouted(35),
   justFixedThat: shouted(44),
+  ramonaComes: shouted(12, 21),
+  ramonaNext: plain(6, 5),
+  ramonaEatsOff: plain(31, 23),
+  ramonaIdle: plain(26, 20),
+  ramonaLeaves: plain(19, 11),
   comesFromBank: { ...plain(18, 32), isShouted: "everywhere" },
   listsThat: plain(24, 20),
   listsMore: plain(13, 22),

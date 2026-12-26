@@ -267,8 +267,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
           ]
         }),
     ),
-    // No guest of theirs has a dog, and the inn hasn't grown.
-  } satisfies Record<Exclude<keyof typeof there, "dog" | "wings">, unknown>)
+    // No guest of theirs has a dog, and the inn hasn't grown, nor has anybody to clean that.
+  } satisfies Record<
+    Exclude<keyof typeof there, "dog" | "wings" | "cleaners">,
+    unknown
+  >)
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {

@@ -50,6 +50,7 @@ import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFedUp } from "./fedUp"
 import { stepFirstDay } from "./firstDay"
+import { stepCleaners } from "./cleaners"
 import { stepHandyman } from "./handyman"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
@@ -364,6 +365,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepPlumber(world, state, worked, config),
   (world, state, config) => ({ players: sayWhereFrom(world, state, config) }),
   stepMaid,
+  stepCleaners,
   stepHandyman,
   (world, state, config, { before }) => stepFeud(world, before, state, config),
   stepInspector,

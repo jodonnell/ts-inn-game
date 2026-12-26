@@ -89,6 +89,7 @@ type Speaker = Readonly<{
     | "player"
     | "maid"
     | "handyman"
+    | "cleaner"
     | "valuer"
     | "inspector"
     | "visitor"
@@ -108,6 +109,8 @@ const PITCHES = {
   maid: [0.62, 0.62],
   // A drawl, between hers and theirs
   handyman: [0.69, 0.69],
+  // Clear and low, as over a loudspeaker
+  cleaner: [0.88, 0.88],
   // Dry, through his nose
   valuer: [0.95, 0.95],
   // Dry, and through the nose

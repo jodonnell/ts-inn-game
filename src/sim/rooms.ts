@@ -1,4 +1,4 @@
-import { CONFIG } from "./config"
+import { CONFIG, type CleanerId } from "./config"
 import {
   box,
   type Door,
@@ -1083,6 +1083,8 @@ type WingRoom = Readonly<{
  */
 type WingPlan = Readonly<{
   hallway: string
+  /** Who can be hired to clean it, by their id in the config */
+  cleaner: CleanerId
   /** Where the corner of the hallway is, with its left wall on the right wall of that room */
   at: Point
   /** That room, the door to it in there, and the place before that */
@@ -1095,6 +1097,7 @@ type WingPlan = Readonly<{
 /** Every wing that the inn can have, in the order in which they are built. */
 const WINGS: Readonly<Record<string, WingPlan>> = {
   "east-wing": {
+    cleaner: "ramona",
     hallway: "east-hallway",
     at: { x: 66, y: 10 },
     // Between the coffee machine and the games table
@@ -1282,7 +1285,7 @@ const guestRoomsOfWing = ({
   )
 
 /** What rules know of a wing. */
-const wingOf = ({ hallway, rooms, joins }: WingPlan): Wing => {
+const wingOf = ({ hallway, cleaner, rooms, joins }: WingPlan): Wing => {
   const { before: _, ...site } = joins
   void _
   const named = (all: readonly WingRoom[]) =>
@@ -1290,6 +1293,7 @@ const wingOf = ({ hallway, rooms, joins }: WingPlan): Wing => {
   return {
     ...{ hallway, guestRooms: named(rooms), site },
     boardedUp: named(rooms.filter(({ isBoardedUp }) => isBoardedUp)),
+    cleaner,
   }
 }
 

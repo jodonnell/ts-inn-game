@@ -8,6 +8,7 @@ import {
   type Object3D,
 } from "three"
 import { CONFIG } from "@/src/sim/config"
+import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 import { createAlarmClockViews } from "./alarmClocks"
@@ -264,9 +265,9 @@ export const createInnScene = (
     ...[
       ...state.players,
       ...state.guests,
-      ...[state.maid.here, state.walker].filter((each) => each !== undefined),
+      ...staffIn(state),
+      ...(state.walker ? [state.walker] : []),
       ...(state.snowFight?.fighters ?? []),
-      ...(state.handyman?.here ? [state.handyman.here] : []),
       ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),
       ...(state.dog ? [state.dog] : []),

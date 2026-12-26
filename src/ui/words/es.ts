@@ -553,6 +553,14 @@ export const es: Language = {
     stillFirstRoom: ["¿Aún vas por la primera habitación?"],
     stillFirstJob: ["¿Aún vas por el primer empleo?"],
     justFixedThat: ["Cuidado con esa tabla, la acabo de arreglar."],
+    ramonaComes: ["Buenos días.", "Apártense, por favor."],
+    ramonaNext: ["Lista.", "Otra."],
+    ramonaEatsOff: [
+      "Ya se puede comer en ese suelo.",
+      "Por favor, no lo hagan.",
+    ],
+    ramonaIdle: ["No queda nada que limpiar.", "Yo llevaba cruceros."],
+    ramonaLeaves: ["Está todo limpio.", "Que siga así."],
     walksAroundIt: ["Entonces la rodeo."],
     inspectorComes: [
       "¡Inspección de sanidad!",
@@ -1201,6 +1209,7 @@ export const es: Language = {
     valued: "Por lo que vio el tasador",
     wages: "Personal: Sally",
     lyle: "Personal: Lyle",
+    ramona: "Personal: Ramona",
     fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
@@ -1282,6 +1291,14 @@ export const es: Language = {
     name: "Lyle, manitas",
     about: "Para telarañas y tablas. Si aparece.",
     letGo: "Despedir",
+  },
+  cleaners: {
+    ramona: {
+      name: "Ramona, gobernanta",
+      about:
+        "Limpia el ala nueva, habitación por habitación. Nunca llega tarde.",
+      untilLetGo: "Contratada por {{amount}} al día, hasta que la despidas.",
+    },
   },
   untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
   lyleExcuses: {
