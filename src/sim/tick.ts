@@ -100,6 +100,7 @@ import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
 import { stepToddler } from "./toddler"
 import { buyAnew, stepThief, stepThiefWaits } from "./thief"
+import { stepUnpacking } from "./unpacking"
 import { stepToilets } from "./toilets"
 import { stepTrevor } from "./trevor"
 import { stepNotes } from "./reviewer"
@@ -262,6 +263,7 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
 /** And what happens after they have walked, with the step counted. These are in order too. */
 const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepLuggage,
+  (world, state, config) => ({ luggage: stepUnpacking(world, state, config) }),
   (_, state, __, { before }) => ({ cart: turnCart(before.players, state) }),
   (world, state, config, { atRest }) => stepRooms(world, atRest, state, config),
   (world, state, config, { before }) => ({

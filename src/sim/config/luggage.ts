@@ -42,6 +42,9 @@ export const LUGGAGE = {
     /** After so many it is late, and costs them happiness. */
     // 3 minutes
     lateAfter: 300,
+    /** So many minutes apart guests put away another piece in their room: see unpacking.ts. */
+    // 6 seconds
+    unpacksEvery: 10,
     /** On their last day guests ask for it to be brought down so long before they go, */
     // Nearly a minute
     asksBefore: 90,
