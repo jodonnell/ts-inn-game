@@ -126,6 +126,9 @@ yet, so nothing uses it. What it takes to have weapons in the backpack and the s
 
 ## What comes next
 
+- The border of the town. The inn knows of it in few places: `tick.ts`, `state.ts`, `check.ts`, `seats.ts`, `uproar.ts`
+  and `autosave.ts`. But the town and the yard import each other, most of all in `yardView.ts`. Once `claude/raid` is in,
+  what both fight with should get a folder of its own, and lint a rule that keeps the inn and the town apart.
 - The Grand Hotel has things and enemies, but nobody to bring home yet.
 - What was bought hangs beside the door only as words: it has no look of its own.
 - A game with a town can't be saved.
