@@ -203,8 +203,15 @@ export const TownHud = ({
         </Floating>
       )}
       {hud.wants.map((id) => (
-        <Wanting key={id} {...{ id, pictures, text }} />
+        <Saying key={id} {...{ id, pictures }}>
+          {text.wantsBread}
+        </Saying>
       ))}
+      {hud.remarks && hud.remarks !== who && (
+        <Saying key={hud.remarks} {...{ id: hud.remarks, pictures }}>
+          {text.trophy}
+        </Saying>
+      )}
       {!talk && !hud.isInBed && prompt && (
         <p className="town-prompt" aria-live="polite">
           <kbd>E</kbd> {promptText(prompt, text)}
@@ -216,16 +223,16 @@ export const TownHud = ({
   )
 }
 
-/** Over a guest who would like some of the bread. */
-const Wanting = ({
+/** Over a guest, such as one who would like some of the bread. */
+const Saying = ({
   id,
   pictures,
-  text,
-}: Readonly<{ id: string; pictures: Pictures; text: TownWords }>) => {
+  children,
+}: Readonly<{ id: string; pictures: Pictures; children: string }>) => {
   const over = useMemo(() => overPerson({ kind: "guest", id }), [id])
   return (
     <Floating pictures={pictures} by={over}>
-      <p className="town-wants note">{text.wantsBread}</p>
+      <p className="town-wants note">{children}</p>
     </Floating>
   )
 }
