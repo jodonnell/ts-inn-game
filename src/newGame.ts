@@ -35,7 +35,6 @@ import { needsRainOn } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { GameState } from "./sim/state"
-import { outing } from "./sim/raid/outing"
 import { strollInTown } from "./sim/town/stroll"
 import { afternoonInTown } from "./sim/town/begin"
 import { nightInYard } from "./sim/yard/night"
@@ -85,9 +84,9 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = [...["garbage", "bar", "chef", "yard", "raid", "town", "stroll"]]
+const SET_UP = [...["garbage", "bar", "chef", "yard", "town", "stroll"]]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard", "raid", "town", "stroll"]
+const FOR_PLAYERS = ["yard", "town", "stroll"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -114,10 +113,9 @@ const stroll = () => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
- * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. In `?event=raid`
- * one goes out and sees only what is before one: see sim/raid/. And `?event=town`
- * is an inn with a town around it, which one goes out into at night: see sim/town/. Those can
- * be played in every build.
+ * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. And `?event=town`
+ * is an inn with a town around it, which one goes out into at night: see sim/town/ and
+ * sim/raid/. Those can be played in every build.
  * `?event=stroll` is a walk through the town, in the same way: see sim/town/. With
  * `&quiet` nobody else is about, and `&night=3` is that one of its nights.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
@@ -161,7 +159,6 @@ const beginLater = () => {
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
     if (event === "yard") return nightInYard(innWorld, game)
-    if (event === "raid") return outing(innWorld, game)
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
     if (event === "town") {

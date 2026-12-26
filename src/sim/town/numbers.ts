@@ -6,23 +6,6 @@
 const TILE = 3200
 
 export const NIGHT = {
-  /** Somebody notices who is so near, whichever way they look, */
-  feels: 2.6 * TILE,
-  /** who is so far before them, with nothing between, */
-  sees: 6.5 * TILE,
-  /** within so much of a turn to either side of where they look, */
-  // A sixth
-  wide: 680,
-  /** and who shoots so near. */
-  hears: 8.5 * TILE,
-  /** They forget about who is further away than this, or hasn't been seen for so long. */
-  loses: 13 * TILE,
-  // 6 seconds
-  forgets: 120,
-  /** How fast they wander, in a step, and how often they think again. */
-  wanders: 110,
-  thinks: 60,
-
   /** How near something is to be searched, */
   reach: 0.95 * TILE,
   /** and how long it takes to uncover what lies there, by how rare that is. */

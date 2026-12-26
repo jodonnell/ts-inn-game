@@ -33,7 +33,7 @@ const knowing = (at: Point): Mind => ({
   ...{ mood: "chases", saw: 0, at: START },
 })
 const yardWith = (foes: Yard["foes"]): Yard => ({
-  ...{ ...quietYard(), raid: { lies: {} } },
+  ...{ ...quietYard(), arena: "street" },
   foes,
 })
 const played = (yard: Yard, steps: number, input: PlayerInput = doing()) => {

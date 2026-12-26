@@ -89,7 +89,7 @@ export const createLeftThings = (material: Material) => {
   return {
     group,
     show(
-      night: Pick<Night, "bags" | "minds"> | undefined,
+      night: Pick<Night, "bags" | "hats"> | undefined,
       placeOf: (id: string) => Readonly<{ x: number; z: number }> | undefined,
       now: number,
     ) {
@@ -100,11 +100,9 @@ export const createLeftThings = (material: Material) => {
         all.position.set(here.x / UNITS, 0, here.y / UNITS)
         mark.scale.setScalar(1 + 0.12 * Math.sin(now * 0.16))
       })
-      const worn = Object.entries(night?.minds ?? {}).filter(
-        ([id, { hat }]) => hat !== undefined && placeOf(id),
-      )
+      const worn = Object.keys(night?.hats ?? {}).filter(placeOf)
       hats.forEach((mesh, i) => {
-        const at = worn[i] && placeOf(worn[i][0])
+        const at = worn[i] && placeOf(worn[i])
         mesh.visible = Boolean(at)
         if (at) mesh.position.set(at.x, 1.4, at.z)
       })

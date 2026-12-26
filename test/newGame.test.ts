@@ -886,14 +886,6 @@ describe("startGame", () => {
     expect(screen.getByRole("img", { name: /6 of 6/ })).toBeDefined()
   })
 
-  it("goes out in what is built for players too, if asked to", async () => {
-    vi.stubEnv("MODE", "production")
-    window.history.replaceState(null, "", "/?new&event=raid")
-    await start()
-    // The town is built only after that, and the inn is not to be seen.
-    expect(screen.getByText(/door of the inn shuts/)).toBeDefined()
-  })
-
   it("begins as the chef comes in, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
     await start()

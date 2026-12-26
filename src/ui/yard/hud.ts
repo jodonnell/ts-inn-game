@@ -31,8 +31,6 @@ export type YardHudState = Readonly<{
   isNew: boolean
 }>
 
-/** Where no wave ends it, one is new for so many steps. */
-const NEW_FOR = 400
 /** So near is who can be seen, or nearly, in units. */
 const NEAR = 12 * 3200
 
@@ -87,8 +85,7 @@ export const yardHudOf = (
       wave === 0 &&
       !isOver &&
       yard.arena !== "street" &&
-      (!yard.stroll || now - phase.since < 300) &&
-      (!yard.raid || now - phase.since < NEW_FOR),
+      (!yard.stroll || now - phase.since < 300),
   }
 }
 

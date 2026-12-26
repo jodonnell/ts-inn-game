@@ -14,7 +14,6 @@ export type Happening =
   /** They swing a mop, begin to bandage themselves, or are done with it. */
   | (Point & Readonly<{ kind: "swing" | "bind" | "bound"; id: string }>)
   /** Somebody has taken what lay there: see raid/finds.ts. */
-  | (Point & Readonly<{ kind: "takes"; id: string }>)
   /** A shot met what stands there. */
   | (Point & Readonly<{ kind: "knock"; way: number }>)
   | (Point & Readonly<{ kind: "hit"; id: string; what: FoeKind; way: number }>)
@@ -150,9 +149,6 @@ export const createYardWatch = () => {
       if (isNew(`spit ${id}`)) told.push({ kind: "spit", x, y })
     for (const [id, { x, y }] of Object.entries(yard.puddles))
       if (isNew(`splash ${id}`)) told.push({ kind: "splash", x, y })
-    for (const [id, { x, y }] of Object.entries(was.raid?.lies ?? {}))
-      if (!yard.raid?.lies[id] && isNew(`takes ${id}`))
-        told.push({ kind: "takes", id, x, y })
     const { kind, since } = yard.phase
     if (isNew(`${kind} ${yard.wave}`) && since >= was.phase.since)
       told.push({ kind: kind === "fight" ? "wave" : kind })

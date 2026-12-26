@@ -10,14 +10,11 @@ import {
 } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { PlayerInput } from "@/src/sim/input"
-import { RAID_NIGHT } from "@/src/sim/raid/street"
 import { RAID_YARD } from "@/src/sim/raid/step"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
-import { arenasOf } from "@/src/sim/town/arenas"
 import { playedTown } from "@/src/sim/town/map/played"
 import { townOn } from "@/src/sim/town/map/town"
-import { TOWN } from "@/src/sim/town/theMap"
 import { TOWN_CONFIG } from "@/src/sim/town/config"
 import { nightMinute } from "@/src/sim/town/step"
 import type { Town } from "@/src/sim/town/state"
@@ -194,18 +191,15 @@ export const createYardView = ({
   const arena = arenaOf(first.arena, first.stroll?.night)
   const { players } = first
   const isStreet = first.arena === "street"
-  const isRaid = first.arena === "raid"
-  const numbers = isRaid ? RAID_YARD : YARD
-  const { toMouse, toStick } = isRaid
+  const numbers = isStreet ? RAID_YARD : YARD
+  const { toMouse, toStick } = isStreet
     ? OUTSIDE
     : { toMouse: TO_MOUSE, toStick: TO_STICK }
   const around = first.stroll
     ? townOn(first.stroll.night)
-    : isRaid
-      ? townOn(RAID_NIGHT)
-      : isStreet
-        ? playedTown
-        : null
+    : isStreet
+      ? playedTown
+      : null
   const town = around && createTownScene(around, locale, onHeard)
   const curtain = town && createCurtain(container, locale)
   /** A town is built from picture to picture, and drawn when that is done. */
@@ -223,21 +217,17 @@ export const createYardView = ({
   scene.background = town?.background ?? new Color(NIGHT)
   const ground = town ?? createArenaScene(ARENAS.front, surfaces.material)
   /** Where one goes out and sees only what is before one. */
-  const raid = isRaid ? createRaidView(arena, surfaces.material) : null
+  const raid = isStreet ? createRaidView(arena) : null
   stillHere()
-  const cast = createCast(surfaces, players, isRaid, isStreet)
+  const cast = createCast(surfaces, players, isStreet)
   const left = isStreet ? createLeftThings(surfaces.material) : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
-  const flying = createFlying(
-    isStreet ? arenasOf(TOWN).flights : arena,
-    effects.drip,
-  )
+  const flying = createFlying(arena, effects.drip)
   const marks = createMarks(players, playerId)
   const muzzles = new Map(
     players.map((id) => [id, new PointLight(0xffb766, 0, 7, 1.7)]),
   )
-  if (raid) scene.add(raid.lies)
   scene.add(
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
@@ -447,9 +437,7 @@ export const createYardView = ({
         )
     }
     raid?.look(viewers, now, seconds)
-    raid?.keep({ ...yard.foes, ...yard.raid?.lies })
-    raid?.showLies(yard.raid?.lies ?? {}, now)
-    cast.carries(yard.raid?.carries)
+    raid?.keep({ ...yard.foes, baker: true })
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
       const place = places(id, was.foes[id] ?? foe, foe, ahead, passed)
@@ -478,10 +466,11 @@ export const createYardView = ({
     const baker = night?.baker
     if (baker) {
       const old = previous.town?.night?.baker ?? baker
-      shown.set("baker", inTiles(places("baker", old, baker, ahead, passed)))
+      const place = places("baker", old, baker, ahead, passed)
+      if (raid?.shown("baker", place) !== 0) shown.set("baker", inTiles(place))
     }
     cast.showFreed(
-      baker,
+      shown.has("baker") ? baker : undefined,
       ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
     )
     left?.show(night, (id) => shown.get(id), now)
@@ -544,7 +533,6 @@ export const createYardView = ({
       cast.showEverything()
       flying.showEverything()
       effects.showEverything()
-      raid?.showEverything()
       left?.showEverything()
       aimYardCamera(camera, {
         ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },

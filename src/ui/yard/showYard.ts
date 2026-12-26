@@ -72,9 +72,11 @@ export const showYard = ({
   })
   // A fight that can't be drawn isn't heard either.
   if (!view) return null
-  const begun = game.getFrame().current.yard
-  audio = createYardAudio({ playerId, hasSides: begun?.raid !== undefined })
-  if (begun?.raid) raidAudio = createRaidAudio(arenaOf(begun.arena))
+  // Only out in the street things are heard from their side.
+  const hasSides =
+    Boolean(forStreet) || game.getFrame().current.yard?.arena === "street"
+  audio = createYardAudio({ playerId, hasSides })
+  if (hasSides) raidAudio = createRaidAudio(arenaOf("street"))
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
   const setShown = (isShown: boolean) => {

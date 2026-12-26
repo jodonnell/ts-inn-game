@@ -4,11 +4,10 @@ import { createRaidView } from "@/src/render/raid/raidView"
 import { arenaOf } from "@/src/sim/yard/arena"
 
 const TILE = 3200
-const { starts } = arenaOf("raid")
-const material = new MeshLambertMaterial({ vertexColors: true })
+const { starts } = arenaOf("street")
 
 it("has one see for the other, and turns with who looks", () => {
-  const view = createRaidView(arenaOf("raid"), material)
+  const view = createRaidView(arenaOf("street"))
   const [ann] = starts
   const before = { x: ann.x + 5 * TILE, y: ann.y }
   const behind = { x: ann.x - 5 * TILE, y: ann.y }
@@ -26,8 +25,9 @@ it("has one see for the other, and turns with who looks", () => {
 })
 
 it("darkens what is solid, also what comes into the scene later", () => {
-  const view = createRaidView(arenaOf("raid"), material)
+  const view = createRaidView(arenaOf("street"))
   const scene = new Group()
+  const material = new MeshLambertMaterial({ vertexColors: true })
   scene.add(new Mesh(undefined, material))
   view.cover(scene)
   expect(material.customProgramCacheKey()).toContain("fog")

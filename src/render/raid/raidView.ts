@@ -1,35 +1,25 @@
-import type { Material, Object3D } from "three"
+import type { Object3D } from "three"
 import type { Point } from "@/src/sim/world"
-import type { Raid } from "@/src/sim/raid/state"
 import { turned, wayOf } from "@/src/sim/yard/geometry"
 import type { Arena } from "@/src/sim/yard/arena"
 import { createFades } from "./fades"
 import { createFog, type Viewer } from "./fog"
-import { createLies } from "./lies"
 
 /*
  * What the picture of a fight has besides when one goes out: one sees only what is before
- * one, and what lies there to be taken.
+ * one.
  */
 
 /** A friend's aim comes in steps, and is drawn so much of the way to it in a second. */
 const FOLLOWS = 0.05
 
-export const createRaidView = (arena: Arena, material: Material) => {
+export const createRaidView = (arena: Arena) => {
   const fog = createFog(arena)
   const fades = createFades()
-  const lies = createLies(material)
   const aims = new Map<string, number>()
   let passed = 0
 
   return {
-    lies: lies.group,
-    /** What lies there is seen only for as long as somebody looks at it. */
-    showLies: (all: Raid["lies"], now: number) =>
-      lies.show(all, now, (id, lie) =>
-        fades.show(id, fog.isInSight(lie), passed),
-      ),
-    showEverything: lies.showEverything,
     cover: (scene: Object3D) => fog.cover(scene),
     /** Those who see, where they are drawn, so many seconds after the last picture. */
     look(
@@ -64,10 +54,7 @@ export const createRaidView = (arena: Arena, material: Material) => {
       fades.keep({})
       fog.forget()
     },
-    dispose() {
-      fog.dispose()
-      lies.dispose()
-    },
+    dispose: fog.dispose,
   }
 }
 export type RaidView = ReturnType<typeof createRaidView>

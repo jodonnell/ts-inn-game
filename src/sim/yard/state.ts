@@ -1,6 +1,6 @@
 import type { Point } from "../world"
 import type { FoundId, Gear } from "../raid/kit"
-import type { Mind, Raid } from "../raid/state"
+import type { Mind } from "../raid/state"
 import type { ArenaId } from "./arena"
 
 /*
@@ -128,8 +128,6 @@ export type Phase = Readonly<{
 
 export type Yard = Readonly<{
   arena: ArenaId
-  /** One goes out here, and sees only what is before one: see raid/. */
-  raid?: Raid
   /** It is a walk through the town on this of its nights: see town/stroll.ts. */
   stroll?: Readonly<{ night: number; quiet?: true }>
   /** What all chance goes by: see chance.ts. */

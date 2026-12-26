@@ -117,13 +117,3 @@
   font-weight: 700;
   text-align: center;
 }
-.raid-goal {
-  position: absolute;
-  top: 1.1rem;
-  left: 50%;
-  margin: 0;
-  transform: translateX(-50%);
-  font-size: 0.95em;
-  font-style: italic;
-  opacity: 0.9;
-}

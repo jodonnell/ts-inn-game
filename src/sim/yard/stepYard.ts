@@ -1,5 +1,4 @@
 import type { Inputs } from "../input"
-import { stepRaid } from "../raid/step"
 import type { GameState } from "../state"
 import { stepStroll } from "../town/stroll"
 import { arenaIn } from "./arena"
@@ -13,7 +12,5 @@ export const stepYard = (state: GameState, yard: Yard, inputs: Inputs) => ({
   step: state.step + 1,
   yard: yard.stroll
     ? stepStroll(yard, yard.stroll, state.step, inputs)
-    : yard.raid
-      ? stepRaid(arenaIn(yard), yard, state.step, inputs)
-      : stepIn(arenaIn(yard), yard, state.step, inputs, YARD),
+    : stepIn(arenaIn(yard), yard, state.step, inputs, YARD),
 })

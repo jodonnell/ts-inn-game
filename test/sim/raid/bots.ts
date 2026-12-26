@@ -2,11 +2,14 @@ import type { PlayerInput } from "@/src/sim/input"
 import { heardFrom } from "@/src/sim/raid/hearing"
 import { kitOf } from "@/src/sim/raid/kit"
 import { isUnaware } from "@/src/sim/raid/moods"
-import { RAID } from "@/src/sim/raid/numbers"
-import { firstOuting } from "@/src/sim/raid/outing"
 import { isSeen, lookOf } from "@/src/sim/raid/sight"
-import { RAID_YARD, stepRaid } from "@/src/sim/raid/step"
+import { RAID_YARD } from "@/src/sim/raid/step"
 import type { Point } from "@/src/sim/world"
+import { NIGHT } from "@/src/sim/town/numbers"
+import type { LootId, Spot } from "@/src/sim/town/place"
+import { isEmptied, spotBeside } from "@/src/sim/town/searching"
+import { beginStreet, stepStreet } from "@/src/sim/town/stepStreet"
+import { TOWN } from "@/src/sim/town/theMap"
 import { arenaOf } from "@/src/sim/yard/arena"
 import { chance } from "@/src/sim/yard/chance"
 import { isUp } from "@/src/sim/yard/fighters"
@@ -23,11 +26,12 @@ import type { Fighter, Foe, Yard } from "@/src/sim/yard/state"
 import { doing, TILE } from "../yard/play"
 
 /*
- * Bots that go out, get what they are there for and go home. They know no more than what a
- * player sees and hears, a fifth of a second late, and don't aim quite right either.
+ * Bots that go out into the town, get what they are there for, search what is near it, and
+ * go home. They know no more than what a player sees and hears, a fifth of a second late, and
+ * don't aim quite right either.
  */
 
-const ARENA = arenaOf("raid")
+const ARENA = arenaOf("street")
 const LATE = 4
 const OFF = 60
 
@@ -186,6 +190,8 @@ export type Outcome = Readonly<{
   /** Hearts that it had when it was over */
   hearts: number
   lost: number
+  /** How many it has seen or heard */
+  met: number
   /** How many of those came from whom one had neither seen nor heard before. */
   unforeseen: number
 }>
@@ -193,22 +199,52 @@ export type Outcome = Readonly<{
 /** What is known before something hits: seen or heard within a few seconds, and not just then. */
 const [SOONEST, OLDEST] = [8, 120]
 
+/** Where one stands to search something. */
+const beside = ({ x, y, width, height }: Spot): Point => {
+  const by = RAID_YARD.fighter.radius + 100
+  const [midX, midY] = [Math.round(x + width / 2), Math.round(y + height / 2)]
+  const places = [
+    { x: midX, y: y + height + by },
+    { x: x + width + by, y: midY },
+    { x: x - by, y: midY },
+    { x: midX, y: y - by },
+  ]
+  const { radius } = RAID_YARD.fighter
+  return (
+    places.find(
+      (at) => meets(at, { ...at, x: at.x + 1 }, ARENA.things, radius) === null,
+    ) ?? places[0]
+  )
+}
+
+/** Something that always lies in the same place, and so many other places near to it. */
+const placesFor = (what: LootId, many: number): readonly Spot[] => {
+  const first = TOWN.spots.find(({ always }) => always === what)!
+  const others = TOWN.spots
+    .filter((spot) => spot !== first)
+    .toSorted((one, other) => farBetween(first, one) - farBetween(first, other))
+  return [first, ...others.slice(0, many)]
+}
+
 export const goOut = (
   bot: Bot,
   seed: number,
-  { most = 20 * 240, what = "trophy", searches = 120 } = {},
+  { most = 20 * 360, what = "trophy" as LootId, searches = 3 } = {},
 ): Outcome => {
   const id = "bot"
-  let yard = firstOuting({ seed, players: [id], step: 0 })
+  let street = beginStreet(TOWN, {
+    ...{ seed, step: 0, places: 12, isBakerHome: true, owns: [] },
+    players: [{ id, meals: [] }],
+  })
   const past: Yard[] = []
   /** The first and the last time that each was seen or heard, without a long break. */
   const notes = new Map<string, readonly [number, number]>()
   let [lost, unforeseen, step] = [0, 0, 0]
-  const home = ARENA.starts[0]
-  // In the town one searches for things, which takes a while on the spot.
-  const place = yard.raid!.lies[what]
-  let searched = 0
+  const home = TOWN.home.starts[0]
+  const left = [...placesFor(what, searches)]
+  let triedFor = 0
   for (; step < most; step += 1) {
+    const { yard, night } = street
     if (yard.phase.kind !== "fight") break
     past.push(yard)
     if (past.length > LATE) past.shift()
@@ -226,17 +262,33 @@ export const goOut = (
       const [first, last] = notes.get(who) ?? [step, step]
       notes.set(who, [step - last > OLDEST ? step : first, step])
     }
-    if (farBetween(own, place) < RAID.lies.reach) searched += 1
-    const isBack = searched >= searches
-    if (isBack && farBetween(own, home) < 2 * TILE) break
+    const spot: Spot | undefined = left[0]
+    if (!spot && farBetween(own, home) < 2 * TILE) break
+    const goal = spot ? beside(spot) : home
+    const isThere = spot !== undefined && farBetween(own, goal) < NIGHT.reach
+    if (isThere) triedFor += 1
+    if (spot && (isEmptied(night, spot.id) || triedFor > 160)) {
+      left.shift()
+      triedFor = 0
+      continue
+    }
     const known: Known = {
       ...{ yard: late, own, id, step, seen: seen.map(([, foe]) => foe) },
-      heard: heard.map(({ at }) => at),
-      goal: isBack ? home : place,
+      ...{ heard: heard.map(({ at }) => at), goal },
     }
-    const input = isUp(own) ? bot(known) : doing()
-    const next = stepRaid(ARENA, yard, step, { [id]: input })
-    const less = own.hearts - next.fighters[id].hearts
+    const isSafe = isThere && !seen.some(([, foe]) => !isUnaware(foe))
+    const input = !isUp(own)
+      ? doing()
+      : isSafe
+        ? {
+            ...doing({ aim: own.aim }),
+            interactPressed:
+              !night.searches[id] && spotBeside(TOWN, night, own) !== null,
+            choice: step % 10 === 0 ? "all" : null,
+          }
+        : bot(known)
+    const next = stepStreet(TOWN, street, step, { [id]: input })
+    const less = own.hearts - next.yard.fighters[id].hearts
     if (less > 0) {
       lost += less
       const [by] = Object.keys(yard.foes).sort(
@@ -247,11 +299,11 @@ export const goOut = (
       if (!note || step - note[0] < SOONEST || step - note[1] > OLDEST)
         unforeseen += less
     }
-    yard = next
+    street = next
   }
-  const { hearts } = yard.fighters[id]
+  const { hearts } = street.yard.fighters[id]
   return {
-    ...{ seconds: step / 20, hearts, lost, unforeseen },
-    won: yard.phase.kind !== "lost" && searched >= searches,
+    ...{ seconds: step / 20, hearts, lost, unforeseen, met: notes.size },
+    won: hearts > 0 && left.length === 0,
   }
 }

@@ -1,16 +1,4 @@
 import type { Point } from "../world"
-import type { Kit } from "./kit"
-
-/** What there is of going out besides the fight: see yard/state.ts for all else. */
-export type Raid = Readonly<{
-  /** What lies about to be taken, by its id. */
-  lies: Readonly<Record<string, Lie>>
-  /** The player who has what they are out there for. */
-  carries?: string
-}>
-
-/** Something to fight with, or else what they are out there for. */
-export type Lie = Point & Readonly<{ kit?: Kit }>
 
 /** What somebody out there is at, who hasn't been after anybody from the start. */
 export type Mood =

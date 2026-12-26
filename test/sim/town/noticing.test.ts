@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { NIGHT } from "@/src/sim/town/numbers"
+import type { Inputs } from "@/src/sim/input"
+import { isUnaware } from "@/src/sim/raid/moods"
+import { RAID } from "@/src/sim/raid/numbers"
 import { STREET } from "@/src/sim/town/street"
-import { TILE } from "@/src/sim/town/place"
+import { TILE, type TownThing } from "@/src/sim/town/place"
+import { TOWN } from "@/src/sim/town/theMap"
 import { farBetween, TURN } from "@/src/sim/yard/geometry"
 import { doing } from "../yard/play"
 import {
@@ -11,77 +14,61 @@ import {
   street,
   withFighter,
   withFoe,
-  withNight,
+  type Street,
 } from "./field"
 
 const WEST = TURN / 2
 const there = withFighter(street(), at(20, 20))
-const isAfter = (all: ReturnType<typeof played>) =>
-  all.at(-1)!.night.minds.foe.after !== undefined
+const { sight } = RAID.foes
+/** Long enough to be sure of somebody */
+const WHILE = 40
+const chases = (all: readonly Street[]) =>
+  all.some(({ yard }) => yard.foes.foe.mind!.mood === "chases")
+const moodAfter = (from: Street, inputs: Inputs, steps = 2) =>
+  played(from, steps, inputs).at(-1)!.yard.foes.foe.mind!.mood
 
-describe("who wanders about the street", () => {
-  it("notices who is before them, and not who is behind", () => {
-    const by = NIGHT.sees / TILE - 1
-    const seen = withFoe(there, at(20 + by, 20), { way: WEST })
-    const unseen = withFoe(there, at(20 + by, 20), { way: 0 })
-    expect(isAfter(played(seen, 2))).toBe(true)
-    expect(isAfter(played(unseen, 2))).toBe(false)
+/* What they see, hear and do is in test/sim/raid: this is whether it is so in the street too. */
+
+describe("who is about in the street", () => {
+  const near = (sight.near + sight.far) / 2 / TILE
+
+  it("sees who is before them, and not who is behind", () => {
+    const seen = withFoe(there, at(20 + near, 20), { way: WEST })
+    const unseen = withFoe(there, at(20 + near, 20), { way: 0 })
+    expect(chases(played(seen, WHILE))).toBe(true)
+    expect(chases(played(unseen, WHILE))).toBe(false)
   })
 
-  it("notices who is very near, however they look", () => {
-    const by = NIGHT.feels / TILE - 0.3
-    expect(isAfter(played(withFoe(there, at(20 + by, 20)), 2))).toBe(true)
-  })
-
-  it("doesn't see through a wall, but over what is low", () => {
+  it("doesn't see through a wall, but over what is low and through glass", () => {
     const wall = { ...at(22, 16), width: TILE / 2, height: 8 * TILE }
-    const seen = withFoe(there, at(25, 20), { way: WEST })
-    const high = { ...FIELD, things: [{ ...wall, kind: "wall" }] }
-    const low = {
-      ...FIELD,
-      things: [{ ...wall, kind: "counter", low: true as const }],
+    const seen = withFoe(there, at(20 + near, 20), { way: WEST })
+    const sees = (more: Omit<TownThing, keyof typeof wall>) => {
+      const map = { ...FIELD, things: [{ ...wall, ...more }] }
+      return chases(played(seen, WHILE, {}, { map }))
     }
-    expect(isAfter(played(seen, 2, {}, { map: high }))).toBe(false)
-    expect(isAfter(played(seen, 2, {}, { map: low }))).toBe(true)
+    expect(sees({ kind: "wall" })).toBe(false)
+    expect(sees({ kind: "wall", glass: true })).toBe(true)
+    expect(sees({ kind: "counter", low: true })).toBe(true)
   })
 
-  it("comes when somebody shoots near them, or hits them", () => {
-    const by = NIGHT.hears / TILE
-    const shooting = { ann: doing({ aim: TURN / 4, shoots: true }) }
-    const near = withFoe(there, at(20 + by - 1, 20))
-    const far = withFoe(there, at(20 + by + 2, 20))
-    expect(isAfter(played(near, 2, shooting))).toBe(true)
-    expect(isAfter(played(far, 2, shooting))).toBe(false)
-    const hitting = { ann: doing({ aim: 0, shoots: true }) }
-    expect(isAfter(played(far, 16, hitting))).toBe(true)
+  it("hears a shot from afar and a run from near, but hardly a walk", () => {
+    const { shot, run, walk } = RAID.noises
+    const [aim, way] = [TURN / 4, TURN / 4]
+    const hears = (far: number, input: ReturnType<typeof doing>) =>
+      moodAfter(withFoe(there, at(20 + far / TILE, 20)), { ann: input }) !==
+      "dozes"
+    expect(hears(shot - TILE, doing({ aim, shoots: true }))).toBe(true)
+    expect(hears(shot + TILE, doing({ aim, shoots: true }))).toBe(false)
+    expect(hears(run - TILE, doing({ aim, way }, { runs: true }))).toBe(true)
+    expect(hears(walk + TILE, doing({ aim, way }))).toBe(false)
   })
 
-  it("goes after who they have noticed", () => {
-    const begun = withFoe(there, at(26, 20), { way: WEST })
-    const { yard } = played(begun, 20).at(-1)!
-    expect(farBetween(yard.foes.foe, yard.fighters.ann)).toBeLessThan(6 * TILE)
-  })
-
-  it("forgets about who has got away, and goes back", () => {
-    const from = at(30, 20)
-    const begun = withFoe(there, from, { way: WEST })
-    const chased = withNight(begun, {
-      minds: { foe: { ...from, wanders: 0, after: 0 } },
-    })
-    const away = withFighter(chased, at(50, 3))
-    const all = played(away, NIGHT.forgets + 20)
-    expect(isAfter(all)).toBe(false)
-  })
-
-  it("stays about where they belong as long as nobody comes", () => {
-    const begun = withFoe(withFighter(street(), at(2, 2)), at(40, 20))
-    const roaming = withNight(begun, {
-      minds: { foe: { ...at(40, 20), wanders: 2 * TILE } },
-    })
-    const all = played(roaming, 400).map(({ yard }) => yard.foes.foe)
-    const far = all.map((foe) => farBetween(foe, at(40, 20)))
-    expect(Math.max(...far)).toBeGreaterThan(TILE / 2)
-    expect(Math.max(...far)).toBeLessThan(2.2 * TILE)
+  it("goes after who they have seen", () => {
+    const begun = withFoe(there, at(20 + near, 20), { way: WEST })
+    const all = played(begun, 80)
+    const far = ({ yard }: Street) =>
+      farBetween(yard.foes.foe, yard.fighters.ann)
+    expect(Math.min(...all.map(far))).toBeLessThan((near * TILE) / 2)
   })
 })
 
@@ -89,9 +76,11 @@ describe("who is about on a night", () => {
   const many = (danger: (of: number) => boolean, players: string[]) => {
     let sum = 0
     for (let seed = 1; seed <= 12; seed += 1) {
-      const { night } = street(players, STREET, seed)
-      sum += Object.values(night.minds).filter((mind) => {
-        const den = STREET.dens.find(({ x, y }) => x === mind.x && y === mind.y)
+      const { yard } = street(players, STREET, seed)
+      sum += Object.values(yard.foes).filter(({ mind }) => {
+        const den = STREET.dens.find(
+          ({ x, y }) => x === mind!.x && y === mind!.y,
+        )
         return den && danger(den.danger)
       }).length
     }
@@ -102,6 +91,16 @@ describe("who is about on a night", () => {
     const alone = many((each) => each <= 2, ["ann"])
     expect(many((each) => each >= 3, ["ann"])).toBeGreaterThan(alone)
     expect(many((each) => each <= 2, ["ann", "bo"])).toBeGreaterThan(alone)
+  })
+
+  it("is of every kind sooner or later, and none of them knows of anybody", () => {
+    const foes = [1, 2, 3, 4, 5, 6].flatMap((seed) =>
+      Object.values(street(["ann"], TOWN, seed).yard.foes),
+    )
+    expect(new Set(foes.map(({ kind }) => kind))).toEqual(
+      new Set(["runner", "spitter", "hider", "caller", "last"]),
+    )
+    expect(foes.every(isUnaware)).toBe(true)
   })
 
   it("is another each night, with the largest only where it is worst", () => {

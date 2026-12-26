@@ -17,7 +17,7 @@ import type { Freed } from "@/src/sim/town/state"
 import type { Fighter, Foe, FoeKind } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { TURN } from "@/src/sim/yard/geometry"
-import { armShape, deskBell } from "../raid/armShapes"
+import { armShape } from "../raid/armShapes"
 import { withHead } from "../bodies"
 import { dressingGown } from "../clothes"
 import { createFigure, type Figure } from "../figures"
@@ -250,7 +250,6 @@ export const createCast = (
   /** They go out: guests fade as they get out of sight, and players find weapons. */
   isOut = false,
   /** Somebody may be with them whom they have freed. */
-  hasBaker = false,
 ) => {
   const group = new Group()
   const managers = makeManagers()
@@ -267,7 +266,6 @@ export const createCast = (
         (kind) => [kind, armShape(kind)] as const,
       )
     : []
-  const bell = isOut ? deskBell() : null
   const suitcase = luggageShape(
     ...(["suitcase", { x: 0, z: 0, width: 0.72, depth: 0.32 }, null] as const),
   )
@@ -317,17 +315,10 @@ export const createCast = (
         [null, held(pistol, "pistol")],
         ...founds.map(([kind, shape]) => [kind, held(shape, kind)] as const),
       ])
-      // On their back, for all to see
-      const carried = bell && readyMesh(bell, material, "bell", SHADED)
-      if (carried) {
-        carried.position.set(0, 0.62, -0.3)
-        carried.rotation.x = -Math.PI / 2
-        actor.figure.mesh.add(carried)
-      }
-      return [id, { actor, kick: 0, guns, carried }]
+      return [id, { actor, kick: 0, guns }]
     }),
   )
-  const freed = hasBaker ? makeActor(bakerShape()) : null
+  const freed = isOut ? makeActor(bakerShape()) : null
   const foes = Array.from({ length: MOST_FOES }, () =>
     makeActor(shapes.runner[0], isOut),
   )
@@ -813,11 +804,6 @@ export const createCast = (
       const actor = lent.get(id) ?? own.get(id)?.actor
       if (actor) actor.flash = own.has(id) ? 0.12 : 0.07
     },
-    /** The bell is on the back of whoever has it. */
-    carries(who: string | undefined) {
-      for (const [id, { carried }] of own)
-        if (carried) carried.visible = id === who
-    },
     kick(id: string) {
       const one = own.get(id)
       if (one) one.kick = 1
@@ -830,10 +816,8 @@ export const createCast = (
         ...(freed ? [freed] : []),
       ])
         tumble.visible = true
-      for (const { guns, carried } of own.values()) {
+      for (const { guns } of own.values())
         for (const gun of guns.values()) gun.visible = true
-        if (carried) carried.visible = true
-      }
       for (const mesh of Object.values(bags)) {
         mesh.setMatrixAt(0, NONE)
         mesh.count = 1
@@ -853,7 +837,6 @@ export const createCast = (
       for (const shape of [...all.flat(), pistol, suitcase, holdall])
         shape.dispose()
       for (const [, shape] of founds) shape.dispose()
-      bell?.dispose()
     },
   }
 }

@@ -240,7 +240,6 @@ export const createEffects = (material: Material, ownId: string) => {
           }))
           return
         case "bound":
-        case "takes":
           spray("spark", 9, { x, y: 0.4, z }, [0, 0, 1.4], [1.4, 3], () => ({
             size: any(0.02, 0.045),
           }))

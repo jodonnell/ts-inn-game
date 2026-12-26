@@ -1,6 +1,7 @@
 export type { Street } from "@/src/sim/town/stepStreet"
 import type { Inputs } from "@/src/sim/input"
 import { TILE, type Spot, type TownMap } from "@/src/sim/town/place"
+import { mindAt } from "@/src/sim/raid/minds"
 import type { Night } from "@/src/sim/town/state"
 import { beginStreet, stepStreet, type Street } from "@/src/sim/town/stepStreet"
 import type { Fighter, Foe } from "@/src/sim/yard/state"
@@ -58,7 +59,7 @@ export const withNight = (
   more: Partial<Night>,
 ): Street => ({ yard, night: { ...night, ...more } })
 
-/** With somebody of the street there, who wanders no further and looks that way. */
+/** With somebody of the street there, who knows of nobody, stays there and looks that way. */
 export const withFoe = (
   { yard, night }: Street,
   place: Readonly<{ x: number; y: number }>,
@@ -71,14 +72,17 @@ export const withFoe = (
       ...yard.foes,
       [id]: {
         ...{ kind: "runner", does: "walks", since: 0, way: 0 },
-        ...{ left: 3, ready: 0, ...place, ...more },
+        ...{
+          left: 3,
+          ready: 0,
+          ...place,
+          mind: mindAt({ ...place, wanders: 0 }, 0),
+        },
+        ...more,
       },
     },
   },
-  night: {
-    ...night,
-    minds: { ...night.minds, [id]: { ...place, wanders: 0 } },
-  },
+  night,
 })
 
 /** All the streets of so many steps. The first is after the first step. */

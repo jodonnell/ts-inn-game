@@ -10,17 +10,6 @@ import type { LootId } from "./place"
  * the game's state. Places in the street are in units of the town's map.
  */
 
-/** Where somebody of the street belongs, and since when they are after anybody. */
-export type Mind = Point &
-  Readonly<{
-    /** How far from there they wander about. */
-    wanders: number
-    /** They have noticed somebody, and knew last where they are in this step. */
-    after?: number
-    /** They have the hat on of this player, whom they got the night before. */
-    hat?: string
-  }>
-
 /** What somebody had with them who didn't come home by themselves: see bags.ts. */
 export type Bag = Point &
   Readonly<{
@@ -53,7 +42,8 @@ export type Night = Readonly<{
   /** What lies where goes by it, and who is about. */
   seed: number
   began: number
-  minds: Readonly<Record<string, Mind>>
+  /** Who of those about has a player's hat on, whom they got the night before. */
+  hats: Readonly<Record<string, string>>
   /**
    * What lies in the places of each spot that has anything in it. Those that somebody has
    * emptied are null, so that all else stays where one saw it.

@@ -7,9 +7,9 @@ import type { TownMap } from "./place"
  */
 
 type Arenas = Readonly<{
-  /** With all that stands there, for who walks. */
+  /** With all that stands there, and what of it stops shots and sight. */
   ways: Arena
-  /** With only what is high, for what flies and who looks. */
+  /** With only what is high, for who reaches over things. */
   flights: Arena
 }>
 const known = new WeakMap<TownMap, Arenas>()
@@ -17,11 +17,13 @@ const known = new WeakMap<TownMap, Arenas>()
 export const arenasOf = (map: TownMap): Arenas => {
   const before = known.get(map)
   if (before) return before
+  const things = map.things.filter(({ low }) => !low)
   const ways: Arena = {
     ...{ size: map.size, things: map.things, starts: map.home.starts },
+    ...{ stops: things, sight: things.filter(({ glass }) => !glass) },
+    houses: map.buildings.map(({ area }) => area),
     waves: [{ foes: {}, atOnce: 0, every: 1 }],
   }
-  const things = map.things.filter(({ low }) => !low)
   const arenas = { ways, flights: { ...ways, things } }
   known.set(map, arenas)
   return arenas

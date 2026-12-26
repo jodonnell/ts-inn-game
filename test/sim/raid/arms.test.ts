@@ -28,9 +28,9 @@ const WITH = {
 
 /** Ann with this in her backpack, and the pistol in her hands. */
 const annWith = (kit: Kit, more: Partial<Fighter> = {}): Yard => {
-  const yard = quietYard()
+  const yard: Yard = { ...quietYard(), arena: "street" }
   return {
-    ...{ ...yard, raid: { lies: {} } },
+    ...yard,
     fighters: { ann: { ...withKit(yard.fighters.ann, kit), ...more } },
   }
 }
@@ -80,7 +80,7 @@ describe("two weapons in hand", () => {
   })
 
   it("are only the pistol for who has found nothing", () => {
-    const yard = { ...quietYard(), raid: { lies: {} } }
+    const yard: Yard = { ...quietYard(), arena: "street" }
     const swapped = annOf(played(yard, 5, press({ swaps: true })))
     expect(swapped.found).toBeUndefined()
   })
@@ -137,7 +137,7 @@ describe("the nail gun", () => {
   it("isn't heard by who is a few rooms away", () => {
     const mood = (kit: Kit | null) => {
       const calm = { does: "walks", mind: undefined } as const
-      const from = kit ? holding(kit) : { ...quietYard(), raid: { lies: {} } }
+      const from = holding(kit ?? NO_KIT)
       const yard = withFoe(from, 6, calm)
       const at = yard.foes.foe
       const mind = mindAt({ x: at.x, y: at.y, wanders: 0 }, 0)

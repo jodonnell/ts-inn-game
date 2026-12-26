@@ -1,4 +1,5 @@
 import type { Point } from "../world"
+import { mindAt } from "../raid/minds"
 import { chance } from "../yard/chance"
 import { isUp } from "../yard/fighters"
 import { along, farBetween, TURN } from "../yard/geometry"
@@ -9,7 +10,7 @@ import { byWorth } from "./gives"
 import { NIGHT } from "./numbers"
 import type { TownMap } from "./place"
 import { hasRoomFor } from "./searching"
-import type { Bag, Mind, Night } from "./state"
+import type { Bag, Night } from "./state"
 
 /*
  * What somebody had with them who didn't come home by themselves: it lies in a bag where that
@@ -92,9 +93,9 @@ export const foesAbout = (
   bags: readonly Bag[],
   seed: number,
   step: number,
-): Readonly<{ foes: Record<string, Foe>; minds: Record<string, Mind> }> => {
+): Readonly<{ foes: Record<string, Foe>; hats: Record<string, string> }> => {
   const foes: Record<string, Foe> = {}
-  const minds: Record<string, Mind> = {}
+  const hats: Record<string, string> = {}
   bags.forEach((bag, at) => {
     const kinds: readonly FoeKind[] =
       bag.foes.length > 0 ? bag.foes : ["runner"]
@@ -113,14 +114,12 @@ export const foesAbout = (
         ...{ ...place, kind, does: "walks", since: step, ready: step },
         way: chance(seed, `${id} looks`, 0, TURN),
         left: YARD.foes[kind].left,
+        mind: mindAt({ x: bag.x, y: bag.y, wanders: NIGHT.bag.about }, step),
       }
-      minds[id] = {
-        ...{ x: bag.x, y: bag.y, wanders: NIGHT.bag.about },
-        ...(i === 0 && { hat: bag.owner }),
-      }
+      if (i === 0) hats[id] = bag.owner
     })
   })
-  return { foes, minds }
+  return { foes, hats }
 }
 
 /** What stays out there of a night, with who stood around it. */

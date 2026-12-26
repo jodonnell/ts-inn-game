@@ -66,8 +66,8 @@ describe("a bag in the street", () => {
       "runner",
       "spitter",
     ])
-    const hats = Object.entries(night.minds).filter(([, { hat }]) => hat)
-    expect(hats.map(([, { hat }]) => hat)).toEqual(["ann"])
+    expect(Object.values(night.hats)).toEqual(["ann"])
+    expect(yard.foes).toHaveProperty(Object.keys(night.hats))
     // Somebody is there even if nobody is known to have done it.
     expect(Object.keys(withBags([bag()]).yard.foes)).toHaveLength(1)
   })

@@ -38,8 +38,6 @@ const noiseOf = (what: Happening): Name | null => {
       return "hurt"
     case "shot":
       return what.arm ?? "shot"
-    case "takes":
-      return what.id === "trophy" ? "bell" : "takes"
     case "comes":
     case "again":
       return null

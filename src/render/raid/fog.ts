@@ -49,7 +49,7 @@ const FRAGMENT = /* glsl */ `
 varying vec2 vRaidAt;
 uniform highp sampler2D uRays;
 uniform sampler2D uKnown;
-uniform vec2 uTown;
+uniform vec2 uAcross;
 // Where each is, which way they look, and how far around them they see
 uniform vec4 uEyes[ ${MOST} ];
 // How wide and how far their cone is, and whether there is somebody
@@ -92,7 +92,7 @@ float seenAt( int who ) {
 const DARKEN = /* glsl */ `
   float raidSeen = max( seenAt( 0 ), seenAt( 1 ) );
   if ( raidSeen < 1.0 ) {
-    float raidKnown = texture2D( uKnown, vRaidAt / uTown ).r;
+    float raidKnown = texture2D( uKnown, vRaidAt / uAcross ).r;
     vec3 raidDark = mix( vec3( dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) ) ), outgoingLight, ${number(UNSEEN.color)} );
     raidDark *= vec3( ${TINT.map(number).join(", ")} ) * mix( ${number(UNSEEN.unknown)}, ${number(UNSEEN.known)}, raidKnown );
     outgoingLight = mix( raidDark, outgoingLight, raidSeen );
@@ -120,7 +120,7 @@ export const createFog = (ground: Ground) => {
   const uniforms = {
     uRays: { value: texture },
     uKnown: { value: known.texture },
-    uTown: { value: new Vector2(width / UNITS, height / UNITS) },
+    uAcross: { value: new Vector2(width / UNITS, height / UNITS) },
     ...{ uEyes: { value: vectors() }, uLooks: { value: vectors() } },
     uHouses: { value: vectors() },
   }

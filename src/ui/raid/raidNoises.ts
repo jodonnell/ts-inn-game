@@ -1,7 +1,5 @@
-import bell from "@/assets/sfx/bell.mp3"
 import clunk from "@/assets/sfx/clunk.wav"
 import gust from "@/assets/sfx/gust.wav"
-import latch from "@/assets/sfx/latch.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import sigh from "@/assets/sfx/sigh.wav"
 import shout from "@/assets/sfx/yard-shout.wav"
@@ -19,7 +17,5 @@ export const RAID_NOISES = {
   /** Somebody draws their breath, and then calls for the manager. */
   gasps: { src: sigh, volume: 0.6, rate: 1.9 },
   calls: { src: shout, volume: 1, rate: 0.72, varies: 0.05 },
-  takes: { src: latch, volume: 0.6 },
-  bell: { src: bell, volume: 0.6 },
 } as const satisfies Readonly<Record<string, Noise>>
 export type RaidNoiseName = keyof typeof RAID_NOISES

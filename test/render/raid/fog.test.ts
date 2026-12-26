@@ -4,12 +4,15 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   ShaderLib,
+  type DataArrayTexture,
   type Material,
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
 } from "three"
 import { describe, expect, it } from "vitest"
 import { createFog } from "@/src/render/raid/fog"
+import type { LampMap } from "@/src/render/town/lampMap"
+import { createTownUniforms, lightInTown } from "@/src/render/town/material"
 import { NEVER_STILL, type Ground } from "@/src/sim/raid/sight"
 
 const TILE = 3200
@@ -42,6 +45,26 @@ describe("what isn't in sight", () => {
     expect(uniforms).toHaveProperty("uRays")
     expect(vertexShader.split("varying vec2 vRaidAt").length).toBe(2)
     expect(fragmentShader).toContain("seenAt")
+  })
+
+  it("says nothing twice in a town, which lights its things in its own way", () => {
+    const fog = createFog(GROUND)
+    const ofTown = createTownUniforms(
+      { size: { width: 1, depth: 1 } } as LampMap,
+      null as unknown as DataArrayTexture,
+    )
+    const lit = lightInTown(new MeshLambertMaterial(), ofTown)
+    fog.coverMaterial(lit)
+    const { vertexShader, fragmentShader } = compiled(lit, "lambert")
+    for (const text of [vertexShader, fragmentShader]) {
+      const names = [
+        ...text.matchAll(/^\s*(?:uniform|varying) .*?(\w+)[ ;[]*[^;]*;/gm),
+      ]
+        .map(([line]) => /(\w+)(?:\[[^\]]*\])?\s*;/.exec(line)![1])
+        .filter((name) => /^[uv][A-Z]/.test(name))
+      expect(names).toContain("vRaidAt")
+      expect(names.toSorted()).toEqual([...new Set(names)].toSorted())
+    }
   })
 
   it("is left out where a material is to shine through", () => {

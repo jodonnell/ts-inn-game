@@ -19,7 +19,7 @@ import { placesIn } from "../check/places"
 import { FOUND, LOOT, MEALS, WARES } from "./gives"
 import { LINES } from "./lines"
 import type { LootId } from "./place"
-import type { Bag, Freed, Housemate, Mind, Night, Talk, Town } from "./state"
+import type { Bag, Freed, Housemate, Night, Talk, Town } from "./state"
 import { NIGHT } from "./numbers"
 
 /* Whether data from a friend's window is a town with a night in it. */
@@ -45,20 +45,15 @@ const isPack = listOf(isLoot)
 const isBags = listOf(
   recordOf<Bag>({
     ...{ ...PLACE, owner: isId, what: isPack },
-    foes: listOf(keyOf({ runner: 0, spitter: 0, last: 0 })),
+    foes: listOf(
+      keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0 }),
+    ),
   }),
 )
 
 const isNight = recordOf<Night>({
   ...{ seed: isRandom, began: isStep },
-  minds: listed(
-    recordOf<Mind>({
-      ...PLACE,
-      wanders: isFar,
-      after: maybe(isStep),
-      hat: maybe(isId),
-    }),
-  ),
+  hats: listed(isId),
   lies: listed(
     listOf((data): data is LootId | null => data === null || isLoot(data)),
   ),

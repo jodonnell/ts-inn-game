@@ -40,6 +40,8 @@ export type TownThing = Rect &
     kind: string
     /** One shoots and sees over it, as over a bench or a counter. It is missing if not. */
     low?: true
+    /** One sees through it. */
+    glass?: true
   }>
 
 export type Building = Readonly<{

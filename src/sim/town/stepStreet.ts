@@ -1,11 +1,10 @@
 import { inputOf, type Inputs } from "../input"
+import { stepRaid } from "../raid/step"
 import { freshFighter } from "../yard/create"
-import { isUp, stepFighter } from "../yard/fighters"
-import { stepHurting } from "../yard/hurting"
+import { isUp } from "../yard/fighters"
 import { YARD } from "../yard/numbers"
-import { stepShots } from "../yard/shots"
-import type { Fighter, Shot, Yard } from "../yard/state"
-import { canHelp, stepHelp } from "../yard/waves"
+import type { Fighter, Yard } from "../yard/state"
+import { canHelp } from "../yard/waves"
 import { arenasOf } from "./arenas"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
@@ -14,9 +13,8 @@ import { gearFor, type KitId, type MealId, type WareId } from "./gives"
 import type { LootId, TownMap } from "./place"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
 import type { Bag, Night } from "./state"
-import { stepWandering } from "./wandering"
 
-/* A night in the street: a fight as in the yard, and all that one is out there for. */
+/* A night in the street: a fight in which one sees only what is before one, see raid/, and all that one is out there for. */
 
 export type Street = Readonly<{ yard: Yard; night: Night }>
 
@@ -47,8 +45,7 @@ export const beginStreet = (
   const drawn = drawFoes(map, seed, players.length, step)
   const lie = laidOut(map, bags)
   const about = foesAbout(map, lie, seed, step)
-  const foes = { ...drawn.foes, ...about.foes }
-  const minds = { ...drawn.minds, ...about.minds }
+  const foes = { ...drawn, ...about.foes }
   const fighters = players.map(({ id, meals, kits }, i): [string, Fighter] => {
     const gear = gearFor(meals, owns, kits)
     const { hearts, rounds } = gear
@@ -64,7 +61,7 @@ export const beginStreet = (
       ...{ foes, shots: {}, spits: {}, puddles: {} },
     },
     night: {
-      ...{ seed: seed >>> 0, began: step, minds, places },
+      ...{ seed: seed >>> 0, began: step, hats: about.hats, places },
       ...{
         lies: drawLies(map, seed, had),
         uncovered: {},
@@ -83,14 +80,6 @@ export const beginStreet = (
   }
 }
 
-/** The same fighter, with whether anybody plays them now. */
-const withAway = (fighter: Fighter, isAway: boolean): Fighter => {
-  if (isAway === (fighter.away === true)) return fighter
-  const { away: _, ...rest } = fighter
-  void _
-  return isAway ? { ...rest, away: true } : rest
-}
-
 /** One step in the street, from the state of the game at `step` on. */
 export const stepStreet = (
   map: TownMap,
@@ -100,65 +89,36 @@ export const stepStreet = (
 ): Street => {
   if (yard.phase.kind === "lost") return { yard, night: before }
   const now = step + 1
-  const { ways, flights } = arenasOf(map)
+  const { ways } = arenasOf(map)
   const all = Object.keys(yard.fighters)
   const { night, inputs: given } = stepLooking(
     before,
     Object.fromEntries(all.map((id) => [id, inputOf(inputs, id)])),
     now,
   )
-  const fighters: Record<string, Fighter> = {}
-  const shots: Record<string, Shot> = { ...yard.shots }
-  const fired: string[] = []
-  for (const id of all) {
-    const was = withAway(yard.fighters[id], given[id].away !== undefined)
-    if (was.down) {
-      fighters[id] = was
-      continue
-    }
-    const { fighter, shot } = stepFighter(
-      ...([ways, yard.seed, id, was, given[id], now, YARD] as const),
-    )
-    fighters[id] = fighter
-    if (!shot) continue
-    shots[`${id}-${fighter.fired}`] = shot
-    fired.push(id)
-  }
-  const flown = stepShots(flights, { ...yard, shots }, now, YARD)
-  const shot: Yard = { ...yard, fighters, ...flown }
-  const around = { ways, flights, now, numbers: YARD }
-  const { minds, ...moved } = stepWandering(
-    { yard: shot, night },
-    fired,
-    around,
-  )
-  const hurt = stepHurting(flights, { ...shot, ...moved }, now, YARD)
-  const helped = {
-    ...hurt,
-    fighters: stepHelp(hurt.fighters, inputs, now, YARD),
-  }
+  const fought = stepRaid(ways, yard, step, given)
   // Who helps somebody up does nothing else.
-  const helps = all.filter((id) => canHelp(hurt, id, YARD))
+  const helps = all.filter((id) => canHelp(fought, id, YARD))
   const holds = all.filter(
     (id) =>
       !helps.includes(id) &&
-      isUp(helped.fighters[id]) &&
-      isAtRest(helped.fighters[id], given[id]),
+      isUp(fought.fighters[id]) &&
+      isAtRest(fought.fighters[id], given[id]),
   )
-  const frees = holds.filter((id) => canFree(night.baker, helped.fighters[id]))
+  const frees = holds.filter((id) => canFree(night.baker, fought.fighters[id]))
   const baker =
     night.baker &&
     stepBaker(
-      ...([night.baker, map.people.baker, ways, helped] as const),
-      ...([minds, frees, now, YARD] as const),
+      ...([night.baker, map.people.baker, ways, fought] as const),
+      ...([frees, now, YARD] as const),
     )
   const isBusy = (id: string) =>
-    helps.includes(id) || canFree(night.baker, helped.fighters[id])
-  let lies: Night = { ...night, minds, ...(baker && { baker }) }
+    helps.includes(id) || canFree(night.baker, fought.fighters[id])
+  let lies: Night = { ...night, ...(baker && { baker }) }
   const fetches: string[] = []
   for (const id of all) {
     if (!given[id].interactPressed || isBusy(id)) continue
-    const bag = bagBeside(lies, helped.fighters[id])
+    const bag = bagBeside(lies, fought.fighters[id])
     if (bag === null) continue
     lies = takingUp(lies, id, bag)
     fetches.push(id)
@@ -166,17 +126,10 @@ export const stepStreet = (
   const searched = stepSearching(
     map,
     lies,
-    helped.fighters,
+    fought.fighters,
     (id) => given[id],
     all.filter((id) => isBusy(id) || fetches.includes(id)),
     now,
   )
-  const there = Object.values(helped.fighters)
-  const areAllDown = there.some(({ down }) => down) && !there.some(isUp)
-  return {
-    yard: areAllDown
-      ? { ...helped, phase: { kind: "lost", since: now } }
-      : helped,
-    night: searched,
-  }
+  return { yard: fought, night: searched }
 }

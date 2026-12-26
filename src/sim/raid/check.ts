@@ -1,6 +1,4 @@
 import {
-  isId,
-  isRecord,
   isStep,
   isTrue,
   keyOf,
@@ -13,7 +11,7 @@ import {
 } from "../check/is"
 import { MOST_ROUNDS, type Arm, type FoundId, type Gear, type Kit } from "./kit"
 import type { Point } from "../world"
-import type { Lie, Mind, Raid } from "./state"
+import type { Mind } from "./state"
 
 /* Whether data from outside is something of a raid. */
 
@@ -52,15 +50,4 @@ export const isMind: Is<Mind> = recordOf<Mind>({
   sure: maybe(whole(0, 100)),
   at: maybe(recordOf<Point>({ x: isFar, y: isFar })),
   ...{ there: maybe(isStep), saw: maybe(isStep) },
-})
-
-const isLie = recordOf<Lie>({ x: isFar, y: isFar, kit: maybe(isKit) })
-
-export const isRaid: Is<Raid> = recordOf<Raid>({
-  lies: (data): data is Raid["lies"] => {
-    if (!isRecord(data)) return false
-    const all = Object.entries(data)
-    return all.length < 100 && all.every(([id, lie]) => isId(id) && isLie(lie))
-  },
-  carries: maybe(isId),
 })
