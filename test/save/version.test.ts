@@ -135,7 +135,10 @@ const shapeOf = (states: readonly GameState[]) =>
           state: unknown
         }
         return fieldsIn(saved).map((field) =>
-          field.replace(/^(webs|boards|numbers|wrongNumbers)\.[\w-]+/, "$1[]"),
+          field.replace(
+            /^(webs|boards|junk|numbers|wrongNumbers)\.[\w-]+/,
+            "$1[]",
+          ),
         )
       }),
     ),
@@ -239,8 +242,8 @@ const numbers = () => {
 const rooms = () =>
   Object.fromEntries(
     Object.entries(innWorld.rooms).map(([name, room]) => {
-      const { x, y, width, height, walls, furniture, fixtures } = room
-      const solid = hashOf([walls, furniture, fixtures])
+      const { x, y, width, height, walls, furniture, fixtures, junk } = room
+      const solid = hashOf([walls, furniture, fixtures, ...(junk ?? [])])
       return [name, `${width} x ${height} at ${x}, ${y}, ${solid}`]
     }),
   )
@@ -702,6 +705,8 @@ const SHAPE = [
   "inspector.through.shut: boolean",
   "inspector.through.to: string",
   "inspector.writes: number",
+  "junk[].work: number",
+  "junk[]: number",
   "keepsakes.keepsake-clock.by: string",
   "keepsakes.keepsake-clock.kind: string",
   "keepsakes.keepsake-clock.room: string",
@@ -1499,6 +1504,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   // One cobweb is gone, and another is being swept, and so it is with floorboards.
   const [gone, begun] = innWorld.rooms.hallway.webs!
   const [good, loose] = innWorld.rooms.hallway.boards!.filter(isBroken)
+  const [broken, hit] = innWorld.rooms[innWorld.cellar!].junk!
   const dusted = {
     ...known,
     // Somebody has seen those.
@@ -1508,6 +1514,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     })),
     webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
     boards: { [good.id]: "mended" as const, [loose.id]: { work: 1 } },
+    junk: { [broken.id]: "gone" as const, [hit.id]: { work: 1 } },
   }
   // And is in the machines, and with a guest.
   const LOAD = { sheets: 1, towels: 1, until: 1 }
@@ -3200,7 +3207,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "walk",
     ],
     rooms: {
-      cellar: "44800 x 32000 at 137600, 80000, cf70d7f6e5f2",
+      cellar: "44800 x 32000 at 137600, 80000, 2491f955898c",
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
       kitchen: "38400 x 19200 at 179200, 73600, c89c38c795a7",

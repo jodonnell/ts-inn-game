@@ -261,6 +261,10 @@ export type Counter = Readonly<{ room: string; behind: Rect; front: Rect }>
 /** `seconds` is how long one person takes to finish it. */
 export type FixturePlan = StartingFixture & Readonly<{ seconds: number }>
 
+/** Something old in the way, for players to break up: see junk.ts. */
+export type Junk = Rect &
+  Readonly<{ id: string; kind: "chair" | "wardrobe" | "bedframe" }>
+
 export type RoomPlan = Readonly<{
   /** Where its top left corner is in the inn. */
   at: Point
@@ -268,6 +272,8 @@ export type RoomPlan = Readonly<{
   height: number
   walls: readonly Rect[]
   furniture: readonly Furniture[]
+  /** It blocks walking too, until it is gone. */
+  junk?: readonly Junk[]
   floors: readonly Floor[]
   windows: readonly Window[]
   lamps: readonly Lamp[]
@@ -435,6 +441,7 @@ export type RoomMap = Rect &
     /** Where cobwebs hang in it, and which of its boards are broken, if any: see disrepair.ts. */
     webs?: readonly Web[]
     boards?: readonly LooseBoard[]
+    junk?: readonly Junk[]
   }>
 
 export type GuestRoom = Readonly<{

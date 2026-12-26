@@ -390,6 +390,9 @@ export type MouseState = "notYet" | "nesting" | Mouse | "gone"
  */
 export type WebState = Readonly<{ work: number }> | Readonly<{ backAt: number }>
 
+/** A piece of junk: gone for good, or with work on it, which it keeps. */
+export type JunkState = "gone" | Readonly<{ work: number }>
+
 /** A broken floorboard that is being repaired, with how many steps of work it has had. */
 export type BoardState = Readonly<{ work: number }> | "mended"
 
@@ -1487,6 +1490,8 @@ export type GameState = Readonly<{
   webs: Readonly<Record<string, WebState>>
   /** The broken floorboards that aren't simply broken any more, by their ids. */
   boards: Readonly<Record<string, BoardState>>
+  /** The junk in the cellar that isn't as it was any more, by its ids: see junk.ts. */
+  junk: Readonly<Record<string, JunkState>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /**

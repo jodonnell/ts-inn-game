@@ -3,6 +3,7 @@ import {
   box,
   type Door,
   type FixturePlan,
+  type Junk,
   type InnPlan,
   type Litter,
   type Point,
@@ -955,6 +956,51 @@ const supplyCloset: RoomPlan = {
   fixtures: [],
 }
 
+const pieces = (kind: Junk["kind"], places: readonly Rect[]): Junk[] =>
+  places.map((place, i) => ({ ...place, id: `old-${kind}-${i + 1}`, kind }))
+
+/**
+ * What the cellar is full of, but for right before its door. There is a gap of a tile here
+ * and there, in which nobody fits. More than a third of it is in the way to the
+ * far corner, whichever way one digs.
+ */
+const JUNK: readonly Junk[] = [
+  ...pieces("chair", [
+    box(8, 3, 1, 1),
+    box(8, 5, 1, 1),
+    box(12, 2, 1, 1),
+    box(10, 6, 1, 1),
+    box(9, 7, 1, 1),
+    box(8, 8, 1, 1),
+    box(12, 5, 1, 1),
+    box(10, 7, 1, 1),
+    box(9, 8, 1, 1),
+    box(10, 8, 1, 1),
+    box(11, 8, 1, 1),
+    box(12, 8, 1, 1),
+  ]),
+  ...pieces("wardrobe", [
+    box(6, 2, 1, 2),
+    box(9, 1, 2, 1),
+    box(9, 4, 2, 1),
+    box(9, 5, 1, 2),
+    box(8, 6, 1, 2),
+    box(11, 4, 2, 1),
+    box(11, 5, 1, 2),
+    box(11, 7, 2, 1),
+  ]),
+  ...pieces("bedframe", [
+    box(1, 5, 2, 2),
+    box(3, 4, 2, 2),
+    box(7, 1, 2, 2),
+    box(1, 7, 2, 2),
+    box(3, 6, 2, 2),
+    box(6, 4, 2, 2),
+    box(10, 2, 2, 2),
+    box(5, 7, 2, 2),
+  ]),
+]
+
 /**
  * Under the inn by a few steps, which are only drawn: on the map it is in front of the supply
  * closet, between Room 2 and the kitchen. See cellar.ts.
@@ -970,6 +1016,7 @@ const cellar: RoomPlan = {
     box(1, 9, 12, 1), // front wall
   ],
   furniture: [],
+  junk: JUNK,
   floors: [{ ...box(1, 1, 12, 8), kind: "cellar" }],
   windows: [],
   lamps: [{ x: 7.5, y: 1, facing: "south", kind: "bare" }],

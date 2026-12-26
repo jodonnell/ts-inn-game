@@ -48,15 +48,21 @@ export const go = (
   config: Config,
   /** What percent of their speed they have, as among bees. */
   percent = 100,
+  /** Which of the junk in the cellar is gone. */
+  junk?: GameState["junk"],
 ): Player => {
   if (player.puffs !== undefined) return rest(player)
   const goAt = (speed: number) =>
-    walk(world, doors, player, input, {
-      ...config,
-      playerSpeed: Math.round(
-        (speedInShoes(player, speed, config) * percent) / 100,
-      ),
-    })
+    walk(
+      ...([world, doors, player, input] as const),
+      {
+        ...config,
+        playerSpeed: Math.round(
+          (speedInShoes(player, speed, config) * percent) / 100,
+        ),
+      },
+      junk,
+    )
   if (!input.runs) return rest(goAt(config.playerSpeed))
   const ran = goAt(config.running.speed)
   // Pushing against a wall is no running.

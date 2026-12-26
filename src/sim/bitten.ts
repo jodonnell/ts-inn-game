@@ -73,10 +73,13 @@ const WAYS: readonly (readonly [Move, Move])[] = [
   ] as const),
 ]
 
+/** What tells what is in the way of who walks. */
+type InWay = Pick<GameState, "doors" | "junk">
+
 /** Which way somebody is pushed: from the goose, or past what is in the way there. */
 const pushOf = (
   world: World,
-  doors: GameState["doors"],
+  around: InWay,
   player: Player,
   from: Place,
   config: Config,
@@ -91,7 +94,7 @@ const pushOf = (
     const way = WAYS[(straight + turn + WAYS.length) % WAYS.length]
     let end = player
     for (let i = 0; i < config.goose.pushSteps; i += 1)
-      end = pushed(world, doors, end, way, config)
+      end = pushed(world, around, end, way, config)
     return { way, far: distance(end.place, player.place) }
   })
   const enough = (config.goose.pushSteps * config.playerSpeed) / 2
@@ -100,7 +103,7 @@ const pushOf = (
 
 const pushed = (
   world: World,
-  doors: GameState["doors"],
+  { doors, junk }: InWay,
   player: Player,
   [moveX, moveY]: readonly [Move, Move],
   config: Config,
@@ -108,7 +111,7 @@ const pushed = (
   walk(
     ...([world, doors, player] as const),
     { ...NO_INPUT, moveX, moveY },
-    config,
+    ...([config, junk] as const),
   )
 
 /** The state once it has bitten a player. */
@@ -119,9 +122,9 @@ export const bitePlayer = (
   from: Place,
   config: Config,
 ): GameState => {
-  const { step, doors } = state
+  const { step } = state
   const victim = state.players.find((player) => player.id === id)!
-  const [moveX, moveY] = pushOf(world, doors, victim, from, config)
+  const [moveX, moveY] = pushOf(world, state, victim, from, config)
   const { workIn: _, ...idle } = victim
   void _
   const bitten: Player = {
@@ -141,7 +144,7 @@ export const bitePlayer = (
 /** A player who has been bitten, after a step in which they can do nothing about it. */
 export const stepYelp = (
   world: World,
-  { doors, step }: Pick<GameState, "doors" | "step">,
+  state: Pick<GameState, "step"> & InWay,
   player: Player,
   bitten: NonNullable<Player["bitten"]>,
   config: Config,
@@ -152,11 +155,11 @@ export const stepYelp = (
     const { bitten: _, ...over } = player
     void _
     if (bitten.by === "egg") return over
-    return { ...over, said: { choice: "itFollowsMe", since: step + 1 } }
+    return { ...over, said: { choice: "itFollowsMe", since: state.step + 1 } }
   }
   const isPushed = yelpSteps - left < pushSteps
   const on = isPushed
-    ? pushed(world, doors, player, [moveX, moveY], config)
+    ? pushed(world, state, player, [moveX, moveY], config)
     : player
   return { ...on, bitten: { ...bitten, left: left - 1 } }
 }

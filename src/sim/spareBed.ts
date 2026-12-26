@@ -114,7 +114,7 @@ export const pace = (
 /** The bed after it was pulled towards a place, along whatever is in its way. */
 const pulled = (
   world: World,
-  doors: GameState["doors"],
+  { doors, junk }: Pick<GameState, "doors" | "junk">,
   spare: Place,
   to: Place,
   slack: number,
@@ -133,7 +133,7 @@ const pulled = (
         ...(axis === "x" ? { ...move, moveX: way } : { ...move, moveY: way }),
         ...{ interactPressed: false, interactHeld: false },
       } as PlayerInput,
-      { ...config, playerSpeed: Math.abs(by) },
+      ...([{ ...config, playerSpeed: Math.abs(by) }, junk] as const),
     ).place
   }
   return along(along(spare, "x"), "y")
@@ -149,8 +149,8 @@ export const haul = (
   {
     brokenBed,
     players,
-    doors,
-  }: Pick<GameState, "brokenBed" | "players" | "doors">,
+    ...inWay
+  }: Pick<GameState, "brokenBed" | "players" | "doors" | "junk">,
   config: Config,
 ): Pick<GameState, "brokenBed" | "players"> => {
   if (!brokenBed || brokenBed.heldBy.length === 0) return { brokenBed, players }
@@ -176,7 +176,7 @@ export const haul = (
     : one
   const spare = to
     ? pulled(
-        ...([world, doors, brokenBed.spare, to] as const),
+        ...([world, inWay, brokenBed.spare, to] as const),
         ...([other ? 0 : slack, config] as const),
       )
     : brokenBed.spare

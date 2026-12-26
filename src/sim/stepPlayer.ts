@@ -220,10 +220,11 @@ export const stepPlayer = (
               percent,
             ] as const),
           ),
+          state.junk,
         )
       : go(
           ...([world, state.doors, player, withoutRunning(input)] as const),
-          ...([{ ...config, playerSpeed }, percent] as const),
+          ...([{ ...config, playerSpeed }, percent, state.junk] as const),
         )
   const { talk, workIn } = walked
   const talked = talk

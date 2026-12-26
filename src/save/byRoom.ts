@@ -1,4 +1,5 @@
 import { brokenIn } from "@/src/sim/boards"
+import { junkOf } from "@/src/sim/junk"
 import { bucketIdsOf } from "@/src/sim/buckets"
 import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
@@ -760,6 +761,9 @@ const websOf = ({ rooms }: World): readonly string[] =>
 const boardsOf = (world: World): readonly string[] =>
   [...brokenIn(world)].sort()
 
+const junkIn = (world: World): readonly string[] =>
+  [...junkOf(world).keys()].sort()
+
 /** What `say` says of each of these that isn't as at first, or nothing if all are. */
 const listOf = <T>(
   ids: readonly string[],
@@ -1170,6 +1174,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
+  junk: listOf(junkIn(world), state.junk, (piece) =>
+    piece === "gone" ? 1 : piece,
+  ),
   // Mostly nobody has fallen out, or naps.
   nap: state.nap ?? undefined,
   ...{ feud: state.feud ?? undefined, feudWaits: state.feudWaits ?? undefined },
@@ -1355,6 +1362,7 @@ const STEP = CONFIG.unitsPerTile / 8
 const standingSpotsIn = (
   world: World,
   doors: GameState["doors"],
+  junk: GameState["junk"],
   room: string,
 ): Place[] => {
   const { x, y, width, height } = world.rooms[room]
@@ -1364,7 +1372,7 @@ const standingSpotsIn = (
       const spot = { x: across, y: down }
       if (
         findRoom(world, spot) === room &&
-        !isStuckIn(world, doors, spot, CONFIG)
+        !isStuckIn(world, doors, spot, CONFIG, junk)
       ) {
         spots.push(spot)
       }
@@ -1423,8 +1431,12 @@ const isOnNothing = (world: World, room: string, mud: unknown) => {
 export const placedInInn =
   (world: World) => (state: Readonly<Record<string, unknown>>) => {
     const doors = openDoorsIn(world, state.doors)
+    const junk = ofList(junkIn(world), state.junk, (said) =>
+      said === 1 ? "gone" : said,
+    ) as GameState["junk"]
     const canStand = (room: string, spot: Place) =>
-      findRoom(world, spot) === room && !isStuckIn(world, doors, spot, CONFIG)
+      findRoom(world, spot) === room &&
+      !isStuckIn(world, doors, spot, CONFIG, junk)
     // Found once for each room, and only for those somebody is stuck in.
     const spotsIn = new Map<string, Place[]>()
     /**
@@ -1434,7 +1446,8 @@ export const placedInInn =
      */
     const standingSpot = (room: string, place: Place): Place => {
       if (canStand(room, place)) return place
-      const spots = spotsIn.get(room) ?? standingSpotsIn(world, doors, room)
+      const spots =
+        spotsIn.get(room) ?? standingSpotsIn(world, doors, junk, room)
       spotsIn.set(room, spots)
       return (
         spots.reduce<Place | undefined>(
@@ -1599,6 +1612,7 @@ export const placedInInn =
       boards: ofList(boardsOf(world), state.boards, (said) =>
         said === 1 ? "mended" : said,
       ),
+      junk,
       bell: state.bell ?? null,
       lockedIn: state.lockedIn ?? null,
       oldKeys: thingsInInn(ofList(OLD_KEYS, state.oldKeys, ofRow)),

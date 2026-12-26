@@ -166,6 +166,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       ...(can ? [{ ...can, kind: "can" as const }] : []),
       ...(rail ? [{ ...rail, kind: "rail" as const }] : []),
     ],
+    ...(plan.junk && { junk: plan.junk.map(rect) }),
     floors: plan.floors.map(rect),
     windows: plan.windows.map((window) => ({
       ...point(window),
@@ -282,6 +283,12 @@ const findProblems = (
       if (!["bin", "dumpster", "can", "rail"].includes(piece.kind)) {
         checkSize(`${roomName}, furniture ${index + 1}`, piece)
       }
+    })
+    room.junk?.forEach((piece) => {
+      const name = `${roomName}, junk "${piece.id}"`
+      checkSize(name, piece)
+      checkInside(name, piece)
+      checkId(name, piece.id, key)
     })
     room.floors.forEach((floor, index) =>
       checkSize(`${roomName}, floor ${index + 1}`, floor),

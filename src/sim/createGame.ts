@@ -113,6 +113,7 @@ export const createGame = (
     shoe: null,
     webs: {},
     boards: {},
+    junk: {},
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),

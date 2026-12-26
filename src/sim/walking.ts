@@ -29,7 +29,13 @@ const spansOf = (rects: readonly Rect[], config: Config) =>
 
 /** Everything in a room that blocks walking. */
 const blockedSpans = (room: RoomMap, config: Config) =>
-  spansOf([...room.walls, ...room.furniture, ...room.fixtures], config)
+  spansOf(
+    [
+      ...[...room.walls, ...room.furniture, ...room.fixtures],
+      ...(room.junk ?? []),
+    ],
+    config,
+  )
 
 /** What is left of a rectangle with a hole cut out of it: up to four pieces. */
 const cut = (rect: Rect, hole: Rect): Rect[] => {
@@ -98,6 +104,45 @@ const blockedIn = (world: World, doors: GameState["doors"], config: Config) => {
   return spans
 }
 
+/** What is left of the junk, by the state of it, as that changes only while somebody digs. */
+const leftFor = new WeakMap<
+  GameState["junk"],
+  Readonly<{ world: World; config: Config; spans: ReturnType<typeof spansOf> }>
+>()
+
+const NOTHING: ReturnType<typeof spansOf> = []
+const ALL_THERE: GameState["junk"] = {}
+
+/**
+ * The junk that is in the way of somebody here. That is only asked in the cellar: anywhere
+ * else it is as if there were none.
+ */
+const junkBy = (
+  world: World,
+  { x, y }: Point,
+  junk: GameState["junk"],
+  config: Config,
+) => {
+  if (world.cellar === undefined) return NOTHING
+  const room = world.rooms[world.cellar]
+  const isDown =
+    x >= room.x &&
+    x <= room.x + room.width &&
+    y >= room.y &&
+    y <= room.y + room.height
+  if (!isDown) return NOTHING
+  const last = leftFor.get(junk)
+  if (
+    last?.world === world &&
+    last.config.playerHalfSize === config.playerHalfSize
+  )
+    return last.spans
+  const left = (room.junk ?? []).filter(({ id }) => junk[id] !== "gone")
+  const spans = spansOf(left, config)
+  leftFor.set(junk, { world, config, spans })
+  return spans
+}
+
 /** Whether a player at this spot would be in or against something solid. */
 export const isStuck = ({ x, y }: Point, room: RoomMap, config: Config) =>
   blockedSpans(room, config).some(
@@ -106,17 +151,23 @@ export const isStuck = ({ x, y }: Point, room: RoomMap, config: Config) =>
 
 /**
  * Whether a player at this spot would be in or against something solid in the
- * inn, with these doors open: the doorway of an open door is no wall.
+ * inn, with these doors open: the doorway of an open door is no wall. All junk is
+ * in the way, unless it is said which of it is gone.
  */
 export const isStuckIn = (
   world: World,
   doors: GameState["doors"],
-  { x, y }: Point,
+  place: Point,
   config: Config,
-) =>
-  blockedIn(world, doors, config).some(
-    (wall) => isWithin(x, wall.x) && isWithin(y, wall.y),
+  junk: GameState["junk"] = ALL_THERE,
+) => {
+  const isIn = (thing: Readonly<{ x: Span; y: Span }>) =>
+    isWithin(place.x, thing.x) && isWithin(place.y, thing.y)
+  return (
+    blockedIn(world, doors, config).some(isIn) ||
+    junkBy(world, place, junk, config).some(isIn)
   )
+}
 
 /** Where a walk along one axis ends, given the spans that lie across it. */
 const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
@@ -129,7 +180,7 @@ const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
 
 /**
  * The player after one step of walking. The walls of every room are in the way,
- * but for the doorways of open doors.
+ * but for the doorways of open doors, and in the cellar the junk that isn't gone.
  */
 export const walk = (
   world: World,
@@ -137,6 +188,7 @@ export const walk = (
   player: Player,
   { moveX, moveY }: PlayerInput,
   config: Config,
+  junk: GameState["junk"] = ALL_THERE,
 ): Player => {
   if (moveX === 0 && moveY === 0) return player
   const isDiagonal = moveX !== 0 && moveY !== 0
@@ -144,7 +196,9 @@ export const walk = (
     config.playerSpeed * (isDiagonal ? Math.SQRT1_2 : 1),
   )
   const { place } = player
-  const blocked = blockedIn(world, doors, config)
+  const inWay = junkBy(world, place, junk, config)
+  const built = blockedIn(world, doors, config)
+  const blocked = inWay.length > 0 ? [...built, ...inWay] : built
   const x = walkAxis(
     place.x,
     moveX * distance,

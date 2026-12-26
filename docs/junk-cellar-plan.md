@@ -66,7 +66,7 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
 
 ### 2 Junk
 
-- [ ] 2.1 **Junk stands in the way.** Nobody walks through it, and once it is gone they do. _The riskiest item:_ the world never
+- [x] 2.1 **Junk stands in the way.** Nobody walks through it, and once it is gone they do. _The riskiest item:_ the world never
       changes, and `walking.ts` keeps what is solid by which doors are open. It now has to go by what is broken up too, at no
       cost to the other rooms. Taking junk away only makes room, so nobody is ever shut in.
 - [ ] 2.2 **Break it up** by holding E, as with other jobs, and it keeps its work. Every piece can be reached once those before it
