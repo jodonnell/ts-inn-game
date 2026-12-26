@@ -1,0 +1,46 @@
+# The inn, the outside, and what they share
+
+The code is in four areas. So a change of the inn runs no test of the combat, and the other way round.
+
+| Area            | Where                                               | May import         |
+| --------------- | --------------------------------------------------- | ------------------ |
+| Shared          | `src/shared/`                                       | itself             |
+| The inn         | `src/sim`, `net`, `save`, `session`, `render`, `ui` | shared             |
+| The combat      | `src/outside/combat/`                               | shared             |
+| The town        | `src/outside/town/`                                 | shared, the combat |
+| The game on top | `src/game/`, and the files in `src/` itself         | all                |
+
+Below that each has the usual layers, with the rules that they have always had: `src/shared/render/`,
+`src/outside/combat/sim/` and so on. Tests are in the same areas: `test/shared/`, `test/outside/`, `test/game/`, and
+all other folders of `test/` are the inn's. Lint refuses an import over a border, also of a type, and also in a test:
+see `eslint.config.js`.
+
+The inn stays where it was, and is whatever isn't in one of the other three. It gets fixes on `main`, which are
+merged here, so its files move only where both sides need them.
+
+## What is where
+
+- **Shared** knows of no mode. The loop that runs a game here, for a friend or in a friend's window gets `Rules`: how a
+  game begins, how it steps, what a player is asked, how what comes from outside is read. Players' links, rooms and
+  seats, input and its devices, geometry, chance, the pace of the steps, checking of data, the basics of drawing, and
+  the menu over a game are here too.
+- **The combat** is the yard and what is seen, heard and carried where one goes out (`docs/raid.md`). It is given the
+  arena that it goes on in, and what people look like, and knows neither the town's map nor the inn's guests.
+- **The town** is its map, the night in the street with its searching, bags and baker, and the stroll. It also has the
+  picture of the outside as a whole, as that is a town with a fight in it.
+- **The game on top** has the whole state (the inn's, with a yard and a town that can be there), its check, its
+  step, going out and coming home, and what the town does in the inn by day. `App` and `newGame.ts` put the rest together.
+
+## Where it wasn't clear
+
+- **The input of a fight** is read by the combat, and the shared input knows nothing of it. Whoever puts a game together
+  says which input there is besides: see `InputKind`.
+- **`front`, `street` and `stroll`** are names that the combat knows, as one sees and sneaks only in the street. What an
+  arena of that name looks like is the town's.
+- **What guests look like** (`lodgers.ts`, `people.ts`) is the inn's, as new guests come there all the time. The outside
+  draws the same people, so the game on top hands them over: see `Looks`.
+- **Guests from the town** at the inn's bar (`townspeople.ts`, `townRegulars.ts`, `townLodgers.ts`) are the inn's. They
+  have nothing to do with the town outside.
+- **What is found, and what it is good for** (`gives.ts`), and the words of the town are the town's, also those that are
+  said at the inn, as both sides need them and the top may import them.
+- **The menu before a game** with its saved games is the inn's: no other game is saved.
