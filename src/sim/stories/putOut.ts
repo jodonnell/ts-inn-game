@@ -1,6 +1,7 @@
 import { payBill } from "../checkingOut"
 import type { Config } from "../config"
 import type { LineId } from "../dialogue"
+import { pieceOf } from "../luggage"
 import type { GameState, Guest } from "../state"
 import type { World } from "../world"
 import { withMember } from "./cast"
@@ -32,6 +33,12 @@ export const putOut = (
       void _
       return others
     }),
+    // What they came with is nobody's any more.
+    luggage: Object.fromEntries(
+      Object.entries(state.luggage).filter(
+        ([id]) => pieceOf(id)?.owner !== guest.id,
+      ),
+    ),
     keys: room === null ? state.keys : { ...state.keys, [room]: "rack" },
   }
   return withMember(out, {

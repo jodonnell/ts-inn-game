@@ -2,7 +2,6 @@ import { roomsFreeOn } from "../arrivals"
 import { MINUTES_PER_DAY, timeOf, todayOf } from "../clock"
 import type { Config, NamedId } from "../config"
 import { without } from "../loose"
-import { pieceOf } from "../luggage"
 import { withCost } from "../money"
 import { isTalkedTo } from "../standing"
 import type { GameState, Guest } from "../state"
@@ -187,13 +186,10 @@ const waitForBus = (world: World, state: GameState): GameState => {
     { who: "ida", does: "comes" },
     her.says?.line,
   )
-  const luggage = Object.fromEntries(
-    Object.entries(out.luggage).filter(([id]) => pieceOf(id)?.owner !== her.id),
-  )
   const held = { kind: "carried", by: "ida" } as const
   // It is all that she takes.
   return {
-    ...{ ...out, luggage },
+    ...out,
     keepsakes: { ...out.keepsakes, [SUITCASE]: held },
   }
 }

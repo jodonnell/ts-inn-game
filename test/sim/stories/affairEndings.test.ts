@@ -209,6 +209,20 @@ describe("Mrs. Pell and Mr. Jones in one room", () => {
     expect(times).toBeLessThanOrEqual(1)
   })
 
+  it("leaves nothing of his behind, from the step on in which he is thrown out", () => {
+    const start = met()
+    const [him, hers] = [namedIn(start, "jones")!, helenIn(start)!]
+    const pieces = [him, hers].map(({ id }) => `holdall-1-${id}`)
+    const floor = { ...world.desk, kind: "floor" } as const
+    const luggage = Object.fromEntries(pieces.map((id) => [id, floor]))
+    const packed = { ...start, luggage }
+    isRight(packed)
+    const isSeen = (state: GameState) => deedsIn(state).includes("collided")
+    const seen = playedUntil(packed, isSeen, 1)
+    expect(Object.keys(seen.luggage)).toEqual([pieces[1]])
+    isRight(seen)
+  })
+
   it("costs him his room, for which he pays, and he sleeps in the lobby", () => {
     const state = playedFor(met(), 0.1)
     expect(state.payments.map(({ room }) => room)).toEqual([HIS])
