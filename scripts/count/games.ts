@@ -1,4 +1,3 @@
-import { valuedUntil } from "@/src/sim/valued"
 import { PLAYERS as SEATS } from "@/src/session/together"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG, type Config, type ItemId } from "@/src/sim/config"
@@ -419,22 +418,6 @@ const letOffOn = (
   return asked - wanted
 }
 
-/**
- * The game never takes what the bank's valuer adds to the bill, as payEvening in settle.ts
- * isn't told of `valued`, so it stays owed for good. Here it is paid if there is money for it.
- */
-const withValuerPaid = (
-  state: GameState,
-  day: number,
-  config: Config,
-): GameState => {
-  const { due } = eveningBill(state, day, config)
-  if (due === 0 || due > valuedUntil(state, day, config)) return state
-  if (moneyOf(state) < due) return state
-  const { spent } = state
-  return { ...state, spent: { ...spent, mortgage: spent.mortgage + due } }
-}
-
 /** From the shop on the first evening to that of the last day, by a plan of what to buy. */
 export const playOn = (
   begun: Day,
@@ -487,11 +470,7 @@ export const playOn = (
       }
       return null
     }
-    const state = withValuerPaid(
-      shutShop(today, seed, buys, config),
-      day,
-      config,
-    )
+    const state = shutShop(today, seed, buys, config)
     const evening = eveningOf(day, today, { kept: state, bought }, config)
     // By what was left, as that holds for a capped mortgage as well.
     const newBill = evening.bill - (evenings.at(-1)?.owed ?? 0)
