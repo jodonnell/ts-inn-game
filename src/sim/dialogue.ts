@@ -455,6 +455,10 @@ export type LineId =
    */
   | ("barCheers" | "barHalf" | "barLoud" | "barDrunk")
   | ("barCutOff" | "barNobody")
+  /** Said by people from the town who come for a drink: see townspeople.ts. */
+  | ("townJustBar" | "townDontGetUp" | "townNoBags")
+  | ("townWithThem" | "townFull" | "townGoodNight")
+  | ("townHomeToBed" | "townWaited" | "townNotTonight")
   /** Sung by the choir in the lobby, line after line: see choir.ts. */
   | "choirBegins"
   | "choirGoesOn"
@@ -1630,6 +1634,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
   ...{ barCheers: plain(7), barHalf: plain(25), barLoud: shouted(25) },
   ...{ barDrunk: plain(24), barCutOff: plain(32), barNobody: plain(32) },
+  townJustBar: plain(21),
+  townDontGetUp: plain(37),
+  townNoBags: plain(30),
+  townWithThem: plain(35),
+  townFull: plain(32),
+  townGoodNight: plain(36),
+  townHomeToBed: plain(31),
+  townWaited: plain(37),
+  townNotTonight: plain(30),
   choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
   choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
   choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },

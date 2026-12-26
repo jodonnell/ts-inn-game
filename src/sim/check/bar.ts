@@ -50,6 +50,7 @@ const townIn = (world: World, config: Config): Is<Town> => {
       seat: maybe(keyOf(Object.fromEntries(seats))),
       bar: visitIn(config),
       says: maybe(isSaid),
+      with: maybe(isId),
     }),
     ({ does, seat, bar }) =>
       (does === "comes" || (does === "leaves") === (seat === undefined)) &&

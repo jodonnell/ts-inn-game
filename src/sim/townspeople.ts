@@ -1,15 +1,17 @@
-import { isBarOpen, isBarTime } from "./bar"
+import { isBarOpen, isBarTime, whoIsInBar } from "./bar"
 import { freeSeats, isShut, nextInVisit, ordered, settledUp } from "./barVisits"
 import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
 import type { Config } from "./config"
+import type { LineId } from "./dialogue"
 import { isPowerOut } from "./power"
 import { numberIn, randomBelow, seedRandom } from "./random"
-import { seatWith } from "./seats"
+import { seatWith, type Seat } from "./seats"
 import type { GameState, Town, Townsperson } from "./state"
+import { isSaidBy } from "./speech"
 import { isReeking } from "./stench"
 import { isStormedIn } from "./storm"
 import { walkToGoal } from "./strolling"
-import type { Place, World } from "./world"
+import { distance, roomAt, type Place, type World } from "./world"
 
 /*
  * People from the town, who come into the bar for a drink. In the evening they come in from the
@@ -21,6 +23,23 @@ import type { Place, World } from "./world"
  * the bar, with random numbers of their own, so that nothing else that is drawn changes with
  * them. An inn without a bar has nothing of it.
  */
+
+/**
+ * What they say: as they come into the lobby, so that nobody runs to the desk for them, as they
+ * find no seat, and as they go.
+ */
+export const TOWN_LINES = {
+  passes: ["townJustBar", "townDontGetUp", "townNoBags"],
+  ...({ withThem: "townWithThem", full: "townFull" } as const),
+  leaves: ["townGoodNight", "townHomeToBed"],
+  ...({ waited: "townWaited", nobody: "barNobody" } as const),
+  notTonight: "townNotTonight",
+} as const satisfies Readonly<Record<string, LineId | readonly LineId[]>>
+
+const saying = (who: Townsperson, line: LineId, since: number) => ({
+  ...who,
+  says: { line, since },
+})
 
 /** Somebody with the state around them, as they use doors and random numbers. */
 type Turn = Readonly<{
@@ -44,6 +63,46 @@ const walk = (
   return { moved, isThere, doors }
 }
 
+/** Them as they come into the lobby, where they say what they are here for. */
+const announced = (
+  world: World,
+  before: Townsperson,
+  who: Townsperson,
+  step: number,
+  random: number,
+): Readonly<{ who: Townsperson; random: number }> => {
+  const lobby = roomAt(world, world.desk)
+  const isNew =
+    roomAt(world, before.place) !== lobby && roomAt(world, who.place) === lobby
+  if (!isNew) return { who, random }
+  if (who.with !== undefined)
+    return { who: saying(who, TOWN_LINES.withThem, step), random }
+  const drawn = randomBelow(random, TOWN_LINES.passes.length)
+  const line = TOWN_LINES.passes[drawn.value]
+  return { who: saying(who, line, step), random: drawn.random }
+}
+
+/** The seat that somebody takes of those that are free: the nearest to who they came with. */
+const seatFor = (
+  world: World,
+  { bar }: GameState,
+  who: Townsperson,
+  free: readonly Seat[],
+  random: number,
+): Readonly<{ seat: Seat; random: number }> => {
+  const friend = bar!.town!.people.find(({ id }) => id === who.with)
+  const beside = seatWith(world, friend?.seat)
+  if (!beside) {
+    const { value, random: after } = randomBelow(random, free.length)
+    return { seat: free[value], random: after }
+  }
+  const far = ({ down }: Seat) => distance(down, beside.down)
+  const seat = free.reduce((one, other) =>
+    far(other) < far(one) ? other : one,
+  )
+  return { seat, random }
+}
+
 /** Somebody on their way in: to right inside the bar, where they look round for a seat, and to that. */
 const comeIn = (
   world: World,
@@ -52,24 +111,30 @@ const comeIn = (
   random: number,
   config: Config,
 ): Turn => {
+  const { step } = state
+  // The second of two is a little behind.
+  if (step < who.since) return { who, doors: state.doors, random }
   const seat = seatWith(world, who.seat)
   const { entrance } = world.rooms[world.bar!].markers
   const goal = seat?.beside ?? entrance
   const { moved, isThere, doors } = walk(world, state, who, goal, config)
-  if (!isThere) return { who: moved, doors, random }
+  if (!isThere) return { ...announced(world, who, moved, step, random), doors }
   if (seat)
     return {
-      who: { ...moved, place: seat.down, does: "sits", since: state.step },
+      who: { ...moved, place: seat.down, does: "sits", since: step },
       doors,
       random,
     }
   const free = freeSeats(world, state)
-  if (free.length === 0) return { who: moved, doors, random }
-  const drawn = randomBelow(random, free.length)
+  if (free.length === 0) {
+    const leaves = goHome(moved, step)
+    return { who: saying(leaves, TOWN_LINES.full, step), doors, random }
+  }
+  const takes = seatFor(world, state, moved, free, random)
   return {
-    who: { ...moved, seat: free[drawn.value].id },
+    who: { ...moved, seat: takes.seat.id },
     doors,
-    random: drawn.random,
+    random: takes.random,
   }
 }
 
@@ -144,9 +209,25 @@ const sitOn = (
       const { visit, random: after } = ordered(who.bar, step, random)
       return { who: { ...who, bar: visit }, doors, random: after }
     }
-    case "inVain":
-    case "hadEnough":
-      return { who: getUp(who, step), doors, random }
+    case "inVain": {
+      const isAlone = whoIsInBar(world, state).length === 0
+      const line = isAlone ? TOWN_LINES.nobody : TOWN_LINES.waited
+      return { who: saying(getUp(who, step), line, step), doors, random }
+    }
+    case "hadEnough": {
+      // Such as that they were only warming up
+      if (who.says && !isSaidBy(who.says, step, config))
+        return { who: getUp(who, step), doors, random }
+      const drawn = randomBelow(random, TOWN_LINES.leaves.length)
+      const isKept = isKeptHome(state, world.bar!, now, config)
+      const line = isKept
+        ? TOWN_LINES.notTonight
+        : TOWN_LINES.leaves[drawn.value]
+      return {
+        ...{ who: saying(getUp(who, step), line, step), doors },
+        random: drawn.random,
+      }
+    }
   }
 }
 
@@ -189,7 +270,9 @@ const stepOne = (
     who.does === "comes" &&
     (isTimeToGo(state, who, now, config) ||
       isKeptHome(state, world.bar!, now, config))
-  const goes = isToTurn ? goHome(who, state.step) : who
+  const goes = isToTurn
+    ? saying(goHome(who, state.step), TOWN_LINES.notTonight, state.step)
+    : who
   return TURNS[goes.does](world, state, goes, random, config)
 }
 
@@ -209,7 +292,38 @@ const thisEvening = (
   return { random, day, came: 0, next: Math.floor(now), people }
 }
 
-/** The next one, if it is time for them. */
+/** The town with one more on their way, as they are drawn, maybe with who has just set off. */
+const withComer = (
+  world: World,
+  town: Town,
+  since: number,
+  config: Config,
+  friend?: Townsperson,
+): Town => {
+  const { most, looks } = config.bar.town
+  const came = town.came + 1
+  const will = numberIn(most, town.random)
+  // Nobody is there twice, if it can be helped.
+  const all = Array.from(
+    { length: looks.to - looks.from },
+    (_, i) => looks.from + i,
+  )
+  const isFree = (look: number) => !town.people.some((who) => who.look === look)
+  const free = all.some(isFree) ? all.filter(isFree) : all
+  const look = randomBelow(will.random, free.length)
+  const who: Townsperson = {
+    ...{ id: `town-${town.day}-${came}`, look: free[look.value] },
+    ...{ place: world.wayOut!, does: "comes", since },
+    bar: { day: town.day, most: will.value },
+    ...(friend && { with: friend.id }),
+  }
+  return {
+    ...town,
+    ...{ came, random: look.random, people: [...town.people, who] },
+  }
+}
+
+/** The next one, or two, if it is time for them. */
 const letIn = (
   world: World,
   state: GameState,
@@ -217,28 +331,28 @@ const letIn = (
   now: number,
   config: Config,
 ): Town => {
-  const { come, lastComes, most, looks } = config.bar.town
-  const { closes } = config.bar
-  const until = town.day * MINUTES_PER_DAY + closes - lastComes
-  if (now < town.next || now >= until || town.came >= come) return town
+  const { come, lastComes, pairs, apartSteps } = config.bar.town
+  const until = town.day * MINUTES_PER_DAY + config.bar.closes - lastComes
+  const left = come - town.came
+  if (now < town.next || now >= until || left <= 0) return town
   if (isShut(state, now, config)) return town
   if (isKeptHome(state, world.bar!, now, config)) return town
-  const came = town.came + 1
-  const gap = Math.max(2, (until - now) / (come - town.came))
+  const chance = randomBelow(town.random, 100)
+  const isPair = chance.value < pairs && left > 1
+  const gap = Math.max(2, ((until - now) * (isPair ? 2 : 1)) / left)
   const range = { from: Math.floor(gap / 2), to: Math.ceil(gap * 1.5) }
-  const wait = numberIn(range, town.random)
-  const will = numberIn(most, wait.random)
-  const look = numberIn(looks, will.random)
-  const who: Townsperson = {
-    ...{ id: `town-${town.day}-${came}`, look: look.value },
-    ...{ place: world.wayOut!, does: "comes", since: state.step },
-    bar: { day: town.day, most: will.value },
-  }
-  return {
-    ...{ ...town, came, random: look.random },
+  const wait = numberIn(range, chance.random)
+  const drawn = {
+    ...{ ...town, random: wait.random },
     next: Math.floor(now) + wait.value,
-    people: [...town.people, who],
   }
+  const one = withComer(world, drawn, state.step, config)
+  return isPair
+    ? withComer(
+        ...([world, one, state.step + apartSteps, config] as const),
+        one.people.at(-1),
+      )
+    : one
 }
 
 /** The bar and the doors after a step of everybody from the town. */

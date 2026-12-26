@@ -57,6 +57,8 @@ export const BAR = {
     town: {
       /** How many come on an evening. */
       come: 5,
+      /** How often two come together, in percent, and how many steps one is behind the other. */
+      ...{ pairs: 35, apartSteps: 18 },
       /** The last ones come so many minutes before it closes. */
       lastComes: 100,
       /** All get up to go home so many before that, as it takes them some 20. */
