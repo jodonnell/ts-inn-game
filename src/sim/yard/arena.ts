@@ -1,4 +1,5 @@
 import type { Point, Rect } from "../world"
+import { STREET_ARENA } from "../raid/street"
 import type { FoeKind } from "./state"
 
 /*
@@ -23,11 +24,22 @@ export type Wave = Readonly<{
 
 export type Arena = Readonly<{
   size: Readonly<{ width: number; height: number }>
-  things: readonly Thing[]
+  /** All that stops who walks, */
+  things: readonly Rect[]
+  /** and that of it which stops what flies too, if not all does. */
+  stops?: readonly Rect[]
+  /** What blocks sight: not what is low, and no windows. */
+  sight?: readonly Rect[]
+  /** Houses that one can go into, with their walls. */
+  houses?: readonly Rect[]
   /** Where players stand as it begins, one after another. */
   starts: readonly Point[]
   waves: readonly Wave[]
 }>
+
+/** One in which it is said what each thing is, to draw it. */
+export type DrawnArena = Omit<Arena, "things"> &
+  Readonly<{ things: readonly Thing[] }>
 
 const thing = (
   kind: ThingKind,
@@ -67,7 +79,10 @@ export const ARENAS = {
       { foes: { last: 1, runner: 8, spitter: 4 }, atOnce: 5, every: 40 },
     ],
   },
-} as const satisfies Readonly<Record<string, Arena>>
-export type ArenaId = keyof typeof ARENAS
+} as const satisfies Readonly<Record<string, DrawnArena>>
+/** `raid` is where one goes out: see raid/. */
+export type ArenaId = keyof typeof ARENAS | "raid"
+export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = { front: 0, raid: 0 }
 
-export const arenaOf = (id: ArenaId): Arena => ARENAS[id]
+export const arenaOf = (id: ArenaId): Arena =>
+  id === "raid" ? STREET_ARENA : ARENAS[id]

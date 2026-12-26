@@ -36,7 +36,7 @@ export const stepSpits = (
   for (const [id, spit] of Object.entries(spits)) {
     const [far, further] = [now - 1, now].map((at) => farAt(spit, at, numbers))
     const [from, to] = [flownTo(spit, far), flownTo(spit, further)]
-    const wall = meets(from, to, arena.things)
+    const wall = meets(from, to, arena.stops ?? arena.things)
     let share = wall
     for (const [who, one] of Object.entries(fighters)) {
       if (!isUp(one) || isSafe(one, now, numbers)) continue

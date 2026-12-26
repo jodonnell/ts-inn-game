@@ -9,6 +9,7 @@ import {
   type Is,
 } from "../check/is"
 import { MOST_ROUNDS, type Arm, type FoundId, type Gear, type Kit } from "./kit"
+import type { Raid } from "./state"
 
 /* Whether data from outside is something of a raid. */
 
@@ -36,3 +37,5 @@ export const isGear: Is<Gear> = where(
       ? !isOut
       : kit.arms.some(({ kind }) => kind === second),
 )
+
+export const isRaid: Is<Raid> = recordOf<Raid>({})

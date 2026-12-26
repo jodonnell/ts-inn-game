@@ -1,0 +1,52 @@
+import { createGame, type GameState } from "../state"
+import { TOWN } from "../town/theMap"
+import type { World } from "../world"
+import { arenaOf } from "../yard/arena"
+import { chance } from "../yard/chance"
+import { firstYard } from "../yard/create"
+import { TURN } from "../yard/geometry"
+import { YARD } from "../yard/numbers"
+import type { Foe, Yard } from "../yard/state"
+
+/*
+ * To try out how going out feels, without the loop around it: a game that is an outing from
+ * the start. As with the yard, the inn stands still behind it, and none of it is ever saved.
+ */
+
+type Options = Readonly<{ seed: number; players: readonly string[] }>
+
+/** Who is about as it begins: one in each den. */
+const foesOf = (seed: number, step: number): Yard["foes"] =>
+  Object.fromEntries(
+    TOWN.dens.map(({ x, y, danger }, i): [string, Foe] => {
+      const id = `den-${i}`
+      const isSpitter = chance(seed, `${id} kind`, 0, 6) < danger - 1
+      const kind = isSpitter ? "spitter" : "runner"
+      return [
+        id,
+        {
+          ...{ x, y, kind, does: "walks", since: step, ready: step },
+          ...{ way: chance(seed, `${id} way`, 0, TURN) },
+          left: YARD.foes[kind].left,
+        },
+      ]
+    }),
+  )
+
+/** An outing from this step on. */
+export const firstOuting = (
+  options: Options & Readonly<{ step: number }>,
+): Yard => {
+  const { seed, step } = options
+  return {
+    ...firstYard("raid", options, arenaOf("raid")),
+    phase: { kind: "fight", since: step },
+    raid: {},
+    foes: foesOf(seed >>> 0, step),
+  }
+}
+
+export const outing = (world: World, options: Options): GameState => {
+  const game = createGame(world, options)
+  return { ...game, yard: firstOuting({ ...options, step: game.step }) }
+}

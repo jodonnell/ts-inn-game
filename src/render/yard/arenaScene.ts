@@ -8,7 +8,7 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import type { Arena, Thing, ThingKind } from "@/src/sim/yard/arena"
+import type { DrawnArena, Thing, ThingKind } from "@/src/sim/yard/arena"
 import { lump } from "../bodies"
 import { readyMesh, SHADED } from "../readyMesh"
 import {
@@ -122,7 +122,9 @@ const wheel = (x: number, z: number, radius: number) => {
   return [rod(round, 0.05, 0x4a3220, 24), ...spokes]
 }
 
-const MAKERS: Readonly<Record<ThingKind, (area: Area) => BufferGeometry[]>> = {
+export const MAKERS: Readonly<
+  Record<ThingKind, (area: Area) => BufferGeometry[]>
+> = {
   crate: (area) => crateAt(area, 0, 0.85),
   crates: (area) => {
     const { x, z, width, depth } = area
@@ -572,7 +574,7 @@ const bushes = (width: number, depth: number) =>
 /** How bright a light is in the lamp's own colour, for it to glow. */
 const LIT_WINDOW = [2.6, 1.55, 0.6] as const
 
-export const createArenaScene = (arena: Arena, material: Material) => {
+export const createArenaScene = (arena: DrawnArena, material: Material) => {
   const width = arena.size.width / UNITS
   const depth = arena.size.height / UNITS
   const group = new Group()

@@ -1,5 +1,6 @@
 import type { Point } from "../world"
 import type { Gear } from "../raid/kit"
+import type { Raid } from "../raid/state"
 import type { ArenaId } from "./arena"
 
 /*
@@ -42,6 +43,8 @@ export type Fighter = Point &
     away?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
     gear?: Gear
+    /** Since when they stand still, where that matters: see raid/sight.ts. */
+    stands?: number
   }>
 
 /** A shot of a player, from where it left the pistol. */
@@ -106,6 +109,8 @@ export type Phase = Readonly<{
 
 export type Yard = Readonly<{
   arena: ArenaId
+  /** One goes out here, and sees only what is before one: see raid/. */
+  raid?: Raid
   /** What all chance goes by: see chance.ts. */
   seed: number
   phase: Phase

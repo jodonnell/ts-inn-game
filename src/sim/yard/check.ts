@@ -11,9 +11,9 @@ import {
   whole,
   type Is,
 } from "../check/is"
-import { isGear } from "../raid/check"
+import { isGear, isRaid } from "../raid/check"
 import type { Point } from "../world"
-import { arenaOf, ARENAS } from "./arena"
+import { ARENA_IDS, arenaOf } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
 import type { Fighter, Foe, Phase, Puddle, Shot, Spit, Yard } from "./state"
@@ -54,6 +54,7 @@ const isFighter = recordOf<Fighter>({
   ),
   away: maybe(isTrue),
   gear: maybe(isGear),
+  stands: maybe(isStep),
 })
 
 const isFoe = recordOf<Foe>({
@@ -99,7 +100,8 @@ const listed =
 
 export const isYard: Is<Yard> = where(
   recordOf<Yard>({
-    arena: keyOf(ARENAS),
+    arena: keyOf(ARENA_IDS),
+    raid: maybe(isRaid),
     seed: isRandom,
     phase: recordOf<Phase>({
       kind: keyOf({ breath: 0, fight: 0, lost: 0, won: 0 }),
@@ -112,7 +114,9 @@ export const isYard: Is<Yard> = where(
     spits: listed(recordOf<Spit>({ ...PLACE, way: isWay, since: isStep })),
     puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
   }),
-  ({ arena, wave }) => wave < arenaOf(arena).waves.length,
+  ({ arena, raid, wave }) =>
+    wave < arenaOf(arena).waves.length &&
+    (arena === "raid") === (raid !== undefined),
 )
 
 /** Whether there is a fighter for each of these players, and no other. */
