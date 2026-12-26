@@ -1171,7 +1171,8 @@ const ARCH = { ...box(8.5, 9, 2, 1), facing: "north" } as const
 const STEPS_UP = box(2.75, 4, 5.25, 2)
 const STEPS_DOWN = { x: 2.75, y: 8 }
 /** How many tiles a floor is above the one below */
-const RISE = 2.2
+// As high as walls are drawn
+const RISE = 2
 
 const stairwellIn = (hallway: string) => `${hallway}-stairs`
 

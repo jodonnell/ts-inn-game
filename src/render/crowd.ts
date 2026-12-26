@@ -45,6 +45,7 @@ import { TURN_SECONDS } from "./feelings"
 import { toolAt } from "./poses"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
+import { groundAt } from "./stairs"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { LYLE } from "@/src/sim/hiring"
@@ -379,7 +380,11 @@ export const createCrowd = (
     const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
     // To their left, by which way they face
     const aside = sway?.aside ?? 0
-    mesh.position.set(x + aside * cos, 0, z - aside * sin)
+    mesh.position.set(
+      x + aside * cos,
+      groundAt(world, at, config),
+      z - aside * sin,
+    )
     mesh.rotation.set(0, heading + (sway?.turn ?? 0), 0)
     mesh.visible = maps.includes(here)
 

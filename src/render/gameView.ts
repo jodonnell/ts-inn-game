@@ -2,6 +2,8 @@ import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { isCutToBlack } from "@/src/sim/ending"
+import { roomsInView } from "@/src/sim/doors"
+import type { GameState } from "@/src/sim/state"
 import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type World } from "@/src/sim/world"
@@ -17,6 +19,7 @@ import {
   type InnScene,
   type RoomNames,
 } from "./innScene"
+import { asSeenOnStairs, shiftOnStairs } from "./stairs"
 import { openingAt } from "./opening"
 import {
   createQualityWatch,
@@ -216,15 +219,21 @@ export const createGameView = ({
   let room: string | undefined
   /** Where the player and the middle of the last picture were, and its zoom. */
   let before: readonly number[] = []
-  const glide = createGlide()
+  const glide = createGlide((from, to) => shiftOnStairs(world, from, to))
   const easeZoom = createZoomEase()
   const closeUp = createCloseUp()
+  /** The rooms that the player sees from where they are. */
+  const roomsShownTo = ({ players, doors }: GameState) => {
+    const own = players.find(({ id }) => id === playerId)
+    return own ? roomsInView(world, doors, roomAt(world, own.place)) : []
+  }
   /** `at` is when it is drawn, in ms. */
   const drawNow = (at = performance.now()) => {
     fitWindow()
     const { frame: given } = inOneWorld(base, getFrame())
+    const shown = roomsShownTo(given.current)
     const [previous, current] = [given.previous, given.current].map((state) =>
-      withFriends(asSeen(world, state, CONFIG)),
+      asSeenOnStairs(world, withFriends(asSeen(world, state, CONFIG)), shown),
     )
     const frame: Frame =
       current === given.current ? given : { ...given, previous, current }

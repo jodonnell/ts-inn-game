@@ -8,6 +8,7 @@ import {
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isBroken, type LooseBoard, type Web } from "@/src/sim/disrepair"
 import { isWithin } from "@/src/sim/reach"
+import { cut } from "@/src/sim/walking"
 import type { GameState } from "@/src/sim/state"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
@@ -25,6 +26,7 @@ import type { Pattern } from "./patterns"
 import { readyMesh, SHADED } from "./readyMesh"
 import { rugsOf } from "./rugs"
 import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
+import { maskBelow, stairsShapes } from "./stairs"
 import { WALL_THICKNESS } from "./view"
 import {
   DOOR,
@@ -70,6 +72,18 @@ const floorShape = (floor: Floor, config: Config, condition: Condition) => {
   const { pattern, color } = lookOf(floor, condition)
   return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 0.95)
 }
+
+/** The floors of a room without the holes in them, where stairs go down. */
+const floorsOf = ({ floors, stairs = [] }: RoomMap): readonly Floor[] =>
+  stairs
+    .filter(({ leads }) => leads === "down")
+    .reduce<readonly Floor[]>(
+      (left, { steps }) =>
+        left.flatMap((floor) =>
+          cut(floor, steps).map((piece) => ({ ...floor, ...piece })),
+        ),
+      floors,
+    )
 
 /** What a board that was repaired goes by among the pieces that are drawn. */
 const mendedIdOf = (id: string) => `mended ${id}`
@@ -288,8 +302,11 @@ const partShapes = (
     ).map((rug) =>
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
+    stairs: stairsShapes(room, config),
     floor: [
-      ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
+      ...floorsOf(room).map((floor) =>
+        floorShape(floor, config, condition.floor),
+      ),
       ...sillShapes(room, config),
     ],
   }
@@ -382,6 +399,8 @@ export const buildRoom = (
     group,
     partShapes(room, apart, drawingsOn(), plain, condition, config),
   )
+  const below = maskBelow(room, config)
+  if (below) group.add(below)
   const furniture = group.children.find(({ name }) => name === "furniture")
   const pieces = condition.floor === "worn" ? boardPieces(room, config) : []
   const boards = pieces.length > 0 ? createPatchwork(pieces) : null
@@ -451,7 +470,10 @@ export const buildRoom = (
     return [{ id, pivot, turn: leaf.turn, isThrough, opening, frame: framed }]
   }
   const leaves = drawings.flatMap(({ door, drawing }, index) =>
-    hangLeaf(door.id, drawing, room.doors[index]?.doorway !== undefined),
+    hangLeaf(
+      ...([door.id, drawing] as const),
+      room.doors[index]?.doorway !== undefined,
+    ),
   )
 
   return {

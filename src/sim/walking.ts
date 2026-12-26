@@ -33,7 +33,7 @@ const blockedSpans = (room: RoomMap, config: Config) =>
   spansOf([...room.walls, ...room.furniture, ...room.fixtures], config)
 
 /** What is left of a rectangle with a hole cut out of it: up to four pieces. */
-const cut = (rect: Rect, hole: Rect): Rect[] => {
+export const cut = (rect: Rect, hole: Rect): Rect[] => {
   const [left, right] = [
     Math.max(rect.x, hole.x),
     Math.min(rect.x + rect.width, hole.x + hole.width),

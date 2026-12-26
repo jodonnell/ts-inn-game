@@ -207,6 +207,11 @@ export const createSurroundings = (
   return {
     object,
     moveTo(rooms) {
+      // First of all where stairs go down through a floor, so that they are drawn over it
+      const isOverStairs = rooms.some(({ stairs }) =>
+        stairs?.some(({ leads }) => leads === "down"),
+      )
+      object.renderOrder = isOverStairs ? -2 : 1
       const floors = rooms.flatMap((room) => room.floors)
       uniforms.uFloors.value.forEach((value, index) => {
         // Fewer have their last one again.
