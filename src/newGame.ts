@@ -351,6 +351,10 @@ const showTown = (
       locale: localeNow(),
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
+  /**
+   * Whether the street is shown. What is drawn may be behind that for a moment, for who has
+   * joined, so what the UI goes by is this.
+   */
   let was: boolean | null = null
   const unwatch = game.watch(({ yard }) => {
     const isNow = yard !== undefined
@@ -370,10 +374,10 @@ const showTown = (
     ...inn,
     game,
     get playing() {
-      return street && !isOut() ? inn.playing : null
+      return street && !was ? inn.playing : null
     },
     get yard() {
-      return isOut() ? (street?.playing ?? null) : null
+      return was ? (street?.playing ?? null) : null
     },
     onCount: street?.onCount,
     onOpen(isOpen: boolean) {
