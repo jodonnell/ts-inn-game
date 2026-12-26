@@ -711,12 +711,13 @@ const table = (area: Area) => {
 
 /**
  * What people use or clean stays as it is, so that it is plain what it is and how
- * it is.
+ * it is. What is stored is drawn as old as it is.
  */
 const KEPT: readonly Piece[] = [
   ...(["bin", "can", "dumpster", "rail", "toilet", "bath", "basin"] as const),
   ...(["stove", "games", "washer", "dryer"] as const),
   ...(["trays", "toaster", "cooker", "sink"] as const),
+  "stored",
 ]
 const CUSHIONED: readonly Piece[] = ["settee", "armchair", "daybed"]
 

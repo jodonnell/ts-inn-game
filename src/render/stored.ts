@@ -1,6 +1,8 @@
 import type { BufferGeometry } from "three"
-import { smooth } from "./easing"
 import { inset, middleOf } from "./areas"
+import { BOARDS, nailedBoard } from "./barePatches"
+import { FRESH } from "./doorBoards"
+import { smooth } from "./easing"
 import {
   block,
   cover,
@@ -17,7 +19,8 @@ import {
 
 /*
  * What was never thrown away, and is stored where the next stairs would begin: old
- * furniture under dust sheets, with what is too long for them sticking out.
+ * furniture under dust sheets, with what is too long for them sticking out. Behind it are
+ * the first of those stairs, boarded up.
  */
 
 /** Linen that was white once, and is darker in its folds */
@@ -232,7 +235,57 @@ const box = (area: Area, high: number) => {
   ]
 }
 
-/** All of it, side by side along the front of its place. */
+const CARPET = 0x6b3a37
+/** The steps there are, each as high as those to other floors */
+const STEPS = { count: 8, high: 0.2 }
+/**
+ * The boards across their foot, in a hurry and longer than they need to be, not to look
+ * like a gate: how high the middle of each is, how far it is turned, how long it is, and
+ * how far south of the middle it is.
+ */
+const ACROSS = [
+  { up: 0.24, tilt: 0.07, color: FRESH, long: 1.08, south: 0.09 },
+  { up: 1.02, tilt: -0.1, color: FRESH, long: 1.14, south: 0.12 },
+  { up: 0.66, tilt: 0.16, color: FRESH, long: 1.02, south: 0.06 },
+  { up: 0.62, tilt: -0.6, color: BOARDS[0], long: 1.3, south: 0.08 },
+] as const
+
+/** Stairs that go up to the west and end there, closed at their foot in the east. */
+const closedStairs = (area: Area) => {
+  const { x, z, width, depth } = area
+  const thick = 0.1
+  const foot = x + width - thick - 0.06
+  const run = (foot - x) / STEPS.count
+  const steps = Array.from({ length: STEPS.count }, (_, i) => {
+    const tread = { x: foot - (i + 1) * run, z, width: run, depth }
+    const top = (i + 1) * STEPS.high
+    const carpet = { ...inset(tread, 0.2), x: tread.x, width: run + 0.015 }
+    return [
+      varnished(block(tread, 0, top, WALNUT.body, 0)),
+      matt(block(carpet, top - STEPS.high, STEPS.high + 0.012, CARPET, 0)),
+    ]
+  }).flat()
+  const posts = [z, z + depth - thick].map((north) =>
+    varnished(
+      block(
+        { x: foot, z: north, width: thick, depth: thick },
+        ...([0, 1.2, WALNUT.dark, 0] as const),
+      ),
+      true,
+    ),
+  )
+  const boards = ACROSS.flatMap(({ up, tilt, color, long, south }, i) =>
+    nailedBoard(long, 0.008 * i, color, 0.17).map((shape) =>
+      shape
+        .rotateZ(tilt)
+        .rotateY(Math.PI / 2)
+        .translate(foot + thick, up, z + depth / 2 + south),
+    ),
+  )
+  return [...steps, ...posts, ...boards]
+}
+
+/** All of it, side by side along the front of its place, with the stairs along its back. */
 export const stored = (area: Area): BufferGeometry[] => {
   /** So far from its left end, and as far as the front */
   const from = (x: number, width: number, depth: number): Area => ({
@@ -240,6 +293,7 @@ export const stored = (area: Area): BufferGeometry[] => {
   })
   const back = area.z + area.depth - 1
   return [
+    ...closedStairs({ ...area, z: area.z + 0.06, depth: area.depth - 1.06 }),
     ...armchair(from(0, 1.2, 1)),
     ...lamp(area.x + 1.47, back + 0.4),
     ...chair(from(1.72, 0.85, 0.9)),
