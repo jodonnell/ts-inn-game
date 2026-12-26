@@ -1,6 +1,7 @@
 import type { Used } from "@/src/net/messages"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import type { FightInput } from "@/src/sim/yard/input"
 import type { InputSource } from "./controls"
 
 /** How many steps a player goes on as they were when their input is late. */
@@ -39,6 +40,14 @@ export type InputQueue = InputSource &
     used: () => Used
   }>
 
+/** The same of a fight. Where they aim is always a little different. */
+const goesOnFighting = (before?: FightInput, next?: FightInput) =>
+  before?.way === next?.way &&
+  before?.shoots === next?.shoots &&
+  !next?.rolls &&
+  !next?.reloads &&
+  !next?.starts
+
 /** Whether a player only goes on in a step as in the one before. */
 export const goesOn = (before: PlayerInput, next: PlayerInput) =>
   !next.interactPressed &&
@@ -47,9 +56,18 @@ export const goesOn = (before: PlayerInput, next: PlayerInput) =>
   next.choice === null &&
   next.moveX === before.moveX &&
   next.moveY === before.moveY &&
-  next.runs === before.runs
+  next.runs === before.runs &&
+  goesOnFighting(before.fight, next.fight)
 
-const isWalking = ({ moveX, moveY }: PlayerInput) => moveX !== 0 || moveY !== 0
+const isWalking = ({ moveX, moveY, fight }: PlayerInput) =>
+  moveX !== 0 || moveY !== 0 || fight?.way !== undefined || !!fight?.shoots
+
+/** Without what is done but once, by a press. */
+const heldOn = ({ aim, way, shoots }: FightInput): FightInput => ({
+  aim,
+  ...(way !== undefined && { way }),
+  ...(shoots && { shoots }),
+})
 
 export const createInputQueue = (): InputQueue => {
   let waiting: Readonly<{ input: PlayerInput; number: number }>[] = []
@@ -76,7 +94,11 @@ export const createInputQueue = (): InputQueue => {
       if (isWalking(last) && isHoldClear()) {
         used = { ...used, ahead: used.ahead + 1 }
       }
-      return { ...goingOn, interactPressed: false, choice: null, isLate: true }
+      const { fight } = goingOn
+      return {
+        ...{ ...goingOn, interactPressed: false, choice: null, isLate: true },
+        ...(fight && { fight: heldOn(fight) }),
+      }
     }
     return interactHeld && late <= MOST_LATE_HOLD
       ? { ...NO_INPUT, interactHeld, isLate: true }

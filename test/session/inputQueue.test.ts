@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { createInputQueue, type InputQueue } from "@/src/session/inputQueue"
+import {
+  createInputQueue,
+  goesOn,
+  type InputQueue,
+} from "@/src/session/inputQueue"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { randomBelow, seedRandom } from "@/src/sim/random"
@@ -23,6 +27,16 @@ const add = (...inputs: PlayerInput[]) => inputs.forEach(queue.add)
 const take = (steps: number) =>
   Array.from({ length: steps }, () => queue.takeInput(null))
 
+it("skips no press of a fight, but what goes on as before, wherever one aims", () => {
+  const fight = (more: object) => input({ fight: { aim: 1, ...more } })
+  const [aims, other] = [fight({}), fight({ aim: 9 })]
+  expect(goesOn(aims, other)).toBe(true)
+  for (const press of ["shoots", "rolls", "reloads", "starts"])
+    expect(goesOn(aims, fight({ [press]: true }))).toBe(false)
+  expect(goesOn(fight({ shoots: true }), fight({ shoots: true }))).toBe(true)
+  expect(goesOn(aims, fight({ way: 4 }))).toBe(false)
+})
+
 it("gives one input for each step, in order", () => {
   expect(take(1)).toEqual([NO_INPUT])
   add(right, press, pick)
@@ -30,6 +44,16 @@ it("gives one input for each step, in order", () => {
 })
 
 describe("with nothing waiting", () => {
+  it("shoots and walks on in a fight, but rolls and reloads only once", () => {
+    const fight = { aim: 7, way: 5, shoots: true } as const
+    add(
+      input({ fight: { ...fight, rolls: true, reloads: true, starts: true } }),
+    )
+    const [, late] = take(2)
+    expect(late).toStrictEqual(input({ fight, isLate: true }))
+    expect(queue.used()).toEqual({ input: 0, ahead: 1 })
+  })
+
   it("goes on as they were for a moment, with no new press or choice", () => {
     const all = input({ ...press, moveY: -1, choice: "noRoomTonight" })
     add(all)
