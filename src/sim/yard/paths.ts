@@ -66,6 +66,16 @@ const besides = ({ width, height, isBlocked }: Grid, at: number) => {
   return found
 }
 
+/** All fields near one that one can stand in: for who is pressed into a corner, in none of them. */
+const around = ({ width, height, isBlocked }: Grid, at: number) => {
+  const [x, y] = [at % width, Math.floor(at / width)]
+  const found: number[] = []
+  for (let ny = Math.max(0, y - 2); ny <= Math.min(height - 1, y + 2); ny += 1)
+    for (let nx = Math.max(0, x - 2); nx <= Math.min(width - 1, x + 2); nx += 1)
+      if (!isBlocked[ny * width + nx]) found.push(ny * width + nx)
+  return found
+}
+
 const farFrom = (grid: Grid, goal: number): Int16Array => {
   const known = grid.far.get(goal)
   if (known) return known
@@ -96,15 +106,23 @@ export const wayRound = (
   if (isClear(arena, from, to, radius)) return wayTo(from, to)
   const grid = gridOf(arena, radius)
   const far = farFrom(grid, fieldOf(to, grid))
-  let best: Readonly<{ steps: number; sum: number; at: Point }> | null = null
-  for (const beside of besides(grid, fieldOf(from, grid))) {
-    if (far[beside] < 0) continue
-    const at = middleOf(beside, grid.width)
-    // Of two as good, that which is nearer to where they want to get
-    const sum = Math.hypot(at.x - to.x, at.y - to.y)
-    const steps = far[beside]
-    if (!best || steps < best.steps || (steps === best.steps && sum < best.sum))
-      best = { steps, sum, at }
+  const own = fieldOf(from, grid)
+  const nearestOf = (fields: readonly number[]): Point | undefined => {
+    let best: Readonly<{ steps: number; sum: number; at: Point }> | null = null
+    for (const field of fields) {
+      if (far[field] < 0) continue
+      const at = middleOf(field, grid.width)
+      // Of two as good, that which is nearer to where they want to get
+      const sum = Math.hypot(at.x - to.x, at.y - to.y)
+      const steps = far[field]
+      const isBetter =
+        !best || steps < best.steps || (steps === best.steps && sum < best.sum)
+      // The field beside a thin wall may be on the other side of it.
+      if (isBetter && isClear(arena, from, at, 0)) best = { steps, sum, at }
+    }
+    return best?.at
   }
-  return wayTo(from, best?.at ?? to)
+  const next =
+    nearestOf(besides(grid, own)) ?? nearestOf(around(grid, own)) ?? to
+  return wayTo(from, next)
 }
