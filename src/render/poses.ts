@@ -43,6 +43,8 @@ import {
   refill,
   repair,
   scrub,
+  sledgeAt,
+  smash,
   stoop,
   sweep,
   type Tool,
@@ -69,7 +71,17 @@ import type { Stance } from "./stance"
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
-  ...{ scrub, plunge, plungeBasin, feedFire, sweep, repair, makeBed, refill },
+  ...{
+    scrub,
+    plunge,
+    plungeBasin,
+    feedFire,
+    sweep,
+    repair,
+    smash,
+    makeBed,
+    refill,
+  },
   // Of Sally, who is old and smokes
   ...{ stoop, smoke },
   // Of guests at the coffee machine
@@ -121,6 +133,7 @@ const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   feedFire: feedAt,
   sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
   repair: (moment) => ({ kind: "hammer", ...hammerAt(moment) }),
+  smash: (moment) => ({ kind: "sledge", ...sledgeAt(moment) }),
 }
 
 export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {

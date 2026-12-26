@@ -63,7 +63,7 @@ describe("the line-up of every pose", () => {
 
       const tools = new Set<string>()
       scene.traverseVisible(({ name }) => {
-        if (/: (mop|plunger|duster|hammer|log|poker)$/.test(name))
+        if (/: (mop|plunger|duster|hammer|sledge|log|poker)$/.test(name))
           tools.add(name)
       })
       const needed = posers.flatMap(({ name }) => {
@@ -72,6 +72,7 @@ describe("the line-up of every pose", () => {
           return [`${name}: plunger`]
         if (/^manager .: sweep$/.test(name)) return [`${name}: duster`]
         if (/^manager .: repair$/.test(name)) return [`${name}: hammer`]
+        if (/^manager .: smash$/.test(name)) return [`${name}: sledge`]
         if (/^manager .: feedFire$/.test(name)) return [`${name}: log`]
         return []
       })

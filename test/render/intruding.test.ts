@@ -94,6 +94,7 @@ describe.each<[string, Partial<Guest>]>([
             plunger: { foot: part(), handle: part() },
             duster: { foot: part(), handle: part() },
             hammer: { foot: part(), handle: part() },
+            sledge: { foot: part(), handle: part() },
             log: { foot: part(), handle: part() },
             poker: { foot: part(), handle: part() },
           },

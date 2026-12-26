@@ -121,6 +121,19 @@ const doorOf = (stove: Rect, { unitsPerTile }: Config): Point => {
 /** How many tiles up the pipe of a stove one gets at its flue. */
 const FLUE_HEIGHT = 1.45
 
+/** How far over the edge of junk a blow lands, and how high up, in tiles. */
+const SMASHES_PAST = 0.2
+const SMASHES_AT = 0.42
+
+/** A point so far from one towards another, but not past that. */
+const stepTowards = (from: Point, to: Point, far: number): Point => {
+  const share = Math.min(1, far / Math.max(1, distance(from, to)))
+  return {
+    x: from.x + (to.x - from.x) * share,
+    y: from.y + (to.y - from.y) * share,
+  }
+}
+
 type Doing = Omit<Deed, "holdsKey" | "holds">
 const STANDING: Doing = { pose: "stand", towards: null, job: null }
 
@@ -216,6 +229,13 @@ const doneByPlayer = (
     )
     const { nail = middle, ...at } = stand ?? {}
     return { pose: "repair", towards: nail, job: nail, ...at }
+  }
+  if (job.type === "junk") {
+    // A little past its edge, where it is nearest
+    const aim = edge
+      ? stepTowards(edge, middle, SMASHES_PAST * config.unitsPerTile)
+      : middle
+    return { pose: "smash", towards: aim, job: { ...aim, up: SMASHES_AT } }
   }
   return { pose: "scrub", towards: edge && middle, job: middle }
 }

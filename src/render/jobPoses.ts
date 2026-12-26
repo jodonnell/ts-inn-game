@@ -438,6 +438,76 @@ export const repair = (moment: Moment): Stance => {
   }
 }
 
+/** Every so many seconds a blow lands on junk, as the rules have it. */
+const SMASHES_IN = CONFIG.cellar.hitEvery / CONFIG.stepsPerSecond
+/** How near and how far a sledgehammer lands, and how high up. */
+const SLEDGE = { near: 0.62, far: 0.95, high: 0.46, long: 0.78 }
+/** Where the upper hand has it, and which way it goes on from there, at a blow and over the shoulder. */
+const SMASH = {
+  down: { hand: { x: -0.05, y: 0.56, z: 0.36 } },
+  raised: {
+    hand: { x: -0.24, y: 0.72, z: 0.24 },
+    head: { x: -0.62, y: 1.32, z: -0.02 },
+  },
+}
+
+/**
+ * How far a sledgehammer is raised, from 0 to 1. It lands as the time of a blow begins, and
+ * lies there for a moment. Then it goes up, waits, and comes down ever faster.
+ */
+const heavedAt = ({ seconds, isCalm }: Moment) => {
+  const at = isCalm ? 0 : (seconds / SMASHES_IN) % 1
+  return at < 0.76
+    ? smooth((at - 0.1) / 0.5)
+    : Math.max(0, 1 - ((at - 0.76) / 0.24) ** 2)
+}
+
+export const sledgeAt = (moment: Moment) => {
+  const share = heavedAt(moment)
+  const spot = moment.job ?? AHEAD
+  const { near, far, long } = SLEDGE
+  const lands = {
+    x: Math.min(0.2, Math.max(-0.2, spot.x)),
+    y: spot.y ?? SLEDGE.high,
+    z: Math.min(far, Math.max(near, spot.z)),
+  }
+  const hand = lerpSpot(SMASH.down.hand, SMASH.raised.hand, share)
+  // In an arc out to the side, clear of their head
+  const arc = Math.sin(Math.PI * share)
+  const head = lerpSpot(lands, SMASH.raised.head, share)
+  const foot = { ...head, x: head.x - 0.16 * arc, y: head.y + 0.1 * arc }
+  const along = Math.hypot(foot.x - hand.x, foot.y - hand.y, foot.z - hand.z)
+  return {
+    ...{ hand, foot, share },
+    lower: lerpSpot(hand, foot, -0.13 / along),
+    grip: lerpSpot(foot, hand, Math.max(long, along + 0.18) / along),
+  }
+}
+
+/** Both hands at a sledgehammer, with all their weight in each blow. */
+export const smash = (moment: Moment): Stance => {
+  const { hand, lower, share } = sledgeAt(moment)
+  const body = {
+    lean: lerp(0.4, -0.08, share),
+    twist: lerp(0.1, -0.4, share),
+    ...{ roll: 0, rise: lerp(-0.07, 0, share) },
+  }
+  return {
+    ...standing(),
+    arms: bothArms(body, (side) => (side === "right" ? hand : lower), 0.8),
+    legs: braced(0.11),
+    body,
+    head: { turn: 0.5 * -body.twist, nod: 0.1 - 0.5 * body.lean, tilt: 0 },
+    face: {
+      eyes: lerp(0.55, 1, share),
+      brows: lerp(-0.5, 0.2, share),
+      worry: -0.5,
+      smile: lerp(-0.4, 0.5, share),
+      open: lerp(0.3, 0.1, share),
+    },
+  }
+}
+
 /** Over the bed with both hands on the quilt, which go apart and together. */
 export const makeBed = (moment: Moment): Stance => {
   const wide = sway(moment, 0.85)
@@ -515,7 +585,8 @@ export const stoop = (moment: Moment): Stance => {
 /** Something in someone's hands, in their own space, from its foot up. */
 type Held = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
-export type ToolKind = "mop" | "plunger" | "duster" | "hammer" | "log" | "poker"
+export type ToolKind =
+  "mop" | "plunger" | "duster" | "hammer" | "sledge" | "log" | "poker"
 export type Tool = Held &
   Readonly<{
     kind: ToolKind
