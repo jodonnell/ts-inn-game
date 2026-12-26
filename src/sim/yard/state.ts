@@ -37,6 +37,12 @@ export type Fighter = Point &
     fired: number
     /** Their hearts are gone, since then, and for so many steps somebody has helped them up. */
     down?: Readonly<{ since: number; helped: number }>
+    /**
+     * What they walk and shoot with, if it is better than what the yard gives everybody: how
+     * many hearts they have when they are well, how far they go in a step, and how many
+     * rounds a magazine of theirs has.
+     */
+    gear?: Readonly<{ hearts: number; speed: number; rounds: number }>
     /** Nobody plays them now. They are left alone, and nobody waits for them. */
     away?: true
   }>

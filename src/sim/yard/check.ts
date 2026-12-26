@@ -27,6 +27,10 @@ const isFar = whole(-FURTHEST, FURTHEST)
 /** More of a kind at once would only be there to hold a window up. */
 const MOST = 2000
 
+/** More than any gear gives. */
+const MOST_HEARTS = 2 * YARD.fighter.hearts
+const MOST_ROUNDS = 3 * YARD.pistol.rounds
+
 const PLACE = { x: isFar, y: isFar }
 
 const isFighter = recordOf<Fighter>({
@@ -35,13 +39,13 @@ const isFighter = recordOf<Fighter>({
   aim: isWay,
   way: isWay,
   goes: maybe(isTrue),
-  hearts: whole(0, YARD.fighter.hearts),
+  hearts: whole(0, MOST_HEARTS),
   rolls: maybe(isStep),
   rested: isStep,
   wants: maybe(isStep),
   hurt: maybe(isStep),
   wades: maybe(whole(1, YARD.fighter.wadesFor)),
-  rounds: whole(0, YARD.pistol.rounds),
+  rounds: whole(0, MOST_ROUNDS),
   ready: isStep,
   loads: maybe(isStep),
   fired: isCount,
@@ -49,6 +53,13 @@ const isFighter = recordOf<Fighter>({
     recordOf<NonNullable<Fighter["down"]>>({
       since: isStep,
       helped: whole(0, YARD.fighter.helpSteps),
+    }),
+  ),
+  gear: maybe(
+    recordOf<NonNullable<Fighter["gear"]>>({
+      hearts: whole(1, MOST_HEARTS),
+      speed: whole(1, 2 * YARD.fighter.speed),
+      rounds: whole(1, MOST_ROUNDS),
     }),
   ),
   away: maybe(isTrue),

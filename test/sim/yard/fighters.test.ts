@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest"
 import { along, farBetween, TURN, wayTo } from "@/src/sim/yard/geometry"
 import { YARD } from "@/src/sim/yard/numbers"
-import { doing, EMPTY, NOTHING, played, quietYard, TILE } from "./play"
+import {
+  doing,
+  EMPTY,
+  NOTHING,
+  played,
+  quietYard,
+  runner,
+  TILE,
+  withFighter,
+} from "./play"
 
 const start = quietYard()
 const { ann } = start.fighters
@@ -174,5 +183,37 @@ describe("the pistol", () => {
       things[0].x,
       -2,
     )
+  })
+})
+
+describe("who has brought something of their own", () => {
+  const gear = { hearts: 7, speed: 900, rounds: 14 }
+
+  it("walks as fast as that lets them", () => {
+    const quick = withFighter(start, { gear })
+    const [next] = played(quick, 1, { ann: doing({}, { moveX: 1 }) })
+    expect(next.fighters.ann.x - ann.x).toBe(gear.speed)
+  })
+
+  it("fills a magazine that is as large as theirs", () => {
+    const empty = withFighter(start, { gear, rounds: 1 })
+    const steps = pistol.reload + 1
+    const input = { ann: doing({ reloads: true }) }
+    expect(played(empty, steps, input).at(-1)!.fighters.ann.rounds).toBe(14)
+  })
+
+  it("can fill it up again as soon as one is missing from that", () => {
+    const [next] = played(withFighter(start, { gear, rounds: 13 }), 1, {
+      ann: doing({ reloads: true }),
+    })
+    expect(next.fighters.ann.loads).toBeDefined()
+  })
+
+  it("still has it once they are down", () => {
+    const foes = { near: runner(ann.x + TILE / 4, ann.y) }
+    const hurt = { ...withFighter(start, { gear, hearts: 1 }), foes }
+    const [{ fighters }] = played(hurt, 1)
+    expect(fighters.ann.down).toBeDefined()
+    expect(fighters.ann.gear).toEqual(gear)
   })
 })
