@@ -273,4 +273,40 @@ describe("the stairs as they are built", () => {
       expect(bob.position.y).toBeCloseTo(groundAt(tallInn, place), 5)
     }
   })
+
+  it.each([
+    ["foot", lower, 0.02, 1],
+    ["lower half", lower, 0.3, -1],
+    ["upper half", lower, 0.7, -1],
+    ["head", lower, 0.98, -1],
+    ["foot", upper, 0.02, 1],
+    ["lower half", upper, 0.3, 1],
+    ["head", upper, 0.98, 1],
+  ] as const)(
+    "have the cart on top of the steps at their %s, as seen from the %s",
+    (_, room, share, x) => {
+      const { entrance } = tallInn.rooms[room].markers
+      const state: GameState = {
+        ...tallState,
+        cart: { kind: "carried", by: "bob", ahead: { x, y: 0 } },
+        players: [
+          { id: "ann", place: entrance },
+          { id: "bob", place: walkedAt(share) },
+        ],
+      }
+      const shown = roomsInView(tallInn, state.doors, room)
+      const seen = asSeenOnStairs(tallInn, state, shown)
+      inn.show(still(seen), "ann")
+      const cart = inn.scene.getObjectByName("cart")!
+      expect(cart.visible).toBe(true)
+      const bob = figureOf(inn.scene, "bob").position.y
+      // Near the step that he is on, and as he goes up not down in it
+      expect(cart.position.y).toBeGreaterThanOrEqual(
+        x < 0 ? bob : bob - up.rise / CONFIG.unitsPerTile / 2,
+      )
+      expect(Math.abs(cart.position.y - bob)).toBeLessThan(
+        up.rise / CONFIG.unitsPerTile / 2,
+      )
+    },
+  )
 })

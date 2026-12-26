@@ -7,7 +7,8 @@ import type { Crowd } from "./crowd"
 import { luggageCart } from "./lobbyThings"
 import { LUGGAGE_HEIGHTS } from "./luggage"
 import { join } from "./shapes"
-import { toStanding } from "./stairs"
+import { toSpace } from "./space"
+import { groundPushed, toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /*
@@ -62,11 +63,16 @@ export const createCartView = (
       const far = cart.ahead / config.unitsPerTile
       mesh.material = material
       mesh.castShadow = false
-      mesh.position.set(
-        x + far * Math.sin(heading),
-        0,
-        z + far * Math.cos(heading),
-      )
+      /** The point of the map so many tiles ahead of who pushes it. */
+      const before = (tiles: number) => ({
+        x: (x + tiles * Math.sin(heading)) * config.unitsPerTile,
+        y: (z + tiles * Math.cos(heading)) * config.unitsPerTile,
+      })
+      const long = cart.size.width / config.unitsPerTile
+      const ends = [far - long / 2, far + long / 2].map(before)
+      const up = groundPushed(world, before(0), ends, config)
+      const { x: right, y, z: down } = toSpace(before(far), up, config)
+      mesh.position.set(right, y, down)
       // It stays turned as it is once they let go of it.
       mesh.rotation.y = heading
     },

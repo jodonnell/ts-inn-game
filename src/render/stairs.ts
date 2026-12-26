@@ -46,20 +46,45 @@ const stairsIn = ({ rooms }: World) => {
   return all
 }
 
-/** How many tiles over the floor of its room a place is: 0 but on stairs. */
-export const groundAt = (
-  world: World,
-  place: Point,
-  config: Config = CONFIG,
-): number => {
-  const stairs = stairsIn(world).find((each) => isOnSteps(place, each))
-  if (!stairs) return 0
+/** How many tiles over the floor of its room a staircase is there, or at the end of it that is nearer. */
+const heightOn = (stairs: Stairs, place: Point, config: Config): number => {
   const along = shareUp(stairs, place) * STEPS
   const step = Math.min(STEPS - 1, Math.floor(along))
   // They get onto each step with the first half of its tread.
   const onto = Math.min(1, 2 * (along - step))
   const up = (step + onto * onto * (3 - 2 * onto)) / STEPS
   return footOf(stairs, config) + (up * stairs.rise) / config.unitsPerTile
+}
+
+const stairsUnder = (world: World, place: Point): Stairs | undefined =>
+  stairsIn(world).find((each) => isOnSteps(place, each))
+
+/** How many tiles over the floor of its room a place is: 0 but on stairs. */
+export const groundAt = (
+  world: World,
+  place: Point,
+  config: Config = CONFIG,
+): number => {
+  const stairs = stairsUnder(world, place)
+  return stairs ? heightOn(stairs, place, config) : 0
+}
+
+/**
+ * The same for what somebody at `from` pushes, which reaches to these places: it is on the
+ * highest of them. On stairs it stays as high as those are, also where it is past their end.
+ */
+export const groundPushed = (
+  world: World,
+  from: Point,
+  places: readonly Point[],
+  config: Config = CONFIG,
+): number => {
+  const stairs = stairsUnder(world, from)
+  return Math.max(
+    ...places.map((place) =>
+      stairs ? heightOn(stairs, place, config) : groundAt(world, place, config),
+    ),
+  )
 }
 
 /** A point of the map so many tiles over what one stands on there: the floor, or a step. */
