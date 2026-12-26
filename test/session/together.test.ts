@@ -12,6 +12,7 @@ import { fakeFrames } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
 import { lyingOnly } from "../sim/lying"
 import { askedAt } from "../sim/heard"
+import { withLowFire } from "../sim/states"
 
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
 const controls: InputSource = {
@@ -113,7 +114,8 @@ describe("player 2, with nobody at the other end", () => {
 describe("a saved game", () => {
   const key = { kind: "player", id: "p2" } as const
   const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
-  const saved = { ...fresh, step: 80, keys: { ...fresh.keys, "room-3": key } }
+  const keys = { ...fresh.keys, "room-3": key }
+  const saved = withLowFire({ ...fresh, step: 80, keys })
 
   it("goes on with player 2, if somebody is there", () => {
     const { game, admit } = host(saved)

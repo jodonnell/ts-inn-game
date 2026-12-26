@@ -1,5 +1,5 @@
 import { Color, Mesh } from "three"
-import { isAsleep, isSleepwalking } from "@/src/sim/beds"
+import { needsNoLamp } from "@/src/sim/beds"
 import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { endingAt } from "@/src/sim/ending"
@@ -213,12 +213,7 @@ export const createInnLight = (
         const staying = guests.filter(
           ({ plan, room }) => plan === "stay" && room === map,
         )
-        return (
-          staying.length > 0 &&
-          staying.every(
-            (guest) => isAsleep(guest) || isSleepwalking(guest.doing),
-          )
-        )
+        return staying.length > 0 && staying.every(needsNoLamp)
       })
       .flatMap(({ maps }) => maps)
     // And those whose lamps players have put out, for a bat

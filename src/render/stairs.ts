@@ -416,6 +416,8 @@ export const stairsShapes = (room: RoomMap, config: Config) =>
     ]
   })
 
+export const BELOW = "below"
+
 /**
  * What hides the lower end of stairs that go down, as the ground before a room does: nothing
  * of it is seen but that, so it is drawn before all else.
@@ -436,7 +438,7 @@ export const maskBelow = (room: RoomMap, config: Config): Mesh | null => {
     z + depth + WALL_THICKNESS / 2,
   )
   const mesh = new Mesh(shape, new MeshBasicMaterial({ colorWrite: false }))
-  mesh.name = "below"
+  mesh.name = BELOW
   mesh.renderOrder = -1
   return mesh
 }

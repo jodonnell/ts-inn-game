@@ -67,7 +67,7 @@ export const createDripsView = (
         const at = standingAt(id)
         if (!at) return []
         return dripsAt(id, seconds).map(({ x, y, z, size }) => ({
-          ...{ x: at.x + x, y, z: at.z + z, size },
+          ...{ x: at.x + x, y: at.y + y, z: at.z + z, size },
         }))
       })
   return (frame: Frame, isCalm: boolean) => {

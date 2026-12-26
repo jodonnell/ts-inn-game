@@ -1,7 +1,10 @@
 import {
   Box3,
-  type InstancedMesh,
+  type BufferGeometry,
+  InstancedMesh,
+  type Material,
   Matrix4,
+  type Mesh,
   Raycaster,
   Vector3,
   type Object3D,
@@ -9,12 +12,13 @@ import {
 import { afterAll, describe, expect, it } from "vitest"
 import { aimCamera, createCamera, toScreen } from "@/src/render/camera"
 import { createInnScene } from "@/src/render/innScene"
+import { SPARE_BED } from "@/src/render/spareBed"
 import { toSpace } from "@/src/render/space"
 import { asSeenOnStairs, groundAt, shiftOnStairs } from "@/src/render/stairs"
 import { createGlide, viewFrom, WALL_HEIGHT } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type Stairs } from "@/src/sim/world"
 import { DAY_OPENED, WING } from "../sim/grownInn"
 import { at, DAY } from "../sim/saturday"
@@ -227,6 +231,26 @@ describe("the stairs as they are built", () => {
     }
   })
 
+  it("are freed at the end, with all that the cellar has made for them", () => {
+    const own = createInnScene(tallInn)
+    const freed: string[] = []
+    let made = 0
+    own.scene.traverse((each) => {
+      if (each.name === "below") {
+        const { material } = each as Mesh<BufferGeometry, Material>
+        made += 1
+        material.addEventListener("dispose", () => freed.push(each.name))
+      }
+      if (each instanceof InstancedMesh) {
+        made += 1
+        each.addEventListener("dispose", () => freed.push(each.name))
+      }
+    })
+    own.dispose()
+    expect(made).toBeGreaterThan(1)
+    expect(freed).toHaveLength(made)
+  })
+
   it("have what is dropped on them on the step", () => {
     const share = 0.35
     const place = partUp(up, share)
@@ -244,6 +268,55 @@ describe("the stairs as they are built", () => {
     )
     const [patch] = shownIn(inn.scene, "mud")
     expect(patch.position.y).toBeCloseTo(groundAt(tallInn, place), 5)
+  })
+
+  it("have the drops off a wet coat fall no further than onto the step", () => {
+    const place = partUp(up, 0.45)
+    const { entrance } = tallInn.rooms[lower].markers
+    const [gus] = createGame(tallInn, { seed: 1, players: ["ann"] }).guests
+    const ground = groundAt(tallInn, place)
+    const heights = Array.from({ length: 80 }, (_, i) => {
+      const state: GameState = {
+        ...{ ...stateWithNobody, step: tallState.step + i },
+        players: [{ id: "ann", place: entrance }],
+        guests: [{ ...gus, place, wet: true }],
+      }
+      inn.show(still(state), "ann")
+      return shownIn(inn.scene, "drop off a coat").map(
+        ({ position }) => position.y - ground,
+      )
+    }).flat()
+    expect(heights).not.toEqual([])
+    expect(Math.min(...heights)).toBeGreaterThan(0)
+    expect(Math.max(...heights)).toBeLessThan(0.6)
+  })
+
+  it("have the spare bed that somebody brings up along them, front first", () => {
+    const [spare, ahead] = [0.4, 0.48].map((share) => partUp(up, share))
+    const show = (heldBy: readonly string[]) => {
+      const state: GameState = {
+        ...stateWithNobody,
+        players: [{ id: "ann", place: ahead }],
+        brokenBed: {
+          ...{ guest: "gus", room: upper, since: 0, spare, heldBy },
+        },
+      }
+      inn.show(still(state), "ann")
+      inn.scene.updateMatrixWorld(true)
+      const bed = shownIn(inn.scene, SPARE_BED)[0]
+      const ends = [1, -1].map((way) =>
+        bed.localToWorld(new Vector3(0, 0, way * 0.8)),
+      )
+      return { bed, ends }
+    }
+    const { bed, ends } = show(["ann", "bob"])
+    const step = up.rise / CONFIG.unitsPerTile / 8
+    const off = bed.position.y - groundAt(tallInn, spare)
+    expect(off).toBeGreaterThan(-0.01)
+    expect(off).toBeLessThan(2 * step)
+    // Its front is up the stairs, to the west.
+    expect(ends[0].x).toBeLessThan(ends[1].x)
+    expect(ends[0].y).toBeGreaterThan(ends[1].y + step)
   })
 
   it("don't turn round who walks up them, nor who sees it", () => {

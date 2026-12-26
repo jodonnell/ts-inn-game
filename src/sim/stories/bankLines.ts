@@ -43,24 +43,6 @@ export type BankChoiceId =
   | "theDirector"
   | "nobodyHere"
 
-/** Those that nobody has to be asked for: the rest are answers. */
-export const BANK_OPENINGS: readonly BankLineId[] = [
-  "prudenceArrives",
-  "prudenceIsHurt",
-  "prudenceReadsFirst",
-  "prudenceReadsSecond",
-  "prudenceReadsCoops",
-  "prudenceLeaves",
-  "creweComes",
-  "creweWaits",
-  "creweAsks",
-  "creweAsksOwed",
-  "creweIsDisgusted",
-  "prudenceMovesIn",
-  "prudenceIsStuck",
-  "prudenceIsDone",
-]
-
 export const BANK_LINES: Readonly<Record<BankLineId, Line>> = {
   prudenceArrives: { ...NEEDS_ROOM, sentences: [35, 43] },
   prudenceIsHurt: {

@@ -98,8 +98,9 @@ export const playTogether = (world?: World) => {
       yield* me.goAndTap(someLitter)
       yield* me.goTo(doorTo("hallway"))
       yield* me.goAndTap(hookOf("room-3"))
-      // Away from the rack, as the pillow he drops there would be in the way
-      yield* me.goTo(doorTo("hallway"))
+      // Away from the rack, as the pillow he drops there would be in the way, and
+      // further from the desk than Ann, or the guest would complain to him
+      yield* me.goThroughDoorTo("hallway")
       for (let i = 0; i < 100; i += 1) yield { ...NO_INPUT, away: "briefly" }
       yield { ...NO_INPUT, away: "forGood" }
       // Not before, or the guest would complain to him as he cleans by the desk
