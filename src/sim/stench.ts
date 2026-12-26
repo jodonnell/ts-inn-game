@@ -29,9 +29,12 @@ export const isReeking = (
 /** The state after a step for the room that reeks: with a way out for it, that is over sooner. */
 export const airOut = (
   world: World,
-  { fumes, ...state }: GameState,
+  before: GameState,
   { skunk: { airs } }: Config,
 ): GameState => {
+  // Mostly there are none.
+  if (!Object.hasOwn(before, "fumes")) return before
+  const { fumes, ...state } = before
   if (!fumes) return state
   const isOpen = world.rooms[fumes.room].doors.some(
     ({ id, to }) =>

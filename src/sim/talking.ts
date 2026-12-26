@@ -28,7 +28,7 @@ import { turnedAwayFor } from "./ostranders"
 import { distanceSquared } from "./reach"
 import { isKept, isKeptFor, isReserved } from "./reserved"
 import { withoutBooking } from "./setOff"
-import { shared, replaced, withChanged } from "./shared"
+import { shared, replaced, withChanged, withChanges } from "./shared"
 import type { GameState, Guest, KeyHolder, Player, Want } from "./state"
 import { feelingOf } from "./stays"
 import { visitorAt } from "./visitor"
@@ -643,28 +643,22 @@ export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
   when: WhenOpen,
 ): T => {
   const { guests, players } = state
-  const answerOf = (guest: Guest) =>
-    isFull(world, guests, when, guest.id) && !isKeptFor(when, guest)
-      ? (["given", "letDown"] as const)
-      : (["letDown", "given"] as const)
-  return {
-    ...state,
-    guests: shared(
-      guests,
-      guests.map((guest) => {
-        const [from, to] = answerOf(guest)
-        return guest.plan === "wait" &&
-          guest.answer === from &&
-          // The room that they booked is kept for them.
-          (!guest.claims || guest.claims.sitsIn) &&
-          // Who came far too early sits down to wait for one: see earlyGuest.ts.
-          !guest.early &&
-          !isTalkedTo(players, guest.id)
-          ? { ...guest, answer: to }
-          : guest
-      }),
-    ),
-  }
+  const answered = guests.map((guest) => {
+    const { plan, answer, claims, early } = guest
+    if (plan !== "wait" || !answer) return guest
+    // The room that they booked is kept for them.
+    if (claims && !claims.sitsIn) return guest
+    // Who came far too early sits down to wait for one: see earlyGuest.ts.
+    if (early || isTalkedTo(players, guest.id)) return guest
+    const [from, to] =
+      isFull(world, guests, when, guest.id) && !isKeptFor(when, guest)
+        ? (["given", "letDown"] as const)
+        : (["letDown", "given"] as const)
+    return answer === from ? { ...guest, answer: to } : guest
+  })
+  return withChanges<Pick<GameState, "guests">>(state, {
+    guests: shared(guests, answered),
+  }) as T
 }
 
 /**

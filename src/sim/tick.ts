@@ -85,7 +85,7 @@ import { stepReservation } from "./reservation"
 import { stepReopening } from "./reopening"
 import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
-import { shared } from "./shared"
+import { shared, withChanges } from "./shared"
 import { stepSlipping } from "./slipping"
 import { stepShoe } from "./stepShoe"
 import { stepSinging } from "./singing"
@@ -184,19 +184,6 @@ type Rule<When> = (
   config: Config,
   when: When,
 ) => Partial<GameState>
-
-/** The state with these changes, or the same if it is so already: most rules change nothing. */
-const withChanges = (
-  state: GameState,
-  changes: Partial<GameState>,
-): GameState => {
-  if (changes === state) return state
-  for (const field in changes) {
-    const key = field as keyof GameState
-    if (changes[key] !== state[key]) return { ...state, ...changes }
-  }
-  return state
-}
 
 const follow = <When>(
   rules: readonly Rule<When>[],
@@ -422,7 +409,7 @@ const stepPlay = (
   const now = state.step + 1
   const minutes = timeAfter(state, config)
   const done = settle(world, state, stepped, config)
-  const settled = { ...done, ...haul(world, state.players, done, config) }
+  const settled = withChanges(done, haul(world, state.players, done, config))
   const promised = keepPromises(world, settled, state)
   const kept = keptRoomsOf(world, state)
   const asked = speakUp(world, promised, now, config, kept)
@@ -447,10 +434,9 @@ const stepPlay = (
     ...{ ...about, ...stepGuests(world, about, config), step: now },
     cups: withCupsLeft(world, state.guests, about, config),
   }
-  const seenOff = {
-    ...walked,
+  const seenOff = withChanges<GameState>(walked, {
     players: shared(state.players, seeOff(world, state.mice, walked)),
-  }
+  })
   // Before their tiredness is turned, as whoever is woken isn't asleep any more
   const sung = stepChoir(world, seenOff, config)
   const pressed = called.doors
