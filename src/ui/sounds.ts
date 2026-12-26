@@ -13,6 +13,7 @@ import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
 import chomp from "@/assets/sfx/chomp.wav"
 import chop from "@/assets/sfx/chop.wav"
+import chopping from "@/assets/sfx/chopping.wav"
 import clang from "@/assets/sfx/clang.wav"
 import clunk from "@/assets/sfx/clunk.wav"
 import crash from "@/assets/sfx/crash.wav"
@@ -266,6 +267,8 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   // Eggs in the pan, raw and then ready, made by scripts/make-kitchen.mjs
   frying: { src: frying, volume: 0.3, fadeMs: 200 },
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },
+  // The chef's knife, by the same
+  chopping: { src: chopping, volume: 0.3, fadeMs: 80 },
   // The teeth of a séance, made by scripts/make-chatter.mjs: louder as one comes near
   chatter: { src: chatter, volume: 0.3, fadeMs: 150 },
   // The guests in the bar, its jukebox, and what is poured and shaken

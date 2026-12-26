@@ -5,6 +5,7 @@ import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isInSeat, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { perCourse } from "@/src/sim/recipes"
 import { untouchedDoors } from "@/src/sim/doors"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
@@ -1084,6 +1085,15 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ]),
     ),
   }),
+  ...(state.chef?.here && {
+    chef: {
+      ...state.chef,
+      here: {
+        ...state.chef.here,
+        place: byRoom(world, state.chef.here.place),
+      },
+    },
+  }),
   ...(state.valuer?.here && {
     valuer: {
       ...state.valuer,
@@ -1265,8 +1275,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
       Object.entries(
         looseByRoom(world, state.trays, () => CONFIG.breakfast.traySize),
       ).map(([id, at]) => {
-        const { toast, eggs, since, used } = state.trays[id]
-        return [id, { ...at, toast, eggs, since, used }]
+        const { since, used, for: guest } = state.trays[id]
+        const on = perCourse((course) => state.trays[id][course])
+        return [id, { ...at, ...on, since, used, for: guest }]
       }),
     ),
   ),
@@ -1596,6 +1607,15 @@ export const placedInInn =
       valuer.here === undefined
         ? valuer
         : { ...valuer, here: withPlace(valuer.here as Placed) }
+    const chefInInn = (chef: Readonly<Record<string, unknown>>) => {
+      if (chef.here === undefined) return chef
+      const here = chef.here as Placed & Readonly<{ sits?: true }>
+      // Nobody else can be where he sits.
+      const placed = here.sits
+        ? { ...here, place: inInn(world, here.place) }
+        : withPlace(here)
+      return { ...chef, here: placed }
+    }
     const busInInn = (saved: unknown) => {
       const bus = asRecord(saved)
       const riders = asList(bus.riders).map(riderOfRow)
@@ -1623,6 +1643,9 @@ export const placedInInn =
             ]
           }),
         ),
+      }),
+      ...(state.chef !== undefined && {
+        chef: chefInInn(asRecord(state.chef)),
       }),
       ...(state.valuer !== undefined && {
         valuer: valuerInInn(asRecord(state.valuer)),

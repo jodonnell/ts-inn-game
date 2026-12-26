@@ -30,13 +30,14 @@ const placesOf = ({
   maid,
   handyman,
   cleaners,
+  chef,
   inspector,
   goose,
 }: GameState): Place[] =>
   [
     ...players,
     ...guests,
-    ...staffIn({ maid, handyman, cleaners }),
+    ...staffIn({ maid, handyman, cleaners, chef }),
     ...(inspector ? [inspector] : []),
     ...(isLooseGoose(goose) ? [goose] : []),
   ].map(({ place }) => place)

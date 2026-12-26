@@ -86,7 +86,9 @@ export const showCarried = (
   else was.sitsWithCup ??= seconds
   const { sitsWithCup = Infinity } = was
   const isSipping =
-    !isCalm && (mug === "sips" || isSippingAt(seconds - sitsWithCup))
+    !isCalm &&
+    (mug === "sips" ||
+      isSippingAt(mug === "holds" ? seconds : seconds - sitsWithCup))
   was.sips = nearing(was.sips, isSipping ? 1 : 0, passed, over(LIFT_CUP))
   // It is taken from where it was filled.
   const isFilling = mug === "fills" || (hasCup && guest?.plan === "atMachine")

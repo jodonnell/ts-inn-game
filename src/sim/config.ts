@@ -7,6 +7,7 @@ import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
 import { GARBAGE } from "./config/garbage"
 import { GUESTS } from "./config/guests"
+import { CHEF } from "./config/chef"
 import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
@@ -20,6 +21,7 @@ import { OSTRANDERS } from "./config/ostranders"
 import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
 import { BELL_STICKS } from "./config/stuckBell"
+import { RECIPES } from "./config/recipes"
 import { RING } from "./config/ring"
 import { SNOW } from "./config/snow"
 import { STORY } from "./config/story"
@@ -61,7 +63,9 @@ const NUMBERS = {
   ...CHORES,
   ...HANDYMAN,
   ...CLEANERS,
+  ...CHEF,
   ...WISHES,
+  ...RECIPES,
   ...HAPPINESS,
   ...LUGGAGE,
   ...MONEY,

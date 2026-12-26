@@ -323,7 +323,7 @@ export const tapMarkOf = (
     case "noPan":
     case "noTrays":
     case "keyInHand":
-      return pieceMark(placeOfTap(tap))
+      return pieceMark(placeOfTap(tap, config))
     case "search": {
       const place = hidingPlaces(world, config).find(({ id }) => id === tap.at)!
       return { kind: "hideout", id: tap.at, area: areaOf(place) }

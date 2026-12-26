@@ -555,6 +555,76 @@ export const refill = (moment: Moment): Stance => {
   }
 }
 
+/** Every so many seconds a knife comes down on a board, */
+const CHOPS_IN = 0.3
+/** and after so many times whoever has it pushes on what is cut, for as long as two. */
+const CHOPS = 8
+/** How high its edge is on the board, and how far it goes up. */
+const KNIFE = { low: 0.735, up: 0.075, ahead: 0.5, long: 0.27 }
+
+/** How far a knife is up, from 0 to 1, and how far along the board it is. */
+const choppingAt = ({ seconds, isCalm }: Moment) => {
+  if (isCalm) return { up: 0.4, along: 0 }
+  const at = (seconds / CHOPS_IN) % (CHOPS + 2)
+  if (at >= CHOPS) return { up: 0.15, along: 1 - (at - CHOPS) / 2 }
+  return { up: Math.abs(Math.cos(Math.PI * at)), along: at / CHOPS }
+}
+
+/** A knife: its point on the board, and the end of its handle. */
+export const knifeAt = (moment: Moment) => {
+  const { up, along } = choppingAt(moment)
+  const { low, ahead, long } = KNIFE
+  const x = 0.07 - 0.14 * along
+  const foot = { x, y: low + 0.01, z: ahead + 0.1 }
+  const hand = { x: x - 0.03, y: low + 0.035 + KNIFE.up * up, z: ahead - 0.1 }
+  const far = Math.hypot(foot.x - hand.x, foot.y - hand.y, foot.z - hand.z)
+  return { hand, foot, grip: lerpSpot(foot, hand, long / far) }
+}
+
+/** At a counter, with a knife that goes up and down, and what is to be cut in the other hand. */
+export const chop = (moment: Moment): Stance => {
+  const { hand } = knifeAt(moment)
+  const { up } = choppingAt(moment)
+  const body = { lean: 0.24, twist: 0.05, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) =>
+        side === "right"
+          ? hand
+          : { x: hand.x + 0.17, y: KNIFE.low + 0.04, z: KNIFE.ahead - 0.03 },
+      0.8,
+    ),
+    legs: braced(0.07),
+    body,
+    head: { turn: 0, nod: 0.12 + 0.03 * up, tilt: 0 },
+    face: { eyes: 0.8, brows: -0.1, worry: -0.2, smile: 0.3, open: 0 },
+  }
+}
+
+/** Over a pan: one hand on its handle, and the other goes round in it. */
+export const fry = (moment: Moment): Stance => {
+  const [round, along] = [sway(moment, 1.1), sway(moment, 1.1, Math.PI / 2)]
+  const body = { lean: 0.2, twist: 0.04 * round, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: {
+      left: armTo(body, "left", { x: 0.14, y: 0.82, z: 0.38 }, 0.7),
+      right: armTo(
+        body,
+        "right",
+        { x: -0.06 + 0.05 * round, y: 0.88, z: 0.42 + 0.04 * along },
+        0.7,
+      ),
+    },
+    legs: braced(0.05),
+    body,
+    head: { turn: 0.05 * round, nod: 0.14, tilt: 0.04 * along },
+    face: { eyes: 0.9, brows: 0.2, worry: 0, smile: 0.5, open: 0 },
+  }
+}
+
 /** Bent down to something on the floor, slowly, with a hand on the back. */
 export const stoop = (moment: Moment): Stance => {
   const gropes = sway(moment, 0.6)
@@ -586,7 +656,7 @@ export const stoop = (moment: Moment): Stance => {
 type Held = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
 export type ToolKind =
-  "mop" | "plunger" | "duster" | "hammer" | "sledge" | "log" | "poker"
+  "mop" | "plunger" | "duster" | "hammer" | "sledge" | "log" | "poker" | "knife"
 export type Tool = Held &
   Readonly<{
     kind: ToolKind

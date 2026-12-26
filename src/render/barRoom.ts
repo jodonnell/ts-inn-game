@@ -326,7 +326,7 @@ export const tapHandle = (): BufferGeometry[] => [
 ]
 
 /** Round and red, on one brass leg. */
-export const stool = (area: Area): BufferGeometry[] => {
+export const barStool = (area: Area): BufferGeometry[] => {
   const spot = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
   const ring: Corner[] = [
     [0.15, 0.24],

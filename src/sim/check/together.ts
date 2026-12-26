@@ -7,6 +7,7 @@ import { cartOnFloor, onCart } from "../cart"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { areHandsFull, hasKey, PAN, trayIdsOf, traysLeft } from "../cooking"
+import { COURSES } from "../recipes"
 import { isGood } from "../goods"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
@@ -21,7 +22,7 @@ import {
   passageDoorOf,
 } from "../doors"
 import { hasExtraOn } from "../extras"
-import { daysOfTell } from "../hiring"
+import { CHEF, daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
 import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
@@ -772,6 +773,7 @@ const areHandsRight: Rule = (_, state, config) => {
     ...Object.entries(state.cleaners ?? {}).flatMap(([id, { here }]) =>
       here ? [{ id }] : [],
     ),
+    ...(state.chef?.here ? [{ id: CHEF }] : []),
   ]
   const takers = byGuests.flatMap((at) =>
     at.kind === "carried" ? [at.by] : [],
@@ -881,7 +883,14 @@ const areTraysRight: Rule = (_, state, config) => {
     !Object.keys(eaten).some((id) => Object.hasOwn(trays, id)) &&
     Object.values(eaten).every(({ until }) => until <= latest) &&
     !(work && !sink) &&
-    !(kitchen.eggs !== undefined && Object.hasOwn(trays, PAN))
+    !(
+      Object.hasOwn(trays, PAN) &&
+      COURSES.some(
+        (course) =>
+          kitchen[course] !== undefined &&
+          config.recipes[course].vessel === PAN,
+      )
+    )
   )
 }
 
@@ -1016,6 +1025,7 @@ const areExtrasRight: Rule = (_, state, config) => {
     [
       ...[...Object.values(extras), handyman?.hired ?? []],
       ...Object.values(state.cleaners ?? {}).map(({ hired }) => hired),
+      state.chef?.hired ?? [],
     ].every((days) =>
       days.every(
         (day, i) =>

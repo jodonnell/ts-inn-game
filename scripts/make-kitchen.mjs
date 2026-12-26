@@ -3,7 +3,8 @@
  *
  *   node scripts/make-kitchen.mjs
  *
- * It writes to assets/sfx, the same every time: toaster.wav, a spring that throws up two
+ * It writes to assets/sfx, the same every time: chopping.wav, a loop of the chef's knife on
+ * his board, toaster.wav, a spring that throws up two
  * slices, and two loops, frying.wav of eggs whose whites are still wet, which bubble and spit
  * low, and sizzle.wav of what is ready, a thin high hiss that crackles. Change the numbers
  * here, run it again, and test/ui/kitchenSounds.test.ts checks them.
@@ -91,6 +92,35 @@ const READY = {
   crackle: { from: 1900, to: 4800, seconds: 0.0025, loud: 0.55, slide: 0 },
 }
 
+/**
+ * The knife of the chef: eight cuts on a board of wood, each with a little of the blade in it,
+ * and then a scrape, as he pushes on what is cut. As fast as his hand goes: see `chop` in
+ * src/render/jobPoses.ts.
+ */
+const chopping = () => {
+  const noise = createNoise(23)
+  const [soft, dull] = [createLowPass(), createLowPass()]
+  const out = samplesOf(3, (time) => {
+    const hiss = noise()
+    return (
+      0.35 * swell(time, 2.42, 0.08, 0.1) * (soft(hiss, 4200) - dull(hiss, 900))
+    )
+  })
+  for (let i = 0; i < 8; i += 1) {
+    const cut = struck(
+      [
+        [210 + 9 * (i % 3), 0.035, 0.8],
+        [540 + 25 * (i % 2), 0.018, 0.4],
+        [3100, 0.006, 0.14],
+      ],
+      ...[0.0015, 31 + i],
+    )
+    put(out, 0.06 + 0.3 * i, cut, 0.75 + 0.25 * noise())
+  }
+  return finished(out, 0.6)
+}
+
+write("chopping", chopping())
 write("toaster", toaster())
 write("frying", loudest(inPan(RAW), 0.6))
 write("sizzle", loudest(inPan(READY), 0.6))

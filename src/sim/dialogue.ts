@@ -530,6 +530,17 @@ export type LineId =
   | "mortimerLaidOut"
   | "mortimerIdle"
   | "mortimerLeaves"
+  /** Said by Auguste, the chef: see chef.ts. */
+  | "chefComes"
+  | "chefPraisesEggs"
+  | "chefCalls"
+  | "chefWantsWay"
+  | "chefInsulted"
+  | "chefFindsBurnt"
+  | "chefEatsIt"
+  | "chefInDark"
+  | "chefIdle"
+  | "chefLeaves"
   /** Said by the valuer whom the bank sends: see valuer.ts. */
   | "comesFromBank"
   | "listsThat"
@@ -1675,6 +1686,16 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mortimerLaidOut: plain(23, 18),
   mortimerIdle: plain(19, 27),
   mortimerLeaves: plain(26, 10),
+  chefComes: shouted(26),
+  chefPraisesEggs: plain(15, 23),
+  chefCalls: shouted(10, 27),
+  chefWantsWay: shouted(18, 26),
+  chefInsulted: plain(25, 25),
+  chefFindsBurnt: shouted(35),
+  chefEatsIt: plain(22, 15),
+  chefInDark: plain(25),
+  chefIdle: plain(21, 20),
+  chefLeaves: plain(25, 21),
   comesFromBank: { ...plain(18, 32), isShouted: "everywhere" },
   listsThat: plain(24, 20),
   listsMore: plain(13, 22),

@@ -54,6 +54,7 @@ import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFedUp } from "./fedUp"
 import { stepFirstDay } from "./firstDay"
+import { stepChef } from "./chef"
 import { stepCleaners } from "./cleaners"
 import { stepHandyman } from "./handyman"
 import { stepKaraoke } from "./karaoke"
@@ -369,6 +370,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepMaid,
   stepCleaners,
   stepHandyman,
+  stepChef,
   (world, state, config, { before }) => stepFeud(world, before, state, config),
   stepInspector,
   // Before the next one can stop, so that nobody walks in the step in which it does

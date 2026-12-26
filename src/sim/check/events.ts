@@ -1,3 +1,4 @@
+import { perCourse } from "../recipes"
 import { clockSpots } from "../alarmClocks"
 import { leastApart } from "../arrivals"
 import { CHOIR_LINES, isSingerId } from "../choir"
@@ -20,6 +21,7 @@ import type {
   Bat,
   Dog,
   Bus,
+  Chef,
   Cleaner,
   Rider,
   Feud,
@@ -136,6 +138,7 @@ export const eventsIn = (
   | (
       | "handyman"
       | "cleaners"
+      | "chef"
       | ("troubles" | "bookings")
       | "clocks"
       | "bell"
@@ -1010,6 +1013,22 @@ export const eventsIn = (
     ),
   })
 
+  const isChef = recordOf<Chef>({
+    hired: listOf(isDay),
+    wentOn: maybe(isDay),
+    here: maybe(
+      recordOf<NonNullable<Chef["here"]>>({
+        place: isPlace,
+        through: maybe(isThrough),
+        busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
+        sits: maybe(isTrue),
+        cooks: maybe(recordOf(perCourse(() => maybe(isStep)))),
+        coffee: maybe(whole(0, config.chef.coffeeSteps)),
+        says: maybe(isSaid),
+      }),
+    ),
+  })
+
   const isValuer = recordOf<Valuer>({
     day: whole(0, MOST_DAYS),
     left: maybe(isTrue),
@@ -1139,6 +1158,7 @@ export const eventsIn = (
       ),
     ),
     cleaners: maybe(areOf(new Set(Object.keys(config.cleaners)), isCleaner)),
+    chef: maybe(isChef),
     inspector: orNull(isInspector),
     inspections: listOf(isInspection),
   }

@@ -11,7 +11,7 @@ import {
 } from "../beds"
 import { PROOFS } from "../claims"
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
-import type { Config } from "../config"
+import { CONFIG, type Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
 import { ANSWERS, type Plumber } from "../plumberTalk"
 import type { Claims } from "../guestState"
@@ -33,6 +33,7 @@ import type { Early } from "../guestState"
 import { mostSleepwalkSteps } from "../sleepwalking"
 import type {
   Breakfast,
+  Course,
   Dish,
   Drink,
   Doing,
@@ -100,6 +101,11 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ toAsk: 0, asks: 0, toShower: 0, showers: 0, toGripe: 0, gripes: 0 },
 })
 
+const isCourse = keyOf<Course>(CONFIG.recipes)
+const isDish: Is<Dish> = (data): data is Dish =>
+  data === "both" ||
+  isCourse(data) ||
+  (setOf(isCourse)(data) && data.length > 0)
 const isMeal = keyOf<Meal>({
   ...{ good: 0, burnt: 0, late: 0, cold: 0, none: 0 },
 })
@@ -394,7 +400,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     breakfast: maybe(
       recordOf<Breakfast>({
-        what: keyOf<Dish>({ toast: 0, eggs: 0, both: 0 }),
+        what: isDish,
         by: isMinute,
       }),
     ),

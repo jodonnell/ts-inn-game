@@ -76,6 +76,7 @@ export const isInDoorway = (
     maid,
     handyman,
     cleaners,
+    chef,
     valuer,
     inspector,
     walker,
@@ -87,6 +88,7 @@ export const isInDoorway = (
     | "maid"
     | "handyman"
     | "cleaners"
+    | "chef"
     | "valuer"
     | "inspector"
     | "walker"
@@ -97,7 +99,7 @@ export const isInDoorway = (
   [
     ...[...players, ...guests],
     ...[
-      ...staffIn({ maid, handyman, cleaners }),
+      ...staffIn({ maid, handyman, cleaners, chef }),
       valuer?.here,
       inspector,
       walker,

@@ -1125,7 +1125,7 @@ const bar: RoomPlan = {
     { ...box(10.8, 1, 2.2, 0.8), kind: "barsink" },
     { ...box(5, 3.4, 8, 0.9), kind: "counter" },
     ...[5.4, 6.9, 8.4, 9.9, 11.4].map((x) => ({
-      ...{ ...box(x, 4.4, 0.7, 0.7), kind: "stool" as const },
+      ...{ ...box(x, 4.4, 0.7, 0.7), kind: "barstool" as const },
     })),
     { ...box(3.6, 6.8, 3.2, 1.1), kind: "bartable" },
     { ...box(8.6, 6.8, 3.2, 1.1), kind: "bartable" },
@@ -1180,6 +1180,9 @@ const kitchen: RoomPlan = {
     { ...box(10, 1, 1, 1), kind: "rack" },
     { ...box(10, 4, 1, 1), kind: "cabinet" },
     { ...box(1, 4, 1, 1), kind: "trash" },
+    // Along the front wall, clear of who eats from the cabinet at night
+    { ...box(3, 4, 1, 1), kind: "stool" },
+    { ...box(4, 4, 4, 1), kind: "pass" },
   ],
   floors: [{ ...box(1, 1, 10, 4), kind: "kitchen" }],
   // The passage is behind it, and the front wall is never seen.

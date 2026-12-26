@@ -94,7 +94,7 @@ const seatsOf = (
         }),
       )
     // From behind, as the counter is before it
-    case "stool":
+    case "barstool":
       return [
         {
           ...{ down: { x: x + width / 2, y: middle }, facing: "north" },
@@ -170,6 +170,12 @@ export const spotsIn = (
     }))
 }
 
+/** What one sits on there is called otherwise than the piece of furniture. */
+const IN_BAR: Partial<Record<Furniture["kind"], Seat["kind"]>> = {
+  barstool: "stool",
+  bartable: "barchair",
+}
+
 /** All seats of a room that one can stand beside. */
 export const seatsIn = (room: RoomMap, config: Config): readonly Seat[] => {
   const off = config.playerHalfSize + 1
@@ -178,8 +184,7 @@ export const seatsIn = (room: RoomMap, config: Config): readonly Seat[] => {
     seatsOf(piece, off, config).flatMap((sat): Seat[] => {
       const number = (counted.get(piece.kind) ?? 0) + 1
       counted.set(piece.kind, number)
-      const kind =
-        piece.kind === "bartable" ? "barchair" : (piece.kind as Seat["kind"])
+      const kind = IN_BAR[piece.kind] ?? (piece.kind as Seat["kind"])
       return isStuck(sat.beside, room, config)
         ? []
         : [{ id: `${kind}-${number}`, kind, ...sat }]

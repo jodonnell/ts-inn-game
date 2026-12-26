@@ -3,7 +3,6 @@ import { ordersIn } from "./breakfast"
 import { dayOf, minutesIntoDay, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { canBeAsked } from "./confronting"
-import { coursesOf } from "./cooking"
 import { headOut } from "./days"
 import type { CheeseOutcome, LineId } from "./dialogue"
 import { isHoldingOut } from "./holdingOut"
@@ -12,9 +11,18 @@ import { turnMeters } from "./meters"
 import { withPatch } from "./mud"
 import { randomBelow } from "./random"
 import { isInReach } from "./reach"
+import { COURSES, coursesOf } from "./recipes"
 import { withChanged } from "./shared"
 import { bodyOf, isBehindCounter, isInTalk } from "./standing"
-import type { Course, GameState, Guest, Kitchen, Mud, Player } from "./state"
+import type {
+  Course,
+  GameState,
+  Guest,
+  Kitchen,
+  Mud,
+  Player,
+  Portions,
+} from "./state"
 import {
   distance,
   middleOf,
@@ -34,10 +42,13 @@ import {
  * is otherwise up to who cooks: see cooking.ts for what is left.
  */
 
-type Eaten = Readonly<Record<Course, number>>
-
-/** What one of them eats: some of all that there is. */
-const MEAL: Eaten = { toast: 1, eggs: 1 }
+/** So many portions of what one of them eats. */
+const mealOf = ({ recipes }: Config): Portions =>
+  Object.fromEntries(
+    COURSES.map(
+      (course) => [course, recipes[course].eatenAtNight] as const,
+    ).filter(([, many]) => many > 0),
+  )
 
 /** What they say as they eat, one after another. */
 const MUNCHES = [
@@ -116,9 +127,13 @@ const goingHome = (guest: Guest, cheese: Guest["cheese"]): Guest => ({
 })
 
 /** Somebody who has what they ate on their bill. */
-const billed = (guest: Guest, { breakfast: { prices } }: Config): Guest => {
+const billed = (guest: Guest, config: Config): Guest => {
   const { costs = 0, were = [] } = guest.ate ?? {}
-  const price = MEAL.toast * prices.toast + MEAL.eggs * prices.eggs
+  const price = Object.entries(mealOf(config)).reduce(
+    (sum, [course, many]) =>
+      sum + many * config.recipes[course as Course].price,
+    0,
+  )
   return { ...guest, ate: { costs: costs + price, were } }
 }
 
@@ -133,7 +148,7 @@ const eatenUp = (state: GameState, guest: Guest, config: Config): GameState => {
   return {
     ...state,
     guests: withChanged(guests, guest.id, () => after),
-    kitchen: kitchen && { ...kitchen, gone: MEAL },
+    kitchen: kitchen && { ...kitchen, gone: mealOf(config) },
   }
 }
 
@@ -221,14 +236,19 @@ const stepStores = (state: GameState, config: Config): GameState["kitchen"] => {
   const minute = minutesIntoDay(timeOf(state, config), config)
   const { wakeAt, from } = config.bedtime
   if (!gone || minute < wakeAt || minute >= from) return kitchen
-  const leftOf = (course: Course) =>
+  const leftOf = (course: Course, less: number) =>
     Math.max(
       0,
       orders.filter(({ what }) => coursesOf(what).includes(course)).length -
-        gone[course],
+        less,
     )
+  // Of what nobody has eaten there is as much as ever.
+  const all = Object.entries(gone).map(([course, less]) => [
+    course,
+    leftOf(course as Course, less),
+  ])
   return orders.length > 0
-    ? { ...others, left: { toast: leftOf("toast"), eggs: leftOf("eggs") } }
+    ? { ...others, left: Object.fromEntries(all) }
     : others
 }
 
@@ -295,10 +315,13 @@ const lessGone = (
 ): Kitchen => {
   if (!gone) return kitchen
   const theirs = breakfast ? coursesOf(breakfast.what) : []
-  const leftOver = (course: Course) =>
-    Math.max(0, gone[course] - (theirs.includes(course) ? 1 : 0))
-  const less = { toast: leftOver("toast"), eggs: leftOver("eggs") }
-  return less.toast + less.eggs > 0 ? { ...kitchen, gone: less } : kitchen
+  const less = Object.entries(gone).map(([course, many]) => [
+    course,
+    Math.max(0, many - (theirs.includes(course as Course) ? 1 : 0)),
+  ])
+  return less.some(([, many]) => many !== 0)
+    ? { ...kitchen, gone: Object.fromEntries(less) as Portions }
+    : kitchen
 }
 
 /** The state once a guest has been told what is to come of it, in the step after this one. */

@@ -19,7 +19,7 @@ describe("the seats of the bar", () => {
       bar.furniture.filter((piece) => piece.kind === kind).length
     const seatsOf = (kind: string) =>
       barSeats.filter((seat) => seat.kind === kind)
-    expect(seatsOf("stool")).toHaveLength(count("stool"))
+    expect(seatsOf("stool")).toHaveLength(count("barstool"))
     expect(seatsOf("barchair")).toHaveLength(2 * count("bartable"))
     expect(seatsOf("stool").length).toBeGreaterThan(2)
   })

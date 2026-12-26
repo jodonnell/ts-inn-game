@@ -162,16 +162,18 @@ const overflow = () =>
 
 const isOnStool = (guest: Guest) => guest.seat?.includes("stool") ?? false
 
+/** What goes on in a room, if that is the bar. */
 export const createBarView = (
-  { world, config, inn, materialOf, material, meshOf, roomOf }: Stage,
+  stage: Stage,
+  map: string,
   { trayOf, handsetOf }: Pick<Crowd, "trayOf" | "handsetOf">,
 ) => {
-  const { bar } = world
-  if (bar === undefined) return () => {}
-  const own = materialOf(bar)
-  const { furniture } = world.rooms[bar]
+  const { world, config, inn, materialOf, material, meshOf, roomOf } = stage
+  if (map !== world.bar) return undefined
+  const own = materialOf(map)
+  const { furniture } = world.rooms[map]
   const group = new Group()
-  roomOf(bar).group.add(group)
+  roomOf(map).group.add(group)
   const add = (shape: BufferGeometry, name: string) => {
     const mesh = meshOf(shape, name, own)
     mesh.visible = false
@@ -309,9 +311,9 @@ export const createBarView = (
       mesh.rotation.set(0, 0.6, 0)
       const { at } = glass
       if (at.kind === "seat") {
-        const seat = seatWith(world, at.seat)
+        const seat = seatWith(stage.world, at.seat)
         if (!seat) continue
-        const { x, z } = toSpace(glassAt(world, seat), 0, config)
+        const { x, z } = toSpace(glassAt(stage.world, seat), 0, config)
         const top = seat.kind === "stool" ? BAR_TOP : TABLE_TOP
         mesh.position.set(x, top, z)
         sipped(
@@ -373,7 +375,7 @@ export const createBarView = (
       const wants = guest.bar!.wants!
       mesh.name = `order: ${wants}`
       mesh.geometry = orderShapes[wants]
-      const seat = seatWith(world, guest.seat)
+      const seat = seatWith(stage.world, guest.seat)
       if (!seat) return
       const { x, z } = toSpace(seat.down, 0, config)
       const bobs = isCalm ? 0 : 0.025 * Math.sin(2 * seconds + 2 * i)
@@ -435,7 +437,7 @@ export const createBarView = (
 
   return (frame: Frame, maps: readonly string[], isCalm: boolean) => {
     const { current } = frame
-    group.visible = maps.includes(bar)
+    group.visible = maps.includes(map)
     if (current.bar?.glasses || trays.size > 0) showTrays(current)
     if (!group.visible) return
     const seconds = secondsOf(frame, config)

@@ -11,8 +11,8 @@ import {
   barSink,
   barTable,
   bottles,
+  barStool,
   jukebox,
-  stool,
 } from "./barRoom"
 import { coatStand, games, luggageCart, umbrella } from "./lobbyThings"
 import {
@@ -41,7 +41,16 @@ import {
   type Corner,
 } from "./shapes"
 
-import { cooker, rack, sink, toaster, trash, trayShelf } from "./kitchen"
+import {
+  cooker,
+  pass,
+  rack,
+  sink,
+  stool,
+  toaster,
+  trash,
+  trayShelf,
+} from "./kitchen"
 import { stored } from "./stored"
 import { stove } from "./stove"
 import { linens, towelShelves } from "./supplies"
@@ -726,8 +735,9 @@ const KEPT: readonly Piece[] = [
   ...(["bin", "can", "dumpster", "rail", "toilet", "bath", "basin"] as const),
   ...(["stove", "games", "washer", "dryer"] as const),
   ...(["trays", "toaster", "cooker", "sink", "rack", "trash"] as const),
-  ...(["bottles", "barsink", "counter", "stool"] as const),
+  ...(["bottles", "barsink", "counter", "barstool"] as const),
   ...(["bartable", "jukebox"] as const),
+  ...(["pass", "stool"] as const),
   "stored",
 ]
 const CUSHIONED: readonly Piece[] = ["settee", "armchair", "daybed"]
@@ -772,8 +782,8 @@ export const FURNITURE: Readonly<
     can: bagCan,
   },
   ...{ rail: towelRail, linens, towels: towelShelves, washer, dryer },
-  ...{ trays: trayShelf, toaster, cooker, sink, rack, trash },
-  ...{ bottles, barsink: barSink, counter: barCounter, stool },
+  ...{ trays: trayShelf, toaster, cooker, sink, rack, trash, pass, stool },
+  ...{ bottles, barsink: barSink, counter: barCounter, barstool: barStool },
   ...{ bartable: barTable, jukebox },
   ...{ "writing-desk": writingDesk, "desk-chair": deskChair },
   bed: (area) => [ownBed(area)],

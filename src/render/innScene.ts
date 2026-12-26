@@ -242,7 +242,7 @@ export const createInnScene = (
   const machines = createMachineViews(stage)
   const kitchen = createKitchenView(stage)
   stillHere()
-  const showBar = createBarView(stage, crowd)
+  const showBar = world.bar && createBarView(stage, world.bar, crowd)
   stillHere()
   const junk = createJunkView(stage)
   stillHere()
@@ -447,7 +447,7 @@ export const createInnScene = (
       spareBed.show(frame, shown, seconds)
       machines.show(frame, shown, reducedMotion)
       kitchen.show(frame, shown, reducedMotion)
-      showBar(frame, shown, reducedMotion)
+      if (showBar) showBar(frame, shown, reducedMotion)
       junk.show(frame, shown, reducedMotion)
       stuckDoor.show(current)
       // After the crowd too, for whose hand it is in

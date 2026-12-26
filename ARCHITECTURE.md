@@ -997,6 +997,16 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
   is in the `sink`, and once that is worked on, back on the shelf.
   The note with the orders is worked out in `src/ui/hud/kitchen.ts`.
 
+- **The chef** (`chef.ts`, `chefsWork.ts`): Auguste is hired by the day like Lyle (`hiring.ts`), and there is nothing of him
+  in the state (`chef`) before that. He comes in at 5:40, works off the orders, washes up, has a coffee and goes home, at
+  noon at the latest. What he does next is worked out from the state in each step while he is there (`chefTaskOf`), from what
+  is ordered and what is on the cooker, the pass and in anybody's hands, so that he and players share all of it. Whatever
+  he does goes by the rules for players, with his id in place of theirs. He knows the recipes only by their table
+  (`config/recipes.ts`), so a new one needs nothing here.
+- **The pass** (`pass.ts`) is the counter that he puts trays on when they are ready, each with a card of the room it is for
+  (`for` on the tray). Whatever needs a piece of the kitchen asks for it by its kind.
+- `?event=chef` begins a game as he comes in, with breakfast ordered (`chefMorning.ts`).
+
 ### The passage and the bar
 
 The lobby's front door leads to a passage (`passage.ts`), with the doors of the kitchen and the bar in it. It is boarded up
