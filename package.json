@@ -65,12 +65,7 @@
   "build": {
     "appId": "com.inngame.desktop",
     "productName": "Innsane",
-    "files": [
-      "assets/**/*",
-      "dist/**/*",
-      "electron/**/*",
-      "package.json"
-    ],
+    "files": ["assets/**/*", "dist/**/*", "electron/**/*", "package.json"],
     "extraMetadata": {
       "main": "electron/main.js"
     },
@@ -82,10 +77,7 @@
       "target": [
         {
           "target": "dmg",
-          "arch": [
-            "x64",
-            "arm64"
-          ]
+          "arch": ["x64", "arm64"]
         }
       ]
     },
@@ -93,9 +85,7 @@
       "target": [
         {
           "target": "nsis",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64"]
         }
       ]
     },
@@ -103,9 +93,7 @@
       "target": [
         {
           "target": "AppImage",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64"]
         }
       ],
       "category": "Game"
