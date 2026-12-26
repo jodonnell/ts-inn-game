@@ -268,7 +268,7 @@ type ShopProps = Readonly<{
 
 /** What can be bought before the night, on the same sign as the report. */
 export const Shop = ({
-  shop: { money, stock, shelves, leaves, canClose },
+  shop: { money, owes, stock, shelves, leaves, canClose },
   words,
   controls,
 }: ShopProps) => {
@@ -299,7 +299,7 @@ export const Shop = ({
       {...{ canClose, controls }}
     >
       <Takings
-        label={words.shop("have")}
+        label={owes > 0 ? words.inDebt(owes) : words.shop("have")}
         amount={words.money(money)}
         under={
           stock

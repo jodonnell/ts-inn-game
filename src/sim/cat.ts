@@ -10,9 +10,9 @@ import { roomAt, type World } from "./world"
 
 /*
  * The cat that the inn has bought. Now and then it lies down on a bed that is made, in a
- * guest room with nobody in it, and nobody ever sees how it got in. For as long as it is
- * there the bed isn't fit for a guest: see faults.ts. A player beside it shoos it off with a
- * press. Otherwise it gets up by itself in the end, or as somebody lies down there. In
+ * guest room with nobody in it, and nobody ever sees how it got in. While it is
+ * there the bed is as good as before, and guests take the room with it. A player beside it can
+ * shoo it off with a press. Otherwise it gets up by itself in the end, or as somebody lies down there. In
  * between it is on its cushion in the lobby.
  *
  * No mouse comes in any more on later days, either: see troubles.ts.

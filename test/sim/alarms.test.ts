@@ -8,6 +8,12 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
 
+/** Once all who are due have come in, one in each step. */
+const allIn = (state: GameState): GameState => {
+  const next = { ...state, ...stepArrivals(world, state, CONFIG) }
+  return next.guests.length === state.guests.length ? next : allIn(next)
+}
+
 describe("a day on which Kevin Strand comes", () => {
   const day = 2
   const due = [day * DAY + 11 * HOUR, day * DAY + 11 * HOUR + 1]
@@ -21,7 +27,7 @@ describe("a day on which Kevin Strand comes", () => {
     const empty = { ...left, guests: [], troubles, arrivals }
     const before = other?.start(world, empty, CONFIG) ?? empty
     const start = isHis ? alarms.start(world, before, CONFIG) : before
-    return { ...start, ...stepArrivals(world, start, CONFIG) }
+    return allIn(start)
   }
 
   it("begins before anybody comes in on it", () => {

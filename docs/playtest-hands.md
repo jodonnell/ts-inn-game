@@ -138,10 +138,12 @@ All this was played with money from Shift+M, as no game earned enough for any of
 - ~~**Dot can't be talked to from behind the desk.** `?event=dot-2&day=3`, stand behind the desk where one stands for all others. Four spots there offered no talk, and
   only beside her, on the guests' side, did it. She leans at the far right end.~~
   Fixed: only guests were reached across the desk, and those of stories count as none. All of them are now, Helen and Mr. Jones too.
-- **"The bed wasn't made" for a cat.** Buy the cat, make a bed, let the cat lie down on it, and give the key to a guest.
-  They come back and say so.
-- **"There was still stuff on the floor" for what isn't there.** Give the key of a room whose towels are in the wash, or
-  of which something lies in another room.
+- ~~**"The bed wasn't made" for a cat.** Buy the cat, make a bed, let the cat lie down on it, and give the key to a guest.
+  They come back and say so.~~
+  Fixed: a made bed with a cat on it is a made bed, and they take the room.
+- ~~**"There was still stuff on the floor" for what isn't there.** Give the key of a room whose towels are in the wash, or
+  of which something lies in another room.~~
+  Fixed: only what can be seen in the room counts, and lacking towels are said to lack.
 - ~~**A key goes to somebody else than was promised it.** Two wait at the desk, one has been told yes. Bring a key, and the one who came later may take it. Seen more than once: "Thank you for the other room." One can't choose.~~
   Fixed: E was for the nearest, whoever that was. Now it is for who was told first, or for whom one stands right before.
 - ~~**The pillow behind the desk** ([picture](playtest-hands/pillow-behind-desk.jpg)) can only be picked up from one spot below the key rack. On the second morning, after the children.~~
@@ -153,7 +155,8 @@ All this was played with money from Shift+M, as no game earned enough for any of
 - With used sheets in hand and the washer running, [nothing glows](playtest-hands/nothing-glows.jpg). That they may be put on the floor is the one thing to know.
 - A room number that falls off a door ([picture](playtest-hands/number-off-door.jpg)) is only "Something clattered in the hallway." Then guests walk into each other's rooms.
 - Wood sells for next to nothing: $19 for 22 wood and 12 metal, which is minutes of holding E.
-- The bill comes before the shop, so nobody can sell wood to pay it.
+- ~~The bill comes before the shop, so nobody can sell wood to pay it.~~
+  Fixed: the page of the bill offers the sale if it can't be paid in full.
 - Speech bubbles stand dark and empty for a moment before the words come. Three who talk at once cover each other.
 
 ## How it was played, and what couldn't be judged

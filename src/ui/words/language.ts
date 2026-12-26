@@ -11,6 +11,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Stock } from "@/src/sim/junk"
 import type { PanTap } from "@/src/sim/cooking"
 import type { ServeTap } from "@/src/sim/serving"
+import type { Lack } from "@/src/sim/faults"
 import type { MenuWareId, ShelfId } from "@/src/sim/shop"
 import type {
   Course,
@@ -224,8 +225,9 @@ export type RoomName = Readonly<{
   isMaster: boolean
 }>
 
-/** A guest room that isn't made up, and what it pays. */
-export type Undone = RoomName & Readonly<{ price: number }>
+/** A guest room that isn't ready, what it lacks, and what it pays. */
+export type Undone = RoomName &
+  Readonly<{ price: number; lacks: readonly Lack[] }>
 
 /** One whose guest checks out on the next day, and about what that brings. */
 export type Leaving = RoomName & Readonly<{ about: number }>
@@ -445,6 +447,8 @@ export type Language = Readonly<{
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
+  bankLeaves: string
+  inDebt: string
   mortgageTomorrow: string
   forecast: Texts<Forecast>
   bankWrites: string
@@ -576,6 +580,8 @@ export type Language = Readonly<{
   /** Whose stay it was, there too. */
   roomNumber: string
   notMadeUp: string
+  /** What such a room lacks, in a word. */
+  lack: Readonly<Record<Lack, string>>
   masterNotMadeUp: string
   binLeft: string
   masterBinLeft: string

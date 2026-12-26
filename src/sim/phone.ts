@@ -16,6 +16,7 @@ import { DIALOGUE, type LineId } from "./dialogue"
 import { isToiletBlocked, toiletOf } from "./jobs"
 import { plungingIn } from "./erupting"
 import { isBothered } from "./mice"
+import { isCrowded, isQuiet } from "./pace"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared, withChanged } from "./shared"
@@ -272,8 +273,13 @@ export const stepPhone = (
     return drawn.value
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
-  /** How long after their last call those who freeze may ring again. */
-  const apart = isChilly ? cold.apart : config.phone.apart
+  const quiet = isQuiet(after, now, config)
+  /** How long after their last call somebody may ring again. */
+  const apart = isChilly
+    ? cold.apart
+    : quiet
+      ? config.pace.apart
+      : config.phone.apart
   /** What a guest may call about: never what the last one wanted, but for who envies them. */
   const mayWant = (
     guest: Guest,
@@ -405,16 +411,19 @@ export const stepPhone = (
   )
     calls = [{ at: Math.floor(now) }, ...calls]
 
-  // Whoever stands at the desk without a room comes first.
+  // Whoever stands at the desk without a room comes first, but not for hours.
   const isFree =
     !rings &&
     // By a good fire they lack nothing.
     !isCozy(after, config) &&
     !players.some(isOnPhone) &&
     !guests.some(({ onCall }) => onCall) &&
-    !guests.some(({ plan }) => plan === "wait")
+    (quiet || !guests.some(({ plan }) => plan === "wait"))
+  // Those of a cold evening are to be many: see pace.ts.
+  const crowded = !isChilly && isCrowded(after, now, config)
   for (const call of isFree ? calls : []) {
-    if (call.at > now) break
+    if (call.at > now && !quiet) break
+    if (crowded && call.envies === undefined) continue
     const others = calls.flatMap(({ by }) => (by === call.by ? [] : (by ?? [])))
     const able = guests.filter(
       (guest) =>
@@ -446,7 +455,8 @@ export const stepPhone = (
     // Something else they want for themselves.
     const { envies: _, ...own } = call
     void _
-    const known = { ...(what === call.what ? call : own), by, what }
+    const at = Math.min(call.at, Math.floor(now))
+    const known = { ...(what === call.what ? call : own), at, by, what }
     calls = calls.map((each) => (each === call ? known : each))
     rings = { by, since: step }
     break
@@ -464,8 +474,10 @@ export const stepPhone = (
     rings = { by, since: step }
   }
 
+  const { news } = after.phone
   const phone = {
     ...{ random, day, calls: shared(after.phone.calls, calls) },
+    ...(news && { news }),
     ...(last && { last }),
   }
   return {

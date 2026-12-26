@@ -3,7 +3,7 @@ import { fullPriceOf } from "./checkingOut"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { endIdOf, extrasIn } from "./extras"
-import { leftUndoneIn } from "./faults"
+import { isBinLeftIn, lacksLeftIn, type Lack } from "./faults"
 import { CHEF, cleanersIn, letGoIdOf, LYLE } from "./hiring"
 import { truckOn } from "./garbage"
 import type { PlayerInput } from "./input"
@@ -18,6 +18,8 @@ import {
   innItemsIn,
   itemsIn,
   leavesFor,
+  saleForBill,
+  SELL_JUNK,
   type Ware,
   type WareId,
   wingIdOf,
@@ -29,17 +31,6 @@ import { comingTomorrow } from "./troubles"
 import { todayOf } from "./clock"
 import type { World } from "./world"
 
-/** The guest rooms that can be given, with this left undone in them, on this day. */
-const roomsLeftWith = (
-  world: World,
-  state: GameState,
-  what: "room" | "bin",
-  day: number,
-) =>
-  roomsToGiveIn(world, state).filter(
-    (room) => leftUndoneIn(world, state, room, day) === what,
-  )
-
 /** How a day went, for whoever goes to bed at the end of it. */
 export type DayReport = Readonly<{
   /** The money that guests paid, and machines and tips earned, on it. */
@@ -50,6 +41,8 @@ export type DayReport = Readonly<{
   checkedOut: readonly Omit<Payment, "guest" | "paidAt">[]
   /** The guest rooms that aren't made up, by their names. */
   undone: readonly string[]
+  /** What each of those lacks. */
+  lacks: Readonly<Record<string, readonly Lack[]>>
   /** Those that only lack an empty bin to be fully clean. */
   binsLeft: readonly string[]
   /**
@@ -80,6 +73,10 @@ export const dayReportOf = (
   const isTrainNext =
     day === todayOf(state, config) &&
     comingTomorrow(world, state, config).some(({ id }) => id === "train")
+  const rooms = roomsToGiveIn(world, state)
+  const lacking = rooms
+    .map((room) => [room, lacksLeftIn(world, state, room, day)] as const)
+    .filter(([, lacks]) => lacks.length > 0)
   return {
     taken: sumOf(onDay) + (earned?.day === day ? earned.onDay : 0),
     tips: sumOf(
@@ -93,8 +90,9 @@ export const dayReportOf = (
         ...(review && { review }),
       }),
     ),
-    undone: roomsLeftWith(world, state, "room", day),
-    binsLeft: roomsLeftWith(world, state, "bin", day),
+    undone: lacking.map(([room]) => room),
+    lacks: Object.fromEntries(lacking),
+    binsLeft: rooms.filter((room) => isBinLeftIn(world, state, room, day)),
     leaving: Object.keys(world.guestRooms).flatMap((room) =>
       state.guests
         .filter(
@@ -131,7 +129,7 @@ export const isPageChoice = (
     ...Object.values(wings).flatMap((wing) => wing.guestRooms),
   ])
   const all: readonly string[] = [
-    ...Object.keys(wings).map(wingIdOf),
+    ...[...Object.keys(wings).map(wingIdOf), SELL_JUNK],
     ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
     ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
     ...[LYLE, CHEF, ...cleanersIn(CONFIG)].flatMap((id) => [id, letGoIdOf(id)]),
@@ -179,8 +177,13 @@ export const askedOf = (
   }
   const canPick = player.reads === 0
   // What closes it is first, as that is marked: nothing is bought by mistake.
-  if (page !== "shop")
-    return { line: page, choices: canPick ? [CLOSES[page]] : [] }
+  if (page !== "shop") {
+    const isSelling =
+      page === "mortgage" &&
+      saleForBill(world, state, player.inBed ?? 0, config) !== null
+    const choices = [CLOSES[page], ...(isSelling ? [SELL_JUNK] : [])]
+    return { line: page, choices: canPick ? choices : [] }
+  }
   const idsOf = (wares: readonly Ware[]) => wares.map(({ id }) => id)
   const wares = buyableFor(world, state, player, config)
   return {
@@ -194,12 +197,12 @@ export const askedOf = (
 
 /** What they do on a page that others share in, for `settle` in tick.ts. */
 export type PageDeed =
-  | Readonly<{ kind: "payMortgage"; day: number }>
+  | Readonly<{ kind: "payMortgage" | "sellForBill"; day: number }>
   | Readonly<{ kind: "buy"; ware: WareId; day: number }>
 
 /**
  * A step of someone who has a page open: all they can do is close it, buy something
- * in the shop, and skip the reveal of the report. None of it can be done at once, as the press may be meant for
+ * in the shop, sell wood and metal for the bill, and skip the reveal of the report. None of it can be done at once, as the press may be meant for
  * something else.
  */
 export const stepReader = (
@@ -223,6 +226,8 @@ export const stepReader = (
     const ware = wares.find(({ id }) => id === choice)?.id
     if (ware) return { player, did: [{ kind: "buy", ware, day }] }
   }
+  if (page === "mortgage" && choice === SELL_JUNK)
+    return { player, did: [{ kind: "sellForBill", day }] }
   if (choice !== CLOSES[page ?? "report"]) return { player, did: [] }
   const opened = (page: Player["page"]) => ({
     ...{ ...closed, page, reads: closeSteps },

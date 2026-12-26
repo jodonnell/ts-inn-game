@@ -200,7 +200,7 @@ describe.each(LOCALES)("the words in %s", (locale) => {
 
 describe.each(LOCALES)("the sentences of guests in %s", (locale) => {
   const words = createWords(locale)
-  const wrongs = ["bed", "floor", "both"] as const
+  const wrongs = ["bed", "floor", "both", "pillow", "towels"] as const
   // Every line and each complaint.
   const everySaid = [
     ...lineIds.map((id) => [id, ABOUT] as const),
@@ -282,6 +282,16 @@ it.each([
     "both",
     "Excuse me, but the bed wasn't made, and there was still stuff on the floor. I can't sleep in there like that.",
     "Disculpe, pero la cama estaba sin hacer y había cosas tiradas por el suelo. Así no puedo dormir ahí.",
+  ],
+  [
+    "pillow",
+    "Excuse me, but the bed had no pillow. I can't sleep in there like that.",
+    "Disculpe, pero la cama no tenía almohada. Así no puedo dormir ahí.",
+  ],
+  [
+    "towels",
+    "Excuse me, but there were no clean towels. I can't sleep in there like that.",
+    "Disculpe, pero no había toallas limpias. Así no puedo dormir ahí.",
   ],
 ] as const)("has a guest name what was wrong: %s", (wrong, ...complaints) => {
   const about = { ...ABOUT, wrong }
@@ -768,7 +778,9 @@ it("has a guest who has settled in speak of no key or money", () => {
 })
 
 it("has every line take as long to say as the rules say, in whichever language is slowest", () => {
-  const wrongs: readonly Wrong[] = ["bed", "floor", "both"]
+  const wrongs: readonly Wrong[] = [
+    ...(["bed", "floor", "both", "pillow", "towels"] as const),
+  ]
   /** Every way a line can be said, as words.ts says it. */
   const aboutsOf = (key: LineId) => {
     if (key === "complaint") return wrongs.map((wrong) => ({ ...ABOUT, wrong }))
@@ -1346,8 +1358,8 @@ describe.each([
     "Nobody today.",
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
-      "The master bedroom isn't made up. It pays $90.",
-      "Room 3 isn't made up. It pays $50.",
+      "The master bedroom isn't ready: bed, floor, towels. It pays $90.",
+      "Room 3 isn't ready: towels. It pays $50.",
     ],
     [
       "The master bedroom's bin wasn't emptied.",
@@ -1366,8 +1378,8 @@ describe.each([
     "Hoy, nadie.",
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
-      "La habitación principal está sin hacer. Por ella se pagan $90.",
-      "La habitación 3 está sin hacer. Por ella se pagan $50.",
+      "En la habitación principal: cama, suelo, toallas. Paga $90.",
+      "En la habitación 3: toallas. Paga $50.",
     ],
     [
       "Falta vaciar la papelera de la habitación principal.",
@@ -1396,12 +1408,15 @@ describe.each([
       expect([2, 1].map(words.stars)).toEqual(stars)
     })
 
-    it("says which room isn't made up, and what it pays", () => {
+    it("says which room isn't ready, what it lacks, and what it pays", () => {
       const rooms = [
         { room: "1", isMaster: true, price: 90 },
         { room: "3", isMaster: false, price: 50 },
       ]
-      expect(rooms.map(words.notMadeUp)).toEqual(undone)
+      const lacks = [["bed", "floor", "towels"], ["towels"]] as const
+      expect(
+        rooms.map((room, i) => words.notMadeUp({ ...room, lacks: lacks[i] })),
+      ).toEqual(undone)
       expect(rooms.map(words.binLeft)).toEqual(binsLeft)
     })
 

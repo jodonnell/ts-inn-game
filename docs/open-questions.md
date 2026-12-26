@@ -3043,6 +3043,33 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   for six seconds, to everybody, each time somebody has put wood on. Not on a freezing evening, when guests speak of
   the fire themselves. Should it stop after the first few times? That would have to be kept in a save. Default: each time.
 
+## Fairer days after the second
+
+What a playtest by hand asked for: a check-out each Sunday, a way out of debt, and errands that are spread out.
+
+- Towels that are lacking, and a pillow, are only told of a room whose bed is made and whose floor is clear, as the worst comes first.
+  Default: so.
+- A guest who has turned a bed with a cat on it down now takes the room, and the cat stays until they lie down. Default: so.
+- The guest in Room 2 stays until Sunday rather than Monday, so for a night less, for one to check out on the first Sunday in
+  every game. In games saved before, it is up to who moves in. Default: so.
+- Who moves in leaves the next day if nobody else would, on any day, as about one day in eight had no check-out. Only that one's
+  stay is another than drawn. It fails only if nobody has moved in on the day before. Default: every day, not Sundays alone.
+- An event that has guests stay longer, such as two singers or things to give away, can still take the only check-out of a day with
+  it. Default: so, as stories come first.
+- The bank leaves $70 to who can't pay all of the bill, enough for either repair of a room that the storm has closed, and no list
+  of what may be bought with it. So who is a dollar short keeps $70, and who can just pay keeps nothing. Should who pays keep
+  something as well? Default: no, as paying ends the letters, and what is owed grows each day.
+- The $70 is after what Sally and the others are paid, so it can be less. Default: so.
+- It counts from the first evening on, although the first day was to stay as it is, as another rule for one evening would be hard to
+  understand. Default: so.
+- Boarded-up rooms of a wing cost $100, which who is in debt never has. Default: so, as a wing is for who does well.
+- Wood and metal sold on the page of the bill go to the bank in full, and those sold in the shop are money to spend. Default: so.
+- One player alone gets seven to nine calls a day, and two get four more, as long as both are there. Default: so.
+- A call or a new guest waits while two new things came within half a real minute, and the next one comes after a real minute
+  without any. Guests who freeze or envy somebody, who booked, and who want their luggage down don't wait. Default: so.
+- After that minute the phone also rings while somebody waits at the desk for a room. Before, that kept it quiet for as long as
+  they stood there. Default: so.
+
 ## Whose key it is at the desk
 
 - With several who wait, the key in hand is for who was promised one, wherever the player stands, and of several for who was

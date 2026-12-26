@@ -13,7 +13,7 @@ const SAMPLE: ReportHud = {
       ...{ stars: 1, reasons: ["mouse"] },
     },
   ],
-  undone: [{ room: "2", isMaster: false, price: 50 }],
+  undone: [{ room: "2", isMaster: false, price: 50, lacks: ["bed"] }],
   ...{ binsLeft: [], leaving: [], forTrain: 0 },
   revealed: { stars: [1], taken: 50, isAllShown: true, canClose: true },
 }

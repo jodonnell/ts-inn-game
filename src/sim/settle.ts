@@ -34,7 +34,7 @@ import { seeToBob } from "./bob"
 import { calmWaiting } from "./otherLobby"
 import { meetOwner } from "./shoe"
 import { apologize } from "./shoeSorry"
-import { buy } from "./shop"
+import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
 import { tapTeeth } from "./teeth"
@@ -479,6 +479,8 @@ export const settle = (
           return tapLock(current, did, player.id, step + 1, config)
         case "payMortgage":
           return payEvening(current, did.day, config)
+        case "sellForBill":
+          return sellForBill(world, current, did.day, config)
         case "buy":
           return buy(world, current, player.id, did, config)
         // They hang up their keys, and put down what they carry.
