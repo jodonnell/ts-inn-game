@@ -1,7 +1,10 @@
 import {
   Box3,
-  type InstancedMesh,
+  type BufferGeometry,
+  InstancedMesh,
+  type Material,
   Matrix4,
+  type Mesh,
   Raycaster,
   Vector3,
   type Object3D,
@@ -226,6 +229,26 @@ describe("the stairs as they are built", () => {
         expect(isInFront, door.id).toBe(false)
       }
     }
+  })
+
+  it("are freed at the end, with all that the cellar has made for them", () => {
+    const own = createInnScene(tallInn)
+    const freed: string[] = []
+    let made = 0
+    own.scene.traverse((each) => {
+      if (each.name === "below") {
+        const { material } = each as Mesh<BufferGeometry, Material>
+        made += 1
+        material.addEventListener("dispose", () => freed.push(each.name))
+      }
+      if (each instanceof InstancedMesh) {
+        made += 1
+        each.addEventListener("dispose", () => freed.push(each.name))
+      }
+    })
+    own.dispose()
+    expect(made).toBeGreaterThan(1)
+    expect(freed).toHaveLength(made)
   })
 
   it("have what is dropped on them on the step", () => {
