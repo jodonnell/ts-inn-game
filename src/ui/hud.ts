@@ -11,6 +11,7 @@ import { jobsIn, type Job } from "@/src/sim/jobs"
 import type { GameState, Player } from "@/src/sim/state"
 import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
+import { inOneWorld } from "@/src/sim/wings"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type {
@@ -54,6 +55,7 @@ import {
   luggageDownFor,
   lyleNewsFor,
   isKitchenNew,
+  isWingNew,
   inspectedFor,
   inspectingFor,
   isClatteringFor,
@@ -144,8 +146,10 @@ export type Hud = Readonly<{
   isClattering: boolean
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
-  /** The kitchen is, for as long too. */
+  /** The kitchen is, for as long too, */
   isKitchenNew: boolean
+  /** or a new wing. */
+  isWingNew: boolean
   /** Who wants what for breakfast, by when it is due. */
   orders: readonly OrderHud[]
   /** What is being made for it, for who is in the kitchen. */
@@ -215,11 +219,13 @@ export type Hud = Readonly<{
  * to `createHud`, as one moment doesn't tell.
  */
 export const hudOf = (
-  world: World,
-  { previous, current }: Frame,
+  inn: World,
+  picture: Frame,
   playerId: string,
   config: Config,
 ): Hud | null => {
+  const { world, frame } = inOneWorld(inn, picture)
+  const { previous, current } = frame
   const player = current.players.find(({ id }) => id === playerId)
   if (!player) return null
   const watched = watchedAt(world, current, 0, false, config)
@@ -272,6 +278,7 @@ export const hudOf = (
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),
+    isWingNew: isWingNew(current, config),
     orders: ordersFor(world, current, player, config),
     cooking: cookingFor(world, current, player, config),
     tray: trayFor(current, player, config),

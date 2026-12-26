@@ -32,6 +32,20 @@ export const worldOf = (
     : innWith(open.map(([name]) => name))
 }
 
+/** The two states of a picture, or the later one twice if a wing has opened between them. */
+export const inOneWorld = <
+  T extends Readonly<Record<"previous" | "current", GameState>>,
+>(
+  inn: World,
+  frame: T,
+): Readonly<{ world: World; frame: T }> => {
+  const { previous, current } = frame
+  const world = worldOf(inn, current)
+  return worldOf(inn, previous) === world
+    ? { world, frame }
+    : { world, frame: { ...frame, previous: current } }
+}
+
 /** The next wing that the inn can buy, by its name, if there is any more. */
 export const nextWing = (world: World, { wings = {} }: Wings): string | null =>
   Object.keys(world.wings ?? {}).find((name) => !Object.hasOwn(wings, name)) ??

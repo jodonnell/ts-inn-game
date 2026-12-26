@@ -177,8 +177,12 @@ export const MONEY = {
     strewn: { from: 4, to: 6 },
     mud: { from: 2, to: 4 },
   },
-  /** What a wing costs, and for how many whole days it is built: see wings.ts. */
-  wing: { price: 400, buildDays: 2 },
+  /**
+   * What a wing costs, for how many whole days it is built, and the first evening on which
+   * it is sold: see wings.ts.
+   */
+  // Not on that of the first day, which has enough to it
+  wing: { price: 400, buildDays: 2, firstEvening: 1 },
   /** How the report on a day is revealed before that: see ceremony.ts. */
   // 5 seconds with two guests, and 11 with a full inn
   ceremony: {

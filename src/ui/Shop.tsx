@@ -11,6 +11,7 @@ import {
   RepairPicture,
   SHELF_PICTURES,
   WARE_PICTURES,
+  WingPicture,
 } from "./shopPictures"
 import { MANY_PRESSES } from "./menuKeys"
 import { SIGN } from "./ReportSign"
@@ -31,6 +32,7 @@ const BUTTON_WIDTH = 212
 
 const pictureOf = (item: ItemHud) => {
   if (item.kind === "repair") return <RepairPicture />
+  if (item.kind === "wing") return <WingPicture />
   if (item.kind === "hire") return <LylePicture />
   const id = item.kind === "extra" ? item.extra : item.id
   if (isBedId(id)) return <BedPicture />
@@ -43,6 +45,8 @@ const textsOf = (item: ItemHud, words: Words) => {
   switch (item.kind) {
     case "repair":
       return { name: words.repairRoom(item.room), about: words.aboutRepair() }
+    case "wing":
+      return { name: words.wing(), about: words.aboutWing(item) }
     case "extra":
       return {
         name: words.item(item.extra),

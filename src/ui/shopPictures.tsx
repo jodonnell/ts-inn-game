@@ -964,6 +964,7 @@ const Tools = () => (
 )
 
 export const RepairPicture = Hammer
+export const WingPicture = Inn
 export const BedPicture = FineBed
 export const LylePicture = Tools
 

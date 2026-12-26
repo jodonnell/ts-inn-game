@@ -20,6 +20,7 @@ import {
   leavesFor,
   type Ware,
   type WareId,
+  wingIdOf,
 } from "./shop"
 import { isStayingOn } from "./stays"
 import { toldTo } from "./talking"
@@ -121,17 +122,20 @@ const CLOSES: Readonly<Record<PageId, PageChoiceId>> = {
 
 /** Whether it can be picked on such a page at any time, and is no answer to a guest. */
 export const isPageChoice = (
-  { guestRooms }: Pick<World, "guestRooms">,
+  { guestRooms, wings = {} }: Pick<World, "guestRooms" | "wings">,
   choice: string,
 ): choice is PageChoiceId => {
+  // Also those that it can have some day
+  const rooms = new Set([
+    ...Object.keys(guestRooms),
+    ...Object.values(wings).flatMap((wing) => wing.guestRooms),
+  ])
   const all: readonly string[] = [
+    ...Object.keys(wings).map(wingIdOf),
     ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
     ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
     ...[LYLE, LETS_GO],
-    ...Object.keys(guestRooms).flatMap((room) => [
-      bedIdOf(room),
-      repairIdOf(room),
-    ]),
+    ...[...rooms].flatMap((room) => [bedIdOf(room), repairIdOf(room)]),
   ]
   return all.includes(choice)
 }

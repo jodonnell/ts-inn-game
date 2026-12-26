@@ -415,6 +415,9 @@ export type Language = Readonly<{
   untilLetGo: string
   /** What he lets everybody know in the morning if he is late, or doesn't come. */
   lyleExcuses: Readonly<Record<LyleNews["turnsUp"], readonly string[]>>
+  /** A wing that the inn can be given, and how many rooms and days that is. */
+  wing: string
+  aboutWing: string
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
@@ -454,6 +457,7 @@ export type Language = Readonly<{
   repaired: string
   /** On the morning on which it opens. */
   kitchenNew: string
+  wingNew: string
   /** On the note about breakfast. */
   kitchen: Texts<KitchenId>
   dish: Texts<Dish>

@@ -1257,6 +1257,9 @@ export const en: Language = {
       "Lyle isn't coming today. He says it's his other back.",
     ],
   },
+  wing: "A new wing",
+  aboutWing:
+    "{{rooms}} more rooms, {{boarded}} of them boarded up. It takes {{days}} days to build.",
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
   missing: "You need {{amount}} more.",
@@ -1411,6 +1414,7 @@ export const en: Language = {
     "The storm got into Room {{room}}. It's closed until it's repaired.",
   clatter: "Something clattered in the hallway.",
   repaired: "Room {{room}} is repaired. It's filthy.",
+  wingNew: "The new wing is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
   kitchen: {

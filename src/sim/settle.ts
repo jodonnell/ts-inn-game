@@ -112,6 +112,7 @@ type Shared = Pick<
   | "fixtures"
   | "visit"
   | "closedRooms"
+  | "wings"
   | "reopensOn"
   | "innOwns"
   | "kitchen"
@@ -149,7 +150,7 @@ export const settle = (
   const { doors, guests, maid, phone, payments, spent, paidUp, fixtures } =
     state
   const kept = keptRoomsOf(world, state)
-  const { laundry, visit, closedRooms, reopensOn, innOwns } = state
+  const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
   const {
     extras,
     takenBefore,
@@ -430,6 +431,7 @@ export const settle = (
         visit,
       },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore },
+      ...(wings && { wings }),
       ...{
         luggage,
         cart,

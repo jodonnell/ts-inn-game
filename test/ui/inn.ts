@@ -9,6 +9,7 @@ import {
   type Player,
 } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
+import { worldOf } from "@/src/sim/wings"
 import { inRoom } from "../places"
 import { dusted } from "../dusted"
 
@@ -84,6 +85,6 @@ export const pictureOf = (
   const { place } = current.players.find(({ id }) => id === playerId)!
   return {
     frame: { previous, current, alpha },
-    view: viewFrom(innWorld, place, { width, height }),
+    view: viewFrom(worldOf(innWorld, current), place, { width, height }),
   }
 }

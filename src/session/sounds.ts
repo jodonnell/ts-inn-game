@@ -20,6 +20,7 @@ import { ringHeardAt } from "@/src/sim/phone"
 import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
 import { rainIn } from "@/src/sim/storm"
+import { worldOf } from "@/src/sim/wings"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
@@ -159,7 +160,7 @@ type EarsOptions = Readonly<{
  * loading a game or coming back to it repeats nothing. Only the rain goes on,
  * and the phone.
  */
-export const createEars = ({
+const createEarsIn = ({
   world,
   playerId,
   play,
@@ -450,5 +451,17 @@ export const createEars = ({
     const due = cues.dueIn(last, state)
     // The whole inn hears thunder, and everyone in the scene the phone.
     if (due && (due !== "bell" || hearsBell(world, room))) play(due)
+  }
+}
+
+/** The same in a world that can grow: see wings.ts in src/sim. A step in which it does is silent. */
+export const createEars = (options: EarsOptions) => {
+  let world: World | undefined
+  let hear: ReturnType<typeof createEarsIn>
+  return (state: GameState) => {
+    const now = worldOf(options.world, state)
+    if (now !== world) hear = createEarsIn({ ...options, world: now })
+    world = now
+    hear(state)
   }
 }
