@@ -3,6 +3,7 @@ import { MINUTES_PER_DAY, timeOf } from "../clock"
 import type { Config, NamedId } from "../config"
 import type { LineId } from "../dialogue"
 import { isSomebodyIn } from "../intruding"
+import { turnMeters } from "../meters"
 import { distanceSquared } from "../reach"
 import { wokenBy } from "../singing"
 import { lineSteps } from "../speech"
@@ -147,7 +148,9 @@ const collide = (
       ? wokenBy("heardQuarrel", guest, isSomebodyIn(world, players, room), step)
       : guest
   })
-  const known = withDeed({ ...state, guests }, "affair-3", "collided")
+  // Who is up gets no less tired, from now on.
+  const awake = turnMeters({ ...state, guests }, config)
+  const known = withDeed({ ...state, guests: awake }, "affair-3", "collided")
   const him = gordonIn(known)
   // He pays for the night that he won't have.
   const paid = him ? billed(known, him, config) : known

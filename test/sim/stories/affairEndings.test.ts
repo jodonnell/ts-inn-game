@@ -190,8 +190,9 @@ describe("Mrs. Pell and Mr. Jones in one room", () => {
   }
 
   it("is a scene, once, that wakes who sleeps near", () => {
-    const start = met()
-    const state = playedFor(start, 0.1)
+    const isSeen = (now: GameState) => deedsIn(now).includes("collided")
+    isRight(playedUntil(met(), isSeen, 1))
+    const state = playedFor(met(), 0.1)
     expect(deedsIn(state)).toContain("collided")
     expect(helenIn(state)?.says?.line).toBe("helenCollides")
     const woken = state.guests.find(({ room }) => room === SLEEPS)!
