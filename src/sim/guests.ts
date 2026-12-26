@@ -13,6 +13,7 @@ import { MINUTES_PER_DAY, dayOf, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { wrongIn } from "./faults"
 import { hasLuggageInHand } from "./luggage"
+import { leavingDayOf } from "./leavingDay"
 import { asksAt, showerSpotOf } from "./hotWater"
 import { isInScene } from "./mice"
 import { spotFor } from "./loot"
@@ -139,12 +140,12 @@ const spotAtDesk = ({ desk }: World, around: Around, config: Config): Place => {
 
 /**
  * The guest after a step of inspecting their room. Their nights in it count from
- * the day they settle in, and are over once the storm gets into it, but for the first.
+ * the day they settle in, may be others for somebody to leave each day, and are over once the storm gets into it, but for the first.
  * It gets into a room only once: one that is repaired is theirs for as long as they like.
  */
 const inspect = (
   { guestRooms }: World,
-  { stormHit }: Pick<GameState, "stormHit">,
+  { stormHit, guests }: Pick<GameState, "stormHit" | "guests">,
   guest: Guest & Readonly<{ room: string }>,
   wrong: Guest["wrong"],
   today: number,
@@ -156,8 +157,9 @@ const inspect = (
     const closesOn = Object.hasOwn(stormHit, guest.room)
       ? Infinity
       : (guestRooms[guest.room].closesOn ?? Infinity)
+    const drawn = planned + cameOn - guest.cameOn
     const checksOut = Math.min(
-      planned + cameOn - guest.cameOn,
+      leavingDayOf(guests, guest, drawn, cameOn, config),
       Math.max(closesOn, cameOn + 1),
     )
     const later = (checksOut - planned) * MINUTES_PER_DAY

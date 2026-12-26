@@ -151,9 +151,14 @@ export const createWords = (locale: Locale) => {
     gain: (amount: number) => `+${money(amount)}`,
     /** Money that is to be spent. */
     cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
-    /** What is left of it once all the money there is has gone into it. */
+    /** What is left of it once as much as can be has been paid of it. */
     mortgageLeft: (amount: number) =>
       i18n.t("mortgageLeft", { amount: money(amount) }),
+    /** What the inn has then, although it owes the bank more. */
+    bankLeaves: (amount: number) =>
+      i18n.t("bankLeaves", { amount: money(amount) }),
+    /** The same in the shop, over the money. */
+    inDebt: (amount: number) => i18n.t("inDebt", { amount: money(amount) }),
     /** What it will be for the next day, which isn't due yet. */
     mortgageTomorrow: (amount: number) =>
       i18n.t("mortgageTomorrow", { amount: money(amount) }),
@@ -327,9 +332,10 @@ export const createWords = (locale: Locale) => {
         amount: money(Math.abs(change)),
       }),
     roomNumber: (room: string) => i18n.t("roomNumber", { room }),
-    notMadeUp: ({ isMaster, room, price }: Undone) =>
+    notMadeUp: ({ isMaster, room, price, lacks }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", {
         ...{ room, price: money(price) },
+        lacks: lacks.map((each) => i18n.t(`lack.${each}`)).join(", "),
       }),
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),

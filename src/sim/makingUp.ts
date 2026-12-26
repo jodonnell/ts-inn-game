@@ -152,7 +152,7 @@ const lookAround = <T extends Rooms>(
 ): Guest => {
   if (!bedOf(world, room)) return guest
   const wrong = wrongIn(world, state, room)
-  const isMade = wrong === null || wrong === "floor"
+  const isMade = wrong !== "bed" && wrong !== "both"
   if (isMade && !isFullyClean(world, state, room)) return guest
   const found = isMade ? "madeUp" : "notMadeUp"
   const hasRobes = found === "madeUp" && hasUpgrade(state, "bathrobes")

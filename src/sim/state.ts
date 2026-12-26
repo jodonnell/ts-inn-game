@@ -485,8 +485,11 @@ export type Laundry = Readonly<{
   dryer: Load | null
 }>
 
-/** What is wrong with a room that isn't ready: its bed, its floor, or both. */
-export type Wrong = "bed" | "floor" | "both"
+/**
+ * What is wrong with a room that isn't ready: its bed, its floor, or both, or else that it
+ * has no pillow or no clean towels.
+ */
+export type Wrong = "bed" | "floor" | "both" | "pillow" | "towels"
 
 /**
  * Where a guest who is up is on their way to in their room. At the door they
@@ -742,6 +745,11 @@ export type Phone = Readonly<{
    * the first state with it. It is missing while it doesn't.
    */
   rings?: Readonly<{ by: string; since: number }>
+  /**
+   * When the last things came that were new for players, two at most, in minutes since the
+   * game's first midnight: see pace.ts. It is missing until something has.
+   */
+  news?: readonly number[]
 }>
 
 /** Who phones from outside for a room for the next day: see bookings.ts. */

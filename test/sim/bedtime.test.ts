@@ -261,7 +261,30 @@ describe("the report at the end of the day", () => {
     }
     expect(dayReportOf(inn, messy, 0, CONFIG)).toMatchObject({
       ...{ undone: ["room-1"], binsLeft: ["room-2"] },
+      lacks: { "room-1": ["bed"] },
     })
+  })
+
+  it("names all that such a room lacks, but not what lies elsewhere", () => {
+    const state = evening()
+    const with1 = (litter: GameState["litter"]) => ({
+      ...{ ...state, litter: { ...state.litter, ...litter } },
+      fixtures: { ...state.fixtures, "bed-1": { done: false, work: 0 } },
+    })
+    const inWash = { "towels-1": { kind: "inWash" } } as const
+    const lacksWith = (
+      litter: GameState["litter"],
+      game: GameState = with1(litter),
+    ) => dayReportOf(inn, game, 0, CONFIG).lacks["room-1"]
+    expect(lacksWith(inWash)).toEqual(["bed", "towels"])
+    const { fixtures } = state
+    const made = { ...with1(inWash), fixtures }
+    expect(lacksWith({}, made)).toEqual(["towels"])
+    const tray = { "tray-1": { kind: "floor", ...inn.desk } } as const
+    const report = dayReportOf(
+      ...([inn, { ...with1(tray), fixtures, bins: {} }, 0, CONFIG] as const),
+    )
+    expect([report.undone, report.binsLeft]).toEqual([[], []])
   })
 
   it("is the only one: none comes while they are up, however quiet it is", () => {

@@ -46,7 +46,7 @@ export const WISHES = {
     oneInPraises: 3,
   },
   /** The phone at the front desk, on which guests call: see phone.ts. */
-  // Eight to ten on a day, and one guest again after 75 seconds at the earliest. It
+  // Seven to nine on a day, and one guest again after 75 seconds at the earliest. It
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.
   phone: {
@@ -54,7 +54,7 @@ export const WISHES = {
     // Enough goes wrong on the first
     fromDay: 1,
     /** How many guests call on a day: any of these, as likely as another. */
-    callsPerDay: { from: 8, to: 11 },
+    callsPerDay: { from: 7, to: 10 },
     /** Between which times they first do, spread over it, in minutes after midnight. */
     comes: { from: 8 * 60, to: 20 * 60 },
     /** From this time on it rings no more that day. */
@@ -82,6 +82,23 @@ export const WISHES = {
      */
     // The furthest bed is 55 tiles away, behind two doors.
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
+  },
+  /** How far apart calls and those who come in are from all else that is new: see pace.ts. */
+  pace: {
+    /** From this day on, counted from the first, which is 0. */
+    fromDay: 1,
+    /** At most so many new things are to come within so many minutes. */
+    // Two in 30 seconds
+    ...{ most: 2, within: 48 },
+    /** After so many without any, the next one comes at once, */
+    // 63 seconds, as nobody can call at times
+    quiet: 100,
+    /** from who hasn't called within so many, */
+    apart: 80,
+    /** and somebody new this much later, if nobody has called by then. */
+    comesAfter: 10,
+    /** Between these times of the day. */
+    ...{ from: 10 * 60, to: 20 * 60 },
   },
   /** The breakfast that guests order once the kitchen is open: see breakfast.ts. */
   // First guesses, not played yet

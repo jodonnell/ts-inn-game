@@ -93,11 +93,12 @@ describe("how often guests call with two players there", () => {
     return state.phone
   }
 
-  it("is about a third more often than with one, who gets the same as ever", () => {
+  it("is so much more often that one alone gets about two thirds as many", () => {
     const [one, two] = [callsWith([ANN]), callsWith([ANN, BOB])]
     const more = two.calls.length - one.calls.length
-    expect(more / phone.callsPerDay.from).toBeGreaterThan(0.2)
-    expect(more / phone.callsPerDay.to).toBeLessThan(0.5)
+    const { from, to } = phone.callsPerDay
+    const usual = (from + to - 1) / 2
+    expect(usual / (usual + more)).toBeCloseTo(2 / 3, 1)
     expect(two.random).toBe(one.random)
     expect(callsWith([ANN, BOB_AWAY]).calls).toEqual(one.calls)
   })

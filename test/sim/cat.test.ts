@@ -102,18 +102,13 @@ describe("the cat", () => {
     expect(frozenTick(world, closed).cat?.on).toBeUndefined()
   })
 
-  it("keeps the room from being ready, though the bed is made", () => {
-    const [free, taken] = [evening({}), evening({ on: BED })]
-    expect(wrongIn(world, free, ROOM)).toBeNull()
-    expect(wrongIn(world, taken, ROOM)).toBe("bed")
-    expect(isFullyClean(world, taken, ROOM)).toBe(false)
-    const first = bedOf(world, ROOMS[0])!.id
-    expect(isReadyToGive(world, evening({ on: first }), ROOMS[0])).toBe(false)
-    // And that is to be seen for who is in there.
+  it("leaves the room as ready as it was, as the bed is made", () => {
+    const taken = evening({ on: BED })
+    expect(wrongIn(world, taken, ROOM)).toBeNull()
+    expect(isFullyClean(world, taken, ROOM)).toBe(true)
+    expect(isReadyToGive(world, taken, ROOM)).toBe(true)
     const there = evening({ on: BED }, beside(ROOM))
-    expect(toDoFor(world, there, there.players[0], CONFIG).things).toEqual([
-      { kind: "bed", id: BED },
-    ])
+    expect(toDoFor(world, there, there.players[0], CONFIG).things).toEqual([])
   })
 
   it("is shooed off with a press beside the bed, and stays away for a while", () => {

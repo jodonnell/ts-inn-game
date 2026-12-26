@@ -202,6 +202,22 @@ describe("a player whom it bites", () => {
     expect(distance(goose, to)).toBeGreaterThan(distance(goose, from))
   })
 
+  it("can be saved as it bites who has just answered a guest, whose reply is still to come", () => {
+    const bitten = bite(inn5PM({ guests: [waits] })).at(-1)!
+    const {
+      step,
+      guests: [guest],
+    } = bitten
+    const talk = { guest: guest.id, line: "goodbye", since: step + 5 } as const
+    const [ann] = bitten.players
+    const state = { ...bitten, players: [{ ...ann, talk }] }
+    expect(stateOf(bitten, inn)).toBe(bitten)
+    expect(stateOf(state, inn)).toBe(state)
+    const tooLate = { ...talk, since: step + CONFIG.replySteps + 1 }
+    const never = { ...state, players: [{ ...ann, talk: tooLate }] }
+    expect(stateOf(never, inn)).toBeNull()
+  })
+
   it("learns that it follows them, and where it has to go", () => {
     const over = until(bite(start).at(-1)!, (state) => !isBitten(state))
     expect(over.at(-1)!.players[0].said?.choice).toBe("itFollowsMe")
