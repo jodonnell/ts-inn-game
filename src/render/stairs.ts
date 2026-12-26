@@ -16,7 +16,16 @@ import {
 } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { flatten, type ScreenPoint } from "./camera"
-import { block, cover, join, rod, varnished, WALNUT, type Area } from "./shapes"
+import {
+  block,
+  cover,
+  join,
+  mixed,
+  rod,
+  varnished,
+  WALNUT,
+  type Area,
+} from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./wallSize"
 
@@ -283,6 +292,52 @@ const banister = (feet: readonly (readonly [number, number, number])[]) => {
     ...(over.length > 1
       ? [varnished(rod(over, RAIL.radius, WALNUT.dark))]
       : []),
+  ]
+}
+
+/** Old stone, worn on top, and darker the further down. */
+const STONE = { top: 0xa89e8f, side: 0x8a7f72, dark: 0x2c2723, darkens: 0.055 }
+
+/** The landing and the steps down from it in a room, with the rail along their open side. */
+export const descentShapes = (
+  room: RoomMap,
+  config: Config,
+): BufferGeometry[] => {
+  if (!room.descent) return []
+  const deep = depthOf(room, config)
+  const [landing, steps] = [room.descent.landing, room.descent.steps].map(
+    (each) => areaOf(each, config),
+  )
+  const [run, high] = [steps.width / STEPS, deep / STEPS]
+  const slab = (area: Area, top: number, down: number) => {
+    const color = (of: number) => mixed(of, STONE.dark, STONE.darkens * down)
+    return [
+      cover(
+        block(area, -deep, top + deep, color(STONE.side), 0),
+        ...(["cobbles", 0] as const),
+      ),
+      cover(
+        block(
+          { ...area, width: area.width + 0.04, depth: area.depth + 0.02 },
+          ...([top - 0.06, 0.06, color(STONE.top), 0.02] as const),
+        ),
+        ...(["plaster", 0] as const),
+      ),
+    ]
+  }
+  const at = landing.z + landing.depth - 0.05
+  const [start, end] = [landing.x + 0.08, landing.x + landing.width - 0.08]
+  const level = [start, (start + end) / 2, end].map((x) => [x, 0, at] as const)
+  const along = Array.from({ length: STEPS - 1 }, (_, i) => i).map(
+    (i) => [steps.x + (i + 0.5) * run, -(i + 1) * high, at] as const,
+  )
+  return [
+    ...slab(landing, 0, 0),
+    ...along.flatMap(([, top], i) =>
+      slab({ ...steps, x: steps.x + i * run, width: run }, top, i + 1),
+    ),
+    ...banister(level),
+    ...banister([level.at(-1)!, ...along]),
   ]
 }
 

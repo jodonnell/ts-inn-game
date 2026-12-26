@@ -1,11 +1,16 @@
+import { Mesh, MeshLambertMaterial, type Object3D } from "three"
 import { describe, expect, it } from "vitest"
 import { toScreen } from "@/src/render/camera"
+import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { groundAt, groundPushed } from "@/src/render/stairs"
 import { viewFrom, WALL_HEIGHT } from "@/src/render/view"
+import { LOW_WALL_HEIGHT, sharedWalls } from "@/src/render/walls"
+import { lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { middleOf, type Place } from "@/src/sim/world"
 import { pitInn } from "../sim/pitInn"
+import { isInSight, seenAt } from "./looking"
 
 /* A room that lies lower than its door, as it is drawn: see `Descent`. */
 
@@ -68,5 +73,85 @@ describe("the view of such a room", () => {
       ).y
     const place = middleOf(pit)
     expect(seenAt(place)).toBeCloseTo(small.height / 2)
+  })
+})
+
+describe("such a room as it is built", () => {
+  const { group, showDoors } = buildRoom(
+    pit,
+    new MeshLambertMaterial(),
+    CONFIG,
+    sharedWalls(pitInn, "pit"),
+  )
+  const [{ id }] = pit.doors
+  const all = { x: pit.x / TILE, z: pit.y / TILE }
+  /** So high over what one stands on there. */
+  const over = (place: Place, up: number) =>
+    toSpace(place, groundAt(pitInn, place) + up)
+  const shown = (side: "own" | "beyond", isOpen = true) => {
+    showDoors({ [id]: isOpen }, () => side)
+    return group
+  }
+  const onSteps = (share: number): Place => ({
+    x: steps.x + share * steps.width,
+    y,
+  })
+  /** The highest that anything of the room comes there, in tiles. */
+  const topOf = (
+    scene: Object3D,
+    isThere: (x: number, z: number) => boolean,
+  ) => {
+    let top = -Infinity
+    scene.traverseVisible((mesh) => {
+      if (!(mesh instanceof Mesh) || mesh.name === "below") return
+      const places = mesh.geometry.getAttribute("position")
+      for (let i = 0; i < places.count; i += 1)
+        if (isThere(places.getX(i), places.getZ(i)))
+          top = Math.max(top, places.getY(i))
+    })
+    return top
+  }
+
+  it("shows its floor, the landing and every step, and who is there from head to foot", () => {
+    const scene = shown("own", false)
+    const spots = [
+      ...[middleOf(landing), onSteps(0.12), onSteps(0.5), onSteps(0.9)],
+      ...[{ x: middleOf(steps).x, y: y + 2 * TILE }, middleOf(pit)],
+    ]
+    for (const [i, spot] of spots.entries()) {
+      expect(seenAt(scene, over(spot, -0.02)), `${i}`).toBe(
+        i < 4 ? "stairs" : "floor",
+      )
+      for (const up of [0.4, 1, 1.5])
+        expect(isInSight(scene, over(spot, up)), `${i}, ${up}`).toBe(true)
+    }
+  })
+
+  it("has walls behind it from its floor to over the door, and low ones before it", () => {
+    const scene = shown("own", false)
+    const back = toSpace({ x: onSteps(1).x + TILE, y: floor.y })
+    for (const up of [-DEEP + 0.3, -DEEP / 2, 0.3, 1.5])
+      expect(seenAt(scene, { ...back, y: up }), `${up}`).toBe("walls")
+    const front = (floor.y + floor.height) / TILE
+    const right = (floor.x + floor.width) / TILE
+    expect(topOf(scene, (x, z) => z > front && x > all.x + 1.2)).toBeCloseTo(
+      LOW_WALL_HEIGHT - DEEP,
+    )
+    expect(topOf(scene, (x, z) => x > right && z > all.z + 1.2)).toBeCloseTo(
+      LOW_WALL_HEIGHT - DEEP,
+    )
+  })
+
+  it("is a pit for who looks down into it: nothing of it stands before the room above", () => {
+    const wall = (floor.y / TILE) as number
+    expect(topOf(shown("beyond"), (_, z) => z >= wall - 1)).toBeLessThan(1)
+    expect(topOf(shown("own"), (_, z) => z >= wall - 1)).toBeGreaterThan(1)
+  })
+
+  it("has its bulb over the heads of who is on its floor, and not over the steps", () => {
+    const [bulb] = lampSpots(pit)
+    expect(bulb.y).toBeGreaterThan(1.5 - DEEP)
+    expect(bulb.y).toBeLessThan(WALL_HEIGHT - DEEP)
+    expect(bulb.x).toBeGreaterThan((steps.x + steps.width) / TILE)
   })
 })

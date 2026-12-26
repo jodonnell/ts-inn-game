@@ -21,19 +21,21 @@ import { hangingShapes } from "./hangings"
 import { partsByWall } from "./inView"
 import { looseBoardShapes } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
-import { wallBodies, wallFaceShapes, wallShapes } from "./panelling"
+import { wallBodies, wallFaceShapes, wallFoots, wallShapes } from "./panelling"
 import { createPatchwork } from "./patchwork"
 import type { Pattern } from "./patterns"
 import { readyMesh, SHADED } from "./readyMesh"
 import { rugsOf } from "./rugs"
 import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
-import { maskBelow, stairsShapes } from "./stairs"
+import { depthOf, descentShapes, maskBelow, stairsShapes } from "./stairs"
 import { WALL_THICKNESS } from "./view"
 import {
   DOOR,
   doorPlaces,
   isOnShared,
+  LOW_WALL_HEIGHT,
   wallPieces,
+  type DrawnWall,
   type SharedWall,
 } from "./walls"
 import { threadbare } from "./wear"
@@ -277,6 +279,8 @@ export type BuiltRoom = Readonly<{
   showDisrepair: (state: Pick<GameState, "webs" | "boards">) => void
 }>
 
+const isLowWall = ({ height }: DrawnWall) => height === LOW_WALL_HEIGHT
+
 /** The shapes of all in a room that is on no wall it shares, by the name of their mesh. */
 const partShapes = (
   room: RoomMap,
@@ -288,6 +292,12 @@ const partShapes = (
   config: Config,
 ) => {
   const { scenery } = room
+  const deep = depthOf(room, config)
+  /** What stands on the floor or is it, in a room where that is lower than its doors. */
+  const lower = (shapes: BufferGeometry[]) =>
+    deep === 0 ? shapes : shapes.map((shape) => shape.translate(0, -deep, 0))
+  // In such a room the tall walls are built apart from those: see `buildRoom`.
+  const standing = deep === 0 ? plain : plain.filter(isLowWall)
   // What is in front comes first, so that little is drawn and then hidden.
   return {
     furniture: [...piecesOf(room), ...scenery.standing]
@@ -299,7 +309,7 @@ const partShapes = (
     ornaments: ornamentShapes(room),
     hangings: hangingShapes(apart, room, condition.walls),
     doors: drawings.flatMap(({ fixed }) => fixed),
-    walls: wallShapes(room, config, plain, plain, condition.walls),
+    walls: lower(wallShapes(room, config, standing, plain, condition.walls)),
     rugs: rugsOf(
       scenery.rugs.map((rug) => ({
         ...{ kind: rug.kind, area: areaOf(rug, config) },
@@ -308,10 +318,12 @@ const partShapes = (
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
     steps: stepShapes(room, config),
-    stairs: stairsShapes(room, config),
+    stairs: [...stairsShapes(room, config), ...descentShapes(room, config)],
     floor: [
-      ...floorsOf(room).map((floor) =>
-        floorShape(floor, config, condition.floor),
+      ...lower(
+        floorsOf(room).map((floor) =>
+          floorShape(floor, config, condition.floor),
+        ),
       ),
       ...sillShapes(room, config),
     ],
@@ -405,6 +417,21 @@ export const buildRoom = (
     group,
     partShapes(room, apart, drawingsOn(), plain, condition, config),
   )
+  const deep = depthOf(room, config)
+  /**
+   * The tall walls of a room that lies lower than its doors, from the level of those up. They
+   * would stand before the room that one looks down from.
+   */
+  const upper = new Group()
+  if (deep > 0) {
+    const tall = plain.filter((wall) => !isLowWall(wall))
+    const foots = [...tall, ...Object.values(walls.thin).flat()]
+    addParts(group, { walls: wallFoots(room, config, foots, deep) })
+    addParts(upper, {
+      walls: wallShapes(room, config, tall, plain, condition.walls),
+    })
+    group.add(upper)
+  }
   const below = maskBelow(room, config)
   if (below) group.add(below)
   const furniture = group.children.find(({ name }) => name === "furniture")
@@ -503,6 +530,7 @@ export const buildRoom = (
       openOf = (id) => (doors[id] === true ? 1 : 0),
     ) {
       setDoors(leaves, sharedParts, doors, sideOfDoor, openOf)
+      upper.visible = !shared.some(({ id }) => sideOfDoor(id) === "beyond")
     },
     showDisrepair(state) {
       for (const each of cobwebs)
