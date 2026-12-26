@@ -51,6 +51,25 @@ export const growthOf = (world: World): readonly World[] => {
   ]
 }
 
+/** The inn that a state's will be once the next wing opens that has been bought, if any has. */
+export const comingInn = (
+  world: World,
+  { wings }: Wings,
+): World | undefined => {
+  const bought = Object.entries(wings ?? {}).filter(
+    ([name]) => world.wings && Object.hasOwn(world.wings, name),
+  )
+  const next = Math.min(
+    ...bought.flatMap(([, { isOpen, opensOn }]) => (isOpen ? [] : [opensOn])),
+  )
+  if (next === Infinity) return undefined
+  return innWith(
+    bought
+      .filter(([, { isOpen, opensOn }]) => isOpen || opensOn === next)
+      .map(([name]) => name),
+  )
+}
+
 /** The two states of a picture, or the later one twice if a wing has opened between them. */
 export const inOneWorld = <
   T extends Readonly<Record<"previous" | "current", GameState>>,
