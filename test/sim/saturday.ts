@@ -66,7 +66,7 @@ export const NO_STORIES: Config = {
  * a state with NO_TROUBLE, each state of it is one that others take.
  */
 export const QUIET_DAYS: Config = {
-  ...CONFIG,
+  ...NO_STORIES,
   troubles: { ...CONFIG.troubles, some: 0 },
 }
 
