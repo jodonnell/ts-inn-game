@@ -214,6 +214,9 @@ describe("the dialogue", () => {
       ...[...DOOR_REMARKS, ...PORTRAIT_REMARKS, ...EXCUSES],
       // By the night porter who is a guest
       ...PORTERS_LINES,
+      // In the bar: see barEvening.test.ts and barDrinks.test.ts
+      ...["barCheers", "barHalf", "barLoud", "barDrunk"],
+      ...["barCutOff", "barNobody"],
       // By a plumber
       ...["plumberOffers", "plumberHelpsHimself", "plumberAtWork"],
       ...["plumberDone", "plumberDoneWell", "madeItWorse"],
