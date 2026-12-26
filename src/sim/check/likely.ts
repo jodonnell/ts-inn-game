@@ -258,8 +258,8 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     (guest.wants && plan !== "goUp")
   )
     return false
-  // With a hangover they come down only for a coffee.
-  if (guest.hungover && !guest.craving) return false
+  // With a hangover they come down only for a coffee, or see to something: see priscilla.ts.
+  if (guest.hungover && !guest.craving && plan !== "potter") return false
   switch (plan) {
     case "stay": {
       const does = beforeUpset(doing)

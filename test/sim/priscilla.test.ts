@@ -302,6 +302,19 @@ describe("the morning after", () => {
     expect(read).toEqual({ ok: true, state: asks })
   })
 
+  it("has her want it back with a hangover too, if she was out to sing that night", () => {
+    const duet = { with: "somebody", back: tomorrow + 60 }
+    const guests = asks.guests.map((guest) => {
+      if (guest.id !== owner.id) return guest
+      // Coffee isn't what she comes out for.
+      const { craving: _, ...her } = guest
+      void _
+      return { ...her, duet, hungover: true as const }
+    })
+    const state = { ...asks, guests }
+    expect(stateOf(state, world)).toBe(state)
+  })
+
   it("has until ten, as she says", () => {
     expect(rules.wantsUntil).toBe(10 * 60)
   })
