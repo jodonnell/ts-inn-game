@@ -5,6 +5,7 @@ import { joinRoom, type RoomView } from "@/src/session/room"
 import { readSave, writeSave } from "@/src/save/format"
 import * as swap from "@/src/save/swap"
 import { NO_INPUT } from "@/src/sim/input"
+import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { PLAYERS } from "@/src/session/together"
@@ -78,6 +79,44 @@ describe("a game with a friend", () => {
     menu.goToMain()
     expect(kept().state).toEqual(current)
     expect(localStorage.getItem("inn-game/save/alone")).toBeNull()
+  })
+
+  it("can begin on the second day, and is saved as any other", async () => {
+    const menu = openMenu()
+    menu.withFriend()
+    menu.skipToSaturday()
+    await pass()
+    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
+    await friendComes(menu)
+    expect(playing(menu).isSaved).toBe(true)
+    expect(kept().state.players.map(pageOf)).toEqual(["report", "report"])
+    menu.goToMain()
+
+    // Another takes its place once its host has said so.
+    menu.withFriend()
+    menu.skipToSaturday()
+    expect(menu.view()).toMatchObject({ kind: "anew", isTogether: true })
+    menu.skipToSaturday()
+    await pass()
+    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
+    menu.goBack()
+    menu.host()
+    menu.startAnew()
+    await pass()
+    expect(roomIn(menu.view())).toMatchObject({ begins: 0 })
+  })
+
+  it("still begins on the second day after a try that failed", async () => {
+    const menu = openMenu()
+    menu.withFriend()
+    net.setBroker("down")
+    menu.skipToSaturday()
+    await pass()
+    expect(roomIn(menu.view())).toMatchObject({ kind: "failed" })
+    net.setBroker("up")
+    menu.tryAgain()
+    await pass()
+    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
   })
 
   /** Joins a friend's room, which is on another computer. */

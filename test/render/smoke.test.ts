@@ -61,7 +61,13 @@ describe("what those have on whom it drives out", () => {
     tools: () => ({
       parts: {
         ...{ mop: tool(), plunger: tool(), duster: tool() },
-        ...{ hammer: tool(), sledge: tool(), log: tool(), poker: tool() },
+        ...{
+          hammer: tool(),
+          sledge: tool(),
+          log: tool(),
+          poker: tool(),
+          knife: tool(),
+        },
       },
       drops: [],
     }),

@@ -961,74 +961,81 @@ const pieces = (kind: Junk["kind"], places: readonly Rect[]): Junk[] =>
   places.map((place, i) => ({ ...place, id: `old-${kind}-${i + 1}`, kind }))
 
 /**
- * What the cellar is full of, but for right before its door. There is a gap of a tile here
- * and there, in which nobody fits. More than a third of it is in the way to the
- * far corner, whichever way one digs.
+ * What the cellar is full of, but for its stairs and a way along them. There is a gap of a
+ * tile here and there, in which nobody fits. About a third of it is in the way to the far
+ * corner, whichever way one digs. Saves know the pieces by their ids.
  */
 const JUNK: readonly Junk[] = [
   ...pieces("chair", [
-    box(8, 3, 1, 1),
-    box(8, 5, 1, 1),
-    box(12, 2, 1, 1),
-    box(10, 6, 1, 1),
-    box(9, 7, 1, 1),
-    box(8, 8, 1, 1),
     box(12, 5, 1, 1),
-    box(10, 7, 1, 1),
-    box(9, 8, 1, 1),
+    box(8, 7, 1, 1),
+    box(12, 4, 1, 1),
     box(10, 8, 1, 1),
-    box(11, 8, 1, 1),
-    box(12, 8, 1, 1),
+    box(9, 9, 1, 1),
+    box(8, 10, 1, 1),
+    box(12, 7, 1, 1),
+    box(10, 9, 1, 1),
+    box(9, 10, 1, 1),
+    box(10, 10, 1, 1),
+    box(11, 10, 1, 1),
+    box(12, 10, 1, 1),
   ]),
   ...pieces("wardrobe", [
-    box(6, 2, 1, 2),
-    box(9, 1, 2, 1),
-    box(9, 4, 2, 1),
-    box(9, 5, 1, 2),
-    box(8, 6, 1, 2),
-    box(11, 4, 2, 1),
-    box(11, 5, 1, 2),
-    box(11, 7, 2, 1),
+    box(6, 4, 1, 2),
+    box(11, 3, 2, 1),
+    box(9, 6, 2, 1),
+    box(9, 7, 1, 2),
+    box(8, 8, 1, 2),
+    box(11, 6, 2, 1),
+    box(11, 7, 1, 2),
+    box(11, 9, 2, 1),
   ]),
   ...pieces("bedframe", [
-    box(1, 5, 2, 2),
-    box(3, 4, 2, 2),
-    box(7, 1, 2, 2),
     box(1, 7, 2, 2),
     box(3, 6, 2, 2),
-    box(6, 4, 2, 2),
-    box(10, 2, 2, 2),
-    box(5, 7, 2, 2),
+    box(11, 1, 2, 2),
+    box(1, 9, 2, 2),
+    box(3, 8, 2, 2),
+    box(6, 6, 2, 2),
+    box(10, 4, 2, 2),
+    box(5, 9, 2, 2),
   ]),
 ]
 
 /**
- * Under the inn by a few steps, which are only drawn: on the map it is in front of the supply
- * closet, between Room 2 and the kitchen. See cellar.ts.
+ * Under the inn: on the map it is in front of the supply closet, between Room 2 and the
+ * kitchen, but its floor is so much lower. Stairs go down to it along its back wall, from a
+ * landing before the door. See cellar.ts.
  */
 const cellar: RoomPlan = {
   at: { x: 43, y: 25 },
   width: 14,
-  height: 10,
+  height: 12,
   walls: [
     box(1, 0, 12, 1), // back wall, the closet's front wall
-    box(0, 0, 1, 10), // left wall
-    box(13, 0, 1, 10), // right wall, the kitchen's left wall
-    box(1, 9, 12, 1), // front wall
+    box(0, 0, 1, 12), // left wall
+    box(13, 0, 1, 12), // right wall, the kitchen's left wall
+    box(1, 11, 12, 1), // front wall
   ],
   furniture: [],
   junk: JUNK,
-  floors: [{ ...box(1, 1, 12, 8), kind: "cellar" }],
+  descent: {
+    landing: box(1, 1, 3, 1.75),
+    steps: box(4, 1, 4.5, 1.75),
+    rise: 2,
+  },
+  floors: [{ ...box(1, 1, 12, 10), kind: "cellar" }],
   windows: [],
-  lamps: [{ x: 7.5, y: 1, facing: "south", kind: "bare" }],
-  markers: { entrance: { x: 3, y: 3 } },
+  // Clear of the heads of who is on the stairs
+  lamps: [{ x: 9.25, y: 1, facing: "south", kind: "bare" }],
+  markers: { entrance: { x: 3, y: 1.8 } },
   doors: [
     {
       ...box(2, 1, 2, 1),
       to: { room: "supply-closet", marker: "cellar-door" },
     },
   ],
-  stuckDoor: { ...box(10, 8, 2, 1), facing: "north" },
+  stuckDoor: { ...box(10, 10, 2, 1), facing: "north" },
   fixtures: [],
 }
 
@@ -1056,6 +1063,9 @@ const kitchen: RoomPlan = {
     { ...box(10, 1, 1, 1), kind: "rack" },
     { ...box(10, 4, 1, 1), kind: "cabinet" },
     { ...box(1, 4, 1, 1), kind: "trash" },
+    // Along the front wall, clear of who eats from the cabinet at night
+    { ...box(3, 4, 1, 1), kind: "stool" },
+    { ...box(4, 4, 4, 1), kind: "pass" },
   ],
   floors: [{ ...box(1, 1, 10, 4), kind: "kitchen" }],
   // The lobby is behind it, and the front wall is never seen.

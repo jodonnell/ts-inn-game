@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { MADE_ON, PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
+import { PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
@@ -12,6 +12,7 @@ import {
   foamOn,
   slicesInBasket,
 } from "./dishes"
+import { lump } from "./bodies"
 import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
@@ -282,6 +283,107 @@ export const rack = (area: Area): BufferGeometry[] => {
   ]
 }
 
+/** In front of the kitchen, seen from behind: two shelves under a long worktop. */
+export const pass = ({ x, z, width, depth }: Area): BufferGeometry[] => {
+  const south = z + depth - 0.06
+  const north = south - DEEP
+  return [
+    ...[x + 0.03, x + width / 2 - 0.03, x + width - 0.09].map((from) =>
+      glazed(
+        block(
+          { x: from, z: north + 0.05, width: 0.06, depth: DEEP - 0.08 },
+          ...([0, COUNTER - 0.05, PAINT.body, 0.01] as const),
+        ),
+      ),
+    ),
+    ...[0.14, 0.44].map((up) =>
+      glazed(
+        block(
+          {
+            ...{ x: x + 0.05, z: north + 0.07 },
+            ...{ width: width - 0.1, depth: DEEP - 0.12 },
+          },
+          ...([up, 0.03, PAINT.door, 0] as const),
+        ),
+      ),
+    ),
+    glazed(
+      block(
+        { x, z: north, width, depth: DEEP },
+        ...([COUNTER - 0.05, 0.05, PAINT.top, 0.015] as const),
+      ),
+    ),
+    ...choppingBoard({ x: x + BOARD.x, z: north + 0.37 }),
+  ]
+}
+
+/** So far from the west end of the pass its middle is, and its size: see `boardOf` in pass.ts. */
+const BOARD = { x: 0.5, width: 0.5, depth: 0.36 }
+const HERBS = [0x3f8a3a, 0x58a548, 0x2f7434]
+
+/** A board on it, with parsley that is being chopped, and an onion. */
+const choppingBoard = ({ x, z }: Readonly<{ x: number; z: number }>) => {
+  const { width, depth } = BOARD
+  const random = randomFrom(11)
+  return [
+    varnished(
+      block(
+        { x: x - width / 2, z: z - depth / 2, width, depth },
+        ...([COUNTER, 0.025, 0xd9a766, 0.01] as const),
+      ),
+    ),
+    ...Array.from({ length: 22 }, (_, i) =>
+      lump(
+        [
+          x - 0.02 + 0.2 * (random() - 0.5),
+          COUNTER + 0.032,
+          z + 0.2 * (random() - 0.5),
+        ],
+        [0.022, 0.012, 0.018],
+        HERBS[i % HERBS.length],
+        { turn: 3 * random(), sides: 5, rings: 3 },
+      ),
+    ),
+    ball({ x: x + 0.19, z: z - 0.1 }, COUNTER + 0.07, 0.055, 0xe2b0c4),
+  ]
+}
+
+/** How high somebody sits on the stool. */
+export const STOOL = 0.46
+
+/** Of wood, round, on three legs. */
+export const stool = (area: Area): BufferGeometry[] => {
+  const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+  return [
+    ...[0, 1, 2].map((i) => {
+      const turn = (i / 3) * 2 * Math.PI + 0.5
+      const [across, along] = [Math.sin(turn), Math.cos(turn)]
+      return varnished(
+        block(
+          {
+            ...{ x: middle.x + 0.17 * across - 0.025 },
+            ...{ z: middle.z + 0.17 * along - 0.025 },
+            ...{ width: 0.05, depth: 0.05 },
+          },
+          ...([0, STOOL - 0.04, 0x8a5a2a, 0.01] as const),
+        ),
+      )
+    }),
+    varnished(
+      spindle(
+        middle,
+        [
+          [0.24, STOOL - 0.05],
+          [0.26, STOOL - 0.02],
+          [0.24, STOOL],
+          [0, STOOL],
+        ],
+        ...([0xc08a4a, 20] as const),
+      ),
+    ),
+  ]
+}
+
 /** How big the trash can is, from its middle and up to its rim. */
 const TRASH = { radius: 0.3, height: 0.62 }
 
@@ -468,13 +570,17 @@ export const createKitchenView = (stage: Stage, map: string) => {
     group.add(mesh)
     return mesh
   }
-  const range = furniture.find(({ kind }) => kind === MADE_ON.eggs)
+  const range = furniture.find(
+    ({ kind }) => kind === config.recipes.eggs.madeOn,
+  )
   const pan = add(panShape(), "pan on the cooker")
   if (range) {
     const { x, z } = middleOn(areaOf(range, config))
     pan.position.set(x, PAN.up, z)
   }
-  const grill = furniture.find(({ kind }) => kind === MADE_ON.toast)
+  const grill = furniture.find(
+    ({ kind }) => kind === config.recipes.toast.madeOn,
+  )
   const frying =
     range && grill
       ? createFryingView(stage, map, {

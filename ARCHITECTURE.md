@@ -48,11 +48,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   them talks to a player. That changes nothing about what they do. In place of the lines about a
   night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`), and only who comes in wet speaks of
   the flooded road. They stay in until the next day.
-  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer` in `freeRooms.ts`). In a full inn there is
-  none to offer, and who is turned away then says that it is full. It costs nothing.
-  An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
+  Players tell them yes or no (`NEEDS_ROOM` in `answered.ts`). A yes names no room: which one they get is up to the key that they are
+  handed. In a full inn (`isFull` in `freeRooms.ts`) there is only the no, and who is turned away then says that it is full. It costs nothing.
+  A yes keeps no room: whoever gets the key first has it. Once others have all rooms, one who was told yes is `letDown`:
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
-  Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was offered a room, was told to wait or complains leaves once they were kept
+  Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was told yes, was told to wait or complains leaves once they were kept
   waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `patience.ts`).
   A guest's `look` is a number in the state, for `lodgers.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
@@ -108,6 +108,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is. An event about somebody who checks out has its `tryOut` see to that
   there is one (`leavingToday.ts`).
+- **A game can begin on the second day**, for who has played the first often enough. `secondDay` in `secondDay.ts` puts the
+  inn together as two decent players usually leave it on Friday evening, from the new game that `createGame` makes, and
+  plays the ending of that day with nobody doing anything. So it begins with the report, the bank and the shop, and
+  goes by the rules from there. A development build does so with `?day=1`, and `scripts/count` with `--from=1`.
 - **Stories that go on over many days** are in `stories/`, and are not drawn by chance. Each is a row of beats: a visit, a call,
   or something among the staff. `beats.ts` picks the beat of a day from what was done in those before it, and knows no
   story by name; `list.ts` has all there are. A beat takes the place of the second event of its day (`today.ts`), begins
@@ -992,6 +996,16 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
 - **Washing up** (`washingUp.ts`): a tray is among the `eaten` until the guest has finished, then lies used by their door, then
   is in the `sink`, and once that is worked on, back on the shelf.
   The note with the orders is worked out in `src/ui/hud/kitchen.ts`.
+
+- **The chef** (`chef.ts`, `chefsWork.ts`): Auguste is hired by the day like Lyle (`hiring.ts`), and there is nothing of him
+  in the state (`chef`) before that. He comes in at 5:40, works off the orders, washes up, has a coffee and goes home, at
+  noon at the latest. What he does next is worked out from the state in each step while he is there (`chefTaskOf`), from what
+  is ordered and what is on the cooker, the pass and in anybody's hands, so that he and players share all of it. Whatever
+  he does goes by the rules for players, with his id in place of theirs. He knows the recipes only by their table
+  (`config/recipes.ts`), so a new one needs nothing here.
+- **The pass** (`pass.ts`) is the counter that he puts trays on when they are ready, each with a card of the room it is for
+  (`for` on the tray). Whatever needs a piece of the kitchen asks for it by its kind.
+- `?event=chef` begins a game as he comes in, with breakfast ordered (`chefMorning.ts`).
 
 ### Happiness
 

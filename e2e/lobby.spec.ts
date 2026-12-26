@@ -75,13 +75,21 @@ test("can be gone through with the keyboard, and types every letter", async ({
 }) => {
   const page = await openPage()
   await expect(page.getByRole("button", { name: "Play alone" })).toBeFocused()
-  await page.keyboard.press("ArrowDown")
+  // Two presses within one frame are as one that is held, and go on by one button.
+  await expect(async () => {
+    await page.keyboard.press("ArrowDown")
+    const friend = page.getByRole("button", { name: "Play with a friend" })
+    await expect(friend).toBeFocused({ timeout: 100 })
+  }).toPass()
   await page.keyboard.press("e")
   await page.getByLabel("Your name").pressSequentially("Dewas")
   await expect(page.getByLabel("Your name")).toHaveValue("Dewas")
   expect(await page.evaluate(() => window.__newGameTestApi)).toBeUndefined()
-  await page.keyboard.press("Tab")
-  await page.keyboard.press("Tab")
+  // Past hosting, on the first day and on the second
+  for (const next of ["Host a game", "Skip to Saturday", "Join with a code"]) {
+    await page.keyboard.press("Tab")
+    await expect(page.getByRole("button", { name: next })).toBeFocused()
+  }
   await page.keyboard.press("Enter")
   const code = page.getByLabel("Room code")
   await expect(code).toBeFocused()

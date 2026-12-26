@@ -56,7 +56,7 @@ export const createJunkView = (
   const all = (map === world.cellar && world.rooms[map].junk) || []
   if (all.length === 0) return undefined
   const own = materialOf(map)
-  const { group } = roomOf(map)
+  const { onFloor: group } = roomOf(map)
 
   const pieces = all.map((piece, seed): Piece => {
     const { x, z, width, depth } = areaOf(piece, config)

@@ -11,13 +11,16 @@ import type { Wing, World } from "./world"
  * handyman.ts. There is nothing of him in the state until he is hired for the first time.
  *
  * So it is with whoever cleans a wing, from the evening before that opens on: what they do
- * is in cleaners.ts.
+ * is in cleaners.ts. And so it is with the chef, from the evening on which the inn has a kitchen.
  */
 
 export const LYLE = "lyle" as const
 
+/** The chef. */
+export const CHEF = "auguste" as const
+
 /** Everybody who can be hired by the day. */
-export type Hand = typeof LYLE | CleanerId
+export type Hand = typeof LYLE | typeof CHEF | CleanerId
 
 /** All who clean a wing, */
 export const cleanersIn = ({ cleaners }: Config): readonly CleanerId[] =>
@@ -88,6 +91,28 @@ export const cleanerPayOn = (
   { cleaners }: Config,
 ): number => (isCleanerOn(state, id, day) ? cleaners[id].perDay : 0)
 
+type TheChef = Pick<GameState, "chef">
+
+/** Whether the chef is hired for a day, as far as it is agreed by now. */
+export const isChefOn = ({ chef }: TheChef, day: number): boolean =>
+  holdsOn(chef?.hired ?? [], day)
+
+/** The chef once he is hired on the evening of a day, or let go if he was. */
+export const changeChef = (
+  { chef = { hired: [] } }: TheChef,
+  day: number,
+): NonNullable<GameState["chef"]> => ({
+  ...chef,
+  hired: turnedOn(chef.hired, day),
+})
+
+/** What the chef is paid for a day. */
+export const chefPayOn = (
+  state: TheChef,
+  day: number,
+  { chef }: Config,
+): number => (isChefOn(state, day) ? chef.perDay : 0)
+
 /** Whether he is hired for a day, as far as it is agreed by now. */
 export const isHiredOn = ({ handyman }: Hiring, day: number): boolean =>
   holdsOn(handyman?.hired ?? [], day)
@@ -144,18 +169,18 @@ export const hirePayUntil = (
 
 /** What all who are hired by the day are paid for one, */
 export const staffPayOn = (
-  state: Hiring & Cleaners,
+  state: Hiring & Cleaners & TheChef,
   day: number,
   config: Config,
 ): number =>
   cleanersIn(config).reduce(
     (sum, id) => sum + cleanerPayOn(state, id, day, config),
-    hirePayOn(state, day, config),
+    hirePayOn(state, day, config) + chefPayOn(state, day, config),
   )
 
 /** and for all days until this one, and with it. */
 export const staffPayUntil = (
-  state: Hiring & Cleaners,
+  state: Hiring & Cleaners & TheChef,
   day: number,
   config: Config,
 ): number =>
@@ -164,5 +189,6 @@ export const staffPayUntil = (
       sum +
       config.cleaners[id].perDay *
         daysHeld(state.cleaners?.[id]?.hired ?? [], day),
-    hirePayUntil(state, day, config),
+    hirePayUntil(state, day, config) +
+      config.chef.perDay * daysHeld(state.chef?.hired ?? [], day),
   )

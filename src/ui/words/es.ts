@@ -28,7 +28,7 @@ export const es: Language = {
     givesUp: ["Olvídelo.", "Buscaré en otro sitio."],
     complaintAgain: ["Mi habitación no está lista."],
     waitsForKey: ["Esperaré mi llave aquí."],
-    asksForPromised: ["¿Y la habitación que me ofreció?"],
+    asksForPromised: ["¿No dijo que tenía habitación?"],
     asksIfReady: ["¿Ya está lista mi habitación?"],
     willWait: ["Gracias.", "Esperaré la llave aquí."],
     willWaitLonger: [
@@ -47,7 +47,11 @@ export const es: Language = {
       "Seguiré caminando",
       "y espero que haya sitio en otro lugar.",
     ],
-    assigned: ["Gracias por la llave.", "Por fin podré descansar."],
+    assigned: [
+      "Gracias por la llave.",
+      "Entonces son {{night}} por noche.",
+      "Por fin podré descansar.",
+    ],
     reassigned: [
       "Gracias por la otra habitación.",
       "Aquí tiene la llave anterior",
@@ -110,7 +114,11 @@ export const es: Language = {
     writesItDown: ["Yo no digo nada.", "Lo estoy apuntando."],
     notOneCobweb: ["Ni una telaraña.", "He mirado."],
     turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
-    assignedToday: ["Gracias por la llave.", "Voy a ver la habitación."],
+    assignedToday: [
+      "Gracias por la llave.",
+      "Entonces son {{night}} por noche.",
+      "Voy a ver la habitación.",
+    ],
     reassignedToday: [
       "Gracias por la otra habitación.",
       "Aquí tiene la llave anterior",
@@ -570,6 +578,16 @@ export const es: Language = {
     mortimerLaidOut: ["Lo he dejado todo dispuesto.", "Ni una queja."],
     mortimerIdle: ["Todo está en calma.", "Yo trabajaba en una morgue."],
     mortimerLeaves: ["Han quedado muy naturales.", "Descansen."],
+    chefComes: ["Que nadie toque mi sartén."],
+    chefPraisesEggs: ["Mira ese huevo.", "Me dan ganas de llorar."],
+    chefCalls: ["¡Desayuno!", "No va a subir él solito."],
+    chefWantsWay: ["¡Fuera de mi cocina!", "O al menos, de en medio."],
+    chefInsulted: ["Se han dejado la corteza.", "Me lo tomo a lo personal."],
+    chefFindsBurnt: ["¿Quién le ha hecho esto a un huevo?"],
+    chefEatsIt: ["¿Nadie lo quiere? Bien.", "Pues para mí."],
+    chefInDark: ["Total, yo cocino de oído."],
+    chefIdle: ["Nadie ha pedido nada.", "Ellos se lo pierden."],
+    chefLeaves: ["Os dejo la cocina limpia.", "A ver si la merecéis."],
     walksAroundIt: ["Entonces la rodeo."],
     inspectorComes: [
       "¡Inspección de sanidad!",
@@ -1197,10 +1215,7 @@ export const es: Language = {
     ...ostrandersEs.choice,
     ...staffEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
-    offerRoom5: "Tengo la habitación 5 para usted. {{price}}.",
-    offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
-    offerMaster: "Tengo la habitación principal para usted. {{price}}.",
-    letThemChoose: "Puede elegir usted.",
+    weHaveRoom: "Sí, tenemos. Ahora le traigo una llave.",
     haveASeat: "Todavía no. Siéntese, por favor.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
     sellRoom: "Entonces, la habitación {{room}} es suya.",
@@ -1209,7 +1224,7 @@ export const es: Language = {
     admitSold: "Lo siento. Se la di a otra persona.",
     getItReady: "Voy a prepararla.",
     roomIsReady: "Su habitación ya está lista.",
-    offerOther: "La habitación {{room}} ya está lista.",
+    offerOther: "Le busco otra habitación.",
     thankThem: "Gracias por alojarse con nosotros.",
     sorryForThat: "¡Lo siento mucho! Era el gancho equivocado.",
     wishThemWell: "¡Nada, nada! Siga, siga.",
@@ -1377,6 +1392,7 @@ export const es: Language = {
     lyle: "Personal: Lyle",
     ramona: "Personal: Ramona",
     mortimer: "Personal: Mortimer",
+    auguste: "Personal: Auguste",
     fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
@@ -1447,7 +1463,12 @@ export const es: Language = {
     about: "Para telarañas y tablas. Si aparece.",
     letGo: "Despedir",
   },
-  cleaners: {
+  hands: {
+    auguste: {
+      name: "Auguste, chef",
+      about: "Prepara el desayuno. Tú lo subes.",
+      untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
+    },
     ramona: {
       name: "Ramona, gobernanta",
       about: "Limpia el ala nueva. Nunca llega tarde.",
@@ -2094,7 +2115,11 @@ export const es: Language = {
     takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
     hasChanged:
       "Lo que hay guardado aquí ha cambiado mientras tanto, así que se te pregunta otra vez.",
-    startAnew: "Empezar de nuevo",
+    startOnFriday: "Empezar el viernes",
+    skipToSaturday: "Saltar al sábado",
+    fromFriday: "Esta partida empieza el viernes.",
+    fromSaturday:
+      "Esta partida salta al sábado. Antes gastáis lo que dejó el viernes.",
     joinTheirs: "¿Unirte a la partida de la otra persona?",
     theirsTakesPlace:
       "Ocupará el lugar de la partida con alguien que tienes guardada.",

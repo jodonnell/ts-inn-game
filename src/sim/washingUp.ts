@@ -44,6 +44,15 @@ export const besideDoor = (
   }
 }
 
+/** The kitchen with one of the trays in the sink washed up. */
+export const withOneWashed = ({ work: _, ...kitchen }: Kitchen): Kitchen => {
+  void _
+  const { sink = 0, rack = 0 } = kitchen
+  return sink > 0
+    ? tidied({ ...kitchen, sink: sink - 1, rack: rack + 1 })
+    : kitchen
+}
+
 /**
  * The kitchen and the trays at the end of a step, given what each person worked on: some
  * of them put out in the hallway, and one washed up.

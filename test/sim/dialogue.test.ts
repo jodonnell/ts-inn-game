@@ -16,7 +16,9 @@ describe("the dialogue", () => {
       ),
     )
     const lines = Object.keys(DIALOGUE)
-    expect(lines.filter((line) => !named.has(line))).toEqual([])
+    // Only a save from when the master bedroom was offered may still have these.
+    const old = ["willWaitLonger", "choosesMaster"]
+    expect(lines.filter((line) => !named.has(line))).toEqual(old)
   })
 
   it("has each message be told word for word by one answer alone", () => {

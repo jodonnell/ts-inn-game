@@ -2,7 +2,8 @@ import type { LetterId } from "@/src/sim/stories/letters"
 import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
-import type { CleanerId, ExtraId, InnItemId, ItemId } from "@/src/sim/config"
+import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
+import type { Hand, LYLE } from "@/src/sim/hiring"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
@@ -166,6 +167,8 @@ type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
 export type AboutGuest = Readonly<{
   /** What they pay for all their nights, or 0 without a room. */
   bill: number
+  /** What one night costs them. It is missing without a room. */
+  night?: number
   /** What they had to complain of. */
   wrong: Wrong | null
   /** The number of theirs, or of the one they have come for, or nothing without any. */
@@ -174,13 +177,8 @@ export type AboutGuest = Readonly<{
   envied?: string
 }>
 
-/** A room that a guest is offered. */
-export type OtherRoom = Readonly<{
-  /** Its number. */
-  room: string
-  /** What a night in it costs. */
-  price: number
-}>
+/** A room that a player names to a guest, by its number. */
+export type OtherRoom = Readonly<{ room: string }>
 
 /** A guest who has just checked out: their room, what they paid and its stars. */
 export type CheckedOut = Readonly<{
@@ -238,9 +236,12 @@ export type MortgageId =
   | "wages"
   | "fine"
   | "lyle"
-  | CleanerId
+  | HandId
   | "before"
   | "paid"
+
+/** Who is hired by the day, but for Lyle, who has more to be said of him. */
+export type HandId = Exclude<Hand, typeof LYLE>
 
 /** That the handyman is late on a day, or doesn't come, and on which day that is. */
 export type LyleNews = Readonly<{
@@ -288,7 +289,10 @@ export const MENU_IDS = [
   "newGame",
   "takesPlace",
   "hasChanged",
-  "startAnew",
+  "startOnFriday",
+  "skipToSaturday",
+  "fromFriday",
+  "fromSaturday",
   "joinTheirs",
   "theirsTakesPlace",
   "yoursIsFurther",
@@ -444,9 +448,9 @@ export type Language = Readonly<{
   untilTakenBack: string
   /** The handyman, who is for hire there, and what he costs once he is hired. */
   lyle: Texts<LyleId>
-  /** The same for each who cleans a wing. */
-  cleaners: Readonly<
-    Record<CleanerId, Readonly<Record<"name" | "about" | "untilLetGo", string>>>
+  /** The same for each who cleans a wing, and the chef. */
+  hands: Readonly<
+    Record<HandId, Readonly<Record<"name" | "about" | "untilLetGo", string>>>
   >
   untilLetGo: string
   /** What he lets everybody know in the morning if he is late, or doesn't come. */

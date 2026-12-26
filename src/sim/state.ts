@@ -599,8 +599,14 @@ export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb" | "sheets"
  */
 export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
-/** What guests can have for breakfast. */
-export type Dish = "toast" | "eggs" | "both"
+/** Something that is made in the kitchen: see recipes.ts. */
+export type Course = keyof Config["recipes"]
+
+/**
+ * What a guest has ordered: one thing, or several on one tray. Toast and eggs were `both`
+ * before there was more, and still are in saves from then.
+ */
+export type Dish = Course | "both" | readonly Course[]
 
 /**
  * The breakfast that a guest has ordered, and by when, in minutes since the game's first
@@ -608,9 +614,7 @@ export type Dish = "toast" | "eggs" | "both"
  */
 export type Breakfast = Readonly<{ what: Dish; by: number }>
 
-/** What a breakfast is made of, */
-export type Course = Exclude<Dish, "both">
-/** and what became of it as somebody took it off. */
+/** What became of something as somebody took it off. */
 export type Cooked = "good" | "burnt"
 
 /**
@@ -627,6 +631,8 @@ export type Tray = Loose &
     since?: number
     /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
     used?: true
+    /** The guest whose breakfast it is, by their id, if the chef has made it: see chefsWork.ts. */
+    for?: string
   }>
 
 /** How a breakfast was: at its best hot and in time, or it never came. */
@@ -992,16 +998,37 @@ export type Cleaner = Readonly<{
   }>
 }>
 
+/** The chef, whom the inn can hire by the day once it has a kitchen: see hiring.ts. */
+export type Chef = Readonly<{
+  /** The days as of which he is hired and let go by turns, as for `extras`. */
+  hired: readonly number[]
+  /** The last day on which he has gone home. It is missing until he has. */
+  wentOn?: number
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** What he is at there, and for how many steps he has been. */
+    busy?: Readonly<{ id: string; steps: number }>
+    /** He is on his stool, or on the last bit of the way onto it or off it. */
+    sits?: true
+    /** The step of the first state in which each was being made that he has begun last. */
+    cooks?: Portions
+    /** For how many steps he has sat there today. It is missing until he has. */
+    coffee?: number
+    /** What he last said, since the step it begins. */
+    says?: Guest["says"]
+  }>
+}>
+
+/** So many portions of what is made in the kitchen: missing for what it isn't about. */
+export type Portions = Readonly<Partial<Record<Course, number>>>
+
 /** The kitchen, once the inn has bought it: see kitchen.ts. */
 export type Kitchen = Readonly<{
   /** The day as which it is open. */
   opensOn: number
-  /**
-   * The step of the first state in which each was being made, until somebody has taken it
-   * off. They are missing while nothing is.
-   */
-  toast?: number
-  eggs?: number
   /**
    * The trays that somebody eats from, by their ids: in which room, and until when, in
    * minutes since the game's first midnight. It is missing while there are none.
@@ -1016,9 +1043,14 @@ export type Kitchen = Readonly<{
    * What somebody has eaten in the night of what is for breakfast, and in the morning after
    * how much is left for that: see cheese.ts. They are missing if there is enough.
    */
-  gone?: Readonly<Record<Course, number>>
-  left?: Readonly<Record<Course, number>>
-}>
+  gone?: Portions
+  left?: Portions
+}> &
+  /**
+   * The step of the first state in which each was being made, until somebody has taken it
+   * off. They are missing while nothing is.
+   */
+  Readonly<Partial<Record<Course, number>>>
 
 /** The guest who is locked in their bathroom: see lockedIn.ts. */
 export type LockedIn = Readonly<{
@@ -1779,6 +1811,8 @@ export type GameState = Readonly<{
   handyman?: Handyman
   /** Those who clean a wing, by their ids. Whoever was never hired is missing. */
   cleaners?: Readonly<Partial<Record<CleanerId, Cleaner>>>
+  /** It is missing until he is hired for the first time. */
+  chef?: Chef
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
   /** What guests paid before those, in all, and what was cheated: see `sumUpTakings` in money.ts. */

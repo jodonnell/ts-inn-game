@@ -7,7 +7,6 @@ import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
 import {
   CONFIG,
   type BedId,
-  type CleanerId,
   type ExtraId,
   type InnItemId,
   type ItemId,
@@ -20,7 +19,6 @@ import type { Stock } from "@/src/sim/junk"
 import type { Missing, ShelfId } from "@/src/sim/shop"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
-import { FIXED_OFFERS } from "@/src/sim/talking"
 import type { OthersHud } from "./hud/evening"
 import type { WeddingNews } from "./hud/news"
 import type { SaveProblem } from "@/src/save/format"
@@ -41,6 +39,7 @@ import {
   type Leaving,
   type ReportId,
   type MortgageId,
+  type HandId,
   type LyleId,
   type LyleNews,
   type ShopId,
@@ -95,9 +94,6 @@ const BEFORE: Readonly<Partial<Record<ItemId | InnItemId, number>>> = {
   spareLinen: CONFIG.linen.spares,
   bigCoffeeMachine: CONFIG.coffee.holds,
 }
-/** Whether an answer always offers the same room. */
-const isFixedOffer = (id: SaidId): id is keyof typeof FIXED_OFFERS =>
-  Object.hasOwn(FIXED_OFFERS, id)
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
 const timeOf = ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
@@ -117,9 +113,9 @@ export const createWords = (locale: Locale) => {
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   /** What a guest says, a sentence at a time. */
-  const sentences = (id: LineId, { wrong, bill, room, envied }: AboutGuest) => {
+  const sentences = (id: LineId, { wrong, ...about }: AboutGuest) => {
     const key = id === "complaint" ? `complaint.${wrong}` : `line.${id}`
-    return i18n.t(key, { bill, room, envied, returnObjects: true }) as Sentences
+    return i18n.t(key, { ...about, returnObjects: true }) as Sentences
   }
   const weekday = (clock: Pick<Clock, "weekday">) =>
     i18n.t(`weekday.${clock.weekday}`)
@@ -146,14 +142,9 @@ export const createWords = (locale: Locale) => {
     sentences,
     /** All that a guest says at once, as the box shows it. */
     line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
-    /** `price` is for an answer that always offers the same room, if it isn't as usual. */
-    choice: (id: SaidId, other: OtherRoom | null, price?: number) =>
-      i18n.t(`choice.${id}`, {
-        ...(isFixedOffer(id) && {
-          price: price ?? CONFIG.roomPrices[FIXED_OFFERS[id]],
-        }),
-        ...other,
-      }),
+    /** What a player says, with the room that it names, if any. */
+    choice: (id: SaidId, other: OtherRoom | null) =>
+      i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
     /** Money that is to be had. */
@@ -209,12 +200,12 @@ export const createWords = (locale: Locale) => {
     untilTakenBack: (amount: number) =>
       i18n.t("untilTakenBack", { amount: money(amount) }),
     lyle: (id: LyleId) => i18n.t(`lyle.${id}`),
-    /** Who cleans a wing: their name, and what they do or for how much they do it. */
-    cleaner: (id: CleanerId, isHired: boolean, perDay: number) => ({
-      name: i18n.t(`cleaners.${id}.name`),
+    /** Who cleans a wing, or the chef: their name, and what they do or for how much they do it. */
+    hand: (id: HandId, isHired: boolean, perDay: number) => ({
+      name: i18n.t(`hands.${id}.name`),
       about: isHired
-        ? i18n.t(`cleaners.${id}.untilLetGo`, { amount: money(perDay) })
-        : i18n.t(`cleaners.${id}.about`),
+        ? i18n.t(`hands.${id}.untilLetGo`, { amount: money(perDay) })
+        : i18n.t(`hands.${id}.about`),
     }),
     untilLetGo: (amount: number) =>
       i18n.t("untilLetGo", { amount: money(amount) }),

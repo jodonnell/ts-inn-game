@@ -188,7 +188,7 @@ export const createInnLight = (
     const ending = endingAt(current, alpha, config)
     const daylight = withHeadlights(stormy, ending, isCalm)
     const within = litAround(current.power, now.clunks, at, maps)
-    lights.follow(daylight, within)
+    lights.follow(daylight, within, up)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : secondsOf(frame, config)
     const snow = snowIn(current, config)(played)

@@ -9,6 +9,7 @@ import {
   type SavedGame,
 } from "@/src/session/room"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { createFakeNetwork } from "../net/fakeNetwork"
@@ -71,12 +72,17 @@ const openWindow = () => {
   }
 }
 
-const openHost = (name = "Ana", codes = ["ABC234"], from?: SavedGame) => {
+const openHost = (
+  name = "Ana",
+  codes = ["ABC234"],
+  from?: SavedGame,
+  skips?: true,
+) => {
   const { options, ...window } = openWindow()
   const left = [...codes]
   const room = hostRoom({
     ...options,
-    ...{ name, seed: () => 7, from },
+    ...{ name, seed: () => 7, from, skips },
     makeCode: () => left.shift()!,
   })
   stops.push(room.leave)
@@ -92,9 +98,44 @@ const openFriend = (name = "Bo", token = createToken(), code = "ABC234") => {
 
 const lobby = {
   ...{ kind: "lobby", code: "ABC234", isFindable: true, name: "Ana" },
-  ...{ friend: null, isReady: false, note: null },
+  ...{ friend: null, isReady: false, note: null, begins: 0 },
   gameId: expect.stringMatching(/^\w{24}$/),
 }
+
+describe("a new game on the second day", () => {
+  it("is known to both in the lobby, and begins with the report for both", async () => {
+    const host = openHost("Ana", undefined, undefined, true)
+    const friend = openFriend()
+    await pass(200)
+    for (const { view } of [host, friend])
+      expect(view()).toMatchObject({ kind: "lobby", begins: 1 })
+    host.setReady(true)
+    friend.setReady(true)
+    await pass(200)
+    for (const { state } of [host, friend])
+      expect(state().players.map(pageOf)).toEqual(["report", "report"])
+    expect(host.state().players.map(({ away }) => away)).toEqual([
+      ...[undefined, undefined],
+    ])
+  })
+
+  it("isn't what the others are said to be", async () => {
+    const host = openHost()
+    const friend = openFriend()
+    await pass(200)
+    for (const { view } of [host, friend])
+      expect(view()).toMatchObject({ kind: "lobby", begins: 0 })
+    host.leave()
+    const state = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+    const old = openHost("Ana", ["XYZ789"], { state })
+    const other = openFriend("Bo", undefined, "XYZ789")
+    await pass(200)
+    for (const { view } of [old, other]) {
+      expect(view()).toMatchObject({ kind: "lobby" })
+      expect(view()).not.toHaveProperty("begins")
+    }
+  })
+})
 
 describe("a host", () => {
   it("opens a room, and waits in it", async () => {
@@ -290,7 +331,9 @@ describe("which game it is", () => {
     // However long they take to come and be ready
     await pass(70_000)
     expect(idOf(friend.view())).toBe(from.game)
-    expect(host.view()).toEqual({ ...lobby, friend: bo })
+    const { begins: _, ...saved } = lobby
+    void _
+    expect(host.view()).toEqual({ ...saved, friend: bo })
     await startBoth({ host, friend })
     await pass(1000)
     for (const each of [host, friend]) {

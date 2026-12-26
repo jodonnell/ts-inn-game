@@ -100,7 +100,8 @@ describe("a room", () => {
         })),
       )
       const seen = spots.map((spot) => seenAt(room, toSpace(spot, 0.3)))
-      expect(seen, JSON.stringify(piece)).toContain("furniture")
+      const name = piece.kind === "stairs" ? "stairs" : "furniture"
+      expect(seen, JSON.stringify(piece)).toContain(name)
     }
   })
 

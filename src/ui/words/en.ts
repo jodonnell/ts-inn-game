@@ -28,7 +28,7 @@ export const en: Language = {
     givesUp: ["Forget it.", "I'll find somewhere else."],
     complaintAgain: ["My room isn't ready."],
     waitsForKey: ["I'll wait here for my key."],
-    asksForPromised: ["What about the room you offered me?"],
+    asksForPromised: ["Didn't you say you had a room?"],
     asksIfReady: ["Is my room ready yet?"],
     willWait: ["Thank you.", "I'll wait here for the key."],
     willWaitLonger: [
@@ -46,7 +46,11 @@ export const en: Language = {
       "I'll keep walking",
       "and hope somewhere else has space.",
     ],
-    assigned: ["Thank you for the key.", "I can finally get some rest."],
+    assigned: [
+      "Thank you for the key.",
+      "So it's {{night}} a night.",
+      "I can finally get some rest.",
+    ],
     reassigned: [
       "Thank you for the other room.",
       "Here is the old key for the rack.",
@@ -108,7 +112,11 @@ export const en: Language = {
     writesItDown: ["I'm not saying anything.", "I'm writing it down."],
     notOneCobweb: ["Not one cobweb.", "I looked."],
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
-    assignedToday: ["Thank you for the key.", "I'll go and have a look."],
+    assignedToday: [
+      "Thank you for the key.",
+      "So it's {{night}} a night.",
+      "I'll go and have a look.",
+    ],
     reassignedToday: [
       "Thank you for the other room.",
       "Here is the old key for the rack.",
@@ -552,6 +560,16 @@ export const en: Language = {
     mortimerLaidOut: ["I have laid it all out.", "Not one complaint."],
     mortimerIdle: ["All is still.", "I worked in a morgue."],
     mortimerLeaves: ["They all look so natural.", "Rest well."],
+    chefComes: ["Nobody touch my pan."],
+    chefPraisesEggs: ["Look at that egg.", "I could weep."],
+    chefCalls: ["Breakfast!", "It won't walk up by itself."],
+    chefWantsWay: ["Out of my kitchen!", "Or at least out of my way."],
+    chefInsulted: ["They left the crust.", "I take that personally."],
+    chefFindsBurnt: ["Who did this to an egg?"],
+    chefEatsIt: ["Nobody wants it? Good.", "I'm not nobody."],
+    chefInDark: ["I cook by ear anyway."],
+    chefIdle: ["Nobody has ordered.", "Their loss."],
+    chefLeaves: ["I leave you a clean kitchen.", "Try to deserve it."],
     walksAroundIt: ["Then I'll walk around it."],
     inspectorComes: ["Health inspection!", "Don't mind me. Mind the mud."],
     notesMouse: ["A mouse. Is it registered?"],
@@ -1146,10 +1164,7 @@ export const en: Language = {
     ...ostrandersEn.choice,
     ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
-    offerRoom5: "I have room 5 for you. {{price}}.",
-    offerRoom: "I have room {{room}} for you. {{price}}.",
-    offerMaster: "I have the master bedroom for you. {{price}}.",
-    letThemChoose: "You can choose.",
+    weHaveRoom: "Yes, we do. I'll get you a key.",
     haveASeat: "Not yet. Please have a seat.",
     noRoomTonight: "I'm sorry, we have no room.",
     sellRoom: "Room {{room}} is yours, then.",
@@ -1158,7 +1173,7 @@ export const en: Language = {
     admitSold: "I'm sorry. I gave it to somebody else.",
     getItReady: "I'll get it ready.",
     roomIsReady: "Your room is ready now.",
-    offerOther: "Room {{room}} is ready now.",
+    offerOther: "I'll find you another room.",
     thankThem: "Thank you for staying with us.",
     sorryForThat: "I'm so sorry! That was the wrong hook.",
     wishThemWell: "Never mind! Carry on.",
@@ -1326,6 +1341,7 @@ export const en: Language = {
     lyle: "Staff: Lyle",
     ramona: "Staff: Ramona",
     mortimer: "Staff: Mortimer",
+    auguste: "Staff: Auguste",
     fine: "Health inspector",
     before: "From the days before",
     paid: "It's all paid.",
@@ -1396,7 +1412,12 @@ export const en: Language = {
     about: "Sees to cobwebs and floorboards. Maybe.",
     letGo: "Let go",
   },
-  cleaners: {
+  hands: {
+    auguste: {
+      name: "Auguste, chef",
+      about: "Makes breakfast. You carry it up.",
+      untilLetGo: "Hired for {{amount}} a day, until you let him go.",
+    },
     ramona: {
       name: "Ramona, housekeeper",
       about: "Cleans the new wing, and is never late.",
@@ -2037,7 +2058,11 @@ export const en: Language = {
     takesPlace: "A new game takes the place of your saved one.",
     hasChanged:
       "What is saved here has changed in the meantime, so you are asked again.",
-    startAnew: "Start anew",
+    startOnFriday: "Start on Friday",
+    skipToSaturday: "Skip to Saturday",
+    fromFriday: "This game starts on Friday.",
+    fromSaturday:
+      "This game skips to Saturday. First you spend what Friday brought.",
     joinTheirs: "Join your friend's game?",
     theirsTakesPlace:
       "It takes the place of the game with a friend that you have saved.",

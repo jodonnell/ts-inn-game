@@ -11,6 +11,8 @@ import { readSaveFile } from "@/src/save/file"
 import type { ReadSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
 import { swapPlayers } from "@/src/save/swap"
+import { innWorld } from "@/src/sim/rooms"
+import { secondDay } from "@/src/sim/secondDay"
 import type { GameState } from "@/src/sim/state"
 import { createAutosave, type Autosave } from "./autosave"
 import type { Seat } from "./claimSeat"
@@ -175,6 +177,8 @@ export const createMenu = ({
   let code = ""
   /** The saved game that the room is for, unless it is for a new one. */
   let from: SavedGame | undefined
+  /** Whether the new one of the room is to begin on the second day. */
+  let skips = false
   /** The friend's game that this window has come into, once it is in. */
   let joined = ""
   /** What to show once the player lets it take the place of their save. */
@@ -289,12 +293,15 @@ export const createMenu = ({
   }
   const goToMain = () => goTo({ kind: "main" })
 
-  const playAlone = (from?: GameState) => {
+  const playAlone = (from?: GameState, skipsNow = false) => {
     const players = { [PLAYERS[1]]: controls }
-    const triedOut = from ? undefined : begin?.(Object.keys(players))
+    const ids = Object.keys(players)
+    const triedOut = from ? undefined : begin?.(ids)
+    const later = () =>
+      skipsNow ? secondDay(innWorld, { seed: seed(), players: ids }) : undefined
     const game = createLocalGame({
       ...{ seed: seed(), scene: true, players },
-      from: from ?? triedOut,
+      from: from ?? triedOut ?? later(),
     })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
@@ -307,10 +314,10 @@ export const createMenu = ({
         : { keep: alone.keep, hasMoved: alone.isTaken },
     )
   }
-  const startOrAsk = (again: Again = {}) => {
+  const startOrAsk = (skipsNow = false, again: Again = {}) => {
     const save = alone.read()
     if (save && !begin) show({ kind: "anew", save, ...again })
-    else playAlone()
+    else playAlone(undefined, skipsNow)
   }
   const startHosting = () => {
     room?.leave()
@@ -318,12 +325,13 @@ export const createMenu = ({
     // As for a game alone. The friend comes later, and can't know of it.
     isSaved = from !== undefined && together.keep(from.state, from.game)
     room = hostRoom({
-      ...{ name: memory.name(), seed, from, controls, openTransport },
-      onChange: showRoom("host"),
+      ...{ name: memory.name(), seed, from, skips, controls },
+      ...{ openTransport, onChange: showRoom("host") },
     })
   }
-  const hostOrAsk = (again: Again = {}) => {
+  const hostOrAsk = (skipsNow = false, again: Again = {}) => {
     from = undefined
+    skips = skipsNow
     const save = together.read()
     if (save) show({ kind: "anew", save, isTogether: true, ...again })
     else startHosting()
@@ -375,6 +383,24 @@ export const createMenu = ({
     })
   }
 
+  /** Says yes to a new game in place of the saved one. */
+  const startAnew = (skipsNow: boolean) => {
+    if (view.kind !== "anew") return
+    const { save, isTogether } = view
+    const saves = isTogether ? together : alone
+    // The question was about an older one.
+    if (saves.isTaken()) {
+      const again = { hasChanged: true } as const
+      return (isTogether ? hostOrAsk : startOrAsk)(skipsNow, again)
+    }
+    // It ends in any other window now, and stays saved until the new one runs.
+    if (save.ok) saves.keep(save.state, save.game)
+    else saves.giveUp()
+    if (!isTogether) return playAlone(undefined, skipsNow)
+    skips = skipsNow
+    startHosting()
+  }
+
   /** A link that is opened in this page doesn't load it anew. */
   const onLink = () => {
     const next = codeInLink(window.location.href)
@@ -403,19 +429,15 @@ export const createMenu = ({
     playAlone() {
       if (view.kind === "main") startOrAsk()
     },
-    /** Says yes to a new game in place of the saved one. */
-    startAnew() {
-      if (view.kind !== "anew") return
-      const { save, isTogether } = view
-      const saves = isTogether ? together : alone
-      // The question was about an older one.
-      if (saves.isTaken())
-        return (isTogether ? hostOrAsk : startOrAsk)({ hasChanged: true })
-      // It ends in any other window now, and stays saved until the new one runs.
-      if (save.ok) saves.keep(save.state, save.game)
-      else saves.giveUp()
-      if (isTogether) startHosting()
-      else playAlone()
+    startAnew: () => startAnew(false),
+    /**
+     * Begins on the second day, wherever a new game can be begun on the first: with the
+     * report on that, and what it brought to be spent.
+     */
+    skipToSaturday() {
+      if (view.kind === "main") startOrAsk(true)
+      else if (view.kind === "friend") hostOrAsk(true)
+      else startAnew(true)
     },
     /** Goes on with the saved game. */
     continueGame() {
@@ -423,6 +445,7 @@ export const createMenu = ({
         const save = together.read()
         if (!save?.ok) return show(friendView())
         from = { state: save.state, game: save.game }
+        skips = false
         return startHosting()
       }
       if (view.kind !== "main") return

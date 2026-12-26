@@ -70,7 +70,7 @@ type SaidProps = Readonly<{
 const sentencesOf = (said: SaidHud, words: Words) =>
   "line" in said
     ? words.sentences(said.line, said.about)
-    : [words.choice(said.choice, said.other, said.price)]
+    : [words.choice(said.choice, said.other)]
 
 /**
  * What a guest or a player says, over their head, or over the shut door that it is

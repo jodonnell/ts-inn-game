@@ -524,6 +524,17 @@ export type LineId =
   | "mortimerLaidOut"
   | "mortimerIdle"
   | "mortimerLeaves"
+  /** Said by Auguste, the chef: see chef.ts. */
+  | "chefComes"
+  | "chefPraisesEggs"
+  | "chefCalls"
+  | "chefWantsWay"
+  | "chefInsulted"
+  | "chefFindsBurnt"
+  | "chefEatsIt"
+  | "chefInDark"
+  | "chefIdle"
+  | "chefLeaves"
   /** Said by the valuer whom the bank sends: see valuer.ts. */
   | "comesFromBank"
   | "listsThat"
@@ -914,11 +925,8 @@ export type ChoiceId =
   | StoryChoiceId
   /** All that there is to say to the first guest: see firstGuest.ts. */
   | "cleanFirst"
-  | "offerRoom5"
-  /** Another room, once somebody has that one: see `roomToOffer` in talking.ts. */
-  | "offerRoom"
-  | "offerMaster"
-  | "letThemChoose"
+  /** To anybody else who asks for one, */
+  | "weHaveRoom"
   | "haveASeat"
   | "noRoomTonight"
   | "getItReady"
@@ -1110,9 +1118,8 @@ export type Condition =
   | "isReady"
   | "isNotReady"
   | "hasOther"
-  | "room5IsFree"
+  /** Not all rooms are taken, ready or not. */
   | "hasRoom"
-  | "masterIsFree"
   | "mustStay"
   | "mayLeave"
   | "canKeep"
@@ -1152,7 +1159,7 @@ export type Line = Readonly<{
   }>[]
   /** What happens when the conversation ends on this line. */
   outcome?:
-    | ("turnAway" | "letChoose" | "sendBack" | "payOff" | "letWork")
+    | ("turnAway" | "sendBack" | "payOff" | "letWork")
     | ("tookMessage" | "comesCloser" | "takesOffence" | "accuse")
     | ("mayShower" | "mustWait")
     | CheeseOutcome
@@ -1190,7 +1197,6 @@ export type Line = Readonly<{
 
 /** The guest room that is called so, by the name of its map. */
 export const MASTER_BEDROOM = "room-1"
-export const ROOM_5 = "room-5"
 
 const ASK_WHO = { id: "askWhoCalled", next: "plumberSaysWho" } as const
 const ASK_TOOLS = { id: "askForTools", next: "plumberSaysTools" } as const
@@ -1232,9 +1238,7 @@ const SHOWS_PROOF: Answered = {
 const SITS_IN: Answered = {
   choices: [
     SHOW_PROOF,
-    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
-    { id: "offerRoom", next: "willWait", when: "hasRoom" },
-    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
+    { id: "weHaveRoom", next: "willWait", when: "hasRoom" },
   ],
 }
 
@@ -1307,16 +1311,15 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   willWaitLonger: plain(25, 19, 23),
   choosesMaster: {
     ...plain(36, 22, 24, 23),
-    outcome: "letChoose",
     chooses: MASTER_BEDROOM,
   },
   turnedAway: { ...plain(13, 17, 34), outcome: "turnAway" },
-  assigned: plain(22, 28),
+  assigned: plain(21, 27, 24),
   reassigned: plain(31, 28, 16, 24),
   complaint: { ...COMPLAINT, sentences: [35, 39, 33] },
   complaintAgain: { ...COMPLAINT, sentences: [28] },
   waitsForKey: plain(26),
-  asksForPromised: { ...NEEDS_ROOM, sentences: [35] },
+  asksForPromised: { ...NEEDS_ROOM, sentences: [30] },
   asksIfReady: { ...COMPLAINT, sentences: [29] },
   bidsForRoom: { ...BIDS, sentences: [23, 19, 28] },
   bidsAgain: { ...BIDS, sentences: [15] },
@@ -1343,7 +1346,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   writesItDown: plain(24, 20),
   notOneCobweb: plain(16, 10),
   turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
-  assignedToday: plain(22, 24),
+  assignedToday: plain(21, 27, 24),
   reassignedToday: plain(31, 28, 16),
   isBetterToday: plain(19, 27),
   settledInToday: plain(24, 26),
@@ -1671,6 +1674,16 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mortimerLaidOut: plain(23, 18),
   mortimerIdle: plain(19, 27),
   mortimerLeaves: plain(26, 10),
+  chefComes: shouted(26),
+  chefPraisesEggs: plain(15, 23),
+  chefCalls: shouted(10, 27),
+  chefWantsWay: shouted(18, 26),
+  chefInsulted: plain(25, 25),
+  chefFindsBurnt: shouted(35),
+  chefEatsIt: plain(22, 15),
+  chefInDark: plain(25),
+  chefIdle: plain(21, 20),
+  chefLeaves: plain(25, 21),
   comesFromBank: { ...plain(18, 32), isShouted: "everywhere" },
   listsThat: plain(24, 20),
   listsMore: plain(13, 22),

@@ -3,8 +3,10 @@ import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { Digs, Does, Habits } from "./bot"
+import { printChef } from "./chef"
 import {
   beginGame,
+  beginSecondDay,
   playOn,
   PLAYERS,
   type Evening,
@@ -20,6 +22,8 @@ import { printSaturday } from "./saturday"
  *   evenings [plans] [seeds]   the money of each evening for each plan of what to buy
  *   worth [things] [seeds]     what each thing saves or earns a day, had for nothing from
  *                              the first evening it can be on
+ *   chef [orders] [seeds]      what the chef brings in on a day, by how many breakfasts are
+ *                              ordered, as "2-6": see chef.ts
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -28,9 +32,12 @@ import { printSaturday } from "./saturday"
  *   --player=decent     only one of the two
  *   --until=9           the last day, counted from Friday, which is 0: 5 is Wednesday, as
  *                       without this, and 9 the second Sunday
+ *   --from=1            begins on the evening before Saturday, with Friday put together
+ *                       and not played, which saves its few seconds: see secondDay.ts
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
+ *   --wings=2           with so many wings open, of 5 rooms each: only for `chef`
  *   --json=file         all that was counted, besides
  */
 
@@ -137,7 +144,7 @@ type Column = readonly [
   digits?: number,
 ]
 const shareOf = (kind: "must" | "chores" | "digs") => (each: Evening) =>
-  (100 * busyOf(each)[kind]) / busyOf(each).all
+  (100 * busyOf(each)[kind]) / Math.max(1, busyOf(each).all)
 const eatenOf = ({ good = 0, burnt = 0, late = 0, cold = 0 }: Meals) =>
   good + burnt + late + cold
 /** Each is an average, and `+-` how far off that may be, as a standard error. */
@@ -257,6 +264,14 @@ export const count = async (args: readonly string[]) => {
   const players = (Object.keys(PLAYERS) as PlayerKind[]).filter(
     (each) => flag("player").length === 0 || flag("player").includes(each),
   )
+  if (what === "chef") {
+    const [least, most] = (which ?? "1-6").split("-").map(Number)
+    const counts = Array.from(
+      { length: (most ?? least) - least + 1 },
+      (_, i) => least + i,
+    )
+    return printChef(players, counts, all)
+  }
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
   const [digs] = flag("digs") as Digs[]
@@ -264,11 +279,12 @@ export const count = async (args: readonly string[]) => {
     ...PLAYERS[player],
     ...(digs && { digs }),
   })
+  const begin = flag("from")[0] === "1" ? beginSecondDay : beginGame
   const begun = new Map<string, ReturnType<typeof beginGame>>()
   const failed: Record<string, number> = {}
   const play = (player: PlayerKind, plan: string, seed: number): Game => {
     const key = `${player} ${seed}`
-    const state = begun.get(key) ?? beginGame(seed, habitsOf(player))
+    const state = begun.get(key) ?? begin(seed, habitsOf(player))
     begun.set(key, state)
     const watch = (of: Readonly<Record<string, number>>) => {
       for (const [does, times] of Object.entries(of))

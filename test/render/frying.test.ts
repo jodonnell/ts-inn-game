@@ -11,9 +11,9 @@ import { still } from "./still"
  */
 
 const { entrance } = world.rooms[world.kitchen!].markers
-const { cooks } = CONFIG.breakfast
-const READY = stepsIn(cooks.eggs.takes, CONFIG)
-const BURNT = READY + stepsIn(cooks.eggs.burnsAfter!, CONFIG)
+const { recipes } = CONFIG
+const READY = stepsIn(recipes.eggs.steps[0].takes, CONFIG)
+const BURNT = READY + stepsIn(recipes.eggs.steps[0].burnsAfter!, CONFIG)
 const STEP = 5000
 const inn = builtOnce()
 
@@ -136,7 +136,7 @@ describe("eggs in the pan", () => {
 })
 
 describe("toast in the toaster", () => {
-  const DONE = stepsIn(cooks.toast.takes, CONFIG)
+  const DONE = stepsIn(recipes.toast.steps[0].takes, CONFIG)
   const heightAfter = (steps: number, isCalm?: boolean) =>
     shownAfter("toast", steps, isCalm)("toast: good").position.y
 

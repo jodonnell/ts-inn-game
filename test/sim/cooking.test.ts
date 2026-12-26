@@ -19,9 +19,12 @@ const COURSES = [
   { course: "toast", piece: "toaster" },
   { course: "eggs", piece: "cooker" },
 ] as const
-const { cooks, trays: ALL } = CONFIG.breakfast
-const takesOf = (course: Course) => stepsIn(cooks[course].takes, CONFIG)
-const BURNS = takesOf("eggs") + stepsIn(cooks.eggs.burnsAfter, CONFIG)
+const { recipes, breakfast } = CONFIG
+const { trays: ALL } = breakfast
+const takesOf = (course: Course) =>
+  stepsIn(recipes[course].steps[0].takes, CONFIG)
+const BURNS =
+  takesOf("eggs") + stepsIn(recipes.eggs.steps[0].burnsAfter!, CONFIG)
 /** Far longer than anything takes to burn */
 const LONG = 10 * BURNS
 

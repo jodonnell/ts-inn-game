@@ -8,7 +8,7 @@ import { CONFIG } from "@/src/sim/config"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import type { Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { otherRoomFor } from "@/src/sim/freeRooms"
+import { isReadyToGive } from "@/src/sim/freeRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { toDoFor } from "@/src/sim/toDo"
@@ -108,7 +108,7 @@ describe("the cat", () => {
     expect(wrongIn(world, taken, ROOM)).toBe("bed")
     expect(isFullyClean(world, taken, ROOM)).toBe(false)
     const first = bedOf(world, ROOMS[0])!.id
-    expect(otherRoomFor(world, evening({ on: first }))).not.toBe(ROOMS[0])
+    expect(isReadyToGive(world, evening({ on: first }), ROOMS[0])).toBe(false)
     // And that is to be seen for who is in there.
     const there = evening({ on: BED }, beside(ROOM))
     expect(toDoFor(world, there, there.players[0], CONFIG).things).toEqual([

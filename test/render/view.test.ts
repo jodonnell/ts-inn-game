@@ -212,8 +212,11 @@ describe("the view of a player", () => {
     const step = tiles(1) / 8
     /** How far a step takes them across the screen, but for rounding. */
     const { x: right, y: down } = flatten(toSpace({ x: step, y: 0 }))
-    const most = { x: right + 1e-9, y: down + 1e-9 }
-    for (const { floors } of Object.values(innWorld.rooms)) {
+    for (const { floors, descent } of Object.values(innWorld.rooms)) {
+      // Down steps they are seen to go that much further.
+      const sinks = descent ? (step * descent.rise) / descent.steps.width : 0
+      const { y: deeper } = flatten({ x: 0, y: -sinks / tiles(1), z: 0 })
+      const most = { x: right + 1e-9, y: down + deeper + 1e-9 }
       for (const floor of floors) {
         // Its far edges are not on it, and may be in the room next door.
         const last = { x: floor.width - 1, y: floor.height - 1 }
