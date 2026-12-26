@@ -1,22 +1,72 @@
 import type { Config } from "../config"
-import type { Bar, Drink, Glass } from "../state"
+import type { Bar, Drink, Glass, Guest, Town, Townsperson } from "../state"
 import type { World } from "../world"
 import {
   areOf,
   isDay,
   isId,
   isMinute,
+  isRandom,
+  isStep,
   isTrue,
+  isWhole,
   keyOf,
+  listOf,
   maybe,
   recordOf,
   where,
   whole,
   type Is,
 } from "./is"
+import { placesIn } from "./places"
+
+/** Whether data is what somebody has in the bar on an evening. */
+export const visitIn = ({ bar }: Config): Is<NonNullable<Guest["bar"]>> => {
+  const isCount = whole(1, bar.most.to)
+  return where(
+    recordOf<NonNullable<Guest["bar"]>>({
+      ...{ day: isDay, most: isCount, had: maybe(isCount) },
+      wants: maybe(keyOf<Drink>(bar.drinks)),
+      ...{ since: maybe(isStep), until: maybe(isMinute) },
+    }),
+    ({ wants, since, until }) =>
+      (wants === undefined) === (since === undefined) &&
+      (wants === undefined || until === undefined),
+  )
+}
+
+/** Whether data is those from the town. */
+const townIn = (world: World, config: Config): Is<Town> => {
+  const { isPlace, isThrough } = placesIn(world)
+  const seats = (world.barSeats ?? []).map(({ id }) => [id, 0] as const)
+  const isTownsperson = where(
+    recordOf<Townsperson>({
+      ...{ id: isId, look: isWhole, place: isPlace },
+      through: maybe(isThrough),
+      does: keyOf<Townsperson["does"]>({
+        ...{ comes: 0, sits: 0, rises: 0, leaves: 0 },
+      }),
+      since: isStep,
+      seat: maybe(keyOf(Object.fromEntries(seats))),
+      bar: visitIn(config),
+    }),
+    ({ does, seat, bar }) =>
+      (does === "comes" || (does === "leaves") === (seat === undefined)) &&
+      (does === "sits" || (bar.wants ?? bar.until) === undefined),
+  )
+  return recordOf<Town>({
+    ...{ random: isRandom, day: isDay, came: isWhole, next: isMinute },
+    people: where(
+      listOf(isTownsperson),
+      (all) => new Set(all.map(({ id }) => id)).size === all.length,
+    ),
+  })
+}
 
 /** Whether data is the bar of this inn. */
-export const barIn = ({ barSeats = [] }: World, { bar }: Config): Is<Bar> => {
+export const barIn = (world: World, config: Config): Is<Bar> => {
+  const { barSeats = [] } = world
+  const { bar } = config
   const isSeat = keyOf(Object.fromEntries(barSeats.map(({ id }) => [id, 0])))
   type At<Kind> = Extract<Glass["at"], { kind: Kind }>
   const isCarried = recordOf<At<"carried">>({
@@ -46,6 +96,7 @@ export const barIn = ({ barSeats = [] }: World, { bar }: Config): Is<Bar> => {
   const ids = Array.from({ length: bar.glasses }, (_, i) => `glass-${i + 1}`)
   return recordOf<Bar>({
     opensOn: isDay,
+    town: maybe(townIn(world, config)),
     next: maybe(isMinute),
     glasses: maybe(areOf(new Set(ids), isGlass)),
     pours: maybe(

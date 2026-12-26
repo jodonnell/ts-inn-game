@@ -53,5 +53,20 @@ export const BAR = {
     /** For how many steps one works on each glass that is washed. */
     // 0.8 seconds
     washSteps: 16,
+    /** People from the town, who come in from the street: see townspeople.ts. */
+    town: {
+      /** How many come on an evening. */
+      come: 5,
+      /** The last ones come so many minutes before it closes. */
+      lastComes: 100,
+      /** All get up to go home so many before that, as it takes them some 20. */
+      homeBefore: 40,
+      /** Who still isn't gone so many after it, as a door is locked, is so without a way. */
+      goneAfter: 60,
+      /** How many drinks one has, if they get them. */
+      most: { from: 1, to: 4 },
+      /** What they look like: see townLodgers.ts in src/render. */
+      looks: { from: 21, to: 25 },
+    },
   },
 }

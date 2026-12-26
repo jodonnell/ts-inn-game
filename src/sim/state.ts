@@ -1072,6 +1072,36 @@ export type Bar = Readonly<{
       >
     >
   >
+  /** Who comes there from the town. It is missing until the bar has been open: see townspeople.ts. */
+  town?: Town
+}>
+
+/** The people of the town on one evening in the bar: see townspeople.ts. */
+export type Town = Readonly<{
+  /** Random numbers of their own, so that nothing else that is drawn changes with them. */
+  random: number
+  /** The day of that evening, and how many have come on it. */
+  day: number
+  came: number
+  /** When the next may come, in minutes. */
+  next: number
+  /** Those who are about, also in the street. */
+  people: readonly Townsperson[]
+}>
+
+/** Somebody from the town, who is no guest, on their way to a drink, at it, or home. */
+export type Townsperson = Readonly<{
+  id: string
+  look: number
+  place: Place
+  through?: Guest["through"]
+  /** They come and look for a seat, sit there, get up, and go home. */
+  does: "comes" | "sits" | "rises" | "leaves"
+  /** The step since which they do that. */
+  since: number
+  /** The seat they sit in or go to. They find it as they come into the bar. */
+  seat?: string
+  bar: NonNullable<Guest["bar"]>
 }>
 
 /** What is served there. */

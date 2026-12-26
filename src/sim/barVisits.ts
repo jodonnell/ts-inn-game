@@ -8,7 +8,7 @@ import { bedtimeOf } from "./meters"
 import { isWorkday } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import { canComeDown, type Around } from "./routine"
-import { takenSeats, type Seat } from "./seats"
+import { takenSeats, type Seat, type Seated } from "./seats"
 import { replaced } from "./shared"
 import type { Drink, GameState, Guest } from "./state"
 import { isReeking } from "./stench"
@@ -32,7 +32,12 @@ type Visit = NonNullable<Guest["bar"]>
 type Drawn = Readonly<{ guest: Guest; random: number }>
 
 /** What is left of a visit once they are on their way: no order, and no glass. */
-const settledUp = ({ wants: _, since: __, until: ___, ...visit }: Visit) => {
+export const settledUp = ({
+  wants: _,
+  since: __,
+  until: ___,
+  ...visit
+}: Visit) => {
   void [_, __, ___]
   return visit
 }
@@ -43,7 +48,11 @@ const hasTimeForDrink = (guest: Guest, now: number, config: Config) =>
   Math.min(bedtimeOf(guest, config), guest.outing?.at ?? Infinity)
 
 /** Whether nobody can be served any more: it is late, or everybody who could sleeps. */
-const isShut = ({ players }: State, now: number, config: Config): boolean => {
+export const isShut = (
+  { players }: Pick<State, "players">,
+  now: number,
+  config: Config,
+): boolean => {
   return (
     !isBarTime(now, config) ||
     players.every(({ inBed, away }) => inBed !== undefined || away)
@@ -74,7 +83,11 @@ const isUpForDrink = (
   )
 }
 
-const freeSeats = ({ barSeats = [] }: World, state: State): readonly Seat[] => {
+/** The seats there that nobody has, or is on the way to. */
+export const freeSeats = (
+  { barSeats = [] }: World,
+  state: Seated,
+): readonly Seat[] => {
   const taken = takenSeats(state)
   return barSeats.filter(({ id }) => !taken.has(id))
 }
@@ -138,6 +151,39 @@ const goUp = (
   return { guest: { ...up, tipsy: drawn.tipsy }, random: drawn.random }
 }
 
+/**
+ * What comes next for who sits there with a visit: they go on waiting or drinking, have waited
+ * in vain, have had enough, or order.
+ */
+export const nextInVisit = (
+  world: World,
+  { step, players }: Pick<State, "step" | "players">,
+  { wants, since = step, until, had = 0, most }: Visit,
+  hasTime: boolean,
+  now: number,
+  config: Config,
+): "goesOn" | "inVain" | "hadEnough" | "orders" => {
+  const { patience } = config.bar
+  if (until !== undefined && now < until) return "goesOn"
+  if (wants !== undefined) {
+    const isTended = whoIsInBar(world, { players }).length > 0
+    const waits = isTended ? patience.tended : patience.untended
+    const waited = ((step - since) * MINUTES_PER_DAY) / config.stepsPerDay
+    return waited < waits ? "goesOn" : "inVain"
+  }
+  return had >= most || !hasTime ? "hadEnough" : "orders"
+}
+
+/** A visit with what they order next, which is drawn. */
+export const ordered = (visit: Visit, since: number, random: number) => {
+  const drawn = randomBelow(random, DRINKS.length)
+  const next: Visit = {
+    ...{ ...settledUp(visit), wants: DRINKS[drawn.value] },
+    since,
+  }
+  return { visit: next, random: drawn.random }
+}
+
 /** Somebody who sits there a step longer, orders, drinks up, or goes. */
 const sitOn = (
   world: World,
@@ -147,31 +193,27 @@ const sitOn = (
   now: number,
   config: Config,
 ): Drawn => {
-  const { patience } = config.bar
   const { random, step } = state
-  const { wants, since = step, until, had = 0, most } = visit
   const leaves = () => goUp(guest, visit, random, config)
   // Smoke has everybody get up: see smokedOut.ts.
   if (isShut(state, now, config) || guest.busyUntil === 0) return leaves()
-  if (until !== undefined && now < until) return { guest, random }
-  if (wants !== undefined) {
-    const waits =
-      whoIsInBar(world, state).length > 0 ? patience.tended : patience.untended
-    const waited = ((step - since) * MINUTES_PER_DAY) / config.stepsPerDay
-    if (waited < waits) return { guest, random }
-    const isAlone = whoIsInBar(world, state).length === 0
-    const says = { line: "barNobody", since: step } as const
-    const next = leaves()
-    return isAlone ? { ...next, guest: { ...next.guest, says } } : next
+  const hasTime = hasTimeForDrink(guest, now, config)
+  switch (nextInVisit(world, state, visit, hasTime, now, config)) {
+    case "goesOn":
+      return { guest, random }
+    case "hadEnough":
+      return leaves()
+    case "inVain": {
+      const next = leaves()
+      if (whoIsInBar(world, state).length > 0) return next
+      const says = { line: "barNobody", since: step } as const
+      return { ...next, guest: { ...next.guest, says } }
+    }
+    case "orders": {
+      const next = ordered(visit, step, random)
+      return { guest: { ...guest, bar: next.visit }, random: next.random }
+    }
   }
-  if (had >= most || !hasTimeForDrink(guest, now, config)) return leaves()
-  const drawn = randomBelow(random, DRINKS.length)
-  const orders = {
-    ...settledUp(visit),
-    wants: DRINKS[drawn.value],
-    since: step,
-  }
-  return { guest: { ...guest, bar: orders }, random: drawn.random }
 }
 
 /** The same for who has been there today, wherever they are. */

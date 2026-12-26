@@ -81,6 +81,7 @@ export const isInDoorway = (
     inspector,
     walker,
     brokenBed,
+    bar,
   }: Pick<
     GameState,
     | "players"
@@ -93,11 +94,11 @@ export const isInDoorway = (
     | "inspector"
     | "walker"
   > &
-    Partial<Pick<GameState, "brokenBed">>,
+    Partial<Pick<GameState, "brokenBed" | "bar">>,
   config: Config,
 ) =>
   [
-    ...[...players, ...guests],
+    ...[...players, ...guests, ...(bar?.town?.people ?? [])],
     ...[
       ...staffIn({ maid, handyman, cleaners, chef }),
       valuer?.here,
@@ -182,7 +183,7 @@ export const pressDoor = (
     | "valuer"
     | "inspector"
   > &
-    Partial<Pick<GameState, "brokenBed">>,
+    Partial<Pick<GameState, "brokenBed" | "bar">>,
   { door, opens }: DoorTap,
   config: Config,
 ): GameState["doors"] => {
