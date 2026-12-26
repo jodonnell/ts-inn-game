@@ -1423,6 +1423,30 @@
   background: #6fbf5a;
 }
 
+/* Over the report too, on the side that a friend's state leaves free */
+.cheated {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  pointer-events: none;
+}
+
+.cheated .note {
+  padding: 0.4em 0.8em;
+  margin: 0;
+  animation: cheated-goes 2s ease-in forwards;
+}
+
+@keyframes cheated-goes {
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 /* Browsers don't paint what has no opacity at all: see ReportWarmUp */
 .warm-up {
   position: fixed;
