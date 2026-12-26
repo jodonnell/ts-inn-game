@@ -19,6 +19,35 @@ adds somebody to look after them, and what players do changes as the inn grows.
 - [x] 1.5 **A cleaner for the wing**, hired by the day as Lyle is: Ramona. She makes up whole rooms, but only those of the
       wing.
 
+## Step 2: floors, and the first one above
+
+- [ ] 2.1 **A floor is data, as a wing is.** It is one more entry in `WINGS`, with its hallway, rooms, keys and cleaner. In
+      place of the room whose wall it joins it says which hallway it is `over`. So the state, the shop, the days of
+      building, the repairs and hiring go on as with a wing, and the next floor is again one more entry.
+- [ ] 2.2 **Each floor has a stretch of the map of its own**, 96 tiles further down than the one below. So no rule needs a third
+      number for a place, and whatever goes by how near two places are finds nothing of another floor near.
+- [ ] 2.3 **A stairwell for each floor**, off the left end of its hallway, across from its first room, by an arch: a door without
+      a leaf that nobody can shut. All stairwells have the same plan. In the back of it the stairs go up to the floor
+      above, and in the front down to the one below. Each of them is there once that floor is.
+- [ ] 2.4 **The staircase is on the map twice**: in the stairwell that it goes up from, and in the one that it comes up in. Both
+      are the same flight of steps, so many tiles apart. Whoever gets past the middle of the one goes on at the same spot of
+      the other. So a floor is never further from the next than its stairs are long, however many there are.
+- [ ] 2.5 **They are seen from both ends.** Who sees a stairwell sees who is on either half of its stairs, drawn on the copy that
+      they see, and as high as the steps are there.
+- [ ] 2.6 **The staircase goes on** once there is a floor above: the stairwell gets a flight up, where the sheet and the note of
+      the builders hang until then. For the first floor above they hang in the hallway of the east wing, by the lobby.
+- [ ] 2.7 **The first floor above** is over the east wing, and is sold once that is open. Rooms 201 to 203 open filthy, and 204 and
+      205 are boarded up. Their keys hang on the lobby's left wall, where a window was.
+
+What the rules need that know of the lobby, a hallway or of how far something is:
+
+- **Ways** (`doors.ts`, `strolling.ts`) lead over stairs as through a door without a leaf. So guests, staff and all marks
+  that point somewhere find the way by themselves.
+- **How long a way takes** (`minutesToWalk` in `ways.ts`) went by the map alone. Between floors it goes by way of the stairs.
+- **Noise** goes by how near two places are, so none gets to another floor, but for what is heard all over the inn.
+- **Animals and things that wash about** go through doors only, so they stay on the floor on which they are.
+- **The hallway** that many rules know is the one off the lobby, and stays that: see `wingEvents.test.ts`.
+
 ## Decided
 
 - Nothing of a wing counts before it is open: nobody is offered its rooms, comes for them, or gets their linen.
@@ -42,8 +71,8 @@ adds somebody to look after them, and what players do changes as the inn grows.
 ## Later, only an outline
 
 - **More wings**: one more entry in the list. Each needs a place on the map, and a wall for its keys.
-- **Floors.** Stairs in the lobby lead to a hallway above. A manager for each floor deals with its cleaners and its small
-  complaints, and calls players for what is bad.
+- **More floors**: one more entry in the list, over the last one. A manager for each floor deals with its cleaners and its
+  small complaints, and calls players for what is bad.
 - **Far floors as sums.** From about 30 rooms on, only the floors near players are played out. Of the others the game
   keeps how many rooms are full, how clean they are and how good their staff is, and works out money, stars and
   disasters from that once a day. A player who goes there meets guests that are drawn from those numbers. Without it
