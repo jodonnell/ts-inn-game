@@ -364,7 +364,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 - [x] 8.3 **The grandmother,** with the card on the desk, and whether he is paid.
 - [x] 8.4 **The casserole,** carried to the closet, and the mouse if it is forgotten.
 - [x] 8.5 **The offer and both ends:** the break that they take together, and the goodbye with the comb.
-- [ ] 8.6 **A bot plays every way through it,** also with Lyle let go after each beat and hired again.
+- [x] 8.6 **A bot plays every way through it,** also with Lyle let go after each beat and hired again.
 
 ### 9 Ida Thripp
 
