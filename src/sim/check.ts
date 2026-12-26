@@ -48,6 +48,7 @@ import type {
 } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
+import { townIn } from "./town/check"
 import { isYard } from "./yard/check"
 
 /*
@@ -229,6 +230,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
     }),
     stories: maybe(storiesIn(world, config)),
     yard: maybe(isYard),
+    town: maybe(townIn(world)),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

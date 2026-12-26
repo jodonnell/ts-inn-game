@@ -1,0 +1,94 @@
+import { MINUTES_PER_DAY, timeOf } from "../clock"
+import { CONFIG, type Config } from "../config"
+import { gameFrom, type LaterDayOptions } from "../laterDay"
+import { withKitchen } from "../tryingOut"
+import type { GameState, Guest, Kitchen, MenuId } from "../state"
+import { placeOf, roomAt, type World } from "../world"
+import { spotInBed, bedOf } from "../beds"
+import { chance } from "../yard/chance"
+import { TOWN_CONFIG } from "./config"
+import { LOOT, MEALS, type MealId } from "./gives"
+import { seated } from "./home"
+import { lobbySeats } from "./places"
+import type { Town } from "./state"
+
+/*
+ * A game to try out the town in: see laterDay.ts for others of that kind. It begins on an
+ * afternoon in an inn with a kitchen and a few guests, one of whom is hurt, and another has
+ * heard somebody knock. None of it is ever saved.
+ */
+
+/** The day, and when on it it begins. */
+const DAY = 2
+const BEGINS = 15 * 60 + 30
+
+/** Somebody who lies in their bed, awake, and stays. */
+const laidUp = (world: World, guest: Guest, now: number): Guest => {
+  const bed = bedOf(world, guest.room!)!
+  return {
+    ...{ ...guest, plan: "stay", doing: "reading", place: spotInBed(bed, 0) },
+    busyUntil: Math.floor(now) + 1200,
+  }
+}
+
+/** What the day still had for a guest. */
+const PLANS = [
+  ...(["outing", "shift", "seat", "through", "wish", "says"] as const),
+  ...(["breakfast", "alarm", "checkOutAt", "hungover"] as const),
+]
+
+const atRest = (guest: Guest): Guest => {
+  const rest: Partial<Record<string, unknown>> = { ...guest }
+  for (const each of PLANS) delete rest[each]
+  return { ...(rest as Guest), checksOut: DAY + 30 }
+}
+
+/** These on the menu of the kitchen, with all that comes before them. */
+const menuWith = (all: readonly MenuId[]): Kitchen["menu"] =>
+  Object.fromEntries(
+    all.flatMap((id) => {
+      const chain: MenuId[] = []
+      for (let at: MenuId | null = id; at !== null; at = CONFIG.menu[at].after)
+        chain.push(at)
+      return chain.map((each) => [each, 1])
+    }),
+  )
+
+export const afternoonInTown = (
+  world: World,
+  options: Pick<LaterDayOptions, "seed" | "players">,
+  config: Config = TOWN_CONFIG,
+): GameState => {
+  const prepare = (morning: GameState): GameState => ({
+    ...withKitchen(world, morning),
+    kitchen: { opensOn: 1, menu: menuWith(Object.keys(MEALS) as MealId[]) },
+  })
+  const begins = DAY * MINUTES_PER_DAY + BEGINS
+  const state = gameFrom(world, options, begins, prepare, config)
+  const now = timeOf(state, config)
+  const [hurt, awake] = state.guests.filter(
+    ({ room }) => room !== null && bedOf(world, room),
+  )
+  const others = state.guests.filter(({ id }) => id !== awake.id)
+  const taken = new Set(others.map(({ seat }) => seat))
+  const seats = lobbySeats(world).filter(({ id }) => !taken.has(id))
+  const seat = seats[chance(options.seed, "teller", 0, seats.length)]
+  const place = placeOf(world.rooms, {
+    ...{ room: roomAt(world, world.desk), marker: "front-door" },
+  })
+  const town: Town = {
+    ...{ seed: options.seed >>> 0, nights: 0 },
+    stock: Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"],
+    ...{ had: [], bags: [], heard: [], owns: [], meals: {} },
+    ...{ patient: { id: hurt.id }, teller: awake.id },
+    ...{ thanked: [], carries: [], talks: {}, rests: [] },
+  }
+  return {
+    ...{ ...state, town },
+    guests: state.guests.map((guest) => {
+      if (guest === hurt) return laidUp(world, atRest(guest), now)
+      return guest === awake ? seated(atRest(guest), seat, now) : guest
+    }),
+    players: state.players.map((each) => ({ ...each, place })),
+  }
+}
