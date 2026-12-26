@@ -1,8 +1,13 @@
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
+import { trayOf } from "./cooking"
 import { isSomebodyIn } from "./intruding"
+import { isToMakeUp } from "./makingUp"
+import { roomWithRing } from "./ring"
+import { isOrderOn } from "./serving"
 import { shared } from "./shared"
-import type { GameState, Guest } from "./state"
+import type { Breakfast, GameState, Guest } from "./state"
+import { isAtWork, isOnOuting } from "./stays"
 import type { World } from "./world"
 
 /*
@@ -12,9 +17,48 @@ import type { World } from "./world"
  * for as long as somebody is still in there then.
  */
 
+/** Whether somebody has a tray in hand with all that a guest has ordered. */
+const isOnItsWay = (
+  { players, trays }: Pick<GameState, "players" | "trays">,
+  breakfast: Breakfast,
+): boolean =>
+  players.some(({ id }) => {
+    const tray = trayOf({ trays }, id)?.[1]
+    return tray !== undefined && isOrderOn(breakfast, tray)
+  })
+
+/** Whether a guest is on their way to a room once more, as they have complained about one. */
+const isAfterComplaint = ({ plan, wrong, wrongRoom }: Guest): boolean =>
+  (wrong !== null || wrongRoom === true) &&
+  (plan === "walk" || plan === "inspect")
+
+/**
+ * Whether a guest is out, with the card on their door that asks for their room to be made up,
+ * and somebody is at it, or they are about to be back.
+ */
+const isMadeUpFor = (world: World, state: GameState, guest: Guest): boolean => {
+  const { room, plan } = guest
+  if (room === null || !(isOnOuting(guest) || isAtWork(guest))) return false
+  const isOnWayBack = plan === "comeBack" || plan === "goUp"
+  return (
+    (isOnWayBack || isSomebodyIn(world, state.players, room)) &&
+    isToMakeUp(world, state, room)
+  )
+}
+
 /** Whether a guest waits for something that they asked for, to be brought up or done there. */
-const isWaiting = ({ wants, awaitsLuggage, asksDown }: Guest): boolean =>
-  wants !== undefined || awaitsLuggage !== undefined || asksDown !== undefined
+const isWaiting = (world: World, state: GameState, guest: Guest): boolean => {
+  const { wants, awaitsLuggage, asksDown, breakfast, abed } = guest
+  return (
+    wants !== undefined ||
+    awaitsLuggage !== undefined ||
+    asksDown !== undefined ||
+    // It is for the morning, so who sleeps only expects it once it is brought.
+    (breakfast !== undefined && (!abed || isOnItsWay(state, breakfast))) ||
+    isAfterComplaint(guest) ||
+    isMadeUpFor(world, state, guest)
+  )
+}
 
 const withoutExpecting = ({ expects: _, ...guest }: Guest): Guest => {
   void _
@@ -24,11 +68,15 @@ const withoutExpecting = ({ expects: _, ...guest }: Guest): Guest => {
 /** The guests as they expect somebody by this step, or don't any more. */
 export const stepAwaited = (
   world: World,
-  { step, players, guests }: Pick<GameState, "step" | "players" | "guests">,
+  state: GameState,
   config: Config,
 ): GameState["guests"] => {
-  const rooms = guests.flatMap((guest) =>
-    guest.room !== null && isWaiting(guest) ? [guest.room] : [],
+  const { step, players, guests } = state
+  const withRing = roomWithRing(state)
+  const rooms = guests.flatMap(({ room }, i) =>
+    room !== null && (room === withRing || isWaiting(world, state, guests[i]))
+      ? [room]
+      : [],
   )
   if (
     rooms.length === 0 &&
