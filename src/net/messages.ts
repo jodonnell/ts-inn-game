@@ -69,6 +69,8 @@ export type Room = Readonly<{
   at: Moment
   /** It is missing for a game that is gone on with. */
   begins?: BeginsOn
+  /** It is only to try something out, and nobody saves it. */
+  isTrial?: true
 }>
 export type RoomMessage = Room & Readonly<{ kind: "room" }>
 
@@ -178,16 +180,18 @@ const isDay = (value: unknown): value is BeginsOn | undefined =>
 
 export const roomIn = (message: unknown): Room | null => {
   const fields = fieldsOf(message, "room") ?? {}
-  const { name, isReady, areYouReady, game, begins } = fields
+  const { name, isReady, areYouReady, game, begins, isTrial } = fields
   const at = momentIn(fields.at)
   return typeof isReady === "boolean" &&
     typeof areYouReady === "boolean" &&
     isToken(game) &&
     isDay(begins) &&
+    (isTrial === undefined || isTrial === true) &&
     at
     ? {
         ...{ name: readName(name), isReady, areYouReady, game, at },
         ...(begins !== undefined && { begins }),
+        ...(isTrial && { isTrial }),
       }
     : null
 }

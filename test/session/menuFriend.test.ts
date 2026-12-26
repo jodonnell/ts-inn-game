@@ -8,6 +8,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { nightInYard } from "@/src/sim/yard/night"
 import { PLAYERS } from "@/src/session/together"
 import {
   net,
@@ -79,6 +80,38 @@ describe("a game with a friend", () => {
     menu.goToMain()
     expect(kept().state).toEqual(current)
     expect(localStorage.getItem("inn-game/save/alone")).toBeNull()
+  })
+
+  it("is a fight for both if that is tried out, and leaves what each has saved", async () => {
+    const state = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+    const OTHER = writeSave(state, { game: createToken() })
+    localStorage.setItem(KEY, OTHER)
+    const begin = (players: readonly string[]) =>
+      nightInYard(innWorld, { seed: 1, players })
+    const host = openMenu("/?new", begin, true)
+    host.withFriend()
+    host.host()
+    // Nothing is lost, so nobody is asked.
+    await pass()
+    const room = roomIn(host.view())
+    if (room?.kind !== "lobby") throw new Error("There is no lobby")
+    const guest = openMenu(`/?new#room=${room.code}`)
+    guest.join(room.code)
+    await pass()
+    expect(roomIn(guest.view())?.kind).toBe("lobby")
+    guest.setReady(true)
+    host.setReady(true)
+    await pass()
+    run(host)
+    run(guest)
+    await pass(12_000)
+    for (const menu of [host, guest]) {
+      expect(playing(menu).isSaved).toBe(false)
+      const { yard } = playing(menu).game.getFrame().current
+      expect(Object.keys(yard!.fighters)).toEqual(["p1", "p2"])
+      menu.goToMain()
+    }
+    expect(localStorage.getItem(KEY)).toBe(OTHER)
   })
 
   it("can begin on the second day, and is saved as any other", async () => {

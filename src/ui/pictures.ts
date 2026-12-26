@@ -5,16 +5,16 @@ import type { Picture } from "@/src/render/gameView"
  * The pictures of the game as they are drawn, for whatever is shown over them.
  * Give `show` to the view as its `onDraw`.
  */
-export type Pictures = Readonly<{
-  show: (picture: Picture | null) => void
+export type Pictures<P = Picture> = Readonly<{
+  show: (picture: P | null) => void
   /** It is null until the first, and while the player isn't in the game. */
-  latest: () => Picture | null
+  latest: () => P | null
   /** Calls back right after each drawing. Returns a function that stops it. */
   watch: (listener: () => void) => () => void
 }>
 
-export const createPictures = (): Pictures => {
-  let latest: Picture | null = null
+export const createPictures = <P = Picture>(): Pictures<P> => {
+  let latest: P | null = null
   const listeners = new Set<() => void>()
   return {
     show(picture) {
@@ -33,9 +33,9 @@ export const createPictures = (): Pictures => {
  * Calls back for the latest picture after every rendering, and then right after
  * each drawing. It is for moving elements along with the game without rendering.
  */
-export const useEachPicture = (
-  pictures: Pictures,
-  listener: (picture: Picture) => void,
+export const useEachPicture = <P = Picture>(
+  pictures: Pictures<P>,
+  listener: (picture: P) => void,
 ) =>
   useLayoutEffect(() => {
     const onPicture = () => {

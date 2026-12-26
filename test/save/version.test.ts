@@ -1357,7 +1357,8 @@ type FieldOf<Path extends string> =
  * is missing.
  */
 const NOT_SHOWN: Record<
-  Exclude<keyof GameState, FieldOf<(typeof SHAPE)[number]>>,
+  // A fight in the yard is never saved.
+  Exclude<keyof GameState, FieldOf<(typeof SHAPE)[number]> | "yard">,
   never
 > = {}
 

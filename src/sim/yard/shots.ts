@@ -1,0 +1,90 @@
+import type { Point } from "../world"
+import type { Arena } from "./arena"
+import { along, meets, meetsCircle } from "./geometry"
+import type { Numbers } from "./numbers"
+import type { Foe, Shot, Yard } from "./state"
+
+/** Something that flies straight on. */
+type Flying = Point & Readonly<{ way: number; since: number }>
+
+/** Where it is so far from where it began. */
+export const flownTo = ({ x, y, way }: Flying, far: number): Point => {
+  const by = along(way, far)
+  return { x: x + by.x, y: y + by.y }
+}
+
+/** How far a shot has come by a moment. In its first step it comes out of who fired it. */
+const farAt = (since: number, now: number, { pistol }: Numbers) =>
+  now < since ? -pistol.muzzle : (now - since) * pistol.speed
+
+/** Whom a shot meets first on its way in a step, and at which share of that. */
+const foeMet = (
+  foes: Yard["foes"],
+  from: Point,
+  to: Point,
+  { foes: kinds }: Numbers,
+) => {
+  let met: Readonly<{ id: string; share: number }> | null = null
+  // Not through a list of them all, as there are many shots
+  for (const id in foes) {
+    const foe = foes[id]
+    const share = meetsCircle(from, to, foe, kinds[foe.kind].radius)
+    if (share !== null && (!met || share < met.share)) met = { id, share }
+  }
+  return met
+}
+
+/** Somebody who was hit by this shot, or null if that was the last they could take. */
+const hitBy = (
+  foe: Foe,
+  { way }: Shot,
+  now: number,
+  { push, foes }: Numbers,
+): Foe | null => {
+  if (foe.left <= 1) return null
+  const by = along(way, Math.round((push.first * foes[foe.kind].gives) / 100))
+  return { ...foe, left: foe.left - 1, hit: now, push: by }
+}
+
+/** All shots after a step, and whoever they have met. */
+export const stepShots = (
+  arena: Arena,
+  yard: Pick<Yard, "shots" | "foes" | "burst">,
+  now: number,
+  numbers: Numbers,
+): Pick<Yard, "shots" | "foes" | "burst"> => {
+  const { range, lingers } = numbers.pistol
+  const shots: Record<string, Shot> = {}
+  const foes: Record<string, Foe> = { ...yard.foes }
+  let { burst } = yard
+  for (const [id, shot] of Object.entries(yard.shots)) {
+    const { over, since } = shot
+    if (over) {
+      if (now - over.at < lingers) shots[id] = shot
+      continue
+    }
+    const far = farAt(since, now - 1, numbers)
+    const further = Math.min(range, farAt(since, now, numbers))
+    const [from, to] = [flownTo(shot, far), flownTo(shot, further)]
+    const wall = meets(from, to, arena.things)
+    const met = foeMet(foes, from, to, numbers)
+    const ends = (
+      share: number,
+      on: NonNullable<Shot["over"]>["on"],
+    ): Shot => ({
+      ...shot,
+      over: { at: now, far: Math.round(far + (further - far) * share), on },
+    })
+    if (met && (wall === null || met.share < wall)) {
+      shots[id] = ends(met.share, "foe")
+      const left = hitBy(foes[met.id], shot, now, numbers)
+      if (left) foes[met.id] = left
+      else {
+        delete foes[met.id]
+        burst += 1
+      }
+    } else if (wall !== null) shots[id] = ends(wall, "thing")
+    else shots[id] = further >= range ? ends(1, "air") : shot
+  }
+  return { shots, foes, burst }
+}

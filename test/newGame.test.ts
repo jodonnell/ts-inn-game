@@ -867,6 +867,25 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
+  it("begins in the yard, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=yard")
+    await start()
+    const own = () => Object.values(stateNow()!.yard!.fighters)[0]
+    expect(Object.keys(stateNow()!.yard!.fighters)).toHaveLength(1)
+    // The hearts, and not the plaque of the inn
+    expect(screen.getByRole("img", { name: /6 of 6/ })).toBeDefined()
+    fireEvent.mouseDown(document.body, { button: 0 })
+    await vi.waitFor(() => expect(own().fired).toBeGreaterThan(0))
+    fireEvent.mouseUp(document.body, { button: 0 })
+  })
+
+  it("begins in the yard in what is built for players too, for them to try it", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=yard")
+    await start()
+    expect(screen.getByRole("img", { name: /6 of 6/ })).toBeDefined()
+  })
+
   it("begins as the chef comes in, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
     await start()

@@ -1,0 +1,209 @@
+/* Over the yard at night: pale on dark, and at the edges, so that the fight is seen. */
+
+.yard-hud {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #fdf3df;
+  text-shadow:
+    0 1px 2px #000c,
+    0 0 6px #0008;
+}
+.yard-hud .open-menu {
+  pointer-events: auto;
+}
+
+/* One aims with the mouse here, which a cross shows better than an arrow. */
+.aims-in-yard,
+.aims-in-yard body {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23000' stroke-opacity='.75' stroke-width='4.5'%3E%3Ccircle cx='16' cy='16' r='8'/%3E%3Cpath d='M16 2v7M16 23v7M2 16h7M23 16h7'/%3E%3C/g%3E%3Cg stroke='%23fff3d0' stroke-width='2'%3E%3Ccircle cx='16' cy='16' r='8'/%3E%3Cpath d='M16 2v7M16 23v7M2 16h7M23 16h7'/%3E%3C/g%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='1.6' fill='%23fff3d0'/%3E%3C/svg%3E")
+      16 16,
+    crosshair;
+  user-select: none;
+}
+.aims-in-yard.by-stick,
+.aims-in-yard.by-stick body {
+  cursor: none;
+}
+
+.yard-own {
+  position: absolute;
+  top: 1rem;
+  left: 1.1rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.45rem;
+}
+.yard-hearts {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+.yard-hearts svg {
+  width: 1.75rem;
+  overflow: visible;
+  stroke: #2a0d10;
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.yard-hearts .full {
+  fill: #ef4a4a;
+}
+.yard-hearts .gone {
+  fill: #2a2230b0;
+  transform: scale(0.86);
+}
+.yard-friend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9em;
+}
+.yard-friend svg {
+  width: 1.05rem;
+}
+.yard-rounds {
+  display: inline-flex;
+  gap: 0.22rem;
+}
+.yard-rounds i {
+  width: 0.42rem;
+  height: 1.05rem;
+  border-radius: 0.3rem 0.3rem 0.08rem 0.08rem;
+  background: linear-gradient(#ffd98a 38%, #c98a35 38%);
+  box-shadow: 0 0 0 1.5px #000a;
+}
+.yard-rounds .gone {
+  background: #2a2230b0;
+}
+.yard-rounds.loading {
+  opacity: 0.55;
+}
+
+.yard-over {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+.yard-line {
+  max-width: 13em;
+  width: max-content;
+  padding: 0.12em 0.6em;
+  border-radius: 0.8em;
+  background: #fdf3dfd9;
+  color: #3a261d;
+  font-size: 0.82em;
+  font-style: italic;
+  text-align: center;
+  text-shadow: none;
+}
+.yard-line.shout {
+  background: #d8382c;
+  color: #fff;
+  font-size: 1em;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.yard-bar {
+  width: 3.4rem;
+  height: 0.42rem;
+  border-radius: 0.3rem;
+  background: #000a;
+  box-shadow: 0 0 0 1.5px #000a;
+  overflow: hidden;
+}
+.yard-bar::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #ffd98a;
+  transform: scaleX(var(--share, 0));
+  transform-origin: left;
+}
+.yard-bar.helps {
+  width: 4.5rem;
+}
+.yard-bar.helps::before {
+  background: #8fe08a;
+}
+
+.yard-last {
+  position: absolute;
+  bottom: 1.4rem;
+  left: 50%;
+  width: min(34rem, 70vw);
+  transform: translateX(-50%);
+  border-radius: 0.4rem;
+  text-align: center;
+}
+.yard-last div {
+  height: 0.7rem;
+  border-radius: 0.4rem;
+  background: #d8b04a;
+  box-shadow: 0 0 0 2px #000a;
+  transition: width 0.12s;
+}
+
+.yard-says {
+  position: absolute;
+  top: 19%;
+  left: 50%;
+  width: max-content;
+  max-width: 90vw;
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 1.15em;
+}
+.yard-says h2 {
+  font-family: Alegreya, serif;
+  font-size: 2.6em;
+  line-height: 1.15;
+  animation: yard-comes 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes yard-comes {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.yard-keys {
+  position: absolute;
+  bottom: 1.2rem;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 1.3rem;
+  width: max-content;
+  max-width: 94vw;
+  margin: 0;
+  transform: translateX(-50%);
+}
+.yard-keys div {
+  display: flex;
+  gap: 0.4rem;
+}
+.yard-keys dt {
+  font-weight: 700;
+  color: #ffd98a;
+}
+.yard-keys dd {
+  margin: 0;
+}
+
+.yard-hurt {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, #0000 45%, #c81e1eb0 115%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yard-says h2 {
+    animation: none;
+  }
+}

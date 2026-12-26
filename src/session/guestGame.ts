@@ -11,6 +11,7 @@ import { createLoop, frameTime, type LoopTime } from "./loop"
 import { createPrediction, type Sent } from "./prediction"
 import { createTimeline } from "./timeline"
 import { createWatchers } from "./watchers"
+import { foreseenFrame } from "./yard/foresight"
 
 /** After so many steps without a state, the other window is out of touch. */
 const LOST_STEPS = CONFIG.stepsPerSecond
@@ -76,8 +77,12 @@ export const createGuestGame = ({
   const prediction = createPrediction(innWorld, first, playerId)
   const movePrevious = createMover()
   const moveCurrent = createMover()
-  const seen = () =>
-    moved(timeline.latest(), playerId, prediction.shown().current)
+  const seen = () => {
+    const { yard } = prediction.foreseen().current
+    const latest = timeline.latest()
+    if (yard) return { ...latest, yard }
+    return moved(latest, playerId, prediction.shown().current)
+  }
   const watchers = createWatchers(seen)
   const hostWatchers = createWatchers(timeline.latest)
   let lastNumber = 0
@@ -123,6 +128,13 @@ export const createGuestGame = ({
     getFrame() {
       loop.advance()
       const { previous, current, alpha } = timeline.sample(frameTime(time))
+      const fight =
+        current.yard &&
+        foreseenFrame(
+          ...([prediction.foreseen(), { previous, current, alpha }] as const),
+          ...([playerId, loop.alpha()] as const),
+        )
+      if (fight) return fight
       const own = prediction.shown()
       return {
         previous: movePrevious(previous, playerId, own.previous),

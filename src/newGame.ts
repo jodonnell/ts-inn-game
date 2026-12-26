@@ -15,6 +15,10 @@ import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
+import {
+  createFightControls,
+  type FightControls,
+} from "./session/yard/fightControls"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { isBellRung } from "./sim/bell"
@@ -31,6 +35,7 @@ import { needsRainOn } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { GameState } from "./sim/state"
+import { nightInYard } from "./sim/yard/night"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -39,6 +44,7 @@ import { preloadMorningMood } from "./ui/morningMood"
 import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
 import { createWords, localeOf } from "./ui/words"
+import { showYard } from "./ui/yard/showYard"
 
 declare global {
   interface Window {
@@ -74,7 +80,9 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = ["garbage", "bar", "chef"]
+const SET_UP = ["garbage", "bar", "chef", "yard"]
+/** And in what is built for players, for them to say how it is. */
+const FOR_PLAYERS = ["yard"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -92,6 +100,8 @@ const beginOn = (day: string | null) => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
+ * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. That one can
+ * be played in every build.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -99,7 +109,8 @@ const beginOn = (day: string | null) => {
  */
 const beginLater = () => {
   const event = searchParams().get("event")
-  if (import.meta.env.MODE === "production") return undefined
+  const isForPlayers = event !== null && FOR_PLAYERS.includes(event)
+  if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
   if (!event) return beginOn(searchParams().get("day"))
   const names = [
     ...namesOf(LATER_EVENTS),
@@ -131,6 +142,7 @@ const beginLater = () => {
     if (trial) return tryMenu(innWorld, game, trial)
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
+    if (event === "yard") return nightInYard(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }
@@ -140,12 +152,58 @@ type ShowGameOptions = Readonly<{
   game: Game
   playerId: string
   controls: Controls
+  /** The same, and what the player does in a fight: see sim/yard/. */
+  fight: FightControls
   gate: Gate
   /** What it is drawn in. */
   container: HTMLElement
   doorCards: DoorCards
   memory: Memory
 }>
+
+const showForTest = (game: Game) => {
+  if (!isBrowserTest()) return
+  window.__newGameTestApi = {
+    getState: () => game.getFrame().current,
+    watch: game.watch,
+  }
+}
+
+/** The same as `showGame` for a fight in the yard. */
+const showFight = ({
+  game,
+  playerId,
+  controls,
+  fight,
+  gate,
+  container,
+}: ShowGameOptions) => {
+  const shown = showYard({ game, playerId, controls, fight, container })
+  showForTest(game)
+  const isAlone = game.getFrame().current.players.length === 1
+  let hasEnded = false
+  if (shown) game.start()
+  return {
+    game,
+    playing: null,
+    yard: shown?.playing ?? null,
+    onOpen(isOpen: boolean) {
+      gate.shut(isOpen)
+      if (!isAlone || hasEnded) return
+      shown?.setQuiet(isOpen)
+      if (isOpen) game.stop()
+      else game.start()
+    },
+    music: undefined,
+    quiet: () => shown?.setQuiet(true),
+    end() {
+      hasEnded = true
+      game.stop()
+      shown?.dispose()
+      delete window.__newGameTestApi
+    },
+  }
+}
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
@@ -170,12 +228,7 @@ const showGame = ({
     isBellRung: (last, state) =>
       isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,
   })
-  if (isBrowserTest()) {
-    window.__newGameTestApi = {
-      getState: () => game.getFrame().current,
-      watch: game.watch,
-    }
-  }
+  showForTest(game)
   /** Nobody else waits for a game alone, so it stands still for the menu. */
   const isAlone = game.getFrame().current.players.length === 1
   let hasEnded = false
@@ -204,6 +257,7 @@ const showGame = ({
       ...{ world: innWorld, playerId, pictures, controls },
       ...{ play: audio?.play, cut: audio?.cut },
     },
+    yard: null,
     /** For the menu over it. */
     onOpen,
     music: audio?.hasMusic
@@ -236,7 +290,8 @@ export const startGame = (reload = () => window.location.reload()) => {
     createMouse(),
     createGamepad(),
   ])
-  const gate = createGate(controls)
+  const fight = createFightControls(controls)
+  const gate = createGate(fight)
   const memory = createMemory()
   // For it to be there as play begins. Without it, a game does without.
   preloadMusic().catch(() => {})
@@ -249,7 +304,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const words = createWords(locale)
   const doorCards = words.doorCards()
   const ui = mountUi(root, { locale, playing: null, notice: null })
-  let shown: ReturnType<typeof showGame> | null = null
+  let shown: ReturnType<typeof showGame | typeof showFight> | null = null
 
   type Shown = Readonly<{
     seat: Seat
@@ -264,23 +319,24 @@ export const startGame = (reload = () => window.location.reload()) => {
   const show = ({ seat, game, notice, friend, news, onLeave, menu }: Shown) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
+      const showIt = game?.getFrame().current.yard ? showFight : showGame
       shown =
         game &&
-        showGame({
-          ...{ game, playerId: PLAYERS[seat], controls, gate },
+        showIt({
+          ...{ game, playerId: PLAYERS[seat], controls, fight, gate },
           ...{ container: stage, doorCards, memory },
         })
     }
     if (notice?.kind === "lost") shown?.quiet?.()
-    const playing = shown?.playing
-      ? {
-          ...{ ...shown.playing, friend, news },
-          menu: { ...menu, onOpen: shown.onOpen, music: shown.music },
-        }
-      : null
-    const cannotDraw = shown && !playing
+    const more = shown && {
+      ...{ friend, news },
+      menu: { ...menu, onOpen: shown.onOpen, music: shown.music },
+    }
+    const playing = shown?.playing ? { ...shown.playing, ...more! } : null
+    const yard = shown?.yard ? { ...shown.yard, ...more! } : null
+    const cannotDraw = shown && !playing && !yard
     ui.update({
-      ...{ locale, playing, onLeave },
+      ...{ locale, playing, yard, onLeave },
       notice: cannotDraw ? { kind: "needsWebGL" } : notice,
     })
   }
@@ -290,6 +346,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
     begin: beginLater(),
+    isForTwo: searchParams().get("event") === "yard",
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
@@ -308,7 +365,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       shown?.end()
       shown = null
       const start = { view, menu, controls, builtAt: timeOfBuild() }
-      ui.update({ locale, playing: null, notice: null, start })
+      ui.update({ locale, playing: null, yard: null, notice: null, start })
     },
   })
   /** Plays with another window of this browser. Returns a function that leaves. */
@@ -354,6 +411,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     leaveSeat?.()
     menu.dispose()
     shown?.end()
+    fight.dispose()
     controls.dispose()
     ui.unmount()
     root.remove()

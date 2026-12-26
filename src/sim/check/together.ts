@@ -1,4 +1,5 @@
 import { isPercy } from "../named"
+import { isFoughtBy } from "../yard/check"
 import { newGuestId } from "../arrivals"
 import { CALLER } from "../booked"
 import { isAfterIt, isOnLine } from "../bookings"
@@ -1138,7 +1139,12 @@ const areStoriesRight: Rule = (_, state, config) =>
       since <= state.step && (says?.since ?? since) <= state.step,
   )
 
+/** A fight is one of those who play. */
+const isYardRight: Rule = (_, { yard, players }) =>
+  yard === undefined || isFoughtBy(yard, players)
+
 const RULES: readonly Rule[] = [
+  isYardRight,
   ...[
     areEventsInTime,
     isWindInTime,
