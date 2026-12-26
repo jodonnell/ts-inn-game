@@ -301,6 +301,9 @@ describe.each(SIZED_INNS)("the inn's scenery with %s", (_, world) => {
         ...{ x: x - size / 2, y: y - size, width: size, height: size },
       }
       expect(litter.length).toBeGreaterThan(0)
+      const spots = bodies.map(({ x, y, width, height }) => ({
+        ...{ x: x + width / 2, y: y + height / 2 },
+      }))
       litter.forEach((thing, index) => {
         const places = placesOf(thing)
         const others = [
@@ -315,26 +318,24 @@ describe.each(SIZED_INNS)("the inn's scenery with %s", (_, world) => {
           ).toBe(true)
           // Small things share places, and only one is ever left in each.
           const isShared = ({ x, y }: Rect) => x === place.x && y === place.y
-          for (const other of others.filter((other) => !isShared(other)))
-            expect(
-              overlap(place, other),
-              `${name} and ${JSON.stringify(other)}`,
-            ).toBe(false)
+          // One expectation for all of them, as there are hundreds of thousands
+          const under = others.filter(
+            (other) => !isShared(other) && overlap(place, other),
+          )
+          expect(under, name).toEqual([])
           // All of it can be walked over, so nothing stands around it.
-          const spots = bodies.map(({ x, y, width, height }) => ({
-            ...{ x: x + width / 2, y: y + height / 2 },
-          }))
           expect(
             spots.some((spot) => isWithin(spot, place)),
             name,
           ).toBe(true)
           // Someone a moment after their friend would go out of the door instead,
           // or start to talk to the guest who lives there.
-          for (const spot of spots.filter((spot) =>
-            isInReach(spot, place, CONFIG),
-          ))
-            for (const other of [...doors, guest])
-              expect(isInReach(spot, other, CONFIG), name).toBe(false)
+          const besideOthers = spots.filter(
+            (spot) =>
+              isInReach(spot, place, CONFIG) &&
+              [...doors, guest].some((other) => isInReach(spot, other, CONFIG)),
+          )
+          expect(besideOthers, name).toEqual([])
         }
       })
     },
