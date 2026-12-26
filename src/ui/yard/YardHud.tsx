@@ -207,7 +207,9 @@ export const YardHud = ({
         {hud.last !== null && (
           <div className="yard-last">
             <p>{text.lastName}</p>
-            <div style={{ width: `${hud.last * 100}%` }} />
+            <div>
+              <i style={{ width: `${hud.last * 100}%` }} />
+            </div>
           </div>
         )}
         {shown.saying.map(({ id, kind, line }) => (

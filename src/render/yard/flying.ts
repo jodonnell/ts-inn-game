@@ -182,7 +182,12 @@ export const createFlying = (
     finish(halos, i)
   }
   let dripped = 0
-  const showSpits = (yard: Yard, now: number, passed: number) => {
+  const showSpits = (
+    yard: Yard,
+    now: number,
+    passed: number,
+    at: (id: string, foe: Foe) => Spot,
+  ) => {
     const { speed, range } = YARD.spit
     dripped += passed
     const drips = dripped > 0.05
@@ -207,6 +212,26 @@ export const createFlying = (
       put(auras, i, [x, y, z], angle, [r * 1.9, r * 1.9, r * 1.9])
       put(shades, i, [x, 0.03, z], angle, [r * 1.2, 1, r * 1.2])
       if (drips) drip(x, y, z)
+      i += 1
+    }
+    // What is about to be spat grows at their mouths: it is the sign to get out of the way.
+    for (const id in yard.foes) {
+      const foe = yard.foes[id]
+      const isRun = foe.kind === "runner" || foe.trick === "run"
+      if (foe.does !== "warns" || isRun || i >= MOST.spits) continue
+      const { warns, radius } = YARD.foes[foe.kind]
+      const share = Math.min(1, Math.max(0, (now - foe.since) / warns))
+      const angle = angleOf(foe.way)
+      const place = at(id, foe)
+      const [x, z] = [
+        (place.x + Math.cos(angle) * radius) / UNITS,
+        (place.y + Math.sin(angle) * radius) / UNITS,
+      ]
+      const y = foe.kind === "last" ? 1.6 : 0.85
+      const r = (foe.kind === "last" ? 0.42 : 0.22) * share ** 1.5
+      put(spits, i, [x, y, z], angle, [r, r, r])
+      put(auras, i, [x, y, z], angle, [r * 1.9, r * 1.9, r * 1.9])
+      put(shades, i, [x, 0.03, z], angle, [r, 1, r])
       i += 1
     }
     for (const mesh of [spits, auras, shades]) finish(mesh, i)

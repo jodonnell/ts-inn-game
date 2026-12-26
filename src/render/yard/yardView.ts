@@ -55,7 +55,7 @@ const STOPS = { burst: 45, last: 220, hurt: 70 }
 /** And then not again for so long. */
 const APART = 170
 /** The muzzle's light, and how quickly it is gone, in seconds. */
-const MUZZLE = { bright: 34, fades: 0.07 }
+const MUZZLE = { bright: 15, fades: 0.06 }
 
 /** A picture of the fight that was drawn, for what is over it. */
 export type YardPicture = Readonly<{
@@ -353,10 +353,11 @@ export const createYardView = ({
         effects.dust(spot.x, spot.z)
     }
     cast.end()
+    const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
     flying.showShots(yard, current.step, now)
-    flying.showSpits(yard, now, moving)
+    flying.showSpits(yard, now, moving, foeAt)
     flying.showPuddles(yard, now)
-    flying.showLanes(yard, now, (id, foe) => drawnFoes.get(id) ?? foe)
+    flying.showLanes(yard, now, foeAt)
     const shaken = effects.show(moving, motion.matches)
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
