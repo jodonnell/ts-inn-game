@@ -109,10 +109,10 @@ money after Wednesday's shop, less what is owed, and with what guests who stay w
 | Sloppy  | only, and looks after nobody      | 28                       | 5.0, 5.0, 5.0                                        | -$566            |
 | Sloppy  | (repairs for money alone)         | 0                        | 5.0, 5.0, 5.0                                        | -$69             |
 
-- **Who digs gets both rooms, and who never digs gets none,** as there is no other way to repair them. The careful one had both paid for
-  by Sunday evening in five games of six. With money alone, everybody paid for both on Saturday evening, so the cellar puts
+- **Who digs gets both rooms, and who never digs gets none,** as there is no other way to repair them. By Sunday
+  evening the careful one had paid for ten of the twelve repairs in six games. With money alone, everybody paid for both on Saturday evening, so the cellar puts
   the rooms off by about a day for the careful, and by one to never for the sloppy.
-- **Who only digs ends up worst by far.** The whole cellar is empty by Saturday night, both rooms are open on Sunday, and nobody
+- **Who only digs ends up worst by far.** Nearly all of the cellar is empty by Saturday night, both rooms are open on Sunday, and nobody
   is there to give them to guests.
 - **Digging doesn't cost money, nor bring much by Wednesday.** What the diggers have more is within what chance does.
 - **There is never nothing else to do.** A bot that digs last of all, after every cobweb and board, broke up nothing at all. So whoever
