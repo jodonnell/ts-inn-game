@@ -2851,7 +2851,9 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 ## A good fire
 
 - While it burns well, guests at the desk lose patience 25% more slowly, whatever they wait for, also to check out. That
-  is added to the 50% of the sofa. A low fire is as it was before, no worse. Default: 25%.
+  is added to the 50% of the sofa. A low fire is as it was before, no worse. Counted over 20 games of six days, as many give
+  up as before, and stars and money are the same within chance. Who feeds it early in the day has about half as many
+  complaints of a long wait: 0.85 a game in place of 1.55. Is that too little? Default: 25%.
 - It doesn't help while the chimney is blocked, as it only smokes then. Default: so.
 - It helps on a freezing evening too, on top of what it does then. Default: so.
 - Wood lasts for four and a half hours of the clock, nearly three minutes of play, in place of three hours. A freezing
