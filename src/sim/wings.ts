@@ -1,5 +1,6 @@
 import { dayOf, timeAfter } from "./clock"
 import type { Config } from "./config"
+import { untouchedDoors } from "./doors"
 import { withFilth } from "./reopening"
 import { innWith } from "./rooms"
 import type { GameState } from "./state"
@@ -86,10 +87,6 @@ const opened = (
   }
   const next = worldOf(world, { wings })
   const added = newRooms(next, (room) => !Object.hasOwn(world.rooms, room))
-  // Also the door to it, in a room that there was
-  const doors = Object.values(next.rooms).flatMap((room) =>
-    room.doors.map(({ id }) => [id, false] as const),
-  )
   const grown: GameState = {
     ...state,
     wings,
@@ -97,7 +94,8 @@ const opened = (
     litter: { ...state.litter, ...added.litter },
     bins: { ...state.bins, ...added.bins },
     keys: { ...state.keys, ...added.keys },
-    doors: { ...Object.fromEntries(doors), ...state.doors },
+    // Also the door to it, in a room that there was
+    doors: { ...untouchedDoors(next), ...state.doors },
     closedRooms: [...state.closedRooms, ...boardedUp],
   }
   return guestRooms

@@ -32,6 +32,16 @@ export type DoorTap = Readonly<{
   isFar?: true
 }>
 
+/** All doors of an inn as nobody has touched them: shut, but for arches. */
+export const untouchedDoors = ({
+  rooms,
+}: Pick<World, "rooms">): GameState["doors"] =>
+  Object.fromEntries(
+    Object.values(rooms).flatMap(({ doors }) =>
+      doors.map(({ id, isArch = false }) => [id, isArch]),
+    ),
+  )
+
 /** Whether the body of somebody at a place is in a doorway, or touches it. */
 export const isTouching = (
   { doorway }: InnDoor,
@@ -116,7 +126,7 @@ export const doorTapOf = (
   state: Doors,
   config: Config,
 ): DoorTap | null => {
-  if (isBarred(world, state, door.id, config)) return null
+  if (door.isArch || isBarred(world, state, door.id, config)) return null
   const isOpen = state.doors[door.id] ?? false
   if (isOpen && isInDoorway(door, state, config)) return null
   return { kind: "door", door: door.id, opens: !isOpen }
@@ -133,7 +143,10 @@ export const farCloseTapOf = (
   config: Config,
 ): DoorTap | null => {
   const open = world.rooms[roomAt(world, place)].doors.filter(
-    (door) => state.doors[door.id] && isNear(place, door, config.closeReach),
+    (door) =>
+      state.doors[door.id] &&
+      !door.isArch &&
+      isNear(place, door, config.closeReach),
   )
   const door = nearest(place, open)
   const tap = door && doorTapOf(world, door, state, config)

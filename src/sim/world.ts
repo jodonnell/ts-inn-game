@@ -25,10 +25,14 @@ export type MarkerRef = Readonly<{ room: string; marker: string }>
  * Opened with a press by someone near it, who arrives at the marker. It is the
  * floor in front of it. `facing` is which way it looks into its room: south from
  * the back wall if missing, east from the left one, west from the right one or
- * north from the front one.
+ * north from the front one. An arch has no leaf, so it stands open for good.
  */
 export type Door = Rect &
-  Readonly<{ to: MarkerRef; facing?: "south" | "east" | "west" | "north" }>
+  Readonly<{
+    to: MarkerRef
+    facing?: "south" | "east" | "west" | "north"
+    isArch?: true
+  }>
 
 /**
  * A door in the inn. It is one door with its partner in the room it leads to,

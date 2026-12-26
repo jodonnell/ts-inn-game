@@ -83,6 +83,7 @@ export const stepDoorClosers = (
       doors[id] &&
       id !== forDog &&
       !forThem.includes(id) &&
+      !sidesIn(world, id).some(({ isArch }) => isArch) &&
       !isSomebodyBy(world, state, id, config),
   )
   const isDue = (id: string) => step - (ajar[id] ?? step) >= shutsAfter
