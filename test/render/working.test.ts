@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Box3, Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
+import { Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
 import { JOINTS } from "@/src/render/figures"
 import { FURNITURE } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
@@ -10,6 +10,7 @@ import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { guestIn, morning, NEVER, untilSo } from "../sim/downstairs"
 import { HOUR } from "../sim/saturday"
+import { boxAround, finderIn } from "./finding"
 import { shownIn } from "./looking"
 import { still, newShapesIn } from "./still"
 
@@ -18,6 +19,7 @@ import { still, newShapesIn } from "./still"
  */
 
 const inn = createInnScene(world)
+const find = finderIn(inn.scene)
 afterAll(() => inn.dispose())
 const LOBBY = world.rooms[roomAt(world, world.desk)]
 const from = 9 * HOUR
@@ -31,18 +33,16 @@ const start = morning({
 const { id } = guestIn(start)
 const [open, shut] = [`${id}: laptop, open`, `${id}: laptop, shut`]
 
-const figure = () => inn.scene.getObjectByName(id) as SkinnedMesh
+const figure = () => find<SkinnedMesh>(id)
 const handAt = (side: "left" | "right") =>
   figure()
     .skeleton.bones[JOINTS.indexOf(`${side}Forearm`)].localToWorld(
       new Vector3(0, -BODY.arm.lower, 0),
     )
     .clone()
-const boxOf = (name: string) =>
-  new Box3().setFromObject(inn.scene.getObjectByName(name)!, true)
+const boxOf = (name: string) => boxAround(find(name))
 const show = (previous: GameState, current: GameState, alpha = 0) => {
   inn.show({ previous, current, alpha }, "ann")
-  inn.scene.updateMatrixWorld(true)
 }
 const forget = () => {
   const state = { ...start, guests: [] }
