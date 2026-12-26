@@ -118,7 +118,6 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...MOTHER_WORDS,
     ...LOBBY_WORDS,
     ...BOB_WORDS,
-    ...BOB_WORDS,
   },
 }
 
