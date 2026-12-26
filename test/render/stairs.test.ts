@@ -1,4 +1,4 @@
-import { Raycaster, Vector3, type Object3D } from "three"
+import { Box3, Raycaster, Vector3, type Object3D } from "three"
 import { afterAll, describe, expect, it } from "vitest"
 import { aimCamera, createCamera, toScreen } from "@/src/render/camera"
 import { createInnScene } from "@/src/render/innScene"
@@ -191,6 +191,28 @@ describe("the stairs as they are built", () => {
     for (const { id } of arches) {
       const door = inn.scene.getObjectByName(`door ${id}`)
       expect(door?.getObjectByName("leaf")).toBeUndefined()
+    }
+  })
+
+  it("leave the door in the lobby clear of the racks to both sides of it", () => {
+    const players = [{ id: "ann", place: tallInn.desk }]
+    inn.show(still({ ...stateWithNobody, players }), "ann")
+    inn.scene.updateMatrixWorld()
+    const racks = shownIn(inn.scene, "key rack").map((rack) =>
+      new Box3().setFromObject(rack),
+    )
+    const slots = Object.values(tallInn.guestRooms).map(
+      ({ keySlot }) => keySlot,
+    )
+    const walls = new Set(slots.map(({ facing }) => facing))
+    expect(racks.length).toBeGreaterThan(walls.size)
+    for (const door of tallInn.rooms.lobby.doors) {
+      const { x, z } = toSpace(middleOf(door))
+      for (const { min, max } of racks) {
+        const isInFront =
+          x > min.x - 0.5 && x < max.x + 0.5 && z > min.z && z < max.z
+        expect(isInFront, door.id).toBe(false)
+      }
     }
   })
 
