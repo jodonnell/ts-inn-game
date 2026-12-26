@@ -444,11 +444,12 @@ export const buildRoom = (
   const sideOf = (id?: string) =>
     sharedParts.find((part) => part.id === id)?.side ?? group
 
-  /** The leaf of a door on its hinge, if it turns. */
+  /** The leaf of a door on its hinge, if it turns: an arch has only the hinge. */
   const hangLeaf = (
     id: string | undefined,
     { frame, leaf }: Drawing,
     isThrough: boolean,
+    isArch = false,
   ): HungLeaf[] => {
     // With what else is on its wall, if the room shares that
     const framed = frame && addMesh(sideOf(id), "frame", join(frame))
@@ -461,7 +462,8 @@ export const buildRoom = (
       opening.visible = false
       group.add(opening)
     }
-    pivot.add(readyMesh(join(leaf.shapes), material, "leaf", SHADED))
+    if (!isArch)
+      pivot.add(readyMesh(join(leaf.shapes), material, "leaf", SHADED))
     if (leaf.glass) {
       const glass = join(leaf.glass)
       pivot.add(readyMesh(glass, pane, "panes", { receives: true }))
@@ -473,6 +475,7 @@ export const buildRoom = (
     hangLeaf(
       ...([door.id, drawing] as const),
       room.doors[index]?.doorway !== undefined,
+      door.isArch,
     ),
   )
 

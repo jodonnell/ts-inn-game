@@ -153,6 +153,17 @@ describe("the stairs as they are built", () => {
     }
   })
 
+  it("are reached through an arch, which has no leaf", () => {
+    const arches = Object.values(tallInn.rooms).flatMap(({ doors }) =>
+      doors.filter(({ isArch }) => isArch),
+    )
+    expect(arches).not.toEqual([])
+    for (const { id } of arches) {
+      const door = inn.scene.getObjectByName(`door ${id}`)
+      expect(door?.getObjectByName("leaf")).toBeUndefined()
+    }
+  })
+
   it("show who is on them from either end, with their feet on the steps", () => {
     for (const [room, share] of [
       [lower, 0.7],
