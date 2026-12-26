@@ -14,6 +14,8 @@ import {
   type Corner,
 } from "./shapes"
 import type { Stage } from "./stage"
+import { createLampLight, litLamp } from "./machineLamps"
+import { readyMesh } from "./readyMesh"
 import { createWalkingView } from "./walkingWasher"
 
 /*
@@ -73,7 +75,7 @@ const machine =
             ...{ x: box.x + 0.05, z: z + FRONT - 0.01 },
             ...{ width: wide - 0.1, depth: 0.025 },
           },
-          ...([0.72, 0.11, panel, 0.01] as const),
+          ...([0.705, 0.14, panel, 0.01] as const),
         ),
       ),
       polished(
@@ -99,10 +101,20 @@ const machine =
           glass,
         ),
       ),
+      // Dark behind the lamps, for their light to stand out from
+      glazed(
+        block(
+          {
+            ...{ x: x + width / 2 + STRIP.from, z: z + FRONT },
+            ...{ width: STRIP.to - STRIP.from, depth: 0.018 },
+          },
+          ...([0.713, 0.124, STRIP.color, 0.004] as const),
+        ),
+      ),
       // The knob that it is set with
       polished(
         onFront(
-          ...([area, [-0.24, 0.775]] as const),
+          ...([area, [-0.305, LAMP_HEIGHT]] as const),
           [
             [0.038, 0],
             [0.032, 0.045],
@@ -111,30 +123,44 @@ const machine =
           ...([CHROME, 10] as const),
         ),
       ),
-      ...LAMPS.map(({ right }) => glazed(lampAt(area, right, LAMP_OFF, 0.9))),
+      ...LAMPS.map(({ right }) => glazed(lampOff(area, right))),
     ]
   }
 
 /** The lamps on the panel, in the order that they go on: where, and how they look then. */
 const LAMPS = [
-  { name: "red", right: -0.075, color: 0xff3b30 },
-  { name: "orange", right: 0.055, color: 0xff8a1c },
-  { name: "yellow", right: 0.185, color: 0xffe23d },
-  { name: "green", right: 0.315, color: 0x4fe06a },
+  { name: "red", right: -0.155, color: 0xff3b30 },
+  { name: "orange", right: 0.005, color: 0xff8a1c },
+  { name: "yellow", right: 0.165, color: 0xffe23d },
+  { name: "green", right: 0.325, color: 0x4fe06a },
 ] as const
-const LAMP_OFF = 0x3a3f42
+const LAMP_OFF = 0x50575b
+/** What they are on: how far to the right of the middle it is. */
+const STRIP = { from: -0.235, to: 0.392, color: 0x202427 }
+/** How high the middle of them is, and of the knob beside them. */
+const LAMP_HEIGHT = 0.775
 
-/** One of the lamps of a machine. While it is on it hides the one that is off. */
-const lampAt = (area: Area, right: number, color: number, size = 1) =>
+/** From the panel to the top of a lamp: how far out, and how far before the front. */
+const LAMP: readonly Corner[] = [
+  [0.06, 0.01],
+  [0.05, 0.045],
+  [0, 0.057],
+]
+
+/** One that is off. It is smaller than one that is on, which hides it. */
+const lampOff = (area: Area, right: number) =>
   onFront(
-    ...([area, [right, 0.775]] as const),
-    [
-      [0.052 * size, 0.01],
-      [0.043 * size, 0.045 * size],
-      [0, 0.055 * size],
-    ],
-    ...([color, 14] as const),
+    ...([area, [right, LAMP_HEIGHT]] as const),
+    LAMP.map(([out, high]) => [0.9 * out, Math.max(0.01, 0.9 * high)] as const),
+    ...([LAMP_OFF, 14] as const),
   )
+
+/** Where the lamps of a machine are on its front, in the order that they go on. */
+export const lampsOf = ({ x, z, width }: Area) =>
+  LAMPS.map(({ name, right, color }) => ({
+    ...{ name, color },
+    at: [x + width / 2 + right, LAMP_HEIGHT, z + FRONT] as const,
+  }))
 
 /** How many lamps are on while a machine runs that has done this share: never the last. */
 const lampsWhile = (share: number) => {
@@ -181,6 +207,9 @@ const TURNS_PER_SECOND = 0.6
 export const createMachineViews = (stage: Stage, map: string) => {
   const { world, config, inn, roomOf, material, materialOf, meshOf } = stage
   const { furniture } = world.rooms[map]
+  if (!furniture.some(({ kind }) => kind === "washer" || kind === "dryer"))
+    return undefined
+  const lampLight = createLampLight()
   const machines = (["washer", "dryer"] as const).flatMap((kind) => {
     const piece = furniture.find((each) => each.kind === kind)
     if (!piece) return []
@@ -190,9 +219,13 @@ export const createMachineViews = (stage: Stage, map: string) => {
     const load = meshOf(inWashing(), `${kind}: laundry`, own)
     const { x, y, z } = inDrum(area)
     load.position.set(x, y, z)
-    const lamps = LAMPS.map(({ name, right, color }) =>
-      meshOf(lampAt(area, right, color), `${kind}: ${name}`, own),
-    )
+    const lamps = lampsOf(area).map(({ name, at, color }) => {
+      const shape = litLamp(at, LAMP, color)
+      const lamp = readyMesh(shape, lampLight, `${kind}: ${name}`)
+      // Seen through a door before it just as the machine is
+      lamp.renderOrder = -1
+      return lamp
+    })
     const all = [load, ...lamps]
     if (kind === "dryer") roomOf(map).group.add(...all)
     const walking =
@@ -205,8 +238,7 @@ export const createMachineViews = (stage: Stage, map: string) => {
     if (walking) inn.add(walking.group)
     return [{ kind, load, lamps, walk: walking?.show }]
   })
-  if (machines.length === 0) return undefined
-  return (
+  const show = (
     frame: Frame,
     /** The rooms that are drawn. */
     shown: readonly string[],
@@ -233,4 +265,5 @@ export const createMachineViews = (stage: Stage, map: string) => {
       walk?.(frame, shown, isCalm)
     }
   }
+  return { show, dispose: () => lampLight.dispose() }
 }

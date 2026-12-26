@@ -108,7 +108,7 @@ export function* roomViewsOf(stage: Stage, map: string, whole: Whole) {
   const showPhone = createPhoneView(stage, map, crowd.handsetOf)
   const showStuckBell = createStuckBellView(stage, map)
   yield
-  const showMachines = createMachineViews(stage, map)
+  const machines = createMachineViews(stage, map)
   const showKitchen = createKitchenView(stage, map)
   yield
   const junk = createJunkView(stage, map)
@@ -184,7 +184,7 @@ export function* roomViewsOf(stage: Stage, map: string, whole: Whole) {
       showFixtures(drawn)
       showShowers(current, seconds, isCalm)
       mouse?.show(frame, shown, seconds, isCalm)
-      showMachines?.(frame, shown, isCalm)
+      machines?.show(frame, shown, isCalm)
       showKitchen?.(current)
       junk?.show(frame, shown, isCalm)
       stuckDoor.show(current)
@@ -204,7 +204,7 @@ export function* roomViewsOf(stage: Stage, map: string, whole: Whole) {
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {
-      for (const each of [junk, mouse, flood]) each?.dispose()
+      for (const each of [machines, junk, mouse, flood]) each?.dispose()
     },
   }
 }
