@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { Scene } from "three"
+import type { Mesh, Scene, ShaderMaterial } from "three"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { PAN, trayIdsOf } from "@/src/sim/cooking"
 import type { GameState } from "@/src/sim/state"
@@ -64,9 +65,61 @@ describe("the kitchen", () => {
       const both = { ...at, toast: "burnt", eggs: "good", since: 0 } as const
       expect(partsOf({ [second]: both }, second)).toBe(3)
       expect(partsOf({ [first]: { ...at, used: true } }, first)).toBe(2)
-      // It steams while it is hot.
-      expect(partsOf({ [second]: { ...both, since: 4990 } }, second)).toBe(4)
     }
+  })
+
+  describe("the steam of a meal", () => {
+    const COLD = stepsIn(CONFIG.breakfast.coldAfter, CONFIG)
+    const { x, y } = entrance
+    const steamOf = (tray: GameState["trays"][string], isCalm = false) => {
+      const { scene, show } = inn()
+      const start = game({ ann: entrance }, { kitchen: { opensOn: 0 } })
+      const trays = { [first]: tray }
+      show(still({ ...start, step: 5000, trays }), "ann", isCalm)
+      const steam = find(scene, `steam of ${first}`) as Mesh
+      const { uThick, uGone } = (steam.material as ShaderMaterial).uniforms
+      return {
+        thick: steam.visible ? (uThick.value as number) : 0,
+        ...{ gone: uGone.value as number, at: steam.position.clone() },
+        tray: find(scene, first).position.clone(),
+      }
+    }
+    const held = { kind: "carried", by: "ann" } as const
+    const lying = { kind: "floor", x, y } as const
+    const hot = { toast: "good", eggs: "good" } as const
+
+    it("gets less and less, and stops as it is cold", () => {
+      for (const at of [held, lying]) {
+        const after = (steps: number) =>
+          steamOf({ ...at, ...hot, since: 5000 - steps })
+        const thick = [0, COLD / 3, (2 * COLD) / 3, COLD - 2].map(
+          (steps) => after(steps).thick,
+        )
+        expect(thick).toEqual(thick.toSorted((one, other) => other - one))
+        expect(new Set(thick).size).toBe(thick.length)
+        expect(thick[3]).toBeGreaterThan(0)
+        expect(after(COLD).thick).toBe(0)
+        const { at: over, tray } = after(10)
+        expect(Math.hypot(over.x - tray.x, over.z - tray.z)).toBeLessThan(0.3)
+        expect(over.y).toBeGreaterThan(tray.y)
+        expect(over.y).toBeLessThan(tray.y + 0.3)
+      }
+    })
+
+    it("moves, but not with reduced motion", () => {
+      const tray = { ...held, ...hot, since: 4990 }
+      expect(steamOf(tray).gone).toBeGreaterThan(0)
+      expect(steamOf(tray, true).gone).toBe(0)
+      expect(steamOf(tray, true).thick).toBeGreaterThan(0)
+    })
+
+    it("isn't there without food, nor over the pan", () => {
+      expect(steamOf(held).thick).toBe(0)
+      const names = seen({
+        trays: { [PAN]: { ...lying, eggs: "burnt", since: 4999 } },
+      })
+      expect(names.filter((name) => name.startsWith("steam"))).toEqual([])
+    })
   })
 
   it("has the pan on the cooker, unless somebody has taken it from there", () => {

@@ -83,6 +83,7 @@ import { createMice } from "./mice"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSmokeView } from "./smoke"
+import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
@@ -242,6 +243,8 @@ export const createInnScene = (
   const looseThings = createLooseThings(stage, crowd, props, {
     ...{ hooks, piecesOn: cart.piecesOn },
   })
+  const steam = createSteamView(config, looseThings.trayOn)
+  inn.add(steam.group)
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
@@ -431,6 +434,7 @@ export const createInnScene = (
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
+      steam.show(frame, reducedMotion)
       showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
@@ -488,7 +492,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[flood],
-        ...[smoke, glint, mats, weddingRing, veil, ring, kitchen],
+        ...[smoke, glint, mats, weddingRing, veil, ring, kitchen, steam],
       ]
       for (const each of all) {
         each.dispose()

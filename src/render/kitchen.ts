@@ -429,20 +429,6 @@ export const crumbsShape = (): BufferGeometry => {
   )
 }
 
-/** Over what is hot: a few pale wisps. */
-export const steamShape = (): BufferGeometry =>
-  join(
-    [-0.14, 0, 0.1].flatMap((x, i) =>
-      [0, 1, 2].map((up) =>
-        ball(
-          { x: x + 0.025 * Math.sin(2 * up + i), z: 0.02 * Math.cos(3 * i) },
-          ...([0.17 + 0.075 * up + 0.02 * i, 0.028 - 0.006 * up] as const),
-          ...([0xf7f3ea, 1.5] as const),
-        ),
-      ),
-    ),
-  )
-
 /** What is being made in the kitchen, the pan, and the trays on their shelf and beside the sink. */
 export const createKitchenView = (
   stage: Stage,
