@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   paintPatterns,
   PATTERNS,
@@ -76,4 +76,36 @@ it("has white floor tiles with small olive ones, and none of blue", () => {
     }
   }
   expect([...tints].toSorted()).toEqual(["olive", "white"])
+})
+
+describe("painting them ahead", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.resetModules()
+  })
+  /** As a page has them that has just been opened. */
+  const unpainted = () => {
+    vi.resetModules()
+    vi.useFakeTimers()
+    return import("@/src/render/patterns")
+  }
+
+  it("goes in short pieces, and gives the same pictures", async () => {
+    const fresh = await unpainted()
+    fresh.paintAhead()
+    let pieces = 0
+    for (; vi.getTimerCount() > 0; pieces += 1) vi.runOnlyPendingTimers()
+    expect(pieces).toBeGreaterThan(5)
+    expect(Buffer.compare(fresh.paintPatterns(), pixels)).toBe(0)
+  })
+
+  it("leaves the rest to whoever needs them sooner", async () => {
+    const fresh = await unpainted()
+    fresh.paintAhead()
+    vi.runOnlyPendingTimers()
+    vi.runOnlyPendingTimers()
+    expect(Buffer.compare(fresh.paintPatterns(), pixels)).toBe(0)
+    vi.runOnlyPendingTimers()
+    expect(vi.getTimerCount()).toBe(0)
+  })
 })

@@ -65,6 +65,13 @@ vi.mock("@/src/ui/music", () => ({
   }),
 }))
 
+/** Whether floors and walls are painted ahead, which takes most of a second. */
+const paint = vi.hoisted(() => ({ ahead: 0 }))
+vi.mock("@/src/render/patterns", async (original) => ({
+  ...(await original<typeof import("@/src/render/patterns")>()),
+  paintAhead: () => void (paint.ahead += 1),
+}))
+
 /** The same of the music of the morning after. */
 const mood = vi.hoisted(() => ({
   preloaded: 0,
@@ -319,6 +326,13 @@ describe("startGame", () => {
       expect(document.querySelector(".clock")).not.toBeNull(),
     )
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull()
+  })
+
+  it("has the floors and walls painted on the first screen already", async () => {
+    paint.ahead = 0
+    await open()
+    expect(playButton()).not.toBeNull()
+    expect(paint.ahead).toBe(1)
   })
 
   describe("the music", () => {

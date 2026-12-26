@@ -545,17 +545,20 @@ const PAINTERS: Readonly<
  */
 const byteOf = (tint: number) => 255 * Math.min(1, 0.95 * tint) ** 2
 
-/** All of them one after another, with red, green, blue and gloss in bytes. */
-const paintAll = () => {
+/**
+ * All of them one after another, with red, green, blue and gloss in bytes. It stops after
+ * each row of pixels.
+ */
+const paintByRows = function* () {
   const { width, height } = SIZE
   const grain = paintGrain()
   const pixels = new Uint8Array(width * height * 4 * PATTERNS.length)
-  PATTERNS.forEach((name, layer) => {
+  for (const [layer, name] of PATTERNS.entries()) {
     const start = layer * width * height * 4
     const picture = pixels.subarray(start, start + width * height * 4)
     if (name === "plain") {
       picture.fill(255)
-      return
+      continue
     }
     const painter = PAINTERS[name](grain)
     let at = 0
@@ -575,16 +578,44 @@ const paintAll = () => {
       for (let x = painter.width; x < width; x += painter.width) {
         picture.set(painted, row + x * 4)
       }
+      yield
     }
     const painted = painter.height * width * 4
     for (let by = painted; by < picture.length; by += painted) {
       picture.copyWithin(by, 0, painted)
     }
-  })
+  }
   return pixels
 }
 
+let painting: ReturnType<typeof paintByRows> | undefined
 let painted: Uint8Array<ArrayBuffer> | undefined
 
+/** Goes on for so many rows, or to the end. */
+const goOn = (rows = Infinity) => {
+  painting ??= paintByRows()
+  for (let row = 0; row < rows && !painted; row += 1) {
+    const { done, value } = painting.next()
+    if (done) painted = value
+  }
+}
+
 /** They are the same every time, so they are painted only once. */
-export const paintPatterns = () => (painted ??= paintAll())
+export const paintPatterns = () => {
+  goOn()
+  return painted!
+}
+
+/** So many take some milliseconds. */
+const ROWS_AT_ONCE = 16
+
+/**
+ * Paints them bit by bit from now on, while the page goes on as ever. All of it takes
+ * most of a second, for which the game would else stand still as it starts.
+ */
+export const paintAhead = () => {
+  setTimeout(() => {
+    goOn(ROWS_AT_ONCE)
+    if (!painted) paintAhead()
+  })
+}
