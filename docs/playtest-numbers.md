@@ -25,26 +25,26 @@ everything given to them for nothing and no mortgage. Chance alone makes $15 to 
 
 **At today's room prices,** counted before the days became fairer:
 
-| Step                               | Costs      | Two players | One player |
-| ---------------------------------- | ---------- | ----------- | ---------- |
-| Three rooms, with what helps       |            | $114 in all | $76 in all |
-| Rooms 4 and 5, repaired            | $40 and $70 | +$75 | +$30       |
-| Better beds in all five rooms      | $70 each   | -$2         | +$13       |
-| Sally for full days                | $30 a day  | -$26        | -$34       |
-| First wing, with nobody hired      | $400       | $0          | -$1        |
-| Ramona, once there is the wing     | $40 a day  | -$33        | -$18       |
-| Kitchen, without the chef          | $400       | -$19        | $0         |
-| The chef, once there is a kitchen  | $40 a day  | -$2         | -$33       |
+| Step                              | Costs       | Two players | One player |
+| --------------------------------- | ----------- | ----------- | ---------- |
+| Three rooms, with what helps      |             | $114 in all | $76 in all |
+| Rooms 4 and 5, repaired           | $40 and $70 | +$75        | +$30       |
+| Better beds in all five rooms     | $70 each    | -$2         | +$13       |
+| Sally for full days               | $30 a day   | -$26        | -$34       |
+| First wing, with nobody hired     | $400        | $0          | -$1        |
+| Ramona, once there is the wing    | $40 a day   | -$33        | -$18       |
+| Kitchen, without the chef         | $400        | -$19        | $0         |
+| The chef, once there is a kitchen | $40 a day   | -$2         | -$33       |
 
 **At the recommended room prices, and with more paid for 1 and 2 stars,** in the newest game that was counted:
 
-| Step                              | Costs     | Two players  | Paid back in | One player   | Paid back in |
-| --------------------------------- | --------- | ------------ | ------------ | ------------ | ------------ |
-| Five rooms                        |           | $240 in all  |              | $141 in all  |              |
-| First wing, for $250              | $250      | +$85         | 3 days       | +$55         | 5 days       |
-| Ramona, once there is the wing    | $40 a day | -$3          |              | +$51         | at once      |
-| The bar, with wing and Ramona     | $480      | +$33         | 15 days      | +$16         | 30 days      |
-| Kitchen and chef, without wing    | $400      | -$23         | never        | -$9          | never        |
+| Step                           | Costs     | Two players | Paid back in | One player  | Paid back in |
+| ------------------------------ | --------- | ----------- | ------------ | ----------- | ------------ |
+| Five rooms                     |           | $240 in all |              | $141 in all |              |
+| First wing, for $250           | $250      | +$85        | 3 days       | +$55        | 5 days       |
+| Ramona, once there is the wing | $40 a day | -$3         |              | +$51        | at once      |
+| The bar, with wing and Ramona  | $480      | +$33        | 15 days      | +$16        | 30 days      |
+| Kitchen and chef, without wing | $400      | -$23        | never        | -$9         | never        |
 
 - **Rooms** pay best while there are hands for them. The third to fifth do. After about eight, more rooms only pay if a night
   in them costs more.
@@ -56,16 +56,16 @@ everything given to them for nothing and no mortgage. Chance alone makes $15 to 
 **Meals.** These are from the count made with the menu (docs/money-count.md): one quick player alone, five rooms, three days
 of a few games. All that the inn takes in a day:
 
-| On the menu                         | Costs | Taken in a day | Against toast and eggs |
-| ----------------------------------- | ----- | -------------- | ---------------------- |
-| Toast and eggs                      |       | $185           |                        |
-| and juice                           | $80   | $179           | -$6                    |
-| and pancakes                        | $140  | $205           | +$20                   |
-| and full breakfast                  | $190  | $195           | +$10                   |
-| and soup                            | $120  | $184           | -$1                    |
-| and sandwiches                      | $170  | $171           | -$14                   |
-| All breakfasts, behind the passage  |       | $225           | +$39                   |
-| All seven, behind the passage       | $910  | $260           | +$74                   |
+| On the menu                        | Costs | Taken in a day | Against toast and eggs |
+| ---------------------------------- | ----- | -------------- | ---------------------- |
+| Toast and eggs                     |       | $185           |                        |
+| and juice                          | $80   | $179           | -$6                    |
+| and pancakes                       | $140  | $205           | +$20                   |
+| and full breakfast                 | $190  | $195           | +$10                   |
+| and soup                           | $120  | $184           | -$1                    |
+| and sandwiches                     | $170  | $171           | -$14                   |
+| All breakfasts, behind the passage |       | $225           | +$39                   |
+| All seven, behind the passage      | $910  | $260           | +$74                   |
 
 One meal alone can't be told from chance. All together do bring something, and are paid back in 10 to 28 days. With all
 breakfasts the chef brings two or three times his $40, with toast and eggs only about that. **Meals weren't counted
@@ -99,33 +99,44 @@ less dear) kept two careful players level for two weeks. In the fourth they fell
 
 All are plain numbers of the game but one: there is no rule yet by which one player pays less.
 
+### What the game has of it since 26 December
+
+The climb of $10, the wing for $250 from Monday evening on, and the dearer rooms. The rest isn't in it. What 1 and 2 stars
+pay can't be changed without more: a saved game is refused if a guest in it paid something else for their stars. That the
+bank leaves $250 would be more than the first days cost. One player alone still pays the same.
+
+Played so for three weeks, 3 games each, by careful players who buy the bar first:
+
+- **Two** are short on some days from day 5 on, and get out of it. Two of three games ended with nothing owed, $54 on average.
+- **One alone** falls behind on day 5 for good, and owes $1,490 on average in the end.
+
 ### Income against the bill, day by day
 
 Taken in a day / the new bill of that day with all wages, and what is owed in the evening. Means of two days and 4 games. Day 1 is Saturday.
 
-| Days | Two careful | owed | One careful | owed | Two usual | owed | One usual | owed |
-| ---- | ----------- | ---- | ----------- | ---- | --------- | ---- | --------- | ---- |
-| 1, 2 | $254 / $133 | $0 | $242 / $105 | $0 | $233 / $131 | $0 | $243 / $105 | $0 |
-| 3, 4 | $231 / $151 | $21 | $163 / $113 | $0 | $204 / $151 | $0 | $148 / $113 | $0 |
-| 5, 6 | $148 / $180 | $178 | $91 / $146 | $24 | $161 / $196 | $145 | $107 / $150 | $67 |
-| 7, 8 | $336 / $231 | $147 | $276 / $193 | $0 | $333 / $231 | $219 | $246 / $187 | $159 |
-| 9, 10 | $511 / $263 | $42 | $348 / $199 | $14 | $378 / $274 | $74 | $320 / $198 | $149 |
-| 11, 12 | $408 / $304 | $30 | $215 / $248 | $23 | $350 / $298 | $117 | $288 / $247 | $139 |
-| 13, 14 | $571 / $378 | $107 | $305 / $260 | $0 | $367 / $326 | $229 | $355 / $270 | $148 |
-| 15, 16 | $576 / $391 | $160 | $453 / $278 | $0 | $476 / $345 | $283 | $556 / $294 | $43 |
-| 17, 18 | $583 / $405 | $145 | $350 / $329 | $119 | $374 / $383 | $341 | $415 / $317 | $0 |
-| 19, 20 | $545 / $431 | $79 | $370 / $335 | $160 | $656 / $415 | $183 | $272 / $325 | $0 |
-| 21, 22 | $481 / $445 | $122 | $517 / $360 | $0 | $415 / $441 | $275 | $229 / $360 | $182 |
-| 23, 24 | $864 / $465 | $39 | $372 / $374 | $92 | $776 / $455 | $188 | $506 / $361 | $239 |
-| 25, 26 | $701 / $485 | $0 | $467 / $375 | $29 | $564 / $481 | $0 | $434 / $375 | $219 |
-| 27, 28 | $745 / $505 | $0 | $400 / $388 | $0 | $436 / $501 | $92 | $386 / $388 | $287 |
+| Days   | Two careful | owed | One careful | owed | Two usual   | owed | One usual   | owed |
+| ------ | ----------- | ---- | ----------- | ---- | ----------- | ---- | ----------- | ---- |
+| 1, 2   | $254 / $133 | $0   | $242 / $105 | $0   | $233 / $131 | $0   | $243 / $105 | $0   |
+| 3, 4   | $231 / $151 | $21  | $163 / $113 | $0   | $204 / $151 | $0   | $148 / $113 | $0   |
+| 5, 6   | $148 / $180 | $178 | $91 / $146  | $24  | $161 / $196 | $145 | $107 / $150 | $67  |
+| 7, 8   | $336 / $231 | $147 | $276 / $193 | $0   | $333 / $231 | $219 | $246 / $187 | $159 |
+| 9, 10  | $511 / $263 | $42  | $348 / $199 | $14  | $378 / $274 | $74  | $320 / $198 | $149 |
+| 11, 12 | $408 / $304 | $30  | $215 / $248 | $23  | $350 / $298 | $117 | $288 / $247 | $139 |
+| 13, 14 | $571 / $378 | $107 | $305 / $260 | $0   | $367 / $326 | $229 | $355 / $270 | $148 |
+| 15, 16 | $576 / $391 | $160 | $453 / $278 | $0   | $476 / $345 | $283 | $556 / $294 | $43  |
+| 17, 18 | $583 / $405 | $145 | $350 / $329 | $119 | $374 / $383 | $341 | $415 / $317 | $0   |
+| 19, 20 | $545 / $431 | $79  | $370 / $335 | $160 | $656 / $415 | $183 | $272 / $325 | $0   |
+| 21, 22 | $481 / $445 | $122 | $517 / $360 | $0   | $415 / $441 | $275 | $229 / $360 | $182 |
+| 23, 24 | $864 / $465 | $39  | $372 / $374 | $92  | $776 / $455 | $188 | $506 / $361 | $239 |
+| 25, 26 | $701 / $485 | $0   | $467 / $375 | $29  | $564 / $481 | $0   | $434 / $375 | $219 |
+| 27, 28 | $745 / $505 | $0   | $400 / $388 | $0   | $436 / $501 | $92  | $386 / $388 | $287 |
 
-| Players     | First wing    | Second wing | Kitchen     | Bar         | Stars | Owed at the end      |
-| ----------- | ------------- | ----------- | ----------- | ----------- | ----- | -------------------- |
-| two careful | day 3 or 4    | day 7 to 10 | day 12 to 14 | day 14 to 23 | 2.5   | nothing, and $970 to $2,530 in hand |
-| one careful | day 3         | day 7 to 9  | day 15 to 17 | day 22 on, 3 of 4 games | 2.2 | nothing    |
-| two usual   | day 3         | day 6 to 15 | day 12 to 20, 3 of 4 games | day 21 to 27, 3 of 4 games | 2.1 | nothing, $336 in one game |
-| one usual   | day 3         | day 6 to 9  | day 11 to 20 | day 16 to 25, 3 of 4 games | 1.9 | nothing in two games, $241 and $1,074 |
+| Players     | First wing | Second wing | Kitchen                    | Bar                        | Stars | Owed at the end                       |
+| ----------- | ---------- | ----------- | -------------------------- | -------------------------- | ----- | ------------------------------------- |
+| two careful | day 3 or 4 | day 7 to 10 | day 12 to 14               | day 14 to 23               | 2.5   | nothing, and $970 to $2,530 in hand   |
+| one careful | day 3      | day 7 to 9  | day 15 to 17               | day 22 on, 3 of 4 games    | 2.2   | nothing                               |
+| two usual   | day 3      | day 6 to 15 | day 12 to 20, 3 of 4 games | day 21 to 27, 3 of 4 games | 2.1   | nothing, $336 in one game             |
+| one usual   | day 3      | day 6 to 9  | day 11 to 20               | day 16 to 25, 3 of 4 games | 1.9   | nothing in two games, $241 and $1,074 |
 
 - **The aim is mostly met.** Income is ahead of the bill from the second week on. There is a next step every few days.
 - **The bar before the kitchen** is better for two careful players: $880 to $3,470 in hand at the end, and less debt on the
