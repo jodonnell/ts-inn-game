@@ -227,7 +227,7 @@ export const createInnScene = (
   const showStuckBell = createStuckBellView(stage)
   const showMachines = createMachineViews(stage)
   const showKitchen = createKitchenView(stage)
-  const showJunk = createJunkView(stage)
+  const junk = createJunkView(stage)
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
 
@@ -415,7 +415,7 @@ export const createInnScene = (
       spareBed.show(frame, shown, seconds)
       showMachines(frame, shown, reducedMotion)
       showKitchen(current)
-      showJunk(frame, shown, reducedMotion)
+      junk.show(frame, shown, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showStuckBell?.(frame, reducedMotion)
@@ -472,6 +472,7 @@ export const createInnScene = (
           geese,
           dogs,
           skunk,
+          junk,
           goalMarks,
           leaves,
           swarm,

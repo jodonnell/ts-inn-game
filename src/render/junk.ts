@@ -55,14 +55,14 @@ export const createJunkView = ({
   roomOf,
   materialOf,
   meshOf,
-}: Stage): ((
-  frame: Frame,
-  maps: readonly string[],
-  isCalm: boolean,
-) => void) => {
+}: Stage): Readonly<{
+  show: (frame: Frame, maps: readonly string[], isCalm: boolean) => void
+  dispose: () => void
+}> => {
   const { cellar } = world
   const all = cellar === undefined ? [] : (world.rooms[cellar].junk ?? [])
-  if (cellar === undefined || all.length === 0) return () => {}
+  if (cellar === undefined || all.length === 0)
+    return { show: () => {}, dispose: () => {} }
   const own = materialOf(cellar)
   const { group } = roomOf(cellar)
 
@@ -228,7 +228,7 @@ export const createJunkView = ({
     before = { junk, seconds }
   }
 
-  return (frame, maps, isCalm) => {
+  const show = (frame: Frame, maps: readonly string[], isCalm: boolean) => {
     const { current } = frame
     const seconds = secondsOf(frame, config)
     follow(current, seconds, isCalm)
@@ -295,4 +295,5 @@ export const createJunkView = ({
     haze.color.set(DUST.color)
     if (isPowerOut(current)) haze.color.multiplyScalar(0.25)
   }
+  return { show, dispose: () => haze.dispose() }
 }
