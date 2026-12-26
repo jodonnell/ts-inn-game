@@ -22,7 +22,7 @@ import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { coaxTapOf, type CoaxTap } from "./choir"
 import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
-import { deskForEggs, eggTapOf, type EggTap } from "./eggs"
+import { deskForEggs, deskOf, eggsIn, eggTapOf, type EggTap } from "./eggs"
 import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
@@ -38,7 +38,7 @@ import { cardTapOf, type CardTap } from "./stories/card"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
-import type { KeyTap } from "./keys"
+import { keyCarriedBy, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { hasSuitcase } from "./luggage"
 import { catchToddlerTapOf, type CatchToddlerTap } from "./toddler"
@@ -114,12 +114,25 @@ import { VISITOR } from "./ending"
 import { flipSignTapOf, type FlipSignTap } from "./vacancy"
 import { toSearchIn, type SearchTap } from "./vanished"
 import { valuerIn, type ShowRoundTap } from "./valuer"
-import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
+import {
+  canReachThem,
+  hasTheirKey,
+  isKeyWanted,
+  visitorTapsFor,
+  waitsAt,
+} from "./visit"
 import { weddingTapOf, type WeddingTap } from "./wedding"
-import { middleOf, roomAt, type World, type Place } from "./world"
+import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
+import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
 import { apologyTapOf, hookTapAt, type ApologyTap } from "./wrongHook"
-import { bodyOf, isBehindCounter, isInTalkingReach } from "./standing"
+import {
+  bodyOf,
+  isAcrossCounter,
+  isAtCounter,
+  isBehindCounter,
+  isInTalkingReach,
+} from "./standing"
 
 /**
  * What a tap does beside something that would go in a basket if it weren't full: nothing, so
@@ -235,10 +248,11 @@ const hooksFor = (
 }
 
 /**
- * The guests that a tap would talk to. Who talks already can only give their
- * guest a key, unless they have just turned them away. Nobody talks to who reeks.
+ * The guest that a tap would talk to: who gets the key in hand, see whoseKey.ts, or the nearest.
+ * Who talks already can only give a key, to their guest unless they have just turned them away,
+ * or to who was promised it. Nobody talks to who reeks.
  */
-const guestsFor = (
+const guestFor = (
   world: World,
   state: GameState,
   player: Player,
@@ -246,18 +260,27 @@ const guestsFor = (
 ) => {
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
+  if (!talk && player.reeks) return nearest(place, visitor)
   const players = state.players.filter((player) => player.id !== id)
   const there = withStaff(withCast({ ...state, players }))
-  const taps = talkTapsFrom(world, there, place, config)
-  if (!talk) return player.reeks ? visitor : [...taps, ...visitor]
-  const kept = keptRoomsOf(world, state)
-  const guests = taps.filter(
-    ({ tap: { guest } }) =>
-      guest === talk.guest &&
-      !turnsAway(talk) &&
-      keyToGive(state, id, guest, kept) !== null,
+  const taps = talkTapsFrom(world, there, place, config).filter(
+    ({ tap: { guest } }) => !talk || guest !== talk.guest || !turnsAway(talk),
   )
-  return [...guests, ...visitor]
+  const kept = keptRoomsOf(world, state)
+  // Who has a key in hand for nobody by them goes on with their talk.
+  const isOnlyTheirs =
+    talk && (isOnPhone(player) || !hasKeyFor(state, id, talk.guest, kept))
+  const reached = isOnlyTheirs ? [] : taps
+  const gets = whoGetsKey(state, player, reached, kept, config, talk?.guest)
+  if (gets) return gets
+  // Theirs is for nobody else, so whoever has it in hand means them.
+  if (visitor.length > 0 && hasTheirKey(state.keys, id)) return visitor[0]
+  if (!talk) return nearest(place, [...taps, ...visitor])
+  const theirs = taps.filter(
+    ({ tap: { guest } }) =>
+      guest === talk.guest && keyToGive(state, id, guest, kept) !== null,
+  )
+  return nearest(place, [...theirs, ...visitor])
 }
 
 /**
@@ -279,6 +302,70 @@ const isByTheirGuest = (
   return (
     guest !== undefined && isInTalkingReach(world, player.place, guest, config)
   )
+}
+
+/** What lies in a room that a player has a hand free for. */
+const lyingFor = (
+  world: World,
+  state: GameState,
+  player: Player,
+  room: string,
+  config: Config,
+) =>
+  hasCart(state, player.id)
+    ? []
+    : [
+        ...toPickUpIn(world, state, room, config),
+        ...oldKeysIn(world, state, room, config),
+        ...luggageToTakeIn(world, state, room, player.id, config),
+      ].filter(
+        (each) =>
+          canPickUp(state, each.id, player, config) &&
+          !(Object.hasOwn(state.trays, each.id) && hasKey(state, player.id)) &&
+          !isInFoam(world, state, middleOf(each)),
+      )
+
+/**
+ * What a player behind the desk would pick up from the floor there. While anybody waits at the
+ * desk, that is only what they stand right at, and not also right before one who waits, without
+ * the key of a room in hand. In a talk it is nothing.
+ */
+const pickUpBehindDesk = (
+  world: World,
+  state: GameState,
+  player: Player,
+  room: string,
+  config: Config,
+): Readonly<{ tap: TapTarget; isRightAt: boolean }> | null => {
+  const { id, place, talk } = player
+  if (talk) return null
+  const near = [
+    ...lyingFor(world, state, player, room, config).map((each) => ({
+      ...each,
+      tap: { kind: "pickUp", id: each.id } as const,
+    })),
+    ...eggsIn(world, state, room, config),
+  ].filter((each) => isInReach(place, each, config))
+  if (near.length === 0) return null
+  const desk = deskOf(world)
+  const lying = near.filter((each) => {
+    const middle = middleOf(each)
+    return !isAcrossCounter(world, middle) && !(desk && isOn(middle, desk))
+  })
+  const thing = nearest(place, lying)
+  if (!thing) return null
+  const { tap } = thing
+  const visitor = waitsAt(world, state, config)
+  const waiting = [
+    ...withCast(state).guests.filter((guest) => isAtCounter(world, guest)),
+    ...(visitor ? [{ place: visitor }] : []),
+  ]
+  if (waiting.length === 0) return { tap, isRightAt: false }
+  const isRightAt =
+    isNear(place, thing, config.unitsPerTile / 4) &&
+    keyCarriedBy(state.keys, id) === undefined &&
+    !waiting.some((each) => isRightBefore(place, each, config))
+  return isRightAt ? { tap, isRightAt } : null
 }
 
 /**
@@ -336,9 +423,9 @@ const keptBackTapOf = (
 
 /**
  * The phone goes ahead of all else while it rings, as that is soon over, and
- * also behind the counter. There a tap is otherwise only for guests, whether or
- * not there is one to talk to, so a press that comes too late never does
- * something else. An alarm clock that rings is as urgent, also with hands full.
+ * also behind the counter. There a tap is otherwise for guests, and for what lies on the
+ * floor while none waits, or else by who stands right at it, so a press that comes too late
+ * for a guest never does something else. An alarm clock that rings is as urgent, also with hands full.
  *
  * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
  * eggs can be left on it, which does no harm to who came too late for a guest.
@@ -386,7 +473,7 @@ const tapTarget = (
   const forWedding = weddingTapOf(world, state, player, config)
   if (forWedding) return forWedding
   const room = roomAt(world, place)
-  const guest = nearest(place, guestsFor(world, state, player, config))
+  const guest = guestFor(world, state, player, config)
   const isPushing = hasCart(state, player.id)
   const tell = player.talk ? null : tellTimeTapOf(world, state, place, config)
   const hush =
@@ -405,8 +492,10 @@ const tapTarget = (
     const [kept] = placesForThing(world, state, player, room)
     const read = boardTapOf(world, state, place, config)
     const card = cardTapOf(world, state, place, config)
-    const first = guest?.tap ?? hush ?? tell ?? eggs ?? kept?.tap ?? card
-    return first ?? read ?? thrown
+    const lies = pickUpBehindDesk(world, state, player, room, config)
+    if (lies?.isRightAt) return lies.tap
+    const first = guest?.tap ?? hush ?? tell ?? lies?.tap ?? eggs
+    return first ?? kept?.tap ?? card ?? read ?? thrown
   }
   // Both hands are needed for them, as they bite.
   if (hasTeeth) {
@@ -459,17 +548,7 @@ const tapTarget = (
     const swap = swapSheetsTapOf(world, state, place, config)
     if (swap) return swap
   }
-  const lying = [
-    ...toPickUpIn(world, state, room, config),
-    ...oldKeysIn(world, state, room, config),
-    ...luggageToTakeIn(world, state, room, player.id, config),
-  ].filter(
-    (each) =>
-      !isPushing &&
-      canPickUp(state, each.id, player, config) &&
-      !(Object.hasOwn(state.trays, each.id) && hasKey(state, player.id)) &&
-      !isInFoam(world, state, middleOf(each)),
-  )
+  const lying = lyingFor(world, state, player, room, config)
   const thing = nearestInReach(place, lying, config)
   if (thing) return { kind: "pickUp", id: thing.id }
   const { bin } = world.rooms[room]

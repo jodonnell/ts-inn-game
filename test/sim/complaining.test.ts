@@ -112,7 +112,7 @@ describe("the answers to a complaint", () => {
     // They keep waiting, with the key they have, until they are given another,
     // and have nothing more to ask meanwhile.
     expect([next.guests, next.keys]).toEqual([
-      [{ ...guest, answer: "given" }],
+      [{ ...guest, answer: "given", promisedKey: next.step }],
       KEYS,
     ])
   })

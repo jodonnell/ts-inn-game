@@ -5,7 +5,7 @@ import type { Guest } from "./state"
  * there.
  */
 export const withoutBooking = (guest: Guest): Guest => {
-  const { answer: _, kept: __, claims: ___, ...rest } = guest
-  void [_, __, ___]
+  const { answer: _, kept: __, claims: ___, promisedKey: ____, ...rest } = guest
+  void [_, __, ___, ____]
   return rest
 }

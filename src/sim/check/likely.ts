@@ -50,7 +50,8 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  */
 export const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
-  if ((answer || guest.kept) && !isAtFrontDesk(guest)) return false
+  const isAnswered = answer || guest.kept || guest.promisedKey !== undefined
+  if (isAnswered && !isAtFrontDesk(guest)) return false
   if (answer === "letDown" && plan !== "wait") return false
   if (guest.claims && plan !== "comeIn" && plan !== "wait") return false
   if (guest.claims?.sitsIn && (plan !== "wait" || !guest.satIn)) return false

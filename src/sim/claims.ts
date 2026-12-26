@@ -39,8 +39,8 @@ export const PROOF_LINES: Readonly<Record<ProofId, LineId>> = {
 
 /** One who sits down at the desk from now on, until they have a room: see sitIn.ts. */
 export const sittingIn = (guest: Claimant): Guest => {
-  const { kept: _, claims, ...rest } = guest
-  void _
+  const { kept: _, promisedKey: __, claims, ...rest } = guest
+  void [_, __]
   // They wait to be talked to, rather than speak to all who pass.
   return {
     ...{ ...rest, answer: "told", satIn: true },
@@ -88,6 +88,7 @@ export const ruleFor = (
     ...{ ...rest, answer: "given", claims: { room, proof } },
     // So that they don't wait for good, whoever talked to them
     waited: winner.waited ?? 0,
+    promisedKey: winner.promisedKey ?? since,
   }
   return replaced(refuseRival(guests, winner, since), winner, waits)
 }
