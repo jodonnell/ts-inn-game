@@ -1,3 +1,4 @@
+import { BOX } from "./boxOnDesk"
 import type { Config } from "./config"
 import { heldOf, isHeldBy, without } from "./loose"
 import { withChanged } from "./shared"
@@ -21,38 +22,45 @@ export type Keepsake = (typeof KEEPSAKES)[number]
 export const STORY_THINGS = ["earring", "umbrella"] as const
 export type StoryThing = (typeof STORY_THINGS)[number]
 
-/** All that is kept among them. */
-export type Kept = Keepsake | StoryThing
+/** All that is kept among them, with a box that has somebody's mother in it: see mothersBox.ts. */
+export type Kept = Keepsake | StoryThing | "box"
 
 const PREFIX = "keepsake-"
 
 /** There is one of each, so what it is makes its id. */
-export const keepsakeIdOf = (kind: Kept): string => `${PREFIX}${kind}`
+export const keepsakeIdOf = (kind: Exclude<Kept, "box">): string =>
+  `${PREFIX}${kind}`
 export const thingIdOf = (thing: StoryThing): string => keepsakeIdOf(thing)
+
+const isGivenAway = (id: string) => id !== BOX && !storyThingOf(id)
+
+/** All of what a guest gives away, without the box, and what is left in a story. */
+export const givenAway = (
+  keepsakes: GameState["keepsakes"],
+): GameState["keepsakes"] =>
+  Object.keys(keepsakes).every(isGivenAway)
+    ? keepsakes
+    : Object.fromEntries(
+        Object.entries(keepsakes).filter(([id]) => isGivenAway(id)),
+      )
+
+/** And only those. */
+export const notGivenAway = (
+  keepsakes: GameState["keepsakes"],
+): GameState["keepsakes"] =>
+  Object.fromEntries(
+    Object.entries(keepsakes).filter(([id]) => !isGivenAway(id)),
+  )
 
 /** What one is by its id, or undefined for anything else. */
 export const keepsakeOf = (id: string): Kept | undefined =>
-  [...KEEPSAKES, ...STORY_THINGS].find((kind) => keepsakeIdOf(kind) === id)
+  id === BOX
+    ? "box"
+    : [...KEEPSAKES, ...STORY_THINGS].find((kind) => keepsakeIdOf(kind) === id)
 
 /** What is left in a story, by its id, or undefined for what she gave away, or anything else. */
 export const storyThingOf = (id: string): StoryThing | undefined =>
   STORY_THINGS.find((thing) => thingIdOf(thing) === id)
-
-/** What she has given away, without what is left in a story. */
-export const ofPriscilla = (
-  keepsakes: GameState["keepsakes"],
-): GameState["keepsakes"] =>
-  Object.fromEntries(
-    Object.entries(keepsakes).filter(([id]) => storyThingOf(id) === undefined),
-  )
-
-/** And only what is left in a story. */
-export const ofStories = (
-  keepsakes: GameState["keepsakes"],
-): GameState["keepsakes"] =>
-  Object.fromEntries(
-    Object.entries(keepsakes).filter(([id]) => storyThingOf(id) !== undefined),
-  )
 
 /** What a tap beside her does in the morning, with one of them in hand. */
 export type GiveKeepsakeTap = Readonly<{
@@ -69,7 +77,7 @@ export const giveKeepsakeTapOf = (
   { id: playerId, place }: Player,
   config: Config,
 ): GiveKeepsakeTap | null => {
-  const [id] = heldOf(ofPriscilla(keepsakes), playerId) ?? []
+  const [id] = heldOf(givenAway(keepsakes), playerId) ?? []
   if (id === undefined || !priscilla?.wants) return null
   const her = guests.find((guest) => guest.id === priscilla.guest)
   return her && isInTalkingReach(world, place, her, config)

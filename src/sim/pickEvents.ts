@@ -2,7 +2,7 @@ import { dayOf, MINUTES_PER_DAY } from "./clock"
 import type { Config } from "./config"
 import type { TimeRange } from "./config/ranges"
 import { numberIn, randomBelow } from "./random"
-import type { GameState, Troubles } from "./state"
+import type { GameState, Kitchen, Troubles } from "./state"
 import { forecastFor, rainOn } from "./weather"
 import type { World } from "./world"
 
@@ -34,6 +34,8 @@ export type LaterEvent = Readonly<{
   notWith?: readonly string[]
   /** It never comes on a day for which rain or thunder is planned: see weather.ts. */
   dry?: true
+  /** What the inn has to have open for it: without that it isn't drawn at all. */
+  needs?: "kitchen"
   /** The state as it begins, at the end of a step. It sees to its own end. */
   start: (world: World, state: GameState, config: Config) => GameState
   /** What a game needs that begins shortly before it, to try it out: see laterDay.ts. */
@@ -197,6 +199,16 @@ const withEvent = (
     due: [...due, { id, at: begins + drawn.value }],
   }
 }
+
+/** Those of all events that a day may bring in an inn whose kitchen opens then, or hasn't one. */
+export const possibleOn = (
+  events: readonly LaterEvent[],
+  kitchen: Pick<Kitchen, "opensOn"> | null,
+  day: number,
+): readonly LaterEvent[] =>
+  events.filter(
+    ({ needs }) => !needs || (kitchen !== null && day >= kitchen.opensOn),
+  )
 
 /**
  * What a day brings, given what was drawn for the days before it. If it has something besides

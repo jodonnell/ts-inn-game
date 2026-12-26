@@ -1,4 +1,7 @@
 import { turnsUpFor } from "@/src/sim/stories/lylesDays"
+import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
+import { childAt } from "@/src/sim/mothersBox"
+import { waiterAt } from "@/src/sim/otherLobby"
 import { ownerAt, ownerDoes } from "@/src/sim/shoe"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
@@ -294,4 +297,68 @@ export const isShoeWaitedFor = (
   const at = ownerAt(world, state, config)
   const isWaiting = ownerDoes(world, state, config) === "waits"
   return at !== null && isWaiting && !isSeen(at)
+}
+
+/** Whether somebody waits in the lobby for the box with their mother, the same way. */
+export const isMotherWaitedFor = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  const child = childAt(world, state, config)
+  return child?.does === "waits" && !isSeen(child.place)
+}
+
+/** Whether somebody eats what is meant for breakfast, and it can't be seen: see cheese.ts. */
+export const isEatenInKitchen = (
+  { guests }: Pick<GameState, "guests">,
+  isSeen: IsSeen,
+): boolean =>
+  guests.some(
+    ({ cheese, place }) =>
+      cheese?.does === "eats" && !cheese.may && !isSeen(place),
+  )
+
+export type BobNews = "knocks" | "lies" | "wrote"
+
+/** What there is to know of Bob, for who can't see it: see bob.ts. */
+export const bobNews = (
+  { strayBob: bob, bobWrites, step, playFrom }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): BobNews | null => {
+  if (bobWrites !== undefined)
+    return timeOf({ step, playFrom }, config) >= bobWrites ? "wrote" : null
+  if (!bob || isSeen(bob.place)) return null
+  if (bob.does === "lies") return "lies"
+  // Not before he has been at a door
+  const isAbout = ["waits", "goes", "knocks"].includes(bob.does)
+  return isAbout && (bob.does === "knocks" || bob.tried.length > 0)
+    ? "knocks"
+    : null
+}
+
+/** Whether somebody waits there for who is in another lobby, and hasn't been found yet. */
+export const isLobbyWaitedIn = (
+  world: World,
+  state: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  const waiter = waiterAt(world, state, config)
+  const isLost = state.otherLobby?.found === undefined
+  return waiter?.does === "waits" && isLost && !isSeen(waiter.place)
+}
+
+/** Whether she lies on a floor, but for who sees her there. Until somebody rings, it is a box. */
+export const isMotherOnFloor = (
+  world: World,
+  { mother, keepsakes }: GameState,
+  isSeen: IsSeen,
+  config: Config,
+): boolean => {
+  if (mother?.told === undefined || !Object.hasOwn(keepsakes, BOX)) return false
+  const at = keepsakes[BOX]
+  return at.kind === "floor" && !isOnDesk(world, at, config) && !isSeen(at)
 }

@@ -1,3 +1,4 @@
+import { canHaveOrder, isUpToEat } from "../breakfast"
 import { isGoingToRoom } from "../astray"
 import { beforeUpset, isInSeat, isRising as getsUp } from "../beds"
 import { isHoldingOut } from "../holdingOut"
@@ -57,7 +58,7 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
-  if (guest.breakfast && !["stay", "takesBed"].includes(plan)) return false
+  if (guest.breakfast && !canHaveOrder(guest)) return false
   if ((plan === "goAsk" || plan === "ask") && (!guest.asks || guest.wants))
     return false
   if (guest.wontLeave && (room === null || guest.checkOutAt === undefined))
@@ -138,7 +139,8 @@ export const isLikely = (guest: Guest) => {
   if (isInSeat(guest) && !isDownstairs(guest)) return false
   // Nobody sleeps on their way, but for who goes back to bed after the smoke, nor once they are up to check out.
   const isForNight = plan === "stay" || plan === "takesBed"
-  if (guest.abed && !isForNight && !isOutForSmoke(guest)) return false
+  if (guest.abed && !isForNight && !isUpToEat(guest) && !isOutForSmoke(guest))
+    return false
   if (guest.abed && guest.checkOutAt !== undefined) return false
   if (isOutForSmoke(guest) && !guest.smokedOut) return false
   if (wasHere && !isStayingOn(guest) && !isGoing) return false

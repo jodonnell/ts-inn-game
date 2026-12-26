@@ -85,6 +85,11 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),
   shoe: ({ shoe }) => shoe !== null,
   priscilla: ({ priscilla }) => priscilla !== undefined,
+  bob: ({ strayBob }) => strayBob !== undefined,
+  "night-cheese": ({ guests }) =>
+    guests.some(({ cheese }) => cheese?.does === "eats"),
+  "other-lobby": ({ otherLobby }) => otherLobby !== undefined,
+  box: ({ mother }) => mother?.look !== undefined,
 }
 
 describe("a game that begins on a later day", () => {

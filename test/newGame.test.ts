@@ -253,7 +253,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(49)
+      expect(Howl.all).toHaveLength(50)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 

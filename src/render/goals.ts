@@ -257,6 +257,7 @@ const lyingShapes = (
     usedTray: trayShape,
     number: () => lyingNumber({ color: 0, label: "" }),
     ...ofPriscilla,
+    box: () => keepsakeShape("box"),
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
     moonKey: () => oldKeyShape("moonKey"),

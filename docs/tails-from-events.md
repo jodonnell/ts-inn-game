@@ -1,7 +1,8 @@
 # Tails from events
 
 Ideas for events of later days, after true stories on
-[r/TalesFromTheFrontDesk](https://www.reddit.com/r/TalesFromTheFrontDesk/). Nothing here is decided or built.
+[r/TalesFromTheFrontDesk](https://www.reddit.com/r/TalesFromTheFrontDesk/). What is built says so, with how it differs.
+The rest isn't decided.
 
 They come from 775 posts of its top lists, of all time and of the year, as of 2026-12-25. All titles were skimmed, and
 about 65 posts read, some only in part. What the events in `src/sim/laterEvents.ts` cover already was left out.
@@ -16,6 +17,8 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 
 ### ★ 1. Whose Bob is this? (middle)
 
+**Built** (`?event=bob`): see "Bob" in ARCHITECTURE.md. He is no guest of his own, but only his wife is.
+
 - **What happens:** late in the evening a drunk man in a good suit comes in, looking for his wife. He knocks on one door
   after another and wakes who sleeps there. Left alone, he falls asleep on the floor of the hallway.
 - **Rules:** guests who are woken, walking somebody along, and lying on the floor.
@@ -27,6 +30,9 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 
 ### ★ 2. The box on the desk (small)
 
+**Built** (`?event=box`): see "The box on the desk" in ARCHITECTURE.md. She minds the floor and the street, and can't be put
+in the trash. Who stands at the counter shoves her off it.
+
 - **What happens:** somebody checks out in a hurry and leaves a box on the desk. Later they phone: it's Mother. They will
   come back for her.
 - **Rules:** calls from outside, somebody who stops by for what they left (`shoe.ts`), and things that are carried.
@@ -37,6 +43,8 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 
 ### ★ 3. The night cheese (middle)
 
+**Built** (`?event=night-cheese`): see "The night cheese" in ARCHITECTURE.md. Who goes without is up to who cooks.
+
 - **What happens:** a hungry guest goes down to the kitchen at night and eats what was meant for breakfast. In the
   morning there is too little for all who ordered.
 - **Rules:** the kitchen and its orders, crumbs, and guests who are up at night. Only once the kitchen is open.
@@ -46,6 +54,8 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 - After: [Guest helped himself to our hotel fridge](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/1k7o8hj/guest_helped_himself_to_our_hotel_fridge_at_night/)
 
 ### ★ 4. I'm in the lobby (small)
+
+**Built** (`?event=other-lobby`): see "The other lobby" in ARCHITECTURE.md. It is one of three inns, and one clue may fit two.
 
 - **What happens:** somebody phones from the lobby, they say. It's the lobby of another inn. Whoever waits for them is at
   your desk, and gets more worried by the minute.

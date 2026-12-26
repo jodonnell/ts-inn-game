@@ -17,7 +17,8 @@ import {
 } from "./shapes"
 
 /*
- * What Priscilla Oake gives away, and wants back: see keepsakes.ts in src/sim. Each stands
+ * What Priscilla Oake gives away, and wants back, and the box that somebody leaves on the
+ * desk: see keepsakes.ts and mothersBox.ts in src/sim. Each stands
  * on the floor with its middle at the origin, neatly, as nothing that was lost does.
  */
 
@@ -287,9 +288,42 @@ const umbrella = () => [
   ),
 ]
 
+/** Of brown card, tied up with string both ways, with a label for whose it is. */
+const box = () => {
+  const [width, depth, height] = [0.44, 0.36, 0.3]
+  const around = { x: -width / 2, z: -depth / 2, width, depth }
+  const string = (along: "x" | "z") => {
+    const [wide, deep] =
+      along === "x" ? [width + 0.012, 0.022] : [0.022, depth + 0.012]
+    return block(
+      { x: -wide / 2, z: -deep / 2, width: wide, depth: deep },
+      ...([0, height + 0.012, CREAM, 0] as const),
+    )
+  }
+  return [
+    block(around, 0, height - 0.06, 0xb98a5b, 0.01),
+    block(
+      {
+        x: -width / 2 - 0.01,
+        z: -depth / 2 - 0.01,
+        width: width + 0.02,
+        depth: depth + 0.02,
+      },
+      ...([height - 0.07, 0.07, 0xc99b69, 0.01] as const),
+    ),
+    ...[string("x"), string("z")],
+    ball({ x: -0.035, z: 0 }, height + 0.02, 0.035, CREAM, 0.6),
+    ball({ x: 0.035, z: 0 }, height + 0.02, 0.035, CREAM, 0.6),
+    block(
+      { x: 0.05, z: depth / 2, width: 0.12, depth: 0.008 },
+      ...([0.08, 0.08, CREAM, 0] as const),
+    ),
+  ]
+}
+
 const SHAPES: Readonly<Record<Kept, () => BufferGeometry[]>> = {
   ...{ teapot, hatbox, clock, portrait, silverCandlestick: candlestick },
-  ...{ earring, umbrella },
+  ...{ box, earring, umbrella },
 }
 
 export const keepsakeShape = (kind: Kept): BufferGeometry =>

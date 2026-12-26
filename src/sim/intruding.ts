@@ -1,3 +1,4 @@
+import { givenAway } from "./keepsakes"
 import { isRingingIn } from "./alarmClocks"
 import { isSleepwalking, isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
@@ -5,7 +6,6 @@ import type { Config } from "./config"
 import { plungingIn } from "./erupting"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
-import { ofPriscilla } from "./keepsakes"
 import { roomWithRing } from "./ring"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
@@ -90,6 +90,8 @@ export const isExpecting = (
           guest.awaitsLuggage !== undefined ||
           guest.asksDown !== undefined ||
           (guest.breakfast !== undefined && !guest.abed) ||
+          // Who has eaten at night has seen it coming: see cheese.ts.
+          guest.cheese?.does === "ate" ||
           guest.strangerCameIn === true),
     ))
 
@@ -172,7 +174,7 @@ const isToBeFetched = (
   room: string,
 ) =>
   priscilla?.wants === true &&
-  Object.values(ofPriscilla(keepsakes)).some(
+  Object.values(givenAway(keepsakes)).some(
     (thing) => thing.kind === "floor" && isInSuite(world, room, thing),
   )
 

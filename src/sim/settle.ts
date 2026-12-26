@@ -9,6 +9,7 @@ import { ruleAgainst, ruleFor } from "./claims"
 import { tellTime } from "./clocksBack"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
+import { settleCheese } from "./cheese"
 import { accuse } from "./confronting"
 import { pressDoor } from "./doors"
 import { tapEgg } from "./eggs"
@@ -27,6 +28,9 @@ import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
+import { meetChild } from "./mothersBox"
+import { seeToBob } from "./bob"
+import { calmWaiting } from "./otherLobby"
 import { meetOwner } from "./shoe"
 import { apologize } from "./shoeSorry"
 import { buy } from "./shop"
@@ -111,6 +115,9 @@ type Shared = Pick<
   | "tips"
   | "rewards"
   | "shoe"
+  | "mother"
+  | "otherLobby"
+  | "strayBob"
   | "spent"
   | "party"
   | "power"
@@ -251,6 +258,14 @@ export const settle = (
               ...([did.kind === "mayShower", step + 1] as const),
             ),
           }
+        case "leavesFood":
+        case "mayEat":
+        case "goesWithout":
+        case "paysForFood":
+        case "isLetOff":
+          return settleCheese(
+            ...([current, did.kind, did.guest, step + 1, config] as const),
+          )
         case "accuse":
           return accuse(current, did.guest)
         case "hush":
@@ -307,6 +322,9 @@ export const settle = (
         case "takeTeeth":
         case "showTeeth":
           return tapTeeth(current, did, player.id)
+        case "takeBob":
+        case "knockForBob":
+          return seeToBob(current, did, player.id, step + 1, config)
         case "catch":
           return {
             ...current,
@@ -329,6 +347,11 @@ export const settle = (
         case "giveShoe":
         case "askToWait":
           return meetOwner(current, did, player.id, step + 1, config)
+        case "giveBox":
+        case "holdOnForBox":
+          return meetChild(current, did, player.id, step + 1, config)
+        case "calmWaiting":
+          return calmWaiting(current, player.id, step + 1, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -359,6 +382,7 @@ export const settle = (
         case "needsLinen":
         case "needsTowels":
         case "takeShoe":
+        case "setOnDesk":
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
@@ -378,6 +402,7 @@ export const settle = (
         case "takeTray":
         case "returnTray":
         case "toWash":
+        case "outOfFood":
         case "notWashed":
         case "serveBreakfast":
         case "notOrdered":
@@ -480,6 +505,9 @@ export const settle = (
       },
       ...(rewards && { rewards }),
       ...(state.stories && { stories: state.stories }),
+      ...(state.mother && { mother: state.mother }),
+      ...(state.otherLobby && { otherLobby: state.otherLobby }),
+      ...(state.strayBob && { strayBob: state.strayBob }),
       ...(earned && { earned }),
       ...{ tips, party, power },
       ...(cat && { cat }),

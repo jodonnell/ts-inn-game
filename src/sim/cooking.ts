@@ -82,6 +82,8 @@ export const hasKey = ({ keys }: Keys, playerId: string): boolean =>
 export type KitchenTap =
   /** Begins something, with empty hands, or throws away what has burnt. */
   | Readonly<{ kind: "cook" | "scrape"; course: Course }>
+  /** or nothing, as there is nothing left to make it of: see cheese.ts. */
+  | Readonly<{ kind: "outOfFood"; course: Course }>
   /** Puts it on the tray that is in hand. */
   | Readonly<{ kind: "plate"; course: Course }>
   | Readonly<{ kind: "takeTray" | "returnTray" }>
@@ -103,7 +105,11 @@ const applianceTapOf = (
   const how = cookedOn(state, course, config)
   const tray = trayOf(state, playerId)?.[1]
   if (!tray) {
-    if (how === null) return { kind: "cook", course }
+    if (how === null)
+      return {
+        kind: state.kitchen?.left?.[course] === 0 ? "outOfFood" : "cook",
+        course,
+      }
     return how === "burnt" ? { kind: "scrape", course } : null
   }
   const isReady = how === "good" || how === "burnt"
@@ -178,8 +184,12 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
   const { course } = tap
   const now = applianceTapOf({ ...state, step }, course, playerId, config)
   if (now?.kind !== tap.kind) return state
-  if (tap.kind === "cook")
-    return { ...state, kitchen: { ...kitchen, [course]: step + 1 } }
+  if (tap.kind === "outOfFood") return state
+  if (tap.kind === "cook") {
+    const { left } = kitchen
+    const less = left && { left: { ...left, [course]: left[course] - 1 } }
+    return { ...state, kitchen: { ...kitchen, ...less, [course]: step + 1 } }
+  }
   const how = cookedOn({ kitchen, step }, course, config)
   const { [course]: _, ...cleared } = kitchen
   void _

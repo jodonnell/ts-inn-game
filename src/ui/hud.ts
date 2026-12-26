@@ -8,7 +8,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
-import type { GameState, Player } from "@/src/sim/state"
+import type { GameState, Kitchen, Player } from "@/src/sim/state"
 import { isLookingOn } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
@@ -58,6 +58,12 @@ import {
   inspectingFor,
   isClatteringFor,
   haveClocksGoneBackFor,
+  bobNews,
+  isEatenInKitchen,
+  isLobbyWaitedIn,
+  isMotherOnFloor,
+  type BobNews,
+  isMotherWaitedFor,
   isShoeWaitedFor,
   repairedFor,
   skunkInFor,
@@ -83,6 +89,7 @@ import {
 import {
   cookingFor,
   hasNoTrays,
+  foodLeftFor,
   needsBothHands,
   ordersFor,
   trayFor,
@@ -132,6 +139,16 @@ export type Hud = Readonly<{
   isFedUpAtDesk: boolean
   /** Whose shoe it is waits out front, where this player can't see them. */
   isShoeWaitedFor: boolean
+  /** Somebody waits in the lobby for the box with their mother, where this player can't see them. */
+  isMotherWaitedFor: boolean
+  /** She lies on a floor, where this player can't see it. */
+  isMotherOnFloor: boolean
+  /** What is to be known of Bob: he knocks or lies where this player can't see it, or has written. */
+  bob: BobNews | null
+  /** Somebody eats in the kitchen at night, where this player can't see them. */
+  isEatenInKitchen: boolean
+  /** Somebody waits in the lobby for somebody in another, where this player can't see them. */
+  isLobbyWaitedIn: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
@@ -156,6 +173,8 @@ export type Hud = Readonly<{
   needsBothHands: boolean
   /** There is no clean one left there. */
   hasNoTrays: boolean
+  /** How much is left for breakfast, if that is too little, for who sees who has ordered. */
+  foodLeft: Kitchen["left"] | null
   /** That the handyman is late today, or doesn't come, for a while in the morning. */
   lyle: LyleNews | null
   /** What there is to know of a wedding in the lobby, for everybody. */
@@ -264,6 +283,11 @@ export const hudOf = (
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
     isShoeWaitedFor: isShoeWaitedFor(world, current, isSeen, config),
+    isMotherWaitedFor: isMotherWaitedFor(world, current, isSeen, config),
+    isLobbyWaitedIn: isLobbyWaitedIn(world, current, isSeen, config),
+    bob: bobNews(current, isSeen, config),
+    isEatenInKitchen: isEatenInKitchen(current, isSeen),
+    isMotherOnFloor: isMotherOnFloor(world, current, isSeen, config),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
     inspecting: inspectingFor(world, current, config),
@@ -276,6 +300,7 @@ export const hudOf = (
     cooking: cookingFor(world, current, player, config),
     tray: trayFor(current, player, config),
     needsBothHands: needsBothHands(world, current, player),
+    foodLeft: foodLeftFor(world, current, player, config),
     hasNoTrays: hasNoTrays(world, current, player, config),
     wedding: weddingNewsFor(world, current, config),
     haveClocksGoneBack: haveClocksGoneBackFor(current, config),

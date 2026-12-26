@@ -29,6 +29,9 @@ import { keyToGive } from "@/src/sim/talking"
 import { hidingPlaces } from "@/src/sim/vanished"
 import { hasTheirKey } from "@/src/sim/visit"
 import { goesToWith } from "@/src/sim/wrongHook"
+import { CHILD } from "@/src/sim/mothersBox"
+import { BOB } from "@/src/sim/bob"
+import { WAITS } from "@/src/sim/otherLobby"
 import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
@@ -218,6 +221,19 @@ export const tapMarkOf = (
       const [{ id }] = theTwo(world, config)
       return { kind: "guest", id }
     }
+    case "giveBox":
+    case "holdOnForBox":
+      return { kind: "guest", id: CHILD }
+    case "takeBob":
+      return { kind: "guest", id: BOB }
+    case "knockForBob": {
+      const door = here.doors.find(({ to }) => to.room === tap.room)!
+      return { kind: "door", id: door.id, area: door }
+    }
+    case "calmWaiting":
+      return { kind: "guest", id: WAITS }
+    case "setOnDesk":
+      return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
     case "keepTalking":
     case "askToWait":
     case "giveShoe":
@@ -271,6 +287,7 @@ export const tapMarkOf = (
     }
     case "cook":
     case "scrape":
+    case "outOfFood":
     case "plate":
       return pieceMark(MADE_ON[tap.course])
     case "takeTray":
@@ -400,6 +417,7 @@ export const hintFor = (
     }
     case "cook":
     case "scrape":
+    case "outOfFood":
     case "plate":
       return { kind: tap.kind, course: tap.course }
     default:

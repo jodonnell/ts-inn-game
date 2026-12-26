@@ -1149,6 +1149,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.toddler && {
     toddler: withPlaces(state.toddler, (place) => byRoom(world, place)),
   }),
+  ...(state.strayBob && {
+    strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
+  }),
   // Nothing is said of a shoe that nobody misses, or a broken bed while there is none.
   shoe: state.shoe ?? undefined,
   brokenBed: state.brokenBed
@@ -1601,6 +1604,9 @@ export const placedInInn =
       }),
       ...(state.toddler !== undefined && {
         toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
+      }),
+      ...(state.strayBob !== undefined && {
+        strayBob: withPlace(state.strayBob as Placed),
       }),
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),

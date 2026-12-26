@@ -8,7 +8,7 @@ import type { StallTap } from "./stalling"
 import { isOut } from "./outings"
 import { isBothered } from "./mice"
 import { isInReach, isWithin, nearest } from "./reach"
-import { OWNER } from "./shoe"
+import { isOutsider } from "./outsiders"
 import type { GameState, Player } from "./state"
 import { canTalk } from "./talking"
 import { roomAt, type Place, type World } from "./world"
@@ -44,8 +44,8 @@ export const greetTapOf = (
     const { id, place, doing } = guest
     // The choir is only drawn as guests: see `withChoir`.
     if (isSingerId(id, config)) return []
-    // Who comes by for a shoe is no guest: see shoe.ts.
-    if (canTalk(guest, feud) || isInTalk(players, id) || id === OWNER) return []
+    if (canTalk(guest, feud) || isInTalk(players, id) || isOutsider(id))
+      return []
     // Nobody is seen behind their curtain.
     if (guest.plan === "showers") return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
