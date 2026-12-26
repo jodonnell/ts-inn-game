@@ -1907,6 +1907,26 @@ describe("a taxi whose guest has vanished", () => {
   })
 })
 
+describe("the switch of the sign out front", () => {
+  const { x, y, width, height } = innWorld.vacancy!.switch
+  const place = {
+    x: x + width / 2,
+    y: y + height + CONFIG.playerHalfSize + 1,
+  }
+  const players = [
+    { id: "ann", place },
+    { id: "bob", place: innWorld.guestRooms["room-3"].interiorEntrance },
+  ]
+  const on = { ...newGame, players, guests: [] }
+  const off: GameState = { ...at(1, on), noVacancy: true }
+
+  it("clicks each time, and not for who is far from it", () => {
+    const states = [on, off, at(2, off), at(3, on)]
+    expect(heardBy("ann", states)).toEqual([[], ["latch"], [], ["latch"]])
+    expect(heardBy("bob", states).flat()).toEqual([])
+  })
+})
+
 describe("the numbers of rooms", () => {
   const players = [
     { id: "ann", place: IN_HALLWAY },

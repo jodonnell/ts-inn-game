@@ -13,6 +13,7 @@ import { litterIn } from "./litter"
 import { isLitter } from "./minding"
 import { isNear } from "./reach"
 import type { GameState, Guest } from "./state"
+import { saysVacancy } from "./vacancy"
 import { roomAt, type World } from "./world"
 
 /*
@@ -51,7 +52,7 @@ const FAULTS = Object.keys(REMARKED) as LobbyFault[]
 
 /**
  * The state with somebody who comes in far too early, at the end of the street. Nobody
- * does if there won't be a room for them all day.
+ * does if there won't be a room for them all day, or while the sign out front is off.
  */
 export const bringEarly = (
   world: World,
@@ -61,7 +62,11 @@ export const bringEarly = (
   const { arrivals, step } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
-  if (!world.wayOut || roomsFreeOn(world, state, today, config).length === 0)
+  if (
+    !world.wayOut ||
+    !saysVacancy(state) ||
+    roomsFreeOn(world, state, today, config).length === 0
+  )
     return state
   // As those are drawn who come during a step
   const before = { ...state, step: step - 1 }

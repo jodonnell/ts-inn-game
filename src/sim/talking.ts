@@ -294,9 +294,10 @@ const saidByBooked = (who: CallerId, line: LineId): LineId | undefined => {
   return line === "turnedAway" ? "turnedAwayBooked" : undefined
 }
 const asSaidBy = (guest: Guest, line: LineId): LineId => {
-  const { cameLater, wet, booked } = guest
+  const { cameLater, wet, booked, desperate } = guest
   const own = ownLineOf(guest, line) ?? (booked && saidByBooked(booked, line))
   if (own || !cameLater) return own ?? line
+  if (line === "needsRoom" && desperate) return "begsForRoom"
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
   return TODAY[line] ?? line

@@ -967,8 +967,9 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 - (2) SAVE_VERSION 63 and VERSION 81, above main's 62 and 80, so saves from before are refused. Default: so.
 - (3) The shelves show every sheet and towel that is on them, one by one. Nothing else lies there, as
   players took pillows and blankets for something to use. Default: so.
-- (3) What is in a machine is seen through its door, and goes round while it runs, but not with reduced motion. An amber
-  lamp is on until it is done, and then a green one beside it. It makes no sound. Should it? Default: not yet.
+- (3) What is in a machine is seen through its door, and goes round while it runs, but not with reduced motion. Four
+  lamps show how far it is: a red one from the start, an orange one after a third, a yellow one after two thirds, and a
+  green one once it is done. Those that were on stay on. Asked for. It makes no sound. Should it? Default: not yet.
 
 ## Cobwebs and broken floorboards
 

@@ -1608,6 +1608,11 @@ export type GameState = Readonly<{
    * whether it has. It is missing until there is one: see wings.ts.
    */
   wings?: Readonly<Record<string, Readonly<{ opensOn: number; isOpen?: true }>>>
+  /**
+   * Players have switched off the sign out front that says there are rooms. It is missing
+   * while it is on, as at first: see vacancy.ts.
+   */
+  noVacancy?: true
   /** The guest rooms that are boarded up, by their names: see openRooms.ts. */
   closedRooms: readonly string[]
   /**

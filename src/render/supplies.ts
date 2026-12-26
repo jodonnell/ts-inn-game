@@ -24,11 +24,6 @@ const DEEP = 0.46
 const BOARD = 0.03
 const CARDBOARD = 0xb89870
 
-const LINEN = {
-  ...{ white: CLOTH.white, cream: 0xefe3c4, blue: CLOTH.blue },
-  pale: 0xcfdfe8,
-}
-
 /** The frame: two sides, a back, and the shelves between them. */
 const frame = (area: Area) => {
   const { body, front, dark } = WALNUT
@@ -56,25 +51,6 @@ const placesAlong = (area: Area, count: number) => {
   }))
 }
 
-/** Folded cloth, one on another, with soft edges. */
-const pile = (
-  { x, width }: { x: number; width: number },
-  z: number,
-  bottom: number,
-  folds: readonly number[],
-  thick: number,
-  { depth = 0.34, edge = 0 } = {},
-) =>
-  folds.map((color, i) =>
-    block(
-      { x: x - width / 2, z, width, depth },
-      bottom + i * thick,
-      thick - 0.004,
-      color,
-      edge,
-    ),
-  )
-
 /**
  * The shelves for sheets, and those for towels beside them. Nothing else is on them, as all
  * that lies there looks as if it could be taken. What they hold is shown one by one, as much
@@ -83,42 +59,46 @@ const pile = (
 export const linens = (area: Area): BufferGeometry[] => frame(area)
 export const towelShelves = (area: Area): BufferGeometry[] => frame(area)
 
-/** What is shown one by one on the shelves: how it is folded, and where, best seen first. */
-const STOCK = {
-  linens: {
-    shelves: [SHELVES[2], SHELVES[1], SHELVES[0]],
-    folds: [LINEN.pale, LINEN.white, LINEN.cream],
-    thick: 0.055,
-  },
-  towels: {
-    shelves: [SHELVES[2], SHELVES[1], SHELVES[0]],
-    folds: [LINEN.white, LINEN.blue, LINEN.white],
-    thick: 0.05,
-  },
-} as const
+/** The shelves that stock lies on, best seen first. */
+const STOCKED = [SHELVES[2], SHELVES[1], SHELVES[0]] as const
+/** How thick the sheets of a bed are once folded, or a towel. */
+const FOLDED = 0.11
+
+/** One towel, or the sheets of one bed, folded: towels are white with a stripe. */
+const folded = (
+  kind: "linens" | "towels",
+  { x, width }: { x: number; width: number },
+  z: number,
+  bottom: number,
+): BufferGeometry => {
+  const cloth = { x: x - width / 2, z, width, depth: 0.34 }
+  if (kind === "linens")
+    return block(cloth, bottom, FOLDED - 0.004, CLOTH.pale, 0.02)
+  const stripe = { ...cloth, x: x + 0.24 * width, width: 0.07 }
+  return join([
+    block(cloth, bottom, FOLDED - 0.008, CLOTH.white, 0.02),
+    // Around it, so a little further out to the front and on top
+    block(
+      { ...stripe, depth: cloth.depth + 0.004 },
+      ...([bottom, FOLDED - 0.004, CLOTH.blue, 0.02] as const),
+    ),
+  ])
+}
 
 /**
  * The sheets of beds, or the towels, that lie on their shelves, in the order in which
- * they are put there: on every shelf side by side, then on top of those.
+ * they are put there: on every shelf side by side, then on top of those. Each looks like
+ * one, as whoever sees a pile of three would expect to take three.
  */
 export const stockOf = (
-  kind: keyof typeof STOCK,
+  kind: "linens" | "towels",
   area: Area,
-): BufferGeometry[] => {
-  const { shelves, folds, thick } = STOCK[kind]
-  const high = folds.length * thick
-  const bottoms = [...shelves, ...shelves.map((shelf) => shelf + high)]
-  return bottoms.flatMap((bottom) =>
+): BufferGeometry[] =>
+  [...STOCKED, ...STOCKED.map((shelf) => shelf + FOLDED)].flatMap((bottom) =>
     placesAlong(area, 2).map((place) =>
-      join(
-        pile(
-          ...([place, area.z + 0.08, bottom] as const),
-          ...([folds, thick, { edge: 0.015 }] as const),
-        ),
-      ),
+      folded(kind, place, area.z + 0.08, bottom),
     ),
   )
-}
 
 /** A bottle, round, this high and wide, with a cap. */
 const bottle = (

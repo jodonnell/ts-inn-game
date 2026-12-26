@@ -94,6 +94,7 @@ import {
 } from "./towels"
 import { stallTapOf, type StallTap } from "./stalling"
 import { VISITOR } from "./ending"
+import { flipSignTapOf, type FlipSignTap } from "./vacancy"
 import { toSearchIn, type SearchTap } from "./vanished"
 import { valuerIn, type ShowRoundTap } from "./valuer"
 import { canReachThem, isKeyWanted, visitorTapsFor } from "./visit"
@@ -164,6 +165,7 @@ export type TapTarget =
   | NeedsHandsTap
   | ShooTap
   | LampTap
+  | FlipSignTap
   | WeddingTap
   | CatchTap
   | BucketTap
@@ -329,7 +331,7 @@ const keptBackTapOf = (
  *
  * Then come the rack, guests, and one who sings or has the hiccups, doesn't know the time, or is to be asked about
  * what is missing, who has soon walked on, and so hides no door for long, one to say sorry to, and what there is to do for a surprise party. Then doors with the shelves of the closet, its machines, its big can and the coffee
- * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, and with empty
+ * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
  * hands Sally, the bank's valuer and where a missing guest may be, and the health inspector, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
  * Who leads the dog lets him go with empty hands and nothing else to tap. Last with empty hands comes a snowball to throw back. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
@@ -506,10 +508,13 @@ const tapTarget = (
       ? [{ ...bodyOf(state.inspector, config), tap: stall }]
       : []
   const dog = player.talk ? [] : dogIn(world, state, player.id, room, config)
+  const flip = player.talk ? null : flipSignTapOf(world, state, place, config)
+  const area = world.vacancy?.switch
+  const signSwitch = flip && area ? [{ ...area, tap: flip }] : []
   const near = [
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
     ...[...beds, ...sally, ...cart, ...cats, ...forEggs, ...dog],
-    ...[...hideouts, ...valuer, ...inspector],
+    ...[...hideouts, ...valuer, ...inspector, ...signSwitch],
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap

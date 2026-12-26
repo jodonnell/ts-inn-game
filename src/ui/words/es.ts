@@ -88,6 +88,11 @@ export const es: Language = {
       "¡Quiero la habitación principal!",
     ],
     needsRoomByDay: ["¡Buenas!", "¿Tiene una habitación para hoy?"],
+    begsForRoom: [
+      "Ya sé que el letrero está apagado.",
+      "Duermo en la bañera.",
+      "¡Por favor!",
+    ],
     needsRoomEarly: [
       "Ya sé. Llego pronto.",
       "Siempre llego pronto.",
@@ -1554,6 +1559,8 @@ export const es: Language = {
     search: "Buscar al huésped perdido",
     putOutLamps: "Apagar las lámparas",
     lightLamps: "Encender las lámparas",
+    putOutSign: "Apagar el letrero de VACANCY",
+    lightSign: "Encender el letrero de VACANCY",
     apologize: "Pedir perdón",
     hideFriend: "Decirle que se esconda",
     pullFuses: "Quitar los fusibles",

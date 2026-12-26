@@ -806,6 +806,8 @@ export type Memories = Readonly<{
   accused?: true
   /** They have found the door of their room open. It is missing until they have, and stays. */
   doorLeftOpen?: true
+  /** They came in to ask for a room though the sign out front was off: see vacancy.ts. */
+  desperate?: true
   /** They have found nothing wrong with the lobby. It is missing until then, and stays. */
   likedLobby?: true
   /** The water of a geyser stood at their door, or at their feet: see geyser.ts. */

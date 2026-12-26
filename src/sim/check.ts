@@ -136,6 +136,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         }),
       ),
     ),
+    noVacancy: maybe(isTrue),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),

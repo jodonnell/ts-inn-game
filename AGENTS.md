@@ -12,7 +12,9 @@
   tests of all that changed since that one. Check more often where a change is risky, and say in your report what
   wasn't checked.
 - Run both whole suites, `npm run test` and `npm run test:e2e`, once before merging into `main`, with the latest
-  `main` already merged in. Not for a deploy or for every commit. The browser suite takes one to two minutes, also while other worktrees run tests. A spec that fails now and
+  `main` already merged in. Not for a deploy or for every commit. Nor if the branch changes no code of the game or
+  its tests: `git diff --stat origin/main...HEAD` shows only docs, `AGENTS.md`, `.claude/`, or scripts and settings
+  that neither of them needs to work. Lint and type checks are enough then, and for docs alone not even those. The browser suite takes one to two minutes, also while other worktrees run tests. A spec that fails now and
   then has a race in it to be fixed: don't just rerun it.
 - Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for `npm run test` and
   `npm run test:e2e`, one for the smaller runs, lint and type checks. Give them all a timeout of 10 minutes or run

@@ -33,6 +33,7 @@ import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createTaxiEars } from "./sounds/taxi"
 import { createNumberEars } from "./sounds/numbers"
+import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
 import { hearSnow } from "./sounds/snow"
 import { createWasherEars } from "./sounds/washer"
@@ -185,6 +186,7 @@ const createEarsIn = ({
   })
 
   const hearNumbers = createNumberEars({ listener, play, config })
+  const hearSign = createSignEars({ world, listener, play })
 
   const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
   const isNear = (place: Place, id: string) => {
@@ -416,6 +418,7 @@ const createEarsIn = ({
     hearBed(last, state)
     hearDrain(last, state)
     hearNumbers(last, state)
+    hearSign(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearGeyser(last, state)
     hearDrips(last, state)

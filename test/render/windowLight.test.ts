@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { MeshLambertMaterial, ShaderChunk, ShaderLib, type Color } from "three"
+import { Color, MeshLambertMaterial, ShaderChunk, ShaderLib } from "three"
 import { daylightAt } from "@/src/render/daylight"
 import { createWindowLight } from "@/src/render/windowLight"
 
@@ -41,4 +41,21 @@ describe("windows in the varnish", () => {
       }
     },
   )
+})
+
+describe("the light of a neon sign", () => {
+  it("comes in by the one window that it is before, in its colour", () => {
+    const windows = createWindowLight(1, ShaderChunk.lights_fragment_begin)
+    const material = new MeshLambertMaterial()
+    windows.light(material)
+    const { vertexShader, fragmentShader } = ShaderLib.lambert
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      ...{ vertexShader, fragmentShader },
+    }
+    material.onBeforeCompile(shader as never, undefined as never)
+    windows.shineIn({ x: 1, y: 2, z: 3 }, new Color(0xff0000))
+    expect(shader.uniforms.uNeonAt.value).toMatchObject({ x: 1, y: 2, z: 3 })
+    expect(shader.uniforms.uNeon.value).toMatchObject({ r: 1, g: 0, b: 0 })
+  })
 })
