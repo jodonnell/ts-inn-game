@@ -117,7 +117,9 @@ describe("what goes wrong on later days", () => {
       at(state, state.troubles.day * DAY + 22 * HOUR),
     )
     evenings.slice(1).forEach(({ troubles }, i) => {
-      expect(comingTomorrow(world, evenings[i], CONFIG)).toEqual(troubles.due)
+      expect(comingTomorrow(world, evenings[i], NO_STORIES)).toEqual(
+        troubles.due,
+      )
     })
     const friday = createGame(world, { seed: 1, players: ["ann"] })
     const late = { ...CONFIG, troubles: { ...rules, fromDay: 2 } }
