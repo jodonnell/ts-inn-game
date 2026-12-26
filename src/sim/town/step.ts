@@ -2,11 +2,13 @@ import { isNight, onlyAway } from "../bedtime"
 import { minutesIntoDay, timeOf } from "../clock"
 import type { Config } from "../config"
 import { inputOf, type Inputs } from "../input"
-import type { GameState, Player } from "../state"
+import type { Player } from "../state"
+import type { WholeState } from "@/src/game/sim/state"
 import { isInStreet, type World } from "../world"
 import { actOf, doAct, talksOn } from "./acts"
 import { TOWN_CONFIG } from "./config"
 import {
+  keptSeatsOf,
   released,
   stepBakersDay,
   stepBread,
@@ -15,9 +17,10 @@ import {
   withoutTheirCalls,
 } from "./home"
 import { DAY } from "./hours"
-import { comeHome, goOut, stepLeaving } from "./leaving"
+import { comeHome, goOut } from "@/src/game/sim/leaving"
+import { stepLeaving } from "./leaving"
 import { NIGHT } from "./numbers"
-import type { Town } from "./state"
+import type { Town } from "@/src/game/sim/state"
 import { stepStreet } from "./stepStreet"
 import { TOWN } from "./theMap"
 
@@ -27,21 +30,24 @@ import { TOWN } from "./theMap"
  */
 
 /** A step of the inn by all of its rules. */
-type Inn = (state: GameState, inputs: Inputs, config: Config) => GameState
+type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
 
 /** What time it is, in minutes after midnight, or on past that until the morning. */
-export const nightMinute = (state: GameState, config: Config): number => {
+export const nightMinute = (
+  state: Pick<WholeState, "step" | "playFrom">,
+  config: Config,
+): number => {
   const minute = minutesIntoDay(timeOf(state, config), config)
   return minute < 12 * 60 ? minute + 24 * 60 : minute
 }
 
 const stepOutside = (
   world: World,
-  state: GameState,
+  state: WholeState,
   town: Town,
   inputs: Inputs,
   config: Config,
-): GameState => {
+): WholeState => {
   const was = { yard: state.yard!, night: town.night! }
   const out = stepStreet(TOWN, was, state.step, inputs)
   const next = { ...state, step: state.step + 1, yard: out.yard }
@@ -67,10 +73,10 @@ const withoutPages = (player: Player): Player => {
 /** What players do that has to do with the town, and what they do besides. */
 const stepActs = (
   world: World,
-  state: GameState,
+  state: WholeState,
   inputs: Inputs,
   config: Config,
-): Readonly<{ state: GameState; inputs: Inputs }> => {
+): Readonly<{ state: WholeState; inputs: Inputs }> => {
   let now = state
   const others: Record<string, Inputs[string]> = { ...inputs }
   for (const { id } of state.players) {
@@ -86,7 +92,7 @@ const stepActs = (
 }
 
 /** Who lies down by day gets up again as soon as they do anything. */
-const restingStill = (state: GameState, town: Town, inputs: Inputs) =>
+const restingStill = (state: WholeState, town: Town, inputs: Inputs) =>
   town.rests.filter((id) => {
     const { moveX, moveY, away } = inputOf(inputs, id)
     const player = state.players.find((each) => each.id === id)
@@ -96,7 +102,7 @@ const restingStill = (state: GameState, town: Town, inputs: Inputs) =>
 /** Whether all go out now, and since when somebody waits for that. */
 const stepDoor = (
   world: World,
-  state: GameState,
+  state: WholeState,
   { waits }: Town,
   config: Config,
 ): Readonly<{ waits?: number; goes: boolean }> => {
@@ -112,18 +118,40 @@ const stepDoor = (
   return { waits: since, goes }
 }
 
+/** The inn a step on, in which nobody takes the baker's seat. */
+const stepInn = (
+  inn: Inn,
+  before: WholeState,
+  inputs: Inputs,
+  config: Config,
+): WholeState => {
+  const kept = keptSeatsOf(before.town)
+  if (!kept.keptSeats) return inn(before, inputs, config)
+  const next: WholeState & typeof kept = inn(
+    { ...before, ...kept },
+    inputs,
+    config,
+  )
+  const { keptSeats: _, ...rest } = next
+  void _
+  return rest
+}
+
 const stepInside = (
   world: World,
-  was: GameState,
+  was: WholeState,
   inputs: Inputs,
   inn: Inn,
   config: Config,
-): GameState => {
+): WholeState => {
   const acted = stepActs(world, was, inputs, config)
   const before = acted.state
   const wasNight = isNight(before)
   const town = before.town!
-  const stepped = withoutTheirCalls(inn(before, acted.inputs, config), town)
+  const stepped = withoutTheirCalls(
+    stepInn(inn, before, acted.inputs, config),
+    town,
+  )
   const now = timeOf(stepped, config)
   const isThanked = town.patient.thanked && !was.town!.patient.thanked
   const isTold = was.town!.teller !== undefined && town.teller === undefined
@@ -138,7 +166,7 @@ const stepInside = (
     guests.length === stepped.guests.length &&
     guests.every((guest, i) => guest === stepped.guests[i])
   const players = stepped.players.map(withoutPages)
-  const kept: GameState = {
+  const kept: WholeState = {
     ...stepped,
     guests: isSame ? stepped.guests : guests,
     players: players.every((each, i) => each === stepped.players[i])
@@ -163,7 +191,7 @@ const stepInside = (
 }
 
 /** Whether all who are there rest, and it isn't evening yet. */
-const areAllResting = (state: GameState, config: Config): boolean => {
+const areAllResting = (state: WholeState, config: Config): boolean => {
   const { rests = [] } = state.town ?? {}
   if (rests.length === 0) return false
   const minute = minutesIntoDay(timeOf(state, config), config)
@@ -174,11 +202,11 @@ const areAllResting = (state: GameState, config: Config): boolean => {
 /** One step, or many of a day that everybody rests through. */
 export const stepTown = (
   world: World,
-  state: GameState,
+  state: WholeState,
   town: Town,
   inputs: Inputs,
   inn: Inn,
-): GameState => {
+): WholeState => {
   const config = TOWN_CONFIG
   if (town.night && state.yard)
     return stepOutside(world, state, town, inputs, config)

@@ -1,0 +1,46 @@
+import { createGame } from "@/src/sim/state"
+import { NIGHTS } from "@/src/sim/town/map/town"
+import { firstStroll } from "@/src/sim/town/stroll"
+import type { World } from "@/src/sim/world"
+import { chance } from "@/src/sim/yard/chance"
+import { firstYard } from "@/src/sim/yard/create"
+import type { WholeState } from "./state"
+
+/*
+ * Games that are a fight from the start, to try that out: see barTryOut.ts for another such
+ * game. The inn stands still behind it, and none of it is ever saved.
+ */
+
+/** A game that is a fight in the yard. */
+export const nightInYard = (
+  world: World,
+  options: Readonly<{ seed: number; players: readonly string[] }>,
+): WholeState => {
+  const game = createGame(world, options)
+  return { ...game, yard: firstYard("front", { ...options, step: game.step }) }
+}
+
+/** A game that is a stroll from the start. */
+export const strollInTown = (
+  world: World,
+  {
+    isQuiet = false,
+    night,
+    ...options
+  }: Readonly<{
+    seed: number
+    players: readonly string[]
+    /** Nobody else is about. */
+    isQuiet?: boolean
+    /** Which it is of those of the map, or any. */
+    night?: number
+  }>,
+): WholeState => {
+  const game = createGame(world, options)
+  const which = night ?? chance(options.seed, "night", 0, NIGHTS)
+  const stroll = {
+    night: which % NIGHTS,
+    ...(isQuiet && { quiet: true as const }),
+  }
+  return { ...game, yard: firstStroll(stroll, { ...options, step: game.step }) }
+}

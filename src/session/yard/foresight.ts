@@ -1,7 +1,7 @@
-import type { GameState } from "@/src/sim/state"
+import type { AnyState } from "@/src/shared/sim/state"
 import { farBetween } from "@/src/sim/yard/geometry"
 import type { Fighter, Yard } from "@/src/sim/yard/state"
-import type { GameFrame } from "../game"
+import type { GameFrame } from "../rules"
 
 /*
  * What who has joined a fight sees of it. Their window runs the rules on from the last state
@@ -9,6 +9,8 @@ import type { GameFrame } from "../game"
  * reaches the host, and whoever rolls in time on their own screen has rolled in time there.
  * Only what the friend does by then can't be known, who is drawn as they were a moment ago.
  */
+
+type Fought = AnyState & Readonly<{ yard?: Yard }>
 
 /** Further apart in one step, somebody hasn't walked there. */
 const FAR = 5000
@@ -32,7 +34,7 @@ const later = (fighter: Fighter, by: number): Fighter => {
 
 /** A friend at this moment of what has come from the host. */
 const friendIn = (
-  { previous, current, alpha }: GameFrame,
+  { previous, current, alpha }: GameFrame<Fought>,
   id: string,
 ): Fighter | undefined => {
   const from = previous.yard?.fighters[id]
@@ -45,12 +47,12 @@ const friendIn = (
   }
 }
 
-const withFriends = (
-  state: GameState,
+const withFriends = <State extends Fought>(
+  state: State,
   yard: Yard,
-  seen: GameFrame,
+  seen: GameFrame<Fought>,
   ownId: string,
-): GameState => {
+): State => {
   const by = state.step - seen.current.step
   const fighters = Object.entries(yard.fighters).map(([id, fighter]) => {
     const friend = id === ownId ? undefined : friendIn(seen, id)
@@ -66,12 +68,12 @@ const withFriends = (
 }
 
 /** What to draw of a fight: the states foreseen, with the friend out of those that came. */
-export const foreseenFrame = (
-  foreseen: Readonly<{ previous: GameState; current: GameState }>,
-  seen: GameFrame,
+export const foreseenFrame = <State extends Fought>(
+  foreseen: Readonly<{ previous: State; current: State }>,
+  seen: GameFrame<Fought>,
   ownId: string,
   alpha: number,
-): GameFrame | null => {
+): GameFrame<State> | null => {
   const { previous, current } = foreseen
   if (!previous.yard || !current.yard) return null
   return {

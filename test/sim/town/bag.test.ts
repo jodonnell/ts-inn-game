@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
-import { stateOf } from "@/src/sim/check"
+import { stateOf } from "@/src/game/sim/check"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { bagBeside, laidOut } from "@/src/sim/town/bags"
 import { takenUp } from "@/src/sim/town/gives"
 import { NIGHT } from "@/src/sim/town/numbers"
@@ -76,17 +76,17 @@ describe("a bag in the street", () => {
 })
 
 const evening = atTime(begun(["ann", "bob"]), DAY.opens + 10)
-const goingOut = (state: GameState) =>
+const goingOut = (state: WholeState) =>
   until(withAt(state, innWorld.wayOut!), ({ yard }) => Boolean(yard))
 const out = goingOut(evening)
 const NOBODY = { foes: {}, spits: {}, shots: {}, puddles: {} }
 /** All are down out there, with this in their backpacks, and these rounds in their pockets. */
 const allDown = (
-  state: GameState,
+  state: WholeState,
   packs: Readonly<Record<string, readonly LootId[]>>,
   where = at(40, 14),
   rounds = NO_ROUNDS,
-): GameState => ({
+): WholeState => ({
   ...state,
   town: { ...state.town!, night: { ...state.town!.night!, packs } },
   yard: {
@@ -104,10 +104,10 @@ const allDown = (
     ),
   },
 })
-const home = (state: GameState) =>
+const home = (state: WholeState) =>
   until(state, ({ yard }) => yard === undefined, {}, NIGHT.lost + 5)
 /** The next evening, without the day between. */
-const nextOut = (state: GameState): GameState => {
+const nextOut = (state: WholeState): WholeState => {
   const up = until(state, ({ players }) =>
     players.every(({ inBed }) => inBed === undefined),
   )

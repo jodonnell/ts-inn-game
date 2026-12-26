@@ -1,8 +1,9 @@
 import { isAsleep } from "../beds"
 import { dayOf, minutesIntoDay, timeOf } from "../clock"
 import type { Config } from "../config"
-import { seatWith, takenSeats, type Seat } from "../seats"
-import type { GameState, Guest } from "../state"
+import { seatWith, takenSeats, type Seat, type Seated } from "../seats"
+import type { Guest } from "../state"
+import type { WholeState } from "@/src/game/sim/state"
 import { walkToGoal } from "../strolling"
 import { AS_GUEST } from "../visitor"
 import type { Place, World } from "../world"
@@ -10,7 +11,7 @@ import { chance } from "../yard/chance"
 import { BAKER } from "./acts"
 import { BREAD, RECOVERY } from "./gives"
 import { bakesAt, lobbySeats } from "./places"
-import type { Housemate, Town } from "./state"
+import type { Housemate, Town } from "@/src/game/sim/state"
 
 /*
  * What has come of the nights at the inn by day: the guest who gets well, the baker with
@@ -39,10 +40,10 @@ export const seated = (guest: Guest, seat: Seat, now: number): Guest => ({
 
 /** The guests with those as they were who are held, whatever the rules had them do. */
 export const withHeld = (
-  before: GameState["guests"],
-  guests: GameState["guests"],
+  before: WholeState["guests"],
+  guests: WholeState["guests"],
   town: Town,
-): GameState["guests"] => {
+): WholeState["guests"] => {
   const held = heldIn(town)
   const pinned = before.filter(({ id }) => held.includes(id))
   const isSame = pinned.every((each) => guests.includes(each))
@@ -57,7 +58,10 @@ export const withHeld = (
 }
 
 /** Without calls by who is held: they can't come to the phone. */
-export const withoutTheirCalls = (state: GameState, town: Town): GameState => {
+export const withoutTheirCalls = (
+  state: WholeState,
+  town: Town,
+): WholeState => {
   const held = heldIn(town)
   const { calls, rings, ...phone } = state.phone
   const kept = calls.filter(({ by }) => !by || !held.includes(by))
@@ -72,13 +76,21 @@ export const withoutTheirCalls = (state: GameState, town: Town): GameState => {
   }
 }
 
+/** The seat of the baker, as nobody else is to sit down there. */
+export const keptSeatsOf = (
+  town: Town | undefined,
+): Pick<Seated, "keptSeats"> => {
+  const seat = town?.baker?.seat
+  return seat === undefined ? {} : { keptSeats: [seat] }
+}
+
 /** A free seat in the lobby, by chance. */
 const freeSeat = (
   world: World,
-  state: GameState,
+  state: WholeState,
   what: string,
 ): Seat | null => {
-  const taken = takenSeats(state)
+  const taken = takenSeats({ ...state, ...keptSeatsOf(state.town) })
   const free = lobbySeats(world).filter(({ id }) => !taken.has(id))
   const day = Math.floor(state.step / 18000)
   return free.length > 0
@@ -89,10 +101,10 @@ const freeSeat = (
 /** The guest who was hurt, a bit better each day, and up in the lobby in the end. */
 export const stepPatient = (
   world: World,
-  state: GameState,
+  state: WholeState,
   town: Town,
   config: Config,
-): GameState => {
+): WholeState => {
   const { patient } = town
   const now = timeOf(state, config)
   if (patient.since === undefined || patient.isUp) return { ...state, town }
@@ -159,11 +171,11 @@ const isAt = (one: Place, other: Place) =>
 /** The state with the baker a step further through their day. By night they are where they are to be at once. */
 export const stepBakersDay = (
   world: World,
-  state: GameState,
+  state: WholeState,
   town: Town,
   isFast: boolean,
   config: Config,
-): GameState => {
+): WholeState => {
   const { baker } = town
   if (!baker) return { ...state, town }
   const minute = minutesIntoDay(timeOf(state, config), config) % 1440
@@ -171,7 +183,7 @@ export const stepBakersDay = (
   const work = bakesAt(world, config)
   if (!work) return { ...state, town }
   const seat = seatWith(world, baker.seat)
-  const next = (more: Housemate, doors = state.doors): GameState => ({
+  const next = (more: Housemate, doors = state.doors): WholeState => ({
     ...state,
     doors,
     town: { ...town, baker: more },
@@ -214,10 +226,10 @@ const asGuest = (world: World, { place, through, seat }: Housemate): Guest => {
   }
 }
 
-const known = new WeakMap<Town, Readonly<{ of: GameState; is: GameState }>>()
+const known = new WeakMap<Town, Readonly<{ of: WholeState; is: WholeState }>>()
 
 /** A state with the baker among the guests, as they are drawn. */
-export const withHousemates = (world: World, state: GameState): GameState => {
+export const withHousemates = (world: World, state: WholeState): WholeState => {
   const { town } = state
   if (!town?.baker || state.guests.some(({ id }) => id === BAKER)) return state
   const before = known.get(town)
@@ -250,7 +262,7 @@ const canHave = ({ plan, doing, room }: Guest): boolean =>
 
 /** What there is of bread, and who would like some. */
 export const stepBread = (
-  state: GameState,
+  state: WholeState,
   town: Town,
   config: Config,
 ): Town => {

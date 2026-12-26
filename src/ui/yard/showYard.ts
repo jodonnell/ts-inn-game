@@ -1,11 +1,13 @@
 import {
   createYardView,
+  type MinuteOf,
   type YardPicture,
   type YardScreen,
 } from "@/src/render/yard/yardView"
 import { rainOn } from "@/src/render/town/sky"
 import type { Controls } from "@/src/session/controls"
-import type { Game } from "@/src/session/game"
+import type { Game } from "@/src/session/localGame"
+import type { StreetState } from "@/src/sim/town/state"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
 import { arenaOf } from "@/src/sim/town/arenaOf"
@@ -16,7 +18,9 @@ import { createTownAudio, type TownAudio } from "../town/townAudio"
 import { createYardAudio } from "./yardAudio"
 
 type YardOptions = Readonly<{
-  game: Game
+  game: Game<StreetState>
+  /** What time it is in the town: see yardView.ts. */
+  minuteOf?: MinuteOf
   playerId: string
   /** What the player does in a fight, and their controls for all else. */
   fight: FightControls
@@ -43,6 +47,7 @@ export const showYard = ({
   controls,
   container,
   locale,
+  minuteOf,
   forStreet,
 }: YardOptions) => {
   const pictures = createPictures<YardPicture>()
@@ -54,7 +59,12 @@ export const showYard = ({
   let townAudio: TownAudio | null = null
   const view: YardScreen | null = createYardView({
     ...{ playerId, container, locale, getFrame: game.getFrame },
-    ...{ live: fight.live, aimsBy: fight.aimsBy, stillHere: game.stillHere },
+    ...{
+      minuteOf,
+      live: fight.live,
+      aimsBy: fight.aimsBy,
+      stillHere: game.stillHere,
+    },
     ...(forStreet && { first: { arena: "street", players: forStreet } }),
     onDraw(picture) {
       const next = fight.aimsBy() === "stick"

@@ -9,7 +9,7 @@ import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
-import type { Game } from "@/src/session/game"
+import type { Game as GameOf } from "@/src/session/localGame"
 import { createMemory, type Memory, type MusicSetting } from "./session/memory"
 import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
@@ -35,10 +35,13 @@ import { needsRainOn } from "./sim/pickEvents"
 import { gameRules, isTriedOut } from "./game/session/rules"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
-import type { GameState } from "./sim/state"
-import { strollInTown } from "./sim/town/stroll"
+import type { WholeState } from "./game/sim/state"
+import { nightInYard, strollInTown } from "./game/sim/tryOut"
 import { afternoonInTown } from "./sim/town/begin"
-import { nightInYard } from "./sim/yard/night"
+import { TOWN_CONFIG } from "./sim/town/config"
+import { withHousemates } from "./sim/town/home"
+import { nightMinute } from "./sim/town/step"
+import { createTrophyView } from "./render/trophy"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -52,9 +55,9 @@ import { showYard } from "./ui/yard/showYard"
 declare global {
   interface Window {
     /** For the browser tests, only with `?e2e`. */
-    __newGameTestApi?: { getState: () => GameState; watch: Game["watch"] }
+    __newGameTestApi?: { getState: () => WholeState; watch: Game["watch"] }
     /** What a test has a game in the town begin as, for it to start next to what it is about. */
-    __newGameTestTown?: (afternoon: GameState) => GameState
+    __newGameTestTown?: (afternoon: WholeState) => WholeState
     /** What introduces two pages of a test, instead of a service outside. */
     __newGameTestBroker?: Broker
   }
@@ -172,6 +175,8 @@ const beginLater = () => {
   }
 }
 
+type Game = GameOf<WholeState>
+
 type ShowGameOptions = Readonly<{
   game: Game
   playerId: string
@@ -238,6 +243,9 @@ const showFight = ({
   }
 }
 
+const minuteOf = (state: Parameters<typeof nightMinute>[0]) =>
+  nightMinute(state, TOWN_CONFIG)
+
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
   game,
@@ -257,7 +265,8 @@ const showGame = ({
     getFrame: game.getFrame,
     stillHere: game.stillHere,
     getZoom: zoom.level,
-    ...{ container, doorCards, isShown },
+    ...{ container, doorCards, isShown, withOthers: withHousemates },
+    more: [createTrophyView],
     onDraw: pictures.show,
     isBellRung: (last, state) =>
       isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,
@@ -278,7 +287,7 @@ const showGame = ({
     view &&
     createGameAudio({
       ...{ world: innWorld, playerId, watch: game.watch },
-      setting: memory.music(),
+      ...{ setting: memory.music(), withOthers: withHousemates },
     })
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
@@ -349,7 +358,7 @@ const showTown = (
     inn.playing &&
     showYard({
       ...{ game, playerId, controls, fight, container: streetStage },
-      locale: localeNow(),
+      ...{ locale: localeNow(), minuteOf },
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
   /**
@@ -443,7 +452,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     last = next
     if (game !== (shown?.game ?? null)) {
       shown?.end()
-      const { town, yard } = game?.getFrame().current ?? {}
+      const { town, yard }: Partial<WholeState> = game?.getFrame().current ?? {}
       const showIt = town ? showTown : yard ? showFight : showGame
       shown =
         game &&

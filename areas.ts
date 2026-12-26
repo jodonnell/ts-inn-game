@@ -22,13 +22,28 @@ const FOLDERS: readonly (readonly [folder: string, area: Area])[] = [
   ["game/", "game"],
 ]
 
+/** Files that belong elsewhere than where they still are, and where they go. */
+const STILL_AT: Readonly<Record<string, string>> = {
+  "sim/town/acts": "game/sim/acts",
+  "sim/town/begin": "game/sim/begin",
+  "sim/town/config": "game/sim/config",
+  "sim/town/home": "game/sim/home",
+  "sim/town/places": "game/sim/places",
+  "sim/town/step": "game/sim/stepTown",
+  "render/trophy": "game/render/trophy",
+  "ui/App": "game/ui/App",
+  "ui/index": "game/ui/index",
+  "ui/town/TownHud": "game/ui/TownHud",
+}
+
 /** The inn has these in src/ itself. */
 const INNS = ["sim", "net", "save", "session", "render", "ui"]
 
 /** Whose a file is, by its path in src/, and its path in that area. */
 export const areaIn = (
-  path: string,
+  from: string,
 ): Readonly<{ area: Area; path: string }> => {
+  const path = STILL_AT[from.replace(/\.tsx?$/, "")] ?? from
   const own = FOLDERS.find(([folder]) => `${path}/`.startsWith(folder))
   if (own) return { area: own[1], path: path.slice(own[0].length) }
   // What is above all folders puts the game together.

@@ -1,0 +1,114 @@
+import { stateOf as innOf } from "@/src/sim/check"
+import {
+  isDay,
+  isId,
+  isRandom,
+  isStep,
+  isTrue,
+  keyOf,
+  listOf,
+  maybe,
+  recordOf,
+  setOf,
+  whole,
+  type Is,
+} from "@/src/sim/check/is"
+import { placesIn } from "@/src/sim/check/places"
+import { CONFIG, type Config } from "@/src/sim/config"
+import { isFound, isRounds } from "@/src/sim/raid/check"
+import {
+  isBags,
+  isLoot,
+  isNight,
+  isPack,
+  isYardOfTown,
+  listed,
+} from "@/src/sim/town/check"
+import { LOOT, MEALS, WARES } from "@/src/sim/town/gives"
+import { LINES } from "@/src/sim/town/lines"
+import type { LootId } from "@/src/sim/town/place"
+import type { Kept } from "@/src/sim/town/state"
+import { worldOf } from "@/src/sim/wings"
+import type { World } from "@/src/sim/world"
+import { isFoughtBy } from "@/src/sim/yard/check"
+import type { Housemate, Talk, Town, WholeState } from "./state"
+
+/* Whether data from a friend's window is a whole game. */
+
+const townIn = (world: World): Is<Town> => {
+  const { isPlace, isThrough } = placesIn(world)
+  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
+  return recordOf<Town>({
+    ...{ seed: isRandom, nights: isDay },
+    stock: recordOf<Town["stock"]>(
+      Object.fromEntries(
+        LOOT.map((each) => [each, whole(0, 100_000)]),
+      ) as Readonly<Record<LootId, Is<number>>>,
+    ),
+    ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
+    kept: listed(recordOf<Kept>({ arms: setOf(isFound), rounds: isRounds })),
+    ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
+    patient: recordOf<Town["patient"]>({
+      ...{ id: isId, since: maybe(isDay) },
+      ...{ isUp: maybe(isTrue), thanked: maybe(isTrue) },
+    }),
+    teller: maybe(isId),
+    baker: maybe(
+      recordOf<Housemate>({
+        ...{ since: isDay, place: isPlace, through: maybe(isThrough) },
+        seat: maybe(
+          keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
+        ),
+      }),
+    ),
+    thanked: setOf(isId),
+    bread: maybe(
+      recordOf<NonNullable<Town["bread"]>>({
+        ...{ day: isDay, loaves: whole(0, 100), coffee: maybe(isTrue) },
+        wanted: listOf(
+          recordOf<NonNullable<Town["bread"]>["wanted"][number]>({
+            ...{ guest: isId, since: isStep },
+          }),
+        ),
+        had: setOf(isId),
+      }),
+    ),
+    carries: setOf(isId),
+    talks: listed(
+      recordOf<Talk>({ who: isId, line: keyOf(LINES), page: whole(0, 20) }),
+    ),
+    ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
+    news: maybe(
+      recordOf<NonNullable<Town["news"]>>({
+        kind: keyOf({ home: 0, dawn: 0, down: 0 }),
+        ...{ at: isStep, brought: isPack, baker: maybe(isTrue) },
+      }),
+    ),
+  })
+}
+
+/** Who is out in the town fights there, and nobody is out without that. */
+const isTownRight = ({ yard, town, players }: WholeState) =>
+  (yard?.arena === "street") === (town?.night !== undefined) &&
+  (!town?.night ||
+    (Object.keys(town.night.packs).length === players.length &&
+      players.every(({ id }) => Object.hasOwn(town.night!.packs, id))))
+
+/**
+ * The state in this data, or null if any of it is wrong: of the inn, which is checked as it
+ * is without anything outside, and of what there is outside.
+ */
+export const stateOf = (
+  data: unknown,
+  world: World,
+  config: Config = CONFIG,
+): WholeState | null => {
+  if (typeof data !== "object" || data === null) return null
+  const { yard, town, ...rest } = data as Partial<WholeState>
+  const inn = innOf(rest, world, config)
+  if (!inn || !maybe(isYardOfTown)(yard)) return null
+  if (!maybe(townIn(worldOf(world, inn)))(town)) return null
+  if (yard && !isFoughtBy(yard, inn.players)) return null
+  const state = data as WholeState
+  return isTownRight(state) ? state : null
+}

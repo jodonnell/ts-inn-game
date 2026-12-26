@@ -1,8 +1,8 @@
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { TOPS } from "./furniture"
 import { ball, block, glazed, join, spindle, varnished } from "./shapes"
-import type { Stage } from "./stage"
+import type { MoreView, Stage } from "./stage"
 
 /* The stuffed trout from the town: on a plaque that stands on the front desk, and looks at one. */
 
@@ -70,7 +70,11 @@ const trout = () =>
 /** Between the register and the bell, as shares of the desk's length and depth. */
 const ON_DESK = { along: 0.475, across: 0.3 }
 
-export const createTrophyView = ({ world, config, meshOf }: Stage) => {
+export const createTrophyView = ({
+  world,
+  config,
+  meshOf,
+}: Stage): MoreView => {
   const room = roomAt(world, world.desk)
   const desk = world.rooms[room].furniture.find(({ kind }) => kind === "desk")
   const mesh = meshOf(trout().scale(1.3, 1.3, 1.3), "trophy")
@@ -83,7 +87,7 @@ export const createTrophyView = ({ world, config, meshOf }: Stage) => {
     )
   return {
     mesh,
-    show({ town }: GameState, shown: readonly string[]) {
+    show({ town }: WholeState, shown: readonly string[]) {
       const isHome = (town?.stock.trophy ?? 0) > 0
       mesh.visible = isHome && desk !== undefined && shown.includes(room)
     },

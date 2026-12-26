@@ -4,7 +4,8 @@ import { trayOf } from "../cooking"
 import { interactionsOf } from "../interaction"
 import { moneyOf, withCost, withEarned } from "../money"
 import { dayOf } from "../clock"
-import type { GameState, Player } from "../state"
+import type { Player } from "../state"
+import type { WholeState } from "@/src/game/sim/state"
 import { findRoom, type Place, type World } from "../world"
 import { farBetween } from "../yard/geometry"
 import {
@@ -18,7 +19,7 @@ import {
 import { DAY } from "./hours"
 import { lineOf, type HeardId, type LineId } from "./lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
-import type { Town } from "./state"
+import type { Town } from "@/src/game/sim/state"
 
 /*
  * What E does at the inn that has to do with the town. It goes before what E does in the usual
@@ -56,7 +57,7 @@ const isBeside = (
 
 /** Where somebody is who has something to say. */
 export const placeOfTalker = (
-  { guests, town }: Pick<GameState, "guests" | "town">,
+  { guests, town }: Pick<WholeState, "guests" | "town">,
   who: string,
 ): Place | null =>
   who === BAKER
@@ -96,7 +97,7 @@ export const lineFor = (
 
 /** What it costs, and whether that is there. */
 export const canBuy = (
-  state: Pick<GameState, "town"> & Parameters<typeof moneyOf>[0],
+  state: Pick<WholeState, "town"> & Parameters<typeof moneyOf>[0],
   ware: WareId,
 ): boolean => {
   const { price, needs } = WARES[ware]
@@ -121,7 +122,7 @@ export const waresAt = (
 }
 
 /** Something good on the tray they have in hand, that they haven't had yet. */
-const mealInHand = (state: GameState, { id }: Player): MealId | null => {
+const mealInHand = (state: WholeState, { id }: Player): MealId | null => {
   const tray = trayOf(state, id)?.[1]
   const had = state.town?.meals[id] ?? []
   if (!tray || tray.used) return null
@@ -134,7 +135,7 @@ const mealInHand = (state: GameState, { id }: Player): MealId | null => {
 
 const canRest = (
   world: World,
-  state: GameState,
+  state: WholeState,
   { place }: Player,
   config: Config,
 ) => {
@@ -149,7 +150,7 @@ const canRest = (
 /** What E does for a player that has to do with the town, or null if it is as ever. */
 export const actOf = (
   world: World,
-  state: GameState,
+  state: WholeState,
   player: Player,
   config: Config,
 ): Act | null => {
@@ -206,12 +207,12 @@ const hearing = (town: Town, hears: HeardId | undefined): Town =>
 
 /** What comes of it once somebody begins to say this. */
 const saying = (
-  state: GameState,
+  state: WholeState,
   town: Town,
   line: LineId,
   playerId: string,
   config: Config,
-): GameState => {
+): WholeState => {
   const next = hearing(town, lineOf(line).hears)
   const day = dayOf(timeOf(state, config), config)
   switch (line) {
@@ -253,11 +254,11 @@ const without = <T>(
 
 /** The state once a player has pressed E for this. */
 export const doAct = (
-  state: GameState,
+  state: WholeState,
   playerId: string,
   act: Act,
   config: Config,
-): GameState => {
+): WholeState => {
   const { town } = state
   if (!town) return state
   const day = dayOf(timeOf(state, config), config)
@@ -350,7 +351,7 @@ export const doAct = (
 /** The talks that go on: not with who has left, or has been left. */
 export const talksOn = (
   world: World,
-  state: GameState,
+  state: WholeState,
   talks: Town["talks"],
   config: Config,
 ): Town["talks"] => {

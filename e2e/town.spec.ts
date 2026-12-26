@@ -1,11 +1,11 @@
 import { expect, type Page } from "@playwright/test"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { afternoonInTown } from "@/src/sim/town/begin"
 import { FOUND } from "@/src/sim/town/gives"
 import { DAY } from "@/src/sim/town/hours"
-import { goOut } from "@/src/sim/town/leaving"
+import { goOut } from "@/src/game/sim/leaving"
 import { TILE } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
 import type { Night } from "@/src/sim/town/state"
@@ -16,14 +16,14 @@ import { test } from "./helpers/drawing"
 import { countPrograms } from "./helpers/programs"
 
 const PLAYERS = ["p1", "p2"] as const
-const evening = (players: readonly string[]): GameState => {
+const evening = (players: readonly string[]): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
   const step = state.step + Math.round(stepsIn(DAY.opens - now, TOWN_CONFIG))
   return { ...state, step }
 }
 /** Outside, there, with nobody about. */
-const outAt = (at: Point, more: Partial<Night> = {}): GameState => {
+const outAt = (at: Point, more: Partial<Night> = {}): WholeState => {
   const state = evening(PLAYERS.slice(0, 1))
   const out = goOut(state, state.town!)
   const yard = out.yard!
@@ -35,7 +35,7 @@ const outAt = (at: Point, more: Partial<Night> = {}): GameState => {
     town: { ...out.town!, night },
   }
 }
-const open = async (page: Page, state: GameState, more = "") => {
+const open = async (page: Page, state: WholeState, more = "") => {
   await page.addInitScript((state) => {
     window.__newGameTestTown = () => state
   }, state)

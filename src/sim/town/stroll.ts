@@ -1,8 +1,5 @@
 import type { FightingInputs } from "../yard/input"
-import { createGame, type GameState } from "../state"
-import type { World } from "../world"
 import type { Point } from "@/src/shared/sim/places"
-import { chance } from "../yard/chance"
 import { firstYard } from "../yard/create"
 import { farBetween } from "../yard/geometry"
 import { YARD } from "../yard/numbers"
@@ -10,7 +7,7 @@ import { isClear } from "../yard/paths"
 import type { Fighter, Foe, Yard } from "../yard/state"
 import { stepIn } from "../yard/step"
 import { placeAt } from "./map/places"
-import { NIGHTS, townOn, type Town } from "./map/town"
+import { townOn, type Town } from "./map/town"
 
 /*
  * A walk through the town, to look at it, with guests who never checked out about. They
@@ -37,8 +34,8 @@ const foeAt = ({ x, y, kind }: Town["posts"][number], step: number): Foe => ({
   ...{ left: YARD.foes[kind].left, ready: step },
 })
 
-type Stroll = NonNullable<Yard["stroll"]>
-const firstStroll = (
+export type Stroll = NonNullable<Yard["stroll"]>
+export const firstStroll = (
   stroll: Stroll,
   options: Readonly<{ seed: number; players: readonly string[]; step: number }>,
 ): Yard => {
@@ -52,31 +49,6 @@ const firstStroll = (
       ? {}
       : Object.fromEntries(posts.map((post) => [post.id, foeAt(post, step)])),
   }
-}
-
-/** A game that is a stroll from the start. */
-export const strollInTown = (
-  world: World,
-  {
-    isQuiet = false,
-    night,
-    ...options
-  }: Readonly<{
-    seed: number
-    players: readonly string[]
-    /** Nobody else is about. */
-    isQuiet?: boolean
-    /** Which it is of those of the map, or any. */
-    night?: number
-  }>,
-): GameState => {
-  const game = createGame(world, options)
-  const which = night ?? chance(options.seed, "night", 0, NIGHTS)
-  const stroll = {
-    night: which % NIGHTS,
-    ...(isQuiet && { quiet: true as const }),
-  }
-  return { ...game, yard: firstStroll(stroll, { ...options, step: game.step }) }
 }
 
 const nearest = (fighters: readonly Fighter[], at: Point) =>

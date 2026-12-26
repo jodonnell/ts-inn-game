@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest"
-import { goOut } from "@/src/sim/town/leaving"
+import { goOut } from "@/src/game/sim/leaving"
 import type { Night } from "@/src/sim/town/state"
 import { createTownAudio } from "@/src/ui/town/townAudio"
 import { begun } from "../../sim/town/days"

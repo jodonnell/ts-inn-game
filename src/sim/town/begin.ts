@@ -3,7 +3,8 @@ import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { CONFIG, type Config } from "../config"
 import { gameFrom, type LaterDayOptions } from "../laterDay"
 import { withKitchen } from "../tryingOut"
-import type { GameState, Guest, Kitchen, MenuId } from "../state"
+import type { Guest, Kitchen, MenuId } from "../state"
+import type { WholeState } from "@/src/game/sim/state"
 import { placeOf, roomAt, type World } from "../world"
 import { spotInBed, bedOf } from "../beds"
 import { chance } from "../yard/chance"
@@ -11,7 +12,7 @@ import { TOWN_CONFIG } from "./config"
 import { LOOT, MEALS, type MealId } from "./gives"
 import { seated, withoutTheirCalls } from "./home"
 import { lobbySeats } from "./places"
-import type { Town } from "./state"
+import type { Town } from "@/src/game/sim/state"
 
 /*
  * A game to try out the town in: see laterDay.ts for others of that kind. It begins on an
@@ -59,8 +60,8 @@ export const afternoonInTown = (
   world: World,
   options: Pick<LaterDayOptions, "seed" | "players">,
   config: Config = TOWN_CONFIG,
-): GameState => {
-  const prepare = (morning: GameState): GameState => ({
+): WholeState => {
+  const prepare = (morning: WholeState): WholeState => ({
     ...withKitchen(world, morning),
     kitchen: { opensOn: 1, menu: menuWith(Object.keys(MEALS) as MealId[]) },
   })

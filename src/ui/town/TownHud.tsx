@@ -6,13 +6,14 @@ import {
   type CSSProperties,
 } from "react"
 import { FOUND, WARES } from "@/src/sim/town/gives"
+import type { WholeState } from "@/src/game/sim/state"
 import type { Act } from "@/src/sim/town/acts"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "../Floating"
 import type { Pictures } from "../pictures"
 import type { Locale } from "../words"
 import { RARITY_COLORS } from "./rarity"
-import { homeHudOf, newsOf, type HomeHud } from "./townHud"
+import { homeHudOf, newsOf, type HomeHud } from "@/src/game/ui/homeHud"
 import { TOWN_WORDS, type TownWords } from "./townWords"
 import "./town.css"
 
@@ -22,7 +23,7 @@ const createShown = (world: World, pictures: Pictures, id: string) => {
   let last: HomeHud | null = null
   let text = ""
   return () => {
-    const state = pictures.latest()?.frame.current
+    const state: WholeState | undefined = pictures.latest()?.frame.current
     if (!state?.town) return null
     const next = homeHudOf(world, state, id)
     const nextText = JSON.stringify(next)

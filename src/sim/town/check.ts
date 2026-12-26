@@ -1,8 +1,6 @@
-import type { World } from "../world"
-import { isFound, isRounds } from "../raid/check"
+import { isRounds } from "../raid/check"
 import { TURN } from "../yard/geometry"
 import {
-  isDay,
   isId,
   isRandom,
   isRecord,
@@ -12,16 +10,13 @@ import {
   listOf,
   maybe,
   recordOf,
-  setOf,
   where,
   whole,
   type Is,
 } from "../check/is"
-import { placesIn } from "../check/places"
-import { FOUND, LOOT, MEALS, WARES } from "./gives"
-import { LINES } from "./lines"
+import { FOUND } from "./gives"
 import type { LootId } from "./place"
-import type { Bag, Freed, Housemate, Kept, Night, Talk, Town } from "./state"
+import type { Bag, Freed, Night } from "./state"
 import { NIGHT } from "./numbers"
 import { isYard } from "../yard/check"
 import type { Yard } from "../yard/state"
@@ -36,7 +31,7 @@ const isWay = whole(0, TURN - 1)
 const MOST = 500
 
 /** Each by an id, whatever that is. */
-const listed =
+export const listed =
   <T>(is: Is<T>): Is<Readonly<Record<string, T>>> =>
   (data): data is Readonly<Record<string, T>> => {
     if (!isRecord(data)) return false
@@ -44,10 +39,10 @@ const listed =
     return all.length <= MOST && all.every(([id, each]) => isId(id) && is(each))
   }
 
-const isLoot: Is<LootId> = keyOf(FOUND)
-const isPack = listOf(isLoot)
+export const isLoot: Is<LootId> = keyOf(FOUND)
+export const isPack = listOf(isLoot)
 
-const isBags = listOf(
+export const isBags = listOf(
   recordOf<Bag>({
     ...{ ...PLACE, owner: isId, what: isPack },
     rounds: maybe(isRounds),
@@ -57,7 +52,7 @@ const isBags = listOf(
   }),
 )
 
-const isNight = recordOf<Night>({
+export const isNight = recordOf<Night>({
   ...{ seed: isRandom, began: isStep },
   hats: listed(isId),
   lies: listed(
@@ -86,58 +81,6 @@ const isNight = recordOf<Night>({
   isAway: maybe(isTrue),
   leaves: whole(0, NIGHT.leaves),
 })
-
-export const townIn = (world: World): Is<Town> => {
-  const { isPlace, isThrough } = placesIn(world)
-  const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
-  return recordOf<Town>({
-    ...{ seed: isRandom, nights: isDay },
-    stock: recordOf<Town["stock"]>(
-      Object.fromEntries(
-        LOOT.map((each) => [each, whole(0, 100_000)]),
-      ) as Readonly<Record<LootId, Is<number>>>,
-    ),
-    ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
-    kept: listed(recordOf<Kept>({ arms: setOf(isFound), rounds: isRounds })),
-    ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
-    patient: recordOf<Town["patient"]>({
-      ...{ id: isId, since: maybe(isDay) },
-      ...{ isUp: maybe(isTrue), thanked: maybe(isTrue) },
-    }),
-    teller: maybe(isId),
-    baker: maybe(
-      recordOf<Housemate>({
-        ...{ since: isDay, place: isPlace, through: maybe(isThrough) },
-        seat: maybe(
-          keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
-        ),
-      }),
-    ),
-    thanked: setOf(isId),
-    bread: maybe(
-      recordOf<NonNullable<Town["bread"]>>({
-        ...{ day: isDay, loaves: whole(0, 100), coffee: maybe(isTrue) },
-        wanted: listOf(
-          recordOf<NonNullable<Town["bread"]>["wanted"][number]>({
-            ...{ guest: isId, since: isStep },
-          }),
-        ),
-        had: setOf(isId),
-      }),
-    ),
-    carries: setOf(isId),
-    talks: listed(
-      recordOf<Talk>({ who: isId, line: keyOf(LINES), page: whole(0, 20) }),
-    ),
-    ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },
-    news: maybe(
-      recordOf<NonNullable<Town["news"]>>({
-        kind: keyOf({ home: 0, dawn: 0, down: 0 }),
-        ...{ at: isStep, brought: isPack, baker: maybe(isTrue) },
-      }),
-    ),
-  })
-}
 
 /** A fight as well, as it can be a stroll on a night that the map has. */
 export const isYardOfTown: Is<Yard> = where(

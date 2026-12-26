@@ -1,15 +1,12 @@
 import type { FoundId, Rounds } from "../raid/kit"
-import type { Place } from "../world"
+import type { AnyState } from "@/src/shared/sim/state"
 import type { Point } from "@/src/shared/sim/places"
-import type { FoeKind } from "../yard/state"
-import type { MealId, WareId } from "./gives"
-import type { HeardId, LineId } from "./lines"
+import type { FoeKind, Yard } from "../yard/state"
 import type { LootId } from "./place"
 
 /*
  * What there is of the town: what goes on in the street at night besides the fight, which is
- * as in the yard, see yard/state.ts, and what has come of it at the inn. Plain data, as all of
- * the game's state. Places in the street are in units of the town's map.
+ * as in the yard, see yard/state.ts. Plain data, as all of the game's state. Places in the street are in units of the town's map.
  */
 
 /** What somebody had with them who didn't come home by themselves: see bags.ts. */
@@ -75,75 +72,9 @@ export type Night = Readonly<{
   leaves: number
 }>
 
-/** Somebody brought home, who lives in the inn from then on. They are drawn like a guest. */
-export type Housemate = Readonly<{
-  /** The day they came, as the inn counts them. */
-  since: number
-  place: Place
-  /** The door they go through: see `Guest`. */
-  through?: Readonly<{ from: string; to: string; shut: boolean }>
-  /** The seat they have, from when they are on the way to it. */
-  seat?: string
-}>
-
-/** What became of a night, for who wakes up after it. */
-export type NightNews = Readonly<{
-  kind: "home" | "dawn" | "down"
-  at: number
-  brought: readonly LootId[]
-  /** The baker came home on it. */
-  baker?: true
-}>
-
-export type Talk = Readonly<{
-  /** The id of a guest, or "baker". */
-  who: string
-  line: LineId
-  /** Which part of it, counted from 0. */
-  page: number
-}>
-
-export type Town = Readonly<{
-  seed: number
-  /** How many nights somebody has been out. */
-  nights: number
-  /** What was brought home and isn't used yet. Money is with that of the inn. */
-  stock: Readonly<Record<LootId, number>>
-  /** What each player has at home to fight with, and takes along. */
-  kept: Readonly<Record<string, Kept>>
-  /** What of all that has ever been brought. */
-  had: readonly LootId[]
-  /** What lies out there on the next night that anybody goes out, and only on that. */
-  bags: readonly Bag[]
-  /** What was heard, in order. It says where to go. */
-  heard: readonly HeardId[]
-  owns: readonly WareId[]
-  /** What each player has eaten for the night to come. */
-  meals: Readonly<Record<string, readonly MealId[]>>
-  /** The guest who came in hurt, and the day they got their medicine. */
-  patient: Readonly<{ id: string; since?: number; isUp?: true; thanked?: true }>
-  /** The guest in the lobby who still has something to tell. */
-  teller?: string
-  baker?: Housemate
-  /** Whom the baker has thanked for it. */
-  thanked: readonly string[]
-  /** What was baked on a day: how much of it is left, and who would like some, since when. */
-  bread?: Readonly<{
-    day: number
-    loaves: number
-    /** There is coffee with it. */
-    coffee?: true
-    wanted: readonly Readonly<{ guest: string; since: number }>[]
-    /** Who has had some that day, or has given up on it. */
-    had: readonly string[]
+/** What the street is shown from: of a whole game, only that. */
+export type StreetState = AnyState &
+  Readonly<{
+    yard?: Yard
+    town?: Readonly<{ nights: number; night?: Night }>
   }>
-  /** The players with a loaf in hand. */
-  carries: readonly string[]
-  talks: Readonly<Record<string, Talk>>
-  /** Since when somebody is at the front door in the evening. */
-  waits?: number
-  /** Who has lain down by day, for the time to go by. */
-  rests: readonly string[]
-  night?: Night
-  news?: NightNews
-}>

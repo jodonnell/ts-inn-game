@@ -1,11 +1,11 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { stepsIn, minutesIntoDay, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { afternoonInTown } from "@/src/sim/town/begin"
 import { TOWN_CONFIG } from "@/src/sim/town/config"
 import { DAY } from "@/src/sim/town/hours"
-import { goOut } from "@/src/sim/town/leaving"
+import { goOut } from "@/src/game/sim/leaving"
 import { PLACES } from "@/src/sim/town/map/places"
 import { TILE } from "@/src/sim/town/place"
 import { test } from "./helpers/drawing"
@@ -13,7 +13,7 @@ import { countPrograms } from "./helpers/programs"
 
 const ROUNDS = { shells: 6, nails: 0 }
 /** Out in the town with a shotgun and a bandage, hurt, and with nobody about. */
-const outside = (players: readonly string[]): GameState => {
+const outside = (players: readonly string[]): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
   const step = state.step + Math.round(stepsIn(DAY.opens - now, TOWN_CONFIG))
@@ -38,7 +38,7 @@ const outside = (players: readonly string[]): GameState => {
   }
 }
 
-const open = async (page: Page, state: GameState, more = "") => {
+const open = async (page: Page, state: WholeState, more = "") => {
   await page.addInitScript((state) => {
     window.__newGameTestTown = () => state
   }, state)

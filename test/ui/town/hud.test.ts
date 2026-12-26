@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { TOWN_CONFIG } from "@/src/sim/town/config"
 import { FOUND, LOOT } from "@/src/sim/town/gives"
 import { DAY } from "@/src/sim/town/hours"
@@ -11,13 +11,9 @@ import type { Bag, Night } from "@/src/sim/town/state"
 import { findRoom, roomAt } from "@/src/sim/world"
 import { TOWN } from "@/src/sim/town/theMap"
 import { nightMinute } from "@/src/sim/town/step"
-import { goOut } from "@/src/sim/town/leaving"
-import {
-  homeHudOf,
-  newsOf,
-  placeNameOf,
-  streetHudOf,
-} from "@/src/ui/town/townHud"
+import { goOut } from "@/src/game/sim/leaving"
+import { placeNameOf, streetHudOf } from "@/src/ui/town/townHud"
+import { homeHudOf, newsOf } from "@/src/game/ui/homeHud"
 import { TOWN_WORDS } from "@/src/ui/town/townWords"
 import {
   after,
@@ -45,13 +41,13 @@ describe("the words of the town", () => {
 })
 
 /** Out in the street, on the first night. */
-const out = (state: GameState = begun()): GameState => {
+const out = (state: WholeState = begun()): WholeState => {
   const evening = atTime(state, DAY.opens)
   return goOut(evening, evening.town!)
 }
-const withNight = (state: GameState, more: Partial<Night>) =>
+const withNight = (state: WholeState, more: Partial<Night>) =>
   withTown(state, { night: { ...state.town!.night!, ...more } })
-const standingAt = (state: GameState, x: number, y: number): GameState => ({
+const standingAt = (state: WholeState, x: number, y: number): WholeState => ({
   ...state,
   yard: {
     ...state.yard!,
@@ -61,7 +57,7 @@ const standingAt = (state: GameState, x: number, y: number): GameState => ({
     },
   },
 })
-const seen = (state: GameState) =>
+const seen = (state: WholeState) =>
   streetHudOf(
     ...([TOWN, state.yard!, state.town!] as const),
     { step: state.step, minute: nightMinute(state, TOWN_CONFIG) },
@@ -75,7 +71,7 @@ const bag: Bag = {
 describe("what is over the street", () => {
   // One that somebody can stand before, to the south of it
   const spot = TOWN.spots.find(({ always }) => always === "medicine")!
-  const beside = (state: GameState) =>
+  const beside = (state: WholeState) =>
     standingAt(state, spot.x + spot.width / 2, spot.y + spot.height + TILE / 2)
 
   it("says what E does here: nothing, or search, or free somebody", () => {
@@ -125,7 +121,7 @@ describe("what is over the street", () => {
 })
 
 describe("what is over the inn", () => {
-  const home = (state: GameState) =>
+  const home = (state: WholeState) =>
     homeHudOf(innWorld, state, "ann", TOWN_CONFIG)!
 
   it("is nothing in the usual game", () => {

@@ -8,7 +8,7 @@ import { playStepAt } from "@/src/sim/clock"
 import { isCutToBlack } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
-import { asSeen } from "@/src/sim/uproar"
+import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn, luggageIn, oldKeysIn } from "@/src/sim/litter"
@@ -180,6 +180,8 @@ type EarsOptions = Readonly<{
   hush: () => void
   /** Whether the music has snores of its own, so that no other child is to be heard. */
   isMusicSnoring?: () => boolean
+  /** Who else is in the inn: see `asSeen`. */
+  withOthers?: WithOthers
   config?: Config
 }>
 
@@ -197,6 +199,7 @@ const createEarsIn = ({
   hush,
   isMusicSnoring = () => false,
   config = CONFIG,
+  withOthers,
 }: EarsOptions) => {
   let before: GameState | undefined
 
@@ -431,7 +434,9 @@ const createEarsIn = ({
       ).length
     if (lying(state) < lying(last)) play("rustle")
     // With those of guests who look out at the children, once one sees that
-    const [was, now] = [last, state].map((each) => asSeen(world, each, config))
+    const [was, now] = [last, state].map((each) =>
+      asSeen(world, each, config, withOthers),
+    )
     const watched = watchedAt(world, state, 0, false, config)
     const seenFrom = watched ? roomAt(world, watched) : room
     // The whole inn hears that they are gone.

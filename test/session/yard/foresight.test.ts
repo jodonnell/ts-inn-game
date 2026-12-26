@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
-import { nightInYard } from "@/src/sim/yard/night"
+import type { WholeState } from "@/src/game/sim/state"
+import { nightInYard } from "@/src/game/sim/tryOut"
 import { YARD } from "@/src/sim/yard/numbers"
 import { doing } from "../../sim/yard/play"
 import { openBoth as openWindows, pass } from "./windows"
 
 /* Two windows fight over a link that takes its time. */
 
-const openBoth = (change: (state: GameState) => GameState = (state) => state) =>
+const openBoth = (
+  change: (state: WholeState) => WholeState = (state) => state,
+) =>
   openWindows((players) => change(nightInYard(innWorld, { seed: 1, players })))
 
 it("shows a roll and shots at once to who has joined, and later to the host", async () => {
@@ -30,7 +32,7 @@ it("shows a roll and shots at once to who has joined, and later to the host", as
 })
 
 it("never hurts who rolled in time on their own screen, however late that is heard", async () => {
-  const acid = (state: GameState): GameState => {
+  const acid = (state: WholeState): WholeState => {
     const yard = state.yard!
     const { x, y } = yard.fighters.p2
     // It sets out once both are there.

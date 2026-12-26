@@ -3,7 +3,7 @@ import { act, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { startGame } from "@/src/newGame"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { DAY } from "@/src/sim/town/hours"
 import { FakeRenderer } from "./render/fakeRenderer"
 import { atTime } from "./sim/town/days"
@@ -43,7 +43,7 @@ const start = async (address: string) => {
 }
 const now = () => window.__newGameTestApi!.getState()
 /** Before the front door as it gets dark. */
-const atDoor = (state: GameState): GameState => {
+const atDoor = (state: WholeState): WholeState => {
   const evening = atTime(state, DAY.opens)
   const place = innWorld.wayOut!
   return {

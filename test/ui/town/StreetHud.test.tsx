@@ -7,8 +7,8 @@ import type { Mark } from "@/src/session/yard/pocket"
 import { arenaOf } from "@/src/sim/town/arenaOf"
 import { TOWN } from "@/src/sim/town/theMap"
 import type { Night } from "@/src/sim/town/state"
-import { goOut } from "@/src/sim/town/leaving"
-import type { GameState } from "@/src/sim/state"
+import { goOut } from "@/src/game/sim/leaving"
+import type { WholeState } from "@/src/game/sim/state"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords } from "@/src/ui/words"
 import { YardHud } from "@/src/ui/yard/YardHud"
@@ -30,20 +30,20 @@ beforeEach(() => {
 
 const out = (
   more: Partial<Night> = {},
-  town: GameState["town"] = undefined,
+  town: WholeState["town"] = undefined,
 ) => {
   const first = begun()
   const state = goOut(first, town ?? first.town!)
   return withTown(state, { night: { ...state.town!.night!, ...more } })
 }
-const pictureOf = (state: GameState, minute = 1300): YardPicture => ({
+const pictureOf = (state: WholeState, minute = 1300): YardPicture => ({
   arena: arenaOf("street"),
   ...{ yard: state.yard!, town: state.town, minute, now: state.step + 500 },
   ...{ pixelsPerTile: 50, size: { width: 800, height: 600 } },
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),
   placeOf: () => ({ x: 1, y: 0, z: 1 }),
 })
-const mount = (state: GameState, pictures = createPictures<YardPicture>()) => {
+const mount = (state: WholeState, pictures = createPictures<YardPicture>()) => {
   if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
     <YardHud
@@ -53,7 +53,7 @@ const mount = (state: GameState, pictures = createPictures<YardPicture>()) => {
       }}
     />,
   )
-  return (next: GameState) => act(() => pictures.show(pictureOf(next)))
+  return (next: WholeState) => act(() => pictures.show(pictureOf(next)))
 }
 const searching: Partial<Night> = {
   searches: { ann: { spot, since: 0 } },

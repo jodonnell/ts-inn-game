@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { stateOf } from "@/src/sim/check"
+import { stateOf } from "@/src/game/sim/check"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { actOf, BAKER, placeOfTalker, waresAt } from "@/src/sim/town/acts"
 import { withHousemates } from "@/src/sim/town/home"
 import { BREAD, RECOVERY, WARES } from "@/src/sim/town/gives"
@@ -24,23 +24,23 @@ import {
 
 const first = begun()
 const press = { ann: pressing }
-const besideThem = (state: GameState, who: string) =>
+const besideThem = (state: WholeState, who: string) =>
   withAt(state, placeOfTalker(state, who)!)
 /** All that they have to say, heard to its end. */
-const heardOut = (state: GameState, who: string): GameState => {
+const heardOut = (state: WholeState, who: string): WholeState => {
   let now = after(besideThem(state, who), 1, press)
   for (let i = 0; i < 6 && now.town!.talks.ann; i += 1)
     now = after(now, 1, press)
   return now
 }
-const lineOfAnn = (state: GameState): LineId | undefined =>
+const lineOfAnn = (state: WholeState): LineId | undefined =>
   state.town!.talks.ann?.line
 
 const patient = first.town!.patient.id
 const teller = first.town!.teller!
-const guestOf = (state: GameState, id: string) =>
+const guestOf = (state: WholeState, id: string) =>
   state.guests.find((each) => each.id === id)
-const today = (state: GameState) => dayOf(timeOf(state, CONFIG), CONFIG)
+const today = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
 
 /** A few days with the baker at home, and the medicine, of which each is only looked at. */
 const withBaker = withTown(first, {
@@ -79,8 +79,8 @@ describe("an afternoon at the inn", () => {
       const { patient, teller } = first.town!
       const calls = [patient.id, teller!].map((by) => ({
         ...{ by, what: "towels", at: timeOf(first, CONFIG) + 1 },
-      })) as unknown as GameState["phone"]["calls"]
-      let state: GameState = { ...first, phone: { ...first.phone, calls } }
+      })) as unknown as WholeState["phone"]["calls"]
+      let state: WholeState = { ...first, phone: { ...first.phone, calls } }
       for (let i = 0; i < 5; i += 1) {
         state = after(state, 20)
         expect(state.phone.rings).toBeUndefined()
@@ -118,7 +118,7 @@ describe("who was hurt", () => {
   it("gets the medicine, and is better each day, and up in the end", () => {
     expect(given.town!.stock.medicine).toBe(0)
     expect(given.town!.patient.since).toBe(today(given))
-    const later = (days: number): GameState => ({
+    const later = (days: number): WholeState => ({
       ...withTown(given, {
         patient: { id: patient, since: today(given) - days },
       }),
@@ -198,7 +198,7 @@ describe("the baker at home", () => {
 })
 
 describe("getting ready", () => {
-  const rich: GameState = withTown(
+  const rich: WholeState = withTown(
     { ...first, takenBefore: first.takenBefore + 1000 },
     { stock: { ...first.town!.stock, wood: 1, metal: 1 } },
   )

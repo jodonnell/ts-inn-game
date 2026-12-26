@@ -2,10 +2,10 @@ import { afterEach, beforeEach, vi } from "vitest"
 import type { InputSource } from "@/src/session/devices"
 import { PLAYERS, startSeat, type Seat } from "@/src/session/seat"
 import { gameRules } from "@/src/game/session/rules"
-import type { SeatView } from "../ofInn"
+import type { SeatView } from "@/src/session/seat"
 import { NO_INPUT } from "@/src/sim/input"
 import type { FightingInput } from "@/src/sim/yard/input"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { createFakeNetwork } from "../../net/fakeNetwork"
 
 /* Two windows play together over a link that takes its time: for tests of what each sees. */
@@ -27,9 +27,9 @@ export const pass = async (ms: number) =>
 
 const openWindow = (
   seat: Seat,
-  begin: (players: readonly string[]) => GameState,
+  begin: (players: readonly string[]) => WholeState,
 ) => {
-  let view: SeatView | undefined
+  let view: SeatView<WholeState> | undefined
   let input: FightingInput = NO_INPUT
   const controls: InputSource = {
     ...{ update() {}, release() {} },
@@ -73,7 +73,7 @@ const openWindow = (
 }
 
 export const openBoth = async (
-  begin: (players: readonly string[]) => GameState,
+  begin: (players: readonly string[]) => WholeState,
 ) => {
   const one = openWindow(1, begin)
   await pass(100)

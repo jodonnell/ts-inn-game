@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { placeOfTalker } from "@/src/sim/town/acts"
 import { TOWN } from "@/src/sim/town/theMap"
 import { createPictures } from "@/src/ui/pictures"
@@ -19,11 +19,11 @@ const view = {
   ...{ width: 1000, height: 800, pixelsPerTile: 50 },
   centre: { x: 0, y: 0 },
 }
-const pictureOf = (state: GameState) =>
+const pictureOf = (state: WholeState) =>
   ({
     ...{ frame: { previous: state, current: state, alpha: 0 }, view },
   }) as unknown as Picture
-const mount = (state: GameState) => {
+const mount = (state: WholeState) => {
   const pictures = createPictures()
   pictures.show(pictureOf(state))
   render(
@@ -31,7 +31,7 @@ const mount = (state: GameState) => {
       {...{ locale: "en", world: innWorld, playerId: "ann", pictures }}
     />,
   )
-  return (next: GameState) => act(() => pictures.show(pictureOf(next)))
+  return (next: WholeState) => act(() => pictures.show(pictureOf(next)))
 }
 
 it("shows nothing of a town in the usual game", () => {

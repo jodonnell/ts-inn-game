@@ -152,8 +152,6 @@ import { keptRoomsOf } from "./freeRooms"
 import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
 import { stepSent, stepWrongHook } from "./wrongHook"
-import { stepTown as stepTownAround } from "./town/step"
-import { stepYard } from "./town/stepYard"
 
 type Tick = (
   world: World,
@@ -533,20 +531,6 @@ const stepPlay = (
  * is given. The world of the state can be one that has grown out of the one that is given.
  */
 export const tick: Tick = (before, was, inputs, config = CONFIG) => {
-  if (was.town)
-    return stepTownAround(before, was, was.town, inputs, (state, given, own) =>
-      stepInn(before, state, given, own),
-    )
-  return stepInn(before, was, inputs, config)
-}
-
-/** The same without the town around the inn. */
-const stepInn: Tick = (before, was, inputs, config = CONFIG) => {
-  if (was.yard)
-    return {
-      ...{ ...was, step: was.step + 1 },
-      yard: stepYard(was.yard, was.step, inputs),
-    }
   if (was.playFrom === null) return stepScene(was, inputs, config)
   // Also where players can do nothing else, as in the night
   const cheated = withCheats(was, inputs, config)

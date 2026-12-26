@@ -11,13 +11,10 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import type { FightingInput } from "@/src/sim/yard/input"
 import { RAID_YARD } from "@/src/sim/raid/step"
-import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import { playedTown } from "@/src/sim/town/map/played"
 import { townOn } from "@/src/sim/town/map/town"
-import { TOWN_CONFIG } from "@/src/sim/town/config"
-import { nightMinute } from "@/src/sim/town/step"
-import type { Town } from "@/src/sim/town/state"
+import type { StreetState } from "@/src/sim/town/state"
 import { arenaOf } from "@/src/sim/town/arenaOf"
 import { ARENAS, type Arena } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
@@ -90,8 +87,8 @@ const BUILDS_ASIDE = 3
 export type YardPicture = Readonly<{
   arena: Arena
   yard: Yard
-  /** What else there is of a night in the town, and how late it is: see `nightMinute`. */
-  town?: Town
+  /** What else there is of a night in the town, and how late it is: see `minuteOf`. */
+  town?: StreetState["town"]
   minute: number
   /** Of the window. */
   size: Readonly<{ width: number; height: number }>
@@ -104,13 +101,17 @@ export type YardPicture = Readonly<{
   placeOf: (id: string) => SpacePoint | undefined
 }>
 
+export type MinuteOf = (state: StreetState) => number
+
 type Options = Readonly<{
   playerId: string
   getFrame: () => Readonly<{
-    previous: GameState
-    current: GameState
+    previous: StreetState
+    current: StreetState
     alpha: number
   }>
+  /** What time it is, in minutes after midnight, or on past that until the morning. */
+  minuteOf?: MinuteOf
   /** What this player does right now, between two steps. */
   live: () => FightingInput
   aimsBy: () => "mouse" | "stick"
@@ -145,12 +146,15 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
 }
 
 /** How late it is in the town, by its nights or by how long a stroll has gone on. */
-const skyTimeOf = (state: GameState, yard: Yard, since: number) => ({
+const skyTimeOf = (
+  state: StreetState,
+  yard: Yard,
+  since: number,
+  minuteOf: MinuteOf,
+) => ({
   since,
   night: yard.stroll?.night ?? state.town?.nights ?? 0,
-  dawn: yard.stroll
-    ? dawnAfter(since)
-    : dawnAt(nightMinute(state, TOWN_CONFIG)),
+  dawn: yard.stroll ? dawnAfter(since) : dawnAt(minuteOf(state)),
 })
 
 /** All that is made for a town before it is seen, bit by bit. */
@@ -163,6 +167,7 @@ const buildTown = function* (town: TownScene) {
 export const createYardView = ({
   playerId,
   getFrame,
+  minuteOf = () => 0,
   live,
   aimsBy,
   container,
@@ -495,7 +500,7 @@ export const createYardView = ({
       const seen = (id: string) => shown.get(id) ?? []
       town.show({
         ...{ time: now / STEPS, passed: seconds, middle: view.middle },
-        ...skyTimeOf(current, yard, (now - yard.phase.since) / STEPS),
+        ...skyTimeOf(current, yard, (now - yard.phase.since) / STEPS, minuteOf),
         own: own && inTiles(own),
         players: Object.keys(yard.fighters).flatMap(seen),
         // Who only stands somewhere isn't given away by a roof that opens.
@@ -517,7 +522,7 @@ export const createYardView = ({
     })
     drawScene()
     onDraw?.({
-      minute: nightMinute(current, TOWN_CONFIG),
+      minute: minuteOf(current),
       ...{
         arena,
         yard,

@@ -13,7 +13,6 @@ import type { GameState, Guest } from "./state"
 import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
 import { lineSteps } from "./speech"
-import { withHousemates } from "./town/home"
 import { withTown } from "./townSeen"
 import { partyAt } from "./weddingParty"
 
@@ -211,6 +210,9 @@ const withParty = (
     : state
 }
 
+/** Has more people be seen and heard in a state. */
+export type WithOthers = (world: World, state: GameState) => GameState
+
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
  * with the choir while there is one, those who are there for a wedding and whose shoe it is
@@ -221,17 +223,15 @@ export const asSeen = (
   world: World,
   state: GameState,
   config: Config,
+  /** Adds who else is there, if there is more to the game than the inn. */
+  withOthers: WithOthers = (_, state) => state,
 ): GameState => {
   const now = endingAt(state, 0, config)
   const isUproar = now?.part === "children"
   if (!isUproar && !state.choir && !state.wedding)
     return withStrangers(
       world,
-      withOwner(
-        world,
-        withHousemates(world, withTown(withCast(state))),
-        config,
-      ),
+      withOwner(world, withOthers(world, withTown(withCast(state))), config),
       config,
     )
   const before = known.get(state)

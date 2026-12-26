@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { stateOf } from "@/src/sim/check"
+import { stateOf } from "@/src/game/sim/check"
 import { innWorld } from "@/src/sim/rooms"
-import { tick } from "@/src/sim/tick"
-import type { GameState } from "@/src/sim/state"
-import { strollInTown } from "@/src/sim/town/stroll"
+import { tick } from "@/src/game/sim/tick"
+import type { WholeState } from "@/src/game/sim/state"
+import { strollInTown } from "@/src/game/sim/tryOut"
 import { arenaIn } from "@/src/sim/town/arenaOf"
 import { farBetween } from "@/src/sim/yard/geometry"
 import { YARD } from "@/src/sim/yard/numbers"
@@ -13,16 +13,16 @@ import { doing } from "../yard/play"
 const TILE = 3200
 const begin = (more: { isQuiet?: boolean; players?: string[] } = {}) =>
   strollInTown(innWorld, { seed: 5, players: ["ann"], ...more })
-const withYard = (game: GameState, more: Partial<Yard>): GameState => ({
+const withYard = (game: WholeState, more: Partial<Yard>): WholeState => ({
   ...game,
   yard: { ...game.yard!, ...more },
 })
-const withAnn = (game: GameState, more: Partial<Fighter>) => {
+const withAnn = (game: WholeState, more: Partial<Fighter>) => {
   const { fighters } = game.yard!
   return withYard(game, { fighters: { ann: { ...fighters.ann, ...more } } })
 }
 const after = (
-  game: GameState,
+  game: WholeState,
   steps: number,
   input: ReturnType<typeof doing> = doing(),
 ) => {

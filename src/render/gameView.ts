@@ -5,7 +5,7 @@ import { isCutToBlack } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
 import { withFriends } from "@/src/sim/surpriseParty"
-import { asSeen } from "@/src/sim/uproar"
+import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
@@ -19,6 +19,7 @@ import {
   type InnScene,
   type RoomNames,
 } from "./innScene"
+import type { MoreView, Stage } from "./stage"
 import { asSeenOnStairs, groundAt, shiftOnStairs } from "./stairs"
 import { openingAt } from "./opening"
 import {
@@ -89,6 +90,9 @@ type Options = Readonly<{
   stillHere?: () => void
   /** Whether it can be seen now. It isn't drawn while something else is shown instead. */
   isShown?: () => boolean
+  /** Who and what else is in the inn, if there is more to the game than that. */
+  withOthers?: WithOthers
+  more?: readonly ((stage: Stage) => MoreView)[]
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -140,10 +144,13 @@ export const createGameView = ({
   isBellRung,
   stillHere = () => {},
   isShown = () => true,
+  withOthers,
+  more,
   createScene = (inn) =>
     createInnScene(
       ...([inn, CONFIG, roomNames, doorCards, undefined, isBellRung] as const),
       stillHere,
+      more,
     ),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
@@ -246,7 +253,11 @@ export const createGameView = ({
     const { frame: given } = inOneWorld(base, getFrame())
     const shown = roomsShownTo(given.current)
     const [previous, current] = [given.previous, given.current].map((state) =>
-      asSeenOnStairs(world, withFriends(asSeen(world, state, CONFIG)), shown),
+      asSeenOnStairs(
+        world,
+        withFriends(asSeen(world, state, CONFIG, withOthers)),
+        shown,
+      ),
     )
     const frame: Frame =
       current === given.current ? given : { ...given, previous, current }

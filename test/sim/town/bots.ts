@@ -2,8 +2,8 @@ import type { FightInput } from "@/src/sim/yard/input"
 import { NO_INPUT } from "@/src/sim/input"
 import type { FightingInputs, FightingInput } from "@/src/sim/yard/input"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
+import type { WholeState } from "@/src/game/sim/state"
+import { tick } from "@/src/game/sim/tick"
 import { actOf, BAKER, placeOfTalker, type Act } from "@/src/sim/town/acts"
 import { arenasOf } from "@/src/sim/town/arenas"
 import { bagBeside } from "@/src/sim/town/bags"
@@ -211,9 +211,9 @@ const searching = (night: Night, id: string): FightingInput => {
 }
 
 const outThere = (
-  state: GameState,
+  state: WholeState,
   /** What they see of the others, as it was a moment before. */
-  before: GameState,
+  before: WholeState,
   id: string,
   style: Style,
   left: Set<string>,
@@ -278,7 +278,7 @@ const outThere = (
 /* ---- At the inn ---- */
 
 const pressesFor = (
-  state: GameState,
+  state: WholeState,
   id: string,
   isIt: (act: Act) => boolean,
 ): FightingInput | null => {
@@ -309,7 +309,7 @@ const goals = new Map<string, number>()
 
 /** On the way to somewhere, through doors that they open. */
 const goesTo = (
-  state: GameState,
+  state: WholeState,
   id: string,
   to: Place | null,
 ): FightingInput => {
@@ -325,7 +325,7 @@ const goesTo = (
   return stepTo(player.place, ways, goal, 260)
 }
 
-const atHome = (state: GameState, id: string, i: number): FightingInput => {
+const atHome = (state: WholeState, id: string, i: number): FightingInput => {
   const player = state.players.find((each) => each.id === id)!
   const town = state.town!
   if (player.inBed !== undefined || player.talk) return { ...NO_INPUT }
@@ -384,7 +384,7 @@ export type NightLog = Readonly<{
 }>
 
 export type Log = Readonly<{
-  state: GameState
+  state: WholeState
   nights: readonly NightLog[]
   /** Which night the baker came home on, counted from 1. */
   bakerOn: number | null
@@ -395,7 +395,7 @@ export type Log = Readonly<{
 
 /** Plays on until so many nights have gone by, and the day after the last. */
 export const playTown = (
-  first: GameState,
+  first: WholeState,
   styles: readonly Style[],
   nights: number,
   {
@@ -404,14 +404,14 @@ export const playTown = (
     isNightOnly,
   }: Readonly<{
     most?: number
-    onStep?: (state: GameState) => void
+    onStep?: (state: WholeState) => void
     /** It ends as they come home from the last. */
     isNightOnly?: true
   }> = {},
 ): Log => {
   const ids = first.players.map(({ id }) => id)
   let state = first
-  const seen: GameState[] = []
+  const seen: WholeState[] = []
   const logs: NightLog[] = []
   const left = new Map(ids.map((id) => [id, new Set<string>()]))
   let bakerOn: number | null = null

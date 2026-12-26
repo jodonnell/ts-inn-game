@@ -18,8 +18,9 @@ import { isTruckToCome } from "@/src/sim/garbage"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { asleepAt } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
+import { createGame } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
+import { tick } from "@/src/game/sim/tick"
 import { middleOf } from "@/src/sim/world"
 import { PUBLIC_BROKER } from "@/src/net/broker"
 import { createToken } from "@/src/net/rooms"
@@ -196,7 +197,7 @@ describe("startGame", () => {
   /** Every sound that started. The rain is heard in every game. */
   const heardBesidesRain = () => Howl.started.filter((name) => name !== "rain")
   /** Only the mouse is to come on that day, and soon. */
-  const expectMouseOn = (day: number, state: GameState) => {
+  const expectMouseOn = (day: number, state: WholeState) => {
     expect(todayOf(state, CONFIG)).toBe(day)
     const [{ id, at }, ...others] = state.troubles.due
     expect([id, ...others]).toEqual(["mouse"])
@@ -574,7 +575,7 @@ describe("startGame", () => {
     )!
     const place = middleOf(towels)
     const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
-    const saved: GameState = {
+    const saved: WholeState = {
       ...begun,
       players: [{ id: "p1", place }],
       // Some time after the scene, between two strikes of lightning

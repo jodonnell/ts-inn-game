@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { isOnFloor } from "@/src/sim/onTheFloor"
-import { stateOf } from "@/src/sim/check"
+import { stateOf } from "@/src/game/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { outfitted, roundsOf } from "@/src/sim/raid/kit"
 import { DAY } from "@/src/sim/town/hours"
 import { NIGHT } from "@/src/sim/town/numbers"
@@ -22,11 +22,11 @@ const door = middleOf(TOWN.home.door)
 
 /** With this player somewhere in the street, and this in their backpack. */
 const inStreet = (
-  state: GameState,
+  state: WholeState,
   place: Readonly<{ x: number; y: number }>,
   id = "ann",
   packs = state.town!.night!.packs,
-): GameState => {
+): WholeState => {
   const { fighters } = state.yard!
   const night = { ...state.town!.night!, packs, isAway: true as const }
   const out = withTown(state, { night })
@@ -39,7 +39,7 @@ const inStreet = (
     },
   }
 }
-const isHome = ({ yard }: GameState) => yard === undefined
+const isHome = ({ yard }: WholeState) => yard === undefined
 
 describe("going out", () => {
   it("is by the front door, once it is evening", () => {
@@ -73,7 +73,7 @@ describe("going out", () => {
   it("is over by the door once one has been away from it", () => {
     const far = { x: door.x, y: door.y + NIGHT.away + 1000 }
     const { fighters } = outside.yard!
-    const there = (state: GameState, place: typeof far): GameState => ({
+    const there = (state: WholeState, place: typeof far): WholeState => ({
       ...state,
       yard: {
         ...{ ...state.yard!, foes: {} },
@@ -121,7 +121,7 @@ describe("coming home", () => {
     expect(back.town!.stock.shotgun).toBe(0)
     expect(back.town!.news!.brought).toContain("shotgun")
     expect(stateOf(back, innWorld)).not.toBeNull()
-    const goingOut = (state: GameState) =>
+    const goingOut = (state: WholeState) =>
       until(
         withAt(atTime(state, DAY.opens + 10), innWorld.wayOut!),
         ({ yard }) => Boolean(yard),
@@ -169,7 +169,7 @@ describe("coming home", () => {
 
   it("loses it for who is down, who wakes up in bed all the same", () => {
     const { ann } = loaded.yard!.fighters
-    const down: GameState = {
+    const down: WholeState = {
       ...loaded,
       yard: {
         ...loaded.yard!,
@@ -193,7 +193,7 @@ describe("coming home", () => {
     const one = inStreet(out, door, "ann", { ann: ["wood"], bob: ["flour"] })
     expect(isHome(after(one, NIGHT.leaves + 20))).toBe(false)
     const { bob } = one.yard!.fighters
-    const left: GameState = {
+    const left: WholeState = {
       ...one,
       yard: {
         ...one.yard!,

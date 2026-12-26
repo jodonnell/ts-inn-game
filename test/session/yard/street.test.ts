@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
 import { NO_INPUT } from "@/src/sim/input"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { arenasOf } from "@/src/sim/town/arenas"
-import { goOut } from "@/src/sim/town/leaving"
+import { goOut } from "@/src/game/sim/leaving"
 import { NIGHT } from "@/src/sim/town/numbers"
 import { TILE, type LootId, type Spot } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
@@ -40,7 +40,7 @@ const box = TOWN.spots.find((spot) =>
 const LIES: readonly LootId[] = ["tins", "money", "bottle"]
 
 /** Both stand before a shelf, with nobody about. */
-const atShelf = (players: readonly string[]): GameState => {
+const atShelf = (players: readonly string[]): WholeState => {
   const first = atTime(begun(players), 20 * 60)
   const out = goOut(first, first.town!)
   const yard = out.yard!
@@ -63,7 +63,7 @@ const atShelf = (players: readonly string[]): GameState => {
     town: { ...out.town!, night },
   }
 }
-const nightOf = (state: GameState) => state.town!.night!
+const nightOf = (state: WholeState) => state.town!.night!
 
 it("opens a shelf at once for who has joined, and both agree on what they take", async () => {
   const { one, two } = await openBoth(atShelf)

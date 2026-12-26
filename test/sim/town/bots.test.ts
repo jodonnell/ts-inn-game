@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { dayOf, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import type { GameState } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
 import { RECOVERY } from "@/src/sim/town/gives"
-import { goOut } from "@/src/sim/town/leaving"
+import { goOut } from "@/src/game/sim/leaving"
 import { CAREFUL, CLUMSY, playTown, type Log, type Style } from "./bots"
 import { atTime, begun } from "./days"
 
@@ -50,7 +50,7 @@ describe.each([
 
 describe("how hard a first night is", () => {
   const night = (styles: readonly Style[], seed: number) => {
-    const evening: GameState = atTime(begun(names(styles)), 20 * 60)
+    const evening: WholeState = atTime(begun(names(styles)), 20 * 60)
     const out = goOut(evening, { ...evening.town!, seed })
     return playTown(out, styles, 1, { isNightOnly: true })
   }

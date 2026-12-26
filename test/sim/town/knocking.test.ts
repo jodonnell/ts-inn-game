@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { GameState } from "@/src/sim/state"
-import { goOut } from "@/src/sim/town/leaving"
+import type { WholeState } from "@/src/game/sim/state"
+import { goOut } from "@/src/game/sim/leaving"
 import { TILE } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
 import { farBetween } from "@/src/sim/yard/geometry"
@@ -12,11 +12,11 @@ import { begun, withTown } from "./days"
 /* Who is shut in knocks all night, and that draws some of them. */
 
 const { baker } = TOWN.people
-const nightsOf = (state: GameState) =>
+const nightsOf = (state: WholeState) =>
   Array.from({ length: 12 }, (_, seed) =>
     goOut(state, { ...state.town!, seed: seed * 13 + 1 }),
   )
-const nearBaker = ({ yard }: GameState) =>
+const nearBaker = ({ yard }: WholeState) =>
   Object.values(yard!.foes).filter((foe) => farBetween(foe, baker) < 10 * TILE)
 const mean = (all: readonly number[]) =>
   all.reduce((sum, each) => sum + each, 0) / all.length

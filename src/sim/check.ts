@@ -48,7 +48,6 @@ import type {
 } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
-import { isYardOfTown, townIn } from "./town/check"
 
 /*
  * Checks a state that came from outside: from another player, or a save. It
@@ -228,8 +227,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       gum: maybe(listOf(isDay)),
     }),
     stories: maybe(storiesIn(world, config)),
-    yard: maybe(isYardOfTown),
-    town: maybe(townIn(world)),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

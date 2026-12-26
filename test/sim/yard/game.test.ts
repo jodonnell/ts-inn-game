@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { stateOf } from "@/src/sim/check"
+import { stateOf } from "@/src/game/sim/check"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
+import type { WholeState } from "@/src/game/sim/state"
+import { tick } from "@/src/game/sim/tick"
 import { ARENAS } from "@/src/sim/yard/arena"
-import { nightInYard } from "@/src/sim/yard/night"
+import { nightInYard } from "@/src/game/sim/tryOut"
 import { YARD } from "@/src/sim/yard/numbers"
 import { doing } from "./play"
 
@@ -17,7 +17,7 @@ const inputs = (step: number) => ({
   ann: doing({ aim: (step * 40) % 4096, shoots: true }),
   bob: doing({ aim: 9, way: (step * 9) % 4096, rolls: true }),
 })
-const all: GameState[] = [night]
+const all: WholeState[] = [night]
 for (let i = 0; i < 900; i += 1) all.push(tick(innWorld, all[i], inputs(i)))
 const last = all.at(-1)!
 
