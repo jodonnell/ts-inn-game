@@ -45,26 +45,22 @@ describe("what one sees", () => {
   })
 
   it("isn't what is behind a wall, but what is behind a low thing", () => {
-    const wall = { kind: "wall", ...box(33, 25, 0.5, 10) }
+    const wall = box(33, 25, 0.5, 10)
     const at = tiles(36, 30)
     expect(isSeen(groundWith({ things: [wall] }), eyes, usual, at)).toBe(false)
-    const low = { ...wall, low: true as const }
-    expect(isSeen(groundWith({ things: [low] }), eyes, usual, at)).toBe(true)
+    const low = groundWith({ things: [wall], sight: [] })
+    expect(isSeen(low, eyes, usual, at)).toBe(true)
   })
 
   it("is a slice through a doorway", () => {
-    const things = [
-      { kind: "wall", ...box(33, 20, 0.5, 9.5) },
-      { kind: "wall", ...box(33, 30.5, 0.5, 9.5) },
-    ]
+    const things = [box(33, 20, 0.5, 9.5), box(33, 30.5, 0.5, 9.5)]
     const ground = groundWith({ things })
     expect(isSeen(ground, eyes, usual, tiles(37, 30))).toBe(true)
     expect(isSeen(ground, eyes, usual, tiles(37, 33))).toBe(false)
   })
 
   it("is all of the house one is in, but not what is outside behind one", () => {
-    const area = box(25, 25, 10, 10)
-    const inside = groundWith({ buildings: [{ area }] })
+    const inside = groundWith({ houses: [box(25, 25, 10, 10)] })
     expect(isSeen(inside, eyes, usual, tiles(26, 30))).toBe(true)
     expect(isSeen(inside, eyes, usual, tiles(24, 30))).toBe(false)
   })
