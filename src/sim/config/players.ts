@@ -50,8 +50,8 @@ export const PLAYERS = {
     // It is over after three quarters of the time.
     waitsFaster: 33,
     /** After how many minutes one more guest calls each time, while calls come, */
-    // Three on a day, to the eight to eleven of one player
-    callsEvery: 240,
+    // Four on a day, to the seven to nine of one player, who so gets two thirds as many
+    callsEvery: 180,
     /** and by how many minutes later the first of them is on each day than on the last. */
     laterEachDay: 97,
   },

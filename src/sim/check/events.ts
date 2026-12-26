@@ -410,6 +410,9 @@ export const eventsIn = (
       calls: listOf(isCall),
       last: maybe(isWant),
       rings: maybe(recordOf({ by: isId, since: isStep })),
+      news: maybe(
+        where(listOf(isMinute), ({ length }) => length <= config.pace.most),
+      ),
     }),
     ({ calls }) => world.phone !== undefined || calls.length === 0,
   )

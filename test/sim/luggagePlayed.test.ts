@@ -12,7 +12,13 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
-import { findRoom, isOn, middleOf, type Place } from "@/src/sim/world"
+import {
+  findRoom,
+  isOn,
+  middleOf,
+  type Place,
+  type Rect,
+} from "@/src/sim/world"
 import { allDone } from "./allDone"
 import { fridayNight, minutesOf, DAY, NO_TROUBLE } from "./saturday"
 import { TAP } from "./states"
@@ -72,6 +78,20 @@ it("luggage is never lost, stranded or doubled", () => {
       ? somewhere(state)
       : place
   }
+  /** Where somebody can stand next to the cart. */
+  const spotsBy = (state: GameState, cart: Rect): readonly Place[] => {
+    const { x, y } = middleOf(cart)
+    const tile = CONFIG.unitsPerTile
+    return [-1, 0, 1]
+      .flatMap((right) =>
+        [-1, 0, 1].map((down) => ({ x: x + right * tile, y: y + down * tile })),
+      )
+      .filter(
+        (spot) =>
+          findRoom(world, spot) !== undefined &&
+          !isStuckIn(world, state.doors, spot, CONFIG),
+      )
+  }
   const night = fridayNight(world, { seed: SEED, players: PLAYERS })
   let state: GameState = {
     ...{ ...night, arrivals: { day: 0, came: 0, due: [] }, stormHit: {} },
@@ -98,7 +118,17 @@ it("luggage is never lost, stranded or doubled", () => {
       )
       // Who pushes the cart goes by more luggage now and then.
       const isToPiece = lying.length > 0 && (!isHolding || draw(3) === 0)
-      const place = isToPiece ? lying[draw(lying.length)] : somewhere(state)
+      const hasLuggage = Object.values(state.luggage).some(
+        (at) => at.kind === "carried" && at.by === id,
+      )
+      // Who has some in hand goes to where the cart stands now and then.
+      const [byCart] = cart && hasLuggage ? spotsBy(state, cart) : []
+      const place =
+        byCart && draw(3) === 0
+          ? byCart
+          : isToPiece
+            ? lying[draw(lying.length)]
+            : somewhere(state)
       if (!isStuckIn(world, state.doors, place, CONFIG))
         state = {
           ...state,
@@ -129,18 +159,8 @@ it("luggage is never lost, stranded or doubled", () => {
     const stands = cartOnFloor(state, CONFIG)
     if (stands) {
       // Somebody can always get at it, and so at what is on it.
-      const { x, y } = middleOf(stands)
-      const tile = CONFIG.unitsPerTile
-      const around = [-1, 0, 1].flatMap((right) =>
-        [-1, 0, 1].map((down) => ({ x: x + right * tile, y: y + down * tile })),
-      )
-      const canStand = around.some(
-        (spot) =>
-          findRoom(world, spot) !== undefined &&
-          !isStuckIn(world, state.doors, spot, CONFIG),
-      )
-      expect(canStand).toBe(true)
-      expect(isOn({ x, y }, world.counter!.behind)).toBe(false)
+      expect(spotsBy(state, stands)).not.toEqual([])
+      expect(isOn(middleOf(stands), world.counter!.behind)).toBe(false)
     }
     seen.left += before.guests.filter(
       ({ id }) =>

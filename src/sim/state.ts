@@ -727,6 +727,11 @@ export type Phone = Readonly<{
    * the first state with it. It is missing while it doesn't.
    */
   rings?: Readonly<{ by: string; since: number }>
+  /**
+   * When the last things came that were new for players, two at most, in minutes since the
+   * game's first midnight: see pace.ts. It is missing until something has.
+   */
+  news?: readonly number[]
 }>
 
 /** Who phones from outside for a room for the next day: see bookings.ts. */

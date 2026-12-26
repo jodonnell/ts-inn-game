@@ -19,6 +19,7 @@ import { arrivingLuggage } from "./luggage"
 import { ratesIn, traitsFor } from "./meters"
 import { comingIn } from "./mud"
 import { roomsToGiveIn, type Givable } from "./openRooms"
+import { isTimeToCome } from "./pace"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
 import { isKept } from "./reserved"
@@ -97,7 +98,7 @@ type Around = Pick<
   GameState,
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
   | ("stormIn" | "troubles")
-  | ("luggage" | "bookings" | "troubles" | "noVacancy")
+  | ("luggage" | "bookings" | "troubles" | "noVacancy" | "phone")
 > &
   Givable
 
@@ -338,8 +339,12 @@ export const stepArrivals = (
   const planned = planDay(world, state, now, config)
   const { arrivals } = planned
   const [next, ...due] = arrivals.due
-  if (next === undefined || now < next || !world.wayOut)
-    return { guests, luggage, troubles, ...planned }
+  const { fromDay } = config.pace
+  const isPaced = dayOf(now, config) >= fromDay
+  const isTime =
+    next !== undefined &&
+    (isPaced ? isTimeToCome(state, next, config) : now >= next)
+  if (!isTime || !world.wayOut) return { guests, luggage, troubles, ...planned }
   const { noVacancy } = state
   const who = drawWhoComesIn({ noVacancy, random: planned.random }, config)
   const by = { ...state, ...planned, random: who.random }
@@ -356,19 +361,21 @@ export const stepArrivals = (
   void _
   const isOnce = guest.named && config.named[guest.named].once
   const came = arrivals.came + 1
-  return stepArrivals(
-    world,
-    {
-      ...{ ...state, random, guests: [...guests, guest] },
-      luggage: withLuggageOf(world, state, guest, config),
-      troubles: withoutNamed(troubles, guest.named),
-      arrivals: {
-        ...{ ...(guest.named ? arrivals : others), came, due },
-        ...(isOnce && { met: [...(arrivals.met ?? []), guest.named!] }),
-      },
+  const after = {
+    ...{ ...state, random, guests: [...guests, guest] },
+    luggage: withLuggageOf(world, state, guest, config),
+    troubles: withoutNamed(troubles, guest.named),
+    arrivals: {
+      ...{ ...(guest.named ? arrivals : others), came, due },
+      ...(isOnce && { met: [...(arrivals.met ?? []), guest.named!] }),
     },
-    config,
-  )
+  }
+  // Those of the first day come at once. Later the next one waits for a step at least.
+  if (!isPaced) return stepArrivals(world, after, config)
+  return {
+    ...{ guests: after.guests, luggage: after.luggage },
+    ...{ troubles: after.troubles, arrivals: after.arrivals, random },
+  }
 }
 
 /** The same with who has booked a room, once it is time for them to come. */
