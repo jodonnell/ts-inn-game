@@ -1,7 +1,7 @@
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import { keyCarriedBy } from "./keys"
-import { withToWash } from "./kitchen"
+import { withoutWashed, withToWash } from "./kitchen"
 import { firstFree, heldOf, without } from "./loose"
 import type { Cooked, Course, Dish, GameState, Tray } from "./state"
 import type { Furniture, Rect, World } from "./world"
@@ -16,7 +16,7 @@ import type { Furniture, Rect, World } from "./world"
  *
  * There are so many trays, each with its plate. One takes both hands. The state keeps those
  * that are off their shelf, in hand or lying about, with what is on them. So the shelf has
- * all the others.
+ * all the others, but for those in the sink and on the rack beside it.
  */
 
 type Kitchen = Pick<GameState, "kitchen">
@@ -32,7 +32,7 @@ type Appliance = (typeof MADE_ON)[Course]
 const COURSES = Object.keys(MADE_ON) as readonly Course[]
 
 /** The pieces of a kitchen that something is done at. */
-export type KitchenPiece = Appliance | "trays" | "sink" | "trash"
+export type KitchenPiece = Appliance | "trays" | "sink" | "rack" | "trash"
 
 /** The id that the pan has among the trays, while it isn't on the cooker. */
 export const PAN = "pan"
@@ -70,9 +70,9 @@ export const traysLeft = (
   { trays, kitchen }: Trays & Kitchen,
   config: Config,
 ): number => {
-  const { eaten = {}, sink = 0 } = kitchen ?? {}
+  const { eaten = {}, sink = 0, rack = 0 } = kitchen ?? {}
   const about = Object.keys(trays).filter((id) => id !== PAN)
-  const away = about.length + Object.keys(eaten).length + sink
+  const away = about.length + Object.keys(eaten).length + sink + rack
   return trayIdsOf(config).length - away
 }
 
@@ -112,6 +112,8 @@ export type KitchenTap =
   | Readonly<{ kind: "toWash" }>
   /** or does nothing at the shelf, as it has to be washed up first. */
   | Readonly<{ kind: "notWashed" }>
+  /** Takes one that was washed up from the rack beside the sink. */
+  | Readonly<{ kind: "takeWashed" }>
   /** Tips the food from the tray in hand into the trash can, so that it is as clean as before. */
   | Readonly<{ kind: "tipTray" }>
   /**
@@ -135,6 +137,8 @@ export const placeOfTap = (tap: KitchenTap): KitchenPiece => {
       return "trays"
     case "toWash":
       return "sink"
+    case "takeWashed":
+      return "rack"
     case "tipTray":
     case "tipPan":
       return "trash"
@@ -163,6 +167,10 @@ const emptyHandedTapAt = (
     return traysLeft(state, config) > 0 && !hasKey(state, playerId)
       ? { kind: "takeTray" }
       : null
+  if (kind === "rack")
+    return state.kitchen?.rack && !hasKey(state, playerId)
+      ? { kind: "takeWashed" }
+      : null
   const course = COURSES.find((each) => MADE_ON[each] === kind)
   if (!course) return null
   if (course === "eggs" && Object.hasOwn(state.trays, PAN))
@@ -188,7 +196,8 @@ const trayTapAt = (
     return { kind: isClean(tray) ? "returnTray" : "notWashed" }
   if (kind === "trash")
     return tray.toast || tray.eggs ? { kind: "tipTray" } : null
-  const course = COURSES.find((each) => MADE_ON[each] === kind)!
+  const course = COURSES.find((each) => MADE_ON[each] === kind)
+  if (!course) return null
   const how = cookedOn(state, course, config)
   const isReady = how === "good" || how === "burnt"
   return isReady && !tray[course] && !tray.used
@@ -216,7 +225,7 @@ const tapAt = (
 }
 
 const PIECES: readonly KitchenPiece[] = [
-  ...(["trays", "toaster", "cooker", "sink", "trash"] as const),
+  ...(["trays", "toaster", "cooker", "sink", "rack", "trash"] as const),
 ]
 const isPiece = (kind: Furniture["kind"]): kind is KitchenPiece =>
   PIECES.some((each) => each === kind)
@@ -282,11 +291,14 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
       const filled = { since: step + 1, ...tray, [tap.course]: how }
       return { ...state, kitchen: cleared, trays: { ...trays, [id]: filled } }
     }
-    case "takeTray": {
+    case "takeTray":
+    case "takeWashed": {
       const id = firstFree(trayIdsOf(config), { ...trays, ...kitchen.eaten })
-      return id === undefined
-        ? state
-        : { ...state, trays: { ...trays, [id]: inHand } }
+      if (id === undefined) return state
+      const taken = { ...state, trays: { ...trays, [id]: inHand } }
+      return tap.kind === "takeTray"
+        ? taken
+        : { ...taken, kitchen: withoutWashed(kitchen) }
     }
     case "returnTray":
       return { ...state, trays: without(trays, held![0]) }

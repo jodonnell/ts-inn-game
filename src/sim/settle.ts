@@ -406,6 +406,7 @@ export const settle = (
         case "toWash":
         case "outOfFood":
         case "notWashed":
+        case "takeWashed":
         case "tipTray":
         case "liftPan":
         case "tipPan":

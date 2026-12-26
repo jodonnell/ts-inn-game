@@ -85,16 +85,20 @@ export const KITCHEN = world.kitchen!
 
 /** Where somebody stands right in front of a piece of the kitchen, or behind the trash can. */
 export const by = (kind: KitchenPiece): Place => {
-  const piece = world.rooms[KITCHEN].furniture.find(
-    (each) => each.kind === kind,
-  )!
-  const { x, width } = piece
+  const { furniture, floors } = world.rooms[KITCHEN]
+  const piece = furniture.find((each) => each.kind === kind)!
+  const [floor] = floors
+  const off = CONFIG.playerHalfSize + 1
+  // Clear of the walls at both ends
+  const x = Math.min(
+    Math.max(piece.x + piece.width / 2, floor.x + off),
+    floor.x + floor.width - off,
+  )
   // It is in a corner at the front.
-  if (kind === "trash")
-    return { x: x + width / 2, y: piece.y - CONFIG.playerHalfSize - 1 }
+  if (kind === "trash") return { x, y: piece.y - off }
   return {
-    x: x + width / 2,
-    y: piece.y + piece.height + CONFIG.playerHalfSize + 1,
+    x,
+    y: piece.y + piece.height + off,
   }
 }
 

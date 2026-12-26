@@ -78,12 +78,13 @@ const goAndPress = (
   return goTo(state, to)
 }
 
-/** Washes up what is in the sink, and then gets what lies about. */
+/** Washes up what is in the sink, gets that from the rack, and then what lies about. */
 const washesUp = (state: GameState): PlayerInput => {
   if (state.kitchen?.sink) {
     if (tapOf(state).hold?.type !== "dishes") return goTo(state, by("sink"))
     return state.players[0].workIn === undefined ? PRESS : HOLD
   }
+  if (state.kitchen?.rack) return goAndPress(state, by("rack"), "takeWashed")
   const lying = Object.values(state.trays).find(({ kind }) => kind === "floor")
   return lying?.kind === "floor"
     ? goAndPress(state, middleOf({ ...lying, ...traySize }), "pickUp")
@@ -139,7 +140,8 @@ it("can be done by one player, who loses no tray and serves everybody", () => {
     traysLeft({ trays, kitchen }, CONFIG) +
     Object.keys(trays).length +
     Object.keys(kitchen?.eaten ?? {}).length +
-    (kitchen?.sink ?? 0)
+    (kitchen?.sink ?? 0) +
+    (kitchen?.rack ?? 0)
   const isDone = () =>
     ordersIn(state).length === 0 &&
     traysLeft(state, CONFIG) === CONFIG.breakfast.trays

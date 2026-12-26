@@ -151,6 +151,7 @@ export const handle = <T extends Handled>(
     case "returnTray":
     case "toWash":
     case "notWashed":
+    case "takeWashed":
     case "tipTray":
     case "liftPan":
     case "tipPan":

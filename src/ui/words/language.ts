@@ -132,6 +132,7 @@ export type TapHint =
         | "returnTray"
         | "toWash"
         | "notWashed"
+        | "takeWashed"
         | "tipTray"
         | "liftPan"
         | "tipPan"

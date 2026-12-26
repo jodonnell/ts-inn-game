@@ -293,6 +293,7 @@ export const tapMarkOf = (
     case "returnTray":
     case "notWashed":
     case "toWash":
+    case "takeWashed":
     case "tipTray":
     case "liftPan":
     case "tipPan":

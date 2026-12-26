@@ -20,7 +20,7 @@ import type { Stage } from "./stage"
 
 /*
  * The kitchen: its cupboards along the back wall, with a toaster and a cooker, what is
- * being made on them, the trays for it, a sink to wash those up, and a trash can. Each of the two has a lamp that says how far that is:
+ * being made on them, the trays for it, a sink to wash those up with a rack beside it, and a trash can. Each of the two has a lamp that says how far that is:
  * amber while it is on, green once it is done, and red once it burns.
  */
 
@@ -193,7 +193,7 @@ export const cooker = (area: Area): BufferGeometry[] => {
   ]
 }
 
-const SINK = { width: 0.72, depth: 0.42 }
+const SINK = { width: 0.76, depth: 0.46 }
 
 /** A basin let into the worktop, with a tap behind it. */
 export const sink = (area: Area): BufferGeometry[] => {
@@ -230,6 +230,36 @@ export const sink = (area: Area): BufferGeometry[] => {
       block(
         { x: x - 0.02, z: spout.z, width: 0.04, depth: 0.22 },
         ...([COUNTER + 0.24, 0.035, CHROME, 0.012] as const),
+      ),
+    ),
+  ]
+}
+
+/** Of wood on a cupboard, with a rail for each tray to stand behind. */
+export const rack = (area: Area): BufferGeometry[] => {
+  const { x, z } = middleOn(area)
+  const wood = 0xc79a63
+  const [width, depth] = [0.84, 0.56]
+  const [west, north] = [x - width / 2, z - depth / 2]
+  return [
+    ...cupboard(area),
+    ...[west, x + width / 2 - 0.04].map((from) =>
+      varnished(
+        block(
+          { x: from, z: north, width: 0.04, depth },
+          ...([COUNTER, 0.07, wood, 0.01] as const),
+        ),
+      ),
+    ),
+    ...Array.from({ length: 4 }, (_, i) =>
+      varnished(
+        block(
+          {
+            ...{ x: west, z: north + (i * (depth - 0.03)) / 3 },
+            ...{ width, depth: 0.03 },
+          },
+          ...([COUNTER + 0.06, 0.03, wood, 0.01] as const),
+        ),
       ),
     ),
   ]
@@ -527,6 +557,16 @@ export const createKitchenView = ({
     mesh.scale.setScalar(0.7)
     return [mesh]
   }).flat()
+  const drainer = furniture.find(({ kind }) => kind === "rack")
+  const onRack = Array.from({ length: config.breakfast.trays }, (_, i) => {
+    if (!drainer) return []
+    const { x, z } = middleOn(areaOf(drainer, config))
+    const mesh = add([trayShape()], `tray ${i + 1} on the rack`)
+    // Each on its long side, leaning back
+    mesh.position.set(x, COUNTER + 0.36, z - 0.2 + 0.18 * i)
+    mesh.rotation.set(1.3, 0, 0)
+    return [mesh]
+  }).flat()
   return (state) => {
     for (const { course, how, mesh } of appliances)
       mesh.visible = cookedOn(state, course, config) === how
@@ -538,6 +578,10 @@ export const createKitchenView = ({
     const toWash = state.kitchen?.sink ?? 0
     inSink.forEach((mesh, i) => {
       mesh.visible = i < toWash
+    })
+    const washed = state.kitchen?.rack ?? 0
+    onRack.forEach((mesh, i) => {
+      mesh.visible = i < washed
     })
   }
 }

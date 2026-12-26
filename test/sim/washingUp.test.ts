@@ -46,7 +46,8 @@ const countAll = ({ kitchen, trays, ...state }: GameState) =>
   traysLeft({ ...state, kitchen, trays }, CONFIG) +
   Object.keys(trays).length +
   Object.keys(kitchen?.eaten ?? {}).length +
-  (kitchen?.sink ?? 0)
+  (kitchen?.sink ?? 0) +
+  (kitchen?.rack ?? 0)
 
 const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
 const BY_BED: Place = {
@@ -175,7 +176,7 @@ describe("washing up", () => {
     expect(canDo(after)).toMatchObject({ hold: { type: "dishes", workSteps } })
   })
 
-  it("takes a while for each, and puts it on its shelf", () => {
+  it("takes a while for each, and puts it on the rack", () => {
     let state: GameState = {
       ...start,
       ...{ trays: {}, kitchen: { opensOn: 1, sink: 2 } },
@@ -188,8 +189,50 @@ describe("washing up", () => {
       expect(countAll(state)).toBe(IDS.length)
     }
     expect(new Set(counts)).toEqual(new Set([2, 1, 0]))
-    expect(state.kitchen).toEqual({ opensOn: 1 })
+    expect(state.kitchen).toEqual({ opensOn: 1, rack: 2 })
     expect(canDo(state).hold).toBeNull()
+  })
+
+  it("leaves it on the rack until somebody takes it from there", () => {
+    const washed = { opensOn: 1, rack: IDS.length }
+    const atShelf = { ...inKitchen({ ann: by("trays") }), kitchen: washed }
+    expect(traysLeft(atShelf, CONFIG)).toBe(0)
+    expect(canDo(atShelf).tap?.kind).not.toBe("takeTray")
+    const atRack = { ...inKitchen({ ann: by("rack") }), kitchen: washed }
+    expect(canDo(atRack).tap).toEqual({ kind: "takeWashed" })
+    const taken = press(atRack)
+    expect(taken.kitchen?.rack).toBe(IDS.length - 1)
+    expect(Object.values(taken.trays)).toEqual([held])
+    // To be used, or to go back on the shelf
+    expect(goalsOf(taken)).toEqual([{ kind: "trays", id: KITCHEN }])
+    const back = press({
+      ...taken,
+      players: [{ id: "ann", place: by("trays") }],
+    })
+    expect(traysLeft(back, CONFIG)).toBe(1)
+    const last = press({ ...atRack, kitchen: { ...washed, rack: 1 } })
+    expect(last.kitchen).toEqual({ opensOn: 1 })
+    expect(canDo({ ...last, trays: {} }).tap?.kind).not.toBe("takeWashed")
+  })
+
+  it("has the last one on the rack taken by one of two who press at once", () => {
+    const both: GameState = {
+      ...inKitchen({ ann: by("rack"), bob: by("rack") }),
+      kitchen: { opensOn: 1, rack: 1 },
+    }
+    const after = step(both, { ann: PRESS, bob: PRESS })
+    expect(Object.keys(after.trays)).toHaveLength(1)
+    expect(countAll(after)).toBe(IDS.length)
+  })
+
+  it("needs both hands to take one from the rack, also that for a key", () => {
+    const start = inKitchen({ ann: by("rack") })
+    const state: GameState = {
+      ...start,
+      keys: { ...start.keys, [ROOM]: { kind: "player", id: "ann" } },
+      kitchen: { opensOn: 1, rack: 1 },
+    }
+    expect(press(state).trays).toEqual({})
   })
 
   it("goes twice as fast with two, and slowly back if nobody goes on", () => {
@@ -257,6 +300,9 @@ describe("trays in a state", () => {
     const read = readSave(writeSave(state))
     expect(read.ok && read.state.kitchen).toEqual(state.kitchen)
     expect(read.ok && read.state.trays).toEqual(state.trays)
+    const washed = { ...state, trays: {}, kitchen: { opensOn: 1, rack: 2 } }
+    const again = readSave(writeSave(washed))
+    expect(again.ok && again.state.kitchen).toEqual(washed.kitchen)
   })
 
   it("are never more than there are, nor in two places", () => {
@@ -267,6 +313,8 @@ describe("trays in a state", () => {
         kitchen: { ...kitchen!, eaten: { [FIRST]: { room: ROOM, until: 1 } } },
       },
       { kitchen: { opensOn: 1, work: 3 } },
+      { kitchen: { opensOn: 1, rack: 0 } },
+      { kitchen: { opensOn: 1, sink: 1, rack: IDS.length } },
       { kitchen: { opensOn: 1, sink: 1, work: breakfast.washing.workSteps } },
       { trays: { [FIRST]: { ...held, used: true, toast: "good", since: 1 } } },
       {
@@ -292,7 +340,9 @@ describe("trays in a state", () => {
 })
 
 it("never loses or doubles a tray, whatever two players do in the kitchen", () => {
-  const places = (["trays", "toaster", "cooker", "sink"] as const).map(by)
+  const places = (["trays", "toaster", "cooker", "sink", "rack"] as const).map(
+    by,
+  )
   let state = inKitchen({ ann: places[0], bob: places[1] })
   let random = 7
   const draw = (max: number) => {

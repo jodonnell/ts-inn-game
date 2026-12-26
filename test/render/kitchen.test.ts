@@ -59,6 +59,14 @@ describe("the kitchen", () => {
     expect([inSink(), inSink(1), inSink(2)]).toEqual([0, 1, 2])
   })
 
+  it("has those on the rack that were", () => {
+    const onRack = (rack?: number) =>
+      seen({ kitchen: { opensOn: 0, ...(rack && { rack }) } }).filter((name) =>
+        name.endsWith("on the rack"),
+      ).length
+    expect([onRack(), onRack(1), onRack(2)]).toEqual([0, 1, 2])
+  })
+
   it("shows a tray in hand or on the floor with all that is on it", () => {
     const partsOf = (trays: GameState["trays"], id: string) =>
       seen({ trays }).filter((name) => name === id).length
