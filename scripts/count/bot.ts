@@ -1195,15 +1195,20 @@ export class Bot {
         yield at("sink", "toWash")
         return
       }
-      const theirs = orders.filter((order) => isOrderOn(order, tray))
+      // Whatever is left in the kitchen, as this is made already
+      const theirs = ordersIn(state).filter((order) => isOrderOn(order, tray))
       for (const order of theirs) {
         const guest = state.guests.find(({ id }) => id === order.guest)!
         yield {
-          ...{ does: "breakfast" },
+          ...{ does: "breakfast", of: `guest ${order.guest}` },
+          // In bed, about to get up, or at their desk
           spots: [
-            { room: order.room, at: bodyOf(guest, config) },
-            { room: order.room, at: bedOf(inn, order.room)! },
-          ],
+            bodyOf(guest, config),
+            bedOf(inn, order.room)!,
+            ...inn.rooms[order.room].furniture.filter(
+              ({ kind }) => kind === "desk-chair",
+            ),
+          ].map((at) => ({ room: order.room, at })),
           can: ({ tap }) =>
             tap?.kind === "serveBreakfast" && tap.guest === order.guest,
         }
@@ -1407,10 +1412,14 @@ export class Bot {
     )
     // See breakfast(), but for food that nobody waits for any more
     if (trayOf(state, me.id)) {
-      yield {
-        ...{ does: "breakfast", spots: pieces("trash") },
-        can: ({ tap }) => tap?.kind === "tipTray",
-      }
+      const isWanted = ordersIn(state).some((order) =>
+        isOrderOn(order, trayOf(state, me.id)![1]),
+      )
+      if (!isWanted)
+        yield {
+          ...{ does: "breakfast", spots: pieces("trash") },
+          can: ({ tap }) => tap?.kind === "tipTray",
+        }
       return
     }
     const [piece] = held.filter((id) => Object.hasOwn(state.luggage, id))
