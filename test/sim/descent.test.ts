@@ -1,38 +1,17 @@
 import { describe, expect, it } from "vitest"
-import { buildWorld } from "@/src/sim/buildWorld"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { hasStairs } from "@/src/sim/stairs"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { box, middleOf, type InnPlan, type Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
+import { pitInn as world } from "./pitInn"
 
 /*
- * Steps down from the door of a room to its floor, in a made-up inn of one room: see `Descent`.
+ * Steps down from the door of a room to its floor: see `Descent`.
  */
 
 const TILE = CONFIG.unitsPerTile
-const plan: InnPlan = {
-  rooms: {
-    pit: {
-      ...{ at: { x: 0, y: 0 }, width: 12, height: 8 },
-      walls: [
-        box(0, 0, 12, 1),
-        box(0, 7, 12, 1),
-        box(0, 1, 1, 6),
-        box(11, 1, 1, 6),
-      ],
-      floors: [{ ...box(1, 1, 10, 6), kind: "cellar" }],
-      descent: { landing: box(1, 1, 2, 2), steps: box(3, 1, 4, 2), rise: 2 },
-      ...{ furniture: [], windows: [], lamps: [], doors: [], fixtures: [] },
-      markers: { top: { x: 2, y: 2 } },
-    },
-  },
-  playerStarts: [{ room: "pit", marker: "top" }],
-  desk: { room: "pit", marker: "top" },
-  guestRooms: {},
-}
-const world = buildWorld(plan)
 const { landing, steps } = world.rooms.pit.descent!
 const top: Place = world.rooms.pit.markers.top
 const foot: Place = { x: steps.x + steps.width + TILE, y: top.y }

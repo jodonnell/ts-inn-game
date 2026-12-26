@@ -7,6 +7,7 @@ import {
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isOnSteps } from "@/src/sim/stairs"
 import {
+  type Descent,
   type Point,
   type Rect,
   type RoomMap,
@@ -17,7 +18,7 @@ import { areaOf, areaRound } from "./areas"
 import { flatten, type ScreenPoint } from "./camera"
 import { block, cover, join, rod, varnished, WALNUT, type Area } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
-import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
+import { WALL_HEIGHT, WALL_THICKNESS } from "./wallSize"
 
 /*
  * Stairs between two floors. Each floor is somewhere else on the map, and all of a staircase
@@ -28,26 +29,62 @@ import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
 
 const STEPS = 10
 
+/** Steps that go up to the left: a staircase, or those down in a room. */
+type Flight = Pick<Stairs, "steps" | "leads" | "rise">
+
 /** How far up a staircase something is, from 0 at its foot to 1 at its head. */
-const shareUp = ({ steps }: Stairs, { x }: Point) =>
+const shareUp = ({ steps }: Flight, { x }: Point) =>
   Math.min(1, Math.max(0, (steps.x + steps.width - x) / steps.width))
 
 /** How many tiles over the floor of its room its foot is. */
-const footOf = ({ leads, rise }: Stairs, { unitsPerTile }: Config) =>
+const footOf = ({ leads, rise }: Flight, { unitsPerTile }: Config) =>
   leads === "up" ? 0 : -rise / unitsPerTile
 
-/** All stairs of an inn, in each of their rooms, worked out once. */
-const known = new WeakMap<World["rooms"], readonly Stairs[]>()
+/** Steps down in a room, as a flight like any other. */
+const flightOf = ({ steps, rise }: Descent): Flight => ({
+  ...{ steps, rise },
+  leads: "down",
+})
+
+/** How many tiles the floor of a room is lower than its doors: 0 for all but one with steps down. */
+export const depthOf = (
+  { descent }: Pick<RoomMap, "descent">,
+  { unitsPerTile }: Config = CONFIG,
+): number => (descent ? descent.rise / unitsPerTile : 0)
+
+/** All stairs of an inn, in each of their rooms, and the rooms with steps down, worked out once. */
+const known = new WeakMap<
+  World["rooms"],
+  Readonly<{ flights: readonly Flight[]; sunk: readonly RoomMap[] }>
+>()
 const stairsIn = ({ rooms }: World) => {
-  const all =
-    known.get(rooms) ??
-    Object.values(rooms).flatMap(({ stairs = [] }) => stairs)
-  known.set(rooms, all)
-  return all
+  const before = known.get(rooms)
+  if (before) return before
+  const all = Object.values(rooms)
+  const sunk = all.filter(({ descent }) => descent !== undefined)
+  const flights = [
+    ...all.flatMap(({ stairs = [] }) => stairs),
+    ...sunk.map(({ descent }) => flightOf(descent!)),
+  ]
+  known.set(rooms, { flights, sunk })
+  return { flights, sunk }
+}
+
+/** How high the floor is there: that of a room with steps down is lower, but for their landing. */
+const floorAt = (world: World, place: Point, config: Config): number => {
+  const room = stairsIn(world).sunk.find((each) =>
+    isOnSteps(place, { steps: each }),
+  )
+  if (!room) return 0
+  const { landing } = room.descent!
+  const isUp =
+    place.x <= landing.x + landing.width &&
+    place.y <= landing.y + landing.height
+  return isUp ? 0 : -depthOf(room, config)
 }
 
 /** How many tiles over the floor of its room a staircase is there, or at the end of it that is nearer. */
-const heightOn = (stairs: Stairs, place: Point, config: Config): number => {
+const heightOn = (stairs: Flight, place: Point, config: Config): number => {
   const along = shareUp(stairs, place) * STEPS
   const step = Math.min(STEPS - 1, Math.floor(along))
   // They get onto each step with the first half of its tread.
@@ -56,17 +93,19 @@ const heightOn = (stairs: Stairs, place: Point, config: Config): number => {
   return footOf(stairs, config) + (up * stairs.rise) / config.unitsPerTile
 }
 
-const stairsUnder = (world: World, place: Point): Stairs | undefined =>
-  stairsIn(world).find((each) => isOnSteps(place, each))
+const stairsUnder = (world: World, place: Point): Flight | undefined =>
+  stairsIn(world).flights.find((each) => isOnSteps(place, each))
 
-/** How many tiles over the floor of its room a place is: 0 but on stairs. */
+/** How high a place is, in tiles: 0 but on stairs, and in a room that lies lower than its door. */
 export const groundAt = (
   world: World,
   place: Point,
   config: Config = CONFIG,
 ): number => {
   const stairs = stairsUnder(world, place)
-  return stairs ? heightOn(stairs, place, config) : 0
+  return stairs
+    ? heightOn(stairs, place, config)
+    : floorAt(world, place, config)
 }
 
 /**
