@@ -2764,6 +2764,26 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   quarrels, and says a line now and then. She can't be spoken to. Default: so.
 - Without Ramona, Sally does the rooms of the wing too, after all others. Default: so.
 
+## The first floor above (docs/growing-plan.md)
+
+- It costs $400 and is built in as many days as the wing. It is for sale once the wing is open. Default: so.
+- Rooms 201 to 203 cost $60 a night, and 204 and 205 $85, as in the wing. Default: so.
+- It looks as shabby as the rest of the inn, and the upgrades of the lobby and hallways don't change it. Default: so.
+- There is no lift. Default: so.
+- Who carries a suitcase, or pushes the cart, goes up the stairs at 60 percent of the pace they have with it, and down them as
+  anywhere. Linen and all that is light slows nobody. Default: so.
+- The keys hang on the left wall of the lobby, by the front corner, where a window was. The luggage cart starts
+  the day in front of them. A second floor needs yet another wall. Default: so.
+- There are ten colors for keys, so 201 to 205 have those of 1 to 5. Only the numbers tell them apart. Default: so.
+- No noise gets from one floor to another, not even to the room right below. Default: so.
+- Linen and towels are only in the supply closet by the lobby, which is a long way. A linen closet on each floor could be
+  another thing to buy. Default: none.
+- Mortimer cleans the floor from 8 AM to 6 PM for $40 a day. He was an undertaker, is never late, and says a dry line now and
+  then. Default: so.
+- Who walks in their sleep only tries the doors off their own hallway, unless a player leads them elsewhere. Default: so.
+- More guests come in a day than there are hours for at 45 minutes apart, once twelve or more rooms are free. They then come
+  closer together. Default: so.
+
 ## A saved game as a file
 
 - Save codes have no limit on their length any more, as the inn is to grow up to 1000 rooms. What packs them stays, so that
