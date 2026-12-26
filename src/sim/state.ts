@@ -1094,6 +1094,8 @@ export type Wedding = Readonly<{
   booked: number
   /** When it is to begin, in minutes since the game's first midnight. */
   hour: number
+  /** Who the two are, if they are known in the inn: see stories/ostranders.ts. */
+  of?: "ostranders"
   /** For each of its guests, the seat they were shown to and since which step, or null. */
   seats: readonly (Readonly<{ seat: string; since: number }> | null)[]
   /** The player who has the ring that was lost. It is missing while nobody does. */

@@ -731,6 +731,7 @@ export const eventsIn = (
     recordOf<Wedding>({
       booked: isStep,
       hour: isMinute,
+      of: maybe(keyOf({ ostranders: 0 })),
       seats: listOf(orNull(isShown)),
       ringBy: maybe(isId),
       over: maybe(

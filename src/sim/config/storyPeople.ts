@@ -30,6 +30,10 @@ export type StoryPersonId =
   | "carlaAgain"
   | "neilNear"
   | "carlaNear"
+  | "neilFriend"
+  | "carlaFriend"
+  | "carlaNew"
+  | "neilNew"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = { gordon: 14, bianca: 15, helen: 16 } as const
@@ -72,6 +76,24 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   carlaNear: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1, look: 12 },
+  },
+  /** The two as friends, */
+  neilFriend: {
+    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: 11 },
+  },
+  carlaFriend: {
+    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: 12 },
+  },
+  /** or her with another Neil. */
+  carlaNew: {
+    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: 12 },
+  },
+  neilNew: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1 },
   },
   /** Helen Pell, who has been told that he isn't there, */
   helen: {

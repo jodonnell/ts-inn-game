@@ -10,6 +10,9 @@ import type { GameState } from "@/src/sim/state"
 import type { DeedId } from "@/src/sim/stories/memory"
 import { reasonsOf } from "@/src/sim/stays"
 import { STORY_BEATS } from "@/src/sim/stories/list"
+import { pinnedIn } from "@/src/sim/stories/board"
+import { takeCall } from "@/src/sim/phone"
+import { partyAt } from "@/src/sim/weddingParty"
 import { beginBeat } from "@/src/sim/stories/today"
 import { comeIn } from "@/src/sim/stories/visits"
 import { DAY, at, minutesOf } from "../saturday"
@@ -237,5 +240,132 @@ describe("both, who come on the same day by chance", () => {
     const over = playedFor(at(night, (day + 1) * DAY + 13 * 60), 2)
     expect(beatIn(over, "ostranders-3")).toMatchObject({ over: true })
     expect(beatIn(over, "ostranders-3")!.did).toContain(how)
+  })
+})
+
+const SO_FAR = {
+  marry: [CAME, ["ostranders-1"], ["ostranders-2"], ["ostranders-3", "marry"]],
+  friends: [
+    ...([CAME, ["ostranders-1"], ["ostranders-2"]] as const),
+    ["ostranders-3", "friends"],
+  ],
+  strangers: [
+    ...([CAME, ["ostranders-1"], ["ostranders-2"]] as const),
+    ["ostranders-3", "strangers"],
+  ],
+} as const
+
+describe("their second wedding", () => {
+  const start = begun("ostranders-4-marry", { past: SO_FAR.marry })
+  const theTwo = [CONFIG.named.carla.look, CONFIG.named.neil.look]
+  const { wedding } = CONFIG
+
+  it("is asked for by her, and has the two of them in it", () => {
+    const [asks] = partyAt(world, start, CONFIG)
+    expect(asks.look).toBe(theTwo[0])
+    const says = playedUntil(
+      start,
+      (state) => partyAt(world, state, CONFIG)[0]?.says !== undefined,
+      60,
+    )
+    expect(partyAt(world, says, CONFIG)[0].says!.line).toBe("carlaWantsWedding")
+    expect(stateOf(says, world)).toBe(says)
+    const day = beatIn(start, "ostranders-4-marry")!.day
+    const there = playedFor(at(start, day * DAY + wedding.hour - 20), 1)
+    const looks = partyAt(world, there, CONFIG).map(({ look }) => look)
+    expect(looks.slice(0, 2)).toEqual(theTwo)
+    expect(new Set(looks).size).toBe(looks.length)
+  })
+
+  it.each([
+    ["wed", "carlaDoesAgain", ["wed"]],
+    ["ruined", "carlaKnewIt", []],
+  ] as const)("is remembered as it went: %s", (how, line, did) => {
+    const day = beatIn(start, "ostranders-4-marry")!.day
+    const during = at(start, day * DAY + wedding.hour + 30)
+    const over = { how, since: during.step + 1 }
+    const state = playedFor(
+      { ...during, wedding: { ...during.wedding!, over } },
+      1,
+    )
+    expect(partyAt(world, state, CONFIG)[0].says!.line).toBe(line)
+    const gone = playedUntil(state, ({ wedding }) => wedding === null, 120)
+    expect(beatIn(gone, "ostranders-4-marry")).toMatchObject({
+      ...{ did, over: true },
+    })
+  })
+
+  it("is held elsewhere if the inn has a wedding already", () => {
+    const { wedding: _, ...inn } = innAt(11 * 60, { past: SO_FAR.marry })
+    void _
+    const other = { booked: 0, hour: 0, seats: [null, null, null] }
+    const busy = beginBeat(
+      ...([world, { ...inn, wedding: other }] as const),
+      ...(["ostranders-4-marry", CONFIG] as const),
+    )
+    expect(busy.wedding).toBe(other)
+    expect(beatIn(playedFor(busy, 1), "ostranders-4-marry")!.over).toBe(true)
+  })
+})
+
+describe("the Ostranders as friends, or not", () => {
+  it.each([
+    ["ostranders-4-friends", "friends", "neilFriend", "carlaFriend"],
+    ["ostranders-4-strangers", "strangers", "carlaNew", "neilNew"],
+  ] as const)("come in twos, and the beat ends: %s", (id, how, one, other) => {
+    const come = begun(id, { past: SO_FAR[how] })
+    expect(namedIn(come, one)).toBeDefined()
+    const both = playedUntil(come, (state) => !!namedIn(state, other), 60)
+    expect(stateOf(both, world)).toBe(both)
+    const { day } = beatIn(both, id)!
+    const later = playedFor(at(both, (day + 1) * DAY + 13 * 60), 2)
+    expect(beatIn(later, id)!.over).toBe(true)
+  })
+
+  it.each(["heIsTaller", "justLikeYou", "askHerYourself"] as const)(
+    "has the first Neil phone about the second: %s",
+    (choice) => {
+      const come = begun("ostranders-4-strangers", { past: SO_FAR.strangers })
+      const { phones } = CONFIG.stories.ostranders
+      const { day } = beatIn(come, "ostranders-4-strangers")!
+      // Whoever waits at the desk goes first.
+      const evening = { ...at(come, day * DAY + phones - 1), guests: [] }
+      const rings = playedUntil(
+        { ...evening, luggage: {} },
+        ({ phone }) => phone.rings !== undefined,
+        60,
+      )
+      const taken = takeCall(standingAt(rings, world.desk), "ann", rings.step)
+      expect(taken.players[0].talk?.line).toBe("neilPhones")
+      const said = answered(taken, choice)
+      expect(said.stories).not.toHaveProperty("calls")
+    },
+  )
+
+  it("come once a week from then on, if they are friends", () => {
+    const { every, comes } = CONFIG.stories.ostranders.regulars
+    const inn = innAt(comes - 1, {
+      ...{ day: 9 + every },
+      past: [...SO_FAR.friends, ["ostranders-4-friends"]],
+    })
+    const beats = inn.stories!.beats.map((each, i) => ({
+      ...{ ...each, day: 9 - 2 * (4 - i) },
+    }))
+    const again = playedFor({ ...inn, stories: { beats } }, 20)
+    expect(namedIn(again, "neilFriend")).toBeDefined()
+    expect(namedIn(again, "carlaFriend")).toBeDefined()
+    expect(stateOf(again, world)).toBe(again)
+  })
+
+  it.each([
+    [[...SO_FAR.marry, ["ostranders-4-marry", "wed"]], "photo"],
+    [[...SO_FAR.marry, ["ostranders-4-marry"]], "postcard"],
+    [[...SO_FAR.friends, ["ostranders-4-friends"]], "postcard"],
+    [[...SO_FAR.strangers, ["ostranders-4-strangers"]], "postcard"],
+  ] as const)("leave something on the board", (past, kind) => {
+    const inn = innAt(12 * 60, { past, day: 20 })
+    const beats = inn.stories!.beats.map((each, i) => ({ ...each, day: 2 + i }))
+    const later = { ...inn, stories: { beats } }
+    expect(pinnedIn(later, CONFIG).map((pin) => pin.kind)).toEqual([kind])
   })
 })

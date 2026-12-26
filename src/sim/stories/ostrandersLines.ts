@@ -30,10 +30,34 @@ export type OstrandersLineId =
   | "carlaLeavesNear"
   | "neilLeavesFar"
   | "carlaLeavesFar"
+  | "carlaWantsWedding"
+  | "carlaDoesAgain"
+  | "carlaKnewIt"
+  | "neilAsFriend"
+  | "carlaAsFriend"
+  | "neilAsksHowSheSlept"
+  | "carlaAsksHowHeSlept"
+  | "carlaBringsNeil"
+  | "neilIsNew"
+  | "carlaLeavesNeil"
+  | "neilIsNotHim"
+  | "neilPhones"
+  | "neilHearsTaller"
+  | "neilHearsAlike"
+  | "neilMightAsk"
+  | "photoOfTwo"
+  | "cardFromTownHall"
+  | "cardOfTwoTables"
+  | "cardOfOtherCarla"
 
 /** What a player can answer to them, which no other line has. */
 export type OstrandersChoiceId =
-  "heAskedForRoom" | "notForMeToSay" | "heLookedWell"
+  | "heIsTaller"
+  | "justLikeYou"
+  | "askHerYourself"
+  | "heAskedForRoom"
+  | "notForMeToSay"
+  | "heLookedWell"
 
 /** Those that nobody has to be asked for: the rest are answers. */
 export const OSTRANDERS_OPENINGS: readonly OstrandersLineId[] = [
@@ -57,6 +81,22 @@ export const OSTRANDERS_OPENINGS: readonly OstrandersLineId[] = [
   "carlaLeavesNear",
   "neilLeavesFar",
   "carlaLeavesFar",
+  "carlaWantsWedding",
+  "carlaDoesAgain",
+  "carlaKnewIt",
+  "neilAsFriend",
+  "carlaAsFriend",
+  "neilAsksHowSheSlept",
+  "carlaAsksHowHeSlept",
+  "carlaBringsNeil",
+  "neilIsNew",
+  "carlaLeavesNeil",
+  "neilIsNotHim",
+  "neilPhones",
+  "photoOfTwo",
+  "cardFromTownHall",
+  "cardOfTwoTables",
+  "cardOfOtherCarla",
 ]
 
 export const OSTRANDERS_LINES: Readonly<Record<OstrandersLineId, Line>> = {
@@ -92,4 +132,31 @@ export const OSTRANDERS_LINES: Readonly<Record<OstrandersLineId, Line>> = {
   carlaLeavesNear: plain(22, 11),
   neilLeavesFar: plain(20, 17),
   carlaLeavesFar: plain(34, 16),
+  carlaWantsWedding: plain(38, 30, 40),
+  carlaDoesAgain: { ...plain(11, 25), isShouted: true },
+  carlaKnewIt: { ...plain(32, 38), isShouted: true },
+  neilAsFriend: { ...NEEDS_ROOM, sentences: [19, 34] },
+  carlaAsFriend: { ...NEEDS_ROOM, sentences: [24, 21] },
+  neilAsksHowSheSlept: plain(22, 23),
+  carlaAsksHowHeSlept: plain(20, 29),
+  carlaBringsNeil: { ...NEEDS_ROOM, sentences: [31, 21] },
+  neilIsNew: { ...NEEDS_ROOM, sentences: [9, 32] },
+  carlaLeavesNeil: plain(35, 16),
+  neilIsNotHim: plain(26, 27),
+  neilPhones: {
+    sentences: [25, 28],
+    choices: [
+      { id: "heIsTaller", next: "neilHearsTaller" },
+      { id: "justLikeYou", next: "neilHearsAlike" },
+      { id: "askHerYourself", next: "neilMightAsk" },
+    ],
+    isByPhone: true,
+  },
+  neilHearsTaller: { ...plain(19, 17), isByPhone: true },
+  neilHearsAlike: { ...plain(13), isByPhone: true },
+  neilMightAsk: { ...plain(22, 19), isByPhone: true },
+  photoOfTwo: { ...plain(31, 42), isStopped: true },
+  cardFromTownHall: { ...plain(21, 26), isStopped: true },
+  cardOfTwoTables: { ...plain(23, 29), isStopped: true },
+  cardOfOtherCarla: { ...plain(38, 24), isStopped: true },
 }

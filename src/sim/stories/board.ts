@@ -5,8 +5,9 @@ import { withChanged } from "../shared"
 import type { GameState, Player } from "../state"
 import { middleOf, type Place, type Rect, type World } from "../world"
 import { affairOverOn } from "./affairRegulars"
-import { hasDone } from "./deeds"
+import { beatOf, hasDone } from "./deeds"
 import type { StoryLineId } from "./lines"
+import type { BeatId } from "./memory"
 
 /*
  * The board behind the front desk, on which hangs what the stories have left, for good. All of
@@ -18,7 +19,7 @@ import type { StoryLineId } from "./lines"
 export const BOARD = "board"
 
 /** What hangs there, and what one reads on it. */
-export type Pin = Readonly<{ kind: "postcard"; line: StoryLineId }>
+export type Pin = Readonly<{ kind: "postcard" | "photo"; line: StoryLineId }>
 
 /** The postcards of the Pells, by how it came out: from her, or from him. */
 const cardsOf = (state: GameState): readonly StoryLineId[] => {
@@ -31,16 +32,44 @@ const cardsOf = (state: GameState): readonly StoryLineId[] => {
   return ["cardFromHelen", "cardOfLake", "cardFromGordonAlone"]
 }
 
-/** All that hangs on it on this day, oldest first. */
-export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
+/** A pin, and the day from which on it hangs there. */
+type Dated = Readonly<{ pin: Pin; from: number }>
+
+const fromPells = (state: GameState, config: Config): readonly Dated[] => {
   const { first, every } = config.stories.board.postcards
   const over = affairOverOn(state)
   if (over === undefined) return []
-  const days = todayOf(state, config) - over
-  const count = days < first ? 0 : 1 + Math.floor((days - first) / every)
-  return cardsOf(state)
-    .slice(0, count)
-    .map((line) => ({ kind: "postcard", line }))
+  return cardsOf(state).map((line, i) => ({
+    ...{ pin: { kind: "postcard", line }, from: over + first + i * every },
+  }))
+}
+
+/** What the Ostranders send, by how it came out for them. */
+const fromOstranders = (state: GameState, config: Config): readonly Dated[] => {
+  const last = OSTRANDERS_END.map(({ beat, line }) => ({
+    ...{ line, past: beatOf(state, beat) },
+  })).find(({ past }) => past?.over)
+  if (!last?.past) return []
+  const { day, did } = last.past
+  const from = day + config.stories.board.postcards.first
+  const pin: Pin = did.includes("wed")
+    ? { kind: "photo", line: "photoOfTwo" }
+    : { kind: "postcard", line: last.line }
+  return [{ pin, from }]
+}
+const OSTRANDERS_END = [
+  { beat: "ostranders-4-marry", line: "cardFromTownHall" },
+  { beat: "ostranders-4-friends", line: "cardOfTwoTables" },
+  { beat: "ostranders-4-strangers", line: "cardOfOtherCarla" },
+] as const satisfies readonly Readonly<{ beat: BeatId; line: StoryLineId }>[]
+
+/** All that hangs on it on this day, oldest first. */
+export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
+  const today = todayOf(state, config)
+  return [...fromPells(state, config), ...fromOstranders(state, config)]
+    .filter(({ from }) => from <= today)
+    .toSorted((one, other) => one.from - other.from)
+    .map(({ pin }) => pin)
 }
 
 /**

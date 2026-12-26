@@ -123,4 +123,24 @@ export const STORY_OWN_LINES: Readonly<
     ...{ goodbye: "carlaLeavesNear", goodbyeHappy: "carlaLeavesNear" },
     goodbyeUnhappy: "carlaLeavesNear",
   },
+  neilFriend: {
+    ...{ needsRoom: "neilAsFriend", needsRoomAngry: "neilAsFriend" },
+    ...{ goodbye: "neilAsksHowSheSlept", goodbyeHappy: "neilAsksHowSheSlept" },
+    goodbyeUnhappy: "neilAsksHowSheSlept",
+  },
+  carlaFriend: {
+    ...{ needsRoom: "carlaAsFriend", needsRoomAngry: "carlaAsFriend" },
+    ...{ goodbye: "carlaAsksHowHeSlept", goodbyeHappy: "carlaAsksHowHeSlept" },
+    goodbyeUnhappy: "carlaAsksHowHeSlept",
+  },
+  carlaNew: {
+    ...{ needsRoom: "carlaBringsNeil", needsRoomAngry: "carlaBringsNeil" },
+    ...{ goodbye: "carlaLeavesNeil", goodbyeHappy: "carlaLeavesNeil" },
+    goodbyeUnhappy: "carlaLeavesNeil",
+  },
+  neilNew: {
+    ...{ needsRoom: "neilIsNew", needsRoomAngry: "neilIsNew" },
+    ...{ goodbye: "neilIsNotHim", goodbyeHappy: "neilIsNotHim" },
+    goodbyeUnhappy: "neilIsNotHim",
+  },
 }

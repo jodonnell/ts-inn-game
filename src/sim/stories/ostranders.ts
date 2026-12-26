@@ -6,8 +6,11 @@ import { isThroughWall } from "../ostranders"
 import { isTalkedTo } from "../standing"
 import type { GameState, Guest } from "../state"
 import type { World } from "../world"
+import { askForWedding } from "../wedding"
+import { canWed } from "../weddingParty"
 import type { Answer } from "./answers"
-import { beatOf, hasDone, underWay, withDeed } from "./deeds"
+import { withCall, withoutCall } from "./calls"
+import { beatOf, endBeat, hasDone, underWay, withDeed } from "./deeds"
 import { isDue, withCue, withoutCue } from "./cast"
 import type { DeedId } from "./memory"
 import { closerBy } from "./ostrandersSoFar"
@@ -39,13 +42,17 @@ const hersIsFree: StoryBeat["needs"] = ({ world, state, day, config }) => {
   return hers === undefined ? free.length > 0 : free.includes(hers)
 }
 
-/** The state with her on her way as well, a little after him. */
-const carlaFollows = (state: GameState, config: Config): GameState => {
+/** The state with the second of two on their way as well, a little after the first. */
+const withOther = (state: GameState, config: Config): GameState => {
   const today = todayOf(state, config)
   const now = timeOf(state, config) - today * MINUTES_PER_DAY
   const { apart } = config.stories.ostranders
-  return withCue(state, "carlaComes", today, now + apart)
+  return withCue(state, "ostranderComes", today, now + apart)
 }
+
+const FIRST_THREE = [
+  ...([["ostranders-0"], ["ostranders-1"], ["ostranders-2"]] as const),
+] as const
 
 export const OSTRANDERS_BEATS: readonly StoryBeat[] = [
   {
@@ -86,7 +93,7 @@ export const OSTRANDERS_BEATS: readonly StoryBeat[] = [
     ...{ after: { beat: "ostranders-2", days: 2 }, needs: hasRooms(2) },
     comes: { from: 13 * HOUR, to: 14 * HOUR },
     start: (world, state, config) =>
-      carlaFollows(comeIn(world, state, "neilAgain", config), config),
+      withOther(comeIn(world, state, "neilAgain", config), config),
     tryOut: {
       past: {
         "ostranders-3-softly": [
@@ -94,6 +101,59 @@ export const OSTRANDERS_BEATS: readonly StoryBeat[] = [
           ["ostranders-2", "heAsked", "umbrellaTaken"],
         ],
         "ostranders-3": [["ostranders-0"], ["ostranders-1"], ["ostranders-2"]],
+      },
+    },
+  },
+  {
+    ...{ id: "ostranders-4-marry", story: "ostranders" },
+    after: { beat: "ostranders-3", days: 3, did: "marry" },
+    // As for any other wedding: see laterEvents.ts
+    notWith: [
+      ...["wedding", "tour-bus", "nap-convention", "surprise-party"],
+      "not-speaking",
+    ],
+    needs: ({ world, state }) => canWed(world) && !state.wedding,
+    comes: { from: 9 * HOUR, to: 10.5 * HOUR },
+    start: (world, state, config) => {
+      const asked = askForWedding(world, state, config)
+      return asked === state || !asked.wedding
+        ? state
+        : { ...asked, wedding: { ...asked.wedding, of: "ostranders" } }
+    },
+    tryOut: {
+      past: {
+        "ostranders-4-marry": [...FIRST_THREE, ["ostranders-3", "marry"]],
+      },
+    },
+  },
+  {
+    ...{ id: "ostranders-4-friends", story: "ostranders", notWith: CROWDS },
+    after: { beat: "ostranders-3", days: 3, did: "friends" },
+    ...{ needs: hasRooms(2), comes: { from: 13 * HOUR, to: 15 * HOUR } },
+    start: (world, state, config) =>
+      withOther(comeIn(world, state, "neilFriend", config), config),
+    tryOut: {
+      past: {
+        "ostranders-4-friends": [...FIRST_THREE, ["ostranders-3", "friends"]],
+      },
+    },
+  },
+  {
+    ...{ id: "ostranders-4-strangers", story: "ostranders", notWith: CROWDS },
+    after: { beat: "ostranders-3", days: 3, did: "strangers" },
+    ...{ needs: hasRooms(2), comes: { from: 13 * HOUR, to: 15 * HOUR } },
+    start: (world, state, config) => {
+      const { phones } = config.stories.ostranders
+      const evening = todayOf(state, config) * MINUTES_PER_DAY + phones
+      const come = comeIn(world, state, "carlaNew", config)
+      return withCall(withOther(come, config), "neilPhones", evening)
+    },
+    tryOut: {
+      past: {
+        "ostranders-4-strangers": [
+          ...FIRST_THREE,
+          ["ostranders-3", "strangers"],
+        ],
       },
     },
   },
@@ -110,6 +170,7 @@ export const answerInOstranders = (
   state: GameState,
   { line, choice }: Answer,
 ): GameState => {
+  if (line === "neilPhones") return withoutCall(state, line)
   const did = line === "carlaAsks" ? HE_WAS[choice] : undefined
   return did ? withDeed(state, "ostranders-2", did) : state
 }
@@ -154,16 +215,22 @@ const stepUmbrella = (state: GameState): GameState => {
   return withDeed({ ...state, guests }, "ostranders-2", "umbrellaTaken")
 }
 
+/** The second of two on this day. */
+const otherIn = (state: GameState): NamedId => {
+  if (underWay(state, "ostranders-3")) return "carlaAgain"
+  return underWay(state, "ostranders-4-strangers") ? "neilNew" : "carlaFriend"
+}
+
 /** Both on the same day: whether they talk through a wall, and how it was as they leave. */
 const stepBoth = (
   world: World,
   given: GameState,
   config: Config,
 ): GameState => {
-  if (!underWay(given, "ostranders-3")) return given
-  const state = isDue(given, "carlaComes", config)
-    ? comeIn(world, withoutCue(given, "carlaComes"), "carlaAgain", config)
+  const state = isDue(given, "ostranderComes", config)
+    ? comeIn(world, withoutCue(given, "ostranderComes"), otherIn(given), config)
     : given
+  if (!underWay(state, "ostranders-3")) return state
   const both = [
     { him: guestCalled(state, "neilAgain"), near: "neilNear" },
     { him: guestCalled(state, "carlaAgain"), near: "carlaNear" },
@@ -191,6 +258,37 @@ const endOf = (state: GameState): GameState => {
   return withDeed(state, "ostranders-3", how)
 }
 
+/** Their wedding, which is over once the last of it has left, however it went. */
+const stepTheirWedding = (state: GameState): GameState => {
+  if (!underWay(state, "ostranders-4-marry")) return state
+  const { wedding } = state
+  if (wedding?.of !== "ostranders") return endBeat(state, "ostranders-4-marry")
+  return wedding.over?.how === "wed"
+    ? withDeed(state, "ostranders-4-marry", "wed")
+    : state
+}
+
+/** Both of them once a week, once they are friends. */
+const stepFriends = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const since = beatOf(state, "ostranders-4-friends")
+  if (!since?.over) return state
+  const { comes, every } = config.stories.ostranders.regulars
+  const today = todayOf(state, config)
+  const at = today * MINUTES_PER_DAY + comes
+  const { step, playFrom } = state
+  const isTime =
+    timeOf({ step: step - 1, playFrom }, config) < at &&
+    timeOf(state, config) >= at
+  const hasRoom = () => roomsFreeOn(world, state, today, config).length >= 2
+  return isTime && (today - since.day) % every === 0 && hasRoom()
+    ? withOther(comeIn(world, state, "neilFriend", config), config)
+    : state
+}
+
 /** What of all that goes on in a step. */
 export const stepOstrandersStory = (
   world: World,
@@ -203,5 +301,8 @@ export const stepOstrandersStory = (
     withoutHidden(keepAll(now, ["umbrella"])),
   )
   const two = overNextDay(one, "ostranders-2", config)
-  return overNextDay(two, "ostranders-3", config, endOf)
+  const three = overNextDay(two, "ostranders-3", config, endOf)
+  const friends = overNextDay(three, "ostranders-4-friends", config)
+  const strangers = overNextDay(friends, "ostranders-4-strangers", config)
+  return stepFriends(world, stepTheirWedding(strangers), config)
 }

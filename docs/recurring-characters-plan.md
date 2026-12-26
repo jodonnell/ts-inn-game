@@ -354,7 +354,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 - [x] 7.1 **They may come again.** They are `once` guests now, whom the state has as `met`.
 - [x] 7.2 **Beats 1 and 2:** the umbrella in the wardrobe, found as the shoe is, and what Carla is told.
 - [x] 7.3 **Beat 3:** they talk through the wall, softly or not, by what went before.
-- [ ] 7.4 **The wedding with these two in it,** the friends, and the other Neil.
+- [x] 7.4 **The wedding with these two in it,** the friends, and the other Neil.
 - [ ] 7.5 **A bot plays every way through it.**
 
 ### 8 Sally and Lyle

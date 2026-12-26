@@ -106,19 +106,25 @@ export const ruinedAt = (state: Booked, config: Config): number =>
 /** Who asks for it: how they come to the desk, and go again. */
 const asking = (
   world: World,
-  { booked }: Wedding,
+  wedding: Wedding,
   config: Config,
 ): Member & Readonly<{ pays: number }> => {
+  const { booked, of } = wedding
   const { behind } = world.counter!
   // At the end of the desk, clear of the guests, who wait in a row from the bell
   const atDesk = { x: behind.x + behind.width, y: world.desk.y }
   const comes = wayFrom(world, world.wayOut!, atDesk, config)
   const goes = wayFrom(world, atDesk, world.wayOut!, config)
   const since = booked + stepsFor(comes, config)
-  const line = "weddingAsks" satisfies LineId
+  const line: LineId = of ? "carlaWantsWedding" : "weddingAsks"
   const pays = since + lineSteps(line, config)
   return {
-    ...{ id: idOf(0), look: lookOf(0), pays, says: { line, since } },
+    ...{
+      id: idOf(0),
+      look: lookOf(wedding, 0, config),
+      pays,
+      says: { line, since },
+    },
     walks: [
       { way: comes, since: booked },
       { way: goes, since: pays, isOut: true },
@@ -148,7 +154,9 @@ const PARTY = "wedding-"
 const idOf = (which: number) => `${PARTY}${which + 1}`
 /** Who one of its guests is, by their place among `seats`. */
 export const partyIdOf = (guest: number) => idOf(GUESTS + guest)
-const lookOf = (which: number) => which
+/** The Ostranders marry as they are, and all others look like anybody. */
+const lookOf = ({ of }: Wedding, which: number, { named }: Config): number =>
+  (of && [named.carla.look, named.neil.look][which]) ?? which
 
 /** Where each of them stands, in tiles from the middle of the two. */
 const STANDS = [
@@ -218,6 +226,16 @@ const AT_THE_END = {
   ruined: "weddingRuined",
   notReady: "weddingNotReady",
 } as const satisfies Record<NonNullable<Wedding["over"]>["how"], LineId>
+const AS_OSTRANDERS: Readonly<
+  Record<NonNullable<Wedding["over"]>["how"], LineId>
+> = {
+  ...{ wed: "carlaDoesAgain", ruined: "carlaKnewIt" },
+  notReady: "weddingNotReady",
+}
+const lastWordsOf = (
+  { of }: Wedding,
+  how: NonNullable<Wedding["over"]>["how"],
+): LineId => (of ? AS_OSTRANDERS : AT_THE_END)[how]
 
 /** The step from which each of them is where they stand and wait. */
 const waitsFrom = (
@@ -247,7 +265,7 @@ const sayingOf = (
   const { over, seats } = wedding
   if (over)
     return which === ONE_OF_TWO
-      ? { line: AT_THE_END[over.how], since: over.since }
+      ? { line: lastWordsOf(wedding, over.how), since: over.since }
       : undefined
   const begins = beginsAt(state, config)
   const falls = ringFallsAt(state, config)
@@ -288,12 +306,14 @@ const comer = (
     shown && toSeat ? shown.since + stepsFor(toSeat, config) : waits
   const goes =
     over &&
-    Math.max(isThere, over.since + lineSteps(AT_THE_END[over.how], config)) +
-      Math.round(which * config.wedding.apart * config.stepsPerSecond)
+    Math.max(
+      isThere,
+      over.since + lineSteps(lastWordsOf(state.wedding, over.how), config),
+    ) + Math.round(which * config.wedding.apart * config.stepsPerSecond)
   const out = wayFrom(world, beside ?? stand, world.wayOut!, config)
   const says = sayingOf(world, state, which, waits, config)
   return {
-    ...{ id: idOf(which), look: lookOf(which) },
+    ...{ id: idOf(which), look: lookOf(state.wedding, which, config) },
     walks: [
       { way, since },
       ...(shown && toSeat ? [{ way: toSeat, since: shown.since }] : []),
