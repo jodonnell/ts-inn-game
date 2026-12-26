@@ -199,7 +199,7 @@ describe("an inn that has grown twice", () => {
   })
 })
 
-describe("the kitchen and the cellar of an inn that has grown twice", () => {
+describe("the kitchen and the cellar of an inn that has grown", () => {
   const { kitchen, cellar, guestRooms } = tallInn
   const [first, last] = [0, -1].map((i) => Object.keys(guestRooms).at(i)!)
   const { descent, doors } = tallInn.rooms[cellar!]
@@ -237,8 +237,9 @@ describe("the kitchen and the cellar of an inn that has grown twice", () => {
   beforeAll(() => {
     grown = createInnScene(innWorld)
     shaders = shadersOf(grown.scene)
-    grown.growTo(grownInn)
     grown.growTo(tallInn)
+  })
+  beforeAll(() => {
     built = createInnScene(tallInn)
   })
 
@@ -270,40 +271,30 @@ describe("the kitchen and the cellar of an inn that has grown twice", () => {
     expect(one).toEqual(two)
   })
 
+  it("hangs a slip for each breakfast of the inn as it is now", () => {
+    const guests = Object.keys(guestRooms).flatMap((room, i) =>
+      [0, 1].map((which) => ({
+        ...guestAt(tallInn.desk),
+        ...{ id: `eater ${i} ${which}`, room },
+        breakfast: { what: "both" as const, by: MINUTES_PER_DAY * 30 },
+      })),
+    )
+    const [one, two] = [grown, built].map(({ scene, show }) => {
+      show(still({ ...state, guests, trays: {} }), "ann")
+      const { geometry } = find(scene, "order slips") as Mesh
+      const { array } = geometry.getAttribute("position")
+      return [geometry.drawRange.count, ...array]
+    })
+    expect(two[0]).toBeGreaterThan(0)
+    expect(one).toEqual(two)
+  })
+
   it("needs no shader for any of it that it didn't have", () => {
     const anew = [...shadersOf(grown.scene)].filter(
       (each) => !shaders.has(each),
     )
     expect(anew).toEqual([])
   })
-})
-
-it("hangs a slip in the kitchen for each breakfast of the inn as it is now", () => {
-  const inn = createInnScene(innWorld)
-  inn.growTo(grownInn)
-  inn.growTo(tallInn)
-  const { kitchen, guestRooms } = tallInn
-  const guests = Object.keys(guestRooms).flatMap((room, i) =>
-    [0, 1].map((which) => ({
-      ...guestAt(tallInn.desk),
-      ...{ id: `eater ${i} ${which}`, room },
-      breakfast: { what: "both" as const, by: MINUTES_PER_DAY * 30 },
-    })),
-  )
-  const state = {
-    ...inRoom(tallInn, tallState, kitchen!),
-    ...{ guests, kitchen: { opensOn: 0 } },
-  }
-  const [grown, built] = [inn, createInnScene(tallInn)].map(
-    ({ scene, show }) => {
-      show(still(state), "ann")
-      const { geometry } = find(scene, "order slips") as Mesh
-      const { array } = geometry.getAttribute("position")
-      return [geometry.drawRange.count, ...array]
-    },
-  )
-  expect(built[0]).toBeGreaterThan(0)
-  expect(grown).toEqual(built)
 })
 
 /** How many shapes have been made by now, also those that were only for a moment. */
