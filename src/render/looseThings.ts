@@ -8,6 +8,7 @@ import { GOODS } from "@/src/sim/goods"
 import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
+import { isOnPass } from "@/src/sim/pass"
 import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
 import { numberIdOf } from "@/src/sim/numbers"
@@ -36,7 +37,14 @@ import { bagShape, bigBagShape } from "./bins"
 import type { CartView, OnCart } from "./cartView"
 import { BUCKET_LOOKS, bucketShape } from "./buckets"
 import type { Crowd } from "./crowd"
-import { burntInPan, leftOnTray, onTray, panShape, trayShape } from "./kitchen"
+import {
+  burntInPan,
+  COUNTER,
+  leftOnTray,
+  onTray,
+  panShape,
+  trayShape,
+} from "./kitchen"
 import { goodShape } from "./goods"
 import { lyingNumber } from "./doorSigns"
 import { keepsakeShape } from "./keepsakes"
@@ -251,7 +259,8 @@ export const createLooseThings = (
       mesh.rotation.y = 0
       const isOnBed = beds.some((bed) => isOn(middle, bed))
       const isUp = id === BOX && isOnDesk(world, at, config)
-      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : 0
+      const isReady = fromHand === null && isOnPass(world, at, config)
+      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : isReady ? COUNTER : 0
       mesh.position.copy(toStanding(world, middle, from, config))
       return
     }

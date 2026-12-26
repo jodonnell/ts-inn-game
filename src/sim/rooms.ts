@@ -1055,6 +1055,9 @@ const kitchen: RoomPlan = {
     { ...box(10, 1, 1, 1), kind: "rack" },
     { ...box(10, 4, 1, 1), kind: "cabinet" },
     { ...box(1, 4, 1, 1), kind: "trash" },
+    // Along the front wall, clear of who eats from the cabinet at night
+    { ...box(3, 4, 1, 1), kind: "stool" },
+    { ...box(4, 4, 4, 1), kind: "pass" },
   ],
   floors: [{ ...box(1, 1, 10, 4), kind: "kitchen" }],
   // The lobby is behind it, and the front wall is never seen.
