@@ -229,6 +229,10 @@ export class Bot {
   private isDigging = false
   private readonly digger: Digger
   private readonly seen = new Map<string, number>()
+  /** Where nothing went right last, and for how many steps they still walk about for that. */
+  private lost?: Player["place"]
+  private strays = 0
+  private strayWay: readonly [1 | 0 | -1, 1 | 0 | -1] = [0, 0]
   /** How often they have set off for the same thing again. */
   private tries = 0
   /** What they did last to drive something out, and when. */
@@ -344,6 +348,14 @@ export class Bot {
       return NO_INPUT
     }
     if (this.isDigging || isDown(me)) return this.digOn(state, me, count)
+    if (this.strays > 0) {
+      const side = () => (this.chance(50) ? 1 : -1)
+      if (this.strays % 12 === 0) this.strayWay = [side(), side()]
+      this.strays -= 1
+      const [moveX, moveY] = this.strayWay
+      count(this.target?.does ?? "thinks")
+      return { ...NO_INPUT, moveX, moveY }
+    }
     if (state.step % 10 === 0 && !this.target?.isUrgent) {
       const urgent = this.urgent(state)
       if (urgent) this.aim(state, urgent)
@@ -580,6 +592,9 @@ export class Bot {
     this.tries += 1
     if (this.tries > 4) {
       this.failed[still.does] = (this.failed[still.does] ?? 0) + 1
+      // Caught beside some furniture, with a way that leads through it
+      if (this.lost && distance(this.lost, me.place) < 1600) this.strays = 60
+      this.lost = me.place
       for (const { room, at } of still.spots)
         if (isInReach(me.place, at, { ...this.config, reach: 9600 }))
           this.given.set(`spot ${room} ${at.x} ${at.y}`, state.step + 400)
