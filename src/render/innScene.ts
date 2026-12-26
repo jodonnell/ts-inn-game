@@ -88,6 +88,7 @@ import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
+import { restUnseen } from "./unseen"
 import { createMachineViews } from "./washing"
 
 export type { DoorCards, RoomNames }
@@ -331,6 +332,9 @@ export const createInnScene = (
       object.castShadow = can && casts.get(object)!
     })
   }
+
+  // Most rooms are out of view, with most of what the inn has.
+  inn.children.forEach(restUnseen)
 
   return {
     scene,
