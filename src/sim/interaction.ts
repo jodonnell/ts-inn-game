@@ -25,7 +25,12 @@ import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
-import { giveThingTapOf, placesForThing, type ThingTap } from "./stories/things"
+import {
+  giveThingTapOf,
+  placesForThing,
+  wardrobeWithThing,
+  type ThingTap,
+} from "./stories/things"
 import { boardTapOf, type BoardTap } from "./stories/board"
 import { withCast } from "./stories/cast"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
@@ -460,6 +465,7 @@ const tapTarget = (
     ...placesForThing(world, state, player, room),
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
     ...(isEmpty ? wardrobeToOpenIn(world, state, room) : []),
+    ...(isEmpty ? wardrobeWithThing(world, state, room) : []),
     ...(hasRoom("linen") ? toStripIn(world, state, room) : []),
     ...(hasRoom("towels") ? usedOnRailIn(world, state, room) : []),
     ...(isOpen && !isEmpty

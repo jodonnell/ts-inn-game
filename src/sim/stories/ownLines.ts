@@ -94,4 +94,15 @@ export const STORY_OWN_LINES: Readonly<
     ...{ goodbye: "biancaSlept", goodbyeHappy: "biancaSlept" },
     goodbyeUnhappy: "biancaSlept",
   },
+  neilBack: {
+    ...{ needsRoom: "neilIsBack", needsRoomAngry: "neilIsBack" },
+    settledIn: "neilRemembers",
+    ...{ goodbye: "neilLeavesAlone", goodbyeHappy: "neilLeavesAlone" },
+    goodbyeUnhappy: "neilLeavesAlone",
+  },
+  carlaBack: {
+    ...{ needsRoom: "carlaIsBack", needsRoomAngry: "carlaIsBack" },
+    ...{ goodbye: "carlaLeavesAlone", goodbyeHappy: "carlaLeavesAlone" },
+    goodbyeUnhappy: "carlaLeavesAlone",
+  },
 }

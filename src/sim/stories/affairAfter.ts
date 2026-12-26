@@ -28,6 +28,7 @@ import type { BeatId, CueId, DeedId } from "./memory"
 import { billed, putOut } from "./putOut"
 import { settleDown, upAgain } from "./seated"
 import type { StoryBeat } from "./story"
+import { hasRooms, overNextDay } from "./suits"
 import { comeIn, guestCalled } from "./visits"
 
 /*
@@ -36,9 +37,6 @@ import { comeIn, guestCalled } from "./visits"
  */
 
 const HOUR = 60
-
-const hasRoom: StoryBeat["needs"] = ({ world, state, day, config }) =>
-  roomsFreeOn(world, state, day, config).length > 0
 
 /** Whether nobody has the room that he had. */
 const hisIsFree: StoryBeat["needs"] = ({ world, state, day, config }) => {
@@ -85,7 +83,7 @@ export const AFTER_BEATS: readonly StoryBeat[] = [
     tryOut: { past: { "affair-4-told": TOLD } },
   },
   {
-    ...{ id: "affair-5-told", story: "affair", needs: hasRoom },
+    ...{ id: "affair-5-told", story: "affair", needs: hasRooms(1) },
     after: { beat: "affair-4-told", days: 4 },
     comes: { from: 13 * HOUR, to: 15 * HOUR },
     start: (world, state, config) => {
@@ -103,7 +101,7 @@ export const AFTER_BEATS: readonly StoryBeat[] = [
     tryOut: { past: { "affair-5-told": [...TOLD, ["affair-4-told"]] } },
   },
   {
-    ...{ id: "affair-4-collided", story: "affair", needs: hasRoom },
+    ...{ id: "affair-4-collided", story: "affair", needs: hasRooms(1) },
     after: { beat: "affair-3", days: 2, did: "collided" },
     comes: { from: 13 * HOUR, to: 14 * HOUR },
     start: (world, state, config) => comeIn(world, state, "pell", config),
@@ -284,18 +282,6 @@ const stepBrown = (
 }
 const LOOKED: readonly DeedId[] = ["best", "other"]
 
-/** The end of a beat on the day after it began, whoever is still there. */
-const overNextDay = (
-  state: GameState,
-  id: BeatId,
-  { stories: { affair } }: Config,
-  now: number,
-): GameState => {
-  const beat = underWay(state, id)
-  const until = beat && (beat.day + 1) * MINUTES_PER_DAY + affair.helen.over
-  return until !== undefined && now >= until ? endBeat(state, id) : state
-}
-
 /** Helen by herself: in the room that he had she sleeps until late. */
 const stepAlone = (state: GameState, config: Config): GameState => {
   const her = guestCalled(state, "helenAlone")
@@ -461,7 +447,6 @@ export const stepAfter = (
   given: GameState,
   config: Config,
 ): GameState => {
-  const now = timeOf(given, config)
   const seen = stepBrown(world, before, withHisRoom(given), config)
   const alone = stepAlone(seen, config)
   const buyers = stepBuyers(world, alone, config)
@@ -469,7 +454,7 @@ export const stepAfter = (
   const keys = stepKeys(world, rung, config)
   // It is over once both have left.
   const left = keys.stories?.cast ? keys : endBeat(keys, "affair-5-collided")
-  return NEXT_DAY.reduce((all, id) => overNextDay(all, id, config, now), left)
+  return NEXT_DAY.reduce((all, id) => overNextDay(all, id, config), left)
 }
 const NEXT_DAY: readonly BeatId[] = [
   ...(["affair-4-told", "affair-5-told", "affair-4-collided"] as const),

@@ -22,6 +22,7 @@ export type ThingTap =
   | Readonly<{ kind: "giveThing"; id: string; guest: string }>
   | Readonly<{ kind: "keepThing"; id: string }>
   | Readonly<{ kind: "binThing"; id: string; room: string }>
+  | Readonly<{ kind: "findThing"; id: string; room: string }>
 
 /** What comes of one of them, by the beat in which it lies about. */
 type About = Readonly<{
@@ -51,6 +52,45 @@ const ABOUT: Readonly<Record<StoryThing, About>> = {
       },
     },
   },
+  umbrella: {
+    beat: "ostranders-1",
+    ...{ kept: "umbrellaKept", binned: "umbrellaBinned" },
+    takers: { neilBack: { did: "umbrellaGiven", says: "neilGetsUmbrella" } },
+  },
+}
+
+/** The state with one of them in the wardrobe of a room, until somebody looks there. */
+export const withHidden = (
+  state: GameState,
+  thing: StoryThing,
+  room: string,
+): GameState => ({
+  ...state,
+  stories: { ...(state.stories ?? { beats: [] }), hidden: { thing, room } },
+})
+
+/** The state with nothing in any wardrobe. */
+export const withoutHidden = <T extends Pick<GameState, "stories">>(
+  state: T,
+): T => {
+  if (!state.stories?.hidden) return state
+  const { hidden: _, ...stories } = state.stories
+  void _
+  return { ...state, stories }
+}
+
+/** The wardrobe of a room, if one of them is in it. */
+export const wardrobeWithThing = (
+  world: World,
+  { stories }: Pick<GameState, "stories">,
+  room: string,
+): (Rect & Readonly<{ tap: ThingTap }>)[] => {
+  const hidden = stories?.hidden
+  if (hidden?.room !== room) return []
+  const tap = { kind: "findThing", id: thingIdOf(hidden.thing), room } as const
+  return world.rooms[room].furniture
+    .filter(({ kind }) => kind === "wardrobe")
+    .map((wardrobe) => ({ ...wardrobe, tap }))
 }
 
 /** One of them that a player has in hand. */
@@ -111,6 +151,13 @@ export const handOver = <T extends Handed>(
   config: Config,
 ): T => {
   const { keepsakes, guests, rewards = [] } = state
+  if (tap.kind === "findThing") {
+    // Whoever looks there after them finds nothing.
+    if (!state.stories?.hidden) return state
+    const held = { kind: "carried", by: playerId } as const
+    const found = { ...keepsakes, [tap.id]: held }
+    return { ...withoutHidden(state), keepsakes: found }
+  }
   const thing = storyThingOf(tap.id)
   const isTheirs =
     Object.hasOwn(keepsakes, tap.id) && isHeldBy(keepsakes[tap.id], playerId)

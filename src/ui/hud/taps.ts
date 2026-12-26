@@ -182,6 +182,7 @@ export const tapMarkOf = (
     case "tidyAway":
       return pieceMark(tap.into)
     case "takeShoe":
+    case "findThing":
       return pieceMark("wardrobe")
     case "hangBack":
     case "takeUsedTowels":

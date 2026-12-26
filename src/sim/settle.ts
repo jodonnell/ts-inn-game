@@ -395,6 +395,7 @@ export const settle = (
         case "giveThing":
         case "keepThing":
         case "binThing":
+        case "findThing":
           return handOver(current, did, player.id, step + 1, config)
         case "showToSeat":
           return showToSeat(current, did, step + 1)

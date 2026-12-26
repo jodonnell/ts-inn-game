@@ -259,9 +259,37 @@ const earring = () => [
   glazed(ball({ x: 0, z: 0.06 }, 0.045, 0.05, 0x2f9e6e)),
 ]
 
+/** A long black one, furled, with a crook to hang it up by. */
+const umbrella = () => [
+  spindle(
+    MIDDLE,
+    [
+      [0, 0],
+      [0.014, 0.01],
+      [0.02, 0.08],
+      [0.062, 0.46],
+      [0.03, 0.52],
+      [0, 0.53],
+    ],
+    ...([0x22242c, 12] as const),
+  ),
+  varnished(
+    rod(
+      [
+        [0, 0.5, 0],
+        [0, 0.68, 0],
+        [0.035, 0.735, 0],
+        [0.085, 0.72, 0],
+        [0.1, 0.66, 0],
+      ],
+      ...([0.017, MAHOGANY.front] as const),
+    ),
+  ),
+]
+
 const SHAPES: Readonly<Record<Kept, () => BufferGeometry[]>> = {
   ...{ teapot, hatbox, clock, portrait, silverCandlestick: candlestick },
-  earring,
+  ...{ earring, umbrella },
 }
 
 export const keepsakeShape = (kind: Kept): BufferGeometry =>

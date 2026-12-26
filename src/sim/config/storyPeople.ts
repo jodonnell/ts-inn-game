@@ -24,6 +24,8 @@ export type StoryPersonId =
   | "bianca"
   | "buyerOne"
   | "buyerTwo"
+  | "neilBack"
+  | "carlaBack"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = { gordon: 14, bianca: 15, helen: 16 } as const
@@ -40,6 +42,15 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   jones: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1, look: gordon },
+  },
+  /** Neil Ostrander, and Carla, on the first visit that each makes alone: as in named.ts. */
+  neilBack: {
+    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: 11 },
+  },
+  carlaBack: {
+    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: 12 },
   },
   /** Helen Pell, who has been told that he isn't there, */
   helen: {

@@ -1,4 +1,3 @@
-import { roomsFreeOn } from "../arrivals"
 import { MINUTES_PER_DAY, timeOf, todayOf } from "../clock"
 import type { Config } from "../config"
 import type { ChoiceId } from "../dialogue"
@@ -19,7 +18,8 @@ import { withCue } from "./cast"
 import { endBeat, underWay, withDeed } from "./deeds"
 import type { StoryLineId } from "./lines"
 import type { DeedId } from "./memory"
-import type { Inn, StoryBeat } from "./story"
+import type { StoryBeat } from "./story"
+import { CROWDS, hasRooms } from "./suits"
 import { keepAll } from "./things"
 import { comeIn } from "./visits"
 
@@ -31,19 +31,9 @@ import { comeIn } from "./visits"
 
 const HOUR = 60
 
-/** Whether somebody more could have a room that night. */
-const hasRoom = ({ world, state, day, config }: Inn): boolean =>
-  roomsFreeOn(world, state, day, config).length > 0
-
-/** The events that bring too many, or decide who gets which room. */
-const CROWDS = [
-  ...["ostranders", "reservation", "double-booked", "vanished"],
-  ...["nap-convention", "tour-bus"],
-]
-
 export const AFFAIR_BEATS: readonly StoryBeat[] = [
   {
-    ...{ id: "affair-1", story: "affair", notWith: CROWDS, needs: hasRoom },
+    ...{ id: "affair-1", story: "affair", notWith: CROWDS, needs: hasRooms(1) },
     comes: { from: 14 * HOUR, to: 16 * HOUR },
     begins: ({ config }) => config.stories.fromDay,
     start: (world, state, config) =>
@@ -65,7 +55,7 @@ export const AFFAIR_BEATS: readonly StoryBeat[] = [
     tryOut: { past: { "affair-2": [["affair-1"]] } },
   },
   {
-    ...{ id: "affair-3", story: "affair", notWith: CROWDS, needs: hasRoom },
+    ...{ id: "affair-3", story: "affair", notWith: CROWDS, needs: hasRooms(1) },
     after: { beat: "affair-2", days: 2 },
     comes: { from: 13 * HOUR, to: 15 * HOUR },
     start: (world, state, config) => {

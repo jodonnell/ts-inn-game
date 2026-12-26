@@ -1,3 +1,4 @@
+import type { StoryThing } from "../keepsakes"
 import type { Guest } from "../state"
 import type { Past } from "./beats"
 import type { StoryLineId } from "./lines"
@@ -13,6 +14,7 @@ export const BEAT_IDS = [
   ...(["affair-4-secret", "affair-5-secret"] as const),
   ...(["affair-4-told", "affair-5-told"] as const),
   ...(["affair-4-collided", "affair-5-collided"] as const),
+  ...(["ostranders-0", "ostranders-1", "ostranders-2"] as const),
 ] as const
 export type BeatId = (typeof BEAT_IDS)[number]
 
@@ -32,6 +34,11 @@ export const DEEDS = [
   "took",
   // What she was told as she came for his keys
   ...(["keys", "asleep"] as const),
+  // What became of the umbrella of Neil Ostrander: she takes it if it was kept
+  ...(["umbrellaGiven", "umbrellaKept", "umbrellaBinned"] as const),
+  "umbrellaTaken",
+  // And what she was told of him
+  ...(["heAsked", "lookedWell"] as const),
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
@@ -84,6 +91,10 @@ export type StoryCall = Readonly<{
 export type Stories = Readonly<{
   /** The last room that Gordon Pell has had: see affairAfter.ts. */
   hisRoom?: string
+  /** The room that Carla Ostrander had on her first visit: see stories/ostranders.ts. */
+  herRoom?: string
+  /** What waits in the wardrobe of a room for somebody to look there. */
+  hidden?: Readonly<{ thing: StoryThing; room: string }>
   /** The beats that have come, oldest first. */
   beats: readonly PastBeat[]
   /** Those who are there for one and are no guests: see cast.ts. It is missing if there are none. */

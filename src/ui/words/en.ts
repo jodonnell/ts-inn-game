@@ -1,4 +1,5 @@
 import { affairEn } from "./affair"
+import { ostrandersEn } from "./ostranders"
 import type { Language } from "./language"
 
 export const en: Language = {
@@ -990,6 +991,7 @@ export const en: Language = {
       "Here. Have it all back.",
     ],
     ...affairEn.line,
+    ...ostrandersEn.line,
   },
   complaint: {
     bed: [
@@ -1009,6 +1011,7 @@ export const en: Language = {
   },
   choice: {
     ...affairEn.choice,
+    ...ostrandersEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     offerRoom5: "I have room 5 for you. {{price}}.",
     offerRoom: "I have room {{room}} for you. {{price}}.",
@@ -1483,6 +1486,7 @@ export const en: Language = {
     giveShoe: "Hand over the shoe",
     askToWait: "Ask them to wait a bit longer",
     takeShoe: "Take the shoe out of the wardrobe",
+    findThing: "Look in the wardrobe",
     chat: "Talk to Sally",
     silence: "Silence the alarm clock",
     coax: "Ask them to come outside",
@@ -1596,6 +1600,7 @@ export const en: Language = {
     portrait: "Pick up the portrait",
     silverCandlestick: "Pick up the candlestick",
     earring: "Pick up the earring",
+    umbrella: "Pick up the umbrella",
     towels: "Pick up the towels",
     pillow: "Pick up the pillow",
     bottle: "Pick up the bottle",
@@ -1641,6 +1646,7 @@ export const en: Language = {
     portrait: "Put down the portrait",
     silverCandlestick: "Put down the candlestick",
     earring: "Put down the earring",
+    umbrella: "Put down the umbrella",
     towels: "Put down the towels",
     pillow: "Put down the pillow",
     bottle: "Put down the bottle",

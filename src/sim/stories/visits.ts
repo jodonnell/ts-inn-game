@@ -44,7 +44,7 @@ export const comeIn = (
       ...arrivals,
       came: arrivals.came + 1,
       due: arrivals.due.slice(0, -1),
-      ...(isOnce && { met: [...(arrivals.met ?? []), who] }),
+      ...(isOnce && { met: [...new Set([...(arrivals.met ?? []), who])] }),
     },
   }
 }

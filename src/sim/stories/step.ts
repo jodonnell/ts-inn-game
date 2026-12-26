@@ -4,6 +4,11 @@ import type { World } from "../world"
 import { answerInAffair, stepAffair, unheardInAffair } from "./affair"
 import { stepRegulars } from "./affairRegulars"
 import { stepCalls } from "./calls"
+import {
+  answerInOstranders,
+  stepOstrandersStory,
+  withFirstVisit,
+} from "./ostranders"
 import { answersIn, stepAsking } from "./answers"
 
 /**
@@ -13,18 +18,22 @@ import { answersIn, stepAsking } from "./answers"
 export const stepStories = (
   world: World,
   before: GameState,
-  state: GameState,
+  given: GameState,
   config: Config,
 ): GameState => {
+  const state = withFirstVisit(given, config)
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
-    (now, answer) => answerInAffair(world, now, answer, config),
+    (now, answer) =>
+      answerInOstranders(answerInAffair(world, now, answer, config), answer),
     stepAsking(before, state, config),
   )
   const { state: called, gaveUp } = stepCalls(world, before, asked, config)
-  const given = gaveUp.reduce(
+  const heard = gaveUp.reduce(
     (now, line) => unheardInAffair(now, line, config),
     called,
   )
-  return stepRegulars(world, stepAffair(world, before, given, config), config)
+  const affair = stepAffair(world, before, heard, config)
+  const divorce = stepOstrandersStory(affair, config)
+  return stepRegulars(world, divorce, config)
 }
