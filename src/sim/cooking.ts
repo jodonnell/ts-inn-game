@@ -32,7 +32,7 @@ type Appliance = Config["recipes"][Course]["madeOn"]
 
 /** The pieces of a kitchen that something is done at. */
 export type KitchenPiece =
-  Appliance | Filling | "trays" | "sink" | "rack" | "trash"
+  Appliance | Filling | "warmer" | "trays" | "sink" | "rack" | "trash"
 
 /** What burns is carried to the trash can in one of these. */
 export type Vessel = NonNullable<Config["recipes"][Course]["vessel"]>
@@ -56,11 +56,15 @@ export const placeOfVessel = (
 const isAnyWarm = (tray: Tray, { recipes }: Config): boolean =>
   COURSES.some((course) => tray[course] !== undefined && recipes[course].isHot)
 
+/** For how many steps what is on a tray has got colder, which it doesn't under the lamp. */
+export const coolsFor = ({ since, warm }: Tray, step: number): number =>
+  since === undefined ? 0 : Math.max(0, (warm ?? step) - since)
+
 /** Whether what is on a tray is still hot. A tray with nothing on it that can be never is. */
 export const isHot = (tray: Tray, step: number, config: Config): boolean =>
   tray.since !== undefined &&
   isAnyWarm(tray, config) &&
-  step < tray.since + stepsIn(config.breakfast.coldAfter, config)
+  coolsFor(tray, step) < stepsIn(config.breakfast.coldAfter, config)
 
 /** How far something is that has been made since a step, or null if nothing is. */
 export const cookedOn = (
@@ -103,9 +107,21 @@ export const isToTurn = (
   )
 }
 
+/** The id of each tray that a kitchen can have. */
+export const allTrayIds = ({ breakfast }: Config): readonly string[] =>
+  Array.from(
+    { length: breakfast.trays + breakfast.moreTrays },
+    (_, i) => `breakfast-tray-${i + 1}`,
+  )
+
 /** The id of each tray that there is. */
-export const trayIdsOf = ({ breakfast }: Config): readonly string[] =>
-  Array.from({ length: breakfast.trays }, (_, i) => `breakfast-tray-${i + 1}`)
+export const trayIdsOf = (
+  config: Config,
+  kitchen?: GameState["kitchen"],
+): readonly string[] =>
+  hasOnMenu(kitchen ?? {}, "trays")
+    ? allTrayIds(config)
+    : allTrayIds(config).slice(0, config.breakfast.trays)
 
 /** How many are on their shelf: all that are nowhere else. */
 export const traysLeft = (
@@ -115,7 +131,7 @@ export const traysLeft = (
   const { eaten = {}, sink = 0, rack = 0 } = kitchen ?? {}
   const about = Object.keys(trays).filter((id) => !isVessel(id))
   const away = about.length + Object.keys(eaten).length + sink + rack
-  return trayIdsOf(config).length - away
+  return trayIdsOf(config, kitchen).length - away
 }
 
 /** The tray that somebody has in hand, if any, with its id. */
@@ -173,6 +189,8 @@ export type KitchenTap =
   | Readonly<{ kind: "notWashed" }>
   /** Takes one that was washed up from the rack beside the sink. */
   | Readonly<{ kind: "takeWashed" }>
+  /** Puts a tray under the lamp, or says that there is no more room there. */
+  | Readonly<{ kind: "keepWarm" | "lampFull" }>
   /** Tips the food from the tray in hand into the trash can, so that it is as clean as before. */
   | Readonly<{ kind: "tipTray" }>
   /**
@@ -213,6 +231,9 @@ export const placeOfTap = (
     case "panFull":
     case "noPan":
       return placeOfVessel(tap.vessel ?? PAN, { recipes })
+    case "keepWarm":
+    case "lampFull":
+      return "warmer"
     case "fill":
     case "trayFirst":
     case "isInAlready":
@@ -312,6 +333,13 @@ const trayTapAt = (
   if (kind === "trays")
     return { kind: isClean(tray) ? "returnTray" : "notWashed" }
   if (kind === "trash") return isAnyOn(tray) ? { kind: "tipTray" } : null
+  if (kind === "warmer") {
+    if (!isAnyOn(tray) || !hasOnMenu(state.kitchen ?? {}, "warmer")) return null
+    const { underLamp } = config.breakfast
+    const under = Object.values(state.trays).filter(({ warm }) => warm)
+    const isFull = under.length >= underLamp
+    return { kind: isFull ? "lampFull" : "keepWarm" }
+  }
   if (isFilling(kind)) {
     const isIn = tray.fillings?.includes(kind) === true
     return isForSandwiches(state, config) && !tray.used
@@ -350,7 +378,7 @@ const tapAt = (
 }
 
 const PIECES: readonly KitchenPiece[] = [
-  ...(["trays", "sink", "rack", "trash"] as const),
+  ...(["trays", "sink", "rack", "trash", "warmer"] as const),
   ...COURSES.map((course) => CONFIG.recipes[course].madeOn),
   ...FILLINGS,
 ]
@@ -448,8 +476,12 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
     case "noPan":
     case "noTrays":
     case "trayFirst":
+    case "lampFull":
     case "isInAlready":
     case "keyInHand":
+      return state
+    // It needs to know where the lamp is: see warmer.ts.
+    case "keepWarm":
       return state
     case "fill": {
       const [id, tray] = held!
@@ -489,7 +521,10 @@ export const tapKitchen = <T extends Kitchen & Trays & Keys>(
     }
     case "takeTray":
     case "takeWashed": {
-      const id = firstFree(trayIdsOf(config), { ...trays, ...kitchen.eaten })
+      const id = firstFree(trayIdsOf(config, kitchen), {
+        ...trays,
+        ...kitchen.eaten,
+      })
       if (id === undefined) return state
       const taken = { ...state, trays: { ...trays, [id]: inHand } }
       return tap.kind === "takeTray"

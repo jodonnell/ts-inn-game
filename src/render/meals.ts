@@ -13,6 +13,7 @@ import {
   type Spot,
 } from "./shapes"
 import { soupPlace } from "./soup"
+import { warmerShape } from "./warmer"
 
 /*
  * What is bought for the kitchen's menu, as it stands on the counter along its front, and
@@ -233,12 +234,18 @@ export const stackOfPancakes = (
   ]
 }
 
-/** What stands on the counter for each that has a place there, around the middle of its top. */
+/**
+ * What stands on the counter for each that has a place there, around the middle of its top. The
+ * lamp goes by where trays are under it.
+ */
 export const BOUGHT = {
   juice: () => join(juicer()),
   pancakes: () => join(hotPlate()),
   soup: () => join(soupPlace()),
-} satisfies Partial<Record<MenuId, () => BufferGeometry>>
+  warmer: (places) => join(warmerShape(places)),
+} satisfies Partial<
+  Record<MenuId, (places: readonly number[]) => BufferGeometry>
+>
 export type OnCounter = keyof typeof BOUGHT
 
 /** The juice in the glass under the press, up from its foot: as high as that is full. */

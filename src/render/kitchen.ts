@@ -1,5 +1,10 @@
 import type { BufferGeometry } from "three"
-import { PAN as PAN_ID, traysLeft, type Vessel } from "@/src/sim/cooking"
+import {
+  allTrayIds,
+  PAN as PAN_ID,
+  traysLeft,
+  type Vessel,
+} from "@/src/sim/cooking"
 import type { Cooked, Course, Filling, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
@@ -492,6 +497,8 @@ export const crumbsShape = (): BufferGeometry => {
 }
 
 /** How each dish in the sink lies on the ones before. */
+/** How far trays on the rack are from each other: near, for all to fit that there can be. */
+const RACKED = 0.075
 const PILED = [
   { turn: 0.05, right: 0.01, tilt: 0.05 },
   { turn: -0.09, right: -0.02, tilt: -0.04 },
@@ -547,7 +554,7 @@ export const createKitchenView = (
         })
       : null
   const shelf = furniture.find(({ kind }) => kind === "trays")
-  const trays = Array.from({ length: config.breakfast.trays }, (_, i) => {
+  const trays = Array.from({ length: allTrayIds(config).length }, (_, i) => {
     if (!shelf) return []
     const { x, z } = middleOn(areaOf(shelf, config))
     const mesh = add(trayShape(), `tray ${i + 1} on its shelf`)
@@ -555,7 +562,7 @@ export const createKitchenView = (
     return [mesh]
   }).flat()
   const basin = furniture.find(({ kind }) => kind === "sink")
-  const inSink = Array.from({ length: config.breakfast.trays }, (_, i) => {
+  const inSink = Array.from({ length: allTrayIds(config).length }, (_, i) => {
     if (!basin) return []
     const { x, z } = middleOn(areaOf(basin, config))
     const name = `tray ${i + 1} in the sink`
@@ -567,7 +574,7 @@ export const createKitchenView = (
     mesh.scale.setScalar(0.72)
     return [mesh]
   }).flat()
-  const foam = foamOn(WATER, config.breakfast.trays)
+  const foam = foamOn(WATER, allTrayIds(config).length)
   const suds = add(foam.shape, "foam on the water")
   if (basin) {
     const { x, z } = middleOn(areaOf(basin, config))
@@ -587,7 +594,7 @@ export const createKitchenView = (
     return { course, all, mesh }
   })
   const drainer = furniture.find(({ kind }) => kind === "rack")
-  const onRack = Array.from({ length: config.breakfast.trays }, (_, i) => {
+  const onRack = Array.from({ length: allTrayIds(config).length }, (_, i) => {
     if (!drainer) return []
     const { x, z } = middleOn(areaOf(drainer, config))
     const mesh = add(
@@ -595,7 +602,7 @@ export const createKitchenView = (
       `tray ${i + 1} on the rack`,
     )
     // Each on its long side, leaning far back, not to hide the slips on the wall
-    mesh.position.set(x, COUNTER + 0.27, z - 0.11 + 0.11 * i)
+    mesh.position.set(x, COUNTER + 0.27, z - 0.13 + RACKED * i)
     mesh.rotation.set(0.85, 0, 0)
     return [mesh]
   }).flat()

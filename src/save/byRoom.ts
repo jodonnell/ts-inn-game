@@ -1260,9 +1260,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
       Object.entries(
         looseByRoom(world, state.trays, () => CONFIG.breakfast.traySize),
       ).map(([id, at]) => {
-        const { since, used } = state.trays[id]
+        const { since, used, warm, fillings } = state.trays[id]
         const on = perCourse((course) => state.trays[id][course])
-        return [id, { ...at, ...on, since, used }]
+        return [id, { ...at, ...on, since, used, warm, fillings }]
       }),
     ),
   ),

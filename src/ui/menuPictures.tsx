@@ -135,12 +135,43 @@ const Sandwiches = () => (
   </svg>
 )
 
+/** Two trays, one on the other. */
+const Trays = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" stroke="#2b1a12" strokeWidth="5">
+      {[34, 0].map((down) => (
+        <g key={down} transform={`translate(0 ${down})`}>
+          <path d="M10 38L62 8L140 32L90 66Z" fill="#faf0d6" />
+          <path d="M26 38L64 16L124 34L88 56Z" fill="#3f78b0" strokeWidth="3" />
+          <ellipse cx="68" cy="35" rx="24" ry="11" fill="#dbe6ee" />
+        </g>
+      ))}
+    </g>
+  </svg>
+)
+
+/** A copper hood that shines down on a dish. */
+const Lamp = () => (
+  <svg viewBox="0 0 150 110" aria-hidden="true">
+    <g strokeLinejoin="round" stroke="#2b1a12" strokeWidth="5">
+      <path d="M46 50L22 92H128L104 50Z" fill="#ffb45a" stroke="none" />
+      <path d="M75 4V16" strokeWidth="8" />
+      <path d="M34 48Q38 14 75 14T116 48Z" fill="#c46a3a" />
+      <ellipse cx="75" cy="50" rx="20" ry="9" fill="#ffe9a8" />
+      <path d="M44 88Q48 66 75 66T106 88Z" fill="#dbe6ee" />
+      <path d="M20 90H130V100H20Z" fill="#3f78b0" />
+    </g>
+  </svg>
+)
+
 export const MENU_PICTURES: Readonly<Record<MenuId, Picture>> = {
   juice: Juice,
   pancakes: Pancakes,
   fullBreakfast: FullBreakfast,
   soup: Soup,
   sandwiches: Sandwiches,
+  trays: Trays,
+  warmer: Lamp,
 }
 
 /** An open card with a dish on it, for the shelf. */

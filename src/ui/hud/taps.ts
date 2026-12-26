@@ -304,6 +304,8 @@ export const tapMarkOf = (
     case "noTrays":
     case "fill":
     case "trayFirst":
+    case "keepWarm":
+    case "lampFull":
     case "isInAlready":
     case "keyInHand":
       return pieceMark(placeOfTap(tap, config))
@@ -347,7 +349,10 @@ export const tapMarkOf = (
     // Where it lies now
     case "pickUp": {
       const thing = lyingIn(world, state, room, tap.id)!
-      return { kind: "litter", id: thing.id, area: thing }
+      // Under the lamp in the kitchen it is as high up as that.
+      return state.trays[tap.id]?.warm === undefined
+        ? { kind: "litter", id: thing.id, area: thing }
+        : { kind: "warmer", id: room, area: thing }
     }
     case "takeEgg": {
       const egg = state.hen!.eggs.find(({ id }) => id === tap.id)!

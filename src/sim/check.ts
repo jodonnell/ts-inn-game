@@ -30,7 +30,7 @@ import { storiesIn } from "./check/stories"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
-import { trayIdsOf } from "./cooking"
+import { allTrayIds } from "./cooking"
 import { MENU } from "./menu"
 import { perCourse } from "./recipes"
 import { stepsToPress } from "./kitchen"
@@ -196,15 +196,15 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         eaten: maybe(
           where(
             areOf(
-              new Set(trayIdsOf(config)),
+              new Set(allTrayIds(config)),
               recordOf({ room: isGuestRoom, until: isMinute }),
             ),
             (eaten) => Object.keys(eaten).length > 0,
           ),
         ),
-        sink: maybe(whole(1, config.breakfast.trays)),
+        sink: maybe(whole(1, allTrayIds(config).length)),
         work: maybe(whole(1, config.breakfast.washing.workSteps - 1)),
-        rack: maybe(whole(1, config.breakfast.trays)),
+        rack: maybe(whole(1, allTrayIds(config).length)),
         menu: maybe(areOf(new Set(MENU), isDay)),
         stage: maybe(recordOf(perCourse(() => maybe(whole(1, 9))))),
         served: maybe(

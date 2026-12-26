@@ -1426,6 +1426,14 @@ export const es: Language = {
       name: "Desayuno completo",
       about: "El beicon va con los huevos y se quema antes. Hasta las 10:30.",
     },
+    trays: {
+      name: "Dos bandejas más",
+      about: "Cinco en vez de tres.",
+    },
+    warmer: {
+      name: "Lámpara térmica",
+      about: "Mantiene calientes dos bandejas.",
+    },
     soup: {
       name: "Sopa",
       about: "Se remueve dos veces y aguanta: cuatro platos, para la cena.",
@@ -1878,6 +1886,8 @@ export const es: Language = {
     noPan: "La sartén no está en el fuego",
     noTrays: "No hay ninguna bandeja limpia",
     trayFirst: "Primero hace falta una bandeja",
+    keepWarm: "Poner la bandeja bajo la lámpara",
+    lampFull: "No cabe otra bajo la lámpara",
     isInAlready: "Eso ya lo lleva",
     keyInHand: "Hacen falta las dos manos, y en una hay una llave",
     serveBreakfast: "Servir la bandeja",

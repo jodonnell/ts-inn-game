@@ -258,7 +258,14 @@ export const createLooseThings = (
       mesh.rotation.y = 0
       const isOnBed = beds.some((bed) => isOn(middle, bed))
       const isUp = id === BOX && isOnDesk(world, at, config)
-      const from = isOnBed ? ON_BED : isUp ? TOPS.desk : 0
+      const isUnderLamp = "warm" in at && at.warm !== undefined
+      const from = isOnBed
+        ? ON_BED
+        : isUp
+          ? TOPS.desk
+          : isUnderLamp
+            ? TOPS.cabinet
+            : 0
       mesh.position.copy(toStanding(world, middle, from, config))
       return
     }

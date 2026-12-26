@@ -1,5 +1,6 @@
 import type { BufferGeometry, Mesh, Vector3Like } from "three"
 import { hasOnMenu } from "@/src/sim/menu"
+import { placesUnderLamp } from "@/src/sim/warmer"
 import { FILLINGS } from "@/src/sim/recipes"
 import { stepsToPress } from "@/src/sim/kitchen"
 import type { Kitchen } from "@/src/sim/state"
@@ -18,6 +19,7 @@ import {
 } from "./meals"
 import { createSoupView } from "./soup"
 import { bowlOf } from "./sandwiches"
+import { createWarmerView } from "./warmer"
 import type { Stage } from "./stage"
 
 /*
@@ -30,6 +32,7 @@ const STANDS_ON: Readonly<Record<OnCounter, Furniture["kind"]>> = {
   juice: "juicer",
   pancakes: "griddle",
   soup: "pot",
+  warmer: "warmer",
 }
 /** How far down the lever of the press goes, in tiles. */
 const DOWN = 0.07
@@ -52,21 +55,27 @@ export const createMenuView = (
     group.add(mesh)
     return mesh
   }
-  const topOfPiece = (kind: Furniture["kind"]) => {
-    const { furniture } = world.rooms[room]
-    const piece = furniture.find((each) => each.kind === kind)!
-    return middleOnTop(areaOf(piece, config))
-  }
+  const pieceOf = (kind: Furniture["kind"]) =>
+    world.rooms[room].furniture.find((each) => each.kind === kind)!
+  const topOfPiece = (kind: Furniture["kind"]) =>
+    middleOnTop(areaOf(pieceOf(kind), config))
   const topOf = (id: OnCounter) => topOfPiece(STANDS_ON[id])
   const NAMES: Readonly<Record<OnCounter, string>> = {
     juice: "press for juice",
     pancakes: "hot plate",
     soup: "ring for the pot",
+    warmer: "warming lamp",
   }
+  const lampPiece = pieceOf("warmer")
+  const middleOfLamp = lampPiece.x + lampPiece.width / 2
+  const places = placesUnderLamp(world, config).map(
+    ({ x }) => (x - middleOfLamp) / config.unitsPerTile,
+  )
+  const lamp = createWarmerView(stage, room, topOf("warmer"), places)
   const bought = (Object.keys(BOUGHT) as OnCounter[]).map(
     (id): readonly [OnCounter, Mesh] => [
       id,
-      add(BOUGHT[id](), NAMES[id], topOf(id)),
+      add(BOUGHT[id](places), NAMES[id], topOf(id)),
     ],
   )
 
@@ -114,10 +123,12 @@ export const createMenuView = (
         hasOnMenu(kitchen, "pancakes") && !Object.hasOwn(trays, "skillet")
       griddle.show(frame, isCalm)
       soup.show(frame, isCalm)
+      lamp.show(frame.current, middleOfLamp)
     },
     dispose() {
       griddle.dispose()
       soup.dispose()
+      lamp.dispose()
     },
   }
 }

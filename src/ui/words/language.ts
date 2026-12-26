@@ -138,6 +138,8 @@ export type TapHint =
         | PanTap["kind"]
         | "noTrays"
         | "trayFirst"
+        | "keepWarm"
+        | "lampFull"
         | "isInAlready"
         | "keyInHand"
         | ServeTap["kind"]

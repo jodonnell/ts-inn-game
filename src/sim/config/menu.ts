@@ -28,6 +28,9 @@ const ALL = {
     later: 30,
     supper: 0,
   },
+  // Two more, and a lamp to keep them warm under
+  trays: { price: 90, after: null, percent: 0, later: 0, supper: 0 },
+  warmer: { price: 120, after: "trays", percent: 0, later: 0, supper: 0 },
   soup: { price: 120, after: null, percent: 0, later: 0, supper: 45 },
   sandwiches: {
     ...{ price: 170, after: "soup", percent: 0, later: 0, supper: 25 },

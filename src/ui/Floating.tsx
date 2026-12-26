@@ -133,6 +133,7 @@ export const MARK_HEIGHTS: Readonly<
   ...{ juicer: 1.5, trays: 1.35, toaster: 1.4, cooker: 1.25 },
   griddle: 1.4,
   pot: 1.6,
+  warmer: 1.7,
   ...{ ham: 1.4, cheese: 1.4, tomato: 1.4 },
   ...{ juice: 1.4, sink: 1.35, dishes: 1.35, rack: 1.5, trash: 0.95 },
   ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25, hideout: 1.2 },

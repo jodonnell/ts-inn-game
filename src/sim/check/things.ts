@@ -327,12 +327,14 @@ export const thingsIn = (
       isLooseWith<Tray>(config.breakfast.traySize, {
         ...perCourse(() => maybe(isCooked)),
         since: maybe(isStep),
+        warm: maybe(isStep),
         fillings: maybe(isSandwich),
         used: maybe(isTrue),
       }),
       (trays) =>
         Object.entries(trays).every(
           ([id, tray]) =>
+            (tray.warm === undefined || tray.kind === "floor") &&
             (tray.sandwich !== undefined) === (tray.fillings !== undefined) &&
             (!isAnyOn(tray) || (tray.since !== undefined && !tray.used)) &&
             // A pan is only taken with something burnt in it.

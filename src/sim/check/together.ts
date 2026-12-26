@@ -597,7 +597,7 @@ const areThingsOfInn: Rule = (world, state, config) => {
   const linenIds = linenIdsOf(world, state, config)
   const towelIds = towelIdsOf(world, config)
   const trayIds = isKitchenOpen(state, config)
-    ? [...VESSELS, ...trayIdsOf(config)]
+    ? [...VESSELS, ...trayIdsOf(config, state.kitchen)]
     : []
   const bucketIds = bucketIdsOf(config)
   return (
@@ -868,12 +868,21 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
 
 /** Each tray is in one place, and so is each pan. Nobody eats for longer than they do. */
 const areTraysRight: Rule = (_, state, config) => {
-  const { kitchen, trays } = state
+  const { kitchen, trays, step } = state
   if (!kitchen) return true
   const { eaten = {}, sink, work } = kitchen
   const latest = timeOf(state, config) + config.breakfast.eats
   return (
     traysLeft(state, config) >= 0 &&
+    Object.values(trays).every(
+      ({ warm, since, used }) =>
+        warm === undefined ||
+        (hasOnMenu(kitchen, "warmer") &&
+          !used &&
+          since !== undefined &&
+          since <= warm &&
+          warm <= step),
+    ) &&
     !Object.keys(eaten).some((id) => Object.hasOwn(trays, id)) &&
     Object.values(eaten).every(({ until }) => until <= latest) &&
     !(work && !sink) &&

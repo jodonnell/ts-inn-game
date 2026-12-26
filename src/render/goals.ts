@@ -227,6 +227,7 @@ const SHAPES: Readonly<
   juicer: (area) => join(FURNITURE.juicer(area)),
   griddle: (area) => join(FURNITURE.griddle(area)),
   pot: (area) => join(FURNITURE.pot(area)),
+  warmer: (area) => join(FURNITURE.warmer(area)),
   ham: (area) => join(FURNITURE.ham(area)),
   cheese: (area) => join(FURNITURE.cheese(area)),
   tomato: (area) => join(FURNITURE.tomato(area)),
@@ -297,6 +298,7 @@ const goalsIn = (world: World) =>
       ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
       ...{ rack: pieceOf("rack"), trash: pieceOf("trash") },
       ...{ juicer: pieceOf("juicer"), griddle: pieceOf("griddle") },
+      warmer: pieceOf("warmer"),
       ...{ pot: pieceOf("pot"), ham: pieceOf("ham") },
       ...{ cheese: pieceOf("cheese"), tomato: pieceOf("tomato") },
       // For what its guest forgot, in a guest room

@@ -640,6 +640,11 @@ export type Tray = Loose &
      * It is missing while nothing is.
      */
     since?: number
+    /**
+     * The step of the first state in which it was under the lamp, where it stays as hot as it
+     * was. It is missing while it isn't there.
+     */
+    warm?: number
     /** What is in the sandwich on it, if there is one. */
     fillings?: readonly Filling[]
     /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */

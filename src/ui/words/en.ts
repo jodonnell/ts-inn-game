@@ -1375,6 +1375,14 @@ export const en: Language = {
       name: "Full breakfast",
       about: "Bacon goes in with the eggs, and burns first. Until 10:30.",
     },
+    trays: {
+      name: "Two more trays",
+      about: "Five in place of three.",
+    },
+    warmer: {
+      name: "Warming lamp",
+      about: "Two trays stay hot under it.",
+    },
     soup: {
       name: "Soup",
       about: "Stir it twice, then it keeps: four bowls, for supper.",
@@ -1821,6 +1829,8 @@ export const en: Language = {
     noPan: "The pan isn't on the cooker",
     noTrays: "There is no clean tray",
     trayFirst: "Take a tray first",
+    keepWarm: "Put the tray under the lamp",
+    lampFull: "There is no room under the lamp",
     isInAlready: "That is in it already",
     keyInHand: "That takes both hands, and there is a key in one",
     serveBreakfast: "Serve the tray",
