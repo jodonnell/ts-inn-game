@@ -192,7 +192,11 @@ const isSo = (
 }
 
 /** The choices of the line in a conversation that are there as things are now. */
-const choicesFor = (world: World, state: GameState, { guest, line }: Talk) =>
+export const choicesFor = (
+  world: World,
+  state: GameState,
+  { guest, line }: Talk,
+) =>
   DIALOGUE[line].choices.filter(
     ({ when }) => !when || isSo(world, state, guest, when),
   )
