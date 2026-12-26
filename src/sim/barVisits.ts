@@ -8,7 +8,7 @@ import { bedtimeOf } from "./meters"
 import { isWorkday } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import { isFree, type Around } from "./routine"
-import type { Seat } from "./seats"
+import { takenSeats, type Seat } from "./seats"
 import { replaced } from "./shared"
 import type { Drink, GameState, Guest } from "./state"
 import { isReeking } from "./stench"
@@ -72,11 +72,10 @@ const isUpForDrink = (
   )
 }
 
-const freeSeats = (
-  { barSeats = [] }: World,
-  { guests }: State,
-): readonly Seat[] =>
-  barSeats.filter(({ id }) => !guests.some(({ seat }) => seat === id))
+const freeSeats = ({ barSeats = [] }: World, state: State): readonly Seat[] => {
+  const taken = takenSeats(state)
+  return barSeats.filter(({ id }) => !taken.has(id))
+}
 
 /** The next one who comes down, if it is time for that and there is somebody. */
 const letIn = (world: World, state: State, now: number, config: Config) => {
