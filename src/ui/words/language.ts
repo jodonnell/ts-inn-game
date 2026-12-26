@@ -14,7 +14,6 @@ import type { ShelfId } from "@/src/sim/shop"
 import type {
   Cooked,
   Course,
-  Dish,
   Finding,
   Inspection,
   Wrong,
@@ -541,7 +540,7 @@ export type Language = Readonly<{
   floorNew: string
   /** On the note about breakfast. */
   kitchen: Texts<KitchenId>
-  dish: Texts<Dish>
+  dish: Texts<Course>
   clatter: string
   /** A wedding in the lobby, with what is still to be done, or nothing. */
   weddingNeeds: string

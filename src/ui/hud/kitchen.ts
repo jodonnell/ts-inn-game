@@ -1,7 +1,15 @@
 import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { cookedOn, hasKey, isHot, trayOf, traysLeft } from "@/src/sim/cooking"
+import {
+  cookedOn,
+  hasKey,
+  isAnyOn,
+  isHot,
+  trayOf,
+  traysLeft,
+} from "@/src/sim/cooking"
+import { COURSES } from "@/src/sim/recipes"
 import type {
   Cooked,
   Course,
@@ -73,7 +81,7 @@ export const cookingFor = (
   config: Config,
 ): CookingHud[] => {
   if (inBed !== undefined || roomAt(world, place) !== world.kitchen) return []
-  return (["toast", "eggs"] as const).flatMap((course) => {
+  return COURSES.flatMap((course) => {
     const how = cookedOn(state, course, config)
     return how === null ? [] : [{ course, how }]
   })
@@ -86,7 +94,7 @@ export const trayFor = (
   config: Config,
 ): "hot" | "cold" | null => {
   const tray = trayOf(state, id)?.[1]
-  if (!tray?.toast && !tray?.eggs) return null
+  if (!tray || !isAnyOn(tray)) return null
   return isHot(tray, state.step, config) ? "hot" : "cold"
 }
 

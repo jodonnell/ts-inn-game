@@ -16,8 +16,9 @@ import type { Job } from "@/src/sim/jobs"
 import type { Finding } from "@/src/sim/state"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
+import { coursesOf } from "@/src/sim/recipes"
 import type { Missing, ShelfId } from "@/src/sim/shop"
-import type { Course, Dish } from "@/src/sim/state"
+import type { Dish, Portions } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
@@ -275,8 +276,7 @@ export const createWords = (locale: Locale) => {
     bobLies: () => i18n.t("bobLies"),
     bobWrote: () => i18n.t("bobWrote"),
     eatsInKitchen: () => i18n.t("eatsInKitchen"),
-    foodLeft: (left: Readonly<Record<Course, number>>) =>
-      i18n.t("foodLeft", left),
+    foodLeft: (left: Portions) => i18n.t("foodLeft", left),
     waitsInLobby: () => i18n.t("waitsInLobby"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
@@ -308,7 +308,8 @@ export const createWords = (locale: Locale) => {
     kitchenNew: () => i18n.t("kitchenNew"),
     cellarNew: () => i18n.t("cellarNew"),
     kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
-    dish: (dish: Dish) => i18n.t(`dish.${dish}`),
+    dish: (what: Dish) =>
+      listOf(coursesOf(what).map((course) => i18n.t(`dish.${course}`))),
     /** What a wedding in the lobby still needs, or what has come of it. */
     wedding: (news: WeddingNews) => {
       switch (news.is) {

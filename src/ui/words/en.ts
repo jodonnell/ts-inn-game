@@ -1626,7 +1626,7 @@ export const en: Language = {
     noTrays: "There is no clean tray left: wash up.",
     needsBothHands: "Hang up the key first: a tray takes both hands.",
   },
-  dish: { toast: "toast", eggs: "eggs", both: "toast and eggs" },
+  dish: { toast: "toast", eggs: "eggs" },
   weddingNeeds: "Wedding in the lobby at {{time}}. Still to do: {{needs}}.",
   weddingReady: "Wedding in the lobby at {{time}}. All is ready.",
   weddingNeed: {

@@ -5,6 +5,7 @@ import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { perCourse } from "@/src/sim/recipes"
 import { untouchedDoors } from "@/src/sim/doors"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
@@ -1259,8 +1260,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
       Object.entries(
         looseByRoom(world, state.trays, () => CONFIG.breakfast.traySize),
       ).map(([id, at]) => {
-        const { toast, eggs, since, used } = state.trays[id]
-        return [id, { ...at, toast, eggs, since, used }]
+        const { since, used } = state.trays[id]
+        const on = perCourse((course) => state.trays[id][course])
+        return [id, { ...at, ...on, since, used }]
       }),
     ),
   ),

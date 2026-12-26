@@ -1940,12 +1940,12 @@ describe("what is being made in the kitchen", () => {
   const before = ({ x, y, width, height }: Rect) => ({
     ...{ x: x + width / 2, y: y + height + CONFIG.playerHalfSize + 1 },
   })
-  const { cooks } = CONFIG.breakfast
+  const { recipes } = CONFIG
   const step = 5000
   const since = (minutes: number) => step - stepsIn(minutes, CONFIG)
   const kitchen = {
     ...{ opensOn: 0, toast: since(1) },
-    eggs: since(cooks.eggs.takes + 1),
+    eggs: since(recipes.eggs.steps[0].takes + 1),
   }
   const shown = (place: Place, change: Partial<GameState> = {}) =>
     hudFor(gameWith({ ann: { place } }, { step, kitchen, ...change }), "ann")

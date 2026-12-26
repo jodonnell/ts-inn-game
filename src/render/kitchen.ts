@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { MADE_ON, PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
+import { PAN as PAN_ID, traysLeft } from "@/src/sim/cooking"
 import type { Cooked, Course, GameState } from "@/src/sim/state"
 import { randomFrom } from "@/src/sim/random"
 import { areaOf } from "./areas"
@@ -518,13 +518,17 @@ export const createKitchenView = (
     group.add(mesh)
     return mesh
   }
-  const range = furniture.find(({ kind }) => kind === MADE_ON.eggs)
+  const range = furniture.find(
+    ({ kind }) => kind === config.recipes.eggs.madeOn,
+  )
   const pan = add([panShape()], "pan on the cooker")
   if (range) {
     const { x, z } = middleOn(areaOf(range, config))
     pan.position.set(x, PAN.up, z)
   }
-  const grill = furniture.find(({ kind }) => kind === MADE_ON.toast)
+  const grill = furniture.find(
+    ({ kind }) => kind === config.recipes.toast.madeOn,
+  )
   const frying =
     range && grill
       ? createFryingView(stage, kitchen, {
