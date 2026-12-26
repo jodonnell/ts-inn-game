@@ -1706,10 +1706,9 @@ export const es: Language = {
   paidMore: "Pagó {{amount}} más.",
   paidLess: "Pagó {{amount}} menos.",
   roomNumber: "Habitación {{room}}",
-  notMadeUp:
-    "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
-  masterNotMadeUp:
-    "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
+  notMadeUp: "En la habitación {{room}}: {{lacks}}. Paga {{price}}.",
+  masterNotMadeUp: "En la habitación principal: {{lacks}}. Paga {{price}}.",
+  lack: { bed: "cama", floor: "suelo", pillow: "almohada", towels: "toallas" },
   binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
   leaves: "Se va la habitación {{room}}: unos {{about}}",
   masterLeaves: "Se va la habitación principal: unos {{about}}",

@@ -1651,8 +1651,10 @@ export const en: Language = {
   paidMore: "They paid {{amount}} more.",
   paidLess: "They paid {{amount}} less.",
   roomNumber: "Room {{room}}",
-  notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
-  masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
+  notMadeUp: "Room {{room}} isn't ready: {{lacks}}. It pays {{price}}.",
+  masterNotMadeUp:
+    "The master bedroom isn't ready: {{lacks}}. It pays {{price}}.",
+  lack: { bed: "bed", floor: "floor", pillow: "pillow", towels: "towels" },
   binLeft: "Room {{room}}'s bin wasn't emptied.",
   leaves: "Room {{room}} checks out: about {{about}}",
   masterLeaves: "The master bedroom checks out: about {{about}}",

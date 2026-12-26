@@ -1717,8 +1717,18 @@ describe("the report", () => {
       },
     )
     const { undone, binsLeft } = hudFor(state)!.report!
-    expect(undone).toContainEqual({ room: "3", isMaster: false, price: 50 })
-    expect(undone).toContainEqual({ room: "1", isMaster: true, price: 90 })
+    expect(undone).toContainEqual({
+      room: "3",
+      isMaster: false,
+      price: 50,
+      lacks: expect.arrayContaining(["bed"]),
+    })
+    expect(undone).toContainEqual({
+      room: "1",
+      isMaster: true,
+      price: 90,
+      lacks: expect.arrayContaining(["bed"]),
+    })
     expect(binsLeft).toContainEqual({ room: "2", isMaster: false })
     expect(hudFor(state, "bob")!.report).toBeNull()
   })

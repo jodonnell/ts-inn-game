@@ -1358,8 +1358,8 @@ describe.each([
     "Nobody today.",
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
-      "The master bedroom isn't made up. It pays $90.",
-      "Room 3 isn't made up. It pays $50.",
+      "The master bedroom isn't ready: bed, floor, towels. It pays $90.",
+      "Room 3 isn't ready: towels. It pays $50.",
     ],
     [
       "The master bedroom's bin wasn't emptied.",
@@ -1378,8 +1378,8 @@ describe.each([
     "Hoy, nadie.",
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
-      "La habitación principal está sin hacer. Por ella se pagan $90.",
-      "La habitación 3 está sin hacer. Por ella se pagan $50.",
+      "En la habitación principal: cama, suelo, toallas. Paga $90.",
+      "En la habitación 3: toallas. Paga $50.",
     ],
     [
       "Falta vaciar la papelera de la habitación principal.",
@@ -1408,12 +1408,15 @@ describe.each([
       expect([2, 1].map(words.stars)).toEqual(stars)
     })
 
-    it("says which room isn't made up, and what it pays", () => {
+    it("says which room isn't ready, what it lacks, and what it pays", () => {
       const rooms = [
         { room: "1", isMaster: true, price: 90 },
         { room: "3", isMaster: false, price: 50 },
       ]
-      expect(rooms.map(words.notMadeUp)).toEqual(undone)
+      const lacks = [["bed", "floor", "towels"], ["towels"]] as const
+      expect(
+        rooms.map((room, i) => words.notMadeUp({ ...room, lacks: lacks[i] })),
+      ).toEqual(undone)
       expect(rooms.map(words.binLeft)).toEqual(binsLeft)
     })
 

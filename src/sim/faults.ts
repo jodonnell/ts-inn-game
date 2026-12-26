@@ -139,23 +139,38 @@ export const isLeftUndone = (
   )
 }
 
+/** All that a room can lack, in the order it is told. */
+const LACKS = ["bed", "floor", "pillow", "towels"] as const satisfies Lack[]
+
 /**
- * What the report tells of a guest room that isn't fully clean: that it isn't made
- * up, or if that is all, that its bin isn't empty. What a guest who stays there
- * may have left as they went out isn't told of, nor is their bin.
+ * What the report says that a guest room lacks, each once. What a guest who stays there may
+ * have left as they went out isn't told of.
  */
-export const leftUndoneIn = (
+export const lacksLeftIn = (
+  world: World,
+  state: Lived,
+  room: string,
+  today: number,
+): readonly Lack[] => {
+  const isLived = mayHaveBeenOut(state, room, today)
+  const isStrewn =
+    strangeTo(world, room, litterInBathroomOf(world, state, room)).length > 0 ||
+    (isLived && isLeftUndone(world, state, room, today))
+  const lacks = isLived
+    ? []
+    : lacksIn(world, state, room).map(({ what }) => what)
+  return LACKS.filter(
+    (what) => lacks.includes(what) || (what === "floor" && isStrewn),
+  )
+}
+
+/** Whether the report tells of the bin of a guest room, as that is all there is left to do. */
+export const isBinLeftIn = (
   world: World,
   state: Lived & Pick<GameState, "bins">,
   room: string,
   today: number,
-): "room" | "bin" | null => {
-  const inBathroom = litterInBathroomOf(world, state, room)
-  if (
-    isLeftUndone(world, state, room, today) ||
-    strangeTo(world, room, inBathroom).length > 0
-  )
-    return "room"
-  const isTold = !mayHaveBeenOut(state, room, today)
-  return isTold && state.bins[room] > 0 ? "bin" : null
-}
+): boolean =>
+  state.bins[room] > 0 &&
+  !mayHaveBeenOut(state, room, today) &&
+  lacksLeftIn(world, state, room, today).length === 0
