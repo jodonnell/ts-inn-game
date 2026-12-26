@@ -1,3 +1,4 @@
+import { givenAway } from "./keepsakes"
 import { isRingingIn } from "./alarmClocks"
 import { isSleepwalking, isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
@@ -88,6 +89,8 @@ export const isExpecting = (
           guest.awaitsLuggage !== undefined ||
           guest.asksDown !== undefined ||
           (guest.breakfast !== undefined && !guest.abed) ||
+          // Who has eaten at night has seen it coming: see cheese.ts.
+          guest.cheese?.does === "ate" ||
           guest.strangerCameIn === true),
     ))
 
@@ -170,7 +173,7 @@ const isToBeFetched = (
   room: string,
 ) =>
   priscilla?.wants === true &&
-  Object.values(keepsakes).some(
+  Object.values(givenAway(keepsakes)).some(
     (thing) => thing.kind === "floor" && isInSuite(world, room, thing),
   )
 

@@ -7,6 +7,7 @@ import {
   type LaterEvent,
   pickAsked,
   pickEvents,
+  possibleOn,
 } from "@/src/sim/pickEvents"
 import { DAY, HOUR } from "./saturday"
 
@@ -306,4 +307,16 @@ describe("what only comes in planned rain", () => {
       pickAsked([leaks], "leaks", lastDay + 1, drawn, CONFIG),
     ).toThrow("rain")
   })
+})
+
+it("knows of those that need the kitchen only on days on which it is open", () => {
+  const events = [
+    anEvent("anywhere"),
+    anEvent("in-kitchen", { needs: "kitchen" }),
+  ]
+  const idsWith = (kitchen: Parameters<typeof possibleOn>[1], day: number) =>
+    possibleOn(events, kitchen, day).map(({ id }) => id)
+  expect(idsWith(null, 9)).toEqual(["anywhere"])
+  expect(idsWith({ opensOn: 5 }, 4)).toEqual(["anywhere"])
+  expect(idsWith({ opensOn: 5 }, 5)).toEqual(["anywhere", "in-kitchen"])
 })

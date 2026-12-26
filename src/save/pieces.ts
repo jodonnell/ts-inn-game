@@ -162,6 +162,25 @@ const SELDOM = [
  */
 const ADDED: readonly string[] = words(
   ...["phonesLuggageDown", "readyLights", "begsForRoom"],
+  ...["leftBox", "motherIsInIt", "comesForMother", "cameForBox"],
+  ...["waitsForBox", "getsBox", "getsBoxCold", "looksForJane"],
+  ...["youAreNotJane", "areYouJane", "softWall", "wallWasSoft"],
+  ...["thereSheIs", "noJaneAtAll", "wasAsleep", "notYourDoor"],
+  ...["noJaneHere", "tryNextDoor", "isHerBob", "lostBob"],
+  ...["waitsUpForBob", "inMillLobby", "backInMillLobby", "seesMill"],
+  ...[
+    "hearsMill",
+    "inLighthouseLobby",
+    "backInLighthouseLobby",
+    "seesLighthouse",
+  ],
+  ...["hearsLighthouse", "inStagLobby", "backInStagLobby", "seesStag"],
+  ...["hearsStag", "readsTheSign", "signSaysNo", "meetsInLobby"],
+  ...["worriesInLobby", "staysInLobby", "leavesLobby", "isInAnother"],
+  ...["findsThem", "wasHereAllAlong", "fetchesMother"],
+  ...["nobodyCounts", "oneMoreSlice", "asleepInAMinute", "goesNowhere"],
+  ...["ateHalf", "goesHungry", "getsMore", "ownsUp"],
+  ...["wentWithout", "paysForCheese", "isLetOff"],
 )
 
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */

@@ -1,3 +1,6 @@
+import { eating } from "../sim/cheeseNight"
+import { BOX, lyingOnDesk } from "@/src/sim/boxOnDesk"
+import { inFrontOf, roomsOf, withBob } from "../sim/bobDay"
 import { CLUCKS_EVERY } from "@/src/session/sounds/hen"
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
@@ -32,6 +35,7 @@ import { bookedInn } from "../bookedInn"
 import { OVER, SERVED, startOf } from "../ending"
 import {
   createGame,
+  type Bob,
   type GameState,
   type Goose,
   type Skunk,
@@ -1924,6 +1928,62 @@ describe("the switch of the sign out front", () => {
     const states = [on, off, at(2, off), at(3, on)]
     expect(heardBy("ann", states)).toEqual([[], ["latch"], [], ["latch"]])
     expect(heardBy("bob", states).flat()).toEqual([])
+  })
+})
+
+describe("the box on the desk", () => {
+  const players = [{ id: "ann", place: BEHIND_DESK }]
+  const up = lyingOnDesk(innWorld, CONFIG)
+  const down = { ...up, y: up.y + 3 * CONFIG.unitsPerTile }
+  const withBoxAt = (step: number, thing: GameState["keepsakes"][string]) =>
+    at(step, { ...newGame, players, guests: [], keepsakes: { [BOX]: thing } })
+
+  it("thuds as it falls off, but not as it is put down", () => {
+    const falls = [withBoxAt(1, up), withBoxAt(2, down), withBoxAt(3, down)]
+    expect(heardBy("ann", falls)).toEqual([[], ["clunk"], []])
+    const inHand = withBoxAt(2, { kind: "carried", by: "ann" })
+    const isPutDown = [withBoxAt(1, up), inHand, withBoxAt(3, down)]
+    expect(heardBy("ann", isPutDown).flat()).not.toContain("clunk")
+  })
+})
+
+describe("who looks for his wife", () => {
+  const start = withBob()
+  const { other } = roomsOf(start)
+  const place = inFrontOf(other)
+  const his = (step: number, does: Bob["does"]): GameState => ({
+    ...at(step, { ...start, players: [{ id: "ann", place }] }),
+    strayBob: { ...start.strayBob!, does, place },
+  })
+
+  it("is heard as he begins to knock, once for each door", () => {
+    const states = [his(1, "goes"), his(2, "knocks"), his(3, "knocks")]
+    const heard = heardBy("ann", states)
+    expect(heard.map((each) => each.includes("knock"))).toEqual([
+      ...[false, true, false],
+    ])
+  })
+})
+
+describe("somebody who eats in the kitchen at night", () => {
+  const { munchEvery } = CONFIG.cheese
+  const eats = (steps: number) => eating(steps, {}, { ann: innWorld.desk })
+  /** How often one hears them in the lobby in so many steps. */
+  const bitesIn = (states: readonly GameState[]) =>
+    heardBy("ann", states)
+      .flat()
+      .filter((each) => each === "chomp").length
+
+  it("is heard in the lobby, bite after bite", () => {
+    const start = eats(0)
+    const states = Array.from({ length: munchEvery + 2 }, (_, i) => ({
+      ...start,
+      step: start.step + i,
+    }))
+    expect(bitesIn(states)).toBeGreaterThan(1)
+    expect(bitesIn(states)).toBeLessThan(munchEvery / 10)
+    const isGone = states.map((state) => ({ ...state, guests: [] }))
+    expect(bitesIn(isGone)).toBe(0)
   })
 })
 

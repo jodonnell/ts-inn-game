@@ -1,3 +1,4 @@
+import { setOnDesk } from "./boxOnDesk"
 import { tapBucket, type BucketTap } from "./bucketTaps"
 import type { Config } from "./config"
 import { hasKey, tapKitchen, type KitchenTap } from "./cooking"
@@ -99,6 +100,8 @@ export const handle = <T extends Handled>(
       return { ...state, ...putInCan(state, tap, by.id, config) }
     case "emptyCan":
       return { ...state, ...emptyCan(state, tap, by.id, step) }
+    case "setOnDesk":
+      return setOnDesk(world, state, by.id, config)
     case "hangNumber":
       return hangNumber(world, state, tap, by.id, config)
     case "setBucket":
@@ -143,6 +146,7 @@ export const handle = <T extends Handled>(
       return tapCup(world, state, tap, by.id, before, config)
     case "cook":
     case "scrape":
+    case "outOfFood":
     case "plate":
     case "takeTray":
     case "returnTray":
