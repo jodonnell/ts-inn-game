@@ -1,3 +1,4 @@
+import { worldOf } from "@/src/sim/wings"
 import { toScreen } from "@/src/render/camera"
 import { PLAINEST } from "@/src/render/quality"
 import type { SpacePoint } from "@/src/render/space"
@@ -238,9 +239,9 @@ export const getDrawing = async (page: Page) =>
   )
 
 /** The room of the one it is drawn for, if they are in the game. */
-const roomOfViewer = ({ players }: GameState) => {
-  const viewer = players.find(({ id }) => id === "ann")
-  return viewer ? roomAt(innWorld, viewer.place) : ""
+const roomOfViewer = (state: GameState) => {
+  const viewer = state.players.find(({ id }) => id === "ann")
+  return viewer ? roomAt(worldOf(innWorld, state), viewer.place) : ""
 }
 
 export type Seen = Readonly<{ r: number; g: number; b: number; light: number }>
