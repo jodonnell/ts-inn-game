@@ -64,15 +64,27 @@ const DEEPEST = 40 * CONFIG.unitsPerTile
 export const isOverStairs = (from: Place, to: Place): boolean =>
   Math.abs(to.y - from.y) > DEEPEST
 
-/** How far it is from one place to another, also from one half of stairs to the other. */
-export const farApart = (world: World, from: Place, to: Place): number => {
-  if (!isOverStairs(from, to)) return distance(from, to)
-  const room = findRoom(world, from)
-  const there = findRoom(world, to)
+/**
+ * A place as it is from another: on the same floor, if the stairs between them lead there, for
+ * who follows somebody over them.
+ */
+export const seenFrom = <T extends Place>(
+  world: World,
+  from: Place,
+  place: T,
+): T | Place => {
+  if (!isOverStairs(from, place)) return place
+  const [room, there] = [findRoom(world, from), findRoom(world, place)]
   const stairs = room === undefined ? [] : (world.rooms[room].stairs ?? [])
-  const between = stairs.find((each) => each.to === there)
-  return distance(between ? stepBeyond(between, from) : from, to)
+  const between = stairs.find(({ to }) => to === there)
+  return between
+    ? { x: place.x - between.apart.x, y: place.y - between.apart.y }
+    : place
 }
+
+/** How far it is from one place to another, also from one half of stairs to the other. */
+export const farApart = (world: World, from: Place, to: Place): number =>
+  distance(from, seenFrom(world, from, to))
 
 /** Where somebody is who has walked to a place: on the other floor, past the middle of stairs. */
 export const acrossStairs = (world: World, place: Place): Place => {
