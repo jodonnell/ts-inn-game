@@ -19,7 +19,7 @@ import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { isAtWork } from "@/src/sim/stays"
-import { roomAt, type Place, type World } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 import { createActor, TRAY_AT, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import {
@@ -57,6 +57,7 @@ import { visitorAt } from "@/src/sim/visitor"
 import { hookWith } from "@/src/sim/wrongHook"
 import { VISITOR } from "@/src/sim/ending"
 import { INSPECTOR } from "@/src/sim/inspector"
+import type { Here } from "./stage"
 
 /*
  * Everyone in the inn, as they are drawn: where they are, which way they face,
@@ -234,7 +235,7 @@ const nameOf = ({ kind, id }: Who) =>
   `${kind === "visitor" ? "guest" : kind} ${id}`
 
 export const createCrowd = (
-  world: World,
+  here: Here,
   make: MakeProps,
   config: Config,
 ): Crowd => {
@@ -265,8 +266,8 @@ export const createCrowd = (
     return member
   }
 
-  const moving = createMoving(world, config)
-  const rest = createRest(world, config)
+  const moving = createMoving(here, config)
+  const rest = createRest(here, config)
   const handings = createHandings()
   /** Keys that change hands now. */
   let passing: readonly Handing[] = []
@@ -284,18 +285,22 @@ export const createCrowd = (
     const { from, to, since } = handing
     const other = isWho(from) ? to : from
     if (other === "rack") {
-      const { keySlot } = world.guestRooms[hookWith(state, handing.room)]
+      const { keySlot } = here.world.guestRooms[hookWith(state, handing.room)]
       if (keySlot.room !== room) return null
       return { since, isHook: true, at: hookOf(keySlot, config) }
     }
     const people = other.kind === "player" ? state.players : state.guests
     const place =
       other.id === VISITOR
-        ? visitorAt(world, state, config)?.place
+        ? visitorAt(here.world, state, config)?.place
         : people.find(({ id }) => id === other.id)?.place
     // As high as hands are held out
-    if (!place || roomAt(world, place) !== room) return null
-    return { since, isHook: false, at: toStanding(world, place, 0.82, config) }
+    if (!place || roomAt(here.world, place) !== room) return null
+    return {
+      since,
+      isHook: false,
+      at: toStanding(here.world, place, 0.82, config),
+    }
   }
 
   const showPerson = ({
@@ -311,9 +316,12 @@ export const createCrowd = (
     const { current } = frame
     const { place } = person
     const walks = ownWay ?? { previous: before ?? place, current: place }
-    const here = roomAt(world, place)
-    const reached = { ...walks.current, room: here }
-    const first = { ...walks.previous, room: roomAt(world, before ?? place) }
+    const inRoom = roomAt(here.world, place)
+    const reached = { ...walks.current, room: inRoom }
+    const first = {
+      ...walks.previous,
+      room: roomAt(here.world, before ?? place),
+    }
     const member = members.get(nameOf(who)) ?? join(who, person, first)
     const { moving: way, figure, offFeet } = member
     // Who has reserved a room lies in bed as a guest, and gets up as themselves.
@@ -328,14 +336,14 @@ export const createCrowd = (
     }
 
     const step =
-      before && roomAt(world, before) === here
+      before && roomAt(here.world, before) === inRoom
         ? moving.tilesBetween(walks.previous, reached)
         : 0
     const isWalking = step > 0
     member.isWalking = isWalking
-    const deed = deedOf(world, current, who, config)
+    const deed = deedOf(here.world, current, who, config)
     const { pose, towards, holdsKey, holds } = deed
-    const reaching = reachesFor(current, who, here)
+    const reaching = reachesFor(current, who, inRoom)
     const reachFor = isWalking ? null : reaching
     // Guests put a key away once they have been handed it, until they are at the
     // desk to give it back.
@@ -375,18 +383,18 @@ export const createCrowd = (
     const walked = way.walked - (1 - along) * step
     const isDrunk = "tipsy" in person && person.tipsy !== undefined
     const sway =
-      isDrunk && !isCalm ? swayAt(walked, moving.toDoor(here, at)) : null
+      isDrunk && !isCalm ? swayAt(walked, moving.toDoor(inRoom, at)) : null
     const { x, z } = toSpace(at, 0, config)
     const [sin, cos] = [Math.sin(heading), Math.cos(heading)]
     // To their left, by which way they face
     const aside = sway?.aside ?? 0
     mesh.position.set(
       x + aside * cos,
-      groundAt(world, at, config),
+      groundAt(here.world, at, config),
       z - aside * sin,
     )
     mesh.rotation.set(0, heading + (sway?.turn ?? 0), 0)
-    mesh.visible = maps.includes(here)
+    mesh.visible = maps.includes(inRoom)
 
     const ownSpot = ownSpaceOf({ x, z }, heading)
     const job =
@@ -477,7 +485,7 @@ export const createCrowd = (
   const everyoneIn = (state: GameState) => {
     const { players, guests, maid, handyman, valuer, inspector, bus } = state
     const { cleaners = {}, chef } = state
-    const visitor = visitorAt(world, state, config)
+    const visitor = visitorAt(here.world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
       ...(maid.here

@@ -19,7 +19,7 @@ import { isOnFloor } from "@/src/sim/onTheFloor"
 import { seatWith } from "@/src/sim/seats"
 import type { GameState, Guest } from "@/src/sim/state"
 import { isAtWork } from "@/src/sim/stays"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt } from "@/src/sim/world"
 import { angered, appalled } from "./acting"
 import { outrageOf, STARTLED_SECONDS } from "./doing"
 import { nearing, smooth } from "./easing"
@@ -50,6 +50,7 @@ import { turnBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { groundAt } from "./stairs"
 import type { Stance } from "./stance"
+import type { Here } from "./stage"
 
 /*
  * How people are drawn who are in bed, at a desk or in a seat, and as they get there
@@ -120,15 +121,15 @@ export const isPhoneSeen = ({ isUnderQuilt, isSeated, isUp, reads }: OffFeet) =>
  * Has people lie down, sit and get up. It gives how they do, or nothing while they
  * are on their feet, and has to be asked for every picture.
  */
-export const createRest = (world: World, config: Config) => {
-  const beds = bedsIn(world, config)
+export const createRest = (here: Here, config: Config) => {
+  const beds = bedsIn(here.world, config)
   /** The seat that a guest sits in, or gets up from. */
   const seatOf = (guest: Guest) =>
-    isInSeat(guest) ? seatWith(world, guest.seat) : undefined
+    isInSeat(guest) ? seatWith(here.world, guest.seat) : undefined
   /** The player of this id, if they have fallen asleep on the floor. */
   const onFloorIn = ({ players }: GameState, id: string) =>
     players.find(
-      (player) => player.id === id && isOnFloor(world, player, config),
+      (player) => player.id === id && isOnFloor(here.world, player, config),
     )
   /** How someone is who is in bed or on a chair, or gets up from there. */
   const lyingOf = (
@@ -192,11 +193,11 @@ export const createRest = (world: World, config: Config) => {
   ) => {
     const seat = seatOf(guest)
     if (seat) return leavingSeat(seat, from, share, config)
-    const room = roomAt(world, guest.place)
+    const room = roomAt(here.world, guest.place)
     const isFromDesk = isAtDesk(guest)
     const way = isFromDesk
-      ? wayToDesk(world, room)
-      : wayToBed(world, doors, room, guest.place, config)
+      ? wayToDesk(here.world, room)
+      : wayToBed(here.world, doors, room, guest.place, config)
     if (!way) return from
     const beside = toSpace(way.beside, 0, config)
     return isFromDesk
@@ -247,7 +248,7 @@ export const createRest = (world: World, config: Config) => {
     { current, alpha }: Frame,
     { seconds, passed, isCalm }: Passing,
   ): Lying => {
-    const outrage = outrageOf(world, current, guest, config)
+    const outrage = outrageOf(here.world, current, guest, config)
     const { towards, since = Infinity, isStart } = outrage ?? {}
     const later = since + alpha / config.stepsPerSecond
     if (towards) {
@@ -316,7 +317,7 @@ export const createRest = (world: World, config: Config) => {
     const isOnMat = isNapper(id)
     const fallen = guest ? undefined : onFloorIn(frame.current, id)
     const isFallen = id === BOB || fallen !== undefined
-    const ground = fallen ? groundAt(world, fallen.place, config) : 0
+    const ground = fallen ? groundAt(here.world, fallen.place, config) : 0
     const floor = isOnMat ? MAT_HEIGHT : isFallen ? ground : null
     const down = lowered(lyingOf(id, guest, frame, was, isCalm), floor)
     const appals = isCalm ? 0 : ANGER.up

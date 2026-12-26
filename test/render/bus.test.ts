@@ -53,7 +53,7 @@ describe("who comes by bus, in the picture", () => {
   })
 
   it("steps as fast as they walk by the rules", () => {
-    const { speedOf } = createMoving(world, CONFIG)
+    const { speedOf } = createMoving({ world }, CONFIG)
     const [rider] = withRider("waits").bus!.riders
     const { speed } = CONFIG.troubles.bus
     const who = { kind: "rider", id: rider.id } as const

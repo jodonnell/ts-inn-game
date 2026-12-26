@@ -33,6 +33,43 @@ export const worldOf = (
     : innWith(open.map(([name]) => name))
 }
 
+/**
+ * The inn as it is, and as it is after that with each further wing that it can have: they are
+ * built one after the other.
+ */
+export const growthOf = (world: World): readonly World[] => {
+  const wings = Object.entries(world.wings ?? {})
+  const isBuilt = ({ hallway }: Readonly<{ hallway: string }>) =>
+    Object.hasOwn(world.rooms, hallway)
+  const built = wings.filter(([, wing]) => isBuilt(wing))
+  const later = wings.filter(([, wing]) => !isBuilt(wing))
+  return [
+    world,
+    ...later.map((_, i) =>
+      innWith([...built, ...later.slice(0, i + 1)].map(([name]) => name)),
+    ),
+  ]
+}
+
+/** The inn that a state's will be once the next wing opens that has been bought, if any has. */
+export const comingInn = (
+  world: World,
+  { wings }: Wings,
+): World | undefined => {
+  const bought = Object.entries(wings ?? {}).filter(
+    ([name]) => world.wings && Object.hasOwn(world.wings, name),
+  )
+  const next = Math.min(
+    ...bought.flatMap(([, { isOpen, opensOn }]) => (isOpen ? [] : [opensOn])),
+  )
+  if (next === Infinity) return undefined
+  return innWith(
+    bought
+      .filter(([, { isOpen, opensOn }]) => isOpen || opensOn === next)
+      .map(([name]) => name),
+  )
+}
+
 /** The two states of a picture, or the later one twice if a wing has opened between them. */
 export const inOneWorld = <
   T extends Readonly<Record<"previous" | "current", GameState>>,

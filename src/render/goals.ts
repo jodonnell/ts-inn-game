@@ -59,6 +59,7 @@ import { toSpace } from "./space"
 import { stepsSolid, toStanding } from "./stairs"
 import { WALL_THICKNESS } from "./view"
 import { doorSolid } from "./doors"
+import type { Here, Stage } from "./stage"
 import { doorPlaces, type DoorPlace } from "./walls"
 
 /*
@@ -270,34 +271,33 @@ const lyingShapes = (
   }
 }
 
-/** Every thing of the inn that takes something, but for guests. */
-const goalsIn = (world: World) =>
-  Object.entries(world.rooms).flatMap(([room, each]) => {
-    const { bin, can, dumpster, rail, furniture, fixtures } = each
-    const pieceOf = (kind: Furniture["kind"]) =>
-      furniture.find((piece) => piece.kind === kind)
-    const beds = fixtures.filter(({ type }) => type === "bed")
-    const ofRoom = {
-      ...{ bin, can, dumpster, rail },
-      ...{ linens: pieceOf("linens"), towels: pieceOf("towels") },
-      ...{ washer: pieceOf("washer"), dryer: pieceOf("dryer") },
-      ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
-      ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
-      ...{ rack: pieceOf("rack"), trash: pieceOf("trash") },
-      // For what its guest forgot, in a guest room
-      wardrobe: pieceOf("wardrobe"),
-      // For eggs, in the lobby
-      desk: pieceOf("desk"),
-      "writing-desk": pieceOf("writing-desk"),
-    }
-    return [
-      ...beds.map((bed) => ({ kind: "bed" as const, id: bed.id, area: bed })),
-      ...(Object.keys(ofRoom) as (keyof typeof ofRoom)[]).flatMap((kind) => {
-        const area: Rect | undefined = ofRoom[kind]
-        return area ? [{ kind, id: room, area }] : []
-      }),
-    ]
-  })
+/** Every thing in a room that takes something, but for guests. */
+const goalsIn = ({ rooms }: World, room: string) => {
+  const { bin, can, dumpster, rail, furniture, fixtures } = rooms[room]
+  const pieceOf = (kind: Furniture["kind"]) =>
+    furniture.find((piece) => piece.kind === kind)
+  const beds = fixtures.filter(({ type }) => type === "bed")
+  const ofRoom = {
+    ...{ bin, can, dumpster, rail },
+    ...{ linens: pieceOf("linens"), towels: pieceOf("towels") },
+    ...{ washer: pieceOf("washer"), dryer: pieceOf("dryer") },
+    ...{ toaster: pieceOf("toaster"), cooker: pieceOf("cooker") },
+    ...{ trays: pieceOf("trays"), sink: pieceOf("sink") },
+    ...{ rack: pieceOf("rack"), trash: pieceOf("trash") },
+    // For what its guest forgot, in a guest room
+    wardrobe: pieceOf("wardrobe"),
+    // For eggs, in the lobby
+    desk: pieceOf("desk"),
+    "writing-desk": pieceOf("writing-desk"),
+  }
+  return [
+    ...beds.map((bed) => ({ kind: "bed" as const, id: bed.id, area: bed })),
+    ...(Object.keys(ofRoom) as (keyof typeof ofRoom)[]).flatMap((kind) => {
+      const area: Rect | undefined = ofRoom[kind]
+      return area ? [{ kind, id: room, area }] : []
+    }),
+  ]
+}
 
 /** The fuse box, in the room whose wall it hangs on. */
 const fusesIn = (world: World, area: Rect) => {
@@ -306,7 +306,10 @@ const fusesIn = (world: World, area: Rect) => {
 }
 
 export type GoalMarks = Readonly<{
+  /** Those that are in no room of their own */
   group: Group
+  /** Makes those of a room: see `MarksOfRoom`. */
+  ofRoom: (stage: Pick<Stage, "world" | "inn">, map: string) => MarksOfRoom
   show: (
     frame: Frame,
     playerId: string,
@@ -319,13 +322,22 @@ export type GoalMarks = Readonly<{
 
 /** The marks for one of the two reasons that something has a line round it. */
 type Marks = Readonly<{
-  /** By what they are on: see `markOn` and `markOnDoor`. */
-  byThing: ReadonlyMap<string, Group>
   /** What draws them all. */
   materials: readonly ShaderMaterial[]
   /** Makes one more, on whatever has this picture. */
-  add: (picture: Picture, name: string, share?: number) => Group
+  add: (
+    picture: Picture,
+    name: string,
+    share?: number,
+    /** Where it goes, if not with those of no room */
+    into?: Group,
+  ) => Group
 }>
+
+/** Those of a room for one of the reasons, by what they are on: see `markOn` and `markOnDoor`. */
+type ByThing = ReadonlyMap<string, Group>
+/** All that are on things in a room, or on its doors. */
+export type MarksOfRoom = Readonly<{ goal: ByThing; toDo: ByThing }>
 
 const markOn = (kind: string, id: string) => `${kind} ${id}`
 /** A door has one from each of its rooms. */
@@ -346,7 +358,12 @@ const createPool = (make: () => Group) => {
 }
 
 /** The marks on where what a player has in hand goes, and on what is left to do. */
-export const createGoalMarks = (world: World, config: Config): GoalMarks => {
+export const createGoalMarks = (
+  here: Here,
+  config: Config,
+  /** Those of each room that there is now */
+  ofRooms: () => readonly MarksOfRoom[],
+): GoalMarks => {
   const group = new Group()
   const pictures: Picture[] = []
   const pictured = (shape: BufferGeometry) => {
@@ -364,34 +381,40 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
     known.set(size, picture)
     return { picture, x, z }
   }
-  const taking = [
-    ...goalsIn(world),
-    ...(world.fuseBox ? [fusesIn(world, world.fuseBox)] : []),
-  ]
-  const containers = taking.map(({ kind, id, area }) => ({
-    ...{ kind, id },
-    ...placed(kind, areaOf(area, config)),
-  }))
+  const containersIn = (world: World, map: string) => {
+    const fuses = world.fuseBox && fusesIn(world, world.fuseBox)
+    return [...goalsIn(world, map), ...(fuses?.id === map ? [fuses] : [])].map(
+      ({ kind, id, area }) => ({
+        ...{ kind, id },
+        ...placed(kind, areaOf(area, config)),
+      }),
+    )
+  }
   // From each of its two rooms, as its wall is another there
-  const doors = Object.entries(world.rooms).flatMap(([name, room]) => [
-    ...doorPlaces(room, config).map((door) => ({
-      ...{ room: name, id: door.id! },
-      ...placed("door", areaOfDoor(door)),
+  const doorsIn = ({ rooms }: World, map: string) => [
+    ...doorPlaces(rooms[map], config).map((door) => ({
+      ...{ id: door.id!, ...placed("door", areaOfDoor(door)) },
     })),
-    ...(room.stairs ?? []).map((stairs) => {
+    ...(rooms[map].stairs ?? []).map((stairs) => {
       const { x, z } = toSpace(middleOf(stairs.steps), 0, config)
-      const picture = pictured(stepsSolid(stairs, config))
-      return { room: name, id: stairs.id, picture, x, z }
+      return {
+        id: stairs.id,
+        picture: pictured(stepsSolid(stairs, config)),
+        x,
+        z,
+      }
     }),
-  ])
+  ]
 
-  const createMarks = (
-    prefix: string,
-    isMarked: (kind: Goal["kind"]) => boolean,
-  ): Marks => {
+  const createMarks = (prefix: string): Marks => {
     const materials: ShaderMaterial[] = []
     const drawn = new Map<Picture, Lines>()
-    const add = (picture: Picture, name: string, share = SHARE.goal) => {
+    const add: Marks["add"] = (
+      picture,
+      name,
+      share = SHARE.goal,
+      into = group,
+    ) => {
       const lines = drawn.get(picture) ?? linesOf(picture, share)
       if (!drawn.has(picture)) materials.push(...lines.materials)
       drawn.set(picture, lines)
@@ -404,27 +427,39 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
         mark.add(mesh)
       }
       mark.visible = false
-      group.add(mark)
+      into.add(mark)
       return mark
     }
-    const byThing = new Map<string, Group>()
-    for (const { kind, id, picture, x, z } of containers) {
-      if (!isMarked(kind)) continue
-      const mark = add(picture, `${kind} ${id}`)
-      mark.position.set(x, 0, z)
-      byThing.set(markOn(kind, id), mark)
-    }
-    for (const { room, id, picture, x, z } of doors) {
-      const mark = add(picture, `door ${id}`, SHARE.door)
-      mark.position.set(x, 0, z)
-      byThing.set(markOnDoor(room, id), mark)
-    }
-    return { byThing, materials, add }
+    return { materials, add }
   }
-  const goalMarks = createMarks("goes in ", () => true)
-  const toDoMarks = createMarks("to do: ", (kind) =>
-    ["bed", "rail", "bin"].includes(kind),
-  )
+  const goalMarks = createMarks("goes in ")
+  const toDoMarks = createMarks("to do: ")
+  const ofRoom: GoalMarks["ofRoom"] = ({ world, inn: into }, map) => {
+    const containers = containersIn(world, map)
+    const doors = doorsIn(world, map)
+    const marksOf = (
+      { add }: Marks,
+      isMarked: (kind: Goal["kind"]) => boolean,
+    ): ByThing => {
+      const byThing = new Map<string, Group>()
+      for (const { kind, id, picture, x, z } of containers) {
+        if (!isMarked(kind)) continue
+        const mark = add(picture, `${kind} ${id}`, SHARE.goal, into)
+        mark.position.set(x, 0, z)
+        byThing.set(markOn(kind, id), mark)
+      }
+      for (const { id, picture, x, z } of doors) {
+        const mark = add(picture, `door ${id}`, SHARE.door, into)
+        mark.position.set(x, 0, z)
+        byThing.set(markOnDoor(map, id), mark)
+      }
+      return byThing
+    }
+    return {
+      goal: marksOf(goalMarks, () => true),
+      toDo: marksOf(toDoMarks, (kind) => ["bed", "rail", "bin"].includes(kind)),
+    }
+  }
   const roundGuest = pictured(somebody())
   const showGuests = createPool(() => goalMarks.add(roundGuest, "guest"))
   const lying = Object.entries(lyingShapes(config)).map(([kind, shapeOf]) => {
@@ -433,38 +468,39 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
   })
 
   /** Shows only these of some marks. */
-  const showOnly = ({ byThing }: Marks, names: ReadonlySet<string>) => {
-    for (const [name, mark] of byThing) mark.visible = names.has(name)
+  const showOnly = (which: keyof MarksOfRoom, names: ReadonlySet<string>) => {
+    for (const { [which]: byThing } of ofRooms())
+      for (const [name, mark] of byThing) mark.visible = names.has(name)
   }
   const pulseWith = ({ materials }: Marks, pulse: number) => {
     for (const { uniforms } of materials) uniforms.uPulse.value = pulse
   }
 
   return {
-    group,
+    ...{ group, ofRoom },
     show({ previous, current, alpha }, playerId, seconds, isCalm) {
       const player = current.players.find(({ id }) => id === playerId)
-      const here = player && roomAt(world, player.place)
+      const own = player && roomAt(here.world, player.place)
       const { goals, door } = player
-        ? whereItGoes(world, current, player, config)
+        ? whereItGoes(here.world, current, player, config)
         : { goals: [], door: null }
       const toDo = player
-        ? toDoFor(world, current, player, config)
+        ? toDoFor(here.world, current, player, config)
         : { things: [], doors: [] }
       const onDoors = (ids: readonly string[]) =>
-        here === undefined ? [] : ids.map((id) => markOnDoor(here, id))
+        own === undefined ? [] : ids.map((id) => markOnDoor(own, id))
 
       const goalNames = new Set([
         ...goals.map(({ kind, id }) => markOn(kind, id)),
         ...onDoors(door === null ? [] : [door]),
       ])
-      showOnly(goalMarks, goalNames)
+      showOnly("goal", goalNames)
       // What is both has the line of where to go.
       const toDoNames = [
         ...toDo.things.map(({ kind, id }) => markOn(kind, id)),
         ...onDoors(toDo.doors),
       ].filter((name) => !goalNames.has(name))
-      showOnly(toDoMarks, new Set(toDoNames))
+      showOnly("toDo", new Set(toDoNames))
 
       const placeIn = (state: GameState, wanted: string) =>
         state.guests.find(({ id }) => id === wanted)?.place
@@ -473,7 +509,12 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
           .filter(({ kind }) => kind === "guest")
           .map(({ id }) => {
             const [from, to] = [placeIn(previous, id), placeIn(current, id)!]
-            return toStanding(world, placeBetween(from, to, alpha), 0, config)
+            return toStanding(
+              here.world,
+              placeBetween(from, to, alpha),
+              0,
+              config,
+            )
           }),
       )
       const onFloor = toDo.things.flatMap((each): Lying[] =>
@@ -483,7 +524,7 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
         each.show(
           onFloor
             .filter(({ kind }) => kind === each.kind)
-            .map((thing) => toStanding(world, middleOf(thing), 0, config)),
+            .map((thing) => toStanding(here.world, middleOf(thing), 0, config)),
         )
 
       const turn = (2 * Math.PI * seconds) / PULSE.seconds
