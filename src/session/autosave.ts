@@ -56,8 +56,8 @@ export const createAutosave = ({
     if (isKept !== wasKept) onKept(isKept)
   }
   const unwatch = game.watch((state) => {
-    // A fight is only tried out, and is nobody's game to go on with.
-    if (state.yard) return
+    // A fight and the town are only tried out, and are nobody's game to go on with.
+    if (state.yard || state.town) return
     latest = state
     if (!kept) kept = state
     else if (triedAt === null || state.step >= triedAt + STEPS_APART) save()

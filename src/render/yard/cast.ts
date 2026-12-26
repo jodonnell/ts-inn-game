@@ -9,6 +9,7 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
+import type { Freed } from "@/src/sim/town/state"
 import type { Fighter, Foe, FoeKind } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { TURN } from "@/src/sim/yard/geometry"
@@ -16,6 +17,7 @@ import { withHead } from "../bodies"
 import { dressingGown } from "../clothes"
 import { createFigure, type Figure } from "../figures"
 import { makeHead } from "../heads"
+import { BAKER } from "../baker"
 import { LODGERS } from "../lodgers"
 import { luggageShape } from "../luggage"
 import { makeManagers } from "../people"
@@ -54,7 +56,7 @@ const GOWNS: Readonly<Record<FoeKind, readonly (readonly [number, number])[]>> =
 
 const guestShape = (kind: FoeKind, i: number) => {
   const { head: look, top } =
-    LODGERS[(kind === "spitter" ? i * 2 + 1 : i * 2) % LODGERS.length]
+    GUESTS[(kind === "spitter" ? i * 2 + 1 : i * 2) % GUESTS.length]
   const [cloth, night] = GOWNS[kind][i]
   const head = makeHead(look)
   return join([
@@ -62,6 +64,15 @@ const guestShape = (kind: FoeKind, i: number) => {
     ...withHead([...head.shapes, ...top(head)]),
   ])
 }
+
+const bakerShape = () => {
+  const { head: look, top, day } = BAKER
+  const head = makeHead(look)
+  return join([...day(look.skin), ...withHead([...head.shapes, ...top(head)])])
+}
+
+/** The baker is none of those who are out there. */
+const GUESTS = LODGERS.filter((each) => each !== BAKER)
 
 const pistolShape = () =>
   join([
@@ -127,6 +138,8 @@ const NONE = new Matrix4().makeScale(0, 0, 0)
 export const createCast = (
   { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
   players: readonly string[],
+  /** Somebody may be with them whom they have freed. */
+  hasBaker = false,
 ) => {
   const group = new Group()
   const managers = makeManagers()
@@ -180,6 +193,7 @@ export const createCast = (
       return [id, { actor, kick: 0 }]
     }),
   )
+  const freed = hasBaker ? makeActor(bakerShape()) : null
   const foes = Array.from({ length: MOST_FOES }, () =>
     makeActor(shapes.runner[0]),
   )
@@ -314,6 +328,45 @@ export const createCast = (
         open: kick * 0.4,
       },
     })
+  }
+
+  /** The baker, as they wait, walk, or make themselves small. */
+  const showFreed = (
+    baker: Freed | undefined,
+    at: Seen,
+    now: number,
+    passed: number,
+  ) => {
+    if (!freed) return
+    const { figure, tumble } = freed
+    tumble.visible = baker !== undefined
+    if (!baker) return
+    const pace = goTo(freed, at, passed)
+    freed.turned +=
+      nearTurn(freed.turned, turnOf(baker.way)) * (1 - Math.exp(-9 * passed))
+    const base =
+      pace > 0.15 ? walkAt(freed.strides, Math.min(pace, 5)) : standing()
+    const shakes = Math.sin(now * 1.7) * 0.03
+    const isSmall = baker.does === "ducks" || baker.does === "hides"
+    const isAfraid = isSmall || baker.does === "flees"
+    const over: Arm = { forward: 2.5, out: -0.1, reach: 0.7, elbow: 0.7 }
+    const hug: Arm = { forward: 0.9, out: -0.3, reach: 0.65, elbow: 0.7 }
+    const waits = baker.does === "waits"
+    figure.hold({
+      ...base,
+      ...(isSmall && { arms: { left: over, right: over } }),
+      ...(waits && { arms: { left: hug, right: hug } }),
+      body: isSmall
+        ? { lean: 0.95, twist: 0, roll: shakes, rise: -0.16 }
+        : base.body,
+      face: {
+        ...base.face,
+        ...{ worry: isAfraid || waits ? 1 : 0.1, eyes: isAfraid ? 1.3 : 1 },
+        open: isAfraid ? 0.7 : 0.05,
+      },
+    })
+    tumble.position.set(at.x, at.y, at.z)
+    tumble.rotation.set(0, freed.turned, 0)
   }
 
   const place = new Vector3()
@@ -539,6 +592,7 @@ export const createCast = (
     group,
     showFighter,
     showFoe,
+    showFreed,
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
       counts.suitcase = counts.holdall = 0
@@ -570,6 +624,7 @@ export const createCast = (
       for (const { tumble } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
+        ...(freed ? [freed] : []),
       ])
         tumble.visible = true
       for (const mesh of Object.values(bags)) {
@@ -582,8 +637,10 @@ export const createCast = (
       for (const { figure } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
+        ...(freed ? [freed] : []),
       ])
         figure.dispose()
+      freed?.figure.mesh.geometry.dispose()
       for (const mesh of Object.values(bags)) mesh.dispose()
       const all = [managers, shapes.runner, shapes.spitter, shapes.last]
       for (const shape of [...all.flat(), pistol, suitcase, holdall])

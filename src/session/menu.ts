@@ -242,10 +242,12 @@ export const createMenu = ({
     // The host runs it, so nothing here ends it.
     hasMoved: () => false,
   })
+  const isTriedOut = ({ yard, town }: GameState) =>
+    yard !== undefined || town !== undefined
   /** Whether a room is only to try something out, so that nobody saves its game. */
   const isTrial = (room: RoomView) =>
     room.kind === "playing"
-      ? room.game.getFrame().current.yard !== undefined
+      ? isTriedOut(room.game.getFrame().current)
       : room.kind === "lobby" && room.isTrial === true
   const showRoom = (role: "host" | "guest") => (next: RoomView) => {
     if (next.kind === "lobby") ({ code } = next)

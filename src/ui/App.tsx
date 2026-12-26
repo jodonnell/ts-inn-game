@@ -3,6 +3,7 @@ import type { Seat } from "@/src/session/claimSeat"
 import { GameHud, type Playing } from "./GameHud"
 import { ReportWarmUp } from "./ReportWarmUp"
 import { StartScreen, type Start } from "./StartScreen"
+import { TownHud } from "./town/TownHud"
 import { YardHud, type YardPlaying } from "./yard/YardHud"
 import { createWords, type Locale, type Words } from "./words"
 
@@ -58,6 +59,12 @@ export const App = ({
           playing={playing}
           isLost={notice?.kind === "lost"}
           onMenu={setIsMenuOpen}
+        />
+      )}
+      {playing && (
+        <TownHud
+          {...{ locale, world: playing.world, playerId: playing.playerId }}
+          pictures={playing.pictures}
         />
       )}
       {yard && (

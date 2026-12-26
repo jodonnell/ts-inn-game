@@ -13,6 +13,7 @@ import {
 import { brows, strokes, wisps, type Head, type HeadLook } from "./heads"
 import { BRASS, polished, rod, spindle } from "./shapes"
 import { SIDES, signOf } from "./stance"
+import { BAKER } from "./baker"
 import { STORY_LODGERS } from "./storyLodgers"
 import { TOWN_LODGERS } from "./townLodgers"
 
@@ -635,4 +636,5 @@ export const LODGERS: readonly Lodger[] = [
   },
   ...STORY_LODGERS,
   ...TOWN_LODGERS,
+  BAKER,
 ]

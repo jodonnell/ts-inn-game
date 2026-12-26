@@ -12,7 +12,12 @@ import { CONFIG } from "@/src/sim/config"
 import type { PlayerInput } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
-import { arenaIn, ARENAS } from "@/src/sim/yard/arena"
+import { arenasOf } from "@/src/sim/town/arenas"
+import { TOWN } from "@/src/sim/town/theMap"
+import { TOWN_CONFIG } from "@/src/sim/town/config"
+import { nightMinute } from "@/src/sim/town/step"
+import type { Town } from "@/src/sim/town/state"
+import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
@@ -35,6 +40,8 @@ import type { Heard } from "../town/life"
 import { lightInTown } from "../town/material"
 import { createTownScene, type TownScene } from "../town/townScene"
 import { createArenaScene } from "./arenaScene"
+import { createLeftThings } from "./leftThings"
+import { createStreetScene } from "./streetScene"
 import {
   aimYardCamera,
   createYardCamera,
@@ -49,6 +56,7 @@ import { createFlying, createMarks, GUN } from "./flying"
 import { createPlaces } from "./places"
 
 const UNITS = 3200
+const NOWHERE = { x: 0, y: 0, z: 0 }
 const NIGHT = 0x141a2e
 /** So many tiles across a window that is as high as it is wide. */
 const TILES = 15
@@ -74,6 +82,11 @@ const BUILDS = 12
 /** A picture of the fight that was drawn, for what is over it. */
 export type YardPicture = Readonly<{
   yard: Yard
+  /** What else there is of a night in the town, and how late it is: see `nightMinute`. */
+  town?: Town
+  minute: number
+  /** Of the window. */
+  size: Readonly<{ width: number; height: number }>
   /** The moment that is drawn, in steps. */
   now: number
   /** Where somebody or something is in the window. */
@@ -101,6 +114,9 @@ type Options = Readonly<{
   /** In which language what is written in a town is. */
   locale?: "en" | "es"
   stillHere?: () => void
+  /** What to get ready for before there is a fight. Without it, the one that there is. */
+  first?: Readonly<{ arena: Yard["arena"]; players: readonly string[] }> &
+    Pick<Yard, "stroll">
 }>
 
 const startRenderer = (canvas: HTMLCanvasElement) => {
@@ -138,8 +154,11 @@ export const createYardView = ({
   onHeard,
   locale = "en",
   stillHere = () => {},
+  first: ready,
 }: Options) => {
-  const first = getFrame().current.yard
+  const begun = getFrame().current.yard
+  const first =
+    ready ?? (begun && { ...begun, players: Object.keys(begun.fighters) })
   if (!first) return null
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)
@@ -154,8 +173,9 @@ export const createYardView = ({
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
 
-  const arena = arenaIn(first)
-  const players = Object.keys(first.fighters)
+  const arena = arenaOf(first.arena, first.stroll?.night)
+  const { players } = first
+  const isStreet = first.arena === "street"
   const town = first.stroll
     ? createTownScene(first.stroll.night, locale, onHeard)
     : null
@@ -173,12 +193,20 @@ export const createYardView = ({
     : plainSurfaces
   const scene = new Scene()
   scene.background = town?.background ?? new Color(NIGHT)
-  const ground = town ?? createArenaScene(ARENAS.front, surfaces.material)
+  const ground =
+    town ??
+    (isStreet
+      ? createStreetScene(TOWN, surfaces.material)
+      : createArenaScene(ARENAS.front, surfaces.material))
   stillHere()
-  const cast = createCast(surfaces, players)
+  const cast = createCast(surfaces, players, isStreet)
+  const left = isStreet ? createLeftThings(surfaces.material) : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
-  const flying = createFlying(arena, effects.drip)
+  const flying = createFlying(
+    isStreet ? arenasOf(TOWN).flights : arena,
+    effects.drip,
+  )
   const marks = createMarks(players, playerId)
   const muzzles = new Map(
     players.map((id) => [id, new PointLight(0xffb766, 0, 7, 1.7)]),
@@ -186,6 +214,7 @@ export const createYardView = ({
   scene.add(
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
+    ...(left ? [left.group] : []),
   )
   const camera = createYardCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -232,7 +261,7 @@ export const createYardView = ({
   let heldUntil = 0
   let drawnAt: number | null = null
   let before = 0
-  let seed = first.seed
+  let seed = begun?.seed
   /** What the middle of the picture is, in tiles, and where the mouse is seen from it. */
   let middle: Readonly<{ x: number; z: number }> | null = null
   let mouse: ScreenPoint | null = null
@@ -316,8 +345,9 @@ export const createYardView = ({
   const drawNow = (at: number) => {
     fitWindow()
     const { previous, current, alpha } = getFrame()
-    const [was, yard] = [previous.yard, current.yard]
-    if (!was || !yard) return
+    const { yard } = current
+    if (!yard) return
+    const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
     before = at
     if (yard.seed !== seed) {
@@ -392,6 +422,17 @@ export const createYardView = ({
       if (foe.does === "runs" && Math.random() < seconds * 18)
         effects.dust(spot.x, spot.z)
     }
+    const night = current.town?.night
+    const baker = night?.baker
+    if (baker) {
+      const old = previous.town?.night?.baker ?? baker
+      shown.set("baker", inTiles(places("baker", old, baker, ahead, passed)))
+    }
+    cast.showFreed(
+      baker,
+      ...([shown.get("baker") ?? NOWHERE, now, moving] as const),
+    )
+    left?.show(night, (id) => shown.get(id), now)
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
     flying.showShots(yard, current.step, now)
@@ -425,7 +466,9 @@ export const createYardView = ({
     })
     drawScene()
     onDraw?.({
-      ...{ yard, now, pixelsPerTile: view.pixelsPerTile },
+      minute: nightMinute(current, TOWN_CONFIG),
+      ...{ yard, town: current.town, now, pixelsPerTile: view.pixelsPerTile },
+      size: { width: size.width, height: size.height },
       toScreen: (point) => yardToScreen(view, point),
       placeOf: (id) => shown.get(id),
     })
@@ -441,6 +484,7 @@ export const createYardView = ({
       cast.showEverything()
       flying.showEverything()
       effects.showEverything()
+      left?.showEverything()
       aimYardCamera(camera, {
         ...{ width: 1, height: 1, pixelsPerTile: town ? 1 / 200 : 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },
@@ -487,7 +531,7 @@ export const createYardView = ({
         curtain?.lift()
       })
     }
-    if (!isCompiled) return
+    if (!isCompiled || !getFrame().current.yard) return
     if (onlyStep === undefined)
       goTo(quality.frame(at, `${seed}`, window.devicePixelRatio))
     drawNow(at)
@@ -510,6 +554,7 @@ export const createYardView = ({
       curtain?.dispose()
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
+      left?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()

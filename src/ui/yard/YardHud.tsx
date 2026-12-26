@@ -8,9 +8,14 @@ import {
 } from "react"
 import type { YardPicture } from "@/src/render/yard/yardView"
 import type { Controls } from "@/src/session/controls"
+import type { Pocket } from "@/src/session/yard/pocket"
 import type { FriendNews } from "@/src/session/room"
 import { YARD } from "@/src/sim/yard/numbers"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "../GameMenu"
+import { freedShare, StreetHud } from "../town/StreetHud"
+import { streetHudOf, type StreetHud as StreetHudState } from "../town/townHud"
+import { TOWN_WORDS } from "../town/townWords"
+import { TOWN } from "@/src/sim/town/theMap"
 import { useEachPicture, type Pictures } from "../pictures"
 import type { Locale, Words } from "../words"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
@@ -27,9 +32,17 @@ export type YardPlaying = Readonly<{
   friend?: string | null
   news?: FriendNews | null
   menu?: GameMenuOptions
+  /** What one does with what one finds, in the street: see pocket.ts. */
+  pocket?: Pocket
 }>
 
-type Shown = Readonly<{ hud: YardHudState; saying: readonly Saying[] }>
+type Shown = Readonly<{
+  hud: YardHudState
+  saying: readonly Saying[]
+  /** What there is besides the fight, in the street. */
+  street: StreetHudState | null
+  minute: number
+}>
 
 /** What is shown, which stays the same thing for as long as nothing of it changes. */
 const createShown = (pictures: YardPictures, id: string) => {
@@ -39,8 +52,15 @@ const createShown = (pictures: YardPictures, id: string) => {
     const picture = pictures.latest()
     if (!picture) return null
     const now = Math.floor(picture.now)
-    const hud = yardHudOf(picture.yard, now, id)
-    const next = hud && { hud, saying: sayingIn(picture.yard, now) }
+    const { yard, town } = picture
+    const hud = yardHudOf(yard, now, id)
+    const minute = Math.floor(picture.minute / 5) * 5
+    const next = hud && {
+      ...{ hud, saying: sayingIn(yard, now, id), minute },
+      street: town?.night
+        ? streetHudOf(TOWN, yard, town, { step: now, minute }, id)
+        : null,
+    }
     const nextText = JSON.stringify(next)
     if (nextText === text) return last
     text = nextText
@@ -113,6 +133,27 @@ const Hearts = ({
   </span>
 )
 
+/** Over the head of the baker: what they say, and how far they are freed. */
+const BakerSays = ({
+  locale,
+  pictures,
+  says,
+}: Readonly<{
+  locale: Locale
+  pictures: YardPictures
+  says: StreetHudState["baker"]
+}>) => {
+  const lines = says && TOWN_WORDS[locale].baker[says.does]
+  return (
+    <Over {...{ pictures, id: "baker" }} up={1.85}>
+      {says && lines && (
+        <p className="yard-line baker">{lines[says.line % lines.length]}</p>
+      )}
+      <Bar {...{ pictures, kind: "helps", share: freedShare }} />
+    </Over>
+  )
+}
+
 type YardHudProps = Readonly<{
   locale: Locale
   words: Words
@@ -125,7 +166,7 @@ type YardHudProps = Readonly<{
 export const YardHud = ({
   locale,
   words,
-  playing: { playerId, pictures, controls, friend, menu },
+  playing: { playerId, pictures, controls, friend, menu, pocket },
   isLost = false,
   onMenu,
 }: YardHudProps) => {
@@ -163,19 +204,20 @@ export const YardHud = ({
       className={hud.isLoading ? "yard-rounds loading" : "yard-rounds"}
       role="img"
       aria-label={
-        hud.isLoading
-          ? text.loading
-          : text.rounds(hud.rounds, YARD.pistol.rounds)
+        hud.isLoading ? text.loading : text.rounds(hud.rounds, hud.mostRounds)
       }
     >
-      {Array.from({ length: YARD.pistol.rounds }, (_, i) => (
+      {Array.from({ length: hud.mostRounds }, (_, i) => (
         <i key={i} className={i < hud.rounds ? "full" : "gone"} />
       ))}
     </span>
   )
   return (
     <>
-      <div className="yard-hud" inert={isOpen}>
+      <div
+        className={shown.street ? "yard-hud in-street" : "yard-hud"}
+        inert={isOpen}
+      >
         <div ref={hurtRef} className="yard-hurt" />
         <div className="yard-own">
           <Hearts
@@ -187,8 +229,8 @@ export const YardHud = ({
             <span className="yard-friend">
               {friend || text.friend}{" "}
               <Hearts
-                {...{ left: hud.friend.hearts, most: hud.most }}
-                label={text.hearts(hud.friend.hearts, hud.most)}
+                {...{ left: hud.friend.hearts, most: hud.friend.most }}
+                label={text.hearts(hud.friend.hearts, hud.friend.most)}
               />
             </span>
           )}
@@ -245,6 +287,16 @@ export const YardHud = ({
             />
           </Over>
         ))}
+        {shown.street && (
+          <>
+            <StreetHud
+              {...{ locale, pictures, playerId, pocket }}
+              hud={shown.street}
+              minute={shown.minute}
+            />
+            <BakerSays {...{ locale, pictures }} says={shown.street.baker} />
+          </>
+        )}
         <div className="yard-says" aria-live="polite">
           {hud.coming !== null && (
             <h2 key={hud.coming}>

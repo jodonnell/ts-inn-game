@@ -1,0 +1,192 @@
+import { isNight, onlyAway } from "../bedtime"
+import { minutesIntoDay, timeOf } from "../clock"
+import type { Config } from "../config"
+import { inputOf, type Inputs } from "../input"
+import type { GameState, Player } from "../state"
+import { isInStreet, type World } from "../world"
+import { actOf, doAct, talksOn } from "./acts"
+import { TOWN_CONFIG } from "./config"
+import {
+  released,
+  stepBakersDay,
+  stepBread,
+  stepPatient,
+  withHeld,
+  withoutTheirCalls,
+} from "./home"
+import { DAY } from "./hours"
+import { comeHome, goOut, stepLeaving } from "./leaving"
+import { NIGHT } from "./numbers"
+import type { Town } from "./state"
+import { stepStreet } from "./stepStreet"
+import { TOWN } from "./theMap"
+
+/*
+ * A step of a game in which there is a town: outside, or at the inn, which goes by its own
+ * rules as ever, with what the town adds before and after them.
+ */
+
+/** A step of the inn by all of its rules. */
+type Inn = (state: GameState, inputs: Inputs, config: Config) => GameState
+
+/** What time it is, in minutes after midnight, or on past that until the morning. */
+export const nightMinute = (state: GameState, config: Config): number => {
+  const minute = minutesIntoDay(timeOf(state, config), config)
+  return minute < 12 * 60 ? minute + 24 * 60 : minute
+}
+
+const stepOutside = (
+  world: World,
+  state: GameState,
+  town: Town,
+  inputs: Inputs,
+  config: Config,
+): GameState => {
+  const was = { yard: state.yard!, night: town.night! }
+  const out = stepStreet(TOWN, was, state.step, inputs)
+  const next = { ...state, step: state.step + 1, yard: out.yard }
+  const { phase } = out.yard
+  const home = (how: "home" | "dawn" | "down") =>
+    comeHome(world, next, town, out.night, how, config)
+  if (phase.kind === "lost" && next.step - phase.since >= NIGHT.lost)
+    return home("down")
+  if (nightMinute(next, config) >= DAY.dawn) return home("dawn")
+  const { leaves, goesIn } = stepLeaving(out)
+  if (goesIn) return home("home")
+  return { ...next, town: { ...town, night: { ...out.night, leaves } } }
+}
+
+/** Without the report on the day, and what comes after it: the town has no bills. */
+const withoutPages = (player: Player): Player => {
+  if (player.reads === undefined && player.page === undefined) return player
+  const { reads: _, page: __, ...rest } = player
+  void [_, __]
+  return rest
+}
+
+/** What players do that has to do with the town, and what they do besides. */
+const stepActs = (
+  world: World,
+  state: GameState,
+  inputs: Inputs,
+  config: Config,
+): Readonly<{ state: GameState; inputs: Inputs }> => {
+  let now = state
+  const others: Record<string, Inputs[string]> = { ...inputs }
+  for (const { id } of state.players) {
+    const input = inputOf(inputs, id)
+    if (!input.interactPressed || input.away) continue
+    const player = now.players.find((each) => each.id === id)!
+    const act = actOf(world, now, player, config)
+    if (!act) continue
+    now = doAct(now, id, act, config)
+    others[id] = { ...input, interactPressed: false, interactHeld: false }
+  }
+  return { state: now, inputs: others }
+}
+
+/** Who lies down by day gets up again as soon as they do anything. */
+const restingStill = (state: GameState, town: Town, inputs: Inputs) =>
+  town.rests.filter((id) => {
+    const { moveX, moveY, away } = inputOf(inputs, id)
+    const player = state.players.find((each) => each.id === id)
+    return player && !away && moveX === 0 && moveY === 0
+  })
+
+/** Whether all go out now, and since when somebody waits for that. */
+const stepDoor = (
+  world: World,
+  state: GameState,
+  { waits }: Town,
+  config: Config,
+): Readonly<{ waits?: number; goes: boolean }> => {
+  const minute = nightMinute(state, config)
+  if (minute < DAY.opens || minute >= DAY.closes) return { goes: false }
+  const there = state.players.filter(({ away }) => !away)
+  const ready = there.filter(
+    ({ place, inBed }) => inBed === undefined && isInStreet(world, place),
+  )
+  if (ready.length === 0) return { goes: false }
+  const since = waits ?? state.step
+  const goes = ready.length === there.length || state.step - since >= DAY.waits
+  return { waits: since, goes }
+}
+
+const stepInside = (
+  world: World,
+  was: GameState,
+  inputs: Inputs,
+  inn: Inn,
+  config: Config,
+): GameState => {
+  const acted = stepActs(world, was, inputs, config)
+  const before = acted.state
+  const wasNight = isNight(before)
+  const town = before.town!
+  const stepped = withoutTheirCalls(inn(before, acted.inputs, config), town)
+  const now = timeOf(stepped, config)
+  const isThanked = town.patient.thanked && !was.town!.patient.thanked
+  const isTold = was.town!.teller !== undefined && town.teller === undefined
+  const free = [
+    ...(isThanked ? [town.patient.id] : []),
+    ...(isTold ? [was.town!.teller!] : []),
+  ]
+  const guests = withHeld(before.guests, stepped.guests, town).map((guest) =>
+    free.includes(guest.id) ? released(guest, now, config) : guest,
+  )
+  const isSame =
+    guests.length === stepped.guests.length &&
+    guests.every((guest, i) => guest === stepped.guests[i])
+  const players = stepped.players.map(withoutPages)
+  const kept: GameState = {
+    ...stepped,
+    guests: isSame ? stepped.guests : guests,
+    players: players.every((each, i) => each === stepped.players[i])
+      ? stepped.players
+      : players,
+  }
+  const better = stepPatient(world, kept, town, config)
+  const about = stepBakersDay(world, better, better.town!, wasNight, config)
+  const baked = stepBread(about, about.town!, config)
+  const { waits: _, ...rest } = baked
+  void _
+  const { waits, goes } = stepDoor(world, about, baked, config)
+  const talks = talksOn(world, about, baked.talks, config)
+  const rests = restingStill(about, baked, inputs)
+  const next: Town = {
+    ...rest,
+    talks,
+    rests: rests.length === baked.rests.length ? baked.rests : rests,
+    ...(waits !== undefined && { waits }),
+  }
+  return goes ? goOut(about, next) : { ...about, town: next }
+}
+
+/** Whether all who are there rest, and it isn't evening yet. */
+const areAllResting = (state: GameState, config: Config): boolean => {
+  const { rests = [] } = state.town ?? {}
+  if (rests.length === 0) return false
+  const minute = minutesIntoDay(timeOf(state, config), config)
+  const there = state.players.filter(({ away }) => !away)
+  return minute < DAY.rests && there.every(({ id }) => rests.includes(id))
+}
+
+/** One step, or many of a day that everybody rests through. */
+export const stepTown = (
+  world: World,
+  state: GameState,
+  town: Town,
+  inputs: Inputs,
+  inn: Inn,
+): GameState => {
+  const config = TOWN_CONFIG
+  if (town.night && state.yard)
+    return stepOutside(world, state, town, inputs, config)
+  let now = stepInside(world, state, inputs, inn, config)
+  if (!areAllResting(state, config)) return now
+  const still = onlyAway(inputs)
+  for (let i = 1; i < DAY.restSteps && areAllResting(now, config); i += 1)
+    now = stepInside(world, now, still, inn, config)
+  if (areAllResting(now, config)) return now
+  return { ...now, town: { ...now.town!, rests: [] } }
+}

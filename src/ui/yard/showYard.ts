@@ -21,6 +21,11 @@ type YardOptions = Readonly<{
   container: HTMLElement
   /** In which language what is written in a town is. */
   locale: Locale
+  /**
+   * It is got ready for these players in the street, and shown only once they are out
+   * there: see `setShown`. Without it there is a fight already.
+   */
+  forStreet?: readonly string[]
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -35,6 +40,7 @@ export const showYard = ({
   controls,
   container,
   locale,
+  forStreet,
 }: YardOptions) => {
   const pictures = createPictures<YardPicture>()
   const { classList } = document.documentElement
@@ -44,6 +50,7 @@ export const showYard = ({
   const view: YardScreen | null = createYardView({
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{ live: fight.live, aimsBy: fight.aimsBy, stillHere: game.stillHere },
+    ...(forStreet && { first: { arena: "street", players: forStreet } }),
     onDraw(picture) {
       const next = fight.aimsBy() === "stick"
       if (next !== isByStick) classList.toggle(BY_STICK, (isByStick = next))
@@ -63,19 +70,34 @@ export const showYard = ({
   audio = createYardAudio({ playerId })
   const stroll = game.getFrame().current.yard?.stroll
   if (stroll) townAudio = createTownAudio({ rain: rainOn(stroll.night) })
-  classList.add(AIMS)
-  const stop = fight.begin({
-    aimAt: view.aimAt,
-    look() {
-      const { yard } = game.getFrame().current
-      return yard ? { yard, id: playerId } : null
-    },
-  })
+  /** Ends what the mouse and the keys do in a fight, while there is one. */
+  let stop: (() => void) | null = null
+  const setShown = (isShown: boolean) => {
+    if (isShown === (stop !== null)) return
+    audio?.setQuiet(!isShown)
+    classList.toggle(AIMS, isShown)
+    if (!isShown) classList.remove(BY_STICK)
+    isByStick = false
+    stop?.()
+    stop = isShown
+      ? fight.begin({
+          aimAt: view.aimAt,
+          look() {
+            const { yard, town } = game.getFrame().current
+            return yard ? { yard, id: playerId, night: town?.night } : null
+          },
+        })
+      : null
+  }
+  if (forStreet) audio.setQuiet(true)
+  else setShown(true)
   return {
-    playing: { playerId, pictures, controls },
+    /** Whether somebody is out there now. */
+    setShown,
+    playing: { playerId, pictures, controls, pocket: fight.pocket },
     setQuiet: audio.setQuiet,
     dispose() {
-      stop()
+      stop?.()
       audio?.dispose()
       townAudio?.dispose()
       classList.remove(AIMS, BY_STICK)
