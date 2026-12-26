@@ -63,7 +63,7 @@ export const ARENAS = {
       { foes: { runner: 5, spitter: 3 }, atOnce: 5, every: 20 },
       { foes: { runner: 8, spitter: 5 }, atOnce: 7, every: 16 },
       { foes: { runner: 11, spitter: 7 }, atOnce: 9, every: 13 },
-      { foes: { runner: 16, spitter: 10 }, atOnce: 12, every: 10 },
+      { foes: { runner: 18, spitter: 12 }, atOnce: 14, every: 9 },
       { foes: { last: 1, runner: 8, spitter: 4 }, atOnce: 5, every: 40 },
     ],
   },

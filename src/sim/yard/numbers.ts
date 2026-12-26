@@ -89,7 +89,7 @@ export const YARD = {
       ...{ warns: 15, fixed: 5, rests: 8, waits: 44 },
     },
     last: {
-      ...{ radius: 1900, left: 60, speed: 290, gives: 12 },
+      ...{ radius: 1900, left: 50, speed: 290, gives: 12 },
       ...{ warns: 18, fixed: 5, rests: 24, waits: 16 },
       run: { speed: 1180, steps: 22 },
       /** How many spits a fan has, and how far it opens. A ring goes all round. */
@@ -103,7 +103,7 @@ export const YARD = {
     /** What everybody gets back for each. */
     hearts: 1,
     /** For two players so many times as many come, and are there at once, in percent. */
-    ...{ forTwo: 160, atOnceForTwo: 150 },
+    ...{ forTwo: 185, atOnceForTwo: 170 },
     /** They come in no nearer to a player than this. */
     away: 6 * TILE,
   },
