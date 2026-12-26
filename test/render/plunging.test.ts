@@ -2,8 +2,8 @@ import { afterAll, describe, expect, it } from "vitest"
 import { Line3, Vector3 } from "three"
 import { SEAT_TOP } from "@/src/render/bathroom"
 import { PLUNGES_IN } from "@/src/render/jobPoses"
-import { toSpace } from "@/src/render/space"
-import { HEAD } from "@/src/render/stance"
+import { toSpace } from "@/src/shared/render/space"
+import { HEAD } from "@/src/shared/render/stance"
 import { CONFIG } from "@/src/sim/config"
 import { toiletOf } from "@/src/sim/jobs"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -15,7 +15,7 @@ import {
   standsFor as standsToWork,
   watch,
 } from "./atWork"
-import { seenAt, shownIn } from "./looking"
+import { seenAt, shownIn } from "../shared/render/looking"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
 /** The steps of a go, from pump to pop. */

@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from "react"
-import { LONGEST_NAME } from "@/src/net/messages"
+import { LONGEST_NAME } from "@/src/shared/net/messages"
 import type { Menu, MenuView } from "@/src/session/menu"
 import { allowSound } from "./sounds"
 import { When } from "./When"

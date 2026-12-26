@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { lyingAt, type Slumber } from "@/src/render/sleeping"
-import { HEAD, standing } from "@/src/render/stance"
+import { HEAD, standing } from "@/src/shared/render/stance"
 import { asleepAt } from "@/src/sim/morningAfter"
 import { CONFIG } from "@/src/sim/config"
 import { bookedInn as inn } from "../bookedInn"

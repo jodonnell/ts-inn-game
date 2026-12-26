@@ -8,7 +8,7 @@ import {
   type GooseStance,
 } from "@/src/render/gooseMoves"
 import { rhythmOf } from "@/src/render/life"
-import { SIDES } from "@/src/render/stance"
+import { SIDES } from "@/src/shared/render/stance"
 
 const FPS = 60
 const STILL = { mood: "calm", walked: 0, pace: 0, towards: null } as const

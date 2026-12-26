@@ -4,7 +4,8 @@ import { placeBetween } from "@/src/render/smoothing"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { worldOf } from "@/src/sim/wings"
-import { middleOf, type World } from "@/src/sim/world"
+import type { World } from "@/src/sim/world"
+import { middleOf } from "@/src/shared/sim/places"
 import {
   Floating,
   overDoor,
@@ -14,7 +15,8 @@ import {
 } from "./Floating"
 import { placeOf, type Person } from "./hud/places"
 import type { SaidHud } from "./hud/saying"
-import { useEachPicture, type Pictures } from "./pictures"
+import type { Pictures } from "./pictures"
+import { useEachPicture } from "@/src/shared/ui/pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"
 import { blipHeard, noteHeard, pitchOf, tuneOf, type Tune } from "./voice"

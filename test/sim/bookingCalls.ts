@@ -1,5 +1,5 @@
 import { CONFIG, type CallerId, type Config } from "@/src/sim/config"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"

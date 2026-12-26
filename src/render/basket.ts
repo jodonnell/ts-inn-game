@@ -3,7 +3,7 @@ import { hasBasket, isOpenHanded } from "@/src/sim/loose"
 import { allCarriedBy } from "@/src/sim/litter"
 import type { GameState, Player } from "@/src/sim/state"
 import { ORIGIN } from "./litter"
-import { join, rod, spindle, type Corner3 } from "./shapes"
+import { join, rod, spindle, type Corner3 } from "@/src/shared/render/shapes"
 
 /*
  * The basket on the arm of a player who has bought one, and how things lie in it. It is seen

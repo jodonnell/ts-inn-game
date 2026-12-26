@@ -10,7 +10,7 @@ import {
   spindle,
   surface,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * The small things that guests leave on the floor: rubbish, and what they forgot.

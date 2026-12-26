@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render } from "@testing-library/react"
-import { toScreen } from "@/src/render/camera"
+import { toScreen } from "@/src/shared/render/camera"
 import { hookOf } from "@/src/render/handing"
 import { bedsIn } from "@/src/render/inBed"
 import { bagsIn } from "@/src/render/bins"
 import { areaOf } from "@/src/render/areas"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import {

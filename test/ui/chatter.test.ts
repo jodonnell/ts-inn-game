@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { listenTo, RATE } from "./listening"
+import { listenTo, RATE } from "../shared/ui/listening"
 
 /*
  * The wind-up teeth that scripts/make-chatter.mjs makes, which go on for as long as a

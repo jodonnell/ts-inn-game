@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import type { GameState } from "@/src/sim/state"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { game, later, ON_RACK, room3, sceneOf, spotOf } from "./shownInn"
 import { still } from "./still"
 

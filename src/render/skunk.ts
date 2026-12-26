@@ -6,11 +6,11 @@ import {
   type SkinnedMesh,
 } from "three"
 import { closed, goingWith, jointAt, lying, through, tint } from "./animals"
-import { bendable } from "./bendable"
-import { lump } from "./bodies"
-import { smooth } from "./easing"
-import { cover, join, mixed, rod } from "./shapes"
-import { SIDES, signOf } from "./stance"
+import { bendable } from "@/src/shared/render/bendable"
+import { lump } from "@/src/shared/render/bodies"
+import { smooth } from "@/src/shared/render/easing"
+import { cover, join, mixed, rod } from "@/src/shared/render/shapes"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /*
  * A skunk, larger than life so that it is seen at once, and its joints. Like people it is

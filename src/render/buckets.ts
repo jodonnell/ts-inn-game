@@ -9,7 +9,7 @@ import {
   type Area,
   type Corner,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * The buckets that catch what drips through the roof, around the origin.

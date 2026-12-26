@@ -9,7 +9,7 @@ import {
   stepsIn,
 } from "@/src/sim/clock"
 import { CONFIG, type TraitId } from "@/src/sim/config"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { MOUSE } from "@/src/sim/fears"
 import { seeOff } from "@/src/sim/mouseOut"

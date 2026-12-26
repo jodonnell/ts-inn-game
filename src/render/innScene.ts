@@ -40,22 +40,22 @@ import { createRoomBuilder } from "./innRooms"
 import type { RoomNames } from "./keyViews"
 import { createLights, shadeWindowLight } from "./lights"
 import { createTrevor } from "./mice"
-import { readyMesh, SHADED } from "./readyMesh"
+import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
 import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
-import type { Stage } from "./stage"
+import type { MoreView, Stage } from "./stage"
 import { createStirring } from "./stirring"
 import { createWeddingRingView } from "./weddingRing"
 import { createVeilView } from "./weddingVeil"
 import { createToddler } from "./toddler"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
-import type { Quality } from "./quality"
+import type { Quality } from "@/src/shared/render/quality"
 import { createSwings } from "./swinging"
 import { createRingView } from "./ring"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
-import { toSpace } from "./space"
+import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
@@ -67,9 +67,8 @@ import { createSmokeView } from "./smoke"
 import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
-import { createSurfaces } from "./surfaces"
+import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
-import { createTrophyView } from "./trophy"
 import { restUnseen } from "./unseen"
 
 export type { DoorCards, RoomNames }
@@ -130,6 +129,7 @@ export const createInnScene = (
   isBellRung: IsRung = () => false,
   /** Called over and over, as it takes long: see `createGameView`. */
   stillHere = () => {},
+  more: readonly ((stage: Stage) => MoreView)[] = [],
 ): InnScene => {
   const scene = new Scene()
   const surfaces = createSurfaces(stillHere)
@@ -216,14 +216,20 @@ export const createInnScene = (
   const spareBed = createSpareBedView(stage, config, material)
   const mats = createMats(stage, config, personMaterial())
   const weddingRing = createWeddingRingView(stage, config)
-  const trophy = createTrophyView(stage)
+  const others = more.map((create) => create(stage))
   const veil = createVeilView(crowd.headOf)
   const ring = createRingView(stage, personMaterial(), config)
   const smoke = createSmokeView(stage, config)
   inn.add(
     ...[trevor.mesh, raccoons.group, geese.group, bat.group],
     ...[dogs.group, skunk.group, spareBed.mesh, mats.group],
-    ...[trophy.mesh, weddingRing.group, veil.group, ring.mesh, smoke.group],
+    ...[
+      ...others.map(({ mesh }) => mesh),
+      weddingRing.group,
+      veil.group,
+      ring.mesh,
+      smoke.group,
+    ],
   )
   stillHere()
 
@@ -417,7 +423,7 @@ export const createInnScene = (
       skunk.show(frame, shown, seconds, reducedMotion)
       veil.show()
       weddingRing.show(current, alpha, shown, reducedMotion)
-      trophy.show(current, shown)
+      others.forEach((each) => each.show(current, shown))
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
       // Before what is on it

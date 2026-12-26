@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { randomBelow, seedRandom } from "@/src/sim/random"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { awaitedFrom, isStoryOver } from "@/src/sim/stories/beats"

@@ -1,20 +1,17 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import {
-  createStateReader,
-  type ChangeMessage,
-  type StateMessage,
-} from "@/src/net/messages"
-import type { InputSource } from "@/src/session/controls"
-import { createHostGame, followHost } from "@/src/session/together"
+import type { ChangeMessage, StateMessage } from "@/src/shared/net/messages"
+import { createStateReader } from "./ofInn"
+import type { InputSource } from "@/src/shared/session/devices"
+import { createHostGame, followHost } from "./ofInn"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { moneyOf } from "@/src/sim/money"
-import { randomBelow, seedRandom } from "@/src/sim/random"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
-import { fakeFrames } from "./fakeFrames"
-import { fakeLink, statesIn } from "./fakeLink"
+import { fakeFrames } from "../shared/session/fakeFrames"
+import { fakeLink, statesIn } from "../shared/session/fakeLink"
 import { lyingOnly } from "../sim/lying"
 import { askedAt } from "../sim/heard"
 import { withLowFire } from "../sim/states"
@@ -40,7 +37,7 @@ const createHostOf = (
     const link = fakeLink()
     const take = host.admit(link.connection)
     const sent = link.sent as (StateMessage | ChangeMessage)[]
-    return { ...link, take, sent, states: () => statesIn(sent) }
+    return { ...link, take, sent, states: () => statesIn<GameState>(sent) }
   }
   return { ...host, admit }
 }

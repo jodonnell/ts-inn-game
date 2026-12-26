@@ -1,9 +1,9 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Door, Floor, OnWall, Rect, RoomMap, World } from "@/src/sim/world"
 import { areaOf, around, inset, overlap, withoutAll } from "./areas"
-import { HIDDEN_PER_HEIGHT } from "./camera"
+import { HIDDEN_PER_HEIGHT } from "@/src/shared/render/camera"
 import { stretches, type Span } from "./layout"
-import type { Area, Corner } from "./shapes"
+import type { Area, Corner } from "@/src/shared/render/shapes"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
 
 /*

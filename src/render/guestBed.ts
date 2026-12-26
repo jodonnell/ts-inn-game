@@ -1,7 +1,7 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Place } from "@/src/sim/world"
 import { mix } from "./acting"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { chinOf, SPOTS } from "./inBed"
 import type { Moment } from "./limbs"
 import {
@@ -13,8 +13,8 @@ import {
   type Lying,
 } from "./lying"
 import { poseAt } from "./poses"
-import { toSpace } from "./space"
-import { standing } from "./stance"
+import { toSpace } from "@/src/shared/render/space"
+import { standing } from "@/src/shared/render/stance"
 
 /*
  * How guests lie in their beds, sit up there, and get in and out.

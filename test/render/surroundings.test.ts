@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, type ShaderMaterial, type Vector4 } from "three"
 import { daylightAt } from "@/src/render/daylight"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { createSurroundings } from "@/src/render/surroundings"
 import { innWorld } from "@/src/sim/rooms"
 

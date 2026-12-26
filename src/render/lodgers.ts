@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { lump, withBody, withCoat } from "./bodies"
+import { lump, withBody, withCoat } from "@/src/shared/render/bodies"
 import {
   bowTie,
   dressingGown,
@@ -9,10 +9,16 @@ import {
   scratchyBrow,
   softBrow,
   spottedDress,
-} from "./clothes"
-import { brows, strokes, wisps, type Head, type HeadLook } from "./heads"
-import { BRASS, polished, rod, spindle } from "./shapes"
-import { SIDES, signOf } from "./stance"
+} from "@/src/shared/render/clothes"
+import {
+  brows,
+  strokes,
+  wisps,
+  type Head,
+  type HeadLook,
+} from "@/src/shared/render/heads"
+import { BRASS, polished, rod, spindle } from "@/src/shared/render/shapes"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 import { BAKER } from "./baker"
 import { STORY_LODGERS } from "./storyLodgers"
 import { TOWN_LODGERS } from "./townLodgers"

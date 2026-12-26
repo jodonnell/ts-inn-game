@@ -1,6 +1,6 @@
 import type { BufferGeometry } from "three"
-import { MANAGER_SUIT } from "./clothes"
-import { shade } from "./bodies"
+import { MANAGER_SUIT } from "@/src/shared/render/clothes"
+import { shade } from "@/src/shared/render/bodies"
 import {
   block,
   BRASS,
@@ -13,7 +13,7 @@ import {
   varnished,
   WALNUT,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * What hangs on the walls of the manager's room. As in `hangings.ts`, each is

@@ -8,7 +8,8 @@ import { isSaidBy, lineSteps } from "@/src/sim/speech"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { suiteOf, middleOf, roomAt, type Place } from "@/src/sim/world"
-import { createWords, LOCALES } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import { LOCALES } from "@/src/shared/ui/locale"
 import {
   isLyleHere,
   LYLES_DAY,

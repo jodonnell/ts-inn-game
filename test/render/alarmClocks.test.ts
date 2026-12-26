@@ -4,7 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import type { Clocks } from "@/src/sim/state"
 import { middleOf, roomAt } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { builtInn, find, game, hall } from "./shownInn"
 
 const HOME = "room-3"

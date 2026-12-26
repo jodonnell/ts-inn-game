@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, vi } from "vitest"
-import { createMemory } from "@/src/session/memory"
-import { createMenu, type MenuView } from "@/src/session/menu"
-import { hostRoom, type RoomView, type SavedGame } from "@/src/session/room"
-import { NO_INPUT } from "@/src/sim/input"
-import { createFakeNetwork } from "../net/fakeNetwork"
+import { createMemory } from "@/src/shared/session/memory"
+import type { MenuView } from "@/src/session/menu"
+import { createMenu } from "./ofInn"
+import { hostRoom, type RoomView, type SavedGame } from "./ofInn"
+import { NO_INPUT } from "@/src/shared/sim/input"
+import { createFakeNetwork } from "../shared/net/fakeNetwork"
 
 /*
  * The menu with a network that is only made up, for tests of what it does.
@@ -43,11 +44,13 @@ export const openMenu = (
   address = "/?new",
   begin?: Parameters<typeof createMenu>[0]["begin"],
   isForTwo?: true,
+  /** Another game than the inn. */
+  game?: Pick<Parameters<typeof createMenu>[0], "rules" | "isTriedOut">,
 ) => {
   window.history.replaceState(null, "", address)
   const views: MenuView[] = []
   const menu = createMenu({
-    ...{ ...shared, begin, isForTwo, memory: createMemory(), reload },
+    ...{ ...shared, begin, isForTwo, memory: createMemory(), reload, ...game },
     onChange: (view) => views.push(view),
   })
   stops.push(menu.dispose)

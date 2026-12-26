@@ -25,7 +25,7 @@ import {
   tapHandle,
 } from "./barRoom"
 import type { Crowd } from "./crowd"
-import { lerp, smooth } from "./easing"
+import { lerp, smooth } from "@/src/shared/render/easing"
 import { secondsOf, type Frame } from "./frame"
 import { COUNTER } from "./kitchen"
 import { SEATED } from "./seatPoses"
@@ -39,8 +39,8 @@ import {
   spindle,
   varnished,
   type Corner,
-} from "./shapes"
-import { toSpace } from "./space"
+} from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

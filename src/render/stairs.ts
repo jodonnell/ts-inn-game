@@ -10,7 +10,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
-import { flatten, type ScreenPoint } from "./camera"
+import { flatten, type ScreenPoint } from "@/src/shared/render/camera"
 import {
   block,
   cover,
@@ -20,8 +20,8 @@ import {
   varnished,
   WALNUT,
   type Area,
-} from "./shapes"
-import { toSpace, type SpacePoint } from "./space"
+} from "@/src/shared/render/shapes"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./wallSize"
 
 /*

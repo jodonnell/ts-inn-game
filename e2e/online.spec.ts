@@ -1,4 +1,4 @@
-import type { Connection, Status, Transport } from "@/src/net/connection"
+import type { Connection, Status, Transport } from "@/src/shared/net/connection"
 import { expect, type Page } from "@playwright/test"
 import { test as base } from "./helpers/drawing"
 import { stayLocal } from "./helpers/localNetwork"
@@ -55,7 +55,7 @@ const test = base.extend<{
             (status) => statuses.push(status),
           )
         },
-        { way, code, broker: network.broker, path: "/src/net/peers.ts" },
+        { way, code, broker: network.broker, path: "/src/shared/net/peers.ts" },
       )
       return page
     })

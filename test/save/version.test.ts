@@ -11,7 +11,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { foamSpotsOf } from "@/src/sim/foam"
 import { isLooseGoose, sendGoose } from "@/src/sim/goose"
 import { bedNight as nightOf } from "../sim/bedNight"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { leakSpots } from "@/src/sim/leaks"
 import { bigBagIdOf } from "@/src/sim/litter"
@@ -1357,8 +1357,7 @@ type FieldOf<Path extends string> =
  * is missing.
  */
 const NOT_SHOWN: Record<
-  // A fight in the yard and the town are never saved.
-  Exclude<keyof GameState, FieldOf<(typeof SHAPE)[number]> | "yard" | "town">,
+  Exclude<keyof GameState, FieldOf<(typeof SHAPE)[number]>>,
   never
 > = {}
 

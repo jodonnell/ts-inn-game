@@ -1,7 +1,7 @@
 import type { BufferGeometry } from "three"
 import { closed, lying, through, tint } from "./animals"
-import { lump } from "./bodies"
-import { smooth } from "./easing"
+import { lump } from "@/src/shared/render/bodies"
+import { smooth } from "@/src/shared/render/easing"
 import {
   EAR,
   EYES,
@@ -16,8 +16,8 @@ import {
   TAILS,
 } from "./mouse"
 import { PAWS, TAIL_PARTS, type Paw } from "./mouseMoves"
-import { cover, join, mixed, rod } from "./shapes"
-import { SIDES, signOf } from "./stance"
+import { cover, join, mixed, rod } from "@/src/shared/render/shapes"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /*
  * A raccoon. It has the joints of the mouse, and so moves like it, but a shape of its own:

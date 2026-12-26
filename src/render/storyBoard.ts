@@ -5,7 +5,7 @@ import { isCardThere } from "@/src/sim/stories/card"
 import { deskOf } from "@/src/sim/eggs"
 import { roomAt } from "@/src/sim/world"
 import { spotsOnTop } from "./ornaments"
-import { block, join } from "./shapes"
+import { block, join } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 import { putOnWall } from "./windowsAndLamps"
 

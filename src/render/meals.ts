@@ -11,7 +11,7 @@ import {
   type Area,
   type Corner,
   type Spot,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { soupPlace } from "./soup"
 import { warmerShape } from "./warmer"
 

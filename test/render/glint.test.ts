@@ -2,11 +2,11 @@ import { afterAll, describe, expect, it } from "vitest"
 import type { Mesh } from "three"
 import { GLINT } from "@/src/render/glint"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as world } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_ROOM_1 } from "../ui/inn"
-import { isInSight } from "./looking"
+import { isInSight } from "../shared/render/looking"
 import { newShapesIn } from "./still"
 
 const MADE = 1000

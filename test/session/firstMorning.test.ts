@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
+import type { Seat } from "@/src/shared/session/seat"
+import { startSeat, type SeatView } from "./ofInn"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { FIRST_GUEST } from "@/src/sim/firstGuest"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
-import { createFakeNetwork } from "../net/fakeNetwork"
+import { createFakeNetwork } from "../shared/net/fakeNetwork"
 
 /*
  * The first morning in the real inn, in two windows over a slowed down network, as

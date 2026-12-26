@@ -1,0 +1,67 @@
+import {
+  kitOf,
+  NO_ROUNDS,
+  outfitted,
+  TAKES,
+  type FoundId,
+  type Rounds,
+} from "@/src/outside/combat/sim/raid/kit"
+import type { Fighter } from "@/src/outside/combat/sim/yard/state"
+import { ROUNDS } from "./gives"
+import type { LootId } from "./place"
+import type { Night } from "./state"
+import type { Street } from "./stepStreet"
+
+/*
+ * What of a backpack is to fight with: whoever takes a weapon out of a cupboard has it at
+ * hand, and whoever puts it back hasn't any more. Rounds go into their pockets at once.
+ */
+
+export const isArm = (what: LootId): what is FoundId => what in TAKES
+const isRounds = (what: LootId): what is keyof Rounds => what in ROUNDS
+
+/** The street with all having at hand what is in their backpacks by now. */
+export const armed = (
+  { yard, night }: Street,
+  /** The rounds that each gets besides. */
+  gets: Readonly<Record<string, Rounds>> = {},
+): Street => {
+  const packs = { ...night.packs }
+  const fighters: Record<string, Fighter> = { ...yard.fighters }
+  let isSame = true
+  for (const id in fighters) {
+    const pack = packs[id] ?? []
+    const loose = pack.filter(isRounds)
+    const more = { ...(gets[id] ?? NO_ROUNDS) }
+    for (const each of loose) more[each] += ROUNDS[each]
+    if (loose.length > 0) packs[id] = pack.filter((each) => !isRounds(each))
+    const bandages = pack.filter((each) => each === "bandage").length
+    const next = outfitted(
+      fighters[id],
+      { arms: pack.filter(isArm), bandages },
+      more,
+    )
+    if (next === fighters[id] && loose.length === 0) continue
+    fighters[id] = next
+    isSame = false
+  }
+  if (isSame) return { yard, night }
+  return { yard: { ...yard, fighters }, night: { ...night, packs } }
+}
+
+/** What is in the backpacks once those who have used a bandage in this step have one less. */
+export const withoutUsed = (
+  packs: Night["packs"],
+  before: Readonly<Record<string, Fighter>>,
+  after: Readonly<Record<string, Fighter>>,
+): Night["packs"] => {
+  const used = Object.keys(before).filter(
+    (id) => kitOf(after[id]).bandages < kitOf(before[id]).bandages,
+  )
+  if (used.length === 0) return packs
+  const less = used.map((id) => [
+    id,
+    packs[id].toSpliced(packs[id].indexOf("bandage"), 1),
+  ])
+  return { ...packs, ...(Object.fromEntries(less) as Night["packs"]) }
+}

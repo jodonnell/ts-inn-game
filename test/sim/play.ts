@@ -9,7 +9,7 @@ import {
   type Direction,
   type Inputs,
   type PlayerInput,
-} from "@/src/sim/input"
+} from "@/src/shared/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { isInSuite } from "@/src/sim/intruding"
 import { isInReach } from "@/src/sim/reach"

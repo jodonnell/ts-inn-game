@@ -1,5 +1,5 @@
 import type { Skunk } from "@/src/sim/state"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import type { SkunkStance } from "./skunk"
 
 /*

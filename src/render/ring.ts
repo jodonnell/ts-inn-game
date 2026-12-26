@@ -3,9 +3,9 @@ import type { Config } from "@/src/sim/config"
 import { basinWithRing, ringIn } from "@/src/sim/ring"
 import type { Rect } from "@/src/sim/world"
 import { secondsOf, type Frame } from "./frame"
-import { readyMesh, SHADED } from "./readyMesh"
-import { polished, rod, type Corner3 } from "./shapes"
-import { toSpace } from "./space"
+import { readyMesh, SHADED } from "@/src/shared/render/readyMesh"
+import { polished, rod, type Corner3 } from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
 import type { Here } from "./stage"
 
 /*

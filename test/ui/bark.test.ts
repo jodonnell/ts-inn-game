@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { heightOf, listenTo, RATE } from "./listening"
+import { heightOf, listenTo, RATE } from "../shared/ui/listening"
 
 /* What the dog sounds like, as scripts/make-bark.mjs makes it. */
 

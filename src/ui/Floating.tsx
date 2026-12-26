@@ -3,18 +3,20 @@ import {
   toScreen,
   type ScreenPoint,
   type WindowSize,
-} from "@/src/render/camera"
+} from "@/src/shared/render/camera"
 import type { Picture } from "@/src/render/gameView"
 import { hookOf } from "@/src/render/handing"
 import { bedsIn, inBedAt } from "@/src/render/inBed"
 import { headOf } from "@/src/render/lying"
 import { placeBetween } from "@/src/render/smoothing"
-import { toSpace } from "@/src/render/space"
-import { middleOf, type Place, type Rect, type World } from "@/src/sim/world"
+import { toSpace } from "@/src/shared/render/space"
+import type { Place, Rect, World } from "@/src/sim/world"
+import { middleOf } from "@/src/shared/sim/places"
 import { CONFIG } from "@/src/sim/config"
 import { placeOf, type Person, type Somebody } from "./hud/places"
 import type { Mark } from "./hud/taps"
-import { useEachPicture, type Pictures } from "./pictures"
+import type { Pictures } from "./pictures"
+import { useEachPicture } from "@/src/shared/ui/pictures"
 
 /** The point in the window that something is by, or null to hide it. */
 export type Anchor = (picture: Picture) => ScreenPoint | null

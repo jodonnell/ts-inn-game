@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { doorCardOf } from "@/src/render/doorCards"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { basinOf } from "@/src/sim/ring"
 import { createGame, type GameState, type Ring } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { createStage, standsFor } from "./atWork"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const { ring: rules, stepsPerSecond } = CONFIG
 const [ROOM] = Object.keys(world.guestRooms)

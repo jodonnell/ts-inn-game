@@ -1,8 +1,8 @@
 import { roomAt, type Point, type World } from "@/src/sim/world"
-import { flatten, type View } from "./camera"
-import { lerp, nearing, smooth } from "./easing"
+import { flatten, type View } from "@/src/shared/render/camera"
+import { lerp, nearing, smooth } from "@/src/shared/render/easing"
 import type { Frame } from "./frame"
-import type { SpacePoint } from "./space"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 
 /*

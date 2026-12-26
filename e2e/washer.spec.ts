@@ -1,5 +1,5 @@
 import { areaOf } from "@/src/render/areas"
-import { PLAINEST } from "@/src/render/quality"
+import { PLAINEST } from "@/src/shared/render/quality"
 import { lampsOf, MACHINE_TOP } from "@/src/render/washing"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"

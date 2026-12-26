@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest"
 import { MeshLambertMaterial, Vector3, type BufferGeometry } from "three"
 import { createMouse, makeMouseShape } from "@/src/render/mouse"
 import { mouseStanding, PAWS, type MouseStance } from "@/src/render/mouseMoves"
-import { BODY } from "@/src/render/stance"
+import { BODY } from "@/src/shared/render/stance"
 
 const shape = makeMouseShape()
 afterAll(() => shape.dispose())

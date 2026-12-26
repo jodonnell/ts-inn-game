@@ -1,4 +1,4 @@
-import { shade } from "./bodies"
+import { shade } from "@/src/shared/render/bodies"
 import type { Room } from "./hangings"
 import {
   BRASS,
@@ -8,7 +8,7 @@ import {
   spindle,
   surface,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { GLASS } from "./windowsAndLamps"
 
 /*

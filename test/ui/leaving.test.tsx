@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import "../render/ownArrays"
+import "../shared/render/ownArrays"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, render, screen } from "@testing-library/react"
 import { createGameView } from "@/src/render/gameView"
@@ -14,7 +14,7 @@ import { BY_GUEST, BY_BED, gameWith } from "./inn"
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
-  WebGLRenderer: (await import("../render/fakeRenderer")).FakeRenderer,
+  WebGLRenderer: (await import("../shared/render/fakeRenderer")).FakeRenderer,
 }))
 
 beforeEach(() => {

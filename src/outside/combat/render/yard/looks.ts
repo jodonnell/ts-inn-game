@@ -1,0 +1,24 @@
+import type { BufferGeometry } from "three"
+import type { Head, HeadLook } from "@/src/shared/render/heads"
+import type { Area } from "@/src/shared/render/shapes"
+
+/** What somebody looks like. */
+export type Look = Readonly<{
+  head: HeadLook
+  /** Their brows, hair and whatever else they never take off. */
+  top: (head: Head) => BufferGeometry[]
+  /** What they have on by day, from the neck to the shoes. */
+  day: (skin: number) => BufferGeometry[]
+}>
+
+/** What all who fight look like, and what they carry: whoever shows a fight says it. */
+export type Looks = Readonly<{
+  /** Of each player. */
+  managers: () => BufferGeometry[]
+  /** Those who are against them. They come in their dressing gowns. */
+  guests: readonly Pick<Look, "head" | "top">[]
+  /** Whom one can free out there. */
+  freed: Look
+  /** A piece of luggage without a tag. */
+  luggage: (kind: "suitcase" | "holdall", area: Area) => BufferGeometry
+}>

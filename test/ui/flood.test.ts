@@ -6,7 +6,7 @@ import {
   loudnessOf,
   RATE,
   sharpnessOf,
-} from "./listening"
+} from "../shared/ui/listening"
 
 /*
  * The water of a toilet that has run over, and the last of it as it drains, as

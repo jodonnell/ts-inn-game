@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { quietInn as innWorld } from "../quietInn"
 import {
   createGame,

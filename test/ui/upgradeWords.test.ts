@@ -3,7 +3,8 @@ import { bedIdOf } from "@/src/sim/betterBeds"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
-import { createWords, LOCALES } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import { LOCALES } from "@/src/shared/ui/locale"
 
 /*
  * What the shop says of each thing that a player or the inn can buy.

@@ -5,7 +5,7 @@ import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { startOf } from "../ending"
 import { isGooseAbout, isLooseGoose, sendGoose } from "@/src/sim/goose"
-import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import {
   createGame,

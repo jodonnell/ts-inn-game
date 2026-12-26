@@ -1,6 +1,6 @@
 import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
-import { inputOf, type Inputs, type PlayerInput } from "./input"
+import { inputOf, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import type { Strike } from "./storm"

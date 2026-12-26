@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { TRUCK_EMPTIES_AFTER } from "@/src/session/sounds/truck"
-import { listenTo, loudnessOf, RATE } from "./listening"
+import { listenTo, loudnessOf, RATE } from "../shared/ui/listening"
 
 /*
  * The garbage truck that scripts/make-truck.mjs makes: what can be told about it without

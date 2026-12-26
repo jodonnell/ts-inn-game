@@ -38,7 +38,8 @@ export type Seated = Pick<GameState, "guests" | "wedding" | "party"> &
   Readonly<{
     stories?: GameState["stories"]
     bar?: GameState["bar"]
-    town?: GameState["town"]
+    /** What somebody has whom these rules know nothing of. It is given for a step, and never kept. */
+    keptSeats?: readonly string[]
   }>
 
 /**
@@ -51,7 +52,7 @@ export const takenSeats = ({
   wedding,
   party,
   bar,
-  town,
+  keptSeats = [],
 }: Seated): ReadonlySet<string> =>
   new Set(
     [
@@ -59,8 +60,7 @@ export const takenSeats = ({
       ...(stories?.cast ?? []).map(({ seat }) => seat),
       ...(wedding?.seats ?? []).map((shown) => shown?.seat),
       ...(bar?.town?.people ?? []).map(({ seat }) => seat),
-      // Who was brought home from the town: see town/home.ts.
-      town?.baker?.seat,
+      ...keptSeats,
       // Friends of a guest hide there: see surpriseParty.ts.
       ...(party?.friends ?? []).map(({ spot }) => spot),
     ].filter((seat) => seat !== undefined),

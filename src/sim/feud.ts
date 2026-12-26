@@ -1,7 +1,7 @@
 import { dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { randomBelow } from "./random"
+import { randomBelow } from "@/src/shared/sim/random"
 import { distanceSquared } from "./reach"
 import { isSaidBy, lineSteps } from "./speech"
 import type { GameState, Handyman, Maid } from "./state"

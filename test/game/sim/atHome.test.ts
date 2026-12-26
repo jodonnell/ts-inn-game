@@ -1,0 +1,217 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/game/sim/check"
+import { dayOf, timeOf } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
+import { moneyOf } from "@/src/sim/money"
+import { innWorld } from "@/src/sim/rooms"
+import type { WholeState } from "@/src/game/sim/state"
+import { actOf, BAKER, placeOfTalker, waresAt } from "@/src/game/sim/acts"
+import { withHousemates } from "@/src/game/sim/home"
+import { BREAD, RECOVERY, WARES } from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { bakesAt, besideBeds, lobbySeats } from "@/src/game/sim/places"
+import type { LineId } from "@/src/outside/town/sim/lines"
+import { findRoom } from "@/src/sim/world"
+import {
+  after,
+  begun,
+  minuteOf,
+  pressing,
+  until,
+  withAt,
+  withTown,
+} from "./days"
+
+const first = begun()
+const press = { ann: pressing }
+const besideThem = (state: WholeState, who: string) =>
+  withAt(state, placeOfTalker(state, who)!)
+/** All that they have to say, heard to its end. */
+const heardOut = (state: WholeState, who: string): WholeState => {
+  let now = after(besideThem(state, who), 1, press)
+  for (let i = 0; i < 6 && now.town!.talks.ann; i += 1)
+    now = after(now, 1, press)
+  return now
+}
+const lineOfAnn = (state: WholeState): LineId | undefined =>
+  state.town!.talks.ann?.line
+
+const patient = first.town!.patient.id
+const teller = first.town!.teller!
+const guestOf = (state: WholeState, id: string) =>
+  state.guests.find((each) => each.id === id)
+const today = (state: WholeState) => dayOf(timeOf(state, CONFIG), CONFIG)
+
+/** A few days with the baker at home, and the medicine, of which each is only looked at. */
+const withBaker = withTown(first, {
+  baker: { since: 0, place: bakesAt(innWorld, CONFIG)! },
+  stock: { ...first.town!.stock, medicine: 1, flour: 2 },
+})
+
+describe("an afternoon at the inn", () => {
+  it("begins with somebody hurt in their bed, who stays there and says what they need", () => {
+    const later = after(first, 600)
+    expect(guestOf(later, patient)!.place).toEqual(
+      guestOf(first, patient)!.place,
+    )
+    const asked = after(besideThem(later, patient), 1, press)
+    expect(lineOfAnn(asked)).toBe("patientAsks")
+    expect(asked.town!.heard).toContain("medicine")
+    const heard = heardOut(later, patient)
+    expect(heard.town!.talks).toEqual({})
+    expect(lineOfAnn(after(heard, 1, press))).toBe("patientWaits")
+  })
+
+  it("has somebody in the lobby who tells of the bakery, and only once", () => {
+    const at = placeOfTalker(first, teller)!
+    expect(lobbySeats(innWorld).map(({ down }) => down)).toContainEqual(at)
+    const heard = heardOut(first, teller)
+    expect(heard.town!.heard).toEqual(["baker"])
+    expect(heard.town!.teller).toBeUndefined()
+    expect(actOf(innWorld, heard, heard.players[0], CONFIG)?.kind).not.toBe(
+      "talk",
+    )
+  })
+
+  it("has nobody at the phone who has to stay where they are", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const first = begun(["ann"], seed)
+      const { patient, teller } = first.town!
+      const calls = [patient.id, teller!].map((by) => ({
+        ...{ by, what: "towels", at: timeOf(first, CONFIG) + 1 },
+      })) as unknown as WholeState["phone"]["calls"]
+      let state: WholeState = { ...first, phone: { ...first.phone, calls } }
+      for (let i = 0; i < 5; i += 1) {
+        state = after(state, 20)
+        expect(state.phone.rings).toBeUndefined()
+        expect(stateOf(state, innWorld)).not.toBeNull()
+      }
+    }
+  })
+
+  it("ends a talk with who walks off", () => {
+    const talking = after(besideThem(first, teller), 1, press)
+    expect(lineOfAnn(talking)).toBeDefined()
+    const away = after(withAt(talking, innWorld.wayOut!), 1)
+    expect(away.town!.talks).toEqual({})
+  })
+
+  it("goes by faster for who has a rest in bed, but only until the evening", () => {
+    const rested = after(withAt(first, besideBeds(innWorld)[0]), 1, press)
+    expect(rested.town!.rests).toEqual(["ann"])
+    const evening = until(
+      rested,
+      ({ town }) => town!.rests.length === 0,
+      {},
+      200,
+    )
+    expect(minuteOf(evening)).toBeGreaterThanOrEqual(DAY.rests)
+    expect(minuteOf(evening)).toBeLessThan(DAY.opens)
+    const up = after(rested, 1, { ann: { ...pressing, moveX: 1 } })
+    expect(up.town!.rests).toEqual([])
+  })
+})
+
+describe("who was hurt", () => {
+  const given = heardOut(withBaker, patient)
+
+  it("gets the medicine, and is better each day, and up in the end", () => {
+    expect(given.town!.stock.medicine).toBe(0)
+    expect(given.town!.patient.since).toBe(today(given))
+    const later = (days: number): WholeState => ({
+      ...withTown(given, {
+        patient: { id: patient, since: today(given) - days },
+      }),
+    })
+    const next = after(later(1), 2)
+    expect(guestOf(next, patient)!.doing).toBe("working")
+    const up = after(later(RECOVERY.days), 2)
+    const place = guestOf(up, patient)!.place
+    expect(findRoom(innWorld, place)).toBe(findRoom(innWorld, innWorld.desk))
+    const paid = after(besideThem(up, patient), 1, press)
+    expect(lineOfAnn(paid)).toBe("patientUp")
+    expect(moneyOf(paid) - moneyOf(up)).toBe(RECOVERY.pays)
+    for (const state of [given, next, up, paid])
+      expect(stateOf(state, innWorld)).not.toBeNull()
+  })
+})
+
+describe("the baker at home", () => {
+  it("is seen among the guests, and thanks who freed them, and then has news", () => {
+    const seen = withHousemates(innWorld, withBaker)
+    expect(seen.guests.map(({ id }) => id)).toContain(BAKER)
+    expect(withHousemates(innWorld, first)).toBe(first)
+    const thanked = heardOut(withBaker, BAKER)
+    expect(thanked.town!.thanked).toEqual(["ann"])
+    expect(lineOfAnn(after(besideThem(thanked, BAKER), 1, press))).toBe(
+      "bakerTells",
+    )
+    expect(heardOut(thanked, BAKER).town!.heard).toContain("villa")
+  })
+
+  it("has a day of their own: at work, and in a seat of the lobby", () => {
+    const works = bakesAt(innWorld, CONFIG)!
+    let now = withBaker
+    const rooms = new Set<string>()
+    for (let i = 0; i < 40; i += 1) {
+      now = after(now, 100)
+      rooms.add(findRoom(innWorld, now.town!.baker!.place)!)
+      expect(stateOf(now, innWorld)).not.toBeNull()
+    }
+    expect(rooms).toContain(findRoom(innWorld, works))
+    expect(rooms).toContain(findRoom(innWorld, innWorld.desk))
+  })
+
+  it("bakes bread that guests order, and pay for once it is brought", () => {
+    // What they brought with them is for the first day.
+    const baked = after(withBaker, 1)
+    expect(baked.town!.bread!.loaves).toBe(BREAD.loaves)
+    const wanted = until(
+      baked,
+      ({ town }) => town!.bread!.wanted.length > 0,
+      {},
+      3000,
+    )
+    const [{ guest }] = wanted.town!.bread!.wanted
+    const thanked = withTown(wanted, { thanked: ["ann"], heard: ["villa"] })
+    const has = after(withAt(thanked, bakesAt(innWorld, CONFIG)!), 1, press)
+    expect(has.town!.carries).toEqual(["ann"])
+    expect(has.town!.bread!.loaves).toBe(BREAD.loaves - 1)
+    const brought = after(besideThem(has, guest), 1, press)
+    expect(brought.town!.carries).toEqual([])
+    expect(brought.town!.bread!.wanted).toEqual([])
+    expect(moneyOf(brought) - moneyOf(has)).toBe(BREAD.price)
+  })
+
+  it("needs flour for every day after the first", () => {
+    const yesterday = {
+      ...{ day: today(first) - 1, loaves: 0, wanted: [], had: [] },
+    }
+    const next = after(withTown(withBaker, { bread: yesterday }), 1).town!
+    expect(next.bread!.loaves).toBe(BREAD.loaves)
+    expect(next.stock.flour).toBe(1)
+    const none = withTown(withBaker, {
+      ...{ bread: yesterday, stock: first.town!.stock },
+    })
+    expect(after(none, 1).town!.bread!.loaves).toBe(0)
+  })
+})
+
+describe("getting ready", () => {
+  const rich: WholeState = withTown(
+    { ...first, takenBefore: first.takenBefore + 1000 },
+    { stock: { ...first.town!.stock, wood: 1, metal: 1 } },
+  )
+
+  it("is by the front door, for money and what was brought home", () => {
+    for (const { ware, place } of waresAt(innWorld, CONFIG)) {
+      const before = withAt(rich, place)
+      const bought = after(before, 1, press)
+      expect(bought.town!.owns).toEqual([ware])
+      expect(moneyOf(before) - moneyOf(bought)).toBe(WARES[ware].price)
+      const poor = withTown(before, { stock: first.town!.stock })
+      expect(after(poor, 1, press).town!.owns).toEqual([])
+    }
+    expect(waresAt(innWorld, CONFIG)).toHaveLength(2)
+  })
+})

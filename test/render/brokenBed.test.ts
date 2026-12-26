@@ -2,14 +2,14 @@ import { afterAll, describe, expect, it } from "vitest"
 import { Box3 } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { SPARE_BED } from "@/src/render/spareBed"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { bedOf } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { bedNight } from "../sim/bedNight"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const inn = createInnScene(world)
 afterAll(() => inn.dispose())

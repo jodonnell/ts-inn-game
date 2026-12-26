@@ -5,9 +5,9 @@ import type { Dog, GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
 import { createTrack, leftOf } from "./animalTrack"
 import { createDog, makeDogShape } from "./dog"
-import { lerp, nearing, smooth } from "./easing"
+import { lerp, nearing, smooth } from "@/src/shared/render/easing"
 import type { Frame } from "./frame"
-import { makeReady, SHADED } from "./readyMesh"
+import { makeReady, SHADED } from "@/src/shared/render/readyMesh"
 import type { Here } from "./stage"
 
 /*

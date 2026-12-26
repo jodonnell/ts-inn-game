@@ -5,7 +5,7 @@ import { lyingAt } from "@/src/sim/loose"
 import type { Kitchen, Tray } from "@/src/sim/state"
 import { placesOnPass } from "@/src/sim/pass"
 import { quietInn as world } from "../quietInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { builtOnce, game } from "./shownInn"
 import { still } from "./still"
 

@@ -1,4 +1,4 @@
-import type { OwnSpot } from "./stance"
+import type { OwnSpot } from "@/src/shared/render/stance"
 
 /*
  * The water that flies about as a toilet is plunged. Where each drop is goes by the

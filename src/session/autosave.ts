@@ -1,6 +1,6 @@
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import type { Game } from "./localGame"
+import type { Game } from "./game"
 
 /** How much of the game is lost at most if the browser crashes. */
 const SECONDS_APART = 5
@@ -14,6 +14,8 @@ type AutosaveOptions = Readonly<{
   keep: (state: GameState) => boolean
   /** Called with whether the game is saved, each time that this changes. */
   onKept: (isKept: boolean) => void
+  /** Whether it is only tried out, and is nobody's game to go on with. */
+  isTriedOut?: (state: GameState) => boolean
   /** Whether another window has gone on with this game, or begun another. */
   isTaken: () => boolean
   /** Called once that is so, for this game to be ended. */
@@ -29,6 +31,7 @@ export const createAutosave = ({
   isSaved = false,
   keep,
   onKept,
+  isTriedOut = () => false,
   isTaken,
   onTaken,
 }: AutosaveOptions) => {
@@ -56,8 +59,7 @@ export const createAutosave = ({
     if (isKept !== wasKept) onKept(isKept)
   }
   const unwatch = game.watch((state) => {
-    // A fight and the town are only tried out, and are nobody's game to go on with.
-    if (state.yard || state.town) return
+    if (isTriedOut(state)) return
     latest = state
     if (!kept) kept = state
     else if (triedAt === null || state.step >= triedAt + STEPS_APART) save()

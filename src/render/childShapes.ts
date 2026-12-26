@@ -17,11 +17,17 @@ import {
   withCoat,
   withHead,
   type Cut,
-} from "./bodies"
-import { lerp } from "./easing"
-import { brows, makeHead, wisps, type Head } from "./heads"
-import { cover, join, rod, spindle, type Corner3 } from "./shapes"
-import { SIDES, signOf } from "./stance"
+} from "@/src/shared/render/bodies"
+import { lerp } from "@/src/shared/render/easing"
+import { brows, makeHead, wisps, type Head } from "@/src/shared/render/heads"
+import {
+  cover,
+  join,
+  rod,
+  spindle,
+  type Corner3,
+} from "@/src/shared/render/shapes"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /*
  * The shapes of the children, who are people made small.

@@ -1,0 +1,81 @@
+import type { Config } from "@/src/sim/config"
+import type { Seat } from "@/src/sim/seats"
+import { isStuck } from "@/src/sim/walking"
+import {
+  findRoom,
+  placeOf,
+  roomAt,
+  type Place,
+  type World,
+} from "@/src/sim/world"
+import { middleOf } from "@/src/shared/sim/places"
+import type { Rect } from "@/src/shared/sim/places"
+
+/* Where in the inn what has to do with the town is, worked out from what stands there. */
+
+const isFree = (world: World, room: string, place: Place, config: Config) =>
+  findRoom(world, place) === room && !isStuck(place, world.rooms[room], config)
+
+/** Beside something, where one can stand: before it, or at another side. */
+const besideOf = (
+  world: World,
+  room: string,
+  thing: Rect,
+  config: Config,
+): Place | null => {
+  const off = config.playerHalfSize + 1
+  const { x, y } = middleOf(thing)
+  const all = [
+    { x, y: thing.y + thing.height + off },
+    { x: thing.x + thing.width + off, y },
+    { x: thing.x - off, y },
+    { x, y: thing.y - off },
+  ].map((each) => ({ x: Math.round(each.x), y: Math.round(each.y) }))
+  return all.find((each) => isFree(world, room, each, config)) ?? null
+}
+
+/** Where each player gets up in the morning, one after another. */
+export const besideBeds = ({ rooms }: World): readonly Place[] =>
+  ["by-bed", "by-daybed"].flatMap((marker) =>
+    Object.entries(rooms).flatMap(([room, { markers }]) =>
+      Object.hasOwn(markers, marker) ? [placeOf(rooms, { room, marker })] : [],
+    ),
+  )
+
+/** Where the baker stands at work, and where the bread is taken from. */
+export const bakesAt = (world: World, config: Config): Place | null => {
+  const room = world.kitchen
+  if (room === undefined) return null
+  const board = world.rooms[room].furniture.find(({ kind }) => kind === "board")
+  return board ? besideOf(world, room, board, config) : null
+}
+
+/** The seats of the lobby that one sits on. */
+export const lobbySeats = (world: World): readonly Seat[] => {
+  const lobby = roomAt(world, world.desk)
+  return world.seats.filter(
+    ({ kind, beside }) => kind !== "spot" && findRoom(world, beside) === lobby,
+  )
+}
+
+/** Inside, on both sides of the front door: what hangs there is for who goes out. */
+export const besideDoor = (world: World, config: Config): readonly Place[] => {
+  const lobby = roomAt(world, world.desk)
+  const out = world.wayOut && roomAt(world, world.wayOut)
+  const door = world.rooms[lobby].doors.find(({ to }) => to.room === out)
+  if (!door) return []
+  const { x, y } = middleOf(door)
+  const tile = config.unitsPerTile
+  return [
+    [-2, -3, -4],
+    [2, 3, 4],
+  ].flatMap((side) => {
+    const place = side
+      .map((dx) => ({
+        x: Math.round(x + dx * tile),
+        y: Math.round(y + 1.2 * tile),
+      }))
+      .find((each) => isFree(world, lobby, each, config))
+    return place ? [place] : []
+  })
+}

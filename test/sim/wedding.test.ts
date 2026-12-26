@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { swapPlayers } from "@/src/save/swap"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { seatWith } from "@/src/sim/seats"
 import { tick } from "@/src/sim/tick"

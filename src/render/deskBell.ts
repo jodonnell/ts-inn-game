@@ -2,7 +2,7 @@ import type { BufferGeometry } from "three"
 import type { GameState } from "@/src/sim/state"
 import { secondsOf, type Frame } from "./frame"
 import { spotsOnTop } from "./ornaments"
-import { cover, join, polished, spindle } from "./shapes"
+import { cover, join, polished, spindle } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

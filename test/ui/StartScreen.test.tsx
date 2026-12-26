@@ -1,21 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type InputDevice,
-} from "@/src/session/controls"
+import { createControls } from "@/src/session/controls"
+import type { Action, InputDevice } from "@/src/shared/session/devices"
 import type { Menu, MenuView } from "@/src/session/menu"
-import type { RoomView } from "@/src/session/room"
+import type { RoomView } from "../session/ofInn"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { App } from "@/src/ui/App"
-import type { Locale } from "@/src/ui/words"
-import { Howler, resetHowler } from "./fakeHowler"
+import { StartScreen } from "@/src/ui/StartScreen"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
+import { Howler, resetHowler } from "../shared/ui/fakeHowler"
 
-vi.mock("howler", () => import("./fakeHowler"))
+vi.mock("howler", () => import("../shared/ui/fakeHowler"))
 
 const menu = {
   ...{ name: vi.fn(() => ""), setName: vi.fn(), join: vi.fn(() => true) },
@@ -44,6 +42,7 @@ beforeEach(() => {
 afterEach(() => void vi.unstubAllGlobals())
 
 const controls = createControls([device])
+const WORDS = { en: createWords("en"), es: createWords("es") }
 const show = (
   view: MenuView,
   locale: "en" | "es" = "en",
@@ -52,7 +51,7 @@ const show = (
   const app = (view: MenuView) => {
     if (view.kind === "playing") throw new Error("That is no menu")
     const start = { view, menu, controls, builtAt }
-    return <App locale={locale} playing={null} notice={null} start={start} />
+    return <StartScreen words={WORDS[locale]} start={start} />
   }
   const { rerender, ...rest } = render(app(view))
   return { ...rest, next: (view: MenuView) => rerender(app(view)) }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { doorCardOf } from "@/src/render/doorCards"
 import type { Breakfast, Guest, Tray } from "@/src/sim/state"
 import { quietInn as world } from "../quietInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { builtInn, game, guestAt, hall } from "./shownInn"
 import { still } from "./still"
 

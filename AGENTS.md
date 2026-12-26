@@ -5,19 +5,26 @@
 - While working, run only the tests a change affects: `npm run test:changed` (those that import what is
   changed and not yet committed) or `npm run test:related -- src/sim/jobs.ts` (those that import these
   files). For browser tests, run only the specs that cover what changed: `npm run test:e2e:only -- e2e/lobby.spec.ts`.
+- The code is in areas, and lint refuses an import over a border: the inn (`src/sim`, `src/ui` and so on), what is outside
+  (`src/outside/combat` and `src/outside/town`), what they share (`src/shared`), and the game on top (`src/game`,
+  `src/newGame.ts`), which alone knows both. See `docs/areas.md`. A change of the inn runs no test of the outside with
+  the commands above, nor the other way round. If it does, an import is wrong. Tests are in the same areas:
+  `test/outside/`, `test/shared/`, `test/game/`, and else the inn's.
+- To run all of one side, with the tests of the game on top: `npm run test:inn` or `npm run test:outside`, and in the
+  browser `npm run test:e2e:inn` or `npm run test:e2e:outside`.
 - How often to check is up to your judgement. The point is that a regression doesn't go unnoticed for long, and is
   easy to trace to the commit that brought it in. Usually that means this before each commit:
   `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`. Where that costs more than it tells, as
   with a row of commits that only move code, check a few commits together: `npm run test:changed -- <commit>` runs the
   tests of all that changed since that one. Check more often where a change is risky, and say in your report what
   wasn't checked.
-- Before merging into `main`, merge the latest `main` in and have all tests pass on that commit: see
+- Before merging into `main`, merge the latest `main` in and have all tests pass on that commit, of every area: see
   "Tests at GitHub". Not for a deploy or for every commit. Nor if the branch changes no code of the game or
   its tests: `git diff --stat origin/main...HEAD` shows only docs, `AGENTS.md`, `.claude/`, or scripts and settings
   that neither of them needs to work. Lint and type checks are enough then, and for docs alone not even those. A spec
   that fails now and then has a race in it to be fixed: don't just rerun it.
 - Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for whole suites
-  (`npm run test`, `npm run test:e2e` and its halves, `:draws` and `:undrawn`), one for the smaller runs, lint and type
+  (`npm run test`, `npm run test:e2e`, and the parts of them such as `test:inn`, `test:e2e:draws` and `:undrawn`), one for the smaller runs, lint and type
   checks. Give them all a timeout of 10 minutes or run them in the background, and don't stop one that says it is waiting.
 - Always run them with these npm scripts. Don't call `vitest`, `playwright`, `eslint` or `tsc` directly, split a suite
   into parts that run side by side, or raise the number of workers: that goes around the lines, overloads the
@@ -44,8 +51,13 @@
 GitHub runs lint, type checks, the unit tests and the browser tests that don't draw, for each push to any branch but
 `deploy` (`.github/workflows/tests.yml`). Its machines have no graphics card, so the browser tests that draw stay here.
 
-- **Before a merge into `main`**, with the latest `main` in it: push the branch, and `scripts/github/wait.sh` waits for the
-  run of that commit and says what failed. It takes some five minutes, so in the background. Meanwhile
+It runs only the inn's tests if a branch changes only the inn, and only the outside's if it changes only that, both with
+those of the game on top. For all else, and in any doubt, it runs all (`scripts/github/parts.ts`). A branch is compared
+with `main`, or with `combat` if it was made from that. `main` and `combat` themselves always run all. "All passed" fails
+unless all that was chosen ran.
+
+- **Before a merge into `main`**, with the latest `main` in it: push the branch, and `scripts/github/wait.sh --all` has all
+  tests run for that commit, waits for them and says what failed. Without `--all` it waits for what the push ran. It takes some five minutes, so in the background. Meanwhile
   `npm run test:e2e:draws` runs the rest here. Both have to pass, on the commit that `main` gets.
 - **Several branches at once:** merge them into one, and run both once for all of them.
 - **To see more of a failure:** `gh run view <run> --log-failed`, or on a VM
@@ -102,6 +114,8 @@ The inn keeps growing, so tests should keep passing when rooms move or are added
   then copies the state or goes through rooms, guests or things.
 - A browser test checks only what needs a browser: drawing, input, sound, saving and real links. Rules are tested
   in `test/sim/`.
+- A browser test of the outside is in `e2e/outside/`, one of going out and coming home in `e2e/game/`, and all others are
+  the inn's.
 - A browser test starts next to what it is about, with `startAt`, rather than walking there. Its game runs fast,
   by the frames it draws (`e2e/helpers/fastGame.ts`): only tests of sound, pace or still pictures go in real time.
 - A browser test that looks at the picture (pixels, light, shaders, what is drawn) has `@draws` at the end of its

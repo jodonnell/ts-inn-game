@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { isGooseAbout, sendGoose } from "@/src/sim/goose"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { innWorld as inn } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"

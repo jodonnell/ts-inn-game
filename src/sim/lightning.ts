@@ -1,7 +1,7 @@
 import { playStepAt } from "./clock"
 import type { Config } from "./config"
 import { cutSince, isPulled } from "./power"
-import { numberIn, seedRandom } from "./random"
+import { numberIn, seedRandom } from "@/src/shared/sim/random"
 import type { GameState } from "./state"
 import type { Strike } from "./storm"
 

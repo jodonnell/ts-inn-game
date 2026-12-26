@@ -63,7 +63,7 @@ import {
   workInSeat,
 } from "./seatPoses"
 import { drum, pourDrink, pullTap, shake, sipAtBar, sitAtBar } from "./barPoses"
-import type { Stance } from "./stance"
+import type { Stance } from "@/src/shared/render/stance"
 
 /*
  * What people's bodies do about what they are doing. Each pose is a function of

@@ -3,9 +3,9 @@ import type { GameState, Walker } from "@/src/sim/state"
 import { closetOf, spotOfWasher } from "@/src/sim/washer"
 import { middleOf, roomAt } from "@/src/sim/world"
 import type { Frame } from "./frame"
-import { block, join, polished, rod } from "./shapes"
+import { block, join, polished, rod } from "@/src/shared/render/shapes"
 import { placeBetween } from "./smoothing"
-import { toSpace } from "./space"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

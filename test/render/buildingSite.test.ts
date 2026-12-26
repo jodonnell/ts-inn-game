@@ -4,7 +4,7 @@ import { weekdayOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { DAY_OPENED, innWithWing, wing, WING } from "../sim/grownInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
 describe("the place where a wing is built", () => {

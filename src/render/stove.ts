@@ -10,7 +10,7 @@ import {
   turnedSouth,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * An iron stove to warm up at, with its back to the north. Its pipe goes up

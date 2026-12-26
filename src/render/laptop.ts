@@ -1,8 +1,8 @@
 import type { Object3D } from "three"
-import type { Figure } from "./figures"
+import type { Figure } from "@/src/shared/render/figures"
 import { UNDER_ARM } from "./holding"
 import { LAPTOP_AT } from "./seatPoses"
-import { BODY } from "./stance"
+import { BODY } from "@/src/shared/render/stance"
 
 /** The same laptop, of which only one is seen at a time. */
 export type Laptop = Readonly<Record<"open" | "shut", Object3D>>

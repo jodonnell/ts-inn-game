@@ -6,7 +6,7 @@ import {
   type Vessel,
 } from "@/src/sim/cooking"
 import type { Cooked, Course, Filling, GameState } from "@/src/sim/state"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { areaOf } from "./areas"
 import {
   basketShape,
@@ -17,7 +17,7 @@ import {
   foamOn,
   slicesInBasket,
 } from "./dishes"
-import { lump } from "./bodies"
+import { lump } from "@/src/shared/render/bodies"
 import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
@@ -41,7 +41,7 @@ import {
   varnished,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 import { slice, TOAST } from "./toast"
 

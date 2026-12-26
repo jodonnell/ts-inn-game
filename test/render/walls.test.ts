@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { areaOf, middleOf, overlap, withoutAll } from "@/src/render/areas"
-import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
+import { HIDDEN_PER_HEIGHT } from "@/src/shared/render/camera"
 import { BIN_RIM, BIN_TOP } from "@/src/render/bins"
-import type { Area } from "@/src/render/shapes"
+import type { Area } from "@/src/shared/render/shapes"
 import {
   DOOR,
   drawnWalls,

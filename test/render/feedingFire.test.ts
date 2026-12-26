@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Line3, Vector3 } from "three"
-import { toSpace } from "@/src/render/space"
-import { HEAD } from "@/src/render/stance"
+import { toSpace } from "@/src/shared/render/space"
+import { HEAD } from "@/src/shared/render/stance"
 import { stoveDoorOf } from "@/src/render/stove"
 import { CONFIG } from "@/src/sim/config"
 import { stoveIn } from "@/src/sim/fire"
@@ -9,7 +9,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { createStage, depthsIn, standsFor, watch } from "./atWork"
-import { seenAt, shownIn } from "./looking"
+import { seenAt, shownIn } from "../shared/render/looking"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
 /** What one person takes for it. */

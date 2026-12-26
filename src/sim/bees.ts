@@ -4,7 +4,7 @@ import type { Config } from "./config"
 import { isUsedCup } from "./cups"
 import { isInSuite } from "./intruding"
 import { nearestSays } from "./mouseOut"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import {
   FAR_PER_TILE,
   floorOf,

@@ -1,4 +1,4 @@
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import {
   armTo,
   armTowards,
@@ -8,7 +8,12 @@ import {
   sway,
   type Moment,
 } from "./limbs"
-import { signOf, standing, type Arm, type Stance } from "./stance"
+import {
+  signOf,
+  standing,
+  type Arm,
+  type Stance,
+} from "@/src/shared/render/stance"
 
 /*
  * How people hold themselves who talk or smoke, and how they show what they feel.

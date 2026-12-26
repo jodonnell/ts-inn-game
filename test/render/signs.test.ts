@@ -1,8 +1,9 @@
 import { expect, it } from "vitest"
 import { Color, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three"
 import { nameSign } from "@/src/render/signs"
-import { join } from "@/src/render/shapes"
-import { createWords, LOCALES } from "@/src/ui/words"
+import { join } from "@/src/shared/render/shapes"
+import { createWords } from "@/src/ui/words"
+import { LOCALES } from "@/src/shared/ui/locale"
 
 const PLACE = { x: 5, top: 1, z: 2, width: 1.4, rim: 0x2fa8a0 }
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, RATE, sharpnessOf } from "./listening"
+import { listenTo, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /*
  * What picking something up sounds like, that scripts/make-rustle.mjs makes.

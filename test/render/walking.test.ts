@@ -1,14 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
-import { toScreen } from "@/src/render/camera"
+import { toScreen } from "@/src/shared/render/camera"
 import { placeBetween } from "@/src/render/smoothing"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { viewFrom } from "@/src/render/view"
-import {
-  createControls,
-  type Action,
-  type InputDevice,
-} from "@/src/session/controls"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { createControls } from "@/src/session/controls"
+import type { Action, InputDevice } from "@/src/shared/session/devices"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"

@@ -106,7 +106,7 @@ import {
   isDay,
   isIn,
   idsOf,
-} from "./is"
+} from "@/src/shared/sim/is"
 import { isBeat } from "./stories"
 import { placesIn, isShift, isSaid, isPerson, isWant } from "./places"
 

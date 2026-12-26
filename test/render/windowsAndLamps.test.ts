@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Group, MeshBasicMaterial, Vector3, type Mesh } from "three"
-import { createCamera } from "@/src/render/camera"
+import { createCamera } from "@/src/shared/render/camera"
 import { buildRoom } from "@/src/render/room"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { WALL_HEIGHT } from "@/src/render/view"
 import { buildWallThings, lampSpots } from "@/src/render/windowsAndLamps"
 import { frontPanes } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { coversOf, isInSight, seenAt } from "./looking"
+import { coversOf, isInSight, seenAt } from "../shared/render/looking"
 
 const plain = new MeshBasicMaterial()
 const rooms = Object.entries(innWorld.rooms)

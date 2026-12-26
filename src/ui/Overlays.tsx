@@ -12,7 +12,8 @@ import {
 } from "./Floating"
 import type { Hud, StartedJob } from "./hud"
 import type { Person } from "./hud/places"
-import { useEachPicture, type Pictures } from "./pictures"
+import type { Pictures } from "./pictures"
+import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Words } from "./words"
 
 /** How much of a job is done in what is drawn, from 0 to 1. */

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { GOOSE_CALLS } from "@/src/session/sounds/animals"
-import { heightOf, listenTo, RATE } from "./listening"
+import { heightOf, listenTo, RATE } from "../shared/ui/listening"
 
 /*
  * What the goose sounds like: its calls, as scripts/make-goose.mjs makes them, and its

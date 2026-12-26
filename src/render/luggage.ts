@@ -12,7 +12,7 @@ import {
   rod,
   type Area,
   type Corner3,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * The luggage of guests: a big suitcase with straps, and a small travel bag. Each stands

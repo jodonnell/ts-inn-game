@@ -12,7 +12,7 @@ import { SERVED, startOf } from "../ending"
 import { bookedInn } from "../bookedInn"
 import { quietInn as inn } from "../quietInn"
 import { at, DAY, HOUR, PILE_UP_OVER } from "../sim/saturday"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
 const scene = createInnScene(inn)

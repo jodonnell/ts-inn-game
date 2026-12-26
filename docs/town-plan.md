@@ -39,7 +39,7 @@ usual game has nothing of it.
 
 - A guest came in hurt, lies in their room and asks for medicine. Another in the lobby tells of somebody who knocks in the
   bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
-- Few calls, no large events, no evening bill: `src/sim/town/config.ts`.
+- Few calls, no large events, no evening bill: `src/game/sim/config.ts`.
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the night to come. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home.
@@ -101,14 +101,14 @@ of the Grand Hotel, the reason to go further.
 
 ### Where the numbers are
 
-| What                                                  | Where                     |
-| ----------------------------------------------------- | ------------------------- |
-| What outside and inside give each other, and rarities | `src/sim/town/gives.ts`   |
-| How the night feels: searching, the baker, a suitcase | `src/sim/town/numbers.ts` |
-| When what happens                                     | `src/sim/town/hours.ts`   |
-| How many are about, and how much lies where           | `src/sim/town/drawn.ts`   |
+| What                                                  | Where                             |
+| ----------------------------------------------------- | --------------------------------- |
+| What outside and inside give each other, and rarities | `src/outside/town/sim/gives.ts`   |
+| How the night feels: searching, the baker, a suitcase | `src/outside/town/sim/numbers.ts` |
+| When what happens                                     | `src/outside/town/sim/hours.ts`   |
+| How many are about, and how much lies where           | `src/outside/town/sim/drawn.ts`   |
 
-`test/sim/town/bots.ts` has bots that play whole days and nights. On 14 first nights each, a careful one brought the baker
+`test/game/sim/bots.ts` has bots that play whole days and nights. On 14 first nights each, a careful one brought the baker
 home on about nine of ten, and a clumsy one on half. That was before anybody saw by a cone and heard, and hasn't been
 counted again. They know the way and aim better than people do, and are out for only one
 minute: so how tense three minutes are for a person is still to be played.
@@ -128,8 +128,8 @@ backpack and the suitcase.
 
 ## The form of a map
 
-A map is plain data, `TownMap` in `src/sim/town/place.ts`, and nothing that runs. Another one takes the place of the
-simple street of this slice in the one line `TOWN` of `src/sim/town/theMap.ts`. All places are in units, 3200 a tile,
+A map is plain data, `TownMap` in `src/outside/town/sim/place.ts`, and nothing that runs. Another one takes the place of the
+simple street of this slice in the one line `TOWN` of `src/outside/town/sim/theMap.ts`. All places are in units, 3200 a tile,
 from the north-west corner, as in the yard. The camera looks from the south-east.
 
 | Field       | What it is                                                                                              |
@@ -145,7 +145,7 @@ from the north-west corner, as in the yard. The camera looks from the south-east
 | `home`      | The area before the inn's door in which one is home, and where one begins, for each player              |
 | `lamps`     | Where light comes from. Only for the eye                                                                |
 
-What has to be so, and what `test/sim/town/theMap.test.ts` checks of whichever map is used:
+What has to be so, and what `test/outside/town/sim/theMap.test.ts` checks of whichever map is used:
 
 - One gets from where one begins to every spot, den and person, and to the door, with a body of 1000 units each way.
 - Enemies find their way over fields of a tile, from the middle of one to that of the next. So a doorway of one tile only

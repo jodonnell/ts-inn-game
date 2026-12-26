@@ -1,24 +1,25 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { Connection, Transport } from "@/src/net/connection"
-import { VERSION } from "@/src/net/hello"
-import type { StateMessage } from "@/src/net/messages"
-import { createWindowTransport } from "@/src/net/windows"
-import type { InputSource } from "@/src/session/controls"
-import type { Game } from "@/src/session/localGame"
-import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
+import type { Connection, Transport } from "@/src/shared/net/connection"
+import { VERSION } from "@/src/shared/net/hello"
+import type { StateMessage } from "@/src/shared/net/messages"
+import { createWindowTransport } from "@/src/shared/net/windows"
+import type { InputSource } from "@/src/shared/session/devices"
+import type { Game } from "@/src/session/game"
+import type { Seat } from "@/src/shared/session/seat"
+import { startSeat, type SeatView } from "./ofInn"
 import { createEars } from "@/src/session/sounds"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { stepsFelt } from "@/src/sim/patience"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
-import type { Asked } from "@/src/sim/report"
-import { createFakeChannels } from "../net/fakeChannel"
+import type { Asked } from "@/src/shared/session/devices"
+import { createFakeChannels } from "../shared/net/fakeChannel"
 import { hookOf, Person, type Script } from "../sim/play"
-import { fakeFrames, setVisibility } from "./fakeFrames"
-import { fakeLink, statesIn } from "./fakeLink"
+import { fakeFrames, setVisibility } from "../shared/session/fakeFrames"
+import { fakeLink, statesIn } from "../shared/session/fakeLink"
 import { askedAt } from "../sim/heard"
 
 const OTHER_VERSION = `not ${VERSION}`
@@ -643,7 +644,7 @@ describe("each link", () => {
   it("is sent no more states while many still wait, and then the last", async () => {
     const { each, connect } = await withLinks(1)
     const { sent, link } = connect()
-    const steps = () => statesIn(sent).map(({ step }) => step)
+    const steps = () => statesIn<GameState>(sent).map(({ step }) => step)
     link.waiting = 100_000
     for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
     expect(steps()).toEqual([0])

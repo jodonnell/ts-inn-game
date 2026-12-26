@@ -1,13 +1,20 @@
-import type { Answer } from "@/src/net/messages"
+import type { Answer } from "@/src/shared/net/messages"
 import { isNight } from "@/src/sim/bedtime"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import type { Sent } from "@/src/shared/session/rules"
+import {
+  NO_INPUT,
+  PLAIN_INPUT,
+  type InputKind,
+  type Inputs,
+  type PlayerInput,
+} from "@/src/shared/sim/input"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { worldOf } from "@/src/sim/wings"
-import { goesOn, MOST_KEPT } from "./inputQueue"
+import { MOST_KEPT } from "@/src/shared/session/inputQueue"
 
 /** Further than this from where they should be, they go there at once. */
 const FAR = 2 * CONFIG.unitsPerTile
@@ -17,13 +24,22 @@ const LEFT = 0.85
 const UNSEEN = CONFIG.unitsPerTile / 64
 const NONE: Point = { x: 0, y: 0 }
 
-/** An input that went to the window that runs the rules. */
-export type Sent = Readonly<{ input: PlayerInput; number: number }>
+/** What is foreseen by, if there is more to the game than the inn. */
+export type PredictionOptions = Readonly<{
+  tick: (world: World, state: GameState, inputs: Inputs) => GameState
+  input: Pick<InputKind, "goesOn">
+  /** Whether they aren't in the inn now, so that nothing of its doors and nights counts. */
+  isElsewhere: (state: GameState) => boolean
+}>
+
+const INN: PredictionOptions = {
+  ...{ tick, input: PLAIN_INPUT, isElsewhere: () => false },
+}
 
 export type Prediction = Readonly<{
   /** Takes what the player does in this step, or null if nothing is sent. */
   step: (sent: Sent | null) => void
-  receive: (answer: Answer) => void
+  receive: (answer: Answer<GameState>) => void
   /** Where the player was shown in the last step, and is in this one. */
   shown: () => Readonly<{ previous: Place; current: Place }>
   /**
@@ -31,7 +47,7 @@ export type Prediction = Readonly<{
    * says which way and how far they walk, and not where they are.
    */
   walked: () => Readonly<{ previous: Point; current: Point }>
-  /** All that is foreseen, and the same a step before. Only a fight is shown by that. */
+  /** All that is foreseen, and the same a step before. */
   foreseen: () => Readonly<{ previous: GameState; current: GameState }>
 }>
 
@@ -43,8 +59,9 @@ export type Prediction = Readonly<{
  */
 export const createPrediction = (
   inn: World,
-  first: Answer,
+  first: Answer<GameState>,
   playerId: string,
+  { tick, input: { goesOn }, isElsewhere } = INN,
 ): Prediction => {
   let answer = first
   /** The inn as the last answer has it: see wings.ts. */
@@ -75,7 +92,7 @@ export const createPrediction = (
    */
   const stepOnce = (state: GameState, { input, number }: Sent): GameState => {
     stepBefore = state
-    if (state.yard) return tick(world, state, { [playerId]: input })
+    if (isElsewhere(state)) return tick(world, state, { [playerId]: input })
     // Nobody walks in the opening scene, and only the answer says it is over.
     if (answer.state.playFrom === null) return state
     // Nor in a night, of which each step runs the rules many times.

@@ -1,5 +1,11 @@
 import { expect, it } from "vitest"
-import { beepOf, heightOf, listenTo, loudnessOf, RATE } from "./listening"
+import {
+  beepOf,
+  heightOf,
+  listenTo,
+  loudnessOf,
+  RATE,
+} from "../shared/ui/listening"
 
 /*
  * Number plates that fall on floorboards, as scripts/make-clatter.mjs makes them: what can

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, RATE } from "./listening"
+import { listenTo, RATE } from "../shared/ui/listening"
 
 it("is a short plink that starts at once, and ends in silence", () => {
   const samples = listenTo("drip")

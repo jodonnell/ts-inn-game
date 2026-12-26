@@ -6,13 +6,20 @@ import {
   type SkinnedMesh,
 } from "three"
 import { closed, goingWith, jointAt, lying, through, tint } from "./animals"
-import { bendable } from "./bendable"
-import { lump } from "./bodies"
-import { STAGE_RED } from "./clothes"
-import { smooth } from "./easing"
+import { bendable } from "@/src/shared/render/bendable"
+import { lump } from "@/src/shared/render/bodies"
+import { STAGE_RED } from "@/src/shared/render/clothes"
+import { smooth } from "@/src/shared/render/easing"
 import { PAWS, TAIL_PARTS, type MouseStance, type Paw } from "./mouseMoves"
-import { block, cover, join, mixed, rod, type Corner3 } from "./shapes"
-import { SIDES, signOf } from "./stance"
+import {
+  block,
+  cover,
+  join,
+  mixed,
+  rod,
+  type Corner3,
+} from "@/src/shared/render/shapes"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /*
  * A mouse, much larger than life so that it is seen at once, and its joints. Like

@@ -10,7 +10,7 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import type { Lamp, OnWall, RoomMap, Window } from "@/src/sim/world"
 import { glowingShapes } from "./ornaments"
-import { readyMesh } from "./readyMesh"
+import { readyMesh } from "@/src/shared/render/readyMesh"
 import {
   ball,
   block,
@@ -22,8 +22,8 @@ import {
   post,
   rod,
   spindle,
-} from "./shapes"
-import { toSpace, type SpacePoint } from "./space"
+} from "@/src/shared/render/shapes"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { depthOf } from "./stairs"
 import { WALL_HEIGHT } from "./view"
 

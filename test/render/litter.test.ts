@@ -13,7 +13,7 @@ import {
 } from "@/src/render/bins"
 import { litterShape } from "@/src/render/litter"
 import { FURNITURE } from "@/src/render/furniture"
-import { join } from "@/src/render/shapes"
+import { join } from "@/src/shared/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"

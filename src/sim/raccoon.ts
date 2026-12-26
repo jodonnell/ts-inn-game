@@ -8,7 +8,7 @@ import { isBusy, isLooking } from "./minding"
 import { nearestSays } from "./mouseOut"
 import { isClosed } from "./openRooms"
 import { wayIn } from "./pileUp"
-import { randomBelow } from "./random"
+import { randomBelow } from "@/src/shared/sim/random"
 import { isWithin } from "./reach"
 import {
   FAR_PER_TILE,

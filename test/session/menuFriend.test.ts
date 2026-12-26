@@ -1,16 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createToken } from "@/src/net/rooms"
-import { joinRoom, type RoomView } from "@/src/session/room"
+import { createToken } from "@/src/shared/net/rooms"
+import { joinRoom, type RoomView } from "./ofInn"
 import { readSave, writeSave } from "@/src/save/format"
 import * as swap from "@/src/save/swap"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { afternoonInTown } from "@/src/sim/town/begin"
-import { nightInYard } from "@/src/sim/yard/night"
-import { PLAYERS } from "@/src/session/together"
+import { PLAYERS } from "@/src/shared/session/together"
 import {
   net,
   stops,
@@ -83,49 +81,11 @@ describe("a game with a friend", () => {
     expect(localStorage.getItem("inn-game/save/alone")).toBeNull()
   })
 
-  it.each([
-    ["a fight", nightInYard],
-    ["a town", afternoonInTown],
-  ])(
-    "is %s for both if that is tried out, and leaves what each has saved",
-    async (_, beginning) => {
-      const state = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
-      const OTHER = writeSave(state, { game: createToken() })
-      localStorage.setItem(KEY, OTHER)
-      const begin = (players: readonly string[]) =>
-        beginning(innWorld, { seed: 1, players })
-      const host = openMenu("/?new", begin, true)
-      host.withFriend()
-      host.host()
-      // Nothing is lost, so nobody is asked.
-      await pass()
-      const room = roomIn(host.view())
-      if (room?.kind !== "lobby") throw new Error("There is no lobby")
-      const guest = openMenu(`/?new#room=${room.code}`)
-      guest.join(room.code)
-      await pass()
-      expect(roomIn(guest.view())?.kind).toBe("lobby")
-      guest.setReady(true)
-      host.setReady(true)
-      await pass()
-      run(host)
-      run(guest)
-      await pass(12_000)
-      for (const menu of [host, guest]) {
-        expect(playing(menu).isSaved).toBe(false)
-        const { players } = playing(menu).game.getFrame().current
-        expect(players.map(({ id }) => id)).toEqual(["p1", "p2"])
-        menu.goToMain()
-      }
-      expect(localStorage.getItem(KEY)).toBe(OTHER)
-    },
-  )
-
-  it("isn't offered where only a fight is tried out, nor is a game alone", () => {
+  it("isn't offered where something is only tried out, nor is a game alone", () => {
     const state = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
     localStorage.setItem(KEY, writeSave(state, { game: createToken() }))
     const begin = (players: readonly string[]) =>
-      nightInYard(innWorld, { seed: 1, players })
+      createGame(innWorld, { seed: 2, players })
     localStorage.setItem(
       "inn-game/save/alone",
       writeSave(createGame(innWorld, { seed: 1, players: ["p1"] })),

@@ -1,5 +1,11 @@
 import type { BufferGeometry } from "three"
-import { block, cover, cutout, varnished, type Corner } from "./shapes"
+import {
+  block,
+  cover,
+  cutout,
+  varnished,
+  type Corner,
+} from "@/src/shared/render/shapes"
 
 /*
  * The pictures on the walls, and what is painted on them.

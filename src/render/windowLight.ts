@@ -7,8 +7,8 @@ import {
   type Material,
 } from "three"
 import type { Daylight } from "./daylight"
-import { changeShader, replaceIn } from "./shaders"
-import type { SpacePoint } from "./space"
+import { changeShader, replaceIn } from "@/src/shared/render/shaders"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { GLASS, type Opening } from "./windowsAndLamps"
 
 /*

@@ -1,5 +1,5 @@
 import { BufferAttribute, type BufferGeometry } from "three"
-import { join } from "./shapes"
+import { join } from "@/src/shared/render/shapes"
 
 /**
  * Several shapes in one, for one mesh to draw, of which each can be hidden. So many small

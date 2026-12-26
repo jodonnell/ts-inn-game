@@ -13,8 +13,8 @@ import {
   type Side,
   type Stance,
   HEAD,
-} from "@/src/render/stance"
-import { strideOf, walkAt } from "@/src/render/stride"
+} from "@/src/shared/render/stance"
+import { strideOf, walkAt } from "@/src/shared/render/stride"
 import { CONFIG } from "@/src/sim/config"
 
 const PACE = 3.75

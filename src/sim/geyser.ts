@@ -17,7 +17,7 @@ import {
 import { isBusy, isLooking } from "./minding"
 import { isClosed } from "./openRooms"
 import { canShoutFromRoom } from "./outage"
-import { randomBelow } from "./random"
+import { randomBelow } from "@/src/shared/sim/random"
 import { shared } from "./shared"
 import { withoutSaid } from "./speech"
 import type { GameState, Geyser, Guest, Mud } from "./state"

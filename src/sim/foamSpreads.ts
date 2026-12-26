@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import { foamSpotsOf, SOAPY_WASHER, spotsBeside, type FoamSpot } from "./foam"
 import { type Work, workAfter } from "./jobs"
-import { randomBelow } from "./random"
+import { randomBelow } from "@/src/shared/sim/random"
 import type { Foam, GameState } from "./state"
 import type { World } from "./world"
 

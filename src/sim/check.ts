@@ -24,7 +24,7 @@ import {
   isMinute,
   isRandom,
   isDay,
-} from "./check/is"
+} from "@/src/shared/sim/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
 import { storiesIn } from "./check/stories"
@@ -48,8 +48,6 @@ import type {
 } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
-import { townIn } from "./town/check"
-import { isYard } from "./yard/check"
 
 /*
  * Checks a state that came from outside: from another player, or a save. It
@@ -229,8 +227,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       gum: maybe(listOf(isDay)),
     }),
     stories: maybe(storiesIn(world, config)),
-    yard: maybe(isYard),
-    town: maybe(townIn(world)),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

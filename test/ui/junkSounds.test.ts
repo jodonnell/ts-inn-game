@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { beepOf, heightOf, listenTo, loudnessOf, RATE } from "./listening"
+import {
+  beepOf,
+  heightOf,
+  listenTo,
+  loudnessOf,
+  RATE,
+} from "../shared/ui/listening"
 
 /*
  * Junk that is broken up, as scripts/make-junk.mjs makes it: what can be told about it

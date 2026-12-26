@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, loudnessOf, RATE } from "./listening"
+import { listenTo, loudnessOf, RATE } from "../shared/ui/listening"
 
 /*
  * The alarm clocks that scripts/make-alarm.mjs makes, which play over and over: what can

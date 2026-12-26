@@ -1,5 +1,5 @@
 import { daylightAt } from "@/src/render/daylight"
-import type { SpacePoint } from "@/src/render/space"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { lampSpots, openingOf } from "@/src/render/windowsAndLamps"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { quietInn as innWorld } from "../test/quietInn"

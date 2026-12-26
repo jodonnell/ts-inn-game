@@ -1,17 +1,15 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type InputDevice,
-} from "@/src/session/controls"
+import { createControls } from "@/src/session/controls"
+import type { Action, InputDevice } from "@/src/shared/session/devices"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
-import type { GameMenuOptions } from "@/src/ui/GameMenu"
+import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createPictures } from "@/src/ui/pictures"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { BY_GUEST, gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 const onLeave = vi.fn()

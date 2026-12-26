@@ -1,7 +1,7 @@
 import { Group, type Mesh } from "three"
-import { ball, join, rod } from "./shapes"
+import { ball, join, rod } from "@/src/shared/render/shapes"
 import { CIGARETTE_AT } from "./feelings"
-import type { Figure } from "./figures"
+import type { Figure } from "@/src/shared/render/figures"
 
 /*
  * What Sally smokes: a cigarette in her right hand, and little clouds that rise from

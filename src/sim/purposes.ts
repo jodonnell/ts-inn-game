@@ -1,6 +1,6 @@
 import { weekdayOf } from "./clock"
 import type { Config, Purpose, PurposeId, TraitId } from "./config"
-import { deal, randomBelow } from "./random"
+import { deal, randomBelow } from "@/src/shared/sim/random"
 import type { Guest } from "./state"
 
 /*

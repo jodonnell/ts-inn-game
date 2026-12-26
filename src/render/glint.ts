@@ -6,11 +6,11 @@ import {
 } from "three"
 import type { GameState } from "@/src/sim/state"
 import { areaOf } from "./areas"
-import { createCamera } from "./camera"
-import { smooth } from "./easing"
+import { createCamera } from "@/src/shared/render/camera"
+import { smooth } from "@/src/shared/render/easing"
 import { secondsOf, type Frame } from "./frame"
-import { readyMesh } from "./readyMesh"
-import type { Corner3 } from "./shapes"
+import { readyMesh } from "@/src/shared/render/readyMesh"
+import type { Corner3 } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

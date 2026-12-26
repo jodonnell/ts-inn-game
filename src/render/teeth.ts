@@ -2,8 +2,8 @@ import { Vector3, type BufferGeometry } from "three"
 import { roomAt } from "@/src/sim/world"
 import type { Crowd } from "./crowd"
 import { secondsOf, type Frame } from "./frame"
-import { block, cover, join } from "./shapes"
-import { toSpace } from "./space"
+import { block, cover, join } from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

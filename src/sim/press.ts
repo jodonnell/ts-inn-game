@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import type { PlayerInput } from "./input"
+import type { PlayerInput } from "@/src/shared/sim/input"
 import type { Interactions } from "./interaction"
 
 /** What interact does for a player in one step. */

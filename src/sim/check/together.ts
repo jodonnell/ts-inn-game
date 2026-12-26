@@ -1,5 +1,4 @@
 import { isPercy } from "../named"
-import { isFoughtBy } from "../yard/check"
 import { newGuestId } from "../arrivals"
 import { CALLER } from "../booked"
 import { isAfterIt, isOnLine } from "../bookings"
@@ -83,7 +82,7 @@ import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
 import { findRoom, middleOf, roomAt, type World } from "../world"
-import { idsOf } from "./is"
+import { idsOf } from "@/src/shared/sim/is"
 import { isOutForMouse } from "./likely"
 
 /*
@@ -1139,19 +1138,7 @@ const areStoriesRight: Rule = (_, state, config) =>
       since <= state.step && (says?.since ?? since) <= state.step,
   )
 
-/** A fight is one of those who play. */
-const isYardRight: Rule = (_, { yard, players }) =>
-  yard === undefined || isFoughtBy(yard, players)
-
-/** Who is out in the town fights there, and nobody is out without that. */
-const isTownRight: Rule = (_, { yard, town, players }) =>
-  (yard?.arena === "street") === (town?.night !== undefined) &&
-  (!town?.night ||
-    (Object.keys(town.night.packs).length === players.length &&
-      players.every(({ id }) => Object.hasOwn(town.night!.packs, id))))
-
 const RULES: readonly Rule[] = [
-  ...[isYardRight, isTownRight],
   ...[
     areEventsInTime,
     isWindInTime,

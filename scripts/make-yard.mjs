@@ -4,7 +4,7 @@
  *   node scripts/make-yard.mjs
  *
  * It writes assets/sfx/yard-*.wav, the same every time. Change the numbers here, run it
- * again, and test/ui/yard/yardNoises.test.ts checks them.
+ * again, and test/outside/combat/ui/yard/yardNoises.test.ts checks them.
  */
 import { finished, pressed, put, struck } from "./things.mjs"
 import {

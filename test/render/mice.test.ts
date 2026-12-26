@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Box3, Vector3, type SkinnedMesh } from "three"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import {
@@ -11,7 +11,7 @@ import {
   type Player,
 } from "@/src/sim/state"
 import { roomAt, type Place, distance } from "@/src/sim/world"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())

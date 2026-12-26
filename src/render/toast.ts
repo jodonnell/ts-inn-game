@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { block, join } from "./shapes"
+import { block, join } from "@/src/shared/render/shapes"
 
 /** Slices of toast. Burnt ones may still be on a tray of a game from when toast could burn. */
 export const TOAST = {

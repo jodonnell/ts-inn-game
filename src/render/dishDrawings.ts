@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry } from "three"
 import { coursesOf, FILLINGS } from "@/src/sim/recipes"
 import type { Breakfast, Course, Filling } from "@/src/sim/state"
-import { paint, type Corner } from "./shapes"
+import { paint, type Corner } from "@/src/shared/render/shapes"
 
 /*
  * Flat drawings of what the kitchen makes, one for each dish, wherever an order is told: on

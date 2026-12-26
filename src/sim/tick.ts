@@ -45,7 +45,7 @@ import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
 import { beginHiccups, stepHiccups } from "./hiccups"
 import { stepShowers } from "./hotWater"
-import { inputOf, type Inputs } from "./input"
+import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
 import { stepMorning } from "./stepMorning"
@@ -152,8 +152,6 @@ import { keptRoomsOf } from "./freeRooms"
 import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
 import { stepSent, stepWrongHook } from "./wrongHook"
-import { stepTown as stepTownAround } from "./town/step"
-import { stepYard } from "./yard/stepYard"
 
 type Tick = (
   world: World,
@@ -533,16 +531,6 @@ const stepPlay = (
  * is given. The world of the state can be one that has grown out of the one that is given.
  */
 export const tick: Tick = (before, was, inputs, config = CONFIG) => {
-  if (was.town)
-    return stepTownAround(before, was, was.town, inputs, (state, given, own) =>
-      stepInn(before, state, given, own),
-    )
-  return stepInn(before, was, inputs, config)
-}
-
-/** The same without the town around the inn. */
-const stepInn: Tick = (before, was, inputs, config = CONFIG) => {
-  if (was.yard) return stepYard(was, was.yard, inputs)
   if (was.playFrom === null) return stepScene(was, inputs, config)
   // Also where players can do nothing else, as in the night
   const cheated = withCheats(was, inputs, config)

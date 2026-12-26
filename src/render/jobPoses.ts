@@ -1,5 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
-import { lerp, lerpSpot, smooth } from "./easing"
+import { lerp, lerpSpot, smooth } from "@/src/shared/render/easing"
 import {
   AHEAD,
   armTo,
@@ -10,7 +10,12 @@ import {
   type Moment,
 } from "./limbs"
 import { dropsAt, type Drop, type Splash } from "./splash"
-import { signOf, standing, type OwnSpot, type Stance } from "./stance"
+import {
+  signOf,
+  standing,
+  type OwnSpot,
+  type Stance,
+} from "@/src/shared/render/stance"
 
 /*
  * How people hold themselves as they work, with the tools that they have in hand.

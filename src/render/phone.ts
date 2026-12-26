@@ -1,5 +1,5 @@
 import { Matrix4, type Object3D } from "three"
-import type { Figure } from "./figures"
+import type { Figure } from "@/src/shared/render/figures"
 import { PHONE_AT } from "./bedPoses"
 import { poseAt } from "./poses"
 

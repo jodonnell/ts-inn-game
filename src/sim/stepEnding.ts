@@ -10,7 +10,7 @@ import {
   isLookingOn,
 } from "./ending"
 import { isInDoorway } from "./doors"
-import { inputOf, type Inputs } from "./input"
+import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { withoutTalk } from "./talking"

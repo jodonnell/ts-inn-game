@@ -38,7 +38,7 @@ import type { CardTap } from "@/src/sim/stories/card"
 import type { ThingTap } from "@/src/sim/stories/things"
 import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
-import type { RoomProblem } from "@/src/session/room"
+import type { RoomProblem } from "@/src/shared/session/room"
 
 /** What a tap would do with a guest room's key. */
 type AboutRoom =

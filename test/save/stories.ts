@@ -1,4 +1,4 @@
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import {

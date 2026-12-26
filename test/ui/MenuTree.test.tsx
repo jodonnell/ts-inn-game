@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type Controls,
-} from "@/src/session/controls"
+import { createControls, type Controls } from "@/src/session/controls"
+import type { Action } from "@/src/shared/session/devices"
 import { CONFIG } from "@/src/sim/config"
 import { MENU } from "@/src/sim/menu"
 import { askedOf } from "@/src/sim/report"
@@ -15,7 +12,8 @@ import type { GameState, Kitchen, MenuId } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { MENU_PICTURES } from "@/src/ui/menuPictures"
 import { createPictures } from "@/src/ui/pictures"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
 
 /* The tree of the kitchen's menu, on a page of the shop: see src/ui/MenuTree.tsx. */

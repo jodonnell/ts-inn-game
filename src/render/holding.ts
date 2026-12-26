@@ -1,4 +1,4 @@
-import { lerp, lerpSpot, smooth } from "./easing"
+import { lerp, lerpSpot, smooth } from "@/src/shared/render/easing"
 import {
   armTo,
   armTowards,
@@ -8,7 +8,7 @@ import {
   sway,
   type Moment,
 } from "./limbs"
-import { signOf, standing, type Stance } from "./stance"
+import { signOf, standing, type Stance } from "@/src/shared/render/stance"
 
 /*
  * How people hold a laptop and a cup of coffee, whatever else they do.

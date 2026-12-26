@@ -17,7 +17,7 @@ import {
   WingPicture,
 } from "./shopPictures"
 import { CHEF, LYLE } from "@/src/sim/hiring"
-import { MANY_PRESSES } from "./menuKeys"
+import { MANY_PRESSES } from "@/src/shared/ui/menuKeys"
 import { MENU_PICTURES } from "./menuPictures"
 import { MenuTree } from "./MenuTree"
 import { SIGN } from "./ReportSign"

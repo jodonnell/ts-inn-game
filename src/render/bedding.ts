@@ -1,12 +1,12 @@
 import { Vector3, type BufferAttribute, type BufferGeometry } from "three"
 import { guestQuilt, ownQuilt, quiltOn, smoothOn } from "./beds"
 import type { Condition } from "./condition"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import type { Frame } from "./frame"
 import { bedsIn, inBedAt, type Bed } from "./inBed"
 import type { Cover } from "./lying"
 import { daybedBlanket, overArm } from "./seats"
-import type { Area, Corner3 } from "./shapes"
+import type { Area, Corner3 } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

@@ -20,7 +20,7 @@ import {
 } from "@/src/render/condition"
 import { furnitureShapes, piecesOf } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
-import { PATTERNS } from "@/src/render/patterns"
+import { PATTERNS } from "@/src/shared/render/patterns"
 import { buildRoom } from "@/src/render/room"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { barePatchesIn } from "@/src/render/barePatches"

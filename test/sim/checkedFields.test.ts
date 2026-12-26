@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { thingsIn } from "@/src/sim/check/things"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { isWhole, maybe, recordOf, type Fields } from "@/src/sim/check/is"
+import { isWhole, maybe, recordOf, type Fields } from "@/src/shared/sim/is"
 
 type Spot = Readonly<{ x: number; y?: number }>
 const FIELDS: Fields<Spot> = { x: isWhole, y: maybe(isWhole) }

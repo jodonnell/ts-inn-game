@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type Controls,
-} from "@/src/session/controls"
+import { createControls, type Controls } from "@/src/session/controls"
+import type { Action } from "@/src/shared/session/devices"
 import { CONFIG, type InnItemId, type ItemId } from "@/src/sim/config"
 import { payEvening } from "@/src/sim/money"
 import { extrasIn, NO_EXTRAS } from "@/src/sim/extras"
@@ -19,7 +16,8 @@ import { shopFor } from "@/src/ui/hud/evening"
 import { createPictures } from "@/src/ui/pictures"
 import { Shop } from "@/src/ui/Shop"
 import { WARE_PICTURES } from "@/src/ui/shopPictures"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { DUG } from "../sim/dug"
 import { grownInn as GROWN, WING } from "../sim/grownInn"
 import { at, DAY, HOUR } from "../sim/saturday"

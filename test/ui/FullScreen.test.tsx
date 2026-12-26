@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
 import type { Menu } from "@/src/session/menu"
-import { FullScreen } from "@/src/ui/FullScreen"
-import { GameMenu } from "@/src/ui/GameMenu"
+import { FullScreen } from "@/src/shared/ui/FullScreen"
+import { GameMenu } from "@/src/shared/ui/GameMenu"
 import { StartScreen } from "@/src/ui/StartScreen"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 
 /** What jsdom has none of: a page that can fill the screen. */
 let filling: Element | null

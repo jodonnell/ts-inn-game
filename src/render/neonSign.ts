@@ -2,11 +2,20 @@ import { type BufferGeometry, Color, PlaneGeometry } from "three"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { InnLights } from "./lights"
-import { readyMesh } from "./readyMesh"
+import { readyMesh } from "@/src/shared/render/readyMesh"
 import type { createShine } from "./shine"
-import { ball, block, BRASS, cover, IRON, join, polished, rod } from "./shapes"
+import {
+  ball,
+  block,
+  BRASS,
+  cover,
+  IRON,
+  join,
+  polished,
+  rod,
+} from "@/src/shared/render/shapes"
 import { write } from "./signs"
-import { toSpace } from "./space"
+import { toSpace } from "@/src/shared/render/space"
 import { workedOut, type Here, type Stage } from "./stage"
 import { openingOf } from "./windowsAndLamps"
 

@@ -8,7 +8,7 @@ import {
 } from "three"
 import { hasOnMenu } from "@/src/sim/menu"
 import { stageOf } from "@/src/sim/cooking"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import type { Cooked } from "@/src/sim/state"
 import { cooksAfter, puffsOver, secondsOn, wobbleAt, type Cooks } from "./cooks"
 import { drawSome, type Several } from "./dishes"
@@ -23,7 +23,7 @@ import {
   polished,
   spindle,
   type Spot,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

@@ -22,14 +22,13 @@ import {
   CODE_PROBLEM_IDS,
   createWords,
   FRIEND_IDS,
-  localeOf,
-  LOCALES,
   LONGEST_LETTER,
   LONGEST_SENTENCE,
   MENU_IDS,
   PROBLEM_IDS,
   SAVE_PROBLEM_IDS,
 } from "@/src/ui/words"
+import { localeOf, LOCALES } from "@/src/shared/ui/locale"
 import { sentenceSteps } from "@/src/sim/speech"
 
 const ALL_LAUNDRY = [

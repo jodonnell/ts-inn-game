@@ -1,7 +1,7 @@
-import { PLAYERS as SEATS } from "@/src/session/together"
+import { PLAYERS as SEATS } from "@/src/shared/session/together"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import { CONFIG, type Config, type ItemId } from "@/src/sim/config"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import {
   amountFor,
   eveningBill,

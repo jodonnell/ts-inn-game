@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Box3, type Object3D } from "three"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { puddleId } from "@/src/sim/erupting"
 import { toiletOf } from "@/src/sim/jobs"

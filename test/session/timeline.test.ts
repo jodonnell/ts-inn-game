@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest"
-import { createTimeline, type Timeline } from "@/src/session/timeline"
+import { createTimeline, type Timeline } from "@/src/shared/session/timeline"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 
@@ -7,7 +7,7 @@ const STEP_MS = 50
 const first = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const stateAt = (step: number): GameState => ({ ...first, step })
 
-let timeline: Timeline
+let timeline: Timeline<GameState>
 beforeEach(() => {
   timeline = createTimeline(first)
 })

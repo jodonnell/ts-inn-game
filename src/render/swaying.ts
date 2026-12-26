@@ -1,5 +1,5 @@
-import { smooth } from "./easing"
-import type { Stance } from "./stance"
+import { smooth } from "@/src/shared/render/easing"
+import type { Stance } from "@/src/shared/render/stance"
 
 /*
  * How somebody walks who comes home from a party: from side to side of their way,

@@ -1,8 +1,8 @@
 import type { KeyHolder, Keys } from "@/src/sim/state"
 import type { Config } from "@/src/sim/config"
 import type { KeySlot, Rect } from "@/src/sim/world"
-import { lerp, lerpSpot, smooth } from "./easing"
-import { toSpace, type SpacePoint } from "./space"
+import { lerp, lerpSpot, smooth } from "@/src/shared/render/easing"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 
 /*
  * Keys that change hands. The game only knows who has each, and not since when:

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import { listenTo, loudnessOf, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /*
  * The strokes of a wet mop that scripts/make-mopping.mjs makes, which play over

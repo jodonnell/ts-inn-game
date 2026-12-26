@@ -1,0 +1,98 @@
+import type { Point, Rect } from "@/src/shared/sim/places"
+
+/*
+ * What a map of the town is: plain data, and nothing that runs. Whoever makes another one
+ * needs only this file, and docs/town-plan.md says what has to be so of it. All places are in
+ * units, 3200 a tile, from its north-west corner.
+ */
+
+export const TILE = 3200
+
+/** What can be found outside, and is worth something at home: see gives.ts. */
+export type LootId =
+  | "medicine"
+  | "flour"
+  | "wood"
+  | "metal"
+  | "money"
+  | "bottle"
+  | "tins"
+  | "bandage"
+  | "cartridges"
+  | "coffee"
+  | "silver"
+  | "painting"
+  /** To fight with out there: see raid/kit.ts. */
+  | ("mop" | "nailer" | "nails" | "shotgun" | "shells")
+  /** The odd one, of which there is only one. */
+  | "trophy"
+
+/** Whom one can bring home. */
+export type RescuedId = "baker"
+
+/** How dangerous it is, from what is next to the inn to what is furthest from it. */
+export type Danger = 1 | 2 | 3 | 4
+
+/**
+ * Something that stands there. Nobody gets through it. What it looks like goes by its `kind`,
+ * which the rules never ask for, so that a map can have kinds of its own.
+ */
+export type TownThing = Rect &
+  Readonly<{
+    kind: string
+    /** One shoots and sees over it, as over a bench or a counter. It is missing if not. */
+    low?: true
+    /** One sees through it. */
+    glass?: true
+  }>
+
+export type Building = Readonly<{
+  id: string
+  /** All of it, with its walls. */
+  area: Rect
+  /** The gaps in its walls that one goes through. Nothing of `things` is in them. */
+  doorways: readonly Rect[]
+}>
+
+/** Something that is searched by holding E beside it. */
+export type Spot = Rect &
+  Readonly<{
+    id: string
+    /** It stands among `things` too, if it is to be in the way. */
+    kind: string
+    /** How good what lies there is, as a rule: what is far off is worth more. */
+    worth: Danger
+    /** What is in there each night, until somebody has brought it home. */
+    always?: LootId
+  }>
+
+/** Where enemies can stand as a night begins. */
+export type Den = Point &
+  Readonly<{
+    danger: Danger
+    /** How far they wander from there before they have noticed anybody. */
+    wanders: number
+  }>
+
+export type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
+
+export type TownMap = Readonly<{
+  size: Readonly<{ width: number; height: number }>
+  /** What the ground is, a later one over an earlier. */
+  grounds: readonly Readonly<{ kind: string; area: Rect }>[]
+  things: readonly TownThing[]
+  buildings: readonly Building[]
+  spots: readonly Spot[]
+  dens: readonly Den[]
+  parts: readonly TownPart[]
+  /** Where each waits to be freed. */
+  people: Readonly<Record<RescuedId, Point>>
+  home: Readonly<{
+    /** Whoever is in here is through the inn's door. */
+    door: Rect
+    /** Where players begin, one after another. */
+    starts: readonly Point[]
+  }>
+  /** Where light comes from, and how high up. */
+  lamps: readonly (Point & Readonly<{ up: number }>)[]
+}>

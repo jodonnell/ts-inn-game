@@ -1,4 +1,4 @@
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { armTo, bothArms, mixParts, sway, type Moment } from "./limbs"
 import {
   signOf,
@@ -7,7 +7,7 @@ import {
   type Leg,
   type Side,
   type Stance,
-} from "./stance"
+} from "@/src/shared/render/stance"
 
 /*
  * In bed, people hold themselves as if they stood there: `lying.ts` lays them

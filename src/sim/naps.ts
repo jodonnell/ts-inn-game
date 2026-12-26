@@ -3,7 +3,12 @@ import { dayOf, stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isInDoorway } from "./doors"
-import { deal, numberIn, randomBelow, seedRandom } from "./random"
+import {
+  deal,
+  numberIn,
+  randomBelow,
+  seedRandom,
+} from "@/src/shared/sim/random"
 import { hasRun } from "./running"
 import { isSaidBy } from "./speech"
 import type { GameState, Guest, Nap, Noise } from "./state"

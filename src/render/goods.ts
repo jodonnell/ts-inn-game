@@ -13,7 +13,7 @@ import {
   spindle,
   varnished,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * The good things of the inn, which the bank's valuer is after: see goods.ts in src/sim.

@@ -26,7 +26,7 @@ import { roomAt } from "@/src/sim/world"
 import { angered, appalled } from "./acting"
 import { sipsAt } from "./barPoses"
 import { outrageOf, STARTLED_SECONDS } from "./doing"
-import { nearing, smooth } from "./easing"
+import { nearing, smooth } from "@/src/shared/render/easing"
 import { secondsOf, type Frame } from "./frame"
 import {
   asleepAt,
@@ -52,9 +52,9 @@ import {
 } from "./sitting"
 import { isReadingAt, rhythmOf } from "./life"
 import { turnBetween } from "./smoothing"
-import { toSpace } from "./space"
+import { toSpace } from "@/src/shared/render/space"
 import { groundAt } from "./stairs"
-import type { Stance } from "./stance"
+import type { Stance } from "@/src/shared/render/stance"
 import type { Here } from "./stage"
 
 /*

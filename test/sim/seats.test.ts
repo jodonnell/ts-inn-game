@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
 import { innPlan, innWorld as world } from "@/src/sim/rooms"
+import { takenSeats } from "@/src/sim/seats"
+import { createGame } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import { middleOf, roomAt } from "@/src/sim/world"
 import { buildWorld } from "@/src/sim/buildWorld"
@@ -93,4 +95,14 @@ describe("the seats of the lobby", () => {
     const middle = middleOf(sofa)
     expect((one.down.x - middle.x) * (other.down.x - middle.x)).toBeLessThan(0)
   })
+})
+
+it("counts a seat as taken that is kept for somebody else", () => {
+  const state = createGame(world, { seed: 1, players: ["ann"] })
+  const [{ id }, other] = seats.filter(
+    (seat) => !takenSeats(state).has(seat.id),
+  )
+  const taken = takenSeats({ ...state, keptSeats: [id] })
+  expect(taken).toContain(id)
+  expect(taken).not.toContain(other.id)
 })

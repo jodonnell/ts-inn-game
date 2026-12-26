@@ -9,7 +9,7 @@ import {
   Vector3,
 } from "three"
 import type { Config } from "@/src/sim/config"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import type { GameState } from "@/src/sim/state"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { insideFrontDoor } from "@/src/sim/ways"
@@ -17,8 +17,8 @@ import { middleOf, roomAt, type World } from "@/src/sim/world"
 import { areaOf, inset } from "./areas"
 import type { Frame } from "./frame"
 import { RUG_HEIGHT } from "./rugs"
-import { bothSides, surface, type Area } from "./shapes"
-import type { SpacePoint } from "./space"
+import { bothSides, surface, type Area } from "@/src/shared/render/shapes"
+import type { SpacePoint } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

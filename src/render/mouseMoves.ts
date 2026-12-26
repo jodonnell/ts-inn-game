@@ -9,10 +9,10 @@ import {
   within,
   type Moment,
 } from "./animalMoves"
-import { lerp, smooth } from "./easing"
+import { lerp, smooth } from "@/src/shared/render/easing"
 import { chance } from "./life"
 import { turnBetween } from "./smoothing"
-import { signOf, type Leg } from "./stance"
+import { signOf, type Leg } from "@/src/shared/render/stance"
 
 /*
  * How the mouse holds itself, and moves. Sizes are in tiles and angles in radians,

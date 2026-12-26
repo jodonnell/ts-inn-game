@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { InputSource } from "@/src/session/controls"
+import type { InputSource } from "@/src/shared/session/devices"
 import { placeBetween } from "@/src/render/smoothing"
-import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
+import type { Seat } from "@/src/shared/session/seat"
+import { startSeat, type SeatView } from "./ofInn"
 import { createEars } from "@/src/session/sounds"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { toldTo } from "@/src/sim/talking"
 import { interactionsOf } from "@/src/sim/interaction"
-import { randomBelow, seedRandom } from "@/src/sim/random"
+import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { askedOf } from "@/src/sim/report"
 import { isBoardedUp, roomsInView } from "@/src/sim/doors"
 import { isClosed } from "@/src/sim/openRooms"
@@ -26,7 +27,7 @@ import {
   type Rect,
 } from "@/src/sim/world"
 import { isStuckIn, walk } from "@/src/sim/walking"
-import { createFakeNetwork } from "../net/fakeNetwork"
+import { createFakeNetwork } from "../shared/net/fakeNetwork"
 
 // Who checks out, or has a mouse, goes through doors that player 2 walks through, and window 2
 // knows of a guest's door only later.

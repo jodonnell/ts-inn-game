@@ -22,7 +22,7 @@ import { isAtWork } from "@/src/sim/stays"
 import { roomAt, type Place } from "@/src/sim/world"
 import { createActor, TRAY_AT, type Reach } from "./acting"
 import { glassesOf } from "@/src/sim/barWork"
-import { createCamera } from "./camera"
+import { createCamera } from "@/src/shared/render/camera"
 import {
   placeCup,
   showCarried,
@@ -31,9 +31,9 @@ import {
   type Carrying,
 } from "./carrying"
 import { carryingSide, deedOf, type Who } from "./doing"
-import { nearing, smooth } from "./easing"
+import { nearing, smooth } from "@/src/shared/render/easing"
 import { createFigurePool, type Equipped, type MakeProps } from "./figurePool"
-import type { Figure } from "./figures"
+import type { Figure } from "@/src/shared/render/figures"
 import { secondsOf, type Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
 import { layDown, upright } from "./lying"
@@ -45,9 +45,14 @@ import { createRest, isPhoneSeen, onFeet, type OffFeet } from "./offFeet"
 import { TURN_SECONDS } from "./feelings"
 import { toolAt } from "./poses"
 import { placeBetween } from "./smoothing"
-import { toSpace, type SpacePoint } from "./space"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { groundAt, toStanding } from "./stairs"
-import { SIDES, signOf, type Side, type Stance } from "./stance"
+import {
+  SIDES,
+  signOf,
+  type Side,
+  type Stance,
+} from "@/src/shared/render/stance"
 import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"

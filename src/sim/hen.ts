@@ -3,7 +3,7 @@ import { MINUTES_PER_DAY, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isBoardedUp } from "./doors"
 import { nearestSays } from "./mouseOut"
-import { numberIn, randomBelow } from "./random"
+import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import {
   FAR_PER_TILE,
   floorOf,

@@ -1,4 +1,4 @@
-import type { Away } from "./input"
+import type { Away } from "@/src/shared/sim/input"
 import type { Player } from "./state"
 
 /*

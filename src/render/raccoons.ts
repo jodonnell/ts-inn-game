@@ -7,7 +7,7 @@ import type { Frame } from "./frame"
 import { createMouse } from "./mouse"
 import { createMouseActor, type MouseMood } from "./mouseMoves"
 import { makeRaccoonShape } from "./raccoon"
-import { makeReady, SHADED } from "./readyMesh"
+import { makeReady, SHADED } from "@/src/shared/render/readyMesh"
 import type { Here } from "./stage"
 
 /*

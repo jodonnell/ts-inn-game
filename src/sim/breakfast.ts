@@ -5,7 +5,12 @@ import type { LineId } from "./dialogue"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isBothered } from "./mice"
 import { isWorkday } from "./purposes"
-import { numberIn, randomBelow, seedOf, seedRandom } from "./random"
+import {
+  numberIn,
+  randomBelow,
+  seedOf,
+  seedRandom,
+} from "@/src/shared/sim/random"
 import { addedOn, coursesOn } from "./menu"
 import { COURSES, priceOf, SANDWICHES } from "./recipes"
 import { shared } from "./shared"

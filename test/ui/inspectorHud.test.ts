@@ -4,7 +4,8 @@ import { NEW_INSPECTOR } from "@/src/sim/inspector"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { hudOf } from "@/src/ui/hud"
-import { createWords, LOCALES } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import { LOCALES } from "@/src/shared/ui/locale"
 
 /** Both in the lobby, clear of all there is to tap. */
 const start = (changes: Partial<GameState> = {}): GameState => {

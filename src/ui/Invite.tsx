@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { inviteLink } from "@/src/net/rooms"
+import { inviteLink } from "@/src/shared/net/rooms"
 import type { MenuId, Words } from "./words"
 
 type InviteProps = Readonly<{ words: Words; code: string }>

@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest"
+import type {
+  FightingInputs,
+  FightingInput,
+} from "@/src/outside/combat/sim/yard/input"
+import { kitOf, type Kit } from "@/src/outside/combat/sim/raid/kit"
+import { mindAt } from "@/src/outside/combat/sim/raid/minds"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
+import type { Mind } from "@/src/outside/combat/sim/raid/state"
+import { stepRaid } from "@/src/outside/combat/sim/raid/step"
+import type { FightInput } from "@/src/outside/combat/sim/yard/input"
+import { createYardWatch } from "@/src/outside/combat/sim/yard/happenings"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import type { Fighter, Foe, Yard } from "@/src/outside/combat/sim/yard/state"
+import {
+  doing,
+  EMPTY,
+  quietYard,
+  runner,
+  TILE,
+  withFighter,
+} from "../yard/play"
+import { NO_KIT, withKit } from "./having"
+
+const { arms, bandage } = RAID
+const START = EMPTY.starts[0]
+const WITH = {
+  shotgun: { ...NO_KIT, arms: [{ kind: "shotgun", loaded: 2 }], shells: 3 },
+  nailer: { ...NO_KIT, arms: [{ kind: "nailer", loaded: 3 }] },
+  mop: { ...NO_KIT, arms: [{ kind: "mop", loaded: 0 }] },
+} as const satisfies Record<string, Kit>
+
+/** Ann with this in her backpack, and the pistol in her hands. */
+const annWith = (kit: Kit, more: Partial<Fighter> = {}): Yard => {
+  const yard: Yard = { ...quietYard(), arena: "street" }
+  return {
+    ...yard,
+    fighters: { ann: { ...withKit(yard.fighters.ann, kit), ...more } },
+  }
+}
+/** Somebody so many tiles east, who knows of her and is out of breath. */
+const withFoe = (yard: Yard, tiles: number, more: Partial<Foe> = {}): Yard => {
+  const at = { x: START.x + tiles * TILE, y: START.y }
+  const mind: Mind = {
+    ...mindAt({ ...at, wanders: 0 }, 0),
+    ...{ mood: "chases", saw: 0, at: START },
+  }
+  const foe = runner(at.x, at.y, { does: "rests", mind, ...more })
+  return { ...yard, foes: { foe } }
+}
+const played = (
+  yard: Yard,
+  steps: number,
+  doingIn: FightingInput | ((step: number, yard: Yard) => FightingInput),
+) => {
+  const all: Yard[] = []
+  let now = yard
+  for (let step = 0; step < steps; step += 1) {
+    const inputs: FightingInputs = {
+      ann: typeof doingIn === "function" ? doingIn(step, now) : doingIn,
+    }
+    now = stepRaid(EMPTY, now, step, inputs)
+    all.push(now)
+  }
+  return all
+}
+const press = (what: Partial<FightInput>) => (step: number) =>
+  step === 0 ? doing(what) : doing()
+const annOf = (all: readonly Yard[]) => all.at(-1)!.fighters.ann
+/** With that in her hands, as after a press of the key for it. */
+const holding = (kit: Kit): Yard =>
+  withFighter(played(annWith(kit), 1, press({ swaps: true }))[0], { ready: 0 })
+const shots = (yard: Yard) => Object.values(yard.shots)
+const shooting = doing({ aim: 0, shoots: true })
+
+describe("two weapons in hand", () => {
+  it("are changed by a press, and by another one back", () => {
+    const yard = annWith(WITH.shotgun)
+    expect(yard.fighters.ann.found!.isOut).toBeUndefined()
+    const once = played(yard, 5, press({ swaps: true })).at(-1)!
+    expect(once.fighters.ann.found!.isOut).toBe(true)
+    const twice = annOf(played(once, 5, press({ swaps: true })))
+    expect(twice.found!.isOut).toBeUndefined()
+  })
+
+  it("are only the pistol for who has found nothing", () => {
+    const yard: Yard = { ...quietYard(), arena: "street" }
+    const swapped = annOf(played(yard, 5, press({ swaps: true })))
+    expect(swapped.found).toBeUndefined()
+  })
+
+  it("have the next one of the backpack in the other's place, if asked for", () => {
+    const both = {
+      ...WITH.shotgun,
+      arms: [...WITH.shotgun.arms, ...WITH.mop.arms],
+    }
+    const seconds: unknown[] = []
+    let yard = annWith(both)
+    for (let i = 0; i < 3; i += 1) {
+      yard = played(yard, 5, press({ takes: true })).at(-1)!
+      seconds.push(yard.fighters.ann.found!.second)
+      expect(yard.fighters.ann.found!.isOut).toBe(true)
+    }
+    expect(new Set(seconds.slice(0, 2)).size).toBe(2)
+    expect(seconds[2]).toBe(seconds[0])
+  })
+})
+
+describe("the shotgun", () => {
+  it("sends out many at once, and takes its time", () => {
+    const all = played(holding(WITH.shotgun), arms.shotgun.every, shooting)
+    expect(shots(all[0]).length).toBeGreaterThan(4)
+    expect(all[0].fighters.ann.fired).toBe(1)
+    expect(annOf(all).fired).toBe(1)
+    expect(arms.shotgun.every).toBeGreaterThan(YARD.pistol.every)
+  })
+
+  it("gets who is near at once, and hardly anybody far off", () => {
+    const leftAt = (tiles: number) =>
+      played(withFoe(holding(WITH.shotgun), tiles), 7, shooting).at(-1)!.foes
+        .foe
+    expect(leftAt(2.5)).toBeUndefined()
+    expect(leftAt(12)).toBeDefined()
+  })
+
+  it("is loaded with what one has found, until there is no more", () => {
+    const all = played(holding(WITH.shotgun), 400, shooting)
+    const { fired, found } = annOf(all)
+    const last = all.findIndex(({ fighters }) => !fighters.ann.found!.isOut)
+    // Two in it, and three in the backpack
+    expect(all[last].fighters.ann.fired).toBe(5)
+    expect(kitOf({ found })).toMatchObject({
+      ...{ shells: 0, arms: [{ kind: "shotgun", loaded: 0 }] },
+    })
+    // The pistol is there at once.
+    expect(fired).toBeGreaterThan(10)
+  })
+})
+
+describe("the nail gun", () => {
+  it("isn't heard by who is a few rooms away", () => {
+    const mood = (kit: Kit | null) => {
+      const calm = { does: "walks", mind: undefined } as const
+      const from = holding(kit ?? NO_KIT)
+      const yard = withFoe(from, 6, calm)
+      const at = yard.foes.foe
+      const mind = mindAt({ x: at.x, y: at.y, wanders: 0 }, 0)
+      const foe = { ...at, mind }
+      const north = doing({ aim: 3072, shoots: true })
+      return played({ ...yard, foes: { foe } }, 3, north).at(-1)!.foes.foe.mind!
+        .mood
+    }
+    expect(mood(null)).not.toBe("dozes")
+    expect(mood(WITH.nailer)).toBe("dozes")
+  })
+
+  it("leaves nobody without a weapon who has no nails left", () => {
+    const all = played(holding(WITH.nailer), 100, shooting)
+    expect(annOf(all).found!.isOut).toBeUndefined()
+    expect(annOf(all).fired).toBeGreaterThan(5)
+  })
+})
+
+describe("the mop", () => {
+  it("hits all who are right before one, and pushes them away", () => {
+    const yard = withFoe(holding(WITH.mop), 1.3)
+    const behind = { ...yard.foes.foe, x: START.x - 1.3 * TILE }
+    const both = { ...yard, foes: { ...yard.foes, behind } }
+    const all = played(both, 3, shooting)
+    const { foe, behind: other } = all.at(-1)!.foes
+    expect(foe.left).toBeLessThan(yard.foes.foe.left)
+    expect(foe.x).toBeGreaterThan(yard.foes.foe.x + 600)
+    expect(other.left).toBe(behind.left)
+    expect(shots(all.at(-1)!)).toEqual([])
+  })
+
+  it("never runs out", () => {
+    const all = played(holding(WITH.mop), 200, shooting)
+    expect(annOf(all).found!.isOut).toBe(true)
+    expect(annOf(all).fired).toBeGreaterThan(8)
+  })
+})
+
+describe("a bandage", () => {
+  const kit = { ...NO_KIT, bandages: 2 }
+  const hurt = () => annWith(kit, { hearts: 2 })
+
+  it("takes a while, and then gives hearts back", () => {
+    const all = played(hurt(), bandage.takes + 1, press({ binds: true }))
+    expect(all.at(-3)!.fighters.ann.hearts).toBe(2)
+    expect(annOf(all).hearts).toBe(2 + bandage.hearts)
+    expect(kitOf(annOf(all)).bandages).toBe(1)
+    expect(annOf(all).binds).toBeUndefined()
+  })
+
+  it("isn't used by who isn't hurt, and never gives too many", () => {
+    const well = played(annWith(kit), 80, press({ binds: true }))
+    expect(kitOf(annOf(well)).bandages).toBe(2)
+    const most = YARD.fighter.hearts
+    const nearly = annWith(kit, { hearts: most - 1 })
+    expect(annOf(played(nearly, 80, press({ binds: true }))).hearts).toBe(most)
+    // Who has eaten something has more to fill.
+    const { speed, rounds } = { ...YARD.fighter, ...YARD.pistol }
+    const gear = { hearts: most + 1, speed, rounds }
+    const fed = annWith(kit, { hearts: most, gear })
+    expect(annOf(played(fed, 80, press({ binds: true }))).hearts).toBe(most + 1)
+  })
+
+  it("is kept if something comes in between: a roll, a shot, or being hurt", () => {
+    const begun = played(hurt(), 20, press({ binds: true })).at(-1)!
+    expect(begun.fighters.ann.binds).toBeDefined()
+    for (const what of [{ rolls: true }, { shoots: true }] as const) {
+      const all = played(begun, 80, press(what))
+      expect(annOf(all).hearts).toBe(2)
+      expect(kitOf(annOf(all)).bandages).toBe(2)
+    }
+    const near = withFoe(begun, 0.3, { does: "walks", ready: 1000 })
+    const bitten = played(near, 80, doing()).at(-1)!
+    expect(bitten.fighters.ann.hearts).toBeLessThan(2)
+    expect(kitOf(bitten.fighters.ann).bandages).toBe(2)
+  })
+})
+
+it("nothing of it is lost by who goes down", () => {
+  const yard = withFighter(holding(WITH.shotgun), { hearts: 1 })
+  const all = played(withFoe(yard, 0.3, { does: "walks" }), 10, doing())
+  expect(annOf(all).down).toBeDefined()
+  expect(kitOf(annOf(all))).toEqual(WITH.shotgun)
+})
+
+it("is told of once for each shot, swing and bandage, however many fly", () => {
+  const kindsIn = (kit: Kit, input: FightingInput, hearts = 2) => {
+    const watch = createYardWatch()
+    const begun = withFighter(holding(kit), { hearts })
+    const all = [begun, ...played(begun, 8, input)]
+    return all.flatMap((yard, i) => watch(yard, i))
+  }
+  const [shot, ...others] = kindsIn(WITH.shotgun, shooting)
+  expect(shot).toMatchObject({ kind: "shot", arm: "shotgun" })
+  expect(others.filter(({ kind }) => kind === "shot")).toEqual([])
+  expect(kindsIn(WITH.mop, shooting)).toMatchObject([{ kind: "swing" }])
+  const bandages = { ...NO_KIT, bandages: 1 }
+  const binding = doing({ binds: true })
+  expect(kindsIn(bandages, binding)).toMatchObject([{ kind: "bind" }])
+})

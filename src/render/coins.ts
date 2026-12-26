@@ -1,10 +1,16 @@
 import { roomAt } from "@/src/sim/world"
 import { areaOf } from "./areas"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import type { Frame } from "./frame"
 import { TOPS } from "./furniture"
-import { BRASS, join, polished, spindle, type Corner } from "./shapes"
-import { toSpace, type SpacePoint } from "./space"
+import {
+  BRASS,
+  join,
+  polished,
+  spindle,
+  type Corner,
+} from "@/src/shared/render/shapes"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

@@ -1,6 +1,6 @@
 import i18next from "i18next"
 import type { BankLetter, LetterId } from "@/src/sim/stories/letters"
-import type { Seat } from "@/src/session/claimSeat"
+import type { Seat } from "@/src/shared/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
 import { weekdayOf, type Clock } from "@/src/sim/clock"
 import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
@@ -14,6 +14,7 @@ import {
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Finding, MenuId as KitchenMenuId } from "@/src/sim/state"
+import type { Locale } from "@/src/shared/ui/locale"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
 import type { Missing, ShelfId } from "@/src/sim/shop"
@@ -23,7 +24,7 @@ import type { OthersHud } from "./hud/evening"
 import type { WeddingNews } from "./hud/news"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
-import type { RoomProblem } from "@/src/session/room"
+import type { RoomProblem } from "@/src/shared/session/room"
 import { en } from "./words/en"
 import { es } from "./words/es"
 import {
@@ -74,17 +75,10 @@ export type {
   MenuId,
 } from "./words/language"
 
-export const LOCALES = ["en", "es"] as const
-export type Locale = (typeof LOCALES)[number]
-
 const LANGUAGES: Readonly<Record<Locale, Language>> = { en, es }
 
 /** By whose rules things are listed: without a comma before the last. */
 const LISTS: Readonly<Record<Locale, string>> = { en: "en-GB", es: "es" }
-
-/** The language to use for one like "es-MX": Spanish, or English for the rest. */
-export const localeOf = (language: string | null | undefined): Locale =>
-  language?.split("-")[0] === "es" ? "es" : "en"
 
 /** The number that a thing for the inn changes, as it is without it. */
 const BEFORE: Readonly<Partial<Record<ItemId | InnItemId, number>>> = {

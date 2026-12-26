@@ -8,13 +8,10 @@ import {
   screen,
   within,
 } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type Controls,
-} from "@/src/session/controls"
+import { createControls, type Controls } from "@/src/session/controls"
+import type { Action } from "@/src/shared/session/devices"
 import { bedsIn } from "@/src/render/inBed"
-import type { FriendNews } from "@/src/session/room"
+import type { FriendNews } from "@/src/shared/session/room"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
 import { FIRST_GUEST } from "@/src/sim/firstGuest"
@@ -37,7 +34,8 @@ import {
   TUNE,
   TUNE_MS,
 } from "@/src/ui/voice"
-import { createWords, type Locale } from "@/src/ui/words"
+import { createWords } from "@/src/ui/words"
+import type { Locale } from "@/src/shared/ui/locale"
 import { told } from "../session/told"
 import {
   BY_DOOR,

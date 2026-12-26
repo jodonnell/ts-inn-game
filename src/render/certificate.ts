@@ -2,7 +2,7 @@ import { hasCertificate } from "@/src/sim/inspector"
 import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { GILT } from "./paintings"
-import { block, join, polished } from "./shapes"
+import { block, join, polished } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 import { putOnWall } from "./windowsAndLamps"
 

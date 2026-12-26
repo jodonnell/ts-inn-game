@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { MELODY, PHRASE_MS } from "@/src/ui/voice"
-import { listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
+import { listenTo, loudnessOf, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /*
  * The tune of whoever comes home drunk, that scripts/make-song.mjs makes: four

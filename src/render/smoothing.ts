@@ -2,7 +2,7 @@ import { CONFIG } from "@/src/sim/config"
 import type { Config } from "@/src/sim/config"
 import { roundThings } from "@/src/sim/ways"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
-import { lerp } from "./easing"
+import { lerp } from "@/src/shared/render/easing"
 
 /**
  * Where to draw someone who was at one place in the last state, if they were

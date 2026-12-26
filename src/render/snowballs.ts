@@ -1,10 +1,10 @@
 import type { Mesh } from "three"
 import type { GameState, Snowball } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
-import { lump } from "./bodies"
-import { lerp } from "./easing"
+import { lump } from "@/src/shared/render/bodies"
+import { lerp } from "@/src/shared/render/easing"
 import type { Frame } from "./frame"
-import { toSpace } from "./space"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
 
 /*

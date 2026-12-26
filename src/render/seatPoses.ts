@@ -1,5 +1,5 @@
 import { readInBed } from "./bedPoses"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import { cross, scold } from "./feelings"
 import { bothArms, sway, type Moment } from "./limbs"
 import {
@@ -10,7 +10,7 @@ import {
   type OwnSpot,
   type Side,
   type Stance,
-} from "./stance"
+} from "@/src/shared/render/stance"
 
 /*
  * How people sit: at a desk, and in the seats of the lobby.

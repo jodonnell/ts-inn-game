@@ -6,12 +6,12 @@ import {
   type Object3D,
   type SkinnedMesh,
 } from "three"
-import { JOINTS } from "@/src/render/figures"
+import { JOINTS } from "@/src/shared/render/figures"
 import { FURNITURE } from "@/src/render/furniture"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
-import { join } from "@/src/render/shapes"
-import { toSpace } from "@/src/render/space"
-import { BODY, HEAD } from "@/src/render/stance"
+import { join } from "@/src/shared/render/shapes"
+import { toSpace } from "@/src/shared/render/space"
+import { BODY, HEAD } from "@/src/shared/render/stance"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"

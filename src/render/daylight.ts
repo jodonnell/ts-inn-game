@@ -1,5 +1,5 @@
 import { Color } from "three"
-import { lerp } from "./easing"
+import { lerp } from "@/src/shared/render/easing"
 
 /*
  * How the light of the inn looks at each time of day. Only the looks: when the

@@ -1,7 +1,7 @@
 import type { BufferGeometry } from "three"
 import type { Rug } from "@/src/sim/world"
 import { inset, rectangle } from "./areas"
-import { block, flat, type Area, type Corner } from "./shapes"
+import { block, flat, type Area, type Corner } from "@/src/shared/render/shapes"
 
 /*
  * Rugs of thick felt with two gold lines around them, of flat pieces that lie

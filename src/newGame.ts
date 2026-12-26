@@ -1,24 +1,29 @@
-import type { Broker } from "./net/broker"
-import { createPeerTransport } from "./net/peers"
-import { createWindowTransport } from "./net/windows"
+import type { Broker } from "@/src/shared/net/broker"
+import { createPeerTransport } from "@/src/shared/net/peers"
+import { createWindowTransport } from "@/src/shared/net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
-import { paintAhead } from "./render/patterns"
+import { paintAhead } from "@/src/shared/render/patterns"
 import { stuckRingOf } from "@/src/sim/bell"
 import { createControls, type Controls } from "./session/controls"
-import { createGate, type Gate } from "./session/gate"
-import { createGamepad } from "./session/gamepad"
-import { createKeyboard } from "./session/keyboard"
-import type { Game } from "./session/localGame"
-import { createMemory, type Memory, type MusicSetting } from "./session/memory"
-import { createMenu } from "./session/menu"
-import { createMouse } from "./session/mouse"
-import type { FriendNews } from "./session/room"
-import { PLAYERS, startSeat, type Seat } from "./session/seat"
+import { createGate, type Gate } from "@/src/shared/session/gate"
+import { createGamepad } from "@/src/shared/session/gamepad"
+import { LOOKS } from "./game/render/looks"
+import { createKeyboard } from "@/src/shared/session/keyboard"
+import type { Game as GameOf } from "@/src/shared/session/localGame"
 import {
-  createFightControls,
-  type FightControls,
-} from "./session/yard/fightControls"
+  createMemory,
+  type Memory,
+  type MusicSetting,
+} from "@/src/shared/session/memory"
+import { createMenu } from "./session/menu"
+import { createMouse } from "@/src/shared/session/mouse"
+import type { FriendNews } from "@/src/shared/session/room"
+import { PLAYERS, startSeat, type Seat } from "@/src/shared/session/seat"
+import {
+  createStreetControls,
+  type StreetControls,
+} from "@/src/outside/town/session/streetControls"
 import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { isBellRung } from "./sim/bell"
@@ -32,28 +37,33 @@ import { LATER_EVENTS } from "./sim/laterEvents"
 import { namesOf } from "./sim/pickEvents"
 import { STORY_NAMES } from "./sim/stories/tryOut"
 import { needsRainOn } from "./sim/pickEvents"
+import { gameRules, isTriedOut } from "./game/session/rules"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
-import type { GameState } from "./sim/state"
-import { strollInTown } from "./sim/town/stroll"
-import { afternoonInTown } from "./sim/town/begin"
-import { nightInYard } from "./sim/yard/night"
-import { mountUi } from "./ui"
-import type { Notice } from "./ui/App"
-import type { GameMenuOptions } from "./ui/GameMenu"
+import type { WholeState } from "./game/sim/state"
+import { nightInYard, strollInTown } from "./game/sim/tryOut"
+import { afternoonInTown } from "@/src/game/sim/begin"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { withHousemates } from "@/src/game/sim/home"
+import { nightMinute } from "@/src/game/sim/stepTown"
+import { createTrophyView } from "@/src/game/render/trophy"
+import { mountUi } from "@/src/game/ui"
+import type { Notice } from "@/src/game/ui/App"
+import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
 import { preloadMorningMood } from "./ui/morningMood"
 import { preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
-import { createWords, localeOf } from "./ui/words"
-import { showYard } from "./ui/yard/showYard"
+import { createWords } from "./ui/words"
+import { localeOf } from "@/src/shared/ui/locale"
+import { showYard } from "@/src/outside/town/ui/showYard"
 
 declare global {
   interface Window {
     /** For the browser tests, only with `?e2e`. */
-    __newGameTestApi?: { getState: () => GameState; watch: Game["watch"] }
+    __newGameTestApi?: { getState: () => WholeState; watch: Game["watch"] }
     /** What a test has a game in the town begin as, for it to start next to what it is about. */
-    __newGameTestTown?: (afternoon: GameState) => GameState
+    __newGameTestTown?: (afternoon: WholeState) => WholeState
     /** What introduces two pages of a test, instead of a service outside. */
     __newGameTestBroker?: Broker
   }
@@ -113,11 +123,11 @@ const stroll = () => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
- * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. And `?event=town`
- * is an inn with a town around it, which one goes out into at night: see sim/town/ and
- * sim/raid/. Those can be played in every build.
- * `?event=stroll` is a walk through the town, in the same way: see sim/town/. With
- * `&quiet` nobody else is about, and `&night=3` is that one of its nights.
+ * `?event=yard` is a fight in place of the inn, also for two: see outside/combat/. And `?event=town`
+ * is an inn with a town around it, which one goes out into at night: see outside/town/. Those
+ * can be played in every build.
+ * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
+ * about, and `&night=3` is that one of its nights.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -171,12 +181,14 @@ const beginLater = () => {
   }
 }
 
+type Game = GameOf<WholeState>
+
 type ShowGameOptions = Readonly<{
   game: Game
   playerId: string
   controls: Controls
-  /** The same, and what the player does in a fight: see sim/yard/. */
-  fight: FightControls
+  /** The same, and what the player does in a fight: see outside/. */
+  fight: StreetControls
   gate: Gate
   /** What it is drawn in. */
   container: HTMLElement
@@ -208,6 +220,7 @@ const showFight = ({
   container,
 }: ShowGameOptions) => {
   const shown = showYard({
+    looks: LOOKS,
     ...{ game, playerId, controls, fight, container },
     locale: localeNow(),
   })
@@ -237,6 +250,9 @@ const showFight = ({
   }
 }
 
+const minuteOf = (state: Parameters<typeof nightMinute>[0]) =>
+  nightMinute(state, TOWN_CONFIG)
+
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
 const showGame = ({
   game,
@@ -256,7 +272,8 @@ const showGame = ({
     getFrame: game.getFrame,
     stillHere: game.stillHere,
     getZoom: zoom.level,
-    ...{ container, doorCards, isShown },
+    ...{ container, doorCards, isShown, withOthers: withHousemates },
+    more: [createTrophyView],
     onDraw: pictures.show,
     isBellRung: (last, state) =>
       isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,
@@ -277,7 +294,7 @@ const showGame = ({
     view &&
     createGameAudio({
       ...{ world: innWorld, playerId, watch: game.watch },
-      setting: memory.music(),
+      ...{ setting: memory.music(), withOthers: withHousemates },
     })
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
@@ -347,8 +364,9 @@ const showTown = (
   const street =
     inn.playing &&
     showYard({
+      looks: LOOKS,
       ...{ game, playerId, controls, fight, container: streetStage },
-      locale: localeNow(),
+      ...{ locale: localeNow(), minuteOf },
       forStreet: game.getFrame().current.players.map(({ id }) => id),
     })
   /**
@@ -408,7 +426,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     createMouse(),
     createGamepad(),
   ])
-  const fight = createFightControls(controls)
+  const fight = createStreetControls(controls)
   const gate = createGate(fight)
   const memory = createMemory()
   // For it to be there as play begins. Without it, a game does without.
@@ -442,7 +460,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     last = next
     if (game !== (shown?.game ?? null)) {
       shown?.end()
-      const { town, yard } = game?.getFrame().current ?? {}
+      const { town, yard }: Partial<WholeState> = game?.getFrame().current ?? {}
       const showIt = town ? showTown : yard ? showFight : showGame
       shown =
         game &&
@@ -471,7 +489,14 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory, reload },
+    ...{
+      rules: gameRules,
+      isTriedOut,
+      controls: gate.game,
+      seed: newSeed,
+      memory,
+      reload,
+    },
     begin: beginLater(),
     isForTwo: FOR_PLAYERS.includes(searchParams().get("event") ?? ""),
     openTransport: (code) =>
@@ -498,6 +523,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Plays with another window of this browser. Returns a function that leaves. */
   const playTogether = (seat: Seat) =>
     startSeat({
+      rules: gameRules,
       seat,
       seed: newSeed,
       scene: true,

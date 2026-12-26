@@ -3,15 +3,15 @@ import { act, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { startGame } from "@/src/newGame"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
-import { DAY } from "@/src/sim/town/hours"
-import { FakeRenderer } from "./render/fakeRenderer"
-import { atTime } from "./sim/town/days"
-import { Howl, resetHowler } from "./ui/fakeHowler"
+import type { WholeState } from "@/src/game/sim/state"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { FakeRenderer } from "./shared/render/fakeRenderer"
+import { atTime } from "./game/sim/days"
+import { Howl, resetHowler } from "./shared/ui/fakeHowler"
 
 /* The town as it is played in a window: the inn by day, and the street by night. */
 
-vi.mock("howler", () => import("./ui/fakeHowler"))
+vi.mock("howler", () => import("./shared/ui/fakeHowler"))
 vi.mock("peerjs", () => ({ Peer: class {} }))
 vi.mock("@/src/ui/music", () => ({
   preloadMusic: async () => {},
@@ -22,13 +22,13 @@ vi.mock("@/src/ui/morningMood", () => ({
   createMorningMood: () => null,
 }))
 vi.mock("@/src/ui/jukebox", () => ({ createJukebox: () => null }))
-vi.mock("@/src/render/patterns", async (original) => ({
-  ...(await original<typeof import("@/src/render/patterns")>()),
+vi.mock("@/src/shared/render/patterns", async (original) => ({
+  ...(await original<typeof import("@/src/shared/render/patterns")>()),
   paintAhead: () => {},
 }))
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
-  WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
+  WebGLRenderer: (await import("./shared/render/fakeRenderer")).FakeRenderer,
 }))
 
 let stop: (() => void) | undefined
@@ -43,7 +43,7 @@ const start = async (address: string) => {
 }
 const now = () => window.__newGameTestApi!.getState()
 /** Before the front door as it gets dark. */
-const atDoor = (state: GameState): GameState => {
+const atDoor = (state: WholeState): WholeState => {
   const evening = atTime(state, DAY.opens)
   const place = innWorld.wayOut!
   return {

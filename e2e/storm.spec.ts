@@ -1,4 +1,4 @@
-import type { SpacePoint } from "@/src/render/space"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { openingOf } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"

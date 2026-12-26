@@ -8,7 +8,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { guestIn, morning, ROOM } from "../sim/downstairs"
 import { withGuest } from "../sim/states"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
 const start = morning()

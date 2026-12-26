@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createLife, rhythmOf } from "@/src/render/life"
-import { standing, type Stance } from "@/src/render/stance"
+import { standing, type Stance } from "@/src/shared/render/stance"
 
 /** Someone for this many seconds, in 60 pictures each. */
 const watch = (

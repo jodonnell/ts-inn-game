@@ -1,4 +1,4 @@
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import type { BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import type { OnWall, RoomMap } from "@/src/sim/world"
@@ -11,7 +11,7 @@ import {
   mixed,
   surface,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { RAIL, wallFaces, type WallFace } from "./walls"
 
 /*

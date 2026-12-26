@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT, type Direction, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Direction, type Inputs } from "@/src/shared/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuckIn } from "@/src/sim/walking"

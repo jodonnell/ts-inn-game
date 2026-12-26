@@ -1,0 +1,365 @@
+import { timeOf, minutesIntoDay } from "@/src/sim/clock"
+import type { Config } from "@/src/sim/config"
+import { trayOf } from "@/src/sim/cooking"
+import { interactionsOf } from "@/src/sim/interaction"
+import { moneyOf, withCost, withEarned } from "@/src/sim/money"
+import { dayOf } from "@/src/sim/clock"
+import type { Player } from "@/src/sim/state"
+import type { WholeState } from "./state"
+import { findRoom, type Place, type World } from "@/src/sim/world"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import {
+  BREAD,
+  MEALS,
+  RECOVERY,
+  WARES,
+  type MealId,
+  type WareId,
+} from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
+import { bakesAt, besideBeds, besideDoor } from "./places"
+import type { Town } from "./state"
+
+/*
+ * What E does at the inn that has to do with the town. It goes before what E does in the usual
+ * game where somebody has news or a deal to offer, and after it for all else.
+ */
+
+export const BAKER = "baker"
+
+export type Act =
+  | Readonly<{ kind: "talk"; who: string; line: LineId }>
+  | Readonly<{ kind: "goOn" }>
+  /** What it costs is there, or not. */
+  | Readonly<{ kind: "buy"; ware: WareId; can: boolean }>
+  | Readonly<{ kind: "takeBread" }>
+  | Readonly<{ kind: "giveBread"; guest: string }>
+  | Readonly<{ kind: "eat"; meal: MealId }>
+  | Readonly<{ kind: "rest" }>
+
+const tiles = (many: number, { unitsPerTile }: Config) => many * unitsPerTile
+/** How near one has to be, in tiles: to who speaks, and to a thing. */
+const TALKS = 1.9
+const REACH = 1.3
+/** Who goes so far away has heard enough. */
+const LEAVES = 3.2
+
+const isBeside = (
+  world: World,
+  one: Place,
+  other: Place,
+  far: number,
+  config: Config,
+) =>
+  farBetween(one, other) <= tiles(far, config) &&
+  findRoom(world, one) === findRoom(world, other)
+
+/** Where somebody is who has something to say. */
+export const placeOfTalker = (
+  { guests, town }: Pick<WholeState, "guests" | "town">,
+  who: string,
+): Place | null =>
+  who === BAKER
+    ? (town?.baker?.place ?? null)
+    : (guests.find(({ id }) => id === who)?.place ?? null)
+
+/** What somebody would say to this player now, and whether it is news to them. */
+export const lineFor = (
+  world: World,
+  town: Town,
+  who: string,
+  playerId: string,
+  config: Config,
+): Readonly<{ line: LineId; isNews: boolean }> | null => {
+  const news = (line: LineId) => ({ line, isNews: true })
+  const old = (line: LineId) => ({ line, isNews: false })
+  const { patient, teller, baker, heard, stock } = town
+  if (who === teller) return news("tellerTells")
+  if (who === patient.id) {
+    if (patient.thanked) return null
+    if (patient.isUp) return news("patientUp")
+    if (patient.since !== undefined) return old("patientBetter")
+    if (stock.medicine > 0) return news("patientGets")
+    return heard.includes("medicine")
+      ? old("patientWaits")
+      : news("patientAsks")
+  }
+  if (who !== BAKER || !baker) return null
+  if (!town.thanked.includes(playerId)) return news("bakerThanks")
+  if (!heard.includes("villa")) return news("bakerTells")
+  const works = findRoom(world, baker.place) === world.kitchen
+  void config
+  if (!works) return old("bakerRests")
+  const hasBread = (town.bread?.loaves ?? 0) > 0 || stock.flour > 0
+  return old(hasBread ? "bakerBakes" : "bakerHasNoFlour")
+}
+
+/** What it costs, and whether that is there. */
+export const canBuy = (
+  state: Pick<WholeState, "town"> & Parameters<typeof moneyOf>[0],
+  ware: WareId,
+): boolean => {
+  const { price, needs } = WARES[ware]
+  const stock = state.town?.stock
+  return (
+    moneyOf(state) >= price &&
+    stock !== undefined &&
+    stock.wood >= needs.wood &&
+    stock.metal >= needs.metal
+  )
+}
+
+/** Where each ware hangs. */
+export const waresAt = (
+  world: World,
+  config: Config,
+): readonly Readonly<{ ware: WareId; place: Place }>[] => {
+  const places = besideDoor(world, config)
+  return (["magazine", "backpack"] as const).flatMap((ware, i) =>
+    places[i] ? [{ ware, place: places[i] }] : [],
+  )
+}
+
+/** Something good on the tray they have in hand, that they haven't had yet. */
+const mealInHand = (state: WholeState, { id }: Player): MealId | null => {
+  const tray = trayOf(state, id)?.[1]
+  const had = state.town?.meals[id] ?? []
+  if (!tray || tray.used) return null
+  return (
+    (Object.keys(MEALS) as MealId[]).find(
+      (meal) => tray[meal] === "good" && !had.includes(meal),
+    ) ?? null
+  )
+}
+
+const canRest = (
+  world: World,
+  state: WholeState,
+  { place }: Player,
+  config: Config,
+) => {
+  const minute = minutesIntoDay(timeOf(state, config), config)
+  return (
+    minute >= config.bedtime.wakeAt + 20 &&
+    minute < DAY.rests &&
+    besideBeds(world).some((bed) => isBeside(world, bed, place, REACH, config))
+  )
+}
+
+/** What E does for a player that has to do with the town, or null if it is as ever. */
+export const actOf = (
+  world: World,
+  state: WholeState,
+  player: Player,
+  config: Config,
+): Act | null => {
+  const { town } = state
+  if (!town || town.night || player.inBed !== undefined || player.talk)
+    return null
+  const { id, place } = player
+  if (town.talks[id]) return { kind: "goOn" }
+  const near = [BAKER, town.patient.id, ...(town.teller ? [town.teller] : [])]
+    .map((who) => ({ who, at: placeOfTalker(state, who) }))
+    .filter(({ at }) => at && isBeside(world, at, place, TALKS, config))
+    .flatMap(({ who }) => {
+      const said = lineFor(world, town, who, id, config)
+      return said ? [{ who, ...said }] : []
+    })
+  const news = near.find(({ isNews }) => isNews)
+  if (news) return { kind: "talk", who: news.who, line: news.line }
+  const wanted = town.carries.includes(id)
+    ? town.bread?.wanted.find(({ guest }) => {
+        const at = placeOfTalker(state, guest)
+        return at && isBeside(world, at, place, TALKS, config)
+      })
+    : undefined
+  if (wanted) return { kind: "giveBread", guest: wanted.guest }
+  const bakery = bakesAt(world, config)
+  if (
+    (town.bread?.loaves ?? 0) > 0 &&
+    !town.carries.includes(id) &&
+    bakery &&
+    isBeside(world, bakery, place, TALKS, config)
+  )
+    return { kind: "takeBread" }
+  const ware = waresAt(world, config).find(
+    (each) =>
+      !town.owns.includes(each.ware) &&
+      isBeside(world, each.place, place, REACH, config),
+  )?.ware
+  if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
+  const { tap } = interactionsOf(world, state, player, config)
+  const [old] = near
+  // A good day is wished to who has nothing else to say.
+  const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
+  if (tap && !isGreeting) return null
+  if (old) return { kind: "talk", who: old.who, line: old.line }
+  const meal = mealInHand(state, player)
+  if (meal) return { kind: "eat", meal }
+  return canRest(world, state, player, config) ? { kind: "rest" } : null
+}
+
+const hearing = (town: Town, hears: HeardId | undefined): Town =>
+  hears === undefined || town.heard.includes(hears)
+    ? town
+    : { ...town, heard: [...town.heard, hears] }
+
+/** What comes of it once somebody begins to say this. */
+const saying = (
+  state: WholeState,
+  town: Town,
+  line: LineId,
+  playerId: string,
+  config: Config,
+): WholeState => {
+  const next = hearing(town, lineOf(line).hears)
+  const day = dayOf(timeOf(state, config), config)
+  switch (line) {
+    case "patientGets":
+      return {
+        ...state,
+        town: {
+          ...next,
+          stock: { ...next.stock, medicine: next.stock.medicine - 1 },
+          patient: { ...next.patient, since: day },
+        },
+      }
+    case "patientUp":
+      return {
+        ...state,
+        earned: withEarned(state, RECOVERY.pays, day),
+        town: { ...next, patient: { ...next.patient, thanked: true } },
+      }
+    case "tellerTells": {
+      const { teller: _, ...rest } = next
+      void _
+      return { ...state, town: rest }
+    }
+    case "bakerThanks":
+      return {
+        ...state,
+        town: { ...next, thanked: [...next.thanked, playerId] },
+      }
+    default:
+      return { ...state, town: next }
+  }
+}
+
+const without = <T>(
+  all: Readonly<Record<string, T>>,
+  id: string,
+): Readonly<Record<string, T>> =>
+  Object.fromEntries(Object.entries(all).filter(([each]) => each !== id))
+
+/** The state once a player has pressed E for this. */
+export const doAct = (
+  state: WholeState,
+  playerId: string,
+  act: Act,
+  config: Config,
+): WholeState => {
+  const { town } = state
+  if (!town) return state
+  const day = dayOf(timeOf(state, config), config)
+  switch (act.kind) {
+    case "talk": {
+      const { who, line } = act
+      const said = saying(state, town, line, playerId, config)
+      const talks = {
+        ...said.town!.talks,
+        [playerId]: { who, line, page: 0 },
+      }
+      return { ...said, town: { ...said.town!, talks } }
+    }
+    case "goOn": {
+      const talk = town.talks[playerId]
+      const isOver = talk.page + 1 >= lineOf(talk.line).pages
+      const talks = isOver
+        ? without(town.talks, playerId)
+        : { ...town.talks, [playerId]: { ...talk, page: talk.page + 1 } }
+      return { ...state, town: { ...town, talks } }
+    }
+    case "buy": {
+      if (!canBuy(state, act.ware)) return state
+      const { price, needs } = WARES[act.ware]
+      const stock = {
+        ...town.stock,
+        wood: town.stock.wood - needs.wood,
+        metal: town.stock.metal - needs.metal,
+      }
+      return {
+        ...withCost(state, price),
+        town: { ...town, stock, owns: [...town.owns, act.ware] },
+      }
+    }
+    case "takeBread": {
+      const { bread } = town
+      if (!bread || bread.loaves === 0) return state
+      return {
+        ...state,
+        town: {
+          ...town,
+          bread: { ...bread, loaves: bread.loaves - 1 },
+          carries: [...town.carries, playerId],
+        },
+      }
+    }
+    case "giveBread": {
+      const { bread } = town
+      const isWanted = bread?.wanted.some(({ guest }) => guest === act.guest)
+      if (!bread || !isWanted) return state
+      return {
+        ...state,
+        earned: withEarned(
+          state,
+          bread.coffee ? BREAD.withCoffee : BREAD.price,
+          day,
+        ),
+        town: {
+          ...town,
+          carries: town.carries.filter((id) => id !== playerId),
+          bread: {
+            ...bread,
+            wanted: bread.wanted.filter(({ guest }) => guest !== act.guest),
+            had: [...bread.had, act.guest],
+          },
+        },
+      }
+    }
+    case "eat": {
+      const held = trayOf(state, playerId)
+      if (!held) return state
+      const [id, tray] = held
+      const { [act.meal]: _, since: __, warm: ___, ...rest } = tray
+      void [_, __, ___]
+      const had = town.meals[playerId] ?? []
+      return {
+        ...state,
+        trays: { ...state.trays, [id]: { ...rest, used: true } },
+        town: {
+          ...town,
+          meals: { ...town.meals, [playerId]: [...had, act.meal] },
+        },
+      }
+    }
+    case "rest":
+      return { ...state, town: { ...town, rests: [...town.rests, playerId] } }
+  }
+}
+
+/** The talks that go on: not with who has left, or has been left. */
+export const talksOn = (
+  world: World,
+  state: WholeState,
+  talks: Town["talks"],
+  config: Config,
+): Town["talks"] => {
+  const all = Object.entries(talks)
+  const on = all.filter(([id, { who }]) => {
+    const place = state.players.find((each) => each.id === id)?.place
+    const at = placeOfTalker(state, who)
+    return place && at && isBeside(world, place, at, LEAVES, config)
+  })
+  return on.length === all.length ? talks : Object.fromEntries(on)
+}

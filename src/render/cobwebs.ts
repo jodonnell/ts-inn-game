@@ -1,11 +1,11 @@
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { BufferAttribute, BufferGeometry, Vector3 } from "three"
 import type { Config } from "@/src/sim/config"
 import type { Web } from "@/src/sim/disrepair"
 import type { Point, RoomMap } from "@/src/sim/world"
-import { createCamera } from "./camera"
+import { createCamera } from "@/src/shared/render/camera"
 import { MOULDING } from "./panelling"
-import { ball, join, paint, type Corner3 } from "./shapes"
+import { ball, join, paint, type Corner3 } from "@/src/shared/render/shapes"
 import { doorPlaces } from "./walls"
 
 /*

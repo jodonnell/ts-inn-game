@@ -1,6 +1,6 @@
 import { RingGeometry, type BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import type { Floor, Hanging, RoomMap } from "@/src/sim/world"
 import { floorBefore } from "./areas"
 import { clockFace } from "./clocks"
@@ -22,7 +22,7 @@ import {
   turnedSouth,
   varnished,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import { stirring } from "./stirring"
 import { toiletries } from "./supplies"
 import { putOnWall } from "./windowsAndLamps"

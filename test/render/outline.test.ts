@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { createCamera, flatten } from "@/src/render/camera"
+import { createCamera, flatten } from "@/src/shared/render/camera"
 import { OUTLINE_REACH, outlineOf } from "@/src/render/outline"
-import { block, join } from "@/src/render/shapes"
-import type { SpacePoint } from "@/src/render/space"
+import { block, join } from "@/src/shared/render/shapes"
+import type { SpacePoint } from "@/src/shared/render/space"
 
 const box = { x: 0, z: 0, width: 2, depth: 1 }
 const HEIGHT = 0.8

@@ -4,9 +4,9 @@ import { roomAt } from "@/src/sim/world"
 import { createTrack } from "./animalTrack"
 import type { Frame } from "./frame"
 import { eggShape, henBody, henHead, henLeg, HIP, NECK } from "./henShapes"
-import { toSpace } from "./space"
+import { toSpace } from "@/src/shared/render/space"
 import type { Stage } from "./stage"
-import { SIDES, signOf } from "./stance"
+import { SIDES, signOf } from "@/src/shared/render/stance"
 
 /** How often she pecks at the floor while she stands, in seconds, and for how long. */
 const PECKS_EVERY = 1.7

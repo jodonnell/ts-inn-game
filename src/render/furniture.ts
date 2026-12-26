@@ -39,7 +39,7 @@ import {
   WALNUT,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 import {
   cooker,

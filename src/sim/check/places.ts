@@ -11,7 +11,7 @@ import {
   isId,
   isStep,
   isMinute,
-} from "./is"
+} from "@/src/shared/sim/is"
 
 type Said = NonNullable<NonNullable<Maid["here"]>["says"]>
 

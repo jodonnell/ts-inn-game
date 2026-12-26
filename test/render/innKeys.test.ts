@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { SkinnedMesh, Vector3, type Object3D, type Scene } from "three"
-import { JOINTS } from "@/src/render/figures"
-import { BODY } from "@/src/render/stance"
-import { toSpace, type SpacePoint } from "@/src/render/space"
+import { JOINTS } from "@/src/shared/render/figures"
+import { BODY } from "@/src/shared/render/stance"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -15,7 +15,7 @@ import {
   seenAt,
   shownIn,
   standingPartsOf,
-} from "./looking"
+} from "../shared/render/looking"
 import {
   at,
   cornerOf,

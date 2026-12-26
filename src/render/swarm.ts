@@ -7,13 +7,13 @@ import {
   Vector3,
   type BufferAttribute,
 } from "three"
-import { randomFrom } from "@/src/sim/random"
+import { randomFrom } from "@/src/shared/sim/random"
 import { roomAt } from "@/src/sim/world"
-import { lump } from "./bodies"
+import { lump } from "@/src/shared/render/bodies"
 import type { Frame } from "./frame"
-import { join } from "./shapes"
+import { join } from "@/src/shared/render/shapes"
 import { placeBetween } from "./smoothing"
-import type { SpacePoint } from "./space"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 

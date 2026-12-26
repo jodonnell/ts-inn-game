@@ -10,10 +10,10 @@ import {
   type Object3D,
 } from "three"
 import { afterAll, describe, expect, it } from "vitest"
-import { aimCamera, createCamera, toScreen } from "@/src/render/camera"
+import { aimCamera, createCamera, toScreen } from "@/src/shared/render/camera"
 import { createInnScene } from "@/src/render/innScene"
 import { SPARE_BED } from "@/src/render/spareBed"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { asSeenOnStairs, groundAt, shiftOnStairs } from "@/src/render/stairs"
 import { createGlide, viewFrom, WALL_HEIGHT } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"

@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { changeOf } from "@/src/net/changes"
-import {
-  createStateReader,
-  inputIn,
-  joinIn,
-  readName,
-  readyIn,
-  roomIn,
-  stateIn,
-} from "@/src/net/messages"
-import { createToken } from "@/src/net/rooms"
+import { changeOf } from "@/src/shared/net/changes"
+import { joinIn, readName, readyIn, roomIn } from "@/src/shared/net/messages"
+import { createStateReader, inputIn, stateIn } from "../session/ofInn"
+import { createToken } from "@/src/shared/net/rooms"
 import { CONFIG } from "@/src/sim/config"
 import { endIdOf, extrasIn } from "@/src/sim/extras"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import { createGame } from "@/src/sim/state"

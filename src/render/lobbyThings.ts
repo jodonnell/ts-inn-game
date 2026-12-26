@@ -14,7 +14,7 @@ import {
   varnished,
   WALNUT,
   type Area,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * What stands along the walls of the lobby: a table to play at, and a stand for

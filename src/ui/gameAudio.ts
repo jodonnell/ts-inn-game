@@ -1,11 +1,12 @@
 import { Howler } from "howler"
-import type { MusicSetting } from "@/src/session/memory"
+import type { MusicSetting } from "@/src/shared/session/memory"
 import { recordAt } from "@/src/session/records"
 import { createEars } from "@/src/session/sounds"
-import type { Game } from "@/src/session/localGame"
+import type { Game } from "@/src/session/game"
 import { CONFIG } from "@/src/sim/config"
 import { frenzyOf } from "@/src/sim/frenzy"
 import { leavingOf } from "@/src/sim/morningAfter"
+import type { WithOthers } from "@/src/sim/uproar"
 import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { createJukebox } from "./jukebox"
@@ -27,6 +28,8 @@ type GameAudioOptions = Readonly<{
   watch: Game["watch"]
   /** How loud the music is at first. */
   setting: MusicSetting
+  /** Who else is in the inn: see `asSeen`. */
+  withOthers?: WithOthers
 }>
 
 /** All that is heard of a game: its sounds and its music. */
@@ -35,6 +38,7 @@ export const createGameAudio = ({
   playerId,
   watch,
   setting,
+  withOthers,
 }: GameAudioOptions) => {
   const sounds = createSounds()
   // After the sounds, as Howler only then has the context it stays with. It has
@@ -57,7 +61,7 @@ export const createGameAudio = ({
   })
   // After the music, which has snores of its own, and none is to run on into it.
   const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
-  watch(createEars({ world, playerId, isMusicSnoring, ...sounds }))
+  watch(createEars({ world, playerId, isMusicSnoring, withOthers, ...sounds }))
   return {
     ...{ play: sounds.play, cut: sounds.cut },
     hasMusic: music !== null,

@@ -2,7 +2,7 @@ import { Color, type BufferGeometry } from "three"
 import { BLACKOUT, clunksAt } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Power, Seance } from "@/src/sim/state"
-import { smooth } from "./easing"
+import { smooth } from "@/src/shared/render/easing"
 import {
   ball,
   block,
@@ -12,10 +12,10 @@ import {
   polished,
   rod,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 import type { Daylight, Shine } from "./daylight"
 import { EVERYWHERE, type Circle } from "./shine"
-import type { SpacePoint } from "./space"
+import type { SpacePoint } from "@/src/shared/render/space"
 import { WALL_HEIGHT } from "./view"
 
 /*

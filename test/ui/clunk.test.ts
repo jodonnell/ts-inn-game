@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, RATE } from "./listening"
+import { listenTo, RATE } from "../shared/ui/listening"
 
 /* What the washer that walks sounds like, as scripts/make-clunk.mjs makes it. */
 

@@ -8,7 +8,7 @@ import {
 } from "three"
 import { armTowards } from "@/src/render/limbs"
 import { POSE_NAMES, poseAt } from "@/src/render/poses"
-import { createFigure, JOINTS } from "@/src/render/figures"
+import { createFigure, JOINTS } from "@/src/shared/render/figures"
 import { makePeopleShapes } from "@/src/render/people"
 import {
   BODY,
@@ -17,8 +17,8 @@ import {
   SIDES,
   standing,
   type Stance,
-} from "@/src/render/stance"
-import { walkAt } from "@/src/render/stride"
+} from "@/src/shared/render/stance"
+import { walkAt } from "@/src/shared/render/stride"
 
 const shapes = makePeopleShapes()
 const people = {

@@ -7,7 +7,7 @@ import { bedOf } from "@/src/sim/beds"
 import { cleanersIn } from "@/src/sim/hiring"
 import type { GameState } from "@/src/sim/state"
 import { DAY_OPENED, grownInn, grownState, wing } from "../sim/grownInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
 /* Who cleans a wing, as they are drawn: see sim/cleaners.ts. */

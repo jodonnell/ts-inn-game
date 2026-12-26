@@ -4,7 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { stepsToPress } from "@/src/sim/kitchen"
 import type { GameState, Kitchen } from "@/src/sim/state"
 import { quietInn as world } from "../quietInn"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { builtOnce, find, game } from "./shownInn"
 import { still } from "./still"
 

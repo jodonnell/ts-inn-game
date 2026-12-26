@@ -7,7 +7,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Valuer } from "@/src/sim/state"
 import { VALUER, VALUER_LINES } from "@/src/sim/valuer"
 import { valuersDay } from "../sim/valuersDay"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
 const scene = createInnScene(world)

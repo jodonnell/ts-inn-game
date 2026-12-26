@@ -16,8 +16,8 @@ import {
   spindle,
   surface,
   type Corner,
-} from "./shapes"
-import { toSpace, type SpacePoint } from "./space"
+} from "@/src/shared/render/shapes"
+import { toSpace, type SpacePoint } from "@/src/shared/render/space"
 
 /*
  * Small things that stand on furniture. Each is built around the middle of

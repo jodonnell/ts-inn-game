@@ -9,16 +9,21 @@ players, and i18next has the words in English and Spanish.
 
 ## Layers
 
-`main.ts` starts `src/newGame.ts`, which puts the parts together. Each folder may import only what is listed:
+The code is in four areas, of which the inn and what is outside know nothing of each other: see `docs/areas.md`. The
+inn's folders are in `src/` itself, and the others have the same ones in `src/shared/`, `src/outside/combat/`,
+`src/outside/town/` and `src/game/`.
 
-| Folder         | What it is                                                  | May import       | Packages               |
-| -------------- | ----------------------------------------------------------- | ---------------- | ---------------------- |
-| `src/sim/`     | The rules and their numbers: plain data in, plain data out  | nothing          | none                   |
-| `src/net/`     | The connection, what goes over it, room codes               | sim              | peerjs                 |
-| `src/save/`    | Saved games and save codes                                  | sim              |                        |
-| `src/session/` | Running a game: alone, host or guest; input; menu; autosave | sim, net, save   |                        |
-| `src/render/`  | Draws the state in 3D                                       | sim              | three                  |
-| `src/ui/`      | Menus, conversations, clock, words, sounds                  | all of the above | react, howler, i18next |
+`main.ts` starts `src/newGame.ts`, which puts the parts together. Each folder may import only what is listed, of its own
+area and of those that this one may import:
+
+| Folder            | What it is                                                  | May import       | Packages               |
+| ----------------- | ----------------------------------------------------------- | ---------------- | ---------------------- |
+| `src/sim/`        | The rules and their numbers: plain data in, plain data out  | nothing          | none                   |
+| `src/shared/net/` | The connection, what goes over it, room codes               | sim              | peerjs                 |
+| `src/save/`       | Saved games and save codes                                  | sim              |                        |
+| `src/session/`    | Running a game: alone, host or guest; input; menu; autosave | sim, net, save   |                        |
+| `src/render/`     | Draws the state in 3D                                       | sim              | three                  |
+| `src/ui/`         | Menus, conversations, clock, words, sounds                  | all of the above | react, howler, i18next |
 
 All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports` in `eslint.config.js`), and
 `test/layerRules.test.ts` checks the lint rules. Within a folder too, no files may import each other in a circle:
@@ -1099,7 +1104,7 @@ tells from their place that they aren't. The report comes a moment later for the
 starts higher. Which guests find them is worked out from the step in which it happens, and kept with each of those
 (`foundAsleep`).
 
-## Two players: `src/net/` and `src/session/`
+## Two players: `src/shared/net/`, `src/shared/session/` and `src/session/`
 
 - While two are there, guests call more often and lose patience sooner (`company.ts`). It goes by who is there in each
   step, so nothing jumps as one comes or goes.

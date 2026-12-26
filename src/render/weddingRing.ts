@@ -3,7 +3,7 @@ import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { ringOf } from "@/src/sim/weddingParty"
 import { partWay, roomAt } from "@/src/sim/world"
-import { makeReady, readyMesh } from "./readyMesh"
+import { makeReady, readyMesh } from "@/src/shared/render/readyMesh"
 import { toStanding } from "./stairs"
 import type { Here } from "./stage"
 

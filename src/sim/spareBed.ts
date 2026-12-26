@@ -1,7 +1,7 @@
 import { farApart, seenFrom } from "./stairs"
 import type { Config } from "./config"
 import { doorTapOf, shutDoorsBetween, type DoorTap } from "./doors"
-import type { PlayerInput } from "./input"
+import type { PlayerInput } from "@/src/shared/sim/input"
 import { stepsIn } from "./clock"
 import { isInReach, nearestInReach } from "./reach"
 import type { BrokenBed, GameState, Guest, Player } from "./state"

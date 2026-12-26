@@ -1,14 +1,14 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Vector3, type SkinnedMesh } from "three"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { bedOf, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type Dog, type GameState } from "@/src/sim/state"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { finderIn } from "./finding"
-import { isSeeThrough, shownIn } from "./looking"
+import { isSeeThrough, shownIn } from "../shared/render/looking"
 
 const inn = createInnScene(innWorld)
 afterAll(() => inn.dispose())

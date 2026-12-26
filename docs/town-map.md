@@ -1,8 +1,8 @@
 # The town: its map
 
 The town around the inn, by night. It is the same town every night, so that one gets to know it by heart. Only some doors,
-barricades and what lies where change. What is where is data, in `src/sim/town/map/`, and how it looks is in
-`src/render/town/`. To walk through it: `?event=stroll`, `&quiet` for nobody else about, and `&night=2` for that one of its
+barricades and what lies where change. What is where is data, in `src/outside/town/sim/map/`, and how it looks is in
+`src/outside/town/render/`. To walk through it: `?event=stroll`, `&quiet` for nobody else about, and `&night=2` for that one of its
 eight nights. It is as well the town of `?event=town`, with the inn by day: see `town-plan.md`.
 
 ## The idea
@@ -105,7 +105,7 @@ nothing. Its key board has more keys than it has rooms.
 - The medicine is at the chemist's, the flour in the bakehouse, where the baker waits, the trophy where the film is shown
   from, and the painting in the hotel's larder. So the baker speaks of the Grand Hotel now, and not of a villa.
 - Around the square, the chemist's and the bakery stand eight more posts than there were at first, for the
-  way to the baker not to be a walk in the park. How hard that is was measured with the bots of `test/sim/town/bots.ts`.
+  way to the baker not to be a walk in the park. How hard that is was measured with the bots of `test/game/sim/bots.ts`.
 - One can't search through a wall any more. Walls here are a fifth of a tile thick, and shelves were in reach from outside.
 - The first street (`street.ts`, `streetScene.ts`) is still there, and is no longer played.
 

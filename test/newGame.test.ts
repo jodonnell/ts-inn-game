@@ -8,34 +8,37 @@ import { CONFIG } from "@/src/sim/config"
 import { pageOf } from "@/src/sim/report"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
-import { createWords, LOCALES } from "@/src/ui/words"
-import { createWindowTransport } from "@/src/net/windows"
-import { startSeat, type SeatView } from "@/src/session/seat"
+import { createWords } from "@/src/ui/words"
+import { LOCALES } from "@/src/shared/ui/locale"
+import { createWindowTransport } from "@/src/shared/net/windows"
+import { gameRules } from "@/src/game/session/rules"
+import { startSeat, type SeatView } from "@/src/shared/session/seat"
 import { writeSave } from "@/src/save/format"
 import { isBarOpen } from "@/src/sim/bar"
 import { isTruckToCome } from "@/src/sim/garbage"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { asleepAt } from "@/src/sim/morningAfter"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
-import { middleOf } from "@/src/sim/world"
-import { PUBLIC_BROKER } from "@/src/net/broker"
-import { createToken } from "@/src/net/rooms"
+import { createGame } from "@/src/sim/state"
+import type { WholeState } from "@/src/game/sim/state"
+import { tick } from "@/src/game/sim/tick"
+import { middleOf } from "@/src/shared/sim/places"
+import { PUBLIC_BROKER } from "@/src/shared/net/broker"
+import { createToken } from "@/src/shared/net/rooms"
 import {
   hostRoom,
   joinRoom,
   type Room,
   type RoomView,
-} from "@/src/session/room"
-import { createFakeChannels } from "./net/fakeChannel"
-import { createFakeNetwork } from "./net/fakeNetwork"
-import "./render/ownArrays"
-import { FakeRenderer } from "./render/fakeRenderer"
-import { Howl, Howler, resetHowler } from "./ui/fakeHowler"
+} from "@/src/shared/session/room"
+import { createFakeChannels } from "./shared/net/fakeChannel"
+import { createFakeNetwork } from "./shared/net/fakeNetwork"
+import "./shared/render/ownArrays"
+import { FakeRenderer } from "./shared/render/fakeRenderer"
+import { Howl, Howler, resetHowler } from "./shared/ui/fakeHowler"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
-vi.mock("howler", () => import("./ui/fakeHowler"))
+vi.mock("howler", () => import("./shared/ui/fakeHowler"))
 
 const network = vi.hoisted(() => ({
   now: null as ReturnType<typeof createFakeNetwork> | null,
@@ -69,8 +72,8 @@ vi.mock("@/src/ui/music", () => ({
 
 /** Whether floors and walls are painted ahead, which takes most of a second. */
 const paint = vi.hoisted(() => ({ ahead: 0 }))
-vi.mock("@/src/render/patterns", async (original) => ({
-  ...(await original<typeof import("@/src/render/patterns")>()),
+vi.mock("@/src/shared/render/patterns", async (original) => ({
+  ...(await original<typeof import("@/src/shared/render/patterns")>()),
   paintAhead: () => void (paint.ahead += 1),
 }))
 
@@ -118,7 +121,7 @@ vi.mock("@/src/ui/jukebox", () => ({
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
-  WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
+  WebGLRenderer: (await import("./shared/render/fakeRenderer")).FakeRenderer,
 }))
 
 /**
@@ -195,7 +198,7 @@ describe("startGame", () => {
   /** Every sound that started. The rain is heard in every game. */
   const heardBesidesRain = () => Howl.started.filter((name) => name !== "rain")
   /** Only the mouse is to come on that day, and soon. */
-  const expectMouseOn = (day: number, state: GameState) => {
+  const expectMouseOn = (day: number, state: WholeState) => {
     expect(todayOf(state, CONFIG)).toBe(day)
     const [{ id, at }, ...others] = state.troubles.due
     expect([id, ...others]).toEqual(["mouse"])
@@ -573,7 +576,7 @@ describe("startGame", () => {
     )!
     const place = middleOf(towels)
     const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
-    const saved: GameState = {
+    const saved: WholeState = {
       ...begun,
       players: [{ id: "p1", place }],
       // Some time after the scene, between two strikes of lightning
@@ -1043,6 +1046,7 @@ describe("startGame", () => {
     const openOther = async (seat: 1 | 2) => {
       let view: SeatView | undefined
       const stop = startSeat({
+        rules: gameRules,
         seat,
         seed: () => 1,
         scene: true,
@@ -1361,7 +1365,12 @@ describe("startGame", () => {
     }
     const openRoom = async () => {
       other = hostRoom({
-        ...{ ...options, seed: () => 1, makeCode: () => "ABC234" },
+        ...{
+          ...options,
+          rules: gameRules,
+          seed: () => 1,
+          makeCode: () => "ABC234",
+        },
         openTransport: net.openTransport,
       })
       await vi.waitFor(() => expect(otherView?.kind).toBe("lobby"))
@@ -1401,7 +1410,7 @@ describe("startGame", () => {
       expect(net.peers[0].options).toMatchObject(PUBLIC_BROKER)
       const code = document.querySelector(".code")!.textContent
       other = joinRoom({
-        ...{ ...options, token: createToken(), code },
+        ...{ ...options, rules: gameRules, token: createToken(), code },
         openTransport: net.openTransport,
       })
       await vi.waitFor(() =>

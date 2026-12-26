@@ -42,6 +42,15 @@ const seenWith = (guests: readonly Guest[]) =>
   )
 const LAST = LONG - 1
 
+it("has those seen as well whom a larger game knows of", () => {
+  const state = { ...stateAt(0, [WAITS]), step: startOf("quiet") }
+  const { guests } = asSeen(inn, state, CONFIG, (_, seen) => ({
+    ...seen,
+    guests: [...seen.guests, WALKS],
+  }))
+  expect(guests.map(({ id }) => id)).toEqual(["waits", "walks"])
+})
+
 describe("people as the children come", () => {
   it("are seen as they are at any other time", () => {
     for (const part of ["quiet", "black"] as const) {

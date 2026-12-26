@@ -1,7 +1,14 @@
 import type { BufferGeometry, Mesh, Vector3Like } from "three"
 import type { GameState } from "@/src/sim/state"
 import { createLampLight, litLamp } from "./machineLamps"
-import { block, IRON, join, polished, spindle, type Corner } from "./shapes"
+import {
+  block,
+  IRON,
+  join,
+  polished,
+  spindle,
+  type Corner,
+} from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 
 /*

@@ -8,7 +8,7 @@ import {
   type EndingPart,
   VISITOR,
 } from "@/src/sim/ending"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { askedOf, pageOf } from "@/src/sim/report"
 import {

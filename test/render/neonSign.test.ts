@@ -7,7 +7,7 @@ import {
   type ShaderMaterial,
 } from "three"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { openingOf } from "@/src/render/windowsAndLamps"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"

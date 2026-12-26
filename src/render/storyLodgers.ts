@@ -1,8 +1,13 @@
-import { lump } from "./bodies"
-import { longCoat, plainClothes, scratchyBrow, softBrow } from "./clothes"
-import { brows } from "./heads"
+import { lump } from "@/src/shared/render/bodies"
+import {
+  longCoat,
+  plainClothes,
+  scratchyBrow,
+  softBrow,
+} from "@/src/shared/render/clothes"
+import { brows } from "@/src/shared/render/heads"
 import type { Lodger } from "./lodgers"
-import { BRASS, rod } from "./shapes"
+import { BRASS, rod } from "@/src/shared/render/shapes"
 
 /*
  * Those who come for the stories that go on over many days, in the order of `STORY_LOOKS` in

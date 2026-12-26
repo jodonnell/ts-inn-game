@@ -1,0 +1,148 @@
+import { expect, type Page } from "@playwright/test"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import type { WholeState } from "@/src/game/sim/state"
+import { afternoonInTown } from "@/src/game/sim/begin"
+import { FOUND } from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { goOut } from "@/src/game/sim/leaving"
+import { TILE } from "@/src/outside/town/sim/place"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import type { Night } from "@/src/outside/town/sim/state"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
+import type { Point } from "@/src/sim/world"
+import { test } from "../helpers/drawing"
+import { countPrograms } from "../helpers/programs"
+
+const PLAYERS = ["p1", "p2"] as const
+const evening = (players: readonly string[]): WholeState => {
+  const state = afternoonInTown(innWorld, { seed: 5, players })
+  const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
+  const step = state.step + Math.round(stepsIn(DAY.opens - now, TOWN_CONFIG))
+  return { ...state, step }
+}
+/** Outside, there, with nobody about. */
+const outAt = (at: Point, more: Partial<Night> = {}): WholeState => {
+  const state = evening(PLAYERS.slice(0, 1))
+  const out = goOut(state, state.town!)
+  const yard = out.yard!
+  const own = { ...yard.fighters.p1, ...at }
+  const night = { ...out.town!.night!, ...more }
+  return {
+    ...out,
+    yard: { ...yard, foes: {}, fighters: { p1: own } },
+    town: { ...out.town!, night },
+  }
+}
+const open = async (page: Page, state: WholeState, more = "") => {
+  await page.addInitScript((state) => {
+    window.__newGameTestTown = () => state
+  }, state)
+  await page.goto(`/?new&e2e=1&event=town${more}`)
+  if (!more) await page.getByRole("button", { name: "Play alone" }).click()
+  await page.waitForFunction(() => window.__newGameTestApi)
+}
+const stateOf = (page: Page) =>
+  page.evaluate(() => window.__newGameTestApi!.getState())
+/** The sheet over the town, until it is built and its shaders are made. */
+const isOpen = (page: Page) =>
+  expect(page.getByText("The door of the inn shuts behind you.")).toHaveCount(0)
+const hearts = (page: Page) => page.getByRole("img", { name: /hearts/ }).first()
+
+const shelf = TOWN.spots.find(({ always }) => always === "medicine")!
+const beforeShelf = {
+  x: shelf.x + shelf.width / 2,
+  y: shelf.y + shelf.height + 0.5 * TILE,
+}
+
+test("one searches a cupboard, and takes what is in it by the keys", async ({
+  page,
+}) => {
+  const lies = { [shelf.id]: ["tins", "medicine"] as const }
+  await open(page, outAt(beforeShelf, { lies }))
+  await page.keyboard.press("e")
+  const search = page.getByRole("dialog")
+  await expect(search.getByRole("button", { name: /Medicine/ })).toBeVisible()
+  await page.keyboard.press("f")
+  await expect
+    .poll(async () => (await stateOf(page)).town!.night!.packs.p1.toSorted())
+    .toEqual(["medicine", "tins"])
+  await page.keyboard.press("q")
+  await expect(search).toBeHidden()
+})
+
+test("one comes home with the baker, and sees what was brought", async ({
+  page,
+}) => {
+  const [start] = TOWN.home.starts
+  // They have been away from the door before.
+  const state = outAt(start, { isAway: true })
+  const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
+  const night = { ...state.town!.night!, baker, packs: { p1: ["silver"] } }
+  await open(page, {
+    ...state,
+    town: { ...state.town!, night: night as Night },
+  })
+  await expect(hearts(page)).toBeVisible()
+  await page.keyboard.down("ArrowUp")
+  await page.keyboard.down("ArrowRight")
+  const news = page.getByRole("status").filter({ hasText: "Silver" })
+  await expect(news).toContainText(`$${FOUND.silver.worth}`)
+  const { yard, town } = await stateOf(page)
+  expect(yard).toBeUndefined()
+  expect(town!.baker).toBeDefined()
+})
+
+test("two go out by the front door together", async ({ context }) => {
+  // Both see the inn for some seconds before it is time.
+  const { step, ...rest } = evening(PLAYERS)
+  const state = { ...rest, step: step - 5 * CONFIG.stepsPerSecond }
+  const place = innWorld.wayOut!
+  const players = state.players.map((each) => ({ ...each, place }))
+  const pages = [await context.newPage(), await context.newPage()]
+  // Neither has a game until the other is there.
+  await Promise.all(
+    pages.map((page, i) => open(page, { ...state, players }, `&seat=${i + 1}`)),
+  )
+  for (const page of pages) await expect(hearts(page)).toBeVisible()
+})
+
+test("no shader is made anew out there, once the sheet over the town is gone @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  const state = evening(PLAYERS.slice(0, 1))
+  const [player] = state.players
+  await open(page, {
+    ...state,
+    players: [{ ...player, place: innWorld.wayOut! }],
+  })
+  await expect(hearts(page)).toBeVisible()
+  await isOpen(page)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+  await page.keyboard.press("e")
+  await page.waitForTimeout(1000)
+  expect(await programs()).toBe(before)
+})
+
+test("nothing that one does outside makes a shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await open(page, outAt(beforeShelf))
+  await expect(hearts(page)).toBeVisible()
+  await isOpen(page)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await stateOf(page)).town!.night!.searches.p1)
+    .toBeDefined()
+  await page.keyboard.down("s")
+  await expect
+    .poll(async () => (await stateOf(page)).town!.night!.searches.p1)
+    .toBeUndefined()
+  expect(await programs()).toBe(before)
+})

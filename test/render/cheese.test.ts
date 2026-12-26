@@ -8,7 +8,7 @@ import type { GameState } from "@/src/sim/state"
 import { EATER } from "../sim/breakfastTime"
 import { cabinet, eating } from "../sim/cheeseNight"
 import { withGuest } from "../sim/states"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
 /*

@@ -14,7 +14,7 @@ import {
   spindle,
   type Area,
   type Corner,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * Where rubbish goes, and the bags of it.

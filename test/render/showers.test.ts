@@ -3,12 +3,12 @@ import { Box3, type Object3D } from "three"
 import { deedOf } from "@/src/render/doing"
 import { doorCardOf } from "@/src/render/doorCards"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { asksAt, showerSpotOf } from "@/src/sim/hotWater"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { shownIn } from "./looking"
+import { shownIn } from "../shared/render/looking"
 
 const inn = createInnScene(world)
 afterAll(() => inn.dispose())

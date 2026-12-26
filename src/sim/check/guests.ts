@@ -74,7 +74,7 @@ import {
   isMinute,
   isDay,
   isIn,
-} from "./is"
+} from "@/src/shared/sim/is"
 import { isOutForMouse, isLikely } from "./likely"
 import { placesIn, isShift, SAID, isWant } from "./places"
 

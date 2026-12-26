@@ -7,7 +7,7 @@ import { createTrack, leftOf } from "./animalTrack"
 import type { Frame } from "./frame"
 import { createGoose, makeGooseShape } from "./goose"
 import { createGooseActor, type GooseMood } from "./gooseMoves"
-import { makeReady, SHADED } from "./readyMesh"
+import { makeReady, SHADED } from "@/src/shared/render/readyMesh"
 import type { Here } from "./stage"
 
 /*

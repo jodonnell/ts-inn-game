@@ -16,8 +16,8 @@ import {
   unmadePillow,
   unmakeBed,
 } from "@/src/render/beds"
-import { PATTERNS } from "@/src/render/patterns"
-import { POLISHED } from "@/src/render/shapes"
+import { PATTERNS } from "@/src/shared/render/patterns"
+import { POLISHED } from "@/src/shared/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { daybed } from "@/src/render/seats"
 import { KEY_COLORS, keyRack, keyShape } from "@/src/render/keys"
@@ -25,7 +25,7 @@ import { mudPatch } from "@/src/render/mud"
 import { drop } from "@/src/render/toolShapes"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { coversOf } from "./looking"
+import { coversOf } from "../shared/render/looking"
 
 /** Every corner of a shape, with its colour and what covers it. */
 const cornersOf = (shape: BufferGeometry) => {

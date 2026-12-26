@@ -4,7 +4,7 @@ import { MARKS, type Mark } from "@/src/sim/oldKeys"
 import type { GameState } from "@/src/sim/state"
 import { KEY_BRASS } from "./keys"
 import { markShape } from "./oldKeys"
-import { cover, join, paint, polished } from "./shapes"
+import { cover, join, paint, polished } from "@/src/shared/render/shapes"
 import type { Stage } from "./stage"
 import { doorPlaces } from "./walls"
 

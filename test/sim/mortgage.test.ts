@@ -4,7 +4,7 @@ import { stateOf } from "@/src/sim/check"
 import { weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { GOODS } from "@/src/sim/goods"
-import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import {
   amountFor,
   eveningBill,

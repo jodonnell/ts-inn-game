@@ -5,13 +5,13 @@ import { isCutToBlack } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
 import { withFriends } from "@/src/sim/surpriseParty"
-import { asSeen } from "@/src/sim/uproar"
+import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
-import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
+import { aimCamera, createCamera, type View } from "@/src/shared/render/camera"
 import { createCloseUp, talkIn } from "./closeUp"
 import type { IsRung } from "./deskBell"
-import { createFinish, EXPOSURE } from "./finish"
+import { createFinish, EXPOSURE } from "@/src/shared/render/finish"
 import type { Frame } from "./frame"
 import {
   createInnScene,
@@ -19,6 +19,7 @@ import {
   type InnScene,
   type RoomNames,
 } from "./innScene"
+import type { MoreView, Stage } from "./stage"
 import { asSeenOnStairs, groundAt, shiftOnStairs } from "./stairs"
 import { openingAt } from "./opening"
 import {
@@ -26,7 +27,8 @@ import {
   isDrawnBySoftware,
   PLAINEST,
   QUALITY_STEPS,
-} from "./quality"
+  pixelRatioFor,
+} from "@/src/shared/render/quality"
 import {
   bangedAt,
   createGlide,
@@ -34,22 +36,6 @@ import {
   shakeAt,
   viewFrom,
 } from "./view"
-
-/** More pixels than this to a CSS pixel can't be told apart. */
-const SHARPEST = 2
-
-/** As many as a 4K screen has. */
-const MOST_PIXELS = 3840 * 2160
-
-/**
- * How many pixels to draw for each CSS pixel, on a screen that has so many. More
- * than two can't be told apart, and a lower quality asks for fewer.
- */
-export const pixelRatioFor = (
-  { width, height }: WindowSize,
-  screen: number,
-  most = SHARPEST,
-) => Math.min(screen, most, Math.sqrt(MOST_PIXELS / (width * height)))
 
 /** A picture of the game that was drawn. */
 export type Picture = Readonly<{
@@ -89,6 +75,9 @@ type Options = Readonly<{
   stillHere?: () => void
   /** Whether it can be seen now. It isn't drawn while something else is shown instead. */
   isShown?: () => boolean
+  /** Who and what else is in the inn, if there is more to the game than that. */
+  withOthers?: WithOthers
+  more?: readonly ((stage: Stage) => MoreView)[]
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -140,10 +129,13 @@ export const createGameView = ({
   isBellRung,
   stillHere = () => {},
   isShown = () => true,
+  withOthers,
+  more,
   createScene = (inn) =>
     createInnScene(
       ...([inn, CONFIG, roomNames, doorCards, undefined, isBellRung] as const),
       stillHere,
+      more,
     ),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
@@ -246,7 +238,11 @@ export const createGameView = ({
     const { frame: given } = inOneWorld(base, getFrame())
     const shown = roomsShownTo(given.current)
     const [previous, current] = [given.previous, given.current].map((state) =>
-      asSeenOnStairs(world, withFriends(asSeen(world, state, CONFIG)), shown),
+      asSeenOnStairs(
+        world,
+        withFriends(asSeen(world, state, CONFIG, withOthers)),
+        shown,
+      ),
     )
     const frame: Frame =
       current === given.current ? given : { ...given, previous, current }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/shared/sim/input"
 import { hasOnMenu, isOnMenu, MENU } from "@/src/sim/menu"
 import { moneyOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"

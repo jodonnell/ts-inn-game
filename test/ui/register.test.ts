@@ -1,5 +1,11 @@
 import { expect, it } from "vitest"
-import { beepOf, heightOf, listenTo, loudnessOf, RATE } from "./listening"
+import {
+  beepOf,
+  heightOf,
+  listenTo,
+  loudnessOf,
+  RATE,
+} from "../shared/ui/listening"
 
 /*
  * The cash register that scripts/make-register.mjs makes: what can be told about it

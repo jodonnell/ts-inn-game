@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, RATE } from "./listening"
+import { listenTo, RATE } from "../shared/ui/listening"
 
 /* What a knock at a door sounds like, as scripts/make-knock.mjs makes it. */
 

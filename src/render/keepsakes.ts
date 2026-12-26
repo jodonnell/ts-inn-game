@@ -14,7 +14,7 @@ import {
   turnedSouth,
   varnished,
   WALNUT,
-} from "./shapes"
+} from "@/src/shared/render/shapes"
 
 /*
  * What Priscilla Oake gives away, and wants back, and the box that somebody leaves on the

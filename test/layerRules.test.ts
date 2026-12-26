@@ -1,3 +1,4 @@
+import { relative } from "node:path"
 import { beforeAll, describe, expect, it } from "vitest"
 import { ESLint } from "eslint"
 
@@ -229,6 +230,110 @@ describe("layer import rules", () => {
   })
 })
 
+/** Each area, whose folders lie in it, and whatever else it may import besides itself. */
+const AREAS = {
+  shared: { folder: "src/shared/", mayImport: [] },
+  inn: { folder: "src/", mayImport: ["shared"] },
+  combat: { folder: "src/outside/combat/", mayImport: ["shared"] },
+  town: { folder: "src/outside/town/", mayImport: ["shared", "combat"] },
+  game: {
+    folder: "src/game/",
+    mayImport: ["shared", "inn", "combat", "town"],
+  },
+} as const
+type Area = keyof typeof AREAS
+const AREA_NAMES = Object.keys(AREAS) as Area[]
+
+describe("borders between areas", () => {
+  describe.each(AREA_NAMES)("%s", (area) => {
+    const { folder } = AREAS[area]
+    const isFree = (other: Area) =>
+      other === area ||
+      (AREAS[area].mayImport as readonly Area[]).includes(other)
+    const naming = (others: readonly Area[], layer: Layer) =>
+      others.flatMap((other) => {
+        const target = `${AREAS[other].folder}${layer}/x`
+        return [`@/${target}`, relative(`${folder}ui`, target)]
+      })
+
+    it.each(FORMS)("refuses %s imports over a border", async (form) => {
+      const others = naming(
+        AREA_NAMES.filter((other) => !isFree(other)),
+        "sim",
+      )
+      for (const path of [`${folder}ui/probe.ts`, `${folder}sim/a/probe.ts`]) {
+        const from = others.filter((each) => each.startsWith("@/"))
+        const all = path.includes("/ui/") ? others : from
+        expect(await reportedImports(path, all, form)).toEqual(all)
+      }
+    })
+
+    it.each(FORMS)("allows the other %s imports", async (form) => {
+      const others = naming(AREA_NAMES.filter(isFree), "sim")
+      expect(
+        await reportedImports(`${folder}ui/probe.ts`, others, form),
+      ).toEqual([])
+    })
+
+    it("keeps to the layers too", async () => {
+      const others = naming(AREA_NAMES.filter(isFree), "ui")
+      const all = others.filter((each) => each.startsWith("@/"))
+      const path = `${folder}render/probe.ts`
+      expect(await reportedImports(path, [...all, "howler"], "static")).toEqual(
+        [...all, "howler"],
+      )
+    })
+
+    it("has pure rules", async () => {
+      expect(
+        await ruleIds(
+          `${folder}sim/probe.ts`,
+          "export const a = [Math.random(), Date.now()]\n",
+        ),
+      ).toEqual(["no-restricted-properties", "no-restricted-globals"])
+    })
+  })
+})
+
+describe("borders between the tests of the areas", () => {
+  const testsOf = (area: Area) => AREAS[area].folder.replace("src/", "test/")
+  const naming = (areas: readonly Area[]) =>
+    areas.flatMap((area) => [
+      `@/${AREAS[area].folder}sim/x`,
+      `@/${testsOf(area)}sim/x`,
+    ])
+
+  it.each(AREA_NAMES)("are those of %s itself", async (area) => {
+    const free: readonly Area[] = [area, ...AREAS[area].mayImport]
+    const others = AREA_NAMES.filter((other) => !free.includes(other))
+    const path = `${testsOf(area)}sim/probe.test.ts`
+    for (const form of FORMS) {
+      expect(await reportedImports(path, naming(others), form)).toEqual(
+        naming(others),
+      )
+      expect(await reportedImports(path, naming(free), form)).toEqual([])
+    }
+  })
+
+  it("have what lies in test/ itself be the inn's, but for tests of the whole game", async () => {
+    const over = ["./game/sim/x", "@/src/outside/town/sim/x"]
+    expect(await reportedImports("test/probe.ts", over, "static")).toEqual(over)
+    expect(await reportedImports("test/probe.test.ts", over, "static")).toEqual(
+      [],
+    )
+    expect(
+      await reportedImports("test/ui/probe.test.ts", ["../probe"], "static"),
+    ).toEqual([])
+  })
+
+  it("leave the folders of an area and packages free", async () => {
+    const free = ["@/src/ui/x", "@/src/render/x", "three", "vitest", "../net/x"]
+    expect(
+      await reportedImports("test/sim/probe.test.ts", free, "static"),
+    ).toEqual([])
+  })
+})
+
 describe("src/sim/ purity rules", () => {
   const outsideGlobals = [
     "window",
@@ -307,9 +412,12 @@ describe("React hook rules", () => {
     "}",
   ].join("\n")
 
-  it("reports a hook called conditionally in src/ui/", async () => {
-    expect(await ruleIds("src/ui/probe.tsx", source + "\n")).toEqual([
-      "react-hooks/rules-of-hooks",
-    ])
-  })
+  it.each(["src/ui", "src/shared/ui", "src/outside/combat/ui", "src/game/ui"])(
+    "reports a hook called conditionally in %s/",
+    async (folder) => {
+      expect(await ruleIds(`${folder}/probe.tsx`, source + "\n")).toEqual([
+        "react-hooks/rules-of-hooks",
+      ])
+    },
+  )
 })

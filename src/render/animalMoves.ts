@@ -1,6 +1,6 @@
-import { nearing, smooth } from "./easing"
+import { nearing, smooth } from "@/src/shared/render/easing"
 import { chance } from "./life"
-import type { Leg } from "./stance"
+import type { Leg } from "@/src/shared/render/stance"
 
 /*
  * How animals go from one mood into another, and count their steps. All of it

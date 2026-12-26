@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frozenTick } from "./frozen"
+import { fridayNight } from "./saturday"
 import { withLowFire } from "./states"
 
 const { hallwayEntrance, guestDestination } = innWorld.guestRooms["room-1"]
@@ -68,4 +69,18 @@ describe("tick", () => {
     ])
     expect(together.map(({ step }) => step)).toEqual([2, 2])
   })
+})
+
+it("keeps what a larger game has beside the inn, also in the opening and by night", () => {
+  const beside = { weather: ["elsewhere"] }
+  const sleepers = fridayNight(innWorld)
+  const scene = createGame(innWorld, { seed: 7, players: ["ann"], scene: true })
+  for (const state of [alone, scene, sleepers]) {
+    const next = tick(innWorld, { ...state, ...beside }, {})
+    expect(next).toHaveProperty("weather", beside.weather)
+    expect({ ...next, ...beside }).toEqual({
+      ...tick(innWorld, state, {}),
+      ...beside,
+    })
+  }
 })

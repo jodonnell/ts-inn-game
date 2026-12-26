@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { listenTo, RATE, sharpnessOf } from "./listening"
+import { listenTo, RATE, sharpnessOf } from "../shared/ui/listening"
 
 /* A child who sleeps, as scripts/make-snore.mjs makes it. */
 

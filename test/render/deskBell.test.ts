@@ -2,13 +2,13 @@ import { afterAll, describe, expect, it } from "vitest"
 import { Box3 } from "three"
 import { TOPS } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
 import { gameWith, IN_LOBBY, IN_ROOM_1 } from "../ui/inn"
-import { isInSight, shownIn } from "./looking"
+import { isInSight, shownIn } from "../shared/render/looking"
 
 const RUNG = 1000
 /** The bell rings at one step, whatever the state has. */

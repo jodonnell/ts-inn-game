@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { toSpace } from "@/src/render/space"
+import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 
 const { unitsPerTile } = CONFIG
