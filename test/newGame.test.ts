@@ -524,7 +524,7 @@ describe("startGame", () => {
       // And into another game, with the keys
       await act(async () => playButton()!.click())
       await act(async () =>
-        screen.getByRole("button", { name: "Start anew" }).click(),
+        screen.getByRole("button", { name: "Start on Friday" }).click(),
       )
       expect(stateNow()).toMatchObject({ playFrom: null })
       await skipScene()

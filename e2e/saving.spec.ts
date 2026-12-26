@@ -112,7 +112,7 @@ test("asks before a new game takes the place of the saved one", async ({
   expect(await kept(page)).toBe(SAVED)
 
   await button(page, "Play alone").click()
-  await button(page, "Start anew").click()
+  await button(page, "Start on Friday").click()
   await hasStarted(page)
   expect((await getState(page)).playFrom).toBeNull()
   await expect
@@ -130,7 +130,7 @@ test("keeps what it can't read until the player gives it up", async ({
   await button(page, "Play alone").click()
   await expect(page.getByText(/Refresh the page/)).toBeVisible()
   expect(await kept(page)).toBe(NEWER)
-  await button(page, "Start anew").click()
+  await button(page, "Start on Friday").click()
   await hasStarted(page)
   await expect
     .poll(() => kept(page), { timeout: 10_000 })
