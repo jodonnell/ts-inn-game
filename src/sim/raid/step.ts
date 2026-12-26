@@ -1,16 +1,17 @@
 import type { Inputs } from "../input"
 import type { Arena } from "../yard/arena"
-import { isUp } from "../yard/fighters"
-import { YARD } from "../yard/numbers"
-import type { Fighter, Foe, Yard } from "../yard/state"
+import { YARD, type Numbers } from "../yard/numbers"
+import type { Fighter, Yard } from "../yard/state"
 import { stepIn } from "../yard/step"
+import { stepMinds } from "./minds"
+import { noisesOf } from "./noises"
+import { RAID } from "./numbers"
 import { firstOuting } from "./outing"
-import { isSeen } from "./sight"
 
-/* One step of going out: that of the yard, but nobody knows of anybody they don't see. */
+/* One step of going out: that of the yard, but nobody knows of anybody whom they neither see nor hear. */
 
-/** For now they see as far as this, all round. */
-const SEES = { near: 8 * 3200, half: 0, far: 0 }
+/** The yard's numbers, but one can walk and run. */
+export const RAID_YARD: Numbers = { ...YARD, paces: RAID.paces }
 
 /** The same fighter, with since when they stand still. */
 const withStands = (fighter: Fighter, was: Fighter, now: number): Fighter => {
@@ -30,21 +31,14 @@ export const stepRaid = (
   inputs: Inputs,
 ): Yard => {
   const now = step + 1
-  const next = stepIn(arena, yard, step, inputs, YARD)
+  const next = stepIn(
+    ...([arena, yard, step, inputs, RAID_YARD] as const),
+    (then, around) =>
+      stepMinds(then, noisesOf(yard.fighters, then.fighters), around),
+  )
   if (yard.phase.kind === "lost" && next.phase.kind !== "lost") {
     const players = Object.keys(yard.fighters)
     return firstOuting({ seed: next.seed, players, step: now })
-  }
-  const up = Object.values(yard.fighters).filter(isUp)
-  const foes: Record<string, Foe> = {}
-  for (const id in next.foes) {
-    const [was, foe] = [yard.foes[id], next.foes[id]]
-    const isAwake =
-      was.does !== "walks" ||
-      foe.left < was.left ||
-      foe.push !== undefined ||
-      up.some((each) => isSeen(arena, { ...was, aim: was.way }, SEES, each))
-    foes[id] = isAwake ? foe : was
   }
   const fighters = Object.fromEntries(
     Object.entries(next.fighters).map(([id, fighter]) => [
@@ -52,5 +46,5 @@ export const stepRaid = (
       withStands(fighter, yard.fighters[id], now),
     ]),
   )
-  return { ...next, foes, fighters }
+  return { ...next, fighters }
 }

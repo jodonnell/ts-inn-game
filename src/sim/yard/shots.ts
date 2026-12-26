@@ -1,3 +1,5 @@
+import { isUnaware } from "../raid/moods"
+import { RAID } from "../raid/numbers"
 import type { Point } from "../world"
 import type { Arena } from "./arena"
 import { along, meets, meetsCircle } from "./geometry"
@@ -41,9 +43,10 @@ const hitBy = (
   now: number,
   { push, foes }: Numbers,
 ): Foe | null => {
-  if (foe.left <= 1) return null
+  const hurts = isUnaware(foe) ? RAID.foes.surprise : 1
+  if (foe.left <= hurts) return null
   const by = along(way, Math.round((push.first * foes[foe.kind].gives) / 100))
-  return { ...foe, left: foe.left - 1, hit: now, push: by }
+  return { ...foe, left: foe.left - hurts, hit: now, push: by }
 }
 
 /** All shots after a step, and whoever they have met. */

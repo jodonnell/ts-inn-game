@@ -7,6 +7,7 @@ import {
   WebGLRenderer,
 } from "three"
 import type { PlayerInput } from "@/src/sim/input"
+import { RAID_YARD } from "@/src/sim/raid/step"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
 import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
@@ -131,6 +132,7 @@ export const createYardView = ({
 
   const arena = arenaOf(first.arena)
   const players = Object.keys(first.fighters)
+  const numbers = first.raid ? RAID_YARD : YARD
   const surfaces = createSurfaces(stillHere)
   const scene = new Scene()
   scene.background = new Color(NIGHT)
@@ -243,7 +245,15 @@ export const createYardView = ({
       return places(id, old, fighter, ahead, passed)
     if (ahead < 0) return places(id, old, fighter, ahead, passed)
     const { fighter: next } = stepFighter(
-      ...([arena, current.seed, id, fighter, input, last + 1, YARD] as const),
+      ...([
+        arena,
+        current.seed,
+        id,
+        fighter,
+        input,
+        last + 1,
+        numbers,
+      ] as const),
     )
     // As if they had come from as far as they go on
     const from = { x: 2 * fighter.x - next.x, y: 2 * fighter.y - next.y }

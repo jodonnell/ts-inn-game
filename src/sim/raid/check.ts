@@ -1,4 +1,5 @@
 import {
+  isStep,
   isTrue,
   keyOf,
   listOf,
@@ -9,7 +10,8 @@ import {
   type Is,
 } from "../check/is"
 import { MOST_ROUNDS, type Arm, type FoundId, type Gear, type Kit } from "./kit"
-import type { Raid } from "./state"
+import type { Point } from "../world"
+import type { Mind, Raid } from "./state"
 
 /* Whether data from outside is something of a raid. */
 
@@ -37,5 +39,17 @@ export const isGear: Is<Gear> = where(
       ? !isOut
       : kit.arms.some(({ kind }) => kind === second),
 )
+
+const isFar = whole(-1_000_000, 1_000_000)
+
+export const isMind: Is<Mind> = recordOf<Mind>({
+  ...{ x: isFar, y: isFar, wanders: whole(0, 1_000_000), since: isStep },
+  mood: keyOf({
+    ...{ dozes: 0, wanders: 0, listens: 0, looks: 0, seeks: 0, chases: 0 },
+  }),
+  sure: maybe(whole(0, 100)),
+  at: maybe(recordOf<Point>({ x: isFar, y: isFar })),
+  ...{ there: maybe(isStep), saw: maybe(isStep) },
+})
 
 export const isRaid: Is<Raid> = recordOf<Raid>({})

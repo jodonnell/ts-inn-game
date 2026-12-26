@@ -11,7 +11,7 @@ import {
   whole,
   type Is,
 } from "../check/is"
-import { isGear, isRaid } from "../raid/check"
+import { isGear, isMind, isRaid } from "../raid/check"
 import type { Point } from "../world"
 import { ARENA_IDS, arenaOf } from "./arena"
 import { TURN } from "./geometry"
@@ -36,6 +36,7 @@ const isFighter = recordOf<Fighter>({
   aim: isWay,
   way: isWay,
   goes: maybe(isTrue),
+  runs: maybe(isTrue),
   hearts: whole(0, YARD.fighter.hearts),
   rolls: maybe(isStep),
   rested: isStep,
@@ -73,6 +74,7 @@ const isFoe = recordOf<Foe>({
     }),
   ),
   trick: maybe(keyOf({ run: 0, fan: 0, ring: 0 })),
+  mind: maybe(isMind),
 })
 
 const isShot = recordOf<Shot>({

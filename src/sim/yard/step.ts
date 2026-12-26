@@ -23,6 +23,8 @@ export const stepIn = (
   step: number,
   inputs: Inputs,
   numbers: Numbers,
+  /** What those who are after them do. */
+  moves = stepFoes,
 ): Yard => {
   const now = step + 1
   const fighters: Record<string, Fighter> = {}
@@ -42,7 +44,7 @@ export const stepIn = (
   }
   const shot = stepShots(arena, { ...yard, shots: fired }, now, numbers)
   const { seed } = yard
-  const moved = stepFoes(
+  const moved = moves(
     { ...shot, fighters, spits: yard.spits },
     { arena, seed, now, numbers },
   )

@@ -82,24 +82,33 @@ const walk = (
   before: Fighter,
   input: PlayerInput,
   now: number,
-  { fighter: { speed, radius }, roll }: Numbers,
+  { fighter: { speed, radius }, roll, paces }: Numbers,
 ): Fighter => {
   const { rolls } = before
   if (rolls !== undefined) {
     const at = now - rolls
     const by = along(before.way, roll.steps[at] ?? 0)
     const rolled = {
-      ...without(before, "goes"),
+      ...without(without(before, "goes"), "runs"),
       ...slide(arena, before, by, radius),
     }
     if (at < roll.steps.length - 1) return rolled
     return { ...without(rolled, "rolls"), rested: now + roll.wait }
   }
   const way = wayIn(input)
-  if (way === null) return without(before, "goes")
+  const still = without(before, "runs")
+  if (way === null) return without(still, "goes")
+  // Whoever shoots walks.
+  const runs = paces && input.runs && !input.fight?.shoots
+  const pace = paces ? paces[runs ? "runs" : "walks"] : 100
   return {
-    ...{ ...before, way, goes: true },
-    ...slide(arena, before, along(way, speed), radius),
+    ...{ ...still, way, goes: true, ...(runs && { runs }) },
+    ...slide(
+      arena,
+      before,
+      along(way, Math.round((speed * pace) / 100)),
+      radius,
+    ),
   }
 }
 

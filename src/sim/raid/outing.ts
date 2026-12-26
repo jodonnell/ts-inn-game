@@ -1,4 +1,5 @@
 import { createGame, type GameState } from "../state"
+import { mindAt } from "./minds"
 import { TOWN } from "../town/theMap"
 import type { World } from "../world"
 import { arenaOf } from "../yard/arena"
@@ -18,7 +19,7 @@ type Options = Readonly<{ seed: number; players: readonly string[] }>
 /** Who is about as it begins: one in each den. */
 const foesOf = (seed: number, step: number): Yard["foes"] =>
   Object.fromEntries(
-    TOWN.dens.map(({ x, y, danger }, i): [string, Foe] => {
+    TOWN.dens.map(({ x, y, danger, wanders }, i): [string, Foe] => {
       const id = `den-${i}`
       const isSpitter = chance(seed, `${id} kind`, 0, 6) < danger - 1
       const kind = isSpitter ? "spitter" : "runner"
@@ -28,6 +29,7 @@ const foesOf = (seed: number, step: number): Yard["foes"] =>
           ...{ x, y, kind, does: "walks", since: step, ready: step },
           ...{ way: chance(seed, `${id} way`, 0, TURN) },
           left: YARD.foes[kind].left,
+          mind: mindAt({ x, y, wanders }, step),
         },
       ]
     }),

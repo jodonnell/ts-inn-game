@@ -111,4 +111,8 @@ export const YARD = {
   // Three quarters of a second
   startsAfter: 15,
 } as const
-export type Numbers = typeof YARD
+export type Numbers = typeof YARD &
+  Readonly<{
+    /** How fast one walks and runs, in percent of that, where one can do both. */
+    paces?: Readonly<{ walks: number; runs: number }>
+  }>
