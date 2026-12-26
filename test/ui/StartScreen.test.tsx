@@ -23,6 +23,7 @@ const menu = {
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
   ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
   ...{ getCode: vi.fn(), enterSaveCode: vi.fn(), bringIn: vi.fn() },
+  bringInFile: vi.fn(),
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
 
@@ -375,6 +376,7 @@ describe("with a saved game", () => {
 
 describe("the code of a saved game", () => {
   const code = "INN1-abc_DEF"
+  const at = { step: 0, playFrom: null }
 
   it.each([
     [
@@ -388,7 +390,7 @@ describe("the code of a saved game", () => {
       "Traer una partida de otro ordenador",
     ],
   ] as const)("says what it is for, in %s", (locale, title, there) => {
-    show({ kind: "code", code }, locale)
+    show({ kind: "code", code, at }, locale)
     expect(screen.getByRole("heading").textContent).toBe(title)
     // What to press on the other computer is named as it is there.
     expect(document.querySelector("form")?.textContent).toContain(there)
@@ -400,7 +402,7 @@ describe("the code of a saved game", () => {
   ] as const)("is copied, which it says, in %s", async (locale, name, said) => {
     const writeText = vi.fn(async () => {})
     vi.stubGlobal("navigator", { clipboard: { writeText } })
-    show({ kind: "code", code }, locale)
+    show({ kind: "code", code, at }, locale)
     expect(document.activeElement).toBe(button(name))
     await act(async () => fireEvent.click(button(name)))
     expect(writeText).toHaveBeenCalledExactlyOnceWith(code)
@@ -414,7 +416,7 @@ describe("the code of a saved game", () => {
     "can be copied by hand instead, in %s",
     async (locale, name, label) => {
       vi.stubGlobal("navigator", {})
-      show({ kind: "code", code }, locale)
+      show({ kind: "code", code, at }, locale)
       await act(async () => fireEvent.click(button(name)))
       expect(field(label).value).toBe(code)
       expect(document.activeElement).toBe(field(label))
@@ -424,7 +426,7 @@ describe("the code of a saved game", () => {
   )
 
   it("can be left for the screen before", () => {
-    show({ kind: "code", code })
+    show({ kind: "code", code, at })
     fireEvent.click(button("Back"))
     expect(menu.goBack).toHaveBeenCalledOnce()
   })
@@ -435,7 +437,7 @@ describe("the code of a saved game", () => {
   ] as const)(
     "isn't there where the browser can't make it, in %s",
     (locale, text) => {
-      show({ kind: "code", code: null }, locale)
+      show({ kind: "code", code: null, at }, locale)
       expect(screen.getByText(text)).toBeDefined()
       // Only the one that goes back
       expect(screen.getAllByRole("button")).toHaveLength(1)
