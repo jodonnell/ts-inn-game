@@ -271,7 +271,7 @@ export const StreetHud = ({
         <EdgeMark
           key={owner}
           {...{ pictures, writtenRef, kind: "bag" }}
-          label={owner === playerId ? text.yourBag : text.friendsBag}
+          label={owner === playerId ? text.yourSuitcase : text.friendsSuitcase}
           at={({ town }) => town?.night?.bags[i] ?? null}
         />
       ))}
