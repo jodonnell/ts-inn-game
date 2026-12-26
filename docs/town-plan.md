@@ -109,7 +109,8 @@ of the Grand Hotel, the reason to go further.
 | How many are about, and how much lies where           | `src/sim/town/drawn.ts`   |
 
 `test/sim/town/bots.ts` has bots that play whole days and nights. On 14 first nights each, a careful one brought the baker
-home on about nine of ten, and a clumsy one on half. They know the way and aim better than people do, and are out for only one
+home on about nine of ten, and a clumsy one on half. That was before anybody saw by a cone and heard, and hasn't been
+counted again. They know the way and aim better than people do, and are out for only one
 minute: so how tense three minutes are for a person is still to be played.
 
 ## Seeing, hearing and weapons

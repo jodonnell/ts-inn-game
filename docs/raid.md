@@ -107,6 +107,9 @@ the pistol only. The careful one walks and looks about, the hasty one runs and s
 | Medicine, at the chemist's | 11, 0.8                    | 12, 0.9                  |
 | Painting, in the hotel     | 9, 3.9                     | 2, 5.7                   |
 
+These are nights on which the baker is home already: until then three to five more stand about the bakery, which aren't
+counted here.
+
 So near the inn even running is no great danger, which is meant for the first nights. The danger of a part of the town and
 who is there are in `src/sim/town/drawn.ts`: some 60 guests a night alone, more for two.
 
