@@ -5,7 +5,7 @@ import { withoutRoom } from "@/src/sim/booked"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId } from "@/src/sim/dialogue"
-import { isFull, keptRoomsOf, otherRoomFor } from "@/src/sim/freeRooms"
+import { isAnyReady, isFull, keptRoomsOf } from "@/src/sim/freeRooms"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { payBill } from "@/src/sim/checkingOut"
@@ -75,7 +75,7 @@ describe("a room that is kept for somebody", () => {
       const taken = ROOMS.filter((room) => room !== KEPT)
       const guests = taken.map((room) => lodger(room, 1, 3))
       const full = { ...state, guests }
-      expect(otherRoomFor(world, full)).toBeNull()
+      expect(isAnyReady(world, full)).toBe(false)
       expect(isFull(world, guests, full)).toBe(true)
     }
   })

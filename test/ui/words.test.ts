@@ -131,13 +131,17 @@ describe.each(LOCALES)("the words in %s", (locale) => {
 
   it("say yes or no to who asks for a room, and name none", () => {
     const said = {
-      en: ["Yes, we do. I'll get you a key.", "I'm sorry, we have no room."],
+      en: [
+        ...["Yes, we do. I'll get you a key.", "I'm sorry, we have no room."],
+        "I'll find you another room.",
+      ],
       es: [
         "Sí, tenemos. Ahora le traigo una llave.",
         "Lo siento, no nos queda ninguna habitación.",
+        "Le busco otra habitación.",
       ],
     }[locale]
-    const answers = ["weHaveRoom", "noRoomTonight"] as const
+    const answers = ["weHaveRoom", "noRoomTonight", "offerOther"] as const
     expect(answers.map((id) => words.choice(id, null))).toEqual(said)
   })
 

@@ -1163,7 +1163,7 @@ export const en: Language = {
     admitSold: "I'm sorry. I gave it to somebody else.",
     getItReady: "I'll get it ready.",
     roomIsReady: "Your room is ready now.",
-    offerOther: "Room {{room}} is ready now.",
+    offerOther: "I'll find you another room.",
     thankThem: "Thank you for staying with us.",
     sorryForThat: "I'm so sorry! That was the wrong hook.",
     wishThemWell: "Never mind! Carry on.",

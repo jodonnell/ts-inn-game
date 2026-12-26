@@ -70,11 +70,9 @@ export const isReadyToGive = (
 ): boolean =>
   isFreeIn(world, state, room) && wrongIn(world, state, room) === null
 
-/** A room that a guest could have instead of theirs, at once, if there is one. */
-export const otherRoomFor = (world: World, state: Rooms): string | null =>
-  roomsToGiveIn(world, state).find((room) =>
-    isReadyToGive(world, state, room),
-  ) ?? null
+/** Whether there is a room that a guest could have instead of theirs, at once. */
+export const isAnyReady = (world: World, state: Rooms): boolean =>
+  roomsToGiveIn(world, state).some((room) => isReadyToGive(world, state, room))
 
 /** The room for who has reserved one that is sold: any that is free, a ready one first. */
 export const roomInstead = (world: World, state: Rooms): string | null => {

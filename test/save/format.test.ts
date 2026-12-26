@@ -1288,6 +1288,19 @@ describe("a save from before a guest was told yes or no", () => {
     }
   })
 
+  it("has who complained be found another room in place of the one that was named", () => {
+    const since = game.step
+    const saying = (more: object) => ({
+      ...game,
+      players: [
+        { ...ann, said: { choice: "offerOther", since, ...more } },
+        bob,
+      ],
+    })
+    const before = saying({ room: "room-2" }) as GameState
+    expect(readSave(writeSave(before))).toEqual({ ok: true, state: saying({}) })
+  })
+
   it("is no save if it only looks like one", () => {
     const { state } = savedGame()
     for (const players of [null, 5, [null], [{ said: 5 }], [{ said: {} }]])

@@ -8,7 +8,7 @@ import { isFullyClean } from "@/src/sim/faults"
 import { linenIdsOf } from "@/src/sim/linen"
 import { bagIdOf, isRubbish } from "@/src/sim/litter"
 import { towelIdsOf } from "@/src/sim/towels"
-import { isFull, otherRoomFor } from "@/src/sim/freeRooms"
+import { isAnyReady, isFull } from "@/src/sim/freeRooms"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
@@ -147,8 +147,7 @@ describe("a room that the storm is about to get into", () => {
   const day = dayOfClosing(room)
 
   it("is given to nobody from that day on, until it is repaired", () => {
-    const offers = (state: GameState) =>
-      CLOSING.some((each) => each === otherRoomFor(world, state))
+    const offers = (state: GameState) => isAnyReady(world, state)
     const full = (on: number, change = {}) => {
       const state = { ...heldIn(on, ...LASTING), ...change }
       return isFull(world, state.guests, state)

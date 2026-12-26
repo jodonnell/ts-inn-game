@@ -4,7 +4,7 @@ import { bedOf } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf, doorTowards } from "@/src/sim/doors"
-import { isFull, otherRoomFor } from "@/src/sim/freeRooms"
+import { isAnyReady, isFull } from "@/src/sim/freeRooms"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isUpForMouse } from "@/src/sim/mice"
@@ -92,7 +92,7 @@ describe("who asks for a room", () => {
     // From none taken to all of them
     for (let count = 0; count <= others.length; count += 1) {
       const state = inn([room], others.slice(0, count))
-      expect(otherRoomFor(world, state)).toBe(others[count] ?? null)
+      expect(isAnyReady(world, state)).toBe(count < others.length)
       expect(answers(state)).toEqual([
         ...(count < others.length ? ["weHaveRoom"] : []),
         "noRoomTonight",

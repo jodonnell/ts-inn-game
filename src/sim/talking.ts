@@ -41,8 +41,8 @@ import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
 import {
   canBeKept,
+  isAnyReady,
   isTaken,
-  otherRoomFor,
   roomForSale,
   roomInstead,
   isFull,
@@ -87,7 +87,6 @@ export type Outcome = Readonly<{
 export const OFFERS: Partial<
   Record<SaidId, (world: World, state: GameState) => string | null>
 > = {
-  offerOther: otherRoomFor,
   keepRoom: (_, state) => roomAskedFor(state),
   giveBooked: (_, state) => state.bookings.kept?.room ?? null,
   ...{ offerInstead: roomInstead, sellRoom: roomForSale },
@@ -150,7 +149,7 @@ const isSo = (
     case "isNotReady":
       return !isReady
     case "hasOther":
-      return otherRoomFor(world, state) !== null
+      return isAnyReady(world, state)
   }
 }
 
@@ -627,7 +626,7 @@ export const answer = <T extends Pick<GameState, "guests">>(
     : state
 
 /**
- * The state after those who wait for the key of a room they were offered have
+ * The state after those who wait for the key of a room they were promised have
  * noticed whether there is still one to have. Once others have them all, they
  * want an answer again, and once a room is free, they wait for its key as before. A room
  * that is reserved is there for who has done so.

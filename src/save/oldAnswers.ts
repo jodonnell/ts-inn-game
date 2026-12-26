@@ -1,12 +1,13 @@
 import type { SaidId } from "@/src/sim/dialogue"
 
 /*
- * Answers that players no longer have, by the one that took their place. A save may have one
- * over somebody's head, and is read as if they had said the new one.
+ * Answers that named a room, by the one that is there now, which names none. A save may have
+ * one over somebody's head, and is read as if they had said the new one.
  */
 const NOW: Readonly<Record<string, SaidId>> = {
   ...{ offerRoom5: "weHaveRoom", offerRoom: "weHaveRoom" },
   ...{ offerMaster: "weHaveRoom", letThemChoose: "weHaveRoom" },
+  offerOther: "offerOther",
 }
 
 type Saying = Readonly<{

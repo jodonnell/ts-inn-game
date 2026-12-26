@@ -22,7 +22,7 @@ import { at, DAY, fridayNight, FREE, HOUR, minutesOf, until } from "./saturday"
 import { withoutSally } from "./withoutSally"
 import { fitting } from "./tired"
 import { dusted } from "../dusted"
-import { otherRoomFor } from "@/src/sim/freeRooms"
+import { isReadyToGive } from "@/src/sim/freeRooms"
 import { counterOf } from "@/src/sim/standing"
 
 const { checkOut, wakeToCheckOut } = CONFIG
@@ -373,7 +373,7 @@ describe("a guest who checks out at the desk", () => {
       ...next,
       fixtures: { ...next.fixtures, [bed.id]: { done: true, work: 0 } },
     }
-    expect(otherRoomFor(world, talking)).not.toBe(ROOM)
+    expect(isReadyToGive(world, talking, ROOM)).toBe(false)
     const [walkIn] = createGame(world, { seed: 1, players: [] }).guests
     const guests = [...made.guests, walkIn]
     const isFull = {

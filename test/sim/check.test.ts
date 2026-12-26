@@ -48,13 +48,14 @@ describe("stateOf", () => {
       const answered = { ...ann, said: { since: game.step, ...said } }
       return read({ ...game, players: [answered, bob] }) !== null
     }
-    for (const choice of ["offerInstead", "offerOther"]) {
-      expect(isTaken({ choice, room: "room-2" })).toBe(true)
-      expect(isTaken({ choice })).toBe(false)
-      expect(isTaken({ choice, room: "lobby" })).toBe(false)
+    const choice = "offerInstead"
+    expect(isTaken({ choice, room: "room-2" })).toBe(true)
+    expect(isTaken({ choice })).toBe(false)
+    expect(isTaken({ choice, room: "lobby" })).toBe(false)
+    for (const none of ["weHaveRoom", "offerOther"]) {
+      expect(isTaken({ choice: none })).toBe(true)
+      expect(isTaken({ choice: none, room: "room-5" })).toBe(false)
     }
-    expect(isTaken({ choice: "weHaveRoom" })).toBe(true)
-    expect(isTaken({ choice: "weHaveRoom", room: "room-5" })).toBe(false)
   })
 
   it("takes only known words for something kind that a player said", () => {

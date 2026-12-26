@@ -1214,7 +1214,7 @@ export const es: Language = {
     admitSold: "Lo siento. Se la di a otra persona.",
     getItReady: "Voy a prepararla.",
     roomIsReady: "Su habitación ya está lista.",
-    offerOther: "La habitación {{room}} ya está lista.",
+    offerOther: "Le busco otra habitación.",
     thankThem: "Gracias por alojarse con nosotros.",
     sorryForThat: "¡Lo siento mucho! Era el gancho equivocado.",
     wishThemWell: "¡Nada, nada! Siga, siga.",

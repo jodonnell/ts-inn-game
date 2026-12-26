@@ -1828,7 +1828,7 @@ describe("what is shown over the game", () => {
         expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "I'll get it ready.",
-          "Room 2 is ready now.",
+          "I'll find you another room.",
         ])
       })
 
@@ -1840,7 +1840,7 @@ describe("what is shown over the game", () => {
         expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "Your room is ready now.",
-          "Room 2 is ready now.",
+          "I'll find you another room.",
         ])
         expect(marked()).toEqual(["Your room is ready now."])
         // For whoever got to it with Tab
