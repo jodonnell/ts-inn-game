@@ -1309,7 +1309,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   complaint: { ...COMPLAINT, sentences: [35, 39, 33] },
   complaintAgain: { ...COMPLAINT, sentences: [28] },
   waitsForKey: plain(26),
-  asksForPromised: { ...NEEDS_ROOM, sentences: [35] },
+  asksForPromised: { ...NEEDS_ROOM, sentences: [30] },
   asksIfReady: { ...COMPLAINT, sentences: [29] },
   bidsForRoom: { ...BIDS, sentences: [23, 19, 28] },
   bidsAgain: { ...BIDS, sentences: [15] },

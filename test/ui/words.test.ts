@@ -143,6 +143,13 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     }[locale]
     const answers = ["weHaveRoom", "noRoomTonight", "offerOther"] as const
     expect(answers.map((id) => words.choice(id, null))).toEqual(said)
+    // Once others have all the rooms, they remind the player of that, not of an offer.
+    expect(words.line("asksForPromised", ABOUT)).toBe(
+      {
+        en: "Didn't you say you had a room?",
+        es: "¿No dijo que tenía habitación?",
+      }[locale],
+    )
   })
 
   it("have a guest who is walked in on, or woken by a noise or a clock, shout with three marks", () => {

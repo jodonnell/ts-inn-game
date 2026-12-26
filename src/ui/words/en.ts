@@ -28,7 +28,7 @@ export const en: Language = {
     givesUp: ["Forget it.", "I'll find somewhere else."],
     complaintAgain: ["My room isn't ready."],
     waitsForKey: ["I'll wait here for my key."],
-    asksForPromised: ["What about the room you offered me?"],
+    asksForPromised: ["Didn't you say you had a room?"],
     asksIfReady: ["Is my room ready yet?"],
     willWait: ["Thank you.", "I'll wait here for the key."],
     willWaitLonger: [
