@@ -10,6 +10,7 @@ import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { stockOf, type Stock } from "@/src/sim/junk"
 import { litterIn } from "@/src/sim/litter"
 import { isToMakeUp } from "@/src/sim/makingUp"
+import { MENU } from "@/src/sim/menu"
 import { moneyOf } from "@/src/sim/money"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { nextRepair } from "@/src/sim/repairs"
@@ -45,6 +46,8 @@ const [first, second] = CLOSING
 /** The better beds of all rooms */
 const BEDS = Object.keys(world.guestRooms).map(bedIdOf)
 const DAY_CLOSED = world.guestRooms[first].closesOn!
+/** All that the kitchen can learn to make, learnt by then */
+const WHOLE_MENU = Object.fromEntries(MENU.map((id) => [id, DAY_CLOSED]))
 const [cheap, dear] = CONFIG.repair.prices
 const { price: shoes } = CONFIG.shop.runningShoes
 const { markers } = world.rooms["manager-room"]
@@ -65,7 +68,7 @@ const shopping = (
     ...evening,
     closedRooms: CLOSING,
     innOwns: [...innItemsIn(CONFIG), ...BEDS],
-    kitchen: { opensOn: DAY_CLOSED },
+    kitchen: { opensOn: DAY_CLOSED, menu: WHOLE_MENU },
     bar: { opensOn: DAY_CLOSED },
     junk: DUG,
     wings: { [WING]: { opensOn: DAY_CLOSED + 1 + CONFIG.wing.buildDays } },
