@@ -1,6 +1,11 @@
 import { mindAt } from "../raid/minds"
 import { chance } from "../yard/chance"
-import { TURN } from "../yard/geometry"
+import { farBetween, TURN, wayTo } from "../yard/geometry"
+import { isClear } from "../yard/paths"
+import type { Point } from "../world"
+import { arenasOf } from "./arenas"
+import { reachableIn } from "./bags"
+import { NIGHT } from "./numbers"
 import { YARD } from "../yard/numbers"
 import type { Foe, FoeKind } from "../yard/state"
 import { FOUND, GOES_WITH, LOOT } from "./gives"
@@ -58,6 +63,8 @@ const PAIRS: Readonly<Record<Danger, readonly [number, number]>> = {
 }
 /** How far apart two stand. */
 const APART = 2100
+/** How much room any of them needs who stands about. */
+const WIDEST = Math.max(YARD.foes.runner.radius, YARD.foes.spitter.radius)
 /** The largest is somebody else than in the yard: they can be beaten in passing. */
 const LARGEST = { alone: 26, forTwo: 42 }
 
@@ -92,5 +99,35 @@ export const drawFoes = (
     if (draws("pair", PAIRS[danger][at]))
       add(`den-${i}-2`, x + APART, y, kind("other kind"), i)
   })
+  return foes
+}
+
+/** Who stands about where somebody knocks. In a town with nobody in it, nobody hears it. */
+export const drawnByKnocks = (
+  map: TownMap,
+  knocks: Point,
+  seed: number,
+  many: number,
+  step: number,
+): Record<string, Foe> => {
+  const foes: Record<string, Foe> = {}
+  if (map.dens.length === 0) return foes
+  const { ways } = arenasOf(map)
+  const { near, far, wanders, spits, many: MOST } = NIGHT.knocks
+  const all = reachableIn(map).filter((at) => {
+    const away = farBetween(at, knocks)
+    return away >= near && away <= far && isClear(ways, at, at, WIDEST)
+  })
+  for (let i = 0; i < MOST[many > 1 ? 1 : 0] && all.length > 0; i += 1) {
+    const id = `knock-${i}`
+    const at = all[chance(seed, `${id} where`, 0, all.length)]
+    const kind: FoeKind =
+      chance(seed, `${id} spits`, 0, 100) < spits ? "spitter" : "runner"
+    foes[id] = {
+      ...{ ...at, kind, does: "walks", since: step, ready: step },
+      ...{ way: wayTo(at, knocks), left: YARD.foes[kind].left },
+      mind: mindAt({ ...at, wanders }, step),
+    }
+  }
   return foes
 }
