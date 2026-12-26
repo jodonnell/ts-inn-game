@@ -110,6 +110,24 @@ describe("a night porter who is a guest", () => {
     expect(edgarIn(next).says).toBeUndefined()
   })
 
+  it("finds his room first if he has lost the way to it", () => {
+    const rung = playUntil(start(FAR), hasRung)
+    const guests = rung.guests.map((guest): Guest => {
+      if (guest.named !== "edgar") return guest
+      const { doing: _, busyUntil: __, ...up } = guest
+      void [_, __]
+      const astray = { room: "room-3", looked: 0 }
+      const lost = { astray, lostWay: true } as const
+      const does = { plan: "goUp", doing: "toBed" } as const
+      return { ...up, ...lost, ...does, place: world.desk }
+    })
+    const after = playUntil(
+      { ...rung, guests },
+      (state) => edgarIn(state).plan !== "goUp" || !hasRung(state),
+    )
+    expect(edgarIn(after).astray).toBeUndefined()
+  })
+
   it("promises more than was asked for, and then goes back up", () => {
     const asked = playUntil(start(FAR), isAsked)
     const { wants, promised, calledAt } = guestOf(asked, CALLER)
