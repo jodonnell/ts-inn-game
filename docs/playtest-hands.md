@@ -1,6 +1,6 @@
 # Playing the inn by hand
 
-Played on 2026-12-26 in a browser on a cloud VM, by somebody who only looked, listened and pressed keys.
+Played on 2026-12-26 in a browser on a cloud VM, through the keyboard, mostly with small routines that press the keys. See the end for how.
 Three games of four days: a newcomer's, one played with care, and one with two windows for two players.
 After that a look at the kitchen, the wing, the floor above and some stories, with money from Shift+M.
 
@@ -8,7 +8,7 @@ After that a look at the kitchen, the wing, the floor above and some stories, wi
 
 - **Alone, is it manageable?** Friday yes. Saturday just about. From Sunday on no: phone, desk and luggage take all the
   time there is, and rooms, cobwebs and floorboards get none.
-- **For two?** Yes. With one at the desk and one in the rooms, the inn was clean before noon each day, and the bank was
+- **For two?** Yes. With one at the desk and one in the rooms, the inn was clean by eleven on Saturday, and the bank was
   paid in full on Monday. It was too quiet at times.
 - **Is the money fair?** No. All three games fell short on Sunday evening: they took in $20, $20 and $0. Alone, no
   game got out of debt again.
@@ -69,7 +69,7 @@ and $225 and four stars with two.
 - The bank's last letter: "We have financed chicken coops with better managers and cleaner sheets. No regards, the bank."
 - The kitchen. [Slips on the wall](playtest-hands/breakfast-slips.jpg) say room, dish and time at a glance. "There you are. I nearly ate the pillow."
 - "So it's 50 a night." as they take the key, and yes or no at the desk. Both are clearer than what was there in the morning.
-- The sleepwalker at two in the morning. "…And a trout. Is this my stop?"
+- The [sleepwalker](playtest-hands/sleepwalker.jpg) at two in the morning. "…And a trout. Is this my stop?"
 - "MY LUGGAGE! Did you SELL it?", "Clean sheets? Don't ask.", "I'd got used to the smell.", the letters of the bank.
 - The [cart](playtest-hands/cart.jpg) for luggage with numbers of the rooms on it. Nothing tells that it can be used, though.
 - The [guests who fight](playtest-hands/two-at-the-desk.jpg) over the master bedroom, the [soaked one](playtest-hands/soaked-guest.jpg), the [power](playtest-hands/power-out.jpg) and the [flood](playtest-hands/flood.jpg).
@@ -89,11 +89,12 @@ and $225 and four stars with two.
 
 ### Game 2: as well as it goes, from the evening of the first day
 
-| Day                    | Taken in | Money after the bill and the shop | Stars   | Mood                                                                              |
-| ---------------------- | -------- | --------------------------------- | ------- | --------------------------------------------------------------------------------- |
-| 2, Saturday            | $272     | $14                               | 5, 4, 3 | Full, but it works. A toddler, a stopped toilet, nine calls.                      |
-| 3, Sunday              | $20      | $0, owes $116                     | 1       | Not a minute left. All rooms are taken, so there is no money to be earned either. |
-| 4, Monday, until 16:00 | $248     |                                   | 1, 1, 1 | All that work for one star each.                                                  |
+| Day         | Taken in | Money after the bill and the shop | Stars   | Mood                                                                              |
+| ----------- | -------- | --------------------------------- | ------- | --------------------------------------------------------------------------------- |
+| 2, Saturday | $272     | $14                               | 5, 4, 3 | Full, but it works. A toddler, a stopped toilet, nine calls.                      |
+| 3, Sunday   | $20      | $0, owes $116                     | 1       | Not a minute left. All rooms are taken, so there is no money to be earned either. |
+| 4, Monday   | $248     | $0, owes $43                      | 1, 1, 1 | All that work for one star each.                                                  |
+| 5, Tuesday  | $70      | $0, owes $189                     | 2, 1    | Laughing at the man with the laminated letter, and at the bank. The rest is lost. |
 
 It bought running shoes and linen, then broom, hammer, door closers and cookies. On Sunday a room number fell off a door
 ([picture](playtest-hands/number-off-door.jpg)), and guests walked into each other's rooms: funny, once one knows why.
@@ -107,29 +108,63 @@ From Monday afternoon on it was played with the `main` of the afternoon.
 | 2, Saturday | $336     | $138                              | 5, 4, 3, 3 | All done by noon. Then the one at the desk is bored for hours, while the other breaks up beds in the cellar. |
 | 3, Sunday   | $0       | $0, owes $12                      | none       | Four rooms ready, and nobody checks out. Too quiet until eleven, too much after four.                        |
 | 4, Monday   | $255     | $12, all paid, Room 5 repaired    | 4, 2       | The washer walks out of the closet. Good fun.                                                                |
-| 5, Tuesday  | $123     | $0, owes $87                      | 2          | A storm, no light, and somebody who waits in the wrong lobby. Great. Four guests went before they had a key. |
+| 5, Tuesday  | $111     | $0, owes $87                      | 2          | A storm, no light, and somebody who waits in the wrong lobby. Great. Four guests went before they had a key. |
 
 Of the guests who were lost there, about half were the fault of the tools, see below. With two it feels like a different and better game.
 They wait for each other with the report and the bill. That works, and it says that the other is still reading.
 
+## The kitchen, the wing, the floor above, events and stories
+
+All this was played with money from Shift+M, as no game earned enough for any of it. The wing and the floor above cost $400 each.
+
+- **Kitchen.** The best explained thing of the whole inn. Nobody can order on the day it opens, though, and nothing in there says so.
+  One breakfast for Room 4 took about an hour of the inn's clock, and came 44 minutes late. Three
+  orders for 7:00, 7:45 and 8:30 fill the whole morning, just as guests call for their luggage and check out.
+- **Wing.** It opened on time and didn't freeze. Its three open rooms are as filthy as the first ones. They were looked at, not cleaned.
+- **Floor above.** It opened too. From Room 201 to the desk is 23 seconds in running shoes, longer than a hurried guest waits. Alone it can only work
+  with staff. Ramona, who cleans the wing for $40 a day, was hired but not watched.
+- **Events met on the way:** the ring (twice), the lost guest and the taxi, Bob, bees, a runaway toddler, the goose, guests who fight, the box
+  with the mother, soaked guests, the laminated booking, fallen room numbers, the raccoon, the wrong lobby (twice), the sleepwalker and the walking washer.
+- **With `?event=`:** the walking washer alone, and the [tour bus](playtest-hands/bus-queue.jpg). Alone I had the washer by its plug after ten seconds,
+  and it slipped away. The bus lines up for the one toilet it can find: "That one's open! Coming through!"
+- **The Pells** (`affair-3`, `affair-4-collided`): "Jones. We've never met. The same room?" Then "A quiet weekend. Just me.", and later "Pell.
+  Gordon Pell. My real one. Three nights. Can I pay for two?" Superb lines. Somebody without a free room turns them away, though, and never knows what they missed.
+- **Dot and her taxi** (`dot-2`, [picture](playtest-hands/dot.jpg)): "She's not broken. She's thinking." For $80: "You'll have it back. I know where you live."
+- **Ida** was met in two games: "I left something here in 1987." "The phone rang all night, in 1987. I thought it was him." I would play on for her alone.
+- **The bank's visit** (`bank-2`): nobody was seen in two hours at the inn. That may have been missed, so it says nothing about it.
+
 ## Bugs
 
+- **Dot can't be talked to from behind the desk.** `?event=dot-2&day=3`, stand behind the desk where one stands for all others. Four spots there offered no talk, and
+  only beside her, on the guests' side, did it. She leans at the far right end.
 - **"The bed wasn't made" for a cat.** Buy the cat, make a bed, let the cat lie down on it, and give the key to a guest.
   They come back and say so.
 - **"There was still stuff on the floor" for what isn't there.** Give the key of a room whose towels are in the wash, or
   of which something lies in another room.
-- **The pillow behind the desk**: see 9. On the second morning, after the children.
+- **A key goes to somebody else than was promised it.** Two wait at the desk, one has been told yes. Bring a key, and the one who came later may take it. Seen more than once: "Thank you for the other room." One can't choose.
+- **The pillow behind the desk** ([picture](playtest-hands/pillow-behind-desk.jpg)) can only be picked up from one spot below the key rack. On the second morning, after the children.
 - **The goose** says to somebody "And stay out!" and then follows them again, seen once on the first day.
+
+## Small things
+
+- With used sheets in hand and the washer running, [nothing glows](playtest-hands/nothing-glows.jpg). That they may be put on the floor is the one thing to know.
+- A room number that falls off a door ([picture](playtest-hands/number-off-door.jpg)) is only "Something clattered in the hallway." Then guests walk into each other's rooms.
+- Wood sells for next to nothing: $19 for 22 wood and 12 metal, which is minutes of holding E.
+- The bill comes before the shop, so nobody can sell wood to pay it.
+- Speech bubbles stand dark and empty for a moment before the words come. Three who talk at once cover each other.
 
 ## How it was played, and what couldn't be judged
 
-- The clock was held while looking and thinking. It makes it easier than it is. In game 1 each order cost 1.5 seconds of
-  the game's time, for thinking. In game 2 it cost nothing, and phone, desk, beds and laundry were done by routines that
-  never hesitate. A person would do worse than game 2.
-- Some time was lost by the tools: 40 seconds beside the pillow, some detours, a bag that wasn't put down. The money of
-  game 1 is a little too low for it.
-- The state of the game was used to find ways and for notes. Rings and shouts were read in a list of sounds, so none was missed
-  by not listening.
-- A first try at game 2 was lost at noon of the third day when the browser was started again, as a game with `?day=1`
-  isn't saved. A second one went on from a morning, as a routine had stood at the desk for eight hours.
-- Speed, feel and sound on a real computer can't be judged here.
+- **What was run where:** everything on this cloud VM, with its dev server and its browser. No tests, lint or type checks were run here, as only
+  this report and its pictures are new on the branch. GitHub runs its tests for each push, and nobody waited for them.
+- **Versions:** games 1 and 2 up to Monday afternoon with the `main` of the morning, all else with that of the afternoon. What came into `main` in the last half hour, such as
+  a chef and recipes, was merged but not played.
+- **Time:** the clock was held while looking and thinking. That makes it easier than it is. In game 1 each order cost 1.5 seconds of
+  the game's time, for thinking. In the others it cost nothing, and phone, desk, beds and laundry were done by routines that
+  know what is out of place and never hesitate. A person would do worse than game 2, and that one failed.
+- **Mistakes of the tools** cost money too, so take the sums as rough. A routine kept reaching for the reserved key, one stood still while the other
+  player worked, and one carried used sheets around for an evening. Some four or five guests of game 3 left for that. Game 2 was set back
+  a few times to a moment before such a mistake, on Sunday and Monday.
+- The state of the game was used to find ways, to choose what to tidy, and for notes. Rings and shouts were read in a list of sounds, so none was missed by not listening. The code was looked into as well, for names of events, how long guests wait, and why Dot didn't talk.
+- Games 2 and 3 began on Friday evening with `?day=1`, so the first day was played once.
+- Speed, feel and sound on a real computer can't be judged here, nor whether two people would talk with each other as well as two routines do.
