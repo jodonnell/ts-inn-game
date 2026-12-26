@@ -35,7 +35,7 @@ What isn't bought is boarded up: the lobby's door while neither is, and then the
 
 ## The bar
 
-$500 in the evening's shop, open from the next day. From 5 PM until 11 PM guests come down one after another.
+$480 in the evening's shop, open from the next day. From 5 PM until 11 PM guests come down one after another.
 
 | Drink    | What one does                                                   | Price |
 | -------- | --------------------------------------------------------------- | ----- |
