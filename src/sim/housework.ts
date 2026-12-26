@@ -45,6 +45,7 @@ import {
 } from "./towels"
 import { isInside, widerBy } from "./ways"
 import {
+  suiteOf,
   findRoom,
   middleOf,
   roomAt,
@@ -77,15 +78,6 @@ export type Task = Readonly<{
   /** What comes of it, for her at this place. */
   done: (state: GameState, place: Place) => GameState
 }>
-
-/** The guest room that a room is, or is the bathroom of, if any. */
-export const suiteOf = (
-  { guestRooms }: World,
-  room: string,
-): string | undefined =>
-  Object.keys(guestRooms).find(
-    (each) => each === room || guestRooms[each].bathroom === room,
-  )
 
 /** What comes of her tap, in the step that this state came of, as for a player. */
 const tapped = (

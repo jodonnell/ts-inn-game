@@ -3,12 +3,11 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isInDoorway } from "@/src/sim/doors"
-import { suiteOf } from "@/src/sim/housework"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
-import { middleOf, roomAt } from "@/src/sim/world"
+import { suiteOf, middleOf, roomAt } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import {
   choresOf,

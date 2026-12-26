@@ -543,3 +543,12 @@ export const roomAt = (world: Pick<World, "rooms">, place: Point): string => {
 export const isInStreet = (world: World, place: Point): boolean =>
   world.wayOut !== undefined &&
   roomAt(world, place) === roomAt(world, world.wayOut)
+
+/** The guest room that a room is, or is the bathroom of, if any. */
+export const suiteOf = (
+  { guestRooms }: Pick<World, "guestRooms">,
+  room: string,
+): string | undefined =>
+  Object.keys(guestRooms).find(
+    (each) => each === room || guestRooms[each].bathroom === room,
+  )

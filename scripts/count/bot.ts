@@ -10,7 +10,7 @@ import { wrongIn } from "@/src/sim/faults"
 import { FIRE, isFireLow, stoveIn } from "@/src/sim/fire"
 import { isTaken, keptRoomsOf } from "@/src/sim/freeRooms"
 import { isLooseGoose } from "@/src/sim/goose"
-import { isGuestIn, suiteOf } from "@/src/sim/housework"
+import { isGuestIn } from "@/src/sim/housework"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
@@ -44,6 +44,7 @@ import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
 import { waitsAt } from "@/src/sim/visit"
 import { wantingIn } from "@/src/sim/wishes"
 import {
+  suiteOf,
   distance,
   isInStreet,
   middleOf,

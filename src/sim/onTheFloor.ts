@@ -1,11 +1,10 @@
 import type { Config } from "./config"
-import { suiteOf } from "./housework"
 import { deal, seedRandom } from "./random"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { isOnOuting, isStayingOn } from "./stays"
-import { roomAt, type World } from "./world"
+import { suiteOf, roomAt, type World } from "./world"
 
 /*
  * Who is still up at midnight falls asleep on the floor where they are: see bedtime.ts.

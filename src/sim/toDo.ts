@@ -1,7 +1,6 @@
 import { isCatOn } from "./cat"
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
-import { suiteOf } from "./housework"
 import { canAct } from "./interaction"
 import { keepsakeOf } from "./keepsakes"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
@@ -11,7 +10,7 @@ import { isClosed } from "./openRooms"
 import { isReservedByWorld } from "./reserved"
 import type { GameState, Player } from "./state"
 import { isRailBare, usedOnRailIn } from "./towels"
-import { roomAt, type World } from "./world"
+import { suiteOf, roomAt, type World } from "./world"
 
 /*
  * What is left to do in the room that a player is making up, for them to see: all
