@@ -1109,8 +1109,8 @@ const WINGS: Readonly<Record<string, WingPlan>> = {
       { number: 9, side: "inFront", isBoardedUp: true },
       { number: 10, side: "behind", isBoardedUp: true },
     ],
-    // On the left wall behind the desk, from the back corner on
-    keys: { room: "lobby", first: { x: 0.5, y: 4.2 }, apart: 0.56 },
+    // On the left wall behind the desk. Whoever faces it has the first on their left.
+    keys: { room: "lobby", first: { x: 0.5, y: 6.6 }, apart: -0.6 },
   },
 }
 

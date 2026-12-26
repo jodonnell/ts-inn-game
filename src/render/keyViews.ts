@@ -1,4 +1,4 @@
-import type { BufferGeometry, Object3D } from "three"
+import { Group, type BufferGeometry, type Object3D } from "three"
 import { isReadyToGive } from "@/src/sim/freeRooms"
 import { isClosed } from "@/src/sim/openRooms"
 import { isReserved } from "@/src/sim/reserved"
@@ -37,11 +37,19 @@ export const hooksIn = (
   Object.entries(world.guestRooms).map(([room, { keySlot }], i) => ({
     room,
     ...{ inRoom: keySlot.room, label: keySlot.label },
+    facing: keySlot.facing ?? ("south" as const),
     name: roomNames[room],
     color: KEY_COLORS[i % KEY_COLORS.length],
     ...hookOf(keySlot, config),
   }))
 export type Hooks = ReturnType<typeof hooksIn>
+
+/** How far what faces the south is turned to face as a wall does. */
+const TURNS = { south: 0, east: Math.PI / 2 } as const
+
+/** Where a hook is to a rack that is turned as its wall is. */
+const onRack = <T extends Hooks[number]>(hook: T): T =>
+  hook.facing === "east" ? { ...hook, x: -hook.z, z: hook.x } : hook
 
 /** Whether it is drawn, with everything it is in. */
 const isDrawn = (object: Object3D) => {
@@ -59,14 +67,21 @@ export const createKeyRacks = (
 ) => {
   /** The group that the rack of each key is in, by its room. */
   const racks = new Map<string, Object3D>()
-  for (const inRoom of new Set(hooks.map((hook) => hook.inRoom))) {
-    const onWall = hooks.filter((hook) => hook.inRoom === inRoom)
-    const { x, y, width, height } = world.guestRooms[onWall[0].room].keySlot
-    const rack = roomOf(inRoom).groupFor({
-      ...{ x: x + width / 2, y: y + height },
-      facing: "south",
-    })
-    rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
+  const wallOf = ({ inRoom, facing }: Hooks[number]) => `${inRoom} ${facing}`
+  for (const each of new Set(hooks.map(wallOf))) {
+    const onWall = hooks.filter((hook) => wallOf(hook) === each)
+    const [{ inRoom, facing, room }] = onWall
+    const { x, y, width, height } = world.guestRooms[room].keySlot
+    const wall = roomOf(inRoom).groupFor(
+      facing === "east"
+        ? { x: x + width, y: y + height / 2, facing }
+        : { x: x + width / 2, y: y + height, facing },
+    )
+    const rack = new Group()
+    rack.rotation.y = TURNS[facing]
+    wall.add(rack)
+    const shape = keyRack(onWall.map(onRack))
+    rack.add(meshOf(shape, "key rack", materialOf(inRoom)))
     for (const hook of onWall) racks.set(hook.room, rack)
   }
   /** Hangs something at each key, each to be seen for as long as something is so. */
@@ -75,7 +90,7 @@ export const createKeyRacks = (
     name: string,
   ) =>
     hooks.map((hook) => {
-      const mesh = meshOf(shapeAt(hook), name, materialOf(hook.inRoom))
+      const mesh = meshOf(shapeAt(onRack(hook)), name, materialOf(hook.inRoom))
       mesh.visible = false
       racks.get(hook.room)!.add(mesh)
       return { room: hook.room, mesh }
@@ -145,12 +160,13 @@ export const createKeyViews = (
     for (const { hook, mesh, flight } of keys) {
       /** Where it hangs if it does, which may be on the hook of another room. */
       const hungOn = hookWith(current, hook.room)
-      const { x, y, z } = hooks.find(({ room }) => room === hungOn)!
+      const { x, y, z, facing } = hooks.find(({ room }) => room === hungOn)!
       /** Where it is with them, if that can be seen, and which way it faces. */
       const heldBy = (holder: KeyHolder) => {
         if (holder === "rack") {
-          const at = { x, y, z: z + 0.1 }
-          return isRackSeen(hook.room) ? { at, turn: 0 } : null
+          const isEast = facing === "east"
+          const at = { x: x + (isEast ? 0.1 : 0), y, z: z + (isEast ? 0 : 0.1) }
+          return isRackSeen(hook.room) ? { at, turn: TURNS[facing] } : null
         }
         const at = crowd.keyOf(holder)
         const place = placeOnRing(current, hook.room)
