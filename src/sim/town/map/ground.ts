@@ -62,4 +62,5 @@ export const GROUND: readonly Ground[] = [
   on("gravel", 116, 42, 2.4, 8),
   on("earth", 93, 53, 10, 9),
   on("gravel", 12, 99, 112, 5),
+  on("water", 12, 104.2, 112, 3.8),
 ]

@@ -84,7 +84,8 @@ const growing = <T extends Float32Array | Int8Array | Uint8Array | Uint32Array>(
   }
 }
 
-export const createMason = () => {
+/** What turns, or goes about, is seen from all sides: that `isWhole`. */
+export const createMason = ({ isWhole = false } = {}) => {
   const places = growing((length) => new Float32Array(length))
   const normals = growing((length) => new Int8Array(length))
   const tints = growing((length) => new Uint8Array(length))
@@ -141,7 +142,7 @@ export const createMason = () => {
     const flat = unit(
       cross(minus(world[2], world[0]), minus(world[3], world[1])),
     )
-    if (!look.channel && !isSeen(flat)) return
+    if (!isWhole && !look.channel && !isSeen(flat)) return
     const [a, b, c, d] = world.map((each, i) =>
       corner(each, bent ? turned(bent[i]) : flat, color, sways?.[i]),
     )
@@ -495,6 +496,9 @@ export const createMason = () => {
       })
     },
     size: () => count,
+    /** Where something is in the town that is put here now, and which way it looks. */
+    placeOf: placed,
+    wayOf: turned,
     /** All of it as one shape, or null if there is nothing. */
     finish(): BufferGeometry | null {
       if (count === 0) return null

@@ -154,7 +154,7 @@ export const HOUSES: readonly House[] = [
   },
   {
     ...{ id: "undertaker", x: 83, y: 53, width: 10, depth: 9 },
-    floor: "carpet",
+    floor: "boards",
     openings: [
       door("south", 4),
       door("north", 1),
