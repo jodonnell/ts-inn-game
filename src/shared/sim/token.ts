@@ -1,5 +1,5 @@
 /*
- * Ids that are made up at random, in src/net/rooms.ts. The check of them is here
+ * Ids that are made up at random, in src/shared/net/rooms.ts. The check of them is here
  * as saves need it too.
  */
 

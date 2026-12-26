@@ -10,7 +10,7 @@ import { withNewAnswers } from "./oldAnswers"
 /**
  * Which version of saves this game writes. Raise it when a save of the one before
  * may not fit any more: such a save is refused as older, and not upgraded, as old
- * saves needn't open yet. It is apart from VERSION in src/net/hello.ts, which
+ * saves needn't open yet. It is apart from VERSION in src/shared/net/hello.ts, which
  * rises with any change of the rules: saves go on through most of those.
  */
 export const SAVE_VERSION = 96

@@ -55,7 +55,7 @@ const test = base.extend<{
             (status) => statuses.push(status),
           )
         },
-        { way, code, broker: network.broker, path: "/src/net/peers.ts" },
+        { way, code, broker: network.broker, path: "/src/shared/net/peers.ts" },
       )
       return page
     })

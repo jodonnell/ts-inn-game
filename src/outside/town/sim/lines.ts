@@ -1,5 +1,5 @@
 /*
- * What is said about the town at the inn, by names: the words are in src/ui/town. They are
+ * What is said about the town at the inn, by names: the words are in src/outside/town/ui. They are
  * kept apart from what guests say in the usual game, as nothing of this is ever saved.
  */
 

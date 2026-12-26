@@ -14,7 +14,7 @@ export type Used = Readonly<{
   input: number
   /**
    * For how many steps its player has walked on as in that one, before the
-   * inputs for them came: see `goesOn` in src/session/inputQueue.ts.
+   * inputs for them came: see `goesOn` in src/shared/session/inputQueue.ts.
    */
   ahead: number
 }>

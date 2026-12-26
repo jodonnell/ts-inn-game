@@ -12,7 +12,7 @@ const problem = (type: string) => Object.assign(new Error(type), { type })
 /**
  * A network in memory, for windows that use the real transport. It stands in for
  * PeerJS, with its broker and its links, and does what PeerJS 1.5.5 does as far
- * as src/net/peers.ts goes by it. Everything takes a timer, so use fake ones.
+ * as src/shared/net/peers.ts goes by it. Everything takes a timer, so use fake ones.
  */
 export const createFakeNetwork = () => {
   /** Whom the broker knows. */

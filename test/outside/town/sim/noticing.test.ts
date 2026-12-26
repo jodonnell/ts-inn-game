@@ -27,7 +27,7 @@ const chases = (all: readonly Street[]) =>
 const moodAfter = (from: Street, inputs: Inputs, steps = 2) =>
   played(from, steps, inputs).at(-1)!.yard.foes.foe.mind!.mood
 
-/* What they see, hear and do is in test/sim/raid: this is whether it is so in the street too. */
+/* What they see, hear and do is in test/outside/combat/sim/raid: this is whether it is so in the street too. */
 
 describe("who is about in the street", () => {
   const near = (sight.near + sight.far) / 2 / TILE

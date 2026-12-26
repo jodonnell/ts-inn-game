@@ -123,11 +123,11 @@ const stroll = () => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
- * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. And `?event=town`
- * is an inn with a town around it, which one goes out into at night: see sim/town/ and
- * sim/raid/. Those can be played in every build.
- * `?event=stroll` is a walk through the town, in the same way: see sim/town/. With
- * `&quiet` nobody else is about, and `&night=3` is that one of its nights.
+ * `?event=yard` is a fight in place of the inn, also for two: see outside/combat/. And `?event=town`
+ * is an inn with a town around it, which one goes out into at night: see outside/town/. Those
+ * can be played in every build.
+ * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
+ * about, and `&night=3` is that one of its nights.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -187,7 +187,7 @@ type ShowGameOptions = Readonly<{
   game: Game
   playerId: string
   controls: Controls
-  /** The same, and what the player does in a fight: see sim/yard/. */
+  /** The same, and what the player does in a fight: see outside/. */
   fight: StreetControls
   gate: Gate
   /** What it is drawn in. */

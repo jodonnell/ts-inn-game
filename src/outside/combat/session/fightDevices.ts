@@ -8,7 +8,7 @@ export type FightAction =
   | "act"
   | "help"
   | "reload"
-  /** The other weapon, the next one out of the backpack, and a bandage: see sim/raid. */
+  /** The other weapon, the next one out of the backpack, and a bandage: see kit.ts in ../sim/raid. */
   | "swap"
   | "take"
   | "bind"

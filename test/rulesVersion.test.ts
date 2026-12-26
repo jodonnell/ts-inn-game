@@ -4,7 +4,7 @@ import { VERSION } from "@/src/shared/net/hello"
 
 const FILES = [
   { path: "src/sim/tick.ts", text: "walk" },
-  { path: "src/net/hello.ts", text: "hello" },
+  { path: "src/shared/net/hello.ts", text: "hello" },
 ]
 
 it("is another once any file has changed, has another name, or is new", () => {

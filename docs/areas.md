@@ -11,7 +11,8 @@ The code is in four areas. So a change of the inn runs no test of the combat, an
 | The game on top | `src/game/`, and the files in `src/` itself         | all                |
 
 Below that each has the usual layers, with the rules that they have always had: `src/shared/render/`,
-`src/outside/combat/sim/` and so on. Tests are in the same areas: `test/shared/`, `test/outside/`, `test/game/`, and
+`src/outside/combat/sim/` and so on. Which folder is whose is said once, in `areas.ts`, which lint, the version of the
+rules and the choice of tests go by. Tests are in the same areas: `test/shared/`, `test/outside/`, `test/game/`, and
 all other folders of `test/` are the inn's. Lint refuses an import over a border, also of a type, and also in a test:
 see `eslint.config.js`.
 
@@ -44,3 +45,9 @@ merged here, so its files move only where both sides need them.
 - **What is found, and what it is good for** (`gives.ts`), and the words of the town are the town's, also those that are
   said at the inn, as both sides need them and the top may import them.
 - **The menu before a game** with its saved games is the inn's: no other game is saved.
+- **`src/newGame.ts` stays where it is**, though it is of the game on top: `main` goes on changing it. All in `src/` itself
+  counts as that.
+- **The menu over a game** is shared with its explanation of the keys, which has a word on cleaning rooms: the outside has
+  always shown the same one. Its words are handed over (`MenuWords`), and are the inn's.
+- **Two windows over a slow link** (`test/game/session/`), and bots that play whole days and nights
+  (`test/game/sim/bots.ts`), are tests of the game on top, as they go by the rules of all of it.

@@ -45,31 +45,31 @@ the fight. For two it does nothing in the middle of a wave, and the button in th
 
 ## The numbers of feel
 
-All of them are in `src/sim/yard/numbers.ts`, in steps (20 a second) and units (3200 a tile), unless another file is named.
+All of them are in `src/outside/combat/sim/yard/numbers.ts`, in steps (20 a second) and units (3200 a tile), unless another file is named.
 
-| What                            | Now                    | What it does                                                       |
-| ------------------------------- | ---------------------- | ------------------------------------------------------------------ |
-| `fighter.speed`                 | 720 (4.5 tiles/s)      | Who runs is faster (1120), who shambles is slower (250)            |
-| `fighter.spared`                | 20                     | A second without harm after being hurt                             |
-| `roll.steps`                    | 10 steps, 3.5 tiles    | Quick first, slow last                                             |
-| `roll.safe`, `roll.wait`        | 8, 4                   | Safe for 0.4 s of 0.5 s, and 0.2 s until the next                  |
-| `pistol.every`                  | 4                      | Five shots a second                                                |
-| `pistol.speed`, `spread`        | 17 tiles/s, 10 of 4096 |                                                                    |
-| `push.first`, `left`            | 520, 45 %              | How far a hit throws back                                          |
-| `spit.speed`                    | 900 (5.6 tiles/s)      | Slow enough to be walked away from                                 |
-| `foes.runner.warns`             | 13 (0.65 s)            | The time to get out of the way                                     |
-| `foes.spitter.warns`            | 15 (0.75 s)            |                                                                    |
-| `waves.breath`                  | 70 (3.5 s)             |                                                                    |
-| Waves, and what stands there    |                        | `ARENAS` in `src/sim/yard/arena.ts`                                |
-| Stops on a burst, on being hurt | 45, 70 ms              | `STOPS` in `src/render/yard/yardView.ts`                           |
-| Tiles in the window, look ahead | 15, 16 %               | `TILES`, `TO_MOUSE` there                                          |
-| Shake                           |                        | `SHAKES` in `src/render/yard/effects.ts`. None with reduced motion |
-| What a guest bursts into        |                        | `BURSTS` there                                                     |
-| How loud each sound is          |                        | `src/ui/yard/noises.ts`. The sounds: `scripts/make-yard.mjs`       |
+| What                            | Now                    | What it does                                                                      |
+| ------------------------------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `fighter.speed`                 | 720 (4.5 tiles/s)      | Who runs is faster (1120), who shambles is slower (250)                           |
+| `fighter.spared`                | 20                     | A second without harm after being hurt                                            |
+| `roll.steps`                    | 10 steps, 3.5 tiles    | Quick first, slow last                                                            |
+| `roll.safe`, `roll.wait`        | 8, 4                   | Safe for 0.4 s of 0.5 s, and 0.2 s until the next                                 |
+| `pistol.every`                  | 4                      | Five shots a second                                                               |
+| `pistol.speed`, `spread`        | 17 tiles/s, 10 of 4096 |                                                                                   |
+| `push.first`, `left`            | 520, 45 %              | How far a hit throws back                                                         |
+| `spit.speed`                    | 900 (5.6 tiles/s)      | Slow enough to be walked away from                                                |
+| `foes.runner.warns`             | 13 (0.65 s)            | The time to get out of the way                                                    |
+| `foes.spitter.warns`            | 15 (0.75 s)            |                                                                                   |
+| `waves.breath`                  | 70 (3.5 s)             |                                                                                   |
+| Waves, and what stands there    |                        | `ARENAS` in `src/outside/combat/sim/yard/arena.ts`                                |
+| Stops on a burst, on being hurt | 45, 70 ms              | `STOPS` in `src/outside/town/render/yardView.ts`                                  |
+| Tiles in the window, look ahead | 15, 16 %               | `TILES`, `TO_MOUSE` there                                                         |
+| Shake                           |                        | `SHAKES` in `src/outside/combat/render/yard/effects.ts`. None with reduced motion |
+| What a guest bursts into        |                        | `BURSTS` there                                                                    |
+| How loud each sound is          |                        | `src/outside/combat/ui/yard/noises.ts`. The sounds: `scripts/make-yard.mjs`       |
 
 ## How bots do
 
-`test/sim/yard/bots.ts` has one that stands and shoots, one that walks to where it is safest, and the same one that rolls
+`test/outside/combat/sim/yard/bots.ts` has one that stands and shoots, one that walks to where it is safest, and the same one that rolls
 too. They see all of it 0.2 seconds late, and aim up to 6 degrees off. This is of 12 games each: how many games in a
 hundred got through each wave in a row, and then the hearts that a wave cost who began with it.
 
@@ -116,9 +116,9 @@ Electron don't always go together. `electron/main.js` would need the address wit
 
 ## Where it is
 
-- `src/sim/yard/`: the rules. An arena is data: its size, what stands in it, where one begins, its waves.
-- `src/session/yard/`: the controls, and what a guest foresees.
-- `src/render/yard/`: the picture. `src/ui/yard/`: hearts, words, sounds.
+- `src/outside/combat/sim/yard/`: the rules. An arena is data: its size, what stands in it, where one begins, its waves.
+- `src/outside/combat/session/`: the controls, and what a guest foresees.
+- `src/outside/combat/render/yard/`: the picture. `src/outside/combat/ui/yard/`: hearts, words, sounds.
 - Hooks in what is shared: the first line of `tick`, `yard?` in the state and `fight?` in the input with their checks,
   autosave and menu (never saved), `prediction.ts` and `guestGame.ts` (foreseeing), `newGame.ts` and `App.tsx` (showing).
 

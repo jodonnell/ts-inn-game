@@ -18,8 +18,8 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
 | Space, right button | B, left trigger      | Roll                                                          |
 
-All of it is in `src/sim/raid/`, drawn by `src/render/raid/` and told by `src/ui/raid/`. All numbers of feel are in
-`src/sim/raid/numbers.ts`, and those here are what they were when this was written.
+All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/render/raid/` and told by `src/outside/combat/ui/raid/`. All numbers of feel are in
+`src/outside/combat/sim/raid/numbers.ts`, and those here are what they were when this was written.
 
 ## Seeing
 
@@ -85,9 +85,9 @@ All of it is in `src/sim/raid/`, drawn by `src/render/raid/` and told by `src/ui
 | Shells   | 6 found | Go into one's pockets, and take up no place                                        |
 | Nails    | 24      | The same                                                                           |
 
-- **They are things as all others**, in `FOUND` in `src/sim/town/gives.ts`. The shotgun and the nail gun take two places in the
+- **They are things as all others**, in `FOUND` in `src/outside/town/sim/gives.ts`. The shotgun and the nail gun take two places in the
   backpack, and the mop one. A weapon always has rounds lying beside it. A second one of the same kind doesn't fit.
-- **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/sim/town/arming.ts`) gives everybody
+- **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/outside/town/sim/arming.ts`) gives everybody
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
 - **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next night, where they
@@ -97,7 +97,7 @@ All of it is in `src/sim/raid/`, drawn by `src/render/raid/` and told by `src/ui
 
 ## How hard it is
 
-By bots that fetch one thing and look into three cupboards on the way (`test/sim/raid/bots.ts`), twelve nights each, alone, with
+By bots that fetch one thing and look into three cupboards on the way (`test/outside/town/sim/raidBots.ts`), twelve nights each, alone, with
 the pistol only. The careful one walks and looks about, the hasty one runs and shoots at everybody.
 
 | What they fetch            | Careful: home, hearts lost | Hasty: home, hearts lost |
@@ -111,7 +111,7 @@ These are nights on which the baker is home already: until then three to five mo
 counted here.
 
 So near the inn even running is no great danger, which is meant for the first nights. The danger of a part of the town and
-who is there are in `src/sim/town/drawn.ts`: some 60 guests a night alone, more for two.
+who is there are in `src/outside/town/sim/drawn.ts`: some 60 guests a night alone, more for two.
 
 ## What it costs
 
