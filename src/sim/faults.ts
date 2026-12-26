@@ -1,4 +1,3 @@
-import { isCatOn } from "./cat"
 import { keepsakeOf } from "./keepsakes"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import type { GameState, Wrong } from "./state"
@@ -16,18 +15,15 @@ type Around = Pick<
   | "keepsakes"
   | "linen"
   | "numbers"
-  | "cat"
 >
 
 /** What lies in a room and shouldn't. What a guest has given away is nobody's fault. */
 const strewnIn = (world: World, state: Around, room: string): Lying[] =>
   litterIn(world, state, room).filter(({ id }) => keepsakeOf(id) === undefined)
 
-/** Its beds that aren't made, or have the cat on them. */
-const undoneIn = ({ rooms }: World, state: Around, room: string) =>
-  rooms[room].fixtures.filter(
-    ({ id }) => !state.fixtures[id].done || isCatOn(state, id),
-  )
+/** Its beds that aren't made. */
+const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>
+  rooms[room].fixtures.filter(({ id }) => !fixtures[id].done)
 
 /**
  * What is wrong with a room, as a guest sees it: an unmade bed, and then whatever
