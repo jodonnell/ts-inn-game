@@ -1,5 +1,6 @@
 import { expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { spotFor } from "@/src/sim/housework"
 import { litterIn, luggageIn } from "@/src/sim/litter"
 import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -89,4 +90,19 @@ it("goes once through the guest rooms for whose bathroom it is", () => {
   expect(suiteOf({ guestRooms }, bathroom!)).toBe(room)
   expect(suiteOf({ guestRooms }, room)).toBe(room)
   expect(suiteOf({ guestRooms }, "lobby")).toBeUndefined()
+})
+
+it("works out once where who cleans stands, for as long as they are at it", () => {
+  const { rooms } = world
+  const room = "room-3"
+  const { all, seen } = watched(rooms[room])
+  const own = { ...world, rooms: { ...rooms, [room]: all } }
+  const [bed] = rooms[room].fixtures
+  const task = { at: bed, room }
+  expect(looksAgain(seen, () => spotFor(own, task, CONFIG))).toBe(0)
+  expect(spotFor(own, task, CONFIG)).toEqual(spotFor(world, task, CONFIG))
+  // And anew for anything else in there
+  const { x, y } = rooms[room].markers.entrance
+  const mud = { at: { x, y, width: 0, height: 0 }, room }
+  expect(spotFor(own, mud, CONFIG)).toEqual({ x, y })
 })
