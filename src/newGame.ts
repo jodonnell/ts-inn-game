@@ -81,6 +81,8 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
 const SET_UP = ["garbage", "bar", "chef", "yard"]
+/** And in what is built for players, for them to say how it is. */
+const FOR_PLAYERS = ["yard"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -98,7 +100,8 @@ const beginOn = (day: string | null) => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
- * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/.
+ * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. That one can
+ * be played in every build.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -106,7 +109,8 @@ const beginOn = (day: string | null) => {
  */
 const beginLater = () => {
   const event = searchParams().get("event")
-  if (import.meta.env.MODE === "production") return undefined
+  const isForPlayers = event !== null && FOR_PLAYERS.includes(event)
+  if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
   if (!event) return beginOn(searchParams().get("day"))
   const names = [
     ...namesOf(LATER_EVENTS),
