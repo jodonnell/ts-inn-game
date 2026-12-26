@@ -85,6 +85,7 @@ export type Reason =
   | "wasCold"
   | "noCoffee"
   | "missedTaxi"
+  | "noTaxi"
   | "notReserved"
   | "hourEarly"
   | "coopedUp"
@@ -166,6 +167,7 @@ const causesOf = (guest: Guest, config: Config) => {
     leftOut,
     wontLeave,
     missedTaxi,
+    noTaxi,
   } = guest
   const { quarreled, keptApart, heardQuarrel, wetSlippers, inFoam } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon, smokedOut } = guest
@@ -263,6 +265,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [missedTaxi === true && "missedTaxi", stars.missedTaxi],
+    [noTaxi === true && "noTaxi", stars.noTaxi],
     [isElsewhere && "notReserved", stars.notReserved],
     [mindsHour(guest) && "hourEarly", stars.hourEarly],
     [coopedUp === true && "coopedUp", stars.coopedUp],

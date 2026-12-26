@@ -43,6 +43,10 @@ export type StoryPersonId =
   | "idaLight"
   | "prudence"
   | "prudenceWrites"
+  | "dotsFare"
+  | "dotsOther"
+  | "dotGuest"
+  | "dotFree"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = {
@@ -52,9 +56,10 @@ export const STORY_LOOKS = {
   ida: 17,
   prudence: 18,
   crewe: 19,
+  dot: 20,
 } as const
 
-const { gordon, helen, bianca, ida, prudence } = STORY_LOOKS
+const { gordon, helen, bianca, ida, prudence, dot } = STORY_LOOKS
 
 export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   /** Gordon Pell, who sells conservatories, on his first visit. */
@@ -149,6 +154,25 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   prudenceWrites: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "work" },
     ...{ nights: 7, look: prudence },
+  },
+  /** Whom Dot Marsh brings: one who was on the way to another inn, */
+  dotsFare: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    nights: 1,
+  },
+  /** and one whom no other would have. */
+  dotsOther: {
+    ...{ personality: "hurried", trait: "partyAnimal", purpose: "party" },
+    nights: 1,
+  },
+  /** She herself, on her last ride, and once she is told that it costs her nothing. */
+  dotGuest: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, look: dot },
+  },
+  dotFree: {
+    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
+    ...{ nights: 1, nightsFree: 1, look: dot },
   },
   /** Helen Pell, who has been told that he isn't there, */
   helen: {

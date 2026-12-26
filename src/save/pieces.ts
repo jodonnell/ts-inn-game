@@ -185,6 +185,7 @@ const ADDED: readonly string[] = words(
   ...["ramonaComes", "ramonaEatsOff", "ramonaIdle", "ramonaLeaves"],
   "ramonaNext",
   ...Object.keys(STORY_LINES),
+  "noTaxi",
 )
 
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */

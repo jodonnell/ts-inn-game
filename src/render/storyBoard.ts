@@ -106,9 +106,27 @@ const photo = () => {
   ]
 }
 
+/** A yellow box that is lit from inside, with a black band. */
+const taxi = () => [
+  block(
+    { x: -0.12, z: 0.036, width: 0.24, depth: 0.05 },
+    ...([0.03, 0.11, 0xf2c53d, 0.012] as const),
+  ),
+  block(
+    { x: -0.085, z: 0.082, width: 0.17, depth: 0.008 },
+    ...([0.055, 0.055, 0xfff3c4, 0] as const),
+  ),
+  ...Array.from({ length: 6 }, (_, i) =>
+    block(
+      { x: -0.12 + i * 0.04, z: 0.084, width: 0.02, depth: 0.005 },
+      ...([0.032, 0.016, 0x23222a, 0] as const),
+    ),
+  ),
+]
+
 const SHAPES: Readonly<
   Record<Pin["kind"], (look: number) => ReturnType<typeof postcard>>
-> = { postcard, photo, comb }
+> = { postcard, photo, comb, taxi }
 
 /** One of them at its place, with the pin that holds it. */
 const pinned = (kind: Pin["kind"], place: number) => {

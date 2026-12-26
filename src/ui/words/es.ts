@@ -1,6 +1,7 @@
 import { affairEs } from "./affair"
 import { bankEs } from "./bank"
 import { bankLettersEs } from "./bankLetters"
+import { dotEs } from "./dot"
 import { idaEs } from "./ida"
 import { ostrandersEs } from "./ostranders"
 import { staffEs } from "./staff"
@@ -1169,6 +1170,7 @@ export const es: Language = {
     ],
     ...affairEs.line,
     ...bankEs.line,
+    ...dotEs.line,
     ...idaEs.line,
     ...ostrandersEs.line,
     ...staffEs.line,
@@ -1192,6 +1194,7 @@ export const es: Language = {
   choice: {
     ...affairEs.choice,
     ...bankEs.choice,
+    ...dotEs.choice,
     ...idaEs.choice,
     ...ostrandersEs.choice,
     ...staffEs.choice,
@@ -1543,6 +1546,7 @@ export const es: Language = {
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     leftOut: "La habitación de al lado tuvo café, y nadie cogió su llamada.",
     missedTaxi: "Nadie lo encontró a tiempo para su taxi.",
+    noTaxi: "El taxi estaba averiado, y perdió su tren.",
     wasCold: "Pasó mucho frío, porque nadie echó leña al fuego.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     goodBreakfast: "El desayuno llegó caliente y a su hora.",

@@ -25,6 +25,8 @@ export const BEAT_IDS = [
   ...(["ida-1", "ida-2", "ida-3"] as const),
   // Of the bank
   ...(["bank-1", "bank-2", "bank-3", "bank-4"] as const),
+  // Of Dot Marsh
+  ...(["dot-1", "dot-2", "dot-3", "dot-4"] as const),
 ] as const
 export type BeatId = (typeof BEAT_IDS)[number]
 
@@ -69,6 +71,8 @@ export const DEEDS = [
   // What Prudence Tull was told of her letters, and how it went with her director
   ...(["hurt", "mild", "coops"] as const),
   ...(["filthy", "covered", "named", "booksRight"] as const),
+  // Dot Marsh was told of a guest, how her taxi was seen to, and that she stays for nothing
+  ...(["dotTold", "lent", "lyleMends", "onTheHouse"] as const),
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
@@ -79,7 +83,14 @@ export const STAFF_IDS = ["sally", "lyle"] as const
 export type StaffId = (typeof STAFF_IDS)[number]
 
 /** Who comes in for a story and is no guest. */
-export const CAST_IDS = ["bianca", "helen", "gordon", "ida", "crewe"] as const
+export const CAST_IDS = [
+  "bianca",
+  "helen",
+  "gordon",
+  "ida",
+  "crewe",
+  "dot",
+] as const
 export type CastId = (typeof CAST_IDS)[number]
 
 /** What they can be up to, by turns. */
@@ -144,6 +155,8 @@ export type Stories = Readonly<{
   hidden?: Readonly<{ thing: StoryThing; room: string }>
   /** The suitcase of Ida Thripp, from her first visit on: see suitcase.ts. */
   ida?: Suitcase
+  /** The last day on which Dot Marsh came in without more to it than what she has seen. */
+  dotOn?: number
   /** How rude the rudest letter of the bank has been that the inn has had: see stories/bank.ts. */
   letters?: 1 | 2 | 3
   /** The cobweb of the spider that Sally knows by name: see joan.ts. */

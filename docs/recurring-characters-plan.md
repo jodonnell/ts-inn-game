@@ -385,11 +385,11 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 11 The taxi driver
 
-- [ ] 11.1 **Dot comes in** on some mornings, leans on the desk and leaves again. She is drawn and heard as other visitors are, and never in the
+- [x] 11.1 **Dot comes in** on some mornings, leans on the desk and leaves again. She is drawn and heard as other visitors are, and never in the
       way of who wants to check out.
-- [ ] 11.2 **She hints** at the next beat, whichever it is. Each beat has a line for it, so a beat without one doesn't pass the type check.
-- [ ] 11.3 **She passes on** what she was told about Gordon.
-- [ ] 11.4 **The breakdown, the guest she brings and her last ride.**
+- [x] 11.2 **She hints** at the next beat, whichever it is. Each beat has a line for it, so a beat without one doesn't pass the type check.
+- [x] 11.3 **She passes on** what she was told about Gordon.
+- [x] 11.4 **The breakdown, the guest she brings and her last ride.**
 - [ ] 11.5 **A bot plays every way through it.**
 
 ### 12 All six

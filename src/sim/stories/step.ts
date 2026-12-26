@@ -5,6 +5,7 @@ import { answerInAffair, stepAffair, unheardInAffair } from "./affair"
 import { stepRegulars } from "./affairRegulars"
 import { answerInBank, stepBank, withLetters } from "./bank"
 import { stepCalls } from "./calls"
+import { answerInDot, stepDot } from "./dot"
 import { answerInIda, stepIda } from "./ida"
 import {
   answerInOstranders,
@@ -28,12 +29,16 @@ export const stepStories = (
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
     (now, answer) =>
-      answerInBank(
-        answerInIda(
-          answerInSally(
-            answerInOstranders(
-              answerInAffair(world, now, answer, config),
+      answerInDot(
+        answerInBank(
+          answerInIda(
+            answerInSally(
+              answerInOstranders(
+                answerInAffair(world, now, answer, config),
+                answer,
+              ),
               answer,
+              config,
             ),
             answer,
             config,
@@ -56,5 +61,6 @@ export const stepStories = (
   const staff = stepSally(world, divorce, config)
   const ida = stepIda(world, staff, config)
   const bank = stepBank(world, ida, config)
-  return stepRegulars(world, bank, config)
+  const dot = stepDot(world, bank, config)
+  return stepRegulars(world, dot, config)
 }

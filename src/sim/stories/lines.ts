@@ -12,6 +12,12 @@ import {
   type BankLineId,
 } from "./bankLines"
 import {
+  DOT_LINES,
+  DOT_OPENINGS,
+  type DotChoiceId,
+  type DotLineId,
+} from "./dotLines"
+import {
   OSTRANDERS_LINES,
   OSTRANDERS_OPENINGS,
   type OstrandersChoiceId,
@@ -36,10 +42,16 @@ import {
  */
 
 export type StoryLineId =
-  AffairLineId | BankLineId | IdaLineId | OstrandersLineId | StaffLineId
+  | AffairLineId
+  | BankLineId
+  | DotLineId
+  | IdaLineId
+  | OstrandersLineId
+  | StaffLineId
 export type StoryChoiceId =
   | AffairChoiceId
   | BankChoiceId
+  | DotChoiceId
   | IdaChoiceId
   | OstrandersChoiceId
   | StaffChoiceId
@@ -51,6 +63,7 @@ export const STORY_LINES = {
   ...STAFF_LINES,
   ...IDA_LINES,
   ...BANK_LINES,
+  ...DOT_LINES,
 }
 
 /** Those that aren't answers to anything. */
@@ -60,6 +73,7 @@ export const STORY_OPENINGS: readonly StoryLineId[] = [
   ...STAFF_OPENINGS,
   ...IDA_OPENINGS,
   ...BANK_OPENINGS,
+  ...DOT_OPENINGS,
 ]
 
 /** Whether a line is one of these. */

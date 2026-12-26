@@ -48,6 +48,23 @@ export const STORIES = {
       /** and when, and every how many days, they come once they are friends. */
       regulars: { comes: 14 * 60 + 30, every: 7 },
     },
+    /** Dot Marsh, who drives the taxi: see stories/dot.ts. */
+    dot: {
+      /** The first day on which she may come if the man in the hat hasn't, */
+      fromDay: 5,
+      /** and until when in the morning she does. */
+      until: 12 * 60,
+      /** For how long she leans on the desk, and waits for help, in minutes. */
+      ...{ leans: 45, waits: 180 },
+      /** What it costs to have her taxi mended, */
+      repair: 80,
+      /** and for how many days she is gone if nobody has seen to that. */
+      goneFor: 7,
+      /** When she asks on her last ride what she owes, */
+      asks: 19 * 60 + 30,
+      /** and when, and every how many days, her niece brings somebody after it. */
+      fares: { comes: 15 * 60 + 30, every: 7 },
+    },
     /** The bank: see stories/bank.ts. */
     bank: {
       /** The first day on which Prudence Tull may come, */

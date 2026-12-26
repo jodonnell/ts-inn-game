@@ -185,4 +185,24 @@ export const STORY_OWN_LINES: Readonly<
     ...{ goodbye: "prudenceIsDone", goodbyeHappy: "prudenceIsDone" },
     goodbyeUnhappy: "prudenceIsDone",
   },
+  dotsFare: {
+    ...{ needsRoom: "fareArrives", needsRoomAngry: "fareArrives" },
+    ...{ goodbye: "fareLeaves", goodbyeHappy: "fareLeaves" },
+    goodbyeUnhappy: "fareLeaves",
+  },
+  dotsOther: {
+    ...{ needsRoom: "otherArrives", needsRoomAngry: "otherArrives" },
+    ...{ goodbye: "otherLeaves", goodbyeHappy: "otherLeaves" },
+    goodbyeUnhappy: "otherLeaves",
+  },
+  dotGuest: {
+    ...{ needsRoom: "dotArrives", needsRoomAngry: "dotArrives" },
+    ...{ goodbye: "dotLeaves", goodbyeHappy: "dotLeaves" },
+    goodbyeUnhappy: "dotLeaves",
+  },
+  dotFree: {
+    ...{ needsRoom: "dotArrives", needsRoomAngry: "dotArrives" },
+    ...{ goodbye: "dotLeavesFree", goodbyeHappy: "dotLeavesFree" },
+    goodbyeUnhappy: "dotLeavesFree",
+  },
 }

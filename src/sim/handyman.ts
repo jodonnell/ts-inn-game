@@ -1,4 +1,4 @@
-import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
+import { MINUTES_PER_DAY, dayOf, timeOf, todayOf } from "./clock"
 import { sweptUntil } from "./cobwebs"
 import type { Config } from "./config"
 import { isQuarrelling } from "./feud"
@@ -10,6 +10,7 @@ import { numberIn, randomBelow } from "./random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
 import { areFriendly, lastWayOf, toolRoom } from "./stories/bothEnds"
+import { mendsTaxi } from "./stories/dotSoFar"
 import { toolsIn } from "./stories/things"
 import { joanFor } from "./stories/joan"
 import { turnsUpFor } from "./stories/lylesDays"
@@ -255,6 +256,8 @@ const breakOf = (
   now: number,
   config: Config,
 ): number | "onWay" | undefined => {
+  // He is at the taxi all day: see stories/dot.ts.
+  if (mendsTaxi(state, todayOf(state, config))) return "onWay"
   const smokes = state.maid.here?.smokes
   if (smokes === undefined || !areFriendly(state)) return undefined
   const { apart } = config.stories.sally.breaks

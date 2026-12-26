@@ -642,6 +642,8 @@ export type Memories = Readonly<{
   lateWish?: true
   /** Nobody found them before their taxi left. It is missing until then, and stays. */
   missedTaxi?: true
+  /** It had broken down as they checked out: see stories/dot.ts. It is missing until then. */
+  noTaxi?: true
   /**
    * They envied somebody a coffee, and nobody ever took their call: see envy.ts. It is
    * missing until they have given up, and stays.

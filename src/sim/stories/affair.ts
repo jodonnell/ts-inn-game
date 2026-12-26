@@ -16,6 +16,7 @@ import type { Answer } from "./answers"
 import { withCall, withoutCall } from "./calls"
 import { withCue } from "./cast"
 import { endBeat, underWay, withDeed } from "./deeds"
+import { knowsOfHat } from "./dotSoFar"
 import type { StoryLineId } from "./lines"
 import type { DeedId } from "./memory"
 import type { StoryBeat } from "./story"
@@ -94,9 +95,16 @@ const HELEN_WAS: Partial<Record<ChoiceId, DeedId>> = {
   heWasHere: "told",
 }
 
+/** The state after she has phoned. If the taxi driver knows, she does: see dot.ts. */
 const toldOnPhone = (state: GameState, did: DeedId): GameState =>
   endBeat(
-    withDeed(withoutCall(state, "helenPhones"), "affair-2", did),
+    withDeed(
+      ...([
+        withoutCall(state, "helenPhones"),
+        "affair-2",
+        knowsOfHat(state) ? "told" : did,
+      ] as const),
+    ),
     "affair-2",
   )
 

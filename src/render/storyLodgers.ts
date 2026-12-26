@@ -232,4 +232,47 @@ export const STORY_LODGERS: readonly Lodger[] = [
     night: 0x777b88,
     day: longCoat(0x23242b, 0x1b1c22, 0x111114),
   },
+  {
+    // Dot Marsh: short gray curls under a flat cap, a red nose, and a coat for all weathers
+    head: {
+      ...{ skin: 0xd99a80, size: [0.36, 0.32, 0.33], pear: 0.08 },
+      lumps: [
+        [1, -0.5, 0.3, 0.06, 0.08],
+        [-1, -0.5, 0.3, 0.06, 0.08],
+      ],
+      ...{ eye: 0.15, pupil: 0.2 },
+      mouth: { wide: 0.146, open: 0.13, hang: 0.03 },
+      teeth: [[0.02, 0.09, 0.06, 0]],
+    },
+    top: (head) => [
+      ...brows(head, scratchyBrow, 0.014),
+      ...(
+        [
+          [-0.95, 0.3, 0.1, 0.075],
+          [-0.9, 0.55, -0.2, 0.08],
+          [0.95, 0.3, 0.1, 0.075],
+          [0.9, 0.55, -0.2, 0.08],
+          [0, 0.4, -1, 0.11],
+        ] as const
+      ).map(([x, up, z, size]) =>
+        lump(
+          head.on([x, up, z], 0.006),
+          ...([[size, 0.85 * size, size], 0x8d8f94] as const),
+          { sides: 9, rings: 6 },
+        ),
+      ),
+      lump(
+        head.on([0, 1, 0], 0.02),
+        ...([[0.25, 0.06, 0.24], 0x4b5a3c] as const),
+        { sides: 14, rings: 7 },
+      ),
+      lump(
+        head.on([0, 0.86, 0.75], 0.02),
+        ...([[0.17, 0.018, 0.1], 0x3c4930] as const),
+        { sides: 12, rings: 5 },
+      ),
+    ],
+    night: 0xd8c48a,
+    day: longCoat(0x5c6b4a, 0x3b3a34, 0x2c241e),
+  },
 ]

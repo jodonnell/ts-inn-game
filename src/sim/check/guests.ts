@@ -191,6 +191,7 @@ export const isReason = keyOf<Reason>({
     coaxed: 0,
     carriedOut: 0,
     missedTaxi: 0,
+    noTaxi: 0,
     likedLobby: 0,
     wasCold: 0,
     satIn: 0,
@@ -410,6 +411,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     lateWish: maybe(isTrue),
     leftOut: maybe(isTrue),
     missedTaxi: maybe(isTrue),
+    noTaxi: maybe(isTrue),
     hides: maybe(
       recordOf<NonNullable<Guest["hides"]>>({
         at: isId,
