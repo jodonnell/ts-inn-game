@@ -177,6 +177,18 @@ const dearer = (
     : undefined
 }
 
+/** Where the words of a talk are that are nobody's among the guests and the staff. */
+const placeOfWords = (
+  world: World,
+  state: GameState,
+  id: string | undefined,
+  config: Config,
+): Place | undefined => {
+  if (id === VISITOR) return visitorAt(world, state, config)?.place
+  if (id === BOARD) return boardAt(world)
+  return id === CARD || id === CASE ? cardAt(world) : undefined
+}
+
 export const toldFor = (
   world: World,
   state: GameState,
@@ -184,14 +196,14 @@ export const toldFor = (
   config: Config,
 ): ToldHud | null => {
   const told = toldTo(world, state, viewer.id, config)
-  if (told && viewer.talk?.guest === VISITOR) {
-    const at = visitorAt(world, state, config)?.place
-    return at ? { ...told, about: ABOUT_NOBODY, other: null, at } : null
-  }
+  const at = placeOfWords(world, state, viewer.talk?.guest, config)
+  if (told && at) return { ...told, about: ABOUT_NOBODY, other: null, at }
   const owner = aboutOutsider(world, state, viewer.talk?.guest)
   if (told && owner)
     return { ...told, ...phoneOf(world, told.line), about: owner, other: null }
-  const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
+  const guest = withStaff(state).guests.find(
+    ({ id }) => id === viewer.talk?.guest,
+  )
   const about =
     viewer.talk?.guest === CALLER
       ? aboutCaller(world, state, config)
@@ -229,14 +241,7 @@ export const saidBy = (
   isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
-  const isVisitor = talk?.guest === VISITOR
-  const at = isVisitor
-    ? visitorAt(world, state, config)?.place
-    : talk?.guest === BOARD
-      ? boardAt(world)
-      : talk?.guest === CARD || talk?.guest === CASE
-        ? cardAt(world)
-        : undefined
+  const at = placeOfWords(world, state, talk?.guest, config)
   const guest = withStaff(state).guests.find((each) => each.id === talk?.guest)
   const isCaller = talk?.guest === CALLER
   const about = at

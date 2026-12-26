@@ -14,7 +14,7 @@ import { bedtimeOf, restingAt } from "./meters"
 import { canStroll } from "./outings"
 import { restlessnessAt } from "./restless"
 import { isSleptIn } from "./morningAfter"
-import type { Seat } from "./seats"
+import { takenSeats, type Seat, type Seated } from "./seats"
 import type { GameState, Guest } from "./state"
 import { isStormedIn } from "./storm"
 import { minutesToWalk } from "./ways"
@@ -183,25 +183,22 @@ export const isFree = (
   )
 }
 
-type Taken = Pick<GameState, "guests">
-
-/** The seats that nobody sits or sleeps in, or is on the way to. */
+/** The seats that nobody sits or sleeps in, or is on the way to: see `takenSeats`. */
 export const freeSeats = (
   world: World,
-  around: Pick<Around, "step" | "playFrom" | "visit" | "guests" | "stories">,
+  around: Pick<Around, "step" | "playFrom" | "visit"> & Seated,
   config: Config,
-): readonly Seat[] =>
-  world.seats.filter(
-    ({ id, down }) =>
-      !around.guests.some(({ seat }) => seat === id) &&
-      !around.stories?.cast?.some(({ seat }) => seat === id) &&
-      !isSleptIn(world, around, down, config),
+): readonly Seat[] => {
+  const taken = takenSeats(around)
+  return world.seats.filter(
+    ({ id, down }) => !taken.has(id) && !isSleptIn(world, around, down, config),
   )
+}
 
 /** And the spots to stand about at that are nobody's. */
 export const freeSpots = (
   { spots = [] }: World,
-  guests: Taken["guests"],
+  guests: GameState["guests"],
 ): readonly Seat[] =>
   spots.filter(({ id }) => !guests.some(({ seat }) => seat === id))
 

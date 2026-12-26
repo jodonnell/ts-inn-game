@@ -73,6 +73,8 @@ export type Around = Pick<
   | "kitchen"
   | "lockedIn"
   | "party"
+  | "fire"
+  | "smoke"
 >
 
 /**

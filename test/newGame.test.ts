@@ -254,7 +254,10 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(56)
+      // None is loaded twice, as it would be for a second game.
+      const files = Howl.all.map(({ options }) => options.src[0])
+      expect(files).not.toEqual([])
+      expect(files).toEqual([...new Set(files)])
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 

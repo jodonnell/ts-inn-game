@@ -43,6 +43,7 @@ import {
   trash,
   trayShelf,
 } from "./kitchen"
+import { stored } from "./stored"
 import { stove } from "./stove"
 import { linens, towelShelves } from "./supplies"
 import { dryer, MACHINE_TOP, washer } from "./washing"
@@ -719,13 +720,14 @@ const table = (area: Area) => {
 
 /**
  * What people use or clean stays as it is, so that it is plain what it is and how
- * it is.
+ * it is. What is stored is drawn as old as it is.
  */
 const KEPT: readonly Piece[] = [
   ...(["bin", "can", "dumpster", "rail", "toilet", "bath", "basin"] as const),
   ...(["stove", "games", "washer", "dryer"] as const),
   ...(["trays", "toaster", "cooker", "sink", "rack", "trash"] as const),
   ...(["pass", "stool"] as const),
+  "stored",
 ]
 const CUSHIONED: readonly Piece[] = ["settee", "armchair", "daybed"]
 
@@ -752,28 +754,6 @@ export const furnitureShapes = (
   return aged(shapes, seed, {
     isOdd: kind in TOPS || kind === "desk-chair",
     isPropped: kind in TOPS && (kind === "wardrobe" || seed % 2 === 0),
-  })
-}
-
-/** Old pieces of all sizes side by side, each under a dust sheet that hangs to the floor. */
-const stored = (area: Area) => {
-  const heaps = [
-    [0.02, 0.27, 1.15, 0.86],
-    [0.3, 0.2, 0.62, 0.7],
-    [0.51, 0.3, 0.95, 0.94],
-    [0.82, 0.16, 1.35, 0.6],
-  ] as const
-  return heaps.flatMap(([from, share, height, deep], i) => {
-    const under = {
-      ...{ x: area.x + from * area.width, width: share * area.width },
-      ...{ z: area.z, depth: deep * area.depth },
-    }
-    const color = [0xd9cfba, 0xcfc4ad, 0xe0d7c4][i % 3]
-    // The sheet over it, and its hem, a little wider
-    return [
-      block(inset(under, 0.02), 0, height, color, 0.14),
-      block(under, 0, 0.12, color, 0.05),
-    ].map((shape) => cover(shape, "plain", 0.95))
   })
 }
 

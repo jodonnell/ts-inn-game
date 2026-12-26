@@ -324,6 +324,7 @@ export const createWords = (locale: Locale) => {
       }
     },
     clocksBack: () => i18n.t("clocksBack"),
+    fireFed: () => i18n.t("fireFed"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {

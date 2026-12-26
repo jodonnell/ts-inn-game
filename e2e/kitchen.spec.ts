@@ -8,7 +8,7 @@ import { spotIn } from "./helpers/newGame"
 import { countPrograms } from "./helpers/programs"
 
 const AT = spotIn("kitchen", 6, 3.2)
-const { takes, burnsAfter } = CONFIG.breakfast.cooks.eggs
+const [{ takes, burnsAfter }] = CONFIG.recipes.eggs.steps
 
 test("a whole breakfast, from raw eggs to the dishes, makes no shader anew @draws", async ({
   page,
@@ -31,9 +31,12 @@ test("a whole breakfast, from raw eggs to the dishes, makes no shader anew @draw
 
   const moments: Partial<GameState>[] = [
     // Raw, ready, soon too late, and burnt
-    ...[takes / 2, takes, takes + 0.8 * burnsAfter, takes + 2 * burnsAfter].map(
-      made,
-    ),
+    ...[
+      takes / 2,
+      takes,
+      takes + 0.8 * burnsAfter!,
+      takes + 2 * burnsAfter!,
+    ].map(made),
     { trays: { pan: { ...inHand, eggs: "burnt" } } },
     { trays: { "breakfast-tray-1": { ...inHand, eggs: "good" } } },
     {

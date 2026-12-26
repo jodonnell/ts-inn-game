@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from "vitest"
 import { Vector3 } from "three"
 import { deedOf } from "@/src/render/doing"
 import { createInnScene } from "@/src/render/innScene"
+import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
 import { bringSnow } from "@/src/sim/snowballs"
@@ -51,6 +52,15 @@ describe("a snowball fight as it is drawn", () => {
     })
     show(withBalls())
     expect(namesOf()).not.toContain("snowball")
+  })
+
+  it("has a ball fly across, from who throws to where it lands", () => {
+    show(withBalls(ball))
+    const { x, z } = inn.scene.getObjectByName("snowball")!.position
+    const [from, to] = [ball.from, ball.to].map((end) => toSpace(end))
+    // Half of its time is over.
+    expect(x).toBeCloseTo((from.x + to.x) / 2)
+    expect(z).toBeCloseTo((from.z + to.z) / 2)
   })
 
   it("has who throws wave an arm at whom they throw at", () => {

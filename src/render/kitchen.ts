@@ -12,6 +12,7 @@ import {
   foamOn,
   slicesInBasket,
 } from "./dishes"
+import { lump } from "./bodies"
 import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
@@ -332,10 +333,15 @@ const choppingBoard = ({ x, z }: Readonly<{ x: number; z: number }>) => {
       ),
     ),
     ...Array.from({ length: 22 }, (_, i) =>
-      ball(
-        { x: x - 0.02 + 0.2 * (random() - 0.5), z: z + 0.2 * (random() - 0.5) },
-        ...([COUNTER + 0.035, 0.014 + 0.012 * random()] as const),
+      lump(
+        [
+          x - 0.02 + 0.2 * (random() - 0.5),
+          COUNTER + 0.032,
+          z + 0.2 * (random() - 0.5),
+        ],
+        [0.022, 0.012, 0.018],
         HERBS[i % HERBS.length],
+        { turn: 3 * random(), sides: 5, rings: 3 },
       ),
     ),
     ball({ x: x + 0.19, z: z - 0.1 }, COUNTER + 0.07, 0.055, 0xe2b0c4),

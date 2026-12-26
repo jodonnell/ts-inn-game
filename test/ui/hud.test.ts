@@ -14,7 +14,15 @@ import { amountFor } from "@/src/sim/money"
 import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { MASTER_BEDROOM, type ChoiceId, type LineId } from "@/src/sim/dialogue"
+import {
+  DIALOGUE,
+  MASTER_BEDROOM,
+  type ChoiceId,
+  type LineId,
+} from "@/src/sim/dialogue"
+import { LYLE } from "@/src/sim/hiring"
+import { CARD } from "@/src/sim/stories/card"
+import { CASE } from "@/src/sim/stories/suitcase"
 import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/sim/input"
 import { SALLY } from "@/src/sim/housework"
@@ -1978,6 +1986,31 @@ describe("the news that the clocks went back", () => {
   })
 })
 
+describe("the news that the fire burns well", () => {
+  const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
+  const NOON = 12 * 60
+  const after = (seconds: number, change: Partial<GameState> = {}) => {
+    const fed = at(gameWith(places, { fire: { fed: NOON, work: 0 } }), NOON)
+    const step = fed.step + seconds * CONFIG.stepsPerSecond
+    return ["ann", "bob"].map(
+      (id) => hudFor({ ...fed, step, ...change }, id)?.isFireFed,
+    )
+  }
+
+  it("is told to everybody once there is wood on it, for a little while", () => {
+    expect(after(0)).toEqual([true, true])
+    expect(after(4)).toEqual([true, true])
+    expect(after(30)).toEqual([false, false])
+  })
+
+  it("isn't as a game begins, or while it only smokes", () => {
+    const { fire, step } = gameWith(places)
+    expect(after(0, { fire, step })).toEqual([false, false])
+    const smoke = { since: 0, thick: 0, work: 0 }
+    expect(after(0, { smoke })).toEqual([false, false])
+  })
+})
+
 describe("the news of a room that the storm has got into", () => {
   const places = { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } }
   const at = (step: number) =>
@@ -2232,5 +2265,29 @@ describe("the news of people who complain of a day indoors", () => {
     expect(hud).toMatchObject({
       ...{ tap: { kind: "soothe" }, marks: [{ kind: "guest", id: guest.id }] },
     })
+  })
+})
+
+describe("what is to be answered in the stories", () => {
+  const start = gameWith({ ann: { place: IN_LOBBY } }, { guests: [], step: 5 })
+  const askedBy = (guest: string, line: LineId): GameState => ({
+    ...start,
+    maid: { ...start.maid, here: { place: IN_LOBBY } },
+    handyman: {
+      ...{ hired: [2], random: 1, day: 2, here: { place: IN_LOBBY } },
+    },
+    step: askedAt(line, 5),
+    players: [{ ...start.players[0], talk: { guest, line, since: 5 } }],
+  })
+
+  it.each([
+    [SALLY, "sallyAsksForJoan"],
+    [LYLE, "lyleAsksOfWeb"],
+    [CARD, "cardOfLyle"],
+    [CASE, "caseIsShut"],
+  ] as const)("has the answers to %s", (guest, line) => {
+    const { told } = hudFor(askedBy(guest, line))!
+    const { choices } = DIALOGUE[line]
+    expect(told).toMatchObject({ line, choices: choices.map(({ id }) => id) })
   })
 })

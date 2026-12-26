@@ -168,6 +168,7 @@ export const GameHud = ({
         isCellarNew={hud.isCellarNew}
         wedding={hud.wedding}
         haveClocksGoneBack={hud.haveClocksGoneBack}
+        isFireFed={hud.isFireFed}
         isLate={hud.isLate}
         isLastCall={hud.isLastCall}
         words={words}
