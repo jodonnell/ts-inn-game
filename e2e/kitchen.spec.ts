@@ -2,7 +2,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { spotOnPass } from "@/src/sim/pass"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { expect } from "@playwright/test"
 import { test } from "./helpers/drawing"
 import { momentAt, openEmptyPage, showInn } from "./helpers/innView"
@@ -74,13 +74,14 @@ test("the chef, with his knife, his coffee and a tray that is ready, makes none 
     hired: [1],
     here: { place: spotIn("kitchen", 5, 3.2), ...doing },
   })
-  const [first] = calm.guests
+  const { guests } = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const first = guests.find(({ room }) => room === "room-1")!
   const tray = "breakfast-tray-1"
   const ready = { eggs: "good", since: calm.step - 1, for: first.id } as const
   const moments: Partial<GameState>[] = [
     {
       chef: chef({ busy: { id: "chop", steps: 3 } }),
-      guests: [{ ...first, room: "room-1", plan: "stay" }],
+      guests: [first],
       trays: { [tray]: { ...spotOnPass(innWorld, tray, CONFIG)!, ...ready } },
     },
     { chef: chef({ sits: true, coffee: 5 }) },
