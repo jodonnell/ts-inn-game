@@ -1620,8 +1620,6 @@ export const es: Language = {
   bobWrote:
     "Bob ha opinado sobre el hotel: 1 estrella. «Todas las puertas eran la que no era.»",
   eatsInKitchen: "Alguien está comiendo en la cocina",
-  foodLeft:
-    "Alguien comió de noche. Quedan: tostadas {{toast}}, huevos {{eggs}}",
   waitsInLobby: "En el vestíbulo esperan a alguien que está en el vestíbulo",
   motherOnFloor: "La madre de alguien está en el suelo",
   tips: "Y {{amount}} de gente que no se quedó.",
@@ -1669,13 +1667,6 @@ export const es: Language = {
     "La planta de arriba está abierta. Sus habitaciones están sucísimas.",
   kitchenNew:
     "La cocina está abierta. Esta noche los huéspedes piden el desayuno de mañana.",
-  kitchen: {
-    ...{ breakfast: "Desayunos", late: "tarde" },
-    ...{ raw: "haciéndose", good: "¡a punto!", burnt: "¡se han quemado!" },
-    ...{ onTray: "En tu bandeja", hot: "caliente", cold: "frío" },
-    noTrays: "No queda ninguna bandeja limpia: hay que fregar.",
-    needsBothHands: "Primero cuelga la llave: la bandeja ocupa las dos manos.",
-  },
   dish: { toast: "tostadas", eggs: "huevos", juice: "zumo" },
   weddingNeeds: "Boda en el vestíbulo a las {{time}}. Falta: {{needs}}.",
   weddingReady: "Boda en el vestíbulo a las {{time}}. Todo está listo.",

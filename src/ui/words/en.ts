@@ -1567,7 +1567,6 @@ export const en: Language = {
   bobWrote:
     "Bob has written about the inn: 1 star. “Every door was the wrong one.”",
   eatsInKitchen: "Somebody is eating in the kitchen",
-  foodLeft: "Somebody ate in the night. Left: toast {{toast}}, eggs {{eggs}}",
   waitsInLobby: "Somebody in the lobby waits for somebody in the lobby",
   motherOnFloor: "Somebody's mother is on the floor",
   tips: "And {{amount}} from people who didn't stay.",
@@ -1613,13 +1612,6 @@ export const en: Language = {
   floorNew: "The floor above is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
-  kitchen: {
-    ...{ breakfast: "Breakfast", late: "late" },
-    ...{ raw: "cooking", good: "ready!", burnt: "burnt!" },
-    ...{ onTray: "On your tray", hot: "hot", cold: "cold" },
-    noTrays: "There is no clean tray left: wash up.",
-    needsBothHands: "Hang up the key first: a tray takes both hands.",
-  },
   dish: { toast: "toast", eggs: "eggs", juice: "juice" },
   weddingNeeds: "Wedding in the lobby at {{time}}. Still to do: {{needs}}.",
   weddingReady: "Wedding in the lobby at {{time}}. All is ready.",

@@ -1,10 +1,18 @@
 import { Box3, type BufferGeometry, type Material, type Object3D } from "three"
 import { hasItsNumber, numberOn } from "@/src/sim/numbers"
-import type { GameState } from "@/src/sim/state"
+import type { Dish, GameState } from "@/src/sim/state"
 import type { OpensOn } from "./buildingSite"
-import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
+import {
+  DOOR_CARDS,
+  dishCardOf,
+  dishFor,
+  doorCardOf,
+  type DishCard,
+  type DoorCard,
+} from "./doorCards"
 import {
   blockedToiletSign,
+  breakfastSign,
   cobwebSign,
   doNotDisturbSign,
   doorName,
@@ -52,9 +60,11 @@ export const createDoorSignViews = (
   /** The cards on the door of each guest room, of which one shows at most. */
   const cards: Readonly<{
     room: string
-    card: DoorCard
+    card: DoorCard | DishCard
     mesh: Object3D
   }>[] = []
+  /** Those with a dish are made as they are first needed, as there are many of them. */
+  const hangDish = new Map<string, (what: Dish) => void>()
   /** Hangs all of them on the leaf of a door, which they turn with. */
   const hangCards = (
     leaf: Object3D,
@@ -77,11 +87,18 @@ export const createDoorSignViews = (
       "shoe is wanted": wantedShoeSign(door),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
-    for (const card of DOOR_CARDS) {
-      const mesh = meshOf(shapes[card].translate(-x, 0, -z), card, own)
+    const hang = (card: DoorCard | DishCard, shape: BufferGeometry) => {
+      const mesh = meshOf(shape.translate(-x, 0, -z), card, own)
       leaf.add(mesh)
       cards.push({ room: door.room, card, mesh })
     }
+    for (const card of DOOR_CARDS) hang(card, shapes[card])
+    const { room } = door
+    hangDish.set(room, (what) => {
+      const card = dishCardOf(what)
+      if (!cards.some((each) => each.room === room && each.card === card))
+        hang(card, breakfastSign(door, what))
+    })
   }
   /** The numbers of doors as they mostly are, which stay together while all are right. */
   const usual: Object3D[] = []
@@ -152,12 +169,17 @@ export const createDoorSignViews = (
     }
   }
 
-  return (state: GameState) => {
+  /** For one of the players. */
+  return (state: GameState, playerId: string) => {
     const areRight = hooks.every(({ room }) => hasItsNumber(state, room))
     for (const signs of usual) signs.visible = areRight
     for (const { room, own, mesh } of single)
       mesh.visible = !areRight && numberOn(state, room) === own
+    for (const [room, hang] of hangDish) {
+      const what = dishFor(state, room, playerId)
+      if (what) hang(what)
+    }
     for (const { room, card, mesh } of cards)
-      mesh.visible = doorCardOf(world, state, room) === card
+      mesh.visible = doorCardOf(world, state, room, playerId) === card
   }
 }

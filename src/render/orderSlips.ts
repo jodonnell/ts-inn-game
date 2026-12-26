@@ -2,10 +2,11 @@ import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage } from "three"
 import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { COURSES, coursesOf } from "@/src/sim/recipes"
-import type { Course, Dish, GameState } from "@/src/sim/state"
+import { COURSES } from "@/src/sim/recipes"
+import type { Dish, GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { areaOf } from "./areas"
+import { drawnDish, rectangle, stroke, type Drawn } from "./dishDrawings"
 import { FIGURES } from "./keys"
 import { join, varnished, block, type Corner } from "./shapes"
 import type { Stage } from "./stage"
@@ -188,62 +189,6 @@ export const slipsOf = (
 
 const PAPER = { fresh: 0xfdf4da, late: 0xd63a2a }
 const INK = { fresh: 0x2a211c, late: 0xfff4dc }
-const DRAWN = {
-  crust: 0x8a4f1d,
-  bread: 0xe0a04a,
-  white: 0xfffefa,
-  rim: 0x6f7f86,
-  yolk: 0xf59a0c,
-  juice: 0xff7a12,
-  straw: 0xc8322e,
-}
-
-/** Something flat to draw with, in three corners each, and how far out from the paper. */
-type Drawn = Readonly<{
-  corners: readonly Corner[]
-  color: number
-  out: number
-}>
-
-const rectangle = ([x, y]: Corner, width: number, height: number): Corner[] => {
-  const [west, east] = [x - width / 2, x + width / 2]
-  const [low, high] = [y - height / 2, y + height / 2]
-  return [
-    [west, low],
-    [east, low],
-    [east, high],
-    [west, low],
-    [east, high],
-    [west, high],
-  ]
-}
-
-const SIDES = 14
-const disc = ([x, y]: Corner, wide: number, high: number): Corner[] =>
-  Array.from({ length: SIDES }, (_, i) => {
-    const at = (turn: number): Corner => [
-      x + wide * Math.cos((2 * Math.PI * turn) / SIDES),
-      y + high * Math.sin((2 * Math.PI * turn) / SIDES),
-    ]
-    return [[x, y] as Corner, at(i), at(i + 1)]
-  }).flat()
-
-/** A stroke of a pen that is this wide. */
-const stroke = (from: Corner, to: Corner, thick: number): Corner[] => {
-  const [right, up] = [to[0] - from[0], to[1] - from[1]]
-  const long = Math.hypot(right, up)
-  const [along, across] = [
-    [(right / long) * thick * 0.4, (up / long) * thick * 0.4],
-    [((-up / long) * thick) / 2, ((right / long) * thick) / 2],
-  ]
-  const corner = ([x, y]: Corner, way: number, side: number): Corner => [
-    x + way * along[0] + side * across[0],
-    y + way * along[1] + side * across[1],
-  ]
-  const [a, b] = [corner(from, -1, -1), corner(to, 1, -1)]
-  const [c, d] = [corner(to, 1, 1), corner(from, -1, 1)]
-  return [a, b, c, a, c, d]
-}
 
 /** Figures and a colon in a part of a slip, no wider than figures should be. */
 const written = (text: string, { x, up, wide, tall }: Part): Corner[] => {
@@ -273,99 +218,6 @@ const written = (text: string, { x, up, wide, tall }: Part): Corner[] => {
     return corners
       .slice(1)
       .flatMap((corner, k) => stroke(corners[k], corner, thick))
-  })
-}
-
-/** A slice of toast this large, with its two round ears. */
-const drawnToast = ([x, y]: Corner, size: number): Drawn[] =>
-  [
-    { by: 1, color: DRAWN.crust, out: 0.012 },
-    { by: 0.76, color: DRAWN.bread, out: 0.018 },
-  ].map(({ by, color, out }) => ({
-    corners: [
-      ...rectangle([x, y - 0.08 * size], 0.78 * size * by, 0.8 * size * by),
-      ...[-0.2, 0.2].flatMap((off) =>
-        disc(
-          [x + off * size * by, y + 0.26 * size * by],
-          ...([0.27 * size * by, 0.22 * size * by] as const),
-        ),
-      ),
-    ],
-    ...{ color, out },
-  }))
-
-const drawnEgg = ([x, y]: Corner, size: number): Drawn[] => [
-  {
-    corners: disc([x, y], 0.54 * size, 0.46 * size),
-    color: DRAWN.rim,
-    out: 0.021,
-  },
-  {
-    corners: disc([x, y], 0.48 * size, 0.4 * size),
-    color: DRAWN.white,
-    out: 0.027,
-  },
-  {
-    corners: disc([x + 0.04 * size, y + 0.03 * size], 0.21 * size, 0.2 * size),
-    ...{ color: DRAWN.yolk, out: 0.033 },
-  },
-]
-
-/** A tall glass, narrower at its foot, with a straw in it. */
-const drawnJuice = ([x, y]: Corner, size: number): Drawn[] => {
-  const glass = (by: number, top: number): Corner[] => {
-    const [low, high] = [y - 0.46 * size * by, y + top * size]
-    const [foot, rim] = [0.2 * size * by, 0.29 * size * by]
-    return [
-      [x - foot, low],
-      [x + foot, low],
-      [x + rim, high],
-      [x - foot, low],
-      [x + rim, high],
-      [x - rim, high],
-    ]
-  }
-  return [
-    {
-      corners: stroke([x, y], [x + 0.2 * size, y + 0.52 * size], 0.1 * size),
-      ...{ color: DRAWN.straw, out: 0.01 },
-    },
-    { corners: glass(1, 0.36), color: DRAWN.rim, out: 0.036 },
-    { corners: glass(0.76, 0.24), color: DRAWN.juice, out: 0.042 },
-  ]
-}
-
-const DRAWINGS: Readonly<
-  Record<Course, (middle: Corner, size: number) => Drawn[]>
-> = { toast: drawnToast, eggs: drawnEgg, juice: drawnJuice }
-
-/** Where each of so many on one slip is drawn, and how large, to the size of one alone. */
-const SPREAD: readonly (readonly Readonly<{ at: Corner; by: number }>[])[] = [
-  [{ at: [0, 0], by: 1 }],
-  [
-    { at: [-0.2, 0.08], by: 0.8 },
-    { at: [0.16, -0.14], by: 0.8 },
-  ],
-  [
-    { at: [-0.24, 0.2], by: 0.68 },
-    { at: [0.06, -0.22], by: 0.68 },
-    { at: [0.32, 0.18], by: 0.68 },
-  ],
-  [
-    { at: [-0.28, 0.24], by: 0.6 },
-    { at: [-0.22, -0.24], by: 0.6 },
-    { at: [0.24, -0.22], by: 0.6 },
-    { at: [0.28, 0.24], by: 0.6 },
-  ],
-]
-
-/** What a dish is drawn as, around a spot. */
-const drawnDish = (what: Dish, [x, y]: Corner, size: number): Drawn[] => {
-  const courses = coursesOf(what)
-  const spread = SPREAD[Math.min(courses.length, SPREAD.length) - 1]
-  return courses.flatMap((course, i) => {
-    const { at, by } = spread[i % spread.length]
-    return DRAWINGS[course]([x + at[0] * size, y + at[1] * size], by * size)
   })
 }
 

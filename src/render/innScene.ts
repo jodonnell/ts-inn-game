@@ -439,7 +439,7 @@ export const createInnScene = (
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showSigns(current)
-      showCards(current)
+      showCards(current, playerId)
       showDoorBoards(current)
       showSites(current)
       showBoughtMat?.(current)

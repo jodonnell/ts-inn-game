@@ -1,4 +1,6 @@
 import type { BufferGeometry } from "three"
+import type { Dish } from "@/src/sim/state"
+import { dishShape } from "./dishDrawings"
 import { block, cover, cutout, type Corner } from "./shapes"
 
 /*
@@ -198,6 +200,14 @@ export const cupSign = (place: SignPlace): BufferGeometry[] =>
     [[-0.16, 0.56, 0.05, 0.16], 0.015, CUP.steam],
     [[0.01, 0.56, 0.05, 0.16], 0.015, CUP.steam],
   ])
+
+/** A sign with a dish on it, or several. */
+export const dishSign = (place: SignPlace, what: Dish): BufferGeometry[] => [
+  ...pictureSign(place, []),
+  ...dishShape(what, 0.72 * PICTURE_HEIGHT).map((shape) =>
+    shape.translate(place.x, place.top - PICTURE_HEIGHT / 2, place.z + DEPTH),
+  ),
+]
 
 /** The red of a sign that says there is none. */
 export const NO_COFFEE = 0xc23127
