@@ -3,7 +3,7 @@ import type { Config } from "../config"
 import { headOut } from "../days"
 import { fineFor, foundBy, isInspected, sendInspector } from "../inspector"
 import { mortgageOf } from "../money"
-import { freeSeats } from "../routine"
+import { freeSeats, isFree } from "../routine"
 import { isTalkedTo } from "../standing"
 import type { GameState, Guest } from "../state"
 import type { World } from "../world"
@@ -108,13 +108,18 @@ export const answerInBank = (
 const minuteOfDay = (state: GameState, config: Config): number =>
   timeOf(state, config) - todayOf(state, config) * MINUTES_PER_DAY
 
-/** The state with a guest who gets up and goes down to a seat in the lobby, if one is free. */
+/**
+ * The state with a guest who gets up and goes down to a seat in the lobby, if one is free. Who
+ * waits for something in their room stays there until they have it.
+ */
 const goesDown = (
   world: World,
   state: GameState,
   guest: Guest,
   config: Config,
 ): GameState => {
+  if (guest.hungover || !isFree(state, guest, timeOf(state, config), config))
+    return state
   const free = freeSeats(world, state, config)
   const seat = free.find(({ kind }) => kind === "armchair") ?? free.at(0)
   const up = headOut(guest, "goSit")
