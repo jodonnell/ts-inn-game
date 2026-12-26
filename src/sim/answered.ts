@@ -10,15 +10,15 @@ export const plain = (...sentences: readonly number[]): Line => ({
   choices: [],
 })
 
-/** What can be said to who wants a room. */
+/**
+ * What can be said to who wants a room: yes or no. Which one they get is up to the key that
+ * they are handed.
+ */
 export const NEEDS_ROOM: Answered = {
   choices: [
     { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
     { id: "giveBooked", next: "willWait", when: "hasBooked" },
-    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
-    { id: "offerRoom", next: "willWait", when: "hasRoom" },
-    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
-    { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
+    { id: "weHaveRoom", next: "willWait", when: "hasRoom" },
     { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
   ],
 }

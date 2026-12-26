@@ -2524,7 +2524,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ priscilla }) => !priscilla,
     CONFIG,
   ).at(-1)!
+  const instead = {
+    choice: "offerInstead",
+    since: step,
+    room: "room-2",
+  } as const
+  const offers: GameState = {
+    ...known,
+    players: known.players.map((player) => ({ ...player, said: instead })),
+  }
   const states = [
+    offers,
     ...[
       ...[mouseComes, booked, gooseIsOut, gooseWaits, gooseIsBack, henned],
       ...[homeward, ...swarming, raccoonComes, rubbishMouse, percyComes],

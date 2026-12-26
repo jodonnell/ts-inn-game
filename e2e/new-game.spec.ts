@@ -33,8 +33,8 @@ import {
   walkUpTo,
 } from "./helpers/newGame"
 
-/** The answer with which one offers Room 5, and its price. */
-const ROOM_5_IS_FREE = createWords("en").choice("offerRoom5", null)
+/** The answer that there is a room. */
+const YES = createWords("en").choice("weHaveRoom", null)
 
 test("opens the game with nothing wrong", async ({ page }) => {
   const errors: string[] = []
@@ -172,13 +172,22 @@ const GUS = "gus"
 
 /** Behind the front desk, greets a guest across it, who isn't the first. */
 const greetGuest = async (page: Page) => {
+  await startWithGuest(page, frontOf("manager-room", "lobby"))
+  await goToLobby(page)
+  await askGuest(page)
+}
+
+const startWithGuest = (page: Page, place: Place) => {
   const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
-  await startAt(page, frontOf("manager-room", "lobby"), {
+  return startAt(page, place, {
     guests: guests.map((guest) =>
       guest.id === FIRST_GUEST ? { ...guest, id: GUS } : guest,
     ),
   })
-  await goToLobby(page)
+}
+
+/** Talks to the guest beside the player, until there are answers to pick. */
+const askGuest = async (page: Page) => {
   // They are soon angry, and then ask in other words.
   await holdClock([page], true)
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
@@ -236,7 +245,8 @@ const hearOut = (page: Page) =>
     .toBeUndefined()
 
 const sentencesOf = (line: LineId) => {
-  const about: AboutGuest = { bill: 0, wrong: null, room: "" }
+  const night = CONFIG.roomPrices["room-5"]
+  const about: AboutGuest = { bill: 0, night, wrong: null, room: "" }
   return createWords("en").sentences(line, about)
 }
 
@@ -269,12 +279,12 @@ test("greets the guest and gives them a key, by keyboard @draws", async ({
   await page.setViewportSize({ width: 960, height: 540 })
   await greetGuest(page)
   // The E that opened it has picked nothing.
-  await expect(marked(page)).toContainText(ROOM_5_IS_FREE)
+  await expect(marked(page)).toContainText(YES)
 
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toHaveAccessibleName("I'm sorry, we have no room.")
   await page.keyboard.press("ArrowUp")
-  await expect(marked(page)).toHaveAccessibleName(ROOM_5_IS_FREE)
+  await expect(marked(page)).toHaveAccessibleName(YES)
 
   const other = page.locator("button[aria-current=false]").first()
   // With the colours of the system, as in Windows High Contrast
@@ -284,7 +294,7 @@ test("greets the guest and gives them a key, by keyboard @draws", async ({
   )
   await page.emulateMedia({ forcedColors: "none" })
 
-  await answersWithE(page, ROOM_5_IS_FREE)
+  await answersWithE(page, YES)
   await standStillAt(page, [".aloud", sentencesOf("willWait")], () =>
     holdClock([page], false),
   )
@@ -318,7 +328,7 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await greetGuest(page)
   await page.keyboard.press("Tab")
   await expect(marked(page)).toBeFocused()
-  await expect(marked(page)).toContainText(ROOM_5_IS_FREE)
+  await expect(marked(page)).toContainText(YES)
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toContainText("I'm sorry")
   await expect(marked(page)).toBeFocused()
@@ -335,17 +345,15 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   const no = page.getByRole("button", { name: "we have no room" })
   const { x, y, width, height } = (await no.boundingBox())!
   const middle = { x: x + width / 2, y: y + height / 2 }
-  // Asked again from the same spot, they come up in the same place: one who
-  // was told someone will be right with them asks again, in short.
-  await page.keyboard.press("q")
-  await hearOut(page)
+  // Asked again from the same spot, they come up in the same place.
+  const { place } = (await getState(page)).players[0]
+  await startWithGuest(page, place)
   // A mouse that happens to lie where the choices come up picks none.
   await page.mouse.move(middle.x, middle.y)
-  await page.keyboard.press("e")
-  await expect(no).toBeVisible()
+  await askGuest(page)
   expect(await no.boundingBox()).toEqual({ x, y, width, height })
   await page.waitForTimeout(300)
-  await expect(marked(page)).toContainText(ROOM_5_IS_FREE)
+  await expect(marked(page)).toContainText(YES)
   await page.mouse.move(middle.x + 4, middle.y + 1)
   await expect(marked(page)).toContainText("I'm sorry")
   await no.click()

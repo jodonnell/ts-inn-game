@@ -14,12 +14,7 @@ import { amountFor } from "@/src/sim/money"
 import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import {
-  DIALOGUE,
-  MASTER_BEDROOM,
-  type ChoiceId,
-  type LineId,
-} from "@/src/sim/dialogue"
+import { DIALOGUE, MASTER_BEDROOM, type LineId } from "@/src/sim/dialogue"
 import { LYLE } from "@/src/sim/hiring"
 import { CARD } from "@/src/sim/stories/card"
 import { CASE } from "@/src/sim/stories/suitcase"
@@ -948,8 +943,10 @@ describe("a conversation", () => {
   })
 
   it("has the answers that are there now", () => {
-    expect(hudFor(state)?.told?.choices).toHaveLength(4)
-    // Nothing is said of a room instead of another before they have one.
+    expect(hudFor(state)?.told?.choices).toEqual([
+      ...["weHaveRoom", "noRoomTonight"],
+    ])
+    // No room is named to who has none yet.
     expect(hudFor(state)?.told?.other).toBeNull()
     expect(hudFor(complaining)?.told).toMatchObject({
       ...{ line: "complaint", choices: ["getItReady", "offerOther"] },
@@ -971,10 +968,10 @@ describe("a conversation", () => {
     })
   })
 
-  it("says what its guest complains of, and what another room would be", () => {
+  it("says what its guest complains of, and names no other room", () => {
     expect(hudFor(complaining)?.told).toMatchObject({
       about: { wrong: "floor" },
-      other: { room: "2" },
+      other: null,
     })
   })
 
@@ -989,6 +986,34 @@ describe("a conversation", () => {
     // It is what they are about to pay, which goes by their stars.
     const unhappy = { ...nights, room: "room-3", woken: 1 }
     expect(billOf(unhappy)).toBeLessThan(2 * prices["room-3"])
+  })
+
+  it("says what one night costs its guest, however happy they are", () => {
+    const nightOf = (change: Partial<Guest>) =>
+      hudFor({ ...state, guests: [{ ...guest, ...change }] })?.told?.about.night
+    const { roomPrices, betterBed, troubles, bookings } = CONFIG
+    const price = roomPrices["room-3"]
+    const stays = { cameOn: 0, checksOut: 3, room: "room-3" }
+    expect(nightOf({})).toBeUndefined()
+    expect(nightOf(stays)).toBe(price)
+    expect(nightOf({ ...stays, woken: 1 })).toBe(price)
+    expect(nightOf({ ...stays, fineBed: true })).toBe(
+      price + betterBed.perNight,
+    )
+    // As agreed with who offered more, or phoned
+    const { bidsPercent } = troubles.reservation
+    expect(nightOf({ ...stays, bids: "room-3" })).toBe(
+      (price * bidsPercent) / 100,
+    )
+    expect(nightOf({ ...stays, booked: "fussy" })).toBe(
+      (price * bookings.callers.fussy.pays) / 100,
+    )
+    // Nothing for who has all of their nights for free
+    const free = { cameOn: 0, checksOut: 1, room: "room-3" }
+    const [named] = (
+      Object.keys(CONFIG.named) as (keyof typeof CONFIG.named)[]
+    ).filter((name) => CONFIG.named[name].nightsFree === 1)
+    expect(nightOf({ ...free, named })).toBe(0)
   })
 
   it("is seen by others in the room, and nobody else", () => {
@@ -1128,7 +1153,7 @@ describe("an answer that a player gives", () => {
     line: "willWait",
     since: since + CONFIG.replySteps,
   } as const
-  const said = { choice: "offerRoom5", since } as const
+  const said = { choice: "weHaveRoom", since } as const
   const state = gameWith(
     {
       ann: { place: BY_GUEST, talk, said },
@@ -1139,7 +1164,7 @@ describe("an answer that a player gives", () => {
   )
   const answer = {
     by: { kind: "player", id: "ann" },
-    choice: "offerRoom5",
+    choice: "weHaveRoom",
     since,
     other: null,
   }
@@ -1172,111 +1197,52 @@ describe("an answer that a player gives", () => {
     expect(hudFor(open)?.saying).toEqual([answer])
   })
 
-  it("names the room it offers instead", () => {
-    const back = { plan: "complain", room: "room-1", wrong: "floor" } as const
+  it("names the room it offers in place of a reserved one", () => {
     const offered = gameWith(
       {
         ann: {
           place: BY_GUEST,
           talk,
-          said: { choice: "offerOther", since, room: "room-2" },
+          said: { choice: "offerInstead", since, room: "room-2" },
         },
       },
-      {
-        guests: [{ ...guest, ...back }],
-        step: since + 1,
-      },
+      { step: since + 1 },
     )
     expect(hudFor(offered)?.saying).toContainEqual({
       ...answer,
-      choice: "offerOther",
-      other: { room: "2", price: CONFIG.roomPrices["room-2"] },
+      choice: "offerInstead",
+      other: { room: "2" },
     })
   })
 
-  it("names the free room it offers who asks for one, with its price", () => {
-    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-5" }
-    const guests = [guest, pat]
-    const asked = { ...talk, line: "needsRoom" } as const
+  it("names none to who complains and is to have another", () => {
+    const choice = "offerOther"
+    const guests: Guest[] = [
+      { ...guest, plan: "complain", room: "room-1", wrong: "floor", waited: 0 },
+    ]
     const asks = gameWith(
-      { ann: { place: BY_GUEST, talk: asked } },
-      { guests, step: askedAt("needsRoom", asked.since) },
+      { ann: { place: BY_GUEST, talk: { ...talk, line: "complaint" } } },
+      { guests, step: askedAt("complaint", talk.since) },
     )
-    const other = { room: "2", price: CONFIG.roomPrices["room-2"] }
-    expect(hudFor(asks)?.told?.choices).toContain("offerRoom")
-    expect(hudFor(asks)?.told?.other).toEqual(other)
-    const said = { choice: "offerRoom", since, room: "room-2" } as const
-    const offered = gameWith(
-      { ann: { place: BY_GUEST, talk, said } },
-      { guests, step: since + 1 },
-    )
-    expect(hudFor(offered)?.saying).toContainEqual({
-      ...{ ...answer, choice: "offerRoom", other },
+    const told = tick(innWorld, asks, { ann: { ...NO_INPUT, choice } })
+    expect(hudFor(told)?.saying).toContainEqual({
+      ...answer,
+      ...{ choice, since: told.step },
     })
   })
 
-  it("names what a room with a better bed costs, whichever answer offers it", () => {
-    const { perNight } = CONFIG.betterBed
-    const beds = { innOwns: [bedIdOf("room-1"), bedIdOf("room-2")] } as const
-    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-5" }
-    const asked = { ...talk, line: "needsRoom" } as const
-    const step = askedAt("needsRoom", asked.since)
-    const asks = (change: Partial<GameState>) =>
-      hudFor(
-        gameWith(
-          { ann: { place: BY_GUEST, talk: asked } },
-          { guests: [guest, pat], step, ...change },
-        ),
-      )?.told
-    expect(asks({})).not.toHaveProperty("prices")
-    const { other, prices } = asks(beds)!
-    const usual = CONFIG.roomPrices
-    expect(other?.price).toBe(usual["room-2"] + perNight)
-    expect(prices).toEqual({ offerMaster: usual["room-1"] + perNight })
-    const offered = gameWith(
-      {
-        ann: { place: BY_GUEST, talk, said: { choice: "offerMaster", since } },
-      },
-      { ...beds, step: since + 1 },
+  it("goes on naming the room it offered, whoever gets that", () => {
+    const saidOf = { choice: "offerInstead", since, room: "room-2" } as const
+    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-2" }
+    const taken = gameWith(
+      { ann: { place: BY_GUEST, said: saidOf } },
+      { guests: [guest, pat], step: since + 1 },
     )
-    expect(hudFor(offered)?.saying).toContainEqual({
-      ...{ ...answer, choice: "offerMaster" },
-      price: usual["room-1"] + perNight,
+    expect(hudFor(taken)?.saying).toContainEqual({
+      ...answer,
+      ...{ choice: "offerInstead", other: { room: "2" } },
     })
   })
-
-  it.each<[ChoiceId, LineId, Partial<Guest>]>([
-    ["offerRoom", "needsRoom", {}],
-    [
-      "offerOther",
-      "complaint",
-      { plan: "complain", room: "room-1", wrong: "floor", waited: 0 },
-    ],
-  ])(
-    "goes on naming the room it offered, whoever gets that: %s",
-    (choice, line, change) => {
-      const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-5" }
-      const guests = [{ ...guest, ...change }, pat]
-      const asks = gameWith(
-        { ann: { place: BY_GUEST, talk: { ...talk, line } } },
-        { guests, step: askedAt(line, talk.since) },
-      )
-      const offered = tick(innWorld, asks, { ann: { ...NO_INPUT, choice } })
-      const named = expect.objectContaining({
-        choice,
-        other: { room: "2", price: CONFIG.roomPrices["room-2"] },
-      })
-      expect(hudFor(offered)?.saying).toContainEqual(named)
-      const lou: Guest = { ...pat, id: "lou", room: "room-2" }
-      const taken = { ...offered, guests: [...offered.guests, lou] }
-      expect(hudFor(taken)?.saying).toContainEqual(named)
-      const [{ talk: _, ...ann }, ...rest] = taken.players
-      void _
-      expect(hudFor({ ...taken, players: [ann, ...rest] })?.saying).toEqual([
-        named,
-      ])
-    },
-  )
 
   it("has no sign of listening over who gives it, as it is said there", () => {
     expect(hudFor(state, "bob")?.talking).toEqual([])

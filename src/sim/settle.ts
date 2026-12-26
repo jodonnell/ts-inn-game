@@ -45,7 +45,6 @@ import { tapParty } from "./surpriseParty"
 import {
   answer,
   ignore,
-  letChoose,
   letWork,
   sendBack,
   startTalk,
@@ -244,8 +243,6 @@ export const settle = (
           return passMessage(current, did.guest, did.kind)
         case "turnAway":
           return turnAway(current, did.guest)
-        case "letChoose":
-          return letChoose(current, did.guest)
         case "letWork":
           return letWork(current, did.guest)
         case "sendBack":

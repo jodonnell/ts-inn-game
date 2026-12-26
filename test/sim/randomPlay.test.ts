@@ -165,12 +165,11 @@ describe("guests and keys in random play", () => {
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
     const choices = [
-      ...[null, null, "offerRoom5", "offerRoom", "offerMaster"],
-      ...["letThemChoose", "noRoomTonight", "toString"],
+      ...[null, null, null, null, "toString", "noRoomTonight"],
+      ...["weHaveRoom", "weHaveRoom", "weHaveRoom", "weHaveRoom"],
       ...["getItReady", "roomIsReady", "roomIsReady", "offerOther"],
     ]
     const seen = {
-      asked: 0,
       given: 0,
       moved: 0,
       complained: 0,
@@ -241,7 +240,7 @@ describe("guests and keys in random play", () => {
               moveY: draw(2) ? forth : way(),
             })
           }
-          const interactPressed = draw(4) === 0
+          const interactPressed = draw(3) === 0
           const interactHeld = draw(2) === 0
           const choice = choices[draw(choices.length)]
           const buttons = { interactPressed, interactHeld, choice }
@@ -281,9 +280,6 @@ describe("guests and keys in random play", () => {
           continue
         }
         if (after === before) continue
-        // Once asked, always asked.
-        if (before.asked) expect(after.asked).toBe(true)
-        else if (after.asked) seen.asked += 1
         expect(after.plan === "wait").toBe(after.room === null)
         // What was wrong is kept, until something is again.
         if (after.wrong !== before.wrong) {
@@ -349,7 +345,8 @@ describe("guests and keys in random play", () => {
           const mouth = state.guests.find(({ id }) => id === guest)!.place
           const heard = heardAt(bigInn, state.doors, after.place, mouth, config)
           expect(after.place).toEqual(walked.place)
-          if (after.talk) expect(heard).toBeGreaterThan(0)
+          // They may start on another talk in the step in which they leave one.
+          if (after.talk?.guest === guest) expect(heard).toBeGreaterThan(0)
           else seen.ended += 1
           return []
         }
