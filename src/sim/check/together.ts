@@ -570,7 +570,7 @@ const areThingsOfInn: Rule = (world, state, config) => {
     ...world.seats.map(({ id }) => usedCupIdOf(id)),
   ]
   const linenIds = linenIdsOf(world, state, config)
-  const towelIds = towelIdsOf(config)
+  const towelIds = towelIdsOf(world, config)
   const trayIds = isKitchenOpen(state, config) ? trayIdsOf(config) : []
   const bucketIds = bucketIdsOf(config)
   return (
