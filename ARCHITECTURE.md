@@ -107,6 +107,24 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   than its first: press Play alone, or open it with `&seat=1` and `&seat=2` in two windows of a browser. That game is
   never saved, and leaves the saved one as it is. An event about somebody who checks out has its `tryOut` see to that
   there is one (`leavingToday.ts`).
+- **Stories that go on over many days** are in `stories/`, and are not drawn by chance. Each is a row of beats: a visit, a call,
+  or something among the staff. `beats.ts` picks the beat of a day from what was done in those before it, and knows no
+  story by name; `list.ts` has all there are. A beat takes the place of the second event of its day (`today.ts`), begins
+  as `troubles.due` says, and none comes twice. How many go on at a time, and how long a beat waits for what it needs, is in
+  `config/stories.ts`, as are the numbers of each story.
+  - `stories` in the state (`memory.ts`) has the beats that came, on which day, and what players did in each (`did`).
+    While a beat isn't `over` nothing follows it, so every story has to end each of its beats by itself, whatever players do.
+  - **Who comes** is either a guest with a name, let in by `guestCalled` or `comeIn` in `visits.ts`, with a nature from
+    `config/storyPeople.ts`, or somebody who takes no room: one of the `cast` (`cast.ts`), who walks, waits, sits and
+    leaves by rules of the story. `putOut.ts` makes the one out of the other. `cues` have what comes later that day.
+  - **What they say** is in `affairLines.ts` and the like, with the words in `src/ui/words/`. A guest or one of the cast with
+    `toTell` says that line as they are talked to. `answers.ts` tells the story what was answered, and that nobody did.
+    Calls on the phone are in `calls.ts`, and things that are left in a room in `things.ts`.
+  - **What stays** hangs on the board behind the desk (`board.ts`, drawn in `storyBoard.ts`).
+- **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.
+  Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
+  **To try a beat**, ask for it as for an event: `?event=affair-3`. Its `tryOut` has what was done before it, by more names if
+  there are several ways to it, such as `?event=affair-3-lied`.
 - **The hen** (`hen.ts`) gets about by the rules of the mouse, with numbers of her own (`config/hen.ts`), but strolls through
   the lobby and the hallway by herself. `hen` in the state has where she is and the eggs that lie about, and is missing while
   there is neither. Players drive her out of the front door, or she goes home in the evening. An egg goes in a player's
