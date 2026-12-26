@@ -1,10 +1,10 @@
-import { followedAt, passesAt } from "./children"
+import { followedAt, hallwayDoorOf, passesAt } from "./children"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { endingAt } from "./ending"
 import { isOut } from "./outings"
 import type { GameState } from "./state"
-import { findRoom, type Place, type World } from "./world"
+import { findRoom, roomAt, type Place, type World } from "./world"
 import { lineSteps } from "./speech"
 
 /*
@@ -62,11 +62,14 @@ export const looksOut = (
   config: Config,
 ): readonly LookingOut[] => {
   const first = new Map<string, Readonly<{ guest: string; passes: number }>>()
+  const hallway = hallwayDoorOf(world)?.to.room
   for (const guest of guests) {
     const { id, room, place } = guest
     if (room === null || first.has(room)) continue
     if (isOut(guest) || isInTheWay(world, place)) continue
     const { hallwayEntrance } = world.guestRooms[room]
+    // They don't come by the rooms of a wing.
+    if (roomAt(world, hallwayEntrance) !== hallway) continue
     const passes = passesAt(world, hallwayEntrance, config)
     if (passes < Infinity) first.set(room, { guest: id, passes })
   }
