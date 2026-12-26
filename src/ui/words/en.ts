@@ -1532,6 +1532,7 @@ export const en: Language = {
     giveKeepsake: "Give it back",
     giveThing: "Hand it over",
     keepThing: "Keep it at the desk",
+    readBoard: "Read what is on the board",
     binThing: "Throw it out",
     giveCoffee: "Hand over the coffee",
     leaveCoffee: "Leave the coffee by the bed",

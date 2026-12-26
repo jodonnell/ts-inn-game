@@ -55,6 +55,7 @@ import { showRound } from "./valuer"
 import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
+import { readBoard } from "./stories/board"
 import { isInCast, startCastTalk } from "./stories/cast"
 import { handOver } from "./stories/things"
 import { payOff } from "./wontLeave"
@@ -389,6 +390,8 @@ export const settle = (
         case "takeEgg":
         case "leaveEggs":
           return tapEgg(current, did, player.id, config)
+        case "readBoard":
+          return readBoard(state, current, player, step + 1, config)
         case "giveThing":
         case "keepThing":
         case "binThing":

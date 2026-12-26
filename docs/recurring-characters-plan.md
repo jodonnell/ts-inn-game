@@ -337,7 +337,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 - [x] 5.1 **After the secret:** the room kept for him, and the lie for $60.
 - [x] 5.2 **After it was told:** Helen in his room, and her two buyers.
 - [x] 5.3 **After they collided:** Gordon's three nights, and the car keys.
-- [ ] 5.4 **The board behind the desk,** with the postcard, and Bianca as a guest.
+- [x] 5.4 **The board behind the desk,** with the postcard, and Bianca as a guest.
 - [ ] 5.5 **A bot plays every way through it,** one for each answer and ending, and also does nothing at all. All of them end,
       and leave a right state. Every story below gets the same as its last item, before it counts as done.
 

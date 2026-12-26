@@ -1,0 +1,123 @@
+import type { Config } from "@/src/sim/config"
+import type { GameState } from "@/src/sim/state"
+import { boardAt, pinnedIn, type Pin } from "@/src/sim/stories/board"
+import { roomAt } from "@/src/sim/world"
+import { block, join } from "./shapes"
+import type { Stage } from "./stage"
+import { putOnWall } from "./windowsAndLamps"
+
+/*
+ * The board on the wall behind the desk, with what the stories of many days have left on it:
+ * see board.ts in src/sim. It hangs there from the first of that on.
+ */
+
+export const STORY_BOARD = "story-board"
+
+const CORK = 0xc89a62
+const FRAME = 0x7a5232
+const PIN = 0xb2403a
+/** How far up it is, how high and how wide, and how much of that each thing has. */
+const [LOW, HIGH, WIDE] = [1.05, 0.72, 0.96]
+const PLACES = [
+  ...([{ x: -0.3, up: 0.4 } as const, { x: 0.02, up: 0.44 } as const] as const),
+  ...([
+    { x: 0.32, up: 0.38 } as const,
+    { x: -0.28, up: 0.1 } as const,
+  ] as const),
+  ...([{ x: 0.04, up: 0.08 } as const, { x: 0.33, up: 0.1 } as const] as const),
+]
+
+const board = () =>
+  join([
+    block(
+      { x: -WIDE / 2, z: 0, width: WIDE, depth: 0.03 },
+      ...([LOW, HIGH, FRAME] as const),
+    ),
+    block(
+      { x: -WIDE / 2 + 0.04, z: 0.02, width: WIDE - 0.08, depth: 0.014 },
+      ...([LOW + 0.04, HIGH - 0.08, CORK, 0] as const),
+    ),
+  ])
+
+/** A card with a view: the sky, what is under it, and a sun, another for each. */
+const SKIES = [0x9ccbe0, 0xf0b98a, 0xb9c4d8, 0xa8d5c4]
+const GROUNDS = [0x3f7f9c, 0x6f8f4a, 0x5d6b8c, 0xc9a35c]
+const postcard = (look: number) => {
+  const [width, high] = [0.24, 0.17]
+  const at = (inset: number, z: number) => ({
+    ...{ x: -width / 2 + inset, z, width: width - 2 * inset, depth: 0.006 },
+  })
+  return [
+    block(at(0, 0.036), ...([0, high, 0xfbf4df, 0] as const)),
+    block(
+      at(0.012, 0.04),
+      ...([0.07, high - 0.082, SKIES[look % SKIES.length], 0] as const),
+    ),
+    block(
+      at(0.012, 0.041),
+      ...([0.012, 0.06, GROUNDS[look % GROUNDS.length], 0] as const),
+    ),
+    block(
+      { x: 0.03, z: 0.042, width: 0.03, depth: 0.006 },
+      ...([0.11, 0.03, 0xf7e08a, 0] as const),
+    ),
+  ]
+}
+
+const SHAPES: Readonly<
+  Record<Pin["kind"], (look: number) => ReturnType<typeof postcard>>
+> = { postcard }
+
+/** One of them at its place, with the pin that holds it. */
+const pinned = (kind: Pin["kind"], place: number) => {
+  const { x, up } = PLACES[place]
+  const tilt = ((place * 5) % 7) / 60 - 0.05
+  const held = block(
+    { x: -0.012, z: 0.046, width: 0.024, depth: 0.02 },
+    ...([0.145, 0.024, PIN] as const),
+  )
+  return join(
+    [...SHAPES[kind](place), held].map((shape) =>
+      shape.rotateZ(tilt).translate(x, LOW + up, 0),
+    ),
+  )
+}
+
+/** Has it hang there or not, with as much on it as there is, by the state. */
+export const createStoryBoardView = (
+  { world, roomOf, materialOf, meshOf }: Stage,
+  config: Config,
+) => {
+  const at = boardAt(world)
+  const map = roomAt(world, world.desk)
+  const [floor] = world.rooms[map].floors
+  const { group } = roomOf(map)
+  const hang = (shape: ReturnType<typeof board>, name: string) => {
+    const onWall = putOnWall(shape, { x: floor.x, y: at!.y, facing: "east" })
+    const mesh = meshOf(onWall, name, materialOf(map))
+    group.add(mesh)
+    return mesh
+  }
+  let shown: readonly ReturnType<typeof hang>[] = []
+  let has = ""
+  return (state: GameState) => {
+    if (!at || (!state.stories && has === "")) return
+    const pins = pinnedIn(state, config).slice(-PLACES.length)
+    const now = pins.map(({ kind }) => kind).join()
+    if (now === has) return
+    has = now
+    for (const mesh of shown) {
+      group.remove(mesh)
+      mesh.geometry.dispose()
+    }
+    shown =
+      pins.length === 0
+        ? []
+        : [
+            hang(board(), STORY_BOARD),
+            ...pins.map(({ kind }, i) =>
+              hang(pinned(kind, i), `${STORY_BOARD}-${i}`),
+            ),
+          ]
+  }
+}

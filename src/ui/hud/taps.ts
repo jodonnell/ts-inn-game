@@ -1,3 +1,4 @@
+import { boardIn } from "@/src/sim/stories/board"
 import { clockSpots } from "@/src/sim/alarmClocks"
 import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
@@ -322,6 +323,8 @@ export const tapMarkOf = (
     case "leaveEggs":
     case "keepThing":
       return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
+    case "readBoard":
+      return { kind: "desk", id: "board", area: areaOf(boardIn(world)!) }
     default:
       return {
         kind: "hook",

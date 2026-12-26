@@ -16,6 +16,7 @@ import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
 import { OWNER, roomOfShoe } from "@/src/sim/shoe"
+import { BOARD, boardAt } from "@/src/sim/stories/board"
 import { isStoryCaller } from "@/src/sim/stories/callers"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
@@ -218,7 +219,11 @@ export const saidBy = (
   config: Config,
 ): SaidHud[] => {
   const isVisitor = talk?.guest === VISITOR
-  const at = isVisitor ? visitorAt(world, state, config)?.place : undefined
+  const at = isVisitor
+    ? visitorAt(world, state, config)?.place
+    : talk?.guest === BOARD
+      ? boardAt(world)
+      : undefined
   const guest = state.guests.find((each) => each.id === talk?.guest)
   const isCaller = talk?.guest === CALLER
   const about = at

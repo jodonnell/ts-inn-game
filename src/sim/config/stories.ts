@@ -18,6 +18,8 @@ export const STORIES = {
     /** Who phones tries so often, so many minutes apart, and never later than that. */
     calls: { tries: 3, again: 20, until: 22 * 60 },
     /** The affair: see stories/affair.ts. */
+    /** When postcards come once the affair is over, in days. */
+    board: { postcards: { first: 2, every: 6 } },
     affair: {
       /** What Gordon Pell pays, */
       pay: {

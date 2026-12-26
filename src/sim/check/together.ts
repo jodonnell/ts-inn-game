@@ -38,6 +38,7 @@ import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
+import { BOARD, pinnedIn } from "../stories/board"
 import { isInCast } from "../stories/cast"
 import { callerIdOf, isStoryCaller } from "../stories/callers"
 import { isWithOwner, OWNER } from "../shoe"
@@ -478,7 +479,8 @@ const isTalkRight: Rule = (_, state, config) => {
         id === CALLER ||
         (id === OWNER && state.shoe !== null) ||
         isStoryCaller(id) ||
-        isInCast(state, id),
+        isInCast(state, id) ||
+        (id === BOARD && pinnedIn(state, config).length > 0),
     ) &&
     // Who has left a shoe is only ever on the phone.
     players.filter(isWithOwner).every(isOnPhone) &&

@@ -23,6 +23,7 @@ import { createBellView, type IsRung } from "./deskBell"
 import { createPhoneView } from "./deskPhone"
 import { createBoughtMatView } from "./boughtMat"
 import { createStuckBellView } from "./stuckBell"
+import { createStoryBoardView } from "./storyBoard"
 import { createCertificateView } from "./certificate"
 import { createDoorBoardViews } from "./doorBoards"
 import { createLockViews } from "./lockView"
@@ -235,6 +236,7 @@ export const createInnScene = (
   const showBoughtMat = createBoughtMatView(stage)
   const showUpgrades = createUpgradeViews(stage)
   const showCertificate = createCertificateView(stage)
+  const showStoryBoard = createStoryBoardView(stage, config)
   const showLocks = createLockViews(stage)
 
   /** The doors in low walls, now that their signs and boards are on them. */
@@ -419,6 +421,7 @@ export const createInnScene = (
       showBoughtMat?.(current)
       showUpgrades(current)
       showCertificate(current)
+      showStoryBoard(current)
       showLocks(current)
       if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)

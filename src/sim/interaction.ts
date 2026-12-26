@@ -26,6 +26,7 @@ import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
 import { giveThingTapOf, placesForThing, type ThingTap } from "./stories/things"
+import { boardTapOf, type BoardTap } from "./stories/board"
 import { withCast } from "./stories/cast"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import type { KeyTap } from "./keys"
@@ -127,6 +128,7 @@ export type NeedsHandsTap = Readonly<{
 
 /** What a tap would act on. */
 export type TapTarget =
+  | BoardTap
   | KeyTap
   | TalkTap
   | LitterTap
@@ -379,7 +381,9 @@ const tapTarget = (
   if (isBehindCounter(world, place)) {
     const eggs = nearestInReach(place, forEggs, config)?.tap
     const [kept] = placesForThing(world, state, player, room)
-    return guest?.tap ?? hush ?? tell ?? eggs ?? kept?.tap ?? thrown
+    const read = boardTapOf(world, state, place, config)
+    const first = guest?.tap ?? hush ?? tell ?? eggs ?? kept?.tap
+    return first ?? read ?? thrown
   }
   // Both hands are needed for them, as they bite.
   if (hasTeeth) {

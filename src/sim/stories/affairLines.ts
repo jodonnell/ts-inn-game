@@ -101,6 +101,14 @@ export type AffairLineId =
   | "biancaIsGuest"
   | "biancaIsOff"
   | "biancaSlept"
+  | "cardFromGreen"
+  | "cardOfGlass"
+  | "cardFromHelenQuiet"
+  | "cardFromGordonAlone"
+  | "cardFromBoth"
+  | "cardOfBed"
+  | "cardFromHelen"
+  | "cardOfLake"
 
 /** What a player can answer to them, which no other line has. */
 export type AffairChoiceId =
@@ -199,6 +207,14 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "biancaIsGuest",
   "biancaIsOff",
   "biancaSlept",
+  "cardFromGreen",
+  "cardOfGlass",
+  "cardFromHelenQuiet",
+  "cardFromGordonAlone",
+  "cardFromBoth",
+  "cardOfBed",
+  "cardFromHelen",
+  "cardOfLake",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -396,4 +412,12 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   biancaIsGuest: { ...NEEDS_ROOM, sentences: [23, 27] },
   biancaIsOff: plain(27, 15),
   biancaSlept: plain(12, 17),
+  cardFromGreen: { ...plain(33, 22, 6), isStopped: true },
+  cardOfGlass: { ...plain(26, 30, 6), isStopped: true },
+  cardFromHelenQuiet: { ...plain(22, 22, 11), isStopped: true },
+  cardFromGordonAlone: { ...plain(35, 26), isStopped: true },
+  cardFromBoth: { ...plain(27, 20, 11), isStopped: true },
+  cardOfBed: { ...plain(34, 7), isStopped: true },
+  cardFromHelen: { ...plain(30, 11), isStopped: true },
+  cardOfLake: { ...plain(29, 30, 11), isStopped: true },
 }

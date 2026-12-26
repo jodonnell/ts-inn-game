@@ -145,6 +145,37 @@ export const affairEn: Words = {
     biancaIsGuest: ["Just me. No consulting.", "Your quietest room."],
     biancaIsOff: ["If anybody asks for me,", "I bill double."],
     biancaSlept: ["Nine hours.", "Nobody cried."],
+    cardFromGreen: [
+      "The conference sends its regards.",
+      "It rains on the glass.",
+      "Green.",
+    ],
+    cardOfGlass: [
+      "Sold nothing. Slept well.",
+      "You never saw this card.",
+      "Green.",
+    ],
+    cardFromHelenQuiet: [
+      "You never did say.",
+      "I noticed. Thank you.",
+      "Helen Pell.",
+    ],
+    cardFromGordonAlone: [
+      "I have a flat now. It has a window.",
+      "Gordon Pell. The real one.",
+    ],
+    cardFromBoth: [
+      "We got as far as the coast.",
+      "He carried the bags.",
+      "Helen Pell.",
+    ],
+    cardOfBed: ["I made the bed. She made it again.", "Gordon."],
+    cardFromHelen: ["The lake is lovely by oneself.", "Helen Pell."],
+    cardOfLake: [
+      "I sold one to the hotel here.",
+      "They don't know what it's for.",
+      "Helen Pell.",
+    ],
   },
   choice: {
     keepBest: "It's yours.",
@@ -316,6 +347,37 @@ export const affairEs: Words = {
     biancaIsGuest: ["Yo sola. Sin consultas.", "La más tranquila que tenga."],
     biancaIsOff: ["Si alguien pregunta por mí,", "cobro el doble."],
     biancaSlept: ["Nueve horas.", "Nadie ha llorado."],
+    cardFromGreen: [
+      "Recuerdos del congreso.",
+      "Llueve sobre el vidrio.",
+      "Green.",
+    ],
+    cardOfGlass: [
+      "No vendí nada. Dormí bien.",
+      "Usted no ha visto esta postal.",
+      "Green.",
+    ],
+    cardFromHelenQuiet: [
+      "Usted nunca dijo nada.",
+      "Me di cuenta. Gracias.",
+      "Helen Pell.",
+    ],
+    cardFromGordonAlone: [
+      "Ahora tengo un piso. Tiene ventana.",
+      "Gordon Pell. El de verdad.",
+    ],
+    cardFromBoth: [
+      "Llegamos hasta la costa.",
+      "Él llevó las maletas.",
+      "Helen Pell.",
+    ],
+    cardOfBed: ["Hice la cama. Ella la rehízo.", "Gordon."],
+    cardFromHelen: ["El lago es precioso a solas.", "Helen Pell."],
+    cardOfLake: [
+      "Le vendí uno al hotel de aquí.",
+      "No saben para qué sirve.",
+      "Helen Pell.",
+    ],
   },
   choice: {
     keepBest: "Es suya.",
