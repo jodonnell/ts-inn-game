@@ -306,7 +306,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
       This raises `SAVE_VERSION`, with no upgrade of old saves.
 - [x] 1.3 **A beat takes the place of the second event** of its day. It has `notWith` as events do. If its day doesn't suit it, for
       want of a room for example, it waits for the next. The draws of days without a beat stay as they are.
-- [ ] 1.4 **`?event=` begins a beat too,** with what was done before it as `ways`, such as `affair-3-told`.
+- [x] 1.4 **`?event=` begins a beat too,** with what was done before it as `ways`, such as `affair-3-told`.
 
 ### 2 Mr. Smith
 
