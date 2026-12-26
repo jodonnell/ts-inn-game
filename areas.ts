@@ -34,3 +34,12 @@ export const areaIn = (
   // What is above all folders puts the game together.
   return { area: INNS.includes(path.split("/")[0]) ? "inn" : "game", path }
 }
+
+/**
+ * Whose tests a file has, or helps with, by its path in test/. What lies in test/ itself
+ * helps the inn's, but for the tests of the game as a whole.
+ */
+export const areaOfTest = (path: string): Area => {
+  if (path.includes("/")) return areaIn(path).area
+  return /\.test\.tsx?$/.test(path) ? "game" : "inn"
+}

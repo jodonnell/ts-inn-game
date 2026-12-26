@@ -295,6 +295,45 @@ describe("borders between areas", () => {
   })
 })
 
+describe("borders between the tests of the areas", () => {
+  const testsOf = (area: Area) => AREAS[area].folder.replace("src/", "test/")
+  const naming = (areas: readonly Area[]) =>
+    areas.flatMap((area) => [
+      `@/${AREAS[area].folder}sim/x`,
+      `@/${testsOf(area)}sim/x`,
+    ])
+
+  it.each(AREA_NAMES)("are those of %s itself", async (area) => {
+    const free: readonly Area[] = [area, ...AREAS[area].mayImport]
+    const others = AREA_NAMES.filter((other) => !free.includes(other))
+    const path = `${testsOf(area)}sim/probe.test.ts`
+    for (const form of FORMS) {
+      expect(await reportedImports(path, naming(others), form)).toEqual(
+        naming(others),
+      )
+      expect(await reportedImports(path, naming(free), form)).toEqual([])
+    }
+  })
+
+  it("have what lies in test/ itself be the inn's, but for tests of the whole game", async () => {
+    const over = ["./game/sim/x", "@/src/outside/town/sim/x"]
+    expect(await reportedImports("test/probe.ts", over, "static")).toEqual(over)
+    expect(await reportedImports("test/probe.test.ts", over, "static")).toEqual(
+      [],
+    )
+    expect(
+      await reportedImports("test/ui/probe.test.ts", ["../probe"], "static"),
+    ).toEqual([])
+  })
+
+  it("leave the folders of an area and packages free", async () => {
+    const free = ["@/src/ui/x", "@/src/render/x", "three", "vitest", "../net/x"]
+    expect(
+      await reportedImports("test/sim/probe.test.ts", free, "static"),
+    ).toEqual([])
+  })
+})
+
 describe("src/sim/ purity rules", () => {
   const outsideGlobals = [
     "window",

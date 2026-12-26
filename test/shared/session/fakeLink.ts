@@ -2,16 +2,15 @@ import { vi } from "vitest"
 import type { CloseReason, Connection } from "@/src/shared/net/connection"
 import { changed } from "@/src/shared/net/changes"
 import type { ChangeMessage, StateMessage } from "@/src/shared/net/messages"
-import type { GameState } from "@/src/sim/state"
 
 /** The states in what a host sent, as the other end puts them together. */
-export const statesIn = (sent: readonly unknown[]): GameState[] => {
+export const statesIn = <State>(sent: readonly unknown[]): State[] => {
   let state: unknown
   return (sent as (StateMessage | ChangeMessage)[]).flatMap((message) => {
     if (message.kind === "state") state = message.state
     else if (message.kind === "change") state = changed(state, message.change)
     else return []
-    return [state as GameState]
+    return [state as State]
   })
 }
 

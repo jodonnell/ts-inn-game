@@ -3,7 +3,7 @@ import js from "@eslint/js"
 import globals from "globals"
 import reactHooks from "eslint-plugin-react-hooks"
 import tseslint from "typescript-eslint"
-import { areaIn, MAY_IMPORT as MAY_IMPORT_AREAS } from "./areas.ts"
+import { areaIn, areaOfTest, MAY_IMPORT as MAY_IMPORT_AREAS } from "./areas.ts"
 
 /*
  * Rules between the folders of src/, pinned by test/layerRules.test.ts.
@@ -33,12 +33,34 @@ const PACKAGE_USERS = {
 
 const ROOT = import.meta.dirname
 
-/** The folder of src/ a path is in, "assets", or null for anywhere else, and in which area. */
+/**
+ * The folder of src/ a path is in, "assets", or null for anywhere else, and in which area.
+ * Tests have only an area.
+ */
 const placeOf = (path) => {
   const [top, ...rest] = relative(ROOT, path).split(sep)
+  if (top === "test") return { area: areaOfTest(rest.join("/")) }
   if (top !== "src") return { folder: top === "assets" ? top : null }
   const { area, path: inArea } = areaIn(rest.join("/"))
   return { area, folder: inArea.split("/")[0] }
+}
+
+/** Where an import leads that names a file of the game, or null for a package. */
+const targetOf = (file, source) => {
+  const isRelative = /^\.\.?(?:\/|$)/.test(source)
+  if (!isRelative && !/^@?\//.test(source)) return null
+  return placeOf(
+    isRelative
+      ? resolve(dirname(file), source)
+      : join(ROOT, source.replace(/^@/, "")),
+  )
+}
+
+const borderProblem = (area, target) => {
+  const areas = [area, ...MAY_IMPORT_AREAS[area]]
+  return target?.area && !areas.includes(target.area)
+    ? `The area "${area}" may import only from: ${areas.join(", ")}. See docs/areas.md.`
+    : null
 }
 
 const importProblem = ({ area, folder }, file, source) => {
@@ -49,17 +71,10 @@ const importProblem = ({ area, folder }, file, source) => {
     return "Write import paths without `x/../` or `//`."
   }
 
-  const isRelative = /^\.\.?(?:\/|$)/.test(source)
-  if (isRelative || /^@?\//.test(source)) {
-    const target = placeOf(
-      isRelative
-        ? resolve(dirname(file), source)
-        : join(ROOT, source.replace(/^@/, "")),
-    )
-    const areas = [area, ...MAY_IMPORT_AREAS[area]]
-    if (target.area && !areas.includes(target.area)) {
-      return `The area "${area}" may import only from: ${areas.join(", ")}. See docs/areas.md.`
-    }
+  const target = targetOf(file, source)
+  if (target) {
+    const problem = borderProblem(area, target)
+    if (problem) return problem
     const allowed = [folder, ...MAY_IMPORT[folder]]
     return allowed.includes(target.folder)
       ? null
@@ -74,13 +89,20 @@ const importProblem = ({ area, folder }, file, source) => {
 
 /** Checks imports, re-exports, `import()` and `typeof import()`. */
 const folderImports = {
+  meta: { schema: [{ enum: ["tests"] }] },
   create(context) {
     const place = placeOf(context.filename)
-    if (!Object.hasOwn(MAY_IMPORT, place.folder)) return {}
+    const isInFolder = Object.hasOwn(MAY_IMPORT, place.folder)
+    if (!isInFolder && context.options[0] !== "tests") return {}
 
     const check = ({ source }) => {
       if (!source) return
-      const message = importProblem(place, context.filename, source.value)
+      const message = isInFolder
+        ? importProblem(place, context.filename, source.value)
+        : borderProblem(
+            place.area,
+            targetOf(context.filename, String(source.value)),
+          )
       if (message) context.report({ node: source, message })
     }
     return {
@@ -172,9 +194,14 @@ export default tseslint.config(
     plugins: { inn: { rules: { "folder-imports": folderImports } } },
     rules: { "inn/folder-imports": "error" },
   },
+  {
+    files: ["test/**/*.{ts,tsx}"],
+    plugins: { inn: { rules: { "folder-imports": folderImports } } },
+    rules: { "inn/folder-imports": ["error", "tests"] },
+  },
   simPurityRules,
   {
-    files: ["e2e/*.spec.ts"],
+    files: ["e2e/**/*.spec.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

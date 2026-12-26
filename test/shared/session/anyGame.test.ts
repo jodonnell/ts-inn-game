@@ -8,7 +8,7 @@ import type { GuestGame } from "@/src/shared/session/guestGame"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { fakeFrames } from "./fakeFrames"
-import { fakeLink } from "../../session/fakeLink"
+import { fakeLink } from "./fakeLink"
 import { ASKED, toyRules, type ToyState } from "./toyGame"
 
 const STEP_MS = 1000 / STEPS_PER_SECOND

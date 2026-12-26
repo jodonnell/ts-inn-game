@@ -11,7 +11,7 @@ import { randomBelow, seedRandom } from "@/src/shared/sim/random"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { fakeFrames } from "../shared/session/fakeFrames"
-import { fakeLink, statesIn } from "./fakeLink"
+import { fakeLink, statesIn } from "../shared/session/fakeLink"
 import { lyingOnly } from "../sim/lying"
 import { askedAt } from "../sim/heard"
 import { withLowFire } from "../sim/states"
@@ -37,7 +37,7 @@ const createHostOf = (
     const link = fakeLink()
     const take = host.admit(link.connection)
     const sent = link.sent as (StateMessage | ChangeMessage)[]
-    return { ...link, take, sent, states: () => statesIn(sent) }
+    return { ...link, take, sent, states: () => statesIn<GameState>(sent) }
   }
   return { ...host, admit }
 }
