@@ -79,6 +79,11 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
     lower: { color: 0xeae3cf, isTiled: true },
     ...{ rail: 0x6f7f73, outside: 0x625049 },
   },
+  passage: {
+    upper: { color: 0xf0dcb8, pattern: "plaster", gloss: 0.15 },
+    lower: { color: 0x5b3b36, isTiled: false },
+    ...{ rail: TRIM, outside: 0x664845 },
+  },
   cellar: {
     upper: { color: 0x8a7f72, pattern: "cobbles", gloss: 0 },
     lower: { color: 0x8a7f72, isTiled: false },

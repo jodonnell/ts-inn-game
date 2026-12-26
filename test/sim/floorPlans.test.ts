@@ -132,7 +132,9 @@ describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
     "manager-room": ["south"],
     // Between the hallway and the lobby
     "supply-closet": [],
-    // The lobby is behind it.
+    // The lobby is behind it,
+    passage: [],
+    // and it is behind the kitchen.
     kitchen: [],
     // It is under the inn.
     cellar: [],

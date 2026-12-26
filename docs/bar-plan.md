@@ -20,7 +20,7 @@ The lobby's front door leads to a passage, and the kitchen and the bar are off t
 
 | Room    | Corner   | Size    | Doors                                                    |
 | ------- | -------- | ------- | -------------------------------------------------------- |
-| Passage | (59, 23) | 19 by 7 | lobby at x 61, kitchen at x 61, bar at x 74              |
+| Passage | (59, 23) | 19 by 7 | lobby at x 61, kitchen at x 61, bar at x 73              |
 | Kitchen | (56, 29) | 12 by 6 | as it was, but 6 tiles further to the front              |
 | Bar     | (72, 29) | 14 by 9 | in its back wall, which is the front wall of the passage |
 

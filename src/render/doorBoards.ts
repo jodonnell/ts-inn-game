@@ -1,4 +1,4 @@
-import { doorOf, kitchenDoorOf } from "@/src/sim/doors"
+import { doorOf, kitchenDoorOf, passageDoorOf } from "@/src/sim/doors"
 import type { WhenBought } from "@/src/sim/kitchen"
 import { isClosed } from "@/src/sim/openRooms"
 import type { GameState } from "@/src/sim/state"
@@ -9,8 +9,8 @@ import type { Stage } from "./stage"
 import { DOOR, doorPlaces } from "./walls"
 
 /*
- * The boards that are nailed across the door of a closed guest room, or of the kitchen until
- * that is bought, from one side of its frame to the other. All are made at the start, and
+ * The boards that are nailed across the door of a closed guest room, or of the kitchen and the
+ * passage to it until that is bought, from one side of its frame to the other. All are made at the start, and
  * shown while their room is closed.
  */
 
@@ -53,16 +53,21 @@ export const createDoorBoardViews = ({
   materialOf,
   meshOf,
 }: Stage) => {
-  const inKitchen = kitchenDoorOf(world)
+  const toBuy = [
+    [world.passage, passageDoorOf(world)] as const,
+    [world.kitchen, kitchenDoorOf(world)] as const,
+  ]
   /** Each room that can be closed, with its door and the room that this is seen from. */
   const closable = [
     ...Object.entries(world.guestRooms).map(([room, { hallwayEntrance }]) => ({
       ...{ room, id: doorOf(world, room)?.id },
       map: roomAt(world, hallwayEntrance),
     })),
-    ...(world.kitchen !== undefined && inKitchen
-      ? [{ room: world.kitchen, id: inKitchen.id, map: inKitchen.to.room }]
-      : []),
+    ...toBuy.flatMap(([room, door]) =>
+      room !== undefined && door
+        ? [{ room, id: door.id, map: door.to.room }]
+        : [],
+    ),
   ]
   const boards = closable.flatMap(({ room, id, map }) => {
     const door = doorPlaces(world.rooms[map], config).find(

@@ -2,6 +2,7 @@ import { isCellarOpen } from "./cellar"
 import { todayOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
+import { isPassageOpen } from "./passage"
 import type { GameState } from "./state"
 import type { World } from "./world"
 
@@ -11,14 +12,14 @@ import type { World } from "./world"
  * anybody could have or get into ask here. Those about all that the inn has, such as its
  * linen or its keys, go by the world alone.
  *
- * The kitchen is closed the same way, until it is bought: see kitchen.ts. So is the
- * cellar, up to a day: see cellar.ts.
+ * The kitchen is closed the same way, until it is bought: see kitchen.ts. So is the passage
+ * to it, and the cellar, up to a day: see passage.ts and cellar.ts.
  *
  * On the day on which the storm gets into a room it is given to nobody new, and nobody
  * begins to clean it, though it may stay open for a while: see stormDamage.ts.
  */
 
-type Rooms = Pick<World, "guestRooms" | "kitchen" | "cellar">
+type Rooms = Pick<World, "guestRooms" | "kitchen" | "passage" | "cellar">
 type Closed = Pick<GameState, "closedRooms">
 
 /** What tells which rooms can be given to somebody. */
@@ -26,17 +27,18 @@ export type Givable = Closed & WhenBought & Pick<GameState, "stormHit">
 
 /**
  * Whether any room of the inn is a closed guest room, or the bathroom of one, or the
- * kitchen or the cellar while that is shut.
+ * kitchen, the passage or the cellar while that is shut.
  */
 export const isClosed = (
-  { guestRooms, kitchen, cellar }: Rooms,
+  { guestRooms, kitchen, passage, cellar }: Rooms,
   state: Closed & WhenBought,
   room: string,
   config: Config = CONFIG,
 ): boolean =>
   room === kitchen
     ? !isKitchenOpen(state, config)
-    : (room === cellar && !isCellarOpen(state, config)) ||
+    : (room === passage && !isPassageOpen(state, config)) ||
+      (room === cellar && !isCellarOpen(state, config)) ||
       state.closedRooms.some(
         (closed) => closed === room || guestRooms[closed]?.bathroom === room,
       )

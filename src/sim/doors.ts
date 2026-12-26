@@ -1,6 +1,7 @@
 import { isCellarOpen } from "./cellar"
 import type { Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
+import { isPassageOpen } from "./passage"
 import { isNear, nearest } from "./reach"
 import { staffIn } from "./staff"
 import { hasStairs, passageOnStairs } from "./stairs"
@@ -103,7 +104,10 @@ export const isInDoorway = (
     ...(brokenBed && !brokenBed.takes ? [{ place: brokenBed.spare }] : []),
   ].some((each) => each && isTouching(door, each.place, config))
 
-/** Whether a door doesn't open, as it leads into a closed guest room or the shut kitchen or cellar. */
+/**
+ * Whether a door doesn't open, as it leads into a closed guest room, or the kitchen, the
+ * passage or the cellar while that is shut.
+ */
 export const isBoardedUp = (
   world: World,
   state: Pick<GameState, "closedRooms"> & WhenBought,
@@ -112,6 +116,7 @@ export const isBoardedUp = (
 ): boolean =>
   state.closedRooms.some((room) => doorOf(world, room)?.id === door) ||
   (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config)) ||
+  (passageDoorOf(world)?.id === door && !isPassageOpen(state, config)) ||
   (cellarDoorOf(world)?.id === door && !isCellarOpen(state, config))
 
 /** Whether nobody can open a door: it is boarded up, or locked with a guest behind it. */
@@ -219,6 +224,13 @@ export const kitchenDoorOf = ({
   kitchen,
 }: Pick<World, "rooms" | "kitchen">): InnDoor | undefined =>
   kitchen === undefined ? undefined : rooms[kitchen].doors[0]
+
+/** The door between the passage and the room of the desk, if there is one. */
+export const passageDoorOf = ({
+  rooms,
+  passage,
+}: Pick<World, "rooms" | "passage">): InnDoor | undefined =>
+  passage === undefined ? undefined : rooms[passage].doors[0]
 
 /** The door by which the cellar is entered, if there is one. */
 export const cellarDoorOf = ({
