@@ -1,4 +1,5 @@
 import type { PlayerInput } from "../input"
+import { stepHands } from "../raid/arms"
 import type { Point } from "../world"
 import type { Arena } from "./arena"
 import { chance } from "./chance"
@@ -136,7 +137,12 @@ export const stepFighter = (
   input: PlayerInput,
   now: number,
   numbers: Numbers,
-): Readonly<{ fighter: Fighter; shot?: Shot }> => {
+): Readonly<{
+  fighter: Fighter
+  shot?: Shot
+  /** What else has left a weapon that lets go of many at once. */
+  more?: readonly Shot[]
+}> => {
   const { pistol } = numbers
   const aim = input.fight?.aim ?? before.aim
   const aimed = aim === before.aim ? before : { ...before, aim }
@@ -145,7 +151,12 @@ export const stepFighter = (
     askToRoll(aimed, input, now, numbers),
     ...([input, now, numbers] as const),
   )
-  const loaded = load(walked, input, now, numbers)
+  const hands = stepHands(seed, id, walked, input, now)
+  if (hands.isBusy) {
+    const [shot, ...more] = hands.shots ?? []
+    return { fighter: hands.fighter, ...(shot && { shot, more }) }
+  }
+  const loaded = load(hands.fighter, input, now, numbers)
   const shoots =
     input.fight?.shoots === true &&
     loaded.rolls === undefined &&

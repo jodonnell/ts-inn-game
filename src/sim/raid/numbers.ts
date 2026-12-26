@@ -23,8 +23,34 @@ export const RAID = {
   },
   /** How far something is heard with nothing in between. */
   noises: {
-    ...{ walk: 1.8 * TILE, run: 7 * TILE, roll: 4 * TILE, shot: 18 * TILE },
+    ...{ walk: 1.8 * TILE, run: 7 * TILE, roll: 4 * TILE },
+    ...{ shot: 18 * TILE, shotgun: 27 * TILE, nailer: 3.5 * TILE },
+    mop: 2 * TILE,
   },
+  /** What is found out there to fight with. Ranges and noises are far from those of the pistol. */
+  arms: {
+    /** Until another one is ready in one's hands. */
+    change: 5,
+    shotgun: {
+      /** How many rounds are in it, how soon it shoots again, and how long it takes to load. */
+      ...{ holds: 2, every: 11, reload: 36 },
+      /** How many fly at once, how far to either side, and how far. */
+      ...{ pellets: 7, spread: degrees(12), range: 6.5 * TILE },
+      /** How far they push, in percent of what a pistol does. */
+      pushes: 170,
+    },
+    nailer: {
+      ...{ holds: 12, every: 5, reload: 26 },
+      ...{ pellets: 1, spread: 16, range: 11 * TILE, pushes: 60 },
+    },
+    mop: {
+      every: 12,
+      /** How far before one it hits, and how far to each side. */
+      ...{ reach: 1.55 * TILE, half: degrees(65), pushes: 260 },
+    },
+  },
+  // Three seconds
+  bandage: { takes: 60, hearts: 2 },
   /** What one hears of others: how far, and what is left of it behind a wall, in percent. */
   hearing: {
     reach: {

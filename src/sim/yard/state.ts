@@ -1,5 +1,5 @@
 import type { Point } from "../world"
-import type { Gear } from "../raid/kit"
+import type { FoundId, Gear } from "../raid/kit"
 import type { Mind, Raid } from "../raid/state"
 import type { ArenaId } from "./arena"
 
@@ -45,6 +45,10 @@ export type Fighter = Point &
     away?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
     found?: Gear
+    /** When they swung what is in their hands last, */
+    swings?: number
+    /** and since when they bandage themselves, if they do. */
+    binds?: number
     /** Since when they stand still, where that matters: see raid/sight.ts. */
     stands?: number
   }>
@@ -54,6 +58,8 @@ export type Shot = Point &
   Readonly<{
     by: string
     way: number
+    /** What it came out of, if that wasn't the pistol. */
+    arm?: Exclude<FoundId, "mop">
     /** When it was there. */
     since: number
     /** It has met something, or come to its end: then, and so far from there. */

@@ -56,7 +56,11 @@ const isFighter = recordOf<Fighter>({
   away: maybe(isTrue),
   found: maybe(isGear),
   stands: maybe(isStep),
+  ...{ swings: maybe(isStep), binds: maybe(isStep) },
 })
+
+/** What pushes somebody most does so three times as much as a pistol. */
+const isPush = whole(-3 * YARD.push.first, 3 * YARD.push.first)
 
 const isFoe = recordOf<Foe>({
   ...PLACE,
@@ -69,8 +73,8 @@ const isFoe = recordOf<Foe>({
   hit: maybe(isStep),
   push: maybe(
     recordOf<Point>({
-      x: whole(-YARD.push.first, YARD.push.first),
-      y: whole(-YARD.push.first, YARD.push.first),
+      x: isPush,
+      y: isPush,
     }),
   ),
   trick: maybe(keyOf({ run: 0, fan: 0, ring: 0 })),
@@ -81,6 +85,7 @@ const isShot = recordOf<Shot>({
   ...PLACE,
   by: isId,
   way: isWay,
+  arm: maybe(keyOf({ shotgun: 0, nailer: 0 })),
   since: isStep,
   over: maybe(
     recordOf<NonNullable<Shot["over"]>>({

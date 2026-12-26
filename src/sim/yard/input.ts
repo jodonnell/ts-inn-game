@@ -12,12 +12,22 @@ export type FightInput = Readonly<{
   rolls?: true
   reloads?: true
   starts?: true
+  /**
+   * The same of what is only there where one goes out: the other weapon, the next one out of
+   * the backpack, and a bandage.
+   */
+  swaps?: true
+  takes?: true
+  binds?: true
 }>
 
 const isWay = (data: unknown): data is number =>
   Number.isInteger(data) && Number(data) >= 0 && Number(data) < TURN
 
-const PRESSES = ["shoots", "rolls", "reloads", "starts"] as const
+const PRESSES = [
+  ...(["shoots", "rolls", "reloads", "starts"] as const),
+  ...(["swaps", "takes", "binds"] as const),
+]
 
 /** What of it is in data that may have come over the network, or nothing if that is malformed. */
 export const fightIn = (sent: unknown): FightInput | undefined => {

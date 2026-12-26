@@ -3,6 +3,7 @@ import type { Arena } from "../yard/arena"
 import { YARD, type Numbers } from "../yard/numbers"
 import type { Fighter, Yard } from "../yard/state"
 import { stepIn } from "../yard/step"
+import { stepSwings } from "./arms"
 import { stepMinds } from "./minds"
 import { noisesOf } from "./noises"
 import { RAID } from "./numbers"
@@ -33,8 +34,11 @@ export const stepRaid = (
   const now = step + 1
   const next = stepIn(
     ...([arena, yard, step, inputs, RAID_YARD] as const),
-    (then, around) =>
-      stepMinds(then, noisesOf(yard.fighters, then.fighters), around),
+    (then, around) => {
+      const swung = stepSwings(then, now, around.numbers)
+      const noises = noisesOf(yard.fighters, then.fighters)
+      return { ...swung, ...stepMinds({ ...then, ...swung }, noises, around) }
+    },
   )
   if (yard.phase.kind === "lost" && next.phase.kind !== "lost") {
     const players = Object.keys(yard.fighters)

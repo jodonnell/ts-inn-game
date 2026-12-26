@@ -1,6 +1,7 @@
 import type { Point } from "../world"
 import { isUp } from "../yard/fighters"
 import type { Yard } from "../yard/state"
+import { inHand } from "./arms"
 import { RAID } from "./numbers"
 
 /** Something to be heard in a step, and how far if nothing is in between. */
@@ -23,7 +24,7 @@ export const noisesOf = (
     if (!isUp(fighter)) continue
     const { x, y, fired, rolls, goes, runs } = fighter
     const far = Math.max(
-      fired > before[id].fired ? noises.shot : 0,
+      fired > before[id].fired ? noises[inHand(before[id]) ?? "shot"] : 0,
       rolls !== undefined ? noises.roll : 0,
       goes ? (runs ? noises.run : noises.walk) : 0,
     )
