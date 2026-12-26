@@ -261,14 +261,14 @@ export const kitchenTapsIn = (
   })
 }
 
-/** A tray or the pan without the food that is on it. */
-const emptied = ({ since: _, ...tray }: Tray): Tray => {
-  void _
+/** A tray or the pan without the food that is on it, which is nobody's then. */
+const emptied = ({ since: _, for: __, ...tray }: Tray): Tray => {
+  void [_, __]
   return withoutCourses(tray, COURSES)
 }
 
 /** The same without some of what is made, or is on it. */
-const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
+export const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
   from: T,
   courses: readonly Course[],
 ): T =>

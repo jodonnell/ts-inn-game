@@ -13,6 +13,25 @@ export const CHEF = {
     goes: 12 * 60,
     /** How far he walks in a step */
     speed: 600,
+    /** How many steps anything takes him that players do with a tap */
+    tapSteps: 12,
+    /** How many minutes before a breakfast is due */
+    before: {
+      /** he best puts it on its tray, so that it is still hot then, */
+      plates: 40,
+      /** he has it ready at the latest, so that somebody can bring it, if he is in time, */
+      ready: 25,
+      /** and at the earliest, if there are more after it. */
+      atEarliest: 70,
+      /** He makes it anew if it has got cold before that. */
+      again: 35,
+      /** So long before he begins with one he chops for it, */
+      chops: 25,
+      /** and so long he needs for all that he does with his hands. */
+      handling: 5,
+    },
+    /** So many minutes before what he has made burns he takes it off, whatever for */
+    savesBefore: 6,
     /** How many steps he sits over his coffee, before he goes home */
     // 20 seconds
     coffeeSteps: 400,

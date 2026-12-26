@@ -327,11 +327,14 @@ export const thingsIn = (
         ...perCourse(() => maybe(isCooked)),
         since: maybe(isStep),
         used: maybe(isTrue),
+        for: maybe(isId),
       }),
       (trays) =>
         Object.entries(trays).every(
           ([id, tray]) =>
             (!isAnyOn(tray) || (tray.since !== undefined && !tray.used)) &&
+            // A breakfast is somebody's as long as it is on there.
+            (tray.for === undefined || isAnyOn(tray)) &&
             // The pan is only taken with something burnt in it.
             !(id === PAN && (tray.used || !isPanOf(tray, config))),
         ),

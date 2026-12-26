@@ -1,7 +1,10 @@
+import { ordersIn } from "./breakfast"
 import { dayOf, MINUTES_PER_DAY, timeOf } from "./clock"
+import { chefTaskOf, type ChefTask } from "./chefsWork"
 import type { Config } from "./config"
+import { traysLeft, trayIdsOf } from "./cooking"
 import { holdsOn } from "./extras"
-import { spotFor } from "./housework"
+import { isAtTask, spotFor } from "./housework"
 import { isKitchenOpen } from "./kitchen"
 import { kitchenPiece } from "./pass"
 import type { Chef, GameState } from "./state"
@@ -68,11 +71,29 @@ const walk = (
   }
 }
 
+/** The state after a step of a task, or of the way to it. */
+const work = (
+  world: World,
+  state: GameState,
+  here: Here,
+  task: ChefTask,
+  config: Config,
+): GameState => {
+  if (here.through || here.sits || !isAtTask(world, here.place, task, config))
+    return walk(world, state, here, spotFor(world, task, config), config)
+  const { busy, ...rest } = here
+  const steps = (busy?.id === task.id ? busy.steps : 0) + 1
+  return steps < task.steps
+    ? withHim(state, { ...rest, busy: { id: task.id, steps } })
+    : task.done(withHim(state, rest), here.place)
+}
+
 /** The state after a step of his on the stool, or of the way to it. */
 const sit = (
   world: World,
   state: GameState,
   here: Here,
+  isDone: boolean,
   config: Config,
 ): GameState => {
   const { on, beside } = seatOf(world, config)
@@ -84,7 +105,10 @@ const sit = (
     const place = walkTowards(here.place, on, paceOf(config)).end
     return withHim(state, { ...rest, place, sits: true })
   }
-  return withHim(state, { ...rest, coffee: (here.coffee ?? 0) + 1 })
+  const { coffee = 0 } = here
+  // The coffee is for afterwards, and one is enough.
+  const had = isDone ? Math.min(coffee + 1, config.chef.coffeeSteps) : coffee
+  return withHim(state, { ...rest, ...(had > 0 && { coffee: had }) })
 }
 
 /** The state after a step of his on the way home. */
@@ -101,6 +125,10 @@ const goHome = (
   const gone = withHim(state, undefined)
   return { ...gone, chef: { ...gone.chef!, wentOn: day } }
 }
+
+/** Whether all trays are on their shelf, so that none will come back to be washed up. */
+const areTraysBack = (state: GameState, config: Config): boolean =>
+  traysLeft(state, config) === trayIdsOf(config).length
 
 /** The state after a step of his, if there is anybody hired. */
 export const stepChef = (
@@ -120,7 +148,11 @@ export const stepChef = (
     return isDue && chef.wentOn !== day
       ? withHim(state, { place: world.wayOut })
       : state
-  return isDue && (here.coffee ?? 0) < coffeeSteps
-    ? sit(world, state, here, config)
+  const { task, isMoreToCome } = chefTaskOf(world, state, isDue, config)
+  if (task) return work(world, state, here, task, config)
+  const isDone = !isMoreToCome && ordersIn(state).length === 0
+  const isOver = isDone && (here.coffee ?? 0) >= coffeeSteps
+  return isDue && !(isOver && areTraysBack(state, config))
+    ? sit(world, state, here, isDone, config)
     : goHome(world, state, here, day, config)
 }

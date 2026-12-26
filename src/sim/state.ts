@@ -631,6 +631,8 @@ export type Tray = Loose &
     since?: number
     /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
     used?: true
+    /** The guest whose breakfast it is, by their id, if the chef has made it: see chefsWork.ts. */
+    for?: string
   }>
 
 /** How a breakfast was: at its best hot and in time, or it never came. */
@@ -1011,6 +1013,8 @@ export type Chef = Readonly<{
     busy?: Readonly<{ id: string; steps: number }>
     /** He is on his stool, or on the last bit of the way onto it or off it. */
     sits?: true
+    /** The step of the first state in which each was being made that he has begun last. */
+    cooks?: Portions
     /** For how many steps he has sat there today. It is missing until he has. */
     coffee?: number
     /** What he last said, since the step it begins. */

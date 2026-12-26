@@ -1,3 +1,4 @@
+import { perCourse } from "../recipes"
 import { clockSpots } from "../alarmClocks"
 import { leastApart } from "../arrivals"
 import { CHOIR_LINES, isSingerId } from "../choir"
@@ -1021,6 +1022,7 @@ export const eventsIn = (
         through: maybe(isThrough),
         busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
         sits: maybe(isTrue),
+        cooks: maybe(recordOf(perCourse(() => maybe(isStep)))),
         coffee: maybe(whole(0, config.chef.coffeeSteps)),
         says: maybe(isSaid),
       }),
