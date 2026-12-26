@@ -42,6 +42,7 @@ export type InputQueue = InputSource &
 /** Whether a player only goes on in a step as in the one before. */
 export const goesOn = (before: PlayerInput, next: PlayerInput) =>
   !next.interactPressed &&
+  !next.cheats &&
   next.interactHeld === before.interactHeld &&
   next.choice === null &&
   next.moveX === before.moveX &&
@@ -68,12 +69,14 @@ export const createInputQueue = (): InputQueue => {
 
   /** What they do in a step that nothing has come for. */
   const standIn = (): PlayerInput => {
-    const { interactHeld } = last
+    const { cheats: _, ...goingOn } = last
+    void _
+    const { interactHeld } = goingOn
     if (late <= MOST_LATE) {
       if (isWalking(last) && isHoldClear()) {
         used = { ...used, ahead: used.ahead + 1 }
       }
-      return { ...last, interactPressed: false, choice: null, isLate: true }
+      return { ...goingOn, interactPressed: false, choice: null, isLate: true }
     }
     return interactHeld && late <= MOST_LATE_HOLD
       ? { ...NO_INPUT, interactHeld, isLate: true }
