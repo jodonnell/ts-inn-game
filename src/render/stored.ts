@@ -11,6 +11,7 @@ import {
   varnished,
   WALNUT,
   type Area,
+  type Corner,
   type Corner3,
 } from "./shapes"
 
@@ -121,7 +122,7 @@ const chair = (area: Area) => [
 ]
 
 const chest = (area: Area) => [
-  sheet(area, { hem: 0.12, folds: 11, top: () => 0.62 }),
+  sheet(area, { hem: 0.12, folds: 10, top: () => 0.62 }),
   ...legs(inset(area, 0.17), 0.2, 0.09),
 ]
 
@@ -170,22 +171,29 @@ const picture = (x: number, z: number) => {
 /** A rug that is rolled up and lies along the front, with its end to the east. */
 const rug = (area: Area) => {
   const { z } = middleOf(area)
-  const radius = area.depth / 2
-  const roll = (from: number, to: number, wide: number, color: number) =>
+  const radius = area.depth / 2 - 0.002
+  /** Turned on its side, so wide at each of these places along it */
+  const turned = (color: number, ...profile: Corner[]) =>
     matt(
-      post({ x: 0, z: 0 }, wide, wide, from, to - from, color)
+      spindle({ x: 0, z: 0 }, profile, color, 14)
         .rotateZ(-Math.PI / 2)
         .translate(area.x, radius, z),
     )
-  const long = area.width
+  const [red, gold] = [0x7d3a3c, 0xc79a52]
+  const long = area.width - 0.01
   return [
-    roll(0, long - 0.012, radius, 0x7d3a3c),
+    turned(red, [radius, 0], [radius, long]),
     // Its end, coil by coil
-    roll(long - 0.012, long - 0.008, 0.74 * radius, 0xc79a52),
-    roll(long - 0.008, long - 0.004, 0.5 * radius, 0x7d3a3c),
-    roll(long - 0.004, long, 0.24 * radius, 0xc79a52),
+    ...[1, 0.74, 0.5, 0.24].map((share, i) => {
+      const end = long + 0.003 * i
+      return turned(i % 2 ? gold : red, [share * radius, end], [0, end])
+    }),
     ...[0.22, 0.74].map((share) =>
-      roll(share * long, share * long + 0.05, radius - 0.001, 0xc79a52),
+      turned(
+        gold,
+        [radius + 0.002, share * long],
+        [radius + 0.002, share * long + 0.05],
+      ),
     ),
   ]
 }
