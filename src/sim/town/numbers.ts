@@ -23,10 +23,22 @@ export const NIGHT = {
   wanders: 110,
   thinks: 60,
 
-  /** How near something is to be searched, and how long that takes. */
+  /** How near something is to be searched, */
   reach: 0.95 * TILE,
-  // 2.5 seconds
-  searches: 50,
+  /** and how long it takes to uncover what lies there, by how rare that is. */
+  // From 0.7 to 2.6 seconds
+  uncovers: { common: 14, uncommon: 22, rare: 34, odd: 52 },
+  /** Who still walks as they open something stands still at the latest after so long. */
+  settles: 8,
+
+  /** What somebody has left out there the last time: see bags.ts. */
+  bag: {
+    reach: 1.5 * TILE,
+    /** So near to who fell stood those who got them, */
+    got: 7 * TILE,
+    /** and so near to the bag they are about. */
+    about: 2.25 * TILE,
+  },
 
   baker: {
     /** How long it takes to free them. */

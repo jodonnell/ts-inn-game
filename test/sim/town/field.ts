@@ -36,7 +36,7 @@ export const street = (
   seed = 1,
 ): Street =>
   beginStreet(map, {
-    ...{ seed, step: 0, places: 5, isBakerHome: false },
+    ...{ seed, step: 0, places: 8, isBakerHome: false },
     players: players.map((id) => ({ id, meals: [] })),
     owns: [],
   })

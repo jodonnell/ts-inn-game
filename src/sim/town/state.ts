@@ -1,4 +1,5 @@
 import type { Place, Point } from "../world"
+import type { FoeKind } from "../yard/state"
 import type { MealId, WareId } from "./gives"
 import type { HeardId, LineId } from "./lines"
 import type { LootId } from "./place"
@@ -16,6 +17,17 @@ export type Mind = Point &
     wanders: number
     /** They have noticed somebody, and knew last where they are in this step. */
     after?: number
+    /** They have the hat on of this player, whom they got the night before. */
+    hat?: string
+  }>
+
+/** What somebody had with them who didn't come home by themselves: see bags.ts. */
+export type Bag = Point &
+  Readonly<{
+    owner: string
+    what: readonly LootId[]
+    /** Who stood around them. */
+    foes: readonly FoeKind[]
   }>
 
 export type Freed = Point &
@@ -42,22 +54,22 @@ export type Night = Readonly<{
   seed: number
   began: number
   minds: Readonly<Record<string, Mind>>
-  /** What is still in each spot that has anything in it. */
-  lies: Readonly<Record<string, readonly LootId[]>>
-  /** Those that somebody has been through. */
-  searched: readonly string[]
-  /** What is in each player's backpack, and how much fits in. */
+  /**
+   * What lies in the places of each spot that has anything in it. Those that somebody has
+   * emptied are null, so that all else stays where one saw it.
+   */
+  lies: Readonly<Record<string, readonly (LootId | null)[]>>
+  /** How many of them are uncovered, from the first, and for how long the next was searched. */
+  uncovered: Readonly<Record<string, Readonly<{ shown: number; took: number }>>>
+  /** What is in each player's backpack, and how many places it has. */
   packs: Readonly<Record<string, readonly LootId[]>>
   places: number
-  /** What somebody searches now, and for how many steps. */
-  searches: Readonly<Record<string, Readonly<{ spot: string; took: number }>>>
-  /** What somebody has found last, and when, for them to be told. */
-  found: Readonly<
-    Record<
-      string,
-      Readonly<{ what: readonly LootId[]; isFull: boolean; at: number }>
-    >
+  /** What somebody looks into now, and since when. They have stood still there. */
+  searches: Readonly<
+    Record<string, Readonly<{ spot: string; since: number; stands?: true }>>
   >
+  /** What was left out there the last time, and nobody has fetched yet. */
+  bags: readonly Bag[]
   /** It is missing once they live in the inn. */
   baker?: Freed
   /** For how many steps all who are up have stood in the inn's door. */
@@ -100,6 +112,8 @@ export type Town = Readonly<{
   stock: Readonly<Record<LootId, number>>
   /** What of all that has ever been brought. */
   had: readonly LootId[]
+  /** What lies out there on the next night that anybody goes out, and only on that. */
+  bags: readonly Bag[]
   /** What was heard, in order. It says where to go. */
   heard: readonly HeardId[]
   owns: readonly WareId[]
@@ -116,6 +130,8 @@ export type Town = Readonly<{
   bread?: Readonly<{
     day: number
     loaves: number
+    /** There is coffee with it. */
+    coffee?: true
     wanted: readonly Readonly<{ guest: string; since: number }>[]
     /** Who has had some that day, or has given up on it. */
     had: readonly string[]

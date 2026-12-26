@@ -16,6 +16,12 @@ export type LootId =
   | "metal"
   | "money"
   | "bottle"
+  | "tins"
+  | "bandage"
+  | "cartridges"
+  | "coffee"
+  | "silver"
+  | "painting"
   /** The odd one, of which there is only one. */
   | "trophy"
 

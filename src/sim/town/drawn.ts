@@ -10,8 +10,8 @@ import type { Mind, Night } from "./state"
 
 /** How many things lie in a spot at most, by how good it is, and how often it is empty. */
 const MANY: Readonly<Record<Danger, readonly number[]>> = {
-  ...{ 1: [0, 1, 1, 2], 2: [0, 1, 2, 2] },
-  ...{ 3: [1, 1, 2, 2], 4: [2, 2, 3, 3] },
+  ...{ 1: [1, 2, 2, 3], 2: [1, 2, 3, 3] },
+  ...{ 3: [2, 3, 3, 4], 4: [3, 4, 4, 5] },
 }
 
 const drawLoot = (seed: number, id: string, i: number, worth: Danger) => {
@@ -32,7 +32,8 @@ export const drawLies = (
       const drawn = Array.from({ length: many }, (_, i) =>
         drawLoot(seed, id, i, worth),
       )
-      const all = always && !had.includes(always) ? [always, ...drawn] : drawn
+      // What one has come for isn't the first that one sees.
+      const all = always && !had.includes(always) ? [...drawn, always] : drawn
       return all.length > 0 ? [[id, all]] : []
     }),
   )
