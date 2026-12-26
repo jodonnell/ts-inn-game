@@ -282,6 +282,19 @@ describe("the hints", () => {
     })
   })
 
+  it("show beforehand who will get the key: who was promised it", () => {
+    const told: Guest = { ...guest, answer: "given", promisedKey: 0 }
+    const { x, y } = guest.place
+    const place = { x: x + CONFIG.guestSize, y }
+    const later: Guest = { ...guest, id: "later", place }
+    const keys = { ...ON_RACK, "room-1": annHas }
+    const guests = [later, told]
+    const hud = hudFor(gameWith({ ann: { place } }, { keys, guests }))
+    expect(hud).toMatchObject({
+      ...{ tap: { kind: "giveKey" }, marks: [{ kind: "guest", id: told.id }] },
+    })
+  })
+
   it("name the key to take, put back or give", () => {
     const tapWith = (change: Partial<GameState>, place = BY_HOOK_1) =>
       hudFor(gameWith({ ann: { place } }, change))?.tap
@@ -1372,6 +1385,23 @@ describe("the one who has reserved a room", () => {
       [MASTER_BEDROOM]: { kind: "player", id: "ann" } as const,
     }
     expect(hudFor({ ...asks, keys })?.tap).toMatchObject({ kind: "giveKey" })
+  })
+
+  it("is marked for it too as somebody else waits nearer, who can't have it", () => {
+    const asks = stateIn("asks", true)
+    const holder = { kind: "player", id: "ann" } as const
+    const keys = { ...asks.keys, [MASTER_BEDROOM]: holder }
+    const near = { ...at, x: BEHIND_DESK.x }
+    const waits = { ...guest, plan: "wait", place: near } as const
+    const both = { ...asks, keys, guests: [waits] }
+    // Where that room is reserved, as it is in the game
+    const frame = { previous: both, current: both, alpha: 0.5 }
+    expect(hudOf(bookedInn, frame, "ann", CONFIG)).toMatchObject({
+      ...{
+        tap: { kind: "giveKey" },
+        marks: [{ kind: "visitor", id: VISITOR }],
+      },
+    })
   })
 
   it("is marked where they are by the config of the game", () => {

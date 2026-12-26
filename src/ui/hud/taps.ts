@@ -1,6 +1,9 @@
+import { isOnPass } from "@/src/sim/pass"
 import { CARD } from "@/src/sim/stories/card"
 import { toolsIn } from "@/src/sim/stories/things"
 import { boardIn } from "@/src/sim/stories/board"
+import { barStationsIn, glassAt } from "@/src/sim/barStations"
+import { seatWith } from "@/src/sim/seats"
 import { clockSpots } from "@/src/sim/alarmClocks"
 import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
@@ -76,6 +79,7 @@ export type Mark =
         | "clock"
         | "lamp"
         | "switch"
+        | "glass"
         | Shelf
         | Machine
         | KitchenPiece
@@ -286,7 +290,26 @@ export const tapMarkOf = (
       const machine = here.fixtures.find((fixture) => fixture.id === id)!
       return { kind: "coffee", id, area: areaOf(machine) }
     }
+    case "serveDrink":
+    case "lastOne":
+      return { kind: "guest", id: tap.guest }
+    case "clearGlass": {
+      const { bar } = state
+      const at = bar?.glasses?.[tap.glass].at
+      const seat = seatWith(world, at?.kind === "seat" ? at.seat : undefined)!
+      return {
+        ...{ kind: "glass", id: tap.glass },
+        area: { ...glassAt(world, seat), width: 0, height: 0 },
+      }
+    }
+    case "toBarSink": {
+      const { id, ...area } = barStationsIn(world).find(
+        ({ id }) => id === "glasses",
+      )!
+      return { kind: id, id, area }
+    }
     case "cook":
+    case "turn":
     case "outOfFood":
     case "plate":
     case "takeTray":
@@ -301,6 +324,11 @@ export const tapMarkOf = (
     case "panFull":
     case "noPan":
     case "noTrays":
+    case "fill":
+    case "trayFirst":
+    case "keepWarm":
+    case "lampFull":
+    case "isInAlready":
     case "keyInHand":
       return pieceMark(placeOfTap(tap, config))
     case "search": {
@@ -343,7 +371,10 @@ export const tapMarkOf = (
     // Where it lies now
     case "pickUp": {
       const thing = lyingIn(world, state, room, tap.id)!
-      return { kind: "litter", id: thing.id, area: thing }
+      // On the pass in the kitchen it is as high up as that.
+      return !isOnPass(world, state.trays[tap.id], config)
+        ? { kind: "litter", id: thing.id, area: thing }
+        : { kind: "pass", id: room, area: thing }
     }
     case "takeEgg": {
       const egg = state.hen!.eggs.find(({ id }) => id === tap.id)!
@@ -427,9 +458,20 @@ export const hintFor = (
       return { kind, ...nameOf(world, tap.room) }
     }
     case "cook":
+    case "turn":
     case "outOfFood":
     case "plate":
       return { kind: tap.kind, course: tap.course }
+    case "fill":
+      return { kind: tap.kind, filling: tap.filling }
+    case "liftPan":
+    case "tipPan":
+    case "returnPan":
+    case "panFull":
+    case "noPan":
+      return tap.vessel
+        ? { kind: tap.kind, vessel: tap.vessel }
+        : { kind: tap.kind }
     default:
       return { kind: tap.kind }
   }

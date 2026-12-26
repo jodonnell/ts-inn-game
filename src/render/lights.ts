@@ -45,6 +45,8 @@ const LAMPS_IN: Readonly<
   manager: { color: LAMPLIGHT, strength: 3.5 },
   lobby: { color: LAMPLIGHT, strength: 4 },
   kitchen: { color: LAMPLIGHT, strength: 3 },
+  passage: { color: LAMPLIGHT, strength: 3.5 },
+  bar: { color: 0xffb877, strength: 4.6 },
   cellar: { color: LAMPLIGHT, strength: 12 },
   // A gas lamp in the open, with nothing near it to light
   street: { color: 0xffc98a, strength: 6 },

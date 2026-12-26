@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { isBoardedUp, passageDoorOf } from "@/src/sim/doors"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isKitchenOpen } from "@/src/sim/kitchen"
@@ -9,35 +10,41 @@ import { isClosed } from "@/src/sim/openRooms"
 import { innWorld as world } from "@/src/sim/rooms"
 import { waresFor } from "@/src/sim/shop"
 import type { GameState } from "@/src/sim/state"
-import { roomAt } from "@/src/sim/world"
+import { placeOf } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { DAY, HOUR, minutesOf } from "./saturday"
 
 /*
- * The kitchen, in front of the lobby: see kitchen.ts. It is shut with boards until the inn
+ * The kitchen, off the passage in front of the lobby: see kitchen.ts. It is shut with boards until the inn
  * has bought it.
  */
 
 const DAY_BOUGHT = 2
 const KITCHEN = world.kitchen!
 const [door] = world.rooms[KITCHEN].doors
-/** In the lobby, right before its door. */
+/** In the passage, right before its door, and in the lobby, before that of the passage. */
 const beforeDoor = world.rooms[door.to.room].markers[door.to.marker]
+const outside = placeOf(world.rooms, passageDoorOf(world)!.to)
 
 const inn = (day: number, opensOn: number | null): GameState => ({
   ...emptyInn(day, 12 * HOUR),
   kitchen: opensOn === null ? null : { opensOn },
   innOwns: opensOn === null ? [] : ["kitchen"],
-  players: [{ id: "ann", place: beforeDoor }],
+  players: [
+    {
+      id: "ann",
+      place: opensOn === null || opensOn > day ? outside : beforeDoor,
+    },
+  ],
 })
 const tapOf = (state: GameState) =>
   interactionsOf(world, state, state.players[0], CONFIG).tap
 
 describe("the kitchen", () => {
-  it("is off the lobby, with one door, and is no guest room", () => {
+  it("is off the passage, with one door, and is no guest room", () => {
     expect(world.rooms[KITCHEN].doors).toHaveLength(1)
-    expect(door.to.room).toBe(roomAt(world, world.desk))
+    expect(door.to.room).toBe(world.passage)
     expect(Object.keys(world.guestRooms)).not.toContain(KITCHEN)
   })
 
@@ -47,6 +54,7 @@ describe("the kitchen", () => {
       expect(stateOf(state, world)).toBe(state)
       expect(isKitchenOpen(state, CONFIG)).toBe(false)
       expect(isClosed(world, state, KITCHEN)).toBe(true)
+      expect(isBoardedUp(world, state, door.id, CONFIG)).toBe(true)
       expect(tapOf(state)?.kind).not.toBe("door")
     }
   })
@@ -105,10 +113,10 @@ describe("buying the kitchen", () => {
     return next
   }
 
-  it("costs more than anything else on sale that is of any use", () => {
+  it("costs more than anything else on sale that is of any use, but for the bar", () => {
     const { shop, innShop, repair } = CONFIG
-    const { kitchen, portrait: _, ...others } = innShop
-    void _
+    const { kitchen, bar: _, portrait: __, ...others } = innShop
+    void [_, __]
     const prices = Object.values({ ...shop, ...others }).map(
       (each) => each.price,
     )

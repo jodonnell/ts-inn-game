@@ -7,7 +7,7 @@ import type { GameState } from "@/src/sim/state"
 import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
-import { inOneWorld, worldOf } from "@/src/sim/wings"
+import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createCloseUp, talkIn } from "./closeUp"
 import type { IsRung } from "./deskBell"
@@ -111,6 +111,9 @@ const isWithoutCard = (renderer: WebGLRenderer) => {
   return isDrawnBySoftware(String(name))
 }
 
+/** For how long an inn to come is built with each picture, in ms, but for a bit that takes longer. */
+const PREPARING_MS = 4
+
 const NO_SHAKE = { x: 0, y: 0 }
 const shakeIn = ({ current, alpha }: Frame) => {
   const banged = bangedAt(current)
@@ -158,16 +161,17 @@ export const createGameView = ({
 
   /** The inn as it is now: see wings.ts in src/sim. */
   let world = worldOf(base, getFrame().current)
-  let inn = createScene(world)
+  const inn = createScene(world)
   const camera = createCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
   const watch = createQualityWatch()
   /** The only step it is ever drawn at, if there is one. */
   const onlyStep = quality ?? (isWithoutCard(renderer) ? PLAINEST : undefined)
   /** What is done to every picture but the plainest. */
-  const finishOf = ({ scene }: InnScene) =>
-    onlyStep === PLAINEST ? undefined : createFinish(renderer, scene, camera)
-  let finish = finishOf(inn)
+  const finish =
+    onlyStep === PLAINEST
+      ? undefined
+      : createFinish(renderer, inn.scene, camera)
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
   /** Nothing of the picture before can be used again. */
@@ -306,20 +310,35 @@ export const createGameView = ({
     // Over that at once, so it is never seen.
     drawNow()
   }
-  /** Builds the inn anew once it has grown, which takes about as long as at the start. */
+  /**
+   * Gets the inn ready that this one will be once a wing opens, a bit with each picture, so
+   * that none waits for it then. That is known for days, and it takes some seconds.
+   */
+  const prepare = () => {
+    const next = comingInn(base, getFrame().current)
+    if (!next) return
+    const since = performance.now()
+    let isBuilding = true
+    while (isBuilding && performance.now() - since < PREPARING_MS)
+      isBuilding = inn.prepare(next) === "building"
+  }
+  /** Does all of it now, while the game is loading. */
+  const prepareAll = () => {
+    const next = comingInn(base, getFrame().current)
+    let isReady = !next
+    while (next && !isReady) isReady = inn.prepare(next) === "ready"
+  }
   const draw = (at: number) => {
     const next = worldOf(base, getFrame().current)
-    if (next === world) return drawNow(at)
-    finish?.dispose()
-    inn.dispose()
-    world = next
-    inn = createScene(world)
-    finish = finishOf(inn)
-    const now = step
-    step = -1
-    goTo(now)
-    takeIn()
+    if (next === world) prepare()
+    else {
+      world = next
+      inn.growTo(next)
+      anew = true
+    }
+    drawNow(at)
   }
+  prepareAll()
   takeIn()
   // After the card was lost, as when a laptop changes to its other one. It comes
   // after three.js's own listener, which starts the renderer again.

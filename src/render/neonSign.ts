@@ -1,13 +1,13 @@
 import { type BufferGeometry, Color, PlaneGeometry } from "three"
 import type { GameState } from "@/src/sim/state"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { InnLights } from "./lights"
 import { readyMesh } from "./readyMesh"
 import type { createShine } from "./shine"
 import { ball, block, BRASS, cover, IRON, join, polished, rod } from "./shapes"
 import { write } from "./signs"
-import { toSpace, type SpacePoint } from "./space"
-import type { Stage } from "./stage"
+import { toSpace } from "./space"
+import { workedOut, type Here, type Stage } from "./stage"
 import { openingOf } from "./windowsAndLamps"
 
 /*
@@ -139,33 +139,38 @@ const windowBeside = (world: World, map: string) => {
   return window && openingOf(window)
 }
 
-/** Shows how far the lamps of the inn are on, as the sign goes by their power. */
-export const createNeonSign = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
-  {
-    shine: { neon },
-    lights,
-  }: Readonly<{
-    shine: ReturnType<typeof createShine>
-    lights: Pick<InnLights, "shineIn">
-  }>,
-) => {
-  if (!world.vacancy) return undefined
-  const { sign, switch: button } = world.vacancy
-  const footOf = ({ x, y, width, height }: typeof sign) => ({
-    x: x + width / 2,
-    y: y + height,
-  })
-  const groupAt = (foot: ReturnType<typeof footOf>) => {
-    // What is in a wall is in the room before it.
-    const map = roomAt(world, foot)
-    return {
-      ...{ map, spot: toSpace(foot, 0, config) },
-      group: roomOf(map).groupFor({ ...foot, facing: "south" }),
+/** What is in a wall is in the room before it. */
+const footOf = ({ x, y, width, height }: Rect) => ({
+  x: x + width / 2,
+  y: y + height,
+})
+
+/** The middle of the pane that the light of the sign comes in by. */
+const paneOf = (world: World) => {
+  const opening =
+    world.vacancy &&
+    windowBeside(world, roomAt(world, footOf(world.vacancy.switch)))
+  return (
+    opening && {
+      x: (opening.from + opening.to) / 2,
+      y: (opening.bottom + opening.top) / 2,
+      z: opening.wall,
     }
-  }
-  const out = groupAt(footOf(sign))
-  const inside = groupAt(footOf(button))
+  )
+}
+
+/** Hangs what there is of the sign in a room: itself, or its switch and its light. */
+export const hangNeonSign = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+  { neon }: ReturnType<typeof createShine>,
+) => {
+  if (!world.vacancy) return
+  const { sign, switch: button } = world.vacancy
+  const groupAt = (foot: ReturnType<typeof footOf>) => ({
+    spot: toSpace(foot, 0, config),
+    group: roomOf(map).groupFor({ ...foot, facing: "south" }),
+  })
   const light = (
     shape: BufferGeometry,
     name: string,
@@ -182,33 +187,34 @@ export const createNeonSign = (
     mesh.renderOrder = 1
     return mesh
   }
-  const { x, z } = out.spot
-  const width = sign.width / config.unitsPerTile
-  const middle = BOARD.bottom + BOARD.height / 2
-  out.group.add(
-    meshOf(boardOf(out.spot, width), "sign out front", materialOf(out.map)),
-    light(tubesOf(out.spot, "no"), "neon no", neon.no),
-    light(tubesOf(out.spot, "vacancy"), "neon vacancy", neon.vacancy),
-    glow(
-      join([
-        sheet(width * 1.5, 2).translate(x, middle, z + BOARD.deep + 0.09),
-        // On the cobbles before it, where only the edge of it falls
-        sheet(width * 1.8, 1.8, 0.5, -0.9)
-          .rotateX(-Math.PI / 2)
-          .translate(x, 0.04, z + 0.95),
-      ]),
-      "neon in street",
-    ),
-  )
-  inside.group.add(
-    meshOf(switchOf(inside.spot), "sign switch", materialOf(inside.map)),
-  )
-  const opening = windowBeside(world, inside.map)
-  const pane: SpacePoint | undefined = opening && {
-    x: (opening.from + opening.to) / 2,
-    y: (opening.bottom + opening.top) / 2,
-    z: opening.wall,
+  if (map === roomAt(world, footOf(sign))) {
+    const out = groupAt(footOf(sign))
+    const { x, z } = out.spot
+    const width = sign.width / config.unitsPerTile
+    const middle = BOARD.bottom + BOARD.height / 2
+    out.group.add(
+      meshOf(boardOf(out.spot, width), "sign out front", materialOf(map)),
+      light(tubesOf(out.spot, "no"), "neon no", neon.no),
+      light(tubesOf(out.spot, "vacancy"), "neon vacancy", neon.vacancy),
+      glow(
+        join([
+          sheet(width * 1.5, 2).translate(x, middle, z + BOARD.deep + 0.09),
+          // On the cobbles before it, where only the edge of it falls
+          sheet(width * 1.8, 1.8, 0.5, -0.9)
+            .rotateX(-Math.PI / 2)
+            .translate(x, 0.04, z + 0.95),
+        ]),
+        "neon in street",
+      ),
+    )
   }
+  if (map !== roomAt(world, footOf(button))) return
+  const inside = groupAt(footOf(button))
+  inside.group.add(
+    meshOf(switchOf(inside.spot), "sign switch", materialOf(map)),
+  )
+  const opening = windowBeside(world, map)
+  const pane = paneOf(world)
   if (opening && pane)
     inside.group.add(
       glow(
@@ -222,6 +228,20 @@ export const createNeonSign = (
         "neon in window",
       ),
     )
+}
+
+/** Shows how far the lamps of the inn are on, as the sign goes by their power. */
+export const createNeonLight = (
+  here: Here,
+  {
+    shine: { neon },
+    lights,
+  }: Readonly<{
+    shine: ReturnType<typeof createShine>
+    lights: Pick<InnLights, "shineIn">
+  }>,
+) => {
+  const paneNow = workedOut(here, paneOf)
   const room = new Color()
   return (
     { noVacancy }: Pick<GameState, "noVacancy">,
@@ -229,6 +249,7 @@ export const createNeonSign = (
     { dusk, power }: Readonly<{ dusk: number; power: number }>,
     sky: Color,
   ) => {
+    if (!here.world.vacancy) return
     const on = noVacancy ? 0 : power
     const off = noVacancy ? power : 0
     const lit = (color: Color, level: number) =>
@@ -238,6 +259,7 @@ export const createNeonSign = (
     lit(neon.glow.uniforms.uLight.value, LEVELS.glow * on * dusk)
     for (const { uniforms } of [neon.vacancy, neon.no])
       uniforms.uDay.value.copy(GLASS).multiply(sky)
+    const pane = paneNow()
     if (pane) lights.shineIn(pane, lit(room, LEVELS.room * on * dusk))
   }
 }

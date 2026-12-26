@@ -72,6 +72,7 @@ const WAYS = {
   south: new Vector3(0, 0, 1),
   east: new Vector3(1, 0, 0),
   north: new Vector3(0, 0, -1),
+  west: new Vector3(-1, 0, 0),
 }
 
 describe.each(world.seats.map((seat) => [seat.id, seat] as const))(

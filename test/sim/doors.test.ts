@@ -238,6 +238,7 @@ describe("closing each door of the inn", () => {
       ...dusted(innWorld),
       // Its door is boarded up before, and that of the cellar stuck.
       kitchen: { opensOn: 0 },
+      bar: { opensOn: 0 },
     }
     const open = { ...state, doors: { ...state.doors, [door.id]: true } }
     /** What E does, with this as the reach for closing. */

@@ -1,4 +1,5 @@
 import { isRising, isUpset } from "./beds"
+import { isBarSeat } from "./bar"
 import { hasBeesAtHome } from "./bees"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
 import { timeAfter } from "./clock"
@@ -10,6 +11,7 @@ import { numberIn, randomBelow } from "./random"
 import {
   hasTimeByFire,
   hasTimeFor,
+  canComeDown,
   isFree,
   isWorkTime,
   latestByFire,
@@ -56,6 +58,11 @@ const setOff = (
 ): Guest => {
   // They calm down first, and then see whether there is still time.
   if (isUpset(guest.doing)) return guest
+  // Those have rules of their own: see barVisits.ts.
+  if (isBarSeat(world, seat.id))
+    return canComeDown(around, guest, now, config)
+      ? { ...headOut(guest, "goSit"), seat: seat.id }
+      : withoutSeat(guest)
   // With the hiccups they go down however late it is: see hiccups.ts.
   if (guest.hiccups) return { ...headOut(guest, "goSit"), seat: seat.id }
   if (isReeking(around, roomAt(world, world.desk))) return withoutSeat(guest)
@@ -196,6 +203,8 @@ export const stepSitting = (
     if (guest.room === null || isRising(guest.doing)) return { guest, random }
     // Who has no room to go up to stays: see stormIn.ts.
     if (guest.shelters) return { guest, random }
+    if (guest.plan === "sit" && isBarSeat(world, guest.seat))
+      return { guest, random }
     if ((guest.plan === "sit" || guest.plan === "stand") && seat)
       return sitOn(world, around, guest, seat, now, config, random)
     if (guest.plan !== "stay") return { guest, random }

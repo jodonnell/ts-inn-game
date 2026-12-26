@@ -2,9 +2,18 @@ import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage } from "three"
 import { ordersIn, type Order } from "@/src/sim/breakfast"
 import { MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import type { Dish, GameState } from "@/src/sim/state"
+import { COURSES } from "@/src/sim/recipes"
+import type { GameState } from "@/src/sim/state"
+import { growthOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { areaOf } from "./areas"
+import {
+  drawnDish,
+  rectangle,
+  stroke,
+  type Drawn,
+  type Ordered,
+} from "./dishDrawings"
 import { FIGURES } from "./keys"
 import { join, varnished, block, type Corner } from "./shapes"
 import type { Stage } from "./stage"
@@ -18,7 +27,7 @@ import type { Stage } from "./stage"
 
 type Slip = Readonly<{
   number: string
-  what: Dish
+  order: Ordered
   time: string
   isLate: boolean
   /** The middle of it, from the west of the room and up, in tiles, and its size. */
@@ -178,69 +187,16 @@ export const slipsOf = (
   if (orders.length === 0) return []
   const now = timeOf(state, config)
   const places = placesFor(orders.length, spansOf(world, config))
-  return orders.map(({ room, what, by }: Order, i) => ({
+  return orders.map(({ room, what, fillings, by }: Order, i) => ({
     number: world.guestRooms[room].keySlot.label,
-    ...{ what, time: timeOfDay(by), isLate: now > by },
+    order: { what, ...(fillings && { fillings }) },
+    ...{ time: timeOfDay(by), isLate: now > by },
     ...places[i],
   }))
 }
 
 const PAPER = { fresh: 0xfdf4da, late: 0xd63a2a }
 const INK = { fresh: 0x2a211c, late: 0xfff4dc }
-const DRAWN = {
-  crust: 0x8a4f1d,
-  bread: 0xe0a04a,
-  white: 0xfffefa,
-  rim: 0x6f7f86,
-  yolk: 0xf59a0c,
-}
-
-/** Something flat to draw with, in three corners each, and how far out from the paper. */
-type Drawn = Readonly<{
-  corners: readonly Corner[]
-  color: number
-  out: number
-}>
-
-const rectangle = ([x, y]: Corner, width: number, height: number): Corner[] => {
-  const [west, east] = [x - width / 2, x + width / 2]
-  const [low, high] = [y - height / 2, y + height / 2]
-  return [
-    [west, low],
-    [east, low],
-    [east, high],
-    [west, low],
-    [east, high],
-    [west, high],
-  ]
-}
-
-const SIDES = 14
-const disc = ([x, y]: Corner, wide: number, high: number): Corner[] =>
-  Array.from({ length: SIDES }, (_, i) => {
-    const at = (turn: number): Corner => [
-      x + wide * Math.cos((2 * Math.PI * turn) / SIDES),
-      y + high * Math.sin((2 * Math.PI * turn) / SIDES),
-    ]
-    return [[x, y] as Corner, at(i), at(i + 1)]
-  }).flat()
-
-/** A stroke of a pen that is this wide. */
-const stroke = (from: Corner, to: Corner, thick: number): Corner[] => {
-  const [right, up] = [to[0] - from[0], to[1] - from[1]]
-  const long = Math.hypot(right, up)
-  const [along, across] = [
-    [(right / long) * thick * 0.4, (up / long) * thick * 0.4],
-    [((-up / long) * thick) / 2, ((right / long) * thick) / 2],
-  ]
-  const corner = ([x, y]: Corner, way: number, side: number): Corner => [
-    x + way * along[0] + side * across[0],
-    y + way * along[1] + side * across[1],
-  ]
-  const [a, b] = [corner(from, -1, -1), corner(to, 1, -1)]
-  const [c, d] = [corner(to, 1, 1), corner(from, -1, 1)]
-  return [a, b, c, a, c, d]
-}
 
 /** Figures and a colon in a part of a slip, no wider than figures should be. */
 const written = (text: string, { x, up, wide, tall }: Part): Corner[] => {
@@ -273,54 +229,8 @@ const written = (text: string, { x, up, wide, tall }: Part): Corner[] => {
   })
 }
 
-/** A slice of toast this large, with its two round ears. */
-const drawnToast = ([x, y]: Corner, size: number): Drawn[] =>
-  [
-    { by: 1, color: DRAWN.crust, out: 0.012 },
-    { by: 0.76, color: DRAWN.bread, out: 0.018 },
-  ].map(({ by, color, out }) => ({
-    corners: [
-      ...rectangle([x, y - 0.08 * size], 0.78 * size * by, 0.8 * size * by),
-      ...[-0.2, 0.2].flatMap((off) =>
-        disc(
-          [x + off * size * by, y + 0.26 * size * by],
-          ...([0.27 * size * by, 0.22 * size * by] as const),
-        ),
-      ),
-    ],
-    ...{ color, out },
-  }))
-
-const drawnEgg = ([x, y]: Corner, size: number): Drawn[] => [
-  {
-    corners: disc([x, y], 0.54 * size, 0.46 * size),
-    color: DRAWN.rim,
-    out: 0.021,
-  },
-  {
-    corners: disc([x, y], 0.48 * size, 0.4 * size),
-    color: DRAWN.white,
-    out: 0.027,
-  },
-  {
-    corners: disc([x + 0.04 * size, y + 0.03 * size], 0.21 * size, 0.2 * size),
-    ...{ color: DRAWN.yolk, out: 0.033 },
-  },
-]
-
-/** What a dish is drawn as, around a spot. */
-const drawnDish = (what: Dish, [x, y]: Corner, size: number): Drawn[] => {
-  if (what === "toast") return drawnToast([x, y], size)
-  if (what === "eggs") return drawnEgg([x, y], size)
-  const each = 0.8 * size
-  return [
-    ...drawnToast([x - 0.2 * size, y + 0.08 * size], each),
-    ...drawnEgg([x + 0.16 * size, y - 0.14 * size], each),
-  ]
-}
-
 /** All of a slip, around its middle. */
-const drawnSlip = ({ number, what, time, isLate, width, height }: Slip) => {
+const drawnSlip = ({ number, order, time, isLate, width, height }: Slip) => {
   const is = isLate ? "late" : "fresh"
   const layout = layoutFor(width, height)
   const { x, up, wide, tall } = layout.dish
@@ -336,7 +246,7 @@ const drawnSlip = ({ number, what, time, isLate, width, height }: Slip) => {
       ],
       ...{ color: INK[is], out: 0.012 },
     },
-    ...drawnDish(what, [x, up], Math.min(wide, tall)),
+    ...drawnDish(order, [x, up], Math.min(wide, tall)),
   ] satisfies Drawn[]
 }
 
@@ -379,21 +289,19 @@ export const roomCard = (number: string): BufferGeometry => {
     .translate(0, height / 2 + 0.05, -0.2)
 }
 
-/** The most corners that one takes: with both on it, and the figures with most strokes. */
+/** The most corners that one takes: with all on it, and the figures with most strokes. */
 const cornersOf = (slip: Slip) =>
   drawnSlip(slip).reduce((sum, { corners }) => sum + corners.length, 0)
 const FULLEST: Slip = {
-  ...{ number: "88", what: "both", time: "18:88", isLate: true },
+  ...{ number: "88", order: { what: COURSES }, time: "18:88", isLate: true },
   ...{ x: 0, up: 0, width: 1, height: 1 },
 }
 /** A room has as many beds at most. */
 const SLEEP_IN = 2
 
 /** Shows them on the wall of the kitchen. They are drawn anew only when an order changes. */
-export const createSlipsView = (
-  { world, config, roomOf, materialOf, meshOf }: Stage,
-  room: string,
-) => {
+export const createSlipsView = (stage: Stage, room: string) => {
+  const { world, config, roomOf, materialOf, meshOf } = stage
   const { group } = roomOf(room)
   const own = materialOf(room)
   const { x: west } = areaOf(world.rooms[room], config)
@@ -413,7 +321,11 @@ export const createSlipsView = (
   )
   group.add(meshOf(join(rails), "rails for slips", own))
 
-  const most = Object.keys(world.guestRooms).length * SLEEP_IN
+  // Also once the inn has grown, as this kitchen stays as it is then
+  const guestRooms = growthOf(world).map(
+    (inn) => Object.keys(inn.guestRooms).length,
+  )
+  const most = Math.max(...guestRooms) * SLEEP_IN
   const size = most * cornersOf(FULLEST)
   const listOf = (each: number) =>
     new BufferAttribute(new Float32Array(size * each), each)
@@ -429,14 +341,14 @@ export const createSlipsView = (
     .setAttribute("surface", surfaces)
   const mesh = meshOf(shape, "order slips", own)
   mesh.castShadow = false
-  // In front of the boards over bare patches of the wall too
-  mesh.position.set(west, 0, wall + 0.08)
+  // In front of the boards over bare patches of the wall too, and of what curls there
+  mesh.position.set(west, 0, wall + 0.12)
   group.add(mesh)
 
   const color = new Color()
   let shown = ""
   return (state: GameState) => {
-    const slips = slipsOf(world, state, config).slice(0, most)
+    const slips = slipsOf(stage.world, state, config).slice(0, most)
     mesh.visible = slips.length > 0
     const now = JSON.stringify(slips)
     if (now === shown) return

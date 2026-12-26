@@ -40,7 +40,8 @@ describe("the trash can", () => {
     const can = plan.furniture.find(({ kind }) => kind === "trash")!
     const { unitsPerTile } = CONFIG
     expect(can.x - plan.x).toBe(unitsPerTile)
-    expect(can.y - plan.y).toBe(4 * unitsPerTile)
+    // It was one tile less deep, with a wall here.
+    expect(can.y - plan.y).toBe(5 * unitsPerTile)
     expect(Math.max(can.width, can.height)).toBeLessThanOrEqual(unitsPerTile)
   })
 })

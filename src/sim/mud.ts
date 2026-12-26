@@ -28,6 +28,19 @@ export const roofPuddleId = (step: number, leak: string) =>
 export const isRoofPuddle = ({ id }: Pick<Mud, "id">): boolean =>
   /^mud-\d+-leak-/.test(id)
 
+/** Whether some of it is beer that has run over in the bar: see barWork.ts. */
+export const isSpill = ({ id }: Pick<Mud, "id">): boolean =>
+  /^mud-\d+-spill$/.test(id)
+
+/** What has run over in a step, around a place. */
+export const spillAt = (at: Place, step: number, config: Config): Mud => ({
+  ...patchAt(at, { id: "spill" }, step, config),
+  ...{
+    x: at.x - Math.round(config.mudPatch.width / 2),
+    y: at.y - Math.round(config.mudPatch.height / 2),
+  },
+})
+
 /** A step of walking in one room: where it ended, and how far that was. */
 export type Walked = Readonly<{ end: Place; distance: number }>
 

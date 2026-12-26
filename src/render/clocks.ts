@@ -105,27 +105,22 @@ export const handsAt = (minuteOfDay: number) => ({
 })
 
 /** The hands of every clock, which show the time. */
-export const createClockViews = ({
-  world,
-  config,
-  roomOf,
-  materialOf,
-  meshOf,
-}: Stage) => {
-  const clocks = Object.entries(world.rooms).flatMap(([map, room]) =>
-    clocksIn(room).map((clock) => {
-      const shapes = clockHands(clock.width / config.unitsPerTile)
-      const add = (hand: "hour" | "minute") => {
-        const mesh = meshOf(shapes[hand], `${hand} hand`, materialOf(map))
-        // Right before the dial, it would hardly be seen.
-        mesh.castShadow = false
-        mesh.position.copy(clock[hand])
-        roomOf(map).groupFor(clock).add(mesh)
-        return mesh
-      }
-      return { hour: add("hour"), minute: add("minute") }
-    }),
-  )
+export const createClockViews = (
+  { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
+) => {
+  const clocks = clocksIn(world.rooms[map]).map((clock) => {
+    const shapes = clockHands(clock.width / config.unitsPerTile)
+    const add = (hand: "hour" | "minute") => {
+      const mesh = meshOf(shapes[hand], `${hand} hand`, materialOf(map))
+      // Right before the dial, it would hardly be seen.
+      mesh.castShadow = false
+      mesh.position.copy(clock[hand])
+      roomOf(map).groupFor(clock).add(mesh)
+      return mesh
+    }
+    return { hour: add("hour"), minute: add("minute") }
+  })
   return ({ current, alpha }: Frame) => {
     const { hour, minute } = handsAt(
       minuteOfDayAt(playStepAt(current, alpha), config),

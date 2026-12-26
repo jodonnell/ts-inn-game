@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DOOR_CARDS, doorCardOf } from "@/src/render/doorCards"
+import { doorCardOf } from "@/src/render/doorCards"
 import type { Breakfast, Guest, Tray } from "@/src/sim/state"
 import { quietInn as world } from "../quietInn"
 import { shownIn } from "./looking"
@@ -58,12 +58,25 @@ describe("the dish on the door of who ordered it", () => {
     const { scene, show } = builtInn()
     const cards = () => {
       const shown = shownIn(scene)
-      return DOOR_CARDS.filter((card) => shown.includes(card))
+      return shown.filter((name) => name.startsWith("wants "))
     }
     const full = withTray({ toast: "good", eggs: "good" })
     show(still(full), "ann")
     expect(cards()).toEqual(expect.arrayContaining([...DISHES]))
     show(still(full), "bob")
     for (const dish of DISHES) expect(cards()).not.toContain(dish)
+    // Whatever is ordered with it is on it too.
+    const [first, ...others] = guests
+    const what = ["toast", "juice"] as const
+    const thirsty = { ...first, breakfast: { what, by: 60 * 24 * 3 } }
+    const tray = { toast: "good", eggs: "good", juice: "good" } as const
+    show(still({ ...withTray(tray), guests: [thirsty, ...others] }), "ann")
+    expect(cards()).toContain("wants toast and juice")
+    const fillings = ["ham", "tomato"] as const
+    const lunch = { what: ["sandwich"], fillings, by: 60 * 24 * 3 } as const
+    const made = { sandwich: "good", fillings } as const
+    const picky = [{ ...first, breakfast: lunch }, ...others]
+    show(still({ ...withTray(made), guests: picky }), "ann")
+    expect(cards()).toContain("wants sandwich of ham and tomato")
   })
 })

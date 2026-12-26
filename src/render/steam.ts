@@ -1,7 +1,7 @@
 import { Color, Group, type Object3D } from "three"
 import { stepsIn } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { isHot, trayIdsOf } from "@/src/sim/cooking"
+import { allTrayIds, coolsFor, isHot } from "@/src/sim/cooking"
 import { secondsOf, type Frame } from "./frame"
 import { createPuffs } from "./puffs"
 
@@ -23,7 +23,7 @@ export const createSteamView = (
 ) => {
   const group = new Group()
   const coldAfter = stepsIn(config.breakfast.coldAfter, config)
-  const all = trayIdsOf(config).map((id) => {
+  const all = allTrayIds(config).map((id) => {
     const puffs = createPuffs(`steam of ${id}`, {
       ...{ count: 7, size: 0.42, rises: 0.85 },
       ...{ apart: 0.3, seconds: 2.1 },
@@ -43,7 +43,7 @@ export const createSteamView = (
           puffs.show(null)
           continue
         }
-        const heat = 1 - (step - tray.since!) / coldAfter
+        const heat = 1 - coolsFor(tray, step) / coldAfter
         puffs.mesh.position.copy(at.position)
         puffs.mesh.position.y += OVER
         puffs.show({

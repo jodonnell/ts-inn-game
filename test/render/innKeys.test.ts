@@ -7,7 +7,7 @@ import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
-import type { Rect } from "@/src/sim/world"
+import type { Point, Rect } from "@/src/sim/world"
 import {
   createSight,
   isInSight,
@@ -163,6 +163,15 @@ describe("keys", () => {
     expect(seenWith("checkOut")).toContain(key)
   })
 
+  /** Who serves there has their hands behind the counter, but goes on having what is in them. */
+  const isBehindBar = (map: string, { x, y }: Point) =>
+    innWorld.rooms[map].furniture.some(
+      (piece) =>
+        piece.kind === "counter" &&
+        x > piece.x - CONFIG.unitsPerTile &&
+        y < piece.y,
+    )
+
   it.each(Object.keys(innWorld.rooms))(
     "are in sight wherever in %s someone stands with one",
     (map) => {
@@ -212,6 +221,7 @@ describe("keys", () => {
             const spot = { x: floor.x + right, y: floor.y + down }
             if (isStuck(spot, room, CONFIG)) continue
             spots += 1
+            if (isBehindBar(map, spot)) continue
             const { x, z } = toSpace(spot)
             const isHidden = facing
               .flat()

@@ -5,7 +5,7 @@ import { createInnScene } from "@/src/render/innScene"
 import { createMoving } from "@/src/render/moving"
 import { CONFIG } from "@/src/sim/config"
 import { CHEF } from "@/src/sim/hiring"
-import { boardOf, isOnPass, passOf } from "@/src/sim/pass"
+import { isOnPass, kitchenPiece } from "@/src/sim/pass"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { isInside } from "@/src/sim/ways"
@@ -31,10 +31,10 @@ const seenIn = (state: GameState): GameState => ({
 })
 
 describe("what the chef is seen doing", () => {
-  it("is chopping with a knife while he waits, on the pass", () => {
+  it("is chopping with a knife while he waits, on his board", () => {
     const { pose, job } = deed(at("chop"))
     expect(pose).toBe("chop")
-    expect(isInside(job!, boardOf(passOf(world)!, CONFIG))).toBe(true)
+    expect(isInside(job!, kitchenPiece(world, "board")!)).toBe(true)
   })
 
   it("is cooking, and carrying a tray in both hands", () => {
@@ -46,7 +46,7 @@ describe("what the chef is seen doing", () => {
     const over = idleChef()
     expect(over.chef!.here!.coffee).toBeGreaterThan(0)
     expect(deed(over)).toMatchObject({ pose: "onStool", cup: "holds" })
-    // He looks at his board, and not away from who looks at him.
+    // He looks at the cooker, and not away from who looks at him.
     const { x: from } = over.chef!.here!.place
     expect(deed(over).towards!.x).toBeGreaterThan(from)
     const waits = states.find(({ chef }) => chef?.here?.sits)!
@@ -60,7 +60,7 @@ describe("what the chef is seen doing", () => {
   })
 
   it("is drawn as fast as he walks by the rules", () => {
-    const { speedOf } = createMoving(world, CONFIG)
+    const { speedOf } = createMoving({ world }, CONFIG)
     const person = { id: CHEF, place: at("chop").chef!.here!.place }
     expect(speedOf(who, person, CONFIG.chef.speed - 2)).toBe(CONFIG.chef.speed)
   })

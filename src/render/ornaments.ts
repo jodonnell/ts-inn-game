@@ -2,6 +2,7 @@ import type { BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { OnTop, RoomMap } from "@/src/sim/world"
 import { isWithin } from "@/src/sim/reach"
+import { barGlow } from "./barRoom"
 import { flowers, pottedPlant } from "./foliage"
 import { TOPS } from "./furniture"
 import {
@@ -414,10 +415,12 @@ export const ornamentShapes = (room: RoomMap): BufferGeometry[] =>
   )
 
 /** What shines by itself on furniture, like the bulbs of lamps on the walls. */
-export const glowingShapes = (room: RoomMap): BufferGeometry[] =>
-  room.scenery.onTop
+export const glowingShapes = (room: RoomMap): BufferGeometry[] => [
+  ...room.scenery.onTop
     .filter(({ kind }) => kind === "lamp")
-    .map((piece) => put(shade(), room, piece))
+    .map((piece) => put(shade(), room, piece)),
+  ...barGlow(room),
+]
 
 /** The middle of the underside of all of a kind that stand on furniture. */
 export const spotsOnTop = (

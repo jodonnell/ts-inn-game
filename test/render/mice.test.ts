@@ -136,6 +136,8 @@ describe("a mouse that sits still", () => {
     for (let step = 100; step < 160; step += 1)
       show({ ...mouseAt(guestDestination), step, players, doors })
     const { bones } = (mouse() as SkinnedMesh).skeleton
+    // As it may be out of view, where nothing is worked out for the picture
+    for (const bone of bones) bone.updateMatrix()
     return bones.map((bone) => bone.matrix.elements.map((n) => +n.toFixed(4)))
   }
   const beside = { x: guestDestination.x + 4 * STEP, y: guestDestination.y }

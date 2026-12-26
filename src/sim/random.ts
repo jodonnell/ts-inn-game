@@ -11,6 +11,13 @@ const RANGE = 2 ** 32
 /** The generator's first state. The seed is a whole number: fractions are dropped. */
 export const seedRandom = (seed: number): number => seed >>> 0
 
+/** The first state for something that is drawn by a name, the same every time (FNV-1a). */
+export const seedOf = (name: string): number =>
+  [...name].reduce(
+    (seed, letter) => Math.imul(seed ^ letter.charCodeAt(0), 0x01000193) >>> 0,
+    0x811c9dc5,
+  )
+
 /** Draws a whole number from 0 to just below `max`. */
 export const randomBelow = (
   random: number,

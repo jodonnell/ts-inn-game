@@ -72,13 +72,13 @@ const noteShape = (words: string) =>
 
 export const createBuildingSites = (
   { world, config, roomOf, materialOf, meshOf }: Stage,
+  map: string,
   opensOn: OpensOn,
 ) => {
   const days = Object.entries(opensOn) as [Weekday, string][]
   const sites = Object.entries(world.wings ?? {}).flatMap(
     ([wing, { hallway, site }]) => {
-      if (!site || Object.hasOwn(world.rooms, hallway)) return []
-      const { room } = site
+      if (site?.room !== map || Object.hasOwn(world.rooms, hallway)) return []
       const { facing, wall, middle } = placeOfDoor(site, false, config)
       const isAlongX = facing === "south" || facing === "north"
       const group = new Group()
@@ -89,7 +89,7 @@ export const createBuildingSites = (
       const add = (
         ...[shape, name]: [ReturnType<typeof siteShape>, string]
       ) => {
-        const mesh = meshOf(shape, name, materialOf(room))
+        const mesh = meshOf(shape, name, materialOf(map))
         group.add(mesh)
         return mesh
       }
@@ -97,7 +97,7 @@ export const createBuildingSites = (
       const notes = days.map(([day, words]) => ({
         ...{ day, mesh: add(noteShape(words), `opens ${day}`) },
       }))
-      roomOf(room).group.add(group)
+      roomOf(map).group.add(group)
       return [{ wing, group, notes }]
     },
   )

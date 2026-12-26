@@ -66,10 +66,8 @@ const HOPS = 0.03
 /** Where they are from the hand that has them. */
 const FROM_HAND = new Vector3(0, 0.02, 0)
 
-export const createTeethView = (
-  { world, config, inn, material, meshOf, materialOf }: Stage,
-  keyOf: Crowd["keyOf"],
-) => {
+export const createTeethView = (stage: Stage, keyOf: Crowd["keyOf"]) => {
+  const { config, inn, material, meshOf, materialOf } = stage
   const upper = meshOf(jawShape(true), "upper teeth")
   const lower = meshOf(jawShape(false), "lower teeth")
   inn.add(upper, lower)
@@ -84,7 +82,7 @@ export const createTeethView = (
     const { seance } = frame.current
     const { at, by } = seance?.teeth ?? {}
     const hand = by === undefined ? null : keyOf({ kind: "player", id: by })
-    const room = at && by === undefined ? roomAt(world, at) : null
+    const room = at && by === undefined ? roomAt(stage.world, at) : null
     const isSeen = hand !== null || (room !== null && maps.includes(room))
     const seconds = secondsOf(frame, config)
     const turn = isCalm ? 0.5 : seconds * TIMES

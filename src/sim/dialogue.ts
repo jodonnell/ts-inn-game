@@ -97,6 +97,13 @@ export type LineId =
   | "getOutAgain"
   /** And by one who is still awake, as somebody is still there. */
   | "stillThere"
+  /**
+   * Said in place of those from bed, by who is brought the towel they asked for, or whom
+   * somebody sees to otherwise, or just has: see awaited.ts.
+   */
+  | "wakesForTowel"
+  | "wakesForHelp"
+  | "wakesOnceDone"
   /** Shouted from bed by one whom a singer has woken: see singing.ts. */
   | "triesToSleep"
   | "asksTheTime"
@@ -442,6 +449,12 @@ export type LineId =
   /** And by one who begins again, once they were asked to keep it down. */
   | "singsSoftly"
   | "singsSoftlyOn"
+  /**
+   * Said in the bar with a glass in hand: with the first, with half a one, and with more, and
+   * by who gets no more, or finds nobody there. See barWork.ts and barVisits.ts.
+   */
+  | ("barCheers" | "barHalf" | "barLoud" | "barDrunk")
+  | ("barCutOff" | "barNobody")
   /** Sung by the choir in the lobby, line after line: see choir.ts. */
   | "choirBegins"
   | "choirGoesOn"
@@ -1031,6 +1044,9 @@ export type KindWordId =
 /** What a player says to a guest who sings at night: see singing.ts. */
 export type HushId = "keepItDown"
 
+/** And to one in the bar who has had enough: see barWork.ts. */
+export type BarWordId = "lastOne"
+
 /** What a player says as they look for who has vanished: see vanished.ts. */
 export type SearchWordId = "thereYouAre" | "nobodyHere"
 
@@ -1106,6 +1122,7 @@ export type SaidId =
   | (ChoiceId | KindWordId | HushId | SearchWordId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId | HiccupWordId)
   | (DogWordId | SkunkWordId | StallId)
+  | BarWordId
   | (SootheId | TimeId | SnowWordId | ShoeWordId | MotherWordId | LobbyWordId)
   | BobWordId
 
@@ -1358,6 +1375,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOut: shouted(24),
   getOutAgain: shouted(19),
   stillThere: shouted(20),
+  wakesForTowel: plain(20, 8),
+  wakesForHelp: plain(20, 25),
+  wakesOnceDone: plain(15, 27),
   triesToSleep: shouted(33),
   asksTheTime: shouted(30),
   stopThatClock: shouted(38),
@@ -1608,6 +1628,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsGoodNight: { ...plain(30, 28), sung: { phrase: 3 } },
   singsSoftly: { ...plain(30, 24), sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { ...plain(32, 28), sung: { phrase: 3, isSoft: true } },
+  ...{ barCheers: plain(7), barHalf: plain(25), barLoud: shouted(25) },
+  ...{ barDrunk: plain(24), barCutOff: plain(32), barNobody: plain(32) },
   choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
   choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
   choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },
@@ -2063,7 +2085,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   breakfastIsBurnt: plain(17, 11),
   breakfastIsLate: plain(14, 24),
   breakfastIsCold: plain(16, 30),
-  givesUpOnBreakfast: plain(17, 24),
+  givesUpOnBreakfast: plain(10, 24),
   portersTowel: shouted(26, 24),
   portersToilet: shouted(26, 24),
   portersCoffee: shouted(25, 24),

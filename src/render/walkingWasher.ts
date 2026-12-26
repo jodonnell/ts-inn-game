@@ -29,13 +29,11 @@ const CORD = { color: 0x2b2b2e, radius: 0.022, floor: 0.035, hand: 0.55 }
 const LOOSE = 1
 
 /** What moves is all that the washer is made of, as it stands in its place. */
-export const createWalkingView = (
-  { world, config, meshOf }: Stage,
-  parts: readonly Object3D[],
-) => {
-  const closet = closetOf(world)!
-  const home = toSpace(spotOfWasher(world)!, 0, config)
-  const door = world.rooms[closet].doors[0]
+export const createWalkingView = (stage: Stage, parts: readonly Object3D[]) => {
+  const { config, meshOf } = stage
+  const closet = closetOf(stage.world)!
+  const home = toSpace(spotOfWasher(stage.world)!, 0, config)
+  const door = stage.world.rooms[closet].doors[0]
   /** What leans, about the middle of its floor. */
   const washer = new Group()
   for (const part of parts) {
@@ -112,10 +110,10 @@ export const createWalkingView = (
     isCalm: boolean,
   ) => {
     const { walker } = current
-    const at = walker?.place ?? spotOfWasher(world)!
+    const at = walker?.place ?? spotOfWasher(stage.world)!
     const place = placeBetween(previous.walker?.place, at, alpha)
     const { x, z } = toSpace(place, 0, config)
-    const room = roomAt(world, at)
+    const room = roomAt(stage.world, at)
     group.visible = shown.includes(room)
     const most = walker && !isCalm ? LEANS[walker.does] : 0
     const seconds = (current.step + alpha) / config.stepsPerSecond

@@ -462,8 +462,19 @@ describe("a player who walks in on who is to go down to work", () => {
 
   it("startles them only in their room", () => {
     expect(moments.length).toBeGreaterThan(5)
+    // As if they had been back for long: who has only just come up during a break expects
+    // somebody, as the card on their door has asked for the room to be made up.
+    const forLong = (state: GameState): GameState => ({
+      ...state,
+      guests: state.guests.map(({ expects: _, ...guest }) => {
+        void _
+        return guest
+      }),
+    })
     const upset = moments.map(([, state]) =>
-      walkedInOn(state, 5).some((each) => isUpset(guestIn(each).doing)),
+      walkedInOn(forLong(state), 5).some((each) =>
+        isUpset(guestIn(each).doing),
+      ),
     )
     expect(upset).toContain(true)
     const away = states.find((state) => guestIn(state).plan === "sit")!

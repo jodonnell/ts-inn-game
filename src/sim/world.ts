@@ -97,13 +97,24 @@ export type Furniture = Rect &
       | "cooker"
       // Where trays are washed up
       | "sink"
+      // In the bar: shelves of bottles along its back wall, and a sink beside them. Then the
+      // counter, stools before it, and a table with a chair at both sides
+      | "bottles"
+      | "barsink"
+      | "counter"
+      | "barstool"
+      | "bartable"
+      | "jukebox"
       // Where they stand wet after that
       | "rack"
       // Where food goes in there that nobody is to have
       | "trash"
-      // The counter that breakfasts stand ready on, and what the chef sits on: see pass.ts
-      | "pass"
-      | "stool"
+      // Along its front, bare until it is bought: a press for juice, a hot plate, a pot for
+      // soup, and what goes on sandwiches. See menu.ts.
+      | ("juicer" | "griddle" | "pot")
+      | ("ham" | "cheese" | "tomato")
+      // The counter that trays stand ready on, and what the chef chops and sits on: see pass.ts
+      | ("pass" | "board" | "stool")
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
       // Old things under a sheet, where stairs to a further floor would begin
@@ -118,7 +129,7 @@ export type Floor = Rect &
   Readonly<{
     kind:
       | ("hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street")
-      | ("kitchen" | "cellar")
+      | ("kitchen" | "cellar" | "passage" | "bar")
   }>
 
 /**
@@ -132,10 +143,12 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
 
 /**
  * A lamp high on the wall, a small one beside a bed, one at a front door, or
- * one on a post in the street, against the wall.
+ * one on a post in the street, against the wall. A candle stands on a table out from its wall.
  */
 export type Lamp = OnWall &
-  Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" | "bare" }>
+  Readonly<{
+    kind: "wall" | "bedside" | "lantern" | "street" | "bare" | "candle"
+  }>
 
 /**
  * It lies flat, so people walk over it. A carpet goes around a corner, so it is
@@ -174,6 +187,8 @@ export type Hanging = OnWall &
       | "notes"
       // A shelf with shampoo, lotion, soap and toilet rolls
       | "toiletries"
+      // In the bar, with two darts in it
+      | "dartboard"
       // It shows the game's time, and hangs only on walls that face south.
       | "clock"
   }>
@@ -435,6 +450,10 @@ export type InnPlan = Readonly<{
   >
   /** The room that is the kitchen, by its name, if there is one: see kitchen.ts. */
   kitchen?: string
+  /** And that is the bar: see bar.ts. */
+  bar?: string
+  /** The room that leads from that of the desk to it, if there is one: see passage.ts. */
+  passage?: string
   /** The room that is the junk cellar, by its name, if there is one: see cellar.ts. */
   cellar?: string
   /** The rooms guests can be given, by their names. */
@@ -535,12 +554,18 @@ export type World = Readonly<{
   vacancy?: Readonly<Record<"sign" | "switch", Rect>>
   /** The room that is the kitchen, by its name. */
   kitchen?: string
+  /** And the bar. */
+  bar?: string
+  /** The room that leads there, by its name. */
+  passage?: string
   /** The room that is the junk cellar, by its name. */
   cellar?: string
   /** Where guests can sit in the room of the desk: see seats.ts. */
   seats: readonly Seat[]
   /** Where people stand about there who find none free, if anywhere: see stormIn.ts. */
   spots?: readonly Seat[]
+  /** Where they can in the bar, if there is one: none of them is for anything else. */
+  barSeats?: readonly Seat[]
   /** The coffee machine of that room, if there is one. */
   coffee?: CoffeeSpot
   /** By their names. */

@@ -9,10 +9,18 @@ import type { EndId } from "@/src/sim/extras"
 import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
 import type { Stock } from "@/src/sim/junk"
+import type { PanTap } from "@/src/sim/cooking"
 import type { ServeTap } from "@/src/sim/serving"
-import type { ShelfId } from "@/src/sim/shop"
 import type { Lack } from "@/src/sim/faults"
-import type { Course, Finding, Inspection, Wrong } from "@/src/sim/state"
+import type { MenuWareId, ShelfId } from "@/src/sim/shop"
+import type {
+  Course,
+  Filling,
+  Finding,
+  Inspection,
+  MenuId as KitchenMenuId,
+  Wrong,
+} from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
@@ -63,6 +71,10 @@ export type TapHint =
         | "bigBinFull"
         | "hangBack"
         | "answerPhone"
+        | "serveDrink"
+        | "lastOne"
+        | "clearGlass"
+        | "toBarSink"
         | "greet"
         | "calm"
         | "catchRing"
@@ -129,17 +141,22 @@ export type TapHint =
         | "notWashed"
         | "takeWashed"
         | "tipTray"
-        | "liftPan"
-        | "tipPan"
-        | "returnPan"
-        | "panFull"
-        | "noPan"
+        | PanTap["kind"]
         | "noTrays"
+        | "trayFirst"
+        | "keepWarm"
+        | "lampFull"
+        | "isInAlready"
         | "keyInHand"
         | ServeTap["kind"]
     }>
   | Readonly<{
-      kind: "cook" | "outOfFood" | "plate"
+      kind: PanTap["kind"]
+      vessel: NonNullable<PanTap["vessel"]>
+    }>
+  | Readonly<{ kind: "fill"; filling: Filling }>
+  | Readonly<{
+      kind: "cook" | "turn" | "outOfFood" | "plate"
       course: Course
     }>
   | Readonly<{
@@ -425,7 +442,7 @@ export type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  choice: Texts<Exclude<SaidId, EndId | HireId>>
+  choice: Texts<Exclude<SaidId, EndId | HireId | MenuWareId>>
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
@@ -440,6 +457,14 @@ export type Language = Readonly<{
   /** What each of its shelves is for, and how one is called with something new to pay for. */
   shelf: Texts<ShelfId>
   shelfWithNews: string
+  /**
+   * What is on the kitchen's menu, or for it, by a shorter name on its tree, and what one
+   * says that comes after another.
+   */
+  kitchenMenu: Readonly<
+    Record<KitchenMenuId, Readonly<Record<"name" | "short" | "about", string>>>
+  >
+  menuAfter: string
   /** For screen readers, of one with several pages. */
   shelfPage: string
   /** What each thing in it does. */
@@ -524,11 +549,18 @@ export type Language = Readonly<{
   repaired: string
   /** On the morning on which it opens. */
   kitchenNew: string
+  barNew: string
   wingNew: string
   cellarNew: string
   floorNew: string
   /** What is made in the kitchen, for a prompt there. */
   dish: Texts<Course>
+  /** How each is gone on with that is made in several steps, */
+  turn: Readonly<Record<"pancakes" | "soup", string>>
+  /** what is put in a sandwich, */
+  fill: Texts<Filling>
+  /** and what is done with each pan but that for eggs. */
+  panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
   clatter: string
   /** A wedding in the lobby, with what is still to be done, or nothing. */
   weddingNeeds: string
@@ -560,7 +592,7 @@ export type Language = Readonly<{
   leaves: string
   masterLeaves: string
   leavingBrings: string
-  tap: Texts<Exclude<TapHint["kind"], OfThing>>
+  tap: Texts<Exclude<TapHint["kind"], OfThing | "turn" | "fill">>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
   /** On the doors of guest rooms. */

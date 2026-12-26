@@ -22,6 +22,7 @@ import {
   type Hand,
   type HireId,
 } from "./hiring"
+import { hasOnMenu, MENU } from "./menu"
 import { spend, stockOf, type Stock } from "./junk"
 import { eveningBill, moneyOf, mortgageOf } from "./money"
 import {
@@ -31,7 +32,7 @@ import {
   type RepairId,
   type Sale,
 } from "./repairs"
-import type { GameState, Player } from "./state"
+import type { GameState, Kitchen, MenuId, Player } from "./state"
 import type { World } from "./world"
 
 /*
@@ -42,13 +43,18 @@ import type { World } from "./world"
  * on, until it is taken back in the same place: see extras.ts. So it is with the handyman,
  * who is hired and let go there: see hiring.ts. The shop also buys what the junk in the
  * cellar gave, but for what repairs still need.
- * All of it is on shelves, with some pages each. Which one somebody looks at is up to
+ * What the kitchen can make is there too, once the inn has one, each thing after another:
+ * see menu.ts. All of it is on shelves, with some pages each. Which one somebody looks at is up to
  * their own window: see controls.ts in src/session.
  */
 
 /** What a wing is picked by, which names it, so that nobody gets another. */
 export type WingId = `wing:${string}`
 export const wingIdOf = (wing: string): WingId => `wing:${wing}`
+
+/** What something for the kitchen's menu is picked by. */
+export type MenuWareId = `menu:${MenuId}`
+export const menuWareOf = (id: MenuId): MenuWareId => `menu:${id}`
 
 /** What all wood and metal is sold by that can be. */
 export const SELL_JUNK = "sellJunk" as const
@@ -60,6 +66,7 @@ export type WareId =
   | BedId
   | RepairId
   | WingId
+  | MenuWareId
   | ExtraId
   | EndId
   | HireId
@@ -85,6 +92,16 @@ export type Ware =
   | (Readonly<{ kind: "sell"; id: typeof SELL_JUNK }> & Sale)
   | Readonly<{ kind: "wing"; id: WingId; wing: string; price: number }>
   | Readonly<{
+      kind: "menu"
+      id: MenuWareId
+      item: MenuId
+      price: number
+      /** Whether the kitchen has it already, */
+      isOwned: boolean
+      /** and whether it has what comes before it. */
+      isOpen: boolean
+    }>
+  | Readonly<{
       kind: "extra"
       /** It is agreed on by the one, and taken back by the other. */
       id: ExtraId | EndId
@@ -104,7 +121,7 @@ export type Ware =
 
 /** Each kind of thing has a shelf of its own. */
 export type ShelfId = Exclude<Ware["kind"], "hire" | "wing" | "sell">
-const SHELVES: readonly ShelfId[] = ["own", "inn", "extra", "repair"]
+const SHELVES: readonly ShelfId[] = ["own", "inn", "menu", "extra", "repair"]
 
 /** One page of a shelf, as somebody sees it at once. */
 export type Leaf = Readonly<{ shelf: ShelfId; wares: readonly Ware[] }>
@@ -124,6 +141,7 @@ type Shop = Pick<
   | "wings"
   | "innOwns"
   | "kitchen"
+  | "bar"
   | "extras"
   | "laundry"
   | "handyman"
@@ -144,6 +162,7 @@ type Sold = Pick<
   | "reopensOn"
   | "wings"
   | "innOwns"
+  | "kitchen"
   | "extras"
   | "handyman"
   | "cleaners"
@@ -181,6 +200,13 @@ const byPrice = <T extends Readonly<{ price: number }>>(
   wares: readonly T[],
 ): T[] => wares.toSorted((one, other) => one.price - other.price)
 
+/** All that is on the tree of the kitchen's menu, also what is bought, or comes later. */
+const menuWaresFor = (kitchen: Kitchen, { menu }: Config): readonly Ware[] =>
+  MENU.map((item) => ({
+    ...{ kind: "menu", id: menuWareOf(item), item, price: menu[item].price },
+    isOwned: hasOnMenu(kitchen, item),
+    isOpen: hasOnMenu(kitchen, menu[item].after),
+  }))
 /** The chef, as he is on offer on the evening of a day. */
 const chefFor = (
   state: Pick<Sold, "chef">,
@@ -217,7 +243,9 @@ export const waresFor = (
       : []),
     ...byPrice([
       ...innItemsIn(config)
-        .filter((id) => id !== "kitchen" || world.kitchen !== undefined)
+        .filter(
+          (id) => (id !== "kitchen" && id !== "bar") || world[id] !== undefined,
+        )
         .map((id) => ({
           ...{ kind: "inn" as const, id, price: config.innShop[id].price },
           isOwned: state.innOwns.includes(id),
@@ -259,6 +287,7 @@ export const waresFor = (
       }
     }),
     ...(state.kitchen ? [chefFor(state, day, config)] : []),
+    ...(state.kitchen ? menuWaresFor(state.kitchen, config) : []),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
     ...(wing !== null
       ? [
@@ -273,7 +302,8 @@ export const waresFor = (
 
 /** Whether there is nothing more to pay for it. */
 export const isBought = (ware: Ware): boolean =>
-  (ware.kind === "own" || ware.kind === "inn") && ware.isOwned
+  (ware.kind === "own" || ware.kind === "inn" || ware.kind === "menu") &&
+  ware.isOwned
 
 /**
  * The shelf that something is on: whoever is for hire is on that of the staff, as Sally is,
@@ -297,8 +327,10 @@ export const leavesFor = (
 ): readonly Leaf[] => {
   const { perPage } = config.shelf
   const all = waresFor(world, state, player, config)
-  return SHELVES.flatMap((shelf) => {
+  return SHELVES.flatMap((shelf): readonly Leaf[] => {
     const its = all.filter((ware) => shelfOf(ware) === shelf)
+    // It is drawn as a tree, whose branches stay where they are.
+    if (shelf === "menu") return its.length > 0 ? [{ shelf, wares: its }] : []
     const wares = [
       ...its.filter((ware) => !isBought(ware)),
       ...its.filter(isBought),
@@ -341,7 +373,9 @@ export const missingFor = (
 
 /** Whether it isn't bought yet, and there is all that it takes. */
 const canPay = (...of: Parameters<typeof missingFor>): boolean =>
-  !isBought(of[2]) && Object.values(missingFor(...of)).every((n) => n === 0)
+  !isBought(of[2]) &&
+  !(of[2].kind === "menu" && !of[2].isOpen) &&
+  Object.values(missingFor(...of)).every((n) => n === 0)
 
 /**
  * Whether its shelf says that there is something for them: there is the money for it now.
@@ -436,7 +470,18 @@ const withWare = <T extends Shop>(
         }),
         innOwns: [...state.innOwns, ware.id],
         // Boarded up until then, as a room is that is repaired
-        ...(ware.id === "kitchen" && { kitchen: { opensOn: day + 1 } }),
+        ...((ware.id === "kitchen" || ware.id === "bar") && {
+          [ware.id]: { opensOn: day + 1 },
+        }),
+        players: heldBack(state.players, config),
+      }
+    case "menu":
+      return {
+        ...state,
+        kitchen: {
+          ...state.kitchen!,
+          menu: { ...state.kitchen!.menu, [ware.item]: day + 1 },
+        },
         players: heldBack(state.players, config),
       }
     case "repair":

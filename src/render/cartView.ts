@@ -27,10 +27,8 @@ export type OnCart = Readonly<{
   room: string | null
 }>
 
-export const createCartView = (
-  { world, config, inn, material, meshOf, materialOf }: Stage,
-  pusherOf: Crowd["pusherOf"],
-) => {
+export const createCartView = (stage: Stage, pusherOf: Crowd["pusherOf"]) => {
+  const { config, inn, material, meshOf, materialOf } = stage
   const { cart } = config.luggage
   const shape = join(luggageCart(areaRound(cart.size, config)))
   const mesh = meshOf(shape, "cart")
@@ -48,11 +46,11 @@ export const createCartView = (
       const floor = cartOnFloor({ cart: at }, config)
       if (floor) {
         const middle = middleOf(floor)
-        room = roomAt(world, middle)
+        room = roomAt(stage.world, middle)
         mesh.visible = maps.includes(room)
         mesh.material = materialOf(room)
         mesh.castShadow = room === own
-        mesh.position.copy(toStanding(world, middle, 0, config))
+        mesh.position.copy(toStanding(stage.world, middle, 0, config))
         return
       }
       room = null
@@ -70,7 +68,7 @@ export const createCartView = (
       })
       const long = cart.size.width / config.unitsPerTile
       const ends = [far - long / 2, far + long / 2].map(before)
-      const up = groundPushed(world, before(0), ends, config)
+      const up = groundPushed(stage.world, before(0), ends, config)
       const { x: right, y, z: down } = toSpace(before(far), up, config)
       mesh.position.set(right, y, down)
       // It stays turned as it is once they let go of it.

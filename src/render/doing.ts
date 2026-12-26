@@ -160,6 +160,12 @@ const sweeping = (
   return { pose: "sweep", towards: at, job: at, from }
 }
 
+/** How the drinks of the bar are made, and its glasses washed. */
+const AT_BAR: Readonly<Record<string, PoseName | undefined>> = {
+  ...{ whiskey: "pourDrink", beer: "pullTap", cocktail: "shake" },
+  glasses: "refill",
+}
+
 const doneByPlayer = (
   world: World,
   state: GameState,
@@ -188,7 +194,22 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  const toRefill = ["coffee", "fuses", "looseFuses", "washer", "dishes", "bell"]
+  const atBar = AT_BAR[job.type]
+  if (atBar) {
+    // Who pours or shakes turns round to the guests, who like to see that.
+    const guests = { x: place.x, y: place.y + config.unitsPerTile }
+    const isShow = atBar === "pourDrink" || atBar === "shake"
+    return { pose: atBar, towards: isShow ? guests : edge, job: middle }
+  }
+  const toRefill = [
+    "juice",
+    "coffee",
+    "fuses",
+    "looseFuses",
+    "washer",
+    "dishes",
+    "bell",
+  ]
   if (toRefill.includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }
@@ -600,6 +621,8 @@ const doneByCleaner = (
 const CHEFS_POSES = {
   chop: "chop",
   cook: "fry",
+  turn: "fry",
+  press: "refill",
   plate: "fry",
   eat: "fry",
   wash: "refill",
@@ -611,7 +634,7 @@ const doneByChef = (world: World, state: GameState, config: Config): Doing => {
   if (!here) return STANDING
   const { place, sits, coffee, busy } = here
   if (sits) {
-    // To his board, with the hand that has the cup to the front, where it is seen from
+    // To the cooker, with the hand that has the cup to the front, where it is seen from
     const towards = { x: place.x + config.unitsPerTile, y: place.y }
     const { task, isMoreToCome } = chefTaskOf(world, state, true, config)
     const isDone = coffee !== undefined && !task && !isMoreToCome

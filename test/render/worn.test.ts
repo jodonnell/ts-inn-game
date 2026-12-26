@@ -63,10 +63,11 @@ const shapesOf = (built: Object3D) => {
 }
 
 describe("how each part of a room is kept", () => {
-  it("is worn all over the inn for now", () => {
+  it("is worn all over the inn for now, but for the bar, which is new", () => {
     for (const [name] of rooms) {
       const condition = conditionOf(name)
-      for (const part of PARTS) expect(condition[part], name).toBe("worn")
+      const how = name === innWorld.bar ? "good" : "worn"
+      for (const part of PARTS) expect(condition[part], name).toBe(how)
     }
   })
 

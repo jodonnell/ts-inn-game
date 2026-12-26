@@ -22,7 +22,6 @@ import { wrongIn } from "./faults"
 import { isHoldingOut } from "./holdingOut"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
-import { keysCarriedBy } from "./keys"
 import { answerOf } from "./plumberTalk"
 import { hasMessages, messageLineOf } from "./messages"
 import { hasLoot } from "./loot"
@@ -49,6 +48,7 @@ import {
   isHad,
   type WhenOpen,
 } from "./freeRooms"
+import { hasKeyFor, keyToGive, type Handover } from "./whoseKey"
 import { goesToWith, hookWith } from "./wrongHook"
 import {
   bodyOf,
@@ -59,6 +59,8 @@ import {
 } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
+
+export { keyToGive }
 
 /** What a tap at a guest does. */
 export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
@@ -360,45 +362,6 @@ export const setOff = (
   return { ...withoutBooking(guest), plan }
 }
 
-type Handover = Pick<
-  GameState,
-  "keys" | "guests" | "closedRooms" | "bookings" | "wrongHook"
->
-
-/**
- * The room whose key a player's tap at a guest would give them: the first that the
- * player carries, if the guest wants a room, which nobody has, and is neither closed nor
- * kept for anybody else. That goes by the key, also if it hung on the hook of another: see
- * `hookWith`.
- */
-export const keyToGive = (
-  { keys, guests, closedRooms, bookings }: Handover,
-  playerId: string,
-  guestId: string,
-  kept: readonly string[] = [],
-): string | null => {
-  const guest = guests.find(({ id }) => id === guestId)
-  const isForOne =
-    guest !== undefined &&
-    !guest.plumber &&
-    (guest.plan === "wait" ||
-      guest.plan === "complain" ||
-      isWaitingSeated(guest))
-  if (!isForOne) return null
-  const { reserves, claims } = guest
-  const theirs = roomBookedFor({ bookings }, guestId) ?? reserves
-  return (
-    keysCarriedBy(keys, playerId).find(
-      (room) =>
-        // Who has booked one takes no other, unless they have sat in for it.
-        (!claims || claims.sitsIn || claims.room === room) &&
-        (!kept.includes(room) || room === theirs) &&
-        !closedRooms.includes(room) &&
-        !(claims?.room === room ? isHad(guests, room) : isTaken(guests, room)),
-    ) ?? null
-  )
-}
-
 /**
  * Gives a guest the key that `keyToGive` says, and its room. If they had
  * another, its key goes back on the rack. They pay as they check out.
@@ -518,7 +481,7 @@ export const speakUp = <
       .filter(
         (player) =>
           isFree(player) &&
-          keyToGive(current, player.id, guest.id, kept) === null &&
+          !hasKeyFor(current, player.id, guest.id, kept) &&
           isWithinTiles(
             world,
             current.doors,

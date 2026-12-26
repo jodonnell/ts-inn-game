@@ -1,8 +1,11 @@
 import { letBatIn, stepBat } from "./bat"
+import { stepBar } from "./barVisits"
+import { stepBarWork } from "./barWork"
 import { stepAlarms } from "./alarms"
 import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { stepBookings } from "./bookings"
+import { stepAwaited } from "./awaited"
 import { stepAstray } from "./astray"
 import { isNight, onlyAway, stepRoused, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
@@ -132,6 +135,7 @@ import { stepSitting } from "./sitting"
 import { stepSleepwalk } from "./sleepwalking"
 import { stepSurprise } from "./surprise"
 import { stepParty } from "./surpriseParty"
+import { stepPressing } from "./pressing"
 import { stepSleepers } from "./waking"
 import { stepWashingUp } from "./washingUp"
 import { stepWeather } from "./weather"
@@ -182,7 +186,7 @@ type Moment = Readonly<{
   /** The guests as they were before they walked. */
   atRest: GameState["guests"]
   /** What was worked on. */
-  worked: readonly Work[]
+  worked: readonly (Work & Readonly<{ by: string }>)[]
   /** What time it is after the step. */
   minutes: number
 }>
@@ -219,6 +223,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   (world, state, config) => ({
     guests: stepRoomWishes(world, state, config),
   }),
+  // Once it is known what is done by this step, and before anybody is woken or minds
+  (world, state, config) => ({ guests: stepAwaited(world, state, config) }),
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
@@ -230,6 +236,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before anything else that has them leave their room
   stepThief,
   stepSitting,
+  // Before days.ts has them do something else up there
+  stepBar,
   // Before anybody else takes the seat
   beginHiccups,
   stepCoffee,
@@ -333,6 +341,11 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => stepPower(state, worked, config),
   (world, state, config, { worked }) =>
     stepWashingUp(world, state, worked, config),
+  (world, state, config, { worked }) =>
+    stepBarWork(world, state, worked, config),
+  (_, state, config, { worked }) => ({
+    kitchen: stepPressing(state, worked, config),
+  }),
   (_, state, config, { worked }) => ({
     bell: stepStuckBell(state, worked, config),
   }),

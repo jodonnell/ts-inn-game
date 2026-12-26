@@ -24,7 +24,7 @@ import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { Bot, type Does, type Habits } from "./bot"
 
 /** Who plays, by the id that somebody alone has in the game, so that it opens there. */
-const ME = SEATS[1]
+export const ME = SEATS[1]
 
 /*
  * Whole games, from the first morning to the evening of a day, by the rules alone: the bot
@@ -59,6 +59,8 @@ export type Evening = Readonly<{
   day: number
   /** What guests paid on it. */
   taken: number
+  /** What machines and the bar earned on it. */
+  earned: number
   /** The full price of the nights of all who sleep there, paid once they check out. */
   nights: number
   /** What those who stay on would pay for the nights they have slept, with their stars by now. */
@@ -105,6 +107,8 @@ export type Day = Readonly<{
   gaveUp: number
   stalled: number
   meals: Meals
+  /** What guests ate that day, by the prices of it. */
+  food: number
 }>
 
 /** Whether sheets or towels wait in a machine for somebody, and a free room for them. */
@@ -142,7 +146,7 @@ export const playDay = (
   config: Config,
 ): Day => {
   let [state, before] = [begun, begun]
-  let [gaveUp, stalled] = [0, 0]
+  let [gaveUp, stalled, food] = [0, 0, 0]
   const meals: Partial<Record<Meal, number>> = {}
   while (pageOf(state.players[0]) !== "shop") {
     if (pageOf(state.players[0]) === "mortgage") before = state
@@ -159,6 +163,7 @@ export const playDay = (
       if (!last?.breakfast || guest.breakfast) continue
       const meal = mealOf(last, guest)
       meals[meal] = (meals[meal] ?? 0) + 1
+      food += (guest.ate?.costs ?? 0) - (last.ate?.costs ?? 0)
     }
     if (state.step % config.stepsPerSecond === 0 && isStalled(state, config))
       stalled += 1
@@ -167,7 +172,7 @@ export const playDay = (
         `The day never ends, with seed ${seed}: ${bot.describe(state)}`,
       )
   }
-  return { state, before, bot, gaveUp, stalled, meals }
+  return { state, before, bot, gaveUp, stalled, meals, food }
 }
 
 type Buys = Parameters<Bot["play"]>[2]
@@ -212,6 +217,9 @@ export const beginGame = (
     ...([new Bot(habits, seed, config), seed, config] as const),
   )
 
+const earnedOn = ({ earned }: GameState, day: number) =>
+  earned?.day === day ? earned.onDay : 0
+
 /**
  * The first day as `beginGame` has it, but put together at once and not played, for games
  * that are about the days after it.
@@ -241,7 +249,12 @@ const eveningOf = (
   )
   const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0)
   return {
-    ...{ day, taken: sumOf(paid), before: moneyOf(before) },
+    ...{
+      day,
+      taken: sumOf(paid),
+      earned: earnedOn(state, day),
+      before: moneyOf(before),
+    },
     nights: sum(sleeping.map(({ price }) => price)),
     unpaid: sum(
       sleeping.map(({ guest, price }) =>

@@ -56,6 +56,12 @@ export const TALK = {
   // About 6 seconds
   backToSleepMinutes: 10,
   /**
+   * For how many minutes after they got what they asked for a guest minds nobody who comes
+   * in or uses their door, such as on the way out, or to fetch what was left there.
+   */
+  // 38 seconds
+  gratefulMinutes: 60,
+  /**
    * How many steps it is from when they shout at whoever is in there to when they
    * do again. It must be longer than it takes to say.
    */

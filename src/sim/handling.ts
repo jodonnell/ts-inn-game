@@ -1,3 +1,4 @@
+import { keepWarm, takenFromLamp } from "./warmer"
 import { setOnDesk } from "./boxOnDesk"
 import { tapBucket, type BucketTap } from "./bucketTaps"
 import type { Config } from "./config"
@@ -78,7 +79,12 @@ export const handle = <T extends Handled>(
       // A tray takes both hands, and somebody may have been given a key in this step.
       if (Object.hasOwn(state.trays, tap.id) && hasKey(state, by.id))
         return state
-      return { ...state, ...tapLitter(world, state, tap, by, config) }
+      return takenFromLamp(
+        { ...state, ...tapLitter(world, state, tap, by, config) },
+        ...([tap.id, step] as const),
+      )
+    case "keepWarm":
+      return keepWarm(world, state, by.id, step, config)
     case "putDown":
     case "putBack":
     case "hangBack":
@@ -145,6 +151,7 @@ export const handle = <T extends Handled>(
     case "leaveCoffee":
       return tapCup(world, state, tap, by.id, before, config)
     case "cook":
+    case "turn":
     case "outOfFood":
     case "plate":
     case "takeTray":
@@ -159,6 +166,10 @@ export const handle = <T extends Handled>(
     case "panFull":
     case "noPan":
     case "noTrays":
+    case "fill":
+    case "trayFirst":
+    case "lampFull":
+    case "isInAlready":
     case "keyInHand":
       return tapKitchen(state, tap, by.id, step, config)
     default: {

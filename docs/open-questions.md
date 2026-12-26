@@ -165,7 +165,7 @@
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes. **Settled 2026-12-21: doors in low walls are drawn at their full height, in a full frame. While one is shut and hides someone, or something on the floor, it is seen through; while it is open, only its frame is.**
-- (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse.
+- (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse. **Since 2026-12-26 also for what lies on the floor there: see "What lies behind the desk".**
 - (lobby 2) The guest in room 2 leaves after 3.6 seconds, up from 3, as the way to the keys is longer. Two still just make it, with 0.15 to 0.4 seconds to spare, and one alone just doesn't. Default: as tight as before. The numbers are in `docs/done/front-desk-plan.md`.
 - (lobby 2) Several guests queue to the right of the bell, away from the hallway door. Default: so. The game still has one guest.
 - (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. It only rings in the opening scene, when nobody is there. Default: so.
@@ -604,7 +604,7 @@ The plan is `docs/done/list.md`.
   desk it takes 19 to 29 seconds to bring one. In time it earns nothing. Should it? Default: no.
 - (15) A card with a towel hangs on the door of whoever wants one, in place of "Do not disturb". Default: so.
 - (15) Who brings the towel doesn't disturb the guest. If they are asleep or out, it is laid on their bed. The noise of the
-  door can still wake them. Default: so.
+  door can still wake them. **Since 2026-12-26 they are thankful then: see "Who has asked for something" below.**
 - (15) While who wants a towel or a coffee is up in their room, it is handed to them, and can't be left at their bed.
   Default: so.
 - (15) A towel from the closet can't be put down: it goes to a guest or back to the shelves. With one that nobody wants
@@ -633,7 +633,8 @@ The plan is `docs/done/list2.md`.
 - (4) Any guest who is awake in their room gets angry each time a player comes in, and shouts again every 8 seconds while
   one stays. They calm down 6 seconds after. It costs 1 star, once a stay, as before. Default: so.
 - (4) Nobody gets angry at who brings the towel they asked for, while their room leaks, for half an hour of the clock (19
-  seconds) after that was fixed, or while a player is already talking to them. Default: so.
+  seconds) after that was fixed, or while a player is already talking to them. Default: so. **Since 2026-12-26 it lasts
+  longer for what was asked for: see "Who has asked for something" below.**
 - (4) A guest who has only just settled in gets angry too. Default: so.
 - (4) Who is on the phone with the desk as somebody walks in hangs up, and calls again if they hadn't said what they want.
   Default: so.
@@ -1990,7 +1991,8 @@ and those of the stars in `src/sim/config/happiness.ts`. None of them has been p
   Default: so.
 - They only ask for it aloud where they are, and there is a card with a suitcase on their door. A note as well?
   Default: no.
-- Who waits for luggage isn't disturbed by who comes in, but the door can still wake them, as with a towel. Default: so.
+- Who waits for luggage isn't disturbed by who comes in. If the door wakes them, they are thankful, as with a towel: see
+  "Who has asked for something" below.
 - Luggage of somebody else in a guest's room bothers them as litter does, and costs the same star once. In the lobby or
   the hallway nobody minds any. Default: so.
 - Who is turned away, gives up or leaves has all of theirs in hand at once, also out of a player's hands. Default: so.
@@ -2357,6 +2359,39 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.7) Raw eggs fry low, ready ones sizzle higher from that moment on, and burnt ones hardly do. The toaster is heard in the
   lobby too, the pan only a little. Default: so.
 
+## The menu
+
+What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while nobody could be asked.
+
+- It is a page of its own in the shop, "The menu", beside "For you" and "For the inn", there from the evening on which the
+  kitchen is bought. What is bought is made there the next day. Default: so.
+- Two of the seven are tools, more trays and the heat lamp, as much of what goes wrong with many orders is too few trays and
+  food that gets cold. Default: so.
+- Supper is ordered in the afternoon by who is in their room then, not on the phone or at the desk: a slip is on the wall,
+  and that is all. Should they come to the desk for it? Default: no.
+- A guest has one order at a time, so who still waits for their breakfast orders no supper. Default: so.
+- Who eats out in the evening orders none if it would come after they leave, and nor does who checks out. Default: so.
+- An order that never comes counts as before, and no more with supper: once for a stay, however many. Default: so.
+- Juice is cold, and so is a sandwich, and neither gets worse by standing. Beside something hot, that has to be hot.
+  Default: so.
+- Soup is four bowls. Once it is done it stays good in its pot, also overnight. Default: so.
+- Bacon goes in only beside eggs that have been on for a while, for the two to be done together, and there is none alone.
+  Default: so.
+- The sandwich is made on the tray, and nothing can be taken out of it again but all of it, in the trash can. Default: so.
+- Pancakes and soup burn like eggs, each in a pan or pot of its own that is carried to the trash can. Default: so.
+- A lamp on the counter gets a tray no hotter: it goes on cooling from there once it is taken. Default: so.
+- At night a hungry guest eats toast and eggs only, as before. Should they find the soup? Default: no.
+- The kitchen is a tile deeper to the front. A room of a saved game that is open there loses nothing by it. Default: so.
+- In the tree, what comes later can be looked at with the mouse or a finger. The arrow keys only go to what can be bought.
+  Should they stop there too? Default: no.
+- Five tastes go by personality, and no guest of a story has one of their own. Should Dot or the Ostranders always want the
+  same? Default: no, until their lines speak of it.
+- By the count a meal doesn't pay for itself in 3 to 5 days for a bot who plays alone, but in some 10 or more, as it serves only
+  a third of the orders well. Who serves nearly all of them has the price back in 3 to 5. Should they cost less? Default: no.
+- On the tree the full breakfast is "With bacon" and the juice "Juice", for the letters to be large enough in a small window. Under
+  it they have their whole names. Default: so.
+- Who has ordered supper stays in their room for it, and only then goes down to the bar. Default: so.
+
 ## The chef
 
 - He is Auguste, proud and quick to take offence, for $40 a day whether anybody orders or not. By the count that is what he
@@ -2364,15 +2399,52 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - He never leaves the kitchen but to come and go. Players carry breakfast up and bring used trays back to the sink. Default: so.
 - He stays while a tray is still out, at noon at the latest, and sits on his stool then. His coffee comes only once all orders
   are over. Default: so.
-- There are still three trays, and each is away for an hour or more. With many orders he waits for them, more than for
-  the cooker. Should he bring some of his own, or the shop sell more? Default: no.
-- Players can't put a tray down on the counter in front of him themselves, only pick up what is there. Default: so.
+- There are three trays, and each is away for an hour or more. With many orders he waits for them, more than for the
+  cooker. Two more can be bought for the kitchen: see "The menu". Default: he brings none of his own.
+- With toast and eggs only he brings in about what he costs, and less behind the passage. With all breakfasts on the menu it is
+  two or three times that. Should he cost more then? Default: $40 all the same.
+- He makes all of the breakfast menu, but no supper, as he is home by then. Should he stay for it, for more? Default: no.
+- Players can't put a tray down on the pass in front of him themselves, only pick up what is there, unless the heat lamp hangs
+  over it. Default: so.
 - What he has made that nobody wants any more he eats himself, before it burns. A player's eggs that nobody ordered he leaves
   alone. Default: so.
 - He never burns anything. A moment of drama over a pan of his own was left out, as it would cost players time.
-- The counter and the stool stand along the front wall of the kitchen. Who stood there in an older save is put beside them.
-- Another plan (`claude/menu`) makes the kitchen a tile deeper, with a counter along that wall too. Only `rooms.ts` says where
-  the pass and the stool are, so they can move, or a part of that counter can be the pass.
+- The pass is the middle of the counter along the front wall, with room for three trays. The heat lamp hangs over it once it is
+  bought, and he makes breakfasts an hour earlier then. While the pass is full he waits with the next one in his hands.
+  Default: so.
+- His board is on a cupboard of its own left of the door, and his stool right of it, by the cooker. Who stood there in an older save is put
+  beside them.
+
+## The bar
+
+Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
+
+- It costs 480, not 500, as the portrait costs 500 and is to be the dearest thing in the shop, for nothing. Default: so.
+- Who goes to the kitchen walks 6 tiles more each way. Default: so. Nearer, the rooms or their doors would hide each other.
+- Guests come from 5 to 10 PM, and it closes at 11. The way down from their rooms takes up to an hour of the inn's time.
+  Default: so.
+- With a player in the bar guests come four times as often, and wait a bit longer. Default: so, or a player who only
+  looks in would find it empty.
+- Who still waits for a towel or the like comes down too, but only while a player is there: otherwise nobody could bring it to
+  them. Default: so. Without them hardly anybody came in a real week.
+- In a small inn few guests are free in the evening. With the bot that tends the bar beside all else (4 games, bar from Friday),
+  it takes $27 to 51 an evening, and up to $138 with a full house on a free evening. Default: left at that. Guests from the
+  town, who come in from the street only for a drink, would fill it from the first evening on.
+- Who gets nothing goes up again and says so once if nobody was there, and minds nothing. Default: so.
+- Not only children and who works on the next day stay away, but also who has a hangover or hiccups, or has something planned
+  that evening. All real guests are grown up. Default: so.
+- One drink is loud from the second on, and drunk from the third. Who is woken by a drunk minds it as they mind any singing, so
+  serving many rounds can cost stars, though the bar itself never does. Default: so, as it is the player's choice.
+- "Last one" is a tap at a guest who has had one, with empty hands. They grumble, and it costs nothing. Default: so.
+- A beer that has run over is still a full glass, paid in full: the puddle is the punishment. Default: so.
+- There is no tray to carry: two glasses, one in each hand, are the most. They are drawn on a small one. Default: so.
+- Whoever leaves the bar with glasses in hand leaves them in its sink. Default: so, or they would be all over the inn.
+- With a key, a call or a thing in hand no drink is made. Default: so, as in the kitchen.
+- The jukebox plays by itself while guests are there, but not in a power cut or while the record of the inn does. Could a player
+  put a coin in? Default: later.
+- The dartboard is only there to look at. Default: later.
+- The bar and the passage have no cobwebs or broken boards, as they have just been done up. Default: so.
+- With the bar's door open its wall hides a strip of the passage's floor in front. Default: so.
 
 ## Animals of later days
 
@@ -2974,3 +3046,55 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
   without any. Guests who freeze or envy somebody, who booked, and who want their luggage down don't wait. Default: so.
 - After that minute the phone also rings while somebody waits at the desk for a room. Before, that kept it quiet for as long as
   they stood there. Default: so.
+
+## Whose key it is at the desk
+
+- With several who wait, the key in hand is for who was promised one, wherever the player stands, and of several for who was
+  told first. Who glows is who gets it. Default: so.
+- A player still chooses by standing right before somebody else who was promised one, which is within a quarter of a tile of
+  them, or by talking to them. Default: so.
+- Who hasn't been told yes gets no key that somebody else at the desk was promised, not even if a player stands before them or
+  talks to them: E is then for the other. It takes a yes to them first. Default: so. Only who sits in the lobby since the early
+  morning gets it at their seat all the same, as nobody goes there by mistake.
+- While nobody was promised any, it is for whomever the player goes to, as before. Default: so.
+- Who booked or reserved a certain room, was sold one, or was told that the room booked twice is theirs, comes first for that one,
+  whoever was told before them. Another key they get only if nobody else wants it, or the player turns to them. Default: so.
+- Who complains is promised a key by "I'll find you another room.", and not by being told that theirs is seen to. If they hear
+  that later, the promise is off. Default: so.
+- With several keys on the ring, each gets their own room first, and then one that nobody else there has booked. Default: so.
+- Two players who press in the same step, both for who was told first: one gives the key, and the other keeps theirs for the
+  next one, with another press. Default: so.
+- A game saved before doesn't say who was told first, so there it is who has been kept waiting longest. Default: so.
+- Those of the stories who come to the desk without being guests, such as Dot, Helen and Mr. Jones, are talked to from all behind
+  it, as guests are, for as long as they have something to say. Default: so.
+
+## What lies behind the desk
+
+- While nobody waits at the desk, E there picks up what is in reach on the floor behind it, before eggs, letters and the card on
+  the desk. Somebody who passes by and can be talked to still comes first, as they have soon walked on. Default: so.
+- While somebody waits, it is picked up only by who stands right at it, within a quarter of a tile, and not also right before who
+  waits. Who has the key of a room in hand never picks it up then, and nobody does in a talk. Default: so, as a press that takes
+  litter when a guest is meant is worse.
+- That holds also while another player serves the only guest who waits: so a press that comes just too late for a guest takes
+  nothing. Default: so.
+- What lies on the desk or before it is still for who stands on the guests' side. Default: so.
+- Right at the keys and the manager's door it is as it was: what lies in reach comes first there, whoever waits. Default: so.
+
+## Who has asked for something
+
+Asked for on 2026-12-26, after a playtest: nobody shouts at who brings or does what they have asked for. The rule is in
+`src/sim/awaited.ts`, and all that can be asked for is gone through in `test/sim/everythingAsked.test.ts`.
+
+- The door can still wake them. They sit up, say something sleepy and thankful, and sleep again a little later. It costs no
+  star. Should they sleep on instead? Default: they wake, as the door is as loud as ever.
+- It counts from when they ask until an hour of the clock (38 seconds) after it is done, and then for as long as a player is
+  still in there. It counts for both players, whatever they have in hand, and for all who share the room. Is an hour right?
+  Default: `gratefulMinutes`, 60.
+- Who runs about in there wakes them as ever, and is shouted at, also with what they have asked for in hand. Default: so.
+- Breakfast is ordered for the morning. So who sleeps only expects it once a player has a tray in hand with all of it on.
+  Whoever comes in before that is shouted at. Default: so.
+- With the card on the door that asks to make up the room, it counts if a player is in there while the guest is out, or if
+  it isn't done as they come back. Who comes in within the hour after that isn't shouted at either. Default: so.
+- Who has complained about their room, and is on their way to one again, minds nobody for that hour. Default: so.
+- What nobody of the room has asked for is as it was: a mouse, a bat, a toilet that erupts, the shoe and what Priscilla
+  misses. While those last, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.

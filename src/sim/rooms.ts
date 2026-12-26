@@ -105,7 +105,7 @@ const lobby: RoomPlan = {
     "manager-room-door": { x: 3, y: 6 },
     "hallway-door": { x: 3, y: 10 },
     "front-door": { x: 12, y: 5.5 },
-    "kitchen-door": { x: 11, y: 12 },
+    "passage-door": { x: 11, y: 12 },
     // For the good things: clear of doors, of the coffee machine, of the desk and of where
     // guests put down their luggage
     "by-games": { x: 13.45, y: 13.45 },
@@ -124,7 +124,7 @@ const lobby: RoomPlan = {
     // In the front wall, to the right of the settee and its table
     {
       ...box(10, 13, 2, 1),
-      ...{ facing: "north", to: { room: "kitchen", marker: "entrance" } },
+      ...{ facing: "north", to: { room: "passage", marker: "lobby-door" } },
     },
   ],
   frontDoor: box(11, 4, 2, 1),
@@ -1040,19 +1040,136 @@ const cellar: RoomPlan = {
 }
 
 /**
- * In front of the lobby, across from its front door, up to the end of the supply closet.
- * Its back wall is the lobby's front wall, with the door in it. It is shut until the inn
- * has bought it, and no guest comes here.
+ * In front of the lobby, across from its front door: a short landing, with the kitchen
+ * straight ahead, and from there to the right. It is boarded up while all that is off it
+ * is shut. One more door fits in its front wall between the two rooms there, with a room
+ * up to 4 tiles wide behind it, and another at its right end.
+ */
+const passage: RoomPlan = {
+  at: { x: 59, y: 23 },
+  width: 19,
+  height: 7,
+  walls: [
+    box(1, 0, 5, 1), // back wall of the landing, the lobby's front wall
+    box(0, 0, 1, 7), // left wall
+    box(6, 0, 1, 3), // right wall of the landing
+    // Back wall of the rest: low by the landing, which it would hide, and then tall
+    box(6, 3, 3, 1),
+    box(9, 3, 9, 1),
+    box(18, 3, 1, 4), // right wall
+    box(1, 6, 17, 1), // front wall, the back wall of the rooms off it
+  ],
+  // At the far end, clear of the last door
+  furniture: [{ ...box(16, 4, 1, 1), kind: "cabinet" }],
+  floors: [
+    { ...box(1, 1, 5, 3), kind: "passage" },
+    { ...box(1, 4, 17, 2), kind: "passage" },
+  ],
+  // Rooms of the inn are on all sides.
+  windows: [],
+  lamps: [
+    { x: 1, y: 2.2, facing: "east", kind: "wall" },
+    { x: 10, y: 4, facing: "south", kind: "wall" },
+    { x: 15.4, y: 4, facing: "south", kind: "wall" },
+  ],
+  scenery: {
+    rugs: [
+      { ...box(2.4, 1.2, 1.2, 2.8), kind: "runner" },
+      { ...box(4.4, 4.4, 9.4, 1.2), kind: "runner" },
+    ],
+    standing: [{ ...box(17.2, 4.1, 0.7, 0.7), kind: "umbrellas" }],
+    hanging: [
+      { x: 1, y: 3.4, facing: "east", width: 0.9, kind: "shelf" },
+      { x: 11.3, y: 4, facing: "south", width: 0.8, kind: "hooks" },
+      { x: 12.7, y: 4, facing: "south", width: 0.42, kind: "portrait" },
+      { x: 14, y: 4, facing: "south", width: 0.65, kind: "landscape" },
+    ],
+    onTop: [{ x: 16.5, y: 4.45, kind: "fern" }],
+  },
+  markers: {
+    "lobby-door": { x: 3, y: 2.6 },
+    "kitchen-door": { x: 3, y: 4.4 },
+    "bar-door": { x: 15, y: 4.6 },
+  },
+  doors: [
+    { ...box(2, 1, 2, 1), to: { room: "lobby", marker: "passage-door" } },
+    {
+      ...box(2, 5, 2, 1),
+      ...{ facing: "north", to: { room: "kitchen", marker: "entrance" } },
+    },
+    {
+      ...box(14, 5, 2, 1),
+      ...{ facing: "north", to: { room: "bar", marker: "entrance" } },
+    },
+  ],
+  fixtures: [],
+}
+
+/**
+ * Off the passage, to the right. One comes in at the left, and gets behind the counter there.
+ * Who serves stands between that and the bottles, in reach of all that it takes. It is shut
+ * until the inn has bought it.
+ */
+const bar: RoomPlan = {
+  at: { x: 72, y: 29 },
+  width: 14,
+  height: 9,
+  walls: [
+    box(1, 0, 12, 1), // back wall, the passage's front wall
+    box(0, 0, 1, 9), // left wall
+    box(13, 0, 1, 9), // right wall
+    box(1, 8, 12, 1), // front wall
+  ],
+  furniture: [
+    { ...box(5, 1, 5.6, 0.8), kind: "bottles" },
+    { ...box(10.8, 1, 2.2, 0.8), kind: "barsink" },
+    { ...box(5, 3.4, 8, 0.9), kind: "counter" },
+    ...[5.4, 6.9, 8.4, 9.9, 11.4].map((x) => ({
+      ...{ ...box(x, 4.4, 0.7, 0.7), kind: "barstool" as const },
+    })),
+    { ...box(3.6, 6.8, 3.2, 1.1), kind: "bartable" },
+    { ...box(8.6, 6.8, 3.2, 1.1), kind: "bartable" },
+    { ...box(1, 5.2, 0.8, 1.3), kind: "jukebox" },
+  ],
+  floors: [{ ...box(1, 1, 12, 7), kind: "bar" }],
+  // Rooms of the inn are on all sides, and its front wall is never seen.
+  windows: [],
+  lamps: [
+    { x: 4.2, y: 1, facing: "south", kind: "wall" },
+    { x: 11.9, y: 1, facing: "south", kind: "wall" },
+    { x: 1, y: 2.4, facing: "east", kind: "wall" },
+    // On both tables
+    { x: 5.2, y: 1, facing: "south", kind: "candle" },
+    { x: 10.2, y: 1, facing: "south", kind: "candle" },
+  ],
+  scenery: {
+    rugs: [{ ...box(1.9, 2.6, 2.6, 3.4), kind: "rug" }],
+    // Between the last stool and the wall
+    standing: [{ ...box(12.25, 4.4, 0.7, 0.7), kind: "plant" }],
+    hanging: [{ x: 1, y: 3.9, facing: "east", width: 0.6, kind: "dartboard" }],
+    onTop: [{ x: 12.6, y: 3.85, kind: "lamp" }],
+  },
+  markers: {
+    entrance: { x: 2, y: 2.6 },
+    behind: { x: 8, y: 2.6 },
+  },
+  doors: [{ ...box(1, 1, 2, 1), to: { room: "passage", marker: "bar-door" } }],
+  fixtures: [],
+}
+
+/**
+ * Off the passage, straight ahead from the lobby. Its back wall is the front wall of that,
+ * with the door in it. It is shut until the inn has bought it, and no guest comes here.
  */
 const kitchen: RoomPlan = {
-  at: { x: 56, y: 23 },
+  at: { x: 56, y: 29 },
   width: 12,
-  height: 6,
+  height: 7,
   walls: [
-    box(1, 0, 10, 1), // back wall, the lobby's front wall
-    box(0, 0, 1, 6), // left wall
-    box(11, 0, 1, 6), // right wall
-    box(1, 5, 10, 1), // front wall
+    box(1, 0, 10, 1), // back wall, the passage's front wall
+    box(0, 0, 1, 7), // left wall
+    box(11, 0, 1, 7), // right wall
+    box(1, 6, 10, 1), // front wall
   ],
   furniture: [
     // Along the back wall, a tile from both sides of the door
@@ -1061,14 +1178,24 @@ const kitchen: RoomPlan = {
     { ...box(8, 1, 1.1, 1), kind: "cooker" },
     { ...box(9.1, 1, 0.9, 1), kind: "sink" },
     { ...box(10, 1, 1, 1), kind: "rack" },
-    { ...box(10, 4, 1, 1), kind: "cabinet" },
-    { ...box(1, 4, 1, 1), kind: "trash" },
-    // Along the front wall, clear of who eats from the cabinet at night
-    { ...box(3, 4, 1, 1), kind: "stool" },
-    { ...box(4, 4, 4, 1), kind: "pass" },
+    // On either side of the door, out of the way of all else: what the chef chops on, and
+    // sits on
+    { ...box(4, 1, 0.95, 1), kind: "board" },
+    { ...box(7.1, 1, 0.8, 0.8), kind: "stool" },
+    // Along the front, where there was a wall in saves of before: a counter for all that can
+    // be bought to cook with, which is bare until then, and for trays that are ready
+    { ...box(1, 5, 1, 1), kind: "trash" },
+    { ...box(2, 5, 0.9, 1), kind: "juicer" },
+    { ...box(2.9, 5, 1.1, 1), kind: "griddle" },
+    { ...box(4, 5, 3, 1), kind: "pass" },
+    { ...box(7, 5, 1.1, 1), kind: "pot" },
+    { ...box(8.1, 5, 0.65, 1), kind: "ham" },
+    { ...box(8.75, 5, 0.65, 1), kind: "cheese" },
+    { ...box(9.4, 5, 0.6, 1), kind: "tomato" },
+    { ...box(10, 5, 1, 1), kind: "cabinet" },
   ],
-  floors: [{ ...box(1, 1, 10, 4), kind: "kitchen" }],
-  // The lobby is behind it, and the front wall is never seen.
+  floors: [{ ...box(1, 1, 10, 5), kind: "kitchen" }],
+  // The passage is behind it, and the front wall is never seen.
   windows: [],
   lamps: [
     { x: 4.6, y: 1, facing: "south", kind: "wall" },
@@ -1076,17 +1203,17 @@ const kitchen: RoomPlan = {
     { x: 1, y: 2.6, facing: "east", kind: "wall" },
   ],
   scenery: {
-    rugs: [{ ...box(2, 2.5, 8, 0.9), kind: "runner" }],
+    rugs: [{ ...box(2, 3, 8, 0.9), kind: "runner" }],
     standing: [],
     hanging: [{ x: 1, y: 3.7, facing: "east", width: 1, kind: "shelf" }],
     onTop: [
-      { x: 10.35, y: 4.4, kind: "mug" },
-      { x: 10.65, y: 4.6, kind: "mug" },
+      { x: 10.35, y: 5.4, kind: "mug" },
+      { x: 10.65, y: 5.6, kind: "mug" },
     ],
   },
   markers: { entrance: { x: 6, y: 3 } },
   doors: [
-    { ...box(5, 1, 2, 1), to: { room: "lobby", marker: "kitchen-door" } },
+    { ...box(5, 1, 2, 1), to: { room: "passage", marker: "kitchen-door" } },
   ],
   fixtures: [],
 }
@@ -1658,6 +1785,8 @@ export const innPlanWith = (
     "manager-room": managerRoom,
     "supply-closet": supplyCloset,
     kitchen,
+    bar,
+    passage,
     street,
     cellar,
   }
@@ -1713,7 +1842,8 @@ export const innPlanWith = (
       sign: { ...box(1.8, 0.5, 2.4, 0.5), room: "street" },
       switch: { ...box(5.4, 3.5, 0.5, 0.5), room: "manager-room" },
     },
-    ...{ kitchen: "kitchen", cellar: "cellar" },
+    ...{ kitchen: "kitchen", bar: "bar" },
+    ...{ passage: "passage", cellar: "cellar" },
     guestRooms: {
       "room-1": guestRoom(1, {
         sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],

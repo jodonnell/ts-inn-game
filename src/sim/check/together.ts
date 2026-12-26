@@ -6,14 +6,22 @@ import { hasGivenUpOn } from "../breakfast"
 import { cartOnFloor, onCart } from "../cart"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
-import { areHandsFull, hasKey, PAN, trayIdsOf, traysLeft } from "../cooking"
+import { areHandsFull, hasKey, trayIdsOf, traysLeft, VESSELS } from "../cooking"
+import { hasOnMenu, MENU } from "../menu"
 import { COURSES } from "../recipes"
 import { isGood } from "../goods"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { bathroomDoorOf } from "../lockedIn"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
-import { cellarDoorOf, doorOf, kitchenDoorOf } from "../doors"
+import { isBarOpen } from "../bar"
+import {
+  barDoorOf,
+  cellarDoorOf,
+  doorOf,
+  kitchenDoorOf,
+  passageDoorOf,
+} from "../doors"
 import { hasExtraOn } from "../extras"
 import { CHEF, daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
@@ -23,6 +31,7 @@ import { SALLY } from "../housework"
 import { staffIn } from "../staff"
 import { isInSuite } from "../intruding"
 import { isKitchenOpen } from "../kitchen"
+import { isPassageOpen } from "../passage"
 import { keepsakeOf } from "../keepsakes"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf, binHoldsOf, luggageIn } from "../litter"
@@ -57,9 +66,11 @@ import { isOutsider } from "../outsiders"
 import { OWNER } from "../shoe"
 import type {
   Call,
+  Course,
   GameState,
   Guest,
   Geyser,
+  Kitchen,
   Load,
   Power,
   Whereabouts,
@@ -315,6 +326,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (wants === undefined || wants.since <= step) &&
       (guest.awaitsLuggage ?? 0) <= step &&
       (guest.asksDown ?? 0) <= step &&
+      (typeof guest.expects !== "number" || guest.expects <= step) &&
       (typeof guest.hourOff !== "object" || guest.hourOff.told <= step) &&
       calledAt <= now &&
       (guest.onCall?.since ?? 0) <= step &&
@@ -595,7 +607,7 @@ const areThingsOfInn: Rule = (world, state, config) => {
   const linenIds = linenIdsOf(world, state, config)
   const towelIds = towelIdsOf(world, config)
   const trayIds = isKitchenOpen(state, config)
-    ? [PAN, ...trayIdsOf(config)]
+    ? [...VESSELS, ...trayIdsOf(config, state.kitchen)]
     : []
   const bucketIds = bucketIdsOf(config)
   return (
@@ -865,27 +877,62 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
   )
 }
 
-/** Each tray is in one place, and so is the pan. Nobody eats for longer than they do. */
+/** Each tray is in one place, and so is each pan. Nobody eats for longer than they do. */
 const areTraysRight: Rule = (_, state, config) => {
-  const { kitchen, trays } = state
+  const { kitchen, trays, step } = state
   if (!kitchen) return true
   const { eaten = {}, sink, work } = kitchen
   const latest = timeOf(state, config) + config.breakfast.eats
   return (
     traysLeft(state, config) >= 0 &&
+    Object.values(trays).every(
+      ({ warm, since, used }) =>
+        warm === undefined ||
+        (hasOnMenu(kitchen, "warmer") &&
+          !used &&
+          since !== undefined &&
+          since <= warm &&
+          warm <= step),
+    ) &&
     !Object.keys(eaten).some((id) => Object.hasOwn(trays, id)) &&
     Object.values(eaten).every(({ until }) => until <= latest) &&
     !(work && !sink) &&
-    !(
-      Object.hasOwn(trays, PAN) &&
-      COURSES.some(
-        (course) =>
-          kitchen[course] !== undefined &&
-          config.recipes[course].vessel === PAN,
+    !COURSES.some((course) => {
+      const { vessel } = config.recipes[course]
+      return (
+        kitchen[course] !== undefined &&
+        vessel !== null &&
+        Object.hasOwn(trays, vessel)
       )
-    )
+    })
   )
 }
+
+/**
+ * All on the menu is bought after what it comes after, and for tomorrow at the latest. Only
+ * what is on it is made.
+ */
+const isMenuRight = (
+  kitchen: Kitchen,
+  today: number,
+  { menu, recipes }: Config,
+): boolean =>
+  MENU.every(
+    (id) =>
+      !hasOnMenu(kitchen, id) ||
+      (kitchen.menu![id]! <= today + 1 && hasOnMenu(kitchen, menu[id].after)),
+  ) &&
+  COURSES.every(
+    (course) =>
+      kitchen[course] === undefined ||
+      hasOnMenu(kitchen, recipes[course].onMenu),
+  ) &&
+  // Only what is being made is in one of its steps, and there are so many.
+  Object.entries(kitchen.stage ?? {}).every(
+    ([course, stage]) =>
+      kitchen[course as Course] !== undefined &&
+      stage < recipes[course as Course].steps.length,
+  )
 
 /**
  * Nobody is in the kitchen while it is shut, nor its door open. It is there once the inn
@@ -905,7 +952,11 @@ const isKitchenRight: Rule = (world, state, config) => {
     (kitchen === null ||
       (world.kitchen !== undefined &&
         kitchen.opensOn <= today + 1 &&
-        [kitchen.toast, kitchen.eggs].every(
+        isMenuRight(kitchen, today, config) &&
+        [
+          kitchen.pressed && step,
+          ...COURSES.map((each) => kitchen[each]),
+        ].every(
           (since) =>
             since === undefined ||
             (since <= step && isKitchenOpen(state, config)),
@@ -915,6 +966,39 @@ const isKitchenRight: Rule = (world, state, config) => {
         (each) => each && roomAt(world, each.place) === world.kitchen,
       ) &&
         !doors[kitchenDoorOf(world)?.id ?? ""]))
+  )
+}
+
+/** The same for the bar. */
+const isBarRight: Rule = (world, state, config) => {
+  const { players, guests, bar, doors, valuer, inspector } = state
+  const today = dayOf(timeOf(state, config), config)
+  if (state.innOwns.includes("bar") !== (bar !== undefined)) return false
+  if (bar && (world.bar === undefined || bar.opensOn > today + 1)) return false
+  if (world.bar === undefined || isBarOpen(state, config)) return true
+  const everybody = [
+    ...[...players, ...guests, ...staffIn(state)],
+    ...[valuer?.here, inspector],
+  ]
+  return (
+    !everybody.some(
+      (each) => each && roomAt(world, each.place) === world.bar,
+    ) && !doors[barDoorOf(world)?.id ?? ""]
+  )
+}
+
+/** Nobody is in the passage while that is shut, nor is its door open. */
+const isPassageRight: Rule = (world, state, config) => {
+  if (world.passage === undefined || isPassageOpen(state, config)) return true
+  const { players, guests, valuer, inspector } = state
+  const everybody = [
+    ...[...players, ...guests, ...staffIn(state)],
+    ...[valuer?.here, inspector],
+  ]
+  return (
+    !everybody.some(
+      (each) => each && roomAt(world, each.place) === world.passage,
+    ) && !state.doors[passageDoorOf(world)?.id ?? ""]
   )
 }
 
@@ -1083,7 +1167,15 @@ const RULES: readonly Rule[] = [
     isCoffeeRight,
     areDoorsAjar,
   ],
-  ...[isCatRight, isKitchenRight, isCellarRight, areOrdersRight, areTraysRight],
+  ...[
+    isCatRight,
+    isKitchenRight,
+    isBarRight,
+    isPassageRight,
+    isCellarRight,
+    areOrdersRight,
+    areTraysRight,
+  ],
   ...[isValuerRight, isDogRight, isWeddingRight],
   ...[isRingRight, areLeaksRight, isSeanceRight, areStoriesRight],
 ]

@@ -1,4 +1,5 @@
 import { keepRoom } from "./bookings"
+import { tapBar } from "./barWork"
 import { cartLeftBy, tapCart } from "./cart"
 import { silence } from "./alarmClocks"
 import { seeToLamps } from "./bats"
@@ -67,6 +68,7 @@ import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
 import { catchToddler } from "./toddler"
 import type { World } from "./world"
+import { promiseKey } from "./whoseKey"
 import { acceptSorry, tapHook, tellOfRoom } from "./wrongHook"
 
 /*
@@ -148,6 +150,7 @@ type Shared = Pick<
   | "junk"
   | "junkSpent"
   | "stories"
+  | "bar"
 >
 
 /**
@@ -213,10 +216,14 @@ export const settle = (
         case "answered": {
           // With both hands full they have the key hung on its hook.
           const taker = hasSuitcase(current, player.id) ? null : player.id
+          const known = did.room
+            ? tellOfRoom(current, did.guest, did.room)
+            : current
+          const choice = player.said?.choice
           return payBill(
-            answer(
-              did.room ? tellOfRoom(current, did.guest, did.room) : current,
-              ...([did.guest, "given"] as const),
+            promiseKey(
+              answer(known, did.guest, "given"),
+              ...([did.guest, choice, step + 1] as const),
             ),
             ...([did.guest, taker, step + 1, config, kept] as const),
           )
@@ -397,6 +404,7 @@ export const settle = (
         case "giveCoffee":
         case "leaveCoffee":
         case "cook":
+        case "turn":
         case "plate":
         case "takeTray":
         case "returnTray":
@@ -411,6 +419,11 @@ export const settle = (
         case "panFull":
         case "noPan":
         case "noTrays":
+        case "fill":
+        case "trayFirst":
+        case "keepWarm":
+        case "lampFull":
+        case "isInAlready":
         case "keyInHand":
         case "serveBreakfast":
         case "notOrdered":
@@ -452,6 +465,11 @@ export const settle = (
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
           return shooCat(current, did, state, config)
+        case "serveDrink":
+        case "lastOne":
+        case "clearGlass":
+        case "toBarSink":
+          return tapBar(current, did, player.id, state, config)
         case "tryKey":
         case "askAtDoor":
         case "keyIsStuck":
@@ -490,6 +508,7 @@ export const settle = (
       },
       ...{ closedRooms, reopensOn, innOwns, extras, takenBefore, junk },
       ...(wings && { wings }),
+      ...(state.bar && { bar: state.bar }),
       ...(state.junkSpent && { junkSpent: state.junkSpent }),
       ...{
         luggage,

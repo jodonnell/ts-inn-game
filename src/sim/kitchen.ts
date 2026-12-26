@@ -7,8 +7,11 @@ import type { GameState, Kitchen } from "./state"
  * then open from the next day on, for good.
  */
 
-/** What tells whether it is open. */
-export type WhenBought = Pick<GameState, "kitchen" | "step" | "playFrom">
+/** What tells whether it is open, or the bar beside it: see bar.ts. */
+export type WhenBought = Pick<
+  GameState,
+  "kitchen" | "bar" | "step" | "playFrom"
+>
 
 /** Whether it is open, which it is from the day on that it was bought for. */
 export const isKitchenOpen = (state: WhenBought, config: Config): boolean =>
@@ -16,6 +19,17 @@ export const isKitchenOpen = (state: WhenBought, config: Config): boolean =>
 
 /** The id of the job that washing up is. */
 export const DISHES = "dishes"
+
+/** The id of the job that a glass of juice is: see pressing.ts. */
+export const PRESSING = "juice"
+
+/** How many steps of work a glass takes. */
+export const stepsToPress = ({ recipes }: Config): number => {
+  const { begins } = recipes.juice
+  return typeof begins === "object" && "workSteps" in begins
+    ? begins.workSteps
+    : 0
+}
 
 /** The kitchen with one more tray that somebody in a room eats from. */
 export const withEater = (

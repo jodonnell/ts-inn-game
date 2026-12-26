@@ -1,3 +1,4 @@
+import { workOnBar, type Station } from "./barStations"
 import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
@@ -6,8 +7,9 @@ import { plungingIn } from "./erupting"
 import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
-import { DISHES } from "./kitchen"
-import { isRoofPuddle } from "./mud"
+import { DISHES, PRESSING, stepsToPress } from "./kitchen"
+import { hasOnMenu } from "./menu"
+import { isRoofPuddle, isSpill } from "./mud"
 import { freshPot } from "./pot"
 import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
@@ -43,9 +45,11 @@ export type Job = Rect &
           | ("puddle" | "toilet" | "fire" | "douse" | "flue" | "fuses")
           | ("looseFuses" | "ring" | "web")
           | ("board" | "dishes" | "wash" | "bell")
+          | "juice"
           | "foam"
           | "junk"
           | "washer"
+          | Station
         )
       | ("plug" | "cord")
     /** How many steps one person takes to finish it. */
@@ -222,6 +226,24 @@ const dishesIn = (
   return [{ ...area, id: DISHES, type: "dishes", workSteps, work }]
 }
 
+/** The press, while there is no glass under it. */
+const pressesIn = (
+  { rooms, kitchen: name }: World,
+  { kitchen }: Pick<GameState, "kitchen">,
+  room: string,
+  config: Config,
+): Job[] => {
+  if (room !== name || !kitchen || kitchen.juice !== undefined) return []
+  if (!hasOnMenu(kitchen, config.recipes.juice.onMenu)) return []
+  const { madeOn } = config.recipes.juice
+  const press = rooms[room].furniture.find(({ kind }) => kind === madeOn)
+  if (!press) return []
+  const { x, y, width, height } = press
+  const { pressed: work = 0 } = kitchen
+  const workSteps = stepsToPress(config)
+  return [{ x, y, width, height, id: PRESSING, type: "juice", workSteps, work }]
+}
+
 /** The bell of the desk, if it is in this room and stuck. */
 const bellsIn = (
   world: World,
@@ -346,7 +368,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its junk,
+ * its fire, its fuse box, its sink, its press for juice, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its junk,
  * its cobwebs, and its broken boards.
  */
 export const jobsIn = (
@@ -370,6 +392,7 @@ export const jobsIn = (
   ...firesIn(world, state, room, config),
   ...fusesIn(world, state, room, config),
   ...dishesIn(world, state, room, config),
+  ...pressesIn(world, state, room, config),
   ...bellsIn(world, state, room, config),
   ...washesIn(world, state, room, config),
   ...drainsIn(world, state, room, config),
@@ -381,7 +404,10 @@ export const jobsIn = (
     .filter((mud) => !isInFoam(world, state, middleOf(mud)))
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
-      type: isRoofPuddle({ id }) ? ("puddle" as const) : ("mud" as const),
+      type:
+        isRoofPuddle({ id }) || isSpill({ id })
+          ? ("puddle" as const)
+          : ("mud" as const),
       workSteps: config.mudWorkSteps,
     })),
   ...junkIn(world, state, room, config),
@@ -411,6 +437,7 @@ export const workOn = (
     foam,
     walker,
     seance,
+    bar,
   }: Pick<
     GameState,
     | (
@@ -425,13 +452,17 @@ export const workOn = (
       )
     | ("kitchen" | "bell" | "troubles" | "players" | "bus")
     | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
+    | "bar"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
+  const poured = workOnBar({ bar }, id)
+  if (poured !== undefined) return poured
   if (id === FLUE) return smoke?.work ?? 0
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0
+  if (id === PRESSING) return kitchen?.pressed ?? 0
   if (id === STUCK_BELL) return bell?.work ?? 0
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
