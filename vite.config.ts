@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { fileURLToPath, URL } from "node:url"
@@ -7,8 +8,10 @@ import { rulesVersion } from "./rulesVersion"
  * Other worktrees run tests and checks meanwhile: with a worker for every core,
  * all of them get slow and time out. Both computers have 8 cores, but memory is
  * short on the Mac. The PC, with WSL, has enough to leave only two cores free.
+ * A cloud VM has 4 cores, and nobody else to leave any for.
  */
-const MAX_WORKERS = process.platform === "darwin" ? 3 : 6
+const MAX_WORKERS =
+  process.platform === "darwin" ? 3 : Math.min(6, availableParallelism())
 
 export default defineConfig(({ command }) => ({
   plugins: [react()],
