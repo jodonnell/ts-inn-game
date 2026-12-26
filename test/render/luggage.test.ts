@@ -2,9 +2,11 @@ import { afterAll, describe, expect, it } from "vitest"
 import { Box3, Color, Vector3, type BufferGeometry, type Mesh } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { KEY_COLORS } from "@/src/render/keys"
+import { CLOTHES } from "@/src/render/luggage"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
+import { tidySpotsIn } from "@/src/sim/unpacking"
 import type { GameState, Guest } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import {
@@ -83,6 +85,47 @@ describe("luggage on a floor", () => {
     })
     expect(big).toBeGreaterThan(1.3 * small)
   })
+})
+
+describe("luggage that its guest has put away", () => {
+  const { room } = staying()
+  const { guestDestination } = world.guestRooms[room!]
+  /** One piece where a guest puts it, or so far beside that. */
+  const inRoom = (id: string, off = 0) => {
+    const kind = id === SUITCASE ? "suitcase" : "holdall"
+    const [{ x, y }] = tidySpotsIn(world, room!, kind, CONFIG)
+    const lying = { kind: "floor" as const, x: x - off, y }
+    return withPlayerAt(afternoon({ [id]: lying }), guestDestination)
+  }
+
+  it.each(PIECES)("is open, with clothes in it, and no larger: %s", (id) => {
+    show(inRoom(id, 100))
+    const shut = shapeOf(id)
+    show(inRoom(id))
+    expect(shapeOf(id)).not.toBe(shut)
+    for (const color of CLOTHES) expect(hasColor(id, color)).toBe(true)
+    const size = boxOf(id).getSize(new Vector3())
+    const { sizes } = CONFIG.luggage
+    const { width, height } = id === SUITCASE ? sizes.suitcase : sizes.holdall
+    expect(size.x).toBeLessThanOrEqual(width / CONFIG.unitsPerTile + 0.02)
+    expect(size.z).toBeLessThanOrEqual(height / CONFIG.unitsPerTile + 0.02)
+    expect(boxOf(id).min.y).toBeGreaterThanOrEqual(0)
+  })
+
+  it.each(PIECES)(
+    "still has its tag, and is ready from the start: %s",
+    (id) => {
+      const fresh = createInnScene(world)
+      const added = newShapesIn(fresh.scene)
+      fresh.show(still(inRoom(id)), "ann")
+      const mesh = fresh.scene.getObjectByName(id) as Mesh
+      expect(added()).not.toContain(mesh.geometry)
+      fresh.dispose()
+      show(inRoom(id))
+      const rooms = Object.keys(world.guestRooms)
+      expect(hasColor(id, KEY_COLORS[rooms.indexOf(room!)])).toBe(true)
+    },
+  )
 })
 
 describe("the tag of luggage", () => {
