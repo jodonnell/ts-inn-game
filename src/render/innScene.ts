@@ -69,6 +69,7 @@ import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
+import { createTrophyView } from "./trophy"
 import { restUnseen } from "./unseen"
 
 export type { DoorCards, RoomNames }
@@ -215,13 +216,14 @@ export const createInnScene = (
   const spareBed = createSpareBedView(stage, config, material)
   const mats = createMats(stage, config, personMaterial())
   const weddingRing = createWeddingRingView(stage, config)
+  const trophy = createTrophyView(stage)
   const veil = createVeilView(crowd.headOf)
   const ring = createRingView(stage, personMaterial(), config)
   const smoke = createSmokeView(stage, config)
   inn.add(
     ...[trevor.mesh, raccoons.group, geese.group, bat.group],
     ...[dogs.group, skunk.group, spareBed.mesh, mats.group],
-    ...[weddingRing.group, veil.group, ring.mesh, smoke.group],
+    ...[trophy.mesh, weddingRing.group, veil.group, ring.mesh, smoke.group],
   )
   stillHere()
 
@@ -415,6 +417,7 @@ export const createInnScene = (
       skunk.show(frame, shown, seconds, reducedMotion)
       veil.show()
       weddingRing.show(current, alpha, shown, reducedMotion)
+      trophy.show(current, shown)
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
       // Before what is on it

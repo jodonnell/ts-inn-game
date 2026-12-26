@@ -33,6 +33,35 @@ describe("what the town is built of", () => {
     }
   })
 
+  it("has no holes in a box with soft edges, but for its foot", () => {
+    const mason = createMason({ isWhole: true })
+    mason.box([0, 0, 0], [1, 1, 1], 0xffffff, { soft: 0.1 })
+    const shape = mason.finish()!
+    const [places, index] = [shape.getAttribute("position"), shape.index!]
+    const cornerOf = (i: number) => {
+      const at = index.getX(i)
+      return [places.getX(at), places.getY(at), places.getZ(at)].map((n) =>
+        n.toFixed(3),
+      )
+    }
+    const edges = new Set<string>()
+    for (let i = 0; i < index.count; i += 3) {
+      const three = [cornerOf(i), cornerOf(i + 1), cornerOf(i + 2)]
+      three.forEach((from, j) =>
+        edges.add(`${from.join()} ${three[(j + 1) % 3].join()}`),
+      )
+    }
+    // Along every edge but those on the ground lies another side, the other way round.
+    const open = [...edges].filter((edge) => {
+      const [from, to] = edge.split(" ")
+      const isOnGround = [from, to].every(
+        (each) => Number(each.split(",")[1]) === 0,
+      )
+      return from !== to && !isOnGround && !edges.has(`${to} ${from}`)
+    })
+    expect(open).toEqual([])
+  })
+
   it("is nothing where nothing was built", () => {
     expect(createMason().finish()).toBeNull()
   })

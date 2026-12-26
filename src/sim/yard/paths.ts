@@ -1,6 +1,6 @@
 import type { Point } from "../world"
 import type { Arena } from "./arena"
-import { meets, wayTo } from "./geometry"
+import { farBetween, meets, wayTo } from "./geometry"
 import { nearby } from "./nearby"
 
 /*
@@ -9,6 +9,8 @@ import { nearby } from "./nearby"
  */
 
 const FIELD = 3200
+/** So near the middle of a field one is in it, in units. */
+const NEAR = 400
 
 /** For so many fields it is kept how far it is to them. */
 const KEPT = 600
@@ -129,6 +131,25 @@ const farFrom = (grid: Grid, goal: number): Int16Array => {
 export const isClear = (arena: Arena, from: Point, to: Point, wide: number) =>
   meets(from, to, arena.things, wide) === null
 
+/**
+ * The field to go to for a place: its own, unless nobody can stand in the middle of that, or
+ * it has none beside it, as between an oven and a wall. Then it is the nearest from which one
+ * gets there.
+ */
+const goalOf = (grid: Grid, to: Point): number => {
+  const own = fieldOf(to, grid)
+  const leads = (field: number) => besides(grid, field).length > 0
+  if (!grid.isBlocked[own] && leads(own)) return own
+  const near = around(grid, own)
+    .filter(leads)
+    .map((field) => ({ field, at: middleOf(field, grid.width) }))
+    .map((each) => ({ ...each, far: farBetween(each.at, to) }))
+    .toSorted((one, other) => one.far - other.far)
+  const from = (wide: number) =>
+    near.find(({ at }) => isClear(grid.arena, at, to, wide))?.field
+  return from(grid.radius) ?? from(0) ?? own
+}
+
 /** Which way somebody that big sets out to get from one place to another. */
 export const wayRound = (
   arena: Arena,
@@ -138,8 +159,16 @@ export const wayRound = (
 ): number => {
   if (isClear(arena, from, to, radius)) return wayTo(from, to)
   const grid = gridOf(arena, radius)
-  const far = farFrom(grid, fieldOf(to, grid))
+  const goal = goalOf(grid, to)
+  const far = farFrom(grid, goal)
   const own = fieldOf(from, grid)
+  if (own === goal) {
+    // From the middle of it one gets there, and slides along what is in the way.
+    const middle = middleOf(goal, grid.width)
+    const isThere =
+      isClear(arena, from, to, 0) || farBetween(from, middle) < NEAR
+    return wayTo(from, isThere ? to : middle)
+  }
   const nearestOf = (
     fields: readonly number[],
     wide: number,
