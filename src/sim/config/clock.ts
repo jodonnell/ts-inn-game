@@ -32,7 +32,6 @@ export const CLOCK = {
       /** Which share of the guests find a manager in the hallway or the lobby. */
       found: 0.5,
       /** What that moves their happiness by, for each night. */
-      // Not with the other stars, as each of those has a character in save codes
       stars: -1,
     },
   },

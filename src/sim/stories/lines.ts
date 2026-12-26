@@ -56,7 +56,6 @@ export type StoryChoiceId =
   | OstrandersChoiceId
   | StaffChoiceId
 
-// A save code has a character for each, by its place here: new stories go to the end.
 export const STORY_LINES = {
   ...AFFAIR_LINES,
   ...OSTRANDERS_LINES,
