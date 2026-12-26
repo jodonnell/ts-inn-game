@@ -376,13 +376,19 @@ const eveningOf = (
  * more than so much a day, and so much more a day for each wing and the kitchen, in place of
  * what those cost at once, or for each room that can be let.
  */
-export type Bank = Readonly<{ cap?: number; credit?: number; perRoom?: number }>
+export type Bank = Readonly<{
+  /** Of what the mortgage of each day is, so much in percent. */
+  share?: number
+  cap?: number
+  credit?: number
+  perRoom?: number
+}>
 
 /** How much less of the mortgage of a day that is, or more if it is below 0. */
 const letOffOn = (
   state: GameState,
   day: number,
-  { cap = Infinity, credit = 0, perRoom = 0 }: Bank,
+  { share = 100, cap = Infinity, credit = 0, perRoom = 0 }: Bank,
   config: Config,
 ) => {
   const wings = Object.values(state.wings ?? {}).map(({ opensOn }) => opensOn)
@@ -390,7 +396,10 @@ const letOffOn = (
   const open = steps.filter((opensOn) => opensOn <= day)
   const rooms = roomsToGiveIn(worldOf(innWorld, state), state, config).length
   const asked = mortgageOn(day, config)
-  const wanted = Math.min(asked, cap) + credit * open.length + perRoom * rooms
+  const wanted =
+    Math.min(Math.round((asked * share) / 100), cap) +
+    credit * open.length +
+    perRoom * rooms
   return asked - wanted
 }
 

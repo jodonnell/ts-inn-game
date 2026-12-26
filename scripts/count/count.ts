@@ -47,6 +47,7 @@ import { printSaturday } from "./saturday"
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --tends-bar          they tend the bar in the evening, once they have one
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
+ *   --share=67          the mortgage of each day is only so much of it, in percent
  *   --cap=180           the mortgage of a day never gets higher than this
  *   --credit=40         and is so much higher for each wing and for the kitchen
  *   --per-room=10       and for each room that can be let. There are no such rules: the count
@@ -442,7 +443,11 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
   const numberOf = (name: string) =>
     flag(name).length > 0 ? Number(flag(name)[0]) : undefined
   const bank: Bank = {
-    ...{ cap: numberOf("cap"), credit: numberOf("credit") },
+    ...{
+      share: numberOf("share"),
+      cap: numberOf("cap"),
+      credit: numberOf("credit"),
+    },
     perRoom: numberOf("per-room"),
   }
   const specsFor = (player: PlayerKind, plan: string, isFree = false) =>
