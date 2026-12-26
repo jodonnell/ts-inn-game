@@ -78,7 +78,7 @@ export const dayReportOf = (
   const truckAt = truckOn(day + 1, config)
   const isTrainNext =
     day === todayOf(state, config) &&
-    comingTomorrow(state, config).some(({ id }) => id === "train")
+    comingTomorrow(world, state, config).some(({ id }) => id === "train")
   return {
     taken: sumOf(onDay) + (earned?.day === day ? earned.onDay : 0),
     tips: sumOf(

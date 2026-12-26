@@ -198,17 +198,26 @@ const withEvent = (
   }
 }
 
-/** What a day brings, given what was drawn for the days before it. */
+/**
+ * What a day brings, given what was drawn for the days before it. If it has something besides
+ * that isn't drawn, given the ids of what is, that takes the place of the second event.
+ */
 export const pickEvents = (
   events: readonly LaterEvent[],
   day: number,
   { random, seen }: Drawn,
   config: Config,
+  besides: (ids: readonly string[]) => Drawn["due"][number] | undefined = () =>
+    undefined,
 ): Drawn => {
   const { some, two } = config.troubles
   const chance = randomBelow(random, 100)
-  const quiet: Drawn = { random: chance.random, seen, due: [] }
-  if (chance.value >= some) return quiet
+  const alsoOn = (drawn: Drawn): Drawn => {
+    const other = besides(drawn.due.map(({ id }) => id))
+    return other ? { ...drawn, due: [...drawn.due, other] } : drawn
+  }
+  const quiet = () => alsoOn({ random: chance.random, seen, due: [] })
+  if (chance.value >= some) return quiet()
 
   const known = events.filter((event) => day >= event.fromDay)
   const may = known.filter((event) => suits(event, day, config))
@@ -220,7 +229,7 @@ export const pickEvents = (
   // for rain, as none may be planned any more.
   const isAwaited = (each: LaterEvent) =>
     isAlone(each) && isLeft(each) && !("inRain" in each.comes)
-  if (left.length === 0 && known.some(isAwaited)) return quiet
+  if (left.length === 0 && known.some(isAwaited)) return quiet()
 
   // Once all were seen they begin anew, but not with the one that came last.
   const last = seen.findLast((id) =>
@@ -230,7 +239,7 @@ export const pickEvents = (
   const isAnew = left.length === 0 && others.length > 0
   const from = left.length > 0 ? left : isAnew ? others : alone
   const first = drawOne(from, chance.random)
-  if (!first.event) return quiet
+  if (!first.event) return quiet()
   const { event } = first
   const one = withEvent(
     { random: first.random, seen: isAnew ? [last!] : seen, due: [] },
@@ -238,6 +247,8 @@ export const pickEvents = (
     day,
     config,
   )
+  const both = alsoOn(one)
+  if (both !== one) return both
 
   const also = randomBelow(one.random, 100)
   const single = { ...one, random: also.random }

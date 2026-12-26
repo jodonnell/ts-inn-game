@@ -15,13 +15,15 @@ const oneOf =
   (data): data is T =>
     all.some((each) => each === data)
 
+export const isBeat = oneOf<BeatId>(BEAT_IDS)
+
 /** What is checked of the stories of many days. */
 export const storiesIn = (): Is<Stories> =>
   recordOf<Stories>({
     beats: where(
       listOf(
         recordOf<PastBeat>({
-          beat: oneOf<BeatId>(BEAT_IDS),
+          beat: isBeat,
           day: isDay,
           did: setOf(oneOf<DeedId>(DEEDS)),
           over: maybe(isTrue),

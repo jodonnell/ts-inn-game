@@ -36,7 +36,7 @@ import type {
   Snowball,
   Whereabouts,
 } from "@/src/sim/state"
-import type { Stories } from "@/src/sim/stories/memory"
+import { BEAT_IDS, type Stories } from "@/src/sim/stories/memory"
 import { firstLaundry } from "@/src/sim/state"
 import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
@@ -205,7 +205,7 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 /** What went wrong on later days, by letters, as a long game has seen them all. */
 const troublesByLetter = ({ due, seen, ...rest }: GameState["troubles"]) => {
   const letterOf = (event: string) =>
-    LETTERS[LATER_EVENTS.findIndex(({ id }) => id === event)]
+    LETTERS[LATER_EVENTS.findIndex(({ id }) => id === event)] ?? event
   return {
     ...rest,
     due: orNothing(due.map(({ id, at }) => [letterOf(id), at])),
@@ -216,6 +216,8 @@ const troublesByLetter = ({ due, seen, ...rest }: GameState["troubles"]) => {
 const troublesOfLetters = (data: unknown) => {
   const { due = [], seen = "", ...rest } = asRecord(data)
   const idOf = (letter: unknown) => {
+    // A beat of a story has no letter.
+    if (BEAT_IDS.some((id) => id === letter)) return String(letter)
     const event = LATER_EVENTS[LETTERS.indexOf(String(letter))]
     if (!event) throw new Error(`No event has the letter ${String(letter)}`)
     return event.id

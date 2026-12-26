@@ -99,6 +99,7 @@ import {
   isIn,
   idsOf,
 } from "./is"
+import { isBeat } from "./stories"
 import { placesIn, isShift, isSaid, isPerson, isWant } from "./places"
 
 /** What is checked of all who come and go but guests, and of what goes wrong. */
@@ -502,7 +503,12 @@ export const eventsIn = (
     recordOf<Troubles>({
       random: isRandom,
       day: whole(-1, MOST_DAYS),
-      due: listOf(recordOf({ id: isEvent, at: isMinute })),
+      due: listOf(
+        recordOf({
+          id: (id): id is string => isEvent(id) || isBeat(id),
+          at: isMinute,
+        }),
+      ),
       seen: setOf(isEvent),
       envy: maybe(isEnvy),
       hiccupsAt: maybe(isMinute),
@@ -532,7 +538,8 @@ export const eventsIn = (
       return (
         idsOf(due).size === due.length &&
         due.every(({ id, at }) => {
-          const { comes } = LATER_EVENTS.find((each) => each.id === id)!
+          const comes = LATER_EVENTS.find((each) => each.id === id)?.comes
+          if (!comes) return true
           if ("inRain" in comes) {
             const rain = rainOn(day, config)
             return rain !== undefined && at >= rain.from && at < rain.over

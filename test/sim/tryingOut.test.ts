@@ -54,7 +54,7 @@ it("begins as long before an event as that needs, also the evening before", () =
   expect(before).toBeGreaterThan(11.9 * HOUR)
   expect(state.troubles.due.map(({ id }) => id)).toEqual(["evening"])
   // Whoever tells of the next day tells of what is to be tried out.
-  expect(comingTomorrow(state, CONFIG)).toEqual(state.troubles.due)
+  expect(comingTomorrow(world, state, CONFIG)).toEqual(state.troubles.due)
   expect(stateOf(state, world)).toBe(state)
 })
 

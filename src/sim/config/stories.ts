@@ -1,0 +1,17 @@
+/*
+ * The stories that go on over many days: see src/sim/stories/. When each of their beats may
+ * come is in its entry in the list there.
+ */
+
+export const STORIES = {
+  stories: {
+    /** The first day on which any may begin, counted from the first of the game, which is 0. */
+    fromDay: 2,
+    /** How many are open at a time, */
+    mostOpen: 3,
+    /** for how many days a beat waits for what it needs, before it goes without, */
+    waits: 7,
+    /** and on how many days in a row there is one at most. */
+    inARow: 2,
+  },
+}

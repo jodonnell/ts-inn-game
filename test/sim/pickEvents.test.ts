@@ -43,6 +43,35 @@ describe("picking what a later day brings", () => {
     expect(days.slice(30).flat()).not.toEqual([])
   })
 
+  it("leaves the place of the second to what else a day has, and draws the first as ever", () => {
+    const events = named("a", "b", "c", "d")
+    const drawn: Drawn = { random: 5, seen: [], due: [] }
+    const usual = pickEvents(events, fromDay + 1, drawn, CONFIG)
+    expect(usual.due).toHaveLength(2)
+    const story = { id: "story", at: (fromDay + 1) * DAY + 10 * HOUR }
+    const besides: string[][] = []
+    const day = pickEvents(events, fromDay + 1, drawn, CONFIG, (ids) => {
+      besides.push([...ids])
+      return story
+    })
+    expect(day.due).toEqual([usual.due[0], story])
+    expect(day.seen).toEqual([usual.due[0].id])
+    expect(besides).toEqual([[usual.due[0].id]])
+    const without = pickEvents(
+      ...([events, fromDay + 1, drawn, CONFIG, () => undefined] as const),
+    )
+    expect(without).toEqual(usual)
+  })
+
+  it("has what else there is also on a day that brings nothing", () => {
+    const story = { id: "story", at: (fromDay + 1) * DAY + 10 * HOUR }
+    const drawn: Drawn = { random: 5, seen: [], due: [] }
+    const { due } = pickEvents(
+      ...([[], fromDay + 1, drawn, CONFIG, () => story] as const),
+    )
+    expect(due).toEqual([story])
+  })
+
   it("is the same for the same random numbers, and not for others", () => {
     const events = named("a", "b", "c")
     expect(daysOf(events)).toEqual(daysOf(events))

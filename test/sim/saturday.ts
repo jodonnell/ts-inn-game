@@ -55,6 +55,12 @@ export const drawnToday = (state: GameState): GameState => {
   return { ...state, troubles: { ...state.troubles, day } }
 }
 
+/** The config of a game in which no story of many days begins. */
+export const NO_STORIES: Config = {
+  ...CONFIG,
+  stories: { ...CONFIG.stories, mostOpen: 0 },
+}
+
 /**
  * The config of a game in which no later day brings anything, for tests of long stays. Unlike
  * a state with NO_TROUBLE, each state of it is one that others take.
