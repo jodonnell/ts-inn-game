@@ -1,0 +1,38 @@
+import type { GameState, Guest } from "../state"
+import type { CueId } from "./memory"
+
+/*
+ * What a story keeps one of its guests at, for the rules of the day of any guest to ask: who
+ * expects company stays up in their room until it has been.
+ */
+
+type Has = Readonly<{ stories?: GameState["stories"] }>
+
+/** When company comes for one of them, and who that is. */
+const EXPECTS: Partial<Record<NonNullable<Guest["named"]>, CueId>> = {
+  smith: "biancaComes",
+}
+
+const isExpected = ({ named }: Pick<Guest, "named">) =>
+  named !== undefined && EXPECTS[named] !== undefined
+
+/** Whether somebody has their company with them, behind a shut door. */
+export const hasCompany = (
+  { stories }: Has,
+  guest: Pick<Guest, "named">,
+): boolean =>
+  isExpected(guest) &&
+  (stories?.cast ?? []).some(
+    ({ who, does }) => who === "bianca" && does === "visits",
+  )
+
+/** Whether somebody stays up in their room for company, who is still to come or to leave. */
+export const staysInFor = (
+  { stories }: Has,
+  guest: Pick<Guest, "named">,
+): boolean =>
+  isExpected(guest) &&
+  ((stories?.cues ?? []).some(({ cue }) => cue === EXPECTS[guest.named!]) ||
+    (stories?.cast ?? []).some(
+      ({ who, does }) => who === "bianca" && does !== "leaves",
+    ))

@@ -1,15 +1,17 @@
+import { todayOf } from "@/src/sim/clock"
 import { CONFIG, type NamedId } from "@/src/sim/config"
 import type { SaidId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
-import type { BeatId, DeedId } from "@/src/sim/stories/memory"
+import type { BeatId, CastId, DeedId } from "@/src/sim/stories/memory"
 import { beginBeat, dueOf } from "@/src/sim/stories/today"
 import { startTalk } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 import { morning } from "../downstairs"
-import { ALL_REPAIRED, DAY, HOUR, minutesOf } from "../saturday"
+import { ALL_REPAIRED, at, DAY, HOUR, minutesOf } from "../saturday"
+import { awakeSince } from "../tired"
 
 /*
  * What tests of stories share: an inn right as a beat begins, and what players do in it,
@@ -58,8 +60,8 @@ export const innAt = (
 /** The same as a beat begins. */
 export const begun = (beat: BeatId, start: Start = {}): GameState => {
   const day = start.day ?? 9
-  const at = dueOf(beat, day).at - day * DAY
-  return beginBeat(world, innAt(at, start), beat, CONFIG)
+  const from = dueOf(beat, day).at - day * DAY
+  return beginBeat(world, innAt(from, start), beat, CONFIG)
 }
 
 export const namedIn = (
@@ -142,3 +144,34 @@ export const givenRoom = (
     ...([{ ...beside, keys }, id, guest.id, state.step, CONFIG] as const),
   )
 }
+
+/** The same with one of them settled in a room, awake and at a book, at so many minutes. */
+export const settledIn = (
+  state: GameState,
+  who: NamedId,
+  room: string,
+  minutes: number,
+  change: Partial<Guest> = {},
+): GameState => {
+  const day = todayOf(state, CONFIG)
+  const now = day * DAY + minutes
+  const { id } = namedIn(state, who)!
+  const guests = state.guests.map((guest): Guest => {
+    if (guest.id !== id) return guest
+    const { toTell: _, ...rest } = guest
+    void _
+    return {
+      ...{ ...rest, room, plan: "stay", doing: "reading", walked: true },
+      ...{ place: world.guestRooms[room].guestDestination, decided: day },
+      ...{ waited: 0, busyUntil: now + HOUR, ...awakeSince(now - HOUR) },
+      restless: { ...guest.restless, at: now },
+      ...change,
+    }
+  })
+  const keys = { ...state.keys, [room]: { kind: "guest", id } as const }
+  return at({ ...state, guests, keys, luggage: {} }, now)
+}
+
+/** Somebody of a story who is no guest, if they are there. */
+export const castIn = ({ stories }: GameState, who: CastId) =>
+  stories?.cast?.find((each) => each.who === who)

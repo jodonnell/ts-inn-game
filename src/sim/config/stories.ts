@@ -13,6 +13,8 @@ export const STORIES = {
     waits: 7,
     /** and on how many days in a row there is one at most. */
     inARow: 2,
+    /** For how many minutes anybody of one who is no guest tries to get where they go. */
+    latest: 90,
     /** The affair: see stories/affair.ts. */
     affair: {
       /** What Gordon Pell pays, */
@@ -20,6 +22,8 @@ export const STORIES = {
         /** for a bad memory. */
         silence: 20,
       },
+      /** When Bianca comes, for how long she asks at the desk, and how long she stays up there. */
+      bianca: { comes: 19 * 60, asks: 4, stays: 120, within: 180 },
       /** By when what is left of his visit is settled, on the day after, in minutes after midnight. */
       settledBy: 22 * 60,
     },

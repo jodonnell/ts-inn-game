@@ -1,7 +1,16 @@
 import { beforeAll, describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { STORY_LOOKS } from "@/src/sim/config/storyPeople"
+import { doorOf } from "@/src/sim/doors"
+import { startleGuests } from "@/src/sim/intruding"
+import { asSeen } from "@/src/sim/uproar"
+import { roomAt } from "@/src/sim/world"
+import { tick } from "@/src/sim/tick"
+import { at, DAY } from "../saturday"
+import { asleepSince } from "../tired"
 import { roomsFreeOn } from "@/src/sim/arrivals"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -9,9 +18,13 @@ import {
   answered,
   beatIn,
   begun,
+  castIn,
   givenRoom,
   namedIn,
+  playedFor,
   playedUntil,
+  settledIn,
+  standingAt,
 } from "./playing"
 
 const { pay } = CONFIG.stories.affair
@@ -70,5 +83,121 @@ describe("Mr. Smith", () => {
     )
     expect(namedIn(gone, "smith")).toMatchObject({ plan: "walk" })
     expect(namedIn(gone, "smith")).not.toHaveProperty("toTell")
+  })
+})
+
+describe("Bianca", () => {
+  const { bianca } = CONFIG.stories.affair
+  const room = "room-5"
+  /** Mr. Smith in his room, right before she comes. */
+  const before = (change = {}) =>
+    settledIn(
+      ...([
+        begun("affair-1"),
+        "smith",
+        room,
+        bianca.comes - 1,
+        change,
+      ] as const),
+    )
+  const isIn = (state: GameState) => {
+    const her = castIn(state, "bianca")
+    return her?.does === "visits"
+  }
+  const visiting = (change = {}) => playedUntil(before(change), isIn, 90)
+  const gone = (state: GameState) => castIn(state, "bianca") === undefined
+  const door = doorOf(world, room)!.id
+
+  it("asks for him at the desk, goes up and shuts his door behind her", () => {
+    const start = before()
+    expect(stateOf(start, world)).toBe(start)
+    expect(castIn(start, "bianca")).toBeUndefined()
+    const asks = playedUntil(start, (now) => !!castIn(now, "bianca")?.says, 30)
+    const her = castIn(asks, "bianca")!
+    expect(her.says?.line).toBe("biancaArrives")
+    expect(roomAt(world, her.place)).toBe(roomAt(world, world.desk))
+    expect(stateOf(asks, world)).toBe(asks)
+    const seen = asSeen(world, asks, CONFIG).guests
+    expect(seen.find(({ id }) => id === "bianca")?.look).toBe(
+      STORY_LOOKS.bianca,
+    )
+    expect(readSave(writeSave(asks))).toEqual({ ok: true, state: asks })
+
+    const inside = playedUntil(asks, isIn, 90)
+    const shut = playedFor(inside, 2)
+    expect(shut.doors[door]).toBeFalsy()
+    expect(roomAt(world, castIn(shut, "bianca")!.place)).toBe(room)
+    expect(namedIn(shut, "smith")).toMatchObject({ plan: "stay", room })
+    expect(stateOf(shut, world)).toBe(shut)
+  })
+
+  it("leaves after two hours, though he would long be asleep, and bills him", () => {
+    const later = bianca.comes + bianca.stays - 3
+    const late = at(visiting(), 9 * DAY + later)
+    expect(isIn(playedFor(late, 1))).toBe(true)
+    const out = playedUntil(
+      late,
+      (now) => castIn(now, "bianca")?.says !== undefined,
+      90,
+    )
+    expect(castIn(out, "bianca")?.says?.line).toBe("biancaLeaves")
+    playedUntil(out, gone, 60)
+  })
+
+  it.each([
+    ["is asleep", asleepSince(9 * DAY + bianca.comes - 30)],
+    ["is out", { plan: "out", place: world.wayOut }],
+  ])("leaves as he %s, which is billed too", (_, change) => {
+    const out = playedUntil(
+      before(change),
+      (now) => castIn(now, "bianca")?.says?.line === "biancaNoShow",
+      30,
+    )
+    playedUntil(out, gone, 60)
+  })
+
+  it("comes out again as soon as he isn't with her any more", () => {
+    const inside = playedFor(visiting(), 2)
+    const without = {
+      ...inside,
+      guests: inside.guests.filter(({ named }) => named !== "smith"),
+      keys: { ...inside.keys, [room]: "rack" as const },
+    }
+    const out = tick(world, without, {})
+    expect(castIn(out, "bianca")?.does).toBe("leaves")
+    expect(gone(playedUntil(out, gone, 90))).toBe(true)
+  })
+
+  it("is gone in the end, however she is held up", () => {
+    const leaving = playedUntil(
+      at(visiting(), 9 * DAY + bianca.comes + bianca.stays + 1),
+      (now) => castIn(now, "bianca")?.does === "leaves",
+      90,
+    )
+    const { place } = castIn(leaving, "bianca")!
+    const stuck = playedUntil(leaving, gone, 3 * 60, (state) => ({
+      ...state,
+      stories: {
+        ...state.stories!,
+        cast: state.stories!.cast?.map((each) => ({ ...each, place })),
+      },
+    }))
+    expect(stateOf(stuck, world)).toBe(stuck)
+  })
+
+  it("is only seen over a brochure by who walks in on them", () => {
+    const inside = playedFor(visiting(), 2)
+    const outside = standingAt(inside, world.guestRooms[room].hallwayEntrance)
+    const guests = startleGuests(
+      ...([
+        world,
+        outside.players,
+        standingAt(outside, world.guestRooms[room].interiorEntrance),
+        CONFIG,
+      ] as const),
+    )
+    const him = guests.find(({ named }) => named === "smith")!
+    expect(him.says?.line).toBe("itsABrochure")
+    expect(him.doing).toMatchObject({ upset: 0 })
   })
 })

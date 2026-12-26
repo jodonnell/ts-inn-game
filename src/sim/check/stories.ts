@@ -1,13 +1,31 @@
 import { isOfStory, type StoryLineId } from "../stories/lines"
 import {
   BEAT_IDS,
+  CAST_DOES,
+  CAST_IDS,
+  CUE_IDS,
   DEEDS,
   type BeatId,
+  type CastId,
+  type CastMember,
+  type CueId,
   type DeedId,
   type PastBeat,
   type Stories,
 } from "../stories/memory"
-import { isDay, isTrue, listOf, maybe, recordOf, setOf, where } from "./is"
+import type { World } from "../world"
+import {
+  isDay,
+  isMinute,
+  isStep,
+  isTrue,
+  listOf,
+  maybe,
+  recordOf,
+  setOf,
+  where,
+} from "./is"
+import { isSaid, placesIn } from "./places"
 import type { Is } from "./is"
 
 /** One of these words. */
@@ -23,8 +41,33 @@ export const isStoryLine: Is<StoryLineId> = (data): data is StoryLineId =>
 export const isBeat = oneOf<BeatId>(BEAT_IDS)
 
 /** What is checked of the stories of many days. */
-export const storiesIn = (): Is<Stories> =>
-  recordOf<Stories>({
+export const storiesIn = (world: World): Is<Stories> => {
+  const { isPlace, isThrough } = placesIn(world)
+  const isMember = recordOf<CastMember>({
+    who: oneOf<CastId>(CAST_IDS),
+    place: isPlace,
+    through: maybe(isThrough),
+    does: oneOf(CAST_DOES),
+    since: isStep,
+    says: maybe(isSaid),
+  })
+  return recordOf<Stories>({
+    cast: maybe(
+      where(
+        listOf(isMember),
+        (cast) =>
+          cast.length > 0 &&
+          new Set(cast.map(({ who }) => who)).size === cast.length,
+      ),
+    ),
+    cues: maybe(
+      where(
+        listOf(recordOf({ cue: oneOf<CueId>(CUE_IDS), at: isMinute })),
+        (cues) =>
+          cues.length > 0 &&
+          new Set(cues.map(({ cue }) => cue)).size === cues.length,
+      ),
+    ),
     beats: where(
       listOf(
         recordOf<PastBeat>({
@@ -39,3 +82,4 @@ export const storiesIn = (): Is<Stories> =>
         beats.every(({ day }, i) => i === 0 || beats[i - 1].day <= day),
     ),
   })
+}

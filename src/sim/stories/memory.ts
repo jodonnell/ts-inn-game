@@ -1,3 +1,4 @@
+import type { Guest } from "../state"
 import type { Past } from "./beats"
 
 /*
@@ -27,7 +28,36 @@ export type DeedId = (typeof DEEDS)[number]
 
 export type PastBeat = Past<BeatId, DeedId>
 
+/** Who comes in for a story and is no guest. */
+export const CAST_IDS = ["bianca"] as const
+export type CastId = (typeof CAST_IDS)[number]
+
+/** What they can be up to, by turns. */
+export const CAST_DOES = [
+  ...(["comes", "asks", "goesUp", "visits", "leaves"] as const),
+] as const
+
+export type CastMember = Readonly<{
+  who: CastId
+  /** Where their feet are, and the door they are on their way through, as for guests. */
+  place: Guest["place"]
+  through?: Guest["through"]
+  /** What they do, and since which step. */
+  does: (typeof CAST_DOES)[number]
+  since: number
+  /** What they say with nobody talking to them. */
+  says?: Guest["says"]
+}>
+
+/** What comes at a time of a day that a story has set. */
+export const CUE_IDS = ["biancaComes"] as const
+export type CueId = (typeof CUE_IDS)[number]
+
 export type Stories = Readonly<{
   /** The beats that have come, oldest first. */
   beats: readonly PastBeat[]
+  /** Those who are there for one and are no guests: see cast.ts. It is missing if there are none. */
+  cast?: readonly CastMember[]
+  /** What is still to come on a day, and at which minute. It is missing if there is nothing. */
+  cues?: readonly Readonly<{ cue: CueId; at: number }>[]
 }>

@@ -922,6 +922,10 @@ const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
 const areStoriesRight: Rule = (_, state, config) =>
   (state.stories?.beats ?? []).every(
     ({ day }) => day <= dayOf(timeOf(state, config), config),
+  ) &&
+  (state.stories?.cast ?? []).every(
+    ({ since, says }) =>
+      since <= state.step && (says?.since ?? since) <= state.step,
   )
 
 const RULES: readonly Rule[] = [

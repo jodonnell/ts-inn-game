@@ -7,7 +7,15 @@ import type { Line } from "../dialogue"
  */
 
 export type AffairLineId =
-  "smithArrives" | "smithAsks" | "smithPays" | "smithSighs" | "smithLeaves"
+  | "smithArrives"
+  | "smithAsks"
+  | "smithPays"
+  | "smithSighs"
+  | "smithLeaves"
+  | "biancaArrives"
+  | "biancaLeaves"
+  | "biancaNoShow"
+  | "itsABrochure"
 
 /** What a player can answer to them, which no other line has. */
 export type AffairChoiceId = "ofCourse" | "noGossip"
@@ -17,6 +25,10 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "smithArrives",
   "smithAsks",
   "smithLeaves",
+  "biancaArrives",
+  "biancaLeaves",
+  "biancaNoShow",
+  "itsABrochure",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -32,4 +44,8 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   smithPays: { ...plain(14, 20), isStopped: true },
   smithSighs: { ...plain(21), isStopped: true },
   smithLeaves: plain(29),
+  biancaArrives: plain(26, 18),
+  biancaLeaves: plain(11, 20),
+  biancaNoShow: plain(19, 21),
+  itsABrochure: { ...plain(16, 19), isShouted: true },
 }

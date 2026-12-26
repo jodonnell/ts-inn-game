@@ -233,18 +233,24 @@ const troublesOfLetters = (data: unknown) => {
 }
 
 /** The stories, with each beat in a row, as they stay for good. */
-const storiesToRows = ({ beats, ...rest }: Stories) => ({
+const storiesToRows = (world: World, { beats, cast, ...rest }: Stories) => ({
   ...rest,
+  ...(cast && {
+    cast: cast.map((each) => withPlaces(each, (place) => byRoom(world, place))),
+  }),
   beats: beats.map(({ beat, day, did, over }) => [
     ...[beat, day, over ? 1 : 0],
     ...did,
   ]),
 })
 
-const storiesOfRows = (data: unknown) => {
-  const { beats, ...rest } = asRecord(data)
+const storiesOfRows = (data: unknown, withPlace: (each: Placed) => unknown) => {
+  const { beats, cast, ...rest } = asRecord(data)
   return {
     ...rest,
+    ...(cast !== undefined && {
+      cast: asList(cast).map((each) => withPlace(each as Placed)),
+    }),
     beats: asList(beats).map((row) => {
       const [beat, day, over, ...did] = asList(row)
       return { beat, day, did, ...(over === 1 && { over: true }) }
@@ -1141,7 +1147,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
         spare: byRoom(world, state.brokenBed.spare),
       }
     : undefined,
-  ...(state.stories && { stories: storiesToRows(state.stories) }),
+  ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -1587,7 +1593,7 @@ export const placedInInn =
         toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
       }),
       ...(state.stories !== undefined && {
-        stories: storiesOfRows(state.stories),
+        stories: storiesOfRows(state.stories, withPlace),
       }),
       brokenBed: brokenBedInInn(world, state.brokenBed),
       shoe: state.shoe ?? null,

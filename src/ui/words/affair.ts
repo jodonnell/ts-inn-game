@@ -21,6 +21,10 @@ export const affairEn: Words = {
     smithPays: ["Here's twenty.", "For your bad memory."],
     smithSighs: ["That will have to do."],
     smithLeaves: ["Smith was very happy here."],
+    biancaArrives: ["Mr. Smith, please.", "I'm his consultant."],
+    biancaLeaves: ["He cried.", "It's extra."],
+    biancaNoShow: ["Nobody there? Fine.", "I bill for that too."],
+    itsABrochure: ["It's a brochure!", "For a conservatory!"],
   },
   choice: {
     ofCourse: "Of course.",
@@ -39,6 +43,10 @@ export const affairEs: Words = {
     smithPays: ["Tome, veinte.", "Por su mala memoria."],
     smithSighs: ["Tendrá que bastar."],
     smithLeaves: ["Smith ha sido muy feliz aquí."],
+    biancaArrives: ["El señor Smith, por favor.", "Soy su consultora."],
+    biancaLeaves: ["Ha llorado.", "Eso se cobra aparte."],
+    biancaNoShow: ["¿No está? Muy bien.", "Eso también lo cobro."],
+    itsABrochure: ["¡Es un folleto!", "¡De un invernadero!"],
   },
   choice: {
     ofCourse: "Por supuesto.",

@@ -1,9 +1,26 @@
 import { roomsFreeOn } from "../arrivals"
-import { MINUTES_PER_DAY, timeOf } from "../clock"
+import { isAsleep } from "../beds"
+import { MINUTES_PER_DAY, timeOf, todayOf } from "../clock"
 import type { Config } from "../config"
-import type { GameState } from "../state"
-import type { World } from "../world"
+import { isInSuite } from "../intruding"
+import type { GameState, Guest } from "../state"
+import { roomAt, type World } from "../world"
 import type { Answer } from "./answers"
+import {
+  asksAt,
+  besideOf,
+  castOf,
+  cueAt,
+  doing,
+  enter,
+  isDue,
+  isLate,
+  saying,
+  walkMember,
+  walkOut,
+  withCue,
+  withoutCue,
+} from "./cast"
 import { endBeat, underWay, withDeed } from "./deeds"
 import type { Inn, StoryBeat } from "./story"
 import { comeIn } from "./visits"
@@ -32,7 +49,14 @@ export const AFFAIR_BEATS: readonly StoryBeat[] = [
     comes: { from: 14 * HOUR, to: 16 * HOUR },
     begins: ({ config }) => config.stories.fromDay,
     start: (world, state, config) =>
-      comeIn(world, state, "smith", config, { toTell: "smithAsks" }),
+      withCue(
+        comeIn(world, state, "smith", config, { toTell: "smithAsks" }),
+        ...([
+          "biancaComes",
+          todayOf(state, config),
+          config.stories.affair.bianca.comes,
+        ] as const),
+      ),
   },
 ]
 
@@ -53,12 +77,85 @@ export const answerInAffair = (
   return state
 }
 
-/** What of it goes on in a step. */
-export const stepAffair = (
-  _: World,
+/** Gordon Pell, under whichever name he is there. */
+const gordonIn = ({ guests }: GameState): Guest | undefined =>
+  guests.find(({ named }) => named === "smith")
+
+/** Whether he is up in his room, for who comes to see him. */
+const isAtHome = (world: World, state: GameState): boolean => {
+  const him = gordonIn(state)
+  return (
+    him?.room != null &&
+    him.plan === "stay" &&
+    !isAsleep(him) &&
+    isInSuite(world, him.room, him.place)
+  )
+}
+
+/**
+ * Bianca a step further: she asks for him at the desk, goes up, and leaves after a while. If
+ * he isn't there, awake, she leaves at once, from wherever she is.
+ */
+const stepBianca = (
+  world: World,
   state: GameState,
   config: Config,
 ): GameState => {
+  const { bianca } = config.stories.affair
+  if (isDue(state, "biancaComes", config)) {
+    const now = withoutCue(state, "biancaComes")
+    // As it was night meanwhile, she doesn't come at all.
+    const isTooLate =
+      timeOf(state, config) >= cueAt(state, "biancaComes")! + bianca.within
+    return isTooLate ? now : enter(world, now, "bianca")
+  }
+  const her = castOf(state, "bianca")
+  if (!her) return state
+  const isHome = isAtHome(world, state)
+  switch (her.does) {
+    case "comes": {
+      const at = asksAt(world, config)
+      const walked = walkMember(world, state, her, at, config)
+      const isStuck = isLate(state, her, config.stories.latest, config)
+      if (!walked.isThere && !isStuck) return walked.state
+      const now = castOf(walked.state, "bianca")!
+      return doing(walked.state, now, "asks", "biancaArrives")
+    }
+    case "asks":
+      if (!isLate(state, her, bianca.asks, config)) return state
+      return isHome
+        ? doing(state, her, "goesUp")
+        : doing(state, her, "leaves", "biancaNoShow")
+    case "goesUp": {
+      const isStuck = isLate(state, her, config.stories.latest, config)
+      if (!isHome || isStuck) return doing(state, her, "leaves", "biancaNoShow")
+      const { guestDestination } = world.guestRooms[gordonIn(state)!.room!]
+      const at = besideOf(world, guestDestination, config) ?? guestDestination
+      const walked = walkMember(world, state, her, at, config)
+      return walked.isThere
+        ? doing(walked.state, castOf(walked.state, "bianca")!, "visits")
+        : walked.state
+    }
+    case "visits":
+      return isHome && !isLate(state, her, bianca.stays, config)
+        ? state
+        : doing(state, her, "leaves")
+    case "leaves": {
+      const isDown = roomAt(world, her.place) === roomAt(world, world.desk)
+      const now =
+        isDown && !her.says ? saying(state, her, "biancaLeaves") : state
+      return walkOut(world, now, castOf(now, "bianca")!, config)
+    }
+  }
+}
+
+/** What of it goes on in a step. */
+export const stepAffair = (
+  world: World,
+  before: GameState,
+  config: Config,
+): GameState => {
+  const state = stepBianca(world, before, config)
   const now = timeOf(state, config)
   const smith = underWay(state, "affair-1")
   // All that is left of his visit is settled by the next evening.
