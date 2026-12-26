@@ -40,15 +40,15 @@ export const drawLies = (
 
 /** Of a hundred nights, on how many somebody is there, alone and for two. */
 const THERE: Readonly<Record<Danger, readonly [number, number]>> = {
-  ...{ 1: [45, 65], 2: [60, 85] },
-  ...{ 3: [80, 100], 4: [100, 100] },
+  ...{ 1: [75, 90], 2: [90, 100] },
+  ...{ 3: [100, 100], 4: [100, 100] },
 }
 /** Of a hundred of them, how many spit, */
-const SPITS: Readonly<Record<Danger, number>> = { 1: 0, 2: 25, 3: 40, 4: 45 }
+const SPITS: Readonly<Record<Danger, number>> = { 1: 0, 2: 35, 3: 45, 4: 45 }
 /** and how many aren't alone. */
 const PAIRS: Readonly<Record<Danger, readonly [number, number]>> = {
-  ...{ 1: [0, 10], 2: [10, 35] },
-  ...{ 3: [25, 55], 4: [35, 70] },
+  ...{ 1: [10, 30], 2: [45, 75] },
+  ...{ 3: [60, 85], 4: [70, 100] },
 }
 /** How far apart two stand. */
 const APART = 2100
