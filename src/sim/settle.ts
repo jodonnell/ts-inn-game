@@ -136,6 +136,7 @@ type Shared = Pick<
   | "clocks"
   | "choir"
   | "valuer"
+  | "valued"
   | "bat"
   | "dog"
   | "lockedIn"
@@ -551,6 +552,8 @@ export const settle = (
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
       ...(choir && { choir }),
       ...(state.valuer && { valuer: state.valuer }),
+      // The bill goes by it.
+      ...(state.valued && { valued: state.valued }),
       ...(state.dog && { dog: state.dog }),
       ...{ buckets, leaks },
       ...(state.seance && { seance: state.seance }),
