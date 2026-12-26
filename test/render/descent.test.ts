@@ -1,6 +1,7 @@
-import { Mesh, MeshLambertMaterial, type Object3D } from "three"
-import { describe, expect, it } from "vitest"
+import { Box3, Mesh, MeshLambertMaterial, type Object3D } from "three"
+import { afterAll, describe, expect, it } from "vitest"
 import { toScreen } from "@/src/render/camera"
+import { createInnScene } from "@/src/render/innScene"
 import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { groundAt, groundPushed } from "@/src/render/stairs"
@@ -8,9 +9,11 @@ import { viewFrom, WALL_HEIGHT } from "@/src/render/view"
 import { LOW_WALL_HEIGHT, sharedWalls } from "@/src/render/walls"
 import { lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
+import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { pitInn } from "../sim/pitInn"
 import { isInSight, seenAt } from "./looking"
+import { still } from "./still"
 
 /* A room that lies lower than its door, as it is drawn: see `Descent`. */
 
@@ -153,5 +156,47 @@ describe("such a room as it is built", () => {
     expect(bulb.y).toBeGreaterThan(1.5 - DEEP)
     expect(bulb.y).toBeLessThan(WALL_HEIGHT - DEEP)
     expect(bulb.x).toBeGreaterThan((steps.x + steps.width) / TILE)
+  })
+})
+
+describe("all that is in such a room", () => {
+  const inn = createInnScene(pitInn)
+  afterAll(() => inn.dispose())
+  const [piece] = pit.junk!
+  const start = createGame(pitInn, { seed: 1, players: ["ann"] })
+  /** What is seen as time goes on, with ann there. */
+  const show = (place: Place, change: Partial<GameState> = {}, seconds = 1) => {
+    const base = { ...start, ...change, players: [{ id: "ann", place }] }
+    for (let i = 0; i <= 4; i += 1)
+      inn.show(
+        still({
+          ...base,
+          step: base.step + (i * seconds * CONFIG.stepsPerSecond) / 4,
+        }),
+        "ann",
+      )
+    inn.scene.updateMatrixWorld()
+    return inn.scene
+  }
+  const boundsOf = (scene: Object3D, name: string) =>
+    new Box3().setFromObject(scene.getObjectByName(name)!)
+
+  it("stands on its floor: the junk, and the door behind that", () => {
+    const { min, max } = boundsOf(show(middleOf(landing)), "junk")
+    expect(min.y).toBeCloseTo(-DEEP, 1)
+    expect(max.y).toBeLessThan(2 - DEEP)
+    const gone = { junk: { [piece.id]: "gone" } } as const
+    const door = boundsOf(show(middleOf(landing), gone), "stuck door")
+    expect(door.min.y).toBeCloseTo(-DEEP, 1)
+  })
+
+  it("flies about over its floor as somebody breaks it up", () => {
+    const work = (done: number) => ({ junk: { [piece.id]: { work: done } } })
+    const by = { x: piece.x - TILE, y: middleOf(piece).y }
+    show(by, work(1), 0)
+    const scene = show(by, work(2), 0)
+    const { min, max } = boundsOf(scene, "junk hit")
+    expect(min.y).toBeCloseTo(-DEEP, 1)
+    expect(max.y).toBeLessThan(2 - DEEP)
   })
 })

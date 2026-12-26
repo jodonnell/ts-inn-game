@@ -250,6 +250,8 @@ const setDoors = (
 /** A room that is built, in meshes named for what they show. */
 export type BuiltRoom = Readonly<{
   group: Group
+  /** The group for what stands on its floor, which may be lower than its doors: from there up. */
+  onFloor: Group
   /** Its furniture, if it has any. */
   furniture?: Object3D
   /** What is on each of its walls, and the group that goes in. */
@@ -423,6 +425,9 @@ export const buildRoom = (
    * would stand before the room that one looks down from.
    */
   const upper = new Group()
+  const onFloor = new Group()
+  onFloor.position.y = -deep
+  group.add(onFloor)
   if (deep > 0) {
     const tall = plain.filter((wall) => !isLowWall(wall))
     const foots = [...tall, ...Object.values(walls.thin).flat()]
@@ -513,7 +518,7 @@ export const buildRoom = (
   )
 
   return {
-    ...{ group, furniture, sideOf },
+    ...{ group, onFloor, furniture, sideOf },
     walls: [
       { part: apart, into: group },
       ...sharedParts.map(({ id, side }) => ({ part: on[id], into: side })),

@@ -36,6 +36,8 @@ const plan: InnPlan = {
       ],
       floors: [{ ...box(1, 1, 10, 6), kind: "cellar" }],
       descent: { landing: box(1, 1, 2, 2), steps: box(3, 1, 4, 2), rise: 2 },
+      junk: [{ ...box(9, 4, 1, 1), id: "old-chair", kind: "chair" }],
+      stuckDoor: { ...box(8, 6, 2, 1), facing: "north" },
       ...{ furniture: [], windows: [], fixtures: [] },
       lamps: [{ x: 8.5, y: 1, facing: "south", kind: "bare" }],
       markers: { top: { x: 2, y: 2 } },
@@ -44,6 +46,7 @@ const plan: InnPlan = {
   },
   playerStarts: [{ room: "pit", marker: "top" }],
   desk: { room: "pit", marker: "top" },
+  cellar: "pit",
   guestRooms: {},
 }
 export const pitInn = buildWorld(plan)
