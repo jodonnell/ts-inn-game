@@ -21,6 +21,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { isAtWork } from "@/src/sim/stays"
 import { roomAt, type Place } from "@/src/sim/world"
 import { createActor, TRAY_AT, type Reach } from "./acting"
+import { glassesOf } from "@/src/sim/barWork"
 import { createCamera } from "./camera"
 import {
   placeCup,
@@ -130,8 +131,11 @@ export type Crowd = Readonly<{
   trayOf: (who: Who) => Readonly<{ at: Vector3; heading: number }> | null
   /** The same for whatever they carry, also if they have put their key away. */
   handOf: (who: Who) => Vector3 | null
-  /** Where a player who is on the phone has its handset, and which way they face. */
-  handsetOf: (who: Person) => Readonly<{ at: Vector3; heading: number }> | null
+  /** Where a hand of somebody is, the right one if no other is asked for, as for the handset of a phone, and which way they face. */
+  handsetOf: (
+    who: Person,
+    side?: Side,
+  ) => Readonly<{ at: Vector3; heading: number }> | null
   /** Where a player is drawn who can be seen, and which way they face. */
   pusherOf: (
     id: string,
@@ -401,6 +405,11 @@ export const createCrowd = (
       deed.job && !isOnFoot
         ? { ...ownSpot(toSpace(deed.job, 0, config)), y: deed.job.up }
         : null
+    // On a tray, and that is put down while they make another.
+    const hasGlasses =
+      who.kind === "player" &&
+      job === null &&
+      glassesOf(current.bar, who.id).length > 0
     const reach = reachFor && reachWith(hand, reachFor, ownSpot, seconds)
 
     // The way of who is ahead of the rest is always that of one step.
@@ -422,7 +431,9 @@ export const createCrowd = (
             ? "both"
             : (holdsKey && member.isKeyOut) || holds !== null
               ? hand
-              : null,
+              : hasGlasses
+                ? "glasses"
+                : null,
         walked,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
         ...{ beat, job, reach, gotUpFrom, hand: deed.hand },
@@ -648,13 +659,13 @@ export const createCrowd = (
         heading,
       }
     },
-    handsetOf(who) {
+    handsetOf(who, side = "right") {
       const member = members.get(nameOf(who))
       if (!member?.figure.mesh.visible) return null
       const { figure, moving } = member
       figure.mesh.updateWorldMatrix(true, true)
       return {
-        at: figure.handAt("right", new Vector3()),
+        at: figure.handAt(side, new Vector3()),
         heading: moving.heading,
       }
     },

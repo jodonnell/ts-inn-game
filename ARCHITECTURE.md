@@ -544,9 +544,13 @@ A player's noise wakes who sleeps (`waking.ts`): a door of their room opened or 
 chance. They sit up, shout at whoever is there, and a while after everyone has gone sleep again or stay up.
 One who is awake as a player comes in from outside their room gets a start and shouts at them (`intruding.ts`), each
 time. They drop what they do, which their `doing` keeps as `then`, until a while after everyone has left. Whatever
-comes due meanwhile, such as checking out, comes first. It costs them happiness only once (`disturbed`). Who brings a
-towel they want doesn't anger them, nor does anyone while a player talks to them, or while a mouse is in their room and a
-little after it is gone: none of that costs anything either.
+comes due meanwhile, such as checking out, comes first. It costs them happiness only once (`disturbed`). Nobody angers them
+while a player talks to them, or while a mouse is in their room and a little after it is gone: none of that costs anything
+either.
+Nor does anyone who comes while they wait for something they have asked for, or soon after it is done. `stepAwaited` in
+`awaited.ts` keeps that as `expects`, for all of a room: `now` while one of them waits, and then the step in which it was
+done. If the door wakes them meanwhile, they say something thankful in place of the shouting. A new thing to ask for goes
+in `isWaiting` there, and in the list of `test/sim/everythingAsked.test.ts`.
 A shout carries further than what is said, one about a mouse furthest, and softly through a shut door into the
 room behind it, where its words are over the door.
 
@@ -822,7 +826,7 @@ What they want is a towel (`towels.ts`). Any player takes one from the shelves o
 them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
 of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the
 beds. One that goes to the guest is `lent` to their room, and is among its used ones. Nobody asks for
-one while there is none to bring. Who comes in with it doesn't disturb them. If it takes
+one while there is none to bring. Who comes in with it doesn't disturb them, awake or asleep. If it takes
 longer than two hours or never comes, that costs them happiness once (`lateWish`). A card with a towel hangs on
 their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
 they are out, or while nobody has it, until that is done.
@@ -1006,6 +1010,23 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
 - **The pass** (`pass.ts`) is the counter that he puts trays on when they are ready, each with a card of the room it is for
   (`for` on the tray). Whatever needs a piece of the kitchen asks for it by its kind.
 - `?event=chef` begins a game as he comes in, with breakfast ordered (`chefMorning.ts`).
+
+### The passage and the bar
+
+The lobby's front door leads to a passage (`passage.ts`), with the doors of the kitchen and the bar in it. It is boarded up
+until one of them is open. In a save nothing says so: places are kept by room, so whoever was in the kitchen is in it still.
+
+`bar` in the state is missing until the inn owns it, and has the day it opens on (`bar.ts`), and what isn't as usual in it.
+
+- **Guests** (`barVisits.ts`) who are up in their rooms with nothing to do come down between 5 and 10 PM, by the plans of who sits
+  in the lobby. `bar` on a guest says what they have ordered, since when, and how many they have had. More come, and they wait
+  longer, while a player is there. Nobody minds anything.
+- **Making drinks** (`barWork.ts`) are jobs at the stations of `barStations.ts`. `pours` has how far each is. The tap runs for as
+  long as it is held, and what is in the glass is settled as it is let go.
+- **Glasses:** only those that are out of the rack are in the state. A player who leaves the bar leaves theirs in its sink.
+- **Drink** (`barVisits.ts`): from the third on they go home as those do who come from a party (`tipsy`), and wake up `hungover`.
+- **What interact does** there is in `barUse.ts`: a tap is for guests and glasses, holding on for what is behind the counter.
+- `firstBarNight` in `barTryOut.ts` begins a game as it opens, with `?event=bar`.
 
 ### Happiness
 

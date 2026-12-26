@@ -11,7 +11,7 @@ import { bagIdOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { reasonsOf } from "@/src/sim/stays"
-import { toldTo } from "@/src/sim/talking"
+import { keyToGive, toldTo } from "@/src/sim/talking"
 import { roomAt } from "@/src/sim/world"
 import { laterDay } from "@/src/sim/laterDay"
 import { pieceOf } from "@/src/sim/luggage"
@@ -26,7 +26,7 @@ import {
 } from "./earlyMorning"
 import { withCoffee } from "./coffeeTime"
 import { DAY, minutesOf } from "./saturday"
-import { PRESS } from "./states"
+import { guestOf, PRESS, withGuest } from "./states"
 
 const LOBBY = roomAt(world, world.desk)
 const { earlyGuest: rules } = CONFIG
@@ -84,6 +84,22 @@ describe("a guest who comes far too early", () => {
     expect(roomAt(world, place)).toBe(LOBBY)
     const says = states.flatMap((state) => earlyIn(state)?.says?.line ?? [])
     expect(says).toContain("dontMindMe")
+  })
+
+  it("sits down as well once told that there is a room, whose key they can be brought", () => {
+    const waits = states.find((state) => earlyIn(state)?.plan === "wait")!
+    const { id } = theEarly(waits)
+    const told = withGuest(waits, id, {
+      ...{ answer: "given", promisedKey: waits.step },
+    })
+    const sits = playedUntil(told, (state) => earlyIn(state)?.plan === "sit")
+    areAllSound(sits)
+    // Also while somebody at the desk waits for one that they were promised
+    const last = withKeyBeside(sits.at(-1)!)
+    const { early: _, ...rest } = guestOf(told, id)
+    void _
+    const guests = [...last.guests, { ...rest, id: "promised" }]
+    expect(keyToGive({ ...last, guests }, "ann", id)).toBe(FREE)
   })
 
   it("is sound in every state, and in a save", () => {

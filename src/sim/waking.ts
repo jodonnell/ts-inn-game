@@ -11,6 +11,7 @@ import {
   isInSuite,
   isSomebodyIn,
   stillThereAfter,
+  thanksFromBed,
   toldToGetOut,
 } from "./intruding"
 import { isRested, restingAt, tirednessAt } from "./meters"
@@ -47,6 +48,14 @@ const doorNoise = (state: Equipped, { noise, innShop }: Config): number =>
     ? Math.round((noise.door * (100 - innShop.oiledHinges.percentLess)) / 100)
     : noise.door
 
+/** Whether a player has opened or shut a door of a room in a step. */
+const isDoorUsedIn = (
+  world: World,
+  { doors: before }: Pick<GameState, "doors">,
+  { doors: after }: Pick<GameState, "doors">,
+  room: string,
+): boolean => world.rooms[room].doors.some(({ id }) => before[id] !== after[id])
+
 /**
  * How likely what players did in a step is to wake someone in a room, in percent:
  * by the loudest of it. So doors must be as they are before guests use them.
@@ -58,9 +67,7 @@ const noiseIn = (
   room: string,
   config: Config,
 ) => {
-  const isDoorUsed = world.rooms[room].doors.some(
-    ({ id }) => before.doors[id] !== after.doors[id],
-  )
+  const isDoorUsed = isDoorUsedIn(world, before, after, room)
   const isRunIn = after.players.some((player) => {
     const was = before.players.find(({ id }) => id === player.id)
     return was && hasRun(was, player) && isInSuite(world, room, player.place)
@@ -85,6 +92,12 @@ const wake = (guest: Guest, now: number, line: LineId): Guest => {
     ...shout(line, now),
   }
 }
+
+/** Somebody woken by the door as what they asked for is brought or done, who sits up. */
+const wakeThankful = (guest: Guest, now: number): Guest => ({
+  ...{ ...guest, doing: { upset: 0 } },
+  ...shout(thanksFromBed(guest), now),
+})
 
 /** Someone who is upset, after a step with a player there or with none. */
 const calmDown = (
@@ -286,8 +299,9 @@ export const stepSleepers = (
     const room = roomAt(world, guest.place)
     if (isUpset(doing)) {
       const isExpected =
-        (doing.then !== undefined || guest.strangerCameIn === true) &&
-        isExpecting(after, guest)
+        guest.expects !== undefined ||
+        ((doing.then !== undefined || guest.strangerCameIn === true) &&
+          isExpecting(after, guest))
       const isSomebodyThere =
         !isExpected && isSomebodyIn(world, after.players, room)
       return calmDown(guest, doing, isSomebodyThere, now, resting, config)
@@ -305,6 +319,10 @@ export const stepSleepers = (
     const drawn = randomBelow(random, 100)
     random = drawn.random
     if (drawn.value >= percent) return guest
+    // Who runs about in there wakes them as ever.
+    const isForThem =
+      guest.expects !== undefined && isDoorUsedIn(world, before, after, room)
+    if (isForThem) return wakeThankful(guest, now)
     const line = near > 0 ? toldToGetOut(guest) : "whatIsThatNoise"
     return wake(guest, now, line)
   })

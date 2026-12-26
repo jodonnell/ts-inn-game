@@ -532,10 +532,10 @@ describe("a guest who wants a towel", () => {
     expect(inside.guests.some(({ disturbed }) => disturbed)).toBe(false)
   })
 
-  it("is again at who comes in once they have it", () => {
+  it("is again at who comes in long after they got it", () => {
     const thanked = given(enter(wanting()))
     const outside = withPlayer(thanked, "ann", { place: FAR })
-    const later = run(outside, 2 * CONFIG.shoutEvery)
+    const later = run(outside, 2 * stepsIn(CONFIG.gratefulMinutes, CONFIG))
     expect(burstsOut(enter(later, "bob"))).toBe(true)
   })
 

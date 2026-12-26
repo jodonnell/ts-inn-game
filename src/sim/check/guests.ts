@@ -35,6 +35,7 @@ import type {
   Breakfast,
   Course,
   Dish,
+  Drink,
   Doing,
   Errand,
   Guest,
@@ -275,7 +276,9 @@ const doingBy = (config: Config) => {
 
   const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
     data === "noticed" || isStep(data)
-  return { isDoing, isTipsy, isDoorLeft }
+  const isExpected = (data: unknown): data is NonNullable<Guest["expects"]> =>
+    data === "now" || isStep(data)
+  return { isDoing, isTipsy, isDoorLeft, isExpected }
 }
 
 const isHiccups = recordOf<Hiccups>({
@@ -305,7 +308,7 @@ const isThief = ({ thief }: Config) =>
 /** Whether data is the fields of a guest, whatever they say together. */
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
-  const { isDoing, isTipsy, isDoorLeft } = doingBy(config)
+  const { isDoing, isTipsy, isDoorLeft, isExpected } = doingBy(config)
   const isSaidOf = recordOf<NonNullable<Guest["says"]>>({
     ...SAID,
     room: maybe(isGuestRoom),
@@ -409,6 +412,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         were: setOf(isMeal),
       }),
     ),
+    expects: maybe(isExpected),
     promised: maybe(isWant),
     onCall: maybe(recordOf({ by: isId, what: isWant, since: isStep })),
     tells: maybe(recordOf({ by: isId, also: maybe(isWant) })),
@@ -499,6 +503,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         ...{ none: 0, given: 0, told: 0, letDown: 0 },
       }),
     ),
+    promisedKey: maybe(isStep),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
     says: maybe(isSaidOf),
     toTell: maybe(isStoryLine),
@@ -555,6 +560,22 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     goodSeance: maybe(isTrue),
     snowed: maybe(isTrue),
     toddler: maybe(keyOf({ back: 0, late: 0 })),
+    bar: maybe(
+      where(
+        recordOf<NonNullable<Guest["bar"]>>({
+          day: isDay,
+          most: whole(1, config.bar.most.to),
+          had: maybe(whole(1, config.bar.most.to)),
+          wants: maybe(keyOf<Drink>(config.bar.drinks)),
+          since: maybe(isStep),
+          until: maybe(isMinute),
+        }),
+        ({ wants, since, until }) =>
+          (wants === undefined) === (since === undefined) &&
+          (wants === undefined || until === undefined),
+      ),
+    ),
+    drank: maybe(isTrue),
     bob: maybe(keyOf({ back: 0, lost: 0 })),
     cheese: maybe(
       recordOf<NonNullable<Guest["cheese"]>>({

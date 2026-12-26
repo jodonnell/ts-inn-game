@@ -297,6 +297,19 @@ describe("what is shown over the game", () => {
   )
 
   it.each([
+    ["en", "The bar is open. Guests come down from 5 PM on."],
+    ["es", "El bar está abierto. Los huéspedes bajan a partir de las 17 h."],
+  ] as const)(
+    "tells on its first morning that the bar is open: %s",
+    async (locale, text) => {
+      const ann = { place: IN_HALLWAY }
+      const state = gameWith({ ann }, { bar: { opensOn: 2 } })
+      await mount(at(state, 2 * DAY + CONFIG.bedtime.wakeAt), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
     [
       "en",
       "The stuck door in the supply closet has come loose. The cellar is full of junk.",

@@ -45,6 +45,7 @@ import { printSaturday } from "./saturday"
  *                       and not played, which saves its few seconds: see secondDay.ts
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
+ *   --tends-bar          they tend the bar in the evening, once they have one
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
  *   --cap=180           the mortgage of a day never gets higher than this
  *   --credit=40         and is so much higher for each wing and for the kitchen
@@ -109,6 +110,8 @@ const PLANS: Readonly<Record<string, Plan>> = {
   g5: { buys: [...SMALL, ...FIXED, "wing", "wing", "ramona"] },
   g6: { buys: [...SMALL, ...FIXED, "wing", "wing", "ramona", "mortimer"] },
   g7: { buys: [...SMALL, ...FIXED, "wing", "wing", ...HANDS] },
+  p2: { buys: [...SMALL, ...FIXED, "bar"] },
+  p6: { buys: [...SMALL, ...FIXED, "bar", "wing", "ramona"] },
   k2: { buys: [...SMALL, ...FIXED, "kitchen"] },
   c2: { buys: [...SMALL, ...FIXED, "kitchen", "auguste"] },
   c4: { buys: [...SMALL, ...FIXED, "wing", "kitchen", "ramona", "auguste"] },
@@ -165,6 +168,7 @@ export type Spec = Readonly<{
   seed: number
   lastDay: number
   digs?: Digs
+  tendsBar?: true
   /** Other numbers in CONFIG, by their paths. */
   sets: Readonly<Record<string, number>>
   /** The most that the mortgage of a day comes to. */
@@ -187,6 +191,7 @@ export const playGame = (spec: Spec): Game => {
     seed,
     lastDay,
     digs,
+    tendsBar,
     sets,
     isFree,
     isLater,
@@ -200,11 +205,23 @@ export const playGame = (spec: Spec): Game => {
     ([path, value]) => [path, setNumber(path, value)] as const,
   )
   const crew: Crew = {
-    habits: { ...PLAYERS[player], ...(digs && { digs }) },
+    habits: {
+      ...PLAYERS[player],
+      ...(digs && { digs }),
+      ...(tendsBar && { tendsBar }),
+    },
     players,
   }
   const failed: Record<string, number> = {}
-  const key = JSON.stringify([player, players, seed, digs, all, isLater])
+  const key = JSON.stringify([
+    player,
+    players,
+    seed,
+    digs,
+    tendsBar,
+    all,
+    isLater,
+  ])
   if (first?.key !== key)
     first = { key, day: (isLater ? beginSecondDay : beginGame)(seed, crew) }
   const evenings = playOn(
@@ -282,6 +299,7 @@ const eatenOf = ({ good = 0, burnt = 0, late = 0, cold = 0 }: Meals) =>
 const COLUMNS: readonly Column[] = [
   ["nights", ({ nights }) => nights],
   ["taken", ({ taken }) => taken],
+  ["earned", ({ earned }) => earned],
   ["bill", ({ bill }) => bill],
   // What is left of the money, or still owed if it is below 0
   ["after", ({ after, owed }) => after - owed],
@@ -428,6 +446,7 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
       ...{ player, plan, seed, lastDay },
       players: flag("players")[0] === "2" ? 2 : 1,
       ...(digs && { digs }),
+      ...(flags.includes("--tends-bar") && { tendsBar: true as const }),
       ...(isFree && { isFree }),
       bank,
       ...(flag("from")[0] === "1" && { isLater: true as const }),

@@ -9,6 +9,7 @@ import {
   roomAt,
   type Place,
   type Rect,
+  type RoomMap,
   type World,
   distance,
 } from "./world"
@@ -106,6 +107,23 @@ export const minutesToWalk = (
   return Math.ceil((steps * MINUTES_PER_DAY) / stepsPerDay)
 }
 
+/** By room, as walls never move. */
+const jutting = new WeakMap<RoomMap, readonly Rect[]>()
+
+/** The walls of a room with a corner that one can walk round, as where it is in an L. */
+const juttingWalls = (room: RoomMap, off: number): readonly Rect[] => {
+  const before = jutting.get(room)
+  if (before) return before
+  const { walls, floors } = room
+  const around = walls.map((wall) => widerBy(off, wall))
+  const isFree = (corner: Place) =>
+    floors.some((floor) => isInside(corner, floor)) &&
+    !around.some((area) => isInside(corner, area))
+  const found = walls.filter((_, i) => cornersOf(around[i]).some(isFree))
+  jutting.set(room, found)
+  return found
+}
+
 /** A corner on a way: the first one of it, and how long it is up to here. */
 type Reached = Readonly<{ at: Place; first: Place; far: number }>
 
@@ -123,7 +141,8 @@ export const roundThings = (
 ): Place => {
   const { walls, furniture, fixtures } = world.rooms[room]
   const off = offOf(config)
-  const things = [...furniture, ...fixtures]
+  const jut = juttingWalls(world.rooms[room], off)
+  const things = [...furniture, ...fixtures, ...jut]
   /** What nobody walks through. Who is closer to a thing than one can stand goes by the thing itself. */
   const areas = things.map((thing) => {
     const area = widerBy(off, thing)

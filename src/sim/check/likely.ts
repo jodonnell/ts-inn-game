@@ -38,9 +38,9 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
- * Only who is here to party, or went to one with another, has a hangover, or wanted quiet
+ * Only who is here to party, or went to one with another, or was in the bar, has a hangover, or wanted quiet
  * for it as they were bothered.
- * Only who comes back from there is drunk.
+ * Only who comes back from there is drunk, or from the bar.
  * Only who came in during play had cookies at the desk.
  * Only who found their room made up found bathrobes in it.
  * Only who is on the way to their room can take another for it.
@@ -50,7 +50,8 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  */
 export const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
-  if ((answer || guest.kept) && !isAtFrontDesk(guest)) return false
+  const isAnswered = answer || guest.kept || guest.promisedKey !== undefined
+  if (isAnswered && !isAtFrontDesk(guest)) return false
   if (answer === "letDown" && plan !== "wait") return false
   if (guest.claims && plan !== "comeIn" && plan !== "wait") return false
   if (guest.claims?.sitsIn && (plan !== "wait" || !guest.satIn)) return false
@@ -90,7 +91,8 @@ export const isLikely = (guest: Guest) => {
   if (!isDoorLikely(guest) || !isSentLikely(guest)) return false
   if (guest.astray && (!isGoingToRoom(guest) || guest.astray.room === room))
     return false
-  const hasBeenOut = isHereToParty(guest) || guest.duet !== undefined
+  const hasBeenOut =
+    isHereToParty(guest) || guest.duet !== undefined || guest.drank
   if ((guest.hungover || guest.wantedQuiet) && !hasBeenOut) return false
   const { disturbed, woken } = guest
   const { heardSinging, heardWasher, heardKaraoke, heardAlarm } = guest
@@ -104,7 +106,9 @@ export const isLikely = (guest: Guest) => {
   if (guest.wantedQuiet && !isBothered) return false
   if (heardQuarrel && room === null) return false
   if (!isNightLikely(guest)) return false
-  if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
+  const isFromBar = guest.bar?.had !== undefined
+  const isFromParty = guest.hungover && plan === "comeBack"
+  if (guest.tipsy && !isFromParty && !isFromBar) return false
   if ((hasHeard || guest.fineBed) && room === null) return false
   if (guest.coopedUp && room === null) return false
   if (isInProtest(guest) && guest.busyUntil === undefined) return false

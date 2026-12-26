@@ -1,5 +1,6 @@
 import { bedOf } from "./beds"
 import { bedIdOf } from "./betterBeds"
+import { barIn } from "./check/bar"
 import { eventsIn } from "./check/events"
 import { geyserIn } from "./check/geyser"
 import { guestIn, isReason } from "./check/guests"
@@ -207,6 +208,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         left: maybe(isFood),
       }),
     ),
+    bar: maybe(barIn(world, config)),
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),
       coffeeBreaks: listOf(isDay),

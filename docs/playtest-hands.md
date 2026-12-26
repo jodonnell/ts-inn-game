@@ -135,14 +135,17 @@ All this was played with money from Shift+M, as no game earned enough for any of
 
 ## Bugs
 
-- **Dot can't be talked to from behind the desk.** `?event=dot-2&day=3`, stand behind the desk where one stands for all others. Four spots there offered no talk, and
-  only beside her, on the guests' side, did it. She leans at the far right end.
+- ~~**Dot can't be talked to from behind the desk.** `?event=dot-2&day=3`, stand behind the desk where one stands for all others. Four spots there offered no talk, and
+  only beside her, on the guests' side, did it. She leans at the far right end.~~
+  Fixed: only guests were reached across the desk, and those of stories count as none. All of them are now, Helen and Mr. Jones too.
 - **"The bed wasn't made" for a cat.** Buy the cat, make a bed, let the cat lie down on it, and give the key to a guest.
   They come back and say so.
 - **"There was still stuff on the floor" for what isn't there.** Give the key of a room whose towels are in the wash, or
   of which something lies in another room.
-- **A key goes to somebody else than was promised it.** Two wait at the desk, one has been told yes. Bring a key, and the one who came later may take it. Seen more than once: "Thank you for the other room." One can't choose.
-- **The pillow behind the desk** ([picture](playtest-hands/pillow-behind-desk.jpg)) can only be picked up from one spot below the key rack. On the second morning, after the children.
+- ~~**A key goes to somebody else than was promised it.** Two wait at the desk, one has been told yes. Bring a key, and the one who came later may take it. Seen more than once: "Thank you for the other room." One can't choose.~~
+  Fixed: E was for the nearest, whoever that was. Now it is for who was told first, or for whom one stands right before.
+- ~~**The pillow behind the desk** ([picture](playtest-hands/pillow-behind-desk.jpg)) can only be picked up from one spot below the key rack. On the second morning, after the children.~~
+  Fixed: behind the desk E never looked at the floor. Now it picks up what is in reach, or while a guest waits, what one stands right at.
 - **The goose** says to somebody "And stay out!" and then follows them again, seen once on the first day.
 
 ## Small things

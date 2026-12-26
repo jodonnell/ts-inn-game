@@ -12,8 +12,11 @@ import {
   wayToBed,
   wayToDesk,
 } from "@/src/sim/beds"
+import { isBarSeat } from "@/src/sim/bar"
+import { waitedFor } from "@/src/sim/barWork"
 import { BOB } from "@/src/sim/bob"
 import type { Config } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import { isNapper } from "@/src/sim/naps"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import { seatWith } from "@/src/sim/seats"
@@ -21,6 +24,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { isAtWork } from "@/src/sim/stays"
 import { roomAt } from "@/src/sim/world"
 import { angered, appalled } from "./acting"
+import { sipsAt } from "./barPoses"
 import { outrageOf, STARTLED_SECONDS } from "./doing"
 import { nearing, smooth } from "./easing"
 import { secondsOf, type Frame } from "./frame"
@@ -44,6 +48,7 @@ import {
   sittingInSeat,
   standingUp,
   TO_DESK_SECONDS,
+  type AtBar,
 } from "./sitting"
 import { isReadingAt, rhythmOf } from "./life"
 import { turnBetween } from "./smoothing"
@@ -110,6 +115,24 @@ export const onFeet = (): OffFeet => ({
   ...{ stood: undefined, goesDown: undefined },
 })
 
+/** How a guest sits in the bar, by how long they have waited or whether they drink. */
+const atBarOf = (
+  guest: Guest,
+  step: number,
+  seconds: number,
+  config: Config,
+): AtBar => {
+  const { patience, drumsAfter } = config.bar
+  const isWaiting = guest.bar?.wants !== undefined
+  const drinks = guest.bar?.until !== undefined
+  return {
+    drums:
+      isWaiting &&
+      100 * waitedFor(guest, step, config) >= drumsAfter * patience.tended,
+    sips: drinks ? sipsAt(guest.id, seconds) : 0,
+  }
+}
+
 /** The picture's time, and how many seconds have passed since the one before. */
 type Passing = Readonly<{ seconds: number; passed: number; isCalm: boolean }>
 
@@ -150,12 +173,19 @@ export const createRest = (here: Here, config: Config) => {
       if (isAtDesk(guest)) return atDeskAt(place, moment, config)
       const seat = seatOf(guest)
       const works = isAtWork(guest)
-      if (seat) return inSeatAt(seat, { reads, works }, moment, config)
+      if (seat) {
+        const bar = isBarSeat(here.world, seat.id)
+          ? atBarOf(guest, current.step, seconds, config)
+          : undefined
+        return inSeatAt(seat, { reads, works, bar }, moment, config)
+      }
       const { lying } = asleepAt(place, moment, config)
       if (isUp === 0) return lying
-      const since = says
-        ? seconds - says.since / config.stepsPerSecond
-        : Infinity
+      // They shake a fist only at who they shout at, and not as they thank somebody.
+      const since =
+        says && DIALOGUE[says.line].isShouted
+          ? seconds - says.since / config.stepsPerSecond
+          : Infinity
       const up = sittingUpAt(place, { since, reads }, moment, config)
       return risingTo(lying, up.lying, isUp)
     }
@@ -219,6 +249,7 @@ export const createRest = (here: Here, config: Config) => {
         !isInCircle &&
         !isAtWork(guest) &&
         guest.cup === undefined &&
+        !isBarSeat(here.world, guest.seat) &&
         !isRising(guest.doing) &&
         isReadingAt(rhythmOf(guest.id), seconds)
       const over = isCalm ? 0 : TAKE_PHONE

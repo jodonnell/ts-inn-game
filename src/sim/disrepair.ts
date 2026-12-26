@@ -128,8 +128,15 @@ const canReach = (
   return false
 }
 
+/**
+ * What was done up as it was opened: there was none of it as a game started, so saves have
+ * no cobwebs and no broken boards of it.
+ */
+const isNew = ({ kind }: Floor) => kind === "passage" || kind === "bar"
+
 /** Where cobwebs are swept: not in the street, nor in the cellar, where nobody minds them. */
-const isSwept = ({ kind }: Floor) => kind !== "street" && kind !== "cellar"
+const isSwept = (floor: Floor) =>
+  floor.kind !== "street" && floor.kind !== "cellar" && !isNew(floor)
 
 /**
  * The cobwebs of a room: at both ends of the two walls at its back, and here and there
@@ -221,8 +228,9 @@ const BOARD_EACH = 9
 const APART = 1.5
 const FEWEST = 3
 
-const isOfBoards = ({ kind }: Floor) =>
-  !["bathroom", "street", "kitchen", "cellar"].includes(kind)
+const isOfBoards = (floor: Floor) =>
+  !["bathroom", "street", "kitchen", "cellar"].includes(floor.kind) &&
+  !isNew(floor)
 
 const isApart = (one: Rect, other: Rect, by: number) =>
   one.x - by >= other.x + other.width ||
