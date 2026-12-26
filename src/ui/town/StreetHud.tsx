@@ -1,4 +1,10 @@
-import { useRef, useSyncExternalStore, type CSSProperties } from "react"
+import {
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+  type CSSProperties,
+  type RefObject,
+} from "react"
 import type { YardPicture } from "@/src/render/yard/yardView"
 import type { Mark, Pocket } from "@/src/session/yard/pocket"
 import { FOUND } from "@/src/sim/town/gives"
@@ -7,6 +13,7 @@ import type { LootId } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
 import { useEachPicture, type Pictures } from "../pictures"
 import type { Locale } from "../words"
+import { atEdge, type Box } from "./edge"
 import { RARITY_COLORS } from "./rarity"
 import type { Open, StreetHud as StreetHudState } from "./townHud"
 import { TOWN_WORDS, type TownWords } from "./townWords"
@@ -15,8 +22,37 @@ import "./town.css"
 type Shown = Pictures<YardPicture>
 
 const UNITS = 3200
-/** How far marks for what is out of the window stay from its edges, in CSS pixels. */
-const EDGE = 46
+/** All that is written over the street and stays where it is: marks keep clear of it. */
+const WRITTEN = [
+  ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
+  ...[".town-carried", ".town-says > *", ".town-prompt", ".town-search"],
+  ...[".town-new"],
+].join()
+
+/**
+ * Measures where all that is, whenever any of it may have changed. It stands before the marks,
+ * so that it does so first.
+ */
+const Measure = ({
+  pictures,
+  written,
+}: Readonly<{ pictures: Shown; written: RefObject<readonly Box[]> }>) => {
+  const ref = useRef<HTMLDivElement>(null)
+  const size = pictures.latest()?.size
+  const measure = () => {
+    const all = ref.current?.parentElement?.querySelectorAll(WRITTEN) ?? []
+    written.current = [...all].map((each) => each.getBoundingClientRect())
+  }
+  useLayoutEffect(measure)
+  const last = useRef(size)
+  useEachPicture(pictures, ({ size: now }) => {
+    const was = last.current
+    if (was?.width === now.width && was.height === now.height) return
+    last.current = now
+    measure()
+  })
+  return <div ref={ref} hidden />
+}
 
 /** Something to go to: over it if it is seen, or else at the edge of the window on that side. */
 const EdgeMark = ({
@@ -24,8 +60,10 @@ const EdgeMark = ({
   kind,
   label,
   at,
+  written,
 }: Readonly<{
   pictures: Shown
+  written: RefObject<readonly Box[]>
   kind: "home" | "bag"
   label: string
   at: (picture: YardPicture) => Readonly<{ x: number; y: number }> | null
@@ -40,21 +78,11 @@ const EdgeMark = ({
     const spot =
       place &&
       picture.toScreen({ x: place.x / UNITS, y: 0.6, z: place.y / UNITS })
-    const isSeen =
-      spot &&
-      spot.x > EDGE &&
-      spot.y > EDGE &&
-      spot.x < width - EDGE &&
-      spot.y < height - EDGE
-    element.hidden = !spot || isSeen === true
-    if (!spot || isSeen) return
-    // On the line from the middle, where that leaves the window
+    const edge = spot && atEdge(spot, picture.size, written.current)
+    element.hidden = !edge
+    if (!edge) return
     const [dx, dy] = [spot.x - width / 2, spot.y - height / 2]
-    const share = Math.min(
-      (width / 2 - EDGE) / Math.max(1, Math.abs(dx)),
-      (height / 2 - EDGE) / Math.max(1, Math.abs(dy)),
-    )
-    element.style.transform = `translate(${width / 2 + dx * share}px, ${height / 2 + dy * share}px) translate(-50%, -50%)`
+    element.style.transform = `translate(${edge.x}px, ${edge.y}px) translate(-50%, -50%)`
     if (arrow.current)
       arrow.current.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`
   })
@@ -223,6 +251,7 @@ export const StreetHud = ({
   pocket: Pocket | undefined
 }>) => {
   const text = TOWN_WORDS[locale]
+  const written = useRef<readonly Box[]>([])
   const bags = pictures.latest()?.town?.night?.bags ?? []
   return (
     <>
@@ -233,11 +262,15 @@ export const StreetHud = ({
           {hud.worth > 0 && <b>{text.worth(hud.worth)}</b>}
         </span>
       </div>
-      <EdgeMark {...{ pictures, kind: "home", at: homeAt }} label={text.home} />
+      <Measure {...{ pictures, written }} />
+      <EdgeMark
+        {...{ pictures, written, kind: "home", at: homeAt }}
+        label={text.home}
+      />
       {bags.map(({ owner }, i) => (
         <EdgeMark
           key={owner}
-          {...{ pictures, kind: "bag" }}
+          {...{ pictures, written, kind: "bag" }}
           label={owner === playerId ? "" : "·"}
           at={({ town }) => town?.night?.bags[i] ?? null}
         />

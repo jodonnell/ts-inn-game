@@ -41,9 +41,8 @@ const pictureOf = (state: GameState, minute = 1300): YardPicture => ({
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),
   placeOf: () => ({ x: 1, y: 0, z: 1 }),
 })
-const mount = (state: GameState) => {
-  const pictures = createPictures<YardPicture>()
-  pictures.show(pictureOf(state))
+const mount = (state: GameState, pictures = createPictures<YardPicture>()) => {
+  if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
     <YardHud
       {...{ locale: "en", words: createWords("en") }}
@@ -94,6 +93,26 @@ it("points to a bag that is out of the window", () => {
     out({ bags: [{ ...bag, x: 3200 * 6, y: 3200 * 5, what: [], foes: [] }] }),
   )
   expect(edge()!.hidden).toBe(true)
+})
+
+it("keeps the mark for home clear of what is written, wherever that is", () => {
+  const written = { left: 0, top: 0, right: 300, bottom: 200 }
+  const measured = vi
+    .spyOn(Element.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: Element) {
+      const isIt = this.classList.contains("yard-own")
+      return isIt ? (written as DOMRect) : new DOMRect()
+    })
+  const pictures = createPictures<YardPicture>()
+  // Home is far off, up and to the left.
+  const toScreen = () => ({ x: -4000, y: -3000 })
+  pictures.show({ ...pictureOf(out()), toScreen })
+  mount(out(), pictures)
+  const home = document.querySelector<HTMLElement>(".town-edge.home")!
+  const [x, y] = home.style.transform.match(/-?[\d.]+/g)!.map(Number)
+  measured.mockRestore()
+  expect(home.hidden).toBe(false)
+  expect(x > written.right || y > written.bottom).toBe(true)
 })
 
 it("shows as many rounds as fit into the pistol of who has a larger magazine", () => {
