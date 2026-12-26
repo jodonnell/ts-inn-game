@@ -27,7 +27,7 @@ import { AS_REVIEWER } from "./reviewer"
 import type { Arrivals, Bookings, GameState, Guest, Troubles } from "./state"
 import { insideFrontDoor } from "./ways"
 import { hasUpgrade } from "./upgrades"
-import { saysVacancy } from "./vacancy"
+import { drawWhoComesIn } from "./vacancy"
 import type { Place, World } from "./world"
 
 /*
@@ -37,8 +37,8 @@ import type { Place, World } from "./world"
  * be given and is free by its evening, and at times one more. What they are like is drawn
  * as they come. A room that somebody has booked for that day isn't for them, and who has
  * comes besides them: see bookings.ts. A room that is reserved on that day is for none of them, and who comes for
- * it comes besides: see reservation.ts. While the sign out front is off, whoever is due
- * goes by instead: see vacancy.ts.
+ * it comes besides: see reservation.ts. While the sign out front is off, nearly all who
+ * are due go by instead: see vacancy.ts.
  */
 
 /** Somebody who hopes for a room, before anything has come of it. */
@@ -330,17 +330,17 @@ export const stepArrivals = (
   const [next, ...due] = arrivals.due
   if (next === undefined || now < next || !world.wayOut)
     return { guests, luggage, troubles, ...planned }
-  if (!saysVacancy(state))
+  const { noVacancy } = state
+  const who = drawWhoComesIn({ noVacancy, random: planned.random }, config)
+  const by = { ...state, ...planned, random: who.random }
+  if (!who.comesIn)
     return stepArrivals(
       world,
-      { ...state, ...planned, arrivals: { ...arrivals, due } },
+      { ...by, arrivals: { ...arrivals, due } },
       config,
     )
-  const { guest, random } = newcomer(
-    world.wayOut,
-    { ...state, ...planned },
-    config,
-  )
+  const { guest: comes, random } = newcomer(world.wayOut, by, config)
+  const guest: Guest = who.desperate ? { ...comes, desperate: true } : comes
   // Who has a name is no reviewer, so that is the next one then.
   const { reviewer: _, ...others } = arrivals
   void _

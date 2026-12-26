@@ -88,6 +88,11 @@ export const es: Language = {
       "¡Quiero la habitación principal!",
     ],
     needsRoomByDay: ["¡Buenas!", "¿Tiene una habitación para hoy?"],
+    begsForRoom: [
+      "Ya sé que el letrero está apagado.",
+      "Duermo en la bañera.",
+      "¡Por favor!",
+    ],
     needsRoomEarly: [
       "Ya sé. Llego pronto.",
       "Siempre llego pronto.",

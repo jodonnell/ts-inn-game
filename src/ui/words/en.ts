@@ -86,6 +86,11 @@ export const en: Language = {
       "I want the master bedroom!",
     ],
     needsRoomByDay: ["Hi there!", "Do you have a room for tonight?"],
+    begsForRoom: [
+      "The sign's off, I know.",
+      "I'll sleep in the bath.",
+      "Please!",
+    ],
     needsRoomEarly: [
       "I know. I'm early.",
       "I'm always early.",

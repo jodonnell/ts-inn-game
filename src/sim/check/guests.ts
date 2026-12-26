@@ -443,6 +443,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       }),
     ),
     likedLobby: maybe(isTrue),
+    desperate: maybe(isTrue),
     calledAt: maybe(isMinute),
     awaitsLuggage: maybe(isStep),
     asksDown: maybe(isStep),

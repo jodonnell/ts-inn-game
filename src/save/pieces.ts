@@ -160,7 +160,9 @@ const SELDOM = [
  * What came to the lists of the game after codes were made with them. Theirs come last, for
  * each code from before to stand for the same as it did.
  */
-const ADDED: readonly string[] = words("phonesLuggageDown", "readyLights")
+const ADDED: readonly string[] = words(
+  ...["phonesLuggageDown", "readyLights", "begsForRoom"],
+)
 
 /** And what the rules have a list of: what guests say and give stars for, and what is sold. */
 const OF_GAME = [

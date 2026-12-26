@@ -2457,6 +2457,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "bedIsTaken",
       "beesInMyRoom",
       "beesStungMe",
+      "begsForRoom",
       "bidsAgain",
       "bidsForRoom",
       "binIsFullAtDesk",

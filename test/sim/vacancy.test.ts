@@ -3,10 +3,11 @@ import { readSave, writeSave } from "@/src/save/format"
 import { stepArrivals, stepBooked } from "@/src/sim/arrivals"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import { bringEarly } from "@/src/sim/earlyGuest"
 import { stepReservation } from "@/src/sim/reservation"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { startTalk, toldTo } from "@/src/sim/talking"
 import { quietInn as world } from "../quietInn"
 import { bidderIn, DAY_OF_IT, holderIn, reservedDay } from "./reservedDay"
 import { at, until } from "./saturday"
@@ -16,6 +17,12 @@ import { at, until } from "./saturday"
  */
 
 const { comes } = CONFIG.arrivals
+/** Whether who comes by with the sign off is desperate enough to come in: all are, or none. */
+const desperate = (desperatePercent: number): Config => ({
+  ...CONFIG,
+  arrivals: { ...CONFIG.arrivals, desperatePercent },
+})
+const NONE = desperate(0)
 const off = (state: GameState): GameState => ({ ...state, noVacancy: true })
 
 /** Friday, just before anybody can come, with nobody in the inn, and all still to come. */
@@ -33,7 +40,7 @@ describe("with the sign off", () => {
   it("nobody comes in to ask for a room, and with it on they do", () => {
     const start = firstIsDue()
     expect(stepArrivals(world, start, CONFIG).guests).toHaveLength(1)
-    const { guests, arrivals } = stepArrivals(world, off(start), CONFIG)
+    const { guests, arrivals } = stepArrivals(world, off(start), NONE)
     expect(guests).toEqual([])
     // They have gone by, and don't wait outside.
     expect(arrivals.due).toEqual(start.arrivals.due.slice(1))
@@ -42,16 +49,52 @@ describe("with the sign off", () => {
 
   it("only those stay away who come by meanwhile", () => {
     const start = firstIsDue()
-    const { arrivals } = stepArrivals(world, off(start), CONFIG)
+    const { arrivals } = stepArrivals(world, off(start), NONE)
     const later = at({ ...start, arrivals }, arrivals.due[0] + 1)
     expect(stepArrivals(world, later, CONFIG).guests).toHaveLength(1)
   })
 
-  it("Friday is over without any of them, and the power fails as ever", () => {
+  it("somebody desperate comes in all the same, now and then", () => {
+    const start = off(firstIsDue())
+    const came = Array.from({ length: 300 }, (_, random) => {
+      const { guests } = stepArrivals(world, { ...start, random }, CONFIG)
+      return guests.length
+    }).filter((count) => count > 0).length
+    expect(came).toBeGreaterThan(0)
+    expect(came).toBeLessThan(300 / 4)
+  })
+
+  it("the desperate say that they know, and can have a room like others", () => {
+    const start = off(firstIsDue())
+    const next = { ...start, ...stepArrivals(world, start, desperate(100)) }
+    const [guest] = next.guests
+    expect(guest.desperate).toBe(true)
+    expect(stateOf(next, world)).toBe(next)
+    const { place, ...others } = JSON.parse(
+      JSON.stringify(readSave(writeSave(next), { world })),
+    ).state.guests[0] as Guest
+    expect({ ...others, place }).toEqual(guest)
+    const atDesk: Guest = { ...guest, plan: "wait", place: world.desk }
+    const state = { ...next, guests: [atDesk] }
+    const talks = startTalk(state, "ann", guest.id, 0, CONFIG)
+    const { line, choices } = toldTo(world, talks, "ann")!
+    expect(line).toBe("begsForRoom")
+    expect(choices).toContain("noRoomTonight")
+    // Nobody else speaks of the sign.
+    const { desperate: _, ...calm } = atDesk
+    void _
+    const other = { ...next, guests: [calm] }
+    const asks = startTalk(other, "ann", guest.id, 0, CONFIG)
+    expect(toldTo(world, asks, "ann")!.line).not.toBe("begsForRoom")
+  })
+
+  it("Friday is over without any others, and the power fails as ever", () => {
     const states = until(world, off(friday()), ({ power }) => power !== null)
     expect(states.at(-1)!.power).not.toBeNull()
     expect(
-      states.some(({ guests }) => guests.some(({ cameLater }) => cameLater)),
+      states.some(({ guests }) =>
+        guests.some((each) => each.cameLater && !each.desperate),
+      ),
     ).toBe(false)
   })
 
