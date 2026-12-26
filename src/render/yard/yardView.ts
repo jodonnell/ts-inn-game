@@ -50,6 +50,8 @@ const TILES = 15
 const TO_MOUSE = 0.16
 /** or so many tiles for a stick, */
 const TO_STICK = 1.4
+/** The same where one goes out, and sees further than all round. */
+const OUTSIDE = { toMouse: 0.3, toStick: 3.2 }
 /** and how quickly, in seconds. */
 const FOLLOWS = 0.11
 /** All stands still for so long, in ms, when somebody bursts or this player is hurt. */
@@ -136,6 +138,9 @@ export const createYardView = ({
   const surfaces = createSurfaces(stillHere)
   const scene = new Scene()
   scene.background = new Color(NIGHT)
+  const { toMouse, toStick } = first.raid
+    ? OUTSIDE
+    : { toMouse: TO_MOUSE, toStick: TO_STICK }
   /** Where one goes out and sees only what is before one. */
   const raid = first.raid ? createRaidView(arena, surfaces.material) : null
   const ground =
@@ -266,12 +271,12 @@ export const createYardView = ({
     let ahead = { x: 0, z: 0 }
     if (aimsBy() === "stick") {
       const angle = (aim / TURN) * 2 * Math.PI
-      ahead = { x: Math.cos(angle) * TO_STICK, z: Math.sin(angle) * TO_STICK }
+      ahead = { x: Math.cos(angle) * toStick, z: Math.sin(angle) * toStick }
     } else if (mouse) {
       // By the window and not by the place under it, which moves with the picture
       const still = { width, height, pixelsPerTile, middle: { x: 0, z: 0 } }
       const to = spotIn(still, mouse)
-      ahead = { x: to.x * TO_MOUSE, z: to.z * TO_MOUSE }
+      ahead = { x: to.x * toMouse, z: to.z * toMouse }
     }
     const { width: wide, depth: deep } = ground.size
     const within = (value: number, most: number) =>
