@@ -10,7 +10,7 @@ import type { LootId, Spot } from "@/src/sim/town/place"
 import { isEmptied, spotBeside } from "@/src/sim/town/searching"
 import { beginStreet, stepStreet } from "@/src/sim/town/stepStreet"
 import { TOWN } from "@/src/sim/town/theMap"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { arenaOf } from "@/src/sim/town/arenaOf"
 import { chance } from "@/src/sim/yard/chance"
 import { isUp } from "@/src/sim/yard/fighters"
 import {

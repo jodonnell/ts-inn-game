@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { ARENAS } from "@/src/sim/yard/arena"
 import { createControls } from "@/src/session/controls"
 import { createGamepad } from "@/src/session/gamepad"
 import { createKeyboard } from "@/src/session/keyboard"
@@ -63,7 +64,12 @@ beforeEach(() => {
   fight = createFightControls(controls, pad)
   fight.begin({
     aimAt: () => null,
-    look: () => ({ yard, id: "ann", night: night as Night }),
+    look: () => ({
+      arena: ARENAS.front,
+      yard,
+      id: "ann",
+      night: night as Night,
+    }),
   })
   take()
 })

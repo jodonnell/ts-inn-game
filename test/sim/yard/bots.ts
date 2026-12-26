@@ -1,6 +1,6 @@
 import type { FightInput } from "@/src/sim/yard/input"
 import type { Point } from "@/src/sim/world"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { ARENAS } from "@/src/sim/yard/arena"
 import { chance } from "@/src/sim/yard/chance"
 import { firstYard } from "@/src/sim/yard/create"
 import {
@@ -40,7 +40,7 @@ const nearest = <T extends Point>(from: Point, all: readonly T[]): T | null =>
 /** Shoots at whoever is nearest and can be seen. */
 const aimIn = (yard: Yard, id: string, step: number): FightInput => {
   const own = yard.fighters[id]
-  const { things } = arenaOf(yard.arena)
+  const { things } = ARENAS.front
   const foes = Object.values(yard.foes).filter(({ does }) => does !== "comes")
   const clear = foes.filter((foe) => meets(own, foe, things) === null)
   const foe = nearest(own, clear)
@@ -75,7 +75,7 @@ const dangerAt = (yard: Yard, at: Point): number => {
     }
   for (const puddle of Object.values(yard.puddles))
     if (farBetween(at, puddle) < 1.1 * TILE) sum += 12
-  const { size } = arenaOf(yard.arena)
+  const { size } = ARENAS.front
   const edge =
     Math.min(at.x, at.y, size.width - at.x, size.height - at.y) / TILE
   return sum + (edge < 4 ? (4 - edge) * 1.6 : 0)
@@ -100,7 +100,7 @@ const moving =
   (canRoll: boolean): Bot =>
   (yard, id, step) => {
     const own = yard.fighters[id]
-    const { things, size } = arenaOf(yard.arena)
+    const { things, size } = ARENAS.front
     const helps = canHelp(yard, id, YARD)
     const friend = Object.values(yard.fighters).find(({ down }) => down)
     let best = 0
@@ -155,7 +155,7 @@ export const playOut = (
     ...firstYard("front", { seed, players, step: 0 }),
     wave: from,
   }
-  const arena = arenaOf("front")
+  const arena = ARENAS.front
   const seen: Yard[] = []
   const lost: number[] = []
   const took: number[] = []

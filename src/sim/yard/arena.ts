@@ -1,12 +1,10 @@
-import { arenasOf } from "../town/arenas"
-import { TOWN } from "../town/theMap"
 import type { Point, Rect } from "@/src/shared/sim/places"
-import { townOn } from "../town/map/town"
-import type { FoeKind, Yard } from "./state"
+import type { FoeKind } from "./state"
 
 /*
  * Where one fights, as data: how big it is, what stands in it, and who comes in which order.
- * Another arena, such as one under the cellar, only needs an entry in ARENAS.
+ * Another arena, such as one under the cellar, only needs an entry in ARENAS. Those in the
+ * town are made there.
  */
 
 const TILE = 3200
@@ -84,18 +82,13 @@ export const ARENAS = {
 } as const satisfies Readonly<Record<string, DrawnArena>>
 /**
  * `stroll` is a walk through the town, and `street` is where one goes out into it and sees
- * only what is before one: see town/ and raid/.
+ * only what is before one: see raid/.
  */
 export type ArenaId = keyof typeof ARENAS | "street" | "stroll"
 export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = {
   ...{ front: 0, street: 0, stroll: 0 },
 }
 
-export const arenaOf = (id: ArenaId, night = 0): Arena => {
-  if (id === "stroll") return townOn(night).arena
-  // The street of the town, where nobody comes in waves: see town/.
-  return id === "street" ? arenasOf(TOWN).ways : ARENAS[id]
-}
-/** That in which a fight goes on. */
-export const arenaIn = ({ arena, stroll }: Pick<Yard, "arena" | "stroll">) =>
-  arenaOf(arena, stroll?.night)
+/** How many waves come in one. Where nobody comes in waves, it is always the first. */
+export const wavesIn = (id: ArenaId): number =>
+  id === "front" ? ARENAS.front.waves.length : 1

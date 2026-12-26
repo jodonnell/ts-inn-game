@@ -10,7 +10,6 @@ import type { YardPicture } from "@/src/render/yard/yardView"
 import type { Controls } from "@/src/session/controls"
 import type { Pocket } from "@/src/session/yard/pocket"
 import type { FriendNews } from "@/src/session/room"
-import { arenaOf } from "@/src/sim/yard/arena"
 import type { Yard } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "../GameMenu"
@@ -57,10 +56,8 @@ type Shown = Readonly<{
 /** One sees only what is before one there, and finds things to fight with. */
 const isOut = ({ arena }: Yard) => arena === "street"
 
-const sayingNow = (yard: Yard, now: number, id: string) =>
-  isOut(yard)
-    ? raidSayingIn(arenaOf(yard.arena), yard, now, id)
-    : sayingIn(yard, now, id)
+const sayingNow = ({ arena, yard }: YardPicture, now: number, id: string) =>
+  isOut(yard) ? raidSayingIn(arena, yard, now, id) : sayingIn(yard, now, id)
 
 /** What is shown, which stays the same thing for as long as nothing of it changes. */
 const createShown = (pictures: YardPictures, id: string) => {
@@ -74,7 +71,7 @@ const createShown = (pictures: YardPictures, id: string) => {
     const hud = yardHudOf(yard, now, id)
     const minute = Math.floor(picture.minute / 5) * 5
     const next = hud && {
-      ...{ hud, saying: sayingNow(yard, now, id), minute },
+      ...{ hud, saying: sayingNow(picture, now, id), minute },
       hands: isOut(yard) ? handsOf(yard.fighters[id]) : null,
       street: town?.night
         ? streetHudOf(TOWN, yard, town, { step: now, minute }, id)

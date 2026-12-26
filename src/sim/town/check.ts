@@ -13,6 +13,7 @@ import {
   maybe,
   recordOf,
   setOf,
+  where,
   whole,
   type Is,
 } from "../check/is"
@@ -22,6 +23,9 @@ import { LINES } from "./lines"
 import type { LootId } from "./place"
 import type { Bag, Freed, Housemate, Kept, Night, Talk, Town } from "./state"
 import { NIGHT } from "./numbers"
+import { isYard } from "../yard/check"
+import type { Yard } from "../yard/state"
+import { NIGHTS } from "./map/town"
 
 /* Whether data from a friend's window is a town with a night in it. */
 
@@ -134,3 +138,9 @@ export const townIn = (world: World): Is<Town> => {
     ),
   })
 }
+
+/** A fight as well, as it can be a stroll on a night that the map has. */
+export const isYardOfTown: Is<Yard> = where(
+  isYard,
+  ({ stroll }) => stroll === undefined || stroll.night < NIGHTS,
+)

@@ -8,7 +8,7 @@ import type { Controls } from "@/src/session/controls"
 import type { Game } from "@/src/session/game"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { arenaOf } from "@/src/sim/town/arenaOf"
 import { createRaidAudio, type RaidAudio } from "../raid/raidAudio"
 import type { Locale } from "../words"
 import { createPlaceAudio } from "../town/placeAudio"
@@ -102,7 +102,9 @@ export const showYard = ({
           aimAt: view.aimAt,
           look() {
             const { yard, town } = game.getFrame().current
-            return yard ? { yard, id: playerId, night: town?.night } : null
+            if (!yard) return null
+            const arena = arenaOf(yard.arena)
+            return { arena, yard, id: playerId, night: town?.night }
           },
         })
       : null

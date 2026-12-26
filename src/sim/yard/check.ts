@@ -13,8 +13,7 @@ import {
 } from "../check/is"
 import { isGear, isMind } from "../raid/check"
 import type { Point } from "@/src/shared/sim/places"
-import { NIGHTS } from "../town/map/town"
-import { ARENA_IDS, arenaOf } from "./arena"
+import { ARENA_IDS, wavesIn } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
 import type { Fighter, Foe, Phase, Puddle, Shot, Spit, Yard } from "./state"
@@ -122,7 +121,7 @@ export const isYard: Is<Yard> = where(
     arena: keyOf(ARENA_IDS),
     stroll: maybe(
       recordOf<NonNullable<Yard["stroll"]>>({
-        night: whole(0, NIGHTS - 1),
+        night: whole(0, 1000),
         quiet: maybe(isTrue),
       }),
     ),
@@ -139,8 +138,7 @@ export const isYard: Is<Yard> = where(
     puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
   }),
   ({ arena, stroll, wave }) =>
-    wave < arenaOf(arena).waves.length &&
-    (arena === "stroll") === (stroll !== undefined),
+    wave < wavesIn(arena) && (arena === "stroll") === (stroll !== undefined),
 )
 
 /** Whether there is a fighter for each of these players, and no other. */

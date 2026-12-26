@@ -1,4 +1,4 @@
-import { arenaOf } from "@/src/sim/yard/arena"
+import { wavesIn } from "@/src/sim/yard/arena"
 import { chance } from "@/src/sim/yard/chance"
 import { YARD } from "@/src/sim/yard/numbers"
 import { farBetween } from "@/src/sim/yard/geometry"
@@ -60,7 +60,7 @@ export const yardHudOf = (
   )
   const most =
     YARD.foes.last.left * (yard.many > 1 ? percent(YARD.waves.forTwo) : 1)
-  const isLastWave = wave === arenaOf(yard.arena).waves.length - 1
+  const isLastWave = wave === wavesIn(yard.arena) - 1
   return {
     ...{ hearts: own.hearts, rounds: own.rounds },
     most: own.gear?.hearts ?? YARD.fighter.hearts,

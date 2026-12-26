@@ -153,7 +153,7 @@ import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
 import { stepSent, stepWrongHook } from "./wrongHook"
 import { stepTown as stepTownAround } from "./town/step"
-import { stepYard } from "./yard/stepYard"
+import { stepYard } from "./town/stepYard"
 
 type Tick = (
   world: World,
@@ -542,7 +542,11 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
 
 /** The same without the town around the inn. */
 const stepInn: Tick = (before, was, inputs, config = CONFIG) => {
-  if (was.yard) return stepYard(was, was.yard, inputs)
+  if (was.yard)
+    return {
+      ...{ ...was, step: was.step + 1 },
+      yard: stepYard(was.yard, was.step, inputs),
+    }
   if (was.playFrom === null) return stepScene(was, inputs, config)
   // Also where players can do nothing else, as in the night
   const cheated = withCheats(was, inputs, config)

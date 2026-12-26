@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { ARENAS } from "@/src/sim/yard/arena"
 import { createControls } from "@/src/session/controls"
 import { createGamepad } from "@/src/session/gamepad"
 import { createKeyboard } from "@/src/session/keyboard"
@@ -70,7 +71,10 @@ it("says nothing of a fight, and keeps no key or button, while there is none", (
   expect(mouse("contextmenu").defaultPrevented).toBe(false)
   mouse("mousedown", { button: 0 })
   expect(take()).not.toHaveProperty("fight")
-  const stop = fight.begin({ aimAt, look: () => ({ yard, id: "ann" }) })
+  const stop = fight.begin({
+    aimAt,
+    look: () => ({ arena: ARENAS.front, yard, id: "ann" }),
+  })
   // What was done before is for nobody.
   expect(took()).toEqual({ aim: expect.any(Number) })
   stop()
@@ -79,7 +83,11 @@ it("says nothing of a fight, and keeps no key or button, while there is none", (
 
 describe("in a fight", () => {
   beforeEach(
-    () => void fight.begin({ aimAt, look: () => ({ yard, id: "ann" }) }),
+    () =>
+      void fight.begin({
+        aimAt,
+        look: () => ({ arena: ARENAS.front, yard, id: "ann" }),
+      }),
   )
 
   it("walks by the keys, and aims with the mouse", () => {

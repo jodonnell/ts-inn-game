@@ -1,6 +1,5 @@
 import { useRef } from "react"
 import { useEachPicture } from "../pictures"
-import { arenaOf } from "@/src/sim/yard/arena"
 import { heardFrom } from "@/src/sim/raid/hearing"
 import type { YardPictures } from "../yard/YardHud"
 import type { Locale } from "../words"
@@ -28,7 +27,7 @@ export const RaidSigns = ({ pictures, playerId, locale }: SignsProps) => {
   const ref = useRef<HTMLDivElement>(null)
   /** Whose mark each is, so that it doesn't jump from one to the other. */
   const owners = useRef<(string | null)[]>(Array(MOST_MARKS).fill(null))
-  useEachPicture(pictures, ({ yard, now, placeOf, toScreen }) => {
+  useEachPicture(pictures, ({ arena, yard, now, placeOf, toScreen }) => {
     const all = ref.current
     const own = placeOf(playerId)
     const ear = yard.fighters[playerId]
@@ -57,9 +56,7 @@ export const RaidSigns = ({ pictures, playerId, locale }: SignsProps) => {
     }
     for (let i = used; i < MOST_SIGNS; i += 1) elements[i].hidden = true
 
-    const heard = ear.down
-      ? []
-      : heardFrom(arenaOf(yard.arena), yard, Math.floor(now), ear)
+    const heard = ear.down ? [] : heardFrom(arena, yard, Math.floor(now), ear)
     const marks = marksIn(heard, (id) => placeOf(id) !== undefined)
     const whose = owners.current
     whose.forEach((id, i) => {

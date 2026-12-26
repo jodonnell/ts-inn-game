@@ -1,7 +1,7 @@
 import { Group, Mesh, MeshLambertMaterial } from "three"
 import { expect, it } from "vitest"
 import { createRaidView } from "@/src/render/raid/raidView"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { arenaOf } from "@/src/sim/town/arenaOf"
 
 const TILE = 3200
 const { starts } = arenaOf("street")

@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest"
 import type { YardPicture } from "@/src/render/yard/yardView"
 import { createControls } from "@/src/session/controls"
 import type { Mark } from "@/src/session/yard/pocket"
+import { arenaOf } from "@/src/sim/town/arenaOf"
 import { TOWN } from "@/src/sim/town/theMap"
 import type { Night } from "@/src/sim/town/state"
 import { goOut } from "@/src/sim/town/leaving"
@@ -36,6 +37,7 @@ const out = (
   return withTown(state, { night: { ...state.town!.night!, ...more } })
 }
 const pictureOf = (state: GameState, minute = 1300): YardPicture => ({
+  arena: arenaOf("street"),
   ...{ yard: state.yard!, town: state.town, minute, now: state.step + 500 },
   ...{ pixelsPerTile: 50, size: { width: 800, height: 600 } },
   toScreen: ({ x, z }) => ({ x: x * 50, y: z * 50 }),

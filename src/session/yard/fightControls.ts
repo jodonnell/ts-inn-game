@@ -1,6 +1,6 @@
 import { NO_INPUT } from "@/src/sim/input"
 import { helpedAim } from "@/src/sim/yard/aimHelp"
-import { arenaOf } from "@/src/sim/yard/arena"
+import type { Arena } from "@/src/sim/yard/arena"
 import type { FightingInput, FightInput } from "@/src/sim/yard/input"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Night } from "@/src/sim/town/state"
@@ -19,7 +19,12 @@ import {
 export type FightEyes = Readonly<{
   /** Which way it is from the player to a spot of the window, if it can be told. */
   aimAt: (spot: Readonly<{ x: number; y: number }>) => number | null
-  look: () => Readonly<{ yard: Yard; id: string; night?: Night }> | null
+  look: () => Readonly<{
+    arena: Arena
+    yard: Yard
+    id: string
+    night?: Night
+  }> | null
 }>
 
 /** Whatever aims goes on doing so for as long after it was moved last, in ms. */
@@ -95,7 +100,7 @@ export const createFightControls = (
     const seen = eyes?.look()
     const own = seen?.yard.fighters[seen.id]
     if (!seen || !own) return aim
-    return helpedAim(arenaOf(seen.yard.arena), seen.yard, own, aim)
+    return helpedAim(seen.arena, seen.yard, own, aim)
   }
   const heldNow = () => keys.held().union(pad.held())
 

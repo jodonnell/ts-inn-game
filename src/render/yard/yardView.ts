@@ -18,7 +18,8 @@ import { townOn } from "@/src/sim/town/map/town"
 import { TOWN_CONFIG } from "@/src/sim/town/config"
 import { nightMinute } from "@/src/sim/town/step"
 import type { Town } from "@/src/sim/town/state"
-import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
+import { arenaOf } from "@/src/sim/town/arenaOf"
+import { ARENAS, type Arena } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
@@ -87,6 +88,7 @@ const BUILDS_ASIDE = 3
 
 /** A picture of the fight that was drawn, for what is over it. */
 export type YardPicture = Readonly<{
+  arena: Arena
   yard: Yard
   /** What else there is of a night in the town, and how late it is: see `nightMinute`. */
   town?: Town
@@ -516,7 +518,13 @@ export const createYardView = ({
     drawScene()
     onDraw?.({
       minute: nightMinute(current, TOWN_CONFIG),
-      ...{ yard, town: current.town, now, pixelsPerTile: view.pixelsPerTile },
+      ...{
+        arena,
+        yard,
+        town: current.town,
+        now,
+        pixelsPerTile: view.pixelsPerTile,
+      },
       size: { width: size.width, height: size.height },
       toScreen: (point) => yardToScreen(view, point),
       placeOf: (id) => shown.get(id),

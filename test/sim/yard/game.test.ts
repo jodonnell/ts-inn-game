@@ -3,7 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { arenaOf } from "@/src/sim/yard/arena"
+import { ARENAS } from "@/src/sim/yard/arena"
 import { nightInYard } from "@/src/sim/yard/night"
 import { YARD } from "@/src/sim/yard/numbers"
 import { doing } from "./play"
@@ -24,7 +24,7 @@ const last = all.at(-1)!
 describe("a night in the yard", () => {
   it("has everybody at the gate, and nothing of it in another game", () => {
     expect(Object.keys(night.yard!.fighters)).toEqual(players)
-    expect(night.yard!.fighters.ann).toMatchObject(arenaOf("front").starts[0])
+    expect(night.yard!.fighters.ann).toMatchObject(ARENAS.front.starts[0])
   })
 
   it("goes on step by step while the inn stands still", () => {
@@ -56,7 +56,7 @@ describe("a night in the yard", () => {
     const wrong = [
       { ...yard, arena: "moon" },
       { ...yard, arena: "toString" },
-      { ...yard, wave: arenaOf("front").waves.length },
+      { ...yard, wave: ARENAS.front.waves.length },
       { ...yard, fighters: { ann } },
       { ...yard, fighters: { ...yard!.fighters, eve: ann } },
       { ...yard, fighters: { ...yard!.fighters, ann: { ...ann, aim: 0.5 } } },

@@ -1,5 +1,4 @@
-import type { Arena, ArenaId } from "./arena"
-import { arenaOf } from "./arena"
+import { ARENAS, type Arena, type ArenaId } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
 import type { Fighter, Yard } from "./state"
@@ -22,7 +21,7 @@ export const freshFighter = ({ x, y }: Point): Fighter => ({
 export const firstYard = (
   arena: ArenaId,
   { seed, players, step }: Options,
-  { starts }: Arena = arenaOf(arena),
+  { starts }: Pick<Arena, "starts"> = ARENAS.front,
 ): Yard => ({
   ...{ arena, seed: seed >>> 0 },
   phase: { kind: "breath", since: step },
