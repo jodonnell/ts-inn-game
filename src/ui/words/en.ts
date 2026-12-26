@@ -1406,7 +1406,7 @@ export const en: Language = {
     cat: "No more mice. Naps on made beds.",
     karaoke: "${{takes}} an hour at night. Wakes guests.",
     kitchen: "Serves breakfast. It opens tomorrow.",
-    bar: "Drinks from 5 to 11 PM. It opens tomorrow.",
+    bar: "Drinks from 5 to 11 PM. Opens tomorrow.",
     readyLights: "One is lit for each room that is ready.",
     fullDays: "From tomorrow, 7 AM to 7 PM.",
     gum: "She smokes half as long, and complains.",
