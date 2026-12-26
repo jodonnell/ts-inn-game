@@ -16,6 +16,7 @@ import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
 import { OWNER, roomOfShoe } from "@/src/sim/shoe"
+import { isStoryCaller } from "@/src/sim/stories/callers"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
 import {
@@ -104,12 +105,13 @@ const aboutTalker = (
   }
 }
 
-/** Who a player talks to who is no guest: they left a shoe in a room. */
+/** Who a player talks to who is no guest: they left a shoe in a room, or phone in a story. */
 const aboutOwner = (
   world: World,
   { shoe }: GameState,
   id: string | undefined,
 ): AboutGuest | undefined => {
+  if (id !== undefined && isStoryCaller(id)) return ABOUT_NOBODY
   const room = shoe && id === OWNER && roomOfShoe(world, shoe.id)
   return room ? { ...ABOUT_NOBODY, room: numberOf(world, room) } : undefined
 }

@@ -182,7 +182,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       coffeeBreaks: listOf(isDay),
       gum: maybe(listOf(isDay)),
     }),
-    stories: maybe(storiesIn(world)),
+    stories: maybe(storiesIn(world, config)),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

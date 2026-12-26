@@ -11,8 +11,11 @@ import {
   type CueId,
   type DeedId,
   type PastBeat,
+  type StoryCall,
   type Stories,
 } from "../stories/memory"
+import type { Config } from "../config"
+import { DIALOGUE } from "../dialogue"
 import type { World } from "../world"
 import {
   isDay,
@@ -24,6 +27,7 @@ import {
   recordOf,
   setOf,
   where,
+  whole,
 } from "./is"
 import { isSaid, placesIn } from "./places"
 import type { Is } from "./is"
@@ -41,7 +45,7 @@ export const isStoryLine: Is<StoryLineId> = (data): data is StoryLineId =>
 export const isBeat = oneOf<BeatId>(BEAT_IDS)
 
 /** What is checked of the stories of many days. */
-export const storiesIn = (world: World): Is<Stories> => {
+export const storiesIn = (world: World, config: Config): Is<Stories> => {
   const { isPlace, isThrough } = placesIn(world)
   const isMember = recordOf<CastMember>({
     who: oneOf<CastId>(CAST_IDS),
@@ -58,6 +62,21 @@ export const storiesIn = (world: World): Is<Stories> => {
         (cast) =>
           cast.length > 0 &&
           new Set(cast.map(({ who }) => who)).size === cast.length,
+      ),
+    ),
+    calls: maybe(
+      where(
+        listOf(
+          recordOf<StoryCall>({
+            line: isStoryLine,
+            ringsAt: isMinute,
+            missed: maybe(whole(1, config.stories.calls.tries - 1)),
+          }),
+        ),
+        (calls) =>
+          calls.length > 0 &&
+          new Set(calls.map(({ line }) => line)).size === calls.length &&
+          calls.every(({ line }) => DIALOGUE[line].isByPhone),
       ),
     ),
     cues: maybe(

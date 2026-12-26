@@ -5,6 +5,10 @@ import type { Config } from "../config"
 import { isInSuite } from "../intruding"
 import type { GameState, Guest } from "../state"
 import { roomAt, type World } from "../world"
+import { withCall, withoutCall } from "./calls"
+import type { StoryLineId } from "./lines"
+import type { DeedId } from "./memory"
+import type { ChoiceId } from "../dialogue"
 import type { Answer } from "./answers"
 import {
   asksAt,
@@ -59,7 +63,28 @@ export const AFFAIR_BEATS: readonly StoryBeat[] = [
         ] as const),
       ),
   },
+  {
+    ...{ id: "affair-2", story: "affair" },
+    after: { beat: "affair-1", days: 2 },
+    comes: { from: 18 * HOUR, to: 19 * HOUR },
+    start: (_, state, config) =>
+      withCall(state, "helenPhones", timeOf(state, config)),
+    tryOut: { past: { "affair-2": [["affair-1"]] } },
+  },
 ]
+
+/** What Helen Pell has been, on the phone, by what she was told there. */
+const HELEN_WAS: Partial<Record<ChoiceId, DeedId>> = {
+  nobodyByThatName: "lied",
+  noGossip: "hinted",
+  heWasHere: "told",
+}
+
+const toldOnPhone = (state: GameState, did: DeedId): GameState =>
+  endBeat(
+    withDeed(withoutCall(state, "helenPhones"), "affair-2", did),
+    "affair-2",
+  )
 
 /** The state after an answer that has to do with it. */
 export const answerInAffair = (
@@ -75,8 +100,18 @@ export const answerInAffair = (
       ...(["affair-1", "paid"] as const),
     )
   }
+  if (line === "helenPhones") {
+    const did = HELEN_WAS[choice]
+    return did ? toldOnPhone(state, did) : state
+  }
   return state
 }
+
+/** The state after somebody has given up phoning, as nobody has heard them out. */
+export const unheardInAffair = (
+  state: GameState,
+  line: StoryLineId,
+): GameState => (line === "helenPhones" ? toldOnPhone(state, "hinted") : state)
 
 /** Gordon Pell, under whichever name he is there. */
 const gordonIn = ({ guests }: GameState): Guest | undefined =>

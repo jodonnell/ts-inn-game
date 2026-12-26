@@ -1,7 +1,8 @@
 import type { Config } from "../config"
 import type { GameState } from "../state"
 import type { World } from "../world"
-import { answerInAffair, stepAffair } from "./affair"
+import { answerInAffair, stepAffair, unheardInAffair } from "./affair"
+import { stepCalls } from "./calls"
 import { answersIn, stepAsking } from "./answers"
 
 /**
@@ -19,5 +20,7 @@ export const stepStories = (
     (now, answer) => answerInAffair(now, answer, config),
     stepAsking(before, state, config),
   )
-  return stepAffair(world, asked, config)
+  const { state: called, gaveUp } = stepCalls(world, before, asked, config)
+  const given = gaveUp.reduce(unheardInAffair, called)
+  return stepAffair(world, given, config)
 }

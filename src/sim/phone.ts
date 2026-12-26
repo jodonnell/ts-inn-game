@@ -19,6 +19,7 @@ import { isBothered } from "./mice"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared, withChanged } from "./shared"
+import { isStoryCaller, openingOf } from "./stories/callers"
 import { OWNER } from "./shoe"
 import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
@@ -126,7 +127,9 @@ export const takeCall = <
   const line: LineId | undefined =
     rings?.by === OWNER
       ? "leftShoe"
-      : (booking ?? asked ?? (caller && !call ? ASKS_DOWN : undefined))
+      : rings && isStoryCaller(rings.by)
+        ? openingOf(rings.by)
+        : (booking ?? asked ?? (caller && !call ? ASKS_DOWN : undefined))
   if (!rings || !line) return state
   const talk = { guest: rings.by, line, since }
   return {
@@ -324,8 +327,8 @@ export const stepPhone = (
   }
 
   if (before.rings && !rings) miss(before.rings.by)
-  // That one is up to stepShoe.ts, as is who talks to them.
-  if (rings && rings.by !== OWNER) {
+  // That one is up to stepShoe.ts, as is who talks to them, and those of stories to calls.ts.
+  if (rings && rings.by !== OWNER && !isStoryCaller(rings.by)) {
     const caller = guestWith(rings.by)
     const isOver = step >= rings.since + stepsIn(ringMinutes, config)
     // Who phones from outside can do so for as long as it rings.
@@ -344,6 +347,7 @@ export const stepPhone = (
   players = players.map((player) => {
     const { talk } = player
     if (!talk || !isOnPhone(player) || talk.guest === OWNER) return player
+    if (isStoryCaller(talk.guest)) return player
     // With no answer they hang up.
     const waits = stepsIn(config.phone.answerWithin, config)
     const isLeft =

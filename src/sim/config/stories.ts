@@ -15,6 +15,8 @@ export const STORIES = {
     inARow: 2,
     /** For how many minutes anybody of one who is no guest tries to get where they go. */
     latest: 90,
+    /** Who phones tries so often, so many minutes apart, and never later than that. */
+    calls: { tries: 3, again: 20, until: 22 * 60 },
     /** The affair: see stories/affair.ts. */
     affair: {
       /** What Gordon Pell pays, */

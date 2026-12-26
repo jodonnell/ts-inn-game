@@ -321,8 +321,8 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 3 Mrs. Pell phones
 
-- [ ] 3.1 **She phones from outside,** as the owner of the shoe does, with the three answers above. What was said is remembered.
-- [ ] 3.2 **Nobody answers:** she tries three times, and that counts as hinted.
+- [x] 3.1 **She phones from outside,** as the owner of the shoe does, with the three answers above. What was said is remembered.
+- [x] 3.2 **Nobody answers:** she tries three times, and that counts as hinted.
 
 ### 4 All three
 

@@ -9,6 +9,8 @@ import { startleGuests } from "@/src/sim/intruding"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { giveKeepsakeTapOf, thingIdOf } from "@/src/sim/keepsakes"
+import { takeCall } from "@/src/sim/phone"
+import { toldFor } from "@/src/ui/hud/saying"
 import { asSeen } from "@/src/sim/uproar"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { tick } from "@/src/sim/tick"
@@ -23,6 +25,7 @@ import {
   begun,
   castIn,
   givenRoom,
+  innAt,
   namedIn,
   playedFor,
   playedUntil,
@@ -298,5 +301,82 @@ describe("the earring", () => {
       CONFIG,
     )
     expect(given).toBeNull()
+  })
+})
+
+describe("Mrs. Pell on the phone", () => {
+  const { tries } = CONFIG.stories.calls
+  const isRinging = ({ phone }: GameState) => phone.rings !== undefined
+  const didIn = (state: GameState) => beatIn(state, "affair-2")!.did
+  let ringing: GameState
+  let asking: GameState
+  beforeAll(() => {
+    ringing = playedUntil(
+      begun("affair-2", { past: [["affair-1"]] }),
+      isRinging,
+      5,
+    )
+    asking = takeCall(ringing, "ann", ringing.step)
+  })
+
+  it("rings the desk, and is a caller like any other", () => {
+    expect(stateOf(ringing, world)).toBe(ringing)
+    expect(stateOf(asking, world)).toBe(asking)
+    expect(asking.phone.rings).toBeUndefined()
+    expect(lineTo(asking)).toBe("helenPhones")
+    expect(readSave(writeSave(ringing))).toEqual({ ok: true, state: ringing })
+    const told = toldFor(world, asking, asking.players[0], CONFIG)
+    expect(told).toMatchObject({ line: "helenPhones" })
+    expect(told?.phone).toBeDefined()
+  })
+
+  it.each([
+    ["nobodyByThatName", "lied", "helenBelieves"],
+    ["noGossip", "hinted", "helenUnderstands"],
+    ["heWasHere", "told", "helenIsTold"],
+  ] as const)("takes %s for an answer: she was %s", (choice, did, line) => {
+    const said = answered(asking, choice)
+    expect(didIn(said)).toEqual([did])
+    expect(lineTo(said)).toBe(line)
+    expect(beatIn(said, "affair-2")?.over).toBe(true)
+    expect(stateOf(said, world)).toBe(said)
+    const later = playedFor(said, CONFIG.stories.calls.again + 30)
+    expect(later.phone.rings).toBeUndefined()
+    expect(later.players[0].talk).toBeUndefined()
+  })
+
+  it("tries again so often, and then has understood", () => {
+    let state = ringing
+    for (let i = 1; i < tries; i += 1) {
+      state = playedUntil(state, (now) => !isRinging(now), 90)
+      expect(didIn(state)).toEqual([])
+      state = playedUntil(state, isRinging, 90)
+    }
+    const over = playedUntil(state, (now) => !isRinging(now), 90)
+    expect(didIn(over)).toEqual(["hinted"])
+    expect(beatIn(over, "affair-2")?.over).toBe(true)
+    expect(playedFor(over, 90).phone.rings).toBeUndefined()
+  })
+
+  it("hangs up on who says nothing, and tries again", () => {
+    const { answerWithin } = CONFIG.phone
+    const hungUp = playedUntil(
+      asking,
+      ({ players }) => players[0].talk === undefined,
+      answerWithin + 60,
+    )
+    expect(didIn(hungUp)).toEqual([])
+    playedUntil(hungUp, isRinging, 90)
+  })
+
+  it("waits while somebody else is on the line", () => {
+    const waiting = begun("affair-2", { past: [["affair-1"]] })
+    const guests = [{ ...innAt(600, { rooms: ["room-4"] }).guests[0] }]
+    const busy = { ...waiting, guests: [{ ...guests[0], plan: "wait" }] }
+    const kept = (state: GameState) => ({
+      ...state,
+      guests: busy.guests as GameState["guests"],
+    })
+    expect(isRinging(playedFor(kept(waiting), 10, kept))).toBe(false)
   })
 })

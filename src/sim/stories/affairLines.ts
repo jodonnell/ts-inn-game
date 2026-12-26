@@ -17,9 +17,14 @@ export type AffairLineId =
   | "biancaNoShow"
   | "itsABrochure"
   | "smithGetsEarring"
+  | "helenPhones"
+  | "helenBelieves"
+  | "helenUnderstands"
+  | "helenIsTold"
 
 /** What a player can answer to them, which no other line has. */
-export type AffairChoiceId = "ofCourse" | "noGossip"
+export type AffairChoiceId =
+  "nobodyByThatName" | "heWasHere" | "ofCourse" | "noGossip"
 
 /** Those that nobody has to be asked for: the rest are answers. */
 export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
@@ -31,6 +36,7 @@ export const AFFAIR_OPENINGS: readonly AffairLineId[] = [
   "biancaNoShow",
   "itsABrochure",
   "smithGetsEarring",
+  "helenPhones",
 ]
 
 export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
@@ -51,4 +57,16 @@ export const AFFAIR_LINES: Readonly<Record<AffairLineId, Line>> = {
   biancaNoShow: plain(19, 21),
   itsABrochure: { ...plain(16, 19), isShouted: true },
   smithGetsEarring: plain(7, 32, 29),
+  helenPhones: {
+    sentences: [25, 27, 37],
+    choices: [
+      { id: "nobodyByThatName", next: "helenBelieves" },
+      { id: "noGossip", next: "helenUnderstands" },
+      { id: "heWasHere", next: "helenIsTold" },
+    ],
+    isByPhone: true,
+  },
+  helenBelieves: { ...plain(32), isByPhone: true },
+  helenUnderstands: { ...plain(6, 37), isByPhone: true },
+  helenIsTold: { ...plain(10, 29), isByPhone: true },
 }

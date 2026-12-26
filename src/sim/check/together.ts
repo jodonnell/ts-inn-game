@@ -38,6 +38,7 @@ import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
+import { callerIdOf, isStoryCaller } from "../stories/callers"
 import { isWithOwner, OWNER } from "../shoe"
 import type {
   Call,
@@ -388,6 +389,12 @@ const isBrokenBedRight: Rule = (_, state) => {
 const isShoeCall = ({ phone, shoe }: GameState) =>
   phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
 
+/** Or for who phones in a story, until they have been heard out. */
+const isStoryCall = ({ phone, stories }: GameState) =>
+  (stories?.calls ?? []).some(
+    ({ line }) => callerIdOf(line) === phone.rings?.by,
+  )
+
 /** Or for one who wants their luggage brought down: see awaiting.ts. */
 const isLuggageCall = ({ phone, guests }: GameState) =>
   guests.some(
@@ -421,6 +428,7 @@ const isPhoneRight: Rule = (world, state, config) => {
       ((callers.includes(rings.by) ||
         rings.by === CALLER ||
         isShoeCall(state) ||
+        isStoryCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
@@ -467,10 +475,15 @@ const isTalkRight: Rule = (_, state, config) => {
         (id === VISITOR && isWaiting(state, config)) ||
         // That they are is held against who phones: see `areBookingsRight`.
         id === CALLER ||
-        (id === OWNER && state.shoe !== null),
+        (id === OWNER && state.shoe !== null) ||
+        isStoryCaller(id),
     ) &&
     // Who has left a shoe is only ever on the phone.
     players.filter(isWithOwner).every(isOnPhone) &&
+    // So is who phones in a story.
+    players
+      .filter(({ talk }) => talk && isStoryCaller(talk.guest))
+      .every(isOnPhone) &&
     areAllDifferent(talkedTo) &&
     players.every(
       ({ talk, said }) =>

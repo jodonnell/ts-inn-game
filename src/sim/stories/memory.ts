@@ -1,5 +1,6 @@
 import type { Guest } from "../state"
 import type { Past } from "./beats"
+import type { StoryLineId } from "./lines"
 
 /*
  * What the state holds of the stories that go on over many days: see beats.ts. It is short,
@@ -53,11 +54,22 @@ export type CastMember = Readonly<{
 export const CUE_IDS = ["biancaComes"] as const
 export type CueId = (typeof CUE_IDS)[number]
 
+/** Who is still to phone the desk from outside: see calls.ts. */
+export type StoryCall = Readonly<{
+  /** What they begin with, by which they are told from others. */
+  line: StoryLineId
+  /** From which minute of the game on they ring, and how often nobody has heard them out. */
+  ringsAt: number
+  missed?: number
+}>
+
 export type Stories = Readonly<{
   /** The beats that have come, oldest first. */
   beats: readonly PastBeat[]
   /** Those who are there for one and are no guests: see cast.ts. It is missing if there are none. */
   cast?: readonly CastMember[]
+  /** Those who are to phone. It is missing if there are none. */
+  calls?: readonly StoryCall[]
   /** What is still to come on a day, and at which minute. It is missing if there is nothing. */
   cues?: readonly Readonly<{ cue: CueId; at: number }>[]
 }>
