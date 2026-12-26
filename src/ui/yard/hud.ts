@@ -28,6 +28,8 @@ export type YardHudState = Readonly<{
   isNew: boolean
 }>
 
+/** So near the last one is close at hand in a town, in units. */
+const NEAR = 13 * 3200
 const percent = (share: number) => share / 100
 
 export const yardHudOf = (
@@ -42,7 +44,12 @@ export const yardHudOf = (
     ([each, { away }]) => each !== id && !away,
   )?.[1]
   const isOver = phase.kind === "lost" || phase.kind === "won"
-  const last = Object.values(yard.foes).find(({ kind }) => kind === "last")
+  // In a town they stand somewhere far away for most of the time.
+  const last = Object.values(yard.foes).find(
+    ({ kind, x, y }) =>
+      kind === "last" &&
+      (!yard.stroll || Math.hypot(x - own.x, y - own.y) < NEAR),
+  )
   const most =
     YARD.foes.last.left * (yard.many > 1 ? percent(YARD.waves.forTwo) : 1)
   const isLastWave = wave === arenaOf(yard.arena).waves.length - 1

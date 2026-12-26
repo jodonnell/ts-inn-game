@@ -37,6 +37,17 @@ describe("what is shown over a fight", () => {
     expect(yardHudOf(inPhase("fight"), 1, "ann")?.coming).toBeNull()
   })
 
+  it("shows how much the last one takes in a town only once they are near", () => {
+    const own = quietYard().fighters.ann
+    const at = (tiles: number) => {
+      const big = runner(own.x + tiles * 3200, own.y, { kind: "last" })
+      const yard = { ...quietYard(), stroll: { night: 0 }, foes: { big } }
+      return yardHudOf(yard, 1, "ann")?.last
+    }
+    expect(at(40)).toBeNull()
+    expect(at(6)).toBeGreaterThan(0)
+  })
+
   it("asks to start again only once a press does so", () => {
     const at = (now: number) => yardHudOf(inPhase("lost"), now, "ann")
     expect(at(1)).toMatchObject({ over: "lost", canStart: false })
