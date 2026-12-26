@@ -7,6 +7,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type Dog, type GameState } from "@/src/sim/state"
 import { insideFrontDoor } from "@/src/sim/ways"
+import { finderIn } from "./finding"
 import { isSeeThrough, shownIn } from "./looking"
 
 const inn = createInnScene(innWorld)
@@ -31,14 +32,16 @@ const withDog = (
 })
 const show = (current: GameState, previous = current, alpha = 0) => {
   inn.show({ previous, current, alpha }, "ann")
-  inn.scene.updateMatrixWorld(true)
   return shownIn(inn.scene)
 }
-const dog = () => inn.scene.getObjectByName("dog") as SkinnedMesh
+const find = finderIn(inn.scene)
+const dog = () => find<SkinnedMesh>("dog")
 /** Every corner of him, once he has done this for two seconds. */
 const cornersOf = (does: Partial<Dog>, change: Partial<GameState> = {}) => {
   for (let i = 0; i <= 2 * CONFIG.stepsPerSecond; i += 1)
     show(withDog(does, { ...change, step: 100 + i }))
+  dog().updateWorldMatrix(true, false)
+  dog().updateMatrixWorld(true)
   const { count } = dog().geometry.getAttribute("position")
   return Array.from({ length: count }, (_, i) =>
     dog().getVertexPosition(i, new Vector3()).applyMatrix4(dog().matrixWorld),
@@ -92,6 +95,7 @@ describe("the dog", () => {
     const [{ id }] = innWorld.rooms.lobby.doors
     const poses = Array.from({ length: 40 }, (_, i) => {
       show(withDog({ barks: { door: id, since: 100 } }, { step: 100 + i }))
+      dog().updateMatrixWorld()
       return dog()
         .skeleton.bones.map((bone) => bone.matrix.elements.join())
         .join()
