@@ -59,6 +59,21 @@ export const sweptUntil = (
   return { backAt: Math.floor(now) + waits.value, random: waits.random }
 }
 
+/** When the first of these is back, or that one is being swept, by the webs of a state. */
+const firstBack = new WeakMap<GameState["webs"], number>()
+
+/** Until when nothing comes of these unless somebody sweeps, as no state ever changes. */
+const quietUntil = (webs: GameState["webs"]): number => {
+  const known = firstBack.get(webs)
+  if (known !== undefined) return known
+  const first = Object.values(webs).reduce(
+    (least, web) => Math.min(least, "backAt" in web ? web.backAt : -Infinity),
+    Infinity,
+  )
+  firstBack.set(webs, first)
+  return first
+}
+
 /**
  * The webs after a step, given what was worked on, and the time then. None is
  * back while a player is in its room, who would see it appear, unless their window is gone.
@@ -72,6 +87,8 @@ export const stepWebs = (
 ): Pick<GameState, "webs" | "random"> => {
   const { workSteps } = config.cobweb
   const all = websOf(world)
+  if (now < quietUntil(webs) && !worked.some(({ job }) => all.has(job)))
+    return { webs, random }
   const isSeen = (id: string) =>
     players.some(
       ({ place, away }) => !away && roomAt(world, place) === all.get(id)?.room,

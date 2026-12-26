@@ -21,7 +21,7 @@ import { restingAt } from "./meters"
 import { paceOf } from "./hangovers"
 import { besidePhone } from "./phone"
 import { seatWith } from "./seats"
-import { shared, replaced } from "./shared"
+import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isAboutShower } from "./stays"
@@ -385,7 +385,11 @@ const stepGuest = (
     ...([world, guest, walked, { guest: moved, mud }] as const),
     ...([state.step, config] as const),
   )
-  return { ...changeTo(tracked.guest), mud: tracked.mud, doors }
+  return {
+    ...state,
+    guests: replaced(state.guests, guest, tracked.guest),
+    ...{ mud: tracked.mud, doors },
+  }
 }
 
 /**
@@ -406,7 +410,7 @@ export const stepGuests = (
   )
   const { guests, mud, doors } = waiting.reduce<Around>(
     (state, guest) => stepGuest(world, state, guest, config),
-    { ...around, guests: waiting },
+    withChanges(around, { guests: waiting }),
   )
   // Who is gone has left theirs before.
   const after = waiting.map(

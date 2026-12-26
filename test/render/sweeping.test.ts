@@ -69,7 +69,7 @@ describe("someone who sweeps away a cobweb", () => {
       const spots: Vector3[] = []
       watch(stage, state, stepsPerSecond, () => {
         const foot = spotOf("ann: duster")
-        const duster = showAt(state, 0).getObjectByName("ann: duster")!
+        const duster = stage.named("ann: duster")
         const [handle] = duster.children
         const line = new Line3(foot, handle.localToWorld(new Vector3(0, 1, 0)))
         for (const hand of handsOf("ann")) {
@@ -84,7 +84,7 @@ describe("someone who sweeps away a cobweb", () => {
       expect(Math.max(...off), at).toBeLessThan(2 * DUSTER)
       const moved = new Box3().setFromPoints(spots).getSize(new Vector3())
       expect(moved.length(), at).toBeGreaterThan(0.15)
-      const names = shownIn(showAt(state, 0))
+      const names = shownIn(stage.shown())
       expect(names).toContain("ann: duster")
       expect(names).not.toContain("ann: mop")
     }

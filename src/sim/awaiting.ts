@@ -6,7 +6,7 @@ import type { LineId } from "./dialogue"
 import { luggageIn } from "./litter"
 import { pieceOf } from "./luggage"
 import { isBusy, isLooking } from "./minding"
-import { shared } from "./shared"
+import { replaced, shared } from "./shared"
 import { withoutSaid } from "./speech"
 import type { GameState, Guest } from "./state"
 import { isInTalk } from "./standing"
@@ -103,6 +103,13 @@ const isAllThere = (
   return own.every((id) => there.some((piece) => piece.id === id))
 }
 
+/** The guest without what is known of their wait for it. */
+const withoutWait = (guest: Guest): Guest => {
+  const { awaitsLuggage: _, luggageCame: __, ...others } = guest
+  void [_, __]
+  return others
+}
+
 /** A guest after a step of waiting for all of their luggage, if they do. */
 const waitFor = (
   world: World,
@@ -114,7 +121,7 @@ const waitFor = (
   const { step } = state
   const { soonWithin, asksEvery, lateAfter } = config.luggage
   const guest = withoutSaid(before, ALL_SAID, step, config)
-  const { awaitsLuggage: since, luggageCame, ...others } = guest
+  const { awaitsLuggage: since, luggageCame } = guest
   if (since === undefined) {
     // Who waits for a room has it by them in the lobby: see earlyGuest.ts.
     const isToWait =
@@ -125,7 +132,7 @@ const waitFor = (
     return isToWait ? { ...guest, awaitsLuggage: step } : guest
   }
   // Too late to bring it now, as they check out
-  if (!isStayingOn(guest)) return { ...others, luggageCame: "late" }
+  if (!isStayingOn(guest)) return { ...withoutWait(guest), luggageCame: "late" }
   const canSpeak = isLooking(world, state, guest) && !isUpset(guest.doing)
   const waited = step - since
   if (isAllThere(world, state, own, config)) {
@@ -133,7 +140,10 @@ const waitFor = (
       luggageCame ??
       (waited < stepsIn(soonWithin, config) ? "soon" : ("inTime" as const))
     const says = { line: THANKS_FOR_LUGGAGE[came], since: step }
-    return { ...others, luggageCame: came, ...(canSpeak && { says }) }
+    return {
+      ...{ ...withoutWait(guest), luggageCame: came },
+      ...(canSpeak && { says }),
+    }
   }
   const isLate = waited >= stepsIn(lateAfter, config)
   const waiting: Guest =
@@ -252,12 +262,15 @@ export const stepLuggage = (
   config: Config,
 ): Pick<GameState, "luggage" | "guests"> => {
   const luggage = moved(world, state, config)
-  const now = { ...state, luggage }
+  // Most of the time nothing is up with it, and nothing is copied then.
+  const now = luggage === state.luggage ? state : { ...state, luggage }
   const guests = state.guests.map((guest) => {
     const own = piecesOf(luggage, guest)
     const waited = waitFor(world, now, guest, own, config)
-    const guests = now.guests.map((each) => (each === guest ? waited : each))
-    const then = { ...now, guests }
+    const then =
+      waited === guest
+        ? now
+        : { ...now, guests: replaced(now.guests, guest, waited) }
     return askDown(world, state, then, waited, own, config)
   })
   return { luggage, guests: shared(state.guests, guests) }

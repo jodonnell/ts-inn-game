@@ -415,8 +415,19 @@ export const stepScene = (
     : { guest: scream(fear, moved, mouse, now, config), doors }
 }
 
+/** Worked out once for each world, as it never changes, by the room. */
+const upstairsOf = new WeakMap<World, Map<string, readonly string[]>>()
+
 /** The hallway outside a room, and all that players come out of into it. */
 const roomsUpstairs = (world: World, room: string): readonly string[] => {
+  const known = upstairsOf.get(world) ?? new Map<string, readonly string[]>()
+  upstairsOf.set(world, known)
+  const found = known.get(room) ?? findUpstairs(world, room)
+  known.set(room, found)
+  return found
+}
+
+const findUpstairs = (world: World, room: string): readonly string[] => {
   const hallway = roomAt(world, world.guestRooms[room].hallwayEntrance)
   const beside = (from: string) =>
     world.rooms[from].doors.map(({ to }) => to.room)
@@ -562,7 +573,10 @@ export const stepMice = (
       const begun = beforeMouse(world, now, room, guest, config)
       const { mouse, doors } = begun
       const mice = mouse === state ? now.mice : { ...now.mice, [room]: mouse }
-      return { ...now, mice, doors, guests: withGuest(begun.guest) }
+      const guests = withGuest(begun.guest)
+      return mice === now.mice && doors === now.doors && guests === now.guests
+        ? now
+        : { ...now, mice, doors, guests }
     }
     const mouse = isLoose(state) ? afterStep(world, now, state, config) : null
     const mice =
@@ -570,7 +584,8 @@ export const stepMice = (
         ? now.mice
         : { ...now.mice, [room]: mouse ?? ("gone" as const) }
     // One with a bat in their room is seen to by bat.ts.
-    if (!guest || guest.bat || !isInScene(guest.doing)) return { ...now, mice }
+    if (!guest || guest.bat || !isInScene(guest.doing))
+      return mice === now.mice ? now : { ...now, mice }
     const { guest: changed, doors } = stepScene(
       ...([MOUSE, world, now, room, guest, mouse, config] as const),
     )

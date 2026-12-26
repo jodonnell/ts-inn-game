@@ -36,19 +36,32 @@ type ById<T> = Readonly<Record<string, T>>
 export const isHeldBy = (at: Whereabouts, playerId: string): boolean =>
   at.kind === "carried" && at.by === playerId
 
+/** Those of some things that are in anybody's hands, worked out once, as no state ever changes. */
+const inHands = new WeakMap<object, readonly (readonly [string, unknown])[]>()
+
+const allInHands = <T extends Whereabouts>(
+  all: ById<T>,
+): readonly (readonly [string, T])[] => {
+  const known = inHands.get(all)
+  if (known) return known as readonly (readonly [string, T])[]
+  const found = Object.entries(all).filter(([, { kind }]) => kind === "carried")
+  inHands.set(all, found)
+  return found
+}
+
 /** The first of these that a player has in hand, if any, with its id. */
 export const heldOf = <T extends Whereabouts>(
   all: ById<T>,
   playerId: string,
 ): readonly [string, T] | undefined =>
-  Object.entries(all).find(([, at]) => isHeldBy(at, playerId))
+  allInHands(all).find(([, at]) => isHeldBy(at, playerId))
 
 /** All of these that somebody has in hand, each with its id. */
 export const allHeldOf = <T extends Whereabouts>(
   all: ById<T>,
   playerId: string,
 ): (readonly [string, T])[] =>
-  Object.entries(all).filter(([, at]) => isHeldBy(at, playerId))
+  allInHands(all).filter(([, at]) => isHeldBy(at, playerId))
 
 const KINDS: readonly LooseKind[] = [
   ...(["litter", "bags", "towels", "cups"] as const),
