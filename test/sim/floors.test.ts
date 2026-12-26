@@ -9,6 +9,7 @@ import { innPlanWith, innWorld, WINGS } from "@/src/sim/rooms"
 import { sizeOfRoom } from "@/src/sim/roomSizes"
 import { nextWing } from "@/src/sim/shop"
 import { lengthOfWay } from "@/src/sim/strolling"
+import { minutesToWalk } from "@/src/sim/ways"
 import { worldOf } from "@/src/sim/wings"
 import { distance, roomAt } from "@/src/sim/world"
 import { DAY_OPENED, grownInn, grownState, innWithWing, WING } from "./grownInn"
@@ -163,5 +164,31 @@ describe("a floor more", () => {
     const none = buildWorld(innPlanWith(sizeOfRoom, [WING], plans))
     const isBuilding = { [WING]: wing, [FLOOR]: { opensOn: DAY_OPENED + 1 } }
     expect(nextWing(none, { wings: isBuilding })).toBeNull()
+  })
+})
+
+describe("how long it takes to walk", () => {
+  const { desk, guestRooms } = tallInn
+  const bedOn = (room: string) => guestRooms[room].guestDestination
+
+  it("is about as long as the way over the stairs is", () => {
+    for (const room of floor.guestRooms) {
+      const from = bedOn(room)
+      const far = lengthOfWay(tallInn, { place: from }, desk, CONFIG)
+      const { riseSteps, guestSpeed, stepsPerDay } = CONFIG
+      const steps = riseSteps + far / guestSpeed
+      const minutes = (steps * 24 * 60) / stepsPerDay
+      const guess = minutesToWalk(tallInn, from, desk, CONFIG)
+      expect(guess).toBeGreaterThan(minutes * 0.8)
+      expect(guess).toBeLessThan(minutes * 1.5)
+      expect(minutesToWalk(tallInn, desk, from, CONFIG)).toBe(guess)
+    }
+  })
+
+  it("is as it was without stairs on the way", () => {
+    for (const room of Object.keys(grownInn.guestRooms))
+      expect(minutesToWalk(tallInn, bedOn(room), desk, CONFIG)).toBe(
+        minutesToWalk(grownInn, bedOn(room), desk, CONFIG),
+      )
   })
 })

@@ -128,7 +128,8 @@ const sitsUntil = (
   if (!guest.shift || guest.room === null)
     return { until: Math.max(0, until), random: drawn.random }
   const up = world.guestRooms[guest.room].guestDestination
-  const away = 2 * minutesToWalk(seat.beside, up, config) + worksHere.breaks.to
+  const away =
+    2 * minutesToWalk(world, seat.beside, up, config) + worksHere.breaks.to
   const isWorthIt = until + away + lobby.lasts.from <= latest
   return { until: isWorthIt ? until : latest, random: drawn.random }
 }

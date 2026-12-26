@@ -127,7 +127,7 @@ describe("who is here for work", () => {
       expect(came[0] - day * DAY).toBeGreaterThan(18 * HOUR)
       // They are at the end of the street by 7 PM.
       const { "front-door": inside } = world.rooms[LOBBY].markers
-      const walk = minutesToWalk(world.wayOut!, inside, CONFIG)
+      const walk = minutesToWalk(world, world.wayOut!, inside, CONFIG)
       expect(came[0] - day * DAY).toBeLessThan(19 * HOUR + walk)
     }
   })

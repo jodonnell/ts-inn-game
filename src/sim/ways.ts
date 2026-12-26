@@ -1,8 +1,10 @@
 import { offOf } from "./beds"
 import { MINUTES_PER_DAY } from "./clock"
 import type { Config } from "./config"
+import { flightsBetween } from "./doors"
 import {
   findRoom,
+  middleOf,
   placeOf,
   roomAt,
   type Place,
@@ -69,18 +71,37 @@ const cornersOf = ({ x, y, width, height }: Rect): Place[] => [
   { x: x + width, y: y + height },
 ]
 
+/** How far it is along walls, as rooms and the hallway lie, by the stairs between floors. */
+const alongWalls = (world: World, from: Place, to: Place): number => {
+  let [far, start] = [0, from]
+  const goTo = (next: Place) => {
+    far += Math.abs(next.x - start.x) + Math.abs(next.y - start.y)
+  }
+  for (const { steps, leads, apart } of flightsBetween(world, from, to)) {
+    const [foot, head] = [steps.x + steps.width, steps.x]
+    const [near, end] = leads === "up" ? [foot, head] : [head, foot]
+    const { y } = middleOf(steps)
+    goTo({ x: near, y })
+    far += steps.width
+    start = { x: end + apart.x, y: y + apart.y }
+  }
+  goTo(to)
+  return far
+}
+
 /**
- * About how many minutes somebody takes from where they lie or sit to another
- * place: they get up, and then walk along walls, as rooms and the hallway lie.
+ * About how many minutes somebody takes from where they lie or sit to another place: they
+ * get up, and then walk there.
  */
 export const minutesToWalk = (
+  world: World,
   from: Place,
   to: Place,
   { riseSteps, guestSpeed, stepsPerDay }: Config,
   /** How far they walk in a step, if it isn't as far as others. */
   pace = guestSpeed,
 ): number => {
-  const far = Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
+  const far = alongWalls(world, from, to)
   const steps = riseSteps + far / pace
   return Math.ceil((steps * MINUTES_PER_DAY) / stepsPerDay)
 }
