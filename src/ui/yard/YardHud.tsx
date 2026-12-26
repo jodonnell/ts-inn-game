@@ -9,8 +9,12 @@ import {
 import type { YardPicture } from "@/src/render/yard/yardView"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
+import { arenaOf } from "@/src/sim/yard/arena"
+import type { Yard } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "../GameMenu"
+import { RaidSigns } from "../raid/RaidSigns"
+import { raidSayingIn } from "../raid/saying"
 import { useEachPicture, type Pictures } from "../pictures"
 import type { Locale, Words } from "../words"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
@@ -31,6 +35,11 @@ export type YardPlaying = Readonly<{
 
 type Shown = Readonly<{ hud: YardHudState; saying: readonly Saying[] }>
 
+const sayingNow = (yard: Yard, now: number, id: string) =>
+  yard.raid
+    ? raidSayingIn(arenaOf(yard.arena), yard, now, id)
+    : sayingIn(yard, now)
+
 /** What is shown, which stays the same thing for as long as nothing of it changes. */
 const createShown = (pictures: YardPictures, id: string) => {
   let last: Shown | null = null
@@ -40,7 +49,7 @@ const createShown = (pictures: YardPictures, id: string) => {
     if (!picture) return null
     const now = Math.floor(picture.now)
     const hud = yardHudOf(picture.yard, now, id)
-    const next = hud && { hud, saying: sayingIn(picture.yard, now) }
+    const next = hud && { hud, saying: sayingNow(picture.yard, now, id) }
     const nextText = JSON.stringify(next)
     if (nextText === text) return last
     text = nextText
@@ -211,6 +220,9 @@ export const YardHud = ({
               <i style={{ width: `${hud.last * 100}%` }} />
             </div>
           </div>
+        )}
+        {pictures.latest()?.yard.raid && (
+          <RaidSigns {...{ pictures, playerId, locale }} />
         )}
         {shown.saying.map(({ id, kind, line }) => (
           <Over

@@ -16,7 +16,14 @@ type Options = {
 }
 
 /** A sound as it was started, and as it was set straight after. */
-type Played = { name: string; sprite?: string; rate: number; volume: number }
+type Played = {
+  name: string
+  sprite?: string
+  rate: number
+  volume: number
+  /** From -1 on the left to 1 on the right, if it was set. */
+  pan?: number
+}
 
 /** One sound file. A test says when it has loaded, if it ever does. */
 export class Howl {
@@ -84,6 +91,11 @@ export class Howl {
   rate(rate: number, id: number) {
     const played = this.playedAs.get(id)
     if (played) played.rate = rate
+    return this
+  }
+  stereo(pan: number, id: number) {
+    const played = this.playedAs.get(id)
+    if (played) played.pan = pan
     return this
   }
   /** With only an id, it tells how loud that is: while it fades, as at first. */

@@ -1,0 +1,94 @@
+/* Over the town at night: signs over who is about, and marks for who is only heard. */
+
+.raid-signs > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+.raid-sign b {
+  position: absolute;
+  bottom: 0;
+  min-width: 1.5em;
+  padding: 0 0.3em;
+  border-radius: 1em;
+  transform: translateX(-50%);
+  background: #1b1420c8;
+  color: #fdf3df;
+  font-size: 1.05em;
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+}
+.raid-sign[data-sign="dozes"] b {
+  background: none;
+  color: #b9c6ee;
+  font-size: 0.95em;
+  font-style: italic;
+  opacity: 0.85;
+}
+/* It fills up as they get sure of it. */
+.raid-sign[data-sign="wonders"] b {
+  background: linear-gradient(
+    to top,
+    #d99a1c var(--sure, 0%),
+    #1b1420d0 var(--sure, 0%)
+  );
+  color: #ffe9b0;
+}
+.raid-sign[data-sign="seeks"] b {
+  background: #d9771cee;
+}
+.raid-sign[data-sign="sees"] b {
+  background: #d8382c;
+  color: #fff;
+  font-size: 1.5em;
+  animation: raid-startles 0.22s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+@keyframes raid-startles {
+  from {
+    transform: translate(-50%, 0.6em) scale(0.4);
+  }
+}
+
+.raid-mark {
+  transition: opacity 0.3s;
+}
+/* Waves that come from there: three bows, open to the player. */
+.raid-mark i {
+  position: absolute;
+  inset: -1.7rem -0.9rem;
+  width: 1.8rem;
+  height: 3.4rem;
+  transform: rotate(var(--turn, 0rad));
+  background: radial-gradient(
+    circle at -1.9rem 50%,
+    #0000 2.35rem,
+    #ffe2a8d0 2.55rem,
+    #0000 2.8rem,
+    #0000 3.05rem,
+    #ffe2a88a 3.25rem,
+    #0000 3.5rem
+  );
+  mask: linear-gradient(#0000 6%, #000 40% 60%, #0000 94%);
+}
+.raid-mark span {
+  position: absolute;
+  bottom: 1.2rem;
+  width: max-content;
+  max-width: 13em;
+  transform: translateX(-50%);
+  color: #ffe9c4;
+  font-size: 0.82em;
+  font-style: italic;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raid-sign[data-sign] b {
+    animation: none;
+  }
+}

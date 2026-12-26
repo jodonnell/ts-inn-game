@@ -2,6 +2,7 @@ import { Howl } from "howler"
 import crickets from "@/assets/sfx/crickets.wav"
 import type { Point } from "@/src/sim/world"
 import type { Happening } from "@/src/sim/yard/happenings"
+import { panOf } from "../raid/signs"
 import { NOISES, type NoiseName } from "./noises"
 
 const TILE = 3200
@@ -14,6 +15,8 @@ const OTHERS = 0.5
 
 type AudioOptions = Readonly<{
   playerId: string
+  /** What is on a side is heard from there. */
+  hasSides?: boolean
   /** The time in ms. */
   now?: () => number
 }>
@@ -38,6 +41,7 @@ const noiseOf = (what: Happening): NoiseName | null => {
 /** What is heard of a fight. */
 export const createYardAudio = ({
   playerId,
+  hasSides = false,
   now = () => performance.now(),
 }: AudioOptions) => {
   const howls = Object.fromEntries(
@@ -73,6 +77,7 @@ export const createYardAudio = ({
       if (howl.state() !== "loaded") return
       const id = howl.play()
       howl.volume((volume * isOthers * HALF) / (HALF + far), id)
+      if (hasSides && "x" in what) howl.stereo(panOf(from, what), id)
       howl.rate(1 + (Math.random() * 2 - 1) * varies, id)
     },
     /** For a game that stands still. */

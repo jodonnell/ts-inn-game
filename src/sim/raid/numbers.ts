@@ -25,6 +25,16 @@ export const RAID = {
   noises: {
     ...{ walk: 1.8 * TILE, run: 7 * TILE, roll: 4 * TILE, shot: 18 * TILE },
   },
+  /** What one hears of others: how far, and what is left of it behind a wall, in percent. */
+  hearing: {
+    reach: {
+      ...{ wheels: 10 * TILE, shuffles: 8.5 * TILE },
+      ...{ snores: 7 * TILE, mutters: 11 * TILE },
+    },
+    muffled: 60,
+    /** How often they mutter, in percent. */
+    mutters: 22,
+  },
   /** How fast one walks and runs, in percent of how fast one is in the yard. */
   paces: { walks: 78, runs: 122 },
   foes: {

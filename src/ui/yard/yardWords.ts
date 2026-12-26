@@ -2,7 +2,7 @@ import type { Locale } from "../words"
 
 /* All that is said and written in the yard. It is kept apart from the words of the inn. */
 
-export type LineKind = "runner" | "spitter" | "last" | "shout"
+export type LineKind = "runner" | "spitter" | "last" | "shout" | "wonders"
 
 type YardWords = Readonly<{
   wave: (number: number) => string
@@ -52,6 +52,7 @@ export const LINES: Readonly<
       "What... bill...",
     ],
     shout: ["Excuse me!!", "Hello?!", "Service!!", "HEY!"],
+    wonders: ["Hm?", "Is somebody... there?", "Room service?", "Hello...?"],
   },
   es: {
     runner: [
@@ -81,6 +82,12 @@ export const LINES: Readonly<
       "¿Qué... cuenta...?",
     ],
     shout: ["¡¡Oiga!!", "¡¿Hola?!", "¡¡Servicio!!", "¡EH!"],
+    wonders: [
+      "¿Eh?",
+      "¿Hay... alguien?",
+      "¿Servicio de habitaciones?",
+      "¿Hola...?",
+    ],
   },
 }
 
