@@ -10,6 +10,7 @@ import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn } from "@/src/sim/pickEvents"
 import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
+import { gameRules } from "@/src/game/session/rules"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { writeSave } from "@/src/save/format"
 import { isBarOpen } from "@/src/sim/bar"
@@ -1043,6 +1044,7 @@ describe("startGame", () => {
     const openOther = async (seat: 1 | 2) => {
       let view: SeatView | undefined
       const stop = startSeat({
+        rules: gameRules,
         seat,
         seed: () => 1,
         scene: true,
@@ -1361,7 +1363,12 @@ describe("startGame", () => {
     }
     const openRoom = async () => {
       other = hostRoom({
-        ...{ ...options, seed: () => 1, makeCode: () => "ABC234" },
+        ...{
+          ...options,
+          rules: gameRules,
+          seed: () => 1,
+          makeCode: () => "ABC234",
+        },
         openTransport: net.openTransport,
       })
       await vi.waitFor(() => expect(otherView?.kind).toBe("lobby"))
@@ -1401,7 +1408,7 @@ describe("startGame", () => {
       expect(net.peers[0].options).toMatchObject(PUBLIC_BROKER)
       const code = document.querySelector(".code")!.textContent
       other = joinRoom({
-        ...{ ...options, token: createToken(), code },
+        ...{ ...options, rules: gameRules, token: createToken(), code },
         openTransport: net.openTransport,
       })
       await vi.waitFor(() =>

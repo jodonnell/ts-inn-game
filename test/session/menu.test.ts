@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { codeInLink, createToken } from "@/src/net/rooms"
 import { createMemory } from "@/src/session/memory"
-import { joinRoom } from "@/src/session/room"
+import { joinRoom } from "./ofInn"
 import {
   net,
   stops,

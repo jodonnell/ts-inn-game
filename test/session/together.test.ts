@@ -1,12 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import {
-  createStateReader,
-  type ChangeMessage,
-  type StateMessage,
-} from "@/src/net/messages"
-import type { InputSource } from "@/src/session/controls"
-import { createHostGame, followHost } from "@/src/session/together"
+import type { ChangeMessage, StateMessage } from "@/src/net/messages"
+import { createStateReader } from "./ofInn"
+import type { InputSource } from "@/src/session/devices"
+import { createHostGame, followHost } from "./ofInn"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"

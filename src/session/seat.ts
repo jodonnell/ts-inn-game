@@ -1,8 +1,9 @@
 import type { Connection, Transport } from "@/src/net/connection"
 import { greet } from "@/src/net/hello"
-import type { GameState } from "@/src/sim/state"
+import type { InputSource } from "./devices"
+import type { Rules } from "./rules"
+import type { AnyState } from "@/src/shared/sim/state"
 import { claimSeat, type Seat } from "./claimSeat"
-import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
 import { createHostGame, followHost, PLAYERS, type HostGame } from "./together"
@@ -14,7 +15,7 @@ import { createHostGame, followHost, PLAYERS, type HostGame } from "./together"
 
 export { PLAYERS, type Seat }
 
-export type SeatView = Readonly<{
+export type SeatView<State = AnyState> = Readonly<{
   /**
    * - taken: another window has this seat
    * - waiting: the other seat's window isn't there
@@ -28,32 +29,36 @@ export type SeatView = Readonly<{
    * Whoever shows it starts and stops it. It is there while playing or lost, and
    * can be there when player 2 comes back with another version.
    */
-  game: Game | null
+  game: Game<State> | null
 }>
 
-type SeatOptions = LoopTime &
+type SeatOptions<State> = LoopTime &
   Readonly<{
+    rules: Rules<State>
     seat: Seat
     /** Makes up the seed of a new game. */
     seed: () => number
     /** A new game starts with the opening scene, and not at once with play. */
     scene?: boolean
     /** Makes the state that a new game begins in, if not the usual one. */
-    begin?: (players: readonly string[]) => GameState
+    begin?: (players: readonly string[]) => State
     controls: InputSource
     openTransport: () => Transport
     claim?: typeof claimSeat
-    onChange: (view: SeatView) => void
+    onChange: (view: SeatView<State>) => void
   }>
 
-type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
+type Playing<State> = Omit<
+  SeatOptions<State>,
+  "claim" | "openTransport" | "seat"
+>
 
 /** Runs the rules, from when the other window first comes. */
-const host = (
+const host = <State extends AnyState>(
   transport: Transport,
-  { seed, scene, begin, controls, onChange, ...time }: Playing,
+  { rules, seed, scene, begin, controls, onChange, ...time }: Playing<State>,
 ) => {
-  let hosted: HostGame | null = null
+  let hosted: HostGame<State> | null = null
   let guest: Connection | null = null
   /** Links to windows of another version. */
   const strangers = new Set<Connection>()
@@ -72,7 +77,7 @@ const host = (
     // One that crashed never says that it has gone.
     strangers.clear()
     hosted ??= createHostGame({
-      ...{ seed: seed(), scene, controls, ...time },
+      ...{ rules, seed: seed(), scene, controls, ...time },
       from: begin?.(Object.values(PLAYERS)),
     })
     const take = hosted.admit(connection)
@@ -102,9 +107,14 @@ const host = (
 }
 
 /** Shows each game that the other window runs. */
-const join = (
+const join = <State extends AnyState>(
   transport: Transport,
-  { controls, onChange, ...time }: Omit<Playing, "seed" | "scene" | "begin">,
+  {
+    rules,
+    controls,
+    onChange,
+    ...time
+  }: Omit<Playing<State>, "seed" | "scene" | "begin">,
 ) =>
   transport.connect((connection) => {
     greet(connection, {
@@ -112,7 +122,7 @@ const join = (
       onAgree() {},
       onMismatch: () => onChange({ status: "otherVersion", game: null }),
       onMessage: followHost(connection, {
-        controls,
+        ...{ rules, controls },
         onPlay: (game, isLost) =>
           onChange({ status: isLost ? "lost" : "playing", game }),
         ...time,
@@ -131,17 +141,17 @@ const join = (
  * Plays as one of two windows, and tells what to show. Returns a function that
  * leaves, and gives the seat back.
  */
-export const startSeat = ({
+export const startSeat = <State extends AnyState>({
   seat,
   claim = claimSeat,
   openTransport,
   ...playing
-}: SeatOptions): (() => void) => {
+}: SeatOptions<State>): (() => void) => {
   let transport: Transport | null = null
   let giveBack: (() => void) | null = null
   let hasLeft = false
-  let last: SeatView | null = null
-  const onChange = (view: SeatView) => {
+  let last: SeatView<State> | null = null
+  const onChange = (view: SeatView<State>) => {
     const isNew = view.status !== last?.status || view.game !== last.game
     if (hasLeft || !isNew) return
     last = view

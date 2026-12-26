@@ -1,4 +1,4 @@
-import type { Action, InputDevice } from "./controls"
+import type { Action, InputDevice } from "./devices"
 
 /**
  * By where a key is, not what it types, so WASD keeps its shape on any layout.

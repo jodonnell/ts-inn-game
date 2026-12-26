@@ -9,7 +9,7 @@ import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
-import type { Game } from "./session/localGame"
+import type { Game } from "@/src/session/game"
 import { createMemory, type Memory, type MusicSetting } from "./session/memory"
 import { createMenu } from "./session/menu"
 import { createMouse } from "./session/mouse"
@@ -32,6 +32,7 @@ import { LATER_EVENTS } from "./sim/laterEvents"
 import { namesOf } from "./sim/pickEvents"
 import { STORY_NAMES } from "./sim/stories/tryOut"
 import { needsRainOn } from "./sim/pickEvents"
+import { gameRules, isTriedOut } from "./game/session/rules"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { GameState } from "./sim/state"
@@ -471,7 +472,14 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory, reload },
+    ...{
+      rules: gameRules,
+      isTriedOut,
+      controls: gate.game,
+      seed: newSeed,
+      memory,
+      reload,
+    },
     begin: beginLater(),
     isForTwo: FOR_PLAYERS.includes(searchParams().get("event") ?? ""),
     openTransport: (code) =>
@@ -498,6 +506,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Plays with another window of this browser. Returns a function that leaves. */
   const playTogether = (seat: Seat) =>
     startSeat({
+      rules: gameRules,
       seat,
       seed: newSeed,
       scene: true,

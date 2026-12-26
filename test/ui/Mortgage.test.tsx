@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type Controls,
-} from "@/src/session/controls"
+import { createControls, type Controls } from "@/src/session/controls"
+import type { Action } from "@/src/session/devices"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { mortgageOn, payEvening } from "@/src/sim/money"

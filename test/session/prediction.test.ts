@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Answer } from "@/src/net/messages"
+import type { Answer } from "./ofInn"
 import { createPrediction } from "@/src/session/prediction"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"

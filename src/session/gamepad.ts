@@ -1,4 +1,4 @@
-import type { Action, InputDevice } from "./controls"
+import type { Action, InputDevice } from "./devices"
 
 const BUTTONS = new Map<number, readonly Action[]>([
   [0, ["interact"]],

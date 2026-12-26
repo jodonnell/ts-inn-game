@@ -1,4 +1,5 @@
-import type { Action, Controls } from "./controls"
+import type { Action } from "./devices"
+import type { Controls } from "./controls"
 
 /**
  * How close up a player looks at the inn. It is only for their own window, and

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import type { InputDevice } from "@/src/session/controls"
+import type { InputDevice } from "@/src/session/devices"
 import { createGamepad } from "@/src/session/gamepad"
 
 const A = 0

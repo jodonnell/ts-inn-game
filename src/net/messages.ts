@@ -1,11 +1,5 @@
-import { isSearchChoice } from "@/src/sim/town/searching"
-import { stateOf } from "@/src/sim/check"
-import { DIALOGUE } from "@/src/sim/dialogue"
-import type { PlayerInput } from "@/src/sim/input"
-import { FIGHTING } from "@/src/sim/yard/input"
-import { isPageChoice } from "@/src/sim/report"
-import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { InputKind, PlayerInput } from "@/src/sim/input"
+import type { AnyState } from "@/src/shared/sim/state"
 import { changed, type Change } from "./changes"
 import { isToken } from "./rooms"
 
@@ -26,7 +20,16 @@ export type Used = Readonly<{
 }>
 
 /** A state of the game, as the window that runs the rules says it. */
-export type Answer = Readonly<{ state: GameState; used: Used }>
+export type Answer<State = AnyState> = Readonly<{ state: State; used: Used }>
+
+/** How what belongs to the game that is played is read, as nothing here knows which that is. */
+export type Reading<State = AnyState> = Readonly<{
+  /** The state in data from outside, or null if the game couldn't have it. */
+  stateOf: (data: unknown) => State | null
+  input: Pick<InputKind, "read">
+  /** Whether it is the id of something that can be picked. */
+  isChoice: (choice: string) => boolean
+}>
 
 /** What the window that runs the rules sends first. */
 export type StateMessage = Answer & Readonly<{ kind: "state" }>
@@ -55,7 +58,7 @@ export type JoinMessage = Readonly<{
 export type ReadyMessage = Readonly<{ kind: "ready"; isReady: boolean }>
 
 /** How far a game is. With `playFrom`, it gives the time in the inn too. */
-export type Moment = Pick<GameState, "step" | "playFrom">
+export type Moment = Pick<AnyState, "step" | "playFrom">
 
 /** The day that a new game begins on, counted from Friday: that one, or Saturday. */
 export type BeginsOn = 0 | 1
@@ -86,11 +89,14 @@ const isCount = (value: unknown): value is number =>
 
 /**
  * The state in a message and the inputs it has used, or null if it holds none
- * that the inn could have.
+ * that the game could have.
  */
-export const stateIn = (message: unknown): Answer | null => {
+export const stateIn = <State>(
+  message: unknown,
+  { stateOf }: Pick<Reading<State>, "stateOf">,
+): Answer<State> | null => {
   const fields = fieldsOf(message, "state")
-  const state = stateOf(fields?.state, innWorld)
+  const state = stateOf(fields?.state)
   const { input, ahead } = (fields?.used ?? {}) as Partial<Used>
   return state && isCount(input) && isCount(ahead)
     ? { state, used: { input, ahead } }
@@ -102,38 +108,35 @@ export const stateIn = (message: unknown): Answer | null => {
  * All of a state is checked in either case. The next builds on one that was refused
  * too, as the other window doesn't know that it was.
  */
-export const createStateReader = () => {
+export const createStateReader = <State>(
+  reading: Pick<Reading<State>, "stateOf">,
+) => {
   let last: unknown
-  return (message: unknown): Answer | null => {
+  return (message: unknown): Answer<State> | null => {
     const news = fieldsOf(message, "change")
     const state = news
       ? changed(last, news.change)
       : fieldsOf(message, "state")?.state
     if (state === undefined) return null
     last = state
-    return stateIn(news ? { kind: "state", state, used: news.used } : message)
+    return stateIn(
+      news ? { kind: "state", state, used: news.used } : message,
+      reading,
+    )
   }
 }
-
-/** An answer to a guest, "I'll be right with you", or what closes a page. */
-const isChoice = (choice: string) =>
-  isPageChoice(innWorld, choice) ||
-  choice === "rightWithYou" ||
-  isSearchChoice(choice) ||
-  Object.values(DIALOGUE).some(({ choices }) =>
-    choices.some(({ id }) => id === choice),
-  )
 
 /** The input in a message and its number, or null if it holds none. */
 export const inputIn = (
   message: unknown,
+  { input: { read }, isChoice }: Pick<Reading, "input" | "isChoice">,
 ): Pick<InputMessage, "number" | "input"> | null => {
   const { number, input: sent } = fieldsOf(message, "input") ?? {}
-  const read = FIGHTING.read(sent)
-  if (!read || !Number.isSafeInteger(number) || Number(number) < 1) return null
+  const asked = read(sent)
+  if (!asked || !Number.isSafeInteger(number) || Number(number) < 1) return null
   // Only the window that runs the rules fills in for what is late, and for who
   // is away.
-  const { isLate: _, away: __, ...input } = read
+  const { isLate: _, away: __, ...input } = asked
   void [_, __]
   if (input.choice !== null && !isChoice(input.choice)) return null
   return { number: Number(number), input }

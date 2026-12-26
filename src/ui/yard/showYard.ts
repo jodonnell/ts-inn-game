@@ -5,7 +5,7 @@ import {
 } from "@/src/render/yard/yardView"
 import { rainOn } from "@/src/render/town/sky"
 import type { Controls } from "@/src/session/controls"
-import type { Game } from "@/src/session/localGame"
+import type { Game } from "@/src/session/game"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
 import { arenaOf } from "@/src/sim/yard/arena"

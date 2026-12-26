@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { InputSource } from "@/src/session/controls"
+import type { InputSource } from "@/src/session/devices"
 import { placeBetween } from "@/src/render/smoothing"
-import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
+import type { Seat } from "@/src/session/seat"
+import { startSeat, type SeatView } from "./ofInn"
 import { createEars } from "@/src/session/sounds"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { CONFIG } from "@/src/sim/config"

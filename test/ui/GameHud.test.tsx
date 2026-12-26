@@ -8,11 +8,8 @@ import {
   screen,
   within,
 } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type Controls,
-} from "@/src/session/controls"
+import { createControls, type Controls } from "@/src/session/controls"
+import type { Action } from "@/src/session/devices"
 import { bedsIn } from "@/src/render/inBed"
 import type { FriendNews } from "@/src/session/room"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"

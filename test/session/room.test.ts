@@ -2,12 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { VERSION } from "@/src/net/hello"
 import { createToken } from "@/src/net/rooms"
-import {
-  hostRoom,
-  joinRoom,
-  type RoomView,
-  type SavedGame,
-} from "@/src/session/room"
+import { hostRoom, joinRoom, type RoomView, type SavedGame } from "./ofInn"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest"
 import { act, render } from "@testing-library/react"
-import { createControls, type Action } from "@/src/session/controls"
+import { createControls } from "@/src/session/controls"
+import type { Action } from "@/src/session/devices"
 import type { GameState, Player } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"

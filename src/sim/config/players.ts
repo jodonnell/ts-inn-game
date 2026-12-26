@@ -1,5 +1,7 @@
 import { UNITS_PER_TILE } from "@/src/shared/sim/pace"
 
+import { TAP_STEPS } from "../input"
+
 /* How big things are, how players get about, and what they can reach. */
 
 export const PLAYERS = {
@@ -35,12 +37,7 @@ export const PLAYERS = {
    */
   // 64 px
   closeReach: 6400,
-  /**
-   * Where interact could both tap and clean, holding it for this many steps
-   * cleans, and letting go sooner taps.
-   */
-  // A quarter of a second
-  tapSteps: 5,
+  tapSteps: TAP_STEPS,
   /** What is harder while two or more players are there: see company.ts. */
   forTwo: {
     /** From this day on, counted from the first, which is 0. */

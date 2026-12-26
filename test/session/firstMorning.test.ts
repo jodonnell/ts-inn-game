@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
+import type { Seat } from "@/src/session/seat"
+import { startSeat, type SeatView } from "./ofInn"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"

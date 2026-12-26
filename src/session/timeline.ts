@@ -1,6 +1,6 @@
-import { CONFIG } from "@/src/sim/config"
-import type { GameState } from "@/src/sim/state"
-import type { GameFrame } from "./localGame"
+import type { GameFrame } from "./rules"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import type { AnyState } from "@/src/shared/sim/state"
 
 /**
  * How many steps behind the last state it draws, on average half a step more.
@@ -19,15 +19,17 @@ const KEPT = 20
  * The states that came from another window, to be drawn evenly although they
  * come unevenly. It draws a little in the past, between two it already has.
  */
-export type Timeline = Readonly<{
+export type Timeline<State = AnyState> = Readonly<{
   /** Ignores a state that isn't newer than the last, and then returns false. */
-  add: (state: GameState) => boolean
-  latest: () => GameState
+  add: (state: State) => boolean
+  latest: () => State
   /** What to draw at a time, in milliseconds. */
-  sample: (now: number) => GameFrame
+  sample: (now: number) => GameFrame<State>
 }>
 
-export const createTimeline = (first: GameState): Timeline => {
+export const createTimeline = <State extends AnyState>(
+  first: State,
+): Timeline<State> => {
   let states = [first]
   const latest = () => states[states.length - 1]
   /** The moment of the game that is drawn, in steps. */
@@ -43,7 +45,7 @@ export const createTimeline = (first: GameState): Timeline => {
     latest,
     sample(now) {
       const passed =
-        (Math.max(0, now - (before ?? now)) * CONFIG.stepsPerSecond) / 1000
+        (Math.max(0, now - (before ?? now)) * STEPS_PER_SECOND) / 1000
       before = now
       const wanted = latest().step - DELAY
       const off = wanted - (drawn + passed)

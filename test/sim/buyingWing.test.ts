@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { inputIn } from "@/src/net/messages"
+import { inputIn } from "../session/ofInn"
 import { stateOf } from "@/src/sim/check"
 import { weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"

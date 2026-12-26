@@ -1,4 +1,4 @@
-import type { Action, InputDevice } from "./controls"
+import type { Action, InputDevice } from "./devices"
 
 const LEFT = 0
 const RUN: ReadonlySet<Action> = new Set(["run"])

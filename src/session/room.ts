@@ -18,10 +18,9 @@ import {
   type RoomMessage,
 } from "@/src/net/messages"
 import { createCode, createToken } from "@/src/net/rooms"
-import { innWorld } from "@/src/sim/rooms"
-import { secondDay } from "@/src/sim/secondDay"
-import type { GameState } from "@/src/sim/state"
-import type { InputSource } from "./controls"
+import type { InputSource } from "./devices"
+import type { Rules } from "./rules"
+import type { AnyState } from "@/src/shared/sim/state"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
 import {
@@ -75,7 +74,7 @@ export type RoomProblem =
   | "gameOver"
 
 /** What there is to show of a room. */
-export type RoomView = Readonly<
+export type RoomView<State = AnyState> = Readonly<
   /** On its way there, or back there after the link was lost. */
   | { kind: "connecting"; isBack: boolean }
   | {
@@ -98,7 +97,7 @@ export type RoomView = Readonly<
     }
   | {
       kind: "playing"
-      game: Game
+      game: Game<State>
       /** Nothing comes from the host. */
       isLost: boolean
       /** The friend's name. */
@@ -108,7 +107,7 @@ export type RoomView = Readonly<
       /** The same for both players, from the game's start on. */
       gameId: string
       /** Gives each state as the host has it, to save the game by. */
-      watchHost: Game["watch"]
+      watchHost: Game<State>["watch"]
     }
   /** It is over. Another try takes another room. */
   | { kind: "failed"; problem: RoomProblem }
@@ -122,29 +121,33 @@ export type Room = Readonly<{
   leave: () => void
 }>
 
-type RoomOptions = LoopTime &
+type RoomOptions<State> = LoopTime &
   Readonly<{
+    rules: Rules<State>
     /** This player's, or nothing. */
     name: string
     controls: InputSource
     openTransport: (code: string) => Transport
-    onChange: (view: RoomView) => void
+    onChange: (view: RoomView<State>) => void
   }>
 
 /** How many codes to try before something else must be wrong. */
 const MOST_CODES = 5
 
 /** A game to go on with, and which one it is, if that is known. */
-export type SavedGame = Readonly<{ state: GameState; game?: string }>
+export type SavedGame<State = AnyState> = Readonly<{
+  state: State
+  game?: string
+}>
 
-type HostOptions = RoomOptions &
+type HostOptions<State> = RoomOptions<State> &
   Readonly<{
     /** Instead of a new one. Whoever joins is its player 2. */
-    from?: SavedGame
-    /** A new one begins on the second day: see secondDay.ts. */
+    from?: SavedGame<State>
+    /** A new one begins on the second day. */
     skips?: boolean
     /** Makes the state that a new one begins in, only to try that out: see menu.ts. */
-    begin?: (players: readonly string[]) => GameState
+    begin?: (players: readonly string[]) => State
     /** Makes up the seed of the game. */
     seed: () => number
     makeCode?: () => string
@@ -163,7 +166,8 @@ type Place = Readonly<{
 }>
 
 /** Opens a room that a friend can join, and runs the game for both. */
-export const hostRoom = ({
+export const hostRoom = <State extends AnyState>({
+  rules,
   name: typedName,
   seed,
   from,
@@ -174,7 +178,7 @@ export const hostRoom = ({
   openTransport,
   onChange,
   ...time
-}: HostOptions): Room => {
+}: HostOptions<State>): Room => {
   const { now = () => performance.now() } = time
   const name = readName(typedName)
   const gameId = from?.game ?? createToken()
@@ -190,7 +194,7 @@ export const hostRoom = ({
   let isReady = false
   let isFriendReady = false
   let note: RoomNote | null = null
-  let hosted: HostGame | null = null
+  let hosted: HostGame<State> | null = null
   /** Takes what the friend sends in the game. */
   let play: (message: unknown) => void = () => {}
   let hasLeft = false
@@ -199,7 +203,7 @@ export const hostRoom = ({
   let news: FriendNews["kind"] | null = null
   let nextNews: ReturnType<typeof setTimeout> | undefined
 
-  const show = (view: RoomView) => {
+  const show = (view: RoomView<State>) => {
     if (!hasLeft) onChange(view)
   }
   const newsNow = (): FriendNews | null => {
@@ -249,14 +253,16 @@ export const hostRoom = ({
   }
   const later = () =>
     skips
-      ? secondDay(innWorld, { seed: seed(), players: Object.values(PLAYERS) })
+      ? rules.begin({
+          ...{ seed: seed(), players: Object.values(PLAYERS), on: 1 },
+        })
       : undefined
   /** Starts the game once both are ready. A friend who is back goes on in it. */
   const goOn = () => {
     tell()
     if (!place?.connection || !isReady || !isFriendReady) return
     hosted ??= createHostGame({
-      ...{ seed: seed(), scene: true, controls },
+      ...{ rules, seed: seed(), scene: true, controls },
       from: from?.state ?? tries?.(Object.values(PLAYERS)) ?? later(),
       ...time,
     })
@@ -355,7 +361,7 @@ export const hostRoom = ({
 /** How long to try to get back to the host, however long each try takes. */
 const MOST_BACK_MS = 120_000
 
-type JoinOptions = RoomOptions &
+type JoinOptions<State> = RoomOptions<State> &
   Readonly<{
     code: string
     /** Gets this window its place back: see `createToken`. */
@@ -363,7 +369,8 @@ type JoinOptions = RoomOptions &
   }>
 
 /** Joins the room that a friend has opened. */
-export const joinRoom = ({
+export const joinRoom = <State extends AnyState>({
+  rules,
   code,
   name: typedName,
   token,
@@ -371,7 +378,7 @@ export const joinRoom = ({
   openTransport,
   onChange,
   ...time
-}: JoinOptions): Room => {
+}: JoinOptions<State>): Room => {
   const name = readName(typedName)
   const transport = openTransport(code)
   let link: Connection | null = null
@@ -381,7 +388,7 @@ export const joinRoom = ({
   /** Runs out when it has tried to get back for long enough. */
   let patience: ReturnType<typeof setTimeout> | undefined
 
-  const show = (view: RoomView) => {
+  const show = (view: RoomView<State>) => {
     if (!isOver) onChange(view)
   }
   const end = () => {
@@ -400,7 +407,7 @@ export const joinRoom = ({
     let gameId = ""
     link = connection
     const play = followHost(connection, {
-      controls,
+      ...{ rules, controls },
       onPlay(game, isLost) {
         hasPlayed = true
         const { watchHost } = game

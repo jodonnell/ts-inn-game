@@ -1,5 +1,5 @@
 import { NO_INPUT } from "@/src/sim/input"
-import type { InputSource } from "./controls"
+import type { InputSource } from "./devices"
 
 /**
  * Stands between a player's controls and their game. While a menu is open over

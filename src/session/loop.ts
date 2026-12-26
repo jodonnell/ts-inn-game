@@ -1,4 +1,4 @@
-import { CONFIG } from "@/src/sim/config"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { inBackground, type ScheduleTimer } from "./backgroundTimer"
 import { createFixedStepClock } from "./fixedStep"
 
@@ -60,7 +60,7 @@ export const frameTime = ({ now }: LoopTime): number => {
   return due <= time && time - due < LONG_AGO_MS ? due : time
 }
 
-const STEP_MS = 1000 / CONFIG.stepsPerSecond
+const STEP_MS = 1000 / STEPS_PER_SECOND
 
 export const createLoop = ({
   keepsGoing = false,

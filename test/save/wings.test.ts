@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { stateIn } from "@/src/net/messages"
+import { stateIn } from "../session/ofInn"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { readSave, writeSave } from "@/src/save/format"
 import type { GameState } from "@/src/sim/state"

@@ -84,6 +84,13 @@ export const readInput = (sent: unknown): PlayerInput | null => {
     : null
 }
 
+/**
+ * Where interact could both tap and work, holding it for this many steps works, and letting
+ * go sooner taps.
+ */
+// A quarter of a second
+export const TAP_STEPS = 5
+
 /** One player's input. If it is missing or malformed, it counts as none. */
 export const inputOf = (inputs: unknown, playerId: string): PlayerInput =>
   readInput(ownField(inputs, playerId)) ?? NO_INPUT

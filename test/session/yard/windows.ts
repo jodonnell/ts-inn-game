@@ -1,11 +1,8 @@
 import { afterEach, beforeEach, vi } from "vitest"
-import type { InputSource } from "@/src/session/controls"
-import {
-  PLAYERS,
-  startSeat,
-  type Seat,
-  type SeatView,
-} from "@/src/session/seat"
+import type { InputSource } from "@/src/session/devices"
+import { PLAYERS, startSeat, type Seat } from "@/src/session/seat"
+import { gameRules } from "@/src/game/session/rules"
+import type { SeatView } from "../ofInn"
 import { NO_INPUT } from "@/src/sim/input"
 import type { FightingInput } from "@/src/sim/yard/input"
 import type { GameState } from "@/src/sim/state"
@@ -51,7 +48,7 @@ const openWindow = (
     },
   }
   const stop = startSeat({
-    ...{ seat, controls, seed: () => 7, begin },
+    ...{ rules: gameRules, seat, controls, seed: () => 7, begin },
     claim: async () => () => {},
     openTransport: () => net.openTransport(),
     onChange(next) {

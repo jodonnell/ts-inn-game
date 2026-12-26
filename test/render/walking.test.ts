@@ -3,11 +3,8 @@ import { toScreen } from "@/src/render/camera"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
 import { viewFrom } from "@/src/render/view"
-import {
-  createControls,
-  type Action,
-  type InputDevice,
-} from "@/src/session/controls"
+import { createControls } from "@/src/session/controls"
+import type { Action, InputDevice } from "@/src/session/devices"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"

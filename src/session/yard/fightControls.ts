@@ -6,7 +6,7 @@ import { YARD } from "@/src/sim/yard/numbers"
 import type { Night } from "@/src/sim/town/state"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
-import type { InputSource } from "../controls"
+import type { InputSource } from "@/src/session/devices"
 import { createPocket, type Pocket } from "./pocket"
 import {
   createFightKeys,

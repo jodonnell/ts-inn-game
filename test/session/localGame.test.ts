@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { InputSource } from "@/src/session/controls"
-import { createLocalGame, type Game } from "@/src/session/localGame"
+import type { InputSource } from "@/src/session/devices"
+import { createLocalGame } from "./ofInn"
+import type { Game } from "@/src/session/game"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"

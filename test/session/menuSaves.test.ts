@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createToken } from "@/src/net/rooms"
 import type { MenuView } from "@/src/session/menu"
-import { joinRoom } from "@/src/session/room"
+import { joinRoom } from "./ofInn"
 import { writeSaveCode } from "@/src/save/code"
 import { readSave, writeSave } from "@/src/save/format"
 import { pageOf } from "@/src/sim/report"

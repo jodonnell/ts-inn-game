@@ -1,22 +1,23 @@
 import type { Used } from "@/src/net/messages"
-import { CONFIG } from "@/src/sim/config"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import {
   NO_INPUT,
   PLAIN_INPUT,
+  TAP_STEPS,
   type InputKind,
   type PlayerInput,
 } from "@/src/sim/input"
-import type { InputSource } from "./controls"
+import type { InputSource } from "./devices"
 
 /** How many steps a player goes on as they were when their input is late. */
 const MOST_LATE = 5
 /** For how many of them E stays held, so that a short stall ends no job. */
-const MOST_LATE_HOLD = CONFIG.stepsPerSecond
+const MOST_LATE_HOLD = STEPS_PER_SECOND
 /** With more waiting than this, they catch up at once, until few are left. */
 const MOST_WAITING = 5
 const FEW_WAITING = 2
 /** No one who plays gets this far behind, so only the last of them are kept. */
-export const MOST_KEPT = 10 * CONFIG.stepsPerSecond
+export const MOST_KEPT = 10 * STEPS_PER_SECOND
 /**
  * With some left over for so many steps in a row, one is skipped, unless they
  * walk: their own window would show them being put back for it.
@@ -63,7 +64,7 @@ export const createInputQueue = ({
   let held = 0
 
   /** Whether it is clear by now if holding E is a tap or a hold. */
-  const isHoldClear = () => !last.interactHeld || held > CONFIG.tapSteps
+  const isHoldClear = () => !last.interactHeld || held > TAP_STEPS
   const canSkip = (input: PlayerInput) => isHoldClear() && goesOn(last, input)
 
   /** What they do in a step that nothing has come for. */

@@ -11,23 +11,26 @@ import { readSaveFile } from "@/src/save/file"
 import type { ReadSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
 import { swapPlayers } from "@/src/save/swap"
-import { innWorld } from "@/src/sim/rooms"
-import { secondDay } from "@/src/sim/secondDay"
+import type { InputSource } from "./devices"
+import type { Rules } from "./rules"
 import type { GameState } from "@/src/sim/state"
 import { createAutosave, type Autosave } from "./autosave"
 import type { Seat } from "./claimSeat"
-import type { InputSource } from "./controls"
-import { createLocalGame, type Game } from "./localGame"
+import type { Game } from "./game"
+import { createLocalGame } from "./localGame"
 import type { Memory } from "./memory"
 import {
   hostRoom,
   joinRoom,
   type FriendNews,
   type Room,
-  type RoomView,
-  type SavedGame,
+  type RoomView as RoomViewOf,
+  type SavedGame as SavedGameOf,
 } from "./room"
 import { PLAYERS } from "./together"
+
+type RoomView = RoomViewOf<GameState>
+type SavedGame = SavedGameOf<GameState>
 
 /** Why a game wasn't brought in: something about its code or file, or this browser. */
 export type BringInProblem = CodeProblem | "notKept"
@@ -120,6 +123,9 @@ type HowToSave = Readonly<{
 }>
 
 type MenuOptions = Readonly<{
+  rules: Rules<GameState>
+  /** Whether a game is only to try something out, so that nobody saves it. */
+  isTriedOut?: (state: GameState) => boolean
   controls: InputSource
   /** Makes up the seed of a game. */
   seed: () => number
@@ -156,6 +162,8 @@ const setAddress = (code: string) => {
  * friend. Whatever makes no sense on the screen that is shown does nothing.
  */
 export const createMenu = ({
+  rules,
+  isTriedOut = () => false,
   controls,
   seed,
   begin,
@@ -217,7 +225,7 @@ export const createMenu = ({
     show({ ...next, isSaved })
     if (!isNew) return
     const autosave = createAutosave({
-      ...{ game: { watch: watch ?? game.watch }, isSaved, keep },
+      ...{ game: { watch: watch ?? game.watch }, isSaved, keep, isTriedOut },
       ...{ isTaken: hasMoved, onTaken: goToMain },
       onKept(isKept) {
         isSaved = isKept
@@ -242,8 +250,6 @@ export const createMenu = ({
     // The host runs it, so nothing here ends it.
     hasMoved: () => false,
   })
-  const isTriedOut = ({ yard, town }: GameState) =>
-    yard !== undefined || town !== undefined
   /** Whether a room is only to try something out, so that nobody saves its game. */
   const isTrial = (room: RoomView) =>
     room.kind === "playing"
@@ -315,9 +321,9 @@ export const createMenu = ({
     const ids = Object.keys(players)
     const triedOut = from ? undefined : begin?.(ids)
     const later = () =>
-      skipsNow ? secondDay(innWorld, { seed: seed(), players: ids }) : undefined
+      skipsNow ? rules.begin({ seed: seed(), players: ids, on: 1 }) : undefined
     const game = createLocalGame({
-      ...{ seed: seed(), scene: true, players },
+      ...{ rules, seed: seed(), scene: true, players },
       from: from ?? triedOut ?? later(),
     })
     // What it goes on from is this window's at once. Another window that still
@@ -342,7 +348,7 @@ export const createMenu = ({
     // As for a game alone. The friend comes later, and can't know of it.
     isSaved = from !== undefined && together.keep(from.state, from.game)
     room = hostRoom({
-      ...{ name: memory.name(), seed, from, skips, controls },
+      ...{ rules, name: memory.name(), seed, from, skips, controls },
       ...(isForTwo && { begin }),
       ...{ openTransport, onChange: showRoom("host") },
     })
@@ -360,7 +366,7 @@ export const createMenu = ({
     joined = ""
     setAddress(code)
     room = joinRoom({
-      ...{ code, name: memory.name(), token: memory.tokenFor(code) },
+      ...{ rules, code, name: memory.name(), token: memory.tokenFor(code) },
       ...{ controls, openTransport, onChange: showTheirs },
     })
   }

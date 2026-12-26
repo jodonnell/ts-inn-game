@@ -8,9 +8,9 @@ import {
   type StateMessage,
 } from "@/src/net/messages"
 import { NO_INPUT } from "@/src/sim/input"
-import { FIGHTING } from "@/src/sim/yard/input"
-import type { GameState } from "@/src/sim/state"
-import type { InputSource } from "./controls"
+import type { InputSource } from "./devices"
+import type { Rules } from "./rules"
+import type { AnyState } from "@/src/shared/sim/state"
 import { createGuestGame, type GuestGame } from "./guestGame"
 import { createInputQueue } from "./inputQueue"
 import { createLocalGame, type Game } from "./localGame"
@@ -47,8 +47,9 @@ const createRefusal = () => {
   }
 }
 
-type HostGameOptions = LoopTime &
+type HostGameOptions<State> = LoopTime &
   Readonly<{
+    rules: Rules<State>
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
@@ -56,20 +57,21 @@ type HostGameOptions = LoopTime &
      * A saved game to go on with, instead of a new one. Until somebody is let in,
      * player 2 is as one whose link was lost.
      */
-    from?: GameState
+    from?: State
     controls: InputSource
   }>
 
 /** A game that this window runs for both. */
-export const createHostGame = ({
+export const createHostGame = <State extends AnyState>({
+  rules,
   seed,
   scene,
   from,
   controls,
   ...time
-}: HostGameOptions) => {
+}: HostGameOptions<State>) => {
   const { now = () => performance.now() } = time
-  const inputs = createInputQueue(FIGHTING)
+  const inputs = createInputQueue(rules.input)
   /** When they are away for good, if nobody comes for player 2 until then. */
   let keptUntil: number | null = from ? now() + KEPT_MS : null
   const takeInput: InputSource["takeInput"] = (told) => {
@@ -78,9 +80,9 @@ export const createHostGame = ({
   }
   /** The link to whoever plays as player 2. */
   let friend: Connection | null = null
-  const game: Game = {
+  const game: Game<State> = {
     ...createLocalGame({
-      ...{ seed, scene, from, keepsGoing: true },
+      ...{ rules, seed, scene, from, keepsGoing: true },
       players: {
         [PLAYERS[1]]: controls,
         [PLAYERS[2]]: { ...inputs, takeInput },
@@ -100,7 +102,7 @@ export const createHostGame = ({
       keptUntil = null
       friend = connection
       // It gets the first state here, before the game starts, or any later one.
-      let last: GameState | null = null
+      let last: State | null = null
       const unwatch = game.watch((state) => {
         // The next one that is sent has what was new in this one too.
         if (last && connection.waiting() > MOST_WAITING_BYTES) return
@@ -123,7 +125,7 @@ export const createHostGame = ({
       const refuse = createRefusal()
       let lastNumber = 0
       return (message: unknown) => {
-        const sent = inputIn(message)
+        const sent = inputIn(message, rules)
         if (!sent) return refuse()
         if (sent.number <= lastNumber) return
         lastNumber = sent.number
@@ -135,42 +137,45 @@ export const createHostGame = ({
     },
   }
 }
-export type HostGame = ReturnType<typeof createHostGame>
+export type HostGame<State extends AnyState = AnyState> = ReturnType<
+  typeof createHostGame<State>
+>
 
-type FollowOptions = LoopTime &
+type FollowOptions<State> = LoopTime &
   Readonly<{
+    rules: Rules<State>
     controls: InputSource
     /**
      * Called with the game once its first state has come, and each time that the
      * states stop coming, when it is lost, or come again.
      */
-    onPlay: (game: GuestGame, isLost: boolean) => void
+    onPlay: (game: GuestGame<State>, isLost: boolean) => void
   }>
 
 /**
  * Shows the game that the window at the other end of a link runs, and plays in
  * it. Returns what takes the messages of that window.
  */
-export const followHost = (
+export const followHost = <State extends AnyState>(
   connection: Connection,
-  { controls, onPlay, ...time }: FollowOptions,
+  { rules, controls, onPlay, ...time }: FollowOptions<State>,
 ) => {
   const refuse = createRefusal()
-  const read = createStateReader()
+  const read = createStateReader(rules)
   // Their ids are unique, so these are the two of them.
-  const isOurs = ({ players }: GameState) =>
+  const isOurs = ({ players }: State) =>
     players.length === 2 &&
     Object.values(PLAYERS).every((each) =>
       players.some(({ id }) => id === each),
     )
-  let game: GuestGame | null = null
+  let game: GuestGame<State> | null = null
 
   return (message: unknown) => {
     const answer = read(message)
     if (!answer || !isOurs(answer.state)) return refuse()
     if (game) return game.receive(answer)
-    const joined = createGuestGame({
-      ...{ first: answer, playerId: PLAYERS[2], controls },
+    const joined: GuestGame<State> = createGuestGame({
+      ...{ rules, first: answer, playerId: PLAYERS[2], controls },
       send: (sent) =>
         connection.send({ kind: "input", ...sent } satisfies InputMessage),
       onLost: (isLost) => onPlay(joined, isLost),

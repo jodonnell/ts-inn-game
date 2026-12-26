@@ -1,77 +1,12 @@
 import { DIALOGUE, type ChoiceId } from "@/src/sim/dialogue"
-import type { Direction, PlayerInput } from "@/src/sim/input"
+import type { Action, InputDevice, InputSource, Presses } from "./devices"
+import type { Direction } from "@/src/sim/input"
 import { isPage, type Asked } from "@/src/sim/report"
-
-/**
- * What a key or button does. Directions go by the screen. `answerUp` and
- * `answerDown` move the marked answer while there are answers, and walk
- * otherwise. In the shop `up` and `down` do too, and `left` and `right` turn the
- * pages of its shelves. `pick1` to `pick4` pick the answer of that number, and
- * `rightWithYou` says "I'll be right with you" instead. `menu` opens and closes
- * the menu over the game, `back` leaves a menu or a page as Escape does, and
- * `zoomIn`, `zoomOut` and `zoomUsual` are for `zoom.ts`: see `watchPresses`. `fastForward` is for trying things out, and nothing that the
- * player does in the game. So is `cheat`, which gives the inn money, but that goes the way of all input.
- */
-export type Action =
-  | "up"
-  | "down"
-  | "left"
-  | "right"
-  | "run"
-  | "interact"
-  | "answerUp"
-  | "answerDown"
-  | "pick1"
-  | "pick2"
-  | "pick3"
-  | "pick4"
-  | "rightWithYou"
-  | "menu"
-  | "back"
-  | "zoomIn"
-  | "zoomOut"
-  | "zoomUsual"
-  | "fastForward"
-  | "cheat"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 
-/** Something a player holds in their hands: a keyboard, a mouse or a gamepad. */
-export type InputDevice = Readonly<{
-  /** Looks at it again, for a device that doesn't tell of changes by itself. */
-  update?: () => void
-  held: () => ReadonlySet<Action>
-  /**
-   * What went down since this was last asked, even if it is up again: every
-   * press, in the order they happened.
-   */
-  takePressed: () => readonly Action[]
-  /** Forgets everything. What is still down counts once it goes down anew. */
-  release: () => void
-  /** Stops listening. */
-  dispose: () => void
-}>
-
-/** Where a player's input comes from. */
-export type InputSource = Readonly<{
-  /** Looks at the devices again. Call it often, so no quick press is missed. */
-  update: () => void
-  /**
-   * What the player does in the next step, given what they are being told, if
-   * they are talking, or that they have a page open. Each press is given only
-   * once.
-   */
-  takeInput: (told: Asked | null) => PlayerInput
-  /**
-   * Forgets everything, so what was pressed before the game or a menu could
-   * take it does nothing. What is still down counts once it goes down anew.
-   */
-  release: () => void
-  /** Whether the game is to go by faster now. If it is missing, it never is. */
-  isFastForward?: () => boolean
-}>
-
 export type Controls = InputSource &
+  Presses &
   Readonly<{
     /**
      * The choice that interact would pick where it does nothing else, or null if there is none to make.
@@ -88,11 +23,6 @@ export type Controls = InputSource &
     turnTo: (leaf: number) => void
     /** Calls back when the cursor moves or a page is turned. Returns a function that stops it. */
     watchCursor: (listener: () => void) => () => void
-    /**
-     * Calls back with each press as it is taken, for what is no part of the
-     * game. Returns a function that stops it.
-     */
-    watchPresses: (listener: (action: Action) => void) => () => void
     /** Moves the cursor, as a mouse over a choice does. */
     pointAt: (choice: ChoiceId) => void
     /** Picks the choice at the cursor, as interact does. */
@@ -194,7 +124,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
 
   return {
     update: () => devices.forEach((device) => device.update?.()),
-    takeInput(next) {
+    takeInput(next: Asked | null) {
       const held = new Set(devices.flatMap((device) => [...device.held()]))
       const isSameLine = next?.line === told?.line
       const last = Math.max(0, (next?.leaves?.length ?? 0) - 1)

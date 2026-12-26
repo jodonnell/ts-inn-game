@@ -1,25 +1,21 @@
 import type { Answer } from "@/src/net/messages"
-import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
-import { askedOf } from "@/src/sim/report"
-import { worldOf } from "@/src/sim/wings"
-import type { Place } from "@/src/sim/world"
-import type { InputSource } from "./controls"
+import type { InputSource } from "./devices"
+import type { Rules, Sent } from "./rules"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import type { AnyState } from "@/src/shared/sim/state"
 import type { Game } from "./localGame"
 import { createLoop, frameTime, type LoopTime } from "./loop"
-import { createPrediction, type Sent } from "./prediction"
 import { createTimeline } from "./timeline"
 import { createWatchers } from "./watchers"
-import { foreseenFrame } from "./yard/foresight"
 
 /** After so many steps without a state, the other window is out of touch. */
-const LOST_STEPS = CONFIG.stepsPerSecond
+const LOST_STEPS = STEPS_PER_SECOND
 
-type GuestGameOptions = LoopTime &
+type GuestGameOptions<State> = LoopTime &
   Readonly<{
+    rules: Pick<Rules<State>, "askedOf" | "foresee">
     /** The first state that came. */
-    first: Answer
+    first: Answer<State>
     playerId: string
     controls: InputSource
     /** Takes what the player does, once for each step, numbered from 1. */
@@ -29,42 +25,21 @@ type GuestGameOptions = LoopTime &
     stillHere?: Game["stillHere"]
   }>
 
-export type GuestGame = Game &
+export type GuestGame<State = AnyState> = Game<State> &
   Readonly<{
     /** Takes the next state that came. */
-    receive: (answer: Answer) => void
+    receive: (answer: Answer<State>) => void
     /** Like `watch`, but with this player too where the other window has them. */
-    watchHost: Game["watch"]
+    watchHost: Game<State>["watch"]
   }>
-
-/** Puts a player somewhere else in a state. */
-const moved = (state: GameState, playerId: string, place: Place): GameState => {
-  const players = state.players.map((player) =>
-    player.id === playerId ? { ...player, place } : player,
-  )
-  return { ...state, players }
-}
-type Moved = typeof moved
-
-/** The same, for each picture: it makes no new state while nothing changes. */
-const createMover = (): Moved => {
-  let before: Parameters<Moved> | null = null
-  let result: GameState
-  return (...now) => {
-    if (!before?.every((each, index) => each === now[index])) {
-      result = moved(...now)
-    }
-    before = now
-    return result
-  }
-}
 
 /**
  * A game whose rules run in another window. It sends what this player does, and
  * shows the states that come back. Only where this player is it works out
- * itself, to show that at once: see prediction.ts.
+ * itself, to show that at once: see `Foresight`.
  */
-export const createGuestGame = ({
+export const createGuestGame = <State extends AnyState>({
+  rules,
   first,
   playerId,
   controls,
@@ -72,17 +47,10 @@ export const createGuestGame = ({
   onLost,
   stillHere,
   ...time
-}: GuestGameOptions): GuestGame => {
+}: GuestGameOptions<State>): GuestGame<State> => {
   const timeline = createTimeline(first.state)
-  const prediction = createPrediction(innWorld, first, playerId)
-  const movePrevious = createMover()
-  const moveCurrent = createMover()
-  const seen = () => {
-    const { yard } = prediction.foreseen().current
-    const latest = timeline.latest()
-    if (yard) return { ...latest, yard }
-    return moved(latest, playerId, prediction.shown().current)
-  }
+  const foresight = rules.foresee(first, playerId)
+  const seen = () => foresight.seen(timeline.latest())
   const watchers = createWatchers(seen)
   const hostWatchers = createWatchers(timeline.latest)
   let lastNumber = 0
@@ -100,21 +68,20 @@ export const createGuestGame = ({
         isLost = true
         onLost(true)
       }
-      if (isLost) return prediction.step(null)
-      const latest = timeline.latest()
+      if (isLost) return foresight.step(null)
       const input = controls.takeInput(
-        askedOf(worldOf(innWorld, latest), latest, playerId),
+        rules.askedOf(timeline.latest(), playerId),
       )
       const sent = { input, number: (lastNumber += 1) }
       send(sent)
-      prediction.step(sent)
+      foresight.step(sent)
     },
   })
 
   return {
     receive(answer) {
       if (!timeline.add(answer.state)) return
-      prediction.receive(answer)
+      foresight.receive(answer)
       quietSteps = 0
       if (isLost) {
         isLost = false
@@ -127,22 +94,7 @@ export const createGuestGame = ({
     },
     getFrame() {
       loop.advance()
-      const { previous, current, alpha } = timeline.sample(frameTime(time))
-      const fight =
-        current.yard &&
-        foreseenFrame(
-          ...([prediction.foreseen(), { previous, current, alpha }] as const),
-          ...([playerId, loop.alpha()] as const),
-        )
-      if (fight) return fight
-      const own = prediction.shown()
-      return {
-        previous: movePrevious(previous, playerId, own.previous),
-        current: moveCurrent(current, playerId, own.current),
-        alpha,
-        ownAlpha: loop.alpha(),
-        ownWay: prediction.walked(),
-      }
+      return foresight.frame(timeline.sample(frameTime(time)), loop.alpha())
     },
     watch: watchers.watch,
     watchHost: hostWatchers.watch,

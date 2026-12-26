@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import type { InputDevice } from "@/src/session/controls"
+import type { InputDevice } from "@/src/session/devices"
 import { createMouse } from "@/src/session/mouse"
 
 const LEFT = 0

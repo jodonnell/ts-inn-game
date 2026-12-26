@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import {
-  createControls,
-  type Action,
-  type InputDevice,
-} from "@/src/session/controls"
+import { createControls } from "@/src/session/controls"
+import type { Action, InputDevice } from "@/src/session/devices"
 import type { Menu, MenuView } from "@/src/session/menu"
-import type { RoomView } from "@/src/session/room"
+import type { RoomView } from "../session/ofInn"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"

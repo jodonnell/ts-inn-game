@@ -1,37 +1,21 @@
+import type { InputSource } from "./devices"
+import type { GameFrame, Rules } from "./rules"
+import type { AnyState } from "@/src/shared/sim/state"
 import { NO_INPUT } from "@/src/sim/input"
-import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
-import { askedOf } from "@/src/sim/report"
-import { tick } from "@/src/sim/tick"
-import { worldOf } from "@/src/sim/wings"
-import type { Point } from "@/src/sim/world"
-import type { InputSource } from "./controls"
 import { createLoop, type LoopTime } from "./loop"
 import { createWatchers, type Watchers } from "./watchers"
 
-/** What to draw now: some of the way from one state to the next. */
-export type GameFrame = Readonly<{
-  previous: GameState
-  current: GameState
-  /** How far it is from `previous` to `current`, from 0 to 1. */
-  alpha: number
-  /** The same for this window's own player, if they are ahead of the rest. */
-  ownAlpha?: number
-  /** What that player walks by themselves, without being put right. */
-  ownWay?: Readonly<{ previous: Point; current: Point }>
-}>
-
 /** A game to show and hear, wherever its rules run. */
-export type Game = Readonly<{
+export type Game<State = AnyState> = Readonly<{
   /** Ask for it whenever the screen is drawn. */
-  getFrame: () => GameFrame
+  getFrame: () => GameFrame<State>
   /**
    * Gives the state as it is at once, and then every new one, in order. Watch
    * before the game starts to be given a new game's first state, as the bell
    * rings right after it: see `sceneRings`. Returns a function that stops
    * watching.
    */
-  watch: Watchers<GameState>["watch"]
+  watch: Watchers<State>["watch"]
   /** Runs the game. While the page is hidden, it pauses unless others play too. */
   start: () => void
   stop: () => void
@@ -48,13 +32,14 @@ export type Game = Readonly<{
  */
 const FAST_FORWARD = 60
 
-type LocalGameOptions = LoopTime &
+type LocalGameOptions<State> = LoopTime &
   Readonly<{
+    rules: Pick<Rules<State>, "begin" | "tick" | "askedOf">
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
     /** A saved game to go on with, instead of a new one. */
-    from?: GameState
+    from?: State
     /** It goes on while the page is hidden, as somebody else plays in it too. */
     keepsGoing?: boolean
     /** Where each player's input comes from, by player id. */
@@ -62,15 +47,16 @@ type LocalGameOptions = LoopTime &
   }>
 
 /** A game whose rules run in this window. */
-export const createLocalGame = ({
+export const createLocalGame = <State extends AnyState>({
+  rules,
   seed,
   scene,
   from,
   players,
   ...time
-}: LocalGameOptions): Game => {
+}: LocalGameOptions<State>): Game<State> => {
   let current =
-    from ?? createGame(innWorld, { seed, scene, players: Object.keys(players) })
+    from ?? rules.begin({ seed, scene, players: Object.keys(players) })
   /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
   const gone = Object.fromEntries(
     current.players
@@ -103,16 +89,14 @@ export const createLocalGame = ({
         Object.entries(players).map(([id, source]) => [
           id,
           {
-            ...source.takeInput(
-              askedOf(worldOf(innWorld, current), current, id),
-            ),
+            ...source.takeInput(rules.askedOf(current, id)),
             ...(skipsScene && { interactPressed: true }),
           },
         ]),
       )
       skipsScene = false
       previous = current
-      current = tick(innWorld, current, { ...gone, ...taken })
+      current = rules.tick(current, { ...gone, ...taken })
       watchers.tell(current)
     },
   })

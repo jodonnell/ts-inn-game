@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { changeOf } from "@/src/net/changes"
-import {
-  createStateReader,
-  inputIn,
-  joinIn,
-  readName,
-  readyIn,
-  roomIn,
-  stateIn,
-} from "@/src/net/messages"
+import { joinIn, readName, readyIn, roomIn } from "@/src/net/messages"
+import { createStateReader, inputIn, stateIn } from "../session/ofInn"
 import { createToken } from "@/src/net/rooms"
 import { CONFIG } from "@/src/sim/config"
 import { endIdOf, extrasIn } from "@/src/sim/extras"
