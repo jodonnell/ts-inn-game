@@ -9,6 +9,7 @@ import { buildWorld } from "@/src/sim/buildWorld"
 
 const actual =
   await vi.importActual<typeof import("@/src/sim/rooms")>("@/src/sim/rooms")
+export const { innWith } = actual
 export const innPlan: typeof actual.innPlan = {
   ...actual.innPlan,
   guestRooms: Object.fromEntries(
