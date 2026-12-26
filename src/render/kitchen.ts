@@ -6,6 +6,7 @@ import { areaOf } from "./areas"
 import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
+import { createSlipsView } from "./orderSlips"
 import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
@@ -498,6 +499,7 @@ export const createKitchenView = (
     mesh.rotation.set(1.3, 0, 0)
     return [mesh]
   }).flat()
+  const showSlips = createSlipsView(stage, kitchen)
   const showThings = (state: GameState) => {
     pan.visible = range !== undefined && !Object.hasOwn(state.trays, PAN_ID)
     const left = traysLeft(state, config)
@@ -517,6 +519,7 @@ export const createKitchenView = (
     show(frame, shown, isCalm) {
       if (!shown.includes(kitchen)) return
       showThings(frame.current)
+      showSlips(frame.current)
       frying?.show(frame, shown, isCalm)
     },
     dispose: () => frying?.dispose(),
