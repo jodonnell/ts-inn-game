@@ -9,7 +9,7 @@ import {
 import type { PlayerInput } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { Point } from "@/src/sim/world"
-import { arenaOf, ARENAS } from "@/src/sim/yard/arena"
+import { arenaIn, ARENAS } from "@/src/sim/yard/arena"
 import { stepFighter } from "@/src/sim/yard/fighters"
 import { TURN, wayTo } from "@/src/sim/yard/geometry"
 import { createYardWatch, type Happening } from "@/src/sim/yard/happenings"
@@ -128,7 +128,7 @@ export const createYardView = ({
   renderer.toneMapping = NeutralToneMapping
   renderer.toneMappingExposure = EXPOSURE
 
-  const arena = arenaOf(first.arena)
+  const arena = arenaIn(first)
   const players = Object.keys(first.fighters)
   const surfaces = createSurfaces(stillHere)
   const scene = new Scene()

@@ -103,6 +103,8 @@ export type Phase = Readonly<{
 
 export type Yard = Readonly<{
   arena: ArenaId
+  /** It is a walk through the town on this of its nights: see town/stroll.ts. */
+  stroll?: Readonly<{ night: number; quiet?: true }>
   /** What all chance goes by: see chance.ts. */
   seed: number
   phase: Phase

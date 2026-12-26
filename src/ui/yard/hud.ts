@@ -57,7 +57,7 @@ export const yardHudOf = (
     canStart: isOver && now - phase.since >= YARD.startsAfter,
     canHelp: canHelp(yard, id, YARD),
     last: last ? last.left / most : null,
-    isNew: wave === 0 && !isOver,
+    isNew: wave === 0 && !isOver && (!yard.stroll || now - phase.since < 300),
   }
 }
 

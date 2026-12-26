@@ -1,5 +1,6 @@
 import type { Point, Rect } from "../world"
-import type { FoeKind } from "./state"
+import { townOn } from "../town/map/town"
+import type { FoeKind, Yard } from "./state"
 
 /*
  * Where one fights, as data: how big it is, what stands in it, and who comes in which order.
@@ -75,6 +76,12 @@ export const ARENAS = {
     ],
   },
 } as const satisfies Readonly<Record<string, DrawnArena>>
-export type ArenaId = keyof typeof ARENAS
+/** `stroll` is the town: see town/stroll.ts. */
+export type ArenaId = keyof typeof ARENAS | "stroll"
+export const ARENA_IDS: Readonly<Record<ArenaId, 0>> = { front: 0, stroll: 0 }
 
-export const arenaOf = (id: ArenaId): Arena => ARENAS[id]
+export const arenaOf = (id: ArenaId, night = 0): Arena =>
+  id === "stroll" ? townOn(night).arena : ARENAS[id]
+/** That in which a fight goes on. */
+export const arenaIn = ({ arena, stroll }: Pick<Yard, "arena" | "stroll">) =>
+  arenaOf(arena, stroll?.night)

@@ -152,7 +152,7 @@ import { keptRoomsOf } from "./freeRooms"
 import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
 import { stepSent, stepWrongHook } from "./wrongHook"
-import { stepYard } from "./yard/step"
+import { stepYard } from "./yard/stepYard"
 
 type Tick = (
   world: World,
