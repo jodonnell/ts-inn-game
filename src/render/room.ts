@@ -12,7 +12,6 @@ import { cut } from "@/src/sim/walking"
 import type { GameState } from "@/src/sim/state"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
-import { stepShapes } from "./cellar"
 import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
 import { drawDoor, type Drawing } from "./doorDrawings"
@@ -183,7 +182,7 @@ type SharedParts = Readonly<{
 }>
 
 /** What lies or hangs so flat that its shadow would hardly be seen. */
-const SHADOWLESS = ["floor", "steps", "boards", "rugs", "hangings"]
+const SHADOWLESS = ["floor", "boards", "rugs", "hangings"]
 
 /**
  * Under a doorway, between the sills of its two rooms and a little lower, for
@@ -319,7 +318,6 @@ const partShapes = (
     ).map((rug) =>
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
-    steps: stepShapes(room, config),
     stairs: [...stairsShapes(room, config), ...descentShapes(room, config)],
     floor: [
       ...lower(
@@ -415,28 +413,28 @@ export const buildRoom = (
   }
 
   const { plain } = walls
-  addParts(
-    group,
-    partShapes(room, apart, drawingsOn(), plain, condition, config),
-  )
   const deep = depthOf(room, config)
   /**
    * The tall walls of a room that lies lower than its doors, from the level of those up. They
    * would stand before the room that one looks down from.
    */
   const upper = new Group()
+  group.add(upper)
   const onFloor = new Group()
   onFloor.position.y = -deep
   group.add(onFloor)
   if (deep > 0) {
     const tall = plain.filter((wall) => !isLowWall(wall))
     const foots = [...tall, ...Object.values(walls.thin).flat()]
-    addParts(group, { walls: wallFoots(room, config, foots, deep) })
     addParts(upper, {
       walls: wallShapes(room, config, tall, plain, condition.walls),
     })
-    group.add(upper)
+    addParts(group, { walls: wallFoots(room, config, foots, deep) })
   }
+  addParts(
+    group,
+    partShapes(room, apart, drawingsOn(), plain, condition, config),
+  )
   const below = maskBelow(room, config)
   if (below) group.add(below)
   const furniture = group.children.find(({ name }) => name === "furniture")

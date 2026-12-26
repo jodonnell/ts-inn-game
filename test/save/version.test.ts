@@ -4027,7 +4027,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "walk",
     ],
     rooms: {
-      cellar: "44800 x 32000 at 137600, 80000, 2491f955898c",
+      cellar: "44800 x 38400 at 137600, 80000, 239be7b0a8e0",
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
       kitchen: "38400 x 19200 at 179200, 73600, c89c38c795a7",
