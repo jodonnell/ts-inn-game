@@ -75,10 +75,13 @@ export const isBehindCounter = (world: World, place: Place) =>
 const hasComeToTell = (world: World, { plan, toTell, place }: Standing) =>
   plan === "leave" && toTell !== undefined && isAcrossCounter(world, place)
 
+/** Whether somebody waits at the counter, as a guest or for something to say. */
+export const isAtCounter = (world: World, guest: Standing) =>
+  counterOf(world, guest) !== null || hasComeToTell(world, guest)
+
 /** Whether somebody waits at the counter that someone stands behind. */
 const isAcross = (world: World, from: Place, guest: Standing) =>
-  (counterOf(world, guest) !== null || hasComeToTell(world, guest)) &&
-  isBehindCounter(world, from)
+  isBehindCounter(world, from) && isAtCounter(world, guest)
 
 /** Whether someone could talk to a guest in the same room: beside them, or across the counter. */
 export const isInTalkingReach = (

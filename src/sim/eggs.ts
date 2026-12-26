@@ -31,20 +31,30 @@ export const deskOf = ({ rooms, desk }: World): Rect | null =>
     .flatMap(({ furniture }) => furniture)
     .find(({ kind }) => kind === "desk") ?? null
 
+/** Those that lie in a room, each to be picked up. */
+export const eggsIn = (
+  world: World,
+  { hen }: Pick<GameState, "hen">,
+  room: string,
+  config: Config,
+): (Rect & Readonly<{ tap: EggTap }>)[] =>
+  (hen?.eggs ?? [])
+    .filter(({ place }) => roomAt(world, place) === room)
+    .map((egg) => ({
+      ...eggArea(egg, config),
+      tap: { kind: "takeEgg", id: egg.id },
+    }))
+
 /** The egg that a player would pick up from here. */
 export const eggTapOf = (
   world: World,
-  { hen }: Pick<GameState, "hen">,
+  state: Pick<GameState, "hen">,
   from: Place,
   config: Config,
 ): EggTap | null => {
-  if (!hen) return null
-  const room = roomAt(world, from)
-  const near = hen.eggs
-    .filter(({ place }) => roomAt(world, place) === room)
-    .map((egg) => ({ ...eggArea(egg, config), id: egg.id }))
-  const egg = nearestInReach(from, near, config)
-  return egg ? { kind: "takeEgg", id: egg.id } : null
+  if (!state.hen) return null
+  const near = eggsIn(world, state, roomAt(world, from), config)
+  return nearestInReach(from, near, config)?.tap ?? null
 }
 
 /** The desk, if it is in this room, and there are eggs to leave at it. */
