@@ -4,7 +4,7 @@ import { litterIn, luggageIn } from "@/src/sim/litter"
 import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { middleOf, roomAt } from "@/src/sim/world"
+import { middleOf, roomAt, suiteOf } from "@/src/sim/world"
 import { lyingAt, OWNER, SUITCASE } from "./withLuggage"
 
 /*
@@ -80,4 +80,13 @@ it("says what lies in a room as soon as it does", () => {
     luggageIn(world, { luggage }, lobby).length === 1
   expect(isThere({ [SUITCASE]: at })).toBe(true)
   expect(isThere({ [SUITCASE]: { kind: "carried", by: OWNER } })).toBe(false)
+})
+
+it("goes once through the guest rooms for whose bathroom it is", () => {
+  const { all: guestRooms, seen } = watched(world.guestRooms)
+  const [[room, { bathroom }]] = Object.entries(world.guestRooms)
+  expect(looksAgain(seen, () => suiteOf({ guestRooms }, bathroom!))).toBe(0)
+  expect(suiteOf({ guestRooms }, bathroom!)).toBe(room)
+  expect(suiteOf({ guestRooms }, room)).toBe(room)
+  expect(suiteOf({ guestRooms }, "lobby")).toBeUndefined()
 })
