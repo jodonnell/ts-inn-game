@@ -89,6 +89,7 @@ it("points to a bag that is out of the window", () => {
   const show = mount(out({ bags: [{ ...bag, what: ["wood"], foes: [] }] }))
   const edge = () => document.querySelector<HTMLElement>(".town-edge.bag")
   expect(edge()!.hidden).toBe(false)
+  expect(edge()!.textContent).toBe(text.yourBag)
   show(
     out({ bags: [{ ...bag, x: 3200 * 6, y: 3200 * 5, what: [], foes: [] }] }),
   )
