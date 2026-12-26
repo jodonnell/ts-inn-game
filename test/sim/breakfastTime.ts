@@ -83,7 +83,7 @@ export const eaterIn = (state: GameState) => guestOf(state, EATER)
 
 export const KITCHEN = world.kitchen!
 
-/** Where somebody stands right in front of a piece of the kitchen, or behind the trash can. */
+/** Where somebody stands right in front of a piece of the kitchen, or behind it if that is along the front. */
 export const by = (kind: KitchenPiece): Place => {
   const { furniture, floors } = world.rooms[KITCHEN]
   const piece = furniture.find((each) => each.kind === kind)!
@@ -94,8 +94,8 @@ export const by = (kind: KitchenPiece): Place => {
     Math.max(piece.x + piece.width / 2, floor.x + off),
     floor.x + floor.width - off,
   )
-  // It is in a corner at the front.
-  if (kind === "trash") return { x, y: piece.y - off }
+  // It is along the front.
+  if (piece.y > floor.y + floor.height / 2) return { x, y: piece.y - off }
   return {
     x,
     y: piece.y + piece.height + off,

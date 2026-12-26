@@ -1039,12 +1039,12 @@ const cellar: RoomPlan = {
 const kitchen: RoomPlan = {
   at: { x: 56, y: 23 },
   width: 12,
-  height: 6,
+  height: 7,
   walls: [
     box(1, 0, 10, 1), // back wall, the lobby's front wall
-    box(0, 0, 1, 6), // left wall
-    box(11, 0, 1, 6), // right wall
-    box(1, 5, 10, 1), // front wall
+    box(0, 0, 1, 7), // left wall
+    box(11, 0, 1, 7), // right wall
+    box(1, 6, 10, 1), // front wall
   ],
   furniture: [
     // Along the back wall, a tile from both sides of the door
@@ -1053,10 +1053,19 @@ const kitchen: RoomPlan = {
     { ...box(8, 1, 1.1, 1), kind: "cooker" },
     { ...box(9.1, 1, 0.9, 1), kind: "sink" },
     { ...box(10, 1, 1, 1), kind: "rack" },
-    { ...box(10, 4, 1, 1), kind: "cabinet" },
-    { ...box(1, 4, 1, 1), kind: "trash" },
+    // Along the front, where there was a wall in saves of before: a counter for all that
+    // can be bought to cook with, which is bare until then
+    { ...box(1, 5, 1, 1), kind: "trash" },
+    { ...box(2, 5, 1.1, 1), kind: "juicer" },
+    { ...box(3.1, 5, 1.2, 1), kind: "griddle" },
+    { ...box(4.3, 5, 1.9, 1), kind: "warmer" },
+    { ...box(6.2, 5, 1.2, 1), kind: "pot" },
+    { ...box(7.4, 5, 0.85, 1), kind: "ham" },
+    { ...box(8.25, 5, 0.85, 1), kind: "cheese" },
+    { ...box(9.1, 5, 0.9, 1), kind: "tomato" },
+    { ...box(10, 5, 1, 1), kind: "cabinet" },
   ],
-  floors: [{ ...box(1, 1, 10, 4), kind: "kitchen" }],
+  floors: [{ ...box(1, 1, 10, 5), kind: "kitchen" }],
   // The lobby is behind it, and the front wall is never seen.
   windows: [],
   lamps: [
@@ -1065,12 +1074,12 @@ const kitchen: RoomPlan = {
     { x: 1, y: 2.6, facing: "east", kind: "wall" },
   ],
   scenery: {
-    rugs: [{ ...box(2, 2.5, 8, 0.9), kind: "runner" }],
+    rugs: [{ ...box(2, 3, 8, 0.9), kind: "runner" }],
     standing: [],
     hanging: [{ x: 1, y: 3.7, facing: "east", width: 1, kind: "shelf" }],
     onTop: [
-      { x: 10.35, y: 4.4, kind: "mug" },
-      { x: 10.65, y: 4.6, kind: "mug" },
+      { x: 10.35, y: 5.4, kind: "mug" },
+      { x: 10.65, y: 5.6, kind: "mug" },
     ],
   },
   markers: { entrance: { x: 6, y: 3 } },

@@ -101,6 +101,10 @@ export type Furniture = Rect &
       | "rack"
       // Where food goes in there that nobody is to have
       | "trash"
+      // Along its front, bare until it is bought: a press for juice, a hot plate, a lamp that
+      // keeps trays warm, a pot for soup, and what goes on sandwiches. See menu.ts.
+      | ("juicer" | "griddle" | "warmer" | "pot")
+      | ("ham" | "cheese" | "tomato")
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
       // Old things under a sheet, where stairs to a further floor would begin

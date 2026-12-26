@@ -49,7 +49,7 @@ const DEEP = 0.74
 const middleOn = ({ x, z, width }: Area) => ({ x: x + width / 2, z: z + 0.38 })
 
 /** A painted cupboard with two doors and a worktop. */
-const cupboard = ({ x, z, width }: Area): BufferGeometry[] => {
+export const cupboard = ({ x, z, width }: Area): BufferGeometry[] => {
   const north = z + 0.02
   const door = width / 2 - 0.06
   return [

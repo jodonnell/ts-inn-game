@@ -17,6 +17,8 @@ const ALWAYS_TAKEN = [
   { x: 8, y: 1, width: 3, height: 1 },
   { x: 10, y: 4, width: 1, height: 1 },
   { x: 1, y: 4, width: 1, height: 1 },
+  // It was a tile less deep, with its front wall here.
+  { x: 1, y: 5, width: 10, height: 1 },
 ]
 
 it("has nothing where somebody can be in a save from before", () => {
@@ -36,6 +38,19 @@ it("has nothing where somebody can be in a save from before", () => {
     )
     expect(isIn, kind).toBe(true)
   }
+})
+
+it("has a place along its front for all that can be bought for it", () => {
+  const { y, furniture, walls } = world.rooms[KITCHEN]
+  const front = furniture.filter((each) => each.y - y === 5 * unitsPerTile)
+  expect(front.map(({ kind }) => kind)).toEqual([
+    ...(["trash", "juicer", "griddle", "warmer", "pot"] as const),
+    ...(["ham", "cheese", "tomato", "cabinet"] as const),
+  ])
+  // Side by side, with nowhere to get in between
+  for (const [i, { x, width }] of front.slice(0, -1).entries())
+    expect(front[i + 1].x).toBe(x + width)
+  expect(walls.some((wall) => wall.y === y + 6 * unitsPerTile)).toBe(true)
 })
 
 it("reads a save with somebody and a tray right beside each piece", () => {
