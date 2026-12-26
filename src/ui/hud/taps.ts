@@ -40,6 +40,7 @@ import {
   numberOf,
   INSPECTOR_THERE,
   SALLY_THERE,
+  talkerOf,
   VALUER_THERE,
   VISITOR_THERE,
   areaOf,
@@ -49,7 +50,7 @@ import { keptRoomsOf } from "@/src/sim/freeRooms"
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{
-      kind: "guest" | "maid" | "valuer" | "inspector" | "fighter"
+      kind: "guest" | "maid" | "handyman" | "valuer" | "inspector" | "fighter"
       id: string
     }>
   /** Who has reserved a room, and where they stand. */
@@ -199,7 +200,7 @@ export const tapMarkOf = (
     case "talk": {
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
-      return { kind: "guest", id: tap.guest }
+      return talkerOf(tap.guest)
     }
     case "coax":
       return { kind: "guest", id: tap.singer }

@@ -360,7 +360,7 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 ### 8 Sally and Lyle
 
 - [x] 8.1 **The quarrels** from the writers' room that aren't in the game, each once and in order. Now they are drawn from five.
-- [ ] 8.2 **Joan's cobweb,** which players can leave and tell Lyle to leave.
+- [x] 8.2 **Joan's cobweb,** which players can leave and tell Lyle to leave.
 - [ ] 8.3 **The grandmother,** with the card on the desk, and whether he is paid.
 - [ ] 8.4 **The casserole,** carried to the closet, and the mouse if it is forgotten.
 - [ ] 8.5 **The offer and both ends:** the break that they take together, and the goodbye with the comb.

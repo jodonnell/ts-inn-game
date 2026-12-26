@@ -57,6 +57,7 @@ import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import { readBoard } from "./stories/board"
 import { isInCast, startCastTalk } from "./stories/cast"
+import { isStaff, startStaffTalk } from "./stories/staff"
 import { handOver } from "./stories/things"
 import { payOff } from "./wontLeave"
 import { passRing, showToSeat } from "./wedding"
@@ -184,6 +185,8 @@ export const settle = (
         case "talk":
           if (isInCast(current, did.guest))
             return startCastTalk(current, player.id, did.guest, step + 1)
+          if (isStaff(did.guest))
+            return startStaffTalk(current, player.id, did.guest, step + 1)
           return startTalk(
             current,
             player.id,

@@ -17,6 +17,20 @@ export const STORIES = {
     latest: 90,
     /** Who phones tries so often, so many minutes apart, and never later than that. */
     calls: { tries: 3, again: 20, until: 22 * 60 },
+    /** Sally and Lyle: see stories/sally.ts. */
+    sally: {
+      /** Whoever has something to tell calls players who are by, so many steps apart. */
+      // 12 seconds
+      callsEvery: 240,
+      /** He sweeps the web of Joan from then on, unless he is told not to, */
+      // 1 PM
+      joan: {
+        sweepsFrom: 13 * 60,
+        /** and she says nothing for so many days after, and takes so much longer, in percent. */
+        silentFor: 2,
+        slower: 150,
+      },
+    },
     /** The Ostranders, who come so many minutes apart: see stories/ostranders.ts. */
     ostranders: {
       apart: 12,

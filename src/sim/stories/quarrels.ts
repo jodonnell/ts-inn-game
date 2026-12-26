@@ -94,8 +94,9 @@ export const nextWords = (state: Has, day: number): QuarrelId | undefined => {
   const left = QUARREL_IDS.filter(
     (id) => !told.includes(id) && isTime(state, id),
   )
-  // It has waited for all that came before it.
-  return left.includes("theCompliment") ? "theCompliment" : left[0]
+  // What has just happened to them goes before all others.
+  const next = ["theCompliment", "theWeb"] as const
+  return next.find((id) => left.includes(id)) ?? left[0]
 }
 
 /** Whether they have words now, for which both stand still. */

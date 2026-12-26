@@ -3,13 +3,15 @@ import { sweptUntil } from "./cobwebs"
 import type { Config } from "./config"
 import { isQuarrelling } from "./feud"
 import { isAtTask, isGuestIn, spotFor } from "./housework"
-import { isHiredOn } from "./hiring"
+import { isHiredOn, LYLE } from "./hiring"
 import { isChore, jobsIn } from "./jobs"
 import { canBeGiven, isClosed } from "./openRooms"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
-import { haveWords } from "./stories/quarrels"
+import { joanFor } from "./stories/joan"
+import { turnsUpFor } from "./stories/lylesDays"
+import { isHeldUp } from "./stories/staff"
 import { isStuck } from "./walking"
 import { suiteOf, roomAt, type Place, type Rect, type World } from "./world"
 
@@ -50,14 +52,17 @@ const choresIn = (
   state: GameState,
   room: string,
   config: Config,
-): readonly Chore[] =>
-  jobsIn(world, state, room, config)
+): readonly Chore[] => {
+  const joan = joanFor(state, config)
+  return jobsIn(world, state, room, config)
     .filter(isChore)
+    .filter(({ id }) => joan?.is !== "left" || id !== joan.id)
     .map(({ id, type, workSteps, work, ...at }) => ({
       ...{ id, type: type as Chore["type"], at, room },
       steps: Math.ceil(workSteps / config.handyman.quickness),
       isBegun: work > 0,
     }))
+}
 
 /** The rooms he works in at all: none that is closed, or about to be, nor a kitchen that is shut. */
 const roomsIn = (
@@ -124,6 +129,10 @@ const nextChore = (
     .map((room) =>
       choresIn(world, state, room, config).filter(({ isBegun }) => !isBegun),
     )
+  const joan = joanFor(state, config)
+  const hers =
+    joan?.is === "next" && byRoom.flat().find(({ id }) => id === joan.id)
+  if (hers) return hers
   const own = here.through?.to ?? roomAt(world, here.place)
   const inOwn = byRoom.find(([first]) => first?.room === own)
   if (inOwn) return nearestOf(world, here, inOwn, config)
@@ -287,8 +296,10 @@ const planDay = (
   if (!isHiredOn(state, day)) return { ...before, day }
   const { comes, late, goes, latePercent, absentPercent } = config.handyman
   const { value, random } = randomBelow(him.random, 100)
-  if (value < absentPercent) return { ...before, day, random, turnsUp: "never" }
-  const isLate = value < absentPercent + latePercent
+  const surely = turnsUpFor(state, day)
+  if (surely !== "surely" && (surely === "never" || value < absentPercent))
+    return { ...before, day, random, turnsUp: "never" }
+  const isLate = !surely && value < absentPercent + latePercent
   const from = numberIn(isLate ? late : comes, random)
   const until = numberIn(goes, from.random)
   return {
@@ -311,7 +322,9 @@ export const stepHandyman = (
   const known = him === state.handyman ? state : { ...state, handyman: him }
   if (!shift) return known
   const stops =
-    here && (haveWords(state) || isQuarrelling(here.says, state.step, config))
+    here &&
+    (isHeldUp(state, LYLE, config) ||
+      isQuarrelling(here.says, state.step, config))
   if (stops) return known
   if (here) return stepHere(world, known, him, here, now, shift.until, config)
   return now >= shift.from && now < shift.until

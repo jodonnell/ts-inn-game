@@ -16,6 +16,7 @@ import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
 import { OWNER, roomOfShoe } from "@/src/sim/shoe"
+import { withStaff } from "@/src/sim/stories/staff"
 import { BOARD, boardAt } from "@/src/sim/stories/board"
 import { isStoryCaller } from "@/src/sim/stories/callers"
 import { visitorAt } from "@/src/sim/visitor"
@@ -33,6 +34,7 @@ import {
   INSPECTOR_THERE,
   PARROT_THERE,
   SALLY_THERE,
+  talkerOf,
   VALUER_THERE,
   VISITOR_THERE,
   areaOf,
@@ -224,7 +226,7 @@ export const saidBy = (
     : talk?.guest === BOARD
       ? boardAt(world)
       : undefined
-  const guest = state.guests.find((each) => each.id === talk?.guest)
+  const guest = withStaff(state).guests.find((each) => each.id === talk?.guest)
   const isCaller = talk?.guest === CALLER
   const about = at
     ? ABOUT_NOBODY
@@ -239,7 +241,7 @@ export const saidBy = (
     talk && talk.since <= state.step && about && from && isSeen(from)
       ? [
           {
-            by: at ? VISITOR_THERE : { kind: "guest", id: talk.guest },
+            by: at ? VISITOR_THERE : talkerOf(talk.guest),
             ...{ ...lineOf(talk), ...onPhone, ...(at && { at }), about },
           },
         ]

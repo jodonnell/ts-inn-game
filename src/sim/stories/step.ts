@@ -9,6 +9,7 @@ import {
   stepOstrandersStory,
   withFirstVisit,
 } from "./ostranders"
+import { answerInSally, stepSally } from "./sally"
 import { answersIn, stepAsking } from "./answers"
 
 /**
@@ -25,7 +26,10 @@ export const stepStories = (
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
     (now, answer) =>
-      answerInOstranders(answerInAffair(world, now, answer, config), answer),
+      answerInSally(
+        answerInOstranders(answerInAffair(world, now, answer, config), answer),
+        answer,
+      ),
     stepAsking(before, state, config),
   )
   const { state: called, gaveUp } = stepCalls(world, before, asked, config)
@@ -35,5 +39,6 @@ export const stepStories = (
   )
   const affair = stepAffair(world, before, heard, config)
   const divorce = stepOstrandersStory(world, affair, config)
-  return stepRegulars(world, divorce, config)
+  const staff = stepSally(world, divorce, config)
+  return stepRegulars(world, staff, config)
 }

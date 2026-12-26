@@ -21,6 +21,17 @@ export type Somebody = Person | Readonly<{ kind: "fighter"; id: string }>
 export const SALLY_THERE = { kind: "maid", id: SALLY } as const
 export const PARROT_THERE = { kind: "parrot", id: "parrot" } as const
 export const LYLE_THERE = { kind: "handyman", id: LYLE } as const
+
+/** Who is talked to, as somebody in the picture. */
+export const talkerOf = (
+  id: string,
+):
+  | typeof SALLY_THERE
+  | typeof LYLE_THERE
+  | Readonly<{ kind: "guest"; id: string }> =>
+  [SALLY_THERE, LYLE_THERE].find((each) => each.id === id) ?? {
+    ...{ kind: "guest", id },
+  }
 /** The one whom the bank sends: see valuer.ts. */
 export const VALUER_THERE = { kind: "valuer", id: VALUER } as const
 /** The health inspector: see inspector.ts. */

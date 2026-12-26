@@ -45,8 +45,21 @@ export const staffEn: Words = {
     sallyWhatWants: ["What do you want?"],
     lyleJustWell: ["Nothing. It's just well made."],
     sallyGetOut: ["…Go and fix something."],
+    sallyCalls: ["Hon? A word."],
+    lyleCalls: ["Boss? Got a minute?"],
+    sallyAsksForJoan: ["Leave the web in the hallway, hon.", "That's Joan's."],
+    sallyIsPleased: ["Good. She pays more than room 2."],
+    sallyMindsJoan: ["And that's a lobby, hon.", "We're all doing our best."],
+    lyleAsksOfWeb: ["There's a web up in the hallway, boss.", "Do I do it?"],
+    lyleLeavesWeb: ["Leaving things is what I do best."],
+    lyleSweepsWeb: ["Consider it a memory, boss."],
   },
-  choice: {},
+  choice: {
+    joanCanStay: "Joan can stay.",
+    itIsACobweb: "It's a cobweb, Sally.",
+    leaveThatOne: "Leave that one, Lyle.",
+    sweepIt: "Sweep it.",
+  },
 }
 
 export const staffEs: Words = {
@@ -87,6 +100,22 @@ export const staffEs: Words = {
     sallyWhatWants: ["¿Qué quieres?"],
     lyleJustWell: ["Nada. Es que está bien hecha."],
     sallyGetOut: ["…Anda, ve a arreglar algo."],
+    sallyCalls: ["¿Cielo? Una cosa."],
+    lyleCalls: ["¿Jefe? ¿Tiene un minuto?"],
+    sallyAsksForJoan: ["Deja la telaraña del pasillo, cielo.", "Es de Joan."],
+    sallyIsPleased: ["Bien. Paga más que la 2."],
+    sallyMindsJoan: [
+      "Y eso es una recepción, cielo.",
+      "Todas hacemos lo que podemos.",
+    ],
+    lyleAsksOfWeb: ["Hay una telaraña en el pasillo, jefe.", "¿La quito?"],
+    lyleLeavesWeb: ["Dejar cosas es lo que mejor hago."],
+    lyleSweepsWeb: ["Delo por recuerdo, jefe."],
   },
-  choice: {},
+  choice: {
+    joanCanStay: "Joan puede quedarse.",
+    itIsACobweb: "Es una telaraña, Sally.",
+    leaveThatOne: "Esa déjala, Lyle.",
+    sweepIt: "Quítala.",
+  },
 }

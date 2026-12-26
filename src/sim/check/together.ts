@@ -40,6 +40,7 @@ import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
 import { BOARD, pinnedIn } from "../stories/board"
 import { isInCast } from "../stories/cast"
+import { isStaffThere } from "../stories/staff"
 import { callerIdOf, isStoryCaller } from "../stories/callers"
 import { isWithOwner, OWNER } from "../shoe"
 import type {
@@ -480,6 +481,7 @@ const isTalkRight: Rule = (_, state, config) => {
         (id === OWNER && state.shoe !== null) ||
         isStoryCaller(id) ||
         isInCast(state, id) ||
+        isStaffThere(state, id) ||
         (id === BOARD && pinnedIn(state, config).length > 0),
     ) &&
     // Who has left a shoe is only ever on the phone.

@@ -28,6 +28,7 @@ import {
   listOf,
   maybe,
   recordOf,
+  isId,
   setOf,
   where,
   whole,
@@ -71,6 +72,15 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
         thing: oneOf<StoryThing>(STORY_THINGS),
         room: keyOf(world.guestRooms),
       }),
+    ),
+    joan: maybe(isId),
+    tells: maybe(
+      where(
+        recordOf<NonNullable<Stories["tells"]>>({
+          ...{ sally: maybe(isStoryLine), lyle: maybe(isStoryLine) },
+        }),
+        (tells) => Object.keys(tells).length > 0,
+      ),
     ),
     quarrels: maybe(
       recordOf<NonNullable<Stories["quarrels"]>>({

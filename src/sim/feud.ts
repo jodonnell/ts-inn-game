@@ -6,6 +6,7 @@ import { distanceSquared } from "./reach"
 import { isSaidBy, lineSteps } from "./speech"
 import type { GameState, Handyman, Maid } from "./state"
 import { beginWords, haveWords, nextWords, stepWords } from "./stories/quarrels"
+import { isSilent } from "./stories/joan"
 import { roomAt, type World } from "./world"
 
 /*
@@ -78,6 +79,8 @@ export const stepFeud = (
   state: GameState,
   config: Config,
 ): Pick<GameState, "maid" | "handyman" | "stories"> => {
+  if (isSilent(state, config))
+    return { maid: state.maid, handyman: state.handyman }
   if (haveWords(state)) return stepWords(state, config)
   const { maid, handyman, step } = state
   const none = { maid, ...(handyman && { handyman }) }

@@ -33,6 +33,7 @@ import {
 } from "./stories/things"
 import { boardTapOf, type BoardTap } from "./stories/board"
 import { withCast } from "./stories/cast"
+import { withStaff } from "./stories/staff"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import type { KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -230,7 +231,7 @@ const guestsFor = (
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
-  const there = withCast({ ...state, players })
+  const there = withStaff(withCast({ ...state, players }))
   const taps = talkTapsFrom(world, there, place, config)
   if (!talk) return player.reeks ? visitor : [...taps, ...visitor]
   const kept = keptRoomsOf(world, state)
@@ -256,7 +257,7 @@ const isByTheirGuest = (
   if (isOnPhone(player)) return true
   if (player.talk?.guest === VISITOR)
     return canReachThem(world, state, player.place, config)
-  const guest = withCast(state).guests.find(
+  const guest = withStaff(withCast(state)).guests.find(
     ({ id }) => id === player.talk?.guest,
   )
   return (

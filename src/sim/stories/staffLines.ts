@@ -43,9 +43,18 @@ export type StaffLineId =
   | "sallyWhatWants"
   | "lyleJustWell"
   | "sallyGetOut"
+  | "sallyCalls"
+  | "lyleCalls"
+  | "sallyAsksForJoan"
+  | "sallyIsPleased"
+  | "sallyMindsJoan"
+  | "lyleAsksOfWeb"
+  | "lyleLeavesWeb"
+  | "lyleSweepsWeb"
 
 /** What a player can answer to them, which no other line has. */
-export type StaffChoiceId = never
+export type StaffChoiceId =
+  "joanCanStay" | "itIsACobweb" | "leaveThatOne" | "sweepIt"
 
 /** Those that nobody has to be asked for: the rest are answers. */
 export const STAFF_OPENINGS: readonly StaffLineId[] = [
@@ -85,6 +94,10 @@ export const STAFF_OPENINGS: readonly StaffLineId[] = [
   "sallyWhatWants",
   "lyleJustWell",
   "sallyGetOut",
+  "sallyCalls",
+  "lyleCalls",
+  "sallyAsksForJoan",
+  "lyleAsksOfWeb",
 ]
 
 export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
@@ -124,4 +137,26 @@ export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
   sallyWhatWants: plain(17),
   lyleJustWell: plain(29),
   sallyGetOut: plain(26),
+  sallyCalls: plain(17),
+  lyleCalls: plain(24),
+  sallyAsksForJoan: {
+    sentences: [34, 14],
+    choices: [
+      { id: "joanCanStay", next: "sallyIsPleased" },
+      { id: "itIsACobweb", next: "sallyMindsJoan" },
+    ],
+    isStopped: true,
+  },
+  sallyIsPleased: { ...plain(32), isStopped: true },
+  sallyMindsJoan: { ...plain(30, 29), isStopped: true },
+  lyleAsksOfWeb: {
+    sentences: [38, 11],
+    choices: [
+      { id: "leaveThatOne", next: "lyleLeavesWeb" },
+      { id: "sweepIt", next: "lyleSweepsWeb" },
+    ],
+    isStopped: true,
+  },
+  lyleLeavesWeb: { ...plain(33), isStopped: true },
+  lyleSweepsWeb: { ...plain(27), isStopped: true },
 }

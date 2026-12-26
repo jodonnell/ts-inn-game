@@ -50,10 +50,16 @@ export const DEEDS = [
   "wed",
   // The spider that Sally knows by name lives, or its web was swept
   ...(["joanStays", "joanGone"] as const),
+  // Lyle was told to sweep it
+  "mayGo",
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
 export type PastBeat = Past<BeatId, DeedId>
+
+/** Who works at the inn, and has a story of their own. */
+export const STAFF_IDS = ["sally", "lyle"] as const
+export type StaffId = (typeof STAFF_IDS)[number]
 
 /** Who comes in for a story and is no guest. */
 export const CAST_IDS = ["bianca", "helen", "gordon"] as const
@@ -108,6 +114,10 @@ export type Stories = Readonly<{
   herRoom?: string
   /** What waits in the wardrobe of a room for somebody to look there. */
   hidden?: Readonly<{ thing: StoryThing; room: string }>
+  /** The cobweb of the spider that Sally knows by name: see joan.ts. */
+  joan?: string
+  /** What the staff have to tell players. It is missing if they have nothing: see staff.ts. */
+  tells?: Readonly<Partial<Record<StaffId, StoryLineId>>>
   /** The written quarrels that Sally and Lyle have had, and on which day the last: see quarrels.ts. */
   quarrels?: Readonly<{ told: readonly QuarrelId[]; on: number }>
   /** The one that they have right now, and since which step. */
