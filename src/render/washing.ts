@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import { isRunning } from "@/src/sim/laundry"
+import { isRunning, shareDoneOf } from "@/src/sim/laundry"
 import { cutSince, isPowerOut } from "@/src/sim/power"
 import { areaOf } from "./areas"
 import type { Frame } from "./frame"
@@ -19,8 +19,8 @@ import { createWalkingView } from "./walkingWasher"
 /*
  * The washer and the dryer in the supply closet, with their backs to the north. They
  * were never bought together: one is white and the other green. What is in them turns
- * behind the glass while they run. Of two lamps, one is on then, and the other once it
- * is done.
+ * behind the glass while they run. A row of lamps shows how far they are: the first is on
+ * from the start, one more after each third, and all of them once it is done.
  */
 
 /** How high they are: the shelf on the wall over them is clear of that. */
@@ -111,31 +111,39 @@ const machine =
           ...([CHROME, 10] as const),
         ),
       ),
+      ...LAMPS.map(({ right }) => glazed(lampAt(area, right, LAMP_OFF, 0.9))),
     ]
   }
 
-export const washer = machine("washer")
-export const dryer = machine("dryer")
+/** The lamps on the panel, in the order that they go on: where, and how they look then. */
+const LAMPS = [
+  { name: "red", right: -0.075, color: 0xff3b30 },
+  { name: "orange", right: 0.055, color: 0xff8a1c },
+  { name: "yellow", right: 0.185, color: 0xffe23d },
+  { name: "green", right: 0.315, color: 0x4fe06a },
+] as const
+const LAMP_OFF = 0x3a3f42
 
-/** Where the lamps are on the panel, and how they look when they are on. */
-const LAMPS = {
-  running: { right: 0.12, color: 0xffb020 },
-  done: { right: 0.27, color: 0x4fe06a },
-} as const
-
-/** One of the lamps of a machine while it is on. */
-const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
-  const { right, color } = LAMPS[lamp]
-  return onFront(
+/** One of the lamps of a machine. While it is on it hides the one that is off. */
+const lampAt = (area: Area, right: number, color: number, size = 1) =>
+  onFront(
     ...([area, [right, 0.775]] as const),
     [
-      [0.055, 0.01],
-      [0.045, 0.045],
-      [0, 0.055],
+      [0.052 * size, 0.01],
+      [0.043 * size, 0.045 * size],
+      [0, 0.055 * size],
     ],
     ...([color, 14] as const),
   )
+
+/** How many lamps are on while a machine runs that has done this share: never the last. */
+const lampsWhile = (share: number) => {
+  const most = LAMPS.length - 1
+  return Math.min(1 + Math.floor(share * most), most)
 }
+
+export const washer = machine("washer")
+export const dryer = machine("dryer")
 
 /** Where the middle of what is in a machine is, seen through its door. */
 const inDrum = ({ x, z, width }: Area) => ({
@@ -182,11 +190,10 @@ export const createMachineViews = (stage: Stage) => {
       const load = meshOf(inWashing(), `${kind}: laundry`, own)
       const { x, y, z } = inDrum(area)
       load.position.set(x, y, z)
-      const running = meshOf(
-        ...([machineLamp(area, "running"), `${kind}: running`, own] as const),
+      const lamps = LAMPS.map(({ name, right, color }) =>
+        meshOf(lampAt(area, right, color), `${kind}: ${name}`, own),
       )
-      const done = meshOf(machineLamp(area, "done"), `${kind}: done`, own)
-      const all = [load, running, done]
+      const all = [load, ...lamps]
       if (kind === "dryer") roomOf(map).group.add(...all)
       const walking =
         kind === "washer"
@@ -196,7 +203,7 @@ export const createMachineViews = (stage: Stage) => {
             ])
           : undefined
       if (walking) inn.add(walking.group)
-      return [{ kind, load, running, done, walk: walking?.show }]
+      return [{ kind, load, lamps, walk: walking?.show }]
     }),
   )
   return (
@@ -206,14 +213,18 @@ export const createMachineViews = (stage: Stage) => {
     isCalm: boolean,
   ) => {
     const { current, alpha } = frame
-    for (const { kind, load, running, done, walk } of machines) {
+    for (const { kind, load, lamps, walk } of machines) {
       const walker = walk && current.walker
       const isOn = isRunning(current, kind, config) && walker?.does !== "off"
       const isOut = isPowerOut(current)
       // Foam alone turns in it too.
       load.visible = current.laundry[kind] !== null || (isOn && !walker)
-      running.visible = isOn && !isOut
-      done.visible = load.visible && !isOn && !isOut && !walker
+      const isDone = load.visible && !isOn && !walker
+      const share = shareDoneOf(current, kind, config) ?? 0
+      const lit = isDone ? lamps.length : isOn ? lampsWhile(share) : 0
+      lamps.forEach((lamp, i) => {
+        lamp.visible = !isOut && i < lit
+      })
       // Without power it stays as it was.
       const step = cutSince(current.power) ?? current.step + alpha
       const seconds = step / config.stepsPerSecond

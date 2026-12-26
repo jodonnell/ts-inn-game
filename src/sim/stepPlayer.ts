@@ -2,6 +2,7 @@ import { saysBoo, type ScareTap } from "./hiccups"
 import type { SilenceTap } from "./alarmClocks"
 import type { ShowRoundTap } from "./valuer"
 import type { LampTap } from "./bats"
+import type { FlipSignTap } from "./vacancy"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
 import { isAmongBees } from "./bees"
@@ -126,6 +127,7 @@ export type Did =
   | ShowRoundTap
   | StallTap
   | LampTap
+  | FlipSignTap
   | DogTap
   | CatchTap
   | SpareTap

@@ -365,6 +365,13 @@ export type InnPlan = Readonly<{
   phone?: Rect & Readonly<{ room: string }>
   /** The fuse box, on the wall at its back, if there is one. */
   fuseBox?: Rect & Readonly<{ room: string }>
+  /**
+   * The neon sign out front, where it stands against the wall at its back, and the switch
+   * of it, on such a wall in another room, if there is one: see vacancy.ts.
+   */
+  vacancy?: Readonly<
+    Record<"sign" | "switch", Rect & Readonly<{ room: string }>>
+  >
   /** The room that is the kitchen, by its name, if there is one: see kitchen.ts. */
   kitchen?: string
   /** The rooms guests can be given, by their names. */
@@ -442,6 +449,8 @@ export type World = Readonly<{
   phone?: Rect
   /** The fuse box, in the wall it hangs on: see power.ts. */
   fuseBox?: Rect
+  /** The neon sign out front, and its switch, in the wall that is on: see vacancy.ts. */
+  vacancy?: Readonly<Record<"sign" | "switch", Rect>>
   /** The room that is the kitchen, by its name. */
   kitchen?: string
   /** Where guests can sit in the room of the desk: see seats.ts. */

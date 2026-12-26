@@ -148,6 +148,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "oldKeys",
     "numbers",
     "wrongNumbers",
+    "noVacancy",
     "dumpsters",
     "feud",
     "feudWaits",

@@ -419,15 +419,14 @@ describe("the inn with the power out", () => {
     }
     const turnAt = (step: number, power: Power | null) => {
       show({ ...washing, laundry, step, power })
-      const { running, done } = {
-        running: find("washer: running").visible,
-        done: find("washer: done").visible,
-      }
-      return { turn: find("washer: laundry").rotation.z, running, done }
+      const lit = ["red", "orange", "yellow", "green"].filter(
+        (color) => find(`washer: ${color}`).visible,
+      )
+      return { turn: find("washer: laundry").rotation.z, lit }
     }
-    expect(turnAt(NOW, null)).toMatchObject({ running: true, done: false })
+    expect(turnAt(NOW, null).lit).toContain("red")
     const one = turnAt(NOW, outFor(LONG))
-    expect(one).toMatchObject({ running: false, done: false })
+    expect(one.lit).toEqual([])
     expect(turnAt(NOW + 7, outFor(LONG))).toEqual(one)
   })
 })

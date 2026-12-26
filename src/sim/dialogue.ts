@@ -56,6 +56,8 @@ export type LineId =
   | "needsRoomToday"
   /** The same by who comes in on a day without rain. */
   | "needsRoomByDay"
+  /** The same by who comes in though the sign out front is off: see vacancy.ts. */
+  | "begsForRoom"
   /** In place of it by one who does so every year: see priscilla.ts. */
   | "comesToDie"
   | "turnedAwayToday"
@@ -1231,6 +1233,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   comesToDie: { ...NEEDS_ROOM, sentences: [22, 16] },
   needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
   needsRoomByDay: { ...NEEDS_ROOM, sentences: [9, 31] },
+  begsForRoom: { ...NEEDS_ROOM, sentences: [34, 20, 11] },
   needsRoomEarly: { ...COMES_EARLY, sentences: [20, 21, 23] },
   dontMindMe: plain(22, 13),
   waitsSeated: plain(25, 25),

@@ -292,6 +292,12 @@ export const GUESTS = {
       // Short, for rooms to be free again soon
       nights: { from: 1, to: 3 },
     },
+    /**
+     * How many in a hundred of those who come by with the sign out front switched off are
+     * desperate enough to come in: see vacancy.ts.
+     */
+    // One about every three days, with three or four who come by a day
+    desperatePercent: 10,
     /** How tired they are then, as counted in `tiredness`: they have slept well. */
     tired: { from: 32_000, to: 50_000 },
     /**

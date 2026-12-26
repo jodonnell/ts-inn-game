@@ -862,6 +862,7 @@ const SHAPE = [
   "nap.leaves: number",
   "nap.random: number",
   "nap.since: number",
+  "noVacancy: boolean",
   "numbers[]: number",
   "numbers[][0].by: string",
   "numbers[][0].kind: string",
@@ -1548,6 +1549,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const naps: GameState = { ...known, nap: { ...nap, awake }, tips: 8 }
   const flooded = { ...known, pileUp: step }
   const stormHit = { "room-5": step }
+  const signOff: GameState = { ...known, noVacancy: true }
   const boardedUp = { ...known, closedRooms: ["room-5"], stormHit }
   const reopensOn = { "room-5": 1 }
   const paidFor = { ...boardedUp, reopensOn }
@@ -2343,6 +2345,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       cooking,
     ],
     ...[closing, bothering, snacked, gumDay, parroting, purring, hired],
+    signOff,
     ...[...goosed.filter((_, i) => i % 5 === 0), bangs],
     ...[...visited, { ...chased, goose: "gone" as const }],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung, two],
@@ -2460,6 +2463,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "bedIsTaken",
       "beesInMyRoom",
       "beesStungMe",
+      "begsForRoom",
       "bidsAgain",
       "bidsForRoom",
       "binIsFullAtDesk",

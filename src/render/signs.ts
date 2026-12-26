@@ -60,6 +60,7 @@ const LETTERS: Readonly<Record<string, readonly string[]>> = {
   T: ["0,100 60,100", "30,100 30,0"],
   U: ["0,100 0,22 18,0 44,0 62,22 62,100"],
   V: ["0,100 33,0 66,100"],
+  Y: ["0,100 33,48 66,100", "33,48 33,0"],
 }
 
 /** The strokes of a letter that is 1 tall. One that isn't here has none. */
@@ -97,7 +98,7 @@ const GAP = 0.42
 const CLOSE = { pairs: ["TA", "PA"], gap: 0.2 }
 
 /** The strokes of a word whose letters are 1 tall, from its left end. */
-const write = (word: string) => {
+export const write = (word: string) => {
   let end = 0
   const strokes = [...word].flatMap((letter, i) => {
     const isClose = CLOSE.pairs.includes(word.slice(i - 1, i + 1))

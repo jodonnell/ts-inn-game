@@ -12,7 +12,9 @@
   tests of all that changed since that one. Check more often where a change is risky, and say in your report what
   wasn't checked.
 - Run both whole suites, `npm run test` and `npm run test:e2e`, once before merging into `main`, with the latest
-  `main` already merged in. Not for a deploy or for every commit. The browser suite takes one to two minutes, also while other worktrees run tests. A spec that fails now and
+  `main` already merged in. Not for a deploy or for every commit. Nor if the branch changes no code of the game or
+  its tests: `git diff --stat origin/main...HEAD` shows only docs, `AGENTS.md`, `.claude/`, or scripts and settings
+  that neither of them needs to work. Lint and type checks are enough then, and for docs alone not even those. The browser suite takes one to two minutes, also while other worktrees run tests. A spec that fails now and
   then has a race in it to be fixed: don't just rerun it.
 - Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for `npm run test` and
   `npm run test:e2e`, one for the smaller runs, lint and type checks. Give them all a timeout of 10 minutes or run
@@ -36,6 +38,32 @@
   - Do not introduce new files or production code without a failing test unless I explicitly approve.
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.
+
+## Working in the cloud
+
+Big pieces of work go to a cloud VM of their own, so that they don't wait in line for this computer. Do small jobs here,
+and merging, the last run of both suites, looking at the game and deploying. With three or more jobs at once, or while the
+user plays, new ones go to the cloud. This was tried on 2026-12-25 with Claude Code 2.1.358.
+
+- **Start one** from a pushed branch, as the VM gets that branch from GitHub. It needs a terminal, so give it one:
+  `tmux new-session -d -s cloud-<job> 'claude --cloud "$(cat <file with the task>)"; sleep 60'`, and read its id with
+  `tmux capture-pane -p -t cloud-<job>`. It takes some ten seconds.
+- **Not with the Agent tool's `isolation: "remote"`:** that ran here, in a local worktree, without saying so. Nor as a
+  scheduled task: those couldn't be messaged. Have `hostname` run first: it is `vm` there.
+- **Read along** with the tool `mcp__claude-code-remote__list_events`, with the session's id, and `after_id` for what is new.
+- **Talk to it while it works** with `SendMessage` to its name in `ListAgents`, or with
+  `claude -p "<message>" --cloud <id> --output-format json`. It gets it between two steps. The user can type to it too, at
+  claude.ai/code.
+- **It can't be counted on to answer or to say that it is done**, and nobody is woken when it is. So have it push an
+  empty commit named `Done: ...` as the last thing, and wait for its branch in a background command, which does wake you:
+  `until git fetch -q origin claude/<job> && git log -1 --format=%s FETCH_HEAD | grep -q ^Done; do sleep 60; done`.
+  Look at its events now and then as well, as it may be stuck.
+- **Long runs there** go in the background with their output in a file, not through `tail`, which shows nothing until the end.
+- **The task says all of it:** what to build, what is decided, which files others work on, to follow this file, to push only its own `claude/<job>` branch, early and after each commit, and what to report. A VM that has
+  been idle can be cleared away, with all that wasn't pushed.
+- **Its line for tests is its own**, so there it may run whole suites whenever that helps.
+- **Whoever started it** checks its branch, merges the latest `main`, runs both suites here and merges it. A cloud session
+  never pushes to `main` or `deploy`.
 
 ## Writing tests
 
