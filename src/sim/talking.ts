@@ -599,7 +599,9 @@ export const callOut = <
     )
     return line && isHeard ? { ...guest, says: { line, since } } : quiet
   })
-  return { ...state, guests: shared(state.guests, guests) }
+  return withChanges<Pick<GameState, "guests">>(state, {
+    guests: shared(state.guests, guests),
+  }) as T
 }
 
 /**

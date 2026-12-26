@@ -17,7 +17,7 @@ import { shared, withChanges } from "@/src/sim/shared"
 import { stepSitting } from "@/src/sim/sitting"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { airOut } from "@/src/sim/stench"
-import { keepPromises } from "@/src/sim/talking"
+import { callOut, keepPromises } from "@/src/sim/talking"
 import { stepThiefWaits } from "@/src/sim/thief"
 import { tick } from "@/src/sim/tick"
 import { stepTwoSingers } from "@/src/sim/twoSingers"
@@ -67,6 +67,7 @@ const quiet = (): GameState => {
 
 it.each<[string, (state: GameState) => unknown]>([
   ["airOut", (state) => airOut(world, state, CONFIG)],
+  ["callOut", (state) => callOut(world, state, state.step, CONFIG)],
   ["keepPromises", (state) => keepPromises(world, state, state)],
   ["letBatIn", (state) => letBatIn(world, state, CONFIG)],
   ["litterIn", (state) => litterIn(world, state, "lobby")],

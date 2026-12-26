@@ -202,6 +202,8 @@ const getUp = (
   drawnBefore: number,
 ): Drawn => {
   const { abed, alarm } = guest
+  // Who is up, with no alarm set, has nothing to get up for.
+  if (!abed && alarm === undefined) return { guest, random: drawnBefore }
   const today = dayOf(now, config)
   const tiredness = tirednessAt(guest, now, config)
   const early = aheadBy(guest, config)
