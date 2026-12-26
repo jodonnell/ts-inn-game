@@ -2767,7 +2767,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 
 - It costs $400 and is built in as many days as the wing. It is for sale once the wing is open. Default: so.
 - Rooms 201 to 203 cost $60 a night, and 204 and 205 $85, as in the wing. Default: so.
-- It looks as shabby as the rest of the inn, and the upgrades of the lobby and hallways don't change it. Default: so.
+- It looks as shabby as the rest of the inn, and stays so until that can be upgraded. Default: so.
 - There is no lift. Default: so.
 - Who carries a suitcase, or pushes the cart, goes up the stairs at 60 percent of the pace they have with it, and down them as
   anywhere. Linen and all that is light slows nobody. Default: so.
