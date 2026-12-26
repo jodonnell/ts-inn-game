@@ -453,9 +453,12 @@ export type Language = Readonly<{
   /** What each of its shelves is for, and how one is called with something new to pay for. */
   shelf: Texts<ShelfId>
   shelfWithNews: string
-  /** What is on the kitchen's menu, or for it, and what one says that comes after another. */
+  /**
+   * What is on the kitchen's menu, or for it, by a shorter name on its tree, and what one
+   * says that comes after another.
+   */
   kitchenMenu: Readonly<
-    Record<KitchenMenuId, Readonly<Record<"name" | "about", string>>>
+    Record<KitchenMenuId, Readonly<Record<"name" | "short" | "about", string>>>
   >
   menuAfter: string
   /** For screen readers, of one with several pages. */

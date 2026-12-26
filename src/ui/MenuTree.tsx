@@ -20,8 +20,8 @@ import type { Words } from "./words"
 export type MenuItemHud = Extract<ItemHud, { kind: "menu" }>
 
 /** The room that it takes on the paper, and what the kitchen has of it on the left. */
-export const TREE = { width: 880, height: 326, root: 124 }
-const NODE = { width: 232, height: 100, picture: 62 }
+export const TREE = { width: 880, height: 326, root: 104 }
+const NODE = { width: 246, height: 104 }
 
 const depthOf = (id: MenuId): number => {
   const { after } = CONFIG.menu[id]
@@ -107,7 +107,7 @@ export const MenuTree = ({
         </div>
         {items.map((item) => {
           const { x, y } = placeOf(item.item)
-          const { name } = words.kitchenMenu(item.item)
+          const { short } = words.kitchenMenu(item.item)
           const Picture = MENU_PICTURES[item.item]
           const is = stateOfItem(item)
           return (
@@ -138,8 +138,8 @@ export const MenuTree = ({
               ) : (
                 <b>{words.money(item.price)}</b>
               )}
-              <span style={{ fontSize: units(sizeFor(name, 36, 212, 0.44)) }}>
-                {name}
+              <span style={{ fontSize: units(sizeFor(short, 47, 228, 0.46)) }}>
+                {short}
               </span>
             </button>
           )

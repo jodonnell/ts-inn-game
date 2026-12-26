@@ -1381,31 +1381,38 @@ export const en: Language = {
   kitchenMenu: {
     juice: {
       name: "Orange juice",
-      about: "Pressed by hand, beside breakfast. Never gets cold.",
+      short: "Juice",
+      about: "Pressed by hand. Never gets cold.",
     },
     pancakes: {
       name: "Pancakes",
-      about: "Turn them once they bubble. Breakfast until 10.",
+      short: "Pancakes",
+      about: "Turn them once. Breakfast until 10.",
     },
     fullBreakfast: {
       name: "Full breakfast",
-      about: "Bacon goes in with the eggs, and burns first. Until 10:30.",
+      short: "With bacon",
+      about: "Bacon burns before eggs. Until 10:30.",
     },
     trays: {
       name: "More trays",
+      short: "More trays",
       about: "Five in place of three.",
     },
     warmer: {
       name: "Heat lamp",
-      about: "Two trays stay hot under it.",
+      short: "Heat lamp",
+      about: "Three trays stay hot under it.",
     },
     soup: {
       name: "Soup",
-      about: "Stir it twice, then it keeps: four bowls, for supper.",
+      short: "Soup",
+      about: "For supper. Stir twice for four bowls.",
     },
     sandwiches: {
       name: "Sandwiches",
-      about: "With a tray in hand: only what the slip shows goes in.",
+      short: "Sandwiches",
+      about: "For supper. Only what the slip shows.",
     },
   },
   menuAfter: "after: {{name}}",

@@ -85,7 +85,7 @@ describe("the tree of the menu", () => {
       }),
     )
     nodes().forEach((node, i) => {
-      expect(node.textContent).toContain(words.kitchenMenu(MENU[i]).name)
+      expect(node.textContent).toContain(words.kitchenMenu(MENU[i]).short)
       const cost = words.money(CONFIG.menu[MENU[i]].price)
       expect(node.textContent!.includes(cost)).toBe(is[i] !== "owned")
       expect(node.querySelector("svg")).not.toBeNull()
@@ -133,6 +133,11 @@ describe("the tree of the menu", () => {
       const told = MENU.map((id: MenuId) => words.kitchenMenu(id))
       expect(new Set(told.map(({ name }) => name)).size).toBe(MENU.length)
       expect(new Set(told.map(({ about }) => about)).size).toBe(MENU.length)
+      // So that the letters stay large enough in a small window: see e2e/report.spec.ts
+      for (const { about, short } of told) {
+        expect(about.length, about).toBeLessThanOrEqual(41)
+        expect(short.length, short).toBeLessThanOrEqual(10)
+      }
       expect(new Set(MENU.map((id) => MENU_PICTURES[id])).size).toBe(
         MENU.length,
       )

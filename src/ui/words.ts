@@ -196,6 +196,7 @@ export const createWords = (locale: Locale) => {
     /** Something for the kitchen's menu: what it is called, and what it does. */
     kitchenMenu: (id: KitchenMenuId) => ({
       name: i18n.t(`kitchenMenu.${id}.name`),
+      short: i18n.t(`kitchenMenu.${id}.short`),
       about: i18n.t(`kitchenMenu.${id}.about`),
     }),
     menuAfter: (name: string) => i18n.t("menuAfter", { name }),

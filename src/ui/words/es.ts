@@ -1432,31 +1432,38 @@ export const es: Language = {
   kitchenMenu: {
     juice: {
       name: "Zumo",
-      about: "Exprimido a mano, con el desayuno. Nunca se enfría.",
+      short: "Zumo",
+      about: "Exprimido a mano. Nunca se enfría.",
     },
     pancakes: {
       name: "Tortitas",
-      about: "Dales la vuelta cuando hagan burbujas. Desayunos hasta las 10.",
+      short: "Tortitas",
+      about: "Se voltean una vez. Hasta las 10.",
     },
     fullBreakfast: {
       name: "Gran desayuno",
-      about: "El beicon va con los huevos y se quema antes. Hasta las 10:30.",
+      short: "Con beicon",
+      about: "El beicon se quema antes. Hasta 10:30.",
     },
     trays: {
       name: "Más bandejas",
+      short: "Bandejas",
       about: "Cinco en vez de tres.",
     },
     warmer: {
       name: "Lámpara",
-      about: "Mantiene calientes dos bandejas.",
+      short: "Lámpara",
+      about: "Mantiene calientes tres bandejas.",
     },
     soup: {
       name: "Sopa",
-      about: "Se remueve dos veces y aguanta: cuatro platos, para la cena.",
+      short: "Sopa",
+      about: "Para cenar. Remuévela: cuatro platos.",
     },
     sandwiches: {
       name: "Sándwiches",
-      about: "Con una bandeja en la mano: solo lleva lo que pone la nota.",
+      short: "Sándwiches",
+      about: "Para cenar. Solo lo que pone la nota.",
     },
   },
   menuAfter: "tras: {{name}}",
