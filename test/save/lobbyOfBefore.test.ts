@@ -59,12 +59,12 @@ const isFree = (world: World, place: Place) =>
 const isUnder = (world: World, spot: Place) =>
   world.rooms.lobby.furniture.some((each) => isWithin(spot, each))
 
-/** Every half tile from the wall on their left to beyond the table. */
+/** Every quarter of a tile from the wall on their left to beyond the table. */
 const around = (): readonly Place[] => {
   const { x, y } = before.rooms.lobby
-  return Array.from({ length: 10 * 21 }, (_, i) => ({
-    x: x + (1.5 + (i % 21) / 2) * TILE,
-    y: y + (9 + Math.floor(i / 21) / 2) * TILE,
+  return Array.from({ length: 19 * 41 }, (_, i) => ({
+    x: x + (1.5 + (i % 41) / 4) * TILE,
+    y: y + (9 + Math.floor(i / 41) / 4) * TILE,
   }))
 }
 

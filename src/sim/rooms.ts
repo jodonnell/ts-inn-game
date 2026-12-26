@@ -44,12 +44,12 @@ const lobby: RoomPlan = {
     { ...box(1, 7, 7, 1), kind: "desk" },
     { ...box(9, 4, 1, 1), kind: "stove" },
     // To sit in, clear of the ways between the desk and the doors, and each with
-    // room to stand beside it. Below them one runs past along the front wall: a tile and a
-    // half is enough for who doesn't line up first
+    // room to stand beside it. Below them one runs past along the front wall, so they end level
+    // with each other: 1.4 tiles are enough for who doesn't line up first
     { ...box(7, 10, 2, 1), kind: "settee" },
-    { ...box(4, 10.45, 1, 0.85), kind: "armchair" },
-    { ...box(4, 11.7, 1, 0.85), kind: "armchair" },
-    { ...box(7, 11.55, 2, 1), kind: "table" },
+    { ...box(4, 10.56, 1, 0.87), kind: "armchair" },
+    { ...box(4, 11.72, 1, 0.87), kind: "armchair" },
+    { ...box(7, 11.59, 2, 1), kind: "table" },
     { ...box(14, 4, 1, 1), kind: "coatstand" },
     { ...box(14, 10, 1, 3), kind: "games" },
     { ...box(14, 13, 1, 1), kind: "plant" },
@@ -79,7 +79,7 @@ const lobby: RoomPlan = {
       { ...box(4.2, 8.05, 8.35, 1.1), kind: "carpet" },
     ],
     // Between the armchairs
-    standing: [{ ...box(4.1, 11.3, 0.8, 0.4), kind: "nightstand" }],
+    standing: [{ ...box(4.1, 11.43, 0.8, 0.29), kind: "nightstand" }],
     hanging: [
       { x: 10.3, y: 4, facing: "south", width: 1.15, kind: "valance" },
       { x: 14, y: 4, facing: "south", width: 1.7, kind: "curtains" },
@@ -94,10 +94,10 @@ const lobby: RoomPlan = {
       { x: 5, y: 7.6, kind: "bell" },
       { x: 6.2, y: 7.6, kind: "post" },
       { x: 7.4, y: 7.55, kind: "lamp" },
-      { x: 4.5, y: 11.5, kind: "lamp" },
-      { x: 7.4, y: 12.05, kind: "books" },
-      { x: 7.9, y: 11.95, kind: "flowers" },
-      { x: 8.45, y: 12.1, kind: "newspapers" },
+      { x: 4.5, y: 11.57, kind: "lamp" },
+      { x: 7.4, y: 12.09, kind: "books" },
+      { x: 7.9, y: 11.99, kind: "flowers" },
+      { x: 8.45, y: 12.14, kind: "newspapers" },
     ],
   },
   markers: {

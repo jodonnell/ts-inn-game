@@ -162,3 +162,15 @@ it("lets who goes along the desk, above the seats, through as easily", () => {
       expect(isStuckIn(world, {}, place, CONFIG), `${off} at ${x}`).toBe(false)
     }
 })
+
+it("lets who comes along level with the hallway door go straight to it, above the armchairs", () => {
+  const to = world.rooms.lobby.markers["hallway-door"]
+  const chairs = piecesOf("armchair")
+  // They needn't be right in front of it.
+  const spare = 0.05 * TILE
+  const from = Math.max(...chairs.map(({ x, width }) => x + width)) + HALF
+  for (let x = to.x; x <= from; x += TILE / 8) {
+    const place = { x, y: to.y + spare }
+    expect(isStuckIn(world, {}, place, CONFIG), `at ${x}`).toBe(false)
+  }
+})
