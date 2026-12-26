@@ -1,4 +1,9 @@
-import { doorOf, kitchenDoorOf, passageDoorOf } from "@/src/sim/doors"
+import {
+  barDoorOf,
+  doorOf,
+  kitchenDoorOf,
+  passageDoorOf,
+} from "@/src/sim/doors"
 import type { WhenBought } from "@/src/sim/kitchen"
 import { isClosed } from "@/src/sim/openRooms"
 import type { GameState } from "@/src/sim/state"
@@ -56,6 +61,7 @@ export const createDoorBoardViews = ({
   const toBuy = [
     [world.passage, passageDoorOf(world)] as const,
     [world.kitchen, kitchenDoorOf(world)] as const,
+    [world.bar, barDoorOf(world)] as const,
   ]
   /** Each room that can be closed, with its door and the room that this is seen from. */
   const closable = [

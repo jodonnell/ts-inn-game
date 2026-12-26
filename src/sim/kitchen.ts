@@ -7,8 +7,11 @@ import type { GameState, Kitchen } from "./state"
  * then open from the next day on, for good.
  */
 
-/** What tells whether it is open. */
-export type WhenBought = Pick<GameState, "kitchen" | "step" | "playFrom">
+/** What tells whether it is open, or the bar beside it: see bar.ts. */
+export type WhenBought = Pick<
+  GameState,
+  "kitchen" | "bar" | "step" | "playFrom"
+>
 
 /** Whether it is open, which it is from the day on that it was bought for. */
 export const isKitchenOpen = (state: WhenBought, config: Config): boolean =>

@@ -113,10 +113,10 @@ describe("buying the kitchen", () => {
     return next
   }
 
-  it("costs more than anything else on sale that is of any use", () => {
+  it("costs more than anything else on sale that is of any use, but for the bar", () => {
     const { shop, innShop, repair } = CONFIG
-    const { kitchen, portrait: _, ...others } = innShop
-    void _
+    const { kitchen, bar: _, portrait: __, ...others } = innShop
+    void [_, __]
     const prices = Object.values({ ...shop, ...others }).map(
       (each) => each.price,
     )

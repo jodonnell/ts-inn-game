@@ -132,7 +132,7 @@ const canReach = (
  * What was done up as it was opened: there was none of it as a game started, so saves have
  * no cobwebs and no broken boards of it.
  */
-const isNew = ({ kind }: Floor) => kind === "passage"
+const isNew = ({ kind }: Floor) => kind === "passage" || kind === "bar"
 
 /** Where cobwebs are swept: not in the street, nor in the cellar, where nobody minds them. */
 const isSwept = (floor: Floor) =>

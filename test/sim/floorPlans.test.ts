@@ -136,6 +136,7 @@ describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
     passage: [],
     // and it is behind the kitchen.
     kitchen: [],
+    bar: [],
     // It is under the inn.
     cellar: [],
     // Outside, with no window of its own

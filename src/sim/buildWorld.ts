@@ -277,6 +277,7 @@ const findProblems = (
     fuseBox,
     vacancy,
     kitchen,
+    bar,
     passage,
     cellar,
     guestRooms,
@@ -454,6 +455,7 @@ const findProblems = (
     checkSize("Switch of the sign", vacancy.switch)
   }
   if (kitchen !== undefined) checkRoomExists("Kitchen", kitchen)
+  if (bar !== undefined) checkRoomExists("Bar", bar)
   if (passage !== undefined) checkRoomExists("Passage", passage)
   if (cellar !== undefined) checkRoomExists("Cellar", cellar)
 
@@ -544,7 +546,7 @@ export const buildWorld = (
     }
   })
   const { counter, phone, fuseBox, smokingSpot, luggage, kitchen } = plan
-  const { vacancy, cellar, passage } = plan
+  const { vacancy, cellar, passage, bar } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
     moveTo(room)(rectToUnits(rect, config))
@@ -613,6 +615,7 @@ export const buildWorld = (
       },
     }),
     ...(kitchen !== undefined && { kitchen }),
+    ...(bar !== undefined && { bar }),
     ...(passage !== undefined && { passage }),
     ...(cellar !== undefined && { cellar }),
     ...{ seats, spots },

@@ -1018,6 +1018,12 @@ export type Kitchen = Readonly<{
   left?: Readonly<Record<Course, number>>
 }>
 
+/** The bar, once the inn has bought it: see bar.ts. */
+export type Bar = Readonly<{
+  /** The day as which it is open. */
+  opensOn: number
+}>
+
 /** The guest who is locked in their bathroom: see lockedIn.ts. */
 export type LockedIn = Readonly<{
   /** Who it is, and the door that won't open, by their ids. */
@@ -1763,6 +1769,8 @@ export type GameState = Readonly<{
   ajar?: Readonly<Record<string, number>>
   /** It is null until the inn has bought it. */
   kitchen: Kitchen | null
+  /** It is missing until the inn has bought it. */
+  bar?: Bar
   /**
    * The days as of which Sally has each thing that she is paid more for: from the first of
    * them on she does, from the second not any more, and so on by turns. That of gum is

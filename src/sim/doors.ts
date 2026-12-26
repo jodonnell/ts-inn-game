@@ -1,5 +1,6 @@
 import { isCellarOpen } from "./cellar"
 import type { Config } from "./config"
+import { isBarOpen } from "./bar"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 import { isPassageOpen } from "./passage"
 import { isNear, nearest } from "./reach"
@@ -22,7 +23,7 @@ type Doors = Pick<
   GameState,
   | ("doors" | "players" | "guests" | "maid")
   | ("handyman" | "valuer" | "inspector")
-  | ("walker" | "closedRooms" | "kitchen" | "step" | "playFrom")
+  | ("walker" | "closedRooms" | "kitchen" | "bar" | "step" | "playFrom")
   | "lockedIn"
 > &
   Partial<Pick<GameState, "brokenBed">>
@@ -106,7 +107,7 @@ export const isInDoorway = (
 
 /**
  * Whether a door doesn't open, as it leads into a closed guest room, or the kitchen, the
- * passage or the cellar while that is shut.
+ * bar, the passage or the cellar while that is shut.
  */
 export const isBoardedUp = (
   world: World,
@@ -116,6 +117,7 @@ export const isBoardedUp = (
 ): boolean =>
   state.closedRooms.some((room) => doorOf(world, room)?.id === door) ||
   (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config)) ||
+  (barDoorOf(world)?.id === door && !isBarOpen(state, config)) ||
   (passageDoorOf(world)?.id === door && !isPassageOpen(state, config)) ||
   (cellarDoorOf(world)?.id === door && !isCellarOpen(state, config))
 
@@ -224,6 +226,13 @@ export const kitchenDoorOf = ({
   kitchen,
 }: Pick<World, "rooms" | "kitchen">): InnDoor | undefined =>
   kitchen === undefined ? undefined : rooms[kitchen].doors[0]
+
+/** The door by which the bar is entered, if there is one. */
+export const barDoorOf = ({
+  rooms,
+  bar,
+}: Pick<World, "rooms" | "bar">): InnDoor | undefined =>
+  bar === undefined ? undefined : rooms[bar].doors[0]
 
 /** The door between the passage and the room of the desk, if there is one. */
 export const passageDoorOf = ({

@@ -274,10 +274,13 @@ it("says which version of saves it is, and where everybody is by their room", ()
           ]
         }),
     ),
-    // No guest of theirs has a dog, the inn hasn't grown, nor has anybody to clean that, and no
+    // No guest of theirs has a dog, the inn hasn't grown nor has a bar, nor has anybody to clean that, and no
     // story has begun.
   } satisfies Record<
-    Exclude<keyof typeof there, "dog" | "stories" | "wings" | "cleaners">,
+    Exclude<
+      keyof typeof there,
+      "dog" | "stories" | "wings" | "cleaners" | "bar"
+    >,
     unknown
   >)
 })

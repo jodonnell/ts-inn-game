@@ -121,6 +121,7 @@ type Shop = Pick<
   | "wings"
   | "innOwns"
   | "kitchen"
+  | "bar"
   | "extras"
   | "laundry"
   | "handyman"
@@ -197,7 +198,9 @@ export const waresFor = (
       : []),
     ...byPrice([
       ...innItemsIn(config)
-        .filter((id) => id !== "kitchen" || world.kitchen !== undefined)
+        .filter(
+          (id) => (id !== "kitchen" && id !== "bar") || world[id] !== undefined,
+        )
         .map((id) => ({
           ...{ kind: "inn" as const, id, price: config.innShop[id].price },
           isOwned: state.innOwns.includes(id),
@@ -402,7 +405,9 @@ const withWare = <T extends Shop>(
         }),
         innOwns: [...state.innOwns, ware.id],
         // Boarded up until then, as a room is that is repaired
-        ...(ware.id === "kitchen" && { kitchen: { opensOn: day + 1 } }),
+        ...((ware.id === "kitchen" || ware.id === "bar") && {
+          [ware.id]: { opensOn: day + 1 },
+        }),
         players: heldBack(state.players, config),
       }
     case "repair":

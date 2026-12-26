@@ -1,3 +1,4 @@
+import { isBarOpen } from "./bar"
 import type { Config } from "./config"
 import { isKitchenOpen, type WhenBought } from "./kitchen"
 
@@ -8,4 +9,4 @@ import { isKitchenOpen, type WhenBought } from "./kitchen"
 
 /** Whether it is open, which it is as soon as anything off it is. */
 export const isPassageOpen = (state: WhenBought, config: Config): boolean =>
-  isKitchenOpen(state, config)
+  isKitchenOpen(state, config) || isBarOpen(state, config)

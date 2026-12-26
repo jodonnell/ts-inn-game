@@ -12,7 +12,14 @@ import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { bathroomDoorOf } from "../lockedIn"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
-import { cellarDoorOf, doorOf, kitchenDoorOf, passageDoorOf } from "../doors"
+import { isBarOpen } from "../bar"
+import {
+  barDoorOf,
+  cellarDoorOf,
+  doorOf,
+  kitchenDoorOf,
+  passageDoorOf,
+} from "../doors"
 import { hasExtraOn } from "../extras"
 import { daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
@@ -906,6 +913,24 @@ const isKitchenRight: Rule = (world, state, config) => {
   )
 }
 
+/** The same for the bar. */
+const isBarRight: Rule = (world, state, config) => {
+  const { players, guests, bar, doors, valuer, inspector } = state
+  const today = dayOf(timeOf(state, config), config)
+  if (state.innOwns.includes("bar") !== (bar !== undefined)) return false
+  if (bar && (world.bar === undefined || bar.opensOn > today + 1)) return false
+  if (world.bar === undefined || isBarOpen(state, config)) return true
+  const everybody = [
+    ...[...players, ...guests, ...staffIn(state)],
+    ...[valuer?.here, inspector],
+  ]
+  return (
+    !everybody.some(
+      (each) => each && roomAt(world, each.place) === world.bar,
+    ) && !doors[barDoorOf(world)?.id ?? ""]
+  )
+}
+
 /** Nobody is in the passage while that is shut, nor is its door open. */
 const isPassageRight: Rule = (world, state, config) => {
   if (world.passage === undefined || isPassageOpen(state, config)) return true
@@ -1088,6 +1113,7 @@ const RULES: readonly Rule[] = [
   ...[
     isCatRight,
     isKitchenRight,
+    isBarRight,
     isPassageRight,
     isCellarRight,
     areOrdersRight,

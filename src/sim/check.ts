@@ -37,6 +37,7 @@ import type {
   Course,
   Fire,
   GameState,
+  Bar,
   Kitchen,
   Payment,
   WrongHook,
@@ -209,6 +210,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         left: maybe(isFood),
       }),
     ),
+    bar: maybe(recordOf<Bar>({ opensOn: isDay })),
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),
       coffeeBreaks: listOf(isDay),

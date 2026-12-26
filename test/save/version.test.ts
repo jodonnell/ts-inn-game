@@ -282,6 +282,7 @@ const SHAPE = [
   "bags.good-vase.room: string",
   "bags.good-vase.x: number",
   "bags.good-vase.y: number",
+  "bar.opensOn: number",
   "bat.dark[]: string",
   "bat.flies.place.room: string",
   "bat.flies.place.x: number",
@@ -1672,6 +1673,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         ...{ opensOn: 1, toast: 1, eggs: 1, sink: 1, work: 1 },
         eaten: { "breakfast-tray-3": { room: "room-1", until: 1 } },
       },
+      bar: { opensOn: 1 },
     },
     trays: {
       "breakfast-tray-1": {
@@ -2535,7 +2537,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...["bob", "night-cheese"],
     ],
     minded: "b6022d080297",
-    sold: "d5d531d03428",
+    sold: "6b7543a55cc1",
     runDown: ["54, 59892cdbf83c", "61, 75e91f3ffd3c"],
     shape: SHAPE,
     counter: {
@@ -4031,6 +4033,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
       kitchen: "38400 x 19200 at 179200, 92800, 9894dbb8e074",
+      bar: "44800 x 28800 at 230400, 92800, d97cb80073c9",
       passage: "60800 x 22400 at 188800, 73600, f7ef4a54dd02",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "48000 x 51200 at 54400, 0, 3662f0114a6f",

@@ -97,6 +97,14 @@ export type Furniture = Rect &
       | "cooker"
       // Where trays are washed up
       | "sink"
+      // In the bar: shelves of bottles along its back wall, and a sink beside them. Then the
+      // counter, stools before it, and a table with a chair at both sides
+      | "bottles"
+      | "barsink"
+      | "counter"
+      | "stool"
+      | "bartable"
+      | "jukebox"
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
       // Old things under a sheet, where stairs to a further floor would begin
@@ -111,7 +119,7 @@ export type Floor = Rect &
   Readonly<{
     kind:
       | ("hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street")
-      | ("kitchen" | "cellar" | "passage")
+      | ("kitchen" | "cellar" | "passage" | "bar")
   }>
 
 /**
@@ -125,10 +133,14 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
 
 /**
  * A lamp high on the wall, a small one beside a bed, one at a front door, or
- * one on a post in the street, against the wall.
+ * one on a post in the street, against the wall. A pendant hangs so many tiles out from
+ * its wall, over a counter or a table.
  */
 export type Lamp = OnWall &
-  Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" | "bare" }>
+  (
+    | Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" | "bare" }>
+    | Readonly<{ kind: "pendant"; out: number }>
+  )
 
 /**
  * It lies flat, so people walk over it. A carpet goes around a corner, so it is
@@ -167,6 +179,8 @@ export type Hanging = OnWall &
       | "notes"
       // A shelf with shampoo, lotion, soap and toilet rolls
       | "toiletries"
+      // In the bar, with two darts in it
+      | "dartboard"
       // It shows the game's time, and hangs only on walls that face south.
       | "clock"
   }>
@@ -420,6 +434,8 @@ export type InnPlan = Readonly<{
   >
   /** The room that is the kitchen, by its name, if there is one: see kitchen.ts. */
   kitchen?: string
+  /** And that is the bar: see bar.ts. */
+  bar?: string
   /** The room that leads from that of the desk to it, if there is one: see passage.ts. */
   passage?: string
   /** The room that is the junk cellar, by its name, if there is one: see cellar.ts. */
@@ -521,6 +537,8 @@ export type World = Readonly<{
   vacancy?: Readonly<Record<"sign" | "switch", Rect>>
   /** The room that is the kitchen, by its name. */
   kitchen?: string
+  /** And the bar. */
+  bar?: string
   /** The room that leads there, by its name. */
   passage?: string
   /** The room that is the junk cellar, by its name. */

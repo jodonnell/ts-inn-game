@@ -211,8 +211,12 @@ const createPane = () =>
   })
 
 /** Milky glass: as bright as the day around it, and shining when it is on. */
-const createBulb = () =>
+const createBulb = (
+  /** Each part of it shines in its own colour, rather than all in that of lamps. */
+  vertexColors = false,
+) =>
   new ShaderMaterial({
+    vertexColors,
     uniforms: {
       ...{ uLight: { value: new Color() }, uDay: { value: new Color() } },
       uWithin: withinUniform(),
@@ -220,7 +224,12 @@ const createBulb = () =>
     vertexShader: /* glsl */ `
       varying vec3 vFacing;
       varying vec2 vAt;
+      varying vec3 vOwn;
       void main() {
+        vOwn = vec3(1.0);
+        #ifdef USE_COLOR
+          vOwn = color;
+        #endif
         vFacing = normalize(normalMatrix * normal);
         vAt = (modelMatrix * vec4(position, 1.0)).xz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -232,11 +241,12 @@ const createBulb = () =>
       uniform vec3 uWithin;
       varying vec3 vFacing;
       varying vec2 vAt;
+      varying vec3 vOwn;
       void main() {
         float lit = 0.7 + 0.3 * dot(normalize(vFacing), vec3(-0.45, 0.75, 0.48));
         float on = step(distance(vAt, uWithin.xy), uWithin.z);
         float body = 0.6 + 0.4 * clamp(vFacing.z, 0.0, 1.0);
-        gl_FragColor = vec4(uDay * lit + uLight * on * body, 1.0);
+        gl_FragColor = vec4((uDay * lit + uLight * on * body) * vOwn, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -567,9 +577,9 @@ const MILKY = 0xffe2ac
 
 export const createShine = () => {
   const pane = createPane()
-  const shade = createBulb()
+  const shade = createBulb(true)
   /** Of a lamp that is off, in a dark room. */
-  const unlit = createBulb()
+  const unlit = createBulb(true)
   unlit.uniforms.uLight.value.set(0)
   /** Of a phone. It has the shader of bulbs, so it needs none of its own. */
   const screen = createBulb()

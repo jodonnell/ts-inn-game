@@ -1081,6 +1081,7 @@ const passage: RoomPlan = {
   markers: {
     "lobby-door": { x: 3, y: 2.6 },
     "kitchen-door": { x: 3, y: 4.4 },
+    "bar-door": { x: 15, y: 4.6 },
   },
   doors: [
     { ...box(2, 1, 2, 1), to: { room: "lobby", marker: "passage-door" } },
@@ -1088,7 +1089,65 @@ const passage: RoomPlan = {
       ...box(2, 5, 2, 1),
       ...{ facing: "north", to: { room: "kitchen", marker: "entrance" } },
     },
+    {
+      ...box(14, 5, 2, 1),
+      ...{ facing: "north", to: { room: "bar", marker: "entrance" } },
+    },
   ],
+  fixtures: [],
+}
+
+/**
+ * Off the passage, to the right. One comes in at the left, and gets behind the counter there.
+ * Who serves stands between that and the bottles, in reach of all that it takes. It is shut
+ * until the inn has bought it.
+ */
+const bar: RoomPlan = {
+  at: { x: 72, y: 29 },
+  width: 14,
+  height: 9,
+  walls: [
+    box(1, 0, 12, 1), // back wall, the passage's front wall
+    box(0, 0, 1, 9), // left wall
+    box(13, 0, 1, 9), // right wall
+    box(1, 8, 12, 1), // front wall
+  ],
+  furniture: [
+    { ...box(5, 1, 5.6, 0.8), kind: "bottles" },
+    { ...box(10.8, 1, 2.2, 0.8), kind: "barsink" },
+    { ...box(5, 3.4, 8, 0.9), kind: "counter" },
+    ...[5.4, 6.9, 8.4, 9.9, 11.4].map((x) => ({
+      ...{ ...box(x, 4.4, 0.7, 0.7), kind: "stool" as const },
+    })),
+    { ...box(3.6, 6.8, 3.2, 1.1), kind: "bartable" },
+    { ...box(8.6, 6.8, 3.2, 1.1), kind: "bartable" },
+    { ...box(1, 5.2, 0.8, 1.3), kind: "jukebox" },
+  ],
+  floors: [{ ...box(1, 1, 12, 7), kind: "bar" }],
+  // Rooms of the inn are on all sides, and its front wall is never seen.
+  windows: [],
+  lamps: [
+    { x: 4.2, y: 1, facing: "south", kind: "wall" },
+    { x: 11.9, y: 1, facing: "south", kind: "wall" },
+    { x: 1, y: 2.4, facing: "east", kind: "wall" },
+    // Over both tables. Over the counter they would hide who serves there.
+    ...[5.2, 10.2].map((x) => ({
+      ...{ x, y: 1, facing: "south" as const, kind: "pendant" as const },
+      out: 6.35,
+    })),
+  ],
+  scenery: {
+    rugs: [{ ...box(1.9, 2.6, 2.6, 3.4), kind: "rug" }],
+    // Between the last stool and the wall
+    standing: [{ ...box(12.25, 4.4, 0.7, 0.7), kind: "plant" }],
+    hanging: [{ x: 1, y: 3.9, facing: "east", width: 0.9, kind: "dartboard" }],
+    onTop: [{ x: 12.6, y: 3.85, kind: "lamp" }],
+  },
+  markers: {
+    entrance: { x: 2, y: 2.6 },
+    behind: { x: 8, y: 2.6 },
+  },
+  doors: [{ ...box(1, 1, 2, 1), to: { room: "passage", marker: "bar-door" } }],
   fixtures: [],
 }
 
@@ -1709,6 +1768,7 @@ export const innPlanWith = (
     "manager-room": managerRoom,
     "supply-closet": supplyCloset,
     kitchen,
+    bar,
     passage,
     street,
     cellar,
@@ -1765,7 +1825,8 @@ export const innPlanWith = (
       sign: { ...box(1.8, 0.5, 2.4, 0.5), room: "street" },
       switch: { ...box(5.4, 3.5, 0.5, 0.5), room: "manager-room" },
     },
-    ...{ kitchen: "kitchen", passage: "passage", cellar: "cellar" },
+    ...{ kitchen: "kitchen", bar: "bar" },
+    ...{ passage: "passage", cellar: "cellar" },
     guestRooms: {
       "room-1": guestRoom(1, {
         sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
