@@ -77,9 +77,17 @@ export type StaffLineId =
   | "sallyHearsCoolly"
   | "sallyWontTalk"
   | "lyleStillHasOffer"
+  | "lyleHasTools"
+  | "sallyMindStep"
+  | "sallyHasComb"
+  | "sallyHangsComb"
+  | "sallyWontSendComb"
+  | "combOnBoard"
 
 /** What a player can answer to them, which no other line has. */
 export type StaffChoiceId =
+  | "onTheBoard"
+  | "sendItOn"
   | "payMore"
   | "letHimGo"
   | "askSally"
@@ -152,6 +160,10 @@ export const STAFF_OPENINGS: readonly StaffLineId[] = [
   "sallyHearsKindly",
   "sallyHearsCoolly",
   "lyleStillHasOffer",
+  "lyleHasTools",
+  "sallyMindStep",
+  "sallyHasComb",
+  "combOnBoard",
 ]
 
 export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
@@ -297,4 +309,17 @@ export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
     ],
     isStopped: true,
   },
+  lyleHasTools: { ...plain(24), isStopped: true },
+  sallyMindStep: { ...plain(30), isStopped: true },
+  sallyHasComb: {
+    sentences: [22, 20, 15],
+    choices: [
+      { id: "onTheBoard", next: "sallyHangsComb" },
+      { id: "sendItOn", next: "sallyWontSendComb" },
+    ],
+    isStopped: true,
+  },
+  sallyHangsComb: { ...plain(17, 31), isStopped: true },
+  sallyWontSendComb: { ...plain(24, 25), isStopped: true },
+  combOnBoard: { ...plain(30, 21), isStopped: true },
 }

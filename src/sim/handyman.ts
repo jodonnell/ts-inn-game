@@ -9,6 +9,8 @@ import { canBeGiven, isClosed } from "./openRooms"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Handyman } from "./state"
 import { lengthOfWay, walkToGoal } from "./strolling"
+import { areFriendly, lastWayOf, toolRoom } from "./stories/bothEnds"
+import { toolsIn } from "./stories/things"
 import { joanFor } from "./stories/joan"
 import { turnsUpFor } from "./stories/lylesDays"
 import { isHeldUp } from "./stories/staff"
@@ -29,6 +31,8 @@ import { suiteOf, roomAt, type Place, type Rect, type World } from "./world"
  *
  * He can't be relied on: on some days he is late, and on some he doesn't come, but is paid
  * all the same. It is drawn as players get up, and they hear of it before he is due.
+ *
+ * Once the two get on, he takes a break whenever she does: see stories/bothEnds.ts.
  *
  * He has random numbers of his own, so that he changes nothing else that is drawn.
  */
@@ -243,6 +247,44 @@ const waitingSpot = (
 const isAt = (one: Place, other: Place) =>
   one.x === other.x && one.y === other.y
 
+/** Until when he keeps Sally company while she smokes, in minutes, if he does now. */
+const breakOf = (
+  state: GameState,
+  { pause }: Here,
+  now: number,
+  config: Config,
+): number | "onWay" | undefined => {
+  const smokes = state.maid.here?.smokes
+  if (smokes === undefined || !areFriendly(state)) return undefined
+  const { apart } = config.stories.sally.breaks
+  if (pause !== undefined && now < pause) return pause
+  return pause === undefined || now >= pause + apart ? smokes : undefined
+}
+
+/** The state after a step on the day on which he only comes for his tools. */
+const fetchTools = (
+  world: World,
+  state: GameState,
+  him: Handyman,
+  here: Here,
+  way: "tools" | "waits" | "home",
+  config: Config,
+): GameState => {
+  const room = toolRoom(world)
+  const tools = room === undefined ? undefined : toolsIn(world, room)
+  const goal =
+    way === "home" || !tools || room === undefined
+      ? world.wayOut!
+      : way === "waits"
+        ? waitingSpot(world, config)
+        : spotFor(world, { at: tools, room }, config)
+  if (here.through || !isAt(here.place, goal))
+    return walk(world, state, him, here, goal, config)
+  return isAt(goal, world.wayOut!)
+    ? { ...state, handyman: gone(him) }
+    : withHim(state, him, here)
+}
+
 /** Him once he is gone for the day. */
 const gone = ({ here: _, shift: __, ...him }: Handyman): Handyman => {
   void [_, __]
@@ -260,10 +302,25 @@ const stepHere = (
   config: Config,
 ): GameState => {
   const isLate = now >= until
+  const last = lastWayOf(state)
+  if (last)
+    return fetchTools(
+      ...([world, state, him, before, isLate ? "home" : last, config] as const),
+    )
+  const begun = isLate ? undefined : choreOf(world, state, before, config)
+  const pause = isLate ? undefined : breakOf(state, before, now, config)
+  if (pause !== undefined && !(begun && before.busy!.steps > 0)) {
+    const { busy: _, ...idle } = before
+    void _
+    const here = pause === "onWay" ? idle : { ...idle, pause }
+    const spot = waitingSpot(world, config)
+    return here.through || !isAt(here.place, spot)
+      ? walk(world, state, him, here, spot, config)
+      : withHim(state, him, here)
+  }
   const chore = isLate
     ? undefined
-    : (choreOf(world, state, before, config) ??
-      nextChore(world, state, before, config))
+    : (begun ?? nextChore(world, state, before, config))
   if (chore) return work(world, state, him, before, chore, now, config)
   const { busy: _, ...here } = before
   void _

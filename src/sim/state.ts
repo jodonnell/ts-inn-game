@@ -961,6 +961,8 @@ export type Handyman = Readonly<{
     through?: Guest["through"]
     /** The cobweb or board he goes to or is at, and for how many steps he has been at it. */
     busy?: Readonly<{ id: string; steps: number }>
+    /** Until when he keeps Sally company, or last did, in minutes: see stories/bothEnds.ts. */
+    pause?: number
     /** What he last said to Sally, or is about to answer her: see feud.ts. */
     says?: Guest["says"]
   }>

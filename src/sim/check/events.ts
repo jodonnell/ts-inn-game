@@ -985,6 +985,7 @@ export const eventsIn = (
         place: isPlace,
         through: maybe(isThrough),
         busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
+        pause: maybe(isMinute),
         says: maybe(isSaid),
       }),
     ),

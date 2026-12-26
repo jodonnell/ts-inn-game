@@ -1,3 +1,4 @@
+import { areFriendly } from "./stories/bothEnds"
 import { isSilent, slowedBy } from "./stories/joan"
 import { isHeldUp } from "./stories/staff"
 import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
@@ -120,9 +121,15 @@ const smoke = (
     return walk(world, state, here, spot, config)
   if (smokes === "onWay") {
     const { value, random } = numberIn(config.maid.smokes, state.maid.random)
-    const lasts = hasExtraOn(state, "gum", state.maid.day)
-      ? Math.round((value * config.maid.extras.gum.smokesPercent) / 100)
+    const { gum } = config.maid.extras
+    const alone = hasExtraOn(state, "gum", state.maid.day)
+      ? Math.round((value * gum.smokesPercent) / 100)
       : value
+    const { percent } = config.stories.sally.breaks
+    const lasts =
+      areFriendly(state) && state.handyman?.here
+        ? Math.round((alone * percent) / 100)
+        : alone
     // If she isn't due yet, she makes the most of it.
     const from = state.maid.shift?.from ?? 0
     const until = Math.max(from, Math.floor(now) + lasts)

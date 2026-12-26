@@ -6,6 +6,7 @@ import { distanceSquared } from "./reach"
 import { isSaidBy, lineSteps } from "./speech"
 import type { GameState, Handyman, Maid } from "./state"
 import { beginWords, haveWords, nextWords, stepWords } from "./stories/quarrels"
+import { lastWayOf } from "./stories/bothEnds"
 import { isSilent } from "./stories/joan"
 import { roomAt, type World } from "./world"
 
@@ -83,9 +84,11 @@ export const stepFeud = (
     return { maid: state.maid, handyman: state.handyman }
   if (haveWords(state)) return stepWords(state, config)
   const { maid, handyman, step } = state
+  // As he comes for his tools there is only one thing left to say.
+  const isLast = lastWayOf(state) !== undefined
   const none = { maid, ...(handyman && { handyman }) }
   const [hers, his] = [maid.here, handyman?.here]
-  if (!handyman || !hers || !his) return none
+  if (!handyman || !hers || !his || isLast) return none
   if (!areNear(world, state, config) || areNear(world, before, config))
     return none
   const { wordsApart, wordsPercent } = config.handyman

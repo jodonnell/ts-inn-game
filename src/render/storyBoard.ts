@@ -67,6 +67,24 @@ const postcard = (look: number) => {
   ]
 }
 
+/** A black one, by a string, with its teeth down. */
+const comb = () => [
+  block(
+    { x: -0.002, z: 0.044, width: 0.004, depth: 0.004 },
+    ...([0.06, 0.095, 0xe9dcc0, 0] as const),
+  ),
+  block(
+    { x: -0.085, z: 0.036, width: 0.17, depth: 0.012 },
+    ...([0.04, 0.026, 0x23222a, 0] as const),
+  ),
+  ...Array.from({ length: 12 }, (_, i) =>
+    block(
+      { x: -0.083 + i * 0.0142, z: 0.038, width: 0.008, depth: 0.008 },
+      ...([0, 0.042, 0x23222a, 0] as const),
+    ),
+  ),
+]
+
 /** Two people close together, in a white frame, one of them in red. */
 const photo = () => {
   const box = (x: number, width: number, z: number) => ({
@@ -90,7 +108,7 @@ const photo = () => {
 
 const SHAPES: Readonly<
   Record<Pin["kind"], (look: number) => ReturnType<typeof postcard>>
-> = { postcard, photo }
+> = { postcard, photo, comb }
 
 /** One of them at its place, with the pin that holds it. */
 const pinned = (kind: Pin["kind"], place: number) => {

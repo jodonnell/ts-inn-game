@@ -7,11 +7,13 @@ import { bringMouse } from "../pileUp"
 import type { World } from "../world"
 import { withHanded, withoutThing } from "./things"
 import type { Answer } from "./answers"
-import { hasDone, underWay, withDeed } from "./deeds"
+import { leftFrom, startLeaving, stepEnds } from "./bothEnds"
+import { beatOf, hasDone, underWay, withDeed } from "./deeds"
+import type { DeedId } from "./memory"
 import { isJoanGone, joanIn } from "./joan"
 import { answerInOffer, startOffer, stepOffer } from "./offer"
 import { stepCalling, withoutTelling, withTelling } from "./staff"
-import type { Inn, StoryBeat } from "./story"
+import type { Inn, StoryBeat, StoryStep } from "./story"
 import { overNextDay } from "./suits"
 
 /*
@@ -30,6 +32,23 @@ const withLyle = (_: World, state: GameState): GameState => ({
     ...{ hired: [state.maid.day], random: 1, day: state.maid.day },
   },
 })
+
+/** The inn as he was let go again after that. */
+const withoutLyle = (_: World, state: GameState): GameState => {
+  const { day } = state.maid
+  return {
+    ...state,
+    handyman: { ...{ hired: [day - 3, day - 1], random: 1, day } },
+  }
+}
+
+/** All that went before the ends. */
+const UNTIL_OFFER = (last: DeedId): readonly StoryStep[] => [
+  ["sally-1", "joanStays"],
+  ["sally-2", "lylePaid"],
+  ["sally-3", "casserolePut"],
+  ["sally-4", last],
+]
 
 export const SALLY_BEATS: readonly StoryBeat[] = [
   {
@@ -80,7 +99,9 @@ export const SALLY_BEATS: readonly StoryBeat[] = [
     },
   },
   {
-    ...{ id: "sally-4", story: "sally", only: isHiredThen },
+    ...{ id: "sally-4", story: "sally" },
+    only: (inn) =>
+      isHiredThen(inn) && beatOf(inn.state, "sally-5-leaves") === undefined,
     after: { beat: "sally-3", days: 3 },
     comes: { from: 9.5 * HOUR, to: 10.5 * HOUR },
     start: (_, state) => startOffer(state),
@@ -93,6 +114,27 @@ export const SALLY_BEATS: readonly StoryBeat[] = [
           ["sally-3", "casserolePut"],
         ],
       },
+    },
+  },
+  {
+    ...{ id: "sally-5-stays", story: "sally", only: isHiredThen },
+    after: { beat: "sally-4", days: 1, not: "leaves" },
+    comes: { from: 8 * HOUR, to: 9 * HOUR },
+    // They have it out as they meet: see quarrels.ts.
+    start: (_, state) => state,
+    tryOut: {
+      prepare: withLyle,
+      past: { "sally-5-stays": UNTIL_OFFER("raised") },
+    },
+  },
+  {
+    ...{ id: "sally-5-leaves", story: "sally", begins: leftFrom },
+    only: (inn) => !isHiredThen(inn),
+    comes: { from: 10 * HOUR, to: 11 * HOUR },
+    start: (_, state, config) => startLeaving(state, config),
+    tryOut: {
+      prepare: withoutLyle,
+      past: { "sally-5-leaves": UNTIL_OFFER("leaves") },
     },
   },
 ]
@@ -131,6 +173,7 @@ export const answerInSally = (
       ? withDeed(told, "sally-2", "sallyTold")
       : told
   }
+  if (line === "sallyHasComb") return withoutTelling(state, "sally")
   if (line === "lyleIsBack") return withoutTelling(state, "lyle")
   return answerInOffer(state, answer, config)
 }
@@ -215,5 +258,6 @@ export const stepSally = (
 ): GameState => {
   const quiet = stepCard(stepJoan(state, config), config)
   const fed = stepCasserole(world, quiet, config)
-  return stepCalling(world, stepOffer(fed, config), config)
+  const offered = stepEnds(world, stepOffer(fed, config), config)
+  return stepCalling(world, offered, config)
 }

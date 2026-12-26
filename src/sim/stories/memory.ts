@@ -58,6 +58,8 @@ export const DEEDS = [
   ...(["casserolePut", "casseroleBinned", "foodFound", "lyleKnows"] as const),
   // Why he stays, or that he doesn't
   ...(["raised", "sallySpoke", "leaves"] as const),
+  // He has his tools, they have said goodbye, and she has come across his comb
+  ...(["toolsFetched", "goodbye", "combFound"] as const),
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 

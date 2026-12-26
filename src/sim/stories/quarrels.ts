@@ -17,6 +17,8 @@ export const QUARREL_IDS = [
   ...(["theCorner", "theBucket", "fast", "theWeb", "atEight"] as const),
   ...(["theLadder", "lastCup", "theFloor", "theRaise"] as const),
   "theCompliment",
+  // It is none: see bothEnds.ts.
+  "theGoodbye",
 ] as const
 export type QuarrelId = (typeof QUARREL_IDS)[number]
 
@@ -77,12 +79,17 @@ export const WRITTEN: Readonly<Record<QuarrelId, readonly Turn[]>> = {
     ["lyle", "lyleJustWell"],
     ["sally", "sallyGetOut"],
   ],
+  theGoodbye: [
+    ["lyle", "lyleHasTools"],
+    ["sally", "sallyMindStep"],
+  ],
 }
 
 type Has = Pick<GameState, "stories">
 
 /** Whether they are to have this one at all by now. */
 const isTime = (state: Has, id: QuarrelId): boolean => {
+  if (id === "theGoodbye") return false
   if (id === "theWeb") return hasDone(state, "sally-1", "joanGone")
   return id !== "theCompliment" || beatOf(state, "sally-5-stays") !== undefined
 }

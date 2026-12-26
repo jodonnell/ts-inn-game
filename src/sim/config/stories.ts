@@ -21,6 +21,13 @@ export const STORIES = {
     sally: {
       /** What Lyle gets more a day if players meet the offer that he has. */
       raise: 10,
+      /**
+       * Once he has stayed they take their breaks together, each so many percent as long as
+       * hers was, and he has worked for so many minutes at least before the next.
+       */
+      breaks: { percent: 150, apart: 120 },
+      /** For how many minutes at most he is there to get his tools, once he has left. */
+      fetches: 180,
       /** Whoever has something to tell calls players who are by, so many steps apart. */
       // 12 seconds
       callsEvery: 240,

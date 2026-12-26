@@ -19,7 +19,10 @@ import type { BeatId } from "./memory"
 export const BOARD = "board"
 
 /** What hangs there, and what one reads on it. */
-export type Pin = Readonly<{ kind: "postcard" | "photo"; line: StoryLineId }>
+export type Pin = Readonly<{
+  kind: "postcard" | "photo" | "comb"
+  line: StoryLineId
+}>
 
 /** The postcards of the Pells, by how it came out: from her, or from him. */
 const cardsOf = (state: GameState): readonly StoryLineId[] => {
@@ -63,10 +66,21 @@ const OSTRANDERS_END = [
   { beat: "ostranders-4-strangers", line: "cardOfOtherCarla" },
 ] as const satisfies readonly Readonly<{ beat: BeatId; line: StoryLineId }>[]
 
+/** The comb that Lyle has left, once Sally has said that it isn't hers. */
+const fromLyle = (state: GameState): readonly Dated[] => {
+  const past = beatOf(state, "sally-5-leaves")
+  if (!past?.over) return []
+  return [{ pin: { kind: "comb", line: "combOnBoard" }, from: past.day + 1 }]
+}
+
 /** All that hangs on it on this day, oldest first. */
 export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
   const today = todayOf(state, config)
-  return [...fromPells(state, config), ...fromOstranders(state, config)]
+  return [
+    ...fromPells(state, config),
+    ...fromOstranders(state, config),
+    ...fromLyle(state),
+  ]
     .filter(({ from }) => from <= today)
     .toSorted((one, other) => one.from - other.from)
     .map(({ pin }) => pin)
