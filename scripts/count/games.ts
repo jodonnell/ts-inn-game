@@ -10,6 +10,7 @@ import { SELL_JUNK } from "@/src/sim/shop"
 import { paidOn } from "@/src/sim/ceremony"
 import { pageOf } from "@/src/sim/report"
 import { innWorld as inn } from "@/src/sim/rooms"
+import { secondDay } from "@/src/sim/secondDay"
 import { createGame, type GameState } from "@/src/sim/state"
 import { starsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
@@ -181,6 +182,20 @@ export const beginGame = (
 ): Day =>
   playDay(
     createGame(inn, { seed, players: [ME] }),
+    ...([new Bot(habits, seed, config), seed, config] as const),
+  )
+
+/**
+ * The first day as `beginGame` has it, but put together at once and not played, for games
+ * that are about the days after it.
+ */
+export const beginSecondDay = (
+  seed: number,
+  habits: Habits,
+  config: Config = CONFIG,
+): Day =>
+  playDay(
+    secondDay(inn, { seed, players: [ME] }, config),
     ...([new Bot(habits, seed, config), seed, config] as const),
   )
 
