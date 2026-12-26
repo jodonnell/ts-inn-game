@@ -28,14 +28,15 @@ the fight. For two it does nothing in the middle of a wave, and the button in th
 
 - **A magazine of ten, and 0.9 seconds to reload.** It reloads by itself when empty, and R does so early. Without one,
   one only holds the button. With one there is a rhythm: shoot, get away, shoot. To try it without, set
-  `pistol.rounds` very high.
+  `pistol.reload` to 1.
 - **The pace of the steps stays 20 a second.** That is slow for a fight, so what is between them is drawn: one's own
   walk, aim and roll go on ahead of the last step, shots are drawn by where they are at that very moment, and each shot is
   checked along its whole way and not only where a step ends. A press still waits for the next step, 25 ms on average and
   50 at most. If shooting feels late, that is why, and only a faster pace for the yard would help.
 - **What is fair for two.** The one who joined works out the whole fight ahead on their own computer, so that their roll,
-  shots and hits show at once. Their presses are sent with the step they were made for, and the host uses them in that
-  step. So who rolled in time on their own screen did so at the host too, unless the link is slower than what is foreseen.
+  shots and hits show at once. The host uses their presses in order, one for each step, and what they see is worked out
+  from just those that the host hasn't used yet. So a roll in time on their own screen is in time at the host too, for as
+  long as the link is even. When it stutters, the host's word counts.
 - **All down:** they lie there, and any press puts them at the gate again, before the first wave. There is no way through
   the lobby, as one wants to try again at once.
 - **A wave that is over** gives everybody a heart, and gets up who lies there with two.
@@ -128,7 +129,6 @@ follow the type checker through the hooks.
 
 - The keys that are shown at the start are those of the keyboard, also for who has a gamepad.
 - There is no music, only crickets.
-- Who joins can't come into a fight that one player began alone.
 - How fast the graphics card draws wasn't measured, as the machine this was built on has none. With 40 guests, 150 shots
   and 40 spits a step takes 0.4 ms and the script of a picture 2 ms. A picture has 131 draw calls and 740,000 triangles.
 
