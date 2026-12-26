@@ -199,4 +199,20 @@ describe("all that is in such a room", () => {
     expect(min.y).toBeCloseTo(-DEEP, 1)
     expect(max.y).toBeLessThan(2 - DEEP)
   })
+
+  it("has who falls asleep there lie on its floor, or on the step they were on", () => {
+    for (const place of [middleOf(pit), middleOf(steps)]) {
+      const state = { ...start, players: [{ id: "ann", place, inBed: 0 }] }
+      for (let i = 0; i <= 12; i += 1)
+        inn.show(
+          still({ ...state, step: (i * CONFIG.stepsPerSecond) / 4 }),
+          "ann",
+        )
+      const { rotation, position } = inn.scene.getObjectByName("ann")!
+      expect(rotation.x).toBeCloseTo(-Math.PI / 2, 1)
+      const over = position.y - groundAt(pitInn, place)
+      expect(over).toBeGreaterThan(0)
+      expect(over).toBeLessThan(0.3)
+    }
+  })
 })
