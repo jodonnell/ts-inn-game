@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { afternoonInTown } from "@/src/sim/town/begin"
@@ -75,11 +76,12 @@ test("one comes home with the baker, and sees what was brought", async ({
   page,
 }) => {
   const [start] = TOWN.home.starts
-  const state = outAt(start)
+  // They have been away from the door before.
+  const state = outAt(start, { isAway: true })
   const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
   const night = {
     ...state.town!.night!,
-    ...{ baker, isAway: true, packs: { p1: ["silver"] } },
+    ...{ baker, packs: { p1: ["silver"] } },
   }
   await open(page, {
     ...state,
@@ -96,7 +98,9 @@ test("one comes home with the baker, and sees what was brought", async ({
 })
 
 test("two go out by the front door together", async ({ context }) => {
-  const state = evening(PLAYERS)
+  // Both see the inn for some seconds before it is time.
+  const { step, ...rest } = evening(PLAYERS)
+  const state = { ...rest, step: step - 5 * CONFIG.stepsPerSecond }
   const place = innWorld.wayOut!
   const players = state.players.map((each) => ({ ...each, place }))
   const pages = [await context.newPage(), await context.newPage()]

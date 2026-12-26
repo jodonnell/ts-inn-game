@@ -2,41 +2,42 @@
 import { expect, it } from "vitest"
 import { NO_INPUT } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
-import { goOut } from "@/src/sim/town/leaving"
 import { arenasOf } from "@/src/sim/town/arenas"
-import { spotBeside } from "@/src/sim/town/searching"
-import { YARD } from "@/src/sim/yard/numbers"
-import { isClear } from "@/src/sim/yard/paths"
-import { TILE, type LootId } from "@/src/sim/town/place"
+import { goOut } from "@/src/sim/town/leaving"
+import { NIGHT } from "@/src/sim/town/numbers"
+import { TILE, type LootId, type Spot } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
 import type { Night } from "@/src/sim/town/state"
+import { middleOf } from "@/src/sim/world"
+import { farBetween } from "@/src/sim/yard/geometry"
+import { YARD } from "@/src/sim/yard/numbers"
+import { isClear } from "@/src/sim/yard/paths"
 import { atTime, begun } from "../../sim/town/days"
 import { doing } from "../../sim/yard/play"
 import { openBoth, pass } from "./windows"
 
 /* Two windows are out in the street together, over a link that takes its time. */
 
+/** Where two can stand before something. */
+const before = ({ x, y, height }: Spot) =>
+  [0.5, 1.3].map((along) => ({
+    x: x + along * TILE,
+    y: y + height + 0.4 * TILE,
+  }))
+const { ways } = arenasOf(TOWN)
+const { radius } = YARD.fighter
+/** One that both can stand before, and that is the nearest to both. */
+const box = TOWN.spots.find((spot) =>
+  before(spot).every(
+    (at) =>
+      isClear(ways, at, at, radius) &&
+      TOWN.spots.every(
+        (each) =>
+          each === spot || farBetween(at, middleOf(each)) > 2 * NIGHT.reach,
+      ),
+  ),
+)!
 const LIES: readonly LootId[] = ["tins", "money", "bottle"]
-const STANDING = goOut(begun(["ann"]), begun(["ann"]).town!).yard!.fighters.ann
-const NOBODY = { lies: {}, uncovered: {} }
-/** Something wide enough for two to stand before it, side by side, and where they do. */
-const [box, places] = TOWN.spots
-  .flatMap((spot) => {
-    const places = [-0.35, 0.35].map((side) => ({
-      x: Math.round(spot.x + spot.width / 2 + side * TILE),
-      y: Math.round(spot.y + spot.height + 0.4 * TILE),
-    }))
-    const { ways } = arenasOf(TOWN)
-    const lies = { [spot.id]: LIES }
-    const isFine = places.every(
-      (place) =>
-        isClear(ways, place, place, YARD.fighter.radius) &&
-        spotBeside(TOWN, { ...NOBODY, lies }, { ...STANDING, ...place })?.id ===
-          spot.id,
-    )
-    return isFine ? [[spot, places] as const] : []
-  })
-  .at(0)!
 
 /** Both stand before a shelf, with nobody about. */
 const atShelf = (players: readonly string[]): GameState => {
@@ -53,7 +54,7 @@ const atShelf = (players: readonly string[]): GameState => {
       id,
       {
         ...fighter,
-        ...places[i],
+        ...before(box)[i],
       },
     ]),
   )

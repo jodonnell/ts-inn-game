@@ -169,27 +169,25 @@ const walking = (own: Fighter, to: Point, more: Partial<FightInput> = {}) => {
 
 /** What they look into on this trip: what is on the way, and for the baker's sake not too much. */
 const plannedIn = (night: Night, style: Style): readonly Spot[] => {
-  const { baker } = TOWN.people
   const isBakerHome = night.baker === undefined
-  /** How much further it is by way of this than straight there, or than staying at home. */
-  const round = (spot: Spot) => {
-    const at = middleOf(spot)
-    const there = isBakerHome ? DOOR : baker
-    return (
-      farBetween(DOOR, at) + farBetween(at, there) - farBetween(DOOR, there)
-    )
-  }
-  return TOWN.spots
-    .filter(({ id }) => !isEmptied(night, id))
-    .map((spot) => ({ spot, far: round(spot) }))
-    .toSorted((one, other) => one.far - other.far)
-    .slice(0, 9)
+  const far = isBakerHome
+    ? 60 * TILE
+    : farBetween(DOOR, TOWN.people.baker) + 6 * TILE
+  const near = TOWN.spots
+    .map((spot) => ({ spot, off: farBetween(DOOR, middleOf(spot)) }))
+    .filter(({ spot, off }) => off < far && !isEmptied(night, spot.id))
+    .toSorted((one, other) => one.off - other.off)
     .map(({ spot }) => spot)
-    .toSorted((one, other) => farBetween(DOOR, one) - farBetween(DOOR, other))
-    .filter(
-      ({ always, id }) =>
-        always !== undefined || chance(night.seed, id, 0, 9) < style.looks,
-    )
+  // They have heard of some things, and go for these first, wherever they are.
+  return [
+    ...near.filter(({ always }) => always !== undefined),
+    ...near
+      .slice(0, 9)
+      .filter(
+        ({ always, id }) =>
+          always === undefined && chance(night.seed, id, 0, 9) < style.looks,
+      ),
+  ]
 }
 
 const searching = (night: Night, id: string): PlayerInput => {
@@ -217,7 +215,7 @@ const outThere = (
   before: GameState,
   id: string,
   style: Style,
-  left: ReadonlySet<string>,
+  left: Set<string>,
 ): PlayerInput => {
   const { town, step } = state
   const old = before.yard ?? state.yard!
@@ -261,18 +259,17 @@ const outThere = (
   if (goal === own_ && bagBeside(night, own) !== null) return pressing
   if (goal === TOWN.people.baker && farBetween(own, goal) < 1.2 * TILE)
     return { ...NO_INPUT, interactHeld: true }
-  if (
-    goal !== DOOR &&
-    spots[0] &&
-    spotBeside(TOWN, night, own)?.id === spots[0].id
-  )
-    return pressing
-  // They wait for the baker to come after them, and for the other in the door.
-  const isTheirs =
-    follows &&
-    nearest(baker!, Object.values(yard.fighters).filter(isUp)) === own
-  if (isTheirs && farBetween(baker!, own) > 4 * TILE && goal === DOOR)
-    return NO_INPUT
+  if (goal !== DOOR && spots[0]) {
+    if (spotBeside(TOWN, night, own)?.id === spots[0].id) return pressing
+    // Something beside it is nearer, which they have left already.
+    if (farBetween(own, besideSpot(spots[0])) < 0.3 * TILE)
+      left.add(spots[0].id)
+  }
+  // Who the baker is with waits for them to come after, and for the other in the door.
+  const isWithBaker =
+    baker !== undefined && nearest(baker, Object.values(yard.fighters)) === own
+  const isAhead = isWithBaker && farBetween(baker, own) > 4 * TILE
+  if (follows && isAhead && goal === DOOR) return NO_INPUT
   if (goal === DOOR && farBetween(own, DOOR) < 0.5 * TILE) return NO_INPUT
   return walking(own, goal)
 }

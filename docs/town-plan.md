@@ -109,8 +109,8 @@ of the Grand Hotel, the reason to go further.
 | How many are about, and how much lies where           | `src/sim/town/drawn.ts`   |
 
 `test/sim/town/bots.ts` has bots that play whole days and nights. On 14 first nights each, a careful one brought the baker
-home on about nine of ten, and a clumsy one on half. They know the way and aim better than people do, and are out for only one
-minute: so how tense three minutes are for a person is still to be played.
+home on about nine of ten, and a clumsy one on six. They know the way and aim better than people do, and are out for a minute
+and a quarter to two: so how tense three minutes are for a person is still to be played.
 
 ## Weapons, from `claude/raid`
 
@@ -158,7 +158,7 @@ What has to be so, and what `test/sim/town/theMap.test.ts` checks of whichever m
 - Enemies find their way over fields of a tile, from the middle of one to that of the next. So a doorway of one tile only
   works if it lies on whole tiles. The largest enemy reaches 1900 each way, and may stand wherever danger is 4: it needs
   ways of three whole tiles from there to the inn, but can't follow into a house, which is only fair.
-- A spot is searched from three quarters of a tile. Walls are half a tile, for nobody to do so through them.
+- A spot is searched from as far as `NIGHT.reach`, with nothing between that is high, however thin a wall is.
 - All ids are unique, and those of spots stay the same, as the state keeps what was searched by them.
 - Nobody begins inside the area that is home, or the night would be over at once.
 - `baker` is among the people. `medicine`, `trophy` and `flour` are each always in some spot.

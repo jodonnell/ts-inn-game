@@ -9,8 +9,8 @@ import type { Game } from "@/src/session/localGame"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
 import type { Locale } from "../words"
-import { createTownAudio } from "../town/townAudio"
-import { createSearchAudio, type SearchAudio } from "../town/searchAudio"
+import { createPlaceAudio } from "../town/placeAudio"
+import { createTownAudio, type TownAudio } from "../town/townAudio"
 import { createYardAudio } from "./yardAudio"
 
 type YardOptions = Readonly<{
@@ -47,8 +47,8 @@ export const showYard = ({
   const { classList } = document.documentElement
   let isByStick = false
   let audio: ReturnType<typeof createYardAudio> | null = null
-  let townAudio: ReturnType<typeof createTownAudio> | null = null
-  let searchAudio: SearchAudio | null = null
+  let placeAudio: ReturnType<typeof createPlaceAudio> | null = null
+  let townAudio: TownAudio | null = null
   const view: YardScreen | null = createYardView({
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{ live: fight.live, aimsBy: fight.aimsBy, stillHere: game.stillHere },
@@ -57,7 +57,7 @@ export const showYard = ({
       const next = fight.aimsBy() === "stick"
       if (next !== isByStick) classList.toggle(BY_STICK, (isByStick = next))
       pictures.show(picture)
-      searchAudio?.follow(picture?.town?.night)
+      townAudio?.follow(picture?.town?.night)
     },
     onHappening(what) {
       const own = game.getFrame().current.yard?.fighters[playerId]
@@ -65,13 +65,13 @@ export const showYard = ({
     },
     onHeard(what) {
       const own = game.getFrame().current.yard?.fighters[playerId]
-      if (own) townAudio?.hear(what, own)
+      if (own) placeAudio?.hear(what, own)
     },
   })
   // A fight that can't be drawn isn't heard either.
   if (!view) return null
   audio = createYardAudio({ playerId })
-  if (forStreet) searchAudio = createSearchAudio(playerId)
+  if (forStreet) townAudio = createTownAudio(playerId)
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
   const setShown = (isShown: boolean) => {
@@ -81,12 +81,12 @@ export const showYard = ({
     if (!isShown) classList.remove(BY_STICK)
     isByStick = false
     stop?.()
-    townAudio?.dispose()
+    placeAudio?.dispose()
     const { yard, town } = game.getFrame().current
     const night = yard?.stroll?.night ?? town?.nights
-    townAudio =
+    placeAudio =
       isShown && night !== undefined
-        ? createTownAudio({ rain: rainOn(night) })
+        ? createPlaceAudio({ rain: rainOn(night) })
         : null
     stop = isShown
       ? fight.begin({
@@ -106,11 +106,12 @@ export const showYard = ({
     playing: { playerId, pictures, controls, pocket: fight.pocket },
     setQuiet: audio.setQuiet,
     /** Has what was brought home heard as it is counted up. */
-    onCount: searchAudio?.count,
+    onCount: townAudio?.count,
     dispose() {
       stop?.()
       audio?.dispose()
       townAudio?.dispose()
+      placeAudio?.dispose()
       classList.remove(AIMS, BY_STICK)
       view.dispose()
     },
