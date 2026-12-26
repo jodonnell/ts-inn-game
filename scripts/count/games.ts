@@ -199,22 +199,33 @@ const mealOf = (before: Guest, { ate, says }: Guest): Meal => {
   return says?.line === "breakfastIsCold" ? "cold" : "good"
 }
 
+/**
+ * In minutes. Who is in the shop sooner after the last evening was got out of bed by something
+ * that night, and is on their way back into it: that is no new evening.
+ */
+const LONGEST_NIGHT = 10 * 60
+
 /** Plays on until the shop opens in the evening, for all of them. */
 export const playDay = (
   begun: GameState,
   bots: readonly Bot[],
   seed: number,
   config: Config,
+  /** None if it begins on an evening that is itself the one that is asked for. */
+  night = LONGEST_NIGHT,
 ): Day => {
   let [state, before] = [begun, begun]
   let stalled = 0
   const meals: Partial<Record<Meal, number>> = {}
   const tallier = new Tallier(config)
-  while (!state.players.every(isInShop)) {
+  const dayFrom = timeOf(begun, config) + night
+  const isNight = () => timeOf(state, config) < dayFrom
+  while (isNight() || !state.players.every(isInShop)) {
+    const isToWait = (player: Player) => isInShop(player) && !isNight()
     const isPaid = state.players.some(isInShop)
     if (!isPaid && state.players.some((each) => pageOf(each) === "mortgage"))
       before = state
-    const inputs = inputsOf(state, bots, seed, () => null, isInShop)
+    const inputs = inputsOf(state, bots, seed, () => null, isToWait)
     const next = tick(innWorld, state, inputs, config)
     const inn = worldOf(innWorld, next)
     tallier.see(inn, state, next)
@@ -297,7 +308,7 @@ export const beginSecondDay = (
 ): Day =>
   playDay(
     secondDay(innWorld, { seed, players: seatsFor(crew.players) }, config),
-    ...([botsFor(crew, seed, config), seed, config] as const),
+    ...([botsFor(crew, seed, config), seed, config, 0] as const),
   )
 
 /** A later day of the same game. */
@@ -400,6 +411,8 @@ export const playOn = (
         )
         if (found) {
           const isOwn = isItem(found)
+          // What is for the inn is bought by one of them, not by both at once.
+          if (!isOwn && player !== state.players[0].id) continue
           const others = state.players.filter(({ id }) => id !== player)
           const isForOther =
             isOwn && others.some((other) => !(other.owns ?? []).includes(found))

@@ -1,6 +1,8 @@
 # Is the inn still manageable? By numbers
 
-**First version, 26 December. More rounds are running, and the numbers here will be replaced by theirs.**
+**First version, 26 December. It has mistakes, and its numbers will be replaced.** The count itself had two: after a night on which a
+guest's bed broke it no longer saw what guests paid, and two players bought the same repair twice. So what is owed below is too
+much, in about a third of the games. That the mortgage outgrows the inn was true in the games without them as well.
 
 Players made by a script played the game from Saturday, the second day, for two weeks. They press the same keys as a
 person. Nothing in the game was changed.
@@ -59,7 +61,7 @@ almost the same in both.
 
 - The careful pair was set to match the user's report of mostly 1 to 2 stars. That report is from before a rule of
   the stars was softened. By the old rule this pair gets 2.1 stars on average, by the present one 2.7 to 3.2.
-- That money runs out in the first week is sure: it did in every game of every round.
+- That money runs out in the first week is sure: it did in every game with the mortgage as it is.
 - Amounts are rough. Those owed after two weeks are off by some $50 to $120, from chance alone.
 - The players know the rules by heart and never plan ahead. They can't say whether it is fun.
 
