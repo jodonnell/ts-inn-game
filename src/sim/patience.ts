@@ -69,7 +69,7 @@ const giveUp = (
   const since = step + 1
   if (guest.plumber) {
     const says = { line: "plumberHelpsHimself", since } as const
-    return { ...guest, plan: "plumb", says }
+    return { ...withoutBooking(guest), plan: "plumb", says }
   }
   return {
     ...{ ...withoutBooking(guest), plan: "leave" },
