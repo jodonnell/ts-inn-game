@@ -3,9 +3,11 @@ import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { gameFrom } from "@/src/sim/laterDay"
 import { amountFor } from "@/src/sim/money"
+import { coursesOn } from "@/src/sim/menu"
 import { randomBelow, seedRandom } from "@/src/sim/random"
+import { coursesOf } from "@/src/sim/recipes"
 import { innWorld as inn } from "@/src/sim/rooms"
-import type { Dish, GameState, Guest } from "@/src/sim/state"
+import type { Breakfast, Dish, GameState, Guest, MenuId } from "@/src/sim/state"
 import { starsOf } from "@/src/sim/stays"
 import { withKitchen } from "@/src/sim/tryingOut"
 import { PLAYERS as SEATS } from "@/src/session/together"
@@ -21,16 +23,26 @@ import { playDay, PLAYERS, type Meals, type PlayerKind } from "./games"
  * It is a wage that makes him worth it, so it isn't taken off.
  */
 
-const DISHES: readonly Dish[] = ["toast", "eggs", "both"]
+/** What can be ordered with so much on the menu, what is ordered twice as often listed twice. */
+const dishesOf = (menu: readonly MenuId[]): readonly Dish[] => {
+  const courses = coursesOn(
+    { menu: Object.fromEntries(menu.map((id) => [id, 0])) },
+    DAY,
+    CONFIG,
+  )
+  return CONFIG.dishes
+    .filter(({ what }) => what.every((course) => courses.includes(course)))
+    .flatMap(({ what, times = 1 }) => Array.from({ length: times }, () => what))
+}
 const DAY = 4
 
 /** The wings that the inn has grown by. */
-const WINGS = Object.fromEntries(
+export const WINGS = Object.fromEntries(
   Object.entries(inn.wings ?? {})
     .filter(([, { guestRooms }]) =>
       guestRooms.every((room) => Object.hasOwn(inn.guestRooms, room)),
     )
-    .map(([name]) => [name, { opensOn: 0, isOpen: true as const }]),
+    .map(([name]) => [name, { opensOn: 1, isOpen: true as const }]),
 )
 
 /** The morning of a day on which every room is taken, and so many want breakfast. */
@@ -38,7 +50,9 @@ export const morningWith = (
   seed: number,
   orders: number,
   isChefIn: boolean,
+  menu: readonly MenuId[] = [],
 ): GameState => {
+  const dishes = dishesOf(menu)
   const midnight = DAY * MINUTES_PER_DAY
   return gameFrom(
     inn,
@@ -59,8 +73,11 @@ export const morningWith = (
       const times = Math.ceil((to - from) / CONFIG.breakfast.every)
       const guests = taken.map(({ room }, i): Guest => {
         const there = morning.guests.find((each) => each.room === room)
-        const breakfast = {
-          what: DISHES[draw(DISHES.length)],
+        const dish = dishes[draw(dishes.length)]
+        const isThirsty =
+          menu.includes("juice") && draw(100) < (CONFIG.beside.juice ?? 0)
+        const breakfast: Breakfast = {
+          what: isThirsty ? [...coursesOf(dish), "juice"] : dish,
           by: midnight + from + CONFIG.breakfast.every * draw(times),
         }
         return {
@@ -76,6 +93,12 @@ export const morningWith = (
       const state = withKitchen(inn, { ...morning, guests })
       return {
         ...{ ...state, closedRooms: [], wings: WINGS },
+        kitchen: {
+          ...state.kitchen!,
+          ...(menu.length > 0 && {
+            menu: Object.fromEntries(menu.map((id) => [id, 0])),
+          }),
+        },
         troubles: { ...state.troubles, day: DAY },
         ...(isChefIn && { chef: { hired: [DAY] } }),
       }
@@ -96,8 +119,9 @@ const dayWith = (
   seed: number,
   orders: number,
   isChefIn: boolean,
+  menu: readonly MenuId[],
 ): Worth => {
-  const begun = morningWith(seed, orders, isChefIn)
+  const begun = morningWith(seed, orders, isChefIn, menu)
   const bot = new Bot(PLAYERS[kind], seed * 31, CONFIG)
   const { state, meals } = playDay(begun, bot, seed, CONFIG)
   const sum = (of: (guest: Guest) => number) =>
@@ -133,6 +157,7 @@ export const printChef = (
   kinds: readonly PlayerKind[],
   counts: readonly number[],
   seeds: readonly number[],
+  menu: readonly MenuId[],
 ) => {
   const rooms = Object.keys(inn.guestRooms).length
   const heads = ["eaten", "good", "nights", "| eaten", "good", "nights"]
@@ -144,7 +169,7 @@ export const printChef = (
     )
     for (const orders of counts.filter((each) => each <= rooms)) {
       const pairs = seeds.map((seed) =>
-        [false, true].map((isIn) => dayWith(kind, seed, orders, isIn)),
+        [false, true].map((isIn) => dayWith(kind, seed, orders, isIn, menu)),
       )
       const cells = [0, 1].flatMap((i) => [
         mean(pairs.map((pair) => pair[i].eaten)).toFixed(0),

@@ -162,6 +162,24 @@ describe("who comes to the bar", () => {
     expect(comes(withWish(world.desk))).toBe(false)
   })
 
+  it("is nobody who still waits for the supper they have ordered", () => {
+    const start = evening({ rooms: ROOMS.slice(0, 1) })
+    const today = Math.floor(opens / DAY)
+    const by = today * DAY + CONFIG.supper.last
+    const supper: GameState = {
+      ...start,
+      ...{ innOwns: [...start.innOwns, "kitchen"] },
+      kitchen: { opensOn: 0, menu: { soup: 0 } },
+      guests: start.guests.map((guest) => ({
+        ...guest,
+        breakfast: { what: ["soup"], by },
+      })),
+    }
+    expect(stateOf(supper, world)).toBe(supper)
+    expect(comes(start)).toBe(true)
+    expect(comes(supper)).toBe(false)
+  })
+
   it("is nobody while all players sleep", () => {
     const start = evening({ minutes: opens + 3 * HOUR })
     const asleep = {

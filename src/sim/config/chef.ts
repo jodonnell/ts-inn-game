@@ -17,12 +17,14 @@ export const CHEF = {
     tapSteps: 12,
     /** How many minutes before a breakfast is due */
     before: {
-      /** he best puts it on its tray, so that it is still hot then, */
-      plates: 40,
+      /** he best puts it on its tray: it is still just hot then, and it is a long way up, */
+      plates: 44,
       /** he has it ready at the latest, so that somebody can bring it, if he is in time, */
       ready: 25,
       /** and at the earliest, if there are more after it. */
       atEarliest: 70,
+      /** That much earlier he has it ready if the heat lamp keeps it hot. */
+      underLamp: 60,
       /** He makes it anew if it has got cold before that. */
       again: 35,
       /** So long before he begins with one he chops for it, */

@@ -1,7 +1,7 @@
 import { BOX, deskForBox, type SetOnDeskTap } from "./boxOnDesk"
 import { bucketsIn } from "./buckets"
 import { CONFIG, type Config } from "./config"
-import { PAN } from "./cooking"
+import { isAnyOn, isVessel, type Vessel } from "./cooking"
 import { isUsedCup } from "./cups"
 import { goodKindOf, isGood, type GoodKind } from "./goods"
 import {
@@ -64,6 +64,11 @@ export type Carried =
   | "usedTray"
   | "pan"
   | "panOfEggs"
+  | "skillet"
+  | "burntSkillet"
+  /** or the pot, */
+  | "pot"
+  | "burntPot"
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
@@ -196,6 +201,15 @@ export const bagSizeOf = (
   { bagSize, bigBagSize, goodSize }: Config,
 ) => (isGood(id) ? goodSize : isBigBag(id) ? bigBagSize : bagSize)
 
+/** What a pan is called, with what has burnt in it or without. */
+const VESSEL_KINDS: Readonly<
+  Record<Vessel, Readonly<Record<"empty" | "burnt", Carried>>>
+> = {
+  pan: { empty: "pan", burnt: "panOfEggs" },
+  skillet: { empty: "skillet", burnt: "burntSkillet" },
+  pot: { empty: "pot", burnt: "burntPot" },
+}
+
 /** What there is of each kind that comes and goes, by an id of it, and how big it is. */
 const LOOSE = {
   bags: { kindOf: (_, id) => bagKindOf(id), sizeOf: bagSizeOf },
@@ -209,10 +223,10 @@ const LOOSE = {
   },
   trays: {
     kindOf: ({ trays }, id) => {
-      const { used, toast, eggs } = trays[id]
-      if (id === PAN) return eggs ? "panOfEggs" : "pan"
-      if (used) return "usedTray"
-      return toast || eggs ? "breakfastTray" : "emptyTray"
+      const isFull = isAnyOn(trays[id])
+      if (isVessel(id)) return VESSEL_KINDS[id][isFull ? "burnt" : "empty"]
+      if (trays[id].used) return "usedTray"
+      return isFull ? "breakfastTray" : "emptyTray"
     },
     sizeOf: (_, { breakfast }) => breakfast.traySize,
   },
@@ -934,8 +948,9 @@ export const withoutLitterOf = (
 }
 
 const IN_BOTH_HANDS: readonly Carried[] = [
-  ...(["breakfastTray", "emptyTray", "usedTray", "pan", "panOfEggs"] as const),
+  ...(["breakfastTray", "emptyTray", "usedTray"] as const),
+  ...Object.values(VESSEL_KINDS).flatMap(({ empty, burnt }) => [empty, burnt]),
 ]
-/** Whether it is held in both hands: a tray or the pan, with anything on it or not. */
+/** Whether it is held in both hands: a tray or a pan, with anything on it or not. */
 export const isInBothHands = (kind: Carried): boolean =>
   IN_BOTH_HANDS.includes(kind)

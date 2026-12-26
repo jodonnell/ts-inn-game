@@ -4,7 +4,7 @@ import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { cookedOn, PAN, panOf, trayOf, traysLeft } from "@/src/sim/cooking"
+import { cookedOn, PAN, trayOf, traysLeft, vesselOf } from "@/src/sim/cooking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { kindOf } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -45,7 +45,7 @@ const emptied = press(goTo(lifted, "trash"))
 describe("the pan with burnt eggs in it", () => {
   it("is picked up with empty hands, and they are in it", () => {
     expect(canDo(burnt).tap).toEqual({ kind: "liftPan" })
-    expect(panOf(lifted, "ann")).toMatchObject({ eggs: "burnt" })
+    expect(vesselOf(lifted, "ann")?.[1]).toMatchObject({ eggs: "burnt" })
     expect(cookedOn(lifted, "eggs", CONFIG)).toBeNull()
     expect(kindOf(world, lifted, PAN)).toBe("panOfEggs")
   })

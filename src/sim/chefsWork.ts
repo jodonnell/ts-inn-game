@@ -5,12 +5,16 @@ import {
   cookedOn,
   isAnyOn,
   isHot,
-  PAN,
-  panOf,
+  isOnFor,
+  panTap,
+  isToTurn,
+  isVessel,
+  cleared,
+  stageOf,
+  vesselOf,
   placeOfTap,
   trayOf,
   traysLeft,
-  withoutCourses,
   type KitchenPiece,
   type KitchenTap,
 } from "./cooking"
@@ -18,7 +22,9 @@ import type { LineId } from "./dialogue"
 import { handle, type HandlingTap } from "./handling"
 import { CHEF } from "./hiring"
 import type { Task } from "./housework"
-import { boardOf, kitchenPiece, passOf, spotOnPass, isOnPass } from "./pass"
+import { stepsToPress } from "./kitchen"
+import { hasOnMenu } from "./menu"
+import { freeOnPass, isOnPass, kitchenPiece, setOnPass } from "./pass"
 import { COURSES, coursesOf } from "./recipes"
 import { isOrderOn } from "./serving"
 import type { Course, GameState, Tray } from "./state"
@@ -32,8 +38,8 @@ import { findRoom, middleOf, type Place, type Rect, type World } from "./world"
  * lacks it, whoever began it, and what a player has on a tray needn't be made again. What
  * comes of it is what comes of the taps of a player.
  *
- * It goes by the table of recipes. So whatever else is made one day on a piece of the
- * kitchen, he makes as well.
+ * It goes by the table of recipes, so he makes whatever is for breakfast there: he begins it
+ * in time, turns what is to be turned, and has what is made together ready together.
  */
 
 /** What he is at. He chops while he waits for something, and nothing comes of that. */
@@ -70,9 +76,16 @@ const on = (tray: Tray) => COURSES.filter((course) => tray[course])
 const isPartOf = (tray: Tray, { what }: Order) =>
   on(tray).every((course) => coursesOf(what).includes(course))
 
+/** How long something takes, with all its steps. */
+const takesOne = (course: Course, { recipes }: Config): number =>
+  recipes[course].steps.reduce((sum, { takes }) => sum + takes, 0)
 /** The longest that anything of an order takes. */
-const takesOf = (courses: readonly Course[], { recipes }: Config): number =>
-  Math.max(0, ...courses.map((course) => recipes[course].steps[0].takes))
+const takesOf = (courses: readonly Course[], config: Config): number =>
+  Math.max(0, ...courses.map((course) => takesOne(course, config)))
+
+/** Whether it is any of his business: supper is only made once he is home again. */
+const isForHim = ({ what }: Order, { recipes }: Config): boolean =>
+  coursesOf(what).every((course) => recipes[course].meal === "breakfast")
 
 /**
  * When each is best plated. It is to be hot when it is due, but if there are more after it,
@@ -80,9 +93,13 @@ const takesOf = (courses: readonly Course[], { recipes }: Config): number =>
  */
 const platedAt = (
   orders: readonly Order[],
+  hasLamp: boolean,
   config: Config,
 ): readonly number[] => {
-  const { plates, ready, atEarliest, handling } = config.chef.before
+  const { ready, handling, underLamp, ...before } = config.chef.before
+  const earlier = hasLamp ? underLamp : 0
+  const plates = before.plates + earlier
+  const atEarliest = before.atEarliest + earlier
   let latest = Infinity
   return orders
     .toReversed()
@@ -105,7 +122,7 @@ const lookAround = (
 ): Kitchen => {
   const { step, trays, kitchen } = state
   const now = timeOf(state, config)
-  const orders = ordersIn(state)
+  const orders = ordersIn(state).filter((each) => isForHim(each, config))
   const taken = new Map<string, string>()
   const served = new Set<string>()
   const take = (id: string, order: Order | undefined) => {
@@ -114,7 +131,7 @@ const lookAround = (
     served.add(order.guest)
   }
   const all = Object.entries(trays).filter(
-    ([id, tray]) => id !== PAN && !tray.used && isAnyOn(tray),
+    ([id, tray]) => !isVessel(id) && !tray.used && isAnyOn(tray),
   )
   const isFresh = (tray: Tray, { by }: Order) =>
     isHot(tray, step, config) || now >= by - config.chef.before.again
@@ -138,11 +155,11 @@ const lookAround = (
         open.find((order) => isPartOf(tray, order)),
     )
   }
+  /** Whether he goes on with what is on a tray, which he can only where he gets hold of it. */
   const isHis = (id: string) => {
     const tray = trays[id]
-    return (
-      tray.for !== undefined || (tray.kind === "carried" && tray.by === CHEF)
-    )
+    if (tray.kind === "carried") return tray.by === CHEF
+    return tray.for !== undefined && isInKitchen(world, tray, config)
   }
   const isThere = (course: Course) =>
     kitchen?.left?.[course] !== 0 || kitchen[course] !== undefined
@@ -158,6 +175,7 @@ const lookAround = (
   })
   const times = platedAt(
     open.map(({ order }) => order),
+    hasOnMenu(kitchen ?? {}, "warmer"),
     config,
   )
   const wanted = open.map((each, i) => ({ ...each, plates: times[i] }))
@@ -167,15 +185,17 @@ const lookAround = (
   }
 }
 
-/** The steps that are left before something burns that is ready, or null if it isn't or never does. */
+/** The steps that are left before something burns that can be done something with, or null if it isn't or never does. */
 const burnsIn = (
   { state, config }: Pick<Kitchen, "state" | "config">,
   course: Course,
 ): number | null => {
   const since = state.kitchen?.[course]
-  const [{ takes, burnsAfter }] = config.recipes[course].steps
-  if (burnsAfter === null || since === undefined) return null
-  if (cookedOn(state, course, config) !== "good") return null
+  if (since === undefined || cookedOn(state, course, config) !== "good")
+    return null
+  const { takes, burnsAfter } =
+    config.recipes[course].steps[stageOf(state.kitchen!, course)]
+  if (burnsAfter === null) return null
   return since + stepsIn(takes + burnsAfter, config) - state.step
 }
 
@@ -203,7 +223,7 @@ const taskAt = (
   steps = config.chef.tapSteps,
 ): ChefTask => ({ id, at, room: world.kitchen!, steps, done })
 
-const pieceFor = ({ world }: Kitchen, kind: KitchenPiece): Rect =>
+const pieceFor = ({ world }: Kitchen, kind: KitchenPiece | "board"): Rect =>
   kitchenPiece(world, kind)!
 
 /** What comes of a tap of his, as for a player. */
@@ -240,14 +260,39 @@ const withTray = (
     ? { ...state, trays: { ...state.trays, [id]: change(state.trays[id]) } }
     : state
 
-/** Has him begin something, and keep in mind that it is his. */
-const cook = (all: Kitchen, course: Course): ChefTask =>
-  tapAt(all, { kind: "cook", course }, (now) => {
-    const { chef, kitchen } = now
-    if (!chef?.here || kitchen?.[course] === undefined) return now
-    const cooks = { ...chef.here.cooks, [course]: kitchen[course] }
-    return { ...now, chef: { ...chef, here: { ...chef.here, cooks } } }
-  })
+/** With him keeping in mind that something that is on is his. */
+const asHis = (now: GameState, course: Course): GameState => {
+  const { chef, kitchen } = now
+  if (!chef?.here || kitchen?.[course] === undefined) return now
+  const cooks = { ...chef.here.cooks, [course]: kitchen[course] }
+  return { ...now, chef: { ...chef, here: { ...chef.here, cooks } } }
+}
+
+/** Has him begin something: with a tap, or with as much work as it takes a player. */
+const cook = (all: Kitchen, course: Course): ChefTask => {
+  const { madeOn, begins } = all.config.recipes[course]
+  if (begins === "tap")
+    return tapAt(all, { kind: "cook", course }, (now) => asHis(now, course))
+  const steps = stepsToPress(all.config)
+  const pour = (now: GameState): GameState => {
+    if (!now.kitchen || now.kitchen[course] !== undefined) return now
+    const { pressed: _, ...kitchen } = now.kitchen
+    void _
+    return asHis(
+      { ...now, kitchen: { ...kitchen, [course]: now.step } },
+      course,
+    )
+  }
+  return taskAt(all, `press-${course}`, pieceFor(all, madeOn), pour, steps)
+}
+
+/** Has him begin the next step of something, whoever began it. */
+const turn = (all: Kitchen, course: Course): ChefTask => {
+  const isHis = isHisOwn(all, course)
+  return tapAt(all, { kind: "turn", course }, (now) =>
+    isHis ? asHis(now, course) : now,
+  )
+}
 
 /** Has him put something on the tray in his hands, for somebody if anybody lacks it. */
 const plate = (
@@ -262,18 +307,25 @@ const plate = (
       : withTray(now, tray, (it) => ({ ...it, for: guest })),
   )
 
-/** Has him set the tray in his hands down where it is seen whose it is. */
+/** Has him set the tray in his hands down where it is seen whose it is, or wait for room there. */
 const setReady = (all: Kitchen, id: string, guest: string): ChefTask => {
-  const { world, config } = all
-  const spot = spotOnPass(world, id, config)!
+  const { world, state, config } = all
+  const spot = freeOnPass(world, state, config)
+  if (!spot)
+    return taskAt(all, "waits", pieceFor(all, "pass"), (after) => after)
   const at = { ...spot, ...config.breakfast.traySize }
   const { trays, chef } = all.state
   const isPraised = chef?.here?.says?.line === "chefPraisesEggs"
   const says = trays[id].eggs && !isPraised ? "chefPraisesEggs" : "chefCalls"
   const task = taskAt(all, `ready-${id}`, at, (now) =>
     withTray(now, id, (tray) => ({
-      ...Object.fromEntries(on(tray).map((course) => [course, tray[course]])),
-      ...{ ...spot, for: guest },
+      ...setOnPass(
+        spot,
+        Object.fromEntries(on(tray).map((course) => [course, tray[course]])),
+        now,
+        now.step - 1,
+      ),
+      for: guest,
       ...(tray.since !== undefined && { since: tray.since }),
     })),
   )
@@ -355,14 +407,19 @@ const cookNext = (all: Kitchen): ChefTask | undefined => {
   const { state, config, wanted, now } = all
   const { recipes, chef } = config
   const isAnyTray = getTray(all) !== undefined
-  const isBusy = (course: Course) =>
-    COURSES.some(
-      (each) =>
-        recipes[each].madeOn === recipes[course].madeOn &&
-        state.kitchen?.[each] !== undefined,
-    )
-  const isAway = (course: Course) =>
-    recipes[course].vessel === PAN && Object.hasOwn(state.trays, PAN)
+  const isBusy = (course: Course) => state.kitchen?.[course] !== undefined
+  const isAway = (course: Course) => {
+    const { vessel } = recipes[course]
+    return vessel !== null && Object.hasOwn(state.trays, vessel)
+  }
+  /** What goes in beside something else does so late enough for both to be ready at once. */
+  const isTimeBeside = (course: Course) => {
+    const { goesWith } = recipes[course]
+    if (!goesWith) return true
+    const both = takesOne(goesWith.course, config) - takesOne(course, config)
+    const after = Math.max(goesWith.after, both)
+    return isOnFor(state, { course: goesWith.course, after }, config)
+  }
   for (const each of wanted) {
     const { lacks, plates } = each
     const begins = plates - takesOf(lacks, config) - chef.before.handling
@@ -371,23 +428,34 @@ const cookNext = (all: Kitchen): ChefTask | undefined => {
       (course) =>
         !isBusy(course) &&
         !isAway(course) &&
+        isTimeBeside(course) &&
         getsOf(all, course) === each &&
         // What burns waits until there is something to put it on.
         (recipes[course].steps[0].burnsAfter === null || isAnyTray),
     )
     if (next) return cook(all, next)
+    // With nothing on for it to go in beside, he begins that once more.
+    const alone = lacks.find((course) => {
+      const beside = recipes[course].goesWith?.course
+      return beside && !isBusy(course) && !isBusy(beside) && !isAway(beside)
+    })
+    if (alone && isAnyTray) return cook(all, recipes[alone].goesWith!.course)
   }
   return undefined
 }
+
+/** Whether a tray lies on the floor of the kitchen, or on the pass. */
+const isInKitchen = (world: World, tray: Tray, config: Config): boolean =>
+  tray.kind === "floor" &&
+  findRoom(world, middleOf({ ...tray, ...config.breakfast.traySize })) ===
+    world.kitchen
 
 /** What lies about in the kitchen that he takes up: what is ready, used, cold or of no use. */
 const lyingNext = (all: Kitchen): ChefTask | undefined => {
   const { world, state, config, taken } = all
   const found = Object.entries(state.trays).find(([id, tray]) => {
-    if (tray.kind !== "floor") return false
-    const middle = middleOf({ ...tray, ...config.breakfast.traySize })
-    if (findRoom(world, middle) !== world.kitchen) return false
-    if (id === PAN) return true
+    if (!isInKitchen(world, tray, config)) return false
+    if (isVessel(id)) return true
     if (!taken.has(id)) return true
     const isWhole = ordersIn(state).some((order) => isOrderOn(order, tray))
     return isWhole && !isOnPass(world, tray, config)
@@ -412,13 +480,19 @@ const eat = (all: Kitchen, course: Course): ChefTask => {
   const { madeOn } = all.config.recipes[course]
   const task = taskAt(all, `eat-${course}`, pieceFor(all, madeOn), (now) => ({
     ...now,
-    kitchen: now.kitchen && withoutCourses(now.kitchen, [course]),
+    kitchen: now.kitchen && cleared(now.kitchen, [course]),
   }))
   return { ...task, says: "chefEatsIt" }
 }
 
 const withEmptyHands = (all: Kitchen): ChefTask | undefined => {
   const { state, config, wanted } = all
+  const toTurn = COURSES.find(
+    (course) =>
+      isToTurn(state, course, config) &&
+      (isHisOwn(all, course) || getsOf(all, course) !== undefined),
+  )
+  if (toTurn) return turn(all, toTurn)
   const saved = COURSES.find((course) => isAboutToBurn(all, course))
   if (saved) return getTray(all) ?? eat(all, saved)
   const unwanted = COURSES.find(
@@ -434,11 +508,15 @@ const withEmptyHands = (all: Kitchen): ChefTask | undefined => {
   }
   const burnt = COURSES.find(
     (course) =>
-      config.recipes[course].vessel === PAN &&
+      config.recipes[course].vessel !== null &&
+      config.recipes[course].meal === "breakfast" &&
       cookedOn(state, course, config) === "burnt",
   )
-  if (burnt)
-    return { ...tapAt(all, { kind: "liftPan" }), says: "chefFindsBurnt" }
+  if (burnt) {
+    const vessel = config.recipes[burnt].vessel!
+    const lift = tapAt(all, panTap("liftPan", vessel))
+    return { ...lift, says: "chefFindsBurnt" }
+  }
   const { sink = 0, rack = 0 } = state.kitchen ?? {}
   return (
     cookNext(all) ??
@@ -459,10 +537,10 @@ export const chefTaskOf = (
   config: Config,
 ): Readonly<{ task?: ChefTask; isMoreToCome: boolean }> => {
   const all = lookAround(world, state, config)
-  const pan = panOf(state, CHEF)
+  const pan = vesselOf(state, CHEF)
   const tray = trayOf(state, CHEF)
   const task = pan
-    ? tapAt(all, { kind: isAnyOn(pan) ? "tipPan" : "returnPan" })
+    ? tapAt(all, panTap(isAnyOn(pan[1]) ? "tipPan" : "returnPan", pan[0]))
     : tray
       ? withTrayInHand(all, tray)
       : isDue && withEmptyHands(all)
@@ -474,7 +552,7 @@ export const chefTaskOf = (
       ({ plates, lacks }) =>
         now >= plates - takesOf(lacks, config) - config.chef.before.chops,
     )
-  const board = boardOf(passOf(world)!, config)
+  const board = pieceFor(all, "board")
   const chop = taskAt(all, "chop", board, (after) => after)
   return {
     ...(isSoon && { task: chop }),

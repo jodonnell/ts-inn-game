@@ -6,15 +6,13 @@ import { isKept } from "@/src/sim/reserved"
 import { roomWithRing } from "@/src/sim/ring"
 import { isShoeWantedIn } from "@/src/sim/shoe"
 import { isOrderOn } from "@/src/sim/serving"
-import type { Dish, GameState, Want } from "@/src/sim/state"
+import type { Ordered } from "./dishDrawings"
+import type { GameState, Want } from "@/src/sim/state"
 import { isStayingOn } from "@/src/sim/stays"
 import type { World } from "@/src/sim/world"
 
-/** The cards that can hang on the door of a guest room. */
+/** The cards that can hang on the door of a guest room, but for those with a dish. */
 export const DOOR_CARDS = [
-  "wants toast",
-  "wants eggs",
-  "wants toast and eggs",
   "do not disturb",
   "in the shower",
   "wants a towel",
@@ -29,6 +27,12 @@ export const DOOR_CARDS = [
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
+/** And the one with whatever is ordered there. */
+export type DishCard = `wants ${string}`
+export const dishCardOf = ({ what, fillings }: Ordered): DishCard => {
+  const all = `wants ${coursesOf(what).join(" and ")}` as const
+  return fillings ? `${all} of ${fillings.join(" and ")}` : all
+}
 
 /** The one for each thing that a guest can want. */
 const WANTED = {
@@ -37,14 +41,8 @@ const WANTED = {
   ...{ cobweb: "cobweb over the bed", sheets: "wants clean sheets" },
 } as const satisfies Record<Want, DoorCard>
 
-/** And for a breakfast. */
-const dishCardOf = (what: Dish): DoorCard | undefined => {
-  const card = `wants ${coursesOf(what).join(" and ")}`
-  return DOOR_CARDS.find((each) => each === card)
-}
-
 /** What was ordered to a room, if it is on the tray that a player has in hand. */
-const dishFor = (state: GameState, room: string, playerId: string) => {
+export const dishFor = (state: GameState, room: string, playerId: string) => {
   const tray = trayOf(state, playerId)?.[1]
   if (!tray) return undefined
   return state.guests.find(
@@ -52,7 +50,7 @@ const dishFor = (state: GameState, room: string, playerId: string) => {
       guest.room === room &&
       guest.breakfast &&
       isOrderOn(guest.breakfast, tray),
-  )?.breakfast?.what
+  )?.breakfast
 }
 
 /**
@@ -67,11 +65,10 @@ export const doorCardOf = (
   room: string,
   /** Who looks at it. */
   playerId?: string,
-): DoorCard | null => {
+): DoorCard | DishCard | null => {
   const dish =
     playerId === undefined ? undefined : dishFor(state, room, playerId)
-  const wanted = dish && dishCardOf(dish)
-  if (wanted) return wanted
+  if (dish) return dishCardOf(dish)
   const guests = state.guests.filter((guest) => guest.room === room)
   const [wish] = guests.flatMap(({ wants }) => wants ?? [])
   if (wish) return WANTED[wish.what]

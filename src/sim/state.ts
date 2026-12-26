@@ -602,6 +602,12 @@ export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 /** Something that is made in the kitchen: see recipes.ts. */
 export type Course = keyof Config["recipes"]
 
+/** Something that a sandwich is made of. */
+export type Filling = Config["fillings"][number]
+
+/** Something that is bought for the kitchen's menu: see menu.ts. */
+export type MenuId = keyof Config["menu"]
+
 /**
  * What a guest has ordered: one thing, or several on one tray. Toast and eggs were `both`
  * before there was more, and still are in saves from then.
@@ -612,7 +618,12 @@ export type Dish = Course | "both" | readonly Course[]
  * The breakfast that a guest has ordered, and by when, in minutes since the game's first
  * midnight: see breakfast.ts.
  */
-export type Breakfast = Readonly<{ what: Dish; by: number }>
+export type Breakfast = Readonly<{
+  what: Dish
+  /** What is to be in their sandwich, if there is one. */
+  fillings?: readonly Filling[]
+  by: number
+}>
 
 /** What became of something as somebody took it off. */
 export type Cooked = "good" | "burnt"
@@ -629,6 +640,13 @@ export type Tray = Loose &
      * It is missing while nothing is.
      */
     since?: number
+    /**
+     * The step of the first state in which it was under the lamp, where it stays as hot as it
+     * was. It is missing while it isn't there.
+     */
+    warm?: number
+    /** What is in the sandwich on it, if there is one. */
+    fillings?: readonly Filling[]
     /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
     used?: true
     /** The guest whose breakfast it is, by their id, if the chef has made it: see chefsWork.ts. */
@@ -1040,6 +1058,20 @@ export type Kitchen = Readonly<{
   /** How many stand on the rack beside it, washed up. It is missing while there are none. */
   rack?: number
   /**
+   * What was bought for the menu, and as of which day guests can have it: see menu.ts. It
+   * is missing in kitchens that have only what is made from the first.
+   */
+  menu?: Readonly<Partial<Record<MenuId, number>>>
+  /**
+   * Which of its steps something is in that is made in several, counted from 0: see
+   * recipes.ts. It is missing for what is in its first.
+   */
+  stage?: Readonly<Partial<Record<Course, number>>>
+  /** How many trays something has been put on already that is enough for several. */
+  served?: Readonly<Partial<Record<Course, number>>>
+  /** How many steps of work a glass of juice has had. It is missing while there are none. */
+  pressed?: number
+  /**
    * What somebody has eaten in the night of what is for breakfast, and in the morning after
    * how much is left for that: see cheese.ts. They are missing if there is enough.
    */
@@ -1047,8 +1079,8 @@ export type Kitchen = Readonly<{
   left?: Portions
 }> &
   /**
-   * The step of the first state in which each was being made, until somebody has taken it
-   * off. They are missing while nothing is.
+   * The step of the first state in which each was being made, or in the step of it that it
+   * is in, until somebody has taken it off. They are missing while nothing is.
    */
   Readonly<Partial<Record<Course, number>>>
 

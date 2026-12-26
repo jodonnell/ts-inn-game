@@ -1,5 +1,5 @@
 import type { BufferGeometry } from "three"
-import type { Dish } from "@/src/sim/state"
+import { dishShape, type Ordered } from "./dishDrawings"
 import { block, cover, cutout, type Corner } from "./shapes"
 
 /*
@@ -158,9 +158,6 @@ type Shape = readonly [
 
 const SUITCASE = { leather: 0x9a5633, strap: 0x3f241a }
 
-const TOASTED = { crust: 0x8a4f1d, crumb: 0xe0a04a }
-const FRIED = { edge: 0x9aa3a0, white: 0xffffff, yolk: 0xf59a0c }
-
 /** A sign with a picture on it, for any language, made of blocks. */
 const pictureSign = (
   place: SignPlace,
@@ -203,27 +200,13 @@ export const cupSign = (place: SignPlace): BufferGeometry[] =>
     [[0.01, 0.56, 0.05, 0.16], 0.015, CUP.steam],
   ])
 
-/** A slice of toast, seen from the front, from this far left. */
-const sliceAt = (left: number): Shape[] => [
-  [[left + 0.03, 0.14, 0.42, 0.44], 0.015, TOASTED.crust],
-  [[left, 0.42, 0.48, 0.24], 0.015, TOASTED.crust],
-  [[left + 0.08, 0.19, 0.32, 0.42], 0.02, TOASTED.crumb],
+/** A sign with a dish on it, or several. */
+export const dishSign = (place: SignPlace, what: Ordered): BufferGeometry[] => [
+  ...pictureSign(place, []),
+  ...dishShape(what, 0.72 * PICTURE_HEIGHT).map((shape) =>
+    shape.translate(place.x, place.top - PICTURE_HEIGHT / 2, place.z + DEPTH),
+  ),
 ]
-/** An egg, seen from above, as round as blocks make it. */
-const eggAt = (left: number): Shape[] => [
-  [[left, 0.24, 0.5, 0.32], 0.022, FRIED.edge],
-  [[left + 0.08, 0.16, 0.34, 0.48], 0.022, FRIED.edge],
-  [[left + 0.03, 0.27, 0.44, 0.26], 0.026, FRIED.white],
-  [[left + 0.11, 0.19, 0.28, 0.42], 0.026, FRIED.white],
-  [[left + 0.16, 0.3, 0.19, 0.2], 0.03, FRIED.yolk],
-]
-
-/** A sign with a breakfast on it. */
-export const dishSign = (place: SignPlace, what: Dish): BufferGeometry[] =>
-  pictureSign(place, [
-    ...(what === "eggs" ? [] : sliceAt(what === "toast" ? -0.24 : -0.48)),
-    ...(what === "toast" ? [] : eggAt(what === "eggs" ? -0.25 : -0.04)),
-  ])
 
 /** The red of a sign that says there is none. */
 export const NO_COFFEE = 0xc23127
