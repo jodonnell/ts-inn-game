@@ -1876,60 +1876,6 @@ describe("how much wood and metal there is", () => {
   })
 })
 
-describe("the note with who wants what for breakfast", () => {
-  const kitchen = innWorld.rooms[innWorld.kitchen!].markers.entrance
-  const places = { ann: { place: IN_HALLWAY }, bob: { place: kitchen } }
-  const day = 2
-  const order = (id: string, room: string, breakfast: Guest["breakfast"]) => ({
-    ...{ ...guest, id, room, breakfast },
-    plan: "stay" as const,
-  })
-  const notes = (minutes: number) => {
-    const guests = [
-      order("gus", "room-2", { what: "both", by: day * DAY + 8.75 * 60 }),
-      order("pat", "room-3", { what: "toast", by: day * DAY + 7 * 60 }),
-    ]
-    const change = { kitchen: { opensOn: 1 }, guests }
-    const state = at(gameWith(places, change), day * DAY + minutes)
-    return ["ann", "bob"].map((id) => hudFor(state, id)?.orders)
-  }
-  const [first, second] = [
-    {
-      ...{ guest: "pat", room: "3", what: "toast", isLate: false },
-      by: { hour: 7, minute: 0 },
-    },
-    {
-      ...{ guest: "gus", room: "2", what: "both", isLate: false },
-      by: { hour: 8, minute: 45 },
-    },
-  ]
-
-  it("is there for everybody in the morning, by when each is due", () => {
-    const both = [first, second]
-    expect(notes(6 * 60)).toEqual([both, both])
-  })
-
-  it("is only in the kitchen before that", () => {
-    expect(notes(-60)).toEqual([[], [first, second]])
-  })
-
-  it("says what is late", () => {
-    const [ofAnn] = notes(7 * 60 + 5)
-    expect(ofAnn).toEqual([{ ...first, isLate: true }, second])
-  })
-
-  it("isn't there for who is in bed", () => {
-    const state = at(
-      gameWith(
-        { ann: { place: kitchen, inBed: day - 1 } },
-        { guests: [order("pat", "room-3", { what: "eggs", by: 3 * DAY })] },
-      ),
-      day * DAY,
-    )
-    expect(hudFor(state, "ann")?.orders).toEqual([])
-  })
-})
-
 describe("what is being made in the kitchen", () => {
   const { toaster, cooker, trays, sink } = Object.fromEntries(
     innWorld.rooms[innWorld.kitchen!].furniture.map((piece) => [
@@ -1949,45 +1895,6 @@ describe("what is being made in the kitchen", () => {
   }
   const shown = (place: Place, change: Partial<GameState> = {}) =>
     hudFor(gameWith({ ann: { place } }, { step, kitchen, ...change }), "ann")
-
-  it("is on the note for who is in there", () => {
-    expect(shown(before(toaster))?.cooking).toEqual([
-      { course: "toast", how: "raw" },
-      { course: "eggs", how: "good" },
-    ])
-    expect(shown(IN_HALLWAY)?.cooking).toEqual([])
-    const idle = { kitchen: { opensOn: 0 } }
-    expect(shown(before(toaster), idle)?.cooking).toEqual([])
-  })
-
-  it("tells who has a tray wherever they are whether that is still hot", () => {
-    const tray = { kind: "carried", by: "ann", toast: "good" } as const
-    const with_ = (since: number, place = IN_HALLWAY) =>
-      shown(place, { trays: { "breakfast-tray-1": { ...tray, since } } })?.tray
-    expect(with_(step - 10)).toBe("hot")
-    expect(with_(0)).toBe("cold")
-    expect(with_(0, before(toaster))).toBe("cold")
-    expect(shown(IN_HALLWAY)?.tray).toBeNull()
-    const empty = {
-      "breakfast-tray-1": { kind: "carried", by: "ann" } as const,
-    }
-    expect(shown(IN_HALLWAY, { trays: empty })?.tray).toBeNull()
-  })
-
-  it("tells who has a key in hand in there that a tray takes both", () => {
-    const keys = { ...ON_RACK, "room-1": annHas }
-    expect(shown(before(toaster), { keys })?.needsBothHands).toBe(true)
-    expect(shown(before(toaster))?.needsBothHands).toBe(false)
-    expect(shown(IN_HALLWAY, { keys })?.needsBothHands).toBe(false)
-  })
-
-  it("tells in there that there is no clean tray left", () => {
-    const { trays: most } = CONFIG.breakfast
-    const toWash = (sink: number) => ({ kitchen: { opensOn: 0, sink } })
-    expect(shown(before(trays), toWash(most))?.hasNoTrays).toBe(true)
-    expect(shown(before(trays), toWash(most - 1))?.hasNoTrays).toBe(false)
-    expect(shown(IN_HALLWAY, toWash(most))?.hasNoTrays).toBe(false)
-  })
 
   it("has its places marked, and a hint of what E does there", () => {
     const kind = "carried" as const

@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo, useSyncExternalStore } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
 import type { World } from "@/src/sim/world"
-import { Breakfast } from "./Breakfast"
 import { Cheated } from "./Cheated"
 import { Conversation } from "./Conversation"
 import { Floating, overManager } from "./Floating"
@@ -173,7 +172,6 @@ export const GameHud = ({
         isLastCall={hud.isLastCall}
         words={words}
       />
-      <Breakfast hud={hud} words={words} />
       {hud.scene && (
         <SkipScene
           scene={hud.scene}
