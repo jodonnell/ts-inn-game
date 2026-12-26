@@ -8,7 +8,7 @@ import {
   type Material,
 } from "three"
 import type { Night } from "@/src/sim/town/state"
-import { luggageShape } from "../luggage"
+import type { Looks } from "./looks"
 import { readyMesh, SHADED } from "../readyMesh"
 import { block, BRASS, join, polished, spindle } from "../shapes"
 
@@ -51,14 +51,13 @@ const hatShape = () =>
     ),
   ])
 
-export const createLeftThings = (material: Material) => {
+export const createLeftThings = (
+  material: Material,
+  { luggage }: Pick<Looks, "luggage">,
+) => {
   const group = new Group()
-  const bag = luggageShape(
-    ...([
-      "suitcase",
-      { x: -0.4, z: -0.18, width: 0.8, depth: 0.36 },
-      null,
-    ] as const),
+  const bag = luggage(
+    ...(["suitcase", { x: -0.4, z: -0.18, width: 0.8, depth: 0.36 }] as const),
   )
   const hat = hatShape()
   const beam = new CylinderGeometry(0.16, 0.42, 5, 20, 1, true).translate(

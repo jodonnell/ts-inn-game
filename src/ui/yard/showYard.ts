@@ -4,6 +4,7 @@ import {
   type YardPicture,
   type YardScreen,
 } from "@/src/render/yard/yardView"
+import type { Looks } from "@/src/render/yard/looks"
 import { rainOn } from "@/src/render/town/sky"
 import type { Controls } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
@@ -18,6 +19,8 @@ import { createTownAudio, type TownAudio } from "../town/townAudio"
 import { createYardAudio } from "./yardAudio"
 
 type YardOptions = Readonly<{
+  /** What all who are out there look like. */
+  looks: Looks
   game: Game<StreetState>
   /** What time it is in the town: see yardView.ts. */
   minuteOf?: MinuteOf
@@ -41,6 +44,7 @@ const BY_STICK = "by-stick"
 
 /** Draws a fight, or is null where the browser can't. */
 export const showYard = ({
+  looks,
   game,
   playerId,
   fight,
@@ -58,6 +62,7 @@ export const showYard = ({
   let placeAudio: ReturnType<typeof createPlaceAudio> | null = null
   let townAudio: TownAudio | null = null
   const view: YardScreen | null = createYardView({
+    looks,
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{
       minuteOf,

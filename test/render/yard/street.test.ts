@@ -1,25 +1,18 @@
 import { MeshBasicMaterial, type Object3D } from "three"
 import { afterAll, describe, expect, it } from "vitest"
-import { BAKER } from "@/src/render/baker"
-import { LODGERS } from "@/src/render/lodgers"
 import { createLeftThings } from "@/src/render/yard/leftThings"
 import { createStreetScene } from "@/src/render/yard/streetScene"
-import { BAKER_LOOK } from "@/src/sim/town/home"
 import { TILE } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"
+import { TOY_LOOKS } from "./toyLooks"
 import type { Bag, Night } from "@/src/sim/town/state"
 
 const material = new MeshBasicMaterial()
 const scene = createStreetScene(TOWN, material)
-const left = createLeftThings(material)
+const left = createLeftThings(material, TOY_LOOKS)
 afterAll(() => {
   scene.dispose()
   left.dispose()
-})
-
-it("has the baker look at the inn as they do in the street", () => {
-  // They are counted from 1.
-  expect(LODGERS[BAKER_LOOK - 1]).toBe(BAKER)
 })
 
 it("is as large as its map, whatever kinds of things stand there", () => {

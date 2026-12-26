@@ -51,6 +51,7 @@ import {
 } from "./camera"
 import { createCast } from "./cast"
 import { createDrawnTime } from "./drawnTime"
+import type { Looks } from "./looks"
 import { createEffects } from "./effects"
 import { createFlying, createMarks, GUN } from "./flying"
 import { createPlaces } from "./places"
@@ -104,6 +105,7 @@ export type YardPicture = Readonly<{
 export type MinuteOf = (state: StreetState) => number
 
 type Options = Readonly<{
+  looks: Looks
   playerId: string
   getFrame: () => Readonly<{
     previous: StreetState
@@ -165,6 +167,7 @@ const buildTown = function* (town: TownScene) {
 
 /** Draws a fight over the whole window, or is null where the browser can't. */
 export const createYardView = ({
+  looks,
   playerId,
   getFrame,
   minuteOf = () => 0,
@@ -226,8 +229,8 @@ export const createYardView = ({
   /** Where one goes out and sees only what is before one. */
   const raid = isStreet ? createRaidView(arena) : null
   stillHere()
-  const cast = createCast(surfaces, players, isStreet)
-  const left = isStreet ? createLeftThings(surfaces.material) : null
+  const cast = createCast(surfaces, looks, players, isStreet)
+  const left = isStreet ? createLeftThings(surfaces.material, looks) : null
   stillHere()
   const effects = createEffects(surfaces.material, playerId)
   const flying = createFlying(arena, effects.drip)

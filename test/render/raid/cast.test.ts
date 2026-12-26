@@ -2,6 +2,7 @@ import { Mesh, MeshLambertMaterial, type Object3D } from "three"
 import { expect, it } from "vitest"
 import { createCast } from "@/src/render/yard/cast"
 import { runner } from "../../sim/yard/play"
+import { TOY_LOOKS } from "../yard/toyLooks"
 import { shadersOf } from "../shadersOf"
 
 const isDrawn = (each: Object3D | null): boolean =>
@@ -11,7 +12,7 @@ it("has a body for whoever comes into sight, however many there are in a town", 
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
-    ...([["ann"], true] as const),
+    ...([TOY_LOOKS, ["ann"], true] as const),
   )
   const foe = runner(3200, 3200)
   const ids = Array.from({ length: 90 }, (_, i) => `foe-${i}`)
@@ -34,7 +35,7 @@ it("draws who fades out in part, with no other shader, and then not at all", () 
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
-    ...([["ann"], true] as const),
+    ...([TOY_LOOKS, ["ann"], true] as const),
   )
   const foe = runner(3200, 3200)
   const at = { x: 1, y: 0, z: 1 }

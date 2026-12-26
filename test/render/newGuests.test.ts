@@ -1,10 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest"
 import type { BufferGeometry, Mesh, Object3D } from "three"
+import { BAKER } from "@/src/render/baker"
+import { LODGERS } from "@/src/render/lodgers"
 import { createInnScene } from "@/src/render/innScene"
 import { makePeopleShapes } from "@/src/render/people"
 import { stepArrivals } from "@/src/sim/arrivals"
 import { STORY_LOOKS } from "@/src/sim/config/storyPeople"
-import { BAKER_LOOK } from "@/src/sim/town/home"
 import { CONFIG } from "@/src/sim/config"
 import { besideToilet } from "@/src/sim/plumbing"
 import { innWorld } from "@/src/sim/rooms"
@@ -101,7 +102,7 @@ it("has as many looks as the rules say, awake and in bed", () => {
   const own = [
     ...new Set([...named, ...ofStories, CONFIG.keepsakes.look, ...ofTown]),
     // And the baker, who comes from the town around the inn
-    BAKER_LOOK,
+    LODGERS.indexOf(BAKER) + 1,
   ]
   const count = looks - 1 + own.length
   expect(sleepers).toHaveLength(count)

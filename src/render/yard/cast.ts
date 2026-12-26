@@ -13,7 +13,6 @@ import {
 import { inHand, reloadOf } from "@/src/sim/raid/arms"
 import type { FoundId } from "@/src/sim/raid/kit"
 import type { Mind } from "@/src/sim/raid/state"
-import type { Freed } from "@/src/sim/town/state"
 import type { Fighter, Foe, FoeKind } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { TURN } from "@/src/sim/yard/geometry"
@@ -22,10 +21,7 @@ import { withHead } from "../bodies"
 import { dressingGown } from "../clothes"
 import { createFigure, type Figure } from "../figures"
 import { makeHead } from "../heads"
-import { BAKER } from "../baker"
-import { LODGERS } from "../lodgers"
-import { luggageShape } from "../luggage"
-import { makeManagers } from "../people"
+import type { Look, Looks } from "./looks"
 import { makeFading } from "../raid/dither"
 import { makeReady, readyMesh, SHADED } from "../readyMesh"
 import { block, BRASS, IRON, join, polished, post } from "../shapes"
@@ -73,8 +69,8 @@ const GOWNS: Readonly<Record<FoeKind, readonly (readonly [number, number])[]>> =
 /** Which of all lodgers is the first of each kind. */
 const FIRST = { runner: 0, spitter: 1, last: 0, hider: 8, caller: 9 }
 
-const guestShape = (kind: FoeKind, i: number) => {
-  const { head: look, top } = GUESTS[(i * 2 + FIRST[kind]) % GUESTS.length]
+const guestShape = (guests: Looks["guests"], kind: FoeKind, i: number) => {
+  const { head: look, top } = guests[(i * 2 + FIRST[kind]) % guests.length]
   const [cloth, night] = GOWNS[kind][i]
   const head = makeHead(look)
   return join([
@@ -83,14 +79,10 @@ const guestShape = (kind: FoeKind, i: number) => {
   ])
 }
 
-const bakerShape = () => {
-  const { head: look, top, day } = BAKER
+const freedShape = ({ head: look, top, day }: Look) => {
   const head = makeHead(look)
   return join([...day(look.skin), ...withHead([...head.shapes, ...top(head)])])
 }
-
-/** The baker is none of those who are out there. */
-const GUESTS = LODGERS.filter((each) => each !== BAKER)
 
 const pistolShape = () =>
   join([
@@ -153,6 +145,12 @@ type Actor = {
   /** Sets how much of them is drawn. */
   fade?: (shown: number) => void
 }
+
+/** Somebody whom one can free: they wait, follow, or make themselves small. */
+type Freed = Readonly<{
+  way: number
+  does: "waits" | "follows" | "ducks" | "flees" | "hides"
+}>
 
 export type Seen = Readonly<{ x: number; y: number; z: number }>
 
@@ -246,19 +244,26 @@ const calling = (base: Stance, now: number): Partial<Stance> => {
 
 export const createCast = (
   { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
+  looks: Looks,
   players: readonly string[],
   /** They go out: guests fade as they get out of sight, and players find weapons. */
   isOut = false,
   /** Somebody may be with them whom they have freed. */
 ) => {
   const group = new Group()
-  const managers = makeManagers()
+  const managers = looks.managers()
   const shapes: Readonly<Record<FoeKind, readonly BufferGeometry[]>> = {
-    runner: GOWNS.runner.map((_, i) => guestShape("runner", i)),
-    spitter: GOWNS.spitter.map((_, i) => guestShape("spitter", i)),
-    last: [guestShape("last", 0)],
-    hider: isOut ? GOWNS.hider.map((_, i) => guestShape("hider", i)) : [],
-    caller: isOut ? GOWNS.caller.map((_, i) => guestShape("caller", i)) : [],
+    runner: GOWNS.runner.map((_, i) => guestShape(looks.guests, "runner", i)),
+    spitter: GOWNS.spitter.map((_, i) =>
+      guestShape(looks.guests, "spitter", i),
+    ),
+    last: [guestShape(looks.guests, "last", 0)],
+    hider: isOut
+      ? GOWNS.hider.map((_, i) => guestShape(looks.guests, "hider", i))
+      : [],
+    caller: isOut
+      ? GOWNS.caller.map((_, i) => guestShape(looks.guests, "caller", i))
+      : [],
   }
   const pistol = pistolShape()
   const founds = isOut
@@ -266,11 +271,11 @@ export const createCast = (
         (kind) => [kind, armShape(kind)] as const,
       )
     : []
-  const suitcase = luggageShape(
-    ...(["suitcase", { x: 0, z: 0, width: 0.72, depth: 0.32 }, null] as const),
+  const suitcase = looks.luggage(
+    ...(["suitcase", { x: 0, z: 0, width: 0.72, depth: 0.32 }] as const),
   )
-  const holdall = luggageShape(
-    ...(["holdall", { x: 0, z: 0, width: 0.5, depth: 0.28 }, null] as const),
+  const holdall = looks.luggage(
+    ...(["holdall", { x: 0, z: 0, width: 0.5, depth: 0.28 }] as const),
   )
   const bagsOf = (shape: BufferGeometry, by: Material, most: number) => {
     const mesh = makeReady(
@@ -318,7 +323,7 @@ export const createCast = (
       return [id, { actor, kick: 0, guns }]
     }),
   )
-  const freed = isOut ? makeActor(bakerShape()) : null
+  const freed = isOut ? makeActor(freedShape(looks.freed)) : null
   const foes = Array.from({ length: MOST_FOES }, () =>
     makeActor(shapes.runner[0], isOut),
   )
