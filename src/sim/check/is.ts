@@ -18,7 +18,8 @@ export const MOST_IN_LIST = 5000
 export const MOST_STEPS = 2 ** 40
 /** More days than any game gets to */
 export const MOST_DAYS = 1_000_000
-export const MOST_MONEY = 1_000_000
+/** Far more than anybody cheats: a press gives $1000, and saves with more than this are refused. */
+export const MOST_MONEY = 1_000_000_000
 const LONGEST_ID = 64
 
 export const isRecord = (data: unknown): data is Record<string, unknown> =>

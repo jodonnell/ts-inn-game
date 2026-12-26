@@ -75,6 +75,13 @@ describe("inputOf", () => {
     expect(inputOf({ ann: not }, "ann")).toStrictEqual(input)
   })
 
+  it("knows an input that cheats", () => {
+    const cheats = { ...input, cheats: true }
+    expect(inputOf({ ann: cheats }, "ann")).toStrictEqual(cheats)
+    const not = { ...input, cheats: 1000 }
+    expect(inputOf({ ann: not }, "ann")).toStrictEqual(input)
+  })
+
   it.each(["briefly", "forGood"])("knows a player who is away %s", (away) => {
     expect(inputOf({ ann: { ...input, away } }, "ann")).toStrictEqual({
       ...{ ...input, away },
