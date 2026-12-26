@@ -1,0 +1,67 @@
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  ShaderLib,
+  type Material,
+  type WebGLProgramParametersWithUniforms,
+  type WebGLRenderer,
+} from "three"
+import { describe, expect, it } from "vitest"
+import { createFog } from "@/src/render/raid/fog"
+import { NEVER_STILL, type Ground } from "@/src/sim/raid/sight"
+
+const TILE = 3200
+const GROUND: Ground = {
+  size: { width: 40 * TILE, height: 30 * TILE },
+  things: [],
+}
+
+const compiled = (material: Material, of: "lambert" | "basic") => {
+  const { vertexShader, fragmentShader } = ShaderLib[of]
+  const shader = { uniforms: {}, vertexShader, fragmentShader }
+  material.onBeforeCompile(
+    shader as unknown as WebGLProgramParametersWithUniforms,
+    null as unknown as WebGLRenderer,
+  )
+  return shader as typeof shader & { uniforms: Record<string, unknown> }
+}
+
+describe("what isn't in sight", () => {
+  it("is darkened in all that a scene is made of, once each", () => {
+    const fog = createFog(GROUND)
+    const shared = new MeshLambertMaterial()
+    const scene = new Group()
+    scene.add(new Mesh(undefined, shared), new Mesh(undefined, shared))
+    fog.cover(scene)
+    const { uniforms, vertexShader, fragmentShader } = compiled(
+      shared,
+      "lambert",
+    )
+    expect(uniforms).toHaveProperty("uRays")
+    expect(vertexShader.split("varying vec2 vRaidAt").length).toBe(2)
+    expect(fragmentShader).toContain("seenAt")
+  })
+
+  it("is left out where a material is to shine through", () => {
+    const fog = createFog(GROUND)
+    const lamp = new MeshBasicMaterial()
+    const scene = new Group()
+    scene.add(new Mesh(undefined, lamp))
+    fog.cover(scene)
+    expect(compiled(lamp, "basic").uniforms).not.toHaveProperty("uRays")
+  })
+
+  it("goes by where all who are up look", () => {
+    const fog = createFog(GROUND)
+    const at = (x: number) => ({ x: x * TILE, y: 15 * TILE })
+    const ann = { ...at(20), aim: 0, stands: NEVER_STILL }
+    const bob = { ...at(18), aim: 2048, stands: NEVER_STILL }
+    fog.look([ann], 0, 0.016)
+    expect(fog.isInSight(at(25))).toBe(true)
+    expect(fog.isInSight(at(12))).toBe(false)
+    fog.look([ann, bob], 0, 0.016)
+    expect(fog.isInSight(at(12))).toBe(true)
+  })
+})
