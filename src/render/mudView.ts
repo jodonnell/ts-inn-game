@@ -9,7 +9,7 @@ import { middleOf, roomAt } from "@/src/sim/world"
 import { yolkShape } from "./henShapes"
 import { crumbsShape } from "./kitchen"
 import { geyserPuddle, mudPatch, roofPuddle, SLUSH } from "./mud"
-import { toSpace, type SpacePoint } from "./space"
+import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /**
@@ -30,13 +30,14 @@ export const createMudView = ({ world, config, inn, meshOf }: Stage) => {
     return (here: readonly Mud[]) => {
       here.forEach((patch, index) => {
         const { x, y, width, height } = patch
-        const middle: SpacePoint = toSpace(
+        const middle = toStanding(
+          world,
           { x: x + width / 2, y: y + height / 2 },
           0,
           config,
         )
         const mesh = patches[index] ?? addPatch()
-        mesh.position.set(middle.x, 0, middle.z)
+        mesh.position.copy(middle)
       })
       patches.forEach((mesh, index) => {
         mesh.visible = index < here.length

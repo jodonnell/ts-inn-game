@@ -34,7 +34,7 @@ export const createHenView = ({ world, config, inn, meshOf }: Stage) => {
   hen.scale.setScalar(SIZE)
   hen.visible = false
   inn.add(hen)
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
 
   /** They are used again and again, for whatever eggs there are. */
   const eggs: Mesh[] = []

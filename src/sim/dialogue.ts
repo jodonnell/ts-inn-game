@@ -511,6 +511,12 @@ export type LineId =
   | "ramonaEatsOff"
   | "ramonaIdle"
   | "ramonaLeaves"
+  /** and by Mortimer, who cleans the first floor above */
+  | "mortimerComes"
+  | "mortimerNext"
+  | "mortimerLaidOut"
+  | "mortimerIdle"
+  | "mortimerLeaves"
   /** Said by the valuer whom the bank sends: see valuer.ts. */
   | "comesFromBank"
   | "listsThat"
@@ -1664,6 +1670,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   ramonaEatsOff: plain(31, 23),
   ramonaIdle: plain(26, 20),
   ramonaLeaves: plain(19, 11),
+  mortimerComes: shouted(12, 20),
+  mortimerNext: plain(9, 13),
+  mortimerLaidOut: plain(23, 18),
+  mortimerIdle: plain(19, 27),
+  mortimerLeaves: plain(26, 10),
   comesFromBank: { ...plain(18, 32), isShouted: "everywhere" },
   listsThat: plain(24, 20),
   listsMore: plain(13, 22),

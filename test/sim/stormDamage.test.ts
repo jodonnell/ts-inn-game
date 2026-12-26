@@ -400,7 +400,7 @@ describe("as the storm gets into a room", () => {
         const inHand = { kind: "carried", by: id } as const
         const holder = { kind: "player", id } as const
         const theirs = world.rooms[other].litter.map((each) => each.id)
-        const [towels] = towelIdsOf(CONFIG)
+        const [towels] = towelIdsOf(world, CONFIG)
         const stock = ({ laundry, towels: about }: GameState) =>
           laundry.towels +
           Object.values(about).reduce((sum, { count }) => sum + count, 0)
@@ -621,7 +621,7 @@ describe("as the storm gets into a room", () => {
       "is back on its shelf if it is %s linen that lies in there",
       (is) => {
         const [sheets] = linenIdsOf(world, morning, CONFIG)
-        const [towels] = towelIdsOf(CONFIG)
+        const [towels] = towelIdsOf(world, CONFIG)
         const { laundry } = morning
         const withLinen = (at: Loose) =>
           after({

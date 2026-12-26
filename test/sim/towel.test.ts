@@ -8,11 +8,13 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
+import { towelIdsOf } from "@/src/sim/towels"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { saidOut } from "./heard"
 import { Person, type Script, type Target } from "./play"
 import { at, DAY, HOUR } from "./saturday"
+import { tallInn } from "./tallInn"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 import { dusted } from "../dusted"
@@ -131,11 +133,19 @@ describe("the shelves of the supply closet", () => {
     expect(tapOf(back, "bob")).toEqual({ kind: "takeTowel" })
   })
 
-  it("are never too many to be out at once, with one by one from every rail and shelf", () => {
-    const rails = Object.values(world.rooms).filter(({ rail }) => rail).length
-    const { spares } = CONFIG.innShop.spareLinen
-    expect(CONFIG.towel.mostOut).toBeGreaterThanOrEqual(rails + spares)
-  })
+  it.each([
+    ["the inn as it is at first", world],
+    ["an inn with a wing and a floor", tallInn],
+  ])(
+    "are never too many to be out at once, with one by one from every rail and shelf of %s",
+    (_, inn) => {
+      const rails = Object.values(inn.rooms).filter(({ rail }) => rail).length
+      const { spares } = CONFIG.innShop.spareLinen
+      expect(towelIdsOf(inn, CONFIG).length).toBeGreaterThanOrEqual(
+        rails + spares,
+      )
+    },
+  )
 
   it("give none to whose hands are full, but do to who has a key", () => {
     const start = wanting({ id: "ann", place: BY_SHELVES })

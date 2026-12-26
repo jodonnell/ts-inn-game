@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
 import { JOINTS } from "@/src/render/figures"
-import { FURNITURE } from "@/src/render/furniture"
+import { FURNITURE, piecesOf } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { BODY } from "@/src/render/stance"
@@ -96,7 +96,7 @@ describe.each(forWork.map((seat) => [seat.id, seat] as const))(
       const machine = boxOf(open)
       const hips = figure().skeleton.bones[0].getWorldPosition(new Vector3())
       expect(machine.min[ahead]).toBeGreaterThan(hips[ahead] + 0.12)
-      const piece = LOBBY.furniture.find(
+      const piece = piecesOf(LOBBY).find(
         ({ kind, x, y, width, height }) =>
           kind === seat.kind &&
           Math.abs(x + width / 2 - seat.down.x) <= width / 2 &&

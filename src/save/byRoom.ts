@@ -4,6 +4,7 @@ import { cartAtHome, cartOnFloor } from "@/src/sim/cart"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { untouchedDoors } from "@/src/sim/doors"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
@@ -1144,11 +1145,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
       .map(([id, each]) => [id, butUsual(each, USUAL_FIXTURE)] as const)
       .filter(([, each]) => Object.keys(each).length > 0),
   ),
-  // One that isn't there is shut.
-  doors: butUsual(
-    state.doors,
-    Object.fromEntries(Object.keys(state.doors).map((id) => [id, false])),
-  ),
+  // One that isn't there is shut, if it can be.
+  doors: butUsual(state.doors, untouchedDoors(world)),
   // So is what lies on a floor.
   litter: withThingsPlaced(notPutAway(state.litter), (id, lying) =>
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
@@ -1276,11 +1274,14 @@ const choirInInn = (world: World, saved: unknown) => {
 }
 
 /** Which doors of this inn are open in a save. One it doesn't have open is closed. */
-const openDoorsIn = (world: World, doors: unknown): GameState["doors"] => {
+export const openDoorsIn = (
+  world: World,
+  doors: unknown,
+): GameState["doors"] => {
   const saved = (doors ?? {}) as Readonly<Record<string, unknown>>
   return Object.fromEntries(
     Object.values(world.rooms).flatMap((room) =>
-      room.doors.map(({ id }) => [id, saved[id] === true]),
+      room.doors.map(({ id, isArch }) => [id, isArch ?? saved[id] === true]),
     ),
   )
 }

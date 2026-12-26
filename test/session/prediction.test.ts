@@ -8,7 +8,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
-import { roomAt, type Place } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
 import {
   DAY_OPENED,
@@ -17,6 +17,7 @@ import {
   innWithWing,
   wing,
 } from "../sim/grownInn"
+import { stairsUpIn, tallInn, tallState } from "../sim/tallInn"
 
 const { playerSpeed } = CONFIG
 const right: PlayerInput = { ...NO_INPUT, moveX: 1 }
@@ -564,4 +565,23 @@ it("walks through a wing that opens during the game", () => {
   prediction.receive(answerOf({ ...grownState, players }))
   prediction.step({ input: right, number: 1 })
   expect(prediction.shown().current.x).toBeGreaterThan(place.x)
+})
+
+it("walks on over stairs, each step as far as the one before", () => {
+  const [{ stairs }] = stairsUpIn(tallInn)
+  const { x, y } = middleOf(stairs.steps)
+  const from = { x: x + 3 * playerSpeed, y }
+  const state: GameState = {
+    ...tallState,
+    players: [{ id: "me", place: from }],
+  }
+  const me = createPrediction(grownInn, answerOf(state), "me")
+  const steps = Array.from({ length: 6 }, (_, i) => {
+    me.step({ input: left, number: i + 1 })
+    const { previous, current } = me.walked()
+    return { x: current.x - previous.x, y: current.y - previous.y }
+  })
+  const { current } = me.shown()
+  expect(roomAt(tallInn, current)).not.toBe(roomAt(tallInn, from))
+  expect(new Set(steps.map(({ x, y }) => `${x} ${y}`)).size).toBe(1)
 })

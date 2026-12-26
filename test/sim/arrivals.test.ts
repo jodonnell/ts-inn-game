@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { stepArrivals } from "@/src/sim/arrivals"
+import { drawTimes, stepArrivals } from "@/src/sim/arrivals"
 import { bedOf, isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -982,4 +982,15 @@ describe("a game saved while somebody new comes in", () => {
       expect(again).toEqual(until(world, stage, isOver).at(-1))
     }
   })
+})
+
+it("has as many come on a day as there are rooms in a big inn, closer together", () => {
+  const { later } = CONFIG.arrivals
+  for (const count of [1, 5, 15, 50, 1000]) {
+    const { due } = drawTimes(0, count, later, 7)
+    expect(due).toHaveLength(count)
+    expect(due).toEqual(due.toSorted((one, other) => one - other))
+    expect(due[0]).toBeGreaterThanOrEqual(later.comes.from)
+    expect(due.at(-1)).toBeLessThanOrEqual(later.comes.to)
+  }
 })

@@ -71,6 +71,7 @@ import { createShowerViews } from "./showers"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
 import { createHenView } from "./henView"
@@ -273,7 +274,7 @@ export const createInnScene = (
       ...(state.dog ? [state.dog] : []),
       ...(state.bus?.riders ?? []),
     ].map(({ place }) => ({
-      ...toSpace(place, person.height, config),
+      ...toStanding(world, place, person.height, config),
       reach: person.reach,
     })),
     ...state.mud.map((mud) => spotOn(mud, mud, config)),

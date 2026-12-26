@@ -56,6 +56,7 @@ import { readyMesh } from "./readyMesh"
 import { ball, join, post, type Area } from "./shapes"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
+import { stepsSolid, toStanding } from "./stairs"
 import { WALL_THICKNESS } from "./view"
 import { doorSolid } from "./doors"
 import { doorPlaces, type DoorPlace } from "./walls"
@@ -63,7 +64,7 @@ import { doorPlaces, type DoorPlace } from "./walls"
 /*
  * What a player has in hand goes into or onto something: that has a warm line
  * round it, with a soft glow, for as long as they hold it. So has the fuse box, while
- * the power is out and they have nothing in hand. The door towards it has
+ * the power is out and they have nothing in hand. The door or the stairs towards it have
  * a fainter one while it isn't in their room.
  *
  * In a room that is to be made up, all that is left to do has such a line as well, and
@@ -366,12 +367,17 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
     ...placed(kind, areaOf(area, config)),
   }))
   // From each of its two rooms, as its wall is another there
-  const doors = Object.entries(world.rooms).flatMap(([name, room]) =>
-    doorPlaces(room, config).map((door) => ({
+  const doors = Object.entries(world.rooms).flatMap(([name, room]) => [
+    ...doorPlaces(room, config).map((door) => ({
       ...{ room: name, id: door.id! },
       ...placed("door", areaOfDoor(door)),
     })),
-  )
+    ...(room.stairs ?? []).map((stairs) => {
+      const { x, z } = toSpace(middleOf(stairs.steps), 0, config)
+      const picture = pictured(stepsSolid(stairs, config))
+      return { room: name, id: stairs.id, picture, x, z }
+    }),
+  ])
 
   const createMarks = (
     prefix: string,
@@ -461,7 +467,7 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
           .filter(({ kind }) => kind === "guest")
           .map(({ id }) => {
             const [from, to] = [placeIn(previous, id), placeIn(current, id)!]
-            return toSpace(placeBetween(from, to, alpha), 0, config)
+            return toStanding(world, placeBetween(from, to, alpha), 0, config)
           }),
       )
       const onFloor = toDo.things.flatMap((each): Lying[] =>
@@ -471,7 +477,7 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
         each.show(
           onFloor
             .filter(({ kind }) => kind === each.kind)
-            .map((thing) => toSpace(middleOf(thing), 0, config)),
+            .map((thing) => toStanding(world, middleOf(thing), 0, config)),
         )
 
       const turn = (2 * Math.PI * seconds) / PULSE.seconds

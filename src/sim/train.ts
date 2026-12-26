@@ -46,7 +46,7 @@ export const startTrain = (
  * desk, so that all are there at nearly the same time.
  */
 export const drawTrain = (
-  { desk }: World,
+  world: World,
   { place }: Guest,
   day: number,
   config: Config,
@@ -54,7 +54,7 @@ export const drawTrain = (
 ): Readonly<{ at: number; random: number }> => {
   const { train } = config.troubles
   const { value, random } = numberIn(train.early, drawnBefore)
-  const walk = minutesToWalk(place, desk, config, train.speed)
+  const walk = minutesToWalk(world, place, world.desk, config, train.speed)
   const at = day * MINUTES_PER_DAY + train.linesUp - value - walk
   return { at, random }
 }

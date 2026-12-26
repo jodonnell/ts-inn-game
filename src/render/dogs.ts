@@ -56,7 +56,7 @@ export const createDogs = (
   mesh.visible = false
   mesh.scale.setScalar(SIZE)
   group.add(mesh)
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
   let [down, up, going, last] = [0, 0, 0, 0]
 
   return {
@@ -75,7 +75,7 @@ export const createDogs = (
       if (!dog) return
       const from = previous.dog?.place ?? dog.place
       const aim = aimOf(world, current, dog)
-      const { x, z, heading, walked, pace } = follow(
+      const { x, z, ground, heading, walked, pace } = follow(
         ...([frame, from, dog.place, seconds, aim] as const),
       )
       const passed = Math.max(0, seconds - last)
@@ -84,7 +84,7 @@ export const createDogs = (
       down = nearing(down, lies && pace === 0 ? 1 : 0, passed, SETTLES)
       up = nearing(up, dog.does === "naps" ? 1 : 0, passed, SETTLES)
       going = nearing(going, pace > 0 ? 1 : 0, passed, SETTLES / 3)
-      mesh.position.set(x, ON_BED * smooth(up), z)
+      mesh.position.set(x, ground + ON_BED * smooth(up), z)
       mesh.rotation.y = heading
       const bark = sinceBark(dog, current.step, config)
       const barks =

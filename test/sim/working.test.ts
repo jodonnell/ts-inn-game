@@ -52,7 +52,7 @@ describe("who works from the inn", () => {
       expect([outing, decided, abed]).toEqual([undefined, 0, undefined])
       expect(shift!.from).toBeGreaterThan(minutesOf(states.at(-1)!))
       const { guestDestination } = world.guestRooms[room!]
-      const takes = minutesToWalk(guestDestination, world.desk, CONFIG)
+      const takes = minutesToWalk(world, guestDestination, world.desk, CONFIG)
       expect(shift!.from + takes).toBeGreaterThanOrEqual(hours.leaves.from)
       expect(shift!.from + takes).toBeLessThan(hours.leaves.to)
       expect(shift!.until).toBeGreaterThanOrEqual(hours.until!.from)
@@ -202,7 +202,7 @@ it("takes one break or two on any day of theirs, from any room", () => {
     ])
       for (const seed of SEEDS) {
         const { guestDestination } = world.guestRooms[room]
-        const takes = minutesToWalk(guestDestination, world.desk, CONFIG)
+        const takes = minutesToWalk(world, guestDestination, world.desk, CONFIG)
         const minutes = from - takes
         const start = workday({
           ...{ rooms: [room], seed, minutes, from: minutes, until: to },

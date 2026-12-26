@@ -9,7 +9,7 @@ import {
   type RoomMap,
   type World,
 } from "@/src/sim/world"
-import { flatten, type View, type WindowSize } from "./camera"
+import { flatten, type ScreenPoint, type View, type WindowSize } from "./camera"
 import { toSpace } from "./space"
 
 /** How tall the walls at the back of a room stand, in tiles. */
@@ -111,7 +111,10 @@ const NONE: View["centre"] = { x: 0, y: 0 }
  * next room. In a room it follows at once. With reduced motion it cuts.
  * `seconds` is any clock that goes on.
  */
-export const createGlide = () => {
+export const createGlide = (
+  /** How far off in the picture what one sees goes on in another room, if it does at once */
+  shiftTo: (from: string, to: string) => ScreenPoint | null = () => null,
+) => {
   let room: string | undefined
   let last: Readonly<{ centre: View["centre"]; seconds: number }> | undefined
   /** How far it goes in a second. */
@@ -138,7 +141,11 @@ export const createGlide = () => {
   return (view: View, map: string, seconds: number, cut = false): View => {
     if (map !== room && last && !cut) {
       // From the last picture, or it would stand still for this one.
-      from = { centre: last.centre, pace, since: last.seconds }
+      const shift = (room !== undefined && shiftTo(room, map)) || NONE
+      const { x, y } = last.centre
+      const centre = { x: x + shift.x, y: y + shift.y }
+      last = { ...last, centre }
+      from = { centre, pace, since: last.seconds }
     }
     room = map
     const share = from ? (seconds - from.since) / GLIDE_SECONDS : 1

@@ -548,6 +548,11 @@ export const en: Language = {
     ramonaEatsOff: ["You could eat off that floor now.", "Please do not."],
     ramonaIdle: ["Nothing left to clean.", "I ran cruise ships."],
     ramonaLeaves: ["All of it is clean.", "Keep it so."],
+    mortimerComes: ["Good morning.", "Nobody get up."],
+    mortimerNext: ["At peace.", "Next, please."],
+    mortimerLaidOut: ["I have laid it all out.", "Not one complaint."],
+    mortimerIdle: ["All is still.", "I worked in a morgue."],
+    mortimerLeaves: ["They all look so natural.", "Rest well."],
     walksAroundIt: ["Then I'll walk around it."],
     inspectorComes: ["Health inspection!", "Don't mind me. Mind the mud."],
     notesMouse: ["A mouse. Is it registered?"],
@@ -1307,6 +1312,7 @@ export const en: Language = {
     wages: "Staff: Sally",
     lyle: "Staff: Lyle",
     ramona: "Staff: Ramona",
+    mortimer: "Staff: Mortimer",
     fine: "Health inspector",
     before: "From the days before",
     paid: "It's all paid.",
@@ -1395,6 +1401,11 @@ export const en: Language = {
       about: "Cleans the new wing, and is never late.",
       untilLetGo: "Hired for {{amount}} a day, until you let her go.",
     },
+    mortimer: {
+      name: "Mortimer, housekeeper",
+      about: "Cleans the second floor. Was an undertaker.",
+      untilLetGo: "Hired for {{amount}} a day, until you let him go.",
+    },
   },
   untilLetGo: "Hired for {{amount}} a day, until you let him go.",
   lyleExcuses: {
@@ -1411,6 +1422,9 @@ export const en: Language = {
   },
   wing: "A new wing",
   aboutWing: "{{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
+  floor: "A floor above",
+  aboutFloor:
+    "Up new stairs. {{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
   repairRoom: "Repair Room {{room}}",
   aboutRepair: "It opens tomorrow morning, filthy.",
   missing: "You need {{amount}} more.",
@@ -1579,6 +1593,7 @@ export const en: Language = {
   clatter: "Something clattered in the hallway.",
   repaired: "Room {{room}} is repaired. It's filthy.",
   wingNew: "The new wing is open. Its rooms are filthy.",
+  floorNew: "The floor above is open. Its rooms are filthy.",
   kitchenNew:
     "The kitchen is open. Tonight guests order breakfast for tomorrow.",
   kitchen: {

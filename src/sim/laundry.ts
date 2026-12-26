@@ -303,10 +303,16 @@ const neededOn = (world: World, state: Around & Open, shelf: Shelf): number =>
   }).length
 
 /** Whether a shelf has any clean ones left to take. */
-const isLeftOn = (state: Stocked, shelf: Shelf, config: Config): boolean =>
+const isLeftOn = (
+  world: World,
+  state: Stocked,
+  shelf: Shelf,
+  config: Config,
+): boolean =>
   shelf === "linens"
     ? state.laundry.sheets > 0
-    : state.laundry.towels > 0 && nextTowelId(state, config) !== undefined
+    : state.laundry.towels > 0 &&
+      nextTowelId(world, state, config) !== undefined
 
 const TAKES = { linens: "takeLinen", towels: "takeTowel" } as const
 
@@ -321,7 +327,7 @@ export const stockLeftIn = (
   config: Config,
 ): Spot<LaundryTap | ShelfTap>[] => [
   ...(["towels", "linens"] as const)
-    .filter((shelf) => isLeftOn(state, shelf, config))
+    .filter((shelf) => isLeftOn(world, state, shelf, config))
     .flatMap((shelf) =>
       piecesIn(world, room, shelf).map((piece) => ({
         ...piece,
@@ -357,7 +363,7 @@ export const stockIn = (
     const hasRoom = hasRoomFor(state, isSheets ? "linen" : "towels", by, config)
     const { sheets, towels } = handsOf(state, by.id, "clean")
     const inHand = isSheets ? sheets.length : countOf(towels)
-    const isLeft = isLeftOn(state, shelf, config)
+    const isLeft = isLeftOn(world, state, shelf, config)
     const isWanted = () =>
       inHand === 0 || neededOn(world, state, shelf) > inHand
     if (hasRoom && isLeft && isWanted()) return { kind: TAKES[shelf] }
@@ -399,7 +405,7 @@ const tapMachine = <T extends Stocked & Pick<GameState, "innOwns">>(
   const linenIds = linenIdsOf(world, state, config)
     .filter((id) => !Object.hasOwn(linen, id))
     .slice(0, load?.sheets ?? 0)
-  const towelId = nextTowelId({ towels: others }, config)
+  const towelId = nextTowelId(world, { towels: others }, config)
   if (load && linenIds.length < load.sheets) return state
   if (load && load.towels > 0 && towelId === undefined) return state
   const now = Math.floor(nowIn({ ...state, step: state.step + 1 }, config))

@@ -20,7 +20,7 @@ import { areaOf, overlap } from "./areas"
 import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
 import { createDust, dustShape, type SunnyWindow } from "./dust"
-import { SOLID } from "./furniture"
+import { piecesOf, SOLID } from "./furniture"
 import { smallLampSpots } from "./ornaments"
 import { readyMesh } from "./readyMesh"
 import { RUG_HEIGHT } from "./rugs"
@@ -422,12 +422,16 @@ const inTheWay = (
     ...rect,
     kind: type,
   }))
-  return [...room.furniture, ...room.scenery.standing, ...fixtures]
+  return [...piecesOf(room), ...room.scenery.standing, ...fixtures]
     .map((piece) => {
       const area = areaOf(piece, CONFIG)
       const shared = overlap(area, light)
       const size = shared ? shared.width * shared.depth : 0
-      return { ...area, top: SOLID[piece.kind] ?? 0, size }
+      return {
+        ...area,
+        top: SOLID[piece.kind] ?? 0,
+        size,
+      }
     })
     .filter(({ top, size }) => top > 0 && size > 0)
     .sort((one, other) => other.size - one.size)[0]

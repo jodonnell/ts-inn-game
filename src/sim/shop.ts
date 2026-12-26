@@ -119,13 +119,17 @@ type Stock = Pick<
   | "cleaners"
 >
 
-/** The next wing that the inn can buy, by its name, if there is any more. */
+/**
+ * The next wing or floor that the inn can buy, by its name, if there is any more. A floor is
+ * built onto what is under it, so that has to be open by then.
+ */
 export const nextWing = (
   world: World,
   { wings = {} }: Pick<GameState, "wings">,
 ): string | null =>
-  Object.keys(world.wings ?? {}).find((name) => !Object.hasOwn(wings, name)) ??
-  null
+  Object.entries(world.wings ?? {}).find(
+    ([name, { site }]) => site && !Object.hasOwn(wings, name),
+  )?.[0] ?? null
 
 /** Everything for one player that it ever has. */
 export const itemsIn = ({ shop }: Config): readonly ItemId[] =>

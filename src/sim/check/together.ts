@@ -570,7 +570,7 @@ const areThingsOfInn: Rule = (world, state, config) => {
     ...world.seats.map(({ id }) => usedCupIdOf(id)),
   ]
   const linenIds = linenIdsOf(world, state, config)
-  const towelIds = towelIdsOf(config)
+  const towelIds = towelIdsOf(world, config)
   const trayIds = isKitchenOpen(state, config) ? trayIdsOf(config) : []
   const bucketIds = bucketIdsOf(config)
   return (
@@ -881,11 +881,15 @@ const isKitchenRight: Rule = (world, state, config) => {
   )
 }
 
-/** A wing is open from the day on for which it is bought, and none takes longer to build. */
-const areWingsRight: Rule = (_, state, config) => {
+/**
+ * A wing is open from the day on for which it is bought, and none takes longer to build. A
+ * floor is only built onto what there is.
+ */
+const areWingsRight: Rule = ({ rooms, wings = {} }, state, config) => {
   const today = dayOf(timeOf(state, config), config)
-  return Object.values(state.wings ?? {}).every(
-    ({ opensOn, isOpen = false }) =>
+  return Object.entries(state.wings ?? {}).every(
+    ([name, { opensOn, isOpen = false }]) =>
+      (wings[name].site || Object.hasOwn(rooms, wings[name].hallway)) &&
       isOpen === opensOn <= today &&
       opensOn <= today + 1 + config.wing.buildDays,
   )

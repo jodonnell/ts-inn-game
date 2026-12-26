@@ -1,8 +1,8 @@
 import type { Config } from "@/src/sim/config"
-import type { Place } from "@/src/sim/world"
+import type { Place, World } from "@/src/sim/world"
 import type { Frame } from "./frame"
 import { distance, placeBetween, turnBetween, turnTowards } from "./smoothing"
-import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 
 /*
  * How an animal gets from where it was in one state to where it is in the next: what
@@ -14,7 +14,7 @@ export const leftOf = (from: Place, heading: number, to: Place): number =>
   turnBetween(heading, Math.atan2(to.x - from.x, to.y - from.y))
 
 /** One animal's. It has to be asked for every picture, as it goes on from the one before. */
-export const createTrack = (config: Config) => {
+export const createTrack = (world: World, config: Config) => {
   let [heading, walked, last] = [0, 0, 0]
   return (
     { previous, current, alpha }: Frame,
@@ -36,7 +36,8 @@ export const createTrack = (config: Config) => {
       heading = turnTowards(heading, way, passed)
     }
     walked += pace * passed
-    const { x, z } = toSpace(placeBetween(from, to, alpha), 0, config)
-    return { x, z, heading, walked, pace }
+    const at = placeBetween(from, to, alpha)
+    const { x, y: ground, z } = toStanding(world, at, 0, config)
+    return { x, z, ground, heading, walked, pace }
   }
 }

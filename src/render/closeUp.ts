@@ -2,7 +2,8 @@ import { roomAt, type Point, type World } from "@/src/sim/world"
 import { flatten, type View } from "./camera"
 import { lerp, nearing, smooth } from "./easing"
 import type { Frame } from "./frame"
-import { toSpace, type SpacePoint } from "./space"
+import type { SpacePoint } from "./space"
+import { toStanding } from "./stairs"
 
 /*
  * The camera goes a little closer to a player and the guest they talk to. It is slow, and
@@ -44,7 +45,11 @@ export const talkIn = (
   const { place } = player
   const isHere = guest && roomAt(world, guest.place) === roomAt(world, place)
   const [one, two] = [place, isHere ? guest.place : place]
-  return toSpace({ x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 }, HEIGHT)
+  return toStanding(
+    world,
+    { x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 },
+    HEIGHT,
+  )
 }
 
 /**

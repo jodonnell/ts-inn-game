@@ -340,7 +340,10 @@ export const thingsIn = (
     keys: perId(Object.keys(world.guestRooms).map((room) => [room, isHolder])),
     doors: perId(
       Object.values(world.rooms).flatMap((room) =>
-        room.doors.map(({ id }) => [id, isBoolean]),
+        room.doors.map(({ id, isArch }): [string, Is<boolean>] => [
+          id,
+          isArch ? isTrue : isBoolean,
+        ]),
       ),
     ),
     mud: listOf(isMud),

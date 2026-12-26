@@ -51,6 +51,25 @@ const TURNS = { south: 0, east: Math.PI / 2 } as const
 const onRack = <T extends Hooks[number]>(hook: T): T =>
   hook.facing === "east" ? { ...hook, x: -hook.z, z: hook.x } : hook
 
+/** Further apart than this, in tiles, there is something between two keys, such as a door. */
+const FAR_APART = 1.5
+
+/** Those that hang on one rack: next to each other on the same wall. */
+const byRack = (hooks: Hooks): readonly Hooks[] => {
+  const racks: Hooks[] = []
+  for (const hook of hooks) {
+    const last = racks.at(-1)
+    const before = last?.at(-1)
+    const isNext =
+      before?.inRoom === hook.inRoom &&
+      before.facing === hook.facing &&
+      Math.hypot(before.x - hook.x, before.z - hook.z) < FAR_APART
+    if (last && isNext) racks[racks.length - 1] = [...last, hook]
+    else racks.push([hook])
+  }
+  return racks
+}
+
 /** Whether it is drawn, with everything it is in. */
 const isDrawn = (object: Object3D) => {
   for (let at: Object3D | null = object; at; at = at.parent) {
@@ -67,9 +86,7 @@ export const createKeyRacks = (
 ) => {
   /** The group that the rack of each key is in, by its room. */
   const racks = new Map<string, Object3D>()
-  const wallOf = ({ inRoom, facing }: Hooks[number]) => `${inRoom} ${facing}`
-  for (const each of new Set(hooks.map(wallOf))) {
-    const onWall = hooks.filter((hook) => wallOf(hook) === each)
+  for (const onWall of byRack(hooks)) {
     const [{ inRoom, facing, room }] = onWall
     const { x, y, width, height } = world.guestRooms[room].keySlot
     const wall = roomOf(inRoom).groupFor(

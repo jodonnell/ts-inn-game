@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
 import { JOINTS } from "@/src/render/figures"
-import { FURNITURE } from "@/src/render/furniture"
+import { FURNITURE, piecesOf } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { BODY, HEAD } from "@/src/render/stance"
@@ -84,7 +84,7 @@ describe.each(world.seats.map((seat) => [seat.id, seat] as const))(
     // Once they have sat down
     const there = seated.slice(3 * SECOND * PICTURES)
     const ahead = WAYS[seat.facing]
-    const piece = LOBBY.furniture.find(
+    const piece = piecesOf(LOBBY).find(
       ({ kind, x, y, width, height }) =>
         kind === seat.kind &&
         Math.abs(x + width / 2 - seat.down.x) <= width / 2 &&
