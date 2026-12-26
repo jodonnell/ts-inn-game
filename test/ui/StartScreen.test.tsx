@@ -8,7 +8,8 @@ import type { RoomView } from "../session/ofInn"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { App } from "@/src/ui/App"
+import { StartScreen } from "@/src/ui/StartScreen"
+import { createWords } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
 import { Howler, resetHowler } from "./fakeHowler"
 
@@ -41,6 +42,7 @@ beforeEach(() => {
 afterEach(() => void vi.unstubAllGlobals())
 
 const controls = createControls([device])
+const WORDS = { en: createWords("en"), es: createWords("es") }
 const show = (
   view: MenuView,
   locale: "en" | "es" = "en",
@@ -49,7 +51,7 @@ const show = (
   const app = (view: MenuView) => {
     if (view.kind === "playing") throw new Error("That is no menu")
     const start = { view, menu, controls, builtAt }
-    return <App locale={locale} playing={null} notice={null} start={start} />
+    return <StartScreen words={WORDS[locale]} start={start} />
   }
   const { rerender, ...rest } = render(app(view))
   return { ...rest, next: (view: MenuView) => rerender(app(view)) }

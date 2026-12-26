@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Rect } from "@/src/sim/world"
+import type { Rect } from "@/src/shared/sim/places"
 import { TURN } from "@/src/sim/yard/geometry"
 import { isSeen, lookOf, NEVER_STILL, type Ground } from "@/src/sim/raid/sight"
 

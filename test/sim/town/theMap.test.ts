@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import type { Point, Rect } from "@/src/sim/world"
+import type { Point, Rect } from "@/src/shared/sim/places"
 import { NIGHT } from "@/src/sim/town/numbers"
 import { TILE } from "@/src/sim/town/place"
 import { TOWN } from "@/src/sim/town/theMap"

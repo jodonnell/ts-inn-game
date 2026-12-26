@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ARENAS } from "@/src/sim/yard/arena"
-import { createControls } from "@/src/session/controls"
 import { createGamepad } from "@/src/session/gamepad"
 import { createKeyboard } from "@/src/session/keyboard"
 import { createFightControls } from "@/src/session/yard/fightControls"
 import { TURN } from "@/src/sim/yard/geometry"
+import { createToyControls } from "./toyControls"
 import { quietYard, withFighter } from "../../sim/yard/play"
 
 type Pad = { axes: number[]; buttons: { pressed: boolean; value: number }[] }
@@ -21,7 +21,7 @@ const [A, B, X, LEFT_TRIGGER, RIGHT_TRIGGER] = [0, 1, 2, 6, 7]
 let pads: (Pad | null)[]
 let time: number
 let yard = quietYard(["ann", "bob"])
-let controls: ReturnType<typeof createControls>
+let controls: ReturnType<typeof createToyControls>
 let fight: ReturnType<typeof createFightControls>
 /** Which way it is from the player to a place on the screen: here simply its x. */
 const aimAt = ({ x }: Readonly<{ x: number }>) => x
@@ -53,7 +53,7 @@ beforeEach(() => {
   yard = quietYard(["ann", "bob"])
   const gamepads = () => pads
   const hasFocus = () => true
-  controls = createControls([
+  controls = createToyControls([
     createKeyboard(),
     createGamepad({ gamepads, hasFocus }),
   ])

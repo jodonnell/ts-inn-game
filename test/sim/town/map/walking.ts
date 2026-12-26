@@ -1,6 +1,6 @@
 import { slide } from "@/src/sim/yard/geometry"
 import type { Arena } from "@/src/sim/yard/arena"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 
 /* Who can get where in the town, on a grid much finer than a body is. */
 

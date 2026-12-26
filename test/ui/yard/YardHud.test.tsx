@@ -2,16 +2,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import type { YardPicture } from "@/src/render/yard/picture"
-import { createControls } from "@/src/session/controls"
 import { ARENAS } from "@/src/sim/yard/arena"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Yard } from "@/src/sim/yard/state"
 import { createPictures } from "@/src/shared/ui/pictures"
-import { createWords } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
 import { YardHud } from "@/src/ui/yard/YardHud"
 import { YARD_WORDS } from "@/src/ui/yard/yardWords"
 import { quietYard, runner, withFighter } from "../../sim/yard/play"
+import { createToyControls } from "../../session/yard/toyControls"
+import { TOY_WORDS } from "../toyWords"
 
 const onOpen = vi.fn()
 beforeEach(() => vi.clearAllMocks())
@@ -27,9 +27,9 @@ const mount = (yard: Yard, { now = 1, locale = "en" as Locale } = {}) => {
   pictures.show(pictureOf(yard, now))
   render(
     <YardHud
-      {...{ locale, words: createWords(locale) }}
+      {...{ locale, words: TOY_WORDS }}
       playing={{
-        ...{ playerId: "ann", pictures, controls: createControls([]) },
+        ...{ playerId: "ann", pictures, controls: createToyControls() },
         menu: { role: "alone", onLeave: null, onOpen },
       }}
     />,
@@ -73,7 +73,7 @@ describe("what is over a fight", () => {
     mount(quietYard(["ann", "ben"]))
     fireEvent.keyDown(window, { key: "Escape" })
     expect(dialog()).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Menu" }))
+    fireEvent.click(screen.getByRole("button", { name: "menu" }))
     expect(dialog()).not.toBeNull()
   })
 })

@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { bagBeside, laidOut } from "@/src/sim/town/bags"
+import { takenUp } from "@/src/sim/town/gives"
+import { NIGHT } from "@/src/sim/town/numbers"
+import type { LootId } from "@/src/sim/town/place"
+import type { Bag } from "@/src/sim/town/state"
+import { beginStreet, type Street } from "@/src/sim/town/stepStreet"
+import { farBetween } from "@/src/sim/yard/geometry"
+import { at, FIELD, played, withFighter, withNight } from "./field"
+
+const press = { ...NO_INPUT, interactPressed: true }
+const bag = (more: Partial<Bag> = {}): Bag => ({
+  ...{ ...at(30, 15), owner: "ann", what: ["wood", "medicine"], foes: [] },
+  ...more,
+})
+const withBags = (bags: readonly Bag[], players = ["ann"]): Street =>
+  beginStreet(FIELD, {
+    ...{ seed: 1, step: 0, places: 8, isBakerHome: true, owns: [], bags },
+    players: players.map((id) => ({ id, meals: [] })),
+  })
+const beside = at(30.5, 15.5)
+const step = (from: Street, inputs: Inputs) => played(from, 1, inputs).at(-1)!
+
+describe("a bag in the street", () => {
+  it("gives back all on one press, to either of the two", () => {
+    for (const id of ["ann", "bob"]) {
+      const there = withFighter(withBags([bag()], ["ann", "bob"]), beside, id)
+      const { night } = step(there, { [id]: press })
+      expect(night.packs[id].toSorted()).toEqual(["medicine", "wood"])
+      expect(night.bags).toEqual([])
+    }
+  })
+
+  it("keeps what is too much for a second go", () => {
+    const what: LootId[] = ["painting", "silver", "wood", "medicine", "flour"]
+    const there = withFighter(withBags([bag({ what })]), beside)
+    const { night } = step(there, { ann: press })
+    expect(takenUp(night.packs.ann)).toBeLessThanOrEqual(night.places)
+    expect(night.packs.ann).toContain("medicine")
+    const [left] = night.bags
+    expect([...night.packs.ann, ...left.what].toSorted()).toEqual(
+      what.toSorted(),
+    )
+    const again = withNight({ ...there, night }, { packs: { ann: [] } })
+    expect(step(again, { ann: press }).night.bags).toEqual([])
+  })
+
+  it("isn't reached from afar", () => {
+    const there = withBags([bag()])
+    expect(bagBeside(there.night, there.yard.fighters.ann)).toBeNull()
+    expect(step(there, { ann: press }).night.bags).toHaveLength(1)
+  })
+
+  it("has those about who got its owner, and one of them wears the hat", () => {
+    const { yard, night } = withBags([bag({ foes: ["spitter", "runner"] })])
+    const near = Object.entries(yard.foes).filter(
+      ([, foe]) => farBetween(foe, at(30, 15)) < NIGHT.bag.about * 2,
+    )
+    expect(near.map(([, { kind }]) => kind).toSorted()).toEqual([
+      "runner",
+      "spitter",
+    ])
+    expect(Object.values(night.hats)).toEqual(["ann"])
+    expect(yard.foes).toHaveProperty(Object.keys(night.hats))
+    // Somebody is there even if nobody is known to have done it.
+    expect(Object.keys(withBags([bag()]).yard.foes)).toHaveLength(1)
+  })
+})
+
+it("lies where one can get to, if somebody fell in a corner", () => {
+  const [wall] = FIELD.spots
+  const inside = { x: wall.x + 1600, y: wall.y + 1600 }
+  const map = { ...FIELD, things: [wall] }
+  const [there] = laidOut(map, [bag(inside)])
+  expect(farBetween(there, inside)).toBeGreaterThan(1600)
+  expect(farBetween(there, inside)).toBeLessThan(3 * 3200)
+  // Behind a wall all along, nobody gets to it either.
+  const closed = { ...wall, ...at(24, 0), height: FIELD.size.height }
+  const [before] = laidOut({ ...FIELD, things: [closed] }, [bag()])
+  expect(before.x).toBeLessThan(closed.x)
+})

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { heardFrom, SLOT } from "@/src/sim/raid/hearing"
 import { mindAt } from "@/src/sim/raid/minds"
 import type { Mood } from "@/src/sim/raid/state"
-import type { Rect } from "@/src/sim/world"
+import type { Rect } from "@/src/shared/sim/places"
 import type { Foe, Yard } from "@/src/sim/yard/state"
 import { EMPTY, quietYard, runner, spitter, TILE } from "../yard/play"
 

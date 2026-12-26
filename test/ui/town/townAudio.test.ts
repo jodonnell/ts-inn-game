@@ -1,15 +1,13 @@
 import { beforeEach, expect, it, vi } from "vitest"
-import { goOut } from "@/src/game/sim/leaving"
 import type { Night } from "@/src/sim/town/state"
 import { createTownAudio } from "@/src/ui/town/townAudio"
-import { begun } from "../../sim/town/days"
+import { street } from "../../sim/town/field"
 import { Howl, resetHowler } from "../fakeHowler"
 
 vi.mock("howler", () => import("../fakeHowler"))
 beforeEach(() => resetHowler())
 
-const first = begun(["ann", "ben"])
-const quiet = goOut(first, first.town!).town!.night!
+const quiet = street(["ann", "ben"]).night
 const search = { spot: "box", since: 0 }
 const open: Night = {
   ...quiet,

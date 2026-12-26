@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { ARENAS } from "@/src/sim/yard/arena"
-import { createControls } from "@/src/session/controls"
 import { createGamepad } from "@/src/session/gamepad"
 import { createKeyboard } from "@/src/session/keyboard"
 import { createStreetControls } from "@/src/session/yard/streetControls"
 import type { Night } from "@/src/sim/town/state"
+import { createToyControls } from "./toyControls"
 import { quietYard } from "../../sim/yard/play"
 
 type Pad = { axes: number[]; buttons: { pressed: boolean }[] }
@@ -31,7 +31,7 @@ const open: Pick<
 
 let night: typeof open
 let pads: Pad[]
-let controls: ReturnType<typeof createControls>
+let controls: ReturnType<typeof createToyControls>
 let fight: ReturnType<typeof createStreetControls>
 const key = (code: string, repeat = false) => {
   for (const type of repeat ? ["keydown"] : ["keydown", "keyup"])
@@ -60,7 +60,7 @@ beforeEach(() => {
   night = open
   pads = [padWith([])]
   const pad = { gamepads: () => pads, hasFocus: () => true }
-  controls = createControls([createKeyboard(), createGamepad(pad)])
+  controls = createToyControls([createKeyboard(), createGamepad(pad)])
   fight = createStreetControls(controls, pad)
   fight.begin({
     aimAt: () => null,

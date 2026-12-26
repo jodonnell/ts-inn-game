@@ -2,18 +2,18 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { StreetPicture } from "@/src/render/yard/yardView"
-import { createControls } from "@/src/session/controls"
 import type { Mark } from "@/src/session/yard/pocket"
 import { arenaOf } from "@/src/sim/town/arenaOf"
 import { TOWN } from "@/src/sim/town/theMap"
-import type { Night } from "@/src/sim/town/state"
-import { goOut } from "@/src/game/sim/leaving"
-import type { WholeState } from "@/src/game/sim/state"
+import type { Night, StreetState } from "@/src/sim/town/state"
+import { beginStreet } from "@/src/sim/town/stepStreet"
 import { createPictures } from "@/src/shared/ui/pictures"
-import { createWords } from "@/src/ui/words"
 import { StreetYardHud } from "@/src/ui/town/StreetYardHud"
 import { TOWN_WORDS } from "@/src/ui/town/townWords"
-import { begun, withTown } from "../../sim/town/days"
+import { createToyControls } from "../../session/yard/toyControls"
+import { TOY_WORDS } from "../toyWords"
+
+type StreetFrom = Parameters<typeof beginStreet>[1]
 
 const text = TOWN_WORDS.en
 const spot = TOWN.spots[0].id
@@ -28,15 +28,21 @@ beforeEach(() => {
   mark = null
 })
 
+/** Out in the street of the town, with this of what the inn may have. */
 const out = (
   more: Partial<Night> = {},
-  town: WholeState["town"] = undefined,
-) => {
-  const first = begun()
-  const state = goOut(first, town ?? first.town!)
-  return withTown(state, { night: { ...state.town!.night!, ...more } })
+  owns: StreetFrom["owns"] = [],
+): StreetState => {
+  const { yard, night } = beginStreet(TOWN, {
+    ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns },
+    players: [{ id: "ann", meals: [] }],
+  })
+  return {
+    ...{ step: 0, playFrom: 0, players: [{ id: "ann" }], yard },
+    town: { nights: 0, night: { ...night, ...more } },
+  }
 }
-const pictureOf = (state: WholeState, minute = 1300): StreetPicture => ({
+const pictureOf = (state: StreetState, minute = 1300): StreetPicture => ({
   arena: arenaOf("street"),
   ...{ yard: state.yard!, town: state.town, minute, now: state.step + 500 },
   ...{ pixelsPerTile: 50, size: { width: 800, height: 600 } },
@@ -44,19 +50,19 @@ const pictureOf = (state: WholeState, minute = 1300): StreetPicture => ({
   placeOf: () => ({ x: 1, y: 0, z: 1 }),
 })
 const mount = (
-  state: WholeState,
+  state: StreetState,
   pictures = createPictures<StreetPicture>(),
 ) => {
   if (!pictures.latest()) pictures.show(pictureOf(state))
   render(
     <StreetYardHud
-      {...{ locale: "en", words: createWords("en") }}
+      {...{ locale: "en", words: TOY_WORDS }}
       playing={{
-        ...{ playerId: "ann", pictures, controls: createControls([]), pocket },
+        ...{ playerId: "ann", pictures, controls: createToyControls(), pocket },
       }}
     />,
   )
-  return (next: WholeState) => act(() => pictures.show(pictureOf(next)))
+  return (next: StreetState) => act(() => pictures.show(pictureOf(next)))
 }
 const searching: Partial<Night> = {
   searches: { ann: { spot, since: 0 } },
@@ -122,11 +128,8 @@ it("keeps the mark for home clear of what is written, wherever that is", () => {
 })
 
 it("shows as many rounds as fit into the pistol of who has a larger magazine", () => {
-  const { town } = begun()
-  mount(out({}, { ...town!, owns: ["magazine"] }))
+  const state = out({}, ["magazine"])
+  mount(state)
   const rounds = document.querySelectorAll(".yard-rounds i").length
-  const [own] = Object.values(
-    out({}, { ...town!, owns: ["magazine"] }).yard!.fighters,
-  )
-  expect(rounds).toBe(own.gear!.rounds)
+  expect(rounds).toBe(state.yard!.fighters.ann.gear!.rounds)
 })

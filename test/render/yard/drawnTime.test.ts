@@ -1,9 +1,9 @@
 import { expect, it } from "vitest"
 import { createDrawnTime } from "@/src/render/yard/drawnTime"
-import { CONFIG } from "@/src/sim/config"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 
 const FRAME = 1000 / 60
-const STEP = 1000 / CONFIG.stepsPerSecond
+const STEP = 1000 / STEPS_PER_SECOND
 /** The moments drawn at so many pictures, with a game that runs evenly. */
 const run = (
   pictures: number,

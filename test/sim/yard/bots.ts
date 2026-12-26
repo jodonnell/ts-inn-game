@@ -1,5 +1,5 @@
 import type { FightInput } from "@/src/sim/yard/input"
-import type { Point } from "@/src/sim/world"
+import type { Point } from "@/src/shared/sim/places"
 import { ARENAS } from "@/src/sim/yard/arena"
 import { chance } from "@/src/sim/yard/chance"
 import { firstYard } from "@/src/sim/yard/create"
