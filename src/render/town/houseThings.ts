@@ -1139,6 +1139,7 @@ export const HOUSE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
           [w * 0.6, 0.14],
           [w * 0.42, 0.24],
           [w * 0.38, 2.1],
+          [0, 2.1],
         ],
         0xd8b8a0,
         12,

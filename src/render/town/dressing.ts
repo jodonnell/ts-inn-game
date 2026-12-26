@@ -383,7 +383,7 @@ export const dressHouses = (tools: Tools) => {
       bulbs(tools, [3.04, 2.62, 0], [3.04, 2.62, 3], 8)
     })
     m.with({ layer: "carpet" }, () =>
-      m.lying([0, 0.02, 2.2], [2.4, 4.4], 0xb03040),
+      m.lying([0, 0.02, 2.2], [2.4, 4.4], 0x84424c),
     )
     shine([0, 2.3, 2], 0xffcf80, 2, 7, { isUnseen: true })
   })
