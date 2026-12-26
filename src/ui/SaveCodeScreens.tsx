@@ -1,14 +1,48 @@
 import { useId, useState } from "react"
 import type { MenuView } from "@/src/session/menu"
+import { clockAt, playStepAt } from "@/src/sim/clock"
+import { download } from "./download"
 import { BackButton, Sheet, type ScreenProps } from "./FriendScreens"
+import { GAME_NAME } from "./gameName"
 import { CopyText } from "./Invite"
 
-/** Gives the code of a saved game, to take to another computer. */
+/** Downloads a game as a file, which holds the same as its code. */
+const FileButton = ({
+  words,
+  code,
+  at,
+}: Readonly<{
+  words: ScreenProps["words"]
+  code: string
+  at: CodeView["at"]
+}>) => {
+  const [isSaved, setIsSaved] = useState(false)
+  const save = () => {
+    // Any phone or computer knows what a file with this ending is.
+    const day = words.date(clockAt(playStepAt(at)))
+    download(`${GAME_NAME}, ${day}.txt`, code)
+    setIsSaved(true)
+  }
+  return (
+    <>
+      <button type="button" onClick={save}>
+        {words.menu("saveFile")}
+      </button>
+      <p className="copied" aria-live="polite">
+        {isSaved && words.menu("fileSaved")}
+      </p>
+    </>
+  )
+}
+
+type CodeView = Extract<MenuView, { kind: "code" }>
+
+/** Gives a saved game to take to another computer: as a code, or as a file. */
 export const CodeScreen = ({
   words,
   menu,
-  code,
-}: ScreenProps & Readonly<{ code: string | null }>) => (
+  view: { code, at },
+}: ScreenProps & Readonly<{ view: CodeView }>) => (
   <Sheet title={words.menu("takeAway")}>
     {code === null ? (
       <p>{words.codeProblem("unsupported")}</p>
@@ -23,6 +57,7 @@ export const CodeScreen = ({
             copiedId="codeCopied"
             fieldId="saveCode"
           />
+          <FileButton words={words} code={code} at={at} />
         </div>
       </>
     )}

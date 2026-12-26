@@ -8,6 +8,7 @@ import {
 } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import type { RoomView } from "@/src/session/room"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { App } from "@/src/ui/App"
@@ -424,6 +425,53 @@ describe("the code of a saved game", () => {
       expect(field(label).selectionEnd).toBe(code.length)
     },
   )
+
+  /** Presses it, and gives each file that is downloaded: its name and what is in it. */
+  const downloads = async (name: string) => {
+    const blobs = new Map<string, Blob>()
+    vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      const url = `blob:${blobs.size}`
+      blobs.set(url, blob as Blob)
+      return url
+    })
+    const files: { name: string; blob: Blob }[] = []
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      files.push({ name: this.download, blob: blobs.get(this.href)! })
+    })
+    await act(async () => fireEvent.click(button(name)))
+    vi.restoreAllMocks()
+    return Promise.all(
+      files.map(async ({ name, blob }) => ({ name, text: await blob.text() })),
+    )
+  }
+
+  it.each([
+    [
+      ...["en", "Download as a file", "Innsane, Friday, Spring 13.txt"],
+      /^Look for the file in your downloads/,
+    ],
+    [
+      ...["es", "Descargar como archivo"],
+      ...["Innsane, Viernes, 13 de primavera.txt"],
+      /^Busca el archivo en tus descargas/,
+    ],
+  ] as const)(
+    "can be downloaded as a file with the day in its name, in %s",
+    async (locale, name, file, said) => {
+      show({ kind: "code", code, at }, locale)
+      expect(await downloads(name)).toEqual([{ name: file, text: code }])
+      expect(screen.getByText(said).getAttribute("aria-live")).toBe("polite")
+    },
+  )
+
+  it("has the day that the game has come to in the name of its file", async () => {
+    const { stepsPerDay } = CONFIG
+    show({ kind: "code", code, at: { step: stepsPerDay, playFrom: 0 } })
+    const [{ name }] = await downloads("Download as a file")
+    expect(name).toBe("Innsane, Saturday, Spring 14.txt")
+  })
 
   it("can be left for the screen before", () => {
     show({ kind: "code", code, at })

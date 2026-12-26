@@ -1789,9 +1789,12 @@ export const en: Language = {
     takeAway: "Take your game to another computer",
     bringIn: "Bring in a game from another computer",
     aboutCode:
-      "A code holds this game as it is now. On the other computer, press “Bring in a game from another computer” in the menu, and paste it there. The game stays saved here too.",
+      "A code or a file holds this game as it is now. On the other computer, press “Bring in a game from another computer” in the menu, and paste the code or choose the file there. The game stays saved here too.",
     copyCode: "Copy the code",
     codeCopied: "Copied. Now send it to your other computer.",
+    saveFile: "Download as a file",
+    fileSaved:
+      "Look for the file in your downloads, and take it to your other computer.",
     saveCode: "Save code",
     whereFrom:
       "Get the code on the other computer, with “Take your game to another computer”. Then paste it here.",

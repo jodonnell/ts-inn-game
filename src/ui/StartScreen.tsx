@@ -4,15 +4,13 @@ import type { Controls } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import { FriendScreen, JoinScreen, Sheet } from "./FriendScreens"
 import { FullScreen } from "./FullScreen"
+import { GAME_NAME } from "./gameName"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
 import { RoomScreen } from "./RoomScreen"
 import { BringInScreen, CodeScreen } from "./SaveCodeScreens"
 import { When } from "./When"
 import type { MenuId, Words } from "./words"
-
-/** The same in every language. */
-const GAME_NAME = "Innsane"
 
 export type Start = Readonly<{
   view: Exclude<MenuView, { kind: "playing" }>
@@ -171,7 +169,7 @@ export const StartScreen = ({
         <GiveWayScreen words={words} menu={menu} view={view} />
       )}
       {view.kind === "code" && (
-        <CodeScreen words={words} menu={menu} code={view.code} />
+        <CodeScreen words={words} menu={menu} view={view} />
       )}
       {view.kind === "bringIn" && (
         <BringInScreen words={words} menu={menu} view={view} />

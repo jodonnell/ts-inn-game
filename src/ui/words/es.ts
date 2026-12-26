@@ -1833,9 +1833,11 @@ export const es: Language = {
     takeAway: "Llevar tu partida a otro ordenador",
     bringIn: "Traer una partida de otro ordenador",
     aboutCode:
-      "Un código contiene esta partida tal como está ahora. En el otro ordenador, pulsa «Traer una partida de otro ordenador» en el menú y pégalo allí. Aquí también sigue guardada.",
+      "Un código o un archivo contiene esta partida tal como está ahora. En el otro ordenador, pulsa «Traer una partida de otro ordenador» en el menú y pega allí el código o elige el archivo. Aquí también sigue guardada.",
     copyCode: "Copiar el código",
     codeCopied: "Copiado. Ahora envíalo al otro ordenador.",
+    saveFile: "Descargar como archivo",
+    fileSaved: "Busca el archivo en tus descargas y llévalo al otro ordenador.",
     saveCode: "Código de la partida",
     whereFrom:
       "Consigue el código en el otro ordenador, con «Llevar tu partida a otro ordenador». Luego pégalo aquí.",

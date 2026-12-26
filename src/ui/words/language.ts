@@ -248,6 +248,8 @@ export const MENU_IDS = [
   "aboutCode",
   "copyCode",
   "codeCopied",
+  "saveFile",
+  "fileSaved",
   "saveCode",
   "whereFrom",
   "bringItIn",
