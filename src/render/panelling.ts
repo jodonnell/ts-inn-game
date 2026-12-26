@@ -79,6 +79,12 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
     lower: { color: 0xeae3cf, isTiled: true },
     ...{ rail: 0x6f7f73, outside: 0x625049 },
   },
+  cellar: {
+    upper: { color: 0x8a7f72, pattern: "cobbles", gloss: 0 },
+    lower: { color: 0x8a7f72, isTiled: false },
+    ...{ rail: 0x5d4333, outside: 0x4f4740 },
+    stone: { cap: 0x6f665c },
+  },
   // Low walls of old brown stone, wet with rain
   street: {
     upper: { color: 0x8a7f72, pattern: "cobbles", gloss: 0.5 },
@@ -206,13 +212,31 @@ const faceShapes = (face: WallFace, condition: Condition): BufferGeometry[] => {
       ...(["glazed", 1] as const),
     )
 
+  /** The wall around the arch of each door, but not where that is, which may be a way through. */
+  const aroundDoors = () =>
+    doors.map((span) => {
+      const around = cutout(
+        roundDoor(span, top, facing),
+        ...([0, 0.004, upper.color] as const),
+      )
+      if (facing === "south") around.translate(0, 0, face.wall)
+      else around.rotateY(Math.PI / 2).translate(face.wall, 0, 0)
+      return cover(around, upper.pattern, upper.gloss)
+    })
+
   if (stone) {
-    return free.map((span) =>
-      cover(
-        block(pieceOn(face, span, 0.012), 0, top, lower.color, 0),
-        ...([upper.pattern, upper.gloss] as const),
+    return [
+      ...free.map((span) =>
+        cover(
+          block(pieceOn(face, span, 0.012), 0, top, lower.color, 0),
+          ...([upper.pattern, upper.gloss] as const),
+        ),
       ),
-    )
+      // A beam lies on a tall one.
+      ...(isLow
+        ? []
+        : [...aroundDoors(), strip(face, MOULDING, top, 0.035, rail)]),
+    ]
   }
   // The end of a low wall in a doorway is finished like the frame of a door.
   if (isLow && face.to - face.from <= 1) {
@@ -243,7 +267,6 @@ const faceShapes = (face: WallFace, condition: Condition): BufferGeometry[] => {
     ...(isLow
       ? []
       : [
-          // Not where a door is, which may be a way through the wall
           ...[...free.map((span) => ({ span, bottom: RAIL.bottom }))].map(
             ({ span, bottom }) =>
               cover(
@@ -254,15 +277,7 @@ const faceShapes = (face: WallFace, condition: Condition): BufferGeometry[] => {
                 ...([upper.pattern, upper.gloss] as const),
               ),
           ),
-          ...face.doors.map((span) => {
-            const around = cutout(
-              roundDoor(span, top, facing),
-              ...([0, 0.004, upper.color] as const),
-            )
-            if (facing === "south") around.translate(0, 0, face.wall)
-            else around.rotateY(Math.PI / 2).translate(face.wall, 0, 0)
-            return cover(around, upper.pattern, upper.gloss)
-          }),
+          ...aroundDoors(),
           // Under the cap
           strip(face, MOULDING, top, 0.035, TRIM),
         ]),

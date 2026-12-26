@@ -50,6 +50,7 @@ const FLOORS: Readonly<
   lobby: { pattern: "boards", color: 0x745046 },
   street: { pattern: "cobbles", color: 0x9c968d },
   kitchen: { pattern: "tiles", color: 0xe9dcc0 },
+  cellar: { pattern: "cobbles", color: 0x7d766c },
 }
 
 /** What the floor of a room looks like at a point of it. */

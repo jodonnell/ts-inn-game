@@ -128,7 +128,8 @@ const canReach = (
   return false
 }
 
-const isUnderRoof = ({ kind }: Floor) => kind !== "street"
+/** Where cobwebs are swept: not in the street, nor in the cellar, where nobody minds them. */
+const isSwept = ({ kind }: Floor) => kind !== "street" && kind !== "cellar"
 
 /**
  * The cobwebs of a room: at both ends of the two walls at its back, and here and there
@@ -146,7 +147,7 @@ export const websIn = (
   random()
   const doors = doorsOf(room, config)
   const [back] = room.floors
-    .filter(isUnderRoof)
+    .filter(isSwept)
     .toSorted((one, other) => one.x + one.y - other.x - other.y)
   if (!back) return []
   const { x, y, width, height } = back
@@ -221,7 +222,7 @@ const APART = 1.5
 const FEWEST = 3
 
 const isOfBoards = ({ kind }: Floor) =>
-  kind !== "bathroom" && kind !== "street" && kind !== "kitchen"
+  !["bathroom", "street", "kitchen", "cellar"].includes(kind)
 
 const isApart = (one: Rect, other: Rect, by: number) =>
   one.x - by >= other.x + other.width ||

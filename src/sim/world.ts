@@ -100,7 +100,7 @@ export type Floor = Rect &
   Readonly<{
     kind:
       | ("hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street")
-      | "kitchen"
+      | ("kitchen" | "cellar")
   }>
 
 /**
@@ -390,6 +390,8 @@ export type InnPlan = Readonly<{
   >
   /** The room that is the kitchen, by its name, if there is one: see kitchen.ts. */
   kitchen?: string
+  /** The room that is the junk cellar, by its name, if there is one: see cellar.ts. */
+  cellar?: string
   /** The rooms guests can be given, by their names. */
   guestRooms: ByName<GuestRoomPlan>
 }>
@@ -470,6 +472,8 @@ export type World = Readonly<{
   vacancy?: Readonly<Record<"sign" | "switch", Rect>>
   /** The room that is the kitchen, by its name. */
   kitchen?: string
+  /** The room that is the junk cellar, by its name. */
+  cellar?: string
   /** Where guests can sit in the room of the desk: see seats.ts. */
   seats: readonly Seat[]
   /** Where people stand about there who find none free, if anywhere: see stormIn.ts. */

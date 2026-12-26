@@ -134,6 +134,8 @@ describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
     "supply-closet": [],
     // The lobby is behind it.
     kitchen: [],
+    // It is under the inn.
+    cellar: [],
     // Outside, with no window of its own
     street: [],
   }
@@ -141,9 +143,11 @@ describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
     expect(room.windows.map(({ facing }) => facing)).toEqual(
       OUTSIDE[name as keyof typeof OUTSIDE],
     )
-    // A bathroom or a closet is small enough for one, and the street has its
-    // lamp post.
-    const isSmall = name.endsWith("-bathroom") || name === "supply-closet"
+    // A bathroom or a closet is small enough for one, the cellar has a bare bulb, and the
+    // street has its lamp post.
+    const isSmall =
+      name.endsWith("-bathroom") ||
+      ["supply-closet", world.cellar].includes(name)
     const lamps = isSmall || name === "street" ? 1 : 3
     expect(room.lamps.length).toBeGreaterThanOrEqual(lamps)
   })
@@ -257,6 +261,8 @@ describe.each(SIZED_INNS)("the inn's scenery with %s", (_, world) => {
 
   it.each(rooms)("is there in %s", (map, { scenery }) => {
     for (const [list, all] of Object.entries(scenery)) {
+      // The cellar has nothing but junk.
+      if (map === world.cellar) continue
       // A bathroom has nothing to put things on.
       if (list === "onTop" && map.endsWith("-bathroom")) continue
       // Outside, nothing hangs on the low walls, nor stands on anything.

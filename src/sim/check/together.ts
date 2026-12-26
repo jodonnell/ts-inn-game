@@ -12,7 +12,7 @@ import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
 import { bathroomDoorOf } from "../lockedIn"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
-import { doorOf, kitchenDoorOf } from "../doors"
+import { cellarDoorOf, doorOf, kitchenDoorOf } from "../doors"
 import { hasExtraOn } from "../extras"
 import { daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
@@ -35,6 +35,7 @@ import { isReserved } from "../reserved"
 import { amountFor, moneyOf, tipFor } from "../money"
 import { numberIdOf } from "../numbers"
 import { OLD_KEYS } from "../oldKeys"
+import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { basinOf, ringIn } from "../ring"
@@ -838,6 +839,22 @@ const isKitchenRight: Rule = (world, state, config) => {
   )
 }
 
+/** Only players go down to the cellar, and nobody while it is shut, nor is its door open then. */
+const isCellarRight: Rule = (world, state, config) => {
+  const { cellar } = world
+  if (cellar === undefined) return true
+  const { players, guests, doors, valuer, inspector } = state
+  const others = [...guests, ...staffIn(state), valuer?.here, inspector]
+  const isDown = (each: (typeof others)[number]) =>
+    each && roomAt(world, each.place) === cellar
+  return (
+    !others.some(isDown) &&
+    (!isClosed(world, state, cellar, config) ||
+      (!players.some(({ place }) => roomAt(world, place) === cellar) &&
+        !doors[cellarDoorOf(world)?.id ?? ""]))
+  )
+}
+
 /** A wing is open from the day on for which it is bought, and none takes longer to build. */
 const areWingsRight: Rule = (_, state, config) => {
   const today = dayOf(timeOf(state, config), config)
@@ -965,7 +982,7 @@ const RULES: readonly Rule[] = [
     isCoffeeRight,
     areDoorsAjar,
   ],
-  ...[isCatRight, isKitchenRight, areOrdersRight, areTraysRight],
+  ...[isCatRight, isKitchenRight, isCellarRight, areOrdersRight, areTraysRight],
   ...[isValuerRight, isDogRight, isWeddingRight],
   ...[isRingRight, areLeaksRight, isSeanceRight],
 ]

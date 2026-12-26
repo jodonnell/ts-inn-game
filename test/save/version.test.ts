@@ -2381,7 +2381,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 95,
+    version: 96,
     events: [
       ...["mouse", "goose-returns", "hen", "bees", "raccoon", "mouse-rubbish"],
       ...["trevor", "coffee-envy", "edgar", "hiccups", "alarms", "stuck-bell"],
@@ -2397,7 +2397,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     minded: "2918996c644d",
     sold: "d5d531d03428",
-    runDown: ["55, 078c59cef510", "61, d1db3da53dfb"],
+    runDown: ["54, 59892cdbf83c", "61, 75e91f3ffd3c"],
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -3200,6 +3200,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "walk",
     ],
     rooms: {
+      cellar: "44800 x 32000 at 137600, 80000, cf70d7f6e5f2",
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, b8c757370698",
       kitchen: "38400 x 19200 at 179200, 73600, c89c38c795a7",

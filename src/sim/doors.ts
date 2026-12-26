@@ -89,7 +89,7 @@ export const isInDoorway = (
     ...(brokenBed && !brokenBed.takes ? [{ place: brokenBed.spare }] : []),
   ].some((each) => each && isTouching(door, each.place, config))
 
-/** Whether a door is boarded up, as it leads into a closed guest room or the shut kitchen. */
+/** Whether a door doesn't open, as it leads into a closed guest room or the shut kitchen or cellar. */
 export const isBoardedUp = (
   world: World,
   state: Pick<GameState, "closedRooms"> & WhenBought,
@@ -97,7 +97,8 @@ export const isBoardedUp = (
   config: Config,
 ): boolean =>
   state.closedRooms.some((room) => doorOf(world, room)?.id === door) ||
-  (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config))
+  (kitchenDoorOf(world)?.id === door && !isKitchenOpen(state, config)) ||
+  cellarDoorOf(world)?.id === door
 
 /** Whether nobody can open a door: it is boarded up, or locked with a guest behind it. */
 export const isBarred = (
@@ -182,6 +183,13 @@ export const kitchenDoorOf = ({
   kitchen,
 }: Pick<World, "rooms" | "kitchen">): InnDoor | undefined =>
   kitchen === undefined ? undefined : rooms[kitchen].doors[0]
+
+/** The door by which the cellar is entered, if there is one. */
+export const cellarDoorOf = ({
+  rooms,
+  cellar,
+}: Pick<World, "rooms" | "cellar">): InnDoor | undefined =>
+  cellar === undefined ? undefined : rooms[cellar].doors[0]
 
 /** A way from one room to the next: where to walk, and where that leads. */
 export type Passage = Readonly<{ at: Place; beyond: Place }>

@@ -10,12 +10,13 @@ import type { World } from "./world"
  * anybody could have or get into ask here. Those about all that the inn has, such as its
  * linen or its keys, go by the world alone.
  *
- * The kitchen is closed the same way, until it is bought: see kitchen.ts.
+ * The kitchen is closed the same way, until it is bought: see kitchen.ts. So is the cellar.
  *
  * On the day on which the storm gets into a room it is given to nobody new, and nobody
  * begins to clean it, though it may stay open for a while: see stormDamage.ts.
  */
 
+type Rooms = Pick<World, "guestRooms" | "kitchen" | "cellar">
 type Closed = Pick<GameState, "closedRooms">
 
 /** What tells which rooms can be given to somebody. */
@@ -23,17 +24,18 @@ export type Givable = Closed & WhenBought & Pick<GameState, "stormHit">
 
 /**
  * Whether any room of the inn is a closed guest room, or the bathroom of one, or the
- * kitchen while that is shut.
+ * kitchen or the cellar while that is shut.
  */
 export const isClosed = (
-  { guestRooms, kitchen }: Pick<World, "guestRooms" | "kitchen">,
+  { guestRooms, kitchen, cellar }: Rooms,
   state: Closed & WhenBought,
   room: string,
   config: Config = CONFIG,
 ): boolean =>
   room === kitchen
     ? !isKitchenOpen(state, config)
-    : state.closedRooms.some(
+    : room === cellar ||
+      state.closedRooms.some(
         (closed) => closed === room || guestRooms[closed]?.bathroom === room,
       )
 
@@ -55,7 +57,7 @@ export const isClosing = (
 
 /** Whether a room can be given to somebody, and is worth cleaning for that. */
 export const canBeGiven = (
-  world: Pick<World, "guestRooms" | "kitchen">,
+  world: Rooms,
   state: Givable,
   room: string,
   config: Config = CONFIG,
@@ -64,7 +66,7 @@ export const canBeGiven = (
 
 /** All of those, in the order of the world. */
 export const roomsToGiveIn = (
-  world: Pick<World, "guestRooms" | "kitchen">,
+  world: Rooms,
   state: Givable,
   config: Config = CONFIG,
 ): readonly string[] =>

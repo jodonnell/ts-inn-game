@@ -1053,8 +1053,10 @@ it.each([
   93,
   // The last with a mouse of its own, and not a list of what later days bring
   94,
+  // The last without a cellar, in which repairs cost money alone
+  95,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(95)
+  expect(SAVE_VERSION).toBe(96)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -1089,7 +1091,7 @@ it.each<[string, object]>([
     {
       state: {
         ...savedGame().state,
-        players: [{ id: "ann", place: { room: "cellar", x: 0, y: 0 } }],
+        players: [{ id: "ann", place: { room: "attic", x: 0, y: 0 } }],
       },
     },
   ],
@@ -1119,7 +1121,7 @@ it.each<[string, object]>([
     guests: [
       ...[undefined, null, 5, "guests", {}, [null], [5], [{}], [[]]],
       // Nobody has a room of that name.
-      [savedGame().state.guests[0].with(9, "cellar")],
+      [savedGame().state.guests[0].with(9, "attic")],
       [savedGame().state.guests[0].with(12, null)],
       [savedGame().state.guests[0].with(12, ["wet"])],
       [savedGame().state.guests[0].with(12, { plan: "wait" })],
@@ -1158,14 +1160,14 @@ it.each<[string, object]>([
       ...[{ gus: [["x1", "lobby", 1, 1]] }, { gus: [["s1", "lobby", 1]] }],
     ],
     oldKeys: [null, {}, 5, [5], [["lobby", 1, 1]]],
-    numbers: [null, {}, 5, [5], [["cellar", 1, 1]]],
+    numbers: [null, {}, 5, [5], [["attic", 1, 1]]],
     phone: [null, 5, {}, { calls: [["0", "gus"]] }],
     bus: [null, 5, {}, { riders: [5] }, { riders: [["rider-1"]] }],
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
-    bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
+    bins: [undefined, null, [], 5, { "room-1": null }, { attic: 1 }],
     cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
     dumpsters: [null, [], 5, { street: null }, { "room-1": 1 }],
-    keys: [undefined, null, [], 5, { "room-1": null }, { cellar: "rack" }],
+    keys: [undefined, null, [], 5, { "room-1": null }, { attic: "rack" }],
     payments: [
       ...[undefined, null, {}, [null], [5], [{}], [[]]],
       [["gus", "room-1", 90, 90, 4]],

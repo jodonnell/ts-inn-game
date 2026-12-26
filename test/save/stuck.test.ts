@@ -288,7 +288,7 @@ describe("a game read into an inn whose doors have changed", () => {
     const state = { ...game, doors: { ...game.doors, [openDoor]: true } }
     const text = savedWithDoors(state, ({ [newDoor]: _, ...rest }) => {
       void _
-      return { ...rest, "cellar/hallway": true }
+      return { ...rest, "attic/hallway": true }
     })
     expect(open(text).doors).toEqual(state.doors)
   })

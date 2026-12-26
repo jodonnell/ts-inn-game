@@ -939,11 +939,45 @@ const supplyCloset: RoomPlan = {
     entrance: { x: 6, y: 3 },
     // In front of the shelves, but out of reach from where those are used
     "spare-bed": { x: 3.5, y: 4.4 },
+    "cellar-door": { x: 7, y: 3.4 },
   },
   doors: [
     {
       ...box(5, 1, 2, 1),
       to: { room: "hallway", marker: "supply-closet-door" },
+    },
+    // In the front wall, clear of the can and of where the spare bed is
+    {
+      ...box(6, 4, 2, 1),
+      ...{ facing: "north", to: { room: "cellar", marker: "entrance" } },
+    },
+  ],
+  fixtures: [],
+}
+
+/**
+ * Under the inn by a few steps, which are only drawn: on the map it is in front of the supply
+ * closet, between Room 2 and the kitchen. See cellar.ts.
+ */
+const cellar: RoomPlan = {
+  at: { x: 43, y: 25 },
+  width: 14,
+  height: 10,
+  walls: [
+    box(1, 0, 12, 1), // back wall, the closet's front wall
+    box(0, 0, 1, 10), // left wall
+    box(13, 0, 1, 10), // right wall, the kitchen's left wall
+    box(1, 9, 12, 1), // front wall
+  ],
+  furniture: [],
+  floors: [{ ...box(1, 1, 12, 8), kind: "cellar" }],
+  windows: [],
+  lamps: [{ x: 6, y: 1, facing: "south", kind: "wall" }],
+  markers: { entrance: { x: 3, y: 3 } },
+  doors: [
+    {
+      ...box(2, 1, 2, 1),
+      to: { room: "supply-closet", marker: "cellar-door" },
     },
   ],
   fixtures: [],
@@ -1350,6 +1384,7 @@ export const innPlanWith = (
     "supply-closet": supplyCloset,
     kitchen,
     street,
+    cellar,
   }
   return {
     rooms: Object.assign(
@@ -1400,7 +1435,7 @@ export const innPlanWith = (
       sign: { ...box(1.8, 0.5, 2.4, 0.5), room: "street" },
       switch: { ...box(5.4, 3.5, 0.5, 0.5), room: "manager-room" },
     },
-    kitchen: "kitchen",
+    ...{ kitchen: "kitchen", cellar: "cellar" },
     guestRooms: {
       "room-1": guestRoom(1, {
         sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
