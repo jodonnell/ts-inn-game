@@ -112,7 +112,8 @@ export const createSigns = (locale: "en" | "es") => {
     add: (placed: Placed) => void all.push(placed),
     /** Writes them all, bit by bit. */
     *write() {
-      const c = canvas.getContext("2d")!
+      // Without one, as in a browser that is short of memory, the signs stay empty.
+      const c = canvas.getContext("2d")
       const places: number[] = []
       const normals: number[] = []
       const tints: number[] = []
@@ -131,7 +132,7 @@ export const createSigns = (locale: "en" | "es") => {
           if (x + width + 2 > SIZE) [x, y, tall] = [2, y + tall + 3, 0]
           area = [x, y, width, height]
           known.set(key, area)
-          drawSign(c, sign, locale, area)
+          if (c) drawSign(c, sign, locale, area)
           x += width + 3
           tall = Math.max(tall, height)
           yield

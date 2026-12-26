@@ -22,8 +22,10 @@ export const createCurtain = (container: HTMLElement, locale: "en" | "es") => {
       "radial-gradient(closest-side, rgb(255 170 70 / 0.5), rgb(255 150 60 / 0.16) 45%, transparent)",
     ...{ mixBlendMode: "screen", left: "0", top: "0" },
   })
-  container.append(glow, sheet)
+  container.append(glow)
   return {
+    /** Until everything is there. */
+    drop: () => container.append(sheet),
     lift() {
       sheet.style.opacity = "0"
       setTimeout(() => sheet.remove(), 1000)

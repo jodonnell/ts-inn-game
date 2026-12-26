@@ -11,7 +11,7 @@ import { SIZE } from "@/src/sim/town/map/ground"
 import { HOUSES } from "@/src/sim/town/map/houses"
 import type { Piece, ThingKind, TownThing } from "@/src/sim/town/map/kinds"
 import { isInPiece } from "@/src/sim/town/map/places"
-import { townOn, wallsOf } from "@/src/sim/town/map/town"
+import { wallsOf, type Town } from "@/src/sim/town/map/town"
 import { createShine, mess, type Tools } from "./building"
 import { DRESSING, dressHouses } from "./dressing"
 import { createGround, paintStreets } from "./ground"
@@ -52,6 +52,9 @@ export type TownMoment = Readonly<{
   time: number
   passed: number
   since: number
+  /** Which night it is, for its weather, and how far it has dawned: see sky.ts. */
+  night: number
+  dawn: number
   middle: Readonly<{ x: number; z: number }>
   own: Readonly<{ x: number; z: number }> | null
   players: readonly Readonly<{ x: number; z: number }>[]
@@ -77,11 +80,10 @@ const ABOUT = [
 ] as const
 
 export const createTownScene = (
-  night: number,
+  town: Town,
   locale: "en" | "es",
   hears: (heard: Heard) => void = () => {},
 ) => {
-  const town = townOn(night)
   const group = new Group()
   const patterns = createTownPatterns()
   const map = createLampMap(SIZE, [
@@ -276,7 +278,7 @@ export const createTownScene = (
     lamps: () => lamps.length,
     show(moment: TownMoment) {
       const { time, passed, since, middle, own, players } = moment
-      const now = skyAt(night, since)
+      const now = skyAt(moment.night, since, moment.dawn)
       const wind =
         0.75 + 0.45 * Math.sin(time * 0.23) + (now.rain > 0 ? 0.4 : 0)
       const flick = uniforms.uFlick.value

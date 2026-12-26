@@ -68,8 +68,6 @@ export const showYard = ({
   // A fight that can't be drawn isn't heard either.
   if (!view) return null
   audio = createYardAudio({ playerId })
-  const stroll = game.getFrame().current.yard?.stroll
-  if (stroll) townAudio = createTownAudio({ rain: rainOn(stroll.night) })
   /** Ends what the mouse and the keys do in a fight, while there is one. */
   let stop: (() => void) | null = null
   const setShown = (isShown: boolean) => {
@@ -79,6 +77,13 @@ export const showYard = ({
     if (!isShown) classList.remove(BY_STICK)
     isByStick = false
     stop?.()
+    townAudio?.dispose()
+    const { yard, town } = game.getFrame().current
+    const night = yard?.stroll?.night ?? town?.nights
+    townAudio =
+      isShown && night !== undefined
+        ? createTownAudio({ rain: rainOn(night) })
+        : null
     stop = isShown
       ? fight.begin({
           aimAt: view.aimAt,
