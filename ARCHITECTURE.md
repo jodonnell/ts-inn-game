@@ -1040,6 +1040,9 @@ until one of them is open. In a save nothing says so: places are kept by room, s
 - **Glasses:** only those that are out of the rack are in the state. A player who leaves the bar leaves theirs in its sink.
 - **Drink** (`barVisits.ts`): from the third on they go home as those do who come from a party (`tipsy`), and wake up `hungover`.
 - **What interact does** there is in `barUse.ts`: a tap is for guests and glasses, holding on for what is behind the counter.
+- **People from the town** (`townspeople.ts`) come in from the street, drink by the same rules and go home. They are in
+  `bar.town` with random numbers of their own, and are no guests: `drinkers.ts` has all who sit in the bar, of both kinds. `word`
+  is how far word has got round. The regulars are in `townRegulars.ts`, and who asks for a room becomes a guest in `arrivals.ts`.
 - `firstBarNight` in `barTryOut.ts` begins a game as it opens, with `?event=bar`.
 
 ### Happiness

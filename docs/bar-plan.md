@@ -73,6 +73,24 @@ Nights and breakfasts brought about $130 to 250 a day in the same games. So the 
 helps with the mortgage and doesn't carry it. Four games are few: what else differs between them is chance. With a full house
 and nothing else to do, an evening brought the same bot $59 to 138 (three evenings, at $1 to 2 less a drink).
 
+### With people from the town
+
+Since then people come in from the street too. Counted in 3 games each (seeds 1 to 3) from Friday to the Sunday of the week after,
+with the bar given on Friday. The two-player crews are those of the branch `claude/playtest-numbers`. Taken at the bar,
+from guests and townspeople together, in dollars on average, with the odd tip for something else in it:
+
+| | Sat | Sun | Mon | Tue | Wed | Thu | Fri | Sat | Sun | Together |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Two, decent | 85 | 103 | 119 | 110 | 59 | 44 | 119 | 119 | 64 | 822 |
+| Two, careful | 41 | 22 | 29 | 54 | 32 | 32 | 74 | 97 | 78 | 459 |
+| One, decent | 74 | 0 | 20 | 24 | 39 | 42 | 15 | 64 | 0 | 278 |
+| Two, decent, nobody tends it | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 13 | 0 | 26 |
+| One, decent, nobody tends it | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 0 | 13 |
+
+What guests paid for all else on the same nine days, with and without a bar to tend: two decent ones $1965 and $1746, two careful ones
+$1655 and $1517, one decent one $1503 and $1503. So nothing shows that the rest of the work loses by it. But three games are few:
+single evenings go from $0 to $164, and such differences are chance as well.
+
 ## Chosen without asking
 
 These are in `open-questions.md` as well, under "The bar".
