@@ -488,6 +488,7 @@ export const en: Language = {
     merleSecond: ["It was this big. Then it left."],
     merleThird: ["I named a trout after this place."],
     merleLeaves: ["Up at four. The fish expect me."],
+    townWantsRoom: ["Any rooms left? I'll get my bag."],
     choirBegins: [
       "♪ O wake, the morning's here ♪",
       "♪ and nobody may sleep now ♪",

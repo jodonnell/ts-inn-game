@@ -494,6 +494,7 @@ export const es: Language = {
     merleSecond: ["Era así de grande. Luego se fue."],
     merleThird: ["Le puse a una trucha el nombre del hotel."],
     merleLeaves: ["A las cuatro en pie. Los peces me esperan."],
+    townWantsRoom: ["¿Queda alguna habitación? Voy por mi bolsa."],
     choirBegins: [
       "♪ Despertad, que ya es de día ♪",
       "♪ y que nadie duerma ya ♪",

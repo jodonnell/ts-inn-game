@@ -468,6 +468,8 @@ export type LineId =
   | ("doloresSecond" | "doloresThird" | "doloresLeaves")
   | ("merleComes" | "merleComesBack" | "merleOrders")
   | ("merleSecond" | "merleThird" | "merleLeaves")
+  /** By who of them would rather stay, and gets their bag. */
+  | "townWantsRoom"
   /** Sung by the choir in the lobby, line after line: see choir.ts. */
   | "choirBegins"
   | "choirGoesOn"
@@ -1672,6 +1674,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   merleSecond: plain(32),
   merleThird: plain(41),
   merleLeaves: plain(42),
+  townWantsRoom: plain(43),
   choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
   choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
   choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },

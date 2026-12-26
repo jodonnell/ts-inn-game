@@ -76,7 +76,7 @@ const townIn = (world: World, config: Config): Is<Town> => {
       seat: maybe(keyOf(Object.fromEntries(seats))),
       bar: visitIn(config),
       says: maybe(isSaid),
-      regular: maybe(isRegular),
+      ...{ wantsRoom: maybe(isTrue), regular: maybe(isRegular) },
       ...{ tipsy: maybe(tipsyIn(config)), with: maybe(isId) },
     }),
     ({ does, seat, bar }) =>

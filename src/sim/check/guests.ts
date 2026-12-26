@@ -717,6 +717,9 @@ const isLikelyIn = (world: World, config: Config) => {
     const own = named && config.named[named].look
     if (own !== undefined) return look === own
     // Priscilla Oake is known by hers alone: see priscilla.ts.
+    const { looks } = config.bar.town
+    const isOfTown = look >= looks.from && look < looks.to
+    if (isOfTown) return true
     return look < config.arrivals.looks || look === config.keepsakes.look
   }
   /** They get less tired as they sleep, and only then. */

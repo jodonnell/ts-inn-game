@@ -87,6 +87,11 @@ export const BAR = {
       most: { from: 1, to: 4 },
       /** How often who is drunk falls asleep in their seat, in percent, and snores every so many steps. */
       ...{ dozes: 15, snoresEvery: 160 },
+      /**
+       * How often who has had a drink, and isn't drunk, would like a room if one is left, in
+       * percent, and until when, in minutes after midnight.
+       */
+      ...{ wantsRoom: 8, asksUntil: 21 * 60 },
       /** What they look like: see townLodgers.ts in src/render. */
       looks: { from: 21, to: 26 },
       /** Those who come again and again, with what they always have, */

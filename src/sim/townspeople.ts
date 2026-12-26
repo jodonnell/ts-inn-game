@@ -1,6 +1,13 @@
 import { isBarOpen, isBarTime, whoIsInBar } from "./bar"
 import { freeSeats, isShut, nextInVisit, ordered, settledUp } from "./barVisits"
-import { dayOf, MINUTES_PER_DAY, timeOf, weekdayOf } from "./clock"
+import { hasRoomToSpare, welcomeFromTown } from "./arrivals"
+import {
+  dayOf,
+  minutesIntoDay,
+  MINUTES_PER_DAY,
+  timeOf,
+  weekdayOf,
+} from "./clock"
 import type { Config } from "./config"
 import type { RegularId } from "./config/bar"
 import type { LineId } from "./dialogue"
@@ -41,7 +48,7 @@ export const TOWN_LINES = {
   leaves: ["townGoodNight", "townHomeToBed"],
   ...({ waited: "townWaited", nobody: "barNobody" } as const),
   ...({ notTonight: "townNotTonight", snores: "townSnores" } as const),
-  woken: "townWoken",
+  ...({ woken: "townWoken", wantsRoom: "townWantsRoom" } as const),
 } as const satisfies Readonly<Record<string, LineId | readonly LineId[]>>
 
 const saying = (who: Townsperson, line: LineId, since: number) => ({
@@ -229,6 +236,68 @@ export const wakeInBar = (
   return { ...bar, town: { ...town, people: shared(town.people, people) } }
 }
 
+/** Whether a room is there for somebody who has had a drink, and isn't drunk, if they want one. */
+const isForRoom = (
+  world: World,
+  state: GameState,
+  who: Townsperson,
+  now: number,
+  config: Config,
+): boolean =>
+  !who.regular &&
+  who.bar.had !== undefined &&
+  !state.noVacancy &&
+  minutesIntoDay(now, config) < config.bar.town.asksUntil &&
+  hasRoomToSpare(world, state, who.bar.day, config)
+
+/** Somebody who has had enough, or is to go: they get up with a word, or fall asleep there. */
+const haveEnough = (
+  world: World,
+  state: GameState,
+  who: Townsperson,
+  random: number,
+  config: Config,
+): Turn => {
+  const { doors, step } = state
+  const now = timeOf(state, config)
+  const { dozes, wantsRoom } = config.bar.town
+  const isOver =
+    isTimeToGo(state, who, now, config) ||
+    isUnbearable(state, world.bar!, config)
+  const isKept = isKeptHome(state, world.bar!, now, config)
+  const was = who.bar.had ? { was: "pleased" as const } : {}
+  const luck = randomBelow(random, 100)
+  const drawn = randomBelow(luck.random, TOWN_LINES.leaves.length)
+  const turn = (next: Townsperson): Turn => ({
+    ...{ who: next, doors, random: drawn.random },
+    ...was,
+  })
+  const goes = getUp(who, step, config)
+  if (isKept) return turn(saying(goes, TOWN_LINES.notTonight, step))
+  if (isDrunk(who, config)) {
+    if (isOver || luck.value >= dozes) return turn(goes)
+    const sleeps = {
+      ...who,
+      bar: { ...settledUp(who.bar), asleep: true as const },
+    }
+    return turn(saying(sleeps, TOWN_LINES.snores, step))
+  }
+  const asks =
+    !isOver &&
+    luck.value < wantsRoom &&
+    isForRoom(world, state, who, now, config)
+  if (asks)
+    return turn(
+      saying({ ...goes, wantsRoom: true }, TOWN_LINES.wantsRoom, step),
+    )
+  // Such as that they were only warming up
+  if (who.says && !isSaidBy(who.says, step, config)) return turn(goes)
+  const line = who.regular
+    ? REGULARS[who.regular].leaves
+    : TOWN_LINES.leaves[drawn.value]
+  return turn(saying(goes, line, step))
+}
+
 const sitOn = (
   world: World,
   state: GameState,
@@ -271,35 +340,8 @@ const sitOn = (
       const goes = saying(getUp(who, step, config), line, step)
       return { who: goes, doors, random, was: "vain" }
     }
-    case "hadEnough": {
-      const was = who.bar.had ? { was: "pleased" as const } : {}
-      const isKept = isKeptHome(state, world.bar!, now, config)
-      // Such as that they were only warming up
-      const isSaying = who.says && !isSaidBy(who.says, step, config)
-      if (isDrunk(who, config) && !isKept) {
-        const luck = randomBelow(random, 100)
-        const isAwake = isOver || luck.value >= config.bar.town.dozes
-        const goes = isAwake
-          ? getUp(who, step, config)
-          : saying(
-              { ...who, bar: { ...settledUp(who.bar), asleep: true } },
-              ...([TOWN_LINES.snores, step] as const),
-            )
-        return { who: goes, doors, random: luck.random, ...was }
-      }
-      if (isSaying)
-        return { who: getUp(who, step, config), doors, random, ...was }
-      const drawn = randomBelow(random, TOWN_LINES.leaves.length)
-      const line = isKept
-        ? TOWN_LINES.notTonight
-        : who.regular
-          ? REGULARS[who.regular].leaves
-          : TOWN_LINES.leaves[drawn.value]
-      return {
-        ...{ who: saying(getUp(who, step, config), line, step), doors },
-        ...{ random: drawn.random, ...was },
-      }
-    }
+    case "hadEnough":
+      return haveEnough(world, state, who, random, config)
   }
 }
 
@@ -420,6 +462,7 @@ export const howManyCome = (
 /** The town with one more on their way, as they are drawn, maybe with who has just set off. */
 const withComer = (
   world: World,
+  { guests }: Pick<GameState, "guests">,
   town: Town,
   since: number,
   config: Config,
@@ -433,7 +476,8 @@ const withComer = (
     { length: looks.to - looks.from },
     (_, i) => looks.from + i,
   )
-  const isFree = (look: number) => !town.people.some((who) => who.look === look)
+  const isFree = (look: number) =>
+    ![...town.people, ...guests].some((who) => who.look === look)
   const free = all.some(isFree) ? all.filter(isFree) : all
   const look = randomBelow(will.random, free.length)
   const { been = [] } = town
@@ -481,10 +525,10 @@ const letIn = (
     ...{ ...town, random: wait.random },
     next: Math.floor(now) + wait.value,
   }
-  const one = withComer(world, drawn, state.step, config)
+  const one = withComer(world, state, drawn, state.step, config)
   return isPair
     ? withComer(
-        ...([world, one, state.step + apartSteps, config] as const),
+        ...([world, state, one, state.step + apartSteps, config] as const),
         one.people.at(-1),
       )
     : one
@@ -495,7 +539,7 @@ export const stepTown = (
   world: World,
   state: GameState,
   config: Config,
-): Partial<Pick<GameState, "bar" | "doors">> => {
+): Partial<GameState> => {
   const { bar } = state
   if (!bar || world.bar === undefined || !world.wayOut) return {}
   const now = timeOf(state, config)
@@ -517,9 +561,16 @@ export const stepTown = (
         ...{ ...before!, random: turn.random, people },
         ...tally,
       }
-      return { ...around, doors: turn.doors, bar: { ...bar, town: next } }
+      const later = {
+        ...{ ...around, doors: turn.doors },
+        bar: { ...bar, town: next },
+      }
+      return who.wantsRoom && !turn.who
+        ? { ...later, ...welcomeFromTown(world, later, who.look, config) }
+        : later
     },
     about === bar.town ? state : { ...state, bar: { ...bar, town: about } },
   )
-  return { bar: after.bar, doors: after.doors }
+  const { guests, arrivals, random, luggage, doors } = after
+  return { bar: after.bar, doors, guests, arrivals, random, luggage }
 }
