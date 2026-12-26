@@ -599,8 +599,14 @@ export type Want = "towel" | "toilet" | "coffee" | "bin" | "cobweb" | "sheets"
  */
 export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
-/** What guests can have for breakfast. */
-export type Dish = "toast" | "eggs" | "both"
+/** Something that is made in the kitchen: see recipes.ts. */
+export type Course = keyof Config["recipes"]
+
+/**
+ * What a guest has ordered: one thing, or several on one tray. Toast and eggs were `both`
+ * before there was more, and still are in saves from then.
+ */
+export type Dish = Course | "both" | readonly Course[]
 
 /**
  * The breakfast that a guest has ordered, and by when, in minutes since the game's first
@@ -608,9 +614,7 @@ export type Dish = "toast" | "eggs" | "both"
  */
 export type Breakfast = Readonly<{ what: Dish; by: number }>
 
-/** What a breakfast is made of, */
-export type Course = Exclude<Dish, "both">
-/** and what became of it as somebody took it off. */
+/** What became of something as somebody took it off. */
 export type Cooked = "good" | "burnt"
 
 /**
@@ -992,16 +996,13 @@ export type Cleaner = Readonly<{
   }>
 }>
 
+/** So many portions of what is made in the kitchen: missing for what it isn't about. */
+export type Portions = Readonly<Partial<Record<Course, number>>>
+
 /** The kitchen, once the inn has bought it: see kitchen.ts. */
 export type Kitchen = Readonly<{
   /** The day as which it is open. */
   opensOn: number
-  /**
-   * The step of the first state in which each was being made, until somebody has taken it
-   * off. They are missing while nothing is.
-   */
-  toast?: number
-  eggs?: number
   /**
    * The trays that somebody eats from, by their ids: in which room, and until when, in
    * minutes since the game's first midnight. It is missing while there are none.
@@ -1016,9 +1017,14 @@ export type Kitchen = Readonly<{
    * What somebody has eaten in the night of what is for breakfast, and in the morning after
    * how much is left for that: see cheese.ts. They are missing if there is enough.
    */
-  gone?: Readonly<Record<Course, number>>
-  left?: Readonly<Record<Course, number>>
-}>
+  gone?: Portions
+  left?: Portions
+}> &
+  /**
+   * The step of the first state in which each was being made, until somebody has taken it
+   * off. They are missing while nothing is.
+   */
+  Readonly<Partial<Record<Course, number>>>
 
 /** The guest who is locked in their bathroom: see lockedIn.ts. */
 export type LockedIn = Readonly<{

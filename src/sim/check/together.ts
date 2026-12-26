@@ -7,6 +7,7 @@ import { cartOnFloor, onCart } from "../cart"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { areHandsFull, hasKey, PAN, trayIdsOf, traysLeft } from "../cooking"
+import { COURSES } from "../recipes"
 import { isGood } from "../goods"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
@@ -873,7 +874,14 @@ const areTraysRight: Rule = (_, state, config) => {
     !Object.keys(eaten).some((id) => Object.hasOwn(trays, id)) &&
     Object.values(eaten).every(({ until }) => until <= latest) &&
     !(work && !sink) &&
-    !(kitchen.eggs !== undefined && Object.hasOwn(trays, PAN))
+    !(
+      Object.hasOwn(trays, PAN) &&
+      COURSES.some(
+        (course) =>
+          kitchen[course] !== undefined &&
+          config.recipes[course].vessel === PAN,
+      )
+    )
   )
 }
 

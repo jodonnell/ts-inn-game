@@ -4,14 +4,7 @@ import { goesTo } from "./bringing"
 import { hasCart, onCart } from "./cart"
 import { roomsForBucket } from "./bucketTaps"
 import type { Config } from "./config"
-import {
-  cookedOn,
-  coursesOf,
-  isClean,
-  MADE_ON,
-  PAN,
-  type KitchenPiece,
-} from "./cooking"
+import { cookedOn, isAnyOn, isClean, PAN, type KitchenPiece } from "./cooking"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
 import {
@@ -39,6 +32,7 @@ import { oldKeyOf } from "./oldKeys"
 import { isRailBare } from "./towels"
 import { closetOf } from "./washer"
 import { wantingIn } from "./wishes"
+import { COURSES, coursesOf } from "./recipes"
 import { roomAt, type World } from "./world"
 
 /*
@@ -157,7 +151,7 @@ const isWanted = ({ guests }: GameState, tray: Tray): boolean =>
   guests.some(
     ({ breakfast }) =>
       breakfast &&
-      coursesOf("both").every(
+      COURSES.every(
         (course) => !tray[course] || coursesOf(breakfast.what).includes(course),
       ),
   )
@@ -175,9 +169,11 @@ const inKitchen = (
   config: Config,
 ): Goal[] => {
   if (room !== world.kitchen) return []
-  const lacks = coursesOf("both").filter((course) => !tray[course])
+  const lacks = COURSES.filter((course) => !tray[course])
   const to = (courses: readonly Course[]) =>
-    courses.flatMap((course) => pieceIn(world, room, MADE_ON[course]))
+    courses.flatMap((course) =>
+      pieceIn(world, room, config.recipes[course].madeOn),
+    )
   if (isClean(tray)) {
     const ready = to(
       lacks.filter((course) => {
@@ -247,7 +243,7 @@ const goalsFor = (
   if (Object.hasOwn(state.trays, id)) {
     const tray = state.trays[id]
     if (id === PAN)
-      return (room) => pieceIn(world, room, tray.eggs ? "trash" : "cooker")
+      return (room) => pieceIn(world, room, isAnyOn(tray) ? "trash" : "cooker")
     return orBack(
       (room) => eatersIn(world, state, tray, room),
       (room) => inKitchen(world, state, tray, room, config),

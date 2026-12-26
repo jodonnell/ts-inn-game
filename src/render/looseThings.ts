@@ -2,7 +2,8 @@ import { Mesh, Vector3, type BufferGeometry } from "three"
 import { roomOnTag } from "@/src/sim/bringing"
 import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import type { Config } from "@/src/sim/config"
-import { PAN } from "@/src/sim/cooking"
+import { isAnyOn, PAN } from "@/src/sim/cooking"
+import { COURSES, eatenAtNight } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
 import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
@@ -403,10 +404,10 @@ export const createLooseThings = (
   const trayParts = [
     // Who carries the pan has its handle to them.
     partOf(panShape().rotateY(Math.PI), (_, id) => id === PAN),
-    partOf(burntInPan(), ({ eggs }, id) => id === PAN && eggs !== undefined),
+    partOf(burntInPan(), (pan, id) => id === PAN && isAnyOn(pan)),
     wholeTrays,
     ofTray(leftOnTray(), ({ used }) => used === true),
-    ...(["toast", "eggs"] as const).flatMap((course) =>
+    ...COURSES.flatMap((course) =>
       (["good", "burnt"] as const).map((how) =>
         ofTray(onTray[course](how), (tray) => tray[course] === how),
       ),
@@ -448,7 +449,7 @@ export const createLooseThings = (
       if (guest.cheese?.does === "eats") {
         const tray: Tray = {
           ...{ kind: "carried", by: guest.id },
-          ...{ toast: "good", eggs: "good" },
+          ...eatenAtNight(config),
         }
         return { ...all, trays: { ...all.trays, [id]: tray } }
       }

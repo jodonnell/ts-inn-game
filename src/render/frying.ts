@@ -44,7 +44,7 @@ const fryingAfter = (
   seconds: number,
   config: Config,
 ): Frying & Readonly<{ ready: number; burnt: number }> => {
-  const { takes, burnsAfter } = config.breakfast.cooks.eggs
+  const [{ takes, burnsAfter }] = config.recipes.eggs.steps
   const until = secondsFor(takes, config)
   const ready = seconds - until
   const lasts = burnsAfter === null ? Infinity : secondsFor(burnsAfter, config)
@@ -107,7 +107,7 @@ export const createFryingView = (
   const color = new Color()
 
   const showToast = (seconds: number | null, isCalm: boolean) => {
-    const { takes } = config.breakfast.cooks.toast
+    const [{ takes }] = config.recipes.toast.steps
     const since = (seconds ?? 0) - secondsFor(takes, config)
     const gone = MathUtils.clamp(since / HOP.seconds, 0, 1)
     for (const { how, mesh } of toast) {

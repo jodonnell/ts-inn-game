@@ -1676,7 +1676,7 @@ export const es: Language = {
     noTrays: "No queda ninguna bandeja limpia: hay que fregar.",
     needsBothHands: "Primero cuelga la llave: la bandeja ocupa las dos manos.",
   },
-  dish: { toast: "tostadas", eggs: "huevos", both: "tostadas y huevos" },
+  dish: { toast: "tostadas", eggs: "huevos" },
   weddingNeeds: "Boda en el vestíbulo a las {{time}}. Falta: {{needs}}.",
   weddingReady: "Boda en el vestíbulo a las {{time}}. Todo está listo.",
   weddingNeed: {
