@@ -1391,10 +1391,14 @@ const snowFightInInn = (world: World, saved: unknown) => {
 }
 
 /** The broken bed of a save, with the spare one where it is in this inn, or null if none is. */
-const brokenBedInInn = (world: World, saved: unknown) => {
+const brokenBedInInn = (
+  saved: unknown,
+  /** Where it is, clear of what stands there by now, as it is dragged like somebody walks */
+  spotOf: (spare: RoomPlace) => Place,
+) => {
   if (typeof saved !== "object" || saved === null) return null
   const { spare } = saved as Readonly<{ spare: RoomPlace }>
-  return { ...saved, spare: inInn(world, spare) }
+  return { ...saved, spare: spotOf(spare) }
 }
 
 /** How far from its corner anything that lies on a floor surely is, however small */
@@ -1671,7 +1675,9 @@ export const placedInInn =
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),
       }),
-      brokenBed: brokenBedInInn(world, state.brokenBed),
+      brokenBed: brokenBedInInn(state.brokenBed, (spare) =>
+        standingSpot(spare.room, inInn(world, spare)),
+      ),
       shoe: state.shoe ?? null,
       mud: mud.flatMap((each) => {
         const placed = inInn(world, each)
