@@ -2754,3 +2754,14 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 
 - Save codes have no limit on their length any more, as the inn is to grow up to 1000 rooms. What packs them stays, so that
   the codes that players have still open. What a new feature adds needs no packing. Default: so.
+- A file holds the same text as a code, and is a `.txt`, so that chat apps, mail and phones take it, and it can be opened and
+  pasted as a code. An ending of its own would look nicer, but some phones don't let one choose such a file. Default: so.
+- It is called "Innsane, Friday, Spring 13.txt", in the language of the game. Two of the same day get a number from the
+  browser. Should the time be in it too? Default: no, as no name can have a colon on Windows.
+- Over 2000 characters, the screen says that a code is too long for some chat messages, and offers the file first. No inn
+  has such a code often yet. Default: so.
+- A file can be dropped anywhere on the page while a game is brought in, but on no other screen. Default: so.
+- A gamepad can't open the choice of a file, as browsers ask for a key, a click or a touch for that. Default: so, as a code
+  can't be pasted with one either.
+- Saves can have up to 4 million characters and codes up to 1 million, which is five times and more than twice what 1000
+  full rooms take. Default: so.

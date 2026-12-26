@@ -951,6 +951,9 @@ starts higher. Which guests find them is worked out from the step in which it ha
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
   the text of a save, with one character for each of the pieces that most lengthen it (`pieces.ts`), packed.
+  A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
+- Codes and files can come from anybody. So what is longer than an inn of 1000 rooms could make is refused before it is
+  read, and a code is unpacked in small parts, as a short one can unpack to a thousand times its length.
 - A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
   more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
   never overwritten without asking.
