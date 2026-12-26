@@ -353,6 +353,7 @@ const showTown = (
     get yard() {
       return isOut() ? (street?.playing ?? null) : null
     },
+    onCount: street?.onCount,
     onOpen(isOpen: boolean) {
       inn.onOpen(isOpen)
       if (isOut() && game.getFrame().current.players.length === 1)
@@ -436,6 +437,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     const cannotDraw = shown && !playing && !yard
     ui.update({
       ...{ locale, playing, yard, onLeave },
+      onCount: shown && "onCount" in shown ? shown.onCount : undefined,
       notice: cannotDraw ? { kind: "needsWebGL" } : notice,
     })
   }
