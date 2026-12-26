@@ -1,8 +1,9 @@
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { spotFor } from "@/src/sim/housework"
 import { brokenIn, stepBoards } from "@/src/sim/boards"
 import { stepWebs } from "@/src/sim/cobwebs"
+import { doorOf } from "@/src/sim/doors"
 import { litterIn, luggageIn } from "@/src/sim/litter"
 import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
 import { stepMice } from "@/src/sim/panic"
@@ -151,4 +152,37 @@ it("goes once through the rooms from which somebody may pass a mouse", () => {
   const inn = { ...world, rooms }
   expect(Object.values(game.mice)).toContain("notYet")
   expect(looksAgain(seen, () => stepMice(inn, game, CONFIG))).toBe(0)
+})
+
+it("looks once for the door of a room", () => {
+  const { all: rooms, seen } = watched(world.rooms)
+  const inn = { ...world, rooms }
+  expect(looksAgain(seen, () => doorOf(inn, "room-1"))).toBe(0)
+  // Another inn may have none.
+  const shut = { ...world.rooms["room-1"], doors: [] }
+  expect(doorOf(world, "room-1")).toBeDefined()
+  expect(
+    doorOf({ ...world, rooms: { ...world.rooms, "room-1": shut } }, "room-1"),
+  ).toBeUndefined()
+})
+
+it("puts what lies in a room together once, and again with each more", () => {
+  const { all: rooms, seen } = watched(world.rooms)
+  const inn = { ...world, rooms }
+  const lookups = vi.spyOn(WeakMap.prototype, "get")
+  expect(looksAgain(seen, () => litterIn(inn, game, "lobby"))).toBe(0)
+  lookups.mockClear()
+  const lying = litterIn(inn, game, "lobby")
+  const { length } = lookups.mock.calls
+  lookups.mockRestore()
+  expect(length).toBe(1)
+  // Whoever asks may do with the list as they like.
+  lying.pop()
+  const { x, y, room } = { ...world.desk, room: roomAt(world, world.desk) }
+  const bags = { "bag-lobby-1": { kind: "floor", x, y } } as const
+  const more = litterIn(inn, { ...game, bags }, room).map(({ id }) => id)
+  expect(more).toEqual([
+    ...litterIn(inn, game, room).map(({ id }) => id),
+    "bag-lobby-1",
+  ])
 })
