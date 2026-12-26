@@ -784,7 +784,6 @@ export const TROUBLES = {
     ringsAfter: 12,
     calls: { tries: 3, again: 12, until: 23 * 60 + 45 },
     /** What it moves the happiness of his wife by. */
-    // Not with the other stars, as each of those has a character in save codes
     stars: { back: 1, lost: -1 },
   },
   /** Who eats what was meant for breakfast, in the night before: see cheese.ts. */

@@ -10,6 +10,7 @@ import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
 import { createEars } from "@/src/session/sounds"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { stepsFelt } from "@/src/sim/patience"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
@@ -17,7 +18,7 @@ import type { Asked } from "@/src/sim/report"
 import { createFakeChannels } from "../net/fakeChannel"
 import { hookOf, Person, type Script } from "../sim/play"
 import { fakeFrames, setVisibility } from "./fakeFrames"
-import { fakeLink } from "./fakeLink"
+import { fakeLink, statesIn } from "./fakeLink"
 import { askedAt } from "../sim/heard"
 
 const OTHER_VERSION = `not ${VERSION}`
@@ -642,8 +643,7 @@ describe("each link", () => {
   it("is sent no more states while many still wait, and then the last", async () => {
     const { each, connect } = await withLinks(1)
     const { sent, link } = connect()
-    const steps = () =>
-      (sent.slice(1) as StateMessage[]).map(({ state }) => state.step)
+    const steps = () => statesIn(sent).map(({ step }) => step)
     link.waiting = 100_000
     for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
     expect(steps()).toEqual([0])
@@ -736,7 +736,11 @@ describe("each link", () => {
       rubbish.forEach(host.receive)
       one.each.pass(STEP_MS)
     }
-    const guests = first.guests.map((each) => ({ ...each, unanswered: 8 }))
+    // The fire burns well, so not every step feels like one to them.
+    const unanswered = Array.from({ length: 8 }, (_, step) =>
+      stepsFelt({ ...first, step }, CONFIG),
+    ).reduce((sum, felt) => sum + felt)
+    const guests = first.guests.map((each) => ({ ...each, unanswered }))
     expect(one.each.state()).toEqual({ ...first, step: 8, guests })
     expect(two.each.state()).toEqual(first)
     // Once for each link, so that a mistake in the check itself is no riddle.

@@ -97,6 +97,10 @@ export type Furniture = Rect &
       | "cooker"
       // Where trays are washed up
       | "sink"
+      // Where they stand wet after that
+      | "rack"
+      // Where food goes in there that nobody is to have
+      | "trash"
       // The sides of a staircase, and what is under it: see `Stairs`
       | "stairs"
       // Old things under a sheet, where stairs to a further floor would begin

@@ -32,12 +32,18 @@ const OUTSIDE = STREET.markers[DOOR.to.marker]
 export const INSIDE = insideFrontDoor(inn)!
 
 export type Bot = (state: GameState, seed: number) => PlayerInput
-const sideOf = (from: number, to: number) =>
-  (Math.abs(to - from) < TILE / 5 ? 0 : Math.sign(to - from)) as -1 | 0 | 1
-const straight = (from: Place, to: Place): PlayerInput => ({
+/** How far off a spot they are still on it. */
+const NEAR_ENOUGH = TILE / 5
+const sideOf = (from: number, to: number, nearEnough: number) =>
+  (Math.abs(to - from) < nearEnough ? 0 : Math.sign(to - from)) as -1 | 0 | 1
+const straight = (
+  from: Place,
+  to: Place,
+  nearEnough = NEAR_ENOUGH,
+): PlayerInput => ({
   ...NO_INPUT,
-  moveX: sideOf(from.x, to.x),
-  moveY: sideOf(from.y, to.y),
+  moveX: sideOf(from.x, to.x, nearEnough),
+  moveY: sideOf(from.y, to.y, nearEnough),
 })
 /** Where a person fits, who is wider than a goose: by the number of each cell. */
 export const OPEN = Object.fromEntries(
@@ -75,15 +81,19 @@ export const stepTo = (
   place: Place,
   { from }: ReturnType<typeof waysFrom>,
   end: number,
+  /** Less for who walks and is to get round corners that stand close to their way. */
+  nearEnough = NEAR_ENOUGH,
 ): PlayerInput => {
   if (!from.has(end)) return NO_INPUT
   const way = [end]
   while (from.get(way[0]) !== way[0]) way.unshift(from.get(way[0])!)
   const next = way.slice(1).find((cell) => {
-    const { moveX, moveY } = straight(place, FLOOR.cells[cell].at)
+    const { moveX, moveY } = straight(place, FLOOR.cells[cell].at, nearEnough)
     return moveX !== 0 || moveY !== 0
   })
-  return next === undefined ? NO_INPUT : straight(place, FLOOR.cells[next].at)
+  return next === undefined
+    ? NO_INPUT
+    : straight(place, FLOOR.cells[next].at, nearEnough)
 }
 /** The same to a place, through open doors only. */
 export const goTo = (state: GameState, to: Place): PlayerInput => {

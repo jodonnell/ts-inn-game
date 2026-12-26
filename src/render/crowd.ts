@@ -14,7 +14,7 @@ import type {
   Player,
   Person,
 } from "@/src/sim/state"
-import { isTray } from "@/src/sim/litter"
+import { isInBothHands } from "@/src/sim/litter"
 import { isOffFeet } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -137,8 +137,8 @@ export type Crowd = Readonly<{
   ) => Readonly<{ x: number; z: number; heading: number }> | null
   /** Where everybody is drawn who can be seen on their feet, and whether they walk. */
   feet: () => readonly Readonly<{ x: number; z: number; isWalking: boolean }>[]
-  /** Where a guest with this id is drawn on their feet, or null if they aren't seen so. */
-  standingAt: (id: string) => Readonly<{ x: number; z: number }> | null
+  /** Where the feet of a guest with this id are drawn, or null if they aren't seen on them. */
+  standingAt: (id: string) => SpacePoint | null
   /**
    * Whether the quilt lies over a guest with this id who sleeps, or is down to
    * the lap of one who sits up in bed, as they are drawn, or neither.
@@ -410,7 +410,7 @@ export const createCrowd = (
         pose: pose === "jolt" && isCalm ? (deed.calm ?? "scold") : pose,
         isWalking: isOnFoot,
         carrying:
-          holds !== null && isTray(holds)
+          holds !== null && isInBothHands(holds)
             ? "both"
             : (holdsKey && member.isKeyOut) || holds !== null
               ? hand

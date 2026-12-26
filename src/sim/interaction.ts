@@ -14,7 +14,7 @@ import {
 import { catsIn, type ShooTap } from "./cat"
 import { tellTimeTapOf, type TellTimeTap } from "./clocksBack"
 import type { Config } from "./config"
-import { hasKey, kitchenTapsIn, trayOf, type KitchenTap } from "./cooking"
+import { areHandsFull, hasKey, kitchenTapsIn, type KitchenTap } from "./cooking"
 import { askTapOf } from "./confronting"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { coaxTapOf, type CoaxTap } from "./choir"
@@ -225,7 +225,7 @@ const hooksFor = (
       tap?.kind === "takeKey" &&
       (isKept ||
         hasSuitcase(state, player.id) ||
-        trayOf(state, player.id) !== undefined ||
+        areHandsFull(state, player.id) ||
         !canBeGiven(world, state, room, config))
     return tap && !staysThere ? [{ ...keySlot, tap }] : []
   })
@@ -374,7 +374,7 @@ const tapTarget = (
   config: Config,
 ): TapTarget | null => {
   const { place } = player
-  const hasTray = trayOf(state, player.id) !== undefined
+  const hasTray = areHandsFull(state, player.id)
   const phone = hasTray ? null : phoneTapOf(world, state, place, config)
   if (phone) return phone
   const clock = silenceTapOf(world, state, place, config)
@@ -590,7 +590,7 @@ export const canAct = (
   { reads, inBed, bitten }: Player,
 ) => reads === undefined && inBed === undefined && !bitten && playFrom !== null
 
-/** What interact does for who has a tray in hand: they work on nothing. */
+/** What interact does for who has a tray or the pan in hand: they work on nothing. */
 const withBothHandsFull = (tap: TapTarget | null): Interactions => ({
   ...{ tap, hold: null },
 })
@@ -627,7 +627,7 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
  *
- * A tray takes both hands, so that its bearer takes no key or call, and works on nothing.
+ * A tray takes both hands, as the pan does, so that its bearer takes no key or call, and works on nothing.
  *
  * Nobody holds the bell still that sticks while they talk: see stuckBell.ts.
  *
@@ -649,7 +649,7 @@ export const interactionsOf = (
   const letsGo = holdingTapOf(world, state, player, config)
   if (letsGo) return { tap: letsGo, hold: null }
   const tap = tapTarget(world, state, player, config)
-  if (trayOf(state, player.id)) return withBothHandsFull(tap)
+  if (areHandsFull(state, player.id)) return withBothHandsFull(tap)
   // The stove stands beside the rack, where a key is to be had at once.
   const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"
   const room = roomAt(world, player.place)

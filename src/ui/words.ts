@@ -18,7 +18,6 @@ import type { Finding } from "@/src/sim/state"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
 import type { Missing, ShelfId } from "@/src/sim/shop"
-import type { Course, Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import { FIXED_OFFERS } from "@/src/sim/talking"
@@ -44,7 +43,6 @@ import {
   type MortgageId,
   type LyleId,
   type LyleNews,
-  type KitchenId,
   type ShopId,
   type TextId,
   type MenuId,
@@ -236,12 +234,9 @@ export const createWords = (locale: Locale) => {
       about: Readonly<Record<"rooms" | "boarded" | "days", number>>,
     ) => i18n.t("aboutFloor", about),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
-    aboutRepair: (needs: Stock) => {
-      const list = stockIn(needs)
-      return list.length > 0
-        ? i18n.t("aboutRepairWith", { stock: listOf(list) })
-        : i18n.t("aboutRepair")
-    },
+    aboutRepair: () => i18n.t("aboutRepair"),
+    /** The wood and metal that something takes. */
+    needs: (stock: Stock) => listOf(stockIn(stock)),
     /** All there is of both. */
     stock: ({ wood, metal }: Stock) =>
       listOf([
@@ -275,8 +270,6 @@ export const createWords = (locale: Locale) => {
     bobLies: () => i18n.t("bobLies"),
     bobWrote: () => i18n.t("bobWrote"),
     eatsInKitchen: () => i18n.t("eatsInKitchen"),
-    foodLeft: (left: Readonly<Record<Course, number>>) =>
-      i18n.t("foodLeft", left),
     waitsInLobby: () => i18n.t("waitsInLobby"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
@@ -307,8 +300,6 @@ export const createWords = (locale: Locale) => {
     floorNew: () => i18n.t("floorNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
     cellarNew: () => i18n.t("cellarNew"),
-    kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
-    dish: (dish: Dish) => i18n.t(`dish.${dish}`),
     /** What a wedding in the lobby still needs, or what has come of it. */
     wedding: (news: WeddingNews) => {
       switch (news.is) {
@@ -330,6 +321,7 @@ export const createWords = (locale: Locale) => {
       }
     },
     clocksBack: () => i18n.t("clocksBack"),
+    fireFed: () => i18n.t("fireFed"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {

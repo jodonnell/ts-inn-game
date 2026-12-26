@@ -52,7 +52,7 @@ type TakingsProps = Readonly<{
   /** The sum, for which its letters are as large as there is room. */
   amount: string
   /** Another sum under it, for which it is smaller. A plain one has larger letters. */
-  under?: Readonly<{ label: string; amount: string; isPlain?: boolean }>
+  under?: Readonly<{ label: string; amount: ReactNode; isPlain?: boolean }>
   /** Only screen readers are told the label, and the sum has all of the room. */
   isPlain?: boolean
   /** What shows the sum, if it isn't only written. */

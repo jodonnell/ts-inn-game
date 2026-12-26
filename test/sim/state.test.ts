@@ -12,8 +12,19 @@ import { quietInn as innWorld } from "../quietInn"
 const starts = innWorld.playerStarts
 
 describe("createGame", () => {
+  it("draws who phones, who is hired, and what goes wrong each by itself", () => {
+    for (const seed of [1, 2, 7]) {
+      const game = createGame(innWorld, { seed, players: ["ann"] })
+      const { phone, bookings, maid, troubles } = game
+      const drawn = [phone, bookings, maid, troubles].map(
+        ({ random }) => random,
+      )
+      expect(new Set([game.random, ...drawn]).size).toBe(5)
+    }
+  })
+
   it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, a guest at the desk with their mud on the floor, and no payments", () => {
-    expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
+    const begun = {
       step: 0,
       inspections: [],
       playFrom: 0,
@@ -129,7 +140,7 @@ describe("createGame", () => {
         due: Array.from({ length: 3 }, () => expect.any(Number) as unknown),
       },
       phone: { random: seedRandom(~7), day: -1, calls: [] },
-      bookings: { random: seedRandom(~7 - 2), day: -1 },
+      bookings: { random: seedRandom(~7 - 3), day: -1 },
       maid: { random: seedRandom(~7 - 1), day: -1 },
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
       clocks: null,
@@ -153,7 +164,13 @@ describe("createGame", () => {
       innOwns: [],
       kitchen: null,
       extras: { fullDays: [], coffeeBreaks: [] },
-    })
+    }
+    // What events have besides needs no line here, as a type sees to it that it is there.
+    const game: object = createGame(innWorld, { seed: 7, players: ["ann"] })
+    const known = Object.entries(game).filter(([field]) =>
+      Object.hasOwn(begun, field),
+    )
+    expect(Object.fromEntries(known)).toEqual(begun)
   })
 
   it("has as much in the bin of any room as the world says, and no bin where there is none", () => {

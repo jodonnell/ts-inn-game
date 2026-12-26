@@ -145,13 +145,21 @@ export const handle = <T extends Handled>(
     case "leaveCoffee":
       return tapCup(world, state, tap, by.id, before, config)
     case "cook":
-    case "scrape":
     case "outOfFood":
     case "plate":
     case "takeTray":
     case "returnTray":
     case "toWash":
     case "notWashed":
+    case "takeWashed":
+    case "tipTray":
+    case "liftPan":
+    case "tipPan":
+    case "returnPan":
+    case "panFull":
+    case "noPan":
+    case "noTrays":
+    case "keyInHand":
       return tapKitchen(state, tap, by.id, step, config)
     default: {
       const now = { ...state, step, playFrom, power, foam }
