@@ -1,6 +1,14 @@
-import { Color, MathUtils, Vector2, Vector4, type Material } from "three"
+import {
+  Color,
+  MathUtils,
+  Vector2,
+  Vector3,
+  Vector4,
+  type Material,
+} from "three"
 import type { Daylight } from "./daylight"
 import { changeShader, replaceIn } from "./shaders"
+import type { SpacePoint } from "./space"
 import { GLASS, type Opening } from "./windowsAndLamps"
 
 /*
@@ -8,7 +16,7 @@ import { GLASS, type Opening } from "./windowsAndLamps"
  * is the sun or moon: in the shader of everything that is lit, it only counts
  * where it came through the glass of a window. So it falls over furniture and
  * people too, and has their shadows in it. Each window also gives off a little
- * light of its own, for the sky outside.
+ * light of its own, for the sky outside, and one of them that of a neon sign too.
  */
 
 /** Which of the scene's directional lights it is, counting from 0. */
@@ -27,6 +35,8 @@ const shared = (windows: number, isInRooms: boolean) => /* glsl */ `
   ${isInRooms ? `uniform vec4 uWindowRooms[${windows}];` : ""}
   uniform vec2 uSunShift;
   uniform vec3 uWindowGlow;
+  uniform vec3 uNeon;
+  uniform vec3 uNeonAt;
   uniform vec3 uPaneHigh;
   uniform vec3 uPaneLow;
   varying vec3 vPlace;
@@ -73,7 +83,7 @@ const shared = (windows: number, isInRooms: boolean) => /* glsl */ `
 
   // Soft light from the windows themselves on a surface that faces this way.
   vec3 glowOfWindows(vec3 facing) {
-    float light = 0.0;
+    vec3 light = vec3(0.0);
     for (int i = 0; i < ${windows}; i++) {
       if (!isLitBy(i)) continue;
       vec4 opening = uOpenings[i];
@@ -90,9 +100,11 @@ const shared = (windows: number, isInRooms: boolean) => /* glsl */ `
       float size = max(0.0, opening.y - opening.x) * (opening.w - opening.z);
       // It is as wide as a window, so it reaches round corners a little.
       float met = max(0.0, (dot(facing, towards) + 0.25) / 1.25);
-      light += size * out_ * met / (away + 0.35);
+      // The sign is only seen from the one window whose middle this is.
+      vec3 color = uWindowGlow + uNeon * step(distance(middle, uNeonAt), 0.1);
+      light += color * size * out_ * met / (away + 0.35);
     }
-    return uWindowGlow * light;
+    return light;
   }
 
   // What is seen of the windows in something glossy, looking along this way.
@@ -140,6 +152,8 @@ export type WindowLight = Readonly<{
   /** Lets in light through the windows of these rooms, shown from now on. */
   setOpenings: (rooms: readonly WindowRoom[]) => void
   follow: (daylight: Daylight) => void
+  /** Has light of this colour, black for none, come in by the window whose middle is here. */
+  shineIn: (middle: SpacePoint, color: Color) => void
 }>
 
 /**
@@ -161,6 +175,8 @@ export const createWindowLight = (
   const common = {
     uSunShift: { value: new Vector2(1, 1) },
     uWindowGlow: { value: new Color() },
+    uNeon: { value: new Color(0) },
+    uNeonAt: { value: new Vector3() },
     uPaneHigh: { value: new Color() },
     uPaneLow: { value: new Color() },
   }
@@ -262,6 +278,10 @@ export const createWindowLight = (
       ofRooms.forEach((uniforms, room) => {
         open(uniforms, each(inView.filter((one) => one.room === room)))
       })
+    },
+    shineIn(middle, color) {
+      common.uNeonAt.value.copy(middle)
+      common.uNeon.value.copy(color)
     },
     follow({ shift, sun, glow, pane }) {
       common.uSunShift.value.set(shift.x, shift.z)
