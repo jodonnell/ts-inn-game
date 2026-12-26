@@ -60,9 +60,19 @@ export type StaffLineId =
   | "lyleIsBack"
   | "lyleOfHer"
   | "lyleOfBoards"
+  | "sallyMadeTooMuch"
+  | "sallyNeverMadeIt"
+  | "sallyIsBusy"
+  | "lyleHadFood"
+  | "lyleOnSalt"
+  | "lyleThanksInn"
 
 /** What a player can answer to them, which no other line has. */
 export type StaffChoiceId =
+  | "takeIt"
+  | "whyNotYou"
+  | "sallyMadeIt"
+  | "fromTheInn"
   | "payForDay"
   | "noWorkNoPay"
   | "grandmotherDied"
@@ -119,6 +129,8 @@ export const STAFF_OPENINGS: readonly StaffLineId[] = [
   "cardOfLyle",
   "sallyAsksOfLyle",
   "lyleIsBack",
+  "sallyMadeTooMuch",
+  "lyleHadFood",
 ]
 
 export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
@@ -210,4 +222,24 @@ export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
   },
   lyleOfHer: { ...plain(25, 34), isStopped: true },
   lyleOfBoards: { ...plain(21, 17), isStopped: true },
+  sallyMadeTooMuch: {
+    sentences: [20, 28, 30],
+    choices: [
+      { id: "takeIt", next: "sallyNeverMadeIt" },
+      { id: "whyNotYou", next: "sallyIsBusy" },
+    ],
+    isStopped: true,
+  },
+  sallyNeverMadeIt: { ...plain(18, 21), isStopped: true },
+  sallyIsBusy: { ...plain(24, 23), isStopped: true },
+  lyleHadFood: {
+    sentences: [27, 29],
+    choices: [
+      { id: "sallyMadeIt", next: "lyleOnSalt" },
+      { id: "fromTheInn", next: "lyleThanksInn" },
+    ],
+    isStopped: true,
+  },
+  lyleOnSalt: { ...plain(16, 31), isStopped: true },
+  lyleThanksInn: { ...plain(34, 35), isStopped: true },
 }

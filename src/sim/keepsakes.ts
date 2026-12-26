@@ -19,7 +19,7 @@ export const KEEPSAKES = [
 export type Keepsake = (typeof KEEPSAKES)[number]
 
 /** What is left in the inn in a story of many days, and carried just like them: see stories/things.ts. */
-export const STORY_THINGS = ["earring", "umbrella"] as const
+export const STORY_THINGS = ["earring", "umbrella", "casserole"] as const
 export type StoryThing = (typeof STORY_THINGS)[number]
 
 /** All that is kept among them, with a box that has somebody's mother in it: see mothersBox.ts. */

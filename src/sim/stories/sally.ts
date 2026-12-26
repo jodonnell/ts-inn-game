@@ -2,7 +2,10 @@ import { todayOf } from "../clock"
 import type { Config } from "../config"
 import { isHiredOn } from "../hiring"
 import type { GameState } from "../state"
+import { hasUpgrade } from "../upgrades"
+import { bringMouse } from "../pileUp"
 import type { World } from "../world"
+import { withHanded, withoutThing } from "./things"
 import type { Answer } from "./answers"
 import { hasDone, underWay, withDeed } from "./deeds"
 import { isJoanGone, joanIn } from "./joan"
@@ -60,12 +63,27 @@ export const SALLY_BEATS: readonly StoryBeat[] = [
       past: { "sally-2": [["sally-1", "joanStays"]] },
     },
   },
+  {
+    ...{ id: "sally-3", story: "sally", only: isHiredThen },
+    after: { beat: "sally-2", days: 3 },
+    comes: { from: 10 * HOUR, to: 11 * HOUR },
+    start: (_, state) => withTelling(state, "sally", "sallyMadeTooMuch"),
+    tryOut: {
+      prepare: withLyle,
+      past: {
+        "sally-3": [
+          ["sally-1", "joanStays"],
+          ["sally-2", "lylePaid"],
+        ],
+      },
+    },
+  },
 ]
 
 /** The state after an answer to one of the two, if it was one. */
 export const answerInSally = (
   state: GameState,
-  { line, choice }: Answer,
+  { by, line, choice }: Answer,
   config: Config,
 ): GameState => {
   if (line === "sallyAsksForJoan") return withoutTelling(state, "sally")
@@ -79,6 +97,16 @@ export const answerInSally = (
     )
   if (line === "cardOfLyle")
     return withDayPaid(state, choice === "payForDay", config)
+  if (line === "sallyMadeTooMuch")
+    return withHanded(
+      ...([withoutTelling(state, "sally"), "casserole", by, config] as const),
+    )
+  if (line === "lyleHadFood") {
+    const told = withoutTelling(state, "lyle")
+    return choice === "sallyMadeIt"
+      ? withDeed(told, "sally-3", "lyleKnows")
+      : told
+  }
   if (line === "sallyAsksOfLyle") {
     const told = withoutTelling(state, "sally")
     return choice === "grandmotherDied"
@@ -113,6 +141,34 @@ const stepCard = (state: GameState, config: Config): GameState => {
   return overNextDay(back, "sally-2", config, (over) => withoutTelling(over))
 }
 
+/** The day of the casserole, which Lyle finds, or else a mouse. */
+const stepCasserole = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState => {
+  const beat = underWay(state, "sally-3")
+  if (!beat) return state
+  const isFound =
+    state.handyman?.here &&
+    beat.did.includes("casserolePut") &&
+    !beat.did.includes("foodFound")
+  const found = isFound
+    ? withDeed(
+        withTelling(state, "lyle", "lyleHadFood"),
+        "sally-3",
+        "foodFound",
+      )
+    : state
+  return overNextDay(found, "sally-3", config, (over) => {
+    const quiet = withoutTelling(over)
+    const left = withoutThing(quiet, "casserole")
+    return left === quiet || hasUpgrade(left, "cat")
+      ? left
+      : bringMouse(world, left, config, true)
+  })
+}
+
 /** The day on which Lyle comes across the web. */
 const stepJoan = (state: GameState, config: Config): GameState => {
   if (!underWay(state, "sally-1")) return state
@@ -138,4 +194,8 @@ export const stepSally = (
   state: GameState,
   config: Config,
 ): GameState =>
-  stepCalling(world, stepCard(stepJoan(state, config), config), config)
+  stepCalling(
+    world,
+    stepCasserole(world, stepCard(stepJoan(state, config), config), config),
+    config,
+  )

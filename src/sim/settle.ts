@@ -425,6 +425,7 @@ export const settle = (
           return readBoard(state, current, player, step + 1, config)
         case "giveThing":
         case "keepThing":
+        case "leaveForLyle":
         case "binThing":
         case "findThing":
           return handOver(current, did, player.id, step + 1, config)

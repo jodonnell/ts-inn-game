@@ -1,6 +1,7 @@
 import type { Config } from "../config"
 import { deskOf } from "../eggs"
 import { storyThingOf, thingIdOf, type StoryThing } from "../keepsakes"
+import { canPickUp } from "../litter"
 import { heldOf, isHeldBy, without } from "../loose"
 import { withChanged } from "../shared"
 import { isInTalkingReach } from "../standing"
@@ -21,6 +22,7 @@ import type { LineId } from "../dialogue"
 export type ThingTap =
   | Readonly<{ kind: "giveThing"; id: string; guest: string }>
   | Readonly<{ kind: "keepThing"; id: string }>
+  | Readonly<{ kind: "leaveForLyle"; id: string }>
   | Readonly<{ kind: "binThing"; id: string; room: string }>
   | Readonly<{ kind: "findThing"; id: string; room: string }>
 
@@ -29,6 +31,8 @@ type About = Readonly<{
   beat: BeatId
   kept: DeedId
   binned: DeedId
+  /** It goes to the tools of Lyle, and not to the desk. */
+  isForLyle?: true
   /** Who takes it, by who they are, what they say to it and what they pay. */
   takers: Partial<
     Record<
@@ -56,6 +60,10 @@ const ABOUT: Readonly<Record<StoryThing, About>> = {
     beat: "ostranders-1",
     ...{ kept: "umbrellaKept", binned: "umbrellaBinned" },
     takers: { neilBack: { did: "umbrellaGiven", says: "neilGetsUmbrella" } },
+  },
+  casserole: {
+    ...{ beat: "sally-3", isForLyle: true, takers: {} },
+    ...{ kept: "casserolePut", binned: "casseroleBinned" },
   },
 }
 
@@ -122,7 +130,25 @@ export const giveThingTapOf = (
   return who ? { kind: "giveThing", id: held.id, guest: who.id } : null
 }
 
-/** Where else it can go in a room: to the desk, or in the bin. */
+/** The shelf where Lyle has his tools, if it is in a room. */
+export const toolsIn = (world: World, room: string): Rect | undefined =>
+  world.rooms[room].furniture.find(({ kind }) => kind === "linens")
+
+/** Where it is to go in a room. */
+const keptAt = (
+  world: World,
+  { id, thing }: Readonly<{ id: string; thing: StoryThing }>,
+  room: string,
+): (Rect & Readonly<{ tap: ThingTap }>)[] => {
+  if (ABOUT[thing].isForLyle) {
+    const tools = toolsIn(world, room)
+    return tools ? [{ ...tools, tap: { kind: "leaveForLyle", id } }] : []
+  }
+  const desk = roomAt(world, world.desk) === room && deskOf(world)
+  return desk ? [{ ...desk, tap: { kind: "keepThing", id } }] : []
+}
+
+/** Where else it can go in a room: to where it is kept, or in the bin. */
 export const placesForThing = (
   world: World,
   state: GameState,
@@ -132,10 +158,9 @@ export const placesForThing = (
   const held = heldBy(state, player)
   if (!held) return []
   const { id } = held
-  const desk = roomAt(world, world.desk) === room && deskOf(world)
   const { bin } = world.rooms[room]
   return [
-    ...(desk ? [{ ...desk, tap: { kind: "keepThing", id } as const }] : []),
+    ...keptAt(world, held, room),
     ...(bin ? [{ ...bin, tap: { kind: "binThing", id, room } as const }] : []),
   ]
 }
@@ -164,8 +189,10 @@ export const handOver = <T extends Handed>(
   if (!thing || !isTheirs) return state
   const { beat, kept, binned, takers } = ABOUT[thing]
   const gone = { ...state, keepsakes: without(keepsakes, tap.id) }
-  if (tap.kind === "keepThing") return withDeed(gone, beat, kept)
+  if (tap.kind === "keepThing" || tap.kind === "leaveForLyle")
+    return withDeed(gone, beat, kept)
   if (tap.kind === "binThing") return withDeed(gone, beat, binned)
+  if (tap.kind !== "giveThing") return state
   const taker = guests.find(({ id }) => id === tap.guest)?.named
   const taken = taker && takers[taker]
   if (!taken) return state
@@ -179,6 +206,32 @@ export const handOver = <T extends Handed>(
     ...(amount && { rewards: [...rewards, { amount, paidAt: since }] }),
   }
   return withDeed(given, beat, taken.did)
+}
+
+/** The state with one of them handed to a player, or at their feet if they have no hand free. */
+export const withHanded = (
+  state: GameState,
+  thing: StoryThing,
+  playerId: string,
+  config: Config,
+): GameState => {
+  const player = state.players.find(({ id }) => id === playerId)!
+  const there = withThing(state, thing, player.place, config)
+  const id = thingIdOf(thing)
+  if (!canPickUp(there, id, player, config)) return there
+  const held = { kind: "carried", by: playerId } as const
+  return { ...there, keepsakes: { ...there.keepsakes, [id]: held } }
+}
+
+/** The state without one of them, wherever it is. */
+export const withoutThing = (
+  state: GameState,
+  thing: StoryThing,
+): GameState => {
+  const id = thingIdOf(thing)
+  return Object.hasOwn(state.keepsakes, id)
+    ? { ...state, keepsakes: without(state.keepsakes, id) }
+    : state
 }
 
 /** The state with one of them on the floor where somebody stands, unless it is there already. */

@@ -210,7 +210,9 @@ const goalsFor = (
     roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
-  if (storyThingOf(id)) return () => []
+  if (storyThingOf(id))
+    return (room) =>
+      storyThingOf(id) === "casserole" ? pieceIn(world, room, "linens") : []
   if (Object.hasOwn(state.keepsakes, id) && id !== BOX)
     return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
