@@ -164,6 +164,8 @@ type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
 export type AboutGuest = Readonly<{
   /** What they pay for all their nights, or 0 without a room. */
   bill: number
+  /** What one night costs them. It is missing without a room. */
+  night?: number
   /** What they had to complain of. */
   wrong: Wrong | null
   /** The number of theirs, or of the one they have come for, or nothing without any. */

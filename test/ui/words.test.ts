@@ -47,7 +47,9 @@ const ALL_LINEN_TAPS = [
 /** What E does with clean sheets for a guest who has called for them. */
 const FOR_GUESTS = ["giveSheets", "leaveSheets"] as const
 
-const ABOUT = { bill: 50, wrong: "bed", room: "3", envied: "2" } as const
+const ABOUT = {
+  ...({ bill: 50, night: 50, wrong: "bed", room: "3", envied: "2" } as const),
+}
 const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
@@ -197,6 +199,12 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(longest(makeUpRoom)).toBeLessThanOrEqual(longest(doNotDisturb))
   })
 
+  it("name what a night costs as a guest gets the key of a room", () => {
+    for (const line of ["assigned", "assignedToday"] as const)
+      for (const night of [90, 100])
+        expect(words.line(line, { ...ABOUT, night })).toContain(` ${night} `)
+  })
+
   it("name what the guest pays for their nights as they check out", () => {
     for (const bill of [50, 180])
       expect(words.line("checksOut", { ...ABOUT, bill })).toContain(` ${bill} `)
@@ -250,8 +258,8 @@ it.each<[LineId, string, string]>([
   ],
   [
     "assigned",
-    "Thank you for the key. I'll pay when I check out. I can finally get some rest.",
-    "Gracias por la llave. Pagaré cuando me vaya. Por fin podré descansar.",
+    "Thank you for the key. 50 a night, paid when I check out. I can finally get some rest.",
+    "Gracias por la llave. 50 por noche, a pagar cuando me vaya. Por fin podré descansar.",
   ],
   [
     "reassigned",
@@ -772,7 +780,7 @@ it("has every line take as long to say as the rules say, in whichever language i
   /** Every way a line can be said, as words.ts says it. */
   const aboutsOf = (key: LineId) => {
     if (key === "complaint") return wrongs.map((wrong) => ({ ...ABOUT, wrong }))
-    return [50, 180].map((bill) => ({ ...ABOUT, bill }))
+    return [50, 180].map((price) => ({ ...ABOUT, bill: price, night: price }))
   }
   const stepsOf = (lengths: readonly number[]) =>
     lengths.reduce((sum, each) => sum + sentenceSteps(each, CONFIG), 0)

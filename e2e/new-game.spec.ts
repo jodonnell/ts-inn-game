@@ -236,7 +236,8 @@ const hearOut = (page: Page) =>
     .toBeUndefined()
 
 const sentencesOf = (line: LineId) => {
-  const about: AboutGuest = { bill: 0, wrong: null, room: "" }
+  const night = CONFIG.roomPrices["room-5"]
+  const about: AboutGuest = { bill: 0, night, wrong: null, room: "" }
   return createWords("en").sentences(line, about)
 }
 

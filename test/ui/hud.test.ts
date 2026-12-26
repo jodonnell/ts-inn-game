@@ -982,6 +982,34 @@ describe("a conversation", () => {
     expect(billOf(unhappy)).toBeLessThan(2 * prices["room-3"])
   })
 
+  it("says what one night costs its guest, however happy they are", () => {
+    const nightOf = (change: Partial<Guest>) =>
+      hudFor({ ...state, guests: [{ ...guest, ...change }] })?.told?.about.night
+    const { roomPrices, betterBed, troubles, bookings } = CONFIG
+    const price = roomPrices["room-3"]
+    const stays = { cameOn: 0, checksOut: 3, room: "room-3" }
+    expect(nightOf({})).toBeUndefined()
+    expect(nightOf(stays)).toBe(price)
+    expect(nightOf({ ...stays, woken: 1 })).toBe(price)
+    expect(nightOf({ ...stays, fineBed: true })).toBe(
+      price + betterBed.perNight,
+    )
+    // As agreed with who offered more, or phoned
+    const { bidsPercent } = troubles.reservation
+    expect(nightOf({ ...stays, bids: "room-3" })).toBe(
+      (price * bidsPercent) / 100,
+    )
+    expect(nightOf({ ...stays, booked: "fussy" })).toBe(
+      (price * bookings.callers.fussy.pays) / 100,
+    )
+    // Nothing for who has all of their nights for free
+    const free = { cameOn: 0, checksOut: 1, room: "room-3" }
+    const [named] = (
+      Object.keys(CONFIG.named) as (keyof typeof CONFIG.named)[]
+    ).filter((name) => CONFIG.named[name].nightsFree === 1)
+    expect(nightOf({ ...free, named })).toBe(0)
+  })
+
   it("is seen by others in the room, and nobody else", () => {
     expect(hudFor(state, "bob")).toMatchObject({
       told: null,

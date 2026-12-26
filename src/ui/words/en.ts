@@ -48,7 +48,7 @@ export const en: Language = {
     ],
     assigned: [
       "Thank you for the key.",
-      "I'll pay when I check out.",
+      "{{night}} a night, paid when I check out.",
       "I can finally get some rest.",
     ],
     reassigned: [
@@ -114,7 +114,7 @@ export const en: Language = {
     turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
     assignedToday: [
       "Thank you for the key.",
-      "I'll pay when I check out.",
+      "{{night}} a night, paid when I check out.",
       "I'll go and have a look.",
     ],
     reassignedToday: [

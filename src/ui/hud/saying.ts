@@ -10,7 +10,7 @@ import {
 } from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
 import { envyOf } from "@/src/sim/envy"
-import { billOf } from "@/src/sim/checkingOut"
+import { billOf, nightOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { FIXED_OFFERS, OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
@@ -80,6 +80,7 @@ const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
   bill: billOf(guest, config),
   wrong: guest.wrong,
   room: roomOf(world, guest),
+  ...(guest.room !== null && { night: nightOf(guest, guest.room, config) }),
 })
 
 /** What the words of who phones from outside say of them: what they would pay, and where. */
