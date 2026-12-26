@@ -43,25 +43,38 @@ export const toScreen = (view: View, point: SpacePoint): ScreenPoint => {
   }
 }
 
-/** In tiles from the map's corner: far enough for any room to be in front. */
+/** In tiles from the map's corner: far enough for any room near that to be in front. */
 const CAMERA_DISTANCE = 100
+/** How many tiles it goes back at a time, for what is further down the map */
+const STEP_BACK = 50
+
+/** Which way it stands from what it looks at */
+const TOWARDS = {
+  x: Math.cos(PITCH) * Math.SQRT1_2,
+  y: Math.sin(PITCH),
+  z: Math.cos(PITCH) * Math.SQRT1_2,
+}
+const standBack = (camera: OrthographicCamera, distance: number) => {
+  const { x, y, z } = TOWARDS
+  camera.position.set(x, y, z).multiplyScalar(distance)
+}
 
 /** The camera to draw with. Aim it before every drawing. */
 export const createCamera = (): OrthographicCamera => {
   const camera = new OrthographicCamera()
   camera.near = 1
   camera.far = CAMERA_DISTANCE * 2
-  const along = Math.cos(PITCH) * Math.SQRT1_2
-  camera.position
-    .set(along, Math.sin(PITCH), along)
-    .multiplyScalar(CAMERA_DISTANCE)
+  standBack(camera, CAMERA_DISTANCE)
   camera.lookAt(0, 0, 0)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
   return camera
 }
 
-/** Makes the camera show exactly this view. It never moves or turns for it. */
+/**
+ * Makes the camera show exactly this view. It never turns for it, and only moves straight
+ * back, which can't be seen, for all of a floor that is far down the map to be before it.
+ */
 export const aimCamera = (camera: OrthographicCamera, view: View) => {
   const { centre, pixelsPerTile } = view
   const halfWidth = view.width / 2 / pixelsPerTile
@@ -70,5 +83,10 @@ export const aimCamera = (camera: OrthographicCamera, view: View) => {
   camera.right = centre.x + halfWidth
   camera.top = halfHeight - centre.y
   camera.bottom = -halfHeight - centre.y
+  // How far the middle of the picture is from the map's corner, towards the camera
+  const near = centre.y / Math.tan(PITCH)
+  const steps = Math.max(0, Math.ceil(near / STEP_BACK) - 1)
+  standBack(camera, CAMERA_DISTANCE + steps * STEP_BACK)
+  camera.updateMatrixWorld()
   camera.updateProjectionMatrix()
 }
