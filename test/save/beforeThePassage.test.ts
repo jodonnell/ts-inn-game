@@ -35,7 +35,11 @@ describe("a game from before there was a passage", () => {
   it("opens, with who was in the kitchen where they were in it", () => {
     for (const { id, place } of state.players) {
       expect(findRoom(world, place)).toBe(world.kitchen)
-      if (id !== "cat") expect(tileOf(place)).toEqual(inSave(id))
+      if (id === "cat") continue
+      // Or right beside that, where there is furniture now
+      const [x, y] = tileOf(place)
+      const [wasX, wasY] = inSave(id)
+      expect(Math.hypot(x - wasX, y - wasY)).toBeLessThan(CONFIG.unitsPerTile)
     }
   })
 
