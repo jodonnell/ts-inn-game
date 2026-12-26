@@ -3,6 +3,7 @@ import type { Seat } from "@/src/session/claimSeat"
 import { GameHud, type Playing } from "./GameHud"
 import { ReportWarmUp } from "./ReportWarmUp"
 import { StartScreen, type Start } from "./StartScreen"
+import { YardHud, type YardPlaying } from "./yard/YardHud"
 import { createWords, type Locale, type Words } from "./words"
 
 /** Something the player must know, on top of the game or in place of it. */
@@ -14,6 +15,8 @@ export type AppProps = Readonly<{
   locale: Locale
   /** The game under the UI, or null while there is none, as the notice says. */
   playing: Playing | null
+  /** The fight under the UI, in place of a game at the inn. */
+  yard?: YardPlaying | null
   notice: Notice | null
   /** The menu, while there is no game. */
   start?: Start | null
@@ -36,7 +39,14 @@ const textOf = (words: Words, notice: Notice) => {
   }
 }
 
-export const App = ({ locale, playing, notice, start, onLeave }: AppProps) => {
+export const App = ({
+  locale,
+  playing,
+  yard,
+  notice,
+  start,
+  onLeave,
+}: AppProps) => {
   const words = useMemo(() => createWords(locale), [locale])
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   return (
@@ -46,6 +56,14 @@ export const App = ({ locale, playing, notice, start, onLeave }: AppProps) => {
         <GameHud
           words={words}
           playing={playing}
+          isLost={notice?.kind === "lost"}
+          onMenu={setIsMenuOpen}
+        />
+      )}
+      {yard && (
+        <YardHud
+          {...{ locale, words }}
+          playing={yard}
           isLost={notice?.kind === "lost"}
           onMenu={setIsMenuOpen}
         />

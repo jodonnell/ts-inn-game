@@ -1,0 +1,164 @@
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { helpedAim } from "@/src/sim/yard/aimHelp"
+import { arenaOf } from "@/src/sim/yard/arena"
+import type { FightInput } from "@/src/sim/yard/input"
+import { YARD } from "@/src/sim/yard/numbers"
+import type { Yard } from "@/src/sim/yard/state"
+import { canHelp } from "@/src/sim/yard/waves"
+import type { InputSource } from "../controls"
+import {
+  createFightKeys,
+  createFightPad,
+  type FightAction,
+  type PadOptions,
+} from "./fightDevices"
+
+/** What the controls have to know of the fight on the screen. */
+export type FightEyes = Readonly<{
+  /** Which way it is from the player to a spot of the window, if it can be told. */
+  aimAt: (spot: Readonly<{ x: number; y: number }>) => number | null
+  look: () => Readonly<{ yard: Yard; id: string }> | null
+}>
+
+/** Whatever aims goes on doing so for as long after it was moved last, in ms. */
+const KEEPS_MS = 150
+/** From then on after the right stick was let go, one aims where one walks. */
+const LOOKS_AHEAD_MS = 400
+/** For so many steps a click still wants to shoot. A pistol is ready again by then. */
+const CLICK_STEPS = YARD.pistol.every - 1
+
+type FightOptions = PadOptions & Readonly<{ now?: () => number }>
+
+export type FightControls = InputSource &
+  Readonly<{
+    /** From now on there is a fight on the screen. Returns what ends that. */
+    begin: (eyes: FightEyes) => () => void
+    /** What the player does right now, between two steps, without any press. */
+    live: () => PlayerInput
+    /** What aims: the mouse has a pointer of its own, and a stick has none. */
+    aimsBy: () => "mouse" | "stick"
+    dispose: () => void
+  }>
+
+/**
+ * A player's controls, which say what they do in a fight too while there is one. All else is
+ * as `base` has it. A mouse and a gamepad can be in use at once, as Steam has them: whatever
+ * was moved last aims.
+ */
+export const createFightControls = (
+  base: InputSource,
+  { now = () => performance.now(), ...pads }: FightOptions = {},
+): FightControls => {
+  let eyes: FightEyes | null = null
+  let aimsBy: "mouse" | "stick" = "mouse"
+  let spot: Readonly<{ x: number; y: number }> | null = null
+  const movedAt = { mouse: -Infinity, stick: -Infinity }
+  let turnedAt = -Infinity
+  let aim = 0
+  let clicked = 0
+  let last = NO_INPUT
+
+  const moves = (what: "mouse" | "stick") => {
+    movedAt[what] = now()
+    const other = what === "mouse" ? "stick" : "mouse"
+    if (movedAt[what] - movedAt[other] >= KEEPS_MS) aimsBy = what
+  }
+  const keys = createFightKeys(
+    () => eyes !== null,
+    (to) => {
+      if (spot && to.x === spot.x && to.y === spot.y) return
+      spot = to
+      moves("mouse")
+    },
+  )
+  const pad = createFightPad(pads)
+
+  /** Where they aim now. */
+  const aimNow = (): number => {
+    if (aimsBy === "mouse") {
+      const way = spot && eyes?.aimAt(spot)
+      if (typeof way === "number") aim = way
+      return aim
+    }
+    const way = pad.aims()
+    if (way !== null) aim = way
+    else if (now() - turnedAt > LOOKS_AHEAD_MS) aim = pad.walks() ?? aim
+    const seen = eyes?.look()
+    const own = seen?.yard.fighters[seen.id]
+    if (!seen || !own) return aim
+    return helpedAim(arenaOf(seen.yard.arena), seen.yard, own, aim)
+  }
+  const heldNow = () => keys.held().union(pad.held())
+
+  /** What is held, for a step or a picture. */
+  const goingOn = (shoots: boolean): FightInput => {
+    const way = pad.walks()
+    return {
+      aim: aimNow(),
+      ...(way !== null && { way }),
+      ...(shoots && { shoots }),
+    }
+  }
+
+  return {
+    update() {
+      base.update()
+      if (!eyes) return
+      pad.update()
+      if (pad.aims() !== null) turnedAt = now()
+      if (pad.aims() !== null || pad.walks() !== null) moves("stick")
+    },
+    takeInput(told) {
+      const input = base.takeInput(told)
+      if (!eyes) return input
+      const pressed = new Set<FightAction>([
+        ...keys.takePressed(),
+        ...pad.takePressed(),
+      ])
+      const held = heldNow()
+      if (pressed.has("shoot")) clicked = CLICK_STEPS
+      const shoots = held.has("shoot") || clicked > 0
+      clicked = Math.max(0, clicked - 1)
+      const seen = eyes.look()
+      const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
+      const rolls = pressed.has("roll") || (pressed.has("act") && !helps)
+      const isHelping = held.has("help") || held.has("act")
+      last = {
+        ...{ ...input, interactHeld: input.interactHeld || isHelping },
+        fight: {
+          ...goingOn(shoots),
+          ...(rolls && { rolls }),
+          ...(pressed.has("reload") && { reloads: true }),
+          ...(pressed.size > 0 && { starts: true }),
+        },
+      }
+      return last
+    },
+    live: () => ({
+      ...last,
+      fight: goingOn(eyes !== null && heldNow().has("shoot")),
+    }),
+    release() {
+      base.release()
+      keys.release()
+      pad.release()
+      clicked = 0
+      last = NO_INPUT
+    },
+    // Everybody would run about like mad.
+    isFastForward: () => !eyes && (base.isFastForward?.() ?? false),
+    begin(next) {
+      eyes = next
+      keys.release()
+      pad.release()
+      return () => {
+        if (eyes === next) eyes = null
+      }
+    },
+    aimsBy: () => aimsBy,
+    dispose() {
+      keys.dispose()
+      pad.dispose()
+    },
+  }
+}

@@ -31,6 +31,8 @@ export type Prediction = Readonly<{
    * says which way and how far they walk, and not where they are.
    */
   walked: () => Readonly<{ previous: Point; current: Point }>
+  /** All that is foreseen, and the same a step before. Only a fight is shown by that. */
+  foreseen: () => Readonly<{ previous: GameState; current: GameState }>
 }>
 
 /**
@@ -53,6 +55,7 @@ export const createPrediction = (
   /** The answer goes on from there further than this window has come. */
   let isAhead = false
   let predicted = first.state
+  let stepBefore = first.state
   const playerIn = ({ players }: GameState): Player =>
     players.find(({ id }) => id === playerId)!
   /** How far they are shown from there, after an answer that was another. */
@@ -71,6 +74,8 @@ export const createPrediction = (
    * is left.
    */
   const stepOnce = (state: GameState, { input, number }: Sent): GameState => {
+    stepBefore = state
+    if (state.yard) return tick(world, state, { [playerId]: input })
     // Nobody walks in the opening scene, and only the answer says it is over.
     if (answer.state.playFrom === null) return state
     // Nor in a night, of which each step runs the rules many times.
@@ -178,5 +183,6 @@ export const createPrediction = (
     },
     shown: () => ({ previous, current }),
     walked: () => way,
+    foreseen: () => ({ previous: stepBefore, current: predicted }),
   }
 }

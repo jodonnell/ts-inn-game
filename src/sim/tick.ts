@@ -152,6 +152,7 @@ import { keptRoomsOf } from "./freeRooms"
 import { type Stepped, stepPlayer } from "./stepPlayer"
 import { settle } from "./settle"
 import { stepSent, stepWrongHook } from "./wrongHook"
+import { stepYard } from "./yard/step"
 
 type Tick = (
   world: World,
@@ -531,6 +532,7 @@ const stepPlay = (
  * is given. The world of the state can be one that has grown out of the one that is given.
  */
 export const tick: Tick = (before, was, inputs, config = CONFIG) => {
+  if (was.yard) return stepYard(was, was.yard, inputs)
   if (was.playFrom === null) return stepScene(was, inputs, config)
   // Also where players can do nothing else, as in the night
   const cheated = withCheats(was, inputs, config)

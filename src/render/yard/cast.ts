@@ -1,0 +1,594 @@
+import {
+  Group,
+  Matrix4,
+  MeshLambertMaterial,
+  Quaternion,
+  Vector3,
+  InstancedMesh,
+  DynamicDrawUsage,
+  type BufferGeometry,
+  type Material,
+} from "three"
+import type { Fighter, Foe, FoeKind } from "@/src/sim/yard/state"
+import { YARD } from "@/src/sim/yard/numbers"
+import { TURN } from "@/src/sim/yard/geometry"
+import { withHead } from "../bodies"
+import { dressingGown } from "../clothes"
+import { createFigure, type Figure } from "../figures"
+import { makeHead } from "../heads"
+import { LODGERS } from "../lodgers"
+import { luggageShape } from "../luggage"
+import { makeManagers } from "../people"
+import { makeReady, readyMesh, SHADED } from "../readyMesh"
+import { block, BRASS, IRON, join, polished, post } from "../shapes"
+import { standing, type Arm, type Stance } from "../stance"
+import { strideOf, walkAt } from "../stride"
+import type { Surfaces } from "../surfaces"
+
+/*
+ * Everybody in the yard: the players, each with a pistol, and the guests who never checked
+ * out, in their dressing gowns and with their luggage. The figures are there from the start
+ * and lent to whoever comes, so that none is made in the middle of a fight.
+ */
+
+/** Some more than have ever been there at once. */
+const MOST_FOES = 44
+
+/** What each kind has on: a warm colour for those who run, and a sickly one for the others. */
+const GOWNS: Readonly<Record<FoeKind, readonly (readonly [number, number])[]>> =
+  {
+    runner: [
+      [0x8d3630, 0xc9b28a],
+      [0x7a4a2c, 0x9a8f7c],
+      [0xa0522f, 0x7d94ae],
+      [0x6e2f45, 0xc8bda2],
+    ],
+    spitter: [
+      [0x3f7355, 0xb9c39a],
+      [0x2f6b68, 0xa8a37e],
+      [0x5d7a35, 0xc2bfa0],
+      [0x4a6f74, 0x8f9c7b],
+    ],
+    last: [[0x4b2d6e, 0xd8b04a]],
+  }
+
+const guestShape = (kind: FoeKind, i: number) => {
+  const { head: look, top } =
+    LODGERS[(kind === "spitter" ? i * 2 + 1 : i * 2) % LODGERS.length]
+  const [cloth, night] = GOWNS[kind][i]
+  const head = makeHead(look)
+  return join([
+    ...dressingGown(cloth, night)(look.skin),
+    ...withHead([...head.shapes, ...top(head)]),
+  ])
+}
+
+const pistolShape = () =>
+  join([
+    polished(
+      block(
+        { x: -0.035, z: -0.03, width: 0.07, depth: 0.36 },
+        0,
+        0.085,
+        0x8f98a8,
+        0.012,
+      ),
+    ),
+    block(
+      { x: -0.03, z: -0.05, width: 0.06, depth: 0.1 },
+      -0.13,
+      0.15,
+      0x5d3a24,
+      0.015,
+    ),
+    polished(post({ x: 0, z: 0.3 }, 0.012, 0.012, 0.08, 0.03, BRASS)),
+    block(
+      { x: -0.008, z: 0.05, width: 0.016, depth: 0.07 },
+      -0.05,
+      0.05,
+      IRON,
+      0,
+    ),
+  ])
+
+const HANGS: Arm = { forward: 0.15, out: 0.35, reach: 0.9, elbow: 0.5 }
+const clamp = (value: number) => Math.min(1, Math.max(0, value))
+const turnOf = (way: number) => {
+  const angle = (way / TURN) * 2 * Math.PI
+  // Figures look south, and turn to their left.
+  return Math.PI / 2 - angle
+}
+/** The short way round from one angle to another. */
+const nearTurn = (from: number, to: number) => {
+  const off = (to - from) % (2 * Math.PI)
+  if (off > Math.PI) return off - 2 * Math.PI
+  return off < -Math.PI ? off + 2 * Math.PI : off
+}
+
+type Actor = {
+  figure: Figure
+  material: MeshLambertMaterial
+  /** Turns head over heels about its middle, for a roll. */
+  tumble: Group
+  id: string | null
+  x: number
+  z: number
+  /** How many strides they have come. */
+  strides: number
+  turned: number
+  /** For how long they are lit up, in seconds. */
+  flash: number
+}
+
+export type Seen = Readonly<{ x: number; y: number; z: number }>
+
+const NONE = new Matrix4().makeScale(0, 0, 0)
+
+export const createCast = (
+  { makeMaterial, material }: Pick<Surfaces, "makeMaterial" | "material">,
+  players: readonly string[],
+) => {
+  const group = new Group()
+  const managers = makeManagers()
+  const shapes: Readonly<Record<FoeKind, readonly BufferGeometry[]>> = {
+    runner: GOWNS.runner.map((_, i) => guestShape("runner", i)),
+    spitter: GOWNS.spitter.map((_, i) => guestShape("spitter", i)),
+    last: [guestShape("last", 0)],
+  }
+  const pistol = pistolShape()
+  const suitcase = luggageShape(
+    ...(["suitcase", { x: 0, z: 0, width: 0.72, depth: 0.32 }, null] as const),
+  )
+  const holdall = luggageShape(
+    ...(["holdall", { x: 0, z: 0, width: 0.5, depth: 0.28 }, null] as const),
+  )
+  const bagsOf = (shape: BufferGeometry, by: Material, most: number) => {
+    const mesh = makeReady(
+      new InstancedMesh(shape, by, most),
+      "luggage",
+      SHADED,
+    )
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage)
+    group.add(mesh)
+    return mesh
+  }
+  const bags = {
+    suitcase: bagsOf(suitcase, material, MOST_FOES + 6),
+    holdall: bagsOf(holdall, material, MOST_FOES),
+  }
+
+  const makeActor = (shape: BufferGeometry): Actor => {
+    const own = makeMaterial() as MeshLambertMaterial
+    const figure = createFigure(shape, own)
+    const tumble = new Group()
+    makeReady(figure.mesh, "somebody", SHADED)
+    tumble.add(figure.mesh)
+    group.add(tumble)
+    tumble.visible = false
+    return {
+      ...{ figure, material: own, tumble, id: null },
+      ...{ x: 0, z: 0, strides: 0, turned: 0, flash: 0 },
+    }
+  }
+  const own = new Map(
+    players.map((id, i) => {
+      const actor = makeActor(managers[i % managers.length])
+      const gun = readyMesh(pistol, material, "pistol", SHADED)
+      gun.position.set(0, -0.2, 0.02)
+      gun.rotation.x = Math.PI / 2
+      actor.figure.forearms.right.add(gun)
+      return [id, { actor, kick: 0 }]
+    }),
+  )
+  const foes = Array.from({ length: MOST_FOES }, () =>
+    makeActor(shapes.runner[0]),
+  )
+
+  const goTo = (actor: Actor, { x, z }: Seen, passed: number, back = false) => {
+    const far = Math.hypot(x - actor.x, z - actor.z)
+    const pace = passed > 0 && far < 2 ? far / passed : 0
+    const share = pace > 0.05 ? far / strideOf(pace) : 0
+    actor.strides += back ? -share : share
+    actor.x = x
+    actor.z = z
+    return pace
+  }
+  const light = (actor: Actor, passed: number, red = false) => {
+    actor.flash = Math.max(0, actor.flash - passed)
+    const by = actor.flash > 0 ? 0.95 : 0
+    actor.material.emissive.setRGB(
+      by,
+      red ? by * 0.25 : by,
+      red ? by * 0.2 : by,
+    )
+  }
+
+  /** The poses of a player, from what is so of them. */
+  const showFighter = (
+    id: string,
+    fighter: Fighter,
+    { x, y, z }: Seen,
+    aim: number,
+    now: number,
+    passed: number,
+  ) => {
+    const one = own.get(id)
+    if (!one) return
+    const { actor } = one
+    const { figure, tumble } = actor
+    tumble.visible = !fighter.away
+    const { rolls, down, loads, hurt } = fighter
+    const facing = turnOf(aim)
+    const walks = turnOf(fighter.way)
+    const isBack = Math.abs(nearTurn(facing, walks)) > 1.8
+    const pace = goTo(actor, { x, y, z }, passed, isBack)
+    one.kick = Math.max(0, one.kick - passed * 9)
+    light(actor, passed, true)
+    tumble.position.set(x, y, z)
+    tumble.rotation.set(0, 0, 0)
+    tumble.scale.setScalar(1)
+    figure.mesh.position.set(0, 0, 0)
+    // They blink for as long as nothing can hurt them.
+    const isSpared =
+      hurt !== undefined && !down && now - hurt < YARD.fighter.spared
+    if (isSpared && Math.floor(now * 0.7) % 2 === 1) tumble.visible = false
+    if (down) {
+      const fell = clamp((now - down.since) / 6)
+      const at = Math.sin(now * 0.25) * 0.5 + 0.5
+      tumble.rotation.set(0, facing, 0, "YXZ")
+      tumble.rotation.x = (-Math.PI / 2) * fell * fell
+      tumble.position.y = y + 0.16 * fell
+      const base = standing()
+      figure.hold({
+        ...base,
+        arms: {
+          left: { forward: 0.6 + at * 0.8, out: 0.9, reach: 0.95, elbow: 0.2 },
+          right: { forward: 0.3, out: 1.2, reach: 0.95, elbow: 0.2 },
+        },
+        face: { ...base.face, eyes: 0.15, worry: 1, smile: -1, open: 0.6 },
+      })
+      return
+    }
+    if (rolls !== undefined) {
+      const share = clamp((now - rolls + 1) / YARD.roll.steps.length)
+      const eased = share * share * (3 - 2 * share) * 0.6 + share * 0.4
+      // Round their middle, which is low while they are curled up
+      const small = Math.sin(Math.PI * Math.min(1, share * 1.15))
+      tumble.rotation.set(0, walks, 0, "YXZ")
+      tumble.rotation.x = eased * 2 * Math.PI
+      const middle = 0.62 - 0.14 * small
+      figure.mesh.position.y = -middle
+      tumble.position.y = y + middle + 0.24 * Math.sin(Math.PI * share)
+      tumble.scale.setScalar(1 - 0.16 * small)
+      const base = standing()
+      const hug: Arm = { forward: 1.2, out: 0.1, reach: 0.6, elbow: 0.4 }
+      figure.hold({
+        ...base,
+        arms: { left: hug, right: hug },
+        legs: {
+          left: { ahead: 0.16 * small, up: 0.2 * small, toes: 0.4 },
+          right: { ahead: 0.12 * small, up: 0.17 * small, toes: 0.4 },
+        },
+        body: { lean: 1.1 * small, twist: 0, roll: 0, rise: -0.05 * small },
+        head: { turn: 0, nod: 0.5 * small, tilt: 0 },
+        face: { ...base.face, eyes: 0.2 },
+      })
+      actor.turned = walks
+      return
+    }
+    actor.turned += nearTurn(actor.turned, facing) * (1 - 0.0000001 ** passed)
+    tumble.rotation.set(0, actor.turned, 0)
+    const stance =
+      pace > 0.3 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
+    const { kick } = one
+    const aims: Arm = {
+      ...{ forward: Math.PI / 2 + kick * 0.45, out: -0.12 },
+      ...{ reach: 0.97 - kick * 0.28, elbow: 0.1 },
+    }
+    const steadies: Arm = {
+      ...{ forward: Math.PI / 2 - 0.05 + kick * 0.4, out: -0.42 },
+      ...{ reach: 0.94 - kick * 0.2, elbow: 0.3 },
+    }
+    const loading =
+      loads === undefined ? 0 : clamp((now - loads) / YARD.pistol.reload)
+    const isLoading = loads !== undefined
+    const shakes = Math.sin(loading * 25) * 0.12
+    const loadsArm: Arm = { forward: 1.05, out: -0.2, reach: 0.72, elbow: 0.5 }
+    figure.hold({
+      ...stance,
+      arms: isLoading
+        ? {
+            right: loadsArm,
+            left: { ...loadsArm, forward: 0.95 + shakes, out: -0.35 },
+          }
+        : { right: aims, left: steadies },
+      body: {
+        ...stance.body,
+        twist: 0,
+        lean: stance.body.lean * (isBack ? -0.5 : 0.6) - kick * 0.1,
+      },
+      head: { turn: 0, nod: isLoading ? 0.35 : 0, tilt: 0 },
+      face: {
+        ...stance.face,
+        ...{ worry: isLoading ? 0.6 : -0.7, eyes: isLoading ? 0.8 : 0.9 },
+        open: kick * 0.4,
+      },
+    })
+  }
+
+  const place = new Vector3()
+  const size = new Vector3()
+  const quaternion = new Quaternion()
+  const tip = new Quaternion()
+  const matrix = new Matrix4()
+  const UP = new Vector3(0, 1, 0)
+  const RIGHT = new Vector3(1, 0, 0)
+  /** Puts a bag so far ahead of and beside somebody, tipped over by so much. */
+  const bagAt = (
+    { x, z }: Seen,
+    turn: number,
+    [side, up, ahead]: readonly [number, number, number],
+    lean: number,
+    scale: number,
+    across = false,
+  ) => {
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
+    place.set(
+      x + (ahead * sin + side * cos) * scale,
+      up * scale,
+      z + (ahead * cos - side * sin) * scale,
+    )
+    quaternion.setFromAxisAngle(UP, turn + (across ? Math.PI / 2 : 0))
+    quaternion.multiply(tip.setFromAxisAngle(RIGHT, lean))
+    return matrix.compose(place, quaternion, size.setScalar(scale))
+  }
+
+  const counts = { suitcase: 0, holdall: 0 }
+  const giveBag = (kind: "suitcase" | "holdall", at: Matrix4) => {
+    bags[kind].setMatrixAt(counts[kind], at)
+    counts[kind] += 1
+  }
+
+  const lookOf = (id: string, many: number) => {
+    let sum = 7
+    for (const letter of id) sum = (sum * 31 + letter.charCodeAt(0)) % 9973
+    return sum % many
+  }
+  const lent = new Map<string, Actor>()
+  const actorOf = (id: string, kind: FoeKind, at: Seen): Actor | null => {
+    const known = lent.get(id)
+    if (known) return known
+    const free = foes.find((each) => each.id === null)
+    if (!free) return null
+    const looks = shapes[kind]
+    free.id = id
+    free.figure.mesh.geometry = looks[lookOf(id, looks.length)]
+    Object.assign(free, { x: at.x, z: at.z, strides: lookOf(id, 10) / 10 })
+    Object.assign(free, { flash: 0, turned: 0 })
+    lent.set(id, free)
+    return free
+  }
+
+  const showFoe = (
+    id: string,
+    foe: Foe,
+    at: Seen,
+    now: number,
+    passed: number,
+    wide: number,
+    deep: number,
+  ) => {
+    const actor = actorOf(id, foe.kind, at)
+    if (!actor) return
+    const { figure, tumble } = actor
+    const isLast = foe.kind === "last"
+    const isSpitter =
+      foe.kind === "spitter" || foe.trick === "fan" || foe.trick === "ring"
+    const scale = isLast ? 1.85 : 1
+    tumble.visible = true
+    const pace = goTo(actor, at, passed)
+    light(actor, passed)
+    const facing = turnOf(foe.way)
+    const quick = foe.does === "runs" || foe.does === "warns" ? 14 : 7
+    actor.turned +=
+      nearTurn(actor.turned, facing) * (1 - Math.exp(-quick * passed))
+    const took = now - foe.since
+    const sway = Math.sin(now * 0.32 + actor.strides)
+    let { x, z } = at
+    let y = 0
+    const base = standing()
+    const stance: { -readonly [K in keyof Stance]: Stance[K] } =
+      pace > 0.15
+        ? { ...walkAt(actor.strides, Math.min(pace / scale, 6)) }
+        : base
+    let squash = 1
+    let suitcaseAt: Matrix4 | null = null
+    const drags = () =>
+      bagAt({ x, y, z }, actor.turned, [-0.3, 0, -0.42], 0.35, scale)
+    if (foe.does === "comes") {
+      // Over the fence, with a leap
+      const share = clamp(took / YARD.foes.comes)
+      const out = (1 - share) * 1.5
+      if (at.x < 1) x -= out
+      else if (at.x > wide - 1) x += out
+      else if (at.z < 1) z -= out * 0.4
+      else if (at.z > deep - 1) z += out
+      y = Math.sin(Math.PI * share) * 1.1
+      const flung: Arm = { forward: 2.6, out: 0.5, reach: 0.95, elbow: 0.2 }
+      stance.arms = { left: flung, right: flung }
+      stance.face = { ...base.face, eyes: 1.25, open: 0.8 }
+      suitcaseAt = isSpitter
+        ? null
+        : bagAt({ x, y, z }, actor.turned, [0, 1.35 + y, 0.1], 0, scale)
+    } else if (foe.does === "warns" && !isSpitter) {
+      // The case goes up over the head, and they paw the ground.
+      const share = clamp(
+        took / (isLast ? YARD.foes.last.warns : YARD.foes.runner.warns),
+      )
+      const shakes = Math.sin(now * 5) * 0.05 * share
+      const up: Arm = {
+        forward: 1.2 + 1.7 * share,
+        out: 0.25,
+        reach: 0.95,
+        elbow: 0.2,
+      }
+      stance.arms = { left: up, right: up }
+      stance.body = {
+        lean: -0.3 * share,
+        twist: shakes * 3,
+        roll: shakes,
+        rise: -0.04,
+      }
+      stance.face = { ...base.face, eyes: 1.4, worry: -1, open: 1, brows: -0.4 }
+      squash = 1 - 0.1 * Math.sin(share * Math.PI)
+      suitcaseAt = bagAt(
+        { x: x + shakes, y, z },
+        actor.turned,
+        [0, 0.9 + 0.62 * share, 0.05],
+        -0.2 * share,
+        scale,
+      )
+    } else if (foe.does === "runs") {
+      const ahead: Arm = { forward: 1.5, out: 0.1, reach: 0.95, elbow: 0.2 }
+      stance.arms = { left: ahead, right: ahead }
+      stance.body = { ...stance.body, lean: 0.42 }
+      stance.face = { ...base.face, eyes: 1.3, worry: -1, open: 1 }
+      suitcaseAt = bagAt({ x, y, z }, actor.turned, [0, 0.4, 0.55], 0.15, scale)
+    } else if (foe.does === "warns") {
+      // They draw a deep breath, and their cheeks swell.
+      const { warns } = isLast ? YARD.foes.last : YARD.foes.spitter
+      const share = clamp(took / warns)
+      stance.body = { lean: -0.35 * share, twist: 0, roll: 0, rise: 0.02 }
+      stance.head = { turn: 0, nod: -0.35 * share, tilt: 0 }
+      const belly: Arm = { forward: 0.8, out: -0.2, reach: 0.7, elbow: 0.7 }
+      stance.arms = { left: belly, right: belly }
+      stance.face = { ...base.face, eyes: 1.35, brows: 1, open: 0.15 }
+      squash = 1 + 0.09 * share + Math.sin(now * 4) * 0.02 * share
+    } else if (foe.does === "rests") {
+      const share = clamp(took / 3)
+      const pants = Math.sin(now * 0.9) * 0.06
+      stance.body = {
+        lean:
+          (isSpitter ? 0.45 * (1 - clamp((took - 3) / 4)) : 0.55) * share +
+          pants,
+        twist: 0,
+        roll: 0,
+        rise: -0.03,
+      }
+      stance.head = { turn: 0, nod: 0.2, tilt: sway * 0.2 }
+      stance.arms = { left: HANGS, right: HANGS }
+      stance.face = {
+        ...base.face,
+        eyes: isSpitter ? 0.8 : 0.45,
+        worry: 0.8,
+        open: 0.7,
+        smile: -0.6,
+      }
+      if (!isSpitter) suitcaseAt = drags()
+    } else {
+      // They shamble: half asleep, with a hand out for somebody to complain to.
+      stance.body = {
+        ...stance.body,
+        roll: stance.body.roll + sway * 0.13,
+        lean: 0.16,
+      }
+      stance.head = { turn: 0, nod: 0.05, tilt: sway * 0.24 }
+      const asks: Arm = {
+        forward: 1.25 + sway * 0.1,
+        out: 0.02,
+        reach: 0.9,
+        elbow: 0.3,
+      }
+      stance.arms = {
+        left: asks,
+        right: isSpitter ? HANGS : { ...HANGS, forward: -0.5 },
+      }
+      stance.face = {
+        ...base.face,
+        eyes: 0.62,
+        worry: 0.3,
+        open: 0.3 + 0.3 * sway,
+        smile: -0.5,
+      }
+      if (!isSpitter) suitcaseAt = drags()
+    }
+    if (suitcaseAt) giveBag("suitcase", suitcaseAt)
+    if (foe.kind === "spitter")
+      giveBag(
+        "holdall",
+        bagAt({ x, y, z }, actor.turned, [-0.27, 0.12 + y, 0.02], 0, 1, true),
+      )
+    if (isLast) {
+      // What they have gathered in all the years
+      giveBag(
+        "suitcase",
+        bagAt({ x, y, z }, actor.turned, [0, 0.42, -0.34], -0.12, scale),
+      )
+      giveBag(
+        "suitcase",
+        bagAt({ x, y, z }, actor.turned, [0, 0.86, -0.36], -0.12, scale * 0.86),
+      )
+    }
+    figure.hold(stance)
+    tumble.position.set(x, y, z)
+    tumble.rotation.set(0, actor.turned, 0)
+    tumble.scale.set(scale * (2 - squash), scale * squash, scale * (2 - squash))
+  }
+
+  return {
+    group,
+    showFighter,
+    showFoe,
+    /** Call it before all of them are shown, and `end` after that. */
+    begin(ids: Readonly<Record<string, unknown>>) {
+      counts.suitcase = counts.holdall = 0
+      for (const [id, actor] of lent) {
+        if (id in ids) continue
+        actor.id = null
+        actor.tumble.visible = false
+        lent.delete(id)
+      }
+    },
+    end() {
+      for (const kind of ["suitcase", "holdall"] as const) {
+        const mesh = bags[kind]
+        mesh.count = counts[kind]
+        mesh.visible = mesh.count > 0
+        mesh.instanceMatrix.needsUpdate = true
+      }
+    },
+    flash(id: string) {
+      const actor = lent.get(id) ?? own.get(id)?.actor
+      if (actor) actor.flash = own.has(id) ? 0.12 : 0.07
+    },
+    kick(id: string) {
+      const one = own.get(id)
+      if (one) one.kick = 1
+    },
+    /** For the graphics card to take in all of it before it is needed. */
+    showEverything() {
+      for (const { tumble } of [
+        ...foes,
+        ...[...own.values()].map((each) => each.actor),
+      ])
+        tumble.visible = true
+      for (const mesh of Object.values(bags)) {
+        mesh.setMatrixAt(0, NONE)
+        mesh.count = 1
+        mesh.visible = true
+      }
+    },
+    dispose() {
+      for (const { figure } of [
+        ...foes,
+        ...[...own.values()].map((each) => each.actor),
+      ])
+        figure.dispose()
+      for (const mesh of Object.values(bags)) mesh.dispose()
+      const all = [managers, shapes.runner, shapes.spitter, shapes.last]
+      for (const shape of [...all.flat(), pistol, suitcase, holdall])
+        shape.dispose()
+    },
+  }
+}
+export type Cast = ReturnType<typeof createCast>

@@ -42,11 +42,12 @@ export const shared = {
 export const openMenu = (
   address = "/?new",
   begin?: Parameters<typeof createMenu>[0]["begin"],
+  isForTwo?: true,
 ) => {
   window.history.replaceState(null, "", address)
   const views: MenuView[] = []
   const menu = createMenu({
-    ...{ ...shared, begin, memory: createMemory(), reload },
+    ...{ ...shared, begin, isForTwo, memory: createMemory(), reload },
     onChange: (view) => views.push(view),
   })
   stops.push(menu.dispose)

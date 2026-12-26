@@ -128,6 +128,8 @@ type MenuOptions = Readonly<{
    * only to try something out: it is never saved, and leaves the saved one as it is.
    */
   begin?: (players: readonly string[]) => GameState
+  /** A new game with a friend begins in it too, and is no more saved than one alone. */
+  isForTwo?: boolean
   memory: Memory
   openTransport: (code: string) => Transport
   reload: () => void
@@ -154,6 +156,7 @@ export const createMenu = ({
   controls,
   seed,
   begin,
+  isForTwo = false,
   memory,
   openTransport,
   reload,
@@ -233,6 +236,11 @@ export const createMenu = ({
     // The host runs it, so nothing here ends it.
     hasMoved: () => false,
   })
+  /** Whether a room is only to try something out, so that nobody saves its game. */
+  const isTrial = (room: RoomView) =>
+    room.kind === "playing"
+      ? room.game.getFrame().current.yard !== undefined
+      : room.kind === "lobby" && room.isTrial === true
   const showRoom = (role: "host" | "guest") => (next: RoomView) => {
     if (next.kind === "lobby") ({ code } = next)
     if (next.kind === "lobby" && role === "host") memory.keepHosted(code)
@@ -250,13 +258,14 @@ export const createMenu = ({
       { ...playing, seat: 1 },
       {
         keep: (state) => together.keep(state, gameId),
-        hasMoved: together.isTaken,
+        hasMoved: isTrial(next) ? () => false : together.isTaken,
       },
     )
   }
   /** The same for who joins, who is asked first about another saved game. */
   const showTheirs = (next: RoomView) => {
-    if ("gameId" in next && next.gameId !== joined) {
+    if (isTrial(next)) isSaved = false
+    else if ("gameId" in next && next.gameId !== joined) {
       const save = together.read()
       const theirs = next.kind === "lobby" ? next.at : momentOf(next.game)
       const own = save?.ok && save.game === next.gameId ? save.state : null
@@ -326,6 +335,7 @@ export const createMenu = ({
     isSaved = from !== undefined && together.keep(from.state, from.game)
     room = hostRoom({
       ...{ name: memory.name(), seed, from, skips, controls },
+      ...(isForTwo && { begin }),
       ...{ openTransport, onChange: showRoom("host") },
     })
   }
@@ -333,7 +343,8 @@ export const createMenu = ({
     from = undefined
     skips = skipsNow
     const save = together.read()
-    if (save) show({ kind: "anew", save, isTogether: true, ...again })
+    if (save && !(begin && isForTwo))
+      show({ kind: "anew", save, isTogether: true, ...again })
     else startHosting()
   }
   const startJoining = () => {

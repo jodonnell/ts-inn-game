@@ -1,0 +1,122 @@
+import {
+  isId,
+  isRandom,
+  isRecord,
+  isStep,
+  isTrue,
+  keyOf,
+  maybe,
+  recordOf,
+  where,
+  whole,
+  type Is,
+} from "../check/is"
+import type { Point } from "../world"
+import { arenaOf, ARENAS } from "./arena"
+import { TURN } from "./geometry"
+import { YARD } from "./numbers"
+import type { Fighter, Foe, Phase, Puddle, Shot, Spit, Yard } from "./state"
+
+/* Whether data from a friend's window is a yard with a fight in it. */
+
+const isWay = whole(0, TURN - 1)
+const isCount = whole(0, 1_000_000)
+/** No arena is wider, and nothing flies further. */
+const FURTHEST = 1_000_000
+const isFar = whole(-FURTHEST, FURTHEST)
+/** More of a kind at once would only be there to hold a window up. */
+const MOST = 2000
+
+const PLACE = { x: isFar, y: isFar }
+
+const isFighter = recordOf<Fighter>({
+  x: whole(0, FURTHEST),
+  y: whole(0, FURTHEST),
+  aim: isWay,
+  way: isWay,
+  goes: maybe(isTrue),
+  hearts: whole(0, YARD.fighter.hearts),
+  rolls: maybe(isStep),
+  rested: isStep,
+  wants: maybe(isStep),
+  hurt: maybe(isStep),
+  wades: maybe(whole(1, YARD.fighter.wadesFor)),
+  rounds: whole(0, YARD.pistol.rounds),
+  ready: isStep,
+  loads: maybe(isStep),
+  fired: isCount,
+  down: maybe(
+    recordOf<NonNullable<Fighter["down"]>>({
+      since: isStep,
+      helped: whole(0, YARD.fighter.helpSteps),
+    }),
+  ),
+  away: maybe(isTrue),
+})
+
+const isFoe = recordOf<Foe>({
+  ...PLACE,
+  kind: keyOf({ runner: 0, spitter: 0, last: 0 }),
+  does: keyOf({ comes: 0, walks: 0, warns: 0, runs: 0, rests: 0 }),
+  since: isStep,
+  way: isWay,
+  left: whole(1, 1000),
+  ready: isStep,
+  hit: maybe(isStep),
+  push: maybe(
+    recordOf<Point>({
+      x: whole(-YARD.push.first, YARD.push.first),
+      y: whole(-YARD.push.first, YARD.push.first),
+    }),
+  ),
+  trick: maybe(keyOf({ run: 0, fan: 0, ring: 0 })),
+})
+
+const isShot = recordOf<Shot>({
+  ...PLACE,
+  by: isId,
+  way: isWay,
+  since: isStep,
+  over: maybe(
+    recordOf<NonNullable<Shot["over"]>>({
+      at: isStep,
+      far: isFar,
+      on: keyOf({ foe: 0, thing: 0, air: 0 }),
+    }),
+  ),
+})
+
+/** Each by an id, whatever that is. */
+const listed =
+  <T>(is: Is<T>): Is<Readonly<Record<string, T>>> =>
+  (data): data is Readonly<Record<string, T>> => {
+    if (!isRecord(data)) return false
+    const all = Object.entries(data)
+    return all.length <= MOST && all.every(([id, each]) => isId(id) && is(each))
+  }
+
+export const isYard: Is<Yard> = where(
+  recordOf<Yard>({
+    arena: keyOf(ARENAS),
+    seed: isRandom,
+    phase: recordOf<Phase>({
+      kind: keyOf({ breath: 0, fight: 0, lost: 0, won: 0 }),
+      since: isStep,
+    }),
+    ...{ wave: isCount, come: isCount, many: whole(1, 100), burst: isCount },
+    fighters: listed(isFighter),
+    foes: listed(isFoe),
+    shots: listed(isShot),
+    spits: listed(recordOf<Spit>({ ...PLACE, way: isWay, since: isStep })),
+    puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
+  }),
+  ({ arena, wave }) => wave < arenaOf(arena).waves.length,
+)
+
+/** Whether there is a fighter for each of these players, and no other. */
+export const isFoughtBy = (
+  { fighters }: Yard,
+  players: readonly Readonly<{ id: string }>[],
+) =>
+  Object.keys(fighters).length === players.length &&
+  players.every(({ id }) => Object.hasOwn(fighters, id))

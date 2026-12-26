@@ -1,0 +1,73 @@
+import type { Point, Rect } from "../world"
+import type { FoeKind } from "./state"
+
+/*
+ * Where one fights, as data: how big it is, what stands in it, and who comes in which order.
+ * Another arena, such as one under the cellar, only needs an entry in ARENAS.
+ */
+
+const TILE = 3200
+
+export type ThingKind = "well" | "crate" | "crates" | "cart" | "tree" | "trunk"
+
+/** Something to take cover behind. Nobody and nothing gets through it. */
+export type Thing = Rect & Readonly<{ kind: ThingKind }>
+
+export type Wave = Readonly<{
+  foes: Readonly<Partial<Record<FoeKind, number>>>
+  /** So many are there at once at most, */
+  atOnce: number
+  /** and so many steps lie between two who come in. */
+  every: number
+}>
+
+export type Arena = Readonly<{
+  size: Readonly<{ width: number; height: number }>
+  things: readonly Thing[]
+  /** Where players stand as it begins, one after another. */
+  starts: readonly Point[]
+  waves: readonly Wave[]
+}>
+
+const thing = (
+  kind: ThingKind,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): Thing => ({
+  ...{ kind, x: x * TILE, y: y * TILE },
+  ...{ width: width * TILE, height: height * TILE },
+})
+
+export const ARENAS = {
+  /** The yard before the inn, whose front is along its north side. */
+  front: {
+    size: { width: 24 * TILE, height: 24 * TILE },
+    things: [
+      thing("well", 11, 11, 2, 2),
+      thing("cart", 4, 7, 3, 1.5),
+      thing("crates", 17, 6, 2, 2),
+      thing("crate", 16, 8, 1, 1),
+      thing("tree", 6, 16, 1, 1),
+      thing("crate", 17, 16, 1, 1),
+      thing("crates", 18, 17, 2, 1),
+      thing("trunk", 10, 19, 3, 1),
+    ],
+    starts: [
+      { x: 11 * TILE, y: 5 * TILE },
+      { x: 13 * TILE, y: 5 * TILE },
+    ],
+    waves: [
+      { foes: { runner: 5 }, atOnce: 3, every: 24 },
+      { foes: { runner: 5, spitter: 3 }, atOnce: 5, every: 20 },
+      { foes: { runner: 8, spitter: 5 }, atOnce: 7, every: 16 },
+      { foes: { runner: 11, spitter: 7 }, atOnce: 9, every: 13 },
+      { foes: { runner: 16, spitter: 10 }, atOnce: 12, every: 10 },
+      { foes: { last: 1, runner: 8, spitter: 4 }, atOnce: 5, every: 40 },
+    ],
+  },
+} as const satisfies Readonly<Record<string, Arena>>
+export type ArenaId = keyof typeof ARENAS
+
+export const arenaOf = (id: ArenaId): Arena => ARENAS[id]
