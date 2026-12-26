@@ -99,8 +99,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
-  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
-  saves of players to keep, new ones go to its end.
+  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, and players
+  have saves, so new ones go to its end. What else an event needs no line for is in `docs/merging-events.md`.
 
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
