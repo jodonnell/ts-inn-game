@@ -28,7 +28,8 @@ const inStreet = (
   packs = state.town!.night!.packs,
 ): GameState => {
   const { fighters } = state.yard!
-  const out = withTown(state, { night: { ...state.town!.night!, packs } })
+  const night = { ...state.town!.night!, packs, isAway: true as const }
+  const out = withTown(state, { night })
   return {
     ...out,
     yard: {
@@ -59,6 +60,29 @@ describe("going out", () => {
     expect(Object.keys(both.yard!.fighters)).toEqual(["ann", "bob"])
     const late = after(waiting, DAY.waits)
     expect(Object.keys(late.yard!.fighters)).toEqual(["ann", "bob"])
+  })
+
+  it("isn't over at once for who still holds the key that they came out by", () => {
+    // Up, to the door behind them, and to either side as well
+    for (const moveX of [-1, 0, 1] as const) {
+      const ann = doing({}, { moveX, moveY: -1 })
+      expect(isHome(after(outside, 100, { ann }))).toBe(false)
+    }
+  })
+
+  it("is over by the door once one has been away from it", () => {
+    const far = { x: door.x, y: door.y + NIGHT.away + 1000 }
+    const { fighters } = outside.yard!
+    const there = (state: GameState, place: typeof far): GameState => ({
+      ...state,
+      yard: {
+        ...{ ...state.yard!, foes: {} },
+        fighters: { ann: { ...fighters.ann, ...place } },
+      },
+    })
+    expect(isHome(after(there(outside, door), 100))).toBe(false)
+    const been = after(there(outside, far), 1)
+    expect(isHome(after(there(been, door), NIGHT.goesIn + 2))).toBe(true)
   })
 
   it("leaves the inn as it is, while the night goes on", () => {

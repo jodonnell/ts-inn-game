@@ -2,7 +2,7 @@ import { dayOf, timeOf } from "../clock"
 import type { Config } from "../config"
 import { withEarned } from "../money"
 import type { GameState, Player } from "../state"
-import type { World } from "../world"
+import { middleOf, type World } from "../world"
 import { hasRounds, NO_ROUNDS, roundsOf } from "../raid/kit"
 import { chance } from "../yard/chance"
 import { farBetween } from "../yard/geometry"
@@ -89,6 +89,9 @@ const isInDoor = ({ x, y }: Readonly<{ x: number; y: number }>) => {
   )
 }
 
+const isFarOff = (place: Readonly<{ x: number; y: number }>) =>
+  farBetween(place, middleOf(TOWN.home.door)) > NIGHT.away
+
 /**
  * For how many steps now all who are up have stood in the door, and whether they go in: at
  * once if nobody is left behind, and if somebody is, only after a while.
@@ -96,18 +99,23 @@ const isInDoor = ({ x, y }: Readonly<{ x: number; y: number }>) => {
 export const stepLeaving = ({
   yard,
   night,
-}: Street): Readonly<{ leaves: number; goesIn: boolean }> => {
+}: Street): Readonly<{
+  night: Pick<Night, "leaves" | "isAway">
+  goesIn: boolean
+}> => {
   const there = Object.values(yard.fighters).filter(({ away }) => !away)
   const up = there.filter(({ down }) => !down)
-  if (up.length === 0 || !up.every(isInDoor))
-    return { leaves: 0, goesIn: false }
+  const isAway = night.isAway ?? (up.some(isFarOff) || undefined)
+  const away = isAway && { isAway }
+  if (!isAway || up.length === 0 || !up.every(isInDoor))
+    return { night: { ...away, leaves: 0 }, goesIn: false }
   const leaves = night.leaves + 1
   const follows =
     night.baker?.does === "follows" || night.baker?.does === "ducks"
   const leavesSomebody =
     up.length < there.length || (follows && !comesIn(night.baker))
   const long = leavesSomebody ? NIGHT.leaves : NIGHT.goesIn
-  return { leaves, goesIn: leaves >= long }
+  return { night: { ...away, leaves }, goesIn: leaves >= long }
 }
 
 const counted = (all: readonly LootId[], what: LootId) =>

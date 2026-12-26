@@ -51,9 +51,9 @@ const stepOutside = (
   if (phase.kind === "lost" && next.step - phase.since >= NIGHT.lost)
     return home("down")
   if (nightMinute(next, config) >= DAY.dawn) return home("dawn")
-  const { leaves, goesIn } = stepLeaving(out)
+  const { night, goesIn } = stepLeaving(out)
   if (goesIn) return home("home")
-  return { ...next, town: { ...town, night: { ...out.night, leaves } } }
+  return { ...next, town: { ...town, night: { ...out.night, ...night } } }
 }
 
 /** Without the report on the day, and what comes after it: the town has no bills. */

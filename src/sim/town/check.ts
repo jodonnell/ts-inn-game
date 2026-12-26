@@ -79,6 +79,7 @@ const isNight = recordOf<Night>({
       hurt: maybe(isStep),
     }),
   ),
+  isAway: maybe(isTrue),
   leaves: whole(0, NIGHT.leaves),
 })
 
