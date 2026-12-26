@@ -13,7 +13,7 @@ import { isToMakeUp } from "@/src/sim/makingUp"
 import { moneyOf } from "@/src/sim/money"
 import { roomsToGiveIn } from "@/src/sim/openRooms"
 import { nextRepair } from "@/src/sim/repairs"
-import { askedOf } from "@/src/sim/report"
+import { askedOf, isPageChoice } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { GameState, Player } from "@/src/sim/state"
@@ -326,6 +326,10 @@ describe("selling what the cellar gave", () => {
     expect(moneyOf(sold)).toBe(1)
     expect(stockOf(world, sold, CONFIG)).toEqual({ wood: 1, metal: 0 })
     expect(choicesOf(rested(sold))).not.toContain(SELL)
+  })
+
+  it("can be done by a friend, whose choices come over the network", () => {
+    expect(isPageChoice(world, SELL)).toBe(true)
   })
 
   it("pays once if two sell it at once, and holds both back", () => {

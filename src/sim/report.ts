@@ -18,6 +18,7 @@ import {
   innItemsIn,
   itemsIn,
   leavesFor,
+  SELL_JUNK,
   type Ware,
   type WareId,
   wingIdOf,
@@ -127,7 +128,7 @@ export const isPageChoice = (
     ...Object.values(wings).flatMap((wing) => wing.guestRooms),
   ])
   const all: readonly string[] = [
-    ...Object.keys(wings).map(wingIdOf),
+    ...[...Object.keys(wings).map(wingIdOf), SELL_JUNK],
     ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
     ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
     ...[LYLE, CHEF, ...cleanersIn(CONFIG)].flatMap((id) => [id, letGoIdOf(id)]),
