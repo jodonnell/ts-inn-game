@@ -93,6 +93,8 @@ export type RoomView = Readonly<
       at?: Moment
       /** The day that a new game is to begin on. It is missing for a saved one. */
       begins?: BeginsOn
+      /** It is only to try something out, and nobody saves it. */
+      isTrial?: true
     }
   | {
       kind: "playing"
@@ -141,6 +143,8 @@ type HostOptions = RoomOptions &
     from?: SavedGame
     /** A new one begins on the second day: see secondDay.ts. */
     skips?: boolean
+    /** Makes the state that a new one begins in, only to try that out: see menu.ts. */
+    begin?: (players: readonly string[]) => GameState
     /** Makes up the seed of the game. */
     seed: () => number
     makeCode?: () => string
@@ -164,6 +168,7 @@ export const hostRoom = ({
   seed,
   from,
   skips = false,
+  begin,
   controls,
   makeCode = createCode,
   openTransport,
@@ -173,7 +178,11 @@ export const hostRoom = ({
   const { now = () => performance.now() } = time
   const name = readName(typedName)
   const gameId = from?.game ?? createToken()
-  const about = from ? {} : ({ begins: skips ? 1 : 0 } as const)
+  const tries = from ? undefined : begin
+  const about = {
+    ...(!from && ({ begins: skips ? 1 : 0 } as const)),
+    ...(tries && ({ isTrial: true } as const)),
+  }
   let code = ""
   let transport: Transport | null = null
   let isFindable = false
@@ -247,7 +256,8 @@ export const hostRoom = ({
     tell()
     if (!place?.connection || !isReady || !isFriendReady) return
     hosted ??= createHostGame({
-      ...{ seed: seed(), scene: true, from: from?.state ?? later(), controls },
+      ...{ seed: seed(), scene: true, controls },
+      from: from?.state ?? tries?.(Object.values(PLAYERS)) ?? later(),
       ...time,
     })
     play = hosted.admit(place.connection)
@@ -410,7 +420,14 @@ export const joinRoom = ({
         clearTimeout(patience)
         host = room.name
         gameId = room.game
-        const { areYouReady, name: friendName, isReady, at, begins } = room
+        const {
+          areYouReady,
+          name: friendName,
+          isReady,
+          at,
+          begins,
+          isTrial,
+        } = room
         const friend = { name: friendName, isReady }
         // The game comes right after this.
         if (friend.isReady && areYouReady) return
@@ -418,6 +435,7 @@ export const joinRoom = ({
           ...{ kind: "lobby", code, name, isFindable: true, friend },
           ...{ isReady: areYouReady, note: null, gameId, at },
           ...(begins !== undefined && { begins }),
+          ...(isTrial && { isTrial }),
         })
       },
     })

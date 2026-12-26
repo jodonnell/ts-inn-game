@@ -5,6 +5,7 @@ import { createWatchers } from "@/src/session/watchers"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { nightInYard } from "@/src/sim/yard/night"
 import { setVisibility } from "./fakeFrames"
 
 const STEPS_APART = 5 * CONFIG.stepsPerSecond
@@ -49,6 +50,24 @@ it("saves as the game begins to run, and every few seconds of it", () => {
   expect(keep).not.toHaveBeenCalled()
   run(12 * CONFIG.stepsPerSecond)
   expect(kept()).toEqual([101, 201, 301])
+})
+
+it("never saves a fight in the yard, nor ends it for what another window saves", async () => {
+  autosave.stop()
+  vi.clearAllMocks()
+  state = nightInYard(innWorld, { seed: 1, players: ["p1"] })
+  autosave = createAutosave({
+    ...{ game: watchers, keep, onKept, isTaken, onTaken },
+  })
+  isTaken.mockReturnValue(true)
+  run(12 * CONFIG.stepsPerSecond)
+  setVisibility("hidden")
+  setVisibility("visible")
+  window.dispatchEvent(new Event("pagehide"))
+  autosave.stop()
+  await Promise.resolve()
+  expect(keep).not.toHaveBeenCalled()
+  expect(onTaken).not.toHaveBeenCalled()
 })
 
 it("saves as the page is hidden, or closed, and as the game ends", () => {

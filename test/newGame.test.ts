@@ -867,6 +867,12 @@ describe("startGame", () => {
     expect(stateNow()!.players).toHaveLength(1)
   })
 
+  it("begins in the yard, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=yard")
+    await start()
+    expect(Object.keys(stateNow()!.yard!.fighters)).toHaveLength(1)
+  })
+
   it("begins as the chef comes in, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
     await start()

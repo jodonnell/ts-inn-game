@@ -31,6 +31,7 @@ import { needsRainOn } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { GameState } from "./sim/state"
+import { nightInYard } from "./sim/yard/night"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
@@ -74,7 +75,7 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = ["garbage", "bar", "chef"]
+const SET_UP = ["garbage", "bar", "chef", "yard"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -92,6 +93,7 @@ const beginOn = (day: string | null) => {
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
+ * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -131,6 +133,7 @@ const beginLater = () => {
     if (trial) return tryMenu(innWorld, game, trial)
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
+    if (event === "yard") return nightInYard(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }
@@ -290,6 +293,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
     begin: beginLater(),
+    isForTwo: searchParams().get("event") === "yard",
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
