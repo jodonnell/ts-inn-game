@@ -459,6 +459,8 @@ export type LineId =
   | ("townJustBar" | "townDontGetUp" | "townNoBags")
   | ("townWithThem" | "townFull" | "townGoodNight")
   | ("townHomeToBed" | "townWaited" | "townNotTonight")
+  /** By one of them who has fallen asleep in the bar, and who is woken there. */
+  | ("townSnores" | "townWoken")
   /** Sung by the choir in the lobby, line after line: see choir.ts. */
   | "choirBegins"
   | "choirGoesOn"
@@ -1049,7 +1051,7 @@ export type KindWordId =
 export type HushId = "keepItDown"
 
 /** And to one in the bar who has had enough: see barWork.ts. */
-export type BarWordId = "lastOne"
+export type BarWordId = "lastOne" | "timeToGoHome"
 
 /** What a player says as they look for who has vanished: see vanished.ts. */
 export type SearchWordId = "thereYouAre" | "nobodyHere"
@@ -1643,6 +1645,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   townHomeToBed: plain(31),
   townWaited: plain(37),
   townNotTonight: plain(30),
+  townSnores: plain(21),
+  townWoken: plain(28),
   choirBegins: { ...plain(30, 28), sung: { phrase: 0 } },
   choirGoesOn: { ...plain(28, 28), sung: { phrase: 1 } },
   choirSwells: { ...plain(34, 25), sung: { phrase: 2 } },

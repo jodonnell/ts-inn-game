@@ -36,9 +36,10 @@ export const settledUp = ({
   wants: _,
   since: __,
   until: ___,
+  asleep: ____,
   ...visit
 }: Visit) => {
-  void [_, __, ___]
+  void [_, __, ___, ____]
   return visit
 }
 

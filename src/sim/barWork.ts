@@ -8,6 +8,7 @@ import { withEarned } from "./money"
 import { spillAt, withPatch } from "./mud"
 import type { LineId } from "./dialogue"
 import type { Bar, Drink, GameState, Glass, Guest, Player } from "./state"
+import { wakeInBar } from "./townspeople"
 import { middleOf, type World } from "./world"
 
 /*
@@ -223,12 +224,21 @@ export type BarTap =
   | Readonly<{ kind: "clearGlass"; glass: string }>
   /** Whoever is told that has no more after what they have. */
   | Readonly<{ kind: "lastOne"; guest: string }>
+  /** Somebody from the town who has fallen asleep is woken. */
+  | Readonly<{ kind: "sendHome"; guest: string }>
   | Readonly<{ kind: "toBarSink" }>
 
-/** A player who tells somebody that it was their last one, from the step after this one on. */
-export const saysLastOne = (player: Player, step: number): Player => ({
+/** A player who tells somebody that it was their last one, or to go home, from the step after this one on. */
+export const saysInBar = (
+  player: Player,
+  { kind }: Readonly<{ kind: "lastOne" | "sendHome" }>,
+  step: number,
+): Player => ({
   ...player,
-  said: { choice: "lastOne", since: step + 1 },
+  said: {
+    choice: kind === "lastOne" ? "lastOne" : "timeToGoHome",
+    since: step + 1,
+  },
 })
 
 /** What a guest says as they get a glass, who has had so many with it. */
@@ -323,6 +333,8 @@ export const tapBar = <T extends Tapped>(
 ): T => {
   const { bar } = state
   if (tap.kind === "lastOne") return cutOff(state, tap.guest, before.step)
+  if (tap.kind === "sendHome")
+    return { ...state, bar: wakeInBar(bar, tap.guest, before.step + 1, config) }
   if (!bar?.glasses) return state
   if (tap.kind === "serveDrink") return serve(state, tap, before, config)
   if (tap.kind === "clearGlass") {

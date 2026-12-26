@@ -5,6 +5,7 @@ import { mix } from "./acting"
 import { lerp, smooth } from "./easing"
 import type { Moment } from "./limbs"
 import { mixLying, nearTurn, upright, type Lying } from "./lying"
+import { sleepAtBar } from "./barPoses"
 import { poseAt } from "./poses"
 import { SEATED } from "./seatPoses"
 import { STOOL } from "./barRoom"
@@ -51,19 +52,21 @@ const IN_SEAT = {
   spot: { ahead: 0, inwards: 0, clear: 0 },
 } as const
 
-/** How somebody sits in the bar: whether they drum, and how near a glass is to their mouth. */
-export type AtBar = Readonly<{ drums: boolean; sips: number }>
+/** How somebody sits in the bar: whether they drum or sleep, and how near a glass is to their mouth. */
+export type AtBar = Readonly<{ drums: boolean; sleeps: boolean; sips: number }>
 
 /** How much higher one sits on a stool than anywhere else. */
 const HIGHER = STOOL - SEATED
 
 /** Up on a stool, with their feet on its ring, or on a low chair. */
 const inBar = (
-  { drums, sips }: AtBar,
+  { drums, sleeps, sips }: AtBar,
   isOnStool: boolean,
   moment: Moment,
 ): Stance => {
-  const calm = poseAt(drums ? "drum" : "sitAtBar", moment)
+  const calm = sleeps
+    ? sleepAtBar(moment)
+    : poseAt(drums ? "drum" : "sitAtBar", moment)
   const stance = sips > 0 ? mix(calm, poseAt("sipAtBar", moment), sips) : calm
   if (!isOnStool) return stance
   const { body, legs } = stance

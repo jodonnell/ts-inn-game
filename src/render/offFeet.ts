@@ -129,6 +129,7 @@ const atBarOf = (
     drums:
       isWaiting &&
       100 * waitedFor(guest, step, config) >= drumsAfter * patience.tended,
+    sleeps: guest.bar?.asleep === true,
     sips: drinks ? sipsAt(guest.id, seconds) : 0,
   }
 }

@@ -84,6 +84,14 @@ const tapOf = (
   })
   const guest = nearest(place, waiting)
   if (guest) return guest.tap
+  const asleep = sitting.flatMap(({ id, bar: visit, seat: seatId }) => {
+    const seat = visit?.asleep && seatWith(world, seatId)
+    if (!seat || !isNear(place, pointAt(seat.down), serveReach)) return []
+    const tap = { kind: "sendHome", guest: id } as const
+    return [{ ...pointAt(seat.down), tap }]
+  })
+  const sleeper = held.length === 0 ? nearest(place, asleep) : undefined
+  if (sleeper) return sleeper.tap
   const sink = barStationsIn(world).find(({ id }) => id === "glasses")
   if (held.length > 0 && sink && isInReach(place, sink, config))
     return { kind: "toBarSink" }

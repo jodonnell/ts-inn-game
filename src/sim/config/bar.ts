@@ -78,6 +78,8 @@ export const BAR = {
       goneAfter: 60,
       /** How many drinks one has, if they get them. */
       most: { from: 1, to: 4 },
+      /** How often who is drunk falls asleep in their seat, in percent, and snores every so many steps. */
+      ...{ dozes: 15, snoresEvery: 160 },
       /** What they look like: see townLodgers.ts in src/render. */
       looks: { from: 21, to: 26 },
     },

@@ -36,8 +36,10 @@ export const visitIn = ({ bar }: Config): Is<NonNullable<Guest["bar"]>> => {
       ...{ day: isDay, most: isCount, had: maybe(isCount) },
       wants: maybe(keyOf<Drink>(bar.drinks)),
       ...{ since: maybe(isStep), until: maybe(isMinute) },
+      asleep: maybe(isTrue),
     }),
-    ({ wants, since, until }) =>
+    ({ wants, since, until, asleep }) =>
+      !(asleep && (wants ?? until) !== undefined) &&
       (wants === undefined) === (since === undefined) &&
       (wants === undefined || until === undefined),
   )
@@ -75,7 +77,7 @@ const townIn = (world: World, config: Config): Is<Town> => {
     }),
     ({ does, seat, bar }) =>
       (does === "comes" || (does === "leaves") === (seat === undefined)) &&
-      (does === "sits" || (bar.wants ?? bar.until) === undefined),
+      (does === "sits" || (bar.wants ?? bar.until ?? bar.asleep) === undefined),
   )
   return recordOf<Town>({
     ...{ random: isRandom, day: isDay, came: isWhole, next: isMinute },

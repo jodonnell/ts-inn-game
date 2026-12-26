@@ -6,6 +6,7 @@ import type { LineId } from "./dialogue"
 import { isPowerOut } from "./power"
 import { numberIn, randomBelow, seedRandom } from "./random"
 import { seatWith, type Seat } from "./seats"
+import { shared } from "./shared"
 import type { GameState, Town, Townsperson } from "./state"
 import { isSaidBy } from "./speech"
 import { isReeking } from "./stench"
@@ -37,7 +38,8 @@ export const TOWN_LINES = {
   ...({ withThem: "townWithThem", full: "townFull" } as const),
   leaves: ["townGoodNight", "townHomeToBed"],
   ...({ waited: "townWaited", nobody: "barNobody" } as const),
-  notTonight: "townNotTonight",
+  ...({ notTonight: "townNotTonight", snores: "townSnores" } as const),
+  woken: "townWoken",
 } as const satisfies Readonly<Record<string, LineId | readonly LineId[]>>
 
 const saying = (who: Townsperson, line: LineId, since: number) => ({
@@ -201,6 +203,25 @@ const goHome = (who: Townsperson, since: number): Townsperson => {
   return { ...others, does: "leaves", since }
 }
 
+/** The same for who has slept in their seat, and has been told so or woke by themselves. */
+const wake = (who: Townsperson, since: number, config: Config): Townsperson =>
+  saying(getUp(who, since, config), TOWN_LINES.woken, since)
+
+/** The bar once a player has woken somebody there. */
+export const wakeInBar = (
+  bar: GameState["bar"],
+  id: string,
+  since: number,
+  config: Config,
+): GameState["bar"] => {
+  if (!bar?.town) return bar
+  const { town } = bar
+  const people = town.people.map((who) =>
+    who.id === id && who.bar.asleep ? wake(who, since, config) : who,
+  )
+  return { ...bar, town: { ...town, people: shared(town.people, people) } }
+}
+
 const sitOn = (
   world: World,
   state: GameState,
@@ -213,6 +234,13 @@ const sitOn = (
   const isOver =
     isTimeToGo(state, who, now, config) ||
     isUnbearable(state, world.bar!, config)
+  if (who.bar.asleep) {
+    if (isOver) return { who: wake(who, step, config), doors, random }
+    const isQuiet =
+      !who.says || step >= who.says.since + config.bar.town.snoresEvery
+    const sleeps = isQuiet ? saying(who, TOWN_LINES.snores, step) : who
+    return { who: sleeps, doors, random }
+  }
   const next = isOver
     ? "hadEnough"
     : nextInVisit(world, state, who.bar, !isPowerOut(state), now, config)
@@ -234,7 +262,18 @@ const sitOn = (
       const isKept = isKeptHome(state, world.bar!, now, config)
       // Such as that they were only warming up
       const isSaying = who.says && !isSaidBy(who.says, step, config)
-      if (isSaying || (isDrunk(who, config) && !isKept))
+      if (isDrunk(who, config) && !isKept) {
+        const luck = randomBelow(random, 100)
+        const isAwake = isOver || luck.value >= config.bar.town.dozes
+        const goes = isAwake
+          ? getUp(who, step, config)
+          : saying(
+              { ...who, bar: { ...settledUp(who.bar), asleep: true } },
+              ...([TOWN_LINES.snores, step] as const),
+            )
+        return { who: goes, doors, random: luck.random, ...was }
+      }
+      if (isSaying)
         return { who: getUp(who, step, config), doors, random, ...was }
       const drawn = randomBelow(random, TOWN_LINES.leaves.length)
       const line = isKept
