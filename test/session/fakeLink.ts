@@ -24,6 +24,7 @@ export const fakeLink = (waiting = 0) => {
   const connection: Connection = {
     send: (message) => sent.push(message),
     waiting: () => link.waiting,
+    stillHere: vi.fn(),
     onMessage: (listener) => onMessage.push(listener),
     onClose: (listener) => onClose.push(listener),
     close: vi.fn((reason = "gone") => onClose.forEach((each) => each(reason))),

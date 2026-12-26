@@ -70,6 +70,29 @@ it("lets in one after another to play as player 2", () => {
   game.stop()
 })
 
+it("lets whoever is there know that this window is, while it is held up", () => {
+  const { game, admit } = host()
+  // Nobody is there yet.
+  game.stillHere?.()
+  const first = admit()
+  game.stillHere?.()
+  expect(first.connection.stillHere).toHaveBeenCalledOnce()
+  first.connection.close()
+  game.stillHere?.()
+  const second = admit()
+  game.stillHere?.()
+  expect(first.connection.stillHere).toHaveBeenCalledOnce()
+  expect(second.connection.stillHere).toHaveBeenCalledOnce()
+
+  const { connection } = fakeLink()
+  const onPlay = vi.fn()
+  followHost(connection, { controls, onPlay, ...frames.options })(
+    second.sent[0],
+  )
+  onPlay.mock.calls[0][0].stillHere()
+  expect(connection.stillHere).toHaveBeenCalledOnce()
+})
+
 it("has player 2 cheat for both, once, also with steps that come late", () => {
   const { game, admit } = host()
   const { take, states } = admit()

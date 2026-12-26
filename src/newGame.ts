@@ -131,6 +131,7 @@ const showGame = ({
     world: innWorld,
     playerId,
     getFrame: game.getFrame,
+    stillHere: game.stillHere,
     getZoom: zoom.level,
     ...{ container, doorCards },
     onDraw: pictures.show,

@@ -12,7 +12,7 @@ import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
 import { createInputQueue } from "./inputQueue"
-import { createLocalGame } from "./localGame"
+import { createLocalGame, type Game } from "./localGame"
 import type { LoopTime } from "./loop"
 
 /*
@@ -75,11 +75,19 @@ export const createHostGame = ({
     if (keptUntil === null) return inputs.takeInput(told)
     return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
   }
-  const game = createLocalGame({
-    ...{ seed, scene, from, keepsGoing: true },
-    players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: { ...inputs, takeInput } },
-    ...time,
-  })
+  /** The link to whoever plays as player 2. */
+  let friend: Connection | null = null
+  const game: Game = {
+    ...createLocalGame({
+      ...{ seed, scene, from, keepsGoing: true },
+      players: {
+        [PLAYERS[1]]: controls,
+        [PLAYERS[2]]: { ...inputs, takeInput },
+      },
+      ...time,
+    }),
+    stillHere: () => friend?.stillHere(),
+  }
   return {
     game,
     /**
@@ -89,6 +97,7 @@ export const createHostGame = ({
      */
     admit(connection: Connection) {
       keptUntil = null
+      friend = connection
       // It gets the first state here, before the game starts, or any later one.
       let last: GameState | null = null
       const unwatch = game.watch((state) => {
@@ -106,6 +115,7 @@ export const createHostGame = ({
       })
       connection.onClose((reason) => {
         keptUntil = now() + (reason === "gone" ? KEPT_MS : 0)
+        friend = null
         unwatch()
         inputs.release()
       })
@@ -163,6 +173,7 @@ export const followHost = (
       send: (sent) =>
         connection.send({ kind: "input", ...sent } satisfies InputMessage),
       onLost: (isLost) => onPlay(joined, isLost),
+      stillHere: connection.stillHere,
       ...time,
     })
     game = joined

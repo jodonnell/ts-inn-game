@@ -1047,6 +1047,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
   once by running the same `tick` ahead (`prediction.ts`), and is corrected by the host.
 - The first state goes to the friend whole, and from then on only what is new in it since the last that was sent
   (`changes.ts`). The friend puts it together again and checks all of it, each time.
+- A link that hears nothing for five seconds takes the other window for gone (`link.ts`). Building the inn can hold a window
+  up for longer on a slow computer, so whatever builds it calls `stillHere` over and over, which the game passes on to the link.
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are
   linked directly. A build can name its own broker and relay: see `broker.ts`.
 - All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`, with a file in
