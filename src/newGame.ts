@@ -35,6 +35,7 @@ import { needsRainOn } from "./sim/pickEvents"
 import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { GameState } from "./sim/state"
+import { strollInTown } from "./sim/town/stroll"
 import { nightInYard } from "./sim/yard/night"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
@@ -80,9 +81,9 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = ["garbage", "bar", "chef", "yard"]
+const SET_UP = ["garbage", "bar", "chef", "yard", "stroll"]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard"]
+const FOR_PLAYERS = ["yard", "stroll"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -94,6 +95,15 @@ const beginOn = (day: string | null) => {
   return undefined
 }
 
+/** What of the town was asked for besides. */
+const stroll = () => {
+  const night = Number(searchParams().get("night") ?? NaN)
+  return {
+    isQuiet: searchParams().has("quiet"),
+    ...(Number.isInteger(night) && night >= 0 && { night }),
+  }
+}
+
 /**
  * With `?event=mouse`, and `&day=3` for a day of its own, a development build begins new
  * games shortly before that event of a later day. It is missing otherwise, also for an
@@ -102,6 +112,8 @@ const beginOn = (day: string | null) => {
  * bought, and open then, and the chef at work.
  * `?event=yard` is a fight in place of the inn, also for two: see sim/yard/. That one can
  * be played in every build.
+ * `?event=stroll` is a walk through the town, in the same way: see sim/town/. With
+ * `&quiet` nobody else is about, and `&night=3` is that one of its nights.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -143,6 +155,8 @@ const beginLater = () => {
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
     if (event === "yard") return nightInYard(innWorld, game)
+    if (event === "stroll")
+      return strollInTown(innWorld, { ...game, ...stroll() })
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }
@@ -178,7 +192,10 @@ const showFight = ({
   gate,
   container,
 }: ShowGameOptions) => {
-  const shown = showYard({ game, playerId, controls, fight, container })
+  const shown = showYard({
+    ...{ game, playerId, controls, fight, container },
+    locale: localeOf(searchParams().get("locale") ?? navigator.language),
+  })
   showForTest(game)
   const isAlone = game.getFrame().current.players.length === 1
   let hasEnded = false
@@ -346,7 +363,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory, reload },
     begin: beginLater(),
-    isForTwo: searchParams().get("event") === "yard",
+    isForTwo: FOR_PLAYERS.includes(searchParams().get("event") ?? ""),
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

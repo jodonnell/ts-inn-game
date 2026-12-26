@@ -7,6 +7,7 @@ import type { Controls } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
 import type { FightControls } from "@/src/session/yard/fightControls"
 import { createPictures } from "../pictures"
+import type { Locale } from "../words"
 import { createYardAudio } from "./yardAudio"
 
 type YardOptions = Readonly<{
@@ -16,6 +17,8 @@ type YardOptions = Readonly<{
   fight: FightControls
   controls: Controls
   container: HTMLElement
+  /** In which language what is written in a town is. */
+  locale: Locale
 }>
 
 /** On the whole page, for the cross that the mouse is. */
@@ -29,13 +32,14 @@ export const showYard = ({
   fight,
   controls,
   container,
+  locale,
 }: YardOptions) => {
   const pictures = createPictures<YardPicture>()
   const { classList } = document.documentElement
   let isByStick = false
   let audio: ReturnType<typeof createYardAudio> | null = null
   const view: YardScreen | null = createYardView({
-    ...{ playerId, container, getFrame: game.getFrame },
+    ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{ live: fight.live, aimsBy: fight.aimsBy, stillHere: game.stillHere },
     onDraw(picture) {
       const next = fight.aimsBy() === "stick"
