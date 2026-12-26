@@ -55,7 +55,7 @@ more by the evening, for what they ate and by their stars. His wage isn't taken 
 
 So at $40 a day he pays for himself from some four breakfasts on for an attentive player, and never for a careless one, who
 doesn't get them carried up. More than five bring no more, as one player alone can't carry them, and there are three trays.
-Half of what he brings in or more is stars, not breakfasts. Two players who share the work weren't counted.
+For the attentive about half of it is stars, not breakfasts. Two players who share the work weren't counted.
 
 ## Recommended, not done
 
