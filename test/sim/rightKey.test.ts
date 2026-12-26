@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
 import { newcomer, newGuestId } from "@/src/sim/arrivals"
 import { stateOf } from "@/src/sim/check"
 import { ruleFor, type Claimant } from "@/src/sim/claims"
@@ -145,6 +146,9 @@ describe("a key brought to the desk", () => {
       )
       expect(tapOf(before(both, two))).toEqual(talkTo(first.id))
       expect(stateOf(both, world)).toBe(both)
+      // A save keeps who that was.
+      const read = readSave(writeSave(both), { world })
+      expect(read).toMatchObject({ ok: true, state: { guests: both.guests } })
     }
   })
 

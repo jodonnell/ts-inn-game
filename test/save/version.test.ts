@@ -661,6 +661,7 @@ const SHAPE = [
   "guests[][12].pottersTo.x: number",
   "guests[][12].pottersTo.y: number",
   "guests[][12].promised: string",
+  "guests[][12].promisedKey: number",
   "guests[][12].reserves: string",
   "guests[][12].ring: string",
   "guests[][12].says.line: string",

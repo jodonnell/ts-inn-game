@@ -1394,7 +1394,9 @@ describe("the one who has reserved a room", () => {
     const near = { ...at, x: BEHIND_DESK.x }
     const waits = { ...guest, plan: "wait", place: near } as const
     const both = { ...asks, keys, guests: [waits] }
-    expect(hudFor(both)).toMatchObject({
+    // Where that room is reserved, as it is in the game
+    const frame = { previous: both, current: both, alpha: 0.5 }
+    expect(hudOf(bookedInn, frame, "ann", CONFIG)).toMatchObject({
       ...{
         tap: { kind: "giveKey" },
         marks: [{ kind: "visitor", id: VISITOR }],
