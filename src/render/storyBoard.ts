@@ -170,13 +170,13 @@ export const STORY_CARD = "story-card"
 const card = () =>
   join([
     block(
-      { x: -0.09, z: -0.012, width: 0.18, depth: 0.012 },
-      ...([0, 0.15, 0x1c1a1f, 0] as const),
+      { x: -0.15, z: -0.016, width: 0.3, depth: 0.016 },
+      ...([0, 0.25, 0x1c1a1f, 0] as const),
     ),
-    ...[-0.018, 0.001].map((z) =>
+    ...[-0.024, 0.001].map((z) =>
       block(
-        { x: -0.075, z, width: 0.15, depth: 0.005 },
-        ...([0.015, 0.12, 0xfbf6ea, 0] as const),
+        { x: -0.125, z, width: 0.25, depth: 0.007 },
+        ...([0.025, 0.2, 0xfbf6ea, 0] as const),
       ),
     ),
   ])
