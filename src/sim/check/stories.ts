@@ -12,6 +12,7 @@ import {
   type DeedId,
   type PastBeat,
   type StoryCall,
+  type Suitcase,
   type Stories,
 } from "../stories/memory"
 import { QUARREL_IDS, type QuarrelId } from "../stories/quarrels"
@@ -71,6 +72,14 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
       recordOf<NonNullable<Stories["hidden"]>>({
         thing: oneOf<StoryThing>(STORY_THINGS),
         room: keyOf(world.guestRooms),
+      }),
+    ),
+    ida: maybe(
+      recordOf<Suitcase>({
+        room: keyOf(world.guestRooms),
+        case: maybe(oneOf(["desk", "hers"] as const)),
+        lacks: maybe(oneOf(["money", "letter"] as const)),
+        on: maybe(isDay),
       }),
     ),
     joan: maybe(isId),

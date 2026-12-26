@@ -349,9 +349,47 @@ const casserole = () => [
   ),
 ]
 
+/** Small and tan, with worn corners, two straps and a handle. */
+const suitcase = () => {
+  const box = (width: number, depth: number) => ({
+    ...{ x: -width / 2, z: -depth / 2, width, depth },
+  })
+  const [wide, deep, high] = [0.44, 0.15, 0.3]
+  return [
+    block(box(wide, deep), ...([0, high, 0xa5713f, 0.02] as const)),
+    ...[-0.12, 0.12].map((x) =>
+      block(
+        {
+          x: x - 0.016,
+          z: -deep / 2 - 0.006,
+          width: 0.032,
+          depth: deep + 0.012,
+        },
+        ...([0, high + 0.006, 0x5a3a22, 0] as const),
+      ),
+    ),
+    ...[-1, 1].map((side) =>
+      polished(
+        ball({ x: 0.05 * side, z: deep / 2 }, high - 0.07, 0.014, BRASS),
+      ),
+    ),
+    varnished(
+      rod(
+        [
+          [-0.07, high, 0],
+          [-0.05, high + 0.045, 0],
+          [0.05, high + 0.045, 0],
+          [0.07, high, 0],
+        ],
+        ...([0.013, 0x5a3a22] as const),
+      ),
+    ),
+  ]
+}
+
 const SHAPES: Readonly<Record<Kept, () => BufferGeometry[]>> = {
   ...{ teapot, hatbox, clock, portrait, silverCandlestick: candlestick },
-  ...{ box, earring, umbrella, casserole },
+  ...{ box, earring, umbrella, casserole, suitcase },
 }
 
 export const keepsakeShape = (kind: Kept): BufferGeometry =>

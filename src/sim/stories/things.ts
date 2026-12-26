@@ -7,6 +7,13 @@ import { withChanged } from "../shared"
 import { isInTalkingReach } from "../standing"
 import type { GameState, Guest, Player } from "../state"
 import { roomAt, type Place, type Rect, type World } from "../world"
+import {
+  giveCase,
+  isBehindWardrobe,
+  keepCase,
+  lookAtCase,
+  SUITCASE,
+} from "./suitcase"
 import { withDeed } from "./deeds"
 import type { BeatId, DeedId } from "./memory"
 import type { LineId } from "../dialogue"
@@ -30,7 +37,8 @@ export type ThingTap =
 type About = Readonly<{
   beat: BeatId
   kept: DeedId
-  binned: DeedId
+  /** It can't be thrown out without. */
+  binned?: DeedId
   /** It goes to the tools of Lyle, and not to the desk. */
   isForLyle?: true
   /** Who takes it, by who they are, what they say to it and what they pay. */
@@ -65,6 +73,15 @@ const ABOUT: Readonly<Record<StoryThing, About>> = {
     ...{ beat: "sally-3", isForLyle: true, takers: {} },
     ...{ kept: "casserolePut", binned: "casseroleBinned" },
   },
+  // What becomes of that is in suitcase.ts.
+  suitcase: {
+    ...{ beat: "ida-1", kept: "kept" },
+    takers: Object.fromEntries(
+      (["idaFirst", "idaAgain", "idaKnowing", "idaRegular"] as const).map(
+        (who) => [who, { did: "kept", says: "idaGetsCase" }],
+      ),
+    ),
+  },
 }
 
 /** The state with one of them in the wardrobe of a room, until somebody looks there. */
@@ -90,12 +107,18 @@ export const withoutHidden = <T extends Pick<GameState, "stories">>(
 /** The wardrobe of a room, if one of them is in it. */
 export const wardrobeWithThing = (
   world: World,
-  { stories }: Pick<GameState, "stories">,
+  state: Pick<GameState, "stories" | "keepsakes">,
   room: string,
 ): (Rect & Readonly<{ tap: ThingTap }>)[] => {
-  const hidden = stories?.hidden
-  if (hidden?.room !== room) return []
-  const tap = { kind: "findThing", id: thingIdOf(hidden.thing), room } as const
+  const hidden = state.stories?.hidden
+  const id =
+    hidden?.room === room
+      ? thingIdOf(hidden.thing)
+      : isBehindWardrobe(state, room)
+        ? SUITCASE
+        : undefined
+  if (id === undefined) return []
+  const tap = { kind: "findThing", id, room } as const
   return world.rooms[room].furniture
     .filter(({ kind }) => kind === "wardrobe")
     .map((wardrobe) => ({ ...wardrobe, tap }))
@@ -161,11 +184,16 @@ export const placesForThing = (
   const { bin } = world.rooms[room]
   return [
     ...keptAt(world, held, room),
-    ...(bin ? [{ ...bin, tap: { kind: "binThing", id, room } as const }] : []),
+    ...(bin && ABOUT[held.thing].binned
+      ? [{ ...bin, tap: { kind: "binThing", id, room } as const }]
+      : []),
   ]
 }
 
-type Handed = Pick<GameState, "keepsakes" | "guests" | "stories" | "rewards">
+type Handed = Pick<
+  GameState,
+  "keepsakes" | "guests" | "players" | "stories" | "rewards"
+>
 
 /** The state after such a tap, if the player still has it. What is said to it is from `since`. */
 export const handOver = <T extends Handed>(
@@ -176,22 +204,31 @@ export const handOver = <T extends Handed>(
   config: Config,
 ): T => {
   const { keepsakes, guests, rewards = [] } = state
+  const isCase = tap.id === SUITCASE
   if (tap.kind === "findThing") {
     // Whoever looks there after them finds nothing.
-    if (!state.stories?.hidden) return state
+    const isLeft = isCase
+      ? isBehindWardrobe(state, tap.room)
+      : state.stories?.hidden !== undefined
+    if (!isLeft) return state
     const held = { kind: "carried", by: playerId } as const
     const found = { ...keepsakes, [tap.id]: held }
-    return { ...withoutHidden(state), keepsakes: found }
+    return { ...(isCase ? state : withoutHidden(state)), keepsakes: found }
   }
   const thing = storyThingOf(tap.id)
   const isTheirs =
     Object.hasOwn(keepsakes, tap.id) && isHeldBy(keepsakes[tap.id], playerId)
   if (!thing || !isTheirs) return state
+  if (isCase && tap.kind === "keepThing")
+    return lookAtCase(keepCase(state), { id: playerId }, since)
+  if (isCase && tap.kind === "giveThing")
+    return giveCase(state, tap.guest, since)
   const { beat, kept, binned, takers } = ABOUT[thing]
   const gone = { ...state, keepsakes: without(keepsakes, tap.id) }
   if (tap.kind === "keepThing" || tap.kind === "leaveForLyle")
     return withDeed(gone, beat, kept)
-  if (tap.kind === "binThing") return withDeed(gone, beat, binned)
+  if (tap.kind === "binThing")
+    return binned ? withDeed(gone, beat, binned) : state
   if (tap.kind !== "giveThing") return state
   const taker = guests.find(({ id }) => id === tap.guest)?.named
   const taken = taker && takers[taker]

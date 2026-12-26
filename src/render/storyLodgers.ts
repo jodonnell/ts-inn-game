@@ -122,4 +122,47 @@ export const STORY_LODGERS: readonly Lodger[] = [
     night: 0xb8c4d8,
     day: longCoat(0x4d6a63, 0x3a3a40, 0x33262a),
   },
+  {
+    // Ida Thripp: white wisps, a hat that isn't hers, round glasses, and one coat over another
+    head: {
+      ...{ skin: 0xe8bfa6, size: [0.33, 0.35, 0.32], pear: 0.1 },
+      lumps: [
+        [1, -0.5, 0.3, 0.06, 0.07],
+        [-1, -0.5, 0.3, 0.06, 0.07],
+      ],
+      ...{ eye: 0.17, pupil: 0.18 },
+      mouth: { wide: 0.115, open: 0.12, hang: 0.045 },
+      teeth: [[0.03, 0.07, 0.05, 0]],
+    },
+    top: (head) => [
+      ...brows(head, softBrow(0.22, 0.02), 0.01),
+      ...(
+        [
+          [-0.95, 0.25, 0.1, 0.09],
+          [-0.85, 0.62, -0.1, 0.08],
+          [0.95, 0.25, 0.1, 0.09],
+          [0.85, 0.62, -0.1, 0.08],
+          [0, 0.4, -1, 0.13],
+        ] as const
+      ).map(([x, up, z, size]) =>
+        lump(
+          head.on([x, up, z], 0.006),
+          ...([[size, 0.85 * size, size], 0xf1efe9] as const),
+          { sides: 9, rings: 6 },
+        ),
+      ),
+      lump(
+        head.on([0.1, 1, 0], 0.01),
+        ...([[0.27, 0.035, 0.25], 0x7a3f5c] as const),
+        { tilt: -0.12, sides: 16, rings: 6 },
+      ),
+      lump(
+        head.on([0.1, 1, 0], 0.06),
+        ...([[0.16, 0.1, 0.15], 0x8c4a6a] as const),
+        { tilt: -0.12, sides: 14, rings: 8 },
+      ),
+    ],
+    night: 0xe6d9ea,
+    day: longCoat(0x7d6a8f, 0xb98a3e, 0x4a3a2c),
+  },
 ]

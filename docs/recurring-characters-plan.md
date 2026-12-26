@@ -368,11 +368,11 @@ when she phones, whatever the inn says then. This is the only choice in one stor
 
 ### 9 Ida Thripp
 
-- [ ] 9.1 **She takes what isn't hers,** and gives it back when asked. The thief has rules for both, but she isn't one: it costs no stars.
-- [ ] 9.2 **The panel,** in one room by the state's own random numbers, and the clues that go by where that room is. A test goes through every
+- [x] 9.1 **She takes what isn't hers,** and gives it back when asked. The thief has rules for both, but she isn't one: it costs no stars.
+- [x] 9.2 **The panel,** in one room by the state's own random numbers, and the clues that go by where that room is. A test goes through every
       room, open or not, and asks that the clues leave exactly one by the third visit.
-- [ ] 9.3 **The suitcase:** opened or closed, and with the money and the letter or without.
-- [ ] 9.4 **The four endings,** with her walk to the bus.
+- [x] 9.3 **The suitcase:** opened or closed, and with the money and the letter or without.
+- [x] 9.4 **The four endings,** with her walk to the bus.
 - [ ] 9.5 **A bot plays every way through it.**
 
 ### 10 The bank

@@ -10,11 +10,13 @@ import { awaitedFrom } from "@/src/sim/stories/beats"
 import { STORY_BEATS } from "@/src/sim/stories/list"
 import type { DeedId, BeatId, PastBeat } from "@/src/sim/stories/memory"
 import { isOfStory } from "@/src/sim/stories/lines"
+import { CASE, isBehindWardrobe, SUITCASE } from "@/src/sim/stories/suitcase"
+import { handOver } from "@/src/sim/stories/things"
 import { choicesFor, startTalk } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 import { at, DAY, minutesOf } from "../saturday"
-import { beatIn, begun, standingAt, talkedTo } from "./playing"
+import { beatIn, begun, castIn, standingAt, talkedTo } from "./playing"
 
 /*
  * A player of the stories who always does the same, to see that each way through them comes to
@@ -29,6 +31,10 @@ export type Bot = Readonly<{
   gives?: boolean
   /** Whether it leaves the game for good as soon as it is asked something, other than for a room. */
   dropsOut?: boolean
+  /** In which beat it looks behind the wardrobe for what Ida Thripp has left there. */
+  finds?: BeatId
+  /** and which answer it gives about what is in it. */
+  opens?: number
 }>
 export const botOf = (bot: Bot) => bot
 
@@ -49,7 +55,7 @@ const isBusy = ({ stories, players, phone, guests, wedding }: GameState) =>
   wedding !== null
 
 /** What it does before a step, by being beside whoever it is about. */
-const acted = (state: GameState, { picks, gives }: Bot): GameState => {
+const acted = (state: GameState, { picks, gives, finds }: Bot): GameState => {
   const [player] = state.players
   if (player.talk || player.away || player.inBed !== undefined) return state
   const { id } = player
@@ -69,6 +75,17 @@ const acted = (state: GameState, { picks, gives }: Bot): GameState => {
       {},
     )
   }
+  const panel = state.stories?.ida?.room
+  if (finds && panel && beatIn(state, finds)) {
+    const about = { id: SUITCASE, room: panel } as const
+    const find = { ...about, kind: "findThing" } as const
+    if (isBehindWardrobe(state, panel))
+      return handOver(state, find, id, state.step, CONFIG)
+    if (Object.hasOwn(state.keepsakes, SUITCASE) && !castIn(state, "ida")) {
+      const keep = { kind: "keepThing", id: SUITCASE } as const
+      return handOver(state, keep, id, state.step, CONFIG)
+    }
+  }
   if (picks === undefined) return state
   if (state.phone.rings)
     return takeCall(standingAt(state, world.desk), id, state.step)
@@ -80,13 +97,15 @@ const acted = (state: GameState, { picks, gives }: Bot): GameState => {
 }
 
 /** What it says, once it can. */
-const inputOf = (state: GameState, { picks, dropsOut }: Bot): PlayerInput => {
+const inputOf = (state: GameState, bot: Bot): PlayerInput => {
+  const { dropsOut, opens } = bot
   const [{ talk, away }] = state.players
   const isAsked =
     talk &&
     isOfStory(talk.line) &&
     state.guests.every(({ id, plan }) => id !== talk.guest || plan !== "wait")
   if (away || (dropsOut && isAsked)) return { ...NO_INPUT, away: "forGood" }
+  const picks = talk?.guest === CASE ? opens : bot.picks
   if (picks === undefined || !talk || !isOfStory(talk.line)) return NO_INPUT
   const choice = choicesFor(world, state, talk).at(picks)?.id
   return choice ? { ...NO_INPUT, choice } : NO_INPUT

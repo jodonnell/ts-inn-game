@@ -48,6 +48,19 @@ export const STORIES = {
       /** and when, and every how many days, they come once they are friends. */
       regulars: { comes: 14 * 60 + 30, every: 7 },
     },
+    /** Ida Thripp: see stories/ida.ts. */
+    ida: {
+      /** What she had saved, which is in her suitcase, */
+      money: 120,
+      /** and what a new cup costs, or whatever else she takes with her. */
+      costs: 6,
+      /** From when on she has that, on her second day. */
+      takesFrom: 7 * 60 + 30,
+      /** How long she waits in the lobby for the bus, in minutes. */
+      sits: 40,
+      /** When, and every how many days, she comes for as long as nobody has found it. */
+      regulars: { comes: 15 * 60, every: 14 },
+    },
     /** The affair: see stories/affair.ts. */
     /** When postcards come once the affair is over, in days. */
     board: { postcards: { first: 2, every: 6 } },

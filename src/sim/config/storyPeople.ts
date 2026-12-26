@@ -34,11 +34,23 @@ export type StoryPersonId =
   | "carlaFriend"
   | "carlaNew"
   | "neilNew"
+  | "idaFirst"
+  | "idaAgain"
+  | "idaKnowing"
+  | "idaRegular"
+  | "idaPacked"
+  | "idaPoor"
+  | "idaLight"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
-export const STORY_LOOKS = { gordon: 14, bianca: 15, helen: 16 } as const
+export const STORY_LOOKS = {
+  gordon: 14,
+  bianca: 15,
+  helen: 16,
+  ida: 17,
+} as const
 
-const { gordon, helen, bianca } = STORY_LOOKS
+const { gordon, helen, bianca, ida } = STORY_LOOKS
 
 export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   /** Gordon Pell, who sells conservatories, on his first visit. */
@@ -94,6 +106,36 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   neilNew: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1 },
+  },
+  /** Ida Thripp, by how much she remembers, and once she knows whom one means, */
+  idaFirst: {
+    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+    ...{ nights: 1, look: ida },
+  },
+  idaAgain: {
+    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+    ...{ nights: 1, look: ida },
+  },
+  idaKnowing: {
+    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+    ...{ nights: 1, look: ida },
+  },
+  idaRegular: {
+    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+    ...{ nights: 1, look: ida },
+  },
+  /** and once she has her case: with all that was in it, without the money, or the letter. */
+  idaPacked: {
+    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+    ...{ nights: 1, look: ida },
+  },
+  idaPoor: {
+    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+    ...{ nights: 1, look: ida },
+  },
+  idaLight: {
+    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
+    ...{ nights: 1, look: ida },
   },
   /** Helen Pell, who has been told that he isn't there, */
   helen: {

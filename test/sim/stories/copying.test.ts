@@ -17,6 +17,7 @@ it.each<[string, BeatId | null]>([
   ["what was to come has come", "affair-3"],
   ["Sally has a dish on her mind", "sally-3"],
   ["Sally and Lyle get on", "sally-5-stays"],
+  ["Ida Thripp has something behind a wardrobe", "ida-1"],
 ])("copies nothing while %s", (_, under) => {
   const inn = innAt(12 * 60, { rooms: ["room-2", "room-3"] })
   const come = settledIn(
@@ -24,8 +25,9 @@ it.each<[string, BeatId | null]>([
     ...(["smith", "room-1", 12 * 60] as const),
   )
   const beats = under ? [{ beat: under, day: 9, did: [] }] : []
+  const ida = under === "ida-1" && { ida: { room: "room-2" } }
   const quiet: GameState = playedFor(
-    under ? { ...come, stories: { beats, hisRoom: "room-1" } } : inn,
+    under ? { ...come, stories: { beats, hisRoom: "room-1", ...ida } } : inn,
     2,
   )
   const copied: string[] = []

@@ -21,6 +21,8 @@ export const BEAT_IDS = [
   // Of Sally and Lyle
   ...(["sally-1", "sally-2", "sally-3", "sally-4"] as const),
   ...(["sally-5-stays", "sally-5-leaves"] as const),
+  // Of Ida Thripp
+  ...(["ida-1", "ida-2", "ida-3"] as const),
 ] as const
 export type BeatId = (typeof BEAT_IDS)[number]
 
@@ -60,6 +62,8 @@ export const DEEDS = [
   ...(["raised", "sallySpoke", "leaves"] as const),
   // He has his tools, they have said goodbye, and she has come across his comb
   ...(["toolsFetched", "goodbye", "combFound"] as const),
+  // Ida Thripp has seen that she has the room, taken what isn't hers, and given it back
+  ...(["wallKnown", "tookThing", "gaveBack"] as const),
 ] as const
 export type DeedId = (typeof DEEDS)[number]
 
@@ -70,7 +74,7 @@ export const STAFF_IDS = ["sally", "lyle"] as const
 export type StaffId = (typeof STAFF_IDS)[number]
 
 /** Who comes in for a story and is no guest. */
-export const CAST_IDS = ["bianca", "helen", "gordon"] as const
+export const CAST_IDS = ["bianca", "helen", "gordon", "ida"] as const
 export type CastId = (typeof CAST_IDS)[number]
 
 /** What they can be up to, by turns. */
@@ -115,6 +119,17 @@ export type StoryCall = Readonly<{
   missed?: number
 }>
 
+export type Suitcase = Readonly<{
+  /** The guest room behind whose wardrobe it is, or was. */
+  room: string
+  /** It waits for her at the desk, or she has it. Else it is there still, or somebody carries it. */
+  case?: "desk" | "hers"
+  /** What somebody has taken out of it. */
+  lacks?: "money" | "letter"
+  /** The day on which she got it. */
+  on?: number
+}>
+
 export type Stories = Readonly<{
   /** The last room that Gordon Pell has had: see affairAfter.ts. */
   hisRoom?: string
@@ -122,6 +137,8 @@ export type Stories = Readonly<{
   herRoom?: string
   /** What waits in the wardrobe of a room for somebody to look there. */
   hidden?: Readonly<{ thing: StoryThing; room: string }>
+  /** The suitcase of Ida Thripp, from her first visit on: see suitcase.ts. */
+  ida?: Suitcase
   /** The cobweb of the spider that Sally knows by name: see joan.ts. */
   joan?: string
   /** What the staff have to tell players. It is missing if they have nothing: see staff.ts. */

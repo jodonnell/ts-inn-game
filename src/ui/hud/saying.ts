@@ -20,6 +20,7 @@ import { isOutsider } from "@/src/sim/outsiders"
 import { OWNER, roomOfShoe } from "@/src/sim/shoe"
 import { withStaff } from "@/src/sim/stories/staff"
 import { BOARD, boardAt } from "@/src/sim/stories/board"
+import { CASE } from "@/src/sim/stories/suitcase"
 import { CARD, cardAt } from "@/src/sim/stories/card"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
@@ -106,6 +107,8 @@ const aboutTalker = (
   const envied = envyOf(state, guest.room)
   return {
     ...aboutOf(world, guest, config),
+    ...(guest.toTell === "idaKnowsRoom" &&
+      state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
     ...(envied && { envied: numberOf(world, envied) }),
   }
 }
@@ -230,7 +233,7 @@ export const saidBy = (
     ? visitorAt(world, state, config)?.place
     : talk?.guest === BOARD
       ? boardAt(world)
-      : talk?.guest === CARD
+      : talk?.guest === CARD || talk?.guest === CASE
         ? cardAt(world)
         : undefined
   const guest = withStaff(state).guests.find((each) => each.id === talk?.guest)

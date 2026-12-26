@@ -66,6 +66,17 @@ const OSTRANDERS_END = [
   { beat: "ostranders-4-strangers", line: "cardOfOtherCarla" },
 ] as const satisfies readonly Readonly<{ beat: BeatId; line: StoryLineId }>[]
 
+/** What Ida Thripp sends, if she had the money to go there. */
+const fromIda = (state: GameState, config: Config): readonly Dated[] => {
+  const { ida } = state.stories ?? {}
+  if (ida?.on === undefined || ida.lacks === "money") return []
+  const { first, every } = config.stories.board.postcards
+  const from = ida.on + 1 + first
+  return (["cardFromSea", "cardFromFurther"] as const).map((line, i) => ({
+    ...{ pin: { kind: "postcard", line }, from: from + i * every },
+  }))
+}
+
 /** The comb that Lyle has left, once Sally has said that it isn't hers. */
 const fromLyle = (state: GameState): readonly Dated[] => {
   const past = beatOf(state, "sally-5-leaves")
@@ -80,6 +91,7 @@ export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
     ...fromPells(state, config),
     ...fromOstranders(state, config),
     ...fromLyle(state),
+    ...fromIda(state, config),
   ]
     .filter(({ from }) => from <= today)
     .toSorted((one, other) => one.from - other.from)

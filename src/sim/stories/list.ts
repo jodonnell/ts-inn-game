@@ -1,4 +1,5 @@
 import { AFFAIR_BEATS } from "./affair"
+import { IDA_BEATS } from "./ida"
 import { OSTRANDERS_BEATS } from "./ostranders"
 import { SALLY_BEATS } from "./sally"
 import type { StoryBeat } from "./story"
@@ -12,4 +13,5 @@ export const STORY_BEATS: readonly StoryBeat[] = [
   ...AFFAIR_BEATS,
   ...OSTRANDERS_BEATS,
   ...SALLY_BEATS,
+  ...IDA_BEATS,
 ]

@@ -1,4 +1,5 @@
 import { affairEn } from "./affair"
+import { idaEn } from "./ida"
 import { ostrandersEn } from "./ostranders"
 import { staffEn } from "./staff"
 import type { Language } from "./language"
@@ -1109,6 +1110,7 @@ export const en: Language = {
       "Here. Have it all back.",
     ],
     ...affairEn.line,
+    ...idaEn.line,
     ...ostrandersEn.line,
     ...staffEn.line,
   },
@@ -1130,6 +1132,7 @@ export const en: Language = {
   },
   choice: {
     ...affairEn.choice,
+    ...idaEn.choice,
     ...ostrandersEn.choice,
     ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",

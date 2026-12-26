@@ -39,6 +39,7 @@ import { cupsHeld } from "../pot"
 import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
 import { BOARD, pinnedIn } from "../stories/board"
+import { CASE } from "../stories/suitcase"
 import { CARD } from "../stories/card"
 import { beatOf } from "../stories/deeds"
 import { isInCast } from "../stories/cast"
@@ -522,6 +523,7 @@ const isTalkRight: Rule = (_, state, config) => {
         (id === CHILD && state.mother?.look !== undefined) ||
         (id === CALLS && state.otherLobby !== undefined) ||
         (id === JANE && state.strayBob !== undefined) ||
+        (id === CASE && state.stories?.ida?.case !== undefined) ||
         (id === BOARD && pinnedIn(state, config).length > 0),
     ) &&
     // They are only ever on the phone.
@@ -715,7 +717,10 @@ const areHandsRight: Rule = (_, state, config) => {
   if (players.some(({ id }) => trayOf(state, id) && hasKey(state, id)))
     return false
   // Guests help themselves to one each: see priscilla.ts.
-  const guestIds = idsOf(guests)
+  const guestIds = new Set([
+    ...idsOf(guests),
+    ...(state.stories?.cast ?? []).map(({ who }) => who),
+  ])
   const [byGuests, ofPlayers] = [true, false].map((isGuests) =>
     Object.values(keepsakes).filter(
       (at) => (at.kind === "carried" && guestIds.has(at.by)) === isGuests,

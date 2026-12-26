@@ -4,6 +4,7 @@ import type { World } from "../world"
 import { answerInAffair, stepAffair, unheardInAffair } from "./affair"
 import { stepRegulars } from "./affairRegulars"
 import { stepCalls } from "./calls"
+import { answerInIda, stepIda } from "./ida"
 import {
   answerInOstranders,
   stepOstrandersStory,
@@ -26,8 +27,15 @@ export const stepStories = (
   if (!state.stories) return state
   const asked = answersIn(before, state).reduce(
     (now, answer) =>
-      answerInSally(
-        answerInOstranders(answerInAffair(world, now, answer, config), answer),
+      answerInIda(
+        answerInSally(
+          answerInOstranders(
+            answerInAffair(world, now, answer, config),
+            answer,
+          ),
+          answer,
+          config,
+        ),
         answer,
         config,
       ),
@@ -41,5 +49,6 @@ export const stepStories = (
   const affair = stepAffair(world, before, heard, config)
   const divorce = stepOstrandersStory(world, affair, config)
   const staff = stepSally(world, divorce, config)
-  return stepRegulars(world, staff, config)
+  const ida = stepIda(world, staff, config)
+  return stepRegulars(world, ida, config)
 }
