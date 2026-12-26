@@ -3,7 +3,7 @@
 A bar is the inn's next big thing to buy after the kitchen. It gives players something to do between 5 and 11 PM, when little
 goes on now, and it brings in cash for who works at it.
 
-**Status:** being built, stage by stage. Each stage leaves the game whole.
+**Status:** all five stages are built. What the bots earned with it is under "What it brings in".
 
 ## Rules
 
@@ -39,15 +39,15 @@ $480 in the evening's shop, open from the next day. From 5 PM until 11 PM guests
 
 | Drink    | What one does                                                   | Price |
 | -------- | --------------------------------------------------------------- | ----- |
-| Whiskey  | Take the bottle and pour: hold E, the quickest                  | $7    |
-| Beer     | Hold E at the tap and let go when it is full: early is half a   | $6    |
+| Whiskey  | Take the bottle and pour: hold E, the quickest                  | $8    |
+| Beer     | Hold E at the tap and let go when it is full: early is half a   | $8    |
 |          | glass, late runs over and has to be mopped                      |       |
-| Cocktail | Hold E and shake for a while                                    | $11   |
+| Cocktail | Hold E and shake for a while                                    | $13   |
 
 - **Glasses:** 6. One is taken from the rack as a drink is made, stands before the guest, and is washed up at the bar's sink.
 - **Pay:** in cash as the drink is handed over, with a tip that is best for a quick and well poured one.
 - **Aim:** some $60 to $100 in an evening for who works at it. A room brings $50 to $90 a night. To be counted.
-- **Drinks a guest has:** one to four. From the second on they are loud and tip more, and after that they sway, sing on the way
+- **Drinks a guest has:** two to five. From the second on they are loud and tip more, and after that they sway, sing on the way
   home, and wake up hung over.
 - **"Last one"** is a tap at a guest who waits for another. They grumble a little and go up when that is empty.
 
@@ -58,6 +58,20 @@ $480 in the evening's shop, open from the next day. From 5 PM until 11 PM guests
 3. **Guests, drinks, glasses and pay.**
 4. **What drink does,** and "last one".
 5. **Fitting in:** events, power cut, fire, sounds, Spanish, `?event=bar`, counting, pictures.
+
+## What it brings in
+
+Counted with the decent bot, alone, which tends the bar beside all else, in 4 games from Friday to Wednesday, with the bar
+given on Friday: `npm run count -- evenings nothing,bar 1-4 --player=decent --tends-bar --set=innShop.bar.price=0`.
+
+| | Sat | Sun | Mon | Tue | Wed |
+| --- | --- | --- | --- | --- | --- |
+| Taken at the bar | $27 | $31 | $51 | $39 | $38 |
+| Mortgage of the day | $131 | $150 | $180 | $223 | $253 |
+
+Nights and breakfasts brought about $130 to 250 a day in the same games. So the bar has paid for itself after some two weeks,
+helps with the mortgage and doesn't carry it. Four games are few: what else differs between them is chance. With a full house
+and nothing else to do, an evening brought the same bot $59 to 138 (three evenings, at $1 to 2 less a drink).
 
 ## Chosen without asking
 

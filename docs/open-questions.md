@@ -2365,8 +2365,13 @@ Built on a branch of its own by `docs/bar-plan.md`, which has the numbers.
 - Who goes to the kitchen walks 6 tiles more each way. Default: so. Nearer, the rooms or their doors would hide each other.
 - Guests come from 5 to 10 PM, and it closes at 11. The way down from their rooms takes up to an hour of the inn's time.
   Default: so.
-- With a player in the bar guests come four times as often, and wait nearly twice as long. Default: so, or a player who only
+- With a player in the bar guests come four times as often, and wait a bit longer. Default: so, or a player who only
   looks in would find it empty.
+- Who still waits for a towel or the like comes down too, but only while a player is there: otherwise nobody could bring it to
+  them. Default: so. Without them hardly anybody came in a real week.
+- In a small inn few guests are free in the evening. With the bot that tends the bar beside all else (4 games, bar from Friday),
+  it takes $27 to 51 an evening, and up to $138 with a full house on a free evening. Default: left at that. Guests from the
+  town, who come in from the street only for a drink, would fill it from the first evening on.
 - Who gets nothing goes up again and says so once if nobody was there, and minds nothing. Default: so.
 - Not only children and who works on the next day stay away, but also who has a hangover or hiccups, or has something planned
   that evening. All real guests are grown up. Default: so.
