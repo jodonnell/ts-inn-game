@@ -87,7 +87,8 @@
   left: 0;
   will-change: transform;
 }
-.yard-line {
+/* It goes before what all letters over the game have. */
+.yard-hud .yard-line {
   max-width: 13em;
   width: max-content;
   padding: 0.12em 0.6em;
@@ -99,7 +100,7 @@
   text-align: center;
   text-shadow: none;
 }
-.yard-line.shout {
+.yard-hud .yard-line.shout {
   background: #d8382c;
   color: #fff;
   font-size: 1em;
@@ -142,8 +143,14 @@
 .yard-last div {
   height: 0.7rem;
   border-radius: 0.4rem;
-  background: #d8b04a;
+  background: #000a;
   box-shadow: 0 0 0 2px #000a;
+  overflow: hidden;
+}
+.yard-last i {
+  display: block;
+  height: 100%;
+  background: #d8b04a;
   transition: width 0.12s;
 }
 
