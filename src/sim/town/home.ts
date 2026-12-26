@@ -17,8 +17,8 @@ import type { Housemate, Town } from "./state"
  * a day of their own, and the bread.
  */
 
-/** Look of the baker: see townLodgers.ts in src/render. */
-export const BAKER_LOOK = 28
+/** Look of the baker, counted from 1 as all are: see lodgers.ts in src/render. */
+export const BAKER_LOOK = 29
 
 /* ---- Who is hurt, and who can't sleep ---- */
 

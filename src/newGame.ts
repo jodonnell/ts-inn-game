@@ -51,6 +51,8 @@ declare global {
   interface Window {
     /** For the browser tests, only with `?e2e`. */
     __newGameTestApi?: { getState: () => GameState; watch: Game["watch"] }
+    /** What a test has a game in the town begin as, for it to start next to what it is about. */
+    __newGameTestTown?: (afternoon: GameState) => GameState
     /** What introduces two pages of a test, instead of a service outside. */
     __newGameTestBroker?: Broker
   }
@@ -145,7 +147,11 @@ const beginLater = () => {
     if (event === "garbage") return garbageMorning(innWorld, { ...game, from })
     if (event === "chef") return chefMorning(innWorld, { ...game, from })
     if (event === "yard") return nightInYard(innWorld, game)
-    if (event === "town") return afternoonInTown(innWorld, game)
+    if (event === "town") {
+      const afternoon = afternoonInTown(innWorld, game)
+      const begin = isBrowserTest() ? window.__newGameTestTown : undefined
+      return begin?.(afternoon) ?? afternoon
+    }
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }

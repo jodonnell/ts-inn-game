@@ -217,7 +217,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       free: "Hold to get them out",
       bagIsFull: "Your backpack is full",
     },
-    opensAt: "Go out by the front door from 8 PM",
+    opensAt: "Out by the front door from 20:00",
     isOpen: "It's dark. Out by the front door, whenever you like.",
     waitsForFriend: (seconds) =>
       `Waiting for the other. Out in ${seconds} s all the same.`,
@@ -392,7 +392,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       free: "Mantener para sacar a quien está dentro",
       bagIsFull: "Tu mochila está llena",
     },
-    opensAt: "Desde las 8 de la tarde se sale por la puerta principal",
+    opensAt: "Desde las 20:00 se sale por la puerta principal",
     isOpen: "Ya es de noche. Sal por la puerta principal cuando quieras.",
     waitsForFriend: (seconds) =>
       `Esperando a tu pareja. En ${seconds} s salís igualmente.`,

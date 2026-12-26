@@ -56,7 +56,7 @@ const createShown = (pictures: YardPictures, id: string) => {
     const hud = yardHudOf(yard, now, id)
     const minute = Math.floor(picture.minute / 5) * 5
     const next = hud && {
-      ...{ hud, saying: sayingIn(yard, now), minute },
+      ...{ hud, saying: sayingIn(yard, now, id), minute },
       street: town?.night
         ? streetHudOf(TOWN, yard, town, { step: now, minute }, id)
         : null,

@@ -166,6 +166,22 @@ describe("what is over the inn", () => {
     expect(seen).toEqual([["flour", 2]])
   })
 
+  it("has only guests in the same room ask for bread, and only while there is some", () => {
+    const state = begun()
+    const [one] = state.guests
+    const bread = (loaves: number) => ({
+      ...{ day: 2, loaves, had: [] },
+      wanted: [{ guest: one.id, since: 0 }],
+    })
+    const beside = withAt(state, one.place)
+    expect(home(withTown(beside, { bread: bread(2) })).wants).toEqual([one.id])
+    expect(home(withTown(state, { bread: bread(2) })).wants).toEqual([])
+    const none = withTown(beside, { bread: bread(0) })
+    expect(home(none).wants).toEqual([])
+    const last = withTown(none, { carries: ["ann"] })
+    expect(home(last).wants).toEqual([one.id])
+  })
+
   it("says when one can go out, and for how long the other is waited for", () => {
     expect(home(begun()).door).toBe("closed")
     expect(home(atTime(begun(), DAY.opens)).door).toBe("open")

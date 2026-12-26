@@ -312,7 +312,7 @@ export const createStreetScene = (
     ...{ vertexColors: true, transparent: true, depthWrite: false },
     blending: AdditiveBlending,
   })
-  shine.color = new Color(0.34, 0.2, 0.07)
+  shine.color = new Color(0.11, 0.065, 0.025)
   add(
     join([
       ...lamps.map(({ x, z }) => poolAt(x, z, 3.4)),

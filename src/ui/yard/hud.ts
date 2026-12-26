@@ -1,6 +1,8 @@
 import { arenaOf } from "@/src/sim/yard/arena"
 import { chance } from "@/src/sim/yard/chance"
 import { YARD } from "@/src/sim/yard/numbers"
+import { farBetween } from "@/src/sim/yard/geometry"
+import type { Point } from "@/src/sim/world"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
 import { LINES, type LineKind } from "./yardWords"
@@ -29,6 +31,15 @@ export type YardHudState = Readonly<{
   isNew: boolean
 }>
 
+/** So near is who can be seen, or nearly, in units. */
+const NEAR = 12 * 3200
+
+/** Whether somebody is near enough to be of interest. In the yard, all are. */
+const isNear = (yard: Yard, foe: Point, id: string | undefined): boolean => {
+  const own = id === undefined ? undefined : yard.fighters[id]
+  return yard.arena !== "street" || !own || farBetween(own, foe) < NEAR
+}
+
 const percent = (share: number) => share / 100
 
 export const yardHudOf = (
@@ -43,7 +54,9 @@ export const yardHudOf = (
     ([each, { away }]) => each !== id && !away,
   )?.[1]
   const isOver = phase.kind === "lost" || phase.kind === "won"
-  const last = Object.values(yard.foes).find(({ kind }) => kind === "last")
+  const last = Object.values(yard.foes).find(
+    (foe) => foe.kind === "last" && isNear(yard, foe, id),
+  )
   const most =
     YARD.foes.last.left * (yard.many > 1 ? percent(YARD.waves.forTwo) : 1)
   const isLastWave = wave === arenaOf(yard.arena).waves.length - 1
@@ -61,7 +74,10 @@ export const yardHudOf = (
       : null,
     coming: phase.kind !== "breath" ? null : isLastWave ? "last" : wave + 1,
     over: phase.kind === "lost" || phase.kind === "won" ? phase.kind : null,
-    canStart: isOver && now - phase.since >= YARD.startsAfter,
+    canStart:
+      isOver &&
+      yard.arena !== "street" &&
+      now - phase.since >= YARD.startsAfter,
     canHelp: canHelp(yard, id, YARD),
     last: last ? last.left / most : null,
     // The street tells of its own keys.
@@ -78,7 +94,12 @@ const MOST_SHOUTING = 2
 const SAYS = { steps: 56, share: 30 }
 
 /** Who says what. It follows from the state, so that both players read the same. */
-export const sayingIn = (yard: Yard, now: number): readonly Saying[] => {
+export const sayingIn = (
+  yard: Yard,
+  now: number,
+  /** Who hears it. */
+  heardBy?: string,
+): readonly Saying[] => {
   const slot = Math.floor(now / SAYS.steps)
   const mumbling: Saying[] = []
   const shouting: Saying[] = []
@@ -88,6 +109,7 @@ export const sayingIn = (yard: Yard, now: number): readonly Saying[] => {
   })
   for (const id in yard.foes) {
     const { kind, does, since } = yard.foes[id]
+    if (!isNear(yard, yard.foes[id], heardBy)) continue
     if (does === "warns" && kind === "runner") {
       if (shouting.length < MOST_SHOUTING)
         shouting.push(pick(id, "shout", since))

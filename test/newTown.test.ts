@@ -31,16 +31,6 @@ vi.mock("three", async (original) => ({
   WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
 }))
 
-/** What the afternoon is changed to before it begins. */
-const begin = vi.hoisted(() => ({ as: (state: unknown) => state }))
-vi.mock("@/src/sim/town/begin", async (original) => {
-  const real = await original<typeof import("@/src/sim/town/begin")>()
-  type Begin = typeof real.afternoonInTown
-  const afternoonInTown: Begin = (...how) =>
-    begin.as(real.afternoonInTown(...how)) as GameState
-  return { ...real, afternoonInTown }
-})
-
 let stop: (() => void) | undefined
 const start = async (address: string) => {
   window.history.replaceState(null, "", address)
@@ -53,8 +43,8 @@ const start = async (address: string) => {
 }
 const now = () => window.__newGameTestApi!.getState()
 /** Before the front door as it gets dark. */
-const atDoor = (state: unknown) => {
-  const evening = atTime(state as GameState, DAY.opens)
+const atDoor = (state: GameState): GameState => {
+  const evening = atTime(state, DAY.opens)
   const place = innWorld.wayOut!
   return {
     ...evening,
@@ -75,7 +65,7 @@ beforeEach(() => {
   FakeRenderer.canStart = true
   resetHowler()
   localStorage.clear()
-  begin.as = (state) => state
+  delete window.__newGameTestTown
 })
 afterEach(async () => {
   await act(async () => stop?.())
@@ -95,7 +85,7 @@ it("begins at the inn on an afternoon, in what is built for players too", async 
 it("shows the street once one is out there, and the inn again after it, and saves none of it", async () => {
   localStorage.setItem("inn-game/kept", "as it was")
   const before = JSON.stringify(localStorage)
-  begin.as = atDoor
+  window.__newGameTestTown = atDoor
   await start("/?new&e2e=1&event=town")
   await vi.waitFor(() => expect(now().yard).toBeDefined())
   await vi.waitFor(() => expect(hearts()).not.toBeNull())

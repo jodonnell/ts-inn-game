@@ -15,6 +15,11 @@
   text-shadow: none;
 }
 
+.town-home .note kbd {
+  background: #4a3426;
+  color: #fff6e2;
+}
+
 /* It comes out of the dark as one steps out of the door. */
 .yard-hud.in-street::after {
   content: "";
@@ -298,12 +303,11 @@
 
 .town-news {
   position: absolute;
-  top: 14%;
-  left: 50%;
+  top: 4.2rem;
+  right: 0.9rem;
   box-sizing: border-box;
-  width: min(27rem, 88vw);
+  width: min(25rem, 88vw);
   padding: 0.9rem 1.3rem 1.1rem;
-  transform: translateX(-50%);
 }
 .town-news h2 {
   margin: 0;

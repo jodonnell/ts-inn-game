@@ -193,14 +193,13 @@ const Places = ({ used, most }: Readonly<{ used: number; most: number }>) => (
   </span>
 )
 
-const timeOf = (minute: number, locale: Locale) =>
-  new Date(
-    Date.UTC(2000, 0, 1, 0, Math.floor(minute / 5) * 5),
-  ).toLocaleTimeString(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  })
+/** As the clock of the inn has it, but only every five minutes. */
+const timeOf = (minute: number) => {
+  const now = (Math.floor(minute / 5) * 5) % (24 * 60)
+  return [Math.floor(now / 60), now % 60]
+    .map((each) => `${each}`.padStart(2, "0"))
+    .join(":")
+}
 
 const homeAt = () => {
   const { x, y, width, height } = TOWN.home.door
@@ -228,7 +227,7 @@ export const StreetHud = ({
   return (
     <>
       <div className="town-carried">
-        <time>{timeOf(minute, locale)}</time>
+        <time>{timeOf(minute)}</time>
         <span>
           {text.pack} <Places used={hud.used} most={hud.most} />{" "}
           {hud.worth > 0 && <b>{text.worth(hud.worth)}</b>}

@@ -18,7 +18,8 @@ afterAll(() => {
 })
 
 it("has the baker look at the inn as they do in the street", () => {
-  expect(LODGERS[BAKER_LOOK]).toBe(BAKER)
+  // They are counted from 1.
+  expect(LODGERS[BAKER_LOOK - 1]).toBe(BAKER)
 })
 
 it("is as large as its map, whatever kinds of things stand there", () => {

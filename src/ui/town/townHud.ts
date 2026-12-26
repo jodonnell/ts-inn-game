@@ -13,7 +13,14 @@ import { hasRoomFor, spotBeside } from "@/src/sim/town/searching"
 import type { Bag, Freed, Night, NightNews, Town } from "@/src/sim/town/state"
 import { nightMinute } from "@/src/sim/town/step"
 import { TOWN } from "@/src/sim/town/theMap"
-import { isInStreet, type Point, type Rect, type World } from "@/src/sim/world"
+import {
+  findRoom,
+  isInStreet,
+  type Place,
+  type Point,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import type { Yard } from "@/src/sim/yard/state"
 import { canHelp } from "@/src/sim/yard/waves"
 import { YARD } from "@/src/sim/yard/numbers"
@@ -186,6 +193,22 @@ const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
   return had.includes("painting")
 }
 
+/** Who would like bread in the room that somebody is in, if there is any. */
+const wantsIn = (
+  world: World,
+  { guests }: GameState,
+  { bread, carries }: Town,
+  at: Place,
+): readonly string[] => {
+  if (!bread || (bread.loaves === 0 && carries.length === 0)) return []
+  const room = findRoom(world, at)
+  const isHere = (id: string) => {
+    const place = guests.find((guest) => guest.id === id)?.place
+    return place !== undefined && findRoom(world, place) === room
+  }
+  return bread.wanted.flatMap(({ guest }) => (isHere(guest) ? [guest] : []))
+}
+
 export const homeHudOf = (
   world: World,
   state: GameState,
@@ -226,7 +249,7 @@ export const homeHudOf = (
     isResting: town.rests.includes(id),
     isInBed: own.inBed !== undefined,
     hasBread: town.carries.includes(id),
-    wants: town.bread?.wanted.map(({ guest }) => guest) ?? [],
+    wants: wantsIn(world, state, town, own.place),
     news: town.news ?? null,
   }
 }

@@ -105,3 +105,43 @@ describe("what the guests mumble", () => {
       expect(LINES.en[kind]).toHaveLength(LINES.es[kind].length)
   })
 })
+
+describe("in the street, which is long", () => {
+  const FAR = 40 * 3200
+  const street = (more: Partial<Yard> = {}): Yard => ({
+    ...{ ...quietYard(), arena: "street" },
+    ...more,
+  })
+  const { x, y } = quietYard().fighters.ann
+  const lastAt = (x: number) => ({
+    last: { ...runner(1, 1), kind: "last" as const, x, y },
+  })
+
+  it("shows how much the last guest takes only once they are near", () => {
+    const at = (x: number) =>
+      yardHudOf(street({ foes: lastAt(x) }), 1, "ann")?.last
+    expect(at(x + FAR)).toBeNull()
+    expect(at(x + 3200)).not.toBeNull()
+  })
+
+  it("has only those near say anything", () => {
+    const foes = Object.fromEntries(
+      Array.from({ length: 9 }, (_, i) => [
+        `${i}`,
+        { ...runner(1, 1), x: x + (i < 8 ? FAR : 3200), y },
+      ]),
+    )
+    const steps = Array.from({ length: 40 }, (_, i) => i * 60)
+    const saying = steps.flatMap((now) =>
+      sayingIn(street({ foes }), now, "ann"),
+    )
+    expect(new Set(saying.map(({ id }) => id))).toEqual(new Set(["8"]))
+  })
+
+  it("never starts anew by a press", () => {
+    const yard = street({ phase: { kind: "lost", since: 0 } })
+    expect(yardHudOf(yard, 900, "ann")).toMatchObject({
+      ...{ over: "lost", canStart: false },
+    })
+  })
+})
