@@ -1,0 +1,55 @@
+/* The bar in the evening: see bar.ts. */
+
+export const BAR = {
+  bar: {
+    /** Between which times guests come down, in minutes after midnight. */
+    // 5 PM until 11 PM
+    ...{ opens: 17 * 60, closes: 23 * 60 },
+    /** How many minutes it takes until the next one does, with a player there, and with none. */
+    // 4 to 10 seconds, and 19 to 38
+    comes: { tended: { from: 6, to: 17 }, untended: { from: 30, to: 61 } },
+    /** For how many minutes one waits for a drink before they go up again. */
+    // 44 seconds and 25
+    patience: { tended: 70, untended: 40 },
+    /** After how much of that they drum on the counter, in percent. */
+    drumsAfter: 50,
+    /** Nobody comes, or has another, with less time than this until they are to be elsewhere. */
+    leavesBefore: 40,
+    /** How many drinks one has in an evening, if they get them. */
+    most: { from: 1, to: 5 },
+    /** How many glasses there are, and how many of them one can carry. */
+    ...{ glasses: 6, hands: 2 },
+    /** From how far away one hands a drink over, or takes a glass from the counter. */
+    // 2.3 tiles, which is from behind the counter to who sits before it
+    serveReach: 7360,
+    /** What each costs, for how many steps one works on it, and for how many minutes it lasts. */
+    drinks: {
+      // 1.2 seconds
+      whiskey: { price: 7, workSteps: 24, lasts: 25 },
+      // See below: it takes 2.
+      beer: { price: 6, workSteps: 40, lasts: 40 },
+      // 3.5 seconds
+      cocktail: { price: 11, workSteps: 70, lasts: 32 },
+    },
+    /**
+     * A beer runs for as long as one holds the tap open. With less than `least` in it there is
+     * no beer. Until `workSteps` it is half a glass, from `over` on it has run over, and at
+     * `stops` one lets go by themselves.
+     */
+    // Half a second, 2.6 seconds and 3.5
+    tap: { least: 10, over: 52, stops: 70 },
+    /** The tip for a full glass, in percent, by how many minutes one waited for it at most. */
+    // 13 seconds and 25
+    tips: [
+      { within: 20, percent: 50 },
+      { within: 40, percent: 25 },
+    ],
+    /** From which drink on one is loud, and how much more they tip then, in percent. */
+    loud: { from: 2, percent: 150 },
+    /** From which on they are drunk: they sing on their way up, and have a hangover. */
+    drunkFrom: 3,
+    /** For how many steps one works on each glass that is washed. */
+    // 0.8 seconds
+    washSteps: 16,
+  },
+}

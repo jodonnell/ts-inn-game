@@ -1022,7 +1022,12 @@ export type Kitchen = Readonly<{
 export type Bar = Readonly<{
   /** The day as which it is open. */
   opensOn: number
+  /** When the next guest may come down, in minutes: see barVisits.ts. It is missing at first. */
+  next?: number
 }>
+
+/** What is served there. */
+export type Drink = "whiskey" | "beer" | "cocktail"
 
 /** The guest who is locked in their bathroom: see lockedIn.ts. */
 export type LockedIn = Readonly<{

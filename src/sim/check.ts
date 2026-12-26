@@ -210,7 +210,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         left: maybe(isFood),
       }),
     ),
-    bar: maybe(recordOf<Bar>({ opensOn: isDay })),
+    bar: maybe(recordOf<Bar>({ opensOn: isDay, next: maybe(isMinute) })),
     extras: recordOf<GameState["extras"]>({
       fullDays: listOf(isDay),
       coffeeBreaks: listOf(isDay),

@@ -1,4 +1,5 @@
 import { letBatIn, stepBat } from "./bat"
+import { stepBar } from "./barVisits"
 import { stepAlarms } from "./alarms"
 import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
@@ -228,6 +229,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before anything else that has them leave their room
   stepThief,
   stepSitting,
+  // Before days.ts has them do something else up there
+  stepBar,
   // Before anybody else takes the seat
   beginHiccups,
   stepCoffee,

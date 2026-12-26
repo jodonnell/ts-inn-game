@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld as world } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import {
+  AT_DOOR,
+  BAR,
+  BEHIND,
+  closes,
+  evening,
+  opens,
+  QUIET,
+  waiting,
+} from "./barNight"
+import { frozenTick } from "./frozen"
+import { DAY, HOUR, minutesOf } from "./saturday"
+import { roomAt } from "@/src/sim/world"
+
+/*
+ * Who comes down to the bar in the evening, and goes up again. What is made there is in
+ * barDrinks.test.ts.
+ */
+
+const seats = world.barSeats!
+const inBar = ({ guests }: GameState) =>
+  guests.filter(({ place }) => roomAt(world, place) === BAR)
+const atSeats = ({ guests }: GameState) =>
+  guests.filter(
+    ({ plan, seat }) => plan === "sit" && seats.some(({ id }) => id === seat),
+  )
+const comeDown = ({ guests }: GameState) =>
+  guests.filter(({ seat }) => seats.some(({ id }) => id === seat))
+
+/** Every so many states from one until so many minutes of the clock. */
+const play = (start: GameState, until: number, config = QUIET) => {
+  const states = [start]
+  let state = start
+  for (let i = 1; minutesOf(state) < until; i += 1) {
+    state = tick(world, state, {}, config)
+    if (i % 25 === 0) states.push(state)
+  }
+  return states
+}
+
+describe("guests who come down to the bar", () => {
+  const states = play(evening(), opens + 2 * HOUR)
+
+  it("sit down on seats of their own, one after another, and order", () => {
+    const most = states.reduce((a, b) =>
+      atSeats(b).length > atSeats(a).length ? b : a,
+    )
+    expect(atSeats(most).length).toBeGreaterThan(1)
+    const taken = comeDown(most).map(({ seat }) => seat)
+    expect(new Set(taken).size).toBe(taken.length)
+    const [guest] = atSeats(most)
+    expect(["whiskey", "beer", "cocktail"]).toContain(guest.bar!.wants)
+    const firstOf = (count: number) =>
+      states.findIndex((state) => comeDown(state).length >= count)
+    expect(firstOf(1)).toBeGreaterThan(0)
+    expect(firstOf(2)).toBeGreaterThan(firstOf(1))
+  })
+
+  it("are as a save may have them, all the way", () => {
+    for (const state of states) expect(stateOf(state, world)).toBe(state)
+  })
+
+  it("go back up to their rooms if nobody brings them anything, and mind nothing", () => {
+    const [first] = states.flatMap(atSeats)
+    const later = states.at(-1)!.guests.find(({ id }) => id === first.id)!
+    const { patience } = CONFIG.bar
+    const { since } = states
+      .flatMap(atSeats)
+      .find(({ id, bar }) => id === first.id && bar?.since !== undefined)!.bar!
+    const left = states.find(({ guests }) =>
+      guests.some(({ id, plan }) => id === first.id && plan === "goUp"),
+    )!
+    const waited = ((left.step - since!) * DAY) / CONFIG.stepsPerDay
+    expect(waited).toBeGreaterThanOrEqual(patience.tended)
+    expect(later.unanswered).toBe(first.unanswered)
+  })
+})
+
+describe("who comes to the bar", () => {
+  const comes = (start: GameState, hours = 2) =>
+    play(start, minutesOf(start) + hours * HOUR).some(
+      (state) => comeDown(state).length > 0,
+    )
+
+  it("is nobody before it opens, once it is closed, or if it isn't bought", () => {
+    const early = evening({ minutes: opens - 2 * HOUR })
+    expect(play(early, opens - 1).some((state) => comeDown(state).length)).toBe(
+      false,
+    )
+    expect(comes(evening({ minutes: closes }), 1)).toBe(false)
+    const { bar: _, ...without } = evening()
+    void _
+    const unbought = {
+      ...without,
+      innOwns: without.innOwns.filter((id) => id !== "bar"),
+      players: [{ id: "ann", place: world.playerStarts[0] }],
+    }
+    expect(comes(unbought)).toBe(false)
+    expect(comes(evening({ opensOn: 1, players: { ann: world.desk } }))).toBe(
+      false,
+    )
+  })
+
+  it("is nobody who works tomorrow, sleeps, or has a hangover", () => {
+    // The first day is a Friday, so that they are up early only from Monday on.
+    const onSunday = 2
+    const minutes = onSunday * DAY + opens
+    const who = (change: Parameters<typeof evening>[0]) =>
+      evening({ minutes, ...change })
+    const days = { decided: onSunday, checksOut: onSunday + 5 }
+    expect(comes(who({ change: days }))).toBe(true)
+    expect(comes(who({ change: { ...days, purpose: "work" } }))).toBe(false)
+    const { tired } = evening().guests[0]
+    const asleep = {
+      ...({ abed: true, doing: "sleeping" } as const),
+      tired: { ...tired, level: 50_000, at: minutes, isFalling: true },
+    }
+    expect(comes(who({ change: { ...days, ...asleep } }), 0.5)).toBe(false)
+  })
+
+  it("is nobody while all players sleep", () => {
+    const start = evening({ minutes: opens + 3 * HOUR })
+    const asleep = {
+      ...start,
+      players: start.players.map((player) => ({ ...player, inBed: 0 })),
+    }
+    const next = Array.from({ length: 20 }).reduce<GameState>(
+      (state) => tick(world, state, {}, QUIET),
+      asleep,
+    )
+    expect(comeDown(next)).toEqual([])
+  })
+
+  it("is more people if somebody tends it", () => {
+    const count = (place: typeof BEHIND) =>
+      new Set(
+        play(evening({ players: { ann: place } }), opens + HOUR).flatMap(
+          (state) => comeDown(state).map(({ id }) => id),
+        ),
+      ).size
+    expect(count(AT_DOOR)).toBeGreaterThan(count(world.desk))
+  })
+})
+
+describe("who sits in the bar", () => {
+  const goesUp = (start: GameState, steps: number) => {
+    let state = start
+    for (let i = 0; i < steps; i += 1)
+      state = frozenTick(world, state, {}, QUIET)
+    return state.guests[0].plan === "goUp"
+  }
+
+  it("goes up as it closes, and as players are all asleep", () => {
+    const sits = (minutes: number) => waiting(evening({ minutes }))
+    expect(goesUp(sits(closes - 5), 2)).toBe(false)
+    expect(goesUp(sits(closes), 2)).toBe(true)
+    const late = sits(opens + 4 * HOUR)
+    const players = late.players.map((player) => ({ ...player, inBed: 0 }))
+    expect(goesUp({ ...late, players }, 2)).toBe(true)
+  })
+
+  it("waits less long for a bar with nobody there", () => {
+    const { tended, untended } = CONFIG.bar.patience
+    const waited = (minutes: number, place: typeof BEHIND) => {
+      const start = evening({ players: { ann: place }, minutes: opens + HOUR })
+      const since = start.step - Math.ceil((minutes * CONFIG.stepsPerDay) / DAY)
+      return goesUp(waiting(start, 0, { since }), 2)
+    }
+    expect(waited(untended + 1, world.desk)).toBe(true)
+    expect(waited(untended + 1, BEHIND)).toBe(false)
+    expect(waited(tended + 1, BEHIND)).toBe(true)
+  })
+
+  it("is back in their room before it is time for bed", () => {
+    const states = play(evening(), closes + HOUR)
+    expect(inBar(states.at(-1)!)).toEqual([])
+    for (const { plan, bar } of states.at(-1)!.guests) {
+      expect(plan).toBe("stay")
+      expect(bar?.wants).toBeUndefined()
+    }
+  })
+})
