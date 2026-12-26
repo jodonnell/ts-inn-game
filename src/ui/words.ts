@@ -301,6 +301,7 @@ export const createWords = (locale: Locale) => {
       doNotDisturb: i18n.t("doorCards.doNotDisturb"),
       reserved: i18n.t("doorCards.reserved"),
       makeUpRoom: i18n.t("doorCards.makeUpRoom"),
+      opens: LANGUAGES[locale].doorCards.opens,
     }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: Job["type"]) => i18n.t(`working.${type}`),

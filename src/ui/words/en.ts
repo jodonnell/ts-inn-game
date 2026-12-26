@@ -1573,6 +1573,15 @@ export const en: Language = {
     doNotDisturb: "Do not disturb",
     makeUpRoom: "Make up room",
     reserved: "Reserved",
+    opens: {
+      friday: "Opens Friday",
+      saturday: "Opens Saturday",
+      sunday: "Opens Sunday",
+      monday: "Opens Monday",
+      tuesday: "Opens Tuesday",
+      wednesday: "Opens Wednesday",
+      thursday: "Opens Thursday",
+    },
   },
   pickUp: {
     goldClock: "Pick up the gold clock",
