@@ -25,6 +25,17 @@ export const brokenIn = (world: World): ReadonlySet<string> => {
   return found
 }
 
+/** Whether all of these are mended, by the boards of a state, as none ever changes. */
+const mended = new WeakMap<GameState["boards"], boolean>()
+
+const areMended = (boards: GameState["boards"]): boolean => {
+  const known =
+    mended.get(boards) ??
+    Object.values(boards).every((board) => board === "mended")
+  mended.set(boards, known)
+  return known
+}
+
 /** The boards after a step, given what was worked on. */
 export const stepBoards = (
   world: World,
@@ -32,6 +43,8 @@ export const stepBoards = (
   worked: readonly Work[],
   config: Config,
 ): GameState["boards"] => {
+  if (areMended(boards) && !worked.some(({ job }) => brokenIn(world).has(job)))
+    return boards
   const workSteps = stepsToMend({ innOwns }, config)
   const ids = new Set([
     ...Object.keys(boards),
