@@ -41,6 +41,8 @@ import { printSaturday } from "./saturday"
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
+ *   --cap=180           the mortgage of a day never gets higher than this. There is no such
+ *                       rule: the count lets them off the rest each morning
  *   --json=file         all that was counted, besides
  *   --at-once=4         so many games side by side, each in a process of its own: only on a
  *                       computer that nobody else works on
@@ -116,6 +118,8 @@ export type Spec = Readonly<{
   digs?: Digs
   /** Other numbers in CONFIG, by their paths. */
   sets: Readonly<Record<string, number>>
+  /** The most that the mortgage of a day comes to. */
+  cap?: number
   /** It begins on the evening before Saturday: see secondDay.ts. */
   isLater?: true
   /** All that is paid once is to be had for nothing. */
@@ -127,8 +131,18 @@ let first: Readonly<{ key: string; day: ReturnType<typeof beginGame> }> | null =
   null
 
 export const playGame = (spec: Spec): Game => {
-  const { player, players, plan, seed, lastDay, digs, sets, isFree, isLater } =
-    spec
+  const {
+    player,
+    players,
+    plan,
+    seed,
+    lastDay,
+    digs,
+    sets,
+    isFree,
+    isLater,
+    cap,
+  } = spec
   const all = {
     ...(isFree && Object.fromEntries(pricesInAll().map((path) => [path, 0]))),
     ...sets,
@@ -146,7 +160,7 @@ export const playGame = (spec: Spec): Game => {
     first = { key, day: (isLater ? beginSecondDay : beginGame)(seed, crew) }
   const evenings = playOn(
     ...([first.day, crew] as const),
-    { plan: planOf(plan), seed, lastDay },
+    { plan: planOf(plan), seed, lastDay, cap },
     ...([
       CONFIG,
       (of: Readonly<Record<string, number>>) => {
@@ -178,7 +192,8 @@ const busyOf = ({ spent }: Evening) => {
     CONFIG.stepsPerSecond
   return {
     must: sum(
-      (does) => !["idle", "dig"].includes(does) && !CHORES.includes(does),
+      (does) =>
+        !["idle", "thinks", "dig"].includes(does) && !CHORES.includes(does),
     ),
     chores: sum((does) => CHORES.includes(does)),
     digs: sum((does) => does === "dig"),
@@ -345,6 +360,7 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
       players: flag("players")[0] === "2" ? 2 : 1,
       ...(digs && { digs }),
       ...(isFree && { isFree }),
+      ...(flag("cap").length > 0 && { cap: Number(flag("cap")[0]) }),
       ...(flag("from")[0] === "1" && { isLater: true as const }),
       sets: Object.fromEntries(
         flag("set").map((each) => {

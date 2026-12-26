@@ -91,6 +91,11 @@ export type Habits = Readonly<{
   makesUp: boolean
   /** How often they forget to shut a guest's door, in percent. */
   forgetsDoors: number
+  /**
+   * What share of the cobwebs and broken boards they bother about, in percent: it isn't the
+   * same ones for everybody, but they are for each of them on every day.
+   */
+  bothers: number
   /** How often they give the best answer rather than the first, in percent, */
   listens: number
   /** and whether they see to what an event asks of them, rather than leave it. */
@@ -109,6 +114,8 @@ export type Digs = "last" | "first" | "only"
 
 /** What they are busy with, for how much of the day goes on what. */
 export type Does =
+  /** Making up their mind about what is next, after something is done. */
+  | "thinks"
   | ("idle" | "desk" | "phone" | "towel" | "coffeeUp" | "toilet" | "fuses")
   | ("coffee" | "freeRoom" | "madeUp" | "laundry" | "mud" | "tidy" | "doors")
   | ("web" | "board" | "fire" | "trouble" | "bags" | "dig")
@@ -181,7 +188,11 @@ const listed = new WeakMap<GameState, readonly (Spot & { at: Job })[]>()
 const allJobs = (state: GameState, config: Config) => {
   const before = listed.get(state)
   if (before) return before
-  const jobs = Object.keys(inn.rooms).flatMap((room) =>
+  // Nobody gets into a kitchen before it is bought.
+  const rooms = Object.keys(inn.rooms).filter(
+    (room) => room !== inn.kitchen || isKitchenOpen(state, config),
+  )
+  const jobs = rooms.flatMap((room) =>
     jobsIn(inn, state, room, config).map((at) => ({ room, at })),
   )
   listed.set(state, jobs)
@@ -218,6 +229,8 @@ export class Bot {
   private isDigging = false
   private readonly digger: Digger
   private readonly seen = new Map<string, number>()
+  /** How often they have set off for the same thing again. */
+  private tries = 0
   /** What they did last to drive something out, and when. */
   private drove?: Readonly<{ step: number; input: PlayerInput }>
   /** What they have asked in the conversation that they are in. */
@@ -327,7 +340,7 @@ export class Bot {
     }
     if (this.waits > 0) {
       this.waits -= 1
-      count(this.target?.does ?? "idle")
+      count(this.target?.does ?? "thinks")
       return NO_INPUT
     }
     if (this.isDigging || isDown(me)) return this.digOn(state, me, count)
@@ -343,6 +356,7 @@ export class Bot {
         this.drop()
     }
     if (!this.target) {
+      this.tries = 0
       this.team.tell(this.id, null)
       for (const target of this.wishes(state)) {
         if ((this.given.get(this.keyOf(target)) ?? 0) > state.step) continue
@@ -420,7 +434,11 @@ export class Bot {
     if (target.of !== undefined && team.isTaken(id, target.of)) return false
     const spots = target.isShared
       ? target.spots
-      : target.spots.filter(({ at }) => !team.isTakenAt(id, at))
+      : target.spots.filter(
+          ({ room, at }) =>
+            !team.isTakenAt(id, at) &&
+            (this.given.get(`spot ${room} ${at.x} ${at.y}`) ?? 0) <= state.step,
+        )
     if (spots.length === 0) return false
     const start = ways.cellNear(this.me(state).place)
     const far = ways.farFrom(start)
@@ -558,6 +576,15 @@ export class Bot {
     }
     const still = target
     this.drop()
+    // Not again and again: from where they stand it isn't as it looked from afar.
+    this.tries += 1
+    if (this.tries > 4) {
+      this.failed[still.does] = (this.failed[still.does] ?? 0) + 1
+      for (const { room, at } of still.spots)
+        if (isInReach(me.place, at, { ...this.config, reach: 9600 }))
+          this.given.set(`spot ${room} ${at.x} ${at.y}`, state.step + 400)
+      return NO_INPUT
+    }
     if (!this.aim(state, still)) this.drop()
     return NO_INPUT
   }
@@ -1128,12 +1155,23 @@ export class Bot {
   }
 
   /** Cobwebs to sweep, or floorboards to repair. */
+  private bothersAbout(id: string): boolean {
+    let mixed = 7
+    for (const letter of `${this.id} ${id}`)
+      mixed = (mixed * 31 + letter.charCodeAt(0)) % 10_007
+    return mixed % 100 < this.habits.bothers
+  }
+
   private *repairs(
     state: GameState,
     rooms: readonly string[],
     chore: "web" | "board",
   ): Generator<Target> {
-    const spots = this.jobs(state, rooms, ({ type }) => type === chore)
+    const spots = this.jobs(
+      state,
+      rooms,
+      ({ type, id }) => type === chore && this.bothersAbout(id),
+    )
     if (spots.length > 0)
       yield {
         ...{ does: chore, spots, holds: true },

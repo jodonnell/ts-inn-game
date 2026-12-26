@@ -6,6 +6,7 @@ import {
   amountFor,
   eveningBill,
   fineOf,
+  mortgageOn,
   moneyOf,
   sumOf,
   wagesOf,
@@ -38,22 +39,22 @@ export const seatsFor = (players: 1 | 2) =>
  * play, and nothing in the state is set by hand.
  */
 
-/** Who has all in view, and does it at once, but for what everybody forgets now and then. */
+/** Who has the inn in view, does what is next soon after, and leaves little lying. */
 export const CAREFUL: Habits = {
-  ...{ notices: 1.5, reacts: 0.25, thinks: 0.6, runs: true },
-  ...{ makesUp: true, forgetsDoors: 5, knowsGuests: true },
-  ...{ chores: ["fire", "web", "board"], listens: 100, helps: true },
+  ...{ notices: 4, reacts: 0.4, thinks: 2.5, runs: true, bothers: 40 },
+  ...{ makesUp: true, forgetsDoors: 20, knowsGuests: true },
+  ...{ chores: ["fire", "web", "board"], listens: 90, helps: true },
 }
 /** Who knows the inn, but looks round before the next thing, and doesn't see all at once. */
 export const USUAL: Habits = {
-  ...{ notices: 4, reacts: 0.4, thinks: 1.4, runs: true },
-  ...{ makesUp: true, forgetsDoors: 20, knowsGuests: true },
-  ...{ chores: ["fire", "web", "board"], listens: 80, helps: true },
+  ...{ notices: 8, reacts: 0.5, thinks: 4.5, runs: true, bothers: 20 },
+  ...{ makesUp: true, forgetsDoors: 35, knowsGuests: true },
+  ...{ chores: ["fire", "web", "board"], listens: 70, helps: true },
 }
 /** Who comes late, stops to think after each thing, never runs, and leaves what can wait. */
 export const SLOPPY: Habits = {
-  ...{ notices: 8, reacts: 0.5, thinks: 2.5, runs: false },
-  ...{ makesUp: false, forgetsDoors: 50, knowsGuests: false },
+  ...{ notices: 14, reacts: 0.6, thinks: 7, runs: false, bothers: 10 },
+  ...{ makesUp: false, forgetsDoors: 60, knowsGuests: false },
   ...{ chores: ["web"], listens: 40, helps: false },
 }
 export const PLAYERS = {
@@ -318,6 +319,10 @@ const eveningOf = (
   }
 }
 
+/** What the mortgage of a day is above a cap. There is no such rule in the game. */
+const letOffOn = (day: number, cap: number, config: Config) =>
+  Math.max(0, mortgageOn(day, config) - cap)
+
 /** From the shop on the first evening to that of the last day, by a plan of what to buy. */
 export const playOn = (
   begun: Day,
@@ -326,7 +331,8 @@ export const playOn = (
     plan,
     seed,
     lastDay,
-  }: Readonly<{ plan: Plan; seed: number; lastDay: number }>,
+    cap = Infinity,
+  }: Readonly<{ plan: Plan; seed: number; lastDay: number; cap?: number }>,
   config: Config = CONFIG,
   watch: Watch = () => {},
 ): readonly Evening[] => {
@@ -357,9 +363,16 @@ export const playOn = (
       return null
     }
     const state = shutShop(today, seed, buys, config)
-    evenings.push(eveningOf(day, today, { kept: state, bought }, config))
+    const evening = eveningOf(day, today, { kept: state, bought }, config)
+    const off = letOffOn(day, cap, config)
+    evenings.push({ ...evening, newBill: evening.newBill - off })
     for (const { failed } of today.bots) watch(failed)
     if (day === lastDay) return evenings
-    today = playNext(state, crew, seed, day + 1, config)
+    const letOff = letOffOn(day + 1, cap, config)
+    const morning = {
+      ...{ ...state, takenBefore: state.takenBefore + letOff },
+      spent: { ...state.spent, mortgage: state.spent.mortgage + letOff },
+    }
+    today = playNext(morning, crew, seed, day + 1, config)
   }
 }
