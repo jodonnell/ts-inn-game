@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { allTrayIds } from "@/src/sim/cooking"
 import { lyingAt } from "@/src/sim/loose"
 import type { Kitchen, Tray } from "@/src/sim/state"
-import { placesUnderLamp } from "@/src/sim/warmer"
+import { placesOnPass } from "@/src/sim/pass"
 import { quietInn as world } from "../quietInn"
 import { shownIn } from "./looking"
 import { builtOnce, game } from "./shownInn"
@@ -40,7 +40,7 @@ it("has a lamp shine on each tray that stands under it, on the counter", () => {
   expect(seen({ trays: 0 })).not.toContain("warming lamp")
   expect(seen(menu)).toContain("warming lamp")
   expect(lit(seen(menu))).toEqual([])
-  const [first, second] = placesUnderLamp(world, CONFIG).map((place): Tray => ({
+  const [first, second] = placesOnPass(world, CONFIG).map((place): Tray => ({
     ...lyingAt(place, CONFIG.breakfast.traySize),
     ...{ eggs: "good", since: 1, warm: 5 },
   }))

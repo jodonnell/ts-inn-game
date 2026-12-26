@@ -32,7 +32,7 @@ kitchen ─┬─ juice $80 ──── pancakes $140 ── full breakfast $19
 | Soup           | Put the pot on and stir it now and then until it is done. It is four bowls, and keeps | It catches, and smokes                 | $18        |
 | Sandwiches     | On a tray, of what the slip shows: two or three of ham, cheese and tomato             | It isn't what they wanted: tip it out  | $22        |
 | More trays     | Five in place of three                                                                |                                        |            |
-| Heat lamp      | A tray that is put under it stays as hot as it was. There is room for two             |                                        |            |
+| Heat lamp      | A tray that is put under it stays as hot as it was. There is room for three           |                                        |            |
 
 ## Orders
 
@@ -48,7 +48,7 @@ kitchen ─┬─ juice $80 ──── pancakes $140 ── full breakfast $19
 ## The kitchen
 
 It gets one tile deeper, to the front. All that is new stands along the front there, where nobody can be in a save of before:
-trash can, juice press, hot plate, lamp, soup pot, three bowls for sandwiches, cabinet.
+trash can, juice press, hot plate, the pass with the lamp over it, soup pot, three bowls for sandwiches, cabinet.
 
 ## Chosen without asking
 

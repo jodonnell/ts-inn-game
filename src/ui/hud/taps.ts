@@ -1,3 +1,4 @@
+import { isOnPass } from "@/src/sim/pass"
 import { CARD } from "@/src/sim/stories/card"
 import { toolsIn } from "@/src/sim/stories/things"
 import { boardIn } from "@/src/sim/stories/board"
@@ -349,10 +350,10 @@ export const tapMarkOf = (
     // Where it lies now
     case "pickUp": {
       const thing = lyingIn(world, state, room, tap.id)!
-      // Under the lamp in the kitchen it is as high up as that.
-      return state.trays[tap.id]?.warm === undefined
+      // On the pass in the kitchen it is as high up as that.
+      return !isOnPass(world, state.trays[tap.id], config)
         ? { kind: "litter", id: thing.id, area: thing }
-        : { kind: "warmer", id: room, area: thing }
+        : { kind: "pass", id: room, area: thing }
     }
     case "takeEgg": {
       const egg = state.hen!.eggs.find(({ id }) => id === tap.id)!

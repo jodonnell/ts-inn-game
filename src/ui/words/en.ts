@@ -560,6 +560,16 @@ export const en: Language = {
     mortimerLaidOut: ["I have laid it all out.", "Not one complaint."],
     mortimerIdle: ["All is still.", "I worked in a morgue."],
     mortimerLeaves: ["They all look so natural.", "Rest well."],
+    chefComes: ["Nobody touch my pan."],
+    chefPraisesEggs: ["Look at that egg.", "I could weep."],
+    chefCalls: ["Breakfast!", "It won't walk up by itself."],
+    chefWantsWay: ["Out of my kitchen!", "Or at least out of my way."],
+    chefInsulted: ["They left the crust.", "I take that personally."],
+    chefFindsBurnt: ["Who did this to an egg?"],
+    chefEatsIt: ["Nobody wants it? Good.", "I'm not nobody."],
+    chefInDark: ["I cook by ear anyway."],
+    chefIdle: ["Nobody has ordered.", "Their loss."],
+    chefLeaves: ["I leave you a clean kitchen.", "Try to deserve it."],
     walksAroundIt: ["Then I'll walk around it."],
     inspectorComes: ["Health inspection!", "Don't mind me. Mind the mud."],
     notesMouse: ["A mouse. Is it registered?"],
@@ -1331,6 +1341,7 @@ export const en: Language = {
     lyle: "Staff: Lyle",
     ramona: "Staff: Ramona",
     mortimer: "Staff: Mortimer",
+    auguste: "Staff: Auguste",
     fine: "Health inspector",
     before: "From the days before",
     paid: "It's all paid.",
@@ -1433,7 +1444,12 @@ export const en: Language = {
     about: "Sees to cobwebs and floorboards. Maybe.",
     letGo: "Let go",
   },
-  cleaners: {
+  hands: {
+    auguste: {
+      name: "Auguste, chef",
+      about: "Makes breakfast. You carry it up.",
+      untilLetGo: "Hired for {{amount}} a day, until you let him go.",
+    },
     ramona: {
       name: "Ramona, housekeeper",
       about: "Cleans the new wing, and is never late.",

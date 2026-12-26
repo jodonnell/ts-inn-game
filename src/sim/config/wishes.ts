@@ -116,7 +116,7 @@ export const WISHES = {
     /** How many more can be bought, */
     moreTrays: 2,
     /** and for how many there is room under the lamp that keeps them warm. */
-    underLamp: 2,
+    onPass: 3,
     traySize: { width: 3000, height: 2000 },
   },
   /** The night porter who is a guest, and answers that phone too: see porter.ts. */

@@ -88,6 +88,20 @@ describe("the sounds of the kitchen", () => {
     }
   })
 
+  it("has the chef chop, near him only, and only while he does", () => {
+    const { x, y } = KITCHEN
+    const chopping = (id: string, place?: Place) => {
+      const busy = { id, steps: 5 }
+      const chef = { hired: [0], here: { place: { x, y }, busy } }
+      return heardIn([at(START, { chef }, place)]).loops.chopping
+    }
+    expect(chopping("chop")).toBeGreaterThan(0.5)
+    expect(chopping("wash")).toBe(0)
+    const [upstairs] = Object.values(innWorld.guestRooms)
+    expect(chopping("chop", upstairs.guestDestination)).toBe(0)
+    expect(heardIn([at(START, {})]).loops.chopping).toBe(0)
+  })
+
   it("has food land in the trash can, off a tray and out of the pan", () => {
     const held = { kind: "carried", by: "ann" } as const
     const tipped = (id: string, food: Pick<Tray, "toast" | "eggs" | "since">) =>

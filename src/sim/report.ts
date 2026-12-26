@@ -4,7 +4,7 @@ import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { endIdOf, extrasIn } from "./extras"
 import { leftUndoneIn } from "./faults"
-import { cleanersIn, letGoIdOf, LYLE } from "./hiring"
+import { CHEF, cleanersIn, letGoIdOf, LYLE } from "./hiring"
 import { truckOn } from "./garbage"
 import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
@@ -134,7 +134,7 @@ export const isPageChoice = (
     ...Object.keys(wings).map(wingIdOf),
     ...[...Object.values(CLOSES), ...itemsIn(CONFIG), ...innItemsIn(CONFIG)],
     ...extrasIn(CONFIG).flatMap((id) => [id, endIdOf(id)]),
-    ...[LYLE, ...cleanersIn(CONFIG)].flatMap((id) => [id, letGoIdOf(id)]),
+    ...[LYLE, CHEF, ...cleanersIn(CONFIG)].flatMap((id) => [id, letGoIdOf(id)]),
     ...[...rooms].flatMap((room) => [bedIdOf(room), repairIdOf(room)]),
   ]
   return all.includes(choice)

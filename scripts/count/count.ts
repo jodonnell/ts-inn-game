@@ -3,6 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { extrasIn } from "@/src/sim/extras"
 import { innItemsIn, itemsIn } from "@/src/sim/shop"
 import type { Digs, Does, Habits } from "./bot"
+import { printChef } from "./chef"
 import {
   beginGame,
   playOn,
@@ -23,6 +24,8 @@ import { printSaturday } from "./saturday"
  *                              the first evening it can be on
  *   kitchen [menus] [seeds]    what a kitchen comes to a day, for menus such as juice+pancakes,
  *                              or none, with --rooms=5,10. --wings is for the inn with all of them
+ *   chef [orders] [seeds]      what the chef brings in on a day, by how many breakfasts are
+ *                              ordered, as "2-6": see chef.ts
  *   saturday [seed]            a save code from Saturday morning, for the menu: see saturday.ts
  *
  * Plans are divided by commas: one of PLANS below, or things by their ids, joined by "+"
@@ -34,6 +37,7 @@ import { printSaturday } from "./saturday"
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --set=a.b=1         another number in CONFIG, such as innShop.doormat.price=20
+ *   --wings=2           with so many wings open, of 5 rooms each: only for `chef`
  *   --json=file         all that was counted, besides
  */
 
@@ -292,6 +296,14 @@ export const count = async (args: readonly string[]) => {
   const players = (Object.keys(PLAYERS) as PlayerKind[]).filter(
     (each) => flag("player").length === 0 || flag("player").includes(each),
   )
+  if (what === "chef") {
+    const [least, most] = (which ?? "1-6").split("-").map(Number)
+    const counts = Array.from(
+      { length: (most ?? least) - least + 1 },
+      (_, i) => least + i,
+    )
+    return printChef(players, counts, all)
+  }
   const [until = "5"] = flag("until")
   const lastDay = Number(until)
   const [digs] = flag("digs") as Digs[]

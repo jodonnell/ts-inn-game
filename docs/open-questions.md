@@ -2384,6 +2384,26 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
   Should they stop there too? Default: no.
 - Five tastes go by personality, and no guest of a story has one of their own. Should Dot or the Ostranders always want the
   same? Default: no, until their lines speak of it.
+## The chef
+
+- He is Auguste, proud and quick to take offence, for $40 a day whether anybody orders or not. By the count that is what he
+  brings in with four breakfasts ordered: see "The chef" in `docs/money-count.md`. Default: so.
+- He never leaves the kitchen but to come and go. Players carry breakfast up and bring used trays back to the sink. Default: so.
+- He stays while a tray is still out, at noon at the latest, and sits on his stool then. His coffee comes only once all orders
+  are over. Default: so.
+- There are three trays, and each is away for an hour or more. With many orders he waits for them, more than for the
+  cooker. Two more can be bought for the kitchen: see "The menu". Default: he brings none of his own.
+- He makes all of the breakfast menu, but no supper, as he is home by then. Should he stay for it, for more? Default: no.
+- Players can't put a tray down on the pass in front of him themselves, only pick up what is there, unless the heat lamp hangs
+  over it. Default: so.
+- What he has made that nobody wants any more he eats himself, before it burns. A player's eggs that nobody ordered he leaves
+  alone. Default: so.
+- He never burns anything. A moment of drama over a pan of his own was left out, as it would cost players time.
+- The pass is the middle of the counter along the front wall, with room for three trays. The heat lamp hangs over it once it is
+  bought, and he makes breakfasts an hour earlier then. While the pass is full he waits with the next one in his hands.
+  Default: so.
+- His board is on a cupboard of its own by the cooker, and his stool at the left wall. Who stood there in an older save is put
+  beside them.
 
 ## Animals of later days
 

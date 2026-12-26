@@ -35,9 +35,12 @@ import {
 
 import {
   cooker,
+  board,
   cupboard,
+  pass,
   rack,
   sink,
+  stool,
   toaster,
   trash,
   trayShelf,
@@ -725,8 +728,8 @@ const KEPT: readonly Piece[] = [
   ...(["bin", "can", "dumpster", "rail", "toilet", "bath", "basin"] as const),
   ...(["stove", "games", "washer", "dryer"] as const),
   ...(["trays", "toaster", "cooker", "sink", "rack", "trash"] as const),
-  ...(["juicer", "griddle", "warmer", "pot"] as const),
-  ...(["ham", "cheese", "tomato"] as const),
+  ...(["juicer", "griddle", "pass", "pot"] as const),
+  ...(["ham", "cheese", "tomato", "board", "stool"] as const),
   "stored",
 ]
 const CUSHIONED: readonly Piece[] = ["settee", "armchair", "daybed"]
@@ -772,8 +775,8 @@ export const FURNITURE: Readonly<
   },
   ...{ rail: towelRail, linens, towels: towelShelves, washer, dryer },
   ...{ trays: trayShelf, toaster, cooker, sink, rack, trash },
-  ...{ juicer: cupboard, griddle: cupboard, warmer: cupboard, pot: cupboard },
-  ...{ ham: cupboard, cheese: cupboard, tomato: cupboard },
+  ...{ juicer: cupboard, griddle: cupboard, pass, pot: cupboard },
+  ...{ ham: cupboard, cheese: cupboard, tomato: cupboard, board, stool },
   ...{ "writing-desk": writingDesk, "desk-chair": deskChair },
   bed: (area) => [ownBed(area)],
   plant: (area) =>

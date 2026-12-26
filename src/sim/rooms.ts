@@ -1054,16 +1054,20 @@ const kitchen: RoomPlan = {
     { ...box(8, 1, 1.1, 1), kind: "cooker" },
     { ...box(9.1, 1, 0.9, 1), kind: "sink" },
     { ...box(10, 1, 1, 1), kind: "rack" },
-    // Along the front, where there was a wall in saves of before: a counter for all that
-    // can be bought to cook with, which is bare until then
+    // Beside the cooker, right of the door, and against the wall on the left: what the
+    // chef chops on, and sits on
+    { ...box(7, 1, 1, 1), kind: "board" },
+    { ...box(1, 3.1, 1, 0.8), kind: "stool" },
+    // Along the front, where there was a wall in saves of before: a counter for all that can
+    // be bought to cook with, which is bare until then, and for trays that are ready
     { ...box(1, 5, 1, 1), kind: "trash" },
-    { ...box(2, 5, 1.1, 1), kind: "juicer" },
-    { ...box(3.1, 5, 1.2, 1), kind: "griddle" },
-    { ...box(4.3, 5, 1.9, 1), kind: "warmer" },
-    { ...box(6.2, 5, 1.2, 1), kind: "pot" },
-    { ...box(7.4, 5, 0.85, 1), kind: "ham" },
-    { ...box(8.25, 5, 0.85, 1), kind: "cheese" },
-    { ...box(9.1, 5, 0.9, 1), kind: "tomato" },
+    { ...box(2, 5, 0.9, 1), kind: "juicer" },
+    { ...box(2.9, 5, 1.1, 1), kind: "griddle" },
+    { ...box(4, 5, 3, 1), kind: "pass" },
+    { ...box(7, 5, 1.1, 1), kind: "pot" },
+    { ...box(8.1, 5, 0.65, 1), kind: "ham" },
+    { ...box(8.75, 5, 0.65, 1), kind: "cheese" },
+    { ...box(9.4, 5, 0.6, 1), kind: "tomato" },
     { ...box(10, 5, 1, 1), kind: "cabinet" },
   ],
   floors: [{ ...box(1, 1, 10, 5), kind: "kitchen" }],

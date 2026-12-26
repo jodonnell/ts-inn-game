@@ -8,10 +8,13 @@ import {
   type EndId,
 } from "./extras"
 import {
+  changeChef,
   changeCleaner,
   changeHire,
+  CHEF,
   cleanersForHire,
   hireCostOn,
+  isChefOn,
   isCleanerOn,
   isHiredOn,
   letGoIdOf,
@@ -142,6 +145,7 @@ type Shop = Pick<
   | "laundry"
   | "handyman"
   | "cleaners"
+  | "chef"
   | "maid"
   | "junk"
   | "junkSpent"
@@ -158,6 +162,8 @@ type Sold = Pick<
   | "extras"
   | "handyman"
   | "cleaners"
+  | "chef"
+  | "kitchen"
   | "junk"
   | "junkSpent"
 >
@@ -197,6 +203,16 @@ const menuWaresFor = (kitchen: Kitchen, { menu }: Config): readonly Ware[] =>
     isOwned: hasOnMenu(kitchen, item),
     isOpen: hasOnMenu(kitchen, menu[item].after),
   }))
+/** The chef, as he is on offer on the evening of a day. */
+const chefFor = (
+  state: Pick<Sold, "chef">,
+  day: number,
+  { chef: { perDay } }: Config,
+): Extract<Ware, { kind: "hire" }> => {
+  const isAgreed = isChefOn(state, day + 1)
+  const id = isAgreed ? letGoIdOf(CHEF) : CHEF
+  return { kind: "hire", hand: CHEF, id, isAgreed, perDay }
+}
 
 /** Everything that it has now for a player, in the order it is shown. */
 export const waresFor = (
@@ -264,6 +280,7 @@ export const waresFor = (
         perDay: config.cleaners[hand].perDay,
       }
     }),
+    ...(state.kitchen ? [chefFor(state, day, config)] : []),
     ...(state.kitchen ? menuWaresFor(state.kitchen, config) : []),
     ...(repair ? [{ kind: "repair" as const, ...repair }] : []),
     ...(wing !== null
@@ -405,6 +422,17 @@ const withMoreSpares = (
   }
 }
 
+/** One of the staff once they are hired on the evening of a day, or let go. */
+const hiredIn = (
+  state: Shop,
+  hand: Hand,
+  day: number,
+): Partial<Pick<Shop, "handyman" | "cleaners" | "chef">> => {
+  if (hand === LYLE) return { handyman: changeHire(state, day) }
+  if (hand === CHEF) return { chef: changeChef(state, day) }
+  return { cleaners: changeCleaner(state, hand, day) }
+}
+
 /** The same with what a player has bought on the evening of a day, but not yet paid for. */
 const withWare = <T extends Shop>(
   state: T,
@@ -477,9 +505,7 @@ const withWare = <T extends Shop>(
     case "hire":
       return {
         ...state,
-        ...(ware.hand === LYLE
-          ? { handyman: changeHire(state, day) }
-          : { cleaners: changeCleaner(state, ware.hand, day) }),
+        ...hiredIn(state, ware.hand, day),
         players: heldBack(state.players, config),
       }
   }

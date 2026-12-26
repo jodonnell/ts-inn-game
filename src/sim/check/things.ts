@@ -330,6 +330,7 @@ export const thingsIn = (
         warm: maybe(isStep),
         fillings: maybe(isSandwich),
         used: maybe(isTrue),
+        for: maybe(isId),
       }),
       (trays) =>
         Object.entries(trays).every(
@@ -337,6 +338,8 @@ export const thingsIn = (
             (tray.warm === undefined || tray.kind === "floor") &&
             (tray.sandwich !== undefined) === (tray.fillings !== undefined) &&
             (!isAnyOn(tray) || (tray.since !== undefined && !tray.used)) &&
+            // Food is somebody's as long as it is on there.
+            (tray.for === undefined || isAnyOn(tray)) &&
             // A pan is only taken with something burnt in it.
             !(isVessel(id) && (tray.used || !isPanOf(id, tray, config))),
         ),

@@ -3,6 +3,7 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import {
+  allTrayIds,
   isHot,
   trayOf,
   trayIdsOf,
@@ -38,7 +39,7 @@ const later = (state: GameState, minutes: number): GameState => ({
   ...state,
   step: state.step + stepsIn(minutes, CONFIG),
 })
-const [one, two, three] = trayIdsOf(CONFIG)
+const [one] = trayIdsOf(CONFIG)
 const { coldAfter } = CONFIG.breakfast
 const eggs = (state: GameState): Tray => ({
   ...{ ...HELD, eggs: "good" },
@@ -67,7 +68,7 @@ describe("two more trays", () => {
 })
 
 describe("the warming lamp", () => {
-  const start = at("warmer")
+  const start = at("pass")
   const state = { ...start, trays: { [one]: eggs(start) } }
   const under = press(state)
 
@@ -89,7 +90,7 @@ describe("the warming lamp", () => {
     const tap = tapIn(under)!
     expect(tap).toEqual({ kind: "pickUp", id: one })
     const mark = tapMarkOf(world, under, playerOf(under), tap, CONFIG)
-    expect(mark?.kind).toBe("warmer")
+    expect(mark?.kind).toBe("pass")
   })
 
   it("keeps nothing warm that isn't, and has nothing to do with an empty tray", () => {
@@ -100,23 +101,27 @@ describe("the warming lamp", () => {
     expect(tapIn(empty)).not.toMatchObject({ kind: "keepWarm" })
   })
 
-  it("has room for two, each beside the other", () => {
-    const both = press({
-      ...under,
-      trays: { ...under.trays, [two]: eggs(under) },
-    })
-    const places = [one, two].map((id) => {
+  it("has room for a few, each beside the other", () => {
+    const { onPass } = CONFIG.breakfast
+    const [last, ...before] = allTrayIds(CONFIG)
+      .slice(0, onPass + 1)
+      .toReversed()
+    const both = before.reduce(
+      (now, id) => press({ ...now, trays: { ...now.trays, [id]: eggs(now) } }),
+      { ...state, trays: {} } as GameState,
+    )
+    const places = before.map((id) => {
       const { x, y } = both.trays[id] as Readonly<{ x: number; y: number }>
       return `${x},${y}`
     })
-    expect(new Set(places).size).toBe(2)
-    const full = { ...both, trays: { ...both.trays, [three]: eggs(both) } }
+    expect(new Set(places).size).toBe(onPass)
+    const full = { ...both, trays: { ...both.trays, [last]: eggs(both) } }
     expect(tapIn(full)).toEqual({ kind: "lampFull" })
-    expect(trayOf(press(full), "ann")![0]).toBe(three)
+    expect(trayOf(press(full), "ann")![0]).toBe(last)
   })
 
   it("is only there once it is bought", () => {
-    const { kitchen } = at("warmer", {}, { menu: { trays: 1 } })
+    const { kitchen } = at("pass", {}, { menu: { trays: 1 } })
     expect(tapIn({ ...state, kitchen })?.kind).toBe("putDown")
     // Nothing is kept warm by itself.
     const lit = under.trays[one]

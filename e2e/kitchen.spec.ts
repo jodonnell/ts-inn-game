@@ -4,8 +4,14 @@ import { lyingAt } from "@/src/sim/loose"
 import { MENU } from "@/src/sim/menu"
 import { FILLINGS } from "@/src/sim/recipes"
 import { innWorld } from "@/src/sim/rooms"
-import type { Course, Filling, GameState, Kitchen } from "@/src/sim/state"
-import { placesUnderLamp } from "@/src/sim/warmer"
+import {
+  createGame,
+  type Course,
+  type Filling,
+  type GameState,
+  type Kitchen,
+} from "@/src/sim/state"
+import { freeOnPass, placesOnPass } from "@/src/sim/pass"
 import { expect } from "@playwright/test"
 import { test } from "./helpers/drawing"
 import { momentAt, openEmptyPage, showInn } from "./helpers/innView"
@@ -38,7 +44,7 @@ test("all meals, from raw eggs to the dishes, make no shader anew @draws", async
   const menu = Object.fromEntries(MENU.map((id) => [id, 0]))
   const since = step - stepsIn(1, CONFIG)
   const { traySize } = CONFIG.breakfast
-  const [first, second] = placesUnderLamp(innWorld, CONFIG).map((place) => ({
+  const [first, second] = placesOnPass(innWorld, CONFIG).map((place) => ({
     ...lyingAt(place, traySize),
     ...{ since, warm: step - 1 },
   }))
@@ -100,6 +106,43 @@ test("all meals, from raw eggs to the dishes, make no shader anew @draws", async
         breakfast: { what: ["toast", "eggs"], by: 31 * 60 },
       })),
     },
+  ]
+  for (const moment of moments) {
+    await showInn(page, { ...calm, ...moment })
+    expect(await programs()).toBe(before)
+  }
+})
+
+test("the chef, with his knife, his coffee and a tray that is ready, makes none either @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await openEmptyPage(page)
+  const calm: GameState = {
+    ...momentAt(24 + 7.5, AT),
+    ...{ innOwns: ["kitchen"], kitchen: { opensOn: 0 } },
+  }
+  await showInn(page, calm)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+
+  const chef = (doing: object): GameState["chef"] => ({
+    hired: [1],
+    here: { place: spotIn("kitchen", 5, 3.2), ...doing },
+  })
+  const { guests } = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const first = guests.find(({ room }) => room === "room-1")!
+  const tray = "breakfast-tray-1"
+  const ready = { eggs: "good", since: calm.step - 1, for: first.id } as const
+  const moments: Partial<GameState>[] = [
+    {
+      chef: chef({ busy: { id: "chop", steps: 3 } }),
+      guests: [first],
+      trays: {
+        [tray]: { ...freeOnPass(innWorld, { trays: {} }, CONFIG)!, ...ready },
+      },
+    },
+    { chef: chef({ sits: true, coffee: 5 }) },
   ]
   for (const moment of moments) {
     await showInn(page, { ...calm, ...moment })

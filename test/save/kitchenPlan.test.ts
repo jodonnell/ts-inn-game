@@ -24,6 +24,8 @@ const ALWAYS_TAKEN = [
 it("has nothing where somebody can be in a save from before", () => {
   const { x: west, y: north, furniture } = world.rooms[KITCHEN]
   for (const { kind, x, y, width, height } of furniture) {
+    // Who stands there is put beside them: see pass.test.ts.
+    if (kind === "board" || kind === "stool") continue
     const [left, top] = [(x - west) / unitsPerTile, (y - north) / unitsPerTile]
     const [right, bottom] = [
       left + width / unitsPerTile,
@@ -44,7 +46,7 @@ it("has a place along its front for all that can be bought for it", () => {
   const { y, furniture, walls } = world.rooms[KITCHEN]
   const front = furniture.filter((each) => each.y - y === 5 * unitsPerTile)
   expect(front.map(({ kind }) => kind)).toEqual([
-    ...(["trash", "juicer", "griddle", "warmer", "pot"] as const),
+    ...(["trash", "juicer", "griddle", "pass", "pot"] as const),
     ...(["ham", "cheese", "tomato", "cabinet"] as const),
   ])
   // Side by side, with nowhere to get in between

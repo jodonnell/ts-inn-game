@@ -6,6 +6,7 @@ import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
 import { GARBAGE } from "./config/garbage"
 import { GUESTS } from "./config/guests"
+import { CHEF } from "./config/chef"
 import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
@@ -62,6 +63,7 @@ const NUMBERS = {
   ...CHORES,
   ...HANDYMAN,
   ...CLEANERS,
+  ...CHEF,
   ...WISHES,
   ...RECIPES,
   ...MENU_ITEMS,

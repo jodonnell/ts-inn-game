@@ -17,6 +17,7 @@ import {
   foamOn,
   slicesInBasket,
 } from "./dishes"
+import { lump } from "./bodies"
 import type { Frame } from "./frame"
 import { BURNT_EGGS, stillEggs } from "./friedEggs"
 import { createFryingView } from "./frying"
@@ -296,6 +297,97 @@ export const rack = (area: Area): BufferGeometry[] => {
           },
           ...([COUNTER + 0.06, 0.03, wood, 0.01] as const),
         ),
+      ),
+    ),
+  ]
+}
+
+/** Where trays stand ready, bare as it is but for a brass rail along its back. */
+export const pass = (area: Area): BufferGeometry[] => {
+  const { x, z, width } = area
+  const rail = { x: x + 0.05, z: z + 0.1, width: width - 0.1, depth: 0.025 }
+  return [
+    ...cupboard(area),
+    polished(block(rail, COUNTER + 0.05, 0.025, 0xc79a4a, 0.008)),
+    ...[rail.x, x + width / 2 - 0.0125, x + width - 0.075].map((from) =>
+      polished(
+        block(
+          { ...rail, x: from, width: 0.025 },
+          ...([COUNTER, 0.06, 0xc79a4a, 0.005] as const),
+        ),
+      ),
+    ),
+  ]
+}
+
+/** What the chef chops on, on a cupboard. */
+export const board = (area: Area): BufferGeometry[] => [
+  ...cupboard(area),
+  ...choppingBoard({ x: area.x + area.width / 2, z: area.z + 0.42 }),
+]
+
+/** How large it is. */
+const BOARD = { width: 0.56, depth: 0.4 }
+const HERBS = [0x3f8a3a, 0x58a548, 0x2f7434]
+
+/** A board on it, with parsley that is being chopped, and an onion. */
+const choppingBoard = ({ x, z }: Readonly<{ x: number; z: number }>) => {
+  const { width, depth } = BOARD
+  const random = randomFrom(11)
+  return [
+    varnished(
+      block(
+        { x: x - width / 2, z: z - depth / 2, width, depth },
+        ...([COUNTER, 0.025, 0xd9a766, 0.01] as const),
+      ),
+    ),
+    ...Array.from({ length: 22 }, (_, i) =>
+      lump(
+        [
+          x - 0.02 + 0.2 * (random() - 0.5),
+          COUNTER + 0.032,
+          z + 0.2 * (random() - 0.5),
+        ],
+        [0.022, 0.012, 0.018],
+        HERBS[i % HERBS.length],
+        { turn: 3 * random(), sides: 5, rings: 3 },
+      ),
+    ),
+    ball({ x: x + 0.19, z: z - 0.1 }, COUNTER + 0.07, 0.055, 0xe2b0c4),
+  ]
+}
+
+/** How high somebody sits on the stool. */
+export const STOOL = 0.46
+
+/** Of wood, round, on three legs. */
+export const stool = (area: Area): BufferGeometry[] => {
+  const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+  return [
+    ...[0, 1, 2].map((i) => {
+      const turn = (i / 3) * 2 * Math.PI + 0.5
+      const [across, along] = [Math.sin(turn), Math.cos(turn)]
+      return varnished(
+        block(
+          {
+            ...{ x: middle.x + 0.17 * across - 0.025 },
+            ...{ z: middle.z + 0.17 * along - 0.025 },
+            ...{ width: 0.05, depth: 0.05 },
+          },
+          ...([0, STOOL - 0.04, 0x8a5a2a, 0.01] as const),
+        ),
+      )
+    }),
+    varnished(
+      spindle(
+        middle,
+        [
+          [0.24, STOOL - 0.05],
+          [0.26, STOOL - 0.02],
+          [0.24, STOOL],
+          [0, STOOL],
+        ],
+        ...([0xc08a4a, 20] as const),
       ),
     ),
   ]

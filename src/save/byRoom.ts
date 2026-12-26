@@ -1085,6 +1085,15 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ]),
     ),
   }),
+  ...(state.chef?.here && {
+    chef: {
+      ...state.chef,
+      here: {
+        ...state.chef.here,
+        place: byRoom(world, state.chef.here.place),
+      },
+    },
+  }),
   ...(state.valuer?.here && {
     valuer: {
       ...state.valuer,
@@ -1265,9 +1274,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
       Object.entries(
         looseByRoom(world, state.trays, () => CONFIG.breakfast.traySize),
       ).map(([id, at]) => {
-        const { since, used, warm, fillings } = state.trays[id]
+        const { since, used, warm, fillings, for: guest } = state.trays[id]
         const on = perCourse((course) => state.trays[id][course])
-        return [id, { ...at, ...on, since, used, warm, fillings }]
+        return [id, { ...at, ...on, since, used, warm, fillings, for: guest }]
       }),
     ),
   ),
@@ -1588,6 +1597,15 @@ export const placedInInn =
       valuer.here === undefined
         ? valuer
         : { ...valuer, here: withPlace(valuer.here as Placed) }
+    const chefInInn = (chef: Readonly<Record<string, unknown>>) => {
+      if (chef.here === undefined) return chef
+      const here = chef.here as Placed & Readonly<{ sits?: true }>
+      // Nobody else can be where he sits.
+      const placed = here.sits
+        ? { ...here, place: inInn(world, here.place) }
+        : withPlace(here)
+      return { ...chef, here: placed }
+    }
     const busInInn = (saved: unknown) => {
       const bus = asRecord(saved)
       const riders = asList(bus.riders).map(riderOfRow)
@@ -1615,6 +1633,9 @@ export const placedInInn =
             ]
           }),
         ),
+      }),
+      ...(state.chef !== undefined && {
+        chef: chefInInn(asRecord(state.chef)),
       }),
       ...(state.valuer !== undefined && {
         valuer: valuerInInn(asRecord(state.valuer)),

@@ -1,33 +1,15 @@
 import type { Config } from "./config"
 import { trayOf } from "./cooking"
-import { lyingAt } from "./loose"
+import { freeOnPass, setOnPass } from "./pass"
 import type { GameState, Tray } from "./state"
-import type { Place, World } from "./world"
+import type { World } from "./world"
 
 /*
- * The lamp on the counter of the kitchen that keeps trays warm, once it is bought. What stands
- * under it is on the floor as far as the state knows, right where the counter is, and gets no
+ * The heat lamp over the pass, once it is bought: see pass.ts. What stands there then gets no
  * colder from the step on that the tray says. Whoever picks it up has it go on from there.
  */
 
-/** The places under it, from the left. */
-export const placesUnderLamp = (
-  { rooms, kitchen }: World,
-  { breakfast: { underLamp } }: Config,
-): readonly Place[] => {
-  const lamp = kitchen
-    ? rooms[kitchen].furniture.find(({ kind }) => kind === "warmer")
-    : undefined
-  if (!lamp) return []
-  // As the counter goes less far to the front than its piece of the floor
-  const y = Math.round(lamp.y + 0.4 * lamp.height)
-  return Array.from({ length: underLamp }, (_, i) => ({
-    x: Math.round(lamp.x + ((i + 0.5) / underLamp) * lamp.width),
-    y,
-  }))
-}
-
-type Trays = Pick<GameState, "trays">
+type Trays = Pick<GameState, "trays" | "kitchen">
 
 /** The state after a player has put the tray in their hands under it, in the step after this one. */
 export const keepWarm = <T extends Trays>(
@@ -37,27 +19,16 @@ export const keepWarm = <T extends Trays>(
   step: number,
   config: Config,
 ): T => {
-  const { trays } = state
   const held = trayOf(state, playerId)
-  const spots = placesUnderLamp(world, config).map((place) =>
-    lyingAt(place, config.breakfast.traySize),
-  )
-  const spot = spots.find(
-    ({ x, y }) =>
-      !Object.values(trays).some(
-        (tray) =>
-          tray.warm !== undefined &&
-          tray.kind === "floor" &&
-          tray.x === x &&
-          tray.y === y,
-      ),
-  )
-  if (!held || !spot) return state
-  const [id, { kind: _, ...tray }] = held
-  const { by: __, ...food } = tray as Omit<typeof tray, "by"> & { by?: string }
-  void [_, __]
-  const under = { ...food, ...spot, warm: step + 1 } as Tray
-  return { ...state, trays: { ...trays, [id]: under } }
+  const spot = freeOnPass(world, state, config)
+  if (held?.[1].kind !== "carried" || !spot) return state
+  const [id, tray] = held
+  const { by: _, ...food } = tray as Extract<Tray, { kind: "carried" }>
+  void _
+  return {
+    ...state,
+    trays: { ...state.trays, [id]: setOnPass(spot, food, state, step) },
+  }
 }
 
 /** The same once somebody has taken one from there: it gets cold again. */

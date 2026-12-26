@@ -1,6 +1,6 @@
 import type { CleanerId } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
-import { LYLE } from "@/src/sim/hiring"
+import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { INSPECTOR } from "@/src/sim/inspector"
 import type { GameState } from "@/src/sim/state"
@@ -17,6 +17,7 @@ export type Person = Readonly<{
     | "maid"
     | "handyman"
     | "cleaner"
+    | "chef"
     | "valuer"
     | "inspector"
     | "rider"
@@ -28,6 +29,7 @@ export type Somebody = Person | Readonly<{ kind: "fighter"; id: string }>
 
 export const SALLY_THERE = { kind: "maid", id: SALLY } as const
 export const PARROT_THERE = { kind: "parrot", id: "parrot" } as const
+export const CHEF_THERE = { kind: "chef", id: CHEF } as const
 export const LYLE_THERE = { kind: "handyman", id: LYLE } as const
 
 /** Who is talked to, as somebody in the picture. */
@@ -55,6 +57,7 @@ export const placeOf = (
     maid,
     handyman,
     cleaners,
+    chef,
     valuer,
     inspector,
     bus,
@@ -66,6 +69,7 @@ export const placeOf = (
     maid: maid.here?.place,
     handyman: handyman?.here?.place,
     cleaner: cleaners?.[id as CleanerId]?.here?.place,
+    chef: chef?.here?.place,
     valuer: valuer?.here?.place,
     inspector: inspector?.place,
     player: players.find((each) => each.id === id)?.place,

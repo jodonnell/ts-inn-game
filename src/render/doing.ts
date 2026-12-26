@@ -7,7 +7,10 @@ import type { LineId } from "@/src/sim/dialogue"
 import { isQuarrelling } from "@/src/sim/feud"
 import { faultsIn } from "@/src/sim/faults"
 import { isLooseGoose } from "@/src/sim/goose"
+import { chefTaskOf } from "@/src/sim/chefsWork"
 import { workerOf } from "@/src/sim/cleaners"
+import { CHEF } from "@/src/sim/hiring"
+import { COUNTER } from "./kitchen"
 import { SALLY, sallyBy, taskOf, type Task } from "@/src/sim/housework"
 import { storesOf } from "@/src/sim/cheese"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
@@ -71,6 +74,7 @@ export type Who = Readonly<{
     | "maid"
     | "handyman"
     | "cleaner"
+    | "chef"
     | "valuer"
     | "inspector"
     | "visitor"
@@ -93,7 +97,7 @@ export type Deed = Readonly<{
   /** The hand that does it, if only one does. */
   hand?: Side
   /** What Sally does with the cup in her hand, while she has one. */
-  cup?: "fills" | "sips"
+  cup?: "fills" | "sips" | "holds"
   /** How they are with reduced motion in place of a pose that is too sudden. */
   calm?: PoseName
   /** How many seconds ahead of others they are with it, if at all. */
@@ -600,6 +604,45 @@ const doneByCleaner = (
     : STANDING
 }
 
+/** How the chef does each thing, by how its id begins: anything else he does as he stands. */
+const CHEFS_POSES = {
+  chop: "chop",
+  cook: "fry",
+  turn: "fry",
+  press: "refill",
+  plate: "fry",
+  eat: "fry",
+  wash: "refill",
+} as const satisfies Record<string, PoseName>
+
+/** The chef in the kitchen: on his stool with a coffee once he is done, or at his work. */
+const doneByChef = (world: World, state: GameState, config: Config): Doing => {
+  const { here } = state.chef ?? {}
+  if (!here) return STANDING
+  const { place, sits, coffee, busy } = here
+  if (sits) {
+    // To his board, with the hand that has the cup to the front, where it is seen from
+    const towards = { x: place.x + config.unitsPerTile, y: place.y }
+    const { task, isMoreToCome } = chefTaskOf(world, state, true, config)
+    const isDone = coffee !== undefined && !task && !isMoreToCome
+    return {
+      ...{ ...STANDING, pose: "onStool", towards },
+      ...(isDone && { cup: "holds" }),
+    }
+  }
+  if (!busy) return STANDING
+  const { task } = chefTaskOf(world, state, true, config)
+  if (!task) return STANDING
+  const [kind] = busy.id.split("-")
+  const pose = Object.hasOwn(CHEFS_POSES, kind)
+    ? CHEFS_POSES[kind as keyof typeof CHEFS_POSES]
+    : "stand"
+  return {
+    ...{ pose, towards: edgeOf(task.at, place) },
+    job: { ...middleOf(task.at), up: COUNTER },
+  }
+}
+
 /** Lyle at a cobweb or a board, as a player would be. */
 const doneByHandyman = (
   world: World,
@@ -741,6 +784,10 @@ export const deedOf = (
     const holds = heldBy(world, state, id)
     const does = doneByCleaner(world, state, id as CleanerId, config)
     return { ...does, holdsKey, holds }
+  }
+  if (kind === "chef") {
+    const holds = heldBy(world, state, CHEF)
+    return { ...doneByChef(world, state, config), holdsKey, holds }
   }
   if (kind === "handyman")
     return { ...doneByHandyman(world, state, config), holdsKey, holds: null }

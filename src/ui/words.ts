@@ -7,7 +7,6 @@ import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
 import {
   CONFIG,
   type BedId,
-  type CleanerId,
   type ExtraId,
   type InnItemId,
   type ItemId,
@@ -40,6 +39,7 @@ import {
   type Leaving,
   type ReportId,
   type MortgageId,
+  type HandId,
   type LyleId,
   type LyleNews,
   type ShopId,
@@ -206,12 +206,12 @@ export const createWords = (locale: Locale) => {
     untilTakenBack: (amount: number) =>
       i18n.t("untilTakenBack", { amount: money(amount) }),
     lyle: (id: LyleId) => i18n.t(`lyle.${id}`),
-    /** Who cleans a wing: their name, and what they do or for how much they do it. */
-    cleaner: (id: CleanerId, isHired: boolean, perDay: number) => ({
-      name: i18n.t(`cleaners.${id}.name`),
+    /** Who cleans a wing, or the chef: their name, and what they do or for how much they do it. */
+    hand: (id: HandId, isHired: boolean, perDay: number) => ({
+      name: i18n.t(`hands.${id}.name`),
       about: isHired
-        ? i18n.t(`cleaners.${id}.untilLetGo`, { amount: money(perDay) })
-        : i18n.t(`cleaners.${id}.about`),
+        ? i18n.t(`hands.${id}.untilLetGo`, { amount: money(perDay) })
+        : i18n.t(`hands.${id}.about`),
     }),
     untilLetGo: (amount: number) =>
       i18n.t("untilLetGo", { amount: money(amount) }),

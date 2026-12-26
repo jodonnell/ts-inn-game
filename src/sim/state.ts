@@ -649,6 +649,8 @@ export type Tray = Loose &
     fillings?: readonly Filling[]
     /** Somebody has eaten from it, and it is to be washed up: see washingUp.ts. */
     used?: true
+    /** The guest whose breakfast it is, by their id, if the chef has made it: see chefsWork.ts. */
+    for?: string
   }>
 
 /** How a breakfast was: at its best hot and in time, or it never came. */
@@ -1010,6 +1012,30 @@ export type Cleaner = Readonly<{
     /** What they are at there, and for how many steps they have been. */
     busy?: Readonly<{ id: string; steps: number }>
     /** What they last said, since the step it begins. */
+    says?: Guest["says"]
+  }>
+}>
+
+/** The chef, whom the inn can hire by the day once it has a kitchen: see hiring.ts. */
+export type Chef = Readonly<{
+  /** The days as of which he is hired and let go by turns, as for `extras`. */
+  hired: readonly number[]
+  /** The last day on which he has gone home. It is missing until he has. */
+  wentOn?: number
+  /** Where he is, and what he does. It is missing while he isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door he is going through, as for a guest. */
+    through?: Guest["through"]
+    /** What he is at there, and for how many steps he has been. */
+    busy?: Readonly<{ id: string; steps: number }>
+    /** He is on his stool, or on the last bit of the way onto it or off it. */
+    sits?: true
+    /** The step of the first state in which each was being made that he has begun last. */
+    cooks?: Portions
+    /** For how many steps he has sat there today. It is missing until he has. */
+    coffee?: number
+    /** What he last said, since the step it begins. */
     says?: Guest["says"]
   }>
 }>
@@ -1817,6 +1843,8 @@ export type GameState = Readonly<{
   handyman?: Handyman
   /** Those who clean a wing, by their ids. Whoever was never hired is missing. */
   cleaners?: Readonly<Partial<Record<CleanerId, Cleaner>>>
+  /** It is missing until he is hired for the first time. */
+  chef?: Chef
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
   /** What guests paid before those, in all, and what was cheated: see `sumUpTakings` in money.ts. */

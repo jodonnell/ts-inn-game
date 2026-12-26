@@ -998,13 +998,24 @@ opens on (`kitchen.ts`). `isClosed` and `isBoardedUp` know of it, so whatever go
   far it is follows from the clock.
 - **Trays** are loose things (`trays`), with what is on them and since when, which tells whether it is hot. Only those off
   their shelf are in the state. All others are on it: there are always as many as `CONFIG.breakfast.trays` in all, or
-  two more once they are bought, so none can be lost or doubled. One under the lamp (`warmer.ts`) lies on a floor as any
+  two more once they are bought, so none can be lost or doubled. One on the pass under the lamp (`warmer.ts`) lies on a floor as any
   does, with the step since which it gets no colder (`warm`).
 - **Serving** (`serving.ts`): a breakfast is as good as the worst of it. The guest keeps what it was like for their stars,
   and what it costs for their bill (`ate`).
 - **Washing up** (`washingUp.ts`): a tray is among the `eaten` until the guest has finished, then lies used by their door, then
   is in the `sink`, and once that is worked on, back on the shelf.
   The note with the orders is worked out in `src/ui/hud/kitchen.ts`.
+
+- **The chef** (`chef.ts`, `chefsWork.ts`): Auguste is hired by the day like Lyle (`hiring.ts`), and there is nothing of him
+  in the state (`chef`) before that. He comes in at 5:40, works off the orders, washes up, has a coffee and goes home, at
+  noon at the latest. What he does next is worked out from the state in each step while he is there (`chefTaskOf`), from what
+  is ordered and what is on the cooker, the pass and in anybody's hands, so that he and players share all of it. Whatever
+  he does goes by the rules for players, with his id in place of theirs. He knows the recipes only by their table
+  (`config/recipes.ts`): what it is made on, its steps, and what it goes in beside. So a new one for breakfast needs
+  nothing here. Supper he leaves to players.
+- **The pass** (`pass.ts`) is the counter that he puts trays on when they are ready, each with a card of the room it is for
+  (`for` on the tray). Whatever needs a piece of the kitchen asks for it by its kind.
+- `?event=chef` begins a game as he comes in, with breakfast ordered (`chefMorning.ts`).
 
 ### Happiness
 

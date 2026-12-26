@@ -249,6 +249,45 @@ const drawnSlip = ({ number, order, time, isLate, width, height }: Slip) => {
   ] satisfies Drawn[]
 }
 
+/** How large the card on a tray is that is ready, and how far it leans back. */
+const CARD = { width: 0.4, height: 0.3, leans: 0.35 }
+
+/** A card with the number of a room, that stands at the back of its tray. */
+export const roomCard = (number: string): BufferGeometry => {
+  const { width, height, leans } = CARD
+  const part = { x: 0, up: 0, wide: 0.86 * width, tall: 0.74 * height }
+  const drawn = [
+    { corners: rectangle([0, 0], width, height), color: PAPER.fresh, out: 0 },
+    // Its back
+    {
+      corners: rectangle([0, 0], width, height).toReversed(),
+      ...{ color: PAPER.fresh, out: -0.004 },
+    },
+    { corners: written(number, part), color: INK.fresh, out: 0.006 },
+  ]
+  const color = new Color()
+  const [places, colors, normals]: number[][] = [[], [], []]
+  for (const { corners, color: hex, out } of drawn) {
+    color.set(hex)
+    for (const [x, y] of corners) {
+      places.push(x, y, out)
+      colors.push(color.r, color.g, color.b)
+      normals.push(0, 0, out < 0 ? -1 : 1)
+    }
+  }
+  const list = (all: number[]) => new BufferAttribute(new Float32Array(all), 3)
+  return new BufferGeometry()
+    .setAttribute("position", list(places))
+    .setAttribute("normal", list(normals))
+    .setAttribute("color", list(colors))
+    .setAttribute(
+      "surface",
+      new BufferAttribute(new Float32Array((places.length / 3) * 4), 4),
+    )
+    .rotateX(-leans)
+    .translate(0, height / 2 + 0.05, -0.2)
+}
+
 /** The most corners that one takes: with all on it, and the figures with most strokes. */
 const cornersOf = (slip: Slip) =>
   drawnSlip(slip).reduce((sum, { corners }) => sum + corners.length, 0)

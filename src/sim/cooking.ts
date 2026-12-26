@@ -32,7 +32,7 @@ type Appliance = Config["recipes"][Course]["madeOn"]
 
 /** The pieces of a kitchen that something is done at. */
 export type KitchenPiece =
-  Appliance | Filling | "warmer" | "trays" | "sink" | "rack" | "trash"
+  Appliance | Filling | "pass" | "trays" | "sink" | "rack" | "trash"
 
 /** What burns is carried to the trash can in one of these. */
 export type Vessel = NonNullable<Config["recipes"][Course]["vessel"]>
@@ -165,7 +165,7 @@ export type PanTap = Readonly<{
   /** It is missing for the pan of eggs. */
   vessel?: Exclude<Vessel, typeof PAN>
 }>
-const panTap = (kind: PanTap["kind"], vessel: Vessel): PanTap =>
+export const panTap = (kind: PanTap["kind"], vessel: Vessel): PanTap =>
   vessel === PAN ? { kind } : { kind, vessel }
 
 /** What a tap at a piece of the kitchen does. */
@@ -233,7 +233,7 @@ export const placeOfTap = (
       return placeOfVessel(tap.vessel ?? PAN, { recipes })
     case "keepWarm":
     case "lampFull":
-      return "warmer"
+      return "pass"
     case "fill":
     case "trayFirst":
     case "isInAlready":
@@ -314,7 +314,7 @@ const cookTapFor = (
 }
 
 /** Whether something has been on for so many minutes, for more to go in beside it. */
-const isOnFor = (
+export const isOnFor = (
   { kitchen, step }: Tapped,
   { course, after }: Readonly<{ course: Course; after: number }>,
   config: Config,
@@ -333,11 +333,11 @@ const trayTapAt = (
   if (kind === "trays")
     return { kind: isClean(tray) ? "returnTray" : "notWashed" }
   if (kind === "trash") return isAnyOn(tray) ? { kind: "tipTray" } : null
-  if (kind === "warmer") {
+  if (kind === "pass") {
     if (!isAnyOn(tray) || !hasOnMenu(state.kitchen ?? {}, "warmer")) return null
-    const { underLamp } = config.breakfast
+    const { onPass } = config.breakfast
     const under = Object.values(state.trays).filter(({ warm }) => warm)
-    const isFull = under.length >= underLamp
+    const isFull = under.length >= onPass
     return { kind: isFull ? "lampFull" : "keepWarm" }
   }
   if (isFilling(kind)) {
@@ -378,7 +378,7 @@ const tapAt = (
 }
 
 const PIECES: readonly KitchenPiece[] = [
-  ...(["trays", "sink", "rack", "trash", "warmer"] as const),
+  ...(["trays", "sink", "rack", "trash", "pass"] as const),
   ...COURSES.map((course) => CONFIG.recipes[course].madeOn),
   ...FILLINGS,
 ]
@@ -403,14 +403,14 @@ export const kitchenTapsIn = (
   })
 }
 
-/** A tray or the pan without the food that is on it. */
-const emptied = ({ since: _, fillings: __, ...tray }: Tray): Tray => {
-  void [_, __]
+/** A tray or the pan without the food that is on it, which is nobody's then. */
+const emptied = ({ since: _, fillings: __, for: ___, ...tray }: Tray): Tray => {
+  void [_, __, ___]
   return withoutCourses(tray, COURSES)
 }
 
 /** The same without some of what is made, or is on it. */
-const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
+export const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
   from: T,
   courses: readonly Course[],
 ): T =>
@@ -436,7 +436,7 @@ const withServed = (
 }
 
 /** The kitchen once some of what is made has been taken off. */
-const cleared = (
+export const cleared = (
   { stage, ...kitchen }: NonNullable<GameState["kitchen"]>,
   courses: readonly Course[],
 ): NonNullable<GameState["kitchen"]> => {

@@ -1,6 +1,6 @@
 import type { BufferGeometry, Mesh, Vector3Like } from "three"
 import { hasOnMenu } from "@/src/sim/menu"
-import { placesUnderLamp } from "@/src/sim/warmer"
+import { placesOnPass } from "@/src/sim/pass"
 import { FILLINGS } from "@/src/sim/recipes"
 import { stepsToPress } from "@/src/sim/kitchen"
 import type { Kitchen } from "@/src/sim/state"
@@ -32,7 +32,7 @@ const STANDS_ON: Readonly<Record<OnCounter, Furniture["kind"]>> = {
   juice: "juicer",
   pancakes: "griddle",
   soup: "pot",
-  warmer: "warmer",
+  warmer: "pass",
 }
 /** How far down the lever of the press goes, in tiles. */
 const DOWN = 0.07
@@ -66,9 +66,9 @@ export const createMenuView = (
     soup: "ring for the pot",
     warmer: "warming lamp",
   }
-  const lampPiece = pieceOf("warmer")
+  const lampPiece = pieceOf("pass")
   const middleOfLamp = lampPiece.x + lampPiece.width / 2
-  const places = placesUnderLamp(world, config).map(
+  const places = placesOnPass(world, config).map(
     ({ x }) => (x - middleOfLamp) / config.unitsPerTile,
   )
   const lamp = createWarmerView(stage, room, topOf("warmer"), places)

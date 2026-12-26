@@ -19,6 +19,7 @@ import { createZoom } from "./session/zoom"
 import { showPoses } from "./showPoses"
 import { isBellRung } from "./sim/bell"
 import { CONFIG } from "./sim/config"
+import { chefMorning } from "./sim/chefMorning"
 import { garbageMorning } from "./sim/garbageMorning"
 import { laterDay } from "./sim/laterDay"
 import { MENU_TRIALS, tryMenu } from "./sim/tryMenu"
@@ -74,8 +75,8 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32)
  * With `?event=mouse`, and `&day=3` for a day of its own, a development build begins new
  * games shortly before that event of a later day. It is missing otherwise, also for an
  * event that there isn't. The garbage truck is asked for in the same way, though it is in
- * no list, as it comes on set days: `&day` is then the earliest. `?event=menu` has a kitchen
- * that makes everything: see tryMenu.ts.
+ * no list, as it comes on set days: `&day` is then the earliest. So is the chef at work.
+ * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  */
 const beginLater = () => {
   const event = searchParams().get("event")
@@ -85,6 +86,7 @@ const beginLater = () => {
     ...STORY_NAMES,
     ...MENU_TRIALS,
     "garbage",
+    "chef",
   ]
   if (!names.includes(event)) {
     console.warn(
@@ -108,6 +110,7 @@ const beginLater = () => {
     const from = asked && isDay ? day : undefined
     const trial = MENU_TRIALS.find((each) => each === event)
     if (trial) return tryMenu(innWorld, game, trial)
+    if (event === "chef") return chefMorning(innWorld, { ...game, from })
     return event === "garbage"
       ? garbageMorning(innWorld, { ...game, from })
       : laterDay(innWorld, { ...game, event, day: from })

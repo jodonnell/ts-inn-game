@@ -6,7 +6,7 @@ import { FILLINGS } from "@/src/sim/recipes"
 import { innWorld as world } from "@/src/sim/rooms"
 import { stateOf } from "@/src/sim/check"
 import { MENU } from "@/src/sim/menu"
-import { placesUnderLamp } from "@/src/sim/warmer"
+import { placesOnPass } from "@/src/sim/pass"
 import type { GameState } from "@/src/sim/state"
 import { readSave, writeSave } from "@/src/save/format"
 import { by, inKitchen, MORNING } from "../sim/breakfastTime"
@@ -20,7 +20,7 @@ it("keeps all of a kitchen with a full menu", () => {
   const bare = inKitchen({ p1: by("pot") })
   const since = bare.step - 20
   const [one, two, three] = allTrayIds(CONFIG)
-  const [under] = placesUnderLamp(world, CONFIG)
+  const [under] = placesOnPass(world, CONFIG)
   const { traySize } = CONFIG.breakfast
   const sandwich = { sandwich: "good", fillings: FILLINGS.slice(1) } as const
   const state: GameState = {
