@@ -2,7 +2,8 @@
 
 The town around the inn, by night. It is the same town every night, so that one gets to know it by heart. Only some doors,
 barricades and what lies where change. What is where is data, in `src/sim/town/map/`, and how it looks is in
-`src/render/town/`. To walk through it: `?event=stroll`, and `&quiet` for nobody else about.
+`src/render/town/`. To walk through it: `?event=stroll`, `&quiet` for nobody else about, and `&night=2` for that one of its
+eight nights. It is as well the town of `?event=town`, with the inn by day: see `town-plan.md`.
 
 ## The idea
 
@@ -87,3 +88,46 @@ nothing. Its key board has more keys than it has rooms.
 
 ## What was decided
 
+**The map**
+
+- An undertaker has moved in between the launderette and the inn's back: "The Last Resort". The lane needed a fourth house.
+- Three rooms have only one way in, and the best to be found: the one under the church's bells, the one the film is shown
+  from, and the Grand Hotel's larder. They are `VAULTS` in `finds.ts`.
+- Eight pairs of doors and ways are shut in turns over eight nights (`bars.ts`). Never both of a pair, so that there is
+  always another way. In the loop of `?event=town` none is shut, as what people at the inn speak of has to be found on any
+  night.
+- The map says what stops who walks (`things`), what stops shots (`stops`: not what is low) and what blocks sight (`sight`:
+  neither what is low, nor windows). Whoever draws or works out what is seen needs only the last.
+- 160 things can be searched. The further from the inn, the better what they hold.
+
+**The loop of the nights in this town** (`played.ts`)
+
+- The medicine is at the chemist's, the flour in the bakehouse, where the baker waits, the trophy where the film is shown
+  from, and the painting in the hotel's larder. So the baker speaks of the Grand Hotel now, and not of a villa.
+- One can't search through a wall any more. Walls here are a fifth of a tile thick, and shelves were in reach from outside.
+- The first street (`street.ts`, `streetScene.ts`) is still there, and is no longer played.
+
+**Looks**
+
+- Roofs and near walls go away over who plays, and over guests who have noticed somebody. Guests who only stand about in a
+  house aren't given away by it.
+- Upper floors and roofs are lower than they would be, for a street to be seen behind them.
+- Only the moon and what is shot are real lights. All 260 lamps are worked out once, with the shadows of the walls, on a
+  map that everything reads its light from. So what isn't in sight can be made darker and greyer over it.
+- It rains on the nights 2, 5 and 7 of eight. On a stroll it dawns from the ninth minute to the fourteenth. In the loop it
+  dawns from 2 AM, which is before one is warned, and it is day when all come home.
+
+**Numbers**, on a virtual machine without a graphics card, at 1280 x 800, with the best graphics:
+
+| What                                             | How much                                              |
+| ------------------------------------------------ | ----------------------------------------------------- |
+| Draw calls in a picture, with 30 guests about    | 150 to 170                                            |
+| Triangles in a picture, with shadows             | 0.7 to 0.8 million, of some 300 000 in the town       |
+| Time of the script for a picture                 | 3 ms, and 4 ms for the slowest of twenty              |
+| Shaders made while walking from place to place   | none, but for one in one run of five, not found again |
+| Time of a step, with 53 guests in the town       | 0.1 ms, and 3 ms for the slowest of a hundred         |
+| Time to build it                                 | 1.1 s, in pieces of 3 to 12 ms, and one of 50 ms      |
+| Pause as it comes up, behind the dark sheet      | 0.4 s, for its shaders                                |
+
+How long a graphics card takes for a picture can't be measured there. The pause at the end should be shorter on a computer
+that makes shaders on the side, which that machine can't.
