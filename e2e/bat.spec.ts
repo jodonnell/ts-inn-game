@@ -3,7 +3,8 @@ import { lampTapOf } from "@/src/sim/bats"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { roomAt, type Place } from "@/src/sim/world"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import { ALL_LIGHT, momentAt, openEmptyPage, showInn } from "./helpers/innView"
 import { startAt } from "./helpers/newGame"
 import { countPrograms } from "./helpers/programs"
@@ -22,7 +23,7 @@ const [UNDER_LAMP] = innWorld.rooms[HALLWAY].lamps
       ),
   )
 
-test("a bat flies in, and lamps go out for it, without a shader made anew", async ({
+test("a bat flies in, and lamps go out for it, without a shader made anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)

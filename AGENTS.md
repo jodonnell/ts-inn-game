@@ -11,14 +11,14 @@
   with a row of commits that only move code, check a few commits together: `npm run test:changed -- <commit>` runs the
   tests of all that changed since that one. Check more often where a change is risky, and say in your report what
   wasn't checked.
-- Run both whole suites, `npm run test` and `npm run test:e2e`, once before merging into `main`, with the latest
-  `main` already merged in. Not for a deploy or for every commit. Nor if the branch changes no code of the game or
+- Before merging into `main`, merge the latest `main` in and have all tests pass on that commit: see
+  "Tests at GitHub". Not for a deploy or for every commit. Nor if the branch changes no code of the game or
   its tests: `git diff --stat origin/main...HEAD` shows only docs, `AGENTS.md`, `.claude/`, or scripts and settings
-  that neither of them needs to work. Lint and type checks are enough then, and for docs alone not even those. The browser suite takes one to two minutes, also while other worktrees run tests. A spec that fails now and
-  then has a race in it to be fixed: don't just rerun it.
-- Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for `npm run test` and
-  `npm run test:e2e`, one for the smaller runs, lint and type checks. Give them all a timeout of 10 minutes or run
-  them in the background, and don't stop one that says it is waiting.
+  that neither of them needs to work. Lint and type checks are enough then, and for docs alone not even those. A spec
+  that fails now and then has a race in it to be fixed: don't just rerun it.
+- Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for whole suites
+  (`npm run test`, `npm run test:e2e` and its halves, `:draws` and `:undrawn`), one for the smaller runs, lint and type
+  checks. Give them all a timeout of 10 minutes or run them in the background, and don't stop one that says it is waiting.
 - Always run them with these npm scripts. Don't call `vitest`, `playwright`, `eslint` or `tsc` directly, split a suite
   into parts that run side by side, or raise the number of workers: that goes around the lines, overloads the
   computer and makes tests of every worktree time out.
@@ -34,15 +34,30 @@
   - For every behavior change or new production code, add a minimal test first.
   - Run tests immediately after adding the test and confirm the failure is expected.
   - Only then add the minimal production code to pass the test.
-  - Re-run the affected tests after each green step, and before committing as said above. The full suites wait until the merge into `main`.
+  - Re-run the affected tests after each green step, and before committing as said above. All others wait until the merge into `main`.
   - Do not introduce new files or production code without a failing test unless I explicitly approve.
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.
 
+## Tests at GitHub
+
+GitHub runs lint, type checks, the unit tests and the browser tests that don't draw, for each push to any branch but
+`deploy` (`.github/workflows/tests.yml`). Its machines have no graphics card, so the browser tests that draw stay here.
+
+- **Before a merge into `main`**, with the latest `main` in it: push the branch, and `scripts/github/wait.sh` waits for the
+  run of that commit and says what failed. It takes some five minutes, so in the background. Meanwhile
+  `npm run test:e2e:draws` runs the rest here. Both have to pass, on the commit that `main` gets.
+- **Several branches at once:** merge them into one, and run both once for all of them.
+- **To see more of a failure:** `gh run view <run> --log-failed`, or on a VM
+  `gh api repos/{owner}/{repo}/actions/jobs/<job>/logs`. What was on the page of a browser test is in
+  `gh run download <run> -p 'failed-*'`. The page of the run lists the slowest test files.
+- **If GitHub can't be reached**, or doesn't run them: `npm run test` and `npm run test:e2e` here, which run all.
+- **A failure there for time** is a race, or a test that is too slow. Neither goes away with a rerun.
+
 ## Working in the cloud
 
 Big pieces of work go to a cloud VM of their own, so that they don't wait in line for this computer. Do small jobs here,
-and merging, the last run of both suites, looking at the game and deploying. With three or more jobs at once, or while the
+and merging, the browser tests that draw, looking at the game and deploying. With three or more jobs at once, or while the
 user plays, new ones go to the cloud. This was tried on 2026-12-25 with Claude Code 2.1.358.
 
 - **Start one** from a pushed branch, as the VM gets that branch from GitHub. It needs a terminal, so give it one:
@@ -62,8 +77,8 @@ user plays, new ones go to the cloud. This was tried on 2026-12-25 with Claude C
 - **The task says all of it:** what to build, what is decided, which files others work on, to follow this file, to push only its own `claude/<job>` branch, early and after each commit, and what to report. A VM that has
   been idle can be cleared away, with all that wasn't pushed.
 - **Its line for tests is its own**, so there it may run whole suites whenever that helps.
-- **Whoever started it** checks its branch, merges the latest `main`, runs both suites here and merges it. A cloud session
-  never pushes to `main` or `deploy`.
+- **Whoever started it** checks its branch, merges the latest `main`, has it tested as said under "Tests at
+  GitHub" and merges it. A cloud session never pushes to `main` or `deploy`.
 
 ## Writing tests
 
@@ -79,3 +94,5 @@ The inn keeps growing, so tests should keep passing when rooms move or are added
   in `test/sim/`.
 - A browser test starts next to what it is about, with `startAt`, rather than walking there. Its game runs fast,
   by the frames it draws (`e2e/helpers/fastGame.ts`): only tests of sound, pace or still pictures go in real time.
+- A browser test that looks at the picture (pixels, light, shaders, what is drawn) has `@draws` at the end of its
+  title. In all others nothing is drawn in 3D, and looking fails. Leave it out where the test can fail without it.

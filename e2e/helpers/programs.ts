@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test"
+import { mustBeDrawn } from "./drawing"
 
 /**
  * Counts the shader programs that a page makes from now on, which each hold the picture up.
@@ -15,6 +16,10 @@ export const countPrograms = async (page: Page) => {
       return create.call(this)
     }
   })
-  return () =>
-    page.evaluate(() => (window as unknown as { programs: number }).programs)
+  return async () => {
+    await mustBeDrawn(page)
+    return page.evaluate(
+      () => (window as unknown as { programs: number }).programs,
+    )
+  }
 }

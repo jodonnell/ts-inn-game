@@ -1,12 +1,9 @@
 import type {} from "@/src/newGame"
-import {
-  test as base,
-  expect,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test"
+import { expect, type BrowserContext, type Page } from "@playwright/test"
+import { drawOnlyFor, test as base } from "./drawing"
 import { runFast } from "./fastGame"
 import { stayLocal } from "./localNetwork"
+import { getPlace, hasStarted } from "./newGame"
 
 const prepare = async (
   context: BrowserContext,
@@ -55,13 +52,31 @@ export const test = base.extend<{
     void network
     await use((address) => openIn(context, address))
   },
-  openElsewhere: async ({ browser, baseURL, network }, use) => {
+  openElsewhere: async ({ browser, baseURL, network }, use, testInfo) => {
     const context = await browser.newContext({ baseURL })
+    await drawOnlyFor(testInfo, context)
     await prepare(context, network)
     await use((address) => openIn(context, address))
     await context.close()
   },
 })
+
+/**
+ * Waits until the friend is in the host's game, and stays. A window that builds the inn is
+ * held up, and without a graphics card that can be for longer than the five seconds after
+ * which the other one gives their link up. The friend is let back in by itself then, and
+ * builds it once more. The clock of both has to be held meanwhile, or the game goes on.
+ */
+export const areTogether = async (host: Page, friend: Page, name = "Bo") => {
+  const lost = host.getByText(`${name} lost the connection`)
+  await expect(async () => {
+    // One that answers has heard from the other by then, or has given the link up. So the
+    // friend is asked again after the host, who may have been held up in between.
+    await hasStarted(friend)
+    await expect(lost).toBeHidden({ timeout: 100 })
+    expect(await getPlace(friend, "p2")).toBeDefined()
+  }).toPass({ timeout: 60_000 })
+}
 
 export const press = (page: Page, name: string) =>
   page.getByRole("button", { name }).click()

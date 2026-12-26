@@ -9,6 +9,7 @@ import { quietInn as innWorld } from "../../test/quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
 import type { Page } from "@playwright/test"
+import { mustBeDrawn } from "./drawing"
 import { pixelsOf, spotIn } from "./newGame"
 
 /*
@@ -231,12 +232,14 @@ export const showInn = (
  * What `showInn` draws, as the colour of each pixel. It comes straight from the
  * canvas: a screenshot of the page can take very long on a busy computer.
  */
-export const getDrawing = async (page: Page) =>
-  pixelsOf(
+export const getDrawing = async (page: Page) => {
+  await mustBeDrawn(page)
+  return pixelsOf(
     await page.evaluate(() =>
       (window as unknown as { shown: Shown }).shown.read(),
     ),
   )
+}
 
 /** The room of the one it is drawn for, if they are in the game. */
 const roomOfViewer = (state: GameState) => {

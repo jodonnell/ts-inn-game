@@ -3,7 +3,8 @@ import type { SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/windowsAndLamps"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { quietInn as innWorld } from "../test/quietInn"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   ALL_LIGHT,
   BY_HALLWAY_WINDOW,
@@ -40,7 +41,7 @@ const landsAt = (
 }
 
 // Together, as it is slow to get ready.
-test("the light in the hallway follows the day", async ({ page }) => {
+test("the light in the hallway follows the day @draws", async ({ page }) => {
   await openEmptyPage(page)
   // The one at its west end
   const window = openingOf(innWorld.rooms.hallway.windows[0])
@@ -103,7 +104,7 @@ test("the light in the hallway follows the day", async ({ page }) => {
   expect(midday.far.light).toBeGreaterThan(night.far.light * 2)
 })
 
-test("lamps can be made out on every wall, and light it warmly", async ({
+test("lamps can be made out on every wall, and light it warmly @draws", async ({
   page,
 }) => {
   await openEmptyPage(page)

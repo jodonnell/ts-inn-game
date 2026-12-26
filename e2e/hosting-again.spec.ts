@@ -6,13 +6,12 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { holdClock } from "./helpers/fastGame"
-import { host, press, status, test } from "./helpers/friends"
+import { areTogether, host, press, status, test } from "./helpers/friends"
 import {
   getPlace,
   getRoom,
   getState,
   goToLobby,
-  hasStarted,
   playedOnTo,
   skipScene,
   takeKey,
@@ -40,7 +39,10 @@ test("the friend hosts the game again, and each is who they were", async ({
   await bo.getByLabel("Your name").fill("Bo")
   await press(bo, "Join")
   await expect(status(bo)).toHaveText(/^Ana is here/)
+  await holdClock([ana, bo], true)
   for (const page of [bo, ana]) await press(page, "Ready")
+  await areTogether(ana, bo)
+  await holdClock([ana, bo], false)
   await skipScene(ana, bo)
   await goToLobby(bo, "p2")
   await takeKey(bo, "room-5", "p2")
@@ -71,7 +73,7 @@ test("the friend hosts the game again, and each is who they were", async ({
   // The game stands still from the start, however long it takes to look at it.
   await holdClock([ana, bo], true)
   for (const page of [ana, bo]) await press(page, "Ready")
-  for (const page of [ana, bo]) await hasStarted(page)
+  await areTogether(bo, ana, "Ana")
   await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
   const now = await getState(bo)
   expect(now.step - bos.step).toBeLessThan(200)
@@ -140,8 +142,10 @@ test.describe("a friend whose copy of the game is further on", () => {
     await press(bo, "Join")
     await expect(status(bo)).toHaveText(/^Ana is here/)
     expect(await stateKept(bo)).toEqual(later)
+    await holdClock([ana, bo], true)
     for (const page of [bo, ana]) await press(page, "Ready")
-    for (const page of [bo, ana]) await hasStarted(page)
+    await areTogether(ana, bo)
+    await holdClock([ana, bo], false)
     await ana.keyboard.press("Escape")
     await press(ana, "Leave the game")
     await press(ana, "Leave the game")

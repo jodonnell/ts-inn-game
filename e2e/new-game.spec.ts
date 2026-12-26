@@ -81,7 +81,7 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
 test.describe("in real time", () => {
   // As two pictures are only the same if hardly any time goes by in between
   test.use({ isFast: false })
-  test("draws the inn, and what changes in it", async ({ page }) => {
+  test("draws the inn, and what changes in it @draws", async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 })
     // People breathe, blink and look round otherwise.
     await page.emulateMedia({ reducedMotion: "reduce" })
@@ -120,7 +120,7 @@ test.describe("in real time", () => {
   })
 })
 
-test("shows no words for what E does, only a light, and tells screen readers", async ({
+test("shows no words for what E does, only a light, and tells screen readers @draws", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
@@ -263,7 +263,9 @@ const sideOf = async (page: Page, button: Locator) => {
   return new Set(down.map((row) => pixels[at(row)]))
 }
 
-test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
+test("greets the guest and gives them a key, by keyboard @draws", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 960, height: 540 })
   await greetGuest(page)
   // The E that opened it has picked nothing.

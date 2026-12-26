@@ -3,7 +3,8 @@ import { CONFIG } from "@/src/sim/config"
 import { isPowerOut } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
 import { middleOf, type Place } from "@/src/sim/world"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import {
   ALL_LIGHT,
   lookAt,
@@ -30,7 +31,7 @@ const IN_HALLWAY: Place = {
 const onWall = (west: number): SpacePoint =>
   toSpace({ x: BY_BOX.x - west * unitsPerTile, y: box.y + box.height }, 1)
 
-test("a power cut leaves it dark but for the fuse box, and makes no shader anew", async ({
+test("a power cut leaves it dark but for the fuse box, and makes no shader anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)
