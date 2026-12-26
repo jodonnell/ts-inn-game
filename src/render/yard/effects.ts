@@ -232,6 +232,17 @@ export const createEffects = (material: Material, ownId: string) => {
           if (what.by === ownId) shake = Math.max(shake, SHAKES.shot * 2)
           return
         }
+        case "swing":
+          spray("puff", 3, { x, y: 0.3, z }, [0, 0, 2.2], [0.1, 0.6], () => ({
+            size: any(0.05, 0.1),
+          }))
+          return
+        case "bound":
+        case "takes":
+          spray("spark", 9, { x, y: 0.4, z }, [0, 0, 1.4], [1.4, 3], () => ({
+            size: any(0.02, 0.045),
+          }))
+          return
         case "knock":
           spray(
             "spark",

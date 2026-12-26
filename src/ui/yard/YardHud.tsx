@@ -13,6 +13,11 @@ import { arenaOf } from "@/src/sim/yard/arena"
 import type { Yard } from "@/src/sim/yard/state"
 import { YARD } from "@/src/sim/yard/numbers"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "../GameMenu"
+import { RAID } from "@/src/sim/raid/numbers"
+import { inHand, reloadOf } from "@/src/sim/raid/arms"
+import { handsOf, type Hands } from "../raid/hands"
+import { RaidHands } from "../raid/RaidHands"
+import { RAID_WORDS } from "../raid/raidWords"
 import { RaidSigns } from "../raid/RaidSigns"
 import { raidSayingIn } from "../raid/saying"
 import { useEachPicture, type Pictures } from "../pictures"
@@ -33,7 +38,12 @@ export type YardPlaying = Readonly<{
   menu?: GameMenuOptions
 }>
 
-type Shown = Readonly<{ hud: YardHudState; saying: readonly Saying[] }>
+type Shown = Readonly<{
+  hud: YardHudState
+  saying: readonly Saying[]
+  /** Only where one goes out. */
+  raid: Readonly<{ hands: Hands; carries: boolean }> | null
+}>
 
 const sayingNow = (yard: Yard, now: number, id: string) =>
   yard.raid
@@ -49,7 +59,14 @@ const createShown = (pictures: YardPictures, id: string) => {
     if (!picture) return null
     const now = Math.floor(picture.now)
     const hud = yardHudOf(picture.yard, now, id)
-    const next = hud && { hud, saying: sayingNow(picture.yard, now, id) }
+    const { raid, fighters } = picture.yard
+    const next = hud && {
+      hud,
+      saying: sayingNow(picture.yard, now, id),
+      raid: raid
+        ? { hands: handsOf(fighters[id]), carries: raid.carries !== undefined }
+        : null,
+    }
     const nextText = JSON.stringify(next)
     if (nextText === text) return last
     text = nextText
@@ -138,7 +155,7 @@ export const YardHud = ({
   isLost = false,
   onMenu,
 }: YardHudProps) => {
-  const text = YARD_WORDS[locale]
+  const yardText = YARD_WORDS[locale]
   const getShown = useMemo(
     () => createShown(pictures, playerId),
     [pictures, playerId],
@@ -166,19 +183,19 @@ export const YardHud = ({
     hurtRef.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], 420)
   }, [hearts])
   if (!hud) return null
+  const raid = shown?.raid
+  const text = raid ? { ...yardText, ...RAID_WORDS[locale] } : yardText
+  const loaded = raid?.hands.loaded ?? hud.rounds
+  const holds = raid?.hands.holds ?? YARD.pistol.rounds
 
   const rounds = (
     <span
       className={hud.isLoading ? "yard-rounds loading" : "yard-rounds"}
       role="img"
-      aria-label={
-        hud.isLoading
-          ? text.loading
-          : text.rounds(hud.rounds, YARD.pistol.rounds)
-      }
+      aria-label={hud.isLoading ? text.loading : text.rounds(loaded, holds)}
     >
-      {Array.from({ length: YARD.pistol.rounds }, (_, i) => (
-        <i key={i} className={i < hud.rounds ? "full" : "gone"} />
+      {Array.from({ length: holds }, (_, i) => (
+        <i key={i} className={i < loaded ? "full" : "gone"} />
       ))}
     </span>
   )
@@ -191,7 +208,8 @@ export const YardHud = ({
             {...{ left: hud.hearts, most: hud.most }}
             label={text.hearts(hud.hearts, hud.most)}
           />
-          {rounds}
+          {holds > 0 && rounds}
+          {raid && <RaidHands {...{ locale, hands: raid.hands }} />}
           {hud.friend && (
             <span className="yard-friend">
               {friend || text.friend}{" "}
@@ -239,9 +257,11 @@ export const YardHud = ({
           <Bar
             {...{ pictures, kind: "loads" }}
             share={({ yard, now }) => {
-              const since = yard.fighters[playerId]?.loads
-              if (since === undefined) return null
-              return Math.min(1, (now - since) / YARD.pistol.reload)
+              const own = yard.fighters[playerId]
+              if (own?.binds !== undefined)
+                return Math.min(1, (now - own.binds) / RAID.bandage.takes)
+              if (own?.loads === undefined) return null
+              return Math.min(1, (now - own.loads) / reloadOf(inHand(own)))
             }}
           />
         </Over>
@@ -268,6 +288,11 @@ export const YardHud = ({
           {hud.isDown && hud.friend && !hud.over && <p>{text.wait}</p>}
           {hud.canHelp && <p>{text.help}</p>}
         </div>
+        {raid && !hud.over && (
+          <p className="raid-goal">
+            {RAID_WORDS[locale][raid.carries ? "carries" : "goal"]}
+          </p>
+        )}
         {hud.isNew && (
           <dl className="yard-keys">
             {text.keys.map(([key, does]) => (

@@ -29,6 +29,10 @@ const isUsable = (kit: Kit, { kind, loaded }: Arm) =>
 export const inHand = ({ found }: Pick<Fighter, "found">): FoundId | null =>
   (found?.isOut && found.second) || null
 
+/** How long it takes to load what is in hand. */
+export const reloadOf = (arm: FoundId | null) =>
+  arm === null || arm === "mop" ? YARD.pistol.reload : RAID.arms[arm].reload
+
 type Loose = { -readonly [K in keyof Fighter]: Fighter[K] }
 const withArm = (kit: Kit, next: Arm): Kit => ({
   ...kit,

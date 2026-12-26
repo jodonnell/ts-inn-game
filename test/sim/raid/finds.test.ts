@@ -5,6 +5,7 @@ import { RAID } from "@/src/sim/raid/numbers"
 import { stepRaid } from "@/src/sim/raid/step"
 import { arenaOf } from "@/src/sim/yard/arena"
 import { farBetween, slide } from "@/src/sim/yard/geometry"
+import { createYardWatch } from "@/src/sim/yard/happenings"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Yard } from "@/src/sim/yard/state"
 import { doing, withFighter } from "../yard/play"
@@ -99,4 +100,14 @@ describe("what one is out there for", () => {
     expect(again.raid!.carries).toBeUndefined()
     expect(Object.keys(again.foes).length).toBeGreaterThan(5)
   })
+})
+
+it("is told of when somebody takes it", () => {
+  const { x, y } = TROPHY
+  const before = withFighter(begin(), { x, y })
+  const watch = createYardWatch()
+  watch(before, 0)
+  expect(watch(step(before), 1)).toMatchObject([
+    { kind: "takes", id: "trophy" },
+  ])
 })

@@ -92,3 +92,38 @@
     animation: none;
   }
 }
+
+.raid-hands {
+  display: grid;
+  gap: 0.2rem;
+}
+.raid-hands p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 0.95em;
+}
+.raid-hands .raid-other {
+  font-size: 0.8em;
+  opacity: 0.85;
+}
+.raid-hands kbd {
+  min-width: 1.5em;
+  border-radius: 0.3em;
+  background: #000a;
+  color: #ffd98a;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+.raid-goal {
+  position: absolute;
+  top: 1.1rem;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+  font-size: 0.95em;
+  font-style: italic;
+  opacity: 0.9;
+}

@@ -154,6 +154,7 @@ export const createYardView = ({
   const muzzles = new Map(
     players.map((id) => [id, new PointLight(0xffb766, 0, 7, 1.7)]),
   )
+  if (raid) scene.add(raid.lies)
   scene.add(
     ...[ground.group, cast.group, effects.group, flying.group, marks.group],
     ...muzzles.values(),
@@ -361,7 +362,9 @@ export const createYardView = ({
         )
     }
     raid?.look(viewers, now, seconds)
-    raid?.keep(yard.foes)
+    raid?.keep({ ...yard.foes, ...yard.raid?.lies })
+    raid?.showLies(yard.raid?.lies ?? {}, now)
+    cast.carries(yard.raid?.carries)
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
       const place = places(id, was.foes[id] ?? foe, foe, ahead, passed)
@@ -427,6 +430,7 @@ export const createYardView = ({
       cast.showEverything()
       flying.showEverything()
       effects.showEverything()
+      raid?.showEverything()
       aimYardCamera(camera, {
         ...{ width: 1, height: 1, pixelsPerTile: 1 / 60 },
         middle: { x: ground.size.width / 2, z: ground.size.depth / 2 },

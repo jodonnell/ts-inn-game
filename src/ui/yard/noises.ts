@@ -17,11 +17,13 @@ import up from "@/assets/sfx/yard-up.wav"
 import wave from "@/assets/sfx/yard-wave.wav"
 import won from "@/assets/sfx/yard-won.wav"
 
-type Noise = Readonly<{
+export type Noise = Readonly<{
   src: string
   volume: number
   /** How much higher or lower than itself it may be, so that no two are the same. */
   varies?: number
+  /** How much higher than itself all of it is, if it isn't itself. */
+  rate?: number
 }>
 
 /** All that is heard of a fight, made by scripts/make-yard.mjs. */

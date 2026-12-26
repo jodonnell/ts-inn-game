@@ -15,6 +15,7 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
+import { RAID } from "@/src/sim/raid/numbers"
 import type { Arena } from "@/src/sim/yard/arena"
 import { meets, meetsCircle, TURN } from "@/src/sim/yard/geometry"
 import { YARD } from "@/src/sim/yard/numbers"
@@ -47,7 +48,8 @@ export const shotFar = (
   step: number,
   now: number,
 ): number | null => {
-  const { speed, range } = YARD.pistol
+  const { speed } = YARD.pistol
+  const { range } = shot.arm ? RAID.arms[shot.arm] : YARD.pistol
   const flown = Math.max(0, now - shot.since) * speed
   if (shot.over) return flown < shot.over.far ? flown : null
   const known = Math.max(0, step - shot.since) * speed

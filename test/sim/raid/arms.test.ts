@@ -6,6 +6,7 @@ import { RAID } from "@/src/sim/raid/numbers"
 import type { Mind } from "@/src/sim/raid/state"
 import { stepRaid } from "@/src/sim/raid/step"
 import type { FightInput } from "@/src/sim/yard/input"
+import { createYardWatch } from "@/src/sim/yard/happenings"
 import { YARD } from "@/src/sim/yard/numbers"
 import type { Fighter, Foe, Yard } from "@/src/sim/yard/state"
 import {
@@ -216,4 +217,20 @@ it("nothing of it is lost by who goes down", () => {
   const all = played(withFoe(yard, 0.3, { does: "walks" }), 10, doing())
   expect(annOf(all).down).toBeDefined()
   expect(kitOf(annOf(all))).toEqual(WITH.shotgun)
+})
+
+it("is told of once for each shot, swing and bandage, however many fly", () => {
+  const kindsIn = (kit: Kit, input: PlayerInput, hearts = 2) => {
+    const watch = createYardWatch()
+    const begun = withFighter(holding(kit), { hearts })
+    const all = [begun, ...played(begun, 8, input)]
+    return all.flatMap((yard, i) => watch(yard, i))
+  }
+  const [shot, ...others] = kindsIn(WITH.shotgun, shooting)
+  expect(shot).toMatchObject({ kind: "shot", arm: "shotgun" })
+  expect(others.filter(({ kind }) => kind === "shot")).toEqual([])
+  expect(kindsIn(WITH.mop, shooting)).toMatchObject([{ kind: "swing" }])
+  const bandages = { ...NO_KIT, bandages: 1 }
+  const binding = doing({ binds: true })
+  expect(kindsIn(bandages, binding)).toMatchObject([{ kind: "bind" }])
 })
