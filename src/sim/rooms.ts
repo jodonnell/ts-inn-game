@@ -972,7 +972,7 @@ const cellar: RoomPlan = {
   furniture: [],
   floors: [{ ...box(1, 1, 12, 8), kind: "cellar" }],
   windows: [],
-  lamps: [{ x: 6, y: 1, facing: "south", kind: "wall" }],
+  lamps: [{ x: 7.5, y: 1, facing: "south", kind: "bare" }],
   markers: { entrance: { x: 3, y: 3 } },
   doors: [
     {

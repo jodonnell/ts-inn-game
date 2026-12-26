@@ -62,7 +62,7 @@ That is some $13 for 100 seconds of digging, where the mortgage climbs by $30 a 
       rooms of the inn (litter, cobwebs, broken boards, mice, bats), so check each of them, and leave the cellar out where it
       doesn't belong. `isClosed` in `openRooms.ts` is the place to ask, as for the kitchen.
 - [x] 1.2 **The door opens on Saturday morning,** for all players, with a note. It is shut before that in every kind of game.
-- [ ] 1.3 **It looks like a cellar:** stone walls, one bare bulb, and steps drawn at the door.
+- [x] 1.3 **It looks like a cellar:** stone walls, one bare bulb, and steps drawn at the door.
 
 ### 2 Junk
 

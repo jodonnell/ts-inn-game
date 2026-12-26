@@ -24,6 +24,7 @@ import {
   spindle,
 } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
+import { WALL_HEIGHT } from "./view"
 
 /*
  * The windows and lamps on the walls of a room. Each is built as if on a wall
@@ -44,6 +45,8 @@ const LAMPS = {
   lantern: { height: 1.4, away: 0.27, size: 0.75 },
   // Over everyone's head, and under the top of a tall wall
   street: { height: 1.62, away: 0.3, size: 0.9 },
+  // On a cord from the wall, over the middle of a room
+  bare: { height: 1.7, away: 3.6, size: 0.8 },
 }
 /** Of the post of a street lamp. */
 const IRON = 0x2b2d2c
@@ -183,12 +186,33 @@ const lanternShape = (at: OnWall, kind: "lantern" | "street" = "lantern") => {
   return putOnWall(cover(lantern, "plain", POLISHED), at)
 }
 
+/** A cord that sags from the top of the wall, and a socket at the end of it. */
+const cordShape = (at: OnWall) => {
+  const { height, away } = LAMPS.bare
+  const cord = rod(
+    [
+      [0, WALL_HEIGHT - 0.05, 0],
+      [0, height + 0.22, away * 0.35],
+      [0, height + 0.24, away * 0.75],
+      [0, height + 0.26, away],
+      [0, height + 0.12, away],
+    ],
+    ...([0.014, IRON, 16] as const),
+  )
+  const socket = post(
+    { x: 0, z: away },
+    ...([0.045, 0.035, height + 0.06, 0.11, IRON] as const),
+  )
+  return putOnWall(cover(join([cord, socket]), "plain", 0.5), at)
+}
+
 /**
  * A stepped brass plate, with a swan's neck that holds a shade by its collar,
  * and a curl under it.
  */
 const armShape = ({ kind, ...at }: Lamp) => {
   if (kind === "lantern" || kind === "street") return lanternShape(at, kind)
+  if (kind === "bare") return cordShape(at)
   const { height, away, size } = LAMPS[kind]
   const middle = { x: 0, z: away }
   const up = (by: number) => height + by * size
@@ -266,7 +290,7 @@ const globeShape = (spot: { x: number; z: number }, y: number, size: number) =>
 const bulbShape = ({ kind, ...at }: Lamp) => {
   const { height, away, size } = LAMPS[kind]
   const middle = { x: 0, z: away }
-  const isCaged = kind === "lantern" || kind === "street"
+  const isCaged = ["lantern", "street", "bare"].includes(kind)
   return putOnWall(
     isCaged
       ? ball(middle, height, BULB * size, 0xffffff)

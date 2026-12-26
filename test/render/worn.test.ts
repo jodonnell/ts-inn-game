@@ -297,7 +297,7 @@ describe("cobwebs", () => {
     "hang high on the walls of %s, not across a door",
     (_, room) => {
       const doors = doorPlaces(room, CONFIG)
-      for (const web of room.webs!) {
+      for (const web of room.webs ?? []) {
         const { min, max } = boxOf(room, web)
         expect(min.y).toBeGreaterThan(0.9)
         expect(Math.max(max.x - min.x, max.z - min.z)).toBeLessThan(1.3)
@@ -320,7 +320,7 @@ describe("cobwebs", () => {
       const tall = wallFaces(room, CONFIG).filter(
         ({ height }) => height > RAIL.bottom + RAIL.height,
       )
-      for (const { on } of room.webs!) {
+      for (const { on } of room.webs ?? []) {
         const [x, z] = [on.x / CONFIG.unitsPerTile, on.y / CONFIG.unitsPerTile]
         const [along, wall] = on.facing === "south" ? [x, z] : [z, x]
         const isThere = tall.some(

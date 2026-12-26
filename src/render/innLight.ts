@@ -38,8 +38,9 @@ import {
 import { EVERYWHERE, fireAt, type createShine } from "./shine"
 import { toSpace, type SpacePoint } from "./space"
 import type { Stage } from "./stage"
-import { flashAt, inStorm, litBy } from "./storm"
+import { flashAt, inStorm, litBy, underground } from "./storm"
 import { stoveDoorOf } from "./stove"
+import { createSwings } from "./swinging"
 import type { createSurroundings } from "./surroundings"
 import { lampSpots } from "./windowsAndLamps"
 
@@ -96,6 +97,8 @@ export const createInnLight = (
       sky: Math.max(own.sky, scenes.sky * left),
     }
   }
+  /** Whether the one who looks on is down in the cellar, where it is as at night. */
+  const goesDown = createSwings()
   /** Where the player stood as lamps began to go out, and since when the power is out. */
   let goingOut: Readonly<{ out: number; at: SpacePoint }> | null = null
   /** Within which circle lamps are on, seen from a place in one of these rooms. */
@@ -135,14 +138,25 @@ export const createInnLight = (
       ...{ lamps: steady.lamps * flicker, around: steady.around * flicker },
     }
     const struck = flashIn(frame, left, isCalm)
+    const isDown = maps[0] !== undefined && maps[0] === world.cellar
+    const seen = { isDown }
+    const down = goesDown.at(
+      seen,
+      step / config.stepsPerSecond,
+      isCalm,
+    )("isDown")
+    const up = 1 - down
     const flash = {
-      room: Math.max(struck.room, now.flash),
+      room: Math.max(struck.room * up, now.flash),
       sky: Math.max(struck.sky, now.flash),
     }
     const stormy = madeOut(
       inStorm(
-        litBy(daylightAt(minuteOfDayAt(played, config)), now.around),
-        rainIn(current, played, config),
+        litBy(
+          underground(daylightAt(minuteOfDayAt(played, config)), down),
+          now.around,
+        ),
+        rainIn(current, played, config) * up,
         flash,
         lit * now.around,
         clockAt(played, config).night,

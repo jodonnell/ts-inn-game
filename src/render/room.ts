@@ -11,6 +11,7 @@ import { isWithin } from "@/src/sim/reach"
 import type { GameState } from "@/src/sim/state"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
+import { stepShapes } from "./cellar"
 import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
 import { drawDoor, type Drawing } from "./doorDrawings"
@@ -52,6 +53,8 @@ const FLOORS: Readonly<
   kitchen: { pattern: "tiles", color: 0xe9dcc0 },
   cellar: { pattern: "cobbles", color: 0x7d766c },
 }
+/** How much they shine: all are varnished, glazed or wet but for one. */
+const GLOSS: Partial<Record<Floor["kind"], number>> = { cellar: 0.12 }
 
 /** What the floor of a room looks like at a point of it. */
 export const patternAt = ({ floors }: RoomMap, point: Point): Pattern =>
@@ -69,7 +72,8 @@ const lookOf = ({ kind }: Floor, condition: Condition) => {
 
 const floorShape = (floor: Floor, config: Config, condition: Condition) => {
   const { pattern, color } = lookOf(floor, condition)
-  return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 0.95)
+  const shape = block(areaOf(floor, config), -0.1, 0.1, color, 0)
+  return cover(shape, pattern, GLOSS[floor.kind] ?? 0.95)
 }
 
 /** What a board that was repaired goes by among the pieces that are drawn. */
@@ -163,7 +167,7 @@ type SharedParts = Readonly<{
 }>
 
 /** What lies or hangs so flat that its shadow would hardly be seen. */
-const SHADOWLESS = ["floor", "boards", "rugs", "hangings"]
+const SHADOWLESS = ["floor", "steps", "boards", "rugs", "hangings"]
 
 /**
  * Under a doorway, between the sills of its two rooms and a little lower, for
@@ -289,6 +293,7 @@ const partShapes = (
     ).map((rug) =>
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
+    steps: stepShapes(room, config),
     floor: [
       ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
       ...sillShapes(room, config),

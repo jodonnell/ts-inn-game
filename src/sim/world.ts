@@ -117,7 +117,7 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
  * one on a post in the street, against the wall.
  */
 export type Lamp = OnWall &
-  Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" }>
+  Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" | "bare" }>
 
 /**
  * It lies flat, so people walk over it. A carpet goes around a corner, so it is

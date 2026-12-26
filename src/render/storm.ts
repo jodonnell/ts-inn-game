@@ -1,7 +1,7 @@
 import { Color } from "three"
 import { CONFIG } from "@/src/sim/config"
 import { nearnessOf, type Strike } from "@/src/sim/storm"
-import type { Daylight, Shine } from "./daylight"
+import { daylightAt, type Daylight, type Shine } from "./daylight"
 import { lerp, smooth } from "./easing"
 
 /*
@@ -196,6 +196,12 @@ export const litBy = (day: Daylight, lit: number): Daylight => {
     lamps: day.lamps * lit,
   }
 }
+
+/** The day as it is where no window lets it in, which is as at night, or on the way there. */
+export const underground = (day: Daylight, share: number): Daylight =>
+  share === 0
+    ? day
+    : { shift: day.shift, ...mixClouds(day, daylightAt(0), share) }
 
 /**
  * The day as it is in a storm so strong, from 0 to 1, with its lightning. `lit`
