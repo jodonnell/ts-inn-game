@@ -292,8 +292,8 @@ export const createSlipsView = (
     .setAttribute("surface", surfaces)
   const mesh = meshOf(shape, "order slips", own)
   mesh.castShadow = false
-  // In front of the boards over bare patches of the wall too
-  mesh.position.set(west, 0, wall + 0.08)
+  // In front of the boards over bare patches of the wall too, and of what curls there
+  mesh.position.set(west, 0, wall + 0.12)
   group.add(mesh)
 
   const color = new Color()
