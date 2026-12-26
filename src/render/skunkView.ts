@@ -83,7 +83,7 @@ export const createSkunkView = (
   stench.visible = false
   const group = new Group()
   group.add(mesh, stench)
-  const follow = createTrack(config)
+  const follow = createTrack(world, config)
   const at = new Matrix4()
 
   /** The puffs all over a room, fewer the less it still reeks. */
@@ -166,11 +166,11 @@ export const createSkunkView = (
         .map((each) => each.place)
         .toSorted((one, other) => distance(place, one) - distance(place, other))
       const aim = nearest ?? (front && middleOf(front))
-      const { x, z, heading, walked, pace } = follow(
+      const { x, z, ground, heading, walked, pace } = follow(
         ...([frame, previous.skunk?.place ?? place, place] as const),
         ...([seconds, aim] as const),
       )
-      mesh.position.set(x, 0, z)
+      mesh.position.set(x, ground, z)
       mesh.rotation.y = heading
       hold(
         skunkStanceAt(

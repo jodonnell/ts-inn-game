@@ -55,7 +55,7 @@ import { OUTLINE_REACH, outlineOf } from "./outline"
 import { readyMesh } from "./readyMesh"
 import { ball, join, post, type Area } from "./shapes"
 import { placeBetween } from "./smoothing"
-import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 import { WALL_THICKNESS } from "./view"
 import { doorSolid } from "./doors"
 import { doorPlaces, type DoorPlace } from "./walls"
@@ -460,7 +460,7 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
           .filter(({ kind }) => kind === "guest")
           .map(({ id }) => {
             const [from, to] = [placeIn(previous, id), placeIn(current, id)!]
-            return toSpace(placeBetween(from, to, alpha), 0, config)
+            return toStanding(world, placeBetween(from, to, alpha), 0, config)
           }),
       )
       const onFloor = toDo.things.flatMap((each): Lying[] =>
@@ -470,7 +470,7 @@ export const createGoalMarks = (world: World, config: Config): GoalMarks => {
         each.show(
           onFloor
             .filter(({ kind }) => kind === each.kind)
-            .map((thing) => toSpace(middleOf(thing), 0, config)),
+            .map((thing) => toStanding(world, middleOf(thing), 0, config)),
         )
 
       const turn = (2 * Math.PI * seconds) / PULSE.seconds

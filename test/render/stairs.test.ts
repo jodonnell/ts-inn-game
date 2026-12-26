@@ -16,6 +16,14 @@ import { still } from "./still"
 /* The inn with a floor above, as it is drawn: see src/render/stairs.ts. */
 
 const WINDOW = { width: 1440, height: 900 }
+const stateWithNobody: GameState = { ...tallState, players: [], guests: [] }
+const shownIn = (scene: Object3D, name: string) => {
+  const found: Object3D[] = []
+  scene.traverseVisible((object) => {
+    if (object.name === name) found.push(object)
+  })
+  return found
+}
 const figureOf = (scene: Object3D, id: string) => scene.getObjectByName(id)!
 
 describe("the camera", () => {
@@ -98,6 +106,28 @@ describe("who is on the stairs", () => {
     },
   )
 
+  it("has with them all that lies or goes there, and what they walked themselves", () => {
+    const share = 0.8
+    const [hidden, shown] = [walkedAt(share), partUp(up, share)]
+    const { x, y } = hidden
+    const mud = { id: "mud-1", work: 0, x, y, width: 100, height: 100 }
+    const state: GameState = {
+      ...stateWith(at(partUp(up, 0))),
+      mud: [mud],
+      cups: { cup: { kind: "floor", x, y } },
+      cart: { kind: "floor", x, y },
+      maid: { ...tallState.maid, here: { place: hidden } },
+    }
+    const seen = asSeenOnStairs(tallInn, state, [lower])
+    expect(seen.mud[0]).toMatchObject(shown)
+    expect(seen.cups.cup).toMatchObject(shown)
+    expect(seen.cart).toMatchObject(shown)
+    expect(seen.maid.here!.place).toEqual(shown)
+    // Nothing is made anew that didn't move.
+    expect(seen.players).toBe(state.players)
+    expect(seen.guests).toBe(state.guests)
+  })
+
   it("isn't drawn on stairs that nobody looks at, nor moved off them", () => {
     const state = stateWith(at(walkedAt(0.8)), at(tallInn.desk, "ann"))
     expect(asSeenOnStairs(tallInn, state, ["lobby"])).toBe(state)
@@ -162,6 +192,41 @@ describe("the stairs as they are built", () => {
       const door = inn.scene.getObjectByName(`door ${id}`)
       expect(door?.getObjectByName("leaf")).toBeUndefined()
     }
+  })
+
+  it("have what is dropped on them on the step", () => {
+    const share = 0.35
+    const place = partUp(up, share)
+    const { entrance } = tallInn.rooms[lower].markers
+    const { mudPatch } = CONFIG
+    const mud = {
+      ...{ id: "mud-1", work: 0, ...mudPatch },
+      x: place.x - mudPatch.width / 2,
+      y: place.y - mudPatch.height / 2,
+    }
+    const state = { ...stateWithNobody, mud: [mud] }
+    inn.show(
+      still({ ...state, players: [{ id: "ann", place: entrance }] }),
+      "ann",
+    )
+    const [patch] = shownIn(inn.scene, "mud")
+    expect(patch.position.y).toBeCloseTo(groundAt(tallInn, place), 5)
+  })
+
+  it("don't turn round who walks up them, nor who sees it", () => {
+    const headings = [0.3, 0.45, 0.499, 0.501, 0.55].map((share, i) => {
+      const place = walkedAt(share)
+      const state = {
+        ...{ ...stateWithNobody, step: tallState.step + i },
+        players: [{ id: "ann", place }],
+      }
+      const shown = roomsInView(tallInn, state.doors, roomAt(tallInn, place))
+      inn.show(still(asSeenOnStairs(tallInn, state, shown)), "ann")
+      return figureOf(inn.scene, "ann").rotation.y
+    })
+    // Up the stairs is to the west.
+    for (const heading of headings.slice(1))
+      expect(Math.sin(heading)).toBeLessThan(-0.5)
   })
 
   it("show who is on them from either end, with their feet on the steps", () => {

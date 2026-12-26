@@ -6,10 +6,7 @@ import {
 } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isOnSteps } from "@/src/sim/stairs"
-import type { GameState } from "@/src/sim/state"
 import {
-  middleOf,
-  type Place,
   type Point,
   type Rect,
   type RoomMap,
@@ -19,7 +16,7 @@ import {
 import { areaOf } from "./areas"
 import { flatten, type ScreenPoint } from "./camera"
 import { block, cover, rod, varnished, WALNUT, type Area } from "./shapes"
-import { toSpace } from "./space"
+import { toSpace, type SpacePoint } from "./space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
 
 /*
@@ -65,81 +62,83 @@ export const groundAt = (
   return footOf(stairs, config) + (up * stairs.rise) / config.unitsPerTile
 }
 
-type Lying = Readonly<{ kind: string; x?: number; y?: number }>
-type Standing = Readonly<{ place: Place }>
+/** A point of the map so many tiles over what one stands on there: the floor, or a step. */
+export const toStanding = (
+  world: World,
+  place: Point,
+  height = 0,
+  config: Config = CONFIG,
+): SpacePoint => toSpace(place, height + groundAt(world, place, config), config)
+
+/** How deep in a state somebody's place can be: `bus.riders[0].place` */
+const DEEPEST = 4
+/** How far from its corner something small is on the steps, in units */
+const OFF_CORNER = CONFIG.unitsPerTile / 4
+
+type Values = Readonly<Record<string, unknown>>
+const isValues = (value: unknown): value is Values =>
+  typeof value === "object" && value !== null
+const isPoint = (value: Values): value is Values & Point =>
+  typeof value.x === "number" && typeof value.y === "number"
 
 /**
  * A state as it is seen in these rooms: whoever and whatever is on the half of their stairs
- * that is walked in another room is on the same step in this one.
+ * that is walked in another room is on the same step in this one. All that is somewhere has
+ * its `place`, is on a `floor`, or lies there with a size, so nothing has to be named here.
+ * What stays where it is isn't made anew.
  */
-export const asSeenOnStairs = (
+export const asSeenOnStairs = <T extends object>(
   world: World,
-  state: GameState,
+  state: T,
   shown: readonly string[],
-): GameState => {
+): T => {
   const stairs = shown.flatMap((room) => world.rooms[room].stairs ?? [])
   if (stairs.length === 0) return state
-  /** Where it is seen, or the place itself. */
-  const seen = <T extends Point>(at: T): T => {
+  /** The same point as it is seen, if its middle so far from it is on those stairs. */
+  const seen = <P extends Point>(at: P, off: Point): P => {
+    const middle = { x: at.x + off.x, y: at.y + off.y }
     const from = stairs.find(({ steps, apart }) =>
-      isOnSteps({ x: at.x - apart.x, y: at.y - apart.y }, { steps }),
+      isOnSteps({ x: middle.x - apart.x, y: middle.y - apart.y }, { steps }),
     )
     if (!from) return at
-    const { x, y } = from.apart
-    return { ...at, x: at.x - x, y: at.y - y }
+    return { ...at, x: at.x - from.apart.x, y: at.y - from.apart.y }
   }
-  let isChanged = false
-  const person = <T extends Standing>(who: T): T => {
-    const place = seen(who.place)
-    if (place === who.place) return who
-    isChanged = true
-    return { ...who, place }
+  const look = (value: Values, depth: number): Values => {
+    if (isPoint(value)) {
+      const { width, height, kind } = value as Partial<Rect> & Values
+      if (width !== undefined && height !== undefined)
+        return seen(value, { x: width / 2, y: height / 2 })
+      if (kind === "floor") return seen(value, { x: OFF_CORNER, y: OFF_CORNER })
+      return value
+    }
+    if (depth === DEEPEST) return value
+    let changed: [string, unknown][] | null = null
+    for (const key in value) {
+      const each = value[key]
+      if (!isValues(each)) continue
+      const next =
+        key === "place" && isPoint(each)
+          ? seen(each, { x: 0, y: 0 })
+          : look(each, depth + 1)
+      if (next !== each) (changed ??= []).push([key, next])
+    }
+    if (!changed) return value
+    if (!Array.isArray(value))
+      return { ...value, ...Object.fromEntries(changed) }
+    const copy: unknown[] = [...(value as readonly unknown[])]
+    for (const [key, next] of changed) copy[Number(key)] = next
+    return copy as unknown as Values
   }
-  const patch = <T extends Rect>(thing: T): T => {
-    const middle = middleOf(thing)
-    const to = seen(middle)
-    if (to === middle) return thing
-    isChanged = true
-    const by = { x: to.x - middle.x, y: to.y - middle.y }
-    return { ...thing, x: thing.x + by.x, y: thing.y + by.y }
-  }
-  const lying = <T extends Lying>(thing: T): T => {
-    const { kind, x, y } = thing
-    if (kind !== "floor" || x === undefined || y === undefined) return thing
-    const at = { x, y }
-    const to = seen(at)
-    if (to === at) return thing
-    isChanged = true
-    return { ...thing, ...to }
-  }
-  const things = <T extends Lying>(all: Readonly<Record<string, T>>) =>
-    Object.fromEntries(
-      Object.entries(all).map(([id, thing]) => [id, lying(thing)]),
-    )
-  const here = <T extends Readonly<{ here?: Standing }>>(who: T): T =>
-    who.here ? { ...who, here: person(who.here) } : who
-  const { maid, handyman, cleaners, valuer, inspector, bus, cart } = state
-  const moved: GameState = {
-    ...state,
-    players: state.players.map(person),
-    guests: state.guests.map(person),
-    ...{ maid: here(maid), mud: state.mud.map(patch) },
-    ...(handyman && { handyman: here(handyman) }),
-    ...(cleaners && {
-      cleaners: Object.fromEntries(
-        Object.entries(cleaners).map(([id, each]) => [id, here(each)]),
-      ),
-    }),
-    ...(valuer && { valuer: here(valuer) }),
-    ...(inspector && { inspector: person(inspector) }),
-    ...(bus && { bus: { ...bus, riders: bus.riders.map(person) } }),
-    ...(cart && { cart: lying(cart) }),
-    ...{ litter: things(state.litter), luggage: things(state.luggage) },
-    ...{ cups: things(state.cups), keepsakes: things(state.keepsakes) },
-    ...{ numbers: things(state.numbers), oldKeys: things(state.oldKeys) },
-  }
-  return isChanged ? moved : state
+  return look(state as Values, 0) as T
 }
+
+/** How far on the map the same step is in the other room, if stairs lead there. */
+export const apartOnStairs = (
+  { rooms }: World,
+  from: string,
+  to: string,
+): Point | undefined =>
+  rooms[from]?.stairs?.find((each) => each.to === to)?.apart
 
 /**
  * How much further on the picture the same step is in another room, for the camera to move

@@ -52,6 +52,7 @@ import type { Hooks } from "./keyViews"
 import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
 import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /*
@@ -242,7 +243,9 @@ export const createLooseThings = (
       mesh.castShadow = room === own
       mesh.rotation.y = 0
       const isOnBed = beds.some((bed) => isOn(middle, bed))
-      mesh.position.copy(toSpace(middle, isOnBed ? ON_BED : 0, config))
+      mesh.position.copy(
+        toStanding(world, middle, isOnBed ? ON_BED : 0, config),
+      )
       return
     }
     const tray = fromHand === null && at.kind === "carried" && trayOf(at.by)

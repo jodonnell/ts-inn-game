@@ -50,7 +50,7 @@ export const createMice = (
       const mouse = stateOf(state)
       return isLoose(mouse) ? mouse : undefined
     }
-    const follow = createTrack(config)
+    const follow = createTrack(world, config)
     return { ...{ mouseIn, body, follow }, act: createMouseActor(seed) }
   }
   const mice = [
@@ -97,10 +97,10 @@ export const createMice = (
         if (!mouse) continue
         const { place } = mouse
         const from = mouseIn(previous)?.place ?? place
-        const { x, z, heading, walked, pace } = follow(
+        const { x, z, ground, heading, walked, pace } = follow(
           ...([frame, from, place, seconds] as const),
         )
-        mesh.position.set(x, 0, z)
+        mesh.position.set(x, ground, z)
         mesh.rotation.y = heading
         const towards = towardsPlayer(current, place, heading)
         const doing = { mood: moodOf(mouse), walked, pace, heading, towards }

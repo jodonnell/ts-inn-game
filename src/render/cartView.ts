@@ -7,7 +7,7 @@ import type { Crowd } from "./crowd"
 import { luggageCart } from "./lobbyThings"
 import { LUGGAGE_HEIGHTS } from "./luggage"
 import { join } from "./shapes"
-import { toSpace } from "./space"
+import { toStanding } from "./stairs"
 import type { Stage } from "./stage"
 
 /*
@@ -51,7 +51,7 @@ export const createCartView = (
         mesh.visible = maps.includes(room)
         mesh.material = materialOf(room)
         mesh.castShadow = room === own
-        mesh.position.copy(toSpace(middle, 0, config))
+        mesh.position.copy(toStanding(world, middle, 0, config))
         return
       }
       room = null

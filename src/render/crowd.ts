@@ -45,7 +45,7 @@ import { TURN_SECONDS } from "./feelings"
 import { toolAt } from "./poses"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
-import { groundAt } from "./stairs"
+import { groundAt, toStanding } from "./stairs"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed, type Sway } from "./swaying"
 import { LYLE } from "@/src/sim/hiring"
@@ -295,7 +295,7 @@ export const createCrowd = (
         : people.find(({ id }) => id === other.id)?.place
     // As high as hands are held out
     if (!place || roomAt(world, place) !== room) return null
-    return { since, isHook: false, at: toSpace(place, 0.82, config) }
+    return { since, isHook: false, at: toStanding(world, place, 0.82, config) }
   }
 
   const showPerson = ({
@@ -322,7 +322,7 @@ export const createCrowd = (
       (who.kind === "guest" && !isOffFeet(person as Guest))
     // They have just got up, and go on from how they stand.
     const risen = isUp && offFeet.isLying ? offFeet.lay : undefined
-    if (moving.goTo(way, reached, place, risen)) {
+    if (moving.goTo(way, reached, place, risen, ownWay !== undefined)) {
       member.actor = createActor()
       member.live = createLife(rhythmOf(who.id))
     }

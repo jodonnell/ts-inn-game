@@ -6,7 +6,7 @@ import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
 import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen } from "@/src/sim/uproar"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt, type Point, type World } from "@/src/sim/world"
 import { inOneWorld, worldOf } from "@/src/sim/wings"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createCloseUp, talkIn } from "./closeUp"
@@ -19,7 +19,7 @@ import {
   type InnScene,
   type RoomNames,
 } from "./innScene"
-import { asSeenOnStairs, shiftOnStairs } from "./stairs"
+import { asSeenOnStairs, groundAt, shiftOnStairs } from "./stairs"
 import { openingAt } from "./opening"
 import {
   createQualityWatch,
@@ -56,6 +56,8 @@ export type Picture = Readonly<{
   frame: Frame
   /** How it was seen: see `toScreen`. */
   view: View
+  /** How many tiles over the floor one stands in a place: more or less than none on stairs. */
+  groundAt?: (place: Point) => number
 }>
 
 type Options = Readonly<{
@@ -274,7 +276,9 @@ export const createGameView = ({
     if (spots.some((spot, index) => spot !== before[index])) anew = true
     before = spots
     drawScene()
-    onDraw?.(view ? { frame, view } : null)
+    onDraw?.(
+      view ? { frame, view, groundAt: (at) => groundAt(world, at) } : null,
+    )
   }
   /**
    * Has the graphics card take in every shape and shader now, and not in the
