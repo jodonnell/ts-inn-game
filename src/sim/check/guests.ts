@@ -35,6 +35,7 @@ import type {
   Breakfast,
   Course,
   Dish,
+  Drink,
   Doing,
   Errand,
   Guest,
@@ -555,6 +556,22 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     goodSeance: maybe(isTrue),
     snowed: maybe(isTrue),
     toddler: maybe(keyOf({ back: 0, late: 0 })),
+    bar: maybe(
+      where(
+        recordOf<NonNullable<Guest["bar"]>>({
+          day: isDay,
+          most: whole(1, config.bar.most.to),
+          had: maybe(whole(1, config.bar.most.to)),
+          wants: maybe(keyOf<Drink>(config.bar.drinks)),
+          since: maybe(isStep),
+          until: maybe(isMinute),
+        }),
+        ({ wants, since, until }) =>
+          (wants === undefined) === (since === undefined) &&
+          (wants === undefined || until === undefined),
+      ),
+    ),
+    drank: maybe(isTrue),
     bob: maybe(keyOf({ back: 0, lost: 0 })),
     cheese: maybe(
       recordOf<NonNullable<Guest["cheese"]>>({

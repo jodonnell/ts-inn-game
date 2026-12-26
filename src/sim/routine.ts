@@ -156,16 +156,16 @@ export const hasTimeFor = (
 }
 
 /**
- * Whether somebody may leave their room for a while: they are up for the day, stay on,
- * and neither wait for something there nor talk to anybody, also on the phone.
+ * Whether nothing keeps somebody in their room for now: they are up, stay on, and don't talk to
+ * anybody, also on the phone. They may still wait for something there.
  */
-export const isFree = (
+export const canComeDown = (
   { players, mice, phone, guests, ring }: Around,
   guest: Guest,
   now: number,
   config: Config,
 ): boolean => {
-  const { id, checksOut, decided, abed, wants, breakfast } = guest
+  const { id, checksOut, abed, breakfast } = guest
   const today = dayOf(now, config)
   const isCalling =
     phone.rings?.by === id ||
@@ -173,15 +173,24 @@ export const isFree = (
     guests.some(({ onCall }) => onCall?.by === id)
   return (
     today < checksOut &&
-    decided === today &&
     !abed &&
-    !wants &&
     !breakfast &&
     ringIn({ ring })?.by !== id &&
     !isCalling &&
     !isKeptByMouse(mice, guest)
   )
 }
+
+/** The same for who knows what they do on that day, and waits for nothing. */
+export const isFree = (
+  around: Around,
+  guest: Guest,
+  now: number,
+  config: Config,
+): boolean =>
+  guest.decided === dayOf(now, config) &&
+  !guest.wants &&
+  canComeDown(around, guest, now, config)
 
 /** The seats that nobody sits or sleeps in, or is on the way to: see `takenSeats`. */
 export const freeSeats = (

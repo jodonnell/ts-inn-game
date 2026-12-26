@@ -12,6 +12,7 @@ import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { writeSave } from "@/src/save/format"
+import { isBarOpen } from "@/src/sim/bar"
 import { isTruckToCome } from "@/src/sim/garbage"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { asleepAt } from "@/src/sim/morningAfter"
@@ -850,6 +851,13 @@ describe("startGame", () => {
     window.history.replaceState(null, "", address)
     await start()
     expect(isTruckToCome(stateNow()!, CONFIG)).toBe(true)
+    expect(stateNow()!.players).toHaveLength(1)
+  })
+
+  it("begins as the bar opens, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&event=bar")
+    await start()
+    expect(isBarOpen(stateNow()!, CONFIG)).toBe(true)
     expect(stateNow()!.players).toHaveLength(1)
   })
 
