@@ -104,6 +104,7 @@ test("a gamepad does all of it too", async ({ page }) => {
   const [Y, RT] = [3, 7]
   await open(page, outside(["p1"]))
   await isOutside(page)
+  await expect(hands(page).getByText("Y", { exact: true })).toBeVisible()
   await press(Y, true)
   await expect.poll(async () => (await own(page)).found!.isOut).toBe(true)
   await press(Y, false)

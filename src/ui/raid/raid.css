@@ -121,3 +121,7 @@
   font-weight: 700;
   text-align: center;
 }
+html:not(.by-stick) .by-pad,
+.by-stick .by-keys {
+  display: none;
+}

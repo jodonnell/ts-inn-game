@@ -51,3 +51,15 @@ it("says nothing of bandages or others for who has found nothing", () => {
   expect(screen.queryByText(RAID_WORDS.en.bandage)).toBeNull()
   expect(screen.queryByText("Q")).toBeNull()
 })
+
+it("tells of the gamepad's buttons for who aims with one", () => {
+  const { container } = render(
+    <RaidHands {...{ locale: "en", hands: handsOf(out) }} />,
+  )
+  const named = (what: string) =>
+    [...container.querySelectorAll(`kbd.${what}`)].map(
+      ({ textContent }) => textContent,
+    )
+  expect(named("by-keys")).toEqual(["Q", "X", "F"])
+  expect(named("by-pad")).toEqual(["Y", "RB", "LB"])
+})
