@@ -20,6 +20,7 @@ import type {
   Bat,
   Dog,
   Bus,
+  Chef,
   Cleaner,
   Rider,
   Feud,
@@ -136,6 +137,7 @@ export const eventsIn = (
   | (
       | "handyman"
       | "cleaners"
+      | "chef"
       | ("troubles" | "bookings")
       | "clocks"
       | "bell"
@@ -1010,6 +1012,8 @@ export const eventsIn = (
     ),
   })
 
+  const isChef = recordOf<Chef>({ hired: listOf(isDay) })
+
   const isValuer = recordOf<Valuer>({
     day: whole(0, MOST_DAYS),
     left: maybe(isTrue),
@@ -1139,6 +1143,7 @@ export const eventsIn = (
       ),
     ),
     cleaners: maybe(areOf(new Set(Object.keys(config.cleaners)), isCleaner)),
+    chef: maybe(isChef),
     inspector: orNull(isInspector),
     inspections: listOf(isInspection),
   }

@@ -975,6 +975,7 @@ const areExtrasRight: Rule = (_, state, config) => {
     [
       ...[...Object.values(extras), handyman?.hired ?? []],
       ...Object.values(state.cleaners ?? {}).map(({ hired }) => hired),
+      state.chef?.hired ?? [],
     ].every((days) =>
       days.every(
         (day, i) =>

@@ -1334,6 +1334,7 @@ export const en: Language = {
     lyle: "Staff: Lyle",
     ramona: "Staff: Ramona",
     mortimer: "Staff: Mortimer",
+    auguste: "Staff: Auguste",
     fine: "Health inspector",
     before: "From the days before",
     paid: "It's all paid.",
@@ -1404,7 +1405,12 @@ export const en: Language = {
     about: "Sees to cobwebs and floorboards. Maybe.",
     letGo: "Let go",
   },
-  cleaners: {
+  hands: {
+    auguste: {
+      name: "Auguste, chef",
+      about: "Makes breakfast. You carry it up.",
+      untilLetGo: "Hired for {{amount}} a day, until you let him go.",
+    },
     ramona: {
       name: "Ramona, housekeeper",
       about: "Cleans the new wing, and is never late.",

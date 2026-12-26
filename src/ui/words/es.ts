@@ -1385,6 +1385,7 @@ export const es: Language = {
     lyle: "Personal: Lyle",
     ramona: "Personal: Ramona",
     mortimer: "Personal: Mortimer",
+    auguste: "Personal: Auguste",
     fine: "Multa de sanidad",
     before: "De los días anteriores",
     paid: "Está todo pagado.",
@@ -1455,7 +1456,12 @@ export const es: Language = {
     about: "Para telarañas y tablas. Si aparece.",
     letGo: "Despedir",
   },
-  cleaners: {
+  hands: {
+    auguste: {
+      name: "Auguste, chef",
+      about: "Prepara el desayuno. Tú lo subes.",
+      untilLetGo: "Contratado por {{amount}} al día, hasta que lo despidas.",
+    },
     ramona: {
       name: "Ramona, gobernanta",
       about: "Limpia el ala nueva. Nunca llega tarde.",

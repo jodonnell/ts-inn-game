@@ -992,6 +992,12 @@ export type Cleaner = Readonly<{
   }>
 }>
 
+/** The chef, whom the inn can hire by the day once it has a kitchen: see hiring.ts. */
+export type Chef = Readonly<{
+  /** The days as of which he is hired and let go by turns, as for `extras`. */
+  hired: readonly number[]
+}>
+
 /** The kitchen, once the inn has bought it: see kitchen.ts. */
 export type Kitchen = Readonly<{
   /** The day as which it is open. */
@@ -1779,6 +1785,8 @@ export type GameState = Readonly<{
   handyman?: Handyman
   /** Those who clean a wing, by their ids. Whoever was never hired is missing. */
   cleaners?: Readonly<Partial<Record<CleanerId, Cleaner>>>
+  /** It is missing until he is hired for the first time. */
+  chef?: Chef
   /** Those of today, and until all are up also those of the day before. Oldest first. */
   payments: readonly Payment[]
   /** What guests paid before those, in all, and what was cheated: see `sumUpTakings` in money.ts. */
