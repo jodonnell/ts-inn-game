@@ -22,9 +22,7 @@ const spanAround = (start: number, size: number, config: Config): Span => ({
 const isWithin = (value: number, { from, to }: Span) =>
   value > from && value < to
 
-type Blocked = Readonly<{ x: Span; y: Span }>
-
-const spansOf = (rects: readonly Rect[], config: Config): Blocked[] =>
+const spansOf = (rects: readonly Rect[], config: Config) =>
   rects.map((rect) => ({
     x: spanAround(rect.x, rect.width, config),
     y: spanAround(rect.y, rect.height, config),
@@ -151,26 +149,14 @@ export const isStuckIn = (
     (wall) => isWithin(x, wall.x) && isWithin(y, wall.y),
   )
 
-/** Where a walk along one axis ends, by what is solid on the line it goes along. */
-const walkAxis = (
-  { x, y }: Point,
-  axis: "x" | "y",
-  change: number,
-  blocked: readonly Blocked[],
-) => {
-  const [start, line, across] =
-    axis === "x" ? ([x, y, "y"] as const) : ([y, x, "x"] as const)
-  if (change === 0) return start
-  let end = start + change
-  for (const wall of blocked) {
-    if (!isWithin(line, wall[across])) continue
-    const { from, to } = wall[axis]
+/** Where a walk along one axis ends, given the spans that lie across it. */
+const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
+  spans.reduce((end, { from, to }) => {
     // Someone already inside a span stays where they are.
-    if (change > 0 && start < to) end = Math.min(end, Math.max(start, from))
-    if (change < 0 && start > from) end = Math.max(end, Math.min(start, to))
-  }
-  return end
-}
+    if (change > 0 && start < to) return Math.min(end, Math.max(start, from))
+    if (change < 0 && start > from) return Math.max(end, Math.min(start, to))
+    return end
+  }, start + change)
 
 /**
  * The player after one step of walking. The walls of every room are in the way,
@@ -190,8 +176,16 @@ export const walk = (
   )
   const { place } = player
   const blocked = blockedNear(world, doors, place, config)
-  const x = walkAxis(place, "x", moveX * distance, blocked)
-  const y = walkAxis({ x, y: place.y }, "y", moveY * distance, blocked)
+  const x = walkAxis(
+    place.x,
+    moveX * distance,
+    blocked.filter((wall) => isWithin(place.y, wall.y)).map((wall) => wall.x),
+  )
+  const y = walkAxis(
+    place.y,
+    moveY * distance,
+    blocked.filter((wall) => isWithin(x, wall.x)).map((wall) => wall.y),
+  )
   return x === place.x && y === place.y
     ? player
     : { ...player, place: acrossStairs(world, { ...place, x, y }) }
