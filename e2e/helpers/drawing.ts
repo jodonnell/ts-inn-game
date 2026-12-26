@@ -12,14 +12,12 @@ declare global {
   }
 }
 
-const TAG = "@draws"
-
 /**
- * For a test that looks at the picture: its pixels, light or shaders, or what is drawn in
- * it. `test("...", DRAWS, async ...)`. All others go without: without a graphics card,
- * drawing takes most of the time. With E2E_DRAW=1 all are drawn, to look on.
+ * At the end of the title of a test that looks at the picture: its pixels, light or
+ * shaders, or what is drawn in it. All others go without: without a graphics card, drawing
+ * takes most of the time. With E2E_DRAW=1 all are drawn, to look on.
  */
-export const DRAWS = { tag: TAG }
+const TAG = "@draws"
 
 /**
  * Has nothing drawn in 3D in these pages, unless the test says that it looks. All else of

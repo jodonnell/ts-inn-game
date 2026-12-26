@@ -1,6 +1,7 @@
 import { innWorld } from "@/src/sim/rooms"
 import { expect, type Page } from "@playwright/test"
-import { DRAWS, test } from "./helpers/drawing"
+import { test } from "./helpers/drawing"
+import { test as withFriend } from "./helpers/friends"
 import { getDrawing, momentAt, openEmptyPage, showInn } from "./helpers/innView"
 import { getPicture } from "./helpers/newGame"
 import { countPrograms } from "./helpers/programs"
@@ -21,7 +22,7 @@ const coloursOf = (page: Page) =>
     return new Set(new Uint32Array(bytes.buffer)).size
   })
 
-test("a test that says so has the inn drawn", DRAWS, async ({ page }) => {
+test("a test that says so has the inn drawn @draws", async ({ page }) => {
   await openEmptyPage(page, SMALL)
   await showInn(page, momentAt(NOON, place))
   expect(await coloursOf(page)).toBeGreaterThan(50)
@@ -36,4 +37,9 @@ test("any other has nothing drawn, and can't look at a picture by mistake", asyn
   expect(await coloursOf(page)).toBe(1)
   for (const look of [getDrawing, getPicture, programs])
     await expect(look(page)).rejects.toThrow("@draws")
+})
+
+withFriend("nor is anything in another browser", async ({ openElsewhere }) => {
+  const page = await openElsewhere()
+  expect(await page.evaluate(() => window.isUndrawn)).toBe(true)
 })

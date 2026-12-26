@@ -161,6 +161,19 @@ export default tseslint.config(
   },
   simPurityRules,
   {
+    files: ["e2e/*.spec.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          name: "@playwright/test",
+          importNames: ["test"],
+          message: "Use the one of e2e/helpers/, which draws only if asked to.",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/ui/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat.recommended],
   },

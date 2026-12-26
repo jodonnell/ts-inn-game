@@ -1,10 +1,6 @@
 import type {} from "@/src/newGame"
-import {
-  test as base,
-  expect,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test"
+import { expect, type BrowserContext, type Page } from "@playwright/test"
+import { drawOnlyFor, test as base } from "./drawing"
 import { runFast } from "./fastGame"
 import { stayLocal } from "./localNetwork"
 
@@ -55,8 +51,9 @@ export const test = base.extend<{
     void network
     await use((address) => openIn(context, address))
   },
-  openElsewhere: async ({ browser, baseURL, network }, use) => {
+  openElsewhere: async ({ browser, baseURL, network }, use, testInfo) => {
     const context = await browser.newContext({ baseURL })
+    await drawOnlyFor(testInfo, context)
     await prepare(context, network)
     await use((address) => openIn(context, address))
     await context.close()

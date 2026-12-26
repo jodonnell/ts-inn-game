@@ -1,10 +1,11 @@
 import { innWorld } from "@/src/sim/rooms"
 import { insideFrontDoor } from "@/src/sim/ways"
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./helpers/drawing"
 import { ALL_LIGHT, momentAt, openEmptyPage, showInn } from "./helpers/innView"
 import { countPrograms } from "./helpers/programs"
 
-test("a skunk comes in, and sprays, without a shader made anew", async ({
+test("a skunk comes in, and sprays, without a shader made anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)
