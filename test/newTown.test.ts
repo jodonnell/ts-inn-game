@@ -94,14 +94,21 @@ it("shows the street once one is out there, and the inn again after it, and save
   expect(seen()).toHaveLength(1)
   const [street] = seen()
 
-  // North, and in by the door again
-  const keys = (type: string) => {
-    for (const code of ["KeyW", "KeyD"])
+  const keys = (type: string, codes: readonly string[]) => {
+    for (const code of codes)
       window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }))
   }
-  keys("keydown")
+  // South, away from the door, and north again and in by it
+  const [away, back] = [
+    ["KeyS", "KeyA"],
+    ["KeyW", "KeyD"],
+  ]
+  keys("keydown", away)
+  await vi.waitFor(() => expect(now().town!.night!.isAway).toBe(true), 9000)
+  keys("keyup", away)
+  keys("keydown", back)
   await vi.waitFor(() => expect(now().yard).toBeUndefined(), 9000)
-  keys("keyup")
+  keys("keyup", back)
   // In bed at once
   await vi.waitFor(() =>
     expect(document.querySelector("[data-is-dark=true]")).not.toBeNull(),
