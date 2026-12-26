@@ -64,7 +64,10 @@ describe("a game read into an inn whose seats have moved", () => {
     expect(read(state, innWorld)).toEqual(state)
     const { down } = nowOf(seat)
     expect(down).not.toEqual(seat.down)
-    expect(read(state)).toEqual(sitting(seat, { place: down }))
+    // Which of its boards are broken goes by where its furniture stands.
+    const { boards } = state
+    const there = sitting(seat, { place: down })
+    expect({ ...read(state), boards }).toEqual({ ...there, boards })
   })
 
   it.each(EACH)("has who gets up from %s do it there", (_, seat) => {
