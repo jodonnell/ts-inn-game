@@ -9,8 +9,14 @@ import type { HireId } from "@/src/sim/hiring"
 import type { Job } from "@/src/sim/jobs"
 import type { Stock } from "@/src/sim/junk"
 import type { ServeTap } from "@/src/sim/serving"
-import type { ShelfId } from "@/src/sim/shop"
-import type { Course, Finding, Inspection, Wrong } from "@/src/sim/state"
+import type { MenuWareId, ShelfId } from "@/src/sim/shop"
+import type {
+  Course,
+  Finding,
+  Inspection,
+  MenuId as KitchenMenuId,
+  Wrong,
+} from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
@@ -419,7 +425,7 @@ export type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  choice: Texts<Exclude<SaidId, EndId | HireId>>
+  choice: Texts<Exclude<SaidId, EndId | HireId | MenuWareId>>
   report: Texts<ReportId>
   mortgage: Texts<MortgageId>
   mortgageLeft: string
@@ -432,6 +438,11 @@ export type Language = Readonly<{
   /** What each of its shelves is for, and how one is called with something new to pay for. */
   shelf: Texts<ShelfId>
   shelfWithNews: string
+  /** What is on the kitchen's menu, or for it, and what one says that comes after another. */
+  kitchenMenu: Readonly<
+    Record<KitchenMenuId, Readonly<Record<"name" | "about", string>>>
+  >
+  menuAfter: string
   /** For screen readers, of one with several pages. */
   shelfPage: string
   /** What each thing in it does. */

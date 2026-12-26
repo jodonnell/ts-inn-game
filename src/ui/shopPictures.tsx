@@ -1,6 +1,7 @@
 import type { ReactElement } from "react"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
 import type { ShelfId } from "@/src/sim/shop"
+import { MenuCard } from "./menuPictures"
 
 /* What is drawn in the shop: one picture for each thing, and one for each of its shelves. */
 
@@ -992,6 +993,7 @@ export const CleanerPicture = Broom
 export const SHELF_PICTURES: Readonly<Record<ShelfId, Picture>> = {
   own: Manager,
   inn: Inn,
+  menu: MenuCard,
   extra: Sally,
   repair: Hammer,
 }

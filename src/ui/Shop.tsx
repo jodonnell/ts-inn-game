@@ -17,6 +17,8 @@ import {
 } from "./shopPictures"
 import { LYLE } from "@/src/sim/hiring"
 import { MANY_PRESSES } from "./menuKeys"
+import { MENU_PICTURES } from "./menuPictures"
+import { MenuTree } from "./MenuTree"
 import { SIGN } from "./ReportSign"
 import { Sign, Takings, units } from "./Sign"
 import type { Words } from "./words"
@@ -39,6 +41,10 @@ const pictureOf = (item: ItemHud) => {
   if (item.kind === "sell") return <SalePicture />
   if (item.kind === "hire")
     return item.hand === LYLE ? <LylePicture /> : <CleanerPicture />
+  if (item.kind === "menu") {
+    const Picture = MENU_PICTURES[item.item]
+    return <Picture />
+  }
   const id = item.kind === "extra" ? item.extra : item.id
   if (isBedId(id)) return <BedPicture />
   const Picture = WARE_PICTURES[id]
@@ -62,6 +68,8 @@ const textsOf = (item: ItemHud, words: Words) => {
       return item.isFloor
         ? { name: words.floor(), about: words.aboutFloor(item) }
         : { name: words.wing(), about: words.aboutWing(item) }
+    case "menu":
+      return words.kitchenMenu(item.item)
     case "extra":
       return {
         name: words.item(item.extra),
@@ -107,6 +115,8 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
   // There is only room under the price for money.
   const lacksStock = missing.wood + missing.metal > 0
   const told = lacksStock ? words.missing(missing) : about
+  const comesAfter =
+    item.kind === "menu" && !item.isOpen ? CONFIG.menu[item.item].after : null
   const button = useRef<HTMLButtonElement>(null)
   // The one with the focus is always the marked one.
   useLayoutEffect(() => {
@@ -140,8 +150,13 @@ const Item = ({ item, isMarked, words, controls }: ItemProps) => {
         >
           {label}
         </button>
-        {isShort && !lacksStock && (
+        {isShort && !lacksStock && !comesAfter && (
           <span className="missing">{words.missing(missing)}</span>
+        )}
+        {comesAfter && (
+          <span className="missing">
+            {words.menuAfter(words.kitchenMenu(comesAfter).name)}
+          </span>
         )}
       </dd>
     </div>
@@ -252,6 +267,15 @@ export const Shop = ({
   const turnedTo = useSyncExternalStore(controls.watchCursor, controls.leaf)
   // A shelf can be gone before the controls know of it.
   const leaf = Math.min(turnedTo, leaves.length - 1)
+  const { shelf, items } = leaves[leaf]
+  const itemOf = (item: ItemHud) => (
+    <Item
+      key={item.id}
+      isMarked={cursor === item.id}
+      {...{ item, words, controls }}
+    />
+  )
+  const onMenu = items.filter((item) => item.kind === "menu")
   return (
     <Sign
       heading={words.shop("title")}
@@ -278,13 +302,17 @@ export const Shop = ({
         }
       />
       <div className="paper">
-        {leaves[leaf].items.map((item) => (
-          <Item
-            key={item.id}
-            isMarked={cursor === item.id}
-            {...{ item, words, controls }}
-          />
-        ))}
+        {shelf === "menu" ? (
+          <MenuTree
+            items={onMenu}
+            marked={onMenu.find(({ id }) => id === cursor)}
+            {...{ words, controls }}
+          >
+            {itemOf}
+          </MenuTree>
+        ) : (
+          items.map(itemOf)
+        )}
       </div>
     </Sign>
   )

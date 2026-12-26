@@ -1356,11 +1356,19 @@ export const en: Language = {
   shelf: {
     own: "For you",
     inn: "For the inn",
+    menu: "The menu",
     extra: "Staff",
     repair: "Repairs",
   },
   shelfPage: "{{shelf}}, page {{page}} of {{pages}}",
   shelfWithNews: "{{shelf}}: something new you can pay for",
+  kitchenMenu: {
+    juice: {
+      name: "Orange juice",
+      about: "Pressed by hand, beside breakfast. Never gets cold.",
+    },
+  },
+  menuAfter: "after: {{name}}",
   aboutItem: {
     goodBroom: "Cobwebs take half as long.",
     betterMop: "Mud takes half as long.",

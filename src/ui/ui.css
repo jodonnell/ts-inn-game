@@ -1918,6 +1918,111 @@
   outline-offset: calc(var(--u) * 4);
 }
 
+/* What the kitchen can make: see MenuTree.tsx */
+.menu-tree {
+  position: relative;
+  border-bottom: max(1px, var(--u) * 2) solid rgb(185 138 74 / 55%);
+}
+
+.menu-tree .branches {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+
+.menu-tree .branches path {
+  stroke: #5f8a4e;
+  stroke-linecap: round;
+  stroke-width: 12;
+}
+
+.menu-tree .branches [data-is="later"] {
+  stroke: #b9a27c;
+  stroke-dasharray: 2 18;
+  stroke-width: 8;
+}
+
+.menu-tree .kitchen,
+.menu-tree button {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.menu-tree .kitchen svg {
+  display: block;
+  width: calc(var(--u) * 112);
+}
+
+.menu-tree button {
+  display: grid;
+  align-content: center;
+  align-items: center;
+  padding: 0;
+  border: max(1px, var(--u) * 5) solid #b97a26;
+  border-radius: calc(var(--u) * 16);
+  background: #fdf1d6;
+  color: #2b1a12;
+  cursor: pointer;
+  font: inherit;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+}
+
+.menu-tree button > svg {
+  height: calc(var(--u) * 54);
+}
+
+.menu-tree button b {
+  color: #1d4a35;
+  font-size: calc(var(--u) * 42);
+  line-height: 1;
+}
+
+.menu-tree button span {
+  grid-column: 1 / -1;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.menu-tree [data-is="owned"] {
+  border-color: #5f8a4e;
+  background: #cfe0b4;
+}
+
+.menu-tree .check {
+  fill: none;
+  stroke: #2f6a3c;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 11;
+}
+
+/* Dark, but still to be made out */
+.menu-tree [data-is="later"] {
+  border-color: #6b5a44;
+  background: #8d7a5c;
+}
+
+.menu-tree [data-is="later"] svg {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.menu-tree [data-is="later"] b {
+  color: #2b1a12;
+  opacity: 0.75;
+}
+
+.menu-tree button:hover {
+  filter: brightness(1.06);
+}
+
+.menu-tree [aria-pressed="true"] {
+  outline: max(2px, var(--u) * 6) solid #85262c;
+  outline-offset: calc(var(--u) * 2);
+}
+
 /* Why, under it */
 .paper .reason {
   color: #6b4836;

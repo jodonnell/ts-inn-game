@@ -1407,11 +1407,19 @@ export const es: Language = {
   shelf: {
     own: "Para ti",
     inn: "Para la posada",
+    menu: "El menú",
     extra: "Personal",
     repair: "Reparaciones",
   },
   shelfPage: "{{shelf}}, página {{page}} de {{pages}}",
   shelfWithNews: "{{shelf}}: hay algo nuevo que puedes pagar",
+  kitchenMenu: {
+    juice: {
+      name: "Zumo de naranja",
+      about: "Exprimido a mano, con el desayuno. Nunca se enfría.",
+    },
+  },
+  menuAfter: "tras: {{name}}",
   aboutItem: {
     goodBroom: "Telarañas en la mitad de tiempo.",
     betterMop: "Barro en la mitad de tiempo.",

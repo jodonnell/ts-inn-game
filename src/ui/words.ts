@@ -14,7 +14,7 @@ import {
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
-import type { Finding } from "@/src/sim/state"
+import type { Finding, MenuId as KitchenMenuId } from "@/src/sim/state"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
 import type { Missing, ShelfId } from "@/src/sim/shop"
@@ -202,6 +202,12 @@ export const createWords = (locale: Locale) => {
             ...{ ...CONFIG.shop, ...CONFIG.innShop }[id],
             before: BEFORE[id],
           }),
+    /** Something for the kitchen's menu: what it is called, and what it does. */
+    kitchenMenu: (id: KitchenMenuId) => ({
+      name: i18n.t(`kitchenMenu.${id}.name`),
+      about: i18n.t(`kitchenMenu.${id}.about`),
+    }),
+    menuAfter: (name: string) => i18n.t("menuAfter", { name }),
     aboutExtra: (id: ExtraId) =>
       i18n.t(`aboutItem.${id}`, { ...CONFIG.maid.extras[id] }),
     /** What is paid for something on each evening. */
