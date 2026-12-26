@@ -10,6 +10,7 @@ import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Place } from "@/src/sim/world"
+import { footOfStairs } from "./downCellar"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
 import { DAY, HOUR, minutesOf } from "./saturday"
@@ -20,17 +21,16 @@ import { DAY, HOUR, minutesOf } from "./saturday"
  */
 
 const CELLAR = world.cellar!
-const { entrance } = world.rooms[CELLAR].markers
 const { opensOn } = CONFIG.cellar
 const HOLDS = { ...NO_INPUT, interactHeld: true }
 const PRESSES = { ...HOLDS, interactPressed: true }
 const DOWN = { ...NO_INPUT, moveY: 1 } as const
 
-/** Straight down from who comes in, until something is in the way. */
+/** Straight on from the foot of the stairs, until something is in the way. */
 const beforeJunk = (() => {
   let state: GameState = {
     ...emptyInn(opensOn, 12 * HOUR),
-    players: [{ id: "ann", place: entrance }],
+    players: [{ id: "ann", place: footOfStairs }],
   }
   for (;;) {
     const next = tick(world, state, { ann: DOWN })

@@ -7,6 +7,7 @@ import {
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isOnSteps } from "@/src/sim/stairs"
 import {
+  type Descent,
   type Point,
   type Rect,
   type RoomMap,
@@ -15,9 +16,18 @@ import {
 } from "@/src/sim/world"
 import { areaOf, areaRound } from "./areas"
 import { flatten, type ScreenPoint } from "./camera"
-import { block, cover, join, rod, varnished, WALNUT, type Area } from "./shapes"
+import {
+  block,
+  cover,
+  join,
+  mixed,
+  rod,
+  varnished,
+  WALNUT,
+  type Area,
+} from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
-import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
+import { WALL_HEIGHT, WALL_THICKNESS } from "./wallSize"
 
 /*
  * Stairs between two floors. Each floor is somewhere else on the map, and all of a staircase
@@ -28,26 +38,62 @@ import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
 
 const STEPS = 10
 
+/** Steps that go up to the left: a staircase, or those down in a room. */
+type Flight = Pick<Stairs, "steps" | "leads" | "rise">
+
 /** How far up a staircase something is, from 0 at its foot to 1 at its head. */
-const shareUp = ({ steps }: Stairs, { x }: Point) =>
+const shareUp = ({ steps }: Flight, { x }: Point) =>
   Math.min(1, Math.max(0, (steps.x + steps.width - x) / steps.width))
 
 /** How many tiles over the floor of its room its foot is. */
-const footOf = ({ leads, rise }: Stairs, { unitsPerTile }: Config) =>
+const footOf = ({ leads, rise }: Flight, { unitsPerTile }: Config) =>
   leads === "up" ? 0 : -rise / unitsPerTile
 
-/** All stairs of an inn, in each of their rooms, worked out once. */
-const known = new WeakMap<World["rooms"], readonly Stairs[]>()
+/** Steps down in a room, as a flight like any other. */
+const flightOf = ({ steps, rise }: Descent): Flight => ({
+  ...{ steps, rise },
+  leads: "down",
+})
+
+/** How many tiles the floor of a room is lower than its doors: 0 for all but one with steps down. */
+export const depthOf = (
+  { descent }: Pick<RoomMap, "descent">,
+  { unitsPerTile }: Config = CONFIG,
+): number => (descent ? descent.rise / unitsPerTile : 0)
+
+/** All stairs of an inn, in each of their rooms, and the rooms with steps down, worked out once. */
+const known = new WeakMap<
+  World["rooms"],
+  Readonly<{ flights: readonly Flight[]; sunk: readonly RoomMap[] }>
+>()
 const stairsIn = ({ rooms }: World) => {
-  const all =
-    known.get(rooms) ??
-    Object.values(rooms).flatMap(({ stairs = [] }) => stairs)
-  known.set(rooms, all)
-  return all
+  const before = known.get(rooms)
+  if (before) return before
+  const all = Object.values(rooms)
+  const sunk = all.filter(({ descent }) => descent !== undefined)
+  const flights = [
+    ...all.flatMap(({ stairs = [] }) => stairs),
+    ...sunk.map(({ descent }) => flightOf(descent!)),
+  ]
+  known.set(rooms, { flights, sunk })
+  return { flights, sunk }
+}
+
+/** How high the floor is there: that of a room with steps down is lower, but for their landing. */
+const floorAt = (world: World, place: Point, config: Config): number => {
+  const room = stairsIn(world).sunk.find((each) =>
+    isOnSteps(place, { steps: each }),
+  )
+  if (!room) return 0
+  const { landing } = room.descent!
+  const isUp =
+    place.x <= landing.x + landing.width &&
+    place.y <= landing.y + landing.height
+  return isUp ? 0 : -depthOf(room, config)
 }
 
 /** How many tiles over the floor of its room a staircase is there, or at the end of it that is nearer. */
-const heightOn = (stairs: Stairs, place: Point, config: Config): number => {
+const heightOn = (stairs: Flight, place: Point, config: Config): number => {
   const along = shareUp(stairs, place) * STEPS
   const step = Math.min(STEPS - 1, Math.floor(along))
   // They get onto each step with the first half of its tread.
@@ -56,21 +102,41 @@ const heightOn = (stairs: Stairs, place: Point, config: Config): number => {
   return footOf(stairs, config) + (up * stairs.rise) / config.unitsPerTile
 }
 
-const stairsUnder = (world: World, place: Point): Stairs | undefined =>
-  stairsIn(world).find((each) => isOnSteps(place, each))
+const stairsUnder = (world: World, place: Point): Flight | undefined =>
+  stairsIn(world).flights.find((each) => isOnSteps(place, each))
 
-/** How many tiles over the floor of its room a place is: 0 but on stairs. */
+/** How high a place is, in tiles: 0 but on stairs, and in a room that lies lower than its door. */
 export const groundAt = (
   world: World,
   place: Point,
   config: Config = CONFIG,
 ): number => {
   const stairs = stairsUnder(world, place)
-  return stairs ? heightOn(stairs, place, config) : 0
+  return stairs
+    ? heightOn(stairs, place, config)
+    : floorAt(world, place, config)
 }
 
 /**
- * The same for what somebody at `from` pushes, which reaches to these places: it is on the
+ * How high the camera takes a place in that room to be: it goes down with who walks down there,
+ * evenly rather than step by step.
+ */
+export const heightInView = (
+  { descent }: Pick<RoomMap, "descent">,
+  place: Point,
+  config: Config = CONFIG,
+): number => {
+  if (!descent) return 0
+  const { steps } = descent
+  const flight = flightOf(descent)
+  const deep = descent.rise / config.unitsPerTile
+  return place.y <= steps.y + steps.height
+    ? (shareUp(flight, place) - 1) * deep
+    : -deep
+}
+
+/**
+ * How high the ground is for what somebody at `from` pushes, which reaches to these places: it is on the
  * highest of them. On stairs it stays as high as those are, also where it is past their end.
  */
 export const groundPushed = (
@@ -244,6 +310,52 @@ const banister = (feet: readonly (readonly [number, number, number])[]) => {
     ...(over.length > 1
       ? [varnished(rod(over, RAIL.radius, WALNUT.dark))]
       : []),
+  ]
+}
+
+/** Old stone, worn on top, and darker the further down. */
+const STONE = { top: 0xa89e8f, side: 0x8a7f72, dark: 0x2c2723, darkens: 0.055 }
+
+/** The landing and the steps down from it in a room, with the rail along their open side. */
+export const descentShapes = (
+  room: RoomMap,
+  config: Config,
+): BufferGeometry[] => {
+  if (!room.descent) return []
+  const deep = depthOf(room, config)
+  const [landing, steps] = [room.descent.landing, room.descent.steps].map(
+    (each) => areaOf(each, config),
+  )
+  const [run, high] = [steps.width / STEPS, deep / STEPS]
+  const slab = (area: Area, top: number, down: number) => {
+    const color = (of: number) => mixed(of, STONE.dark, STONE.darkens * down)
+    return [
+      cover(
+        block(area, -deep, top + deep - 0.03, color(STONE.side), 0),
+        ...(["cobbles", 0] as const),
+      ),
+      cover(
+        block(
+          { ...area, width: area.width + 0.04, depth: area.depth + 0.02 },
+          ...([top - 0.06, 0.06, color(STONE.top), 0.02] as const),
+        ),
+        ...(["plaster", 0] as const),
+      ),
+    ]
+  }
+  const at = landing.z + landing.depth - 0.05
+  const [start, end] = [landing.x + 0.08, landing.x + landing.width - 0.08]
+  const level = [start, (start + end) / 2, end].map((x) => [x, 0, at] as const)
+  const along = Array.from({ length: STEPS - 1 }, (_, i) => i).map(
+    (i) => [steps.x + (i + 0.5) * run, -(i + 1) * high, at] as const,
+  )
+  return [
+    ...slab(landing, 0, 0),
+    ...along.flatMap(([, top], i) =>
+      slab({ ...steps, x: steps.x + i * run, width: run }, top, i + 1),
+    ),
+    ...banister(level),
+    ...banister([level.at(-1)!, ...along]),
   ]
 }
 

@@ -41,7 +41,7 @@ export const createStuckDoorView = ({
   const group = new Group()
   group.visible = false
   group.add(frame, pivot)
-  roomOf(cellar).group.add(group)
+  roomOf(cellar).onFloor.add(group)
   return {
     standing: [{ id: "stuck", room: cellar, pivot, turn: leaf.turn, frame }],
     show(state) {
