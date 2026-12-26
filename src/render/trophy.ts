@@ -73,7 +73,7 @@ const ON_DESK = { along: 0.475, across: 0.3 }
 export const createTrophyView = ({ world, config, meshOf }: Stage) => {
   const room = roomAt(world, world.desk)
   const desk = world.rooms[room].furniture.find(({ kind }) => kind === "desk")
-  const mesh = meshOf(trout(), "trophy")
+  const mesh = meshOf(trout().scale(1.3, 1.3, 1.3), "trophy")
   mesh.visible = false
   if (desk)
     mesh.position.set(

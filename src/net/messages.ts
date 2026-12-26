@@ -1,3 +1,4 @@
+import { isSearchChoice } from "@/src/sim/town/searching"
 import { stateOf } from "@/src/sim/check"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { readInput, type PlayerInput } from "@/src/sim/input"
@@ -117,6 +118,7 @@ export const createStateReader = () => {
 const isChoice = (choice: string) =>
   isPageChoice(innWorld, choice) ||
   choice === "rightWithYou" ||
+  isSearchChoice(choice) ||
   Object.values(DIALOGUE).some(({ choices }) =>
     choices.some(({ id }) => id === choice),
   )
