@@ -1045,6 +1045,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
   step, so nothing jumps as one comes or goes.
 - One player hosts: their window runs the rules and sends the states. The friend sends only inputs, moves at
   once by running the same `tick` ahead (`prediction.ts`), and is corrected by the host.
+- The first state goes to the friend whole, and from then on only what is new in it since the last that was sent
+  (`changes.ts`). The friend puts it together again and checks all of it, each time.
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are
   linked directly. A build can name its own broker and relay: see `broker.ts`.
 - All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`, with a file in

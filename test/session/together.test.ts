@@ -1,15 +1,20 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { StateMessage } from "@/src/net/messages"
+import {
+  createStateReader,
+  type ChangeMessage,
+  type StateMessage,
+} from "@/src/net/messages"
 import type { InputSource } from "@/src/session/controls"
 import { createHostGame, followHost } from "@/src/session/together"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { moneyOf } from "@/src/sim/money"
+import { randomBelow, seedRandom } from "@/src/sim/random"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { fakeFrames } from "./fakeFrames"
-import { fakeLink } from "./fakeLink"
+import { fakeLink, statesIn } from "./fakeLink"
 import { lyingOnly } from "../sim/lying"
 import { askedAt } from "../sim/heard"
 
@@ -22,15 +27,23 @@ beforeEach(() => {
   frames = fakeFrames()
 })
 
-const host = (from?: GameState) => {
-  const host = createHostGame({ seed: 7, controls, from, ...frames.options })
+const createHostOf = (
+  takeInput: InputSource["takeInput"],
+  from?: GameState,
+) => {
+  const host = createHostGame({
+    ...{ seed: 7, controls: { ...controls, takeInput }, from },
+    ...frames.options,
+  })
   const admit = () => {
     const link = fakeLink()
     const take = host.admit(link.connection)
-    return { ...link, take, sent: link.sent as StateMessage[] }
+    const sent = link.sent as (StateMessage | ChangeMessage)[]
+    return { ...link, take, sent, states: () => statesIn(sent) }
   }
   return { ...host, admit }
 }
+const host = (from?: GameState) => createHostOf(controls.takeInput, from)
 
 it("lets in one after another to play as player 2", () => {
   const { game, admit } = host()
@@ -38,7 +51,7 @@ it("lets in one after another to play as player 2", () => {
   expect(first.sent).toEqual([
     { kind: "state", state: game.getFrame().current, used: expect.anything() },
   ])
-  expect(first.sent[0].state.players.map(({ id }) => id)).toEqual(["p1", "p2"])
+  expect(first.states()[0].players.map(({ id }) => id)).toEqual(["p1", "p2"])
   game.start()
   first.take({ kind: "input", number: 1, input: { ...NO_INPUT, moveX: 1 } })
   frames.pass(STEP_MS)
@@ -48,7 +61,9 @@ it("lets in one after another to play as player 2", () => {
   const second = admit()
   frames.pass(STEP_MS)
   expect(first.sent).toHaveLength(2)
-  expect(second.sent.map(({ state }) => state.step)).toEqual([1, 2])
+  // Whoever comes next knows nothing of what the one before was sent.
+  expect(second.sent.map(({ kind }) => kind)).toEqual(["state", "change"])
+  expect(second.states().map(({ step }) => step)).toEqual([1, 2])
   second.take({ kind: "input", number: 1, input: NO_INPUT })
   frames.pass(STEP_MS)
   expect(second.sent.at(-1)!.used.input).toBe(1)
@@ -57,14 +72,14 @@ it("lets in one after another to play as player 2", () => {
 
 it("has player 2 cheat for both, once, also with steps that come late", () => {
   const { game, admit } = host()
-  const { take, sent } = admit()
+  const { take, states } = admit()
   game.start()
   const input = { ...NO_INPUT, cheats: true }
   take({ kind: "input", number: 1, input })
   for (let i = 0; i < 4; i += 1) frames.pass(STEP_MS)
   const { cheatGives } = CONFIG
   expect(moneyOf(game.getFrame().current)).toBe(cheatGives)
-  expect(moneyOf(sent.at(-1)!.state)).toBe(cheatGives)
+  expect(moneyOf(states().at(-1)!)).toBe(cheatGives)
   game.stop()
 })
 
@@ -117,14 +132,14 @@ describe("a saved game", () => {
 
   it("goes on with player 2, if somebody is there", () => {
     const { game, admit } = host(saved)
-    const { sent } = admit()
-    expect(sent[0].state).toEqual(saved)
+    const { states } = admit()
+    expect(states()[0]).toEqual(saved)
     game.start()
     frames.pass(STEP_MS)
     const guests = saved.guests.map((guest) => ({
       ...{ ...guest, unanswered: guest.unanswered + 1 },
     }))
-    expect(sent[1].state).toEqual({ ...saved, step: 81, guests })
+    expect(states()[1]).toEqual({ ...saved, step: 81, guests })
   })
 
   it("has player 2 be away until somebody comes, with their key for a minute", () => {
@@ -144,7 +159,8 @@ describe("a saved game", () => {
 
 it("follows the host's game from the first state that comes", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
-  const [message] = host().admit().sent
+  const { sent: said, states } = host().admit()
+  const [message] = said
   const { connection, sent } = fakeLink()
   const onPlay = vi.fn()
   const take = followHost(connection, { controls, onPlay, ...frames.options })
@@ -154,7 +170,7 @@ it("follows the host's game from the first state that comes", () => {
   take(message)
   const [[game, isLost]] = onPlay.mock.calls
   expect(isLost).toBe(false)
-  expect(game.getFrame().current.players).toEqual(message.state.players)
+  expect(game.getFrame().current.players).toEqual(states()[0].players)
   game.start()
   frames.pass(STEP_MS)
   expect(sent).toEqual([{ kind: "input", number: 1, input: NO_INPUT }])
@@ -162,6 +178,47 @@ it("follows the host's game from the first state that comes", () => {
   expect(onPlay.mock.lastCall).toEqual([game, true])
   game.stop()
 })
+
+it("has the friend get each state to the letter, from what is new in it", () => {
+  // Both walk and use what they come by, so that much goes on.
+  let random = seedRandom(3)
+  let input = NO_INPUT
+  const wander = () => {
+    const drawn = randomBelow(random, 20)
+    const { value: turn } = drawn
+    random = drawn.random
+    const moves = [-1, 0, 1] as const
+    if (turn < 9)
+      input = {
+        ...{ ...NO_INPUT, moveX: moves[turn % 3] },
+        ...{ moveY: moves[Math.floor(turn / 3)], interactHeld: turn < 5 },
+      }
+    return input
+  }
+  const { game, admit } = createHostOf(wander)
+  const said = new Map<number, string>()
+  game.watch((state) => said.set(state.step, JSON.stringify(state)))
+  const { take, sent, link } = admit()
+  const read = createStateReader()
+  game.start()
+  const lengths: number[] = []
+  for (let i = 1; i <= 60 * CONFIG.stepsPerSecond; i += 1) {
+    // The network can't keep up now and then.
+    link.waiting = i % 50 < 5 ? 100_000 : 0
+    take({ kind: "input", number: i, input: wander() })
+    frames.pass(STEP_MS)
+    const texts = sent.splice(0).map((message) => JSON.stringify(message))
+    lengths.push(...texts.map(({ length }) => length))
+    for (const text of texts) {
+      const { state } = read(JSON.parse(text))!
+      expect(JSON.stringify(state)).toBe(said.get(state.step))
+    }
+  }
+  const [whole, ...changes] = lengths
+  const mean = changes.reduce((sum, each) => sum + each, 0) / changes.length
+  expect(mean).toBeLessThan(whole / 10)
+  game.stop()
+}, 30_000)
 
 it("has the answers of player 2 go by the latest state that came", () => {
   const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
@@ -210,7 +267,7 @@ it("has player 2 close the report once their own window shows it", () => {
     players: [one, { ...two, inBed: 0, reads: 1 }],
   }
   const { game, admit } = host(reading)
-  const { take, sent: states } = admit()
+  const { take, sent: said } = admit()
   const { connection, sent } = fakeLink()
   const takeInput = vi.fn<InputSource["takeInput"]>((asked) => ({
     ...{ ...NO_INPUT, choice: asked?.choices.at(0) ?? null },
@@ -221,8 +278,10 @@ it("has player 2 close the report once their own window shows it", () => {
     ...frames.options,
   })
   game.start()
+  let read = 0
   const afterRound = () => {
-    follow(states.at(-1))
+    said.slice(read).forEach(follow)
+    read = said.length
     frames.pass(STEP_MS)
     take(sent.at(-1))
     frames.pass(STEP_MS)

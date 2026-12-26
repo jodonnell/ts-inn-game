@@ -1,7 +1,9 @@
 import type { Connection } from "@/src/net/connection"
+import { changeOf } from "@/src/net/changes"
 import {
+  createStateReader,
   inputIn,
-  stateIn,
+  type ChangeMessage,
   type InputMessage,
   type StateMessage,
 } from "@/src/net/messages"
@@ -24,8 +26,8 @@ export const PLAYERS = { 1: "p1", 2: "p2" } as const
 
 /**
  * With more than this still waiting for a slow network, new states aren't sent,
- * as they would only come later and later. A state takes more than all of
- * this: some 3700 bytes in a new game.
+ * as they would only come later and later. What is new in a step takes some 200
+ * bytes. A whole state, as the first one is, takes more than all of this.
  */
 const MOST_WAITING_BYTES = 2048
 
@@ -88,14 +90,19 @@ export const createHostGame = ({
     admit(connection: Connection) {
       keptUntil = null
       // It gets the first state here, before the game starts, or any later one.
-      let isFirst = true
+      let last: GameState | null = null
       const unwatch = game.watch((state) => {
-        // Each has everything in it, so the next that is sent makes up for it.
-        if (!isFirst && connection.waiting() > MOST_WAITING_BYTES) return
-        isFirst = false
-        connection.send({
-          ...{ kind: "state", state, used: inputs.used() },
-        } satisfies StateMessage)
+        // The next one that is sent has what was new in this one too.
+        if (last && connection.waiting() > MOST_WAITING_BYTES) return
+        const used = inputs.used()
+        connection.send(
+          last
+            ? ({
+                ...{ kind: "change", change: changeOf(last, state), used },
+              } satisfies ChangeMessage)
+            : ({ kind: "state", state, used } satisfies StateMessage),
+        )
+        last = state
       })
       connection.onClose((reason) => {
         keptUntil = now() + (reason === "gone" ? KEPT_MS : 0)
@@ -138,6 +145,7 @@ export const followHost = (
   { controls, onPlay, ...time }: FollowOptions,
 ) => {
   const refuse = createRefusal()
+  const read = createStateReader()
   // Their ids are unique, so these are the two of them.
   const isOurs = ({ players }: GameState) =>
     players.length === 2 &&
@@ -147,7 +155,7 @@ export const followHost = (
   let game: GuestGame | null = null
 
   return (message: unknown) => {
-    const answer = stateIn(message)
+    const answer = read(message)
     if (!answer || !isOurs(answer.state)) return refuse()
     if (game) return game.receive(answer)
     const joined = createGuestGame({
