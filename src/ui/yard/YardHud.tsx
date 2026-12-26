@@ -286,7 +286,8 @@ export const YardHud = ({
           <Over
             key={`${id} ${kind} ${line}`}
             {...{ pictures, id }}
-            up={kind === "last" ? 3 : 1.75}
+            // Out there the sign of what they are at is right over them.
+            up={kind === "last" ? 3 : hands ? 2.6 : 1.75}
           >
             <p className={SHOUTED[kind] ?? "yard-line"}>
               {LINES[locale][kind][line]}
