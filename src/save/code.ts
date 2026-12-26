@@ -31,8 +31,11 @@ const START = `INN${WAY}-`
 /** The same of any way there was, and any that may come. */
 const ANY_START = /^INN([1-9]\d*)-/
 
-/** In characters, without spaces. A real code has less than two thousand. */
-const LONGEST_CODE = 2 ** 16
+/**
+ * In characters, without spaces. A code has some 300 to 400 for each room of the inn when it is
+ * full, so this leaves room for more than twice an inn with 1000 rooms.
+ */
+export const LONGEST_CODE = 2 ** 20
 
 /**
  * In bytes. Browsers unpack all of what they are given at once, up to a thousand times its

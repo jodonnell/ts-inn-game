@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { expect, it, vi } from "vitest"
-import { readSaveCode, writeSaveCode } from "@/src/save/code"
+import { LONGEST_CODE, readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
@@ -217,18 +217,30 @@ it("says so too where the browser can't read one", async () => {
   expect(read).toEqual({ ok: false, problem: "unsupported" })
 })
 
-it("doesn't unpack a code that is far longer than any", async () => {
+/** A code that can't be packed any smaller, with some more in it that nobody asks for. */
+const codeWith = (length: number) => {
   const about = JSON.parse(writeSave(game)) as object
-  // It can't be packed any smaller, and a save with more in it can be read.
-  const codeWith = (bytes: number) =>
-    codeOf(
-      JSON.stringify({ ...about, more: randomBytes(bytes).toString("base64") }),
-    )
-  const long = await codeWith(40_000)
-  expect(long.length).toBeLessThan(2 ** 16)
+  const more = randomBytes(Math.ceil((length * 3) / 4)).toString("base64")
+  return codeOf(JSON.stringify({ ...about, more }))
+}
+
+it("reads the code of an inn with 1000 rooms, even one three times as full", async () => {
+  const { guestRooms } = innWorld
+  const times = 3 * (1000 / Object.keys(guestRooms).length)
+  const [state] = playTogether().history.slice(-1)
+  const save = writeSave(state).length * times
+  const length = (await writeCode(state)).length * times
+  const long = await codeWith(length)
+  expect(long.length).toBeGreaterThan(length)
   expect(await readSaveCode(long)).toEqual({ ok: true, state: game })
-  const tooLong = await codeWith(50_000)
-  expect(tooLong.length).toBeLessThan(2 ** 17)
+  const full = await codeOf(writeSave(game).padEnd(save))
+  expect(await readSaveCode(full)).toEqual({ ok: true, state: game })
+})
+
+it("doesn't unpack a code that is far longer than any", async () => {
+  const tooLong = await codeWith(LONGEST_CODE)
+  expect(tooLong.length).toBeLessThan(2 * LONGEST_CODE)
+  expect(tooLong.length).toBeLessThan(LONGEST_SAVE)
   expect(await readSaveCode(tooLong)).toEqual({
     ...{ ok: false, problem: "notACode" },
   })
