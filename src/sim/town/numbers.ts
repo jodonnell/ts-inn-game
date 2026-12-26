@@ -40,6 +40,16 @@ export const NIGHT = {
     about: 2.25 * TILE,
   },
 
+  /** Who is shut in knocks all night. That draws some of them, */
+  knocks: {
+    // Alone, and for two
+    many: [3, 5],
+    /** who stand no nearer than this and no further off, and wander so far. */
+    ...{ near: 4.5 * TILE, far: 8.5 * TILE, wanders: 2 * TILE },
+    /** Of a hundred, how many spit. */
+    spits: 30,
+  },
+
   baker: {
     /** How long it takes to free them. */
     helped: 40,

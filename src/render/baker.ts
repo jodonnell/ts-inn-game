@@ -12,7 +12,7 @@ export const BAKER: Lodger = {
     ...{ skin: 0xeab391, size: [0.375, 0.325, 0.345], pear: 0.1 },
     lumps: [],
     ...{ eye: 0.156, pupil: 0.2 },
-    mouth: { wide: 0.12, open: 0.11, hang: 0.03 },
+    mouth: { wide: 0.13, open: 0.13, hang: 0.03 },
     teeth: [],
   },
   top: (head) => {
@@ -27,16 +27,16 @@ export const BAKER: Lodger = {
           { tilt: -side * 0.35, sides: 10, rings: 6 },
         ),
       ),
-      // A cap as high as they are proud of it
+      // A baker's cap: wide and flat, for the signs over them to clear it
       spindle(
         { x, z },
         [
-          [0.2, y - 0.06],
-          [0.205, y + 0.05],
-          [0.26, y + 0.09],
-          [0.27, y + 0.17],
-          [0.19, y + 0.23],
-          [0, y + 0.24],
+          [0.205, y - 0.09],
+          [0.21, y - 0.015],
+          [0.265, y + 0.015],
+          [0.275, y + 0.065],
+          [0.2, y + 0.1],
+          [0, y + 0.108],
         ],
         ...([LINEN, 18] as const),
       ),

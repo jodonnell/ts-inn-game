@@ -9,7 +9,7 @@ import { canHelp, stepHelp } from "../yard/waves"
 import { arenasOf } from "./arenas"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
-import { drawFoes, drawLies } from "./drawn"
+import { drawFoes, drawLies, drawnByKnocks } from "./drawn"
 import { gearFor, type KitId, type MealId, type WareId } from "./gives"
 import type { LootId, TownMap } from "./place"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
@@ -47,8 +47,11 @@ export const beginStreet = (
   const drawn = drawFoes(map, seed, players.length, step)
   const lie = laidOut(map, bags)
   const about = foesAbout(map, lie, seed, step)
-  const foes = { ...drawn.foes, ...about.foes }
-  const minds = { ...drawn.minds, ...about.minds }
+  const lured = isBakerHome
+    ? { foes: {}, minds: {} }
+    : drawnByKnocks(map, map.people.baker, seed, players.length, step)
+  const foes = { ...drawn.foes, ...lured.foes, ...about.foes }
+  const minds = { ...drawn.minds, ...lured.minds, ...about.minds }
   const fighters = players.map(({ id, meals, kits }, i): [string, Fighter] => {
     const gear = gearFor(meals, owns, kits)
     const { hearts, rounds } = gear

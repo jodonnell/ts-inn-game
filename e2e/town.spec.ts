@@ -45,6 +45,9 @@ const open = async (page: Page, state: GameState, more = "") => {
 }
 const stateOf = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
+/** The sheet over the town, until it is built and its shaders are made. */
+const isOpen = (page: Page) =>
+  expect(page.getByText("The door of the inn shuts behind you.")).toHaveCount(0)
 const hearts = (page: Page) => page.getByRole("img", { name: /hearts/ }).first()
 
 const shelf = TOWN.spots.find(({ always }) => always === "medicine")!
@@ -116,12 +119,30 @@ test("no shader is made anew out there, once the sheet over the town is gone @dr
     players: [{ ...player, place: innWorld.wayOut! }],
   })
   await expect(hearts(page)).toBeVisible()
-  await expect(
-    page.getByText("The door of the inn shuts behind you."),
-  ).toHaveCount(0)
+  await isOpen(page)
   const before = await programs()
   expect(before).toBeGreaterThan(0)
   await page.keyboard.press("e")
   await page.waitForTimeout(1000)
+  expect(await programs()).toBe(before)
+})
+
+test("nothing that one does outside makes a shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await open(page, outAt(beforeShelf))
+  await expect(hearts(page)).toBeVisible()
+  await isOpen(page)
+  const before = await programs()
+  expect(before).toBeGreaterThan(0)
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await stateOf(page)).town!.night!.searches.p1)
+    .toBeDefined()
+  await page.keyboard.down("s")
+  await expect
+    .poll(async () => (await stateOf(page)).town!.night!.searches.p1)
+    .toBeUndefined()
   expect(await programs()).toBe(before)
 })
