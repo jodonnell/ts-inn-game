@@ -1,7 +1,10 @@
 import { bedOf } from "@/src/sim/beds"
 import { isBedtime } from "@/src/sim/bedtime"
+import { ordersIn } from "@/src/sim/breakfast"
 import { minutesIntoDay, timeOf, todayOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
+import { cookedOn, isClean, PAN, traysLeft } from "@/src/sim/cooking"
+import { coursesOf } from "@/src/sim/recipes"
 import { hasCup } from "@/src/sim/cups"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
@@ -38,8 +41,9 @@ import { isInReach } from "@/src/sim/reach"
 import { askedOf } from "@/src/sim/report"
 import { isReserved } from "@/src/sim/reserved"
 import { innWorld as inn } from "@/src/sim/rooms"
+import { isOrderOn } from "@/src/sim/serving"
 import { bodyOf, isAtFrontDesk } from "@/src/sim/standing"
-import type { GameState, Guest, Player } from "@/src/sim/state"
+import type { Course, GameState, Guest, Player } from "@/src/sim/state"
 import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
 import { waitsAt } from "@/src/sim/visit"
 import { wantingIn } from "@/src/sim/wishes"
@@ -96,6 +100,8 @@ export type Habits = Readonly<{
    * and mend where no guest sleeps, or all day, and look after nobody.
    */
   digs?: Digs
+  /** They make breakfast for who has ordered it, before all but guests who wait. */
+  cooks?: true
 }>
 export type Digs = "last" | "first" | "only"
 
@@ -103,7 +109,7 @@ export type Digs = "last" | "first" | "only"
 export type Does =
   | ("idle" | "desk" | "phone" | "towel" | "coffeeUp" | "toilet" | "fuses")
   | ("coffee" | "freeRoom" | "madeUp" | "laundry" | "mud" | "tidy" | "doors")
-  | ("web" | "board" | "fire" | "trouble" | "bags" | "dig")
+  | ("web" | "board" | "fire" | "trouble" | "bags" | "dig" | "breakfast")
 
 type Target = Readonly<{
   does: Does
@@ -144,6 +150,8 @@ const TO_BED: Target = {
 }
 /** When they go to bed, whatever is left to do. */
 const LATE = 21.5 * 60
+/** How many minutes before a breakfast is due they begin to make it. */
+const BEGINS_BEFORE = 65
 
 export class Bot {
   private target: Target | null = null
@@ -153,6 +161,8 @@ export class Bot {
   private at = 0
   private waits = 0
   private stuck = 0
+  /** How often they have looked for another way to the same thing. */
+  private tries = 0
   private lastPlace = ""
   private lastWork = ""
   private isHolding = false
@@ -447,6 +457,14 @@ export class Bot {
     }
     const still = target
     this.drop()
+    this.tries += 1
+    // Something stands in the way, such as the luggage of a guest: out of it with that.
+    if (this.tries > 8 && allCarriedBy(state, me.id).length === 0) {
+      this.tries = 0
+      if (can.tap?.kind === "pickUp") return this.press(false)
+      this.given.set(this.keyOf(still), state.step + 200)
+      return NO_INPUT
+    }
     if (!this.aim(state, still)) this.drop()
     return NO_INPUT
   }
@@ -473,6 +491,7 @@ export class Bot {
   }
 
   private done() {
+    this.tries = 0
     this.drop()
     this.stuck = 0
     this.waits = this.steps(this.habits.thinks)
@@ -656,6 +675,15 @@ export class Bot {
         can: ({ tap }) => tap?.kind === "talk" && tap.guest === id,
       }
     }
+    yield* this.breakfastNow(state)
+  }
+
+  /** What is next to do for a breakfast that is due soon. */
+  private *breakfastNow(state: GameState): Generator<Target> {
+    const now = timeOf(state, this.config)
+    if (!ordersIn(state).some(({ by }) => now >= by - BEGINS_BEFORE)) return
+    for (const target of this.breakfast(state))
+      yield { ...target, isUrgent: true }
   }
 
   private hangUp(room: string): Target {
@@ -752,6 +780,7 @@ export class Bot {
     const key = keyCarriedBy(state.keys, me.id)
     if (key !== undefined && !state.guests.some(({ plan }) => plan === "wait"))
       yield this.hangUp(key)
+    yield* this.breakfast(state)
     const held = allCarriedBy(state, me.id)
     if (held.length > 0) yield* this.withHands(state, held)
     else yield* this.brings(state)
@@ -840,6 +869,110 @@ export class Bot {
         can: (_, at) => isInReach(at, inn.phone!, config),
         waits: true,
       }
+  }
+
+  /** Breakfast, from the first that is due: made, put on a tray and brought, and the dishes. */
+  private *breakfast(state: GameState): Generator<Target> {
+    const { config } = this
+    const me = this.me(state)
+    if (!state.kitchen || !this.habits.cooks) return
+    const at = (
+      kind: Furniture["kind"],
+      ...taps: readonly string[]
+    ): Target => ({
+      ...{ does: "breakfast", spots: pieces(kind) },
+      can: ({ tap }) => tap !== null && taps.includes(tap.kind),
+    })
+    const now = timeOf(state, config)
+    const how = (course: Course) => cookedOn(state, course, config)
+    // They begin in time, unless there is nothing left to make it of.
+    const { left } = state.kitchen
+    const orders = ordersIn(state).filter(
+      ({ by, guest, what }) =>
+        now >= by - BEGINS_BEFORE &&
+        coursesOf(what).every(
+          (course) => left?.[course] !== 0 || how(course) !== null,
+        ) &&
+        this.hasNoticed(state, `${guest} breakfast ${by}`),
+    )
+    const [next] = orders
+    const eggs = how("eggs")
+    const tray = Object.values(state.trays).find(
+      (each) => each.kind === "carried" && each.by === me.id,
+    )
+    if (tray && this.panIn(state)) {
+      if (tray.eggs) yield at("trash", "tipPan")
+      else yield at("cooker", "returnPan")
+      return
+    }
+    if (tray) {
+      if (tray.used) {
+        yield at("sink", "toWash")
+        return
+      }
+      const theirs = orders.filter((order) => isOrderOn(order, tray))
+      for (const order of theirs) {
+        const guest = state.guests.find(({ id }) => id === order.guest)!
+        yield {
+          ...{ does: "breakfast" },
+          spots: [
+            { room: order.room, at: bodyOf(guest, config) },
+            { room: order.room, at: bedOf(inn, order.room)! },
+          ],
+          can: ({ tap }) =>
+            tap?.kind === "serveBreakfast" && tap.guest === order.guest,
+        }
+      }
+      for (const course of coursesOf(next?.what ?? "both"))
+        if (next && !tray[course] && how(course) === "good")
+          yield at(config.recipes[course].madeOn, "plate")
+      if (isClean(tray)) yield at("trays", "returnTray")
+      return
+    }
+    if (allCarriedBy(state, me.id).length > 0) return
+    if (eggs === "burnt") yield at("cooker", "liftPan")
+    const isAnyClean = traysLeft(state, config) > 0
+    if (next) {
+      const courses = coursesOf(next.what)
+      const toCook = courses.filter((each) => how(each) === null)
+      for (const course of toCook)
+        yield at(config.recipes[course].madeOn, "cook")
+      if (toCook.length === 0 && isAnyClean) {
+        if (courses.every((each) => how(each) === "good"))
+          yield at("trays", "takeTray")
+        // They stay with it until it is ready.
+        yield {
+          ...{ does: "breakfast", spots: pieces("trays"), waits: true },
+          can: (_, place) =>
+            pieces("trays").some((each) => isInReach(place, each.at, config)),
+        }
+      }
+    }
+    const isLater = ordersIn(state).length > 0
+    if (isAnyClean && isLater && !next) return
+    if (state.kitchen?.rack) yield at("rack", "takeWashed")
+    if (state.kitchen.sink)
+      yield {
+        ...{ does: "breakfast", spots: pieces("sink"), holds: true },
+        can: ({ hold }) => hold?.type === "dishes",
+      }
+    const used = PUBLIC.flatMap((room) =>
+      litterIn(inn, state, room, config)
+        .filter(({ id }) => Object.hasOwn(state.trays, id))
+        .map((lies) => ({ room, at: lies })),
+    )
+    if (used.length > 0)
+      yield {
+        ...{ does: "breakfast", spots: used },
+        can: ({ tap }) =>
+          tap?.kind === "pickUp" && used.some(({ at }) => at.id === tap.id),
+      }
+  }
+
+  /** Whether they have the pan in hand. */
+  private panIn(state: GameState): boolean {
+    const pan = Object.hasOwn(state.trays, PAN) ? state.trays[PAN] : undefined
+    return pan?.kind === "carried" && pan.by === this.me(state).id
   }
 
   /** From when the cellar opens. Until then they do as anybody does. */
