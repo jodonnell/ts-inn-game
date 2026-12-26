@@ -5,14 +5,17 @@ import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { BY_GUEST, IN_ROOM_1, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
+import { withLowFire } from "./states"
 
 const [opening] = gameWith({}).guests
 
 /** Ann stands near the guest, and Bob is in another room. */
 const gameOf = (change: Partial<Guest> = {}): GameState =>
-  gameWith(
-    { ann: { place: BY_GUEST }, bob: { place: IN_ROOM_1 } },
-    { guests: [{ ...opening, ...change }] },
+  withLowFire(
+    gameWith(
+      { ann: { place: BY_GUEST }, bob: { place: IN_ROOM_1 } },
+      { guests: [{ ...opening, ...change }] },
+    ),
   )
 const after = (
   steps: number,

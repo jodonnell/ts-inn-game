@@ -5,6 +5,7 @@ import {
   Scene,
   SkinnedMesh,
   type BufferGeometry,
+  type Material,
   type Object3D,
 } from "three"
 import { CONFIG } from "@/src/sim/config"
@@ -74,7 +75,7 @@ import { createShowerViews } from "./showers"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
-import { toStanding } from "./stairs"
+import { BELOW, toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
 import { createHenView } from "./henView"
@@ -83,11 +84,13 @@ import { createMice } from "./mice"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSmokeView } from "./smoke"
+import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import { createUpgradeViews } from "./upgrades"
+import { restUnseen } from "./unseen"
 import { createMachineViews } from "./washing"
 
 export type { DoorCards, RoomNames }
@@ -136,9 +139,11 @@ export const createInnScene = (
   },
   conditionIn = conditionOf,
   isBellRung: IsRung = () => false,
+  /** Called over and over, as it takes long: see `createGameView`. */
+  stillHere = () => {},
 ): InnScene => {
   const scene = new Scene()
-  const surfaces = createSurfaces()
+  const surfaces = createSurfaces(stillHere)
   const { material } = surfaces
 
   /** Every set of rooms that can be in view at once. */
@@ -165,6 +170,7 @@ export const createInnScene = (
     surfaces,
     lights,
     shine,
+    stillHere,
   })
   const { stage, rooms, inTheAir, stirring } = built
   const { meshOf, roomOf } = stage
@@ -182,18 +188,22 @@ export const createInnScene = (
     config,
   )
   inn.add(crowd.group, crowd.spares)
+  stillHere()
   const children = createChildrenView(world, personMaterial, config)
   inn.add(children.group)
   const toddler = createToddler(world, config, personMaterial)
   inn.add(toddler.group)
+  stillHere()
 
   const showBeds = createBedViews(stage, crowd, conditionIn)
+  stillHere()
   const showFixtures = createFixtureViews(
     ...([stage, props.makeLaptop, crowd.isWorking, conditionIn] as const),
   )
 
   const showDrips = createDripsView(stage, crowd.standingAt)
   const showShowers = createShowerViews(stage)
+  stillHere()
 
   const mice = createMice(world, config, personMaterial)
   const raccoons = createRaccoons(world, config, personMaterial)
@@ -222,14 +232,17 @@ export const createInnScene = (
     veil.group,
   )
   inn.add(ring.mesh, smoke.group)
+  stillHere()
 
   const showBell = createBellView(stage, isBellRung)
   const showCoins = createCoinsView(stage)
   const showPhone = createPhoneView(stage, crowd.handsetOf)
   const showStuckBell = createStuckBellView(stage)
   const machines = createMachineViews(stage)
-  const showKitchen = createKitchenView(stage)
+  const kitchen = createKitchenView(stage)
+  stillHere()
   const junk = createJunkView(stage)
+  stillHere()
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
 
@@ -242,6 +255,9 @@ export const createInnScene = (
   const looseThings = createLooseThings(stage, crowd, props, {
     ...{ hooks, piecesOn: cart.piecesOn },
   })
+  const steam = createSteamView(config, looseThings.trayOn)
+  inn.add(steam.group)
+  stillHere()
   const keyRacks = createKeyRacks(stage, hooks, doorCards.reserved)
   const showCards = createDoorSignViews(stage, hooks, doorCards)
   const showDoorBoards = createDoorBoardViews(stage)
@@ -253,6 +269,7 @@ export const createInnScene = (
   const showStoryCard = createStoryCardView(stage)
   const showLocks = createLockViews(stage)
   const stuckDoor = createStuckDoorView(stage)
+  stillHere()
 
   /** The doors in low walls, now that their signs and boards are on them. */
   const seeThrough = createSeeThrough(
@@ -315,6 +332,7 @@ export const createInnScene = (
     ...([stage, { lights, shine, surroundings, outside }, built] as const),
   )
 
+  stillHere()
   /** On where what this player has in hand goes. */
   const goalMarks = createGoalMarks(world, config)
   inn.add(goalMarks.group)
@@ -331,6 +349,9 @@ export const createInnScene = (
       object.castShadow = can && casts.get(object)!
     })
   }
+
+  // Most rooms are out of view, with most of what the inn has.
+  inn.children.forEach(restUnseen)
 
   return {
     scene,
@@ -363,6 +384,7 @@ export const createInnScene = (
       const ownDoors = world.rooms[map].doors.map(({ id }) => id)
       const seconds = secondsOf(frame, config)
       const openOf = swings.at(current.doors, seconds, reducedMotion)
+      lights.openTo(openOf)
       for (const name of shown) {
         const sideOf = (id: string) => {
           if (name === map) return "own"
@@ -421,7 +443,7 @@ export const createInnScene = (
       ring.show(frame, shown, reducedMotion)
       spareBed.show(frame, shown, seconds)
       machines.show(frame, shown, reducedMotion)
-      showKitchen(current)
+      kitchen.show(frame, shown, reducedMotion)
       junk.show(frame, shown, reducedMotion)
       stuckDoor.show(current)
       // After the crowd too, for whose hand it is in
@@ -431,11 +453,12 @@ export const createInnScene = (
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
+      steam.show(frame, reducedMotion)
       showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       keyRacks.showSigns(current)
-      showCards(current)
+      showCards(current, playerId)
       showDoorBoards(current)
       showSites(current)
       showBoughtMat?.(current)
@@ -469,6 +492,9 @@ export const createInnScene = (
         const isOurs =
           object instanceof Mesh && !(object instanceof SkinnedMesh)
         if (isOurs) shapes.add(object.geometry)
+        // What hides stairs is made of nothing that others are: see maskBelow.
+        if (object.name === BELOW)
+          (object as Mesh<BufferGeometry, Material>).material.dispose()
       })
       shapes.forEach((shape) => shape.dispose())
       const all = [
@@ -489,7 +515,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[flood],
-        ...[smoke, glint, mats, weddingRing, veil, ring],
+        ...[smoke, glint, mats, weddingRing, veil, ring, kitchen, steam],
       ]
       for (const each of all) {
         each.dispose()

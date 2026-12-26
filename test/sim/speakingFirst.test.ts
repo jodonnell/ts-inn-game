@@ -122,7 +122,7 @@ describe("a guest who speaks first", () => {
     const spoke = run(start, {})
     const since = spoke.players[0].talk!.since
     const heardAll = run(spoke, ...idle(asked("needsRoom", since) - spoke.step))
-    const answered = run(heardAll, { ann: pick("offerRoom5") })
+    const answered = run(heardAll, { ann: pick("weHaveRoom") })
     expect(answered.guests[0].answer).toBe("given")
     const heard = heardOut(world, answered, "ann", config)
     expect(heard.players[0].talk).toBeUndefined()
@@ -246,7 +246,7 @@ describe("a guest who speaks first", () => {
       spoke,
       ...idle(asked("needsRoom", spoke.step) - spoke.step),
     )
-    const answered = run(heardAll, { ann: pick("offerRoom5") })
+    const answered = run(heardAll, { ann: pick("weHaveRoom") })
     const heard = heardOut(world, answered, "ann", config)
     const after = run(heard, {}, {})
     expect(after.players[0].talk).toBeUndefined()

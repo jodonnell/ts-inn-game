@@ -64,7 +64,7 @@ export const createJunkView = ({
   if (cellar === undefined || all.length === 0)
     return { show: () => {}, dispose: () => {} }
   const own = materialOf(cellar)
-  const { group } = roomOf(cellar)
+  const { onFloor: group } = roomOf(cellar)
 
   const pieces = all.map((piece, seed): Piece => {
     const { x, z, width, depth } = areaOf(piece, config)
@@ -295,5 +295,11 @@ export const createJunkView = ({
     haze.color.set(DUST.color)
     if (isPowerOut(current)) haze.color.multiplyScalar(0.25)
   }
-  return { show, dispose: () => haze.dispose() }
+  return {
+    show,
+    dispose() {
+      haze.dispose()
+      cloud.dispose()
+    },
+  }
 }

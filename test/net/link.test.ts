@@ -2,7 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { createLink } from "@/src/net/link"
 
 beforeEach(() => void vi.useFakeTimers())
-afterEach(() => void vi.useRealTimers())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
 
 const BEAT = '{"kind":"beat"}'
 
@@ -63,6 +66,33 @@ it("doesn't take its own standstill for that", () => {
   receive(BEAT)
   vi.advanceTimersByTime(4000)
   expect(heard).toEqual([])
+})
+
+it("says that it is there in the middle of a standstill, once a second", () => {
+  const { one, two } = openBoth()
+  // Its timers don't run while it stands still, but the clock goes on.
+  let held = 0
+  const clock = performance.now.bind(performance)
+  vi.spyOn(performance, "now").mockImplementation(() => clock() + held)
+  const standsStill = (ms: number) => (held += ms)
+  one.connection.stillHere()
+  expect(one.sent).toEqual([BEAT])
+  standsStill(300)
+  one.connection.stillHere()
+  expect(one.sent).toEqual([BEAT])
+  standsStill(700)
+  one.connection.stillHere()
+  expect(one.sent).toEqual([BEAT, BEAT])
+  // For the other end that is as good as any beat.
+  vi.advanceTimersByTime(4000)
+  two.receive(BEAT)
+  vi.advanceTimersByTime(4000)
+  expect(two.heard).toEqual([])
+  one.connection.close()
+  one.sent.splice(0)
+  standsStill(5000)
+  one.connection.stillHere()
+  expect(one.sent).toEqual([])
 })
 
 it("leaves the last words time to get out", () => {

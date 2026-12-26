@@ -10,14 +10,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Stock } from "@/src/sim/junk"
 import type { ServeTap } from "@/src/sim/serving"
 import type { ShelfId } from "@/src/sim/shop"
-import type {
-  Cooked,
-  Course,
-  Dish,
-  Finding,
-  Inspection,
-  Wrong,
-} from "@/src/sim/state"
+import type { Course, Finding, Inspection, Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
@@ -132,10 +125,19 @@ export type TapHint =
         | "returnTray"
         | "toWash"
         | "notWashed"
+        | "takeWashed"
+        | "tipTray"
+        | "liftPan"
+        | "tipPan"
+        | "returnPan"
+        | "panFull"
+        | "noPan"
+        | "noTrays"
+        | "keyInHand"
         | ServeTap["kind"]
     }>
   | Readonly<{
-      kind: "cook" | "scrape" | "outOfFood" | "plate"
+      kind: "cook" | "outOfFood" | "plate"
       course: Course
     }>
   | Readonly<{
@@ -164,6 +166,8 @@ type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
 export type AboutGuest = Readonly<{
   /** What they pay for all their nights, or 0 without a room. */
   bill: number
+  /** What one night costs them. It is missing without a room. */
+  night?: number
   /** What they had to complain of. */
   wrong: Wrong | null
   /** The number of theirs, or of the one they have come for, or nothing without any. */
@@ -172,13 +176,8 @@ export type AboutGuest = Readonly<{
   envied?: string
 }>
 
-/** A room that a guest is offered. */
-export type OtherRoom = Readonly<{
-  /** Its number. */
-  room: string
-  /** What a night in it costs. */
-  price: number
-}>
+/** A room that a player names to a guest, by its number. */
+export type OtherRoom = Readonly<{ room: string }>
 
 /** A guest who has just checked out: their room, what they paid and its stars. */
 export type CheckedOut = Readonly<{
@@ -251,11 +250,6 @@ export type LyleNews = Readonly<{
 /** What is said of the handyman where he is hired. */
 export type LyleId = "name" | "about" | "letGo"
 
-/** What is said on the note about breakfast. */
-export type KitchenId =
-  | ("breakfast" | "late" | Cooked | "raw")
-  | ("onTray" | "hot" | "cold" | "needsBothHands" | "noTrays")
-
 /** What is said in the shop besides its things. */
 export type ShopId =
   // Over the wood and metal that there is
@@ -291,7 +285,10 @@ export const MENU_IDS = [
   "newGame",
   "takesPlace",
   "hasChanged",
-  "startAnew",
+  "startOnFriday",
+  "skipToSaturday",
+  "fromFriday",
+  "fromSaturday",
   "joinTheirs",
   "theirsTakesPlace",
   "yoursIsFurther",
@@ -465,8 +462,6 @@ export type Language = Readonly<{
   /** The repair of a closed room, and what comes of it. */
   repairRoom: string
   aboutRepair: string
-  /** The same if it takes wood and metal besides. */
-  aboutRepairWith: string
   /** What of it is for sale. */
   aboutSale: string
   /** So much of what the junk in the cellar gives. */
@@ -496,8 +491,6 @@ export type Language = Readonly<{
   bobLies: string
   bobWrote: string
   eatsInKitchen: string
-  /** With how many portions of `toast` and of `eggs`. */
-  foodLeft: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string
@@ -526,9 +519,8 @@ export type Language = Readonly<{
   wingNew: string
   cellarNew: string
   floorNew: string
-  /** On the note about breakfast. */
-  kitchen: Texts<KitchenId>
-  dish: Texts<Dish>
+  /** What is made in the kitchen, for a prompt there. */
+  dish: Texts<Course>
   clatter: string
   /** A wedding in the lobby, with what is still to be done, or nothing. */
   weddingNeeds: string
@@ -539,6 +531,8 @@ export type Language = Readonly<{
   weddingOff: string
   /** In the morning after they did. */
   clocksBack: string
+  /** Once somebody has put wood on the fire in the lobby. */
+  fireFed: string
   /** By how much that was more or less than the price, in the report on the day. */
   paidMore: string
   paidLess: string

@@ -1,18 +1,12 @@
 import { JANE, wifeOf } from "@/src/sim/bob"
-import { hasBetterBed, priceOfNight } from "@/src/sim/betterBeds"
 import { CALLER, priceFor } from "@/src/sim/booked"
 import type { Config } from "@/src/sim/config"
-import {
-  DIALOGUE,
-  type ChoiceId,
-  type LineId,
-  type SaidId,
-} from "@/src/sim/dialogue"
+import { DIALOGUE, type LineId, type SaidId } from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
 import { envyOf } from "@/src/sim/envy"
-import { billOf } from "@/src/sim/checkingOut"
+import { billOf, nightOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import { FIXED_OFFERS, OFFERS, toldTo, type Told } from "@/src/sim/talking"
+import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
@@ -55,8 +49,6 @@ export type ToldHud = Told &
   Readonly<{
     about: AboutGuest
     other: OtherRoom | null
-    /** What the answers name that always offer the same room, if it isn't as usual. */
-    prices?: Partial<Record<ChoiceId, number>>
     /** The phone that the guest is on, unless they are there. */
     phone?: Rect
     /** Where they stand, if they are no guest. */
@@ -80,6 +72,7 @@ const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({
   bill: billOf(guest, config),
   wrong: guest.wrong,
   room: roomOf(world, guest),
+  ...(guest.room !== null && { night: nightOf(guest, guest.room, config) }),
 })
 
 /** What the words of who phones from outside say of them: what they would pay, and where. */
@@ -149,31 +142,25 @@ export type SaidHud = Readonly<{
 }> &
   (
     | Readonly<{ line: LineId; about: AboutGuest }>
-    | Readonly<{ choice: SaidId; other: OtherRoom | null; price?: number }>
+    | Readonly<{ choice: SaidId; other: OtherRoom | null }>
   )
 
-/** A room that is offered to a guest, by its name. */
-const offered = (
+/** A room that a player names to a guest, by its name. */
+const named = (
+  world: World,
+  room: string | null | undefined,
+): OtherRoom | null => (room ? { room: numberOf(world, room) } : null)
+
+/** Where the words of a talk are that are nobody's among the guests and the staff. */
+const placeOfWords = (
   world: World,
   state: GameState,
-  room: string | null | undefined,
+  id: string | undefined,
   config: Config,
-): OtherRoom | null =>
-  room
-    ? { room: numberOf(world, room), price: priceOfNight(state, room, config) }
-    : null
-
-/** What a night costs that an answer offers which always names the same room, if more. */
-const dearer = (
-  state: GameState,
-  choice: SaidId,
-  config: Config,
-): number | undefined => {
-  const offers: Partial<Record<SaidId, string>> = FIXED_OFFERS
-  const room = offers[choice]
-  return room !== undefined && hasBetterBed(state, room)
-    ? priceOfNight(state, room, config)
-    : undefined
+): Place | undefined => {
+  if (id === VISITOR) return visitorAt(world, state, config)?.place
+  if (id === BOARD) return boardAt(world)
+  return id === CARD || id === CASE ? cardAt(world) : undefined
 }
 
 export const toldFor = (
@@ -183,30 +170,25 @@ export const toldFor = (
   config: Config,
 ): ToldHud | null => {
   const told = toldTo(world, state, viewer.id, config)
-  if (told && viewer.talk?.guest === VISITOR) {
-    const at = visitorAt(world, state, config)?.place
-    return at ? { ...told, about: ABOUT_NOBODY, other: null, at } : null
-  }
+  const at = placeOfWords(world, state, viewer.talk?.guest, config)
+  if (told && at) return { ...told, about: ABOUT_NOBODY, other: null, at }
   const owner = aboutOutsider(world, state, viewer.talk?.guest)
   if (told && owner)
     return { ...told, ...phoneOf(world, told.line), about: owner, other: null }
-  const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
+  const guest = withStaff(state).guests.find(
+    ({ id }) => id === viewer.talk?.guest,
+  )
   const about =
     viewer.talk?.guest === CALLER
       ? aboutCaller(world, state, config)
       : guest && aboutTalker(world, state, guest, config)
   if (!told || !about) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
-  const prices = told.choices.flatMap((id) => {
-    const price = dearer(state, id, config)
-    return price === undefined ? [] : [[id, price] as const]
-  })
   return {
     ...told,
     ...phoneOf(world, told.line),
     about,
-    other: offered(world, state, rooms.find(Boolean), config),
-    ...(prices.length > 0 && { prices: Object.fromEntries(prices) }),
+    other: named(world, rooms.find(Boolean)),
   }
 }
 
@@ -228,14 +210,7 @@ export const saidBy = (
   isSeen: IsSeen,
   config: Config,
 ): SaidHud[] => {
-  const isVisitor = talk?.guest === VISITOR
-  const at = isVisitor
-    ? visitorAt(world, state, config)?.place
-    : talk?.guest === BOARD
-      ? boardAt(world)
-      : talk?.guest === CARD || talk?.guest === CASE
-        ? cardAt(world)
-        : undefined
+  const at = placeOfWords(world, state, talk?.guest, config)
   const guest = withStaff(state).guests.find((each) => each.id === talk?.guest)
   const isCaller = talk?.guest === CALLER
   const about = at
@@ -264,13 +239,11 @@ export const saidBy = (
   if (!said || !isSeen(place)) return theirs
   const { choice, since } = said
   const room = answered?.room
-  const other = offered(world, state, room, config)
-  const price = dearer(state, choice, config)
+  const other = named(world, room)
   return [
     ...theirs,
     {
       ...{ by: { kind: "player", id }, choice, since, other },
-      ...(price !== undefined && { price }),
     },
   ]
 }

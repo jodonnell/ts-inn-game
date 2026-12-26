@@ -22,7 +22,7 @@ import { at, DAY, fridayNight, FREE, HOUR, minutesOf, until } from "./saturday"
 import { withoutSally } from "./withoutSally"
 import { fitting } from "./tired"
 import { dusted } from "../dusted"
-import { otherRoomFor } from "@/src/sim/freeRooms"
+import { isReadyToGive } from "@/src/sim/freeRooms"
 import { counterOf } from "@/src/sim/standing"
 
 const { checkOut, wakeToCheckOut } = CONFIG
@@ -373,7 +373,7 @@ describe("a guest who checks out at the desk", () => {
       ...next,
       fixtures: { ...next.fixtures, [bed.id]: { done: true, work: 0 } },
     }
-    expect(otherRoomFor(world, talking)).not.toBe(ROOM)
+    expect(isReadyToGive(world, talking, ROOM)).toBe(false)
     const [walkIn] = createGame(world, { seed: 1, players: [] }).guests
     const guests = [...made.guests, walkIn]
     const isFull = {
@@ -482,6 +482,19 @@ describe("a guest whom nobody serves as they check out", () => {
     const usual = patienceOf(LEAVER, CONFIG)
     const longer = (usual * (100 + percentLonger)) / 100
     expect(Math.abs(later.step - far.step - longer)).toBeLessThanOrEqual(2)
+  })
+
+  it("does so later by a good fire", () => {
+    const untilLeft = (fed: number) => {
+      const start = { ...far, fire: { fed, work: 0 } }
+      const isOff = (state: GameState) =>
+        guestOf(state, LEAVER)?.plan === "leave"
+      return until(world, start, isOff).at(-1)!.step - far.step
+    }
+    const now = minutesOf(far)
+    const longer = (100 + CONFIG.fire.percentLonger) / 100
+    const usual = untilLeft(now - CONFIG.fire.lasts)
+    expect(Math.abs(untilLeft(now) - usual * longer)).toBeLessThanOrEqual(2)
   })
 
   it("goes too if a player walks off as their patience is about to end", () => {

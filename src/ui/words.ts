@@ -18,10 +18,8 @@ import type { Finding } from "@/src/sim/state"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
 import type { Missing, ShelfId } from "@/src/sim/shop"
-import type { Course, Dish } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
-import { FIXED_OFFERS } from "@/src/sim/talking"
 import type { OthersHud } from "./hud/evening"
 import type { WeddingNews } from "./hud/news"
 import type { SaveProblem } from "@/src/save/format"
@@ -44,7 +42,6 @@ import {
   type MortgageId,
   type LyleId,
   type LyleNews,
-  type KitchenId,
   type ShopId,
   type TextId,
   type MenuId,
@@ -97,9 +94,6 @@ const BEFORE: Readonly<Partial<Record<ItemId | InnItemId, number>>> = {
   spareLinen: CONFIG.linen.spares,
   bigCoffeeMachine: CONFIG.coffee.holds,
 }
-/** Whether an answer always offers the same room. */
-const isFixedOffer = (id: SaidId): id is keyof typeof FIXED_OFFERS =>
-  Object.hasOwn(FIXED_OFFERS, id)
 
 const twoDigits = (value: number) => String(value).padStart(2, "0")
 const timeOf = ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
@@ -119,9 +113,9 @@ export const createWords = (locale: Locale) => {
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   /** What a guest says, a sentence at a time. */
-  const sentences = (id: LineId, { wrong, bill, room, envied }: AboutGuest) => {
+  const sentences = (id: LineId, { wrong, ...about }: AboutGuest) => {
     const key = id === "complaint" ? `complaint.${wrong}` : `line.${id}`
-    return i18n.t(key, { bill, room, envied, returnObjects: true }) as Sentences
+    return i18n.t(key, { ...about, returnObjects: true }) as Sentences
   }
   const weekday = (clock: Pick<Clock, "weekday">) =>
     i18n.t(`weekday.${clock.weekday}`)
@@ -148,14 +142,9 @@ export const createWords = (locale: Locale) => {
     sentences,
     /** All that a guest says at once, as the box shows it. */
     line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
-    /** `price` is for an answer that always offers the same room, if it isn't as usual. */
-    choice: (id: SaidId, other: OtherRoom | null, price?: number) =>
-      i18n.t(`choice.${id}`, {
-        ...(isFixedOffer(id) && {
-          price: price ?? CONFIG.roomPrices[FIXED_OFFERS[id]],
-        }),
-        ...other,
-      }),
+    /** What a player says, with the room that it names, if any. */
+    choice: (id: SaidId, other: OtherRoom | null) =>
+      i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
     /** Money that is to be had. */
@@ -236,12 +225,9 @@ export const createWords = (locale: Locale) => {
       about: Readonly<Record<"rooms" | "boarded" | "days", number>>,
     ) => i18n.t("aboutFloor", about),
     repairRoom: (room: string) => i18n.t("repairRoom", { room }),
-    aboutRepair: (needs: Stock) => {
-      const list = stockIn(needs)
-      return list.length > 0
-        ? i18n.t("aboutRepairWith", { stock: listOf(list) })
-        : i18n.t("aboutRepair")
-    },
+    aboutRepair: () => i18n.t("aboutRepair"),
+    /** The wood and metal that something takes. */
+    needs: (stock: Stock) => listOf(stockIn(stock)),
     /** All there is of both. */
     stock: ({ wood, metal }: Stock) =>
       listOf([
@@ -275,8 +261,6 @@ export const createWords = (locale: Locale) => {
     bobLies: () => i18n.t("bobLies"),
     bobWrote: () => i18n.t("bobWrote"),
     eatsInKitchen: () => i18n.t("eatsInKitchen"),
-    foodLeft: (left: Readonly<Record<Course, number>>) =>
-      i18n.t("foodLeft", left),
     waitsInLobby: () => i18n.t("waitsInLobby"),
     tips: (amount: number) => i18n.t("tips", { amount: money(amount) }),
     newAtDesk: () => i18n.t("newAtDesk"),
@@ -307,8 +291,6 @@ export const createWords = (locale: Locale) => {
     floorNew: () => i18n.t("floorNew"),
     kitchenNew: () => i18n.t("kitchenNew"),
     cellarNew: () => i18n.t("cellarNew"),
-    kitchen: (id: KitchenId) => i18n.t(`kitchen.${id}`),
-    dish: (dish: Dish) => i18n.t(`dish.${dish}`),
     /** What a wedding in the lobby still needs, or what has come of it. */
     wedding: (news: WeddingNews) => {
       switch (news.is) {
@@ -330,6 +312,7 @@ export const createWords = (locale: Locale) => {
       }
     },
     clocksBack: () => i18n.t("clocksBack"),
+    fireFed: () => i18n.t("fireFed"),
     /** By how much somebody paid more than the price, or less, below zero. */
     paidChange: (change: number) =>
       i18n.t(change > 0 ? "paidMore" : "paidLess", {

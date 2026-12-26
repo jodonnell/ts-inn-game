@@ -11,6 +11,7 @@ const openEnd = (version?: string) => {
   const connection: Connection = {
     send: (message) => sent.push(message),
     waiting: () => 0,
+    stillHere() {},
     onMessage: (listener) => (receive = listener),
     onClose: () => {},
     close: vi.fn(),

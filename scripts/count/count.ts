@@ -11,6 +11,7 @@ import {
   PLAYERS,
   type Crew,
   type Evening,
+  type Meals,
   type Plan,
   type PlayerKind,
 } from "./games"
@@ -78,6 +79,8 @@ const PLANS: Readonly<Record<string, Plan>> = {
   wing: { buys: ["wing", ...USUAL, "wing"] },
   // And with who cleans there
   staffed: { buys: ["wing", "ramona", ...USUAL, "wing", "mortimer"] },
+  // The kitchen first, for breakfasts
+  kitchen: { buys: ["kitchen", ...USUAL] },
   // The same as ever, with who can be paid to help
   sallyToo: { buys: ["fullDays", ...USUAL] },
 }
@@ -231,6 +234,8 @@ type Column = readonly [
 ]
 const shareOf = (kind: "must" | "chores" | "digs") => (each: Evening) =>
   (100 * busyOf(each)[kind]) / Math.max(1, busyOf(each).all)
+const eatenOf = ({ good = 0, burnt = 0, late = 0, cold = 0 }: Meals) =>
+  good + burnt + late + cold
 /** Each is an average, and `+-` how far off that may be, as a standard error. */
 const COLUMNS: readonly Column[] = [
   ["nights", ({ nights }) => nights],
@@ -248,6 +253,10 @@ const COLUMNS: readonly Column[] = [
   ["wishes", ({ tally }) => tally.wishes, 1],
   ["late", ({ tally }) => tally.late, 1],
   ["stalled", ({ stalled }) => stalled],
+  // Breakfasts: hot and in time, in all, and those that never came
+  ["good", ({ meals }) => meals.good ?? 0, 1],
+  ["eaten", ({ meals }) => eatenOf(meals), 1],
+  ["never", ({ meals }) => meals.none ?? 0, 1],
   ["must%", shareOf("must")],
   ["chores%", shareOf("chores")],
   ["digs%", shareOf("digs")],

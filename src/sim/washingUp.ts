@@ -10,7 +10,7 @@ import type { Place, World } from "./world"
  * What becomes of trays once they were brought to somebody. They are with them while they
  * eat. Then they stand on the floor of the hallway beside the door, used, until somebody
  * takes them back to the kitchen: into the sink, where they are washed up one by one, and
- * so onto their shelf. None is ever lost, whoever leaves meanwhile.
+ * so onto the rack beside it. Somebody has to take them from there. None is ever lost, whoever leaves meanwhile.
  */
 
 /** A kitchen without what there is none of in it. */
@@ -56,7 +56,7 @@ export const stepWashingUp = (
 ): Pick<GameState, "kitchen" | "trays"> => {
   const { kitchen, trays } = state
   if (!kitchen?.eaten && !kitchen?.sink) return { kitchen, trays }
-  const { eaten = {}, sink = 0, work = 0 } = kitchen
+  const { eaten = {}, sink = 0, work = 0, rack = 0 } = kitchen
   const now = timeOf(state, config)
   const done = Object.entries(eaten).filter(([, { until }]) => now >= until)
   const worksOn = sink > 0 ? workAfter(worked, DISHES, work) : 0
@@ -76,6 +76,7 @@ export const stepWashingUp = (
       ),
       sink: isWashed ? sink - 1 : sink,
       work: isWashed ? 0 : worksOn,
+      ...(isWashed && { rack: rack + 1 }),
     }),
   }
 }

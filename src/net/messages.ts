@@ -4,6 +4,7 @@ import { readInput, type PlayerInput } from "@/src/sim/input"
 import { isPageChoice } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { changed, type Change } from "./changes"
 import { isToken } from "./rooms"
 
 /*
@@ -25,8 +26,12 @@ export type Used = Readonly<{
 /** A state of the game, as the window that runs the rules says it. */
 export type Answer = Readonly<{ state: GameState; used: Used }>
 
-/** What the window that runs the rules sends: the first state, and each new one. */
+/** What the window that runs the rules sends first. */
 export type StateMessage = Answer & Readonly<{ kind: "state" }>
+
+/** What it sends from then on: what differs from the last state that it sent. */
+export type ChangeMessage = Pick<Answer, "used"> &
+  Readonly<{ kind: "change"; change: Change }>
 
 /** What the other one sends, for each of its steps. */
 export type InputMessage = Readonly<{
@@ -50,6 +55,9 @@ export type ReadyMessage = Readonly<{ kind: "ready"; isReady: boolean }>
 /** How far a game is. With `playFrom`, it gives the time in the inn too. */
 export type Moment = Pick<GameState, "step" | "playFrom">
 
+/** The day that a new game begins on, counted from Friday: that one, or Saturday. */
+export type BeginsOn = 0 | 1
+
 /** How it is in the room, for whoever joined, from its host. */
 export type Room = Readonly<{
   /** The host's. Names are empty for those who gave none. */
@@ -59,6 +67,8 @@ export type Room = Readonly<{
   /** An id of the game from its start, also where it is gone on with. */
   game: string
   at: Moment
+  /** It is missing for a game that is gone on with. */
+  begins?: BeginsOn
 }>
 export type RoomMessage = Room & Readonly<{ kind: "room" }>
 
@@ -81,6 +91,24 @@ export const stateIn = (message: unknown): Answer | null => {
   return state && isCount(input) && isCount(ahead)
     ? { state, used: { input, ahead } }
     : null
+}
+
+/**
+ * Reads the states that come along one link, each whole or as what is new in it.
+ * All of a state is checked in either case. The next builds on one that was refused
+ * too, as the other window doesn't know that it was.
+ */
+export const createStateReader = () => {
+  let last: unknown
+  return (message: unknown): Answer | null => {
+    const news = fieldsOf(message, "change")
+    const state = news
+      ? changed(last, news.change)
+      : fieldsOf(message, "state")?.state
+    if (state === undefined) return null
+    last = state
+    return stateIn(news ? { kind: "state", state, used: news.used } : message)
+  }
 }
 
 /** An answer to a guest, "I'll be right with you", or what closes a page. */
@@ -145,14 +173,21 @@ const momentIn = (sent: unknown): Moment | null => {
   return isCount(playFrom) && playFrom <= step ? { step, playFrom } : null
 }
 
+const isDay = (value: unknown): value is BeginsOn | undefined =>
+  value === undefined || value === 0 || value === 1
+
 export const roomIn = (message: unknown): Room | null => {
   const fields = fieldsOf(message, "room") ?? {}
-  const { name, isReady, areYouReady, game } = fields
+  const { name, isReady, areYouReady, game, begins } = fields
   const at = momentIn(fields.at)
   return typeof isReady === "boolean" &&
     typeof areYouReady === "boolean" &&
     isToken(game) &&
+    isDay(begins) &&
     at
-    ? { name: readName(name), isReady, areYouReady, game, at }
+    ? {
+        ...{ name: readName(name), isReady, areYouReady, game, at },
+        ...(begins !== undefined && { begins }),
+      }
     : null
 }

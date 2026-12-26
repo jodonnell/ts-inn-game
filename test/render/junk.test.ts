@@ -1,6 +1,7 @@
 import { Box3, Mesh, Vector3 } from "three"
 import { describe, expect, it } from "vitest"
 import { areaOf } from "@/src/render/areas"
+import { depthOf, toStanding } from "@/src/render/stairs"
 import { CONFIG } from "@/src/sim/config"
 import { hitsBetween } from "@/src/sim/junk"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -51,9 +52,12 @@ const sceneAt = (state: GameState, isCalm = false, { scene, show } = inn()) => {
   return scene
 }
 
+/** How much lower its floor is than its door */
+const deep = depthOf(room)
+/** So high over the floor in the middle of a piece */
 const spotIn = (piece: Junk, y: number) => {
   const { x, z, width, depth } = areaOf(piece, CONFIG)
-  return { x: x + width / 2, y, z: z + depth / 2 }
+  return { x: x + width / 2, y: y - deep, z: z + depth / 2 }
 }
 /** All corners of the pieces that stand there, or of the one that is hit. */
 const cornersOf = (scene: ReturnType<typeof sceneAt>, name: string) => {
@@ -91,8 +95,8 @@ describe("junk", () => {
             Math.hypot(east - entrance.x, south - entrance.y) < 2 * unitsPerTile
           if (isBody || isStuckIn(world, {}, place, CONFIG, state.junk))
             continue
-          const head = { x: east / unitsPerTile, z: south / unitsPerTile }
-          expect(isSeen({ ...head, y: 0.85 }), JSON.stringify(head)).toBe(true)
+          const head = toStanding(world, place, 0.85)
+          expect(isSeen(head), JSON.stringify(head)).toBe(true)
         }
     }
   })
@@ -165,8 +169,8 @@ describe("a piece that breaks", () => {
           ? new Box3().setFromObject(pieces, true)
           : new Box3()
         const place = new Box3(
-          new Vector3(x, 0, z),
-          new Vector3(x + width, 1, z + depth),
+          new Vector3(x, -deep, z),
+          new Vector3(x + width, 1 - deep, z + depth),
         )
         const isBeside = around.intersectsBox(place)
         return { isBeside, isDusty: names.includes("junk dust") }

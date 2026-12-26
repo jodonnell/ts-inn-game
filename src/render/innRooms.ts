@@ -35,11 +35,14 @@ export const createInnRooms = (
     surfaces,
     lights,
     shine,
+    stillHere,
   }: Readonly<{
     inn: Group
     surfaces: ReturnType<typeof createSurfaces>
     lights: ReturnType<typeof createLights>
     shine: ReturnType<typeof createShine>
+    /** Called after each room. */
+    stillHere: () => void
   }>,
 ) => {
   const { material } = surfaces
@@ -114,6 +117,7 @@ export const createInnRooms = (
       addShining("fire", shape, shine.fire)
     }
     inn.add(group)
+    stillHere()
   }
 
   const stage: Stage = {

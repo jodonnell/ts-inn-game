@@ -15,6 +15,7 @@ import type { Daylight } from "./daylight"
 import { changeShader, replaceIn } from "./shaders"
 import { EVERYWHERE, isWithin, LAMPLIGHT, type Circle } from "./shine"
 import type { SpacePoint } from "./space"
+import { depthOf } from "./stairs"
 import { lampSpots, openingOf } from "./windowsAndLamps"
 import { createWindowLight } from "./windowLight"
 
@@ -48,6 +49,11 @@ const LAMPS_IN: Readonly<
   // A gas lamp in the open, with nothing near it to light
   street: { color: 0xffc98a, strength: 6 },
 }
+
+/** What falls through the open door of a room that lies lower, right behind that. */
+const FALLS_IN = { color: LAMPLIGHT, strength: 9, up: 1.25, before: 0.45 }
+/** How much of the light is gone at the bottom of it, for who looks down from above. */
+const GLOOM = 0.88
 
 const sum = (counts: readonly number[]) =>
   counts.reduce((total, count) => total + count, 0)
@@ -83,8 +89,13 @@ export type InnLights = Readonly<{
    * past it, nothing is shaded.
    */
   moveTo: (rooms: readonly RoomMap[]) => void
-  /** Lamps are only on within the circle, if there is one. */
-  follow: (daylight: Daylight, within?: Circle) => void
+  /**
+   * Lamps are only on within the circle, if there is one. `above` is how far one looks down
+   * into a room that lies lower than its door, from 0 for who is in it to 1.
+   */
+  follow: (daylight: Daylight, within?: Circle, above?: number) => void
+  /** Has light fall into such a room as far as its door is open. To be told after `follow`. */
+  openTo: (openOf: (door: string) => number) => void
   /** Has light of this colour come in by the window whose middle is here: see windowLight.ts. */
   shineIn: (middle: SpacePoint, color: Color) => void
   /**
@@ -161,7 +172,7 @@ export const createLights = (
   fill.position.set(...FILL.from)
   const sky = new HemisphereLight()
   const lamps = Array.from(
-    { length: most((room) => room.lamps.length) },
+    { length: most((room) => room.lamps.length + (room.descent ? 1 : 0)) },
     () => new PointLight(LAMPLIGHT, 0, LAMP.reach, LAMP.decay),
   )
   /** The room that each lamp lights. */
@@ -180,7 +191,10 @@ export const createLights = (
     { length: Math.max(1, ...sets.map((rooms) => rooms.length)) },
     () => NOWHERE.clone(),
   )
+  /** How much of the light is gone so far down, in tiles: see `follow`. */
+  const [gloom, deepest] = [{ value: 0 }, { value: 1 }]
   const lampUniforms = {
+    ...{ uGloom: gloom, uDeepest: deepest },
     uLampRooms: { value: lampRooms },
     uDarkRooms: { value: darkRooms },
   }
@@ -205,6 +219,8 @@ export const createLights = (
           `$&
         uniform vec4 uLampRooms[${lamps.length}];
         uniform vec4 uDarkRooms[${darkRooms.length}];
+        uniform float uGloom;
+        uniform float uDeepest;
         varying vec3 vLampAt;
         bool isInLampRoom(vec4 room) {
           return vLampAt.x >= room.x && vLampAt.x <= room.z &&
@@ -220,7 +236,8 @@ export const createLights = (
         const dimmed = replaceIn(
           fragment,
           "#include <opaque_fragment>",
-          `if ( isInDarkRoom() ) outgoingLight *= vec3( ${DARK.join(", ")} );\n$&`,
+          `if ( isInDarkRoom() ) outgoingLight *= vec3( ${DARK.join(", ")} );
+          outgoingLight *= 1.0 - uGloom * smoothstep( 0.0, uDeepest, - vLampAt.y );\n$&`,
         )
         // Not even worked out for a lamp of another room. Lamps cast no shadow,
         // so the loop needs no unrolling, and a short shader is made quicker.
@@ -245,7 +262,8 @@ export const createLights = (
       },
     )
 
-  let middle = { x: 0, z: 0 }
+  /** Of the floor of the first room, which may lie lower than others. */
+  let middle = { x: 0, y: 0, z: 0 }
   let reach = 1
   /** How strong each lamp of this room is. */
   let strengths: number[] = []
@@ -257,11 +275,14 @@ export const createLights = (
   /** Puts the lamps back where they hang, after they have shone as something else. */
   let hang = () => {}
   let isCarried = false
+  /** The light that falls into a room, which of the lamps it is, and by which door. */
+  let fallsIn: Readonly<{ index: number; door: string }> | null = null
+  let lampsNow = 0
   const aim = (
     light: DirectionalLight,
     { x, z }: Readonly<{ x: number; z: number }>,
   ) => {
-    light.target.position.set(middle.x, 0, middle.z)
+    light.target.position.copy(middle)
     light.position
       .set(-x, 1, -z)
       .setLength(reach * 2)
@@ -277,7 +298,7 @@ export const createLights = (
     moveTo(rooms) {
       const [room] = rooms
       const area = coveredBy(room)
-      middle = middleOf(area)
+      middle = { ...middleOf(area), y: -depthOf(room) }
       reach = Math.hypot(area.width, area.depth) / 2 + 1
       for (const { shadow } of [key, sun]) {
         const { camera } = shadow
@@ -295,11 +316,22 @@ export const createLights = (
           look: LAMPS_IN[floorBefore(each, lamp)],
         }))
       })
+      const lower = rooms.find(({ descent }) => descent !== undefined)
+      deepest.value = lower ? depthOf(lower) : 1
+      fallsIn = lower ? { index: all.length, door: lower.doors[0].id } : null
       strengths = all.map(({ look }) => look.strength)
       owners = all.map(({ room }) => room)
       spots = all.map(({ spot }) => spot)
       hang = () =>
         lamps.forEach((light, index) => {
+          if (lower && index === all.length) {
+            const { x, z, width } = areaOf(lower.doors[0], CONFIG)
+            lampRooms[index].copy(boundsOf(lower))
+            light.distance = LAMP.reach
+            light.color.set(FALLS_IN.color)
+            light.position.set(x + width / 2, FALLS_IN.up, z + FALLS_IN.before)
+            return
+          }
           const shining = all[index]
           lampRooms[index].copy(shining?.bounds ?? NOWHERE)
           light.distance = LAMP.reach
@@ -321,7 +353,14 @@ export const createLights = (
       )
     },
     shineIn: windows.shineIn,
-    follow(daylight, within = EVERYWHERE) {
+    openTo(openOf) {
+      if (!fallsIn) return
+      const { index, door } = fallsIn
+      lamps[index].intensity = FALLS_IN.strength * openOf(door) * lampsNow
+    },
+    follow(daylight, within = EVERYWHERE, above = 0) {
+      gloom.value = fallsIn ? GLOOM * above : 0
+      lampsNow = daylight.lamps
       const { shift, sun: shining, key: soft, sky: around } = daylight
       aim(key, KEY_SHIFT)
       aim(sun, shift)

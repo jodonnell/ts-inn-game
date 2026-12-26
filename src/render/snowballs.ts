@@ -2,8 +2,8 @@ import type { Mesh } from "three"
 import type { GameState, Snowball } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import { lump } from "./bodies"
+import { lerp } from "./easing"
 import type { Frame } from "./frame"
-import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import type { Stage } from "./stage"
 
@@ -33,7 +33,9 @@ export const createSnowballView = ({ world, config, inn, meshOf }: Stage) => {
   ) => {
     const share = Math.min(1, Math.max(0, (now - since) / (lands - since)))
     const up = FROM + (TO - FROM) * share + RISES * 4 * share * (1 - share)
-    const { x, y, z } = toSpace(placeBetween(from, to, share), up, config)
+    // It goes further in a moment than anybody walks: see placeBetween.
+    const at = { x: lerp(from.x, to.x, share), y: lerp(from.y, to.y, share) }
+    const { x, y, z } = toSpace(at, up, config)
     mesh.position.set(x, y, z)
   }
   const inAir = ({ snowFight }: GameState) => snowFight?.balls ?? []

@@ -73,10 +73,11 @@ export const overManager = (world: World): Anchor => {
  */
 export const underJob =
   ({ x, y, width, height }: Rect): Anchor =>
-  ({ view }) => {
+  ({ view, groundAt = FLAT }) => {
     const ahead = (width + height) / 4
-    const front = { x: x + width / 2 + ahead, y: y + height / 2 + ahead }
-    return toScreen(view, toSpace(front))
+    const middle = { x: x + width / 2, y: y + height / 2 }
+    const front = { x: middle.x + ahead, y: middle.y + ahead }
+    return toScreen(view, toSpace(front, groundAt(middle)))
   }
 
 /**
@@ -131,7 +132,7 @@ export const MARK_HEIGHTS: Readonly<
   },
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },
   ...{ trays: 1.35, toaster: 1.4, cooker: 1.25 },
-  ...{ sink: 1.35, dishes: 1.35 },
+  ...{ sink: 1.35, dishes: 1.35, rack: 1.5, trash: 0.95 },
   ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25, hideout: 1.2 },
 }
 

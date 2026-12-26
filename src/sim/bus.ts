@@ -3,6 +3,7 @@ import { staffIn } from "./staff"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { doorOf } from "./doors"
+import { plungingIn } from "./erupting"
 import { isInSuite } from "./intruding"
 import {
   isToiletBlocked,
@@ -97,9 +98,12 @@ const isGuestIn = (world: World, guests: readonly Guest[], room: string) =>
  */
 const freeBathrooms = (
   world: World,
-  { guests, maid, cleaners, doors, closedRooms }: GameState,
+  state: GameState,
   { riders, blocked }: Bus,
+  config: Config,
 ): readonly string[] => {
+  const { guests, maid, cleaners, doors, closedRooms } = state
+  const { clogged = {} } = state.troubles
   const passing = [...guests, ...riders, ...staffIn({ maid, cleaners })]
   const isPassed = (room: string) =>
     passing.some(
@@ -113,6 +117,8 @@ const freeBathrooms = (
       toiletOf(world, room) !== undefined &&
       !closedRooms.includes(room) &&
       !Object.hasOwn(blocked, room) &&
+      !Object.hasOwn(clogged, room) &&
+      plungingIn(state, room, config) === undefined &&
       !isToiletBlocked(guests, room) &&
       !isGuestIn(world, guests, room) &&
       !riders.some(
@@ -138,19 +144,24 @@ const turnTo = (
 }
 
 /** The bus once those who still wait have been sent to what is free: the first in line first. */
-const sendToFree = (world: World, state: GameState, bus: Bus): Bus => {
+const sendToFree = (
+  world: World,
+  state: GameState,
+  bus: Bus,
+  config: Config,
+): Bus => {
   const next =
     bus.riders.find(
       ({ does, since }) => does === "waits" && since <= state.step,
     ) ?? bus.riders.find(({ does }) => does === "strays")
-  const [room] = freeBathrooms(world, state, bus)
+  const [room] = freeBathrooms(world, state, bus, config)
   if (!next || room === undefined) return bus
   const riders = bus.riders.map((rider) =>
     rider === next
       ? turnTo(rider, { does: "goes", room }, state.step, BUS_LINES.findsOne)
       : rider,
   )
-  return sendToFree(world, state, { ...bus, riders })
+  return sendToFree(world, state, { ...bus, riders }, config)
 }
 
 /** The bus once who has waited for too long looks for a bathroom by themselves. */
@@ -335,7 +346,7 @@ export const stepBus = (
   )
   const plunged = { ...before, blocked: shared(before.blocked, blocked) }
   const called = callBack(plunged, state, isLate)
-  const sent = sendToFree(world, state, called)
+  const sent = sendToFree(world, state, called, config)
   const strayed = letStray(world, state, sent, config)
   const asked = askAgain(strayed, step, config)
   const { bus, doors } = asked.riders.reduce<Walked>(

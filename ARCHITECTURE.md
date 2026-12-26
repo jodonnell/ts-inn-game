@@ -48,11 +48,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   them talks to a player. That changes nothing about what they do. In place of the lines about a
   night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`), and only who comes in wet speaks of
   the flooded road. They stay in until the next day.
-  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer` in `freeRooms.ts`). In a full inn there is
-  none to offer, and who is turned away then says that it is full. It costs nothing.
-  An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
+  Players tell them yes or no (`NEEDS_ROOM` in `answered.ts`). A yes names no room: which one they get is up to the key that they are
+  handed. In a full inn (`isFull` in `freeRooms.ts`) there is only the no, and who is turned away then says that it is full. It costs nothing.
+  A yes keeps no room: whoever gets the key first has it. Once others have all rooms, one who was told yes is `letDown`:
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
-  Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was offered a room, was told to wait or complains leaves once they were kept
+  Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was told yes, was told to wait or complains leaves once they were kept
   waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `patience.ts`).
   A guest's `look` is a number in the state, for `lodgers.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
@@ -99,8 +99,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
   begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
   `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
-  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so once there are
-  saves of players to keep, new ones go to its end.
+  `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, and players
+  have saves, so new ones go to its end. What else an event needs no line for is in `docs/merging-events.md`.
 
 - **To try an event**, `withAsked(state, id, day, config)` in `troubles.ts` gives a state in which that day brings it and
   nothing else, whatever its `fromDay`. `laterDay` in `laterDay.ts` makes a whole game that begins half an hour of the
@@ -1049,6 +1049,10 @@ starts higher. Which guests find them is worked out from the step in which it ha
   step, so nothing jumps as one comes or goes.
 - One player hosts: their window runs the rules and sends the states. The friend sends only inputs, moves at
   once by running the same `tick` ahead (`prediction.ts`), and is corrected by the host.
+- The first state goes to the friend whole, and from then on only what is new in it since the last that was sent
+  (`changes.ts`). The friend puts it together again and checks all of it, each time.
+- A link that hears nothing for five seconds takes the other window for gone (`link.ts`). Building the inn can hold a window
+  up for longer on a slow computer, so whatever builds it calls `stillHere` over and over, which the game passes on to the link.
 - They meet by a room code or an invite link. PeerJS's public broker introduces them, and then they are
   linked directly. A build can name its own broker and relay: see `broker.ts`.
 - All that arrives is checked before use: messages in `messages.ts`, states in `src/sim/check.ts`, with a file in
@@ -1063,6 +1067,8 @@ starts higher. Which guests find them is worked out from the step in which it ha
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer: it is
   the text of a save, with one character for each of the pieces that most lengthen it (`pieces.ts`), packed.
+  Which character stands for which piece is frozen in `pieceList.ts`, as players have codes that go by it: nothing is
+  added there, and what is new in the game is packed as it is.
   A file does so too: it holds the same text, and goes through the same checks (`file.ts`).
 - Codes and files can come from anybody. So what is longer than an inn of 1000 rooms could make is refused before it is
   read, and a code is unpacked in small parts, as a short one can unpack to a thousand times its length.

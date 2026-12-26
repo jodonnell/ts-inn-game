@@ -3,6 +3,7 @@ import {
   distance,
   findRoom,
   middleOf,
+  type Descent,
   type Place,
   type Rect,
   type Stairs,
@@ -35,6 +36,13 @@ export const stairsAt = (world: World, place: Place): Stairs | undefined => {
   const room = findRoom(world, place)
   if (room === undefined) return undefined
   return world.rooms[room].stairs?.find((each) => isOnSteps(place, each))
+}
+
+/** The steps down within its room that a place is on, if any. */
+export const descentAt = (world: World, place: Place): Descent | undefined => {
+  const room = findRoom(world, place)
+  const descent = room === undefined ? undefined : world.rooms[room].descent
+  return descent && isOnSteps(place, descent) ? descent : undefined
 }
 
 /** Whether an inn has more than one floor. */

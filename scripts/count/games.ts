@@ -19,7 +19,13 @@ import { paidOn } from "@/src/sim/ceremony"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { secondDay } from "@/src/sim/secondDay"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Meal,
+  type Player,
+} from "@/src/sim/state"
 import { starsOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isRailBare } from "@/src/sim/towels"
@@ -44,18 +50,21 @@ export const CAREFUL: Habits = {
   ...{ notices: 4, reacts: 0.4, thinks: 2.5, runs: true, bothers: 40 },
   ...{ makesUp: true, forgetsDoors: 20, knowsGuests: true },
   ...{ chores: ["fire", "web", "board"], listens: 90, helps: true },
+  cooks: true,
 }
 /** Who knows the inn, but looks round before the next thing, and doesn't see all at once. */
 export const USUAL: Habits = {
   ...{ notices: 8, reacts: 0.5, thinks: 4.5, runs: true, bothers: 20 },
   ...{ makesUp: true, forgetsDoors: 35, knowsGuests: true },
   ...{ chores: ["fire", "web", "board"], listens: 70, helps: true },
+  cooks: true,
 }
 /** Who comes late, stops to think after each thing, never runs, and leaves what can wait. */
 export const SLOPPY: Habits = {
   ...{ notices: 14, reacts: 0.6, thinks: 7, runs: false, bothers: 10 },
   ...{ makesUp: false, forgetsDoors: 60, knowsGuests: false },
   ...{ chores: ["web"], listens: 40, helps: false },
+  cooks: true,
 }
 export const PLAYERS = {
   ...{ careful: CAREFUL, usual: USUAL, sloppy: SLOPPY },
@@ -112,6 +121,7 @@ export type Evening = Readonly<{
   sleeping: number
   /** For how many seconds a free room lacked sheets or towels while a load was done. */
   stalled: number
+  meals: Meals
   /** Steps of the day by what they went on, for each player. */
   spent: readonly Readonly<Partial<Record<Does, number>>>[]
   /** How many pieces of junk are gone in the cellar. */
@@ -124,6 +134,9 @@ export type Evening = Readonly<{
 const isItem = (ware: string): ware is ItemId =>
   itemsIn(CONFIG).some((item) => item === ware)
 
+/** How many breakfasts were eaten or never came, by how they were. */
+export type Meals = Readonly<Partial<Record<Meal, number>>>
+
 /** In steps. A day that takes longer never ends, as the bot is stuck. */
 const LONGEST_DAY = 1.5 * CONFIG.stepsPerDay
 
@@ -134,6 +147,7 @@ export type Day = Readonly<{
   bots: readonly Bot[]
   stalled: number
   tally: Tally
+  meals: Meals
 }>
 
 /** Whether sheets or towels wait in a machine for somebody, and a free room for them. */
@@ -175,6 +189,14 @@ const inputsOf = (
   )
 const isInShop = (player: Player) => pageOf(player) === "shop"
 
+/** How the breakfast was that a guest has just had, or given up on. */
+const mealOf = (before: Guest, { ate, says }: Guest): Meal => {
+  if ((ate?.costs ?? 0) === (before.ate?.costs ?? 0)) return "none"
+  if (says?.line === "breakfastIsBurnt") return "burnt"
+  if (says?.line === "breakfastIsLate") return "late"
+  return says?.line === "breakfastIsCold" ? "cold" : "good"
+}
+
 /** Plays on until the shop opens in the evening, for all of them. */
 export const playDay = (
   begun: GameState,
@@ -184,6 +206,7 @@ export const playDay = (
 ): Day => {
   let [state, before] = [begun, begun]
   let stalled = 0
+  const meals: Partial<Record<Meal, number>> = {}
   const tallier = new Tallier(config)
   while (!state.players.every(isInShop)) {
     const isPaid = state.players.some(isInShop)
@@ -193,6 +216,12 @@ export const playDay = (
     const next = tick(innWorld, state, inputs, config)
     const inn = worldOf(innWorld, next)
     tallier.see(inn, state, next)
+    for (const guest of next.guests) {
+      const last = state.guests.find(({ id }) => id === guest.id)
+      if (!last?.breakfast || guest.breakfast) continue
+      const meal = mealOf(last, guest)
+      meals[meal] = (meals[meal] ?? 0) + 1
+    }
     state = next
     if (
       state.step % config.stepsPerSecond === 0 &&
@@ -206,7 +235,7 @@ export const playDay = (
   }
   const inn = worldOf(innWorld, state)
   const tally = tallier.sumUp(inn, state, todayOf(before, config))
-  return { state, before, bots, stalled, tally }
+  return { state, before, bots, stalled, meals, tally }
 }
 
 type Buys = (
@@ -281,7 +310,7 @@ export const playNext = (
 /** What there is to say of a day, once the shop is shut again. */
 const eveningOf = (
   day: number,
-  { state, before, bots, stalled, tally }: Day,
+  { state, before, bots, stalled, meals, tally }: Day,
   { kept, bought }: Readonly<{ kept: GameState; bought: readonly string[] }>,
   config: Config,
 ): Evening => {
@@ -313,7 +342,7 @@ const eveningOf = (
     stays: paid.map(({ stars, reasons }) => ({ stars, reasons })),
     rooms: roomsToGiveIn(inn, state, config).length,
     sleeping: sleeping.length,
-    ...{ stalled, tally, spent: bots.map(({ spent }) => spent) },
+    ...{ stalled, meals, tally, spent: bots.map(({ spent }) => spent) },
     dug: Object.values(state.junk).filter((each) => each === "gone").length,
     bedtime: minutesIntoDay(timeOf(state, config), config),
   }

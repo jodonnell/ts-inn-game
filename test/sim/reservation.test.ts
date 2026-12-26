@@ -5,7 +5,7 @@ import { doorCardOf } from "@/src/render/doorCards"
 import { stateOf } from "@/src/sim/check"
 import { todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { isFull, keptRoomsOf, roomToOffer } from "@/src/sim/freeRooms"
+import { isFull, keptRoomsOf } from "@/src/sim/freeRooms"
 import { interactionsOf } from "@/src/sim/interaction"
 import { laterDay } from "@/src/sim/laterDay"
 import { reserveRoom } from "@/src/sim/reservation"
@@ -79,11 +79,10 @@ describe("a reservation on a later day", () => {
     })
     expect(isReserved(world, state, RESERVED)).toBe(true)
     expect(keptRoomsOf(world, state)).toEqual([RESERVED])
-    expect(roomToOffer(world, state)).toBeNull()
     expect(isFull(world, state.guests, state)).toBe(true)
     expect(tapAtHook(state)).not.toMatchObject({ kind: "takeKey" })
     const other = { ...state, troubles: NONE }
-    expect(roomToOffer(world, other)).toBe(RESERVED)
+    expect(isFull(world, other.guests, other)).toBe(false)
     expect(tapAtHook(other)).toEqual({ kind: "takeKey", room: RESERVED })
   })
 

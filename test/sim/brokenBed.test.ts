@@ -15,6 +15,7 @@ import { wokenBy } from "@/src/sim/singing"
 import { happinessOf, reasonsOf } from "@/src/sim/stays"
 import type { BrokenBed, GameState, Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { isStuckIn } from "@/src/sim/walking"
 import { whereItGoes } from "@/src/sim/whereTo"
 import {
   distance,
@@ -497,4 +498,18 @@ it("is kept by a save, and by one with the players the other way round", () => {
     state: { brokenBed: state.brokenBed },
   })
   expect(swapPlayers(state).brokenBed!.heldBy).toEqual(["bob"])
+})
+
+it("comes out of a save clear of what stands where it was by now", () => {
+  const start = broken(["ann"])
+  const [piece] = world.rooms[world.cellar!].junk!
+  const state: GameState = {
+    ...start,
+    brokenBed: { ...start.brokenBed!, spare: middleOf(piece) },
+  }
+  const read = readSave(writeSave(state), { world })
+  if (!read.ok) throw new Error(read.problem)
+  const { spare } = read.state.brokenBed!
+  expect(roomAt(world, spare)).toBe(world.cellar)
+  expect(isStuckIn(world, read.state.doors, spare, CONFIG)).toBe(false)
 })

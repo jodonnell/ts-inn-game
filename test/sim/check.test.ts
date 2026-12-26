@@ -20,6 +20,7 @@ import { tick } from "@/src/sim/tick"
 import { inRoom } from "../places"
 import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { at, DAY, HOUR } from "./saturday"
+import { withLowFire } from "./states"
 import { fitting } from "./tired"
 import { buildWorld } from "@/src/sim/buildWorld"
 import { middleOf, type Place } from "@/src/sim/world"
@@ -48,13 +49,14 @@ describe("stateOf", () => {
       const answered = { ...ann, said: { since: game.step, ...said } }
       return read({ ...game, players: [answered, bob] }) !== null
     }
-    for (const choice of ["offerRoom", "offerOther"]) {
-      expect(isTaken({ choice, room: "room-2" })).toBe(true)
-      expect(isTaken({ choice })).toBe(false)
-      expect(isTaken({ choice, room: "lobby" })).toBe(false)
+    const choice = "offerInstead"
+    expect(isTaken({ choice, room: "room-2" })).toBe(true)
+    expect(isTaken({ choice })).toBe(false)
+    expect(isTaken({ choice, room: "lobby" })).toBe(false)
+    for (const none of ["weHaveRoom", "offerOther"]) {
+      expect(isTaken({ choice: none })).toBe(true)
+      expect(isTaken({ choice: none, room: "room-5" })).toBe(false)
     }
-    expect(isTaken({ choice: "offerRoom5" })).toBe(true)
-    expect(isTaken({ choice: "offerRoom5", room: "room-5" })).toBe(false)
   })
 
   it("takes only known words for something kind that a player said", () => {
@@ -68,7 +70,7 @@ describe("stateOf", () => {
     const kind = withWords("safeTravels", "safeTravels")
     expect(read(copy(kind))).toEqual(kind)
     expect(read(withWords("safeTravel", "safeTravels"))).toBeNull()
-    expect(read(withWords("safeTravels", "offerRoom5"))).toBeNull()
+    expect(read(withWords("safeTravels", "weHaveRoom"))).toBeNull()
   })
 
   it("takes a floor on which some things still lie", () => {
@@ -319,7 +321,7 @@ describe("stateOf", () => {
   )
 
   it("takes a reply that a guest gives once the player's answer has been said", () => {
-    const said = { choice: "offerRoom5", since: state.step } as const
+    const said = { choice: "weHaveRoom", since: state.step } as const
     const since = said.since + CONFIG.replySteps
     const talk = { guest: guest.id, line: "willWait", since } as const
     const answered = { ...state, players: [{ ...ann, said, talk }, bob] }
@@ -370,7 +372,8 @@ describe("stateOf", () => {
 
   it("takes one who has had enough, and leaves without their room", () => {
     const place = innWorld.desk
-    const left = tick(innWorld, keptFor(longest - 1, { place }), {})
+    const last = withLowFire(keptFor(longest - 1, { place }))
+    const left = tick(innWorld, last, {})
     expect(left.guests[0]).toMatchObject({ plan: "leave", room: null })
     expect(read(copy(left))).toEqual(left)
   })
@@ -715,7 +718,7 @@ describe("stateOf", () => {
     [
       "a reply said later than its answer's",
       withAnn({
-        said: { choice: "offerRoom5", since: state.step },
+        said: { choice: "weHaveRoom", since: state.step },
         talk: {
           ...state.players[0].talk,
           since: state.step + CONFIG.replySteps + 1,

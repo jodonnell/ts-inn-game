@@ -92,6 +92,18 @@ describe("a night porter who is a guest", () => {
     expect(edgarIn(taken).says?.line).toBe("portersTowel")
   })
 
+  it("has a bin be as full as it gets once they say that it is", () => {
+    const { room } = guestOf(start(FAR), CALLER)
+    const from = start(FAR, { innOwns: ["biggerBins"] })
+    const calls = [{ at: CALLS, by: CALLER, what: "bin" as const }]
+    const asked = playUntil(
+      { ...from, phone: { ...from.phone, calls } },
+      isAsked,
+    )
+    expect(guestOf(asked, CALLER).wants?.what).toBe("bin")
+    expect(asked.bins[room!]).toBe(CONFIG.innShop.biggerBins.holds)
+  })
+
   it("turns round for it on a walk on which he has said something", () => {
     const rung = playUntil(start(FAR), hasRung)
     const guests = rung.guests.map((guest): Guest => {

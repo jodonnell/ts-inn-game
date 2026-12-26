@@ -5,7 +5,7 @@
  *   node scripts/perf-inn.mjs [address] [seconds] [--open]
  *   e.g. node scripts/perf-inn.mjs http://localhost:5173/ 10
  *
- * With `--open`, every door starts open, so the most rooms are seen at once.
+ * With `--open`, every door that can starts open, so the most rooms are seen at once.
  *
  * Needs a dev server, Chrome, and Playwright from the project. Leave the
  * computer alone: anything else that draws sways the figures. To judge a
@@ -101,11 +101,18 @@ const startAt = async (page, { hour, map, marker, second }) => {
   await change("newGame.ts", /scene: true/g, "scene: false")
   await change("session/menu.ts", /scene: true/g, "scene: false")
   await change(
-    "sim/config.ts",
+    "sim/config/clock.ts",
     /startMinute: [^,]+,/,
     `startMinute: ${Math.round(hour * 60)},`,
   )
-  if (isOpen) await change("sim/state.ts", /\[id, false\]/, "[id, true]")
+  // All but those of the kitchen and the cellar: with them open, the game of a new inn can't
+  // be sent to a second page.
+  if (isOpen)
+    await change(
+      "sim/doors.ts",
+      /\[id, isArch\]/,
+      "[id, isArch || !/^(kitchen|cellar)\\//.test(id)]",
+    )
   await change(
     "sim/rooms.ts",
     /playerStarts: \[[^\]]+\]/,

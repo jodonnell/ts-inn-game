@@ -46,7 +46,7 @@
 - (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E. **Settled 2026-12-18: prompts are gone.**
 - (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll. **Answered 2026-12-18: 25% closer, as tried side by side. The view follows the player where a room doesn't fit.**
 - (2.5) The wardrobe hides part of the bedroom door from the new camera. Should it move? Default: it stays, as in the old game.
-- (2.5) When a guest asks for a room, the first answer is already marked, so pressing E twice offers Room 1. Should nothing be marked at first? Default: the first answer is marked, as an offer commits the player to nothing: the key settles it.
+- (2.5) When a guest asks for a room, the first answer is already marked, so pressing E twice offers Room 1. Should nothing be marked at first? Default: the first answer is marked, as an offer commits the player to nothing: the key settles it. **Settled 2026-12-26: the first is yes, and names no room, see "Yes or no at the desk".**
 - (2.5) In a small window the conversation covers the lower part of the room, and can hide the player's feet. Should the view move up meanwhile? Default: no.
 - (5.1) In Spanish, "llavero" for the key rack reads more like a key ring. Change it to "tablero de llaves"? Default: left as in the old game.
 - (2.5) Nobody has heard the new game's sounds yet. Are the bell and the drip loud enough, and is a drip every 0.8 seconds annoying? Default: the old game's files, volumes and pace. **Since 2026-12-20 nothing drips.**
@@ -176,7 +176,7 @@
 - (lobby 4) The desk has no sign that says "Reception", as it would need words in both languages. Default: the bell, the keys and the carpet say it.
 - (lobby 4) The games table takes three tiles along the wall on the right, where nobody has to go. Default: it stays.
 - (guest 1) A guest who is moved to a cheaper room gets the difference back at once, and would pay it for a dearer one. Games saved before this go by what was really paid, so nothing is given back for the old 50. Default: so. **Since item 4 the guest thanks you for what they get back.**
-- (guest 1) Whoever talks to the guest again before bringing a key hears the same question, and can answer it another way, as before. Nothing holds you to what you offered. Should the guest remember, and ask where their room is? Default: no.
+- (guest 1) Whoever talks to the guest again before bringing a key hears the same question, and can answer it another way, as before. Nothing holds you to what you offered. Should the guest remember, and ask where their room is? Default: no. **Settled 2026-12-26: nothing is offered, see "Yes or no at the desk".**
 - (guest 1) A guest who could choose stays someone who was asked, even if they then get the other room. Happier all the same? **Settled 2026-12-20: no. Only who gets the room they chose is happier, see (guest 5).**
 - (guest 1) That they were asked counts once the conversation ends. If the player's connection is lost before, the guest asks anew. Default: so, as with turning them away.
 - (guest 1) In Spanish the master bedroom is "la habitación principal". Better words? Default: these.
@@ -201,7 +201,7 @@
 - (guest 4) In a game saved before this, complaining of the leak doesn't count against a guest. Default: so, as the leak is gone.
 - (guest 4) Are the new Spanish words right? "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger." and "Le devolvemos 40." Default: these. **Since (guest 6) it is "había cosas tiradas por el suelo", as a floor "sin recoger" could also be a dirty one.**
 - (guest 4) If the room becomes ready at the very moment you press "I'll get it ready.", the press can count as "Your room is ready now." Default: so, as it's true by then and the guest goes to a ready room.
-- (guest 5) What is a stay worth? Default: 4 stars for a room that was ready, 1 more if they could choose and got the room they chose, 2 less if they had to complain, 1 less for a long wait, and never under 1. The numbers are `stars` in `src/sim/config.ts`.
+- (guest 5) What is a stay worth? Default: 4 stars for a room that was ready, 1 more if they could choose and got the room they chose, 2 less if they had to complain, 1 less for a long wait, and never under 1. The numbers are `stars` in `src/sim/config.ts`. **Settled 2026-12-26: nobody is asked to choose any more, so 4 is the most of that, see "Yes or no at the desk".**
 - (guest 5) What is a long wait? Default: 90 seconds at the desk, in all. Making up Room 2 first takes 22 without a pause, and about 80 for someone who goes to the wrong room, takes the wrong key and stops for 3 seconds before everything. Real players haven't been timed. It is `longWaitSteps` in `src/sim/config.ts`.
 - (guest 5) The wait counts from when somebody first talks to the guest, and not while anybody does. So nobody is hurried before that, and leaving them alone at first costs nothing. Should it? Default: no, as the first minutes are for looking around. **Settled 2026-12-21: it should. See "Guests who leave".**
 - (guest 5) The waits before the key and after a complaint are added up. Default: so, as the guest has stood there for all of it.
@@ -213,7 +213,7 @@
 - (guest 6) The sign hangs below the board, at Room 2's key, as letters that can be read from the desk don't fit on the board itself. Someone who stands right at that key hides it. Default: so, as they have read it by then, and the key has its number.
 - (guest 6) Both guest rooms now have their number over their door in the hallway, where nothing told them apart before. Room 2 has its name on the door too. Default: so.
 - (guest 6) In a window as narrow as a phone's, everything in the inn is too small for the signs to be read. Default: so, as a game needs a keyboard or a gamepad.
-- (guest 6) The answer "The master bedroom, if you can wait. 90." doesn't say that it is Room 2. Who skips the opening scene learns it from the sign. Say it in the answer too, as in "Room 2, the master bedroom, if you can wait. 90."? Default: no, the approved words stay.
+- (guest 6) The answer "The master bedroom, if you can wait. 90." doesn't say that it is Room 2. Who skips the opening scene learns it from the sign. Say it in the answer too, as in "Room 2, the master bedroom, if you can wait. 90."? Default: no, the approved words stay. **Settled 2026-12-26: the answer is gone, see "Yes or no at the desk".**
 - (guest 6) Who moves to another room says in Spanish that the old key is "para el tablero", the board it hangs on, and not "el llavero", which is mostly a key ring. The same line without money back still has the old word, as it must match the old game until that goes (core 5.1). Default: so.
 - (guest 7) The report comes a second and a half after the last thing is done: the guest has settled in or left, no mud is left, and nobody talks or holds E. So it never breaks off making a bed. But somebody who walks to the next thing for longer than that is stopped by it. Default: so. The number is `reportSteps` in `src/sim/config.ts`.
 - (guest 7) Alone, time goes on behind the report, as behind a conversation, and the manager stands still. Only the menu, which a player opens, stops the game. Nothing is waiting by then, so it costs nothing. Default: so.
@@ -288,6 +288,7 @@
   waits for an answer? Default: as before, only the talk.
 - (6) An answer that offers another room isn't shown if its talk is over before it has been said (by walking
   off), as the room can't be named then. Default: so.
+  **Settled 2026-12-26: who complains is offered no room by name, see "Yes or no at the desk".**
 - (7) A guest who was left with no answer asks again, in short, of any free player within 3 tiles: another player
   who stood by all along is asked at once. Should they wait until someone comes back from out of earshot?
   Default: no memory of who left; the talk only ends out of earshot, so the one who left is asked again only on
@@ -315,6 +316,7 @@
   they are asked, and the press is spent.
 - (8) Q is shown as a button under the answers, "Q I'll be right with you.", as the only hint for it, since E's
   hint is only for screen readers. Is a button there right, or should Q be quieter? Default: the button.
+  **Settled 2026-12-26: not to who asks for a room, see "Yes or no at the desk".**
 - (8) On a line without answers that is playing out (after an answer), Q does nothing, and walking off then
   isn't ignoring, as the guest has been answered. Default: so.
 - (8) A told guest who is talked to with E says the short question ("A room, please?"). Default: short.
@@ -462,6 +464,7 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 - The first guest is only told that the room has to be cleaned (2026-12-23), unless others have all the rooms: then there is none, and they can be turned away. Default: so.
 - The first guest can only be offered Room 5, or no room. The answers with the master bedroom are left out while
   somebody has it, and are kept for when it is free. Default: so.
+  **Settled 2026-12-26: those answers are gone, see "Yes or no at the desk".**
 - Only Nora texts in the opening scene, and Hugo no longer quits. It is 3 seconds shorter: 20.5 in all. Default: so.
 - Room 5 is far from the lobby, so who cleans it at once keeps the guest waiting 53 seconds, where Room 1 took 31.
   A long wait is still 90. Someone new who stops to think for 3 seconds before each thing stays under it.
@@ -793,7 +796,7 @@ The plan is `docs/done/list4.md`.
   calls that day, mostly 5 or more, but none while somebody waits at the desk. On Saturday and Sunday, measured before new
   guests came, there were 0 to 4. Default: so.
 - (3.1) The fire burns well for four hours of the clock, two and a half minutes of play, and then only glows. Nobody minds, it
-  never goes out, and wood needn't be fetched. Default: so.
+  never goes out, and wood needn't be fetched. Default: so. **Changed since: see "A good fire".**
 - (3.1) SAVE_VERSION 50 and VERSION 62. The longest code of 30 games is 1792 characters of a goal of 1800, though a save no
   longer writes empty bins, work not begun, or that what has a room lies on its floor. Default: so.
 - (3.2) The empty cup stands on the floor beside the seat, not on a table. Guests don't mind it. One more isn't left at a seat
@@ -824,6 +827,7 @@ The plan is `docs/done/list5.md`.
 - (3.1) New guests stay in on their first evening, also those who are here to party. Default: so.
 - (3.1) An offer keeps no room free: the first key handed over wins. Who was offered a room and sees the last one go asks
   again, can be turned away, and leaves in the end if nobody tells them. Default: so.
+  **Settled 2026-12-26: the same goes for a yes, see "Yes or no at the desk".**
 - (3.1) Four more looks for guests. No two in the inn look alike with up to eight, and the raincoat is the walk-in's alone.
   Default: so.
 - (3.1) `test/session/online.test.ts` plays 3 minutes in each of a few tests, 11 to 14 of the 20 seconds they may take, so
@@ -1393,7 +1397,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 
 - On some later days without planned rain or thunder it freezes from between 3 and 4 PM for five hours, so until about
   when players may go to bed. It never does on a day on which two go out to sing, as nobody leaves a good fire. Default: so.
-- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 180. So it takes four goes or so to keep it up. Default: so.
+- The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 270. So it takes four goes or so to keep it up. Default: so.
 - By a good fire nobody rings the desk, for whatever reason. Calls that were due come later that day, or not at all. Default: so.
 - Who is up in their room comes down to the free seat nearest to the stove, while there are any. The others stay up
   there, and lack nothing. Who works, has a hangover or waits for something they asked for doesn't come. Default: so.
@@ -2125,6 +2129,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (Key ring) It holds the keys of all rooms. It is one player's own, like the shoes, and each can buy one. Default: so.
 - (Key ring) Who has several keys gives a guest the first, by the number of its room, that the guest can have, and not the
   one that they have just offered. The hint for screen readers says which. Should an offer decide it? Default: later.
+  **Settled 2026-12-26: no, as none is made any more, see "Yes or no at the desk".**
 - (Faster washer) It washes in an hour in place of two, from the next load on. The dryer is as before. Default: so.
 - (Faster washer) It can wake who sleeps in Rooms 1 and 2, one in two over a whole wash: in the evening, and by day who has
   a hangover. That costs a star, once a stay. The old washer wakes nobody. It has no sound of its own yet. Default: so.
@@ -2189,6 +2194,7 @@ numbers are first guesses in `CONFIG.innShop`, and none has been played.
 - (5.1) At the desk they can also be handed the key of any other room, which frees the one that was kept. Default: so.
 - (5.1) If their room is still taken as they come, they are offered others as anybody is, and lose patience as fast.
   Turned away they complain, but it costs nothing. Should it? Default: no.
+  **Settled 2026-12-26: they are told yes or no as anybody is, see "Yes or no at the desk".**
 - (5.1) A kept room is free again as soon as they have another, have had enough of waiting, or were turned away, and at
   4 AM after their day at the latest. Default: so.
 - (5.1) If the room closes meanwhile they come all the same, and ask as anybody does. In the inn as it is that can't
@@ -2292,21 +2298,24 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.2) Who has ordered stays in their room until it comes, or until an hour after it was due. So they check out or go to
   work later than they would have, and minds nobody who comes in meanwhile. Default: so.
 - (6.2) The note with all orders is at the right edge of the screen for everybody from 6 AM on, and in the evening only in
-  the kitchen. Default: so.
+  the kitchen. Default: so. **Settled 2026-12-26: no, the note is gone everywhere. Slips of paper on the wall
+  of the kitchen say it now.**
 - (6.2) What is drawn for an order goes by the step in which they fall asleep, so that nothing else in the game is drawn
   differently, and nothing more has to be kept. Default: so.
 - (6.3) Toast takes 10 seconds and burns after 10 more, eggs 17 and 12. There is one toaster and one pan, each for one
   breakfast at a time. It is `breakfast.cooks` in `src/sim/config/wishes.ts`. Default: so.
 - (6.3) E with empty hands begins either, and throws it away once it has burnt. With a tray in hand E puts it on that, good
-  or burnt. What is done stays where it is until then, and burns. Default: so.
+  or burnt. What is done stays where it is until then, and burns. Default: so. **Settled 2026-12-26: toast waits and never burns, and
+  burnt eggs go to a trash can in their pan.**
 - (6.3) A lamp on each says how far it is: amber, green and red. In the kitchen the note says so as well, but nothing is
-  heard. A sound once something is done? Default: later.
+  heard. A sound once something is done? Default: later. **Settled 2026-12-26: the lamps are gone too, as the food shows it by
+  itself, and both are heard.**
 - (6.3) There are three trays, each with one plate, which are one thing. Default: so.
 - (6.3) Bread and eggs cost nothing and never run out. Default: so.
 - (6.4) A tray takes both hands: nobody takes one with a key in hand, or a key, a call or any work with one. The note says
-  so in the kitchen. Doors they still open. Default: so.
+  so in the kitchen. Doors they still open. Default: so. **Settled 2026-12-26: it is said at the shelf of the trays instead.**
 - (6.4) What is on a tray is hot for 28 seconds from the first thing that is put on it. The way to the furthest room is some
-  16 at a walk. It steams until then, and the note says when it is cold. Default: so.
+  16 at a walk. It steams until then, and the note says when it is cold. Default: so. **Settled 2026-12-26: less and less steam is all that says so.**
 - (6.4) Guests are handed it once they are awake, in bed or at their desk, and not while they sleep. All that they ordered has
   to be on the tray, and more does no harm. Nobody eats at a table: it is gone at once. Default: so.
 - (6.4) Toast costs 15 and eggs 20, on top of the nights. The stars change what they pay for all of it. Default: so. With
@@ -2320,13 +2329,33 @@ Items 6.1 to 6.5 of `docs/outer-loop-plan.md`, built as a prototype overnight on
 - (6.5) A used tray in the hallway bothers no guest, as an empty cup doesn't. One with food on it that lies about does, and
   so does any in a guest's room. Default: so.
 - (6.5) Used trays go in the sink with E, one at a time, and there E is held to wash them up, 2.5 seconds for each. So does a
-  tray with something on it that nobody wants any more. Default: so.
+  tray with something on it that nobody wants any more. Default: so. **Settled 2026-12-26: what was washed stands on a rack beside
+  the sink until somebody takes it, and food can go in the trash can too.**
 - (6.5) Sally leaves trays to the players, and washes nothing up. Default: so.
-- (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so.
+- (6.5) If there is no clean tray left, the note says so in the kitchen. Default: so. **Settled 2026-12-26: it is said at their shelf.**
 - (6.4) A guest at the desk in their room can be handed breakfast from right in front of their chair. For a coffee or a towel
   one has to stand beside it, as in front they are out of reach by a hair. The same for those? Default: left as it was.
 - (6.6) One test player who does one thing after another manages three breakfasts an hour or more apart, all good, but not
   four that are 45 minutes apart. To be counted in 6.6.
+- (6.7) The trash can stands where a plant was, in the front corner on the west side, and the rack where the end of the
+  cupboards was. So nobody can be on either spot in a saved game, and nothing has to be moved. Default: so.
+- (6.7) The pan is kept among the trays, by the id `pan`, only while it isn't on the cooker. A saved game without it has it
+  there. SAVE_VERSION stays as it is. Default: so.
+- (6.7) Only burnt eggs can be taken away in the pan, not raw or ready ones. It takes both hands as a tray does. Default: so.
+- (6.7) With two at one pan or one tray, the first gets it, and the other's press does nothing. Default: so.
+- (6.7) The trash can takes food from a tray whether it is good or not, and leaves the tray clean, not used. Default: so.
+- (6.7) From the rack a tray is taken in hand, and from there it is used at once or put back on its shelf. Default: so.
+- (6.7) Prompts such as that there is no clean tray, or that a key is in hand, are read out by a screen reader only, as all
+  prompts of E are. Others see the mark over the shelf, no tray on it, and nothing happens. Should they be shown as text?
+- (6.7) The slips are all of one size, as large as there is room for: with six or fewer they are half as wide again as with
+  ten, and in a small window with more than ten the time is hard to read. What is due first hangs on the left. A late one
+  is red. They are seen from the evening before on. Default: so.
+- (6.7) On the door the dish shows only to the player who has all of that order on the tray in hand, over any other card
+  there, and only on the doors of guest rooms. Food that is burnt or cold counts too. Default: so.
+- (6.7) Basket and carton hold twelve each. If more than that is left after a night, they are as full as ever. Default: so.
+- (6.7) The steam is what tells hot from cold: it thins out over the 28 seconds, and ends with them. Default: so.
+- (6.7) Raw eggs fry low, ready ones sizzle higher from that moment on, and burnt ones hardly do. The toaster is heard in the
+  lobby too, the pan only a little. Default: so.
 
 ## Animals of later days
 
@@ -2660,7 +2689,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   which nobody could catch from out in the street. Default: so.
 - (Smoke) There is a good fire as it begins, even if nobody had fed it: a cold stove wouldn't smoke. Default: so.
 - (Smoke) The fire is put out before the flue is cleared, so the lobby has a low fire afterwards until somebody feeds it.
-  Nobody minds a low fire. Default: so.
+  Nobody minds a low fire, but only a good one makes waiting shorter: see "A good fire". Default: so.
 - (Smoke) An open front door gets rid of more than the fire makes, so opening it is enough for as long as it stays open.
   Guests who open it shut it behind them. Default: so.
 - (Smoke) If nobody does anything guests go out after 45 seconds, and it is over after a minute and a half, but for what
@@ -2723,6 +2752,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 ## Feedback from playing with two
 
 - Room 5 is still the one that is offered if it is ready, or if no other room is. Default: so.
+  **Settled 2026-12-26: no room is offered any more, see "Yes or no at the desk".**
 - The key of a closed room has boards across it, as its door has, and no words: a sign is wider than the space between
   two hooks. Default: so.
 - The report always tells who checks out on the next day, at the plain price of their nights. What they really pay goes by
@@ -2847,3 +2877,56 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   isn't enough in the first cellar for more. The storm's rooms are still repaired first.
 - (4.1) When does the other door come into view? Default: with half of the pieces gone, whichever those are, or once nothing stands
   right before it, if that is sooner. It is seen through while junk is left behind it, and only says that it is stuck.
+- How do the stairs go down to it? Default: from a landing behind the door, to the right along the back wall, in full sight. A narrow
+  stairwell between door and cellar would have needed room that the map doesn't have there, and would have hidden who is in it.
+- How deep is it? Default: two tiles, which is as high as a wall. It takes about a second and a half to walk down, and somewhat longer
+  to climb with a suitcase or the cart, as on the other stairs.
+- What had to move for them? Default: the cellar is two tiles longer towards the front, and its pieces of junk stand elsewhere, all of
+  them with the same wood and metal. The way to the other door takes one piece less than before.
+- What of games that were saved before? Default: they go on, with all work on the junk kept. Who or what would be inside junk or the
+  banister is put beside it.
+- How dark is it? Default: from the closet one looks down into the dark. In the cellar its bulb is on, and the closet's light falls in
+  while the door is open. In a power cut there is just so much light that one sees the stairs and the walls.
+- Do the steps make a sound? Default: no, as no steps in the inn do.
+- Wood and metal hang on a sign under the plaque. It is there everywhere from the first piece that is broken up, and stays with
+  none left for as long as a repair still takes some, also one of a room that the storm has yet to get into. Then it is only
+  in the cellar. Default: so.
+- The money doesn't count up on the plaque as wood and metal do, but changes at once as before. Should it count too?
+  Default: no, as only these were asked for.
+- In the shop the wood and metal of a repair are under its price, so what is missing takes the place of "It opens tomorrow
+  morning, filthy." also if that is only money. What is for sale stays in words, as pictures under "+$20" would look like
+  something to pay. Default: so.
+
+## Yes or no at the desk
+
+- Who asks for a room is told "Yes, we do. I'll get you a key." or "I'm sorry, we have no room." Which room they get is up to
+  the key that they are handed. **Settled 2026-12-26: so, as an offer bound nobody and the game picked the room.**
+- What a night costs is said by the guest as they get the key: "So it's 50 a night." It is what they really pay,
+  so also what was agreed on the phone. A player who wants to know before that finds it nowhere. Should the price hang at each
+  key on the rack as well? Default: no, to be seen in play.
+- With rooms left, but none ready, the answer is yes, and they wait while one is made ready. With none left at all, there is only
+  the no. Default: so.
+- In a full inn, who asks can't be told to wait until somebody checks out, as "I'll be right with you" is gone for them. A player can
+  walk off without an answer, which costs some of their patience. Default: so.
+- "They could choose their room" is worth a star, and nobody can earn it now: a stay is worth 4 stars at most from that list, where
+  it was 5. Guests in saved games keep theirs. Should something else earn it, such as the dearest room? Default: nothing yet.
+- Who has reserved a room that was sold is still told "I gave it away. Room 2 is free.", and the game picks which. It is a question
+  of its own, whether to own up. Default: left as it was.
+- Who sits in at the desk over a room booked twice is told yes as well, beside being asked for proof. Default: so.
+- Who complains is told "I'll find you another room." while any other is ready, and the key they are handed settles it. Default: so.
+- Who takes the room at whose hook their key hung goes by the hook, as no answer has named a room to them. It is only known better
+  by who was told "Room 2 is free" in place of one that they had reserved. Default: so.
+
+## A good fire
+
+- While it burns well, guests at the desk lose patience 25% more slowly, whatever they wait for, also to check out. That
+  is added to the 50% of the sofa. A low fire is as it was before, no worse. Counted over 20 games of six days, as many give
+  up as before, and stars and money are the same within chance. Who feeds it early in the day has about half as many
+  complaints of a long wait: 0.85 a game in place of 1.55. Is that too little? Default: 25%.
+- It doesn't help while the chimney is blocked, as it only smokes then. Default: so.
+- It helps on a freezing evening too, on top of what it does then. Default: so.
+- Wood lasts for four and a half hours of the clock, nearly three minutes of play, in place of three hours. A freezing
+  evening keeps its 75 minutes. In a game saved before, wood already on it lasts that much longer too. Default: so.
+- The hint at the stove says that guests wait longer, but only screen readers tell hints. So a note in the corner says it
+  for six seconds, to everybody, each time somebody has put wood on. Not on a freezing evening, when guests speak of
+  the fire themselves. Should it stop after the first few times? That would have to be kept in a save. Default: each time.
