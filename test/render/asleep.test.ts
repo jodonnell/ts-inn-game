@@ -25,6 +25,7 @@ import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place, Sleeper } from "@/src/sim/world"
+import { finderIn } from "./finding"
 import { shownIn } from "./looking"
 import { awakeSince } from "../sim/tired"
 import { buildWorld } from "@/src/sim/buildWorld"
@@ -50,6 +51,7 @@ const sleepersIn = (room: string) =>
   game.guests.filter((guest) => isAsleep(guest) && guest.room === room)
 
 const inn = createInnScene(world)
+const named = finderIn(inn.scene)
 afterAll(() => inn.dispose())
 /** Ann somewhere, with every door open, and what she sees. */
 const showFrom = (place: Place, change: Partial<GameState> = {}) => {
@@ -70,7 +72,9 @@ const middleOf = (map: string) => {
 }
 
 /** A quilt where it lies, to look for from either side. */
-const clothOf = ({ geometry, matrixWorld }: Mesh) => {
+const clothOf = (quilt: Mesh) => {
+  quilt.updateWorldMatrix(true, false)
+  const { geometry, matrixWorld } = quilt
   const cloth = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }))
   cloth.matrixWorld.copy(matrixWorld)
   return cloth
@@ -78,6 +82,8 @@ const clothOf = ({ geometry, matrixWorld }: Mesh) => {
 
 /** Every corner of someone, with the joint it goes along with. */
 const cornersOf = (figure: SkinnedMesh) => {
+  figure.updateWorldMatrix(true, false)
+  figure.updateMatrixWorld(true)
   const joints = figure.geometry.getAttribute("skinIndex")
   return Array.from({ length: joints.count }, (_, corner) => ({
     joint: JOINTS[joints.getX(corner)],
@@ -327,13 +333,10 @@ const awakeIn = (room: string, how: "woken" | "reading") => {
     Array.from({ length: to - from + 1 }, (_, i) => {
       const current = stateAt(from + i)
       inn.show(still(current), "ann", isCalm)
-      inn.scene.updateMatrixWorld(true)
       return jointOf("head").getWorldPosition(new Vector3())
     })
   const jointOf = (joint: (typeof JOINTS)[number]) =>
-    (find(inn.scene, first.id) as SkinnedMesh).skeleton.bones[
-      JOINTS.indexOf(joint)
-    ]
+    named<SkinnedMesh>(first.id).skeleton.bones[JOINTS.indexOf(joint)]
   const forget = () => showFrom(inside(room), { guests: [] })
   const handAt = () =>
     jointOf("rightForearm").localToWorld(new Vector3(0, -BODY.arm.lower, 0))
@@ -413,7 +416,7 @@ describe.each([
         new Vector3(0, -1, 0),
       ).intersectObject(cloth)[0]?.point.y ?? -1
     const { z: hips } = jointOf("body").getWorldPosition(new Vector3())
-    const corners = cornersOf(find(inn.scene, first.id) as SkinnedMesh)
+    const corners = cornersOf(named<SkinnedMesh>(first.id))
     const legs = corners.filter(
       ({ joint, at }) => /Thigh|Shin|Foot/.test(joint) && at.z > hips + 0.35,
     )
@@ -473,7 +476,6 @@ describe.each([ONE, TWO])("someone awake in %s", (room) => {
       const step = i + 1
       const current = { ...(step < end ? upset : stateAt(end)), step }
       inn.show(still(current), "ann")
-      inn.scene.updateMatrixWorld(true)
       return handAt()
     })
     const jumps = spots.slice(1).map((spot, i) => spot.distanceTo(spots[i]))
@@ -526,8 +528,7 @@ describe("a guest who settles in and goes to bed", () => {
         const previous = states[Math.max(0, from + i - 1)]
         const alpha = picture / PICTURES
         inn.show({ previous, current: state, alpha }, "ann", isCalm)
-        inn.scene.updateMatrixWorld(true)
-        const { bones } = (find(inn.scene, walkIn.id) as SkinnedMesh).skeleton
+        const { bones } = named<SkinnedMesh>(walkIn.id).skeleton
         return bones[JOINTS.indexOf("body")].getWorldPosition(new Vector3())
       }),
     )
@@ -548,7 +549,7 @@ describe("a guest who settles in and goes to bed", () => {
     const jumps = hips.slice(1).map((spot, i) => spot.distanceTo(hips[i]))
     expect(Math.max(...jumps)).toBeLessThan(0.3)
     const last = hips.at(-1)!
-    const lookOf = () => (find(inn.scene, walkIn.id) as SkinnedMesh).geometry
+    const lookOf = () => named<SkinnedMesh>(walkIn.id).geometry
     const look = lookOf()
     expect(last.distanceTo(seenLater())).toBeLessThan(0.01)
     expect(lookOf()).toBe(look)
@@ -596,8 +597,7 @@ describe("a guest who settles in and goes to bed", () => {
       for (let picture = 0; picture < PICTURES; picture += 1) {
         const alpha = picture / PICTURES
         inn.show({ previous, current: state, alpha }, "ann")
-        inn.scene.updateMatrixWorld(true)
-        const { bones } = (find(inn.scene, walkIn.id) as SkinnedMesh).skeleton
+        const { bones } = named<SkinnedMesh>(walkIn.id).skeleton
         heads.push(
           bones[JOINTS.indexOf("head")].getWorldPosition(new Vector3()),
         )
@@ -654,7 +654,7 @@ describe("a guest who settles in and goes to bed", () => {
 
   it("stays in what they sleep in when they are woken", () => {
     seenLater()
-    const lookOf = () => (find(inn.scene, walkIn.id) as SkinnedMesh).geometry
+    const lookOf = () => named<SkinnedMesh>(walkIn.id).geometry
     const look = lookOf()
     const last = states.at(-1)!
     const guests = last.guests.map((guest) => {
@@ -672,7 +672,7 @@ describe("a guest who settles in and goes to bed", () => {
     const quilt = find(inn.scene, `${bed.id}: slept in`) as Mesh
     const cloth = clothOf(quilt)
     const { z } = toSpace(bed)
-    const under = cornersOf(find(inn.scene, walkIn.id) as SkinnedMesh).filter(
+    const under = cornersOf(named<SkinnedMesh>(walkIn.id)).filter(
       ({ joint, at }) => /body|Thigh|Shin|Foot/.test(joint) && at.z > z + 0.8,
     )
     expect(under.length).toBeGreaterThan(100)

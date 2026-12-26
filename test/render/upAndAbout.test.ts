@@ -18,6 +18,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Sleeper } from "@/src/sim/world"
 import { calmPlan } from "../calmInn"
+import { boxAround, finderIn } from "./finding"
 import { shownIn } from "./looking"
 import { asleepSince, asleepUntil } from "../sim/tired"
 import { buildWorld } from "@/src/sim/buildWorld"
@@ -36,6 +37,7 @@ const world = buildWorld({
   ),
 })
 const inn = createInnScene(world)
+const find = finderIn(inn.scene)
 afterAll(() => inn.dispose())
 
 const WAKES = 8 * 60
@@ -106,7 +108,7 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
     return new Box3(new Vector3(from.x, 0, from.z), new Vector3(to.x, 9, to.z))
   }
 
-  const figure = () => inn.scene.getObjectByName(id) as SkinnedMesh
+  const figure = () => find<SkinnedMesh>(id)
   const jointOf = (joint: (typeof JOINTS)[number]) =>
     figure().skeleton.bones[JOINTS.indexOf(joint)]
   const at = (joint: (typeof JOINTS)[number]) =>
@@ -120,7 +122,6 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
         const alpha = picture / PICTURES
         const frame = { previous: states[i], current, alpha }
         inn.show(frame, "ann", isCalm)
-        inn.scene.updateMatrixWorld(true)
         return {
           state: current,
           ...{ hips: at("body"), head: at("head"), look: figure().geometry },
@@ -177,7 +178,7 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
     expect(hips.y).toBeGreaterThan(BODY.hip.y + 0.1)
     expect(head.y).toBeGreaterThan(hips.y + 0.4)
     expect(names).toContain(laptop)
-    const machine = new Box3().setFromObject(inn.scene.getObjectByName(laptop)!)
+    const machine = boxAround(find(laptop), false)
     expect(desk.containsBox(machine)).toBe(true)
     expect(machine.min.y).toBeCloseTo(TOPS["writing-desk"], 1)
     for (const hand of hands) {
@@ -255,7 +256,7 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
       const found: unknown[] = []
       inn.scene.traverseVisible((object) => {
         if (!(object instanceof Mesh) || object.name !== "shades") return
-        const { min } = new Box3().setFromObject(object)
+        const { min } = boxAround(object, false)
         const isHere =
           Math.abs(min.z - corner.z) < 2 &&
           min.x > corner.x - 1 &&

@@ -1,5 +1,5 @@
 import { afterAll } from "vitest"
-import { Vector3, type Scene } from "three"
+import { Vector3, type Object3D, type Scene } from "three"
 import {
   createInnScene,
   type InnScene,
@@ -12,6 +12,7 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { finderIn } from "./finding"
 import { still } from "./still"
 
 /*
@@ -113,16 +114,19 @@ export const ownSceneOf = (state: GameState, playerId = "ann") => {
   return inn
 }
 
+const finders = new WeakMap<Scene, ReturnType<typeof finderIn>>()
+
 export const find = (scene: Scene, name: string) => {
-  const found = scene.getObjectByName(name)
+  const finder = finders.get(scene) ?? finderIn(scene)
+  finders.set(scene, finder)
+  const found = finder(name) as Object3D | undefined
   if (!found) throw new Error(`There is no ${name}`)
   return found
 }
 
-export const spotOf = (scene: Scene, name: string) => {
-  scene.updateMatrixWorld()
-  return find(scene, name).getWorldPosition(new Vector3())
-}
+/** It works out only that one place, as all of the inn has far more. */
+export const spotOf = (scene: Scene, name: string) =>
+  find(scene, name).getWorldPosition(new Vector3())
 
 /** The steps at which they get up in the opening scene, and at which it is over. */
 export const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
