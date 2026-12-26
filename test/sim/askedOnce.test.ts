@@ -1,6 +1,8 @@
 import { expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { spotFor } from "@/src/sim/housework"
+import { brokenIn, stepBoards } from "@/src/sim/boards"
+import { stepWebs } from "@/src/sim/cobwebs"
 import { litterIn, luggageIn } from "@/src/sim/litter"
 import { allHeldOf, hasRoomFor } from "@/src/sim/loose"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -37,8 +39,10 @@ const looksAgain = (seen: { looks: number }, ask: () => unknown): number => {
   const first = ask()
   expect(seen.looks).toBeGreaterThan(0)
   seen.looks = 0
-  expect(ask()).toStrictEqual(first)
-  return seen.looks
+  const again = ask()
+  const { looks } = seen
+  expect(again).toStrictEqual(first)
+  return looks
 }
 
 it("goes once through all things for what is in somebody's hands", () => {
@@ -105,4 +109,38 @@ it("works out once where who cleans stands, for as long as they are at it", () =
   const { x, y } = rooms[room].markers.entrance
   const mud = { at: { x, y, width: 0, height: 0 }, room }
   expect(spotFor(own, mud, CONFIG)).toEqual({ x, y })
+})
+
+it("goes once through the cobwebs until the first of them is back", () => {
+  const ids = Object.values(world.rooms).flatMap(({ webs = [] }) =>
+    webs.map(({ id }) => id),
+  )
+  const [first, BACK] = [ids[0], 100]
+  const { all: webs, seen } = watched(
+    Object.fromEntries(ids.map((id, i) => [id, { backAt: BACK + i }])),
+  )
+  const state = { ...game, webs, players: [] }
+  const step = (now: number, job?: string) =>
+    stepWebs(world, state, job ? [{ job, work: 1 }] : [], now, CONFIG).webs
+  expect(looksAgain(seen, () => step(BACK - 1))).toBe(0)
+  expect(step(BACK - 1)).toBe(webs)
+  expect(Object.keys(step(BACK))).toEqual(ids.slice(1))
+  expect(first in step(BACK - 1)).toBe(true)
+})
+
+it("goes once through the floorboards while all of them are mended", () => {
+  const [first, ...others] = brokenIn(world)
+  const { all: boards, seen } = watched(
+    Object.fromEntries(others.map((id) => [id, "mended" as const])),
+  )
+  const step = (job?: string) =>
+    stepBoards(
+      world,
+      { ...game, boards },
+      job ? [{ job, work: 1 }] : [],
+      CONFIG,
+    )
+  expect(looksAgain(seen, () => step())).toBe(0)
+  expect(step()).toBe(boards)
+  expect(step(first)).toEqual({ ...boards, [first]: { work: 1 } })
 })
