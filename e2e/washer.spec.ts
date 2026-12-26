@@ -86,6 +86,23 @@ for (const quality of [ALL_LIGHT, PLAINEST])
     })
   })
 
+test("the lamps are on something dark by day, that lit ones stand out from @draws", async ({
+  page,
+}) => {
+  const place = CLOSET.markers.entrance
+  await openEmptyPage(page, LARGE)
+  await showInn(page, momentAt(MIDDAY, place))
+  const { at } = await lookAround(page, place, LARGE)
+  for (const { kind, ...piece } of CLOSET.furniture) {
+    if (kind !== "washer" && kind !== "dryer") continue
+    const lamps = lampsOf(areaOf(piece, CONFIG)).map((lamp) => lamp.at)
+    lamps.slice(1).forEach(([x, y, z], i) => {
+      const between = { x: (x + lamps[i][0]) / 2, y, z: z + 0.02 }
+      expect(at(between).light).toBeLessThan(70)
+    })
+  }
+})
+
 test("holding E takes the washer by its cord, and it follows", async ({
   page,
 }) => {

@@ -101,6 +101,16 @@ const machine =
           glass,
         ),
       ),
+      // Dark behind the lamps, for their light to stand out from
+      glazed(
+        block(
+          {
+            ...{ x: x + width / 2 + STRIP.from, z: z + FRONT },
+            ...{ width: STRIP.to - STRIP.from, depth: 0.018 },
+          },
+          ...([0.713, 0.124, STRIP.color, 0.004] as const),
+        ),
+      ),
       // The knob that it is set with
       polished(
         onFront(
@@ -124,7 +134,9 @@ const LAMPS = [
   { name: "yellow", right: 0.165, color: 0xffe23d },
   { name: "green", right: 0.325, color: 0x4fe06a },
 ] as const
-const LAMP_OFF = 0x3a3f42
+const LAMP_OFF = 0x50575b
+/** What they are on: how far to the right of the middle it is. */
+const STRIP = { from: -0.235, to: 0.392, color: 0x202427 }
 /** How high the middle of them is, and of the knob beside them. */
 const LAMP_HEIGHT = 0.775
 
