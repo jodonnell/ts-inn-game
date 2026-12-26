@@ -197,7 +197,7 @@ const cordShape = (at: OnWall, deep: number) => {
   const height = bulbHeight("bare", deep)
   const cord = rod(
     [
-      [0, WALL_HEIGHT - 0.08, 0],
+      [0, WALL_HEIGHT - 0.08 - deep, 0],
       [0, height + 0.22, away * 0.35],
       [0, height + 0.24, away * 0.75],
       [0, height + 0.22, away],

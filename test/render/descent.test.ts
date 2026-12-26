@@ -13,13 +13,14 @@ import { flatten, toScreen } from "@/src/render/camera"
 import { daylightAt } from "@/src/render/daylight"
 import { createInnScene } from "@/src/render/innScene"
 import { createLights } from "@/src/render/lights"
+import { PATTERNS, type Pattern } from "@/src/render/patterns"
 import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { groundAt, groundPushed } from "@/src/render/stairs"
 import { createSurroundings } from "@/src/render/surroundings"
 import { viewFrom, WALL_HEIGHT } from "@/src/render/view"
 import { LOW_WALL_HEIGHT, sharedWalls } from "@/src/render/walls"
-import { lampSpots } from "@/src/render/windowsAndLamps"
+import { buildWallThings, lampSpots } from "@/src/render/windowsAndLamps"
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
@@ -168,6 +169,27 @@ describe("such a room as it is built", () => {
     expect(bulb.y).toBeGreaterThan(1.5 - DEEP)
     expect(bulb.y).toBeLessThan(WALL_HEIGHT - DEEP)
     expect(bulb.x).toBeGreaterThan((steps.x + steps.width) / TILE)
+    // Nor does its cord hang in the air for who looks down from above
+    const cord = buildWallThings(pit, {
+      ...{ solid: new MeshLambertMaterial(), pane: new MeshLambertMaterial() },
+      shade: new MeshLambertMaterial(),
+    }).getObjectByName("lamps")!
+    expect(new Box3().setFromObject(cord).max.y).toBeLessThanOrEqual(0)
+  })
+
+  it("has worn treads on its steps, over the rough stone of them", () => {
+    const { geometry } = group.getObjectByName("stairs") as Mesh
+    const [places, surface] = ["position", "surface"].map((name) =>
+      geometry.getAttribute(name),
+    )
+    const highest = (pattern: Pattern) =>
+      Math.max(
+        ...Array.from({ length: places.count }, (_, i) =>
+          PATTERNS[surface.getZ(i)] === pattern ? places.getY(i) : -Infinity,
+        ),
+      )
+    expect(highest("plaster")).toBeCloseTo(0)
+    expect(highest("cobbles")).toBeLessThan(highest("plaster") - 0.01)
   })
 })
 

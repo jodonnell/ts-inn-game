@@ -313,7 +313,7 @@ export const descentShapes = (
     const color = (of: number) => mixed(of, STONE.dark, STONE.darkens * down)
     return [
       cover(
-        block(area, -deep, top + deep, color(STONE.side), 0),
+        block(area, -deep, top + deep - 0.03, color(STONE.side), 0),
         ...(["cobbles", 0] as const),
       ),
       cover(
