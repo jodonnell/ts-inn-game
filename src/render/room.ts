@@ -28,6 +28,7 @@ import { readyMesh, SHADED } from "./readyMesh"
 import { rugsOf } from "./rugs"
 import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
 import { maskBelow, stairsShapes } from "./stairs"
+import { createMask } from "./surfaces"
 import { WALL_THICKNESS } from "./view"
 import {
   DOOR,
@@ -351,6 +352,8 @@ export const buildRoom = (
   pane: Material = material,
   condition: RoomCondition = GOOD,
   hung: Material = material,
+  /** Can't be seen, but hides what is behind it: see `Surfaces`. */
+  mask: Material = createMask(),
 ): BuiltRoom => {
   const drawings = doorPlaces(room, config).map((door) => ({
     door,
@@ -405,7 +408,7 @@ export const buildRoom = (
     group,
     partShapes(room, apart, drawingsOn(), plain, condition, config),
   )
-  const below = maskBelow(room, config)
+  const below = maskBelow(room, config, mask)
   if (below) group.add(below)
   const furniture = group.children.find(({ name }) => name === "furniture")
   const pieces = condition.floor === "worn" ? boardPieces(room, config) : []

@@ -3,6 +3,7 @@ import {
   Mesh,
   PointLight,
   ShaderMaterial,
+  type Material,
   Vector3,
   type Object3D,
 } from "three"
@@ -135,5 +136,48 @@ describe.each([
       expect(other.length).toBeGreaterThan(5)
       expect(grown).toEqual(other)
     }
+  })
+})
+
+describe("an inn that has grown twice", () => {
+  const states = [before, grownState, tallState]
+  const worlds = [innWorld, grownInn, tallInn]
+  /** Shows every room, and notes all that is there and has been freed since it was. */
+  const watch = (inn: InnScene) => {
+    const freed = new Map<object, number>()
+    const known = new Set<object>()
+    return {
+      freed,
+      known,
+      look(stage: number) {
+        const [world, state] = [worlds[stage], states[stage]]
+        for (const room of Object.keys(world.rooms))
+          inn.show(still(inRoom(world, state, room)), "ann")
+        for (const part of partsIn(inn.scene)) {
+          if (known.has(part)) continue
+          known.add(part)
+          part.addEventListener("dispose", () =>
+            freed.set(part, (freed.get(part) ?? 0) + 1),
+          )
+        }
+      },
+    }
+  }
+
+  it("has nothing left over of what it was, and frees all in the end, once", () => {
+    const inn = createInnScene(innWorld)
+    const { freed, known, look } = watch(inn)
+    look(0)
+    for (const stage of [1, 2]) {
+      inn.growTo(worlds[stage])
+      look(stage)
+      const now = partsIn(inn.scene)
+      const gone = [...known].filter((part) => !now.has(part as Material))
+      expect(gone.length).toBeGreaterThan(0)
+      for (const part of known)
+        expect(freed.has(part)).toBe(!now.has(part as Material))
+    }
+    inn.dispose()
+    for (const part of known) expect(freed.get(part)).toBe(1)
   })
 })

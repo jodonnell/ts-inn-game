@@ -1,4 +1,11 @@
-import { Color, Group, Scene, BufferGeometry, type Object3D } from "three"
+import {
+  Color,
+  Group,
+  PlaneGeometry,
+  Scene,
+  BufferGeometry,
+  type Object3D,
+} from "three"
 import { CONFIG } from "@/src/sim/config"
 import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
@@ -231,6 +238,9 @@ export const createInnScene = (
     ...looseThings.spares,
   ])
     crowd.spares.add(meshOf(shape, "spare"))
+
+  // So that its shader is there before the stairs that need it are
+  crowd.spares.add(readyMesh(new PlaneGeometry(), surfaces.mask, "spare"))
 
   /** On where what this player has in hand goes. */
   const goalMarks = createGoalMarks(stage, config, () =>

@@ -78,7 +78,7 @@ export const createRoomBuilder =
     const shared = sharedWalls(world, map, config)
     const built = buildRoom(
       ...([room, material, config, shared, pane] as const),
-      ...([conditionIn(map), hung] as const),
+      ...([conditionIn(map), hung, surfaces.mask] as const),
     )
     const { group, furniture, walls } = built
     if (furniture) shadeWindowLight(furniture)

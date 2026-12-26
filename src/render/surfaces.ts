@@ -2,6 +2,7 @@ import {
   DataArrayTexture,
   LinearFilter,
   LinearMipmapNearestFilter,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   RepeatWrapping,
   type Material,
@@ -98,6 +99,8 @@ const softLight = (strength: number) => /* glsl */ `
 export type Surfaces = Readonly<{
   /** For the rooms and everything in them. */
   material: Material
+  /** Can't be seen, but hides what is behind it. */
+  mask: Material
   /** Makes one for a person, as each needs their own: see `bendable.ts`. */
   makeMaterial: () => Material
   /**
@@ -135,15 +138,20 @@ ${READ}
   return material
 }
 
+export const createMask = (): Material =>
+  new MeshBasicMaterial({ colorWrite: false })
+
 export const createSurfaces = (): Surfaces => {
   const patterns = createPatterns()
   const material = createMaterial(patterns)
+  const mask = createMask()
   return {
-    material,
+    ...{ material, mask },
     makeMaterial: () => createMaterial(patterns, ON_PEOPLE),
     roomMaterial: () => createMaterial(patterns),
     dispose() {
       material.dispose()
+      mask.dispose()
       patterns.dispose()
     },
   }
