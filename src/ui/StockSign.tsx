@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import type { Stock } from "@/src/sim/junk"
 import { Gold, sizeFor } from "./brass"
+import { useCounting } from "./counting"
 
 /*
  * The wood and metal that the junk in the cellar has given: a picture of each, and the
@@ -82,19 +83,27 @@ const Kind = ({
   x,
   amount,
   children,
-}: Readonly<{ x: number; amount: number; children: ReactNode }>) => (
-  <>
-    <g transform={`translate(${x} 910) scale(1.1)`}>{children}</g>
-    <text
-      className="money"
-      x={x + 240}
-      y="1014"
-      fontSize={sizeFor(String(amount), 120, 190, 0.5)}
-    >
-      {amount}
-    </text>
-  </>
-)
+}: Readonly<{ x: number; amount: number; children: ReactNode }>) => {
+  const { shown, changes } = useCounting(amount)
+  return (
+    <>
+      <g transform={`translate(${x} 910) scale(1.1)`}>
+        {/* Another one for each change, for it to jump anew */}
+        <g key={changes} className={changes > 0 ? "picture jumps" : "picture"}>
+          {children}
+        </g>
+      </g>
+      <text
+        className="money"
+        x={x + 240}
+        y="1014"
+        fontSize={sizeFor(String(shown), 120, 190, 0.5)}
+      >
+        {shown}
+      </text>
+    </>
+  )
+}
 
 /** How far down the plaque goes with it, in its units. */
 export const STOCK_SIGN_END = 1077

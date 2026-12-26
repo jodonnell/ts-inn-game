@@ -2145,6 +2145,18 @@
     animation: bell-shakes 0.09s ease-in-out infinite alternate;
   }
 
+  /* Let down from behind the plaque as it comes */
+  .clock .stock {
+    animation: sign-comes 0.6s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+
+  /* As some is added or spent */
+  .picture.jumps {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: picture-jumps 0.45s ease-out;
+  }
+
   .mark {
     animation: mark-bob 1.6s ease-in-out infinite alternate;
   }
@@ -2230,6 +2242,27 @@
 
   .clock {
     animation: appears 0.33s ease-out;
+  }
+
+  @keyframes sign-comes {
+    from {
+      translate: 0 -200px;
+    }
+  }
+
+  @keyframes picture-jumps {
+    20% {
+      scale: 1.15 0.8;
+    }
+
+    50% {
+      scale: 0.98 1.12;
+      translate: 0 -26%;
+    }
+
+    80% {
+      scale: 1.07 0.92;
+    }
   }
 
   @keyframes let-down {
