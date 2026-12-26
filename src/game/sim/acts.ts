@@ -1,12 +1,12 @@
-import { timeOf, minutesIntoDay } from "../clock"
-import type { Config } from "../config"
-import { trayOf } from "../cooking"
-import { interactionsOf } from "../interaction"
-import { moneyOf, withCost, withEarned } from "../money"
-import { dayOf } from "../clock"
-import type { Player } from "../state"
-import type { WholeState } from "@/src/game/sim/state"
-import { findRoom, type Place, type World } from "../world"
+import { timeOf, minutesIntoDay } from "@/src/sim/clock"
+import type { Config } from "@/src/sim/config"
+import { trayOf } from "@/src/sim/cooking"
+import { interactionsOf } from "@/src/sim/interaction"
+import { moneyOf, withCost, withEarned } from "@/src/sim/money"
+import { dayOf } from "@/src/sim/clock"
+import type { Player } from "@/src/sim/state"
+import type { WholeState } from "./state"
+import { findRoom, type Place, type World } from "@/src/sim/world"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   BREAD,
@@ -19,7 +19,7 @@ import {
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
-import type { Town } from "@/src/game/sim/state"
+import type { Town } from "./state"
 
 /*
  * What E does at the inn that has to do with the town. It goes before what E does in the usual

@@ -6,7 +6,7 @@ import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { FakeRenderer } from "./shared/render/fakeRenderer"
-import { atTime } from "./sim/town/days"
+import { atTime } from "./game/sim/days"
 import { Howl, resetHowler } from "./shared/ui/fakeHowler"
 
 /* The town as it is played in a window: the inn by day, and the street by night. */

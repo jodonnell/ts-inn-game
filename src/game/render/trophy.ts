@@ -1,6 +1,6 @@
 import type { WholeState } from "@/src/game/sim/state"
 import { roomAt } from "@/src/sim/world"
-import { TOPS } from "./furniture"
+import { TOPS } from "@/src/render/furniture"
 import {
   ball,
   block,
@@ -9,7 +9,7 @@ import {
   spindle,
   varnished,
 } from "@/src/shared/render/shapes"
-import type { MoreView, Stage } from "./stage"
+import type { MoreView, Stage } from "@/src/render/stage"
 
 /* The stuffed trout from the town: on a plaque that stands on the front desk, and looks at one. */
 

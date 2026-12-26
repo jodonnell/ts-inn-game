@@ -1,13 +1,13 @@
 import { Box3 } from "three"
 import { afterAll, beforeAll, expect, it } from "vitest"
 import { createInnScene, type InnScene } from "@/src/render/innScene"
-import { createTrophyView } from "@/src/render/trophy"
+import { createTrophyView } from "@/src/game/render/trophy"
 import { innWorld } from "@/src/sim/rooms"
 import { CONFIG } from "@/src/sim/config"
 import { roomAt } from "@/src/sim/world"
 import { TOPS } from "@/src/render/furniture"
 import type { WholeState } from "@/src/game/sim/state"
-import { begun, withTown } from "../sim/town/days"
+import { begun, withTown } from "../sim/days"
 
 const { unitsPerTile: TILE } = CONFIG
 let inn: InnScene

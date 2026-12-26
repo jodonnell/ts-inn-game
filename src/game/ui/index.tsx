@@ -1,7 +1,7 @@
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App, type AppProps } from "./App"
-import "./ui.css"
+import "@/src/ui/ui.css"
 
 /**
  * The React side of the game: menus, lobby, dialogue, clock, progress, sound,

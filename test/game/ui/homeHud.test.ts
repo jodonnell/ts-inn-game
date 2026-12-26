@@ -1,26 +1,19 @@
 import { describe, expect, it } from "vitest"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
-import { TOWN_CONFIG } from "@/src/sim/town/config"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
-import { placeOfTalker } from "@/src/sim/town/acts"
+import { placeOfTalker } from "@/src/game/sim/acts"
 import { TILE } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { findRoom, roomAt } from "@/src/sim/world"
 import { TOWN } from "@/src/outside/town/sim/theMap"
-import { nightMinute } from "@/src/sim/town/step"
+import { nightMinute } from "@/src/game/sim/stepTown"
 import { goOut } from "@/src/game/sim/leaving"
 import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
 import { homeHudOf, newsOf } from "@/src/game/ui/homeHud"
-import {
-  after,
-  atTime,
-  begun,
-  pressing,
-  withAt,
-  withTown,
-} from "../../sim/town/days"
+import { after, atTime, begun, pressing, withAt, withTown } from "../sim/days"
 
 const bag: Bag = {
   ...{ x: 40 * TILE, y: 12 * TILE, owner: "ann" },

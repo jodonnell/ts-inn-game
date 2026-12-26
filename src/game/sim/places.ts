@@ -1,7 +1,13 @@
-import type { Config } from "../config"
-import type { Seat } from "../seats"
-import { isStuck } from "../walking"
-import { findRoom, placeOf, roomAt, type Place, type World } from "../world"
+import type { Config } from "@/src/sim/config"
+import type { Seat } from "@/src/sim/seats"
+import { isStuck } from "@/src/sim/walking"
+import {
+  findRoom,
+  placeOf,
+  roomAt,
+  type Place,
+  type World,
+} from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import type { Rect } from "@/src/shared/sim/places"
 

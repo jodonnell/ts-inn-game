@@ -18,7 +18,7 @@ import {
 } from "@/src/outside/town/sim/gives"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
-import { besideBeds } from "@/src/sim/town/places"
+import { besideBeds } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { TOWN } from "@/src/outside/town/sim/theMap"

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest"
 import { LOOKS } from "@/src/game/render/looks"
 import { LODGERS } from "@/src/render/lodgers"
-import { BAKER_LOOK } from "@/src/sim/town/home"
+import { BAKER_LOOK } from "@/src/game/sim/home"
 
 it("has the baker look at the inn as they do in the street", () => {
   // They are counted from 1.

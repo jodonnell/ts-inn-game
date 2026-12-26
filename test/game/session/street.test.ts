@@ -12,7 +12,7 @@ import { middleOf } from "@/src/shared/sim/places"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { isClear } from "@/src/outside/combat/sim/yard/paths"
-import { atTime, begun } from "../../sim/town/days"
+import { atTime, begun } from "../sim/days"
 import { doing } from "../../outside/combat/sim/yard/play"
 import { openBoth, pass } from "./windows"
 

@@ -4,12 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
-import { placeOfTalker } from "@/src/sim/town/acts"
+import { placeOfTalker } from "@/src/game/sim/acts"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
-import { TownHud } from "@/src/ui/town/TownHud"
+import { TownHud } from "@/src/game/ui/TownHud"
 import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
-import { after, begun, pressing, withAt, withTown } from "../../sim/town/days"
+import { after, begun, pressing, withAt, withTown } from "../sim/days"
 
 const text = TOWN_WORDS.en
 beforeEach(() => void vi.useFakeTimers())

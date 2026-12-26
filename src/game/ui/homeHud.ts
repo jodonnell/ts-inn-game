@@ -1,14 +1,14 @@
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
 import type { Config } from "@/src/sim/config"
-import { actOf, type Act } from "@/src/sim/town/acts"
+import { actOf, type Act } from "@/src/game/sim/acts"
 import { isArm } from "@/src/outside/town/sim/arming"
-import { TOWN_CONFIG } from "@/src/sim/town/config"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { LootId, TownMap } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
-import { nightMinute } from "@/src/sim/town/step"
+import { nightMinute } from "@/src/game/sim/stepTown"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import {
   findRoom,

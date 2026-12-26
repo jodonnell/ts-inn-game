@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react"
 import type { Seat } from "@/src/shared/session/claimSeat"
-import { GameHud, type Playing } from "./GameHud"
-import { ReportWarmUp } from "./ReportWarmUp"
-import { StartScreen, type Start } from "./StartScreen"
-import { TownHud } from "./town/TownHud"
+import { GameHud, type Playing } from "@/src/ui/GameHud"
+import { ReportWarmUp } from "@/src/ui/ReportWarmUp"
+import { StartScreen, type Start } from "@/src/ui/StartScreen"
+import { TownHud } from "./TownHud"
 import {
   StreetYardHud,
   type StreetPlaying,
 } from "@/src/outside/town/ui/StreetYardHud"
-import { createWords, type Words } from "./words"
+import { createWords, type Words } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
 
 /** Something the player must know, on top of the game or in place of it. */

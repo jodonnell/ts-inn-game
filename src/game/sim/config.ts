@@ -1,4 +1,4 @@
-import { CONFIG, type Config } from "../config"
+import { CONFIG, type Config } from "@/src/sim/config"
 
 /** A day so far off that nobody gets to it. */
 const NEVER = 100_000

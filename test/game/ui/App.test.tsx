@@ -3,10 +3,10 @@ import { afterEach, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
 import { innWorld } from "@/src/sim/rooms"
-import { mountUi } from "@/src/ui"
-import { App, type Notice } from "@/src/ui/App"
+import { mountUi } from "@/src/game/ui"
+import { App, type Notice } from "@/src/game/ui/App"
 import { createPictures } from "@/src/ui/pictures"
-import { BY_DOOR, gameWith, pictureOf } from "./inn"
+import { BY_DOOR, gameWith, pictureOf } from "../../ui/inn"
 
 afterEach(() => vi.unstubAllGlobals())
 

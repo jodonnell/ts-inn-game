@@ -5,7 +5,7 @@ import { createToken } from "@/src/shared/net/rooms"
 import { writeSave } from "@/src/save/format"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
-import { afternoonInTown } from "@/src/sim/town/begin"
+import { afternoonInTown } from "@/src/game/sim/begin"
 import { nightInYard } from "@/src/game/sim/tryOut"
 import { openMenu, pass, roomIn, stops } from "../../session/openedMenu"
 
