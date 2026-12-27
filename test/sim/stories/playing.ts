@@ -12,7 +12,6 @@ import type {
   DeedId,
 } from "@/src/sim/stories/memory"
 import { beginBeat, dueOf } from "@/src/sim/stories/today"
-import { startTalk } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 import { morning } from "../downstairs"
@@ -135,20 +134,6 @@ export const answered = (
       return now
   }
   throw new Error(`Nobody could say ${choice}`)
-}
-
-/** Somebody at the desk who is given this room, by the player beside them. */
-export const givenRoom = (
-  state: GameState,
-  guest: Guest,
-  room: string,
-): GameState => {
-  const [{ id }] = state.players
-  const beside = standingAt(state, guest.place)
-  const keys = { ...state.keys, [room]: { kind: "player", id } as const }
-  return startTalk(
-    ...([{ ...beside, keys }, id, guest.id, state.step, CONFIG] as const),
-  )
 }
 
 /** The same with one of them settled in a room, awake and at a book, at so many minutes. */

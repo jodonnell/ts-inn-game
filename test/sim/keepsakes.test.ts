@@ -12,7 +12,7 @@ import { tick } from "@/src/sim/tick"
 import { fridayNight, UP_ALL_NIGHT } from "./saturday"
 import { PRESS } from "./states"
 
-const [EARRING, OTHER] = STORY_THINGS.map(thingIdOf)
+const [CASSEROLE] = STORY_THINGS.map(thingIdOf)
 const night = fridayNight(world, { players: ["ann", "bob"] })
 const [ROOM] = Object.keys(world.guestRooms)
 const HALL = world.guestRooms[ROOM].hallwayEntrance
@@ -33,11 +33,11 @@ describe("what is left in a story", () => {
   })
 
   it("is picked up with a press, and put down with another", () => {
-    const start = beside({ [EARRING]: lying(HALL) })
-    expect(kindOf(world, start, EARRING)).toBe(STORY_THINGS[0])
+    const start = beside({ [CASSEROLE]: lying(HALL) })
+    expect(kindOf(world, start, CASSEROLE)).toBe(STORY_THINGS[0])
     const held = tick(world, start, { ann: PRESS }, UP_ALL_NIGHT)
     expect(held.keepsakes).toEqual({
-      [EARRING]: { kind: "carried", by: "ann" },
+      [CASSEROLE]: { kind: "carried", by: "ann" },
     })
     // Between two doors, out of reach of both
     const doors = ["room-3", "room-1"].map(
@@ -51,29 +51,29 @@ describe("what is left in a story", () => {
       UP_ALL_NIGHT,
     )
     expect(litterIn(world, down, "hallway")).toMatchObject([
-      { ...lying(apart), id: EARRING, kind: STORY_THINGS[0] },
+      { ...lying(apart), id: CASSEROLE, kind: STORY_THINGS[0] },
     ])
   })
 
   it("is kept by a save, also in hand, and goes with who has it", () => {
-    const state = beside({
-      [EARRING]: lying(HALL),
-      [OTHER]: { kind: "carried", by: "ann" },
-    })
-    expect(stateOf(state, world)).toBe(state)
-    const read = readSave(writeSave(state), { world })
-    expect(read).toMatchObject({
-      ok: true,
-      state: { keepsakes: state.keepsakes },
-    })
-    expect(swapPlayers(state).keepsakes[OTHER]).toEqual({
+    const lies = beside({ [CASSEROLE]: lying(HALL) })
+    const held = beside({ [CASSEROLE]: { kind: "carried", by: "ann" } })
+    for (const state of [lies, held]) {
+      expect(stateOf(state, world)).toBe(state)
+      const read = readSave(writeSave(state), { world })
+      expect(read).toMatchObject({
+        ok: true,
+        state: { keepsakes: state.keepsakes },
+      })
+    }
+    expect(swapPlayers(held).keepsakes[CASSEROLE]).toEqual({
       ...{ kind: "carried", by: "bob" },
     })
   })
 
   it("is in the hands of nobody who isn't there", () => {
     const by = (id: string) =>
-      beside({ [EARRING]: { kind: "carried", by: id } })
+      beside({ [CASSEROLE]: { kind: "carried", by: id } })
     expect(stateOf(by("nobody"), world)).toBeNull()
     const unknown = beside({ "keepsake-anvil": lying(HALL) })
     expect(stateOf(unknown, world)).toBeNull()
@@ -81,7 +81,7 @@ describe("what is left in a story", () => {
 
   it("is nothing wrong with a room that it lies in", () => {
     const { guestDestination } = world.guestRooms[ROOM]
-    const state = beside({ [EARRING]: lying(guestDestination) })
+    const state = beside({ [CASSEROLE]: lying(guestDestination) })
     expect(litterIn(world, state, ROOM)).toHaveLength(1)
     expect(wrongIn(world, state, ROOM)).toBeNull()
     expect(isFullyClean(world, state, ROOM)).toBe(

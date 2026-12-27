@@ -5,50 +5,17 @@ import type { Named } from "./named"
  * another name each time, or for another reason, is another one here with the same look.
  */
 
-export type StoryPersonId =
-  | "smith"
-  | "jones"
-  | "helen"
-  | "helenKnowing"
-  | "helenTold"
-  | "helenCross"
-  | "brown"
-  | "brownSulks"
-  | "pell"
-  | "pellAlone"
-  | "helenAlone"
-  | "helenRested"
-  | "helenBusiness"
-  | "gordonRegular"
-  | "helenRegular"
-  | "bianca"
-  | "buyerOne"
-  | "buyerTwo"
-  | "prudence"
-  | "prudenceWrites"
+export type StoryPersonId = "prudence" | "prudenceWrites"
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = {
-  gordon: 9,
-  bianca: 10,
-  helen: 11,
-  prudence: 12,
-  crewe: 13,
+  prudence: 9,
+  crewe: 10,
 } as const
 
-const { gordon, helen, bianca, prudence } = STORY_LOOKS
+const { prudence } = STORY_LOOKS
 
 export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
-  /** Gordon Pell, who sells conservatories, on his first visit. */
-  smith: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: gordon },
-  },
-  /** Him on the second, on which his wife comes too. */
-  jones: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: gordon },
-  },
   /** Prudence Tull, who writes for the bank, and once she writes a novel. */
   prudence: {
     ...{ personality: "ordinary", trait: "ordinary", purpose: "work" },
@@ -57,79 +24,5 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   prudenceWrites: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "work" },
     ...{ nights: 7, look: prudence },
-  },
-  /** Helen Pell, who has been told that he isn't there, */
-  helen: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  /** or who has understood that he is. */
-  helenKnowing: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  /** The same once she has been told, or has seen for herself. */
-  helenTold: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  helenCross: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  /** Him once more, as nobody has said a word: by whether a room is kept for him. */
-  brown: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: gordon },
-  },
-  brownSulks: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: gordon },
-  },
-  /** Him as himself, with nowhere to go, and once his wife has fetched the car. */
-  pell: {
-    ...{ personality: "hurried", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 3, nightsFree: 1, look: gordon },
-  },
-  pellAlone: {
-    ...{ personality: "hurried", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 3, nightsFree: 1, look: gordon },
-  },
-  /** Her by herself, before and after she has seen the room that he had, */
-  helenAlone: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  helenRested: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  /** and on business, with those who buy from her. */
-  helenBusiness: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  buyerOne: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1 },
-  },
-  buyerTwo: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1 },
-  },
-  /** Whichever of the two still comes. */
-  gordonRegular: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: gordon },
-  },
-  helenRegular: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: helen },
-  },
-  /** With nobody to consult. */
-  bianca: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: bianca },
-    ...{ once: true, isPleased: true },
   },
 }

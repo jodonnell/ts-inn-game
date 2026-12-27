@@ -2320,7 +2320,7 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
 - Two players who press in the same step, both for who was told first: one gives the key, and the other keeps theirs for the
   next one, with another press. Default: so.
 - A game saved before doesn't say who was told first, so there it is who has been kept waiting longest. Default: so.
-- Those of the stories who come to the desk without being guests, such as Dot, Helen and Mr. Jones, are talked to from all behind
+- Those of the stories who come to the desk without being guests, such as the director of the bank, are talked to from all behind
   it, as guests are, for as long as they have something to say. Default: so.
 
 ## What lies behind the desk

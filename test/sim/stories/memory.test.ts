@@ -19,8 +19,8 @@ const remembering = (beats: Beats): GameState => {
   }
 }
 const BEATS: Beats = [
-  { beat: "affair-1", day: 2, did: ["paid", "earringKept"], over: true },
-  { beat: "affair-2", day: 5, did: [] },
+  { beat: "bank-1", day: 2, did: ["hurt", "mild"], over: true },
+  { beat: "bank-2", day: 5, did: [] },
 ]
 const isRight = (beats: Beats) =>
   stateOf(remembering(beats), world, CONFIG) !== null
@@ -50,8 +50,8 @@ describe("what the inn remembers of its stories", () => {
 
   it("knows of no beat or deed that there isn't", () => {
     const [one] = BEATS
-    expect(isRight([{ ...one, beat: "affair-9" as "affair-1" }])).toBe(false)
-    expect(isRight([{ ...one, did: ["danced" as "paid"] }])).toBe(false)
-    expect(isRight([{ ...one, did: ["paid", "paid"] }])).toBe(false)
+    expect(isRight([{ ...one, beat: "bank-9" as "bank-1" }])).toBe(false)
+    expect(isRight([{ ...one, did: ["danced" as "hurt"] }])).toBe(false)
+    expect(isRight([{ ...one, did: ["hurt", "hurt"] }])).toBe(false)
   })
 })

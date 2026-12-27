@@ -3,12 +3,10 @@ import {
   BEAT_IDS,
   CAST_DOES,
   CAST_IDS,
-  CUE_IDS,
   DEEDS,
   type BeatId,
   type CastId,
   type CastMember,
-  type CueId,
   type DeedId,
   type PastBeat,
   type StoryCall,
@@ -66,7 +64,6 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
     times: maybe(whole(1, 100)),
   })
   return recordOf<Stories>({
-    hisRoom: maybe(keyOf(world.guestRooms)),
     letters: maybe(isRudeness),
     joan: maybe(isId),
     tells: maybe(
@@ -110,14 +107,6 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
           calls.length > 0 &&
           new Set(calls.map(({ line }) => line)).size === calls.length &&
           calls.every(({ line }) => DIALOGUE[line].isByPhone),
-      ),
-    ),
-    cues: maybe(
-      where(
-        listOf(recordOf({ cue: oneOf<CueId>(CUE_IDS), at: isMinute })),
-        (cues) =>
-          cues.length > 0 &&
-          new Set(cues.map(({ cue }) => cue)).size === cues.length,
       ),
     ),
     beats: where(

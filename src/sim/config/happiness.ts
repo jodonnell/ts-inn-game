@@ -39,8 +39,6 @@ export const HAPPINESS = {
     heardWasher: -1,
     /** And for the karaoke machine. */
     heardKaraoke: -1,
-    /** And for a quarrel in the lobby at night: see stories/affairEndings.ts. */
-    heardQuarrel: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */

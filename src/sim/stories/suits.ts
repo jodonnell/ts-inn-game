@@ -36,7 +36,7 @@ export const overNextDay = (
   settled: (state: GameState) => GameState = (same) => same,
 ): GameState => {
   const beat = underWay(state, id)
-  const { over } = config.stories.affair.helen
+  const { over } = config.stories
   return beat &&
     timeOf(state, config) >= (beat.day + 1) * MINUTES_PER_DAY + over
     ? endBeat(settled(state), id)

@@ -25,7 +25,6 @@ export type Reason =
   | "heardSinging"
   | "heardWasher"
   | "heardKaraoke"
-  | "heardQuarrel"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
@@ -102,7 +101,6 @@ const causesOf = (guest: Guest, config: Config) => {
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardWasher, heardKaraoke } = guest
   const { noCoffee, doorLeftOpen, luggageCame } = guest
-  const { heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse } = guest
   const { gooseBit } = guest
   const { wetBed, coopedUp } = guest
@@ -122,7 +120,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [heardSinging === true && "heardSinging", stars.heardSinging],
     [heardWasher === true && "heardWasher", stars.heardWasher],
     [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
-    [heardQuarrel === true && "heardQuarrel", stars.heardQuarrel],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],
@@ -215,7 +212,6 @@ export const hasOpinion = (guest: Guest, config: Config): boolean =>
 /** The stars a guest would give now. */
 export const starsOf = (guest: Guest, config: Config): number => {
   const { least, most } = config.stars
-  if (guest.named && config.named[guest.named].isPleased) return most
   return Math.min(Math.max(happinessOf(guest, config), least), most)
 }
 

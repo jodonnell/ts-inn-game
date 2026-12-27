@@ -126,17 +126,9 @@ const areEventsInTime: Rule = (_, state, config) => {
   )
 }
 
-/** Each with a name is there once, and who comes once in a game doesn't come again. */
-const areNamesRight: Rule = (_, { guests, arrivals, troubles }, config) => {
-  const { met = [] } = arrivals
-  const { named = [] } = troubles
-  const there = guests.flatMap((guest) => guest.named ?? [])
-  return (
-    areAllDifferent(there) &&
-    there.every((who) => !config.named[who].once || met.includes(who)) &&
-    !named.some((who) => met.includes(who))
-  )
-}
+/** Each with a name is there once. */
+const areNamesRight: Rule = (_, { guests }) =>
+  areAllDifferent(guests.flatMap((guest) => guest.named ?? []))
 
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {

@@ -4,7 +4,7 @@ import { changeHire, isHiredOn } from "../hiring"
 import type { GameState } from "../state"
 import type { Answer } from "./answers"
 import { withCall } from "./calls"
-import { beatOf, hasDone, underWay, withDeed } from "./deeds"
+import { hasDone, underWay, withDeed } from "./deeds"
 import { withoutTelling, withTelling } from "./staff"
 import { overNextDay } from "./suits"
 
@@ -13,16 +13,9 @@ import { overNextDay } from "./suits"
  * him go or have Sally talk to him. If they do nothing, he takes it.
  */
 
-const CALLS = ["vanManOffers", "pellOffers"] as const
-
-/** Whether Gordon Pell still has his house, his business and a wife who has heard nothing. */
-const isPellAbout = (state: Pick<GameState, "stories">) =>
-  beatOf(state, "affair-1") !== undefined &&
-  beatOf(state, "affair-5-told") === undefined
-
 /** The state in which somebody phones to ask for him. */
 export const startOffer = (state: GameState): GameState =>
-  withCall(state, isPellAbout(state) ? "pellOffers" : "vanManOffers", 0)
+  withCall(state, "vanManOffers", 0)
 
 /** The state in which this is his last day, whether or not he was let go already. */
 const withNotice = (state: GameState, config: Config): GameState => {
@@ -68,7 +61,7 @@ export const stepOffer = (state: GameState, config: Config): GameState => {
   const { calls, tells } = state.stories!
   const isDecided = beat.did.length > 0
   const isTold = isDecided || tells?.lyle || tells?.sally
-  const isOnPhone = calls?.some(({ line }) => CALLS.some((id) => id === line))
+  const isOnPhone = calls?.some(({ line }) => line === "vanManOffers")
   const asks =
     isTold || isOnPhone ? state : withTelling(state, "lyle", "lyleHasOffer")
   return overNextDay(asks, "sally-4", config, (over) => {

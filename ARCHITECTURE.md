@@ -121,8 +121,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     While a beat isn't `over` nothing follows it, so every story has to end each of its beats by itself, whatever players do.
   - **Who comes** is either a guest with a name, let in by `guestCalled` or `comeIn` in `visits.ts`, with a nature from
     `config/storyPeople.ts` and words of their own (`named.ts`), or somebody who takes no room: one of the `cast`
-    (`cast.ts`), who walks, waits, sits and leaves by rules of the story. `putOut.ts` makes the one out of the other. `cues` have what comes later that day.
-  - **What they say** is in `affairLines.ts` and the like, with the words in `src/ui/words/`. A guest or one of the cast with
+    (`cast.ts`), who walks, waits, sits and leaves by rules of the story.
+  - **What they say** is in `bankLines.ts` and the like, with the words in `src/ui/words/`. A guest or one of the cast with
     `toTell` says that line as they are talked to. `answers.ts` tells the story what was answered, and that nobody did.
     Calls on the phone are in `calls.ts`, and things that are left in a room in `things.ts`.
   - **What stays** hangs on the board behind the desk (`board.ts`, drawn in `storyBoard.ts`).
@@ -134,8 +134,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     taken off the mortgage is in `relief.ts`. Its director is drawn and heard as one of the cast.
 - **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.
   Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
-  **To try a beat**, ask for it as for an event: `?event=affair-3`. Its `tryOut` has what was done before it, by more names if
-  there are several ways to it, such as `?event=affair-3-lied`.
+  **To try a beat**, ask for it as for an event: `?event=bank-3`. Its `tryOut` has what was done before it.
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.

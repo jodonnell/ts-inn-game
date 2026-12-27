@@ -67,7 +67,6 @@ export type StaffLineId =
   | "lyleOnSalt"
   | "lyleThanksInn"
   | "vanManOffers"
-  | "pellOffers"
   | "lyleHasOffer"
   | "lyleGetsRaise"
   | "lyleIsOff"
@@ -217,7 +216,6 @@ export const STAFF_LINES: Readonly<Record<StaffLineId, Line>> = {
   lyleOnSalt: { ...plain(16, 31), isStopped: true },
   lyleThanksInn: { ...plain(34, 35), isStopped: true },
   vanManOffers: { ...plain(32, 30, 32), isByPhone: true, isStopped: true },
-  pellOffers: { ...plain(21, 37, 35), isByPhone: true, isStopped: true },
   lyleHasOffer: {
     sentences: [31, 19, 15],
     choices: [

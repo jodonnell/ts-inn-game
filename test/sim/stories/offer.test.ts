@@ -30,14 +30,8 @@ const didIn = (state: GameState) => beatIn(state, "sally-4")!.did
 const isHiredLater = (state: GameState) => isHiredOn(state, TODAY + 2)
 
 describe("the offer for Lyle", () => {
-  it("comes by phone: from a man with a van, or from Gordon Pell if there still is one", () => {
+  it("comes by phone, from a man with a van", () => {
     expect(start.stories!.calls).toMatchObject([{ line: "vanManOffers" }])
-    const affair = (last: "affair-5-told" | "affair-5-secret") =>
-      staffBegun("sally-4", {
-        past: [["affair-1"], [last], ...pastWith("lylePaid")],
-      }).stories!.calls
-    expect(affair("affair-5-secret")).toMatchObject([{ line: "pellOffers" }])
-    expect(affair("affair-5-told")).toMatchObject([{ line: "vanManOffers" }])
   })
 
   it("is told by him too, whether anybody took the call or not", () => {

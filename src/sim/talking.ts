@@ -1,4 +1,3 @@
-import { moneyOf } from "./money"
 import { hasBetterBed } from "./betterBeds"
 import { COMES_FOR_ROOM, roomAskedFor, roomBookedFor } from "./booked"
 import { CONFIG, type CallerId, type Config } from "./config"
@@ -10,7 +9,6 @@ import {
   type LineId,
   type SaidId,
 } from "./dialogue"
-import { hasDone } from "./stories/deeds"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
 import { isOffFeet } from "./beds"
@@ -76,10 +74,6 @@ const isSo = (
   guestId: string,
   condition: Condition,
 ): boolean => {
-  if (condition === "hasEarring")
-    return hasDone(state, "affair-1", "earringKept")
-  if (condition === "canPayBack")
-    return moneyOf(state) >= CONFIG.stories.affair.pay.silence
   if (condition === "canKeep") {
     const room = roomAskedFor(state)
     return room !== null && canBeKept(world, state, room)

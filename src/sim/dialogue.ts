@@ -519,10 +519,6 @@ export type Condition =
   | "mayLeave"
   | "canKeep"
   | "hasBooked"
-  /** The earring that Helen Pell looks for is at the desk: see affair.ts. */
-  | "hasEarring"
-  /** There is enough money for what Gordon Pell wants back. */
-  | "canPayBack"
 
 export type Line = Readonly<{
   /**

@@ -4,20 +4,13 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { asksAt } from "@/src/sim/stories/cast"
-import type { BeatId, CastId, CastMember } from "@/src/sim/stories/memory"
+import type { CastId, CastMember } from "@/src/sim/stories/memory"
 import { settleDown } from "@/src/sim/stories/seated"
 import { tick } from "@/src/sim/tick"
 import { middleOf, type Place } from "@/src/sim/world"
 import { HOUR } from "../saturday"
 import { PRESS } from "../states"
-import {
-  answered,
-  begun,
-  castIn,
-  innAt,
-  playedUntil,
-  standingAt,
-} from "./playing"
+import { answered, castIn, innAt, standingAt } from "./playing"
 
 /*
  * Those of the stories who stand at the desk, or lean on it, and have something to say there.
@@ -38,17 +31,6 @@ const tapAt = (state: GameState, place: Place) => {
   return interactionsOf(world, there, there.players[0], CONFIG).tap
 }
 
-/** Once somebody has come in for a part of a story, and has something to say. */
-const comes = (
-  beat: BeatId,
-  who: CastId,
-  start?: Parameters<typeof begun>[1],
-) =>
-  playedUntil(
-    begun(beat, start),
-    (state) => castIn(state, who)?.toTell !== undefined,
-    2 * HOUR,
-  )
 /** An inn with one of them where who comes to the desk to ask stands. */
 const inn = innAt(16 * HOUR)
 const asking = (who: CastId): CastMember => ({
@@ -61,12 +43,6 @@ const withCastOf = (member: CastMember): GameState => ({
 const noSeats = { ...world, seats: [] }
 
 const THERE: [string, CastId, () => GameState][] = [
-  ["Helen, for car keys", "helen", () => comes("affair-5-collided", "helen")],
-  [
-    "Mr. Jones, who wants his money",
-    "gordon",
-    () => withCastOf({ ...asking("gordon"), toTell: "gordonWantsMoney" }),
-  ],
   [
     "who finds no free seat to wait in",
     "crewe",
@@ -89,17 +65,20 @@ describe("who stands at the desk in a story", () => {
   })
 
   it("are heard out from there", () => {
-    const start = standingAt(comes("affair-5-collided", "helen"), ALONG[0])
+    const start = standingAt(
+      withCastOf({ ...asking("crewe"), toTell: "creweAsks" }),
+      ALONG[0],
+    )
     const { id } = start.players[0]
     const talks = tick(world, start, { [id]: PRESS })
-    expect(talks.players[0].talk?.guest).toBe("helen")
-    const said = answered(talks, "heIsAsleep")
-    expect(said.players[0].said?.choice).toBe("heIsAsleep")
+    expect(talks.players[0].talk?.guest).toBe("crewe")
+    const said = answered(talks, "coverForHer")
+    expect(said.players[0].said?.choice).toBe("coverForHer")
   })
 
   it("can't while they have nothing to say", () => {
     for (const place of ALONG)
-      expect(tapAt(withCastOf(asking("gordon")), place)).not.toMatchObject({
+      expect(tapAt(withCastOf(asking("crewe")), place)).not.toMatchObject({
         kind: "talk",
       })
   })

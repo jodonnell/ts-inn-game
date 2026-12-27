@@ -10,14 +10,14 @@ import { quietInn as world } from "../quietInn"
 
 it("has a board hang behind the desk with as much on it as stories have left", () => {
   const { scene, show } = builtInn()
-  const { first, every } = CONFIG.stories.board.postcards
   const shownAt = (day: number) => {
-    const did = ["told"] as const
-    const beats: PastBeat[] = (
-      ["affair-1", "affair-2", "affair-3", "affair-4-told"] as const
-    ).map((beat) => ({ beat, day: 0, did, over: true }))
-    const last = { beat: "affair-5-told", day: 0, did: [], over: true } as const
-    const stories = { beats: [...beats, last] }
+    const comb = {
+      beat: "sally-5-leaves",
+      day: 0,
+      did: [],
+      over: true,
+    } as const
+    const stories = { beats: [comb] }
     const step = day * 24 * 60 * CONFIG.stepsPerSecond * 60
     const state = game({ ann: world.desk }, { stories, step })
     show(still(state), "ann")
@@ -25,7 +25,7 @@ it("has a board hang behind the desk with as much on it as stories have left", (
     return { names, pins: pinnedIn(state, CONFIG).length }
   }
   expect(shownAt(0)).toEqual({ names: [], pins: 0 })
-  const { names, pins } = shownAt(first + every)
+  const { names, pins } = shownAt(1)
   expect(pins).toBeGreaterThan(0)
   // And the board itself
   expect(names).toHaveLength(pins + 1)

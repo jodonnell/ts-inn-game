@@ -1,4 +1,3 @@
-import { affairEs } from "./affair"
 import { bankEs } from "./bank"
 import { bankLettersEs } from "./bankLetters"
 import { staffEs } from "./staff"
@@ -489,7 +488,6 @@ export const es: Language = {
       "Solo iba a lavarlo.",
       "Tome, se lo devuelvo todo.",
     ],
-    ...affairEs.line,
     ...bankEs.line,
     ...staffEs.line,
   },
@@ -519,7 +517,6 @@ export const es: Language = {
   },
   choice: {
     sellJunk: "Vender madera y metal",
-    ...affairEs.choice,
     ...bankEs.choice,
     ...staffEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
@@ -787,7 +784,6 @@ export const es: Language = {
     heardSinging: "Alguien volvió cantando y le despertó.",
     heardWasher: "El traqueteo de la lavadora le despertó.",
     heardKaraoke: "Alguien cantó en el karaoke del vestíbulo y le despertó.",
-    heardQuarrel: "Una pelea en la habitación de al lado les despertó.",
     ignored: "Te fuiste mientras te estaba hablando.",
     sawLitter: "Vio algo tirado por el suelo.",
     sawCobwebs: "Había telarañas por todas partes.",
@@ -999,7 +995,6 @@ export const es: Language = {
     },
   },
   pickUp: {
-    earring: "Recoger el pendiente",
     casserole: "Recoger el guiso",
     towels: "Recoger las toallas",
     pillow: "Recoger la almohada",
@@ -1037,7 +1032,6 @@ export const es: Language = {
     holdall: "Recoger la bolsa de viaje",
   },
   putDown: {
-    earring: "Dejar el pendiente",
     casserole: "Dejar el guiso",
     towels: "Dejar las toallas",
     pillow: "Dejar la almohada",

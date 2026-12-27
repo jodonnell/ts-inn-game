@@ -7,7 +7,6 @@ import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
 import { roomAt, type Place, type World } from "./world"
 import { isSaidBy } from "./speech"
-import { hasCompany } from "./stories/company"
 import { isTalkedTo } from "./standing"
 
 /*
@@ -206,11 +205,6 @@ export const startleGuests = (
       const next = lastOutburst
         ? OUTBURSTS.indexOf(lastOutburst) + 1
         : step + index
-      if (hasCompany(after, guest))
-        return {
-          ...{ ...guest, doing: { upset: 0, then } },
-          says: { line: "itsABrochure", since: step },
-        }
       const line = OUTBURSTS[next % OUTBURSTS.length]
       return {
         ...guest,

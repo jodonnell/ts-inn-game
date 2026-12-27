@@ -9,8 +9,8 @@ import { at, DAY, fridayNight, HOUR, until } from "./saturday"
 
 const day = CONFIG.troubles.fromDay
 const noon = day * DAY + 12 * HOUR
-/** An empty inn a moment before two come in, on a day for which Gordon Pell is drawn. */
-const before = (named: readonly NamedId[] = ["smith"]): GameState => {
+/** An empty inn a moment before two come in, on a day for which Prudence Tull is drawn. */
+const before = (named: readonly NamedId[] = ["prudenceWrites"]): GameState => {
   const night = fridayNight(world)
   const keys = Object.fromEntries(
     Object.keys(night.keys).map((room) => [room, "rack" as const]),
@@ -30,19 +30,22 @@ const comeTo = (start: GameState) =>
 
 describe("a guest with a name", () => {
   const now = comeTo(before())
-  const [smith, other] = now.guests
+  const [prudence, other] = now.guests
 
   it("is the first to come in on the day that is drawn for them, and once", () => {
-    const { personality, trait, purpose, look } = CONFIG.named.smith
+    const { personality, trait, purpose, look } = CONFIG.named.prudenceWrites
     const like = { personality, trait, purpose, look }
-    expect(smith).toMatchObject({ named: "smith", ...like })
+    expect(prudence).toMatchObject({ named: "prudenceWrites", ...like })
     expect(other.named).toBeUndefined()
     expect(now.troubles.named).toBeUndefined()
   })
 
   it("comes one after another if more than one is to come that day", () => {
-    const { guests } = comeTo(before(["pell", "smith"]))
-    expect(guests.map(({ named }) => named)).toEqual(["pell", "smith"])
+    const { guests } = comeTo(before(["prudence", "prudenceWrites"]))
+    expect(guests.map(({ named }) => named)).toEqual([
+      "prudence",
+      "prudenceWrites",
+    ])
   })
 
   it("is nobody on another day", () => {
@@ -62,8 +65,8 @@ describe("a guest with a name", () => {
       { latest: noon + 3 * HOUR },
     ).at(-1)!
     expect(waiting.guests).toHaveLength(2)
-    expect(lineOf(smith.id)).toBe("smithArrives")
-    expect(lineOf(other.id)).not.toBe("smithArrives")
+    expect(lineOf(prudence.id)).toBe("prudenceMovesIn")
+    expect(lineOf(other.id)).not.toBe("prudenceMovesIn")
   })
 
   it("is kept by a save, before and after they come", () => {
@@ -83,7 +86,7 @@ describe("a guest with a name", () => {
   it("is expected on that day alone, if nobody comes in on it", () => {
     const full = { ...before(), arrivals: { day, came: 0, due: [] } }
     const night = at(full, (day + 1) * DAY + CONFIG.newDay - 1)
-    expect(night.troubles.named).toEqual(["smith"])
+    expect(night.troubles.named).toEqual(["prudenceWrites"])
     const next = until(world, night, ({ arrivals }) => arrivals.day > day, {
       latest: (day + 1) * DAY + CONFIG.newDay + 5,
     }).at(-1)!

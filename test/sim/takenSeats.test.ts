@@ -5,7 +5,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { EAGER, morning } from "./downstairs"
-import { withHelenIn } from "./helenSits"
+import { withDirectorIn } from "./directorSits"
 
 /*
  * Whoever sends somebody to a seat in the lobby minds everybody who has one: also those of
@@ -31,7 +31,7 @@ describe("a guest who goes to a seat in the lobby", () => {
     // Anybody who sits down for a while: see sitting.ts.
     const { before, after } = untilSeated(morning(), 180, EAGER)
     const [seat] = got(after)
-    const taken = untilSeated(withHelenIn(before, seat), 1, EAGER).after
+    const taken = untilSeated(withDirectorIn(before, seat), 1, EAGER).after
     expect(got(taken)).not.toContain(seat)
   })
 })

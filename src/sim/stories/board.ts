@@ -4,8 +4,7 @@ import { nearestInReach } from "../reach"
 import { withChanged } from "../shared"
 import type { GameState, Player } from "../state"
 import { middleOf, type Place, type Rect, type World } from "../world"
-import { affairOverOn } from "./affairRegulars"
-import { beatOf, hasDone } from "./deeds"
+import { beatOf } from "./deeds"
 import type { StoryLineId } from "./lines"
 
 /*
@@ -19,32 +18,12 @@ export const BOARD = "board"
 
 /** What hangs there, and what one reads on it. */
 export type Pin = Readonly<{
-  kind: "postcard" | "comb"
+  kind: "comb"
   line: StoryLineId
 }>
 
-/** The postcards of the Pells, by how it came out: from her, or from him. */
-const cardsOf = (state: GameState): readonly StoryLineId[] => {
-  if (hasDone(state, "affair-5-secret", "lied"))
-    return ["cardFromGreen", "cardOfGlass"]
-  if (hasDone(state, "affair-5-secret", "hinted"))
-    return ["cardFromHelenQuiet", "cardFromGordonAlone"]
-  if (hasDone(state, "affair-3", "collided"))
-    return ["cardFromBoth", "cardOfBed"]
-  return ["cardFromHelen", "cardOfLake", "cardFromGordonAlone"]
-}
-
 /** A pin, and the day from which on it hangs there. */
 type Dated = Readonly<{ pin: Pin; from: number }>
-
-const fromPells = (state: GameState, config: Config): readonly Dated[] => {
-  const { first, every } = config.stories.board.postcards
-  const over = affairOverOn(state)
-  if (over === undefined) return []
-  return cardsOf(state).map((line, i) => ({
-    ...{ pin: { kind: "postcard", line }, from: over + first + i * every },
-  }))
-}
 
 /** The comb that Lyle has left, once Sally has said that it isn't hers. */
 const fromLyle = (state: GameState): readonly Dated[] => {
@@ -56,7 +35,7 @@ const fromLyle = (state: GameState): readonly Dated[] => {
 /** All that hangs on it on this day, oldest first. */
 export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
   const today = todayOf(state, config)
-  return [...fromPells(state, config), ...fromLyle(state)]
+  return fromLyle(state)
     .filter(({ from }) => from <= today)
     .toSorted((one, other) => one.from - other.from)
     .map(({ pin }) => pin)

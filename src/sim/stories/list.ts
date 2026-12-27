@@ -1,4 +1,3 @@
-import { AFFAIR_BEATS } from "./affair"
 import { BANK_BEATS } from "./bank"
 import { SALLY_BEATS } from "./sally"
 import type { StoryBeat } from "./story"
@@ -8,8 +7,4 @@ import type { StoryBeat } from "./story"
  * comes, after what, and what it does as it begins. The rest is up to the rules of its story.
  */
 
-export const STORY_BEATS: readonly StoryBeat[] = [
-  ...AFFAIR_BEATS,
-  ...SALLY_BEATS,
-  ...BANK_BEATS,
-]
+export const STORY_BEATS: readonly StoryBeat[] = [...SALLY_BEATS, ...BANK_BEATS]

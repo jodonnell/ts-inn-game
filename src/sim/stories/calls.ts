@@ -46,7 +46,7 @@ const withCalls = (
 }
 
 /** The state without one of them, who has been heard out. */
-export const withoutCall = (state: GameState, line: StoryLineId): GameState =>
+const withoutCall = (state: GameState, line: StoryLineId): GameState =>
   withCalls(state, (call) => (call.line === line ? [] : [call]))
 
 type OnLine = Pick<GameState, "phone" | "players">

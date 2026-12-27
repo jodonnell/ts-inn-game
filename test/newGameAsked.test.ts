@@ -137,12 +137,12 @@ describe("startGame", () => {
   })
 
   it("begins shortly before a beat of a story, by what was done before", async () => {
-    const address = "/?new&e2e=1&event=affair-3-lied"
+    const address = "/?new&e2e=1&event=bank-3"
     window.history.replaceState(null, "", address)
     await start()
     const { stories, troubles } = stateNow()!
-    expect(troubles.due).toMatchObject([{ id: "affair-3" }])
-    const [, phoned] = stories!.beats
-    expect(phoned).toMatchObject({ beat: "affair-2", did: ["lied"] })
+    expect(troubles.due).toMatchObject([{ id: "bank-3" }])
+    const [read] = stories!.beats
+    expect(read).toMatchObject({ beat: "bank-1", did: ["mild"] })
   })
 })

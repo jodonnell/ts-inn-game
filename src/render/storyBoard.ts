@@ -42,31 +42,6 @@ const board = () =>
     ),
   ])
 
-/** A card with a view: the sky, what is under it, and a sun, another for each. */
-const SKIES = [0x9ccbe0, 0xf0b98a, 0xb9c4d8, 0xa8d5c4]
-const GROUNDS = [0x3f7f9c, 0x6f8f4a, 0x5d6b8c, 0xc9a35c]
-const postcard = (look: number) => {
-  const [width, high] = [0.24, 0.17]
-  const at = (inset: number, z: number) => ({
-    ...{ x: -width / 2 + inset, z, width: width - 2 * inset, depth: 0.006 },
-  })
-  return [
-    block(at(0, 0.036), ...([0, high, 0xfbf4df, 0] as const)),
-    block(
-      at(0.012, 0.04),
-      ...([0.07, high - 0.082, SKIES[look % SKIES.length], 0] as const),
-    ),
-    block(
-      at(0.012, 0.041),
-      ...([0.012, 0.06, GROUNDS[look % GROUNDS.length], 0] as const),
-    ),
-    block(
-      { x: 0.03, z: 0.042, width: 0.03, depth: 0.006 },
-      ...([0.11, 0.03, 0xf7e08a, 0] as const),
-    ),
-  ]
-}
-
 /** A black one, by a string, with its teeth down. */
 const comb = () => [
   block(
@@ -85,9 +60,9 @@ const comb = () => [
   ),
 ]
 
-const SHAPES: Readonly<
-  Record<Pin["kind"], (look: number) => ReturnType<typeof postcard>>
-> = { postcard, comb }
+const SHAPES: Readonly<Record<Pin["kind"], () => ReturnType<typeof comb>>> = {
+  comb,
+}
 
 /** One of them at its place, with the pin that holds it. */
 const pinned = (kind: Pin["kind"], place: number) => {
@@ -98,7 +73,7 @@ const pinned = (kind: Pin["kind"], place: number) => {
     ...([0.145, 0.024, PIN] as const),
   )
   return join(
-    [...SHAPES[kind](place), held].map((shape) =>
+    [...SHAPES[kind](), held].map((shape) =>
       shape.rotateZ(tilt).translate(x, LOW + up, 0),
     ),
   )

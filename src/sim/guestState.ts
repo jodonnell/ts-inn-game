@@ -495,8 +495,6 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
-  /** A quarrel has woken them: see stories/affairEndings.ts. It is missing until then, and stays. */
-  heardQuarrel?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

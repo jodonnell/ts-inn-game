@@ -1,4 +1,4 @@
-import { MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
+import { stepsIn } from "../clock"
 import type { Config } from "../config"
 import { STORY_LOOKS } from "../config/storyPeople"
 import type { LineId } from "../dialogue"
@@ -10,7 +10,7 @@ import { AS_GUEST } from "../visitor"
 import { isStuck } from "../walking"
 import { insideFrontDoor } from "../ways"
 import { roomAt, type Place, type World } from "../world"
-import type { CastId, CastMember, CueId, Stories } from "./memory"
+import type { CastId, CastMember, Stories } from "./memory"
 
 /*
  * Those who are in the inn for a story and are no guests of it, by `cast` in the state: they
@@ -26,13 +26,11 @@ export const castOf = ({ stories }: Has, who: CastId): CastMember | undefined =>
   stories?.cast?.find((each) => each.who === who)
 
 const LOOKS: Readonly<Record<CastId, number>> = {
-  ...{ bianca: STORY_LOOKS.bianca, helen: STORY_LOOKS.helen },
-  gordon: STORY_LOOKS.gordon,
   crewe: STORY_LOOKS.crewe,
 }
 
 /** One of them as a guest, whose id is who they are. */
-export const asGuest = (member: CastMember): Guest => {
+const asGuest = (member: CastMember): Guest => {
   const { who, place, through, says, toTell, seat } = member
   return {
     ...{ ...AS_GUEST, id: who, room: null, look: LOOKS[who] },
@@ -222,35 +220,3 @@ const isInside = (world: World, room: string, { x, y }: Place) => {
   const { x: left, y: top, width, height } = world.rooms[room]
   return x > left && x < left + width && y > top && y < top + height
 }
-
-/** The state with something to come, at so many minutes after midnight of a day. */
-export const withCue = (
-  state: GameState,
-  cue: CueId,
-  day: number,
-  minutes: number,
-): GameState =>
-  withStories(state, {
-    cues: [
-      ...(state.stories?.cues ?? []).filter((each) => each.cue !== cue),
-      { cue, at: day * MINUTES_PER_DAY + Math.ceil(minutes) },
-    ],
-  })
-
-/** When something is to come, if it is, in minutes. */
-export const cueAt = ({ stories }: Has, cue: CueId): number | undefined =>
-  stories?.cues?.find((each) => each.cue === cue)?.at
-
-/** The state without what was to come. */
-export const withoutCue = (state: GameState, cue: CueId): GameState => {
-  const { cues = [], ...stories } = state.stories ?? { beats: [] }
-  const left = cues.filter((each) => each.cue !== cue)
-  return {
-    ...state,
-    stories: { ...stories, ...(left.length > 0 && { cues: left }) },
-  }
-}
-
-/** Whether something is to come now. */
-export const isDue = (state: GameState, cue: CueId, config: Config): boolean =>
-  (cueAt(state, cue) ?? Infinity) <= timeOf(state, config)

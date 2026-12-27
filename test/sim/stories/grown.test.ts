@@ -27,33 +27,33 @@ describe.each([
     const [far] = open.toSorted((one, other) => wayTo(other) - wayTo(one))
     const { guestDestination } = world.guestRooms[far]
     const goal = besideOf(world, guestDestination, CONFIG)!
-    let now = enter(world, { ...state, stories: { beats: [] } }, "bianca")
+    let now = enter(world, { ...state, stories: { beats: [] } }, "crewe")
     let steps = 0
     const latest = stepsIn(CONFIG.stories.latest, CONFIG)
     for (let isThere = false; !isThere; steps += 1) {
       expect(steps).toBeLessThan(latest)
       const walked = walkMember(
-        ...([world, now, castIn(now, "bianca")!, goal, CONFIG] as const),
+        ...([world, now, castIn(now, "crewe")!, goal, CONFIG] as const),
       )
       now = { ...walked.state, step: now.step + 1 }
       isThere = walked.isThere
     }
-    expect(roomAt(world, castIn(now, "bianca")!.place)).toBe(far)
+    expect(roomAt(world, castIn(now, "crewe")!.place)).toBe(far)
     const [back] = [now.step]
     now = {
       ...now,
       stories: {
         ...now.stories!,
-        cast: [{ ...castIn(now, "bianca")!, does: "leaves", since: back }],
+        cast: [{ ...castIn(now, "crewe")!, does: "leaves", since: back }],
       },
     }
-    while (castIn(now, "bianca") && now.step < back + latest)
+    while (castIn(now, "crewe") && now.step < back + latest)
       now = {
-        ...walkOut(world, now, castIn(now, "bianca")!, CONFIG),
+        ...walkOut(world, now, castIn(now, "crewe")!, CONFIG),
         step: now.step + 1,
       }
-    // She is gone before she would only be taken away.
-    expect(castIn(now, "bianca")).toBeUndefined()
+    // He is gone before he would only be taken away.
+    expect(castIn(now, "crewe")).toBeUndefined()
     expect(now.step).toBeLessThan(back + latest)
   })
 })

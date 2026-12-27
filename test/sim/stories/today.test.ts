@@ -14,7 +14,7 @@ const beat = vi.hoisted(() => ({ ready: true, notWith: [] as string[] }))
 vi.mock("@/src/sim/stories/list", () => ({
   STORY_BEATS: [
     {
-      ...{ id: "affair-1", story: "affair" },
+      ...{ id: "bank-1", story: "bank" },
       comes: { from: 15 * 60, to: 16 * 60 },
       begins: () => 2,
       only: () => beat.ready,
@@ -40,7 +40,7 @@ const idsIn = ({ troubles }: GameState) => troubles.due.map(({ id }) => id)
 describe("a beat of a story", () => {
   it("takes the place of the second event of its day", () => {
     const usual = idsIn(drawnOn(4, NO_STORIES))
-    expect(idsIn(drawnOn(4))).toEqual([usual[0], "affair-1"])
+    expect(idsIn(drawnOn(4))).toEqual([usual[0], "bank-1"])
     expect(idsIn(drawnOn(1))).toEqual(idsIn(drawnOn(1, NO_STORIES)))
   })
 
@@ -56,7 +56,7 @@ describe("a beat of a story", () => {
 
   it("begins at its time, and is under way from then on", () => {
     const morning = drawnOn(4)
-    const due = morning.troubles.due.find(({ id }) => id === "affair-1")!
+    const due = morning.troubles.due.find(({ id }) => id === "bank-1")!
     expect(due.at).toBeGreaterThanOrEqual(4 * DAY + 15 * HOUR)
     expect(due.at).toBeLessThan(4 * DAY + 16 * HOUR)
     const only = { ...morning.troubles, due: [due] }
@@ -66,9 +66,7 @@ describe("a beat of a story", () => {
       CONFIG,
     )
     expect(begun.goose).toBe("gone")
-    expect(begun.stories?.beats).toEqual([
-      { beat: "affair-1", day: 4, did: [] },
-    ])
+    expect(begun.stories?.beats).toEqual([{ beat: "bank-1", day: 4, did: [] }])
   })
 
   it("is one that saves hold, as is no event that there isn't", () => {
@@ -77,9 +75,9 @@ describe("a beat of a story", () => {
     const read = readSave(writeSave(state))
     expect(read.ok && read.state.troubles).toEqual(state.troubles)
     const { troubles } = state
-    const wrong = [{ ...troubles.due[0], id: "affair-9" }]
+    const wrong = [{ ...troubles.due[0], id: "bank-9" }]
     const other = { ...state, troubles: { ...troubles, due: wrong } }
     expect(stateOf(other, world)).toBeNull()
-    expect(LATER_EVENTS.map(({ id }) => id)).not.toContain("affair-1")
+    expect(LATER_EVENTS.map(({ id }) => id)).not.toContain("bank-1")
   })
 })

@@ -963,12 +963,6 @@ describe("a conversation", () => {
     expect(nightOf({ ...stays, booked: "fussy" })).toBe(
       (price * bookings.callers.fussy.pays) / 100,
     )
-    // Nothing for who has all of their nights for free
-    const free = { cameOn: 0, checksOut: 1, room: "room-3" }
-    const [named] = (
-      Object.keys(CONFIG.named) as (keyof typeof CONFIG.named)[]
-    ).filter((name) => CONFIG.named[name].nightsFree === 1)
-    expect(nightOf({ ...free, named })).toBe(0)
   })
 
   it("is seen by others in the room, and nobody else", () => {

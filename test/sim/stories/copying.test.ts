@@ -13,19 +13,18 @@ import { comeIn } from "@/src/sim/stories/visits"
  */
 it.each<[string, BeatId | null]>([
   ["none has begun", null],
-  ["a guest of one is in their room", "affair-1"],
-  ["what was to come has come", "affair-3"],
+  ["a guest of one is in their room", "bank-1"],
   ["Sally has a dish on her mind", "sally-3"],
   ["Sally and Lyle get on", "sally-5-stays"],
 ])("copies nothing while %s", (_, under) => {
   const inn = innAt(12 * 60, { rooms: ["room-2", "room-3"] })
   const come = settledIn(
-    comeIn(world, inn, "smith", CONFIG),
-    ...(["smith", "room-1", 12 * 60] as const),
+    comeIn(world, inn, "prudence", CONFIG),
+    ...(["prudence", "room-1", 12 * 60] as const),
   )
   const beats = under ? [{ beat: under, day: 9, did: [] }] : []
   const quiet: GameState = playedFor(
-    under ? { ...come, stories: { beats, hisRoom: "room-1" } } : inn,
+    under ? { ...come, stories: { beats } } : inn,
     2,
   )
   const copied: string[] = []

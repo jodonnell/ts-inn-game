@@ -13,6 +13,8 @@ export const STORIES = {
     waits: 7,
     /** and on how many days in a row there is one at most. */
     inARow: 2,
+    /** When a beat of the day before is over, in minutes after midnight. */
+    over: 12 * 60,
     /** For how many minutes anybody of one who is no guest tries to get where they go. */
     latest: 90,
     /** Who phones tries so often, so many minutes apart, and never later than that. */
@@ -56,68 +58,6 @@ export const STORIES = {
       pays: 200,
       /** After so many days her novel is stuck. */
       stuckAfter: 2,
-    },
-    /** The affair: see stories/affair.ts. */
-    /** When postcards come once the affair is over, in days. */
-    board: { postcards: { first: 2, every: 6 } },
-    affair: {
-      /** What Gordon Pell pays, */
-      pay: {
-        /** for a bad memory, */
-        silence: 20,
-        /** and for an earring that he says is his. */
-        earring: 10,
-        tip: 40,
-      },
-      /** When Bianca comes, for how long she asks at the desk, and how long she stays up there. */
-      bianca: {
-        ...{ comes: 19 * 60, asks: 4, stays: 120, within: 180 },
-        /** How long she waits out front on the second visit, before she goes in, */
-        front: 45,
-        /** how long each time that she is asked to, and how often she lets herself be. */
-        ...{ waits: 60, mostWaits: 3 },
-      },
-      /** When Helen comes on the day of that, and until when she sits in the lobby. */
-      helen: {
-        ...{ comes: 16 * 60 + 30, until: 22 * 60 },
-        /** The next morning she gets up then, long after him. */
-        wakes: 9 * 60,
-        /** What she doesn't know by then stays a secret, and by then that visit is over. */
-        ...{ knowsBy: 5 * 60, over: 12 * 60 },
-      },
-      jonesWakes: 6 * 60 + 30,
-      /** How near one sleeps, in tiles, whom she wakes as she sees him. */
-      wakesTiles: 28,
-      /** How many minutes he stands at the desk for his money. */
-      gordonAsks: 45,
-      /** Until when he sleeps in the lobby, once she has. */
-      settee: { until: 8 * 60 },
-      /** What becomes of them: see affairAfter.ts. */
-      after: {
-        /** When Mr. Brown comes, and how much more he pays for the best room. */
-        ...{ brownComes: 14 * 60 + 30, morePercent: 50 },
-        /** When Helen asks about a conference on glass, and what it is worth to him. */
-        ...{ helenAsks: 18 * 60 + 30, lie: 60 },
-        /** Until when she sleeps in the room that he had. */
-        sleepsUntil: 10 * 60,
-        /** How many minutes after her, and after each other, her buyers come. */
-        buyersApart: 6,
-        /** How often he rings for something in his three nights, and between which times. */
-        ...{ pellRings: 90, ringsFrom: 9 * 60, ringsUntil: 21 * 60 },
-        /**
-         * How many minutes she waits for his car keys to be given to her, and then for him to
-         * be up, and how many there are between what they say to each other.
-         */
-        ...{ keysAsked: 45, gordonIsUp: 12, talksEvery: 25 },
-        regulars: {
-          /** When and every how many days one of them comes once it is over, */
-          ...{ comes: 15 * 60, every: 7 },
-          /** and how many days later Bianca does, once, and how late she gets up. */
-          ...{ biancaAfter: 4, biancaWakes: 9 * 60 + 30 },
-        },
-      },
-      /** By when what is left of his visit is settled, on the day after, in minutes after midnight. */
-      settledBy: 22 * 60,
     },
   },
 }

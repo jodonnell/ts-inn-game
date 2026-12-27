@@ -22,15 +22,6 @@ const STORIES = [...new Set(STORY_BEATS.map(({ story }) => story))]
 
 /** The ways that a beat can go which others go by. The type has one be found for each. */
 const WAYS: Readonly<Record<BeatId, readonly (readonly DeedId[])[]>> = {
-  "affair-1": [[], ["paid"]],
-  "affair-2": [["lied"], ["hinted"], ["told"]],
-  "affair-3": [["secret"], ["told"], ["collided"]],
-  "affair-4-secret": [["kept"], ["refused"]],
-  "affair-5-secret": [["lied"], ["hinted"], ["told"]],
-  "affair-4-told": [[]],
-  "affair-5-told": [[]],
-  "affair-4-collided": [[]],
-  "affair-5-collided": [["keys"], ["asleep"]],
   "sally-1": [["joanStays"], ["joanGone"]],
   "sally-2": [["lylePaid"], ["lyleUnpaid"]],
   "sally-3": [["casserolePut"], ["casseroleBinned"], []],

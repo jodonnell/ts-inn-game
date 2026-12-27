@@ -197,7 +197,7 @@ export const eventsIn = (
   )
 
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
-  const isArrivals = ({ day, came, due, met }: Arrivals) => {
+  const isArrivals = ({ day, came, due }: Arrivals) => {
     const { onFirst, later, ...first } = config.arrivals
     const rooms = Object.keys(world.guestRooms).length
     const most = day > 0 ? rooms + later.extra.to - 1 : onFirst - came
@@ -210,7 +210,6 @@ export const eventsIn = (
     const gap = day > 0 ? leastApart(most, { comes, apart }) : apart
     return (
       due.length <= Math.max(0, most) &&
-      (met === undefined || met.length > 0) &&
       (day > 0 || came <= onFirst) &&
       due.every((at) => isIn(comes, at - day * MINUTES_PER_DAY)) &&
       due.every((at, i) => i === 0 || at - due[i - 1] >= gap)
@@ -369,7 +368,6 @@ export const eventsIn = (
         day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
-        met: maybe(setOf(keyOf(config.named))),
       }),
       isArrivals,
     ),

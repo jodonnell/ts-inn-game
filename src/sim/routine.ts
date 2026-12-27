@@ -19,7 +19,6 @@ import type { GameState, Guest } from "./state"
 import { isStormedIn } from "./storm"
 import { minutesToWalk } from "./ways"
 import { distance, middleOf, roomAt, type World } from "./world"
-import { staysInFor } from "./stories/company"
 import { isInTalk } from "./standing"
 
 /*
@@ -252,7 +251,6 @@ export const nextFor = (
   config: Config,
 ): Next => {
   const { doing, busyUntil, shift } = guest
-  if (staysInFor(around, guest)) return { does: "waits" }
   if (
     (doing !== "reading" && doing !== "working") ||
     busyUntil === undefined ||

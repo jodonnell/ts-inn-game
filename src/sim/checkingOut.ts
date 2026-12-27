@@ -21,12 +21,9 @@ import { isTalkedTo } from "./standing"
  * without having paid, or pays twice, as only `payBill` has them leave a room.
  */
 
-/** How many nights a guest pays for: some of those with a name have one for free. */
-const nightsPaidBy = (
-  { cameOn, checksOut, named: name }: Guest,
-  { named }: Config,
-): number =>
-  Math.max(checksOut - cameOn - ((name && named[name].nightsFree) ?? 0), 0)
+/** How many nights a guest pays for. */
+const nightsPaidBy = ({ cameOn, checksOut }: Guest): number =>
+  Math.max(checksOut - cameOn, 0)
 
 /** What so many nights cost a guest in a room. */
 const priceOfNights = (
@@ -41,9 +38,9 @@ const priceOfNights = (
   return Math.round((nights * perNight * percent) / 100)
 }
 
-/** What one night costs a guest in their room: nothing for who has all of them for free. */
+/** What one night costs a guest in their room. */
 export const nightOf = (guest: Guest, room: string, config: Config): number =>
-  nightsPaidBy(guest, config) === 0 ? 0 : priceOfNights(guest, room, 1, config)
+  priceOfNights(guest, room, 1, config)
 
 /**
  * What all the nights of a guest cost, in the room they have, if any, and what they ate.
@@ -52,8 +49,7 @@ export const fullPriceOf = (guest: Guest, config: Config): number => {
   const { room, ate } = guest
   const eaten = ate?.costs ?? 0
   if (room === null) return eaten
-  const paidFor = nightsPaidBy(guest, config)
-  return priceOfNights(guest, room, paidFor, config) + eaten
+  return priceOfNights(guest, room, nightsPaidBy(guest), config) + eaten
 }
 
 /** What they would pay for all of it now: it goes by how happy they are. */

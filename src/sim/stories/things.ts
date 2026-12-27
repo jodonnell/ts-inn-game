@@ -47,15 +47,6 @@ type About = Readonly<{
 }>
 
 const ABOUT: Readonly<Record<StoryThing, About>> = {
-  earring: {
-    ...{ beat: "affair-1", kept: "earringKept", binned: "earringBinned" },
-    takers: {
-      smith: {
-        ...{ did: "earringGiven", says: "smithGetsEarring" },
-        pays: ({ stories }) => stories.affair.pay.earring,
-      },
-    },
-  },
   casserole: {
     ...{ beat: "sally-3", isForLyle: true, takers: {} },
     ...{ kept: "casserolePut", binned: "casseroleBinned" },
@@ -195,7 +186,7 @@ export const withoutThing = (
 }
 
 /** The state with one of them on the floor where somebody stands, unless it is there already. */
-export const withThing = (
+const withThing = (
   state: GameState,
   thing: StoryThing,
   { x, y }: Place,
@@ -211,16 +202,3 @@ export const withThing = (
     },
   },
 })
-
-/** The state with these at the desk, if they are still about. */
-export const keepAll = (
-  state: GameState,
-  things: readonly StoryThing[],
-): GameState =>
-  things.reduce((now, thing) => {
-    const id = thingIdOf(thing)
-    if (!Object.hasOwn(now.keepsakes, id)) return now
-    const { beat, kept } = ABOUT[thing]
-    const keepsakes = without(now.keepsakes, id)
-    return withDeed({ ...now, keepsakes }, beat, kept)
-  }, state)

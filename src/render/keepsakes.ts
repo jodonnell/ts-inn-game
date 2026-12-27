@@ -1,15 +1,6 @@
 import type { BufferGeometry } from "three"
 import type { StoryThing } from "@/src/sim/keepsakes"
-import {
-  ball,
-  block,
-  BRASS,
-  glazed,
-  join,
-  polished,
-  rod,
-  spindle,
-} from "@/src/shared/render/shapes"
+import { ball, block, glazed, join, spindle } from "@/src/shared/render/shapes"
 
 /*
  * What is left in the inn in a story: see keepsakes.ts in src/sim. Each stands
@@ -18,23 +9,6 @@ import {
 
 const MIDDLE = { x: 0, z: 0 }
 const CREAM = 0xfdf3dc
-
-/** A drop of green glass on a hoop, larger than life: one could look for it for a month. */
-const earring = () => [
-  polished(
-    rod(
-      [
-        [-0.05, 0.03, -0.04],
-        [0, 0.05, -0.09],
-        [0.05, 0.03, -0.04],
-        [0, 0.03, 0],
-        [-0.05, 0.03, -0.04],
-      ],
-      ...([0.014, BRASS] as const),
-    ),
-  ),
-  glazed(ball({ x: 0, z: 0.06 }, 0.045, 0.05, 0x2f9e6e)),
-]
 
 /** A round dish with two ears and a lid with a knob, in a cloth, as it is hot. */
 const casserole = () => [
@@ -65,7 +39,7 @@ const casserole = () => [
 ]
 
 const SHAPES: Readonly<Record<StoryThing, () => BufferGeometry[]>> = {
-  ...{ earring, casserole },
+  casserole,
 }
 
 export const keepsakeShape = (kind: StoryThing): BufferGeometry =>

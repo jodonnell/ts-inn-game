@@ -1,4 +1,3 @@
-import { affairEn } from "./affair"
 import { bankEn } from "./bank"
 import { bankLettersEn } from "./bankLetters"
 import { staffEn } from "./staff"
@@ -484,7 +483,6 @@ export const en: Language = {
       "I was only going to wash them.",
       "Here. Have it all back.",
     ],
-    ...affairEn.line,
     ...bankEn.line,
     ...staffEn.line,
   },
@@ -514,7 +512,6 @@ export const en: Language = {
   },
   choice: {
     sellJunk: "Sell wood and metal",
-    ...affairEn.choice,
     ...bankEn.choice,
     ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
@@ -781,7 +778,6 @@ export const en: Language = {
     heardSinging: "Somebody came home singing, and woke them up.",
     heardWasher: "The washer rattled, and woke them up.",
     heardKaraoke: "Somebody sang karaoke in the lobby, and woke them up.",
-    heardQuarrel: "A quarrel next door woke them up.",
     ignored: "You walked off while they were talking to you.",
     sawLitter: "They saw something left lying on the floor.",
     sawCobwebs: "There were cobwebs wherever they looked.",
@@ -992,7 +988,6 @@ export const en: Language = {
     },
   },
   pickUp: {
-    earring: "Pick up the earring",
     casserole: "Pick up the casserole",
     towels: "Pick up the towels",
     pillow: "Pick up the pillow",
@@ -1030,7 +1025,6 @@ export const en: Language = {
     holdall: "Pick up the travel bag",
   },
   putDown: {
-    earring: "Put down the earring",
     casserole: "Put down the casserole",
     towels: "Put down the towels",
     pillow: "Put down the pillow",

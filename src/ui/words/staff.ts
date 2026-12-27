@@ -86,11 +86,6 @@ export const staffEn: Words = {
       "I've got a van, and no man.",
       "Ten dollars more a day. Tell him.",
     ],
-    pellOffers: [
-      "Pell. Conservatories.",
-      "Your man with the boards. Is he free?",
-      "Ten dollars more a day. Discreetly.",
-    ],
     lyleHasOffer: [
       "Somebody wants me, boss.",
       "It's steady work.",
@@ -223,11 +218,6 @@ export const staffEs: Words = {
       "Tenéis a uno que arregla suelos.",
       "Yo tengo furgoneta, y a nadie.",
       "Diez dólares más al día. Díselo.",
-    ],
-    pellOffers: [
-      "Pell. Invernaderos.",
-      "El de las tablas, ¿está libre?",
-      "Diez dólares más al día. Discreción.",
     ],
     lyleHasOffer: [
       "Me quieren en otro sitio, jefe.",

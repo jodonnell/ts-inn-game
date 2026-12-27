@@ -851,8 +851,6 @@ export type Arrivals = Readonly<{
   came: number
   /** When each of the others does, in minutes since the game's first midnight, in order. */
   due: readonly number[]
-  /** Who has come that comes only once in a game: see named.ts. It is missing until somebody has. */
-  met?: readonly NamedId[]
 }>
 
 /**

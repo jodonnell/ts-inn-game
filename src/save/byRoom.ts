@@ -384,7 +384,6 @@ const CAN_BE_SO = [
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
   ...(["heardDog", "wasCold"] as const),
-  ...(["heardQuarrel"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["accused"] as const),
   "desperate",

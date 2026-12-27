@@ -318,16 +318,12 @@ export const stepArrivals = (
     )
   const { guest: comes, random } = newcomer(world.wayOut, by, config)
   const guest: Guest = who.desperate ? { ...comes, desperate: true } : comes
-  const isOnce = guest.named && config.named[guest.named].once
   const came = arrivals.came + 1
   const after = {
     ...{ ...state, random, guests: [...guests, guest] },
     luggage: withLuggageOf(world, state, guest, config),
     troubles: withoutNamed(troubles, guest.named),
-    arrivals: {
-      ...{ ...arrivals, came, due },
-      ...(isOnce && { met: [...(arrivals.met ?? []), guest.named!] }),
-    },
+    arrivals: { ...arrivals, came, due },
   }
   // Those of the first day come at once. Later the next one waits for a step at least.
   if (!isPaced) return stepArrivals(world, after, config)
