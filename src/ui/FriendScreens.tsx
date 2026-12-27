@@ -66,7 +66,7 @@ export const BackButton = ({ words, menu }: ScreenProps) => (
 export const FriendScreen = ({
   words,
   menu,
-  view: { save, wentOn },
+  view: { save, wentOn, isTrial },
 }: ScreenProps & Readonly<{ view: Extract<MenuView, { kind: "friend" }> }>) => (
   <Sheet
     title={words.menu("withFriend")}
@@ -84,7 +84,7 @@ export const FriendScreen = ({
         words.menu("host")
       )}
     </button>
-    {!save && (
+    {!save && !isTrial && (
       <button type="button" onClick={menu.skipToSaturday}>
         {words.menu("skipToSaturday")}
       </button>

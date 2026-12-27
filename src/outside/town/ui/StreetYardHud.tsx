@@ -3,10 +3,10 @@ import type { StreetPicture } from "@/src/outside/town/render/yardView"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import type { Locale } from "@/src/shared/ui/locale"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import { Bar, Over } from "@/src/outside/combat/ui/yard/Over"
 import { YardHud, type YardPlaying } from "@/src/outside/combat/ui/yard/YardHud"
-import { freedShare, StreetHud } from "./StreetHud"
+import { Carried, freedShare, pumpedShare, StreetHud } from "./StreetHud"
 import { streetHudOf, type StreetHud as StreetHudState } from "./townHud"
 import { TOWN_WORDS } from "./townWords"
 
@@ -31,7 +31,7 @@ const createShown = (pictures: PicturesSeen<StreetPicture>, id: string) => {
     const step = Math.floor(picture.now)
     const minute = Math.floor(picture.minute / 5) * 5
     const next = {
-      hud: streetHudOf(TOWN, yard, town, { step, minute }, id),
+      hud: streetHudOf(mapOf(yard.map), yard, town, { step, minute }, id),
       minute,
     }
     const nextText = JSON.stringify(next)
@@ -66,7 +66,7 @@ const BakerSays = ({
 export const StreetYardHud = ({
   playing,
   ...more
-}: Omit<ComponentProps<typeof YardHud>, "playing" | "street"> &
+}: Omit<ComponentProps<typeof YardHud>, "playing" | "street" | "carried"> &
   Readonly<{ playing: StreetPlaying }>) => {
   const { pictures, playerId, pocket } = playing
   const { locale } = more
@@ -74,15 +74,22 @@ export const StreetYardHud = ({
     () => createShown(pictures, playerId),
     [pictures, playerId],
   )
+  const pumped = useMemo(() => pumpedShare(playerId), [playerId])
   const shown = useSyncExternalStore(pictures.watch, getShown)
   return (
     <YardHud
       {...{ playing, ...more }}
+      carried={shown && <Carried {...{ locale, ...shown }} />}
       street={
         shown &&
         (() => (
           <>
-            <StreetHud {...{ locale, pictures, playerId, pocket, ...shown }} />
+            <StreetHud
+              {...{ locale, pictures, playerId, pocket, hud: shown.hud }}
+            />
+            <Over {...{ pictures, id: playerId }} up={2}>
+              <Bar {...{ pictures, kind: "helps", share: pumped }} />
+            </Over>
             <BakerSays {...{ locale, pictures }} says={shown.hud.baker} />
           </>
         ))

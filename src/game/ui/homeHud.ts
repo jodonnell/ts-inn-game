@@ -6,10 +6,12 @@ import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { FOUND, LOOT } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
-import type { LootId, TownMap } from "@/src/outside/town/sim/place"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
+import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
+import { suppliedToday } from "@/src/game/sim/supplies"
 import { nightMinute } from "@/src/game/sim/stepTown"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import {
   findRoom,
   isInStreet,
@@ -34,6 +36,8 @@ export type HomeHud = Readonly<{
   /** What was left out there, and where. */
   bags: readonly Readonly<{ isOwn: boolean; place: string | null }>[]
   stock: readonly (readonly [LootId, number])[]
+  /** What somebody brought home that the inn has today. */
+  today: readonly ("food" | "fuel")[]
   door: "closed" | "open"
   /** For how many seconds the others are still waited for, if somebody is at the door. */
   waits: number | null
@@ -47,6 +51,8 @@ export type HomeHud = Readonly<{
   /** Who in the lobby has just seen what stands on the desk. */
   remarks: string | null
   news: NightNews | null
+  /** The town that all of it is about, if it isn't the usual one. */
+  map?: MapId
 }>
 
 const isDone = ({ patient, baker, had }: Town, id: HeardId): boolean => {
@@ -89,15 +95,16 @@ export const homeHudOf = (
   state: WholeState,
   id: string,
   config: Config = TOWN_CONFIG,
-  map: TownMap = TOWN,
 ): HomeHud | null => {
   const { town } = state
   const own = state.players.find((each) => each.id === id)
   if (!town || town.night || !own) return null
   const talk = town.talks[id]
   const minute = nightMinute(state, config)
+  const supplied = suppliedToday(state, config)
   const isOpen = minute >= DAY.opens && minute < DAY.closes
   return {
+    ...(town.map && { map: town.map }),
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
@@ -105,13 +112,14 @@ export const homeHudOf = (
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({
       isOwn: bag.owner === id,
-      place: placeNameOf(map, bag),
+      place: placeNameOf(mapOf(town.map), bag),
     })),
     stock: LOOT.flatMap((each) => {
       const isOwn = isArm(each) && town.kept[id]?.arms.includes(each)
       const many = town.stock[each] + (isOwn ? 1 : 0)
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
+    today: (["food", "fuel"] as const).filter((each) => supplied[each]),
     door: isOpen ? "open" : "closed",
     waits:
       town.waits === undefined || state.players.length < 2

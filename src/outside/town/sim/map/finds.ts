@@ -1,4 +1,5 @@
 import type { Point } from "@/src/shared/sim/places"
+import type { Plan } from "./plan"
 import type { Piece, PlaceId, Side, ThingKind, TownThing } from "./kinds"
 import { isInPiece, placeAt } from "./places"
 
@@ -36,6 +37,9 @@ const HOLDS: Readonly<Partial<Record<ThingKind, FindIn>>> = {
   ...{ wardrobe: "wardrobe", bed: "wardrobe", deckchairHouse: "wardrobe" },
   ...{ cupboard: "wardrobe", fridge: "shelf", till: "till" },
   ...{ coffin: "coffin", pram: "pram" },
+  ...{ lunchCounter: "counter", pies: "shelf", shopCounter: "counter" },
+  ...{ workbench: "counter", dumpster: "rubbish", jukebox: "machine" },
+  ...{ iceBox: "machine", truckCab: "car" },
   ...{ tomb: "coffin", hole: "crate", mausoleum: "wardrobe" },
 }
 
@@ -86,6 +90,7 @@ const inUnits = ({ x, y }: Point): Point => ({
 const SIDES: readonly Side[] = ["south", "east", "west", "north"]
 
 export const findsAmong = (
+  { places, vaults }: Pick<Plan, "places" | "vaults">,
   things: readonly TownThing[],
   /** Whether one can stand there, with nothing up to the edge of the thing. */
   isFree: (at: Point, edge: Point) => boolean,
@@ -109,8 +114,8 @@ export const findsAmong = (
       })
       .find(({ at, edge }) => isFree(at, edge))?.at
     if (!from) return []
-    const place = placeAt(middle)
-    const isKept = VAULTS.some(({ room }) => isInPiece(room, middle))
+    const place = placeAt(places, middle)
+    const isKept = vaults.some(({ room }) => isInPiece(room, middle))
     const good = Math.max(1, place?.danger ?? 1) + (isKept ? 1 : 0)
     return [
       {

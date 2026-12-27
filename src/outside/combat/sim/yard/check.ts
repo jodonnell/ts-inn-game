@@ -13,7 +13,7 @@ import {
 } from "@/src/shared/sim/is"
 import { isGear, isMind } from "../raid/check"
 import type { Point } from "@/src/shared/sim/places"
-import { ARENA_IDS, wavesIn } from "./arena"
+import { ARENA_IDS, MAP_IDS, wavesIn } from "./arena"
 import { TURN } from "./geometry"
 import { YARD } from "./numbers"
 import type { Fighter, Foe, Phase, Puddle, Shot, Spit, Yard } from "./state"
@@ -49,12 +49,14 @@ const isFighter = recordOf<Fighter>({
   wades: maybe(whole(1, YARD.fighter.wadesFor)),
   rounds: whole(0, MOST_ROUNDS),
   ready: isStep,
+  ...{ pulls: maybe(isStep), clicks: maybe(isStep) },
   loads: maybe(isStep),
   fired: isCount,
   down: maybe(
     recordOf<NonNullable<Fighter["down"]>>({
       since: isStep,
       helped: whole(0, YARD.fighter.helpSteps),
+      isForGood: maybe(isTrue),
     }),
   ),
   gear: maybe(
@@ -75,7 +77,15 @@ const isPush = whole(-3 * YARD.push.first, 3 * YARD.push.first)
 
 const isFoe = recordOf<Foe>({
   ...PLACE,
-  kind: keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0 }),
+  kind: keyOf({
+    runner: 0,
+    spitter: 0,
+    last: 0,
+    hider: 0,
+    caller: 0,
+    clay: 0,
+    glazed: 0,
+  }),
   does: keyOf({ comes: 0, walks: 0, warns: 0, runs: 0, rests: 0 }),
   since: isStep,
   way: isWay,
@@ -118,7 +128,7 @@ const listed =
 
 export const isYard: Is<Yard> = where(
   recordOf<Yard>({
-    arena: keyOf(ARENA_IDS),
+    ...{ arena: keyOf(ARENA_IDS), map: maybe(keyOf(MAP_IDS)) },
     stroll: maybe(
       recordOf<NonNullable<Yard["stroll"]>>({
         night: whole(0, 1000),
@@ -134,7 +144,12 @@ export const isYard: Is<Yard> = where(
     fighters: listed(isFighter),
     foes: listed(isFoe),
     shots: listed(isShot),
-    spits: listed(recordOf<Spit>({ ...PLACE, way: isWay, since: isStep })),
+    spits: listed(
+      recordOf<Spit>({
+        ...{ ...PLACE, way: isWay, since: isStep },
+        is: maybe(keyOf({ bullet: 0 })),
+      }),
+    ),
     puddles: listed(recordOf<Puddle>({ ...PLACE, since: isStep })),
   }),
   ({ arena, stroll, wave }) =>

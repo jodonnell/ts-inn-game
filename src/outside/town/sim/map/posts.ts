@@ -1,21 +1,29 @@
+import type { Den } from "@/src/outside/town/sim/place"
 import type { FoeKind } from "@/src/outside/combat/sim/yard/state"
+import { LAKESIDE } from "./oldLakeside"
 
 /*
  * Where guests who never checked out stand about, in tiles. There are more the further
  * it is from the inn. Nobody is within sight of its door.
  */
 
-export type Post = Readonly<{ id: string; kind: FoeKind; x: number; y: number }>
+export type Post = Readonly<{
+  id: string
+  kind: FoeKind
+  x: number
+  y: number
+  /** They sit there and look that way, on so many of a hundred nights, and may be fast asleep. */
+  sits?: Den["sits"]
+}>
 
 type Spot = readonly [kind: "r" | "s" | "l", x: number, y: number]
 const KINDS = { r: "runner", s: "spitter", l: "last" } as const
 
 const SPOTS: Readonly<Record<string, readonly Spot[]>> = {
+  // The first that one comes to from the inn, so few
   square: [
-    ["r", 45.8, 70],
     ["r", 58.5, 69.4],
     ["s", 54.5, 64.6],
-    ["r", 45.4, 81.6],
     ["r", 60.6, 79],
   ],
   innStreet: [
@@ -98,9 +106,11 @@ const SPOTS: Readonly<Record<string, readonly Spot[]>> = {
   ],
 }
 
-export const POSTS: readonly Post[] = Object.entries(SPOTS).flatMap(
-  ([place, spots]) =>
+export const POSTS: readonly Post[] = [
+  ...Object.entries(SPOTS).flatMap(([place, spots]) =>
     spots.map(([kind, x, y], i) => ({
       ...{ id: `${place}-${i}`, kind: KINDS[kind], x, y },
     })),
-)
+  ),
+  ...LAKESIDE.posts,
+]

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="glass"><stop offset="0" stop-color="#7a3d12"/><stop offset="0.25" stop-color="#e59a4a"/><stop offset="0.6" stop-color="#b5641f"/><stop offset="1" stop-color="#5f2c0c"/></linearGradient><linearGradient id="goldh"><stop offset="0" stop-color="#8d5517"/><stop offset="0.3" stop-color="#ffe39a"/><stop offset="0.6" stop-color="#dba03c"/><stop offset="1" stop-color="#754311"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M20 17H42V22Q50 25 50 32V54Q50 59 45 59H17Q12 59 12 54V32Q12 25 20 22Z" fill="url(#glass)"/>
+<path d="M17 6H45V17H17Z" fill="url(#goldh)"/><path d="M22 7V16M27 7V16M32 7V16M37 7V16M41 7V16" stroke-width="1.200" stroke-opacity=".5"/>
+<path d="M12 31H50V52H12Z" fill="#f7ead0"/><path d="M28 34H34V38.500H38.500V44.500H34V49H28V44.500H23.500V38.500H28Z" fill="#cf2b28" stroke="none"/><path d="M16 28V30M16 54V55" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="1.6"/>
+</g>
+</svg>

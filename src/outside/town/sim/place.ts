@@ -1,3 +1,5 @@
+import type { Mind } from "@/src/outside/combat/sim/raid/state"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point, Rect } from "@/src/shared/sim/places"
 
 /*
@@ -22,8 +24,10 @@ export type LootId =
   | "coffee"
   | "silver"
   | "painting"
+  /** For the inn's kitchen, and for its stove. */
+  | ("food" | "fuel")
   /** To fight with out there: see raid/kit.ts. */
-  | ("mop" | "nailer" | "nails" | "shotgun" | "shells")
+  | ("nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */
   | "trophy"
 
@@ -66,23 +70,41 @@ export type Spot = Rect &
     always?: LootId
   }>
 
-/** Where enemies can stand as a night begins. */
+/** It gives a can of fuel, and is loud: see pumping.ts. */
+export type Pump = Rect &
+  Readonly<{
+    id: string
+    /** Where all go who hear it: beside it, where one can stand. */
+    noise: Point
+  }>
+
+/** Where somebody stands on a stroll, see stroll.ts. In a town without any, nobody hunts either. */
 export type Den = Point &
   Readonly<{
     danger: Danger
     /** How far they wander from there before they have noticed anybody. */
     wanders: number
+    /** They sit or are busy there and look that way, on so many of a hundred nights. */
+    sits?: Readonly<{
+      way: number
+      share: number
+      does: NonNullable<Mind["sits"]>
+    }>
   }>
 
 export type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
 
 export type TownMap = Readonly<{
+  /** It is missing for the one that is played: see theMap.ts. */
+  id?: MapId
   size: Readonly<{ width: number; height: number }>
   /** What the ground is, a later one over an earlier. */
   grounds: readonly Readonly<{ kind: string; area: Rect }>[]
   things: readonly TownThing[]
   buildings: readonly Building[]
   spots: readonly Spot[]
+  /** It is missing where none works. */
+  pumps?: readonly Pump[]
   dens: readonly Den[]
   parts: readonly TownPart[]
   /** Where each waits to be freed. */

@@ -1,4 +1,7 @@
 import type { Point } from "@/src/shared/sim/places"
+import { isHunter } from "../raid/moods"
+import { YARD } from "./numbers"
+import { spitAt } from "./spits"
 import type { Fighter, FoeKind, Shot, Yard } from "./state"
 
 /** Something in a fight to be seen and heard. Places are where it was. */
@@ -11,8 +14,9 @@ export type Happening =
         /** What it came out of, if that wasn't the pistol. */
         arm?: Shot["arm"]
       }>)
-  /** They swing a mop, begin to bandage themselves, or are done with it. */
-  | (Point & Readonly<{ kind: "swing" | "bind" | "bound"; id: string }>)
+  /** They pull the trigger of something empty, stab with a knife, begin to bandage themselves, or are done with it. */
+  | (Point &
+      Readonly<{ kind: "click" | "swing" | "bind" | "bound"; id: string }>)
   /** Somebody has taken what lay there: see raid/finds.ts. */
   /** A shot met what stands there. */
   | (Point & Readonly<{ kind: "knock"; way: number }>)
@@ -22,6 +26,8 @@ export type Happening =
   | (Point &
       Readonly<{ kind: "comes" | "warns" | "runs"; id: string; what: FoeKind }>)
   | (Point & Readonly<{ kind: "spit" | "splash" }>)
+  /** One of those who hunt shoots. */
+  | (Point & Readonly<{ kind: "bang"; way: number }>)
   | (Point &
       Readonly<{
         kind: "roll" | "hurt" | "down" | "up" | "reload" | "loaded"
@@ -89,7 +95,7 @@ export const createYardWatch = () => {
       const tell = (
         kind:
           | ("roll" | "hurt" | "down" | "up" | "reload" | "loaded")
-          | ("swing" | "bind" | "bound"),
+          | ("click" | "swing" | "bind" | "bound"),
       ) => told.push({ kind, id, x, y })
       if (rolls !== undefined && isNews(`roll ${id}`, rolls)) tell("roll")
       // Who gets up is spared as if they had been hurt.
@@ -99,7 +105,9 @@ export const createYardWatch = () => {
       if (down && isNews(`down ${id}`, down.since)) tell("down")
       if (!down && old.down && isNews(`up ${id}`, now)) tell("up")
       if (loads !== undefined && isNews(`reload ${id}`, loads)) tell("reload")
-      const { swings, binds } = fighter
+      const { clicks, swings, binds } = fighter
+      if (clicks !== undefined && clicks !== old.clicks)
+        if (isNews(`click ${id}`, clicks)) tell("click")
       if (swings !== undefined && swings !== old.swings)
         if (isNews(`swing ${id}`, swings)) tell("swing")
       if (binds !== undefined && isNews(`bind ${id}`, binds)) tell("bind")
@@ -140,13 +148,26 @@ export const createYardWatch = () => {
         told.push({ kind: "runs", ...place })
     }
     for (const [id, foe] of Object.entries(was.foes)) {
-      if (yard.foes[id] || !isNew(`burst ${id}`)) continue
+      // Those who hunt also go without that, once they are far from everybody.
+      const isGone = isHunter(foe.kind) && yard.burst <= was.burst
+      if (yard.foes[id] || isGone || !isNew(`burst ${id}`)) continue
       const { x, y, kind: what } = foe
       const way = wayOfHit(yard, foe, now)
       told.push({ kind: "burst", id, what, x, y, way })
     }
-    for (const [id, { x, y }] of Object.entries(yard.spits))
-      if (isNew(`spit ${id}`)) told.push({ kind: "spit", x, y })
+    for (const [id, { x, y, way, is }] of Object.entries(yard.spits))
+      if (isNew(`spit ${id}`))
+        told.push(is ? { kind: "bang", x, y, way } : { kind: "spit", x, y })
+    for (const [id, spit] of Object.entries(was.spits)) {
+      if (!spit.is || yard.spits[id] || !isNew(`knock ${id}`)) continue
+      const isMet = Object.values(yard.fighters).some(
+        ({ hurt }) => hurt !== undefined && now - hurt < SAME,
+      )
+      const { x, y } = spitAt(spit, now, YARD)
+      const { speed, range } = YARD.bullet
+      const isOut = (now - spit.since) * speed >= range
+      if (!isMet && !isOut) told.push({ kind: "knock", way: spit.way, x, y })
+    }
     for (const [id, { x, y }] of Object.entries(yard.puddles))
       if (isNew(`splash ${id}`)) told.push({ kind: "splash", x, y })
     const { kind, since } = yard.phase

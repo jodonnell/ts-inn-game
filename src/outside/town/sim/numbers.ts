@@ -1,3 +1,5 @@
+import type { LootId } from "./place"
+
 /*
  * How the street feels, in numbers, as numbers.ts of the yard has them: times are in steps,
  * of which a second has 20, and all that is far is in units, of which a tile has 3200.
@@ -23,14 +25,59 @@ export const NIGHT = {
     about: 2.25 * TILE,
   },
 
-  /** Who is shut in knocks all night. That draws some of them, */
-  knocks: {
-    // Alone, and for two
-    many: [3, 5],
-    /** who stand no nearer than this and no further off, and wander so far. */
-    ...{ near: 4.5 * TILE, far: 8.5 * TILE, wanders: 2 * TILE },
-    /** Of a hundred, how many spit. */
-    spits: 30,
+  /** Those who hunt through the town: see hunters.ts. */
+  hunters: {
+    /** Never fewer than this are about, */
+    least: 5,
+    /** but so many to begin with, alone and for two, */
+    first: [6, 8],
+    /** one more after each so many steps, and no more than this. */
+    // 80 seconds
+    ...{ more: 1600, most: [10, 10] },
+    /** Another one comes so long after there were too few. */
+    // 10 seconds
+    every: 200,
+    /** No nearer to anybody, and no further from one of them. */
+    ...{ near: 20 * TILE, far: 34 * TILE },
+    /** The same as a night begins, */
+    begins: { near: 22 * TILE, far: 34 * TILE },
+    /** and how near to the inn's door they never come. */
+    door: 14 * TILE,
+    /** Whoever is further from everybody than this makes room for another one. */
+    left: 37 * TILE,
+    /** They come only where nobody sees who looks so much further, and so much further round. */
+    // 20 degrees
+    margin: { far: 3 * TILE, half: 228 },
+    /** So many places are tried for each. */
+    tries: 60,
+    /** Of a hundred, how many are the quick ones: one more after each so many steps, up to this. */
+    quick: { first: 40, more: 160, most: 55 },
+  },
+
+  /** What those with a handgun leave where they fall: see drops.ts. */
+  drops: {
+    /** Of a hundred of them, so many have this on them, and the others nothing. */
+    of: [
+      { what: "cartridges", share: 80 },
+      { what: "money", share: 5 },
+      { what: "shells", share: 3 },
+      { what: "nails", share: 3 },
+    ],
+    /** So near one takes it up by a press, and so near by walking over it. */
+    reach: 1.2 * TILE,
+    under: 0.7 * TILE,
+  } satisfies Readonly<{
+    of: readonly Readonly<{ what: LootId; share: number }>[]
+    reach: number
+    under: number
+  }>,
+
+  pump: {
+    reach: 1.2 * TILE,
+    /** It runs for so long, and half of that while somebody holds it, */
+    takes: 320,
+    /** and is heard so far. */
+    noise: 20 * TILE,
   },
 
   baker: {
@@ -57,6 +104,14 @@ export const NIGHT = {
    * still holds the key that leads back in.
    */
   away: 4 * TILE,
+  clock: {
+    /** So long one can be outdoors in a night, in all. */
+    // A minute
+    most: 1200,
+    /** From then on it is said loudly. */
+    // Ten seconds
+    warns: 200,
+  },
   /** Everybody has to be in the door for so long, */
   goesIn: 8,
   /** and for longer if they leave somebody behind. */

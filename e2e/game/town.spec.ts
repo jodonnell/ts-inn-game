@@ -1,3 +1,4 @@
+import { packOf } from "@/src/outside/town/sim/packing"
 import { expect, type Page } from "@playwright/test"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -8,6 +9,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
 import { TILE } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
+import { unhunted } from "../../test/outside/town/sim/field"
 import type { Night } from "@/src/outside/town/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
@@ -28,7 +30,7 @@ const outAt = (at: Point, more: Partial<Night> = {}): WholeState => {
   const out = goOut(state, state.town!)
   const yard = out.yard!
   const own = { ...yard.fighters.p1, ...at }
-  const night = { ...out.town!.night!, ...more }
+  const night = { ...unhunted(out.town!.night!), ...more }
   return {
     ...out,
     yard: { ...yard, foes: {}, fighters: { p1: own } },
@@ -66,7 +68,11 @@ test("one searches a cupboard, and takes what is in it by the keys", async ({
   await expect(search.getByRole("button", { name: /Medicine/ })).toBeVisible()
   await page.keyboard.press("f")
   await expect
-    .poll(async () => (await stateOf(page)).town!.night!.packs.p1.toSorted())
+    .poll(async () =>
+      (await stateOf(page))
+        .town!.night!.packs.p1.map(({ what }) => what)
+        .toSorted(),
+    )
     .toEqual(["medicine", "tins"])
   await page.keyboard.press("q")
   await expect(search).toBeHidden()
@@ -79,14 +85,22 @@ test("one comes home with the baker, and sees what was brought", async ({
   // They have been away from the door before.
   const state = outAt(start, { isAway: true })
   const baker = { ...state.town!.night!.baker!, ...start, does: "follows" }
-  const night = { ...state.town!.night!, baker, packs: { p1: ["silver"] } }
+  const night = {
+    ...state.town!.night!,
+    baker,
+    packs: { p1: packOf(["silver"]) },
+  }
   await open(page, {
     ...state,
     town: { ...state.town!, night: night as Night },
   })
   await expect(hearts(page)).toBeVisible()
-  await page.keyboard.down("ArrowUp")
-  await page.keyboard.down("ArrowRight")
+  // The door is right to the south, or the north, and the camera looks from the south-east.
+  const isSouth = TOWN.home.door.y > start.y
+  for (const key of isSouth
+    ? ["ArrowDown", "ArrowLeft"]
+    : ["ArrowUp", "ArrowRight"])
+    await page.keyboard.down(key)
   const news = page.getByRole("status").filter({ hasText: "Silver" })
   await expect(news).toContainText(`$${FOUND.silver.worth}`)
   const { yard, town } = await stateOf(page)

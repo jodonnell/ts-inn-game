@@ -1,7 +1,10 @@
 import type { FoundId, Rounds } from "@/src/outside/combat/sim/raid/kit"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { AnyState } from "@/src/shared/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
+import type { Drop } from "./drops"
+import type { Pack } from "./packing"
 import type { LootId } from "./place"
 
 /*
@@ -55,17 +58,31 @@ export type Night = Readonly<{
   lies: Readonly<Record<string, readonly (LootId | null)[]>>
   /** How many of them are uncovered, from the first, and for how long the next was searched. */
   uncovered: Readonly<Record<string, Readonly<{ shown: number; took: number }>>>
-  /** What is in each player's backpack, and how many places it has. */
-  packs: Readonly<Record<string, readonly LootId[]>>
+  /** What is in each player's backpack and where in it, and how many places it has. */
+  packs: Readonly<Record<string, Pack>>
   places: number
-  /** What somebody looks into now, and since when. They have stood still there. */
+  /**
+   * What somebody looks into now, and since when: a spot, or their own backpack. They have
+   * stood still there.
+   */
   searches: Readonly<
     Record<string, Readonly<{ spot: string; since: number; stands?: true }>>
   >
   /** What was left out there the last time, and nobody has fetched yet. */
   bags: readonly Bag[]
+  /** What lies where somebody fell, by who that was. It is missing if nothing does. */
+  drops?: Readonly<Record<string, Drop>>
+  /** The one pump that was started: for how long it has run, and whether its can is gone. */
+  pump?: Readonly<{ at: string; ran: number; taken?: true }>
+  /**
+   * How many hunters have come in all, and since when there are too few of them, if so. It is
+   * missing where nobody hunts: on a night of before there were any, and in an empty town.
+   */
+  hunters?: Readonly<{ came: number; since?: number }>
   /** It is missing once they live in the inn. */
   baker?: Freed
+  /** For how many steps each has been outdoors: see clock.ts. */
+  spent: Readonly<Record<string, number>>
   /** Somebody has been away from the inn's door, which leads home only then. */
   isAway?: true
   /** For how many steps all who are up have stood in the inn's door. */
@@ -76,5 +93,11 @@ export type Night = Readonly<{
 export type StreetState = AnyState &
   Readonly<{
     yard?: Yard
-    town?: Readonly<{ nights: number; night?: Night }>
+    town?: Readonly<{ nights: number; map?: MapId; night?: Night }>
+    /** What the sign of the inn says, which is seen out there. */
+    noVacancy?: true
+    /** From which day on it has these: nobody out there sees them before. */
+    kitchen?: Readonly<{ opensOn: number }> | null
+    bar?: Readonly<{ opensOn: number }>
+    wings?: Readonly<Record<string, Readonly<{ isOpen?: true }>>>
   }>

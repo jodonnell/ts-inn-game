@@ -1,12 +1,8 @@
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import type { Arena } from "@/src/outside/combat/sim/yard/arena"
+import type { Arena, MapId } from "@/src/outside/combat/sim/yard/arena"
 import { meets } from "@/src/outside/combat/sim/yard/geometry"
 import type { Point, Rect } from "@/src/shared/sim/places"
-import { BARS } from "./bars"
 import { findsAmong, type Find } from "./finds"
-import { SIZE } from "./ground"
-import { HOUSES } from "./houses"
-import { INSIDE } from "./inside"
 import {
   LOW,
   type Bar,
@@ -15,8 +11,9 @@ import {
   type Side,
   type TownThing,
 } from "./kinds"
-import { POSTS, type Post } from "./posts"
-import { OUTSIDE } from "./things"
+import { planOf } from "./plans"
+import type { Plan } from "./plan"
+import type { Post } from "./posts"
 
 /*
  * The town of a night, as the rules of a fight want it: an arena, which has only places in
@@ -59,6 +56,7 @@ const between = (
 
 /** All the walls of a house, with its doors left out. */
 export const wallsOf = (house: House): readonly WallPiece[] => {
+  if (house.isRoof) return []
   const { x, y, width, depth, openings, walls = [] } = house
   const { outer, inner } = WALL
   const along = (side: Side, from: number, to: number): Piece => {
@@ -120,6 +118,7 @@ const LOW_ONES: ReadonlySet<string> = new Set(LOW)
 export const isLow = ({ kind }: Pick<TownThing, "kind">) => LOW_ONES.has(kind)
 
 export type Town = Readonly<{
+  plan: Plan
   night: number
   arena: Arena
   /** All that stands about, outside and in, with what is shut tonight. */
@@ -131,28 +130,30 @@ export type Town = Readonly<{
 }>
 
 /** What is shut on a night: of each pair one, the other, or none. */
-const shutOn = (night: number): readonly Bar[] =>
-  [...new Set(BARS.map(({ either }) => either))].flatMap((either) => {
-    const pair = BARS.filter((bar) => bar.either === either)
+const shutOn = ({ bars }: Plan, night: number): readonly Bar[] =>
+  [...new Set(bars.map(({ either }) => either))].flatMap((either) => {
+    const pair = bars.filter((bar) => bar.either === either)
     return pair.slice(...at(chance(night, either, night, pair.length + 1)))
   })
 const at = (which: number) => [which, which + 1] as const
 
-const STARTS = [
-  { x: 91.5 * TILE, y: 79.5 * TILE },
-  { x: 92.5 * TILE, y: 79.5 * TILE },
-]
+/** A place in units. */
+export const pointOf = ({ x, y }: Point): Point => ({
+  ...{ x: Math.round(x * TILE), y: Math.round(y * TILE) },
+})
 
-const makeTown = (night: number, shut: readonly Bar[]): Town => {
-  const things = [...OUTSIDE, ...INSIDE, ...shut.map(({ thing }) => thing)]
-  const walls = HOUSES.flatMap((house) =>
+const makeTown = (plan: Plan, night: number, shut: readonly Bar[]): Town => {
+  const { size, houses, posts, starts } = plan
+  const things = [...plan.things, ...shut.map(({ thing }) => thing)]
+  const walls = houses.flatMap((house) =>
     house.isShut ? [rectOf(house)] : wallsOf(house).map(rectOf),
   )
   const stops = [
     ...walls,
+    ...plan.solids.map(rectOf),
     ...things.filter((thing) => !isLow(thing)).map(rectOf),
   ]
-  const glass = HOUSES.flatMap((house) =>
+  const glass = houses.flatMap((house) =>
     house.isShut
       ? []
       : wallsOf(house)
@@ -169,10 +170,14 @@ const makeTown = (night: number, shut: readonly Bar[]): Town => {
     )
   const arena: Arena = {
     sight: stops.filter((each) => !isGlass(each)),
-    size: { width: SIZE.width * TILE, height: SIZE.depth * TILE },
-    things: [...stops, ...things.filter(isLow).map(rectOf)],
+    size: { width: size.width * TILE, height: size.depth * TILE },
+    things: [
+      ...stops,
+      ...things.filter(isLow).map(rectOf),
+      ...plan.water.map(rectOf),
+    ],
     stops,
-    starts: STARTS,
+    starts: starts.map(pointOf),
     // Nobody comes in waves: see stroll.ts.
     waves: [{ foes: {}, atOnce: 0, every: 1 }],
   }
@@ -180,25 +185,24 @@ const makeTown = (night: number, shut: readonly Bar[]): Town => {
     meets(at, { x: at.x + 1, y: at.y }, arena.things, STANDS) === null &&
     meets(at, edge, stops, 0) === null
   return {
-    ...{ night, arena, things, shut },
-    posts: POSTS.map((post) => ({
-      ...post,
-      ...{ x: Math.round(post.x * TILE), y: Math.round(post.y * TILE) },
-    })),
-    finds: findsAmong(things, isFree),
+    ...{ plan, night, arena, things, shut },
+    posts: posts.map((post) => ({ ...post, ...pointOf(post) })),
+    finds: findsAmong(plan, things, isFree),
   }
 }
 
-const made = new Map<number, Town>()
-/** The town on a night, which is made once. */
-export const townOn = (night: number): Town => {
+const made = new Map<string, Town>()
+/** A town on a night, which is made once. */
+export const townOn = (night: number, map?: MapId): Town => {
   const which = ((night % NIGHTS) + NIGHTS) % NIGHTS
-  const known = made.get(which)
+  const key = `${map} ${which}`
+  const known = made.get(key)
   if (known) return known
-  const town = makeTown(which, shutOn(which))
-  made.set(which, town)
+  const plan = planOf(map)
+  const town = makeTown(plan, which, shutOn(plan, which))
+  made.set(key, town)
   return town
 }
 
-/** The town with nothing shut. */
-export const openTown = (): Town => makeTown(0, [])
+/** A town with nothing shut. */
+export const openTown = (plan: Plan): Town => makeTown(plan, 0, [])

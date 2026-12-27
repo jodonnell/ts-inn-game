@@ -6,9 +6,15 @@ import type { Numbers } from "./numbers"
 import { flownTo } from "./shots"
 import type { Puddle, Spit, Yard } from "./state"
 
-/** How far acid has come by a moment. */
-const farAt = ({ since }: Spit, now: number, { spit }: Numbers) =>
-  Math.min(spit.range, Math.max(0, now - since) * spit.speed)
+/** How something flies that is no shot of a player. */
+export const flightOf = ({ is }: Spit, { spit, bullet }: Numbers) =>
+  is === "bullet" ? bullet : spit
+
+/** How far it has come by a moment. */
+const farAt = (one: Spit, now: number, numbers: Numbers) => {
+  const { range, speed } = flightOf(one, numbers)
+  return Math.min(range, Math.max(0, now - one.since) * speed)
+}
 
 export const spitAt = (spit: Spit, now: number, numbers: Numbers): Point =>
   flownTo(spit, farAt(spit, now, numbers))
@@ -17,8 +23,8 @@ export const spitAt = (spit: Spit, now: number, numbers: Numbers): Point =>
 const BEFORE = 300
 
 /**
- * All acid after a step: in the air, and on the ground, where it lies for a while. `hurt` has
- * whom it has met.
+ * All acid after a step: in the air, and on the ground, where it lies for a while. A bullet
+ * flies as it does, and leaves nothing. `hurt` has whom they have met.
  */
 export const stepSpits = (
   arena: Arena,
@@ -26,14 +32,15 @@ export const stepSpits = (
   now: number,
   numbers: Numbers,
 ): Pick<Yard, "spits" | "puddles"> & Readonly<{ hurt: readonly string[] }> => {
-  const { spit: all, puddle, fighter } = numbers
+  const { puddle, fighter } = numbers
   const left: Record<string, Spit> = {}
   const pools: Record<string, Puddle> = {}
   const hurt: string[] = []
   for (const id in puddles)
     if (now - puddles[id].since < puddle.lasts) pools[id] = puddles[id]
-  const wide = all.radius + fighter.hurtRadius
   for (const [id, spit] of Object.entries(spits)) {
+    const { radius, range } = flightOf(spit, numbers)
+    const wide = radius + fighter.hurtRadius
     const [far, further] = [now - 1, now].map((at) => farAt(spit, at, numbers))
     const [from, to] = [flownTo(spit, far), flownTo(spit, further)]
     const wall = meets(from, to, arena.stops ?? arena.things)
@@ -45,10 +52,11 @@ export const stepSpits = (
       hurt.push(who)
       share = share === null ? met : Math.min(share, met)
     }
-    if (share === null && further < all.range) {
+    if (share === null && further < range) {
       left[id] = spit
       continue
     }
+    if (spit.is) continue
     const at = far + (further - far) * (share ?? 1)
     const back = share !== null && share === wall ? BEFORE : 0
     const { x, y } = flownTo(spit, Math.max(0, at - back))

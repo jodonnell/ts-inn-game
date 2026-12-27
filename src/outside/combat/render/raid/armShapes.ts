@@ -1,17 +1,16 @@
 import type { BufferGeometry } from "three"
-import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
+import type { Held } from "@/src/outside/combat/sim/raid/kit"
 import {
   block,
   BRASS,
   IRON,
   join,
-  mixed,
   polished,
   varnished,
 } from "@/src/shared/render/shapes"
 
 /*
- * What is found out there to fight with, as it is held: it points to the south, and the hand
+ * What there is to fight with besides the pistol, as it is held: it points to the south, and the hand
  * is where all three begin. One unit is a tile.
  */
 
@@ -72,33 +71,38 @@ const nailer = () =>
     ),
   ])
 
-const STRINGS = 9
-const mop = () =>
+const knife = () =>
   join([
     varnished(
       block(
-        { x: -0.022, z: -0.42, width: 0.044, depth: 1.5 },
-        ...([0, 0.044, 0xc58d4e, 0.012] as const),
+        { x: -0.03, z: -0.13, width: 0.06, depth: 0.19 },
+        ...([-0.035, 0.075, 0x7a4526, 0.02] as const),
       ),
     ),
-    block(
-      { x: -0.13, z: 1.02, width: 0.26, depth: 0.09 },
-      ...([-0.02, 0.09, 0x3f7fa8, 0.03] as const),
-    ),
-    ...Array.from({ length: STRINGS }, (_, i) =>
+    polished(
       block(
-        {
-          x: -0.17 + (i / STRINGS) * 0.34,
-          z: 1.08 + (i % 2) * 0.02,
-          ...{ width: 0.05, depth: 0.27 - Math.abs(i - 4) * 0.018 },
-        },
-        ...([-0.05 + (i % 3) * 0.02, 0.07] as const),
-        ...([mixed(0xf2ead6, 0xc9bda0, (i % 3) / 2), 0.02] as const),
+        { x: -0.04, z: 0.05, width: 0.08, depth: 0.045 },
+        ...([-0.045, 0.095, BRASS, 0.012] as const),
+      ),
+    ),
+    // The blade gets narrower twice, towards its point.
+    ...(
+      [
+        [0.09, 0.2, 0.082],
+        [0.27, 0.1, 0.06],
+        [0.35, 0.07, 0.034],
+      ] as const
+    ).map(([z, depth, high]) =>
+      polished(
+        block(
+          { x: -0.014, z, width: 0.028, depth },
+          ...([-0.035, high, STEEL, 0.01] as const),
+        ),
       ),
     ),
   ])
 
-const SHAPES: Readonly<Record<FoundId, () => BufferGeometry>> = {
-  ...{ shotgun, nailer, mop },
-}
-export const armShape = (kind: FoundId) => SHAPES[kind]()
+const SHAPES = { shotgun, nailer, knife } satisfies Readonly<
+  Record<Exclude<Held, "pistol">, () => BufferGeometry>
+>
+export const armShape = (kind: keyof typeof SHAPES) => SHAPES[kind]()

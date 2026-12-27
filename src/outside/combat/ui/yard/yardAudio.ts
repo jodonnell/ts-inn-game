@@ -28,8 +28,12 @@ type AudioOptions = Readonly<{
 const noiseOf = (what: Happening): Name | null => {
   switch (what.kind) {
     case "burst":
+      if (what.what === "clay") return "lumps"
+      if (what.what === "glazed") return "shatters"
       return what.what === "last" ? "crash" : "burst"
     case "warns":
+      if (what.what === "clay") return "creaks"
+      if (what.what === "glazed") return "cocks"
       if (what.what === "caller") return "gasps"
       return what.what === "spitter" ? "gargle" : "shout"
     case "runs":

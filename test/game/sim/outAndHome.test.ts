@@ -1,3 +1,4 @@
+import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import { stateOf } from "@/src/game/sim/check"
@@ -5,6 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
+import { nightInTown } from "@/src/game/sim/begin"
 import { outfitted, roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -93,8 +95,26 @@ describe("going out", () => {
   })
 })
 
+describe("a game that begins out there", () => {
+  const players = ["ann", "bob"]
+  const night = nightInTown(innWorld, { seed: 5, players })
+
+  it("has all of them before the front door, as it opens in the evening", () => {
+    expect(minuteOf(night)).toBe(DAY.opens)
+    expect(Object.keys(night.yard!.fighters)).toEqual(players)
+    for (const { x, y } of Object.values(night.yard!.fighters))
+      expect(TOWN.home.starts).toContainEqual({ x, y })
+  })
+
+  it("is one like any other, which a friend's window takes, and goes on", () => {
+    const sent = JSON.parse(JSON.stringify(night)) as unknown
+    expect(stateOf(sent, innWorld)).toEqual(night)
+    expect(isHome(after(night, 60))).toBe(false)
+  })
+})
+
 describe("coming home", () => {
-  const packs = { ann: ["money", "flour", "wood"] as const }
+  const packs = { ann: packOf(["money", "flour", "wood"]) }
   const loaded = inStreet(outside, door, "ann", packs)
   const home = until(loaded, isHome)
 
@@ -107,8 +127,10 @@ describe("coming home", () => {
 
   it("has what they fight with stay with them, for the next night too", () => {
     const { ann } = loaded.yard!.fighters
-    const rounds = { shells: 5, nails: 0 }
-    const armed = inStreet(outside, door, "ann", { ann: ["shotgun", "tins"] })
+    const rounds = { cartridges: 3, shells: 5, nails: 0 }
+    const armed = inStreet(outside, door, "ann", {
+      ann: packOf(["shotgun", "tins"]),
+    })
     const fighters = {
       ann: outfitted(
         { ...ann, ...door },
@@ -117,7 +139,11 @@ describe("coming home", () => {
       ),
     }
     const back = until({ ...armed, yard: { ...armed.yard!, fighters } }, isHome)
-    expect(back.town!.kept).toEqual({ ann: { arms: ["shotgun"], rounds } })
+    // With those in the pistol
+    const all = { ...rounds, cartridges: rounds.cartridges + ann.rounds }
+    expect(back.town!.kept).toEqual({
+      ann: { arms: ["shotgun"], rounds: all },
+    })
     expect(back.town!.stock.shotgun).toBe(0)
     expect(back.town!.news!.brought).toContain("shotgun")
     expect(stateOf(back, innWorld)).not.toBeNull()
@@ -130,8 +156,8 @@ describe("coming home", () => {
       players.every(({ inBed }) => inBed === undefined),
     )
     const again = goingOut(up)
-    expect(again.town!.night!.packs.ann).toEqual(["shotgun"])
-    expect(roundsOf(again.yard!.fighters.ann)).toEqual(rounds)
+    expect(whatIn(again.town!.night!.packs.ann)).toEqual(["shotgun"])
+    expect(roundsOf(again.yard!.fighters.ann)).toEqual(all)
     // What was theirs before is no news.
     const { packs } = again.town!.night!
     const home = until(inStreet(again, door, "ann", packs), isHome)
@@ -190,7 +216,10 @@ describe("coming home", () => {
     const out = until(withAt(two, innWorld.wayOut!), ({ yard }) =>
       Boolean(yard),
     )
-    const one = inStreet(out, door, "ann", { ann: ["wood"], bob: ["flour"] })
+    const one = inStreet(out, door, "ann", {
+      ann: packOf(["wood"]),
+      bob: packOf(["flour"]),
+    })
     expect(isHome(after(one, NIGHT.leaves + 20))).toBe(false)
     const { bob } = one.yard!.fighters
     const left: WholeState = {
@@ -210,7 +239,7 @@ describe("coming home", () => {
 
   it("brings in the baker, if they follow and aren't far", () => {
     const night = loaded.town!.night!
-    const near = { x: door.x + 3200, y: door.y + 6400 }
+    const [near] = TOWN.home.starts
     const following = (place: typeof near) =>
       withTown(loaded, {
         night: {
@@ -222,7 +251,9 @@ describe("coming home", () => {
     const both = until(following(near), isHome)
     expect(both.town!.baker).toBeDefined()
     // They come in from anywhere if one waits in the door for them.
-    const far = until(following({ x: near.x + 12 * 3200, y: near.y }), isHome)
+    // At the other end of the lot, clear of the wing
+    const away = { x: near.x + 9 * 3200, y: near.y - 6 * 3200 }
+    const far = until(following(away), isHome)
     expect(far.town!.baker).toBeDefined()
   })
 })
@@ -231,7 +262,7 @@ describe("the state of it", () => {
   it("is let in from a friend's window at any time", () => {
     const { ann } = outside.yard!.fighters
     const played = after(outside, 60, {
-      ann: doing({ aim: ann.aim, shoots: true }, { moveX: 1 }),
+      ann: doing({ aim: ann.aim, fires: true }, { moveX: 1 }),
     })
     for (const state of [first, evening, outside, played]) {
       const sent = JSON.parse(JSON.stringify(state)) as unknown
@@ -245,7 +276,15 @@ describe("the state of it", () => {
     for (const wrong of [
       { ...town, stock: { ...town!.stock, flour: -1 } },
       { ...town, owns: ["castle"] },
-      { ...town, night: { ...town!.night, packs: { ann: ["gold"] } } },
+      ...[
+        [{ what: "gold", x: 0, y: 0 }],
+        // One over the other, and one over the edge
+        [
+          { what: "wood", x: 0, y: 0 },
+          { what: "tins", x: 1, y: 0 },
+        ],
+        [{ what: "wood", x: 3, y: 0 }],
+      ].map((ann) => ({ ...town, night: { ...town!.night, packs: { ann } } })),
       { ...town, more: 1 },
     ])
       expect(stateOf({ ...outside, town: wrong }, innWorld)).toBeNull()

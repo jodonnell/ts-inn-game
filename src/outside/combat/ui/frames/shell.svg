@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="30" viewBox="0 0 60 30">
+<defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2b257"/><stop offset=".5" stop-color="#b47c2e"/><stop offset="1" stop-color="#8a5519"/></linearGradient>
+<radialGradient id="green"><stop offset="0" stop-color="#143a29"/><stop offset="1" stop-color="#0a2118"/></radialGradient>
+<radialGradient id="red"><stop offset="0" stop-color="#6e1d24"/><stop offset="1" stop-color="#45101a"/></radialGradient></defs>
+<path d="M30 28L2.0 21Q6 11 10.0 21Z" fill="#dba03c" stroke="#241406" stroke-width="1.500"/><path d="M30 28L50.0 21Q54 11 58.0 21Z" fill="#dba03c" stroke="#241406" stroke-width="1.500"/><path d="M30 28L9.0 13Q13 3 17.0 13Z" fill="#dba03c" stroke="#241406" stroke-width="1.500"/><path d="M30 28L43.0 13Q47 3 51.0 13Z" fill="#dba03c" stroke="#241406" stroke-width="1.500"/><path d="M30 28L17.0 9Q21 -1 25.0 9Z" fill="#dba03c" stroke="#241406" stroke-width="1.500"/><path d="M30 28L35.0 9Q39 -1 43.0 9Z" fill="#dba03c" stroke="#241406" stroke-width="1.500"/><path d="M30 28L25 10Q30 0 35 10Z" fill="#dba03c" stroke="#241406" stroke-width="1.500"/>
+</svg>

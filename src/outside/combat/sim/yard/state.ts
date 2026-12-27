@@ -1,7 +1,7 @@
 import type { Point } from "@/src/shared/sim/places"
 import type { FoundId, Gear } from "../raid/kit"
 import type { Mind } from "../raid/state"
-import type { ArenaId } from "./arena"
+import type { ArenaId, MapId } from "./arena"
 
 /*
  * What is going on in the yard, as plain data: whole numbers and no more, as all of the
@@ -35,12 +35,21 @@ export type Fighter = Point &
     rounds: number
     /** From when on the pistol can shoot again. */
     ready: number
+    /** They have pulled the trigger, and it still counts until then: see trigger.ts. */
+    pulls?: number
+    /** When they pulled the trigger of something empty last. */
+    clicks?: number
     /** Since when they reload, if they do. */
     loads?: number
     /** How many shots they have fired in all. */
     fired: number
     /** Their hearts are gone, since then, and for so many steps somebody has helped them up. */
-    down?: Readonly<{ since: number; helped: number }>
+    down?: Readonly<{
+      since: number
+      helped: number
+      /** Nobody can help them any more. */
+      isForGood?: true
+    }>
     /**
      * What they walk and shoot with, if it is better than what the yard gives everybody: how
      * many hearts they have when they are well, how far they go in a step, and how many
@@ -51,7 +60,7 @@ export type Fighter = Point &
     away?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
     found?: Gear
-    /** When they swung what is in their hands last, */
+    /** When they stabbed with their knife last, */
     swings?: number
     /** and since when they bandage themselves, if they do. */
     binds?: number
@@ -65,17 +74,21 @@ export type Shot = Point &
     by: string
     way: number
     /** What it came out of, if that wasn't the pistol. */
-    arm?: Exclude<FoundId, "mop">
+    arm?: FoundId
     /** When it was there. */
     since: number
     /** It has met something, or come to its end: then, and so far from there. */
     over?: Readonly<{ at: number; far: number; on: "foe" | "thing" | "air" }>
   }>
 
-export type FoeKind =
+/** They hunt one through the town: see raid/hunting.ts. */
+export type HunterKind = "clay" | "glazed"
+/** The guests who never checked out. */
+export type GuestKind =
   | ("runner" | "spitter" | "last")
   /** They are only there where one goes out: behind their luggage, and calling for the manager. */
   | ("hider" | "caller")
+export type FoeKind = GuestKind | HunterKind
 
 /** What a guest who never checked out is up to. */
 export type Doing =
@@ -109,8 +122,14 @@ export type Foe = Point &
     mind?: Mind
   }>
 
-/** Acid in the air, from where it left somebody's mouth. */
-export type Spit = Point & Readonly<{ way: number; since: number }>
+/** What somebody spat or shot at a player, from where it left them. */
+export type Spit = Point &
+  Readonly<{
+    way: number
+    since: number
+    /** It is acid if this is missing. */
+    is?: "bullet"
+  }>
 
 /** Acid on the ground, since then. */
 export type Puddle = Point & Readonly<{ since: number }>
@@ -128,6 +147,8 @@ export type Phase = Readonly<{
 
 export type Yard = Readonly<{
   arena: ArenaId
+  /** Of the town, if it isn't in the usual one. */
+  map?: MapId
   /** It is a walk through the town on this of its nights: see town/stroll.ts. */
   stroll?: Readonly<{ night: number; quiet?: true }>
   /** What all chance goes by: see chance.ts. */

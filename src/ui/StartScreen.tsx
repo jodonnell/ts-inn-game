@@ -27,7 +27,7 @@ export type Start = Readonly<{
 const MainScreen = ({
   words,
   menu,
-  view: { save, wentOn },
+  view: { save, wentOn, isTrial },
   builtAt,
 }: Readonly<{
   words: Words
@@ -61,7 +61,7 @@ const MainScreen = ({
         {words.menu("playAlone")}
       </button>
       {/* With a saved game, it is chosen where that is to give way: see below. */}
-      {!save && (
+      {!save && !isTrial && (
         <button
           type="button"
           className="later-day"

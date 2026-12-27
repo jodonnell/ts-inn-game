@@ -13,6 +13,8 @@
     "test:e2e:inn": "scripts/in-turn.sh playwright test --project=inn --project=game",
     "test:e2e:outside": "scripts/in-turn.sh playwright test --project=outside --project=game",
     "test:e2e:draws": "scripts/in-turn.sh playwright test --grep @draws",
+    "test:e2e:inn:draws": "scripts/in-turn.sh playwright test --project=inn --project=game --grep @draws",
+    "test:e2e:outside:draws": "scripts/in-turn.sh playwright test --project=outside --project=game --grep @draws",
     "test:e2e:undrawn": "scripts/in-turn.sh playwright test --grep-invert @draws",
     "test:e2e:only": "scripts/in-turn.sh --quick playwright test --workers=2",
     "in-turn": "scripts/in-turn.sh --quick",

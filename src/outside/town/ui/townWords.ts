@@ -1,3 +1,4 @@
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
@@ -46,8 +47,17 @@ export type TownWords = Readonly<{
     search: string
     fetchBag: string
     free: string
+    pump: string
+    pumping: string
+    takeCan: string
+    canIsTooBig: string
+    pumpIsDry: string
     bagIsFull: string
+    pickUp: string
+    dropIsTooBig: string
   }>
+  /** What the inn has today of what was brought home. */
+  today: Readonly<Record<"food" | "fuel", string>>
   opensAt: string
   isOpen: string
   waitsForFriend: (seconds: number) => string
@@ -55,9 +65,14 @@ export type TownWords = Readonly<{
   resting: string
   carriesBread: string
   wantsBread: string
+  found: string
   pack: string
   empty: string
   unknown: string
+  drag: string
+  turn: string
+  shove: string
+  arrows: string
   take: string
   takeAll: string
   leave: string
@@ -67,6 +82,9 @@ export type TownWords = Readonly<{
   yourSuitcase: string
   friendsSuitcase: string
   dawn: string
+  /** The clock at the top: how long one can still be outdoors. */
+  outdoors: string
+  outOfTime: string
   leaving: string
   leavingSomebody: string
   goHome: string
@@ -89,10 +107,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       patientAsks: [
         "Don't get up. I certainly can't.",
         "I went out for some air last night, and somebody in a bathrobe asked me where breakfast was. With their teeth.",
-        "The chemist down the street had something for it. White box, green cross, top shelf. If you happen to be out there.",
+        "The gas station up the road had something for it. White box, red cross, behind the till. If you happen to be out there.",
       ],
       patientWaits: [
-        "The chemist, down the street. I'd go myself, but look at me.",
+        "The gas station, up the road. I'd go myself, but look at me.",
       ],
       patientGets: [
         "You went out there? For me? I only asked to be polite.",
@@ -105,18 +123,18 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       tellerTells: [
         "I don't sleep. So I listen. Do you know what one hears at night in this town?",
-        "Knocking. From the bakery on the square. Three times, a pause, three times. The others don't knock. They just lean.",
+        "Knocking. From the diner up the road, right at the back. Three times, a pause, three times. The others don't knock. They just sit there.",
         "Somebody is shut in there. I'd have gone, but I'm on holiday.",
       ],
       bakerThanks: [
         "So it was you. I had made my peace with the rye, you know.",
-        "Nine nights in a bakehouse. One learns a lot about oneself. Mostly that one is out of butter.",
+        "Nine nights in a cold room. One learns a lot about oneself. Mostly that one is out of butter.",
         "I don't do speeches. I do bread. Go and look in the kitchen.",
       ],
       bakerTells: [
         "One more thing, since you will go out there anyway.",
-        "Across the avenue there's the Grand Hotel. They ordered brioche every Sunday and never once looked at the price.",
-        "Whatever they had, it's still in there. So is whoever has never checked out. Eat something first.",
+        "The mechanic at the gas station won a painting at cards. It has been in the garage ever since, in the locker, for fear of who lost it.",
+        "It's still in there. So is the mechanic, I should think. Eat something first.",
       ],
       bakerBakes: ["It rises, or it doesn't. Don't stare at it."],
       bakerHasNoFlour: [
@@ -148,6 +166,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     loot: {
       medicine: "Medicine",
       flour: "Sack of flour",
+      ...{ food: "Food from the diner", fuel: "Can of fuel" },
       wood: "Wood",
       metal: "Scrap metal",
       money: "Money",
@@ -159,24 +178,25 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "Silver",
       painting: "Painting",
       trophy: "Stuffed trout",
-      ...{ mop: "Mop", nailer: "Nail gun", shotgun: "Shotgun" },
+      ...{ nailer: "Nail gun", shotgun: "Shotgun" },
       ...{ nails: "Nails", shells: "Shells" },
     },
     uses: {
       medicine: "for whoever is hurt",
       flour: "a day of bread",
+      food: "the soup pot is full tomorrow, and nobody has to cook",
+      fuel: "the stove burns all day tomorrow, and nobody has to feed it",
       wood: "for a larger backpack",
       metal: "for a larger magazine",
       money: "",
       bottle: "for the bar",
       tins: "for the kitchen",
-      bandage: "two hearts if you are hurt, or one more next night",
-      cartridges: "three rounds more, next night",
+      bandage: "good for a scratch. Nothing out here leaves one",
+      cartridges: "for the pistol",
       coffee: "guests pay more for bread with it",
       silver: "sells well",
       painting: "sells very well",
       trophy: "for the lobby. It looks at you.",
-      mop: "hits all who are before you, and nobody hears it",
       nailer: "quiet, and good at a distance",
       shotgun: "one of these is enough. All of the street hears it.",
       nails: "for the nail gun",
@@ -185,14 +205,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     heard: "What I've heard",
     tasks: {
       medicine:
-        "Medicine for a guest who is hurt. The chemist down the street has it.",
-      baker: "Somebody knocks at night in the bakery on the square.",
+        "Medicine for a guest who is hurt. The shop at the gas station has it.",
+      baker: "Somebody knocks at night at the back of the diner.",
       villa:
-        "Good things in the Grand Hotel, across the avenue. And somebody in it.",
+        "A painting in the locker of the garage, at the gas station. And somebody near it.",
     },
     places: {
       inn: "right outside the inn",
-      innStreet: "in our street",
+      innStreet: "in the street by the lido",
       bakery: "at the bakery",
       chemist: "at the chemist's",
       wash: "at the wash house",
@@ -211,11 +231,23 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       square: "on the square",
       longStreet: "in the long street",
       row: "among the houses past the square",
-      lane: "in the lane behind the inn",
+      lane: "in the lane behind the shops",
       fairLane: "on the way to the fair",
       churchLane: "in the lane by the church",
       avenue: "on the avenue",
-      towpath: "on the towpath",
+      highway: "on the highway",
+      westWoods: "in the woods by the jetty",
+      eastWoods: "in the woods past the lot",
+      millRoad: "on the old logging road",
+      forest: "in the forest",
+      camp: "at the camp in the forest",
+      pumps: "at the pumps",
+      scrapyard: "behind the gas station",
+      diner: "in the diner",
+      dinerKitchen: "in the kitchen of the diner",
+      dinerAlley: "behind the diner",
+      dinerLot: "in front of the diner",
+      gasStation: "in the gas station",
     },
     somewhere: "out there",
     bag: (place) => `Your suitcase lies ${place}, with all in it.`,
@@ -227,7 +259,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       backpack: "Larger backpack",
     },
     price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
-    meals: { soup: "soup", pancakes: "pancakes" },
+    meals: { pancakes: "pancakes" },
     does: {
       talk: "Talk",
       goOn: "Go on",
@@ -241,7 +273,19 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       search: "Search",
       fetchBag: "Take it all back",
       free: "Hold to get them out",
-      bagIsFull: "Your backpack is full",
+      pump: "Start the pump. It is loud",
+      pumping: "Hold to fill it faster",
+      takeCan: "Take the can of fuel",
+      canIsTooBig:
+        "The can is full, and needs four places together. Tab opens your backpack",
+      pumpIsDry: "Not a drop left",
+      bagIsFull: "Nothing in there fits into your backpack. Tab opens it",
+      pickUp: "Pick it up",
+      dropIsTooBig: "It doesn't fit into your backpack. Tab opens it",
+    },
+    today: {
+      food: "There is soup from the diner in the pot. Nobody had to cook.",
+      fuel: "The stove burns on your fuel all day.",
     },
     opensAt: "Out by the front door from 20:00",
     isOpen: "It's dark. Out by the front door, whenever you like.",
@@ -252,9 +296,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     wantsBread: "Is that bread I smell?",
+    found: "Found",
     pack: "Backpack",
     empty: "Nothing left",
     unknown: "Not searched yet",
+    drag: "drag to move",
+    turn: "turn",
+    shove: "shove",
+    arrows: "Shift + arrows",
     take: "take or put back",
     takeAll: "take all",
     leave: "leave",
@@ -264,6 +313,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     yourSuitcase: "Your suitcase",
     friendsSuitcase: "Your friend's",
     dawn: "It gets light soon. Whoever isn't home by then leaves everything out here.",
+    outdoors: "Time left outdoors",
+    outOfTime: "Out of time. Nobody can help you up now.",
     leaving: "In you go",
     leavingSomebody: "Stay in the door to leave without them",
     goHome: "What you have counts once you are through the inn's door",
@@ -274,9 +325,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["Space / right button", "roll"],
       ["R", "reload"],
       ["E", "search, help, free"],
-      ["Q / wheel", "other weapon"],
-      ["X", "next one from the backpack"],
-      ["F", "bandage"],
+      ["1 2 3", "take a weapon in hand"],
+      ["Wheel", "next weapon"],
+      ["Q", "last weapon"],
+      ["Tab", "backpack"],
     ],
     news: {
       home: "Home",
@@ -295,9 +347,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       patientAsks: [
         "No se levante. Yo desde luego no puedo.",
         "Anoche salí a tomar el aire, y alguien en albornoz me preguntó por el desayuno. Con los dientes.",
-        "En la farmacia de esta calle tenían algo para esto. Caja blanca, cruz verde, estante de arriba. Si por casualidad pasa por allí.",
+        "En la gasolinera de ahí arriba tenían algo para esto. Caja blanca, cruz roja, detrás de la caja. Si por casualidad pasa por allí.",
       ],
-      patientWaits: ["La farmacia, calle abajo. Iría yo, pero míreme."],
+      patientWaits: ["La gasolinera, carretera arriba. Iría yo, pero míreme."],
       patientGets: [
         "¿Ha salido ahí fuera? ¿Por mí? Yo solo lo dije por educación.",
         "Deme una noche o dos. Volveré a estar en pie, y por una vez le pagaré yo de más.",
@@ -309,18 +361,18 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ],
       tellerTells: [
         "No duermo. Así que escucho. ¿Sabe lo que se oye de noche en este pueblo?",
-        "Golpes. En la panadería de la plaza. Tres, una pausa, tres. Los otros no llaman. Solo se apoyan.",
+        "Golpes. En la cafetería de ahí arriba, al fondo del todo. Tres, una pausa, tres. Los otros no llaman. Solo están sentados.",
         "Hay alguien encerrado allí. Habría ido, pero estoy de vacaciones.",
       ],
       bakerThanks: [
         "Así que fue usted. Yo ya había hecho las paces con el centeno.",
-        "Nueve noches en un obrador. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
+        "Nueve noches en una cámara fría. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
         "No se me dan los discursos. Se me da el pan. Vaya a mirar en la cocina.",
       ],
       bakerTells: [
         "Otra cosa, ya que va a salir de todos modos.",
-        "Al otro lado de la avenida está el Gran Hotel. Pedían brioche todos los domingos y nunca miraron el precio.",
-        "Lo que tenían sigue dentro. Y también quien nunca dejó la habitación. Coma algo antes.",
+        "Quien llevaba el taller de la gasolinera ganó un cuadro a las cartas. Lo guardó en la taquilla, por miedo a quien lo había perdido.",
+        "Sigue ahí dentro. Y me temo que no está solo. Coma algo antes.",
       ],
       bakerBakes: ["Sube, o no sube. No se le queda mirando."],
       bakerHasNoFlour: [
@@ -352,6 +404,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     loot: {
       medicine: "Medicina",
       flour: "Saco de harina",
+      ...{ food: "Comida de la cafetería", fuel: "Bidón de gasóleo" },
       wood: "Madera",
       metal: "Chatarra",
       money: "Dinero",
@@ -363,24 +416,25 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       silver: "Plata",
       painting: "Cuadro",
       trophy: "Trucha disecada",
-      ...{ mop: "Fregona", nailer: "Clavadora", shotgun: "Escopeta" },
+      ...{ nailer: "Clavadora", shotgun: "Escopeta" },
       ...{ nails: "Clavos", shells: "Cartuchos de escopeta" },
     },
     uses: {
       medicine: "para quien está herido",
       flour: "pan para un día",
+      food: "mañana la olla está llena, y nadie tiene que cocinar",
+      fuel: "mañana la estufa arde todo el día, y nadie tiene que cargarla",
       wood: "para una mochila más grande",
       metal: "para un cargador más grande",
       money: "",
       bottle: "para el bar",
       tins: "para la cocina",
-      bandage: "dos corazones si te hieren, o uno más la próxima noche",
-      cartridges: "tres balas más, la próxima noche",
+      bandage: "para un rasguño. Aquí fuera nada deja solo eso",
+      cartridges: "para la pistola",
       coffee: "con él pagan más por el pan",
       silver: "se vende bien",
       painting: "se vende muy bien",
       trophy: "para el vestíbulo. Te mira.",
-      mop: "da a todos los que tienes delante, y nadie la oye",
       nailer: "silenciosa, y buena de lejos",
       shotgun: "con uno basta. La oye toda la calle.",
       nails: "para la clavadora",
@@ -389,14 +443,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     heard: "Lo que he oído",
     tasks: {
       medicine:
-        "Medicina para quien está herido. La hay en la farmacia, calle abajo.",
-      baker: "Alguien da golpes de noche en la panadería de la plaza.",
+        "Medicina para quien está herido. La hay en la tienda de la gasolinera.",
+      baker: "Alguien da golpes de noche al fondo de la cafetería.",
       villa:
-        "Cosas buenas en el Gran Hotel, al otro lado de la avenida. Y alguien dentro.",
+        "Un cuadro en la taquilla del taller, en la gasolinera. Y alguien cerca.",
     },
     places: {
       inn: "justo delante de la posada",
-      innStreet: "en nuestra calle",
+      innStreet: "en la calle de la piscina",
       bakery: "en la panadería",
       chemist: "en la farmacia",
       wash: "en la lavandería",
@@ -415,11 +469,23 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       square: "en la plaza",
       longStreet: "en la calle larga",
       row: "entre las casas pasada la plaza",
-      lane: "en el callejón detrás de la posada",
+      lane: "en el callejón detrás de las tiendas",
       fairLane: "camino de la feria",
       churchLane: "en el callejón de la iglesia",
       avenue: "en la avenida",
-      towpath: "en el camino del canal",
+      highway: "en la carretera",
+      westWoods: "en el bosque junto al embarcadero",
+      eastWoods: "en el bosque tras el aparcamiento",
+      millRoad: "en la vieja pista de los madereros",
+      forest: "en el bosque",
+      camp: "en el campamento del bosque",
+      pumps: "junto a los surtidores",
+      scrapyard: "detrás de la gasolinera",
+      diner: "en la cafetería",
+      dinerKitchen: "en la cocina de la cafetería",
+      dinerAlley: "detrás de la cafetería",
+      dinerLot: "delante de la cafetería",
+      gasStation: "en la gasolinera",
     },
     somewhere: "ahí fuera",
     bag: (place) => `Tu maleta está ${place}, con todo dentro.`,
@@ -432,7 +498,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       backpack: "Mochila más grande",
     },
     price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
-    meals: { soup: "la sopa", pancakes: "las tortitas" },
+    meals: { pancakes: "las tortitas" },
     does: {
       talk: "Hablar",
       goOn: "Seguir",
@@ -446,7 +512,19 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       search: "Registrar",
       fetchBag: "Recuperarlo todo",
       free: "Mantener para sacar a quien está dentro",
-      bagIsFull: "Tu mochila está llena",
+      pump: "Encender el surtidor. Hace ruido",
+      pumping: "Mantener para llenarlo antes",
+      takeCan: "Coger el bidón",
+      canIsTooBig:
+        "El bidón está lleno, y pide cuatro sitios juntos. Tab abre tu mochila",
+      pumpIsDry: "No queda ni gota",
+      bagIsFull: "Nada de ahí cabe en tu mochila. Tab la abre",
+      pickUp: "Recogerlo",
+      dropIsTooBig: "No cabe en tu mochila. Tab la abre",
+    },
+    today: {
+      food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
+      fuel: "La estufa arde todo el día con tu combustible.",
     },
     opensAt: "Desde las 20:00 se sale por la puerta principal",
     isOpen: "Ya es de noche. Sal por la puerta principal cuando quieras.",
@@ -457,9 +535,14 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     wantsBread: "¿Huele a pan?",
+    found: "Encontrado",
     pack: "Mochila",
     empty: "No queda nada",
     unknown: "Sin registrar",
+    drag: "arrastrar",
+    turn: "girar",
+    shove: "empujar",
+    arrows: "Mayús + flechas",
     take: "coger o devolver",
     takeAll: "coger todo",
     leave: "dejarlo",
@@ -469,6 +552,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     yourSuitcase: "Tu maleta",
     friendsSuitcase: "La de tu amigo",
     dawn: "Pronto amanece. Quien no esté en casa lo deja todo aquí.",
+    outdoors: "Tiempo que te queda fuera",
+    outOfTime: "Se acabó el tiempo. Ya nadie puede levantarte.",
     leaving: "Adentro",
     leavingSomebody: "Quédate en la puerta para entrar sin quien falta",
     goHome: "Lo que llevas cuenta al pasar por la puerta del hotel",
@@ -479,9 +564,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["Espacio / botón derecho", "rodar"],
       ["R", "recargar"],
       ["E", "registrar, ayudar, liberar"],
-      ["Q / rueda", "la otra arma"],
-      ["X", "la siguiente de la mochila"],
-      ["F", "vendarse"],
+      ["1 2 3", "empuñar un arma"],
+      ["Rueda", "la siguiente"],
+      ["Q", "el arma de antes"],
+      ["Tab", "mochila"],
     ],
     news: {
       home: "En casa",
@@ -496,3 +582,90 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     trophy: "¿Ese pez me acaba de guiñar un ojo?",
   },
 }
+
+/** What is said otherwise about the town that there was before. */
+const OF_OLD: Readonly<
+  Record<
+    Locale,
+    Readonly<{
+      lines: Partial<TownWords["lines"]>
+      tasks: TownWords["tasks"]
+    }>
+  >
+> = {
+  en: {
+    lines: {
+      patientAsks: [
+        ...TOWN_WORDS.en.lines.patientAsks.slice(0, 2),
+        "The chemist down the street had something for it. White box, green cross, top shelf. If you happen to be out there.",
+      ],
+      patientWaits: [
+        "The chemist, down the street. I'd go myself, but look at me.",
+      ],
+      tellerTells: [
+        TOWN_WORDS.en.lines.tellerTells[0],
+        "Knocking. From the bakery on the square. Three times, a pause, three times. The others don't knock. They just lean.",
+        TOWN_WORDS.en.lines.tellerTells[2],
+      ],
+      bakerThanks: [
+        TOWN_WORDS.en.lines.bakerThanks[0],
+        "Nine nights in a bakehouse. One learns a lot about oneself. Mostly that one is out of butter.",
+        TOWN_WORDS.en.lines.bakerThanks[2],
+      ],
+      bakerTells: [
+        TOWN_WORDS.en.lines.bakerTells[0],
+        "Across the avenue there's the Grand Hotel. They ordered brioche every Sunday and never once looked at the price.",
+        "Whatever they had, it's still in there. So is whoever has never checked out. Eat something first.",
+      ],
+    },
+    tasks: {
+      medicine:
+        "Medicine for a guest who is hurt. The chemist down the street has it.",
+      baker: "Somebody knocks at night in the bakery on the square.",
+      villa:
+        "Good things in the Grand Hotel, across the avenue. And somebody in it.",
+    },
+  },
+  es: {
+    lines: {
+      patientAsks: [
+        ...TOWN_WORDS.es.lines.patientAsks.slice(0, 2),
+        "En la farmacia de esta calle tenían algo para esto. Caja blanca, cruz verde, estante de arriba. Si por casualidad pasa por allí.",
+      ],
+      patientWaits: ["La farmacia, calle abajo. Iría yo, pero míreme."],
+      tellerTells: [
+        TOWN_WORDS.es.lines.tellerTells[0],
+        "Golpes. En la panadería de la plaza. Tres, una pausa, tres. Los otros no llaman. Solo se apoyan.",
+        TOWN_WORDS.es.lines.tellerTells[2],
+      ],
+      bakerThanks: [
+        TOWN_WORDS.es.lines.bakerThanks[0],
+        "Nueve noches en un obrador. Una persona aprende mucho de sí misma. Sobre todo que no queda mantequilla.",
+        TOWN_WORDS.es.lines.bakerThanks[2],
+      ],
+      bakerTells: [
+        TOWN_WORDS.es.lines.bakerTells[0],
+        "Al otro lado de la avenida está el Gran Hotel. Pedían brioche todos los domingos y nunca miraron el precio.",
+        "Lo que tenían sigue dentro. Y también quien nunca dejó la habitación. Coma algo antes.",
+      ],
+    },
+    tasks: {
+      medicine:
+        "Medicina para quien está herido. La hay en la farmacia, calle abajo.",
+      baker: "Alguien da golpes de noche en la panadería de la plaza.",
+      villa:
+        "Cosas buenas en el Gran Hotel, al otro lado de la avenida. Y alguien dentro.",
+    },
+  },
+}
+
+const wordsOfOld = (locale: Locale): TownWords => {
+  const words = TOWN_WORDS[locale]
+  const { lines, tasks } = OF_OLD[locale]
+  return { ...words, tasks, lines: { ...words.lines, ...lines } }
+}
+const OLD_WORDS = { en: wordsOfOld("en"), es: wordsOfOld("es") }
+
+/** All that is said and written about the town that is played, or about the one asked for. */
+export const townWordsOf = (locale: Locale, map?: MapId): TownWords =>
+  (map === "old" ? OLD_WORDS : TOWN_WORDS)[locale]

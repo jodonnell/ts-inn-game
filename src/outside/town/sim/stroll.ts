@@ -1,4 +1,5 @@
 import type { FightingInputs } from "@/src/outside/combat/sim/yard/input"
+import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point } from "@/src/shared/sim/places"
 import { firstYard } from "@/src/outside/combat/sim/yard/create"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -28,6 +29,7 @@ const KNOWS = 160
 const BACK = { every: 600, away: 24 * TILE }
 /** So often who is at the inn's door gets a heart. */
 const HEALS = 60
+const HOMES: ReadonlySet<string> = new Set(["inn"])
 
 const foeAt = ({ x, y, kind }: Town["posts"][number], step: number): Foe => ({
   ...{ x, y, kind, does: "walks", since: step, way: 1024 },
@@ -37,14 +39,20 @@ const foeAt = ({ x, y, kind }: Town["posts"][number], step: number): Foe => ({
 export type Stroll = NonNullable<Yard["stroll"]>
 export const firstStroll = (
   stroll: Stroll,
-  options: Readonly<{ seed: number; players: readonly string[]; step: number }>,
+  options: Readonly<{
+    seed: number
+    players: readonly string[]
+    step: number
+    map?: MapId
+  }>,
 ): Yard => {
-  const { arena, posts } = townOn(stroll.night)
-  const { step } = options
+  const { arena, posts } = townOn(stroll.night, options.map)
+  const { step, map } = options
   return {
     ...firstYard("stroll", options, arena),
     phase: { kind: "fight", since: step },
     stroll,
+    ...(map && { map }),
     foes: stroll.quiet
       ? {}
       : Object.fromEntries(posts.map((post) => [post.id, foeAt(post, step)])),
@@ -55,12 +63,15 @@ const nearest = (fighters: readonly Fighter[], at: Point) =>
   Math.min(...fighters.map((fighter) => farBetween(fighter, at)))
 
 /** Heals who stands at the inn's door, a heart at a time. */
-const healed = (fighters: Yard["fighters"]): Yard["fighters"] =>
+const healed = ({ plan }: Town, fighters: Yard["fighters"]): Yard["fighters"] =>
   Object.fromEntries(
     Object.entries(fighters).map(([id, fighter]) => {
-      const place = placeAt({ x: fighter.x / TILE, y: fighter.y / TILE })
+      const place = placeAt(plan.places, {
+        x: fighter.x / TILE,
+        y: fighter.y / TILE,
+      })
       const isHealed =
-        place?.id === "inn" &&
+        HOMES.has(place?.id ?? "") &&
         !fighter.down &&
         fighter.hearts < YARD.fighter.hearts
       return [
@@ -91,7 +102,7 @@ export const stepStroll = (
   inputs: FightingInputs,
 ): Yard => {
   const now = step + 1
-  const town = townOn(stroll.night)
+  const town = townOn(stroll.night, yard.map)
   const { arena } = town
   const fighters = Object.values(yard.fighters)
   const all = Object.entries(yard.foes)
@@ -122,7 +133,7 @@ export const stepStroll = (
     return firstStroll(stroll, {
       seed: next.seed,
       players: Object.keys(yard.fighters),
-      step: now,
+      ...{ step: now, map: yard.map },
     })
   const foes: Record<string, Foe> = {}
   const isNear = new Set(near.map(([id]) => id))
@@ -134,7 +145,7 @@ export const stepStroll = (
   const stepped = { ...next, foes }
   return {
     ...stepped,
-    ...(now % HEALS === 0 && { fighters: healed(next.fighters) }),
+    ...(now % HEALS === 0 && { fighters: healed(town, next.fighters) }),
     ...(now % BACK.every === 0 &&
       !stroll.quiet && { foes: comeBack(stepped, town, now) }),
   }

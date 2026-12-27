@@ -6,10 +6,12 @@ import voice from "@/assets/sfx/voice.wav"
 import shout from "@/assets/sfx/yard-shout.wav"
 import type { Ground } from "@/src/outside/combat/sim/raid/ground"
 import { heardFrom, type Sound } from "@/src/outside/combat/sim/raid/hearing"
+import { isHunter } from "@/src/outside/combat/sim/raid/moods"
 import type { Mood } from "@/src/outside/combat/sim/raid/state"
 import type { Point } from "@/src/shared/sim/places"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
+import { HUNTER_NOISES } from "./hunterNoises"
 import { panOf } from "./signs"
 
 type Noise = Readonly<{
@@ -26,6 +28,9 @@ const NOISES: Readonly<Record<Sound | "notices", Noise>> = {
   shuffles: { src: patter, volume: 0.6, rate: 0.62 },
   snores: { src: snore, volume: 0.5, rate: 0.9 },
   mutters: { src: voice, volume: 0.5, rate: 0.72 },
+  gallops: { ...HUNTER_NOISES.gallops, rate: 1 },
+  pads: { ...HUNTER_NOISES.pads, rate: 1 },
+  clinks: { ...HUNTER_NOISES.clinks, rate: 1 },
   notices: { src: shout, volume: 0.6, rate: 1.25 },
 }
 const TILE = 3200
@@ -74,7 +79,9 @@ export const createRaidAudio = (ground: Ground) => {
         if (!mood || mood === was) continue
         moods.set(id, mood)
         const far = farBetween(foe, ear) / TILE
-        if (mood === "chases" && was && far < NOTICES)
+        // Those who hunt say nothing: their steps tell.
+        const isLoud = mood === "chases" && was && !isHunter(foe.kind)
+        if (isLoud && far < NOTICES)
           play("notices", 1 - far / NOTICES, panOf(ear, foe), Math.random())
       }
       for (const each of heardFrom(ground, yard, now, ear).slice(0, MOST)) {

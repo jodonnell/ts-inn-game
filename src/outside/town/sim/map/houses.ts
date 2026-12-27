@@ -21,7 +21,14 @@ const wall = (
 
 export const HOUSES: readonly House[] = [
   {
-    ...{ id: "inn", x: 84, y: 66, width: 16, depth: 12, isShut: true },
+    ...{
+      id: "boardingHouse",
+      x: 84,
+      y: 66,
+      width: 16,
+      depth: 12,
+      isShut: true,
+    },
     openings: [
       door("south", 7),
       ...windows("south", 1.4, 1, 3.6, 5.2, 10, 11.8, 13.6),

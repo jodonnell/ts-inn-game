@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { whatIn } from "@/src/outside/town/sim/packing"
 import { expect, it } from "vitest"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import type { WholeState } from "@/src/game/sim/state"
@@ -6,18 +7,20 @@ import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { goOut } from "@/src/game/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId, type Spot } from "@/src/outside/town/sim/place"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Night } from "@/src/outside/town/sim/state"
 import { middleOf } from "@/src/shared/sim/places"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { isClear } from "@/src/outside/combat/sim/yard/paths"
+import { unhunted } from "../../outside/town/sim/field"
 import { atTime, begun } from "../sim/days"
 import { doing } from "../../outside/combat/sim/yard/play"
 import { openBoth, pass } from "./windows"
 
 /* Two windows are out in the street together, over a link that takes its time. */
 
+const TOWN = mapOf("old")
 /** Where two can stand before something. */
 const before = ({ x, y, height }: Spot) =>
   [0.5, 1.3].map((along) => ({
@@ -42,10 +45,10 @@ const LIES: readonly LootId[] = ["tins", "money", "bottle"]
 /** Both stand before a shelf, with nobody about. */
 const atShelf = (players: readonly string[]): WholeState => {
   const first = atTime(begun(players), 20 * 60)
-  const out = goOut(first, first.town!)
+  const out = goOut(first, { ...first.town!, map: "old" })
   const yard = out.yard!
   const night: Night = {
-    ...out.town!.night!,
+    ...unhunted(out.town!.night!),
     lies: { [box.id]: LIES },
   }
   const fighters = Object.fromEntries(
@@ -78,7 +81,9 @@ it("opens a shelf at once for who has joined, and both agree on what they take",
   expect(nightOf(two.state()).packs.p2).toHaveLength(LIES.length)
   await pass(1000)
   for (const window of [one, two])
-    expect(nightOf(window.state()).packs.p2.toSorted()).toEqual(LIES.toSorted())
+    expect(whatIn(nightOf(window.state()).packs.p2).toSorted()).toEqual(
+      LIES.toSorted(),
+    )
 })
 
 it("gives a thing that both reach for to one of them, and never to both", async () => {
@@ -91,6 +96,6 @@ it("gives a thing that both reach for to one of them, and never to both", async 
   const packs = [one, two].map((window) => nightOf(window.state()).packs)
   expect(packs[1]).toEqual(packs[0])
   expect(packs[0].p2.length + packs[0].p1.length).toBeGreaterThan(0)
-  const all = Object.values(packs[0]).flat()
+  const all = whatIn(Object.values(packs[0]).flat())
   expect(all.filter((each) => each === LIES[0])).toHaveLength(1)
 })

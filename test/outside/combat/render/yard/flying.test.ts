@@ -1,0 +1,74 @@
+import { Box3, InstancedMesh, Matrix4 } from "three"
+import { describe, expect, it } from "vitest"
+import { createFlying } from "@/src/outside/combat/render/yard/flying"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
+import type { Rect } from "@/src/shared/sim/places"
+import type { Foe, Yard } from "@/src/outside/combat/sim/yard/state"
+import { EMPTY, quietYard, runner, TILE } from "../../sim/yard/play"
+
+/** Where all of each kind is that flies or lies there, by its name, in tiles. */
+const shown = (yard: Yard, now: number, ground = EMPTY) => {
+  const flying = createFlying(ground, () => {})
+  flying.showSpits(yard, now, 0.05, (_, foe) => foe)
+  flying.showLanes(yard, now, (_, foe) => foe)
+  const all: Record<string, Box3> = {}
+  const matrix = new Matrix4()
+  flying.group.traverse((mesh) => {
+    if (!(mesh instanceof InstancedMesh) || mesh.count === 0) return
+    mesh.geometry.computeBoundingBox()
+    const box = new Box3()
+    for (let i = 0; i < mesh.count; i += 1) {
+      mesh.getMatrixAt(i, matrix)
+      box.union(mesh.geometry.boundingBox!.clone().applyMatrix4(matrix))
+    }
+    all[mesh.name] = box
+  })
+  return all
+}
+const wide = ({ min, max }: Box3) => max.z - min.z
+const long = ({ min, max }: Box3) => max.x - min.x
+
+const AT = { x: 5 * TILE, y: 5 * TILE }
+const spit = { ...AT, way: 0, since: 0, by: "foe" }
+const warning = (kind: Foe["kind"], since = 0): Yard => ({
+  ...quietYard(),
+  foes: { foe: { ...runner(AT.x, AT.y), kind, does: "warns", since, way: 0 } },
+})
+
+describe("what flies at one", () => {
+  it("is a bullet or acid, and nobody takes one for the other", () => {
+    const yard = { ...quietYard(), spits: { one: spit } as Yard["spits"] }
+    expect(Object.keys(shown(yard, 2))).toContain("acid")
+    const shot = { ...yard, spits: { one: { ...spit, is: "bullet" as const } } }
+    const all = shown(shot, 2)
+    expect(Object.keys(all)).not.toContain("acid")
+    const { min, max } = all.bullet
+    const at = AT.x / TILE + (2 * RAID.hunters.bullet.speed) / TILE
+    expect(min.x).toBeLessThan(at)
+    expect(max.x).toBeGreaterThan(at - 0.1)
+  })
+})
+
+describe("the sign that somebody is about to", () => {
+  const { warns } = RAID.hunters.glazed
+
+  it("is where they will lunge, or a thin line of where they shoot", () => {
+    const [clay, glazed] = (["clay", "glazed"] as const).map(
+      (kind) => shown(warning(kind), RAID.hunters[kind].warns).lane,
+    )
+    expect(wide(glazed)).toBeLessThan(wide(clay) / 3)
+    expect(long(glazed)).toBeGreaterThan(long(clay))
+    expect(shown(warning("glazed"), warns).acid).toBeUndefined()
+  })
+
+  it("ends at a wall, as the bullet will", () => {
+    const wall: Rect = {
+      ...{ x: 8 * TILE, y: 3 * TILE },
+      ...{ width: TILE / 2, height: 4 * TILE },
+    }
+    const ground = { ...EMPTY, things: [wall as never] }
+    const { max } = shown(warning("glazed"), warns, ground).lane
+    expect(max.x).toBeGreaterThan(7.5)
+    expect(max.x).toBeLessThan(8.3)
+  })
+})

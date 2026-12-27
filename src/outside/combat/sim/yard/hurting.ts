@@ -6,18 +6,21 @@ import type { Numbers } from "./numbers"
 import { stepSpits } from "./spits"
 import type { Fighter, Yard } from "./state"
 
-/** Somebody who is hurt now. Without a heart left, they lie there. */
-const hurtNow = (fighter: Fighter, now: number): Fighter => {
-  const hearts = fighter.hearts - 1
-  const hurt = { ...fighter, hearts, hurt: now }
-  if (hearts > 0) return hurt
-  const { x, y, aim, way, rested, rounds, ready, fired, gear, found } = hurt
+/** Somebody who has no heart left from now on, and lies there. */
+export const laidLow = (fighter: Fighter, now: number): Fighter => {
+  const { x, y, aim, way, rested, rounds, ready, fired, gear, found } = fighter
   return {
     ...{ x, y, aim, way, rested, rounds, ready, fired },
     ...{ hearts: 0, hurt: now, down: { since: now, helped: 0 } },
     ...(gear && { gear }),
     ...(found && { found }),
   }
+}
+
+/** Somebody who is hurt now. */
+const hurtNow = (fighter: Fighter, now: number): Fighter => {
+  const hearts = fighter.hearts - 1
+  return hearts > 0 ? { ...fighter, hearts, hurt: now } : laidLow(fighter, now)
 }
 
 const isTouched = (

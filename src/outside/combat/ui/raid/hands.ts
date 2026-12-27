@@ -1,37 +1,54 @@
-import { inHand, spareFor } from "@/src/outside/combat/sim/raid/arms"
-import { kitOf, type FoundId } from "@/src/outside/combat/sim/raid/kit"
+import { spareFor } from "@/src/outside/combat/sim/raid/arms"
+import {
+  inHand,
+  isFoundId,
+  kitOf,
+  type FoundId,
+  type Held,
+} from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 
-export type AnyArm = FoundId | "pistol"
-
-/** What a player holds and could hold, for what is shown of it. */
-export type Hands = Readonly<{
-  inHand: AnyArm
-  /** What a press puts in its place, if anything. */
-  other: AnyArm | null
-  /** What else is in the backpack. */
-  more: readonly FoundId[]
-  loaded: number
-  holds: number
-  /** Rounds that are in no weapon, or null where that doesn't matter. */
-  spare: number | null
-  bandages: number
+/** One of the places at the bottom of the screen, by the key that takes it in hand. */
+export type Slot = Readonly<{
+  arm: Held
+  isHeld: boolean
+  /** What the same key takes in hand if it is pressed once more. */
+  other?: FoundId
+  /** Rounds in it, how many it can hold, and those in one's pockets, if it takes any. */
+  loaded?: number
+  holds?: number
+  spare?: number
 }>
 
-export const handsOf = (fighter: Pick<Fighter, "found" | "rounds">): Hands => {
+/** What a player has to fight with: the pistol, the knife, and what they have found, if anything. */
+export const handsOf = (
+  fighter: Pick<Fighter, "found" | "rounds" | "gear">,
+): readonly Slot[] => {
   const kit = kitOf(fighter)
   const held = inHand(fighter)
-  const second = fighter.found?.second ?? null
-  const arm = kit.arms.find(({ kind }) => kind === held)
-  const isMop = held === "mop"
-  return {
-    ...{ inHand: held ?? "pistol", other: held ? "pistol" : second },
-    more: kit.arms.map(({ kind }) => kind).filter((kind) => kind !== second),
-    loaded: isMop ? 0 : (arm?.loaded ?? fighter.rounds),
-    holds: isMop ? 0 : held ? RAID.arms[held].holds : YARD.pistol.rounds,
-    spare: held && !isMop ? spareFor(kit, held) : null,
-    bandages: kit.bandages,
-  }
+  const kinds = kit.arms.map(({ kind }) => kind)
+  const third = isFoundId(held) ? held : (fighter.found?.second ?? kinds.at(0))
+  const arm = kit.arms.find(({ kind }) => kind === third)
+  const other = kinds.find((kind) => kind !== third)
+  return [
+    {
+      ...{ arm: "pistol", isHeld: held === "pistol" },
+      loaded: fighter.rounds,
+      holds: fighter.gear?.rounds ?? RAID.pistol.holds,
+      spare: kit.cartridges,
+    },
+    { arm: "knife", isHeld: held === "knife" },
+    ...(arm
+      ? [
+          {
+            ...{ arm: arm.kind, isHeld: held === arm.kind },
+            ...(other && { other }),
+            loaded: arm.loaded,
+            holds: RAID.arms[arm.kind].holds,
+            spare: spareFor(kit, arm.kind),
+          },
+        ]
+      : []),
+  ]
 }

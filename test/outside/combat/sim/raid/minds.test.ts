@@ -162,3 +162,59 @@ describe("who is about out there", () => {
     expect(Math.max(...far)).toBeLessThan(4 * TILE)
   })
 })
+
+describe("who sits there", () => {
+  const sitting = (sits: "awake" | "asleep" | "busy") =>
+    guest(10, 10, {
+      way: 0,
+      mind: mindAt({ ...at(10, 10), wanders: 0, sits }, 0),
+    })
+  const before = ann(10 + (NEAR + FAR) / 2 / TILE, 10)
+
+  it("stays where they sit, and stirs now and then unless they are asleep", () => {
+    for (const sits of ["awake", "asleep", "busy"] as const) {
+      const all = lived(sitting(sits), 600)
+      for (const { x, y, mind } of all)
+        expect({ x, y, sits: mind!.sits }).toEqual({ ...at(10, 10), sits })
+      const ways = new Set(all.map(({ way }) => way))
+      expect(ways.size > 1).toBe(sits !== "asleep")
+    }
+  })
+
+  it("sees who comes before them, unless they are asleep", () => {
+    const sees = (sits: "awake" | "asleep") =>
+      moods(lived(sitting(sits), 60, { goes: () => before }))
+    expect(sees("awake")).toContain("chases")
+    expect(sees("asleep")).toEqual(["dozes"])
+  })
+
+  it("takes longer to see somebody than who stands about, and so does who is busy", () => {
+    const seesAfter = (foe: ReturnType<typeof guest>) =>
+      lived(foe, 200, { goes: () => before }).findIndex(
+        ({ mind }) => mind!.mood === "chases",
+      )
+    const { mind: _, ...standing } = sitting("awake")
+    void _
+    const stands = seesAfter({
+      ...standing,
+      mind: mindAt({ ...at(10, 10), wanders: 0 }, 0),
+    })
+    expect(stands).toBeGreaterThan(0)
+    for (const sits of ["awake", "busy"] as const)
+      expect(seesAfter(sitting(sits))).toBeGreaterThan(2 * stands)
+  })
+
+  it("gets up for what they hear, for which it takes more if they are asleep", () => {
+    const far = 6 * TILE
+    const from = at(10, 15)
+    const hears = (sits: "awake" | "asleep", noise: number) =>
+      lived(sitting(sits), 60, { noises: once(from, noise) })
+    expect(moods(hears("awake", far))).toContain("looks")
+    expect(moods(hears("asleep", far))).toEqual(["dozes"])
+    const woken = hears("asleep", 3 * far)
+    expect(moods(woken)).toContain("looks")
+    // They are still sitting as they listen, and not any more once they go.
+    for (const { mind } of woken)
+      expect(mind!.sits !== undefined).toBe(mind!.mood === "listens")
+  })
+})

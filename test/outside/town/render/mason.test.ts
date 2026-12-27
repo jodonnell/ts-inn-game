@@ -23,6 +23,44 @@ describe("what the town is built of", () => {
     expect((min.z + max.z) / 2).toBeCloseTo(20, 1)
   })
 
+  it("has the outside of a rod outside, whichever way it goes", () => {
+    for (const to of [
+      [1, 0, 0],
+      [-1, 0, 0],
+      [0, 0, 1],
+      [0, 1, 0],
+      [0.5, 0.3, -0.8],
+    ] as const) {
+      const mason = createMason({ isWhole: true })
+      mason.rod([[0, 0, 0], to], 0.1, 0xffffff, 8)
+      const shape = mason.finish()!
+      const [places, normals] = [
+        shape.getAttribute("position"),
+        shape.getAttribute("normal"),
+      ]
+      const index = shape.index!
+      for (let i = 0; i < index.count; i += 3) {
+        const own = [0, 1, 2].map((by) => index.getX(i + by))
+        const [a, b, c] = own.map((at) => [
+          places.getX(at),
+          places.getY(at),
+          places.getZ(at),
+        ])
+        const [u, v] = [b, c].map((each) => each.map((n, by) => n - a[by]))
+        const flat = [
+          u[1] * v[2] - u[2] * v[1],
+          u[2] * v[0] - u[0] * v[2],
+          u[0] * v[1] - u[1] * v[0],
+        ]
+        expect(
+          flat[0] * normals.getX(own[0]) +
+            flat[1] * normals.getY(own[0]) +
+            flat[2] * normals.getZ(own[0]),
+        ).toBeGreaterThan(0)
+      }
+    }
+  })
+
   it("has no sides that neither the camera nor the moon sees", () => {
     const mason = createMason()
     mason.box([0, 0, 0], [1, 1, 1], 0xffffff, { soft: 0 })
@@ -64,6 +102,24 @@ describe("what the town is built of", () => {
 
   it("is nothing where nothing was built", () => {
     expect(createMason().finish()).toBeNull()
+  })
+
+  it("goes over from one colour to the next where each corner has its own", () => {
+    const mason = createMason()
+    const colors = [0x100000, 0x200000, 0x300000, 0x400000] as const
+    mason.patch(
+      [
+        [0, 0, 1],
+        [1, 0, 1],
+        [1, 0, 0],
+        [0, 0, 0],
+      ],
+      colors,
+    )
+    const tint = mason.finish()!.getAttribute("tint")
+    colors.forEach((color, i) =>
+      expect(Math.round(tint.getX(i) * 255)).toBe(color >> 16),
+    )
   })
 
   it("keeps what a thing glows with, and which house it is of", () => {

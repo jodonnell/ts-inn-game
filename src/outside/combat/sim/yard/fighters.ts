@@ -1,11 +1,14 @@
 import type { FightingInput } from "./input"
 import { stepHands } from "../raid/arms"
+import { kitOf } from "../raid/kit"
 import type { Point } from "@/src/shared/sim/places"
 import type { Arena } from "./arena"
 import { chance } from "./chance"
 import { along, slide, wayOf, wayTo } from "./geometry"
 import type { Numbers } from "./numbers"
 import type { Fighter, Shot } from "./state"
+import { askToShoot, clicked, isShooting } from "./trigger"
+import { without } from "./without"
 
 /*
  * What players do in the yard: they walk, roll, aim, shoot and reload. All of it goes by
@@ -45,17 +48,6 @@ export const muzzleOf = (
   return { x: x + by.x, y: y + by.y }
 }
 
-/** Without what is no more: a state has no fields for nothing. */
-const without = <T extends object, K extends keyof T>(
-  from: T,
-  key: K,
-): Omit<T, K> => {
-  if (!(key in from)) return from
-  const { [key]: _, ...rest } = from
-  void _
-  return rest
-}
-
 /** They begin to roll now, or keep in mind that they want to. */
 const askToRoll = (
   before: Fighter,
@@ -83,8 +75,10 @@ const walk = (
   before: Fighter,
   input: FightingInput,
   now: number,
-  { fighter: { speed, radius }, roll, paces }: Numbers,
+  numbers: Numbers,
 ): Fighter => {
+  const { fighter, roll, paces, outside } = numbers
+  const { speed, radius } = fighter
   const { rolls } = before
   if (rolls !== undefined) {
     const at = now - rolls
@@ -99,8 +93,10 @@ const walk = (
   const way = wayIn(input)
   const still = without(before, "runs")
   if (way === null) return without(still, "goes")
-  // Whoever shoots walks.
-  const runs = paces && input.runs && !input.fight?.shoots
+  // Whoever shoots walks, until they could again.
+  const shoots =
+    isShooting(before, input, numbers) || (outside && now < before.ready)
+  const runs = paces && input.runs && !shoots
   const pace = paces ? paces[runs ? "runs" : "walks"] : 100
   return {
     ...{ ...still, way, goes: true, ...(runs && { runs }) },
@@ -113,20 +109,29 @@ const walk = (
   }
 }
 
+/** Outside there are only so many rounds, which are in their pockets: see raid/kit.ts. */
 const load = (
   before: Fighter,
   { fight }: FightingInput,
   now: number,
-  { pistol }: Numbers,
+  { pistol, outside }: Numbers,
 ): Fighter => {
   const { loads, rounds, gear } = before
-  const all = gear?.rounds ?? pistol.rounds
-  if (loads !== undefined)
-    return now - loads < pistol.reload
-      ? before
-      : { ...without(before, "loads"), rounds: all }
+  const all = gear?.rounds ?? outside?.holds ?? pistol.rounds
+  const kit = kitOf(before)
+  const spare = outside ? kit.cartridges : Infinity
+  if (loads !== undefined) {
+    if (now - loads < pistol.reload) return before
+    const gets = Math.min(all - rounds, spare)
+    const loaded = { ...without(before, "loads"), rounds: rounds + gets }
+    if (!outside) return loaded
+    const left = { ...kit, cartridges: spare - gets }
+    return { ...loaded, found: { ...before.found, kit: left } }
+  }
   const isAsked = fight?.reloads === true && rounds < all
-  return isAsked || rounds === 0 ? { ...before, loads: now } : before
+  return (isAsked || rounds === 0) && spare > 0
+    ? { ...before, loads: now }
+    : before
 }
 
 /** What comes of a step for one player, and the shot they have fired in it, if any. */
@@ -149,30 +154,33 @@ export const stepFighter = (
   const aimed = aim === before.aim ? before : { ...before, aim }
   const walked = walk(
     arena,
-    askToRoll(aimed, input, now, numbers),
+    askToRoll(askToShoot(aimed, input, now, numbers), input, now, numbers),
     ...([input, now, numbers] as const),
   )
-  const hands = stepHands(seed, id, walked, input, now)
+  const hands = stepHands(seed, id, walked, input, now, numbers)
   if (hands.isBusy) {
     const [shot, ...more] = hands.shots ?? []
     return { fighter: hands.fighter, ...(shot && { shot, more }) }
   }
   const loaded = load(hands.fighter, input, now, numbers)
   const shoots =
-    input.fight?.shoots === true &&
+    isShooting(loaded, input, numbers) &&
     loaded.rolls === undefined &&
     loaded.loads === undefined &&
     now >= loaded.ready
   if (!shoots) return { fighter: loaded }
+  if (loaded.rounds === 0)
+    return { fighter: clicked(loaded, now, pistol.every) }
   const { spread } = pistol
   const off = chance(seed, id, loaded.fired, 2 * spread + 1) - spread
   const way = wayOf(aim + off)
   const rounds = loaded.rounds - 1
+  const isMore = !numbers.outside || kitOf(loaded).cartridges > 0
   return {
     fighter: {
-      ...{ ...loaded, rounds, ready: now + pistol.every },
+      ...{ ...without(loaded, "pulls"), rounds, ready: now + pistol.every },
       fired: loaded.fired + 1,
-      ...(rounds === 0 && { loads: now }),
+      ...(rounds === 0 && isMore && { loads: now }),
     },
     shot: { by: id, way, since: now, ...muzzleOf(loaded, way, numbers) },
   }

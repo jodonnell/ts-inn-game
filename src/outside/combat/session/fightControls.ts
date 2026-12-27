@@ -31,8 +31,26 @@ export type FightEyes = Readonly<{
 const KEEPS_MS = 150
 /** From then on after the right stick was let go, one aims where one walks. */
 const LOOKS_AHEAD_MS = 400
-/** For so many steps a click still wants to shoot. A pistol is ready again by then. */
+/**
+ * For so many steps a click still wants to shoot in the yard. A pistol is ready again by then.
+ * Outside the simulation sees to that: see trigger.ts in ../sim/yard.
+ */
 const CLICK_STEPS = YARD.pistol.every - 1
+
+/** What puts something else in one's hands. */
+const HANDS = [
+  ...(["first", "second", "third"] as const),
+  ...(["next", "previous", "swap"] as const),
+]
+const drawnBy = (
+  pressed: ReadonlySet<FightAction>,
+): Pick<FightInput, "draws" | "turns"> => {
+  if (pressed.has("first")) return { draws: 1 }
+  if (pressed.has("second")) return { draws: 2 }
+  if (pressed.has("third")) return { draws: 3 }
+  if (pressed.has("next")) return { turns: 1 }
+  return pressed.has("previous") ? { turns: -1 } : {}
+}
 
 /**
  * Something that takes the keys and the buttons for itself while it is open, such as a
@@ -42,7 +60,7 @@ export type Window = Readonly<{
   /** Looks at the gamepads again. */
   update: () => void
   /**
-   * What is chosen in it in the next step, or null while it isn't open. `isWay` says that
+   * What is chosen in it in the next step, or opens it, or null while it isn't open. `isWay` says that
    * the directions of a gamepad's cross are held, which walk elsewhere.
    */
   take: () => Readonly<{ choice: string | null; isWay: boolean }> | null
@@ -152,8 +170,8 @@ export const createFightControls = (
       const helps = seen !== null && canHelp(seen.yard, seen.id, YARD)
       const taken = opened?.take()
       if (taken) {
-        // A is for what the mark is on, Y for all of it, and B leaves it.
-        for (const each of ["act", "reload", "swap"] as const)
+        // A is for what the mark is on, X turns it, LB shoves it, Y is for all, and B leaves.
+        for (const each of ["act", "reload", "bind", ...HANDS] as const)
           pressed.delete(each)
         if (taken.choice === "leave") pressed.delete("roll")
       }
@@ -170,10 +188,11 @@ export const createFightControls = (
         ...(taken?.isWay && { moveX: 0, moveY: 0 }),
         fight: {
           ...goingOn(shoots),
+          ...(pressed.has("shoot") && { fires: true }),
           ...(rolls && { rolls }),
           ...(pressed.has("reload") && { reloads: true }),
           ...(pressed.has("swap") && { swaps: true }),
-          ...(pressed.has("take") && { takes: true }),
+          ...drawnBy(pressed),
           ...(pressed.has("bind") && { binds: true }),
           ...(pressed.size > 0 && { starts: true }),
         },

@@ -25,6 +25,7 @@ import {
 } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { flownTo } from "@/src/outside/combat/sim/yard/shots"
+import { spitAt } from "@/src/outside/combat/sim/yard/spits"
 import type { Foe, Shot, Yard } from "@/src/outside/combat/sim/yard/state"
 import type { Point as Spot } from "@/src/shared/sim/places"
 import { lump } from "@/src/shared/render/bodies"
@@ -32,13 +33,13 @@ import { flat } from "@/src/shared/render/shapes"
 
 /*
  * All that flies, and what lies on the ground of it: shots, which are small, long and pale,
- * and acid, which is big, round and green. Each kind is a single drawing.
+ * acid, which is big, round and green, and bullets that are meant for a player, which are red. Each kind is a single drawing.
  */
 
 const UNITS = 3200
 /** How high shots fly: that of a pistol held out. */
 export const GUN = 0.64
-const MOST = { shots: 220, spits: 160, puddles: 200, lanes: 48 }
+const MOST = { shots: 220, spits: 160, bullets: 40, puddles: 200, lanes: 48 }
 const TRAIL = 1.15
 
 const angleOf = (way: number) => (way / TURN) * 2 * Math.PI
@@ -87,8 +88,14 @@ const puddleShape = () => {
   ]
 }
 
-const instanced = (shape: BufferGeometry, material: Material, most: number) => {
+const instanced = (
+  shape: BufferGeometry,
+  material: Material,
+  most: number,
+  name: string,
+) => {
   const mesh = new InstancedMesh(shape, material, most)
+  mesh.name = name
   mesh.instanceMatrix.setUsage(DynamicDrawUsage)
   mesh.frustumCulled = false
   mesh.count = 0
@@ -135,14 +142,29 @@ export const createFlying = (
     ...{ transparent: true, blending: AdditiveBlending, depthWrite: false },
   })
 
-  const shots = instanced(bullet, core, MOST.shots)
-  const halos = instanced(bullet, glow, MOST.shots)
-  const spits = instanced(drop, slime, MOST.spits)
-  const auras = instanced(drop, aura, MOST.spits)
-  const shades = instanced(disc, shadowed, MOST.spits)
-  const puddles = layers.map((layer) => instanced(layer, wet, MOST.puddles))
-  const lanes = instanced(strip, laneMaterial, MOST.lanes)
-  const all = [shots, halos, spits, auras, shades, ...puddles, lanes]
+  // Of those who hunt: red, for nobody to take one for a shot of their own
+  const hostile = new MeshBasicMaterial()
+  hostile.color.setRGB(8, 1.5, 1.2)
+  const menace = new MeshBasicMaterial({
+    ...{ transparent: true, blending: AdditiveBlending, depthWrite: false },
+  })
+  menace.color.setRGB(1.1, 0.08, 0.1)
+
+  const shots = instanced(bullet, core, MOST.shots, "shot")
+  const halos = instanced(bullet, glow, MOST.shots, "shotGlow")
+  const bullets = instanced(bullet, hostile, MOST.bullets, "bullet")
+  const trails = instanced(bullet, menace, MOST.bullets, "bulletGlow")
+  const spits = instanced(drop, slime, MOST.spits, "acid")
+  const auras = instanced(drop, aura, MOST.spits, "acidGlow")
+  const shades = instanced(disc, shadowed, MOST.spits, "acidShade")
+  const puddles = layers.map((layer) =>
+    instanced(layer, wet, MOST.puddles, "puddle"),
+  )
+  const lanes = instanced(strip, laneMaterial, MOST.lanes, "lane")
+  const all = [
+    ...[shots, halos, bullets, trails, spits, auras, shades],
+    ...[...puddles, lanes],
+  ]
   group.add(...all)
 
   const matrix = new Matrix4()
@@ -200,9 +222,23 @@ export const createFlying = (
     const drips = dripped > 0.05
     if (drips) dripped = 0
     let i = 0
+    let shot = 0
     for (const id in yard.spits) {
       if (i >= MOST.spits) break
       const spit = yard.spits[id]
+      if (spit.is) {
+        if (shot >= MOST.bullets) continue
+        const flown = spitAt(spit, now, YARD)
+        const turn = angleOf(spit.way)
+        const head = Math.hypot(flown.x - spit.x, flown.y - spit.y) / UNITS
+        const tail = Math.max(0.3, Math.min(TRAIL, head))
+        const x = flown.x / UNITS - (Math.cos(turn) * tail) / 2
+        const z = flown.y / UNITS - (Math.sin(turn) * tail) / 2
+        put(bullets, shot, [x, GUN, z], turn, [tail, 0.09, 0.09])
+        put(trails, shot, [x, GUN, z], turn, [tail * 1.1, 0.26, 0.26])
+        shot += 1
+        continue
+      }
       const far = Math.min(range, Math.max(0, now - spit.since) * speed)
       const angle = angleOf(spit.way)
       const x = (spit.x + Math.cos(angle) * far) / UNITS
@@ -222,8 +258,11 @@ export const createFlying = (
       i += 1
     }
     // What is about to be spat grows at their mouths: it is the sign to get out of the way.
+    finish(bullets, shot)
+    finish(trails, shot)
     for (const id in yard.foes) {
       const foe = yard.foes[id]
+      if (foe.kind === "glazed") continue
       if (foe.does !== "warns" || !isSpitting(foe) || i >= MOST.spits) continue
       const { warns, radius } = YARD.foes[foe.kind]
       const share = Math.min(1, Math.max(0, (now - foe.since) / warns))
@@ -265,7 +304,7 @@ export const createFlying = (
     }
     for (const mesh of puddles) finish(mesh, i)
   }
-  /** Where somebody is about to run, as light on the ground. */
+  /** Where somebody is about to run, or shoots, as light on the ground. */
   const showLanes = (
     yard: Yard,
     now: number,
@@ -275,6 +314,28 @@ export const createFlying = (
     for (const id in yard.foes) {
       const foe = yard.foes[id]
       const kind = YARD.foes[foe.kind]
+      if (foe.does === "warns" && foe.kind === "glazed" && i < MOST.lanes) {
+        const { x, y } = at(id, foe)
+        const { warns, fixed } = kind
+        const share = Math.min(1, Math.max(0, (now - foe.since) / warns))
+        const { range, muzzle } = YARD.bullet
+        const angle = angleOf(foe.way)
+        const from = {
+          x: x + Math.cos(angle) * muzzle,
+          y: y + Math.sin(angle) * muzzle,
+        }
+        const to = flownTo({ ...from, way: foe.way, since: foe.since }, range)
+        const far = meets(from, to, arena.stops ?? arena.things) ?? 1
+        // It jumps up once they don't move the gun any more: out of the way now.
+        const isSoon = share > 1 - fixed / warns
+        put(lanes, i, [from.x / UNITS, 0.04, from.y / UNITS], angle, [
+          ...([(range / UNITS) * far, 1, isSoon ? 0.1 : 0.06] as const),
+        ])
+        const strong = isSoon ? 1 : 0.18 + 0.3 * share
+        lanes.setColorAt(i, color.setRGB(strong, strong * 0.07, strong * 0.1))
+        i += 1
+        continue
+      }
       const isRun = "run" in kind && kind.run.speed > 0 && !isSpitting(foe)
       if (foe.does !== "warns" || !isRun || i >= MOST.lanes) continue
       const share = Math.min(1, Math.max(0, (now - foe.since) / kind.warns))
@@ -313,7 +374,17 @@ export const createFlying = (
       for (const mesh of all) mesh.dispose()
       for (const shape of [bullet, drop, disc, strip, ...layers])
         shape.dispose()
-      for (const each of [core, glow, slime, aura, shadowed, wet, laneMaterial])
+      for (const each of [
+        hostile,
+        menace,
+        core,
+        glow,
+        slime,
+        aura,
+        shadowed,
+        wet,
+        laneMaterial,
+      ])
         each.dispose()
     },
   }

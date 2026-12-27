@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Inputs } from "@/src/shared/sim/input"
-import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { STREET } from "@/src/outside/town/sim/street"
 import { TILE, type TownThing } from "@/src/outside/town/sim/place"
-import { TOWN } from "@/src/outside/town/sim/theMap"
 import { farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { doing } from "../../combat/sim/yard/play"
 import {
@@ -57,8 +54,8 @@ describe("who is about in the street", () => {
     const hears = (far: number, input: ReturnType<typeof doing>) =>
       moodAfter(withFoe(there, at(20 + far / TILE, 20)), { ann: input }) !==
       "dozes"
-    expect(hears(shot - TILE, doing({ aim, shoots: true }))).toBe(true)
-    expect(hears(shot + TILE, doing({ aim, shoots: true }))).toBe(false)
+    expect(hears(shot - TILE, doing({ aim, fires: true }))).toBe(true)
+    expect(hears(shot + TILE, doing({ aim, fires: true }))).toBe(false)
     expect(hears(run - TILE, doing({ aim, way }, { runs: true }))).toBe(true)
     expect(hears(walk + TILE, doing({ aim, way }))).toBe(false)
   })
@@ -69,52 +66,5 @@ describe("who is about in the street", () => {
     const far = ({ yard }: Street) =>
       farBetween(yard.foes.foe, yard.fighters.ann)
     expect(Math.min(...all.map(far))).toBeLessThan((near * TILE) / 2)
-  })
-})
-
-describe("who is about on a night", () => {
-  const many = (danger: (of: number) => boolean, players: string[]) => {
-    let sum = 0
-    for (let seed = 1; seed <= 12; seed += 1) {
-      const { yard } = street(players, STREET, seed)
-      sum += Object.values(yard.foes).filter(({ mind }) => {
-        const den = STREET.dens.find(
-          ({ x, y }) => x === mind!.x && y === mind!.y,
-        )
-        return den && danger(den.danger)
-      }).length
-    }
-    return sum / STREET.dens.filter((den) => danger(den.danger)).length
-  }
-
-  it("is more the further it is from the inn, and more for two", () => {
-    const alone = many((each) => each <= 2, ["ann"])
-    expect(many((each) => each >= 3, ["ann"])).toBeGreaterThan(alone)
-    expect(many((each) => each <= 2, ["ann", "bo"])).toBeGreaterThan(alone)
-  })
-
-  it("is of every kind sooner or later, and none of them knows of anybody", () => {
-    const foes = [1, 2, 3, 4, 5, 6].flatMap((seed) =>
-      Object.values(street(["ann"], TOWN, seed).yard.foes),
-    )
-    expect(new Set(foes.map(({ kind }) => kind))).toEqual(
-      new Set(["runner", "spitter", "hider", "caller", "last"]),
-    )
-    expect(foes.every(isUnaware)).toBe(true)
-  })
-
-  it("is another each night, with the largest only where it is worst", () => {
-    const nights = [1, 2, 3, 4].map((seed) => street(["ann"], STREET, seed))
-    const kinds = nights.map(({ yard }) =>
-      JSON.stringify(Object.values(yard.foes).map(({ kind, x }) => [kind, x])),
-    )
-    expect(new Set(kinds).size).toBe(4)
-    const worst = STREET.dens.filter(({ danger }) => danger === 4)
-    for (const { yard } of nights)
-      for (const foe of Object.values(yard.foes))
-        if (foe.kind === "last")
-          expect(worst.some(({ x, y }) => x === foe.x && y === foe.y)).toBe(
-            true,
-          )
   })
 })

@@ -6,6 +6,7 @@
   min-width: 1.35em;
   padding: 0 0.3em;
   border-radius: 0.3em;
+  box-shadow: 0 2px 0 #b99a68;
   background: #fdf3df;
   color: #2b2118;
   font: inherit;
@@ -34,30 +35,52 @@
   }
 }
 
+/* It hangs from the sign with the hearts. */
 .town-carried {
-  position: absolute;
-  top: 6.1rem;
-  left: 1.1rem;
-  display: grid;
-  gap: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: -0.75rem;
+  padding: 0.1rem 0.15rem;
+}
+.town-carried time,
+.town-carried .town-places {
+  display: inline-flex;
+  align-items: center;
 }
 .town-carried time {
-  font-family: Alegreya, serif;
-  font-size: 1.3em;
+  padding-right: 0.6rem;
+  border-right: 1px solid #d9a54890;
+}
+.town-carried time::before,
+.town-carried .town-places::before {
+  content: "";
+  width: 1.5rem;
+  height: 1.8rem;
+  margin-right: 0.4rem;
+  background: url("../../combat/ui/frames/watch.svg") center / contain no-repeat;
+}
+.town-carried .town-places::before {
+  background-image: url("../../combat/ui/frames/backpack.svg");
+}
+.town-carried b {
+  padding-left: 0.6rem;
+  border-left: 1px solid #d9a54890;
+  font-weight: 500;
 }
 .town-places {
   display: inline-flex;
   gap: 0.16rem;
 }
 .town-places i {
-  width: 0.62rem;
-  height: 0.62rem;
+  width: 0.72rem;
+  height: 0.72rem;
   border-radius: 0.15rem;
   background: #2a2230b0;
   box-shadow: 0 0 0 1.5px #000a;
 }
 .town-places [data-is-full="true"] {
-  background: #d8a45c;
+  background: linear-gradient(#ffe08a, #dc9d35);
 }
 
 .town-edge {
@@ -78,6 +101,10 @@
   background: #ffcf7a;
   clip-path: polygon(100% 50%, 20% 12%, 38% 50%, 20% 88%);
 }
+.town-edge span {
+  padding: 0 0.35rem;
+  line-height: 1.2;
+}
 .town-edge.bag i {
   width: 2rem;
   height: 2rem;
@@ -87,6 +114,38 @@
 @keyframes town-beats {
   50% {
     opacity: 0.45;
+  }
+}
+
+/* It is what one looks at most out there, so it is large, and quiet only indoors. */
+.town-clock {
+  position: absolute;
+  top: 0.4rem;
+  left: 50%;
+  min-width: 5.4rem;
+  transform: translateX(-50%);
+  font-family: Alegreya, serif;
+  font-size: 2.1em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+.yard-hud .town-clock[data-state="still"] {
+  color: #9fb3a5;
+}
+.yard-hud .town-clock[data-state="short"] {
+  color: #ff6a55;
+  animation: town-hurries 1s ease-in-out infinite;
+}
+@keyframes town-hurries {
+  30% {
+    transform: translateX(-50%) scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yard-hud .town-clock[data-state="short"] {
+    animation: none;
   }
 }
 
@@ -117,14 +176,21 @@
   background: #0b0f1ac4;
   color: #fdf3df;
 }
+/* Clear of what one has to fight with */
+.yard-hud .town-prompt {
+  bottom: 7.4rem;
+  padding: 0 0.3em;
+  border-radius: 0;
+  background: none;
+}
 .town-door {
   bottom: 8rem;
 }
-/* What there is to know at first, one above the other however many lines it takes, and with
-   room at both sides for what is in hand. */
+/* What there is to know at first, one above the other however many lines it takes, and above
+   what one has to fight with. */
 .town-new {
   position: absolute;
-  bottom: 1.2rem;
+  bottom: 7.4rem;
   left: 50%;
   display: flex;
   flex-direction: column;
@@ -141,122 +207,6 @@
   max-width: none;
   margin: 0;
   transform: none;
-}
-
-/* What one looks into: at the side, for the street to be seen */
-.town-search {
-  position: absolute;
-  top: 50%;
-  right: 3vw;
-  display: grid;
-  grid-template-columns: 13.5rem 13.5rem;
-  gap: 0.5rem 1rem;
-  padding: 0.9rem;
-  border: 2px solid #6d5133;
-  border-radius: 0.6rem;
-  transform: translateY(-50%);
-  background: #14121ce8;
-  pointer-events: auto;
-  cursor: default;
-  animation: town-opens 0.12s ease-out;
-}
-@keyframes town-opens {
-  from {
-    opacity: 0;
-    transform: translateY(-50%) scale(0.94);
-  }
-}
-.town-there,
-.town-pack {
-  display: grid;
-  align-content: start;
-  gap: 0.3rem;
-}
-.town-pack h3 {
-  margin: 0;
-  font-size: 1em;
-}
-.town-thing {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2.2rem;
-  padding: 0 0.5rem;
-  border: 2px solid #0000;
-  border-left: 0.35rem solid var(--rarity);
-  border-radius: 0.35rem;
-  background: color-mix(in srgb, var(--rarity) 20%, #221d2b);
-  color: #fdf3df;
-  font: inherit;
-  font-size: 0.92em;
-  text-align: left;
-  cursor: pointer;
-}
-.town-there .town-thing {
-  animation: town-shows 0.28s ease-out;
-}
-@keyframes town-shows {
-  from {
-    background: var(--rarity);
-  }
-}
-.town-thing b {
-  flex: 1;
-  overflow: hidden;
-  color: var(--rarity);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.town-thing[data-is-marked="true"] {
-  border-color: #fdf3df;
-}
-.town-thing[data-fits="false"] {
-  opacity: 0.55;
-}
-.town-thing .pips {
-  display: inline-grid;
-  grid-template-columns: repeat(2, 0.42rem);
-  gap: 0.12rem;
-}
-.town-thing .pips i {
-  height: 0.42rem;
-  border-radius: 0.1rem;
-  background: #fdf3df;
-}
-.town-covered,
-.town-taken {
-  height: 2.2rem;
-  box-sizing: border-box;
-  border-radius: 0.35rem;
-}
-.town-taken {
-  border: 2px dashed #fdf3df22;
-}
-.town-covered {
-  overflow: hidden;
-  background: repeating-linear-gradient(
-    135deg,
-    #37303f 0 0.5rem,
-    #2d2735 0.5rem 1rem
-  );
-}
-.town-covered[data-is-next="true"]::before {
-  content: "";
-  display: block;
-  height: 100%;
-  background: #fdf3df38;
-  transform: scaleX(var(--share, 0));
-  transform-origin: left;
-}
-.town-use,
-.town-how {
-  grid-column: 1 / -1;
-  min-height: 1.3em;
-  margin: 0;
-  font-size: 0.85em;
-}
-.town-how {
-  opacity: 0.85;
 }
 
 /* At the inn */
@@ -365,9 +315,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .town-edge.bag i,
-  .town-news li,
-  .town-search,
-  .town-there .town-thing {
+  .town-news li {
     animation: none;
   }
 }

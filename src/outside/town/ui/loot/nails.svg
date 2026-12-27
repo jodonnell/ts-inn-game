@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><linearGradient id="steelh"><stop offset="0" stop-color="#6b747a"/><stop offset="0.3" stop-color="#f1f4f4"/><stop offset="0.6" stop-color="#a9b1b5"/><stop offset="1" stop-color="#4c5459"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(18 31) rotate(-24)"><path d="M-2.200 -20H2.200V16L0 22L-2.200 16Z" fill="url(#steelh)" stroke-width="1.500"/><path d="M-6.500 -23H6.500V-19H-6.500Z" fill="url(#steelh)" stroke-width="1.500"/></g><g transform="translate(44 30) rotate(26)"><path d="M-2.200 -20H2.200V16L0 22L-2.200 16Z" fill="url(#steelh)" stroke-width="1.500"/><path d="M-6.500 -23H6.500V-19H-6.500Z" fill="url(#steelh)" stroke-width="1.500"/></g><g transform="translate(31 30) rotate(3)"><path d="M-2.200 -20H2.200V16L0 22L-2.200 16Z" fill="url(#steelh)" stroke-width="1.500"/><path d="M-6.500 -23H6.500V-19H-6.500Z" fill="url(#steelh)" stroke-width="1.500"/></g><g transform="translate(29 36) rotate(62)"><path d="M-2.200 -20H2.200V16L0 22L-2.200 16Z" fill="url(#steelh)" stroke-width="1.500"/><path d="M-6.500 -23H6.500V-19H-6.500Z" fill="url(#steelh)" stroke-width="1.500"/></g>
+</g>
+</svg>

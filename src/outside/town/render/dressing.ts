@@ -1,6 +1,6 @@
 import { HOUSES, houseOf } from "@/src/outside/town/sim/map/houses"
 import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
-import { placeAt } from "@/src/outside/town/sim/map/places"
+import { placeAt, PLACES } from "@/src/outside/town/sim/map/places"
 import {
   AMBER,
   COLD,
@@ -9,7 +9,6 @@ import {
   PAINT,
   pick,
   TURNS,
-  WARM,
   type Tools,
 } from "./building"
 import { bulbs } from "./bigThings"
@@ -26,7 +25,7 @@ const P = PAINT
 /** By lamps one finds home: those near the inn are amber, and burn. */
 export const lampPost = (tools: Tools, x: number, z: number, seed: number) => {
   const { m, shine } = tools
-  const danger = placeAt({ x, y: z })?.danger ?? 2
+  const danger = placeAt(PLACES, { x, y: z })?.danger ?? 2
   const isHome = danger <= 1
   const own = mess(seed)
   const color = isHome ? AMBER : COLD
@@ -141,56 +140,6 @@ export const dressHouses = (tools: Tools) => {
     board: "#f7efd8",
     font: "hand",
   })
-
-  // Home: it is seen from far.
-  write("inn", "south", 8, 2.76, [4.6, 0.6], {
-    text: both("THE INN", "LA POSADA"),
-    ink: "#ffe2a4",
-    board: "#7a2a2c",
-    ...SHOP,
-    glow: 0.7,
-  })
-  on("inn", "south", 8, 2.62, (part) => {
-    m.with({ house: part }, () =>
-      bulbs(tools, [-2.4, 0.5, 0.16], [2.4, 0.5, 0.16], 13),
-    )
-    shine([0, -0.4, 1.3], WARM, 1.7, 8, { isUnseen: true })
-  })
-  write(
-    "inn",
-    "east",
-    9.4,
-    2.75,
-    [2.6, 0.9],
-    neon("rooms", "camas", "#ff8a5c", "steady"),
-  )
-  write(
-    "inn",
-    "south",
-    9.35,
-    1.45,
-    [0.62, 0.5],
-    note(
-      "Please wipe|your feet|and your tears",
-      "Límpiese|los pies|y las lágrimas",
-    ),
-  )
-  for (const at of [7.4, 8.8])
-    on("inn", "south", at, 1.75, () => {
-      m.box([0, 0, 0.1], [0.05, 0.05, 0.2], P.iron)
-      m.with({ glow: 3.4 }, () =>
-        m.lathe(
-          [0, -0.16, 0.24],
-          [
-            [0.06, 0],
-            [0.12, 0.2],
-            [0.04, 0.28],
-          ],
-          0xffc070,
-          8,
-        ),
-      )
-    })
 
   write("bakery", "south", 5, 2.72, [4.6, 0.52], {
     text: both("OUR DAILY BREAD", "EL PAN NUESTRO"),
@@ -745,7 +694,7 @@ export const DRESSING: readonly Readonly<{
       m.ball(top, [0.16, 0.2, 0.16], P.brass)
     },
   },
-  // The proposal: petals from the table in the park to the canal
+  // The proposal: petals from the table in the park towards the lake
   {
     ...{ x: 60, z: 95 },
     make(tools) {
@@ -759,20 +708,12 @@ export const DRESSING: readonly Readonly<{
         const t = i / 60
         const x = 61.4 - t * 6.6 + Math.sin(t * 9) * 0.5 + (mess(i) - 0.5) * 0.5
         m.lying(
-          [x, 0.02, 91.4 + t * 12 + (mess(i + 9) - 0.5) * 0.5],
+          [x, 0.02, 91.4 + t * 7 + (mess(i + 9) - 0.5) * 0.5],
           [0.13, 0.09],
           i % 4 ? 0xe04a62 : 0xf08a9a,
           mess(i) * 4,
         )
       }
-      // Two pairs of shoes at the water, side by side
-      for (const [x, color] of [
-        [54.4, P.dark],
-        [54.62, P.dark],
-        [55, P.red],
-        [55.18, P.red],
-      ] as const)
-        m.box([x, 0, 103.5], [0.13, 0.11, 0.3], color, { soft: 0.05 })
     },
   },
   // The cat burglar: a rope over the street, and what fell from a sack

@@ -1,6 +1,10 @@
 import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
+import { growTree, thicketOf } from "./trees"
 import { mixed } from "@/src/shared/render/shapes"
 import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
+import { car, van } from "./cars"
+import { phoneBooth } from "./lotThings"
+import { suitcase, wheelAt } from "./luggage"
 import type { Vec } from "./mason"
 
 /*
@@ -18,38 +22,6 @@ export type Make = (
 ) => void
 
 const P = PAINT
-
-/** A suitcase that stands, or lies if it is `flat`. */
-export const suitcase = (
-  { m }: Tools,
-  [x, y, z]: Vec,
-  color: number,
-  { size = 1, turn = 0, isFlat = false } = {},
-) =>
-  m.at({ x, y, z, turn, size }, () => {
-    const [w, h, d] = isFlat ? [0.7, 0.24, 0.5] : [0.7, 0.5, 0.24]
-    m.with({ gloss: 0.4 }, () =>
-      m.box([0, 0, 0], [w, h, d], color, { soft: 0.06 }),
-    )
-    const dark = mixed(color, 0x1a1420, 0.45)
-    for (const side of [-0.2, 0.2])
-      m.box([side, -0.002, 0], [0.07, h + 0.012, d + 0.016], dark, {
-        soft: 0.02,
-      })
-    if (isFlat) m.box([0, h * 0.4, d / 2 + 0.02], [0.2, 0.05, 0.05], P.brass)
-    else
-      m.rod(
-        [
-          [-0.1, h, 0],
-          [-0.08, h + 0.09, 0],
-          [0.08, h + 0.09, 0],
-          [0.1, h, 0],
-        ],
-        0.02,
-        dark,
-        4,
-      )
-  })
 
 /** A heap of them, on so much ground. */
 const luggage = (
@@ -130,151 +102,6 @@ export const chair = (
           m.box([x, 0, z], [0.04, 0.4, 0.04], color, { soft: 0 })
     })
   })
-
-const wheelAt = ({ m }: Tools, [x, y, z]: Vec, r: number, wide = 0.2) =>
-  m.at({ x, y, z }, () => {
-    const at = (i: number, by: number): Vec => {
-      const a = (i / 10) * 2 * Math.PI
-      return [Math.sin(a) * by, r + Math.cos(a) * by, 0]
-    }
-    for (let i = 0; i < 10; i += 1) {
-      const [a, b, c, e] = [at(i, r), at(i + 1, r), at(i, 0), at(i + 1, 0)]
-      const out = (v: Vec, by: number): Vec => [v[0], v[1], by]
-      m.patch(
-        [
-          out(a, wide / 2),
-          out(c, wide / 2),
-          out(e, wide / 2),
-          out(b, wide / 2),
-        ],
-        i % 2 ? 0x8a8f9c : 0x7c818f,
-      )
-      m.patch(
-        [
-          out(a, -wide / 2),
-          out(a, wide / 2),
-          out(b, wide / 2),
-          out(b, -wide / 2),
-        ],
-        P.rubber,
-      )
-    }
-  })
-
-/** A round old car, along z, with its nose to the south. */
-const car: Make = (tools, w, d, seed) => {
-  const { m } = tools
-  // Those that stand across have their sides changed.
-  const [wide, long] = [Math.min(w, d), Math.max(w, d)]
-  const color = pick(
-    [0xc85a48, 0x5a8fb0, 0xe0b450, 0x7da678, 0xe8dcc4, 0x8a5a78],
-    seed,
-  )
-  m.with({ gloss: 0.8 }, () => {
-    m.box([0, 0.24, 0], [wide, 0.46, long], color, { soft: 0.16 })
-    m.box([0, 0.66, -long * 0.07], [wide * 0.84, 0.44, long * 0.5], color, {
-      soft: 0.15,
-    })
-    m.box([0, 0.22, long / 2 - 0.02], [wide * 0.94, 0.12, 0.12], P.steel, {
-      soft: 0.04,
-    })
-    m.box([0, 0.22, -long / 2 + 0.02], [wide * 0.94, 0.12, 0.12], P.steel, {
-      soft: 0.04,
-    })
-  })
-  const glass = 0x26304c
-  m.with({ gloss: 1 }, () => {
-    m.box([0, 0.72, -long * 0.07], [wide * 0.86, 0.27, long * 0.4], glass, {
-      soft: 0.03,
-    })
-    m.box([0, 0.72, -long * 0.07], [wide * 0.66, 0.27, long * 0.515], glass, {
-      soft: 0.03,
-    })
-  })
-  for (const x of [-1, 1]) {
-    for (const z of [-0.31, 0.31])
-      m.at({ x: x * (wide / 2 - 0.08), z: z * long, turn: x }, () =>
-        wheelAt(tools, [0, 0, 0], 0.27, 0.2),
-      )
-    m.ball(
-      [x * wide * 0.34, 0.5, long / 2 - 0.03],
-      [0.12, 0.12, 0.07],
-      0xf6eecb,
-      8,
-      5,
-    )
-    m.with({ glow: seed % 5 < 1 ? 0.8 : 0 }, () =>
-      m.box([x * wide * 0.36, 0.42, -long / 2], [0.16, 0.1, 0.06], 0xc23a30),
-    )
-  }
-  // Somebody has packed it, and then gone on foot.
-  if (mess(seed + 4) > 0.4) {
-    m.rod(
-      [
-        [-wide * 0.3, 1.12, -long * 0.2],
-        [-wide * 0.3, 1.12, long * 0.06],
-      ],
-      0.02,
-      P.iron,
-      4,
-    )
-    suitcase(tools, [0, 1.11, -long * 0.12], pick(COLORFUL, seed + 8), {
-      isFlat: true,
-    })
-    if (mess(seed + 5) > 0.5)
-      suitcase(tools, [0.05, 1.35, -long * 0.1], pick(COLORFUL, seed + 2), {
-        isFlat: true,
-        turn: 0.2,
-      })
-  }
-}
-
-const van: Make = (tools, w, d, seed) => {
-  const { m } = tools
-  const [wide, long] = [Math.min(w, d), Math.max(w, d)]
-  const color = pick([0xe8e0cc, 0x6c93a8, 0xc9705a], seed)
-  m.with({ gloss: 0.7 }, () => {
-    m.box([0, 0.3, -long * 0.1], [wide, 1.5, long * 0.78], color, {
-      soft: 0.14,
-    })
-    m.box([0, 0.3, long * 0.36], [wide * 0.96, 0.7, long * 0.27], color, {
-      soft: 0.14,
-    })
-    m.box(
-      [0, 0.5, -long * 0.1],
-      [wide + 0.02, 0.18, long * 0.76],
-      mixed(color, P.red, 0.7),
-      { soft: 0 },
-    )
-  })
-  m.with({ gloss: 1 }, () => {
-    m.patch(
-      [
-        [-wide * 0.42, 1.02, long * 0.4],
-        [wide * 0.42, 1.02, long * 0.4],
-        [wide * 0.38, 1.6, long * 0.296],
-        [-wide * 0.38, 1.6, long * 0.296],
-      ],
-      0x26304c,
-    )
-    m.box([0, 1.1, long * 0.18], [wide + 0.02, 0.4, 0.6], 0x26304c, {
-      soft: 0.02,
-    })
-  })
-  for (const x of [-1, 1]) {
-    for (const z of [-0.3, 0.33])
-      m.at({ x: x * (wide / 2 - 0.08), z: z * long, turn: x }, () =>
-        wheelAt(tools, [0, 0, 0], 0.32, 0.22),
-      )
-    m.ball(
-      [x * wide * 0.36, 0.62, long / 2],
-      [0.13, 0.13, 0.06],
-      0xf6eecb,
-      8,
-      5,
-    )
-  }
-}
 
 /** Shapes that are longer the other way stand turned already. */
 const alongZ =
@@ -476,38 +303,6 @@ const barrels: Make = ({ m }, w, d) => {
   barrel(-r, -r)
   barrel(r, -r * 0.8)
   barrel(0, r)
-}
-
-const booth: Make = ({ m, shine }, w) => {
-  m.box([0, 0, 0], [w, 0.14, w], 0x7c2824)
-  for (const x of [-1, 1])
-    for (const z of [-1, 1])
-      m.box(
-        [(x * (w - 0.12)) / 2, 0.1, (z * (w - 0.12)) / 2],
-        [0.12, 2.1, 0.12],
-        P.red,
-        { soft: 0.02 },
-      )
-  m.box([0, 2.15, 0], [w + 0.06, 0.24, w + 0.06], P.red, { soft: 0.08 })
-  m.with({ glow: 1.3 }, () => {
-    m.box([0, 1.98, w / 2], [w * 0.74, 0.17, 0.04], 0xffeec2, { soft: 0 })
-    m.box([w / 2, 1.98, 0], [0.04, 0.17, w * 0.74], 0xffeec2, { soft: 0 })
-  })
-  m.box([0, 0.1, -w / 2 + 0.06], [w, 2, 0.05], 0xa8322c, { soft: 0 })
-  m.box([-0.1, 1, -w / 2 + 0.2], [0.34, 0.5, 0.2], P.dark)
-  // Its receiver hangs down.
-  m.rod(
-    [
-      [0.05, 1.25, -0.2],
-      [0.2, 0.9, 0],
-      [0.24, 0.62, 0.05],
-    ],
-    0.015,
-    P.dark,
-    4,
-  )
-  m.box([0.24, 0.5, 0.05], [0.07, 0.2, 0.07], P.dark)
-  shine([0, 1.9, 0.1], 0xffe6b0, 1, 4)
 }
 
 /** The long table of the party, laid for many. Along x. */
@@ -994,7 +789,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
   bin,
   crates,
   barrels,
-  booth,
+  booth: phoneBooth,
   fountain,
   longTable: (tools, w, d, seed) =>
     w > d
@@ -1080,52 +875,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
   },
   woods({ m }, w, d, seed) {
     // Only what can be seen of them: their first trees
-    const many = Math.floor((w * d) / 5)
-    for (let i = 0; i < many; i += 1) {
-      const [x, z] = [
-        (mess(seed + i) - 0.5) * (w - 1.6),
-        (mess(seed + i + 700) - 0.5) * (d - 1.2),
-      ]
-      const tall = 2.6 + mess(seed + i + 5) * 2.4
-      const green = mixed(0x2f5a48, 0x1f3a44, mess(seed + i + 9))
-      m.post([x, 0, z], 0.12, 0.7, P.bark, { sides: 5 })
-      for (let by = 0; by < 3; by += 1)
-        m.lathe(
-          [x, 0.4 + (by * tall) / 3.4, z],
-          [
-            [1.02 - by * 0.26, 0],
-            [0.12, tall / 2.2],
-            [0, tall / 2.1],
-          ],
-          mixed(green, 0x4a7a5c, by * 0.18),
-          7,
-        )
-    }
-  },
-  canal({ m }, w, d) {
-    m.with({ layer: "slabs", gloss: 0.4 }, () =>
-      m.box([0, 0, -d / 2 + 0.15], [w, 0.16, 0.3], 0x9a929c),
-    )
-    // Rings to tie boats to, one with a rope that has nothing at its end
-    for (let x = -w / 2 + 6; x < w / 2; x += 9)
-      m.post([x, 0.14, -d / 2 + 0.16], 0.09, 0.34, P.iron)
-    m.rod(
-      [
-        [-3, 0.4, -d / 2 + 0.2],
-        [-2.4, 0.08, -d / 2 + 0.8],
-        [-1.6, 0.05, -d / 2 + 1.5],
-      ],
-      0.03,
-      0xc9b489,
-      5,
-    )
-    m.at({ x: 8, z: 0.4, turn: 0.1 }, () => {
-      m.with({ layer: "planks" }, () => {
-        m.ball([0, 0.1, 0], [1.7, 0.34, 0.62], 0x9a4a3a, 12, 6)
-        m.lying([0, 0.36, 0], [2.2, 0.7], 0x6a4a34)
-        m.box([0.2, 0.34, 0], [0.24, 0.06, 0.9], 0xc4955a)
-      })
-    })
+    for (const tree of thicketOf(w, d, seed)) growTree(m, tree)
   },
   rails({ m }, w) {
     m.with({ layer: "gravel" }, () =>
@@ -1503,4 +1253,4 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       )
   },
 }
-export { table, bottle, wheelAt, car as carShape }
+export { table, bottle, wheelAt, suitcase, car as carShape }

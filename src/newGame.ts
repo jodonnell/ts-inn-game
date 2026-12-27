@@ -8,6 +8,7 @@ import { stuckRingOf } from "@/src/sim/bell"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "@/src/shared/session/gate"
 import { createGamepad } from "@/src/shared/session/gamepad"
+import { HOME_LOOK } from "./game/render/home"
 import { LOOKS } from "./game/render/looks"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import type { Game as GameOf } from "@/src/shared/session/localGame"
@@ -42,7 +43,7 @@ import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { WholeState } from "./game/sim/state"
 import { nightInYard, strollInTown } from "./game/sim/tryOut"
-import { afternoonInTown } from "@/src/game/sim/begin"
+import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
@@ -94,9 +95,11 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = [...["garbage", "bar", "chef", "yard", "town", "stroll"]]
+const SET_UP = [
+  ...["garbage", "bar", "chef", "yard", "town", "night", "stroll"],
+]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard", "town", "stroll"]
+const FOR_PLAYERS = ["yard", "town", "night", "stroll"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -109,10 +112,12 @@ const beginOn = (day: string | null) => {
 }
 
 /** What of the town was asked for besides. */
+const askedMap = () =>
+  searchParams().get("map") === "old" ? { map: "old" as const } : {}
 const stroll = () => {
   const night = Number(searchParams().get("night") ?? NaN)
   return {
-    isQuiet: searchParams().has("quiet"),
+    ...{ isQuiet: searchParams().has("quiet"), ...askedMap() },
     ...(Number.isInteger(night) && night >= 0 && { night }),
   }
 }
@@ -124,10 +129,11 @@ const stroll = () => {
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
  * `?event=yard` is a fight in place of the inn, also for two: see outside/combat/. And `?event=town`
- * is an inn with a town around it, which one goes out into at night: see outside/town/. Those
- * can be played in every build.
+ * is an inn with a town around it, which one goes out into at night: see outside/town/.
+ * `?event=night` is the same, but begins out there. Those can be played in every build.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
+ * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
  * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
@@ -172,10 +178,12 @@ const beginLater = () => {
     if (event === "stroll")
       return strollInTown(innWorld, { ...game, ...stroll() })
     if (event === "town") {
-      const afternoon = afternoonInTown(innWorld, game)
+      const afternoon = afternoonInTown(innWorld, { ...game, ...askedMap() })
       const begin = isBrowserTest() ? window.__newGameTestTown : undefined
       return begin?.(afternoon) ?? afternoon
     }
+    if (event === "night")
+      return nightInTown(innWorld, { ...game, ...askedMap() })
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }
@@ -220,7 +228,7 @@ const showFight = ({
   container,
 }: ShowGameOptions) => {
   const shown = showYard({
-    looks: LOOKS,
+    ...{ looks: LOOKS, home: HOME_LOOK },
     ...{ game, playerId, controls, fight, container },
     locale: localeNow(),
   })
@@ -364,7 +372,7 @@ const showTown = (
   const street =
     inn.playing &&
     showYard({
-      looks: LOOKS,
+      ...{ looks: LOOKS, home: HOME_LOOK },
       ...{ game, playerId, controls, fight, container: streetStage },
       ...{ locale: localeNow(), minuteOf },
       forStreet: game.getFrame().current.players.map(({ id }) => id),

@@ -1,28 +1,41 @@
+import { packOf } from "@/src/outside/town/sim/packing"
 import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { LINES, type LineId } from "@/src/outside/town/sim/lines"
-import { TILE } from "@/src/outside/town/sim/place"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { TILE, type LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
-import { TOWN } from "@/src/outside/town/sim/theMap"
+import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { placeNameOf, streetHudOf } from "@/src/outside/town/ui/townHud"
-import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
+import { TOWN_WORDS, townWordsOf } from "@/src/outside/town/ui/townWords"
 import { withFighter, withNight } from "../sim/field"
 
 const LOCALES = ["en", "es"] as const
 
 describe("the words of the town", () => {
   it.each(LOCALES)("has all parts of each line in %s", (locale) => {
-    const { lines } = TOWN_WORDS[locale]
-    for (const id of Object.keys(LINES) as LineId[])
-      expect([id, lines[id].length]).toEqual([id, LINES[id].pages])
+    for (const map of [undefined, "old"] as const) {
+      const { lines } = townWordsOf(locale, map)
+      for (const id of Object.keys(LINES) as LineId[])
+        expect([id, lines[id].length]).toEqual([id, LINES[id].pages])
+    }
   })
 
   it.each(LOCALES)("has a name in %s for each place of the map", (locale) => {
     const { places } = TOWN_WORDS[locale]
-    for (const { id } of [...TOWN.buildings, ...TOWN.parts])
-      expect(places).toHaveProperty(id)
+    for (const { buildings, parts } of [TOWN, mapOf("old")])
+      for (const { id } of [...buildings, ...parts])
+        expect(places).toHaveProperty(id)
+  })
+
+  it.each(LOCALES)("tells in %s of the town that is played", (locale) => {
+    const [now, old] = [townWordsOf(locale), townWordsOf(locale, "old")]
+    for (const id of ["medicine", "baker", "villa"] as const)
+      expect(now.tasks[id]).not.toBe(old.tasks[id])
+    expect(now.lines.tellerTells).not.toEqual(old.lines.tellerTells)
+    expect(now.loot).toBe(old.loot)
   })
 })
 
@@ -58,9 +71,37 @@ describe("what is over the street", () => {
     const state = withNight(standingAt(out(), bag.x, bag.y), { bags: [bag] })
     expect(seen(state).prompt).toBe("fetchBag")
     const tins = Array.from({ length: 8 }, () => "tins" as const)
-    expect(seen(withNight(state, { packs: { ann: tins } })).prompt).toBe(
-      "bagIsFull",
-    )
+    expect(
+      seen(withNight(state, { packs: { ann: packOf(tins) } })).prompt,
+    ).toBe("bagIsFull")
+  })
+
+  it("tells of what somebody dropped, and if it doesn't fit", () => {
+    const { x, y } = TOWN.home.starts[0]
+    const state = withNight(standingAt(out(), x, y), {
+      drops: { one: { x, y, what: "money" } },
+    })
+    expect(seen(state).prompt).toBe("pickUp")
+    const tins = Array.from({ length: 8 }, () => "tins" as const)
+    expect(
+      seen(withNight(state, { packs: { ann: packOf(tins) } })).prompt,
+    ).toBe("dropIsTooBig")
+  })
+
+  it("says at a pump what it is at", () => {
+    const { id, noise } = TOWN.pumps![0]
+    const at = standingAt(out(), noise.x, noise.y)
+    const promptWith = (
+      pump: Street["night"]["pump"],
+      pack: readonly LootId[] = [],
+    ) => seen(withNight(at, { pump, packs: { ann: packOf(pack) } })).prompt
+    expect(seen(at).prompt).toBe("pump")
+    const { takes } = NIGHT.pump
+    expect(promptWith({ at: id, ran: 5 })).toBe("pumping")
+    expect(promptWith({ at: id, ran: takes })).toBe("takeCan")
+    const tins = Array.from({ length: 8 }, () => "tins" as const)
+    expect(promptWith({ at: id, ran: takes }, tins)).toBe("canIsTooBig")
+    expect(promptWith({ at: id, ran: takes, taken: true })).toBe("pumpIsDry")
   })
 
   it("shows what is uncovered in what one looks into, and only how many more there are", () => {
@@ -68,7 +109,7 @@ describe("what is over the street", () => {
       searches: { ann: { spot: spot.id, since: 0 } },
       lies: { [spot.id]: ["wood", null, "silver", "tins"] },
       uncovered: { [spot.id]: { shown: 3, took: 7 } },
-      packs: { ann: ["flour"] },
+      packs: { ann: packOf(["flour"]) },
     })
     const { open, prompt } = seen(state)
     expect(prompt).toBeNull()
@@ -92,7 +133,7 @@ describe("what is over the street", () => {
 
 it("knows where in the town something is", () => {
   const { baker } = TOWN.people
-  expect(placeNameOf(TOWN, baker)).toBe("bakery")
+  expect(placeNameOf(TOWN, baker)).toMatch(/^diner/)
   const [part] = TOWN.parts
   const { x, y, height } = part.area
   expect(placeNameOf(TOWN, { x: x + TILE, y: y + height / 2 })).toBe(part.id)

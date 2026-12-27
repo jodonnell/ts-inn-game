@@ -17,9 +17,10 @@ import {
   type GameMenuOptions,
 } from "@/src/shared/ui/GameMenu"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { inHand, reloadOf } from "@/src/outside/combat/sim/raid/arms"
-import { handsOf, type Hands } from "../raid/hands"
-import { RaidHands } from "../raid/RaidHands"
+import { reloadOf } from "@/src/outside/combat/sim/raid/arms"
+import { inHand } from "@/src/outside/combat/sim/raid/kit"
+import { handsOf, type Slot } from "../raid/hands"
+import { Hotbar } from "../raid/Hotbar"
 import { RaidSigns } from "../raid/RaidSigns"
 import { raidSayingIn } from "../raid/saying"
 import type { MenuWords } from "@/src/shared/ui/menuWords"
@@ -27,6 +28,7 @@ import type { Locale } from "@/src/shared/ui/locale"
 import { Bar, Over, type YardPictures } from "./Over"
 import { sayingIn, yardHudOf, type Saying, type YardHudState } from "./hud"
 import { LINES, YARD_WORDS, type LineKind } from "./yardWords"
+import "../frames/frames.css"
 import "./yard.css"
 
 /** A fight as one player sees it. */
@@ -43,7 +45,7 @@ type Shown = Readonly<{
   hud: YardHudState
   saying: readonly Saying[]
   /** Only where one goes out. */
-  hands: Hands | null
+  hands: readonly Slot[] | null
 }>
 
 /** One sees only what is before one there, and finds things to fight with. */
@@ -87,6 +89,7 @@ const Hearts = ({
     {Array.from({ length: most }, (_, i) => (
       <svg key={i} viewBox="0 0 24 22" className={i < left ? "full" : "gone"}>
         <path d="M12 21 2.6 11.4A5.8 5.8 0 0 1 12 4.6a5.8 5.8 0 0 1 9.4 6.8Z" />
+        {i < left && <path className="shine" d="M4.6 8.6Q5 6 7.4 5.6" />}
       </svg>
     ))}
   </span>
@@ -98,6 +101,8 @@ type YardHudProps = Readonly<{
   playing: YardPlaying
   /** Shows what there is besides the fight, in the street. */
   street?: (() => ReactNode) | null
+  /** What is under the hearts, for one who carries something */
+  carried?: ReactNode
   isLost?: boolean
   onMenu?: (isOpen: boolean) => void
 }>
@@ -108,6 +113,7 @@ export const YardHud = ({
   words,
   playing: { playerId, pictures, controls, friend, menu },
   street = null,
+  carried,
   isLost = false,
   onMenu,
 }: YardHudProps) => {
@@ -140,9 +146,7 @@ export const YardHud = ({
   }, [hearts])
   if (!hud) return null
   const { hands } = shown
-  const loaded = hands?.loaded ?? hud.rounds
-  const holds =
-    hands && hands.inHand !== "pistol" ? hands.holds : hud.mostRounds
+  const { rounds: loaded, mostRounds: holds } = hud
 
   const rounds = (
     <span
@@ -163,14 +167,16 @@ export const YardHud = ({
       >
         <div ref={hurtRef} className="yard-hurt" />
         <div className="yard-own">
-          <Hearts
-            {...{ left: hud.hearts, most: hud.most }}
-            label={text.hearts(hud.hearts, hud.most)}
-          />
-          {holds > 0 && rounds}
-          {hands && <RaidHands {...{ locale, hands }} />}
+          <div className="yard-health framed-sign">
+            <Hearts
+              {...{ left: hud.hearts, most: hud.most }}
+              label={text.hearts(hud.hearts, hud.most)}
+            />
+            {!hands && rounds}
+          </div>
+          {carried}
           {hud.friend && (
-            <span className="yard-friend">
+            <span className="yard-friend framed-sign">
               {friend || text.friend}{" "}
               <Hearts
                 {...{ left: hud.friend.hearts, most: hud.friend.most }}
@@ -179,10 +185,11 @@ export const YardHud = ({
             </span>
           )}
         </div>
+        {hands && <Hotbar {...{ locale, hands }} isLoading={hud.isLoading} />}
         {menu && (
           <button
             type="button"
-            className="open-menu"
+            className="open-menu framed-sign"
             // So that a click never gives it focus.
             onMouseDown={(event) => event.preventDefault()}
             onClick={open}
@@ -244,7 +251,7 @@ export const YardHud = ({
           )}
           {hud.over && <h2>{text[hud.over]}</h2>}
           {hud.canStart && <p>{text.again}</p>}
-          {hud.isDown && hud.friend && !hud.over && <p>{text.wait}</p>}
+          {hud.canGetUp && hud.friend && !hud.over && <p>{text.wait}</p>}
           {hud.canHelp && <p>{text.help}</p>}
         </div>
         {hud.isNew && (

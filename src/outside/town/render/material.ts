@@ -12,7 +12,7 @@ import {
 } from "three"
 import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 import { HIGHEST, MAPS, type LampMap } from "./lampMap"
-import { CHANNELS, LAYERS, MOST_GLOW } from "./mason"
+import { CHANNELS, LAYERS, MOON, MOST_GLOW } from "./mason"
 import { COVERS } from "./patterns"
 
 /*
@@ -27,6 +27,8 @@ export const CUT = 0.95
 export const INDOORS = 64
 /** So many parts of houses can go away on their own: two for each. */
 export const MOST_PARTS = 48
+/** So many can be shown behind the inn and its firs at once. */
+export const MOST_SHOWN = 6
 
 export const createTownUniforms = (
   map: LampMap,
@@ -40,11 +42,17 @@ export const createTownUniforms = (
   uFlick: { value: new Vector4(1, 1, 1, 0) },
   uTime: { value: 0 },
   uMist: { value: 1 },
+  /** From 0 to 1, whether water lies wide and still on the roads, or in puddles all over. */
+  uCalm: { value: 0 },
   /** What mist and puddles take from the sky. */
   uSky: { value: new Color(0x20305e) },
   uGone: { value: new Float32Array(MOST_PARTS) },
   /** Where this player is: what is between them and the camera gets thin. */
   uHero: { value: new Vector3(-99, 0, -99) },
+  /** Who is behind the inn or a fir, and how far it is thin there: see homeShowing.ts. */
+  uShown: {
+    value: Array.from({ length: MOST_SHOWN }, () => new Vector4()),
+  },
 })
 export type TownUniforms = ReturnType<typeof createTownUniforms>
 
@@ -139,6 +147,71 @@ const COVERED = /* glsl */ `
   }
 `
 
+/** What is worn and glossier than this is water: see stains.ts. */
+const WATER = 0.9
+/** So far apart one looks for lamps along the way that light takes to what is glossy, in tiles. */
+const APART = 0.62
+/**
+ * Lamps are seen in what is glossy, as in water: one looks along where the light comes from,
+ * and finds in the map which lamps are there, and how high. What lies about in their light is
+ * seen too, all in one blur. The camera has no perspective, so it is one way for each side.
+ *
+ * Water that lies somewhere is still and dark. A light is drawn out in it towards who looks, and
+ * where there is none, the sky is in it.
+ */
+const GLEAM = /* glsl */ `
+  uniform highp sampler2D uSeen;
+  const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
+  vec3 gleamOf( vec3 facing, vec3 own, float gloss ) {
+    vec3 way = reflect( - TO_CAMERA, facing );
+    vec3 shine = vec3( 0.0 );
+    // Nothing is so smooth that its lamps have hard edges.
+    float uneven = cloudAt( vTown.xz * 9.0 + vTown.y * 5.0 ) - 0.5;
+    vec3 along = way + 0.05 * uneven;
+    along = normalize( along );
+    for ( int i = 1; i < 10; i ++ ) {
+      vec3 at = vTown + along * ( float( i ) * ${APART} + uneven * 0.2 );
+      vec4 lamp = texture2D( uSeen, at.xz / uTown );
+      float apart = at.y - lamp.a * ${HIGHEST}.0;
+      shine += lamp.rgb * exp( - apart * apart * 3.0 );
+    }
+    shine = min( shine, vec3( 2.5 ) );
+    shine += lampsAt( vTown.xz + way.xz * 1.7 ) * 0.3 * ( 1.0 - 0.6 * max( 0.0, way.y ) );
+    shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
+    // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
+    float slant = 1.0 - max( 0.0, dot( facing, TO_CAMERA ) );
+    vec3 share = gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
+    return shine * share;
+  }
+  vec3 waterAt() {
+    vec2 slow = vec2(
+      cloudAt( vTown.xz * vec2( 0.9, 2.1 ) + uTime * 0.13 ),
+      cloudAt( vTown.xz * vec2( 2.1, 0.9 ) + 31.0 - uTime * 0.13 ) ) - 0.5;
+    ivec2 last = textureSize( uSeen, 0 ) - 1;
+    vec3 shine = vec3( 0.0 );
+    for ( int i = 0; i < 20; i ++ ) {
+      float up = 0.3 + float( i ) * 0.3;
+      vec2 at = ( vTown.xz - 0.593 * up + slow * ( 0.12 + 0.05 * up ) ) / uTown * vec2( last + 1 ) - 0.5;
+      vec2 part = fract( at );
+      part *= part * ( 3.0 - 2.0 * part );
+      for ( int by = 0; by < 4; by ++ ) {
+        ivec2 to = ivec2( by & 1, by >> 1 );
+        vec2 corner = vec2( to );
+        vec4 lamp = texelFetch( uSeen, clamp( ivec2( floor( at ) ) + to, ivec2( 0 ), last ), 0 );
+        vec2 near = mix( 1.0 - part, part, corner );
+        float apart = vTown.y + up - lamp.a * ${HIGHEST}.0;
+        shine += lamp.rgb * lamp.rgb * near.x * near.y * exp( - apart * apart * 6.0 );
+      }
+    }
+    // A gap in the clouds, that drifts over it
+    float gap = cloudAt( vTown.xz * 0.5 + 5.0 + uTime * 0.02 ) * 0.7 + cloudAt( vTown.xz * 1.1 - uTime * 0.03 ) * 0.3;
+    vec3 sky = uSky * vec3( 1.9, 1.3, 0.6 ) * ( 0.15 + 1.5 * smoothstep( 0.3, 0.8, gap ) );
+    // Only what is bright is seen in it, and dark stays between: it is thin water over mud.
+    float most = max( shine.r, max( shine.g, shine.b ) );
+    return min( shine * 0.26 * most / ( most + 1.6 ), vec3( 0.6 ) ) + sky;
+  }
+`
+
 /** That of all that is built by a mason: see mason.ts. `sign` is a picture that lies over it. */
 export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
   const material = new MeshLambertMaterial()
@@ -187,17 +260,46 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           varying vec3 vFacing;
           uniform float uGone[ ${MOST_PARTS} ];
           uniform vec3 uHero;
-          const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
+          uniform vec4 uShown[ ${MOST_SHOWN} ];
+          ${GLEAM}
+          // How far something is opened that is so far beside somebody, as one sees it, from the first of
+          // these on, and all the way from the second on. A tree opens over a longer stretch, and up to
+          // its tip, but its twigs stay, except right before who is there.
+          float openOf( vec3 beside, bool isTree, vec2 from ) {
+            if ( ! isTree ) return smoothstep( from.x, from.y, length( beside ) );
+            const vec3 UP = vec3( - 0.5417, 0.6428, - 0.5417 );
+            vec3 below = beside - 0.62 * max( 0.0, dot( beside, UP ) ) * UP;
+            float apart = length( below );
+            return max(
+              0.4 * smoothstep( 2.5, 1.2, apart ) + 0.38 * smoothstep( 1.5, 0.7, apart ),
+              smoothstep( 1.0, 0.7, length( beside ) ) );
+          }
           ${sign ? "uniform sampler2D uSign; varying vec2 vSign;" : ""}
           ${shader.fragmentShader}`,
           "#include <color_fragment>",
           /* glsl */ `$&
           int part = int( vKind.z + 0.5 );
           float gone = part > 0 ? uGone[ part ] : 0.0;
+          // How far it opens before somebody: along an edge that is torn, as if boughs were bent back.
+          float open = 0.0;
           vec3 fromHero = vTown - uHero;
+          bool isTree = vKind.x == ${LAYERS.indexOf("needles")}.0;
           float before = dot( fromHero, TO_CAMERA );
           if ( before > 0.9 && vTown.y > 1.0 )
-            gone = max( gone, 0.86 * smoothstep( 1.7, 0.9, length( fromHero - before * TO_CAMERA ) ) );
+            open = openOf( fromHero - before * TO_CAMERA, isTree, vec2( 1.4, 0.75 ) );
+          if ( vTown.y > 0.1 )
+            for ( int i = 0; i < ${MOST_SHOWN}; i ++ ) {
+              if ( uShown[ i ].w <= 0.0 ) continue;
+              vec3 from = vTown - uShown[ i ].xyz;
+              float over = dot( from, TO_CAMERA );
+              if ( over > 0.3 )
+                open = max( open, uShown[ i ].w * openOf( from - over * TO_CAMERA, isTree, vec2( 2.2, 1.3 ) ) );
+            }
+          if ( open > 0.0 && ! isTree ) {
+            vec2 across = vTown.xz * 7.0 + vTown.y * vec2( 6.0, - 5.0 );
+            float torn = cloudAt( across ) * 0.6 + cloudAt( across * 2.7 ) * 0.4;
+            if ( open > 0.28 + 0.4 * torn ) discard;
+          }
           if ( gone > 0.0 ) {
             float grain = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
             if ( gone > grain ) discard;
@@ -209,7 +311,29 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
             : off.x > off.z ? vec2( vTown.z, vTown.y / slope ) : vec2( vTown.x, vTown.y / slope );
           vec4 pattern = coverAt( at, vKind.x );
           float glow = vTint.a;
+          // How far it is from where water ends, which is a line, and no edge that crumbles.
+          float shore = 0.0;
+          bool isWater = vKind.x == ${LAYERS.indexOf("worn")}.0 && vKind.y > ${WATER * 255};
+          if ( vKind.x == ${LAYERS.indexOf("needles")}.0 ) {
+            // The edges of boughs fray, and nothing of them glows. Before somebody they fray further and
+            // further towards the stem, down to twigs, and then to nothing.
+            float torn = cloudAt( vTown.xz * 5.0 + vTown.y * vec2( 4.0, - 3.0 ) ) - 0.5;
+            float left = 1.0 - open - torn * 0.9 * open * ( 1.0 - open );
+            if ( left <= 0.0 || glow / ${MOST_GLOW}.0 > ( 0.62 + pattern.b * 0.55 ) * left ) discard;
+            glow = 0.0;
+          } else if ( isWater ) {
+            shore = 0.36 + 0.4 * cloudAt( vTown.xz * 1.9 + 3.0 ) + 0.16 * cloudAt( vTown.xz * 6.0 ) - glow / ${MOST_GLOW}.0;
+            if ( shore < 0.0 ) discard;
+            glow = 0.0;
+          } else if ( vKind.x == ${LAYERS.indexOf("worn")}.0 ) {
+            // Stains wear away towards theirs, first where they lie low.
+            if ( glow / ${MOST_GLOW}.0 > 0.03 + pattern.b * 0.95 ) discard;
+            glow = 0.0;
+          }
           diffuseColor.rgb = vTint.rgb;
+          // What is about it is soaked, and darker than when it is dry.
+          float under = smoothstep( 0.09, 0.13, shore );
+          if ( isWater ) diffuseColor.rgb = mix( vec3( 0.055, 0.042, 0.032 ), vTint.rgb * 0.5, under );
           ${
             sign
               ? `vec4 painted = texture2D( uSign, vSign );
@@ -235,10 +359,23 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
         outgoingLight += diffuseColor.rgb * glow * flick;
       }
       // What is wet or polished has the sky in it.
-      else if ( vKind.w < ${CHANNELS.cloth - 0.5} )
-        outgoingLight += uSky * vKind.y / 255.0 * pattern.a * ( 0.25 + 0.75 * facing.y ) * ( part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
+      else if ( vKind.w < ${CHANNELS.cloth - 0.5} ) {
+        float gloss = vKind.y / 255.0 * pattern.a;
+        if ( isWater ) {
+          // It stands up a little where it ends, and has a line of light there.
+          float line = smoothstep( 0.07, 0.11, shore ) * smoothstep( 0.17, 0.12, shore );
+          outgoingLight += waterAt() * ( 0.12 + 0.88 * under ) + ( lamps * 0.05 + uSky * 0.7 ) * line;
+        } else {
+          if ( gloss > 0.25 ) outgoingLight += gleamOf( facing, diffuseColor.rgb, gloss );
+          outgoingLight += uSky * gloss * ( 0.25 + 0.75 * facing.y ) * ( part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
+        }
+      }
       outgoingLight = withMist( outgoingLight, lamps );
-      $&`,
+      vec3 inTheOpen = outgoingLight;
+      $&
+      // What nobody sees is made darker in between: see fog.ts. Trees keep some of the moon.
+      if ( vKind.x == ${LAYERS.indexOf("needles")}.0 )
+        gl_FragColor.rgb = max( gl_FragColor.rgb, inTheOpen * vKind.y / 255.0 );`,
     )
   }
   material.customProgramCacheKey = () => `town ${sign ? "sign" : ""}`
@@ -272,6 +409,7 @@ export const createGroundMaterial = (
           /* glsl */ `
           ${LIGHT}
           ${COVERED}
+          uniform float uCalm;
           uniform sampler2D uAreas;
           uniform highp sampler2D uSeen;
           uniform vec4 uColors[ ${colors.length} ];
@@ -294,8 +432,12 @@ export const createGroundMaterial = (
           diffuseColor.rgb = area.rgb * pattern.r * mix( vec3( 1.0 ), vec3( 1.08, 0.96, 0.8 ), pattern.g * 0.5 );
           diffuseColor.rgb *= 0.74 + 0.5 * wide;
           float stands = cloudAt( here * 0.55 + 11.0 ) * 0.62 + cloudAt( here * 1.6 ) * 0.2 + pattern.b * 0.3;
-          float water = isOut * ( isSoft ? 0.35 : 1.0 ) * smoothstep( 0.69, 0.75, stands + uFlick.w * 0.06 );
-          // The canal is water all over.
+          // On a road they are wide and shallow, with an edge that one hardly sees.
+          float calm = cloudAt( here * vec2( 0.16, 0.42 ) + 11.0 ) * 0.7 + cloudAt( here * 0.62 + 4.0 ) * 0.3;
+          float water = isOut * ( isSoft ? 0.35 : 1.0 ) * mix(
+            smoothstep( 0.69, 0.75, stands + uFlick.w * 0.06 ),
+            0.85 * smoothstep( 0.5, 0.78, calm + uFlick.w * 0.05 ), uCalm );
+          // The lake is water all over.
           bool isDeep = area.a == ${LAYERS.indexOf("plain")}.0;
           if ( isDeep ) water = 1.0;
           float damp = isOut * pattern.a * 0.5 * ( 0.45 + 0.55 * wide );
@@ -314,6 +456,9 @@ export const createGroundMaterial = (
         vec3 mirrored = vec3( 0.0 );
         vec2 ripple = vec2( cloudAt( here * 7.0 + uTime * 0.4 ), cloudAt( here * 7.0 + 31.0 - uTime * 0.4 ) ) - 0.5;
         ripple += ( pattern.r - 0.9 ) * 0.5 * ( 1.0 - water );
+        // In what is calm a light is drawn out towards who looks, and not torn apart.
+        float along = ( ripple.x + ripple.y ) * 0.5;
+        ripple = mix( ripple, vec2( along ) * 0.8 + ripple * 0.12, uCalm );
         for ( int i = 0; i < 7; i ++ ) {
           float up = 0.35 + float( i ) * 0.62;
           vec2 from = here - 0.593 * up + ripple * ( 0.1 + up * 0.09 );
@@ -321,6 +466,7 @@ export const createGroundMaterial = (
           float apart = up - lamp.a * ${HIGHEST}.0;
           mirrored += lamp.rgb * exp( - apart * apart * 1.1 );
         }
+        mirrored = mix( mirrored, mirrored * 0.45 + lampsAt( here - 1.25 + ripple ) * 0.4, uCalm );
         outgoingLight += mirrored * wet * ( isDeep ? 1.1 : 0.5 );
         if ( isDeep ) {
           vec2 waves = here * vec2( 1.1, 3.4 ) + vec2( uTime * 0.25, - uTime * 0.12 );
