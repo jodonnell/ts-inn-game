@@ -27,7 +27,7 @@ import { isInStreet, roomAt, type Place, type World } from "./world"
  */
 
 /** What Percy cries, one after the other. */
-export const TREVOR_CRIES = [
+const TREVOR_CRIES = [
   ...(["trevorIsOut", "notTheLady", "wearsABowTie"] as const),
 ] as const satisfies readonly LineId[]
 

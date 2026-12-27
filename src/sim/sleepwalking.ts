@@ -26,7 +26,7 @@ import { distance, isInStreet, roomAt, type Place, type World } from "./world"
  */
 
 /** What they mumble on the way, one after another. */
-export const MUMBLES = [
+const MUMBLES = [
   ...(["twoToTheStation", "isThisMyStop", "neverMetThisSheep"] as const),
 ] as const satisfies readonly LineId[]
 

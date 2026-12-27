@@ -13,7 +13,7 @@ import { asleepSince, fitting, outOfBed } from "./tired"
  * after.
  */
 
-export const LATE = EVENING * DAY + 22 * HOUR
+const LATE = EVENING * DAY + 22 * HOUR
 export const EARLY = MORNING * DAY + CONFIG.bedtime.wakeAt
 
 export const order = (what: "toast" | "eggs" | "both") => ({

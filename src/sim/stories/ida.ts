@@ -112,7 +112,7 @@ export const IDA_BEATS: readonly StoryBeat[] = [
 ]
 
 /** Her while she is a guest who hasn't got it. */
-export const idaIn = (state: GameState): Guest | undefined =>
+const idaIn = (state: GameState): Guest | undefined =>
   state.guests.find(
     ({ named }) => named !== undefined && SEARCHING.includes(named),
   )

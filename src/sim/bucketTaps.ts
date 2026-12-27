@@ -13,9 +13,9 @@ import { isInStreet, roomAt, type World } from "./world"
  */
 
 /** What a tap does near a leak, by the id of its spot, */
-export type SetTap = Readonly<{ kind: "setBucket"; id: string; leak: string }>
+type SetTap = Readonly<{ kind: "setBucket"; id: string; leak: string }>
 /** and out in the street. */
-export type EmptyTap = Readonly<{ kind: "emptyBucket"; id: string }>
+type EmptyTap = Readonly<{ kind: "emptyBucket"; id: string }>
 export type BucketTap = SetTap | EmptyTap
 
 type Leaky = Pick<

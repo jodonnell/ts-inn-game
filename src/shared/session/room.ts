@@ -31,14 +31,14 @@ import {
   type HostGame,
 } from "./together"
 
-export type Friend = Readonly<{
+type Friend = Readonly<{
   /** Empty if they gave none. */
   name: string
   isReady: boolean
 }>
 
 /** Something the host should know while they wait. */
-export type RoomNote = Readonly<
+type RoomNote = Readonly<
   | { kind: "gone"; name: string }
   /** Whoever came has another version of the game. */
   | { kind: "otherVersion" }

@@ -52,7 +52,6 @@ export const cleanersForHire = (
 /** What is picked in the shop to hire him, and to let him go. */
 export type HireId = Hand | `end:${Hand}`
 export const letGoIdOf = <T extends Hand>(hand: T): `end:${T}` => `end:${hand}`
-export const LETS_GO = letGoIdOf(LYLE)
 
 /** What Sally has an opinion on as it changes: see grumbling.ts. */
 export type TellId = ExtraId | typeof LYLE

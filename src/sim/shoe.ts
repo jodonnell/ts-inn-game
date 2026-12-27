@@ -39,10 +39,6 @@ export const roomOfShoe = ({ rooms }: World, id: string): string | undefined =>
     rooms[room].litter.some((each) => each.id === id && each.kind === "shoe"),
   )
 
-/** Whether a player is on the phone with them. */
-export const isWithOwner = ({ talk }: Pick<Player, "talk">): boolean =>
-  talk?.guest === OWNER
-
 /** What a tap with empty hands does at the wardrobe with the shoe in it. */
 export type TakeShoeTap = Readonly<{
   kind: "takeShoe"

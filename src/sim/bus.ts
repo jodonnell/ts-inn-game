@@ -35,7 +35,7 @@ import { placeOf, roomAt, type Place, type World } from "./world"
  */
 
 /** What they say: as they get off, in line, and on their ways. */
-export const BUS_LINES = {
+const BUS_LINES = {
   ...({ comesIn: "busComesIn", asks: "busAsks" } as const),
   ...({ findsOne: "busFindsOne", thanks: "busThanks" } as const),
   ...({ blocked: "busBlocked", strays: "busStrays" } as const),

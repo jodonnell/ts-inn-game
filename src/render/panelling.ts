@@ -31,7 +31,7 @@ import {
  */
 
 /** What the caps of walls are painted with. */
-export const CAPS = 0x8d6a60
+const CAPS = 0x8d6a60
 /** What rails and the frames of doors are made of. */
 export const TRIM = 0x7e4c40
 

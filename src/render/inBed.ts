@@ -261,7 +261,7 @@ const coverFor = (
   }
 }
 
-export const at = (bed: Bed, waking: Waking, config: Config): InBed => {
+const at = (bed: Bed, waking: Waking, config: Config): InBed => {
   const isUp = waking.up > 0
   const lying = (isUp ? gettingUp : inBed)(bed, waking, config)
   const { lie } = spotsOf(bed, config)

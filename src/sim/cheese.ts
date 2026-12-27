@@ -268,7 +268,7 @@ export const stepCheese = (
 }
 
 /** Whether somebody can be asked about it: at it, or afterwards while they are awake. */
-export const canBeCaught = (guest: Guest): boolean => {
+const canBeCaught = (guest: Guest): boolean => {
   const { cheese, plan, doing, bitten, wants } = guest
   if (!cheese || bitten) return false
   if (cheese.does === "goes" || cheese.does === "eats")

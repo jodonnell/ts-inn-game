@@ -168,7 +168,7 @@ export const visitorRings = (state: When, config: Config): number => {
  * Since when they say that there is no rush, if they have by this state: after every
  * third burst, from the second on.
  */
-export const reassuresSince = (state: When, config: Config): number | null => {
+const reassuresSince = (state: When, config: Config): number | null => {
   const from = ringsFrom(state, config)
   if (from === null) return null
   const said = config.ending.rings.flatMap(({ from: begun, ...each }) => {

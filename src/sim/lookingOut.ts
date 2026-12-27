@@ -14,7 +14,7 @@ import { lineSteps } from "./speech"
  */
 
 /** What guests say who look out, one after the other. No more of them do. */
-export const LOOKS_AT_THEM = [
+const LOOKS_AT_THEM = [
   ...(["looksOut", "looksOutToo", "looksOutLast"] as const),
 ] as const satisfies readonly LineId[]
 

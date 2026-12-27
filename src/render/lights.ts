@@ -70,7 +70,7 @@ const KEY_SHIFT = { x: 0.6, z: -0.55 }
 const FILL = { share: 0.6, from: [1, 0.5, 0.8] } as const
 
 /** A light that isn't one of the lamps, in a room in view. */
-export type Glow = Readonly<{
+type Glow = Readonly<{
   at: SpacePoint
   room: RoomMap
   color: number

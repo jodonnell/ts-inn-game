@@ -80,16 +80,16 @@ const ALL_MACHINES = Object.keys(MACHINES) as readonly Machine[]
 
 type Taps = (typeof MACHINES)[Machine]["taps"]
 /** What a tap at a machine does. There is none while it runs. */
-export type MachineTap = Readonly<{
+type MachineTap = Readonly<{
   kind: Taps[keyof Taps]
   machine: Machine
 }>
 /** Which shelf something is about, by its kind of furniture. */
 export type Shelf = "linens" | "towels"
 /** What one does at the shelf with the sheets: put clean ones there, or take some. */
-export type SheetsTap = Readonly<{ kind: "shelveLinen" | "takeLinen" }>
+type SheetsTap = Readonly<{ kind: "shelveLinen" | "takeLinen" }>
 /** What one does at a shelf with what isn't clean, or when it is empty: nothing. */
-export type NoShelfTap = Readonly<{
+type NoShelfTap = Readonly<{
   kind: "notClean" | "noneClean"
   shelf: Shelf
 }>

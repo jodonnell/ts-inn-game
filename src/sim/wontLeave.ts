@@ -108,7 +108,7 @@ const givesInTo = (
 }
 
 /** One of them who goes after all. What they still wanted is of no matter any more. */
-export const giveIn = (
+const giveIn = (
   { wants: _, ...guest }: Guest,
   wontLeave: NonNullable<Guest["wontLeave"]>,
 ): Guest => {

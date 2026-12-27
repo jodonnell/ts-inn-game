@@ -20,7 +20,7 @@ import type { Words } from "./words"
 export type MenuItemHud = Extract<ItemHud, { kind: "menu" }>
 
 /** The room that it takes on the paper, and what the kitchen has of it on the left. */
-export const TREE = { width: 880, height: 326, root: 104 }
+const TREE = { width: 880, height: 326, root: 104 }
 const NODE = { width: 246, height: 104 }
 
 const depthOf = (id: MenuId): number => {

@@ -38,7 +38,7 @@ export type PartyTap =
 /** What the friends say first, one after the other. */
 const PLAN = ["itsABirthday", "needsToHide", "lightsMustGo"] as const
 /** What a player says to stall the guest, and what comes of it, by turns. */
-export const STALLS = [
+const STALLS = [
   { says: "seenTheCarpet", answer: "likesCarpet" },
   { says: "seenTheCabinets", answer: "likesCabinets" },
   { says: "seenTheWall", answer: "seesAWall" },

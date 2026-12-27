@@ -55,7 +55,7 @@ const STREAM = { half: 0.42, pool: 1.05 }
 const KIND = { sheet: 0, seep: 1, spill: 2, stream: 3 } as const
 
 /** Someone who stands in it, or walks. */
-export type Feet = Readonly<{ x: number; z: number; isWalking: boolean }>
+type Feet = Readonly<{ x: number; z: number; isWalking: boolean }>
 
 const VERTEX = /* glsl */ `
   attribute float kind;

@@ -36,7 +36,7 @@ export const innMovedBy = ({ x, y }: Point): World =>
   )
 
 /** Every door of an inn, closed. */
-export const closedDoorsOf = ({ rooms }: World): GameState["doors"] =>
+const closedDoorsOf = ({ rooms }: World): GameState["doors"] =>
   Object.fromEntries(
     Object.values(rooms).flatMap(({ doors }) =>
       doors.map(({ id }) => [id, false]),

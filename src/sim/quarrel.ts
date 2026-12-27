@@ -14,7 +14,7 @@ import { isNewWithoutRoom, isTalkedTo } from "./standing"
  */
 
 /** What they shout, in this order, but never what another shouts at the same time. */
-export const QUARREL = [
+const QUARREL = [
   ...(["wantsMaster", "wasHereFirst", "noIWas"] as const),
   ...(["isWettest", "toBackOfLine", "stopShoving"] as const),
   ...(["heldDoorForYou", "hasBadBack", "overDeadBody"] as const),

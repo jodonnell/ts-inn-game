@@ -21,11 +21,11 @@ import type { Place, World } from "./world"
  */
 
 /** What those say whom it has turned cold on, by turns. */
-export const ICE_COLD = [
+const ICE_COLD = [
   ...(["isIceCold", "soapInMyEars", "whoUsedItAll"] as const),
 ] as const satisfies readonly LineId[]
 /** What is said by them otherwise, with nobody talking to them. */
-export const ABOUT_SHOWER = [
+const ABOUT_SHOWER = [
   ...(["isItMyTurn", "waitsNoLonger", "humsInShower"] as const),
   ...ICE_COLD,
 ] as const satisfies readonly LineId[]

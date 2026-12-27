@@ -34,19 +34,17 @@ import { WASHER } from "./config/washer"
 import { WISHES } from "./config/wishes"
 
 export type {
-  Personality,
   PersonalityId,
   Purpose,
   PurposeId,
-  Trait,
   TraitId,
 } from "./config/guests"
-export type { Caller, CallerId } from "./config/bookings"
+export type { CallerId } from "./config/bookings"
 export type { ExtraId } from "./config/chores"
 /** Those who clean a wing each. */
 export type CleanerId = keyof typeof CLEANERS.cleaners
 export type { BedId, InnItemId, ItemId } from "./config/money"
-export type { Named, NamedId } from "./config/named"
+export type { NamedId } from "./config/named"
 export type { HeardFar, TimeRange } from "./config/ranges"
 
 /** The same, but nothing in it can be changed, however deep. */

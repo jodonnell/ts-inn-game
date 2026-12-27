@@ -203,7 +203,7 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
  * `loudness` as a share of its usual, and for the voice, which syllable, of a tune,
  * which note, or of the birds, which call.
  */
-export type HowPlayed = Readonly<{
+type HowPlayed = Readonly<{
   pitch?: number
   loudness?: number
   syllable?: number

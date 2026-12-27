@@ -10,7 +10,7 @@ import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
  */
 
 /** The room of the other one, in the same hallway. */
-export const OTHERS_ROOM = "room-3"
+const OTHERS_ROOM = "room-3"
 /** The others, whose doors both pass. */
 export const NEIGHBORS = ["room-1", "room-2"] as const
 

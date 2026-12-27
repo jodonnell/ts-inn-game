@@ -11,7 +11,7 @@ import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 export const DAY = 1
 const NOON = DAY * LONG + 12 * HOUR
 /** At the far end of the hallway */
-export const ROOM = "room-5"
+const ROOM = "room-5"
 
 /** At noon, with a guest in the lobby on their way back to their room. */
 export const passing = (

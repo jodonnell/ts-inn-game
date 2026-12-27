@@ -393,7 +393,7 @@ export type MouseState = "notYet" | "nesting" | Mouse | "gone"
 export type WebState = Readonly<{ work: number }> | Readonly<{ backAt: number }>
 
 /** A piece of junk: gone for good, or with work on it, which it keeps. */
-export type JunkState = "gone" | Readonly<{ work: number }>
+type JunkState = "gone" | Readonly<{ work: number }>
 
 /** A broken floorboard that is being repaired, with how many steps of work it has had. */
 export type BoardState = Readonly<{ work: number }> | "mended"

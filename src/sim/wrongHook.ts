@@ -133,7 +133,7 @@ const hookFor = (
 }
 
 /** The state with the key of a room on such a hook, or the same one if there is none. */
-export const hangWrong = (
+const hangWrong = (
   world: World,
   state: GameState,
   key: string,

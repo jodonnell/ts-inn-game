@@ -48,11 +48,11 @@ const OUT = ["outSoon", "outAtLast", "doorGaveWay"] as const
 type OutLine = (typeof OUT)[number]
 
 /** What a tap at the locked door does: it tries the old key in hand, */
-export type TryKeyTap = Readonly<{ kind: "tryKey"; id: OldKeyId }>
+type TryKeyTap = Readonly<{ kind: "tryKey"; id: OldKeyId }>
 /** and without one asks who is in there about the lock. */
-export type AskAtDoorTap = Readonly<{ kind: "askAtDoor" }>
+type AskAtDoorTap = Readonly<{ kind: "askAtDoor" }>
 /** It does nothing while a wrong key is stuck. */
-export type KeyIsStuckTap = Readonly<{ kind: "keyIsStuck" }>
+type KeyIsStuckTap = Readonly<{ kind: "keyIsStuck" }>
 export type LockTap = TryKeyTap | AskAtDoorTap | KeyIsStuckTap
 
 type AtLock = Pick<GameState, "step" | "lockedIn" | "oldKeys">

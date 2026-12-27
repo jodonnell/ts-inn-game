@@ -410,7 +410,7 @@ const emptied = ({ since: _, fillings: __, for: ___, ...tray }: Tray): Tray => {
 }
 
 /** The same without some of what is made, or is on it. */
-export const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
+const withoutCourses = <T extends Partial<Record<Course, unknown>>>(
   from: T,
   courses: readonly Course[],
 ): T =>

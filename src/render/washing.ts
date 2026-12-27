@@ -43,7 +43,7 @@ const LOOKS = {
 export type Machine = keyof typeof LOOKS
 
 /** Something round on the front of a machine: its `profile` goes out from there. */
-export const onFront = (
+const onFront = (
   { x, z, width }: Area,
   [right, height]: readonly [number, number],
   profile: readonly Corner[],

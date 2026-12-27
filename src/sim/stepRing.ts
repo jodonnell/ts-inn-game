@@ -19,7 +19,7 @@ const CRIES = [
   ...(["ringWentDown", "needsPlunger", "thirtyYears"] as const),
 ] as const satisfies readonly LineId[]
 /** All that they say of it. */
-export const RING_LINES: readonly LineId[] = [
+const RING_LINES: readonly LineId[] = [
   ...CRIES,
   ...(["thereItIs", "getsRingBack", "ringIsGone"] as const),
 ]

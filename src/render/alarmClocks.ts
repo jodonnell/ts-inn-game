@@ -44,7 +44,7 @@ const FACE: readonly Corner[] = [
 ]
 
 /** From the middle of its foot: a round case on two feet, with two bells on top. */
-export const alarmClock = (): BufferGeometry => {
+const alarmClock = (): BufferGeometry => {
   const upright = (shape: BufferGeometry) =>
     shape.rotateX(Math.PI / 2).translate(0, MIDDLE, 0)
   const hand = (long: number, wide: number, turn: number) =>

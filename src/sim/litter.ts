@@ -142,7 +142,7 @@ export type ThrowAwayTap = Readonly<{
   room: string
 }>
 /** What it does there once the bin is full: nothing. */
-export type BinFullTap = Readonly<{ kind: "binFull"; room: string }>
+type BinFullTap = Readonly<{ kind: "binFull"; room: string }>
 /** What a tap with empty hands does at a bin with anything in it. */
 export type TakeOutTap = Readonly<{ kind: "takeOut"; room: string }>
 /** What a tap with a bag in hand does at the big can of the room it is in. */
@@ -152,13 +152,13 @@ export type PutInCanTap = Readonly<{
   room: string
 }>
 /** What it does there once the can is full: nothing. */
-export type CanFullTap = Readonly<{ kind: "canFull"; room: string }>
+type CanFullTap = Readonly<{ kind: "canFull"; room: string }>
 /** What a tap with empty hands does at a big can with any bag in it. */
 export type EmptyCanTap = Readonly<{ kind: "emptyCan"; room: string }>
 /** What a tap with a bag in hand, big or not, does at the big bin in the street. */
-export type DumpTap = Readonly<{ kind: "dump"; id: string }>
+type DumpTap = Readonly<{ kind: "dump"; id: string }>
 /** What it does there once the bin is full: nothing. */
-export type BigBinFullTap = Readonly<{ kind: "bigBinFull"; room: string }>
+type BigBinFullTap = Readonly<{ kind: "bigBinFull"; room: string }>
 export type LitterTap =
   | PickUpTap
   | PutDownTap

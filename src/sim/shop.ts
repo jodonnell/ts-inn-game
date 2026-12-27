@@ -349,8 +349,7 @@ export const leavesFor = (
  * What it costs as it is picked. What the staff is paid is only on the evening's bill, and
  * what is sold costs nothing.
  */
-export const priceOf = (ware: Ware): number =>
-  "price" in ware ? ware.price : 0
+const priceOf = (ware: Ware): number => ("price" in ware ? ware.price : 0)
 
 /** What there is too little of for something. */
 export type Missing = Stock & Readonly<{ money: number }>

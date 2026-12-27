@@ -18,7 +18,7 @@ import {
 const OLD_IRON = 0x8d8a86
 
 /** Each is told by its colour from afar, and by its shape without that. */
-export const MARK_COLORS: Readonly<Record<Mark, number>> = {
+const MARK_COLORS: Readonly<Record<Mark, number>> = {
   ...{ moon: 0x4f86ef, star: 0xffc31f },
   ...{ heart: 0xe8354f, clover: 0x35ad57 },
 }

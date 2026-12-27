@@ -16,7 +16,7 @@ import type { World } from "./world"
 export const KEEPSAKES = [
   ...(["teapot", "hatbox", "clock", "portrait", "silverCandlestick"] as const),
 ] as const
-export type Keepsake = (typeof KEEPSAKES)[number]
+type Keepsake = (typeof KEEPSAKES)[number]
 
 /** What is left in the inn in a story of many days, and carried just like them: see stories/things.ts. */
 export const STORY_THINGS = [

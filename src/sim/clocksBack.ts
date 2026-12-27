@@ -27,7 +27,7 @@ export const CLAIMS = [
 ] as const satisfies readonly LineId[]
 
 /** What they say once somebody has. */
-export const WHEN_TOLD = [
+const WHEN_TOLD = [
   ...(["upSinceFiveTwice", "couldHaveSlept"] as const),
 ] as const satisfies readonly LineId[]
 

@@ -25,13 +25,13 @@ import { EMPTY_ROOM } from "./emptyRoom"
  * A small inn with a guest to talk to, for tests of conversations.
  */
 
-export const size = { y: 0, width: 60000, height: 60000 }
+const size = { y: 0, width: 60000, height: 60000 }
 
 /** The den is to the right of the hall, with a gap. */
 export const DEN_X = 100000
 
 /** And the loft to the right of that. */
-export const LOFT_X = 2 * DEN_X
+const LOFT_X = 2 * DEN_X
 
 export const inHall = (x: number, y: number): Place => ({ x, y })
 
@@ -40,7 +40,7 @@ export const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
 
 export const inside: Place = inDen(5000, 5000)
 
-export const guestRoom = (hookX: number, label: string): GuestRoom => ({
+const guestRoom = (hookX: number, label: string): GuestRoom => ({
   hallwayEntrance: inHall(31000, 23000),
   interiorEntrance: inside,
   guestDestination: inside,
@@ -145,7 +145,7 @@ export const tap = { ...NO_INPUT, interactPressed: true }
 
 export const pick = (choice: string): PlayerInput => ({ ...NO_INPUT, choice })
 
-export const roomPrices = { den: 50, loft: 90 }
+const roomPrices = { den: 50, loft: 90 }
 
 export const config = { ...CONFIG, roomPrices }
 

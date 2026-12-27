@@ -1,5 +1,5 @@
 import { BOX, spotOnDesk } from "@/src/sim/boxOnDesk"
-import { dayOf, MINUTES_PER_DAY, timeOf } from "@/src/sim/clock"
+import { timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { lyingAt } from "@/src/sim/loose"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -44,9 +44,3 @@ export const withBox = (
 export const toldOfMother = (
   players?: Readonly<Record<string, Place>>,
 ): GameState => withBox({ told: beforeShoe().step }, players)
-
-/** The time of day of a state, in minutes after midnight. */
-export const minuteOf = (state: GameState) => {
-  const now = timeOf(state, CONFIG)
-  return now - dayOf(now, CONFIG) * MINUTES_PER_DAY
-}

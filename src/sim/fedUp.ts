@@ -41,7 +41,7 @@ const REPLIES = [
   "angryInRoom",
 ] as const satisfies readonly LineId[]
 /** All that they say of it. */
-export const OF_STORM: readonly LineId[] = [...MUTTERS, ...PROTESTS, ...REPLIES]
+const OF_STORM: readonly LineId[] = [...MUTTERS, ...PROTESTS, ...REPLIES]
 
 /** Whether somebody complains of it at the desk, or is on their way there. */
 export const isInProtest = ({ plan }: Pick<Guest, "plan">): boolean =>

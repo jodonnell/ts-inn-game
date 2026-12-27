@@ -178,7 +178,7 @@ export const makeDogShape = () =>
   ])
 
 /** How he holds himself. Lengths are in tiles, and angles in radians. */
-export type DogStance = Readonly<{
+type DogStance = Readonly<{
   /** From 0, on his feet, to 1, lying. */
   down: number
   /** How far his front is up off the floor, as he barks. */

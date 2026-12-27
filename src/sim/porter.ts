@@ -41,7 +41,7 @@ const isExtra = (what: Want | undefined): what is Extra =>
   what !== undefined && Object.hasOwn(EXTRAS, what)
 
 /** All that he says about it. */
-export const PORTERS_LINES: readonly LineId[] = [
+const PORTERS_LINES: readonly LineId[] = [
   ...Object.values(ANSWERS),
   ...Object.values(EXTRAS),
   ...(["promisedNoMore", "wasQuicker", "rangTooShort"] as const),

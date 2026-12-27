@@ -10,7 +10,7 @@ import { asleepSince, onlyResting } from "./tired"
  * A later evening, with everybody asleep, on which somebody comes in who looks for his wife.
  */
 
-export const COMES_AT = CONFIG.troubles.fromDay * DAY + 22 * HOUR
+const COMES_AT = CONFIG.troubles.fromDay * DAY + 22 * HOUR
 
 export const lateEvening = (
   players: Readonly<Record<string, Place>> = { ann: world.desk },

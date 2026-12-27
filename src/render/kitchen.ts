@@ -164,7 +164,7 @@ const PANS = {
 } as const
 
 /** The pan, or skillet, around the middle of its underside, with its handle to the front. */
-export const panShape = (which: keyof typeof PANS = "pan"): BufferGeometry => {
+const panShape = (which: keyof typeof PANS = "pan"): BufferGeometry => {
   const { iron, handle } = PANS[which]
   const { radius } = PAN
   const side: Corner[] = [
@@ -358,7 +358,7 @@ const choppingBoard = ({ x, z }: Readonly<{ x: number; z: number }>) => {
 }
 
 /** How high somebody sits on the stool. */
-export const STOOL = 0.46
+const STOOL = 0.46
 
 /** Of wood, round, on three legs. */
 export const stool = (area: Area): BufferGeometry[] => {
@@ -536,7 +536,7 @@ export const inSandwich = (filling: Filling): BufferGeometry =>
   fillingShape(filling).translate(...SANDWICH_AT)
 
 /** Burnt eggs in the pan, while that isn't on the cooker. */
-export const burntInPan = (): BufferGeometry =>
+const burntInPan = (): BufferGeometry =>
   stillEggs(BURNT_EGGS).translate(0, PAN.floor, 0)
 
 /** Each that can be carried, without anything in it, and what burns there. */

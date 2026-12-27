@@ -126,7 +126,7 @@ export const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
  * Whether a player has just come into a guest room, from anywhere but its
  * bathroom. `before` are the players as the step began.
  */
-export const isComingIn = (
+const isComingIn = (
   world: World,
   before: GameState["players"],
   { id, place, away }: Player,
@@ -203,7 +203,7 @@ const isToBeFetched = (
  * something that is wanted back. Or they have a
  * dog with them, and their door open for him.
  */
-export const isAtEase = (
+const isAtEase = (
   world: World,
   after: Around,
   { id, room }: Guest,

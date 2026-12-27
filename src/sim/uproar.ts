@@ -24,7 +24,7 @@ import { partyAt } from "./weddingParty"
  */
 
 /** What guests cry who are in the way, one after the other. */
-export const CRIES = [
+const CRIES = [
   ...(["whatThe", "whoseAreThese", "askedForQuiet", "thereAreMore"] as const),
 ] as const satisfies readonly LineId[]
 

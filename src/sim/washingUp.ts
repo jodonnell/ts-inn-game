@@ -22,7 +22,7 @@ const tidied = ({ eaten, sink, work, ...kitchen }: Kitchen): Kitchen => ({
 })
 
 /** Where a tray stands that is put out of a guest room: beside its door, along the wall. */
-export const besideDoor = (
+const besideDoor = (
   world: World,
   room: string,
   { breakfast: { traySize }, unitsPerTile }: Config,

@@ -23,7 +23,7 @@ export type Handover = Pick<
 >
 
 /** Whether somebody waits for a key that a player has promised them. */
-export const isPromisedKey = ({ plan, answer, promisedKey }: Guest): boolean =>
+const isPromisedKey = ({ plan, answer, promisedKey }: Guest): boolean =>
   // Who complains may only have been told that their own room is seen to.
   answer === "given" && (plan === "wait" || promisedKey !== undefined)
 

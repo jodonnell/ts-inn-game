@@ -17,7 +17,7 @@ import {
  */
 
 /** Where the hands of someone are who works at a desk, with a laptop on it. */
-export const KEYS_AT = { x: 0.085, y: 0.655, z: 0.35 }
+const KEYS_AT = { x: 0.085, y: 0.655, z: 0.35 }
 
 /** Both arms of someone who types with their hands at these keys. */
 const typing = (

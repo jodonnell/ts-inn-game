@@ -28,8 +28,8 @@ const WOODS = [
 ] as const
 type Wood = (typeof WOODS)[number]
 /** Where it is freshly broken. */
-export const SPLIT = 0xd9b27c
-export const RUST = 0x7a4a35
+const SPLIT = 0xd9b27c
+const RUST = 0x7a4a35
 const IRON = 0x4f4a48
 
 /** How much of its place is left free on each side, in tiles. */

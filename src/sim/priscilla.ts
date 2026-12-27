@@ -34,7 +34,7 @@ export const TAKES_ONE = [
 ] as const satisfies readonly LineId[]
 
 /** What is said about it. */
-export const OF_KEEPSAKES = [
+const OF_KEEPSAKES = [
   ...(["givesAllAway", "helpYourselves"] as const),
   ...(["wantsItBack", "missesHerThings", "hasOneBack"] as const),
   ...(["hasAllBack", "leavesTheRest"] as const),
@@ -71,7 +71,7 @@ export const outsideOf = ({ guestRooms }: World, room: string): Place =>
  * Where she lays each of her belongings: in a row along the middle of the hallway from her
  * door on, to the side with more room.
  */
-export const spotsBy = (
+const spotsBy = (
   world: World,
   { doors }: Pick<GameState, "doors">,
   room: string,
