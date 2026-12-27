@@ -179,7 +179,7 @@ const GLEAM = /* glsl */ `
     shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
     // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
     float slant = 1.0 - max( 0.0, dot( facing, TO_CAMERA ) );
-    vec3 share = isWater ? vec3( 0.36 ) : gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
+    vec3 share = isWater ? vec3( 0.27 ) : gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
     return shine * share;
   }
 `
@@ -234,6 +234,11 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           uniform vec3 uHero;
           uniform vec4 uShown[ ${MOST_SHOWN} ];
           ${GLEAM}
+          // How far beside somebody it is, as one sees it. A tree opens up to its tip, for none to float there.
+          float apartOf( vec3 beside, bool isTree ) {
+            const vec3 UP = vec3( - 0.5417, 0.6428, - 0.5417 );
+            return length( beside - ( isTree ? 0.62 * max( 0.0, dot( beside, UP ) ) : 0.0 ) * UP );
+          }
           ${sign ? "uniform sampler2D uSign; varying vec2 vSign;" : ""}
           ${shader.fragmentShader}`,
           "#include <color_fragment>",
@@ -243,16 +248,17 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           // How far it opens before somebody: along an edge that is torn, as if boughs were bent back.
           float open = 0.0;
           vec3 fromHero = vTown - uHero;
+          bool isTree = vKind.x == ${LAYERS.indexOf("needles")}.0;
           float before = dot( fromHero, TO_CAMERA );
           if ( before > 0.9 && vTown.y > 1.0 )
-            open = smoothstep( 1.7, 0.9, length( fromHero - before * TO_CAMERA ) );
+            open = smoothstep( 1.4, 0.75, apartOf( fromHero - before * TO_CAMERA, isTree ) );
           if ( vTown.y > 0.1 )
             for ( int i = 0; i < ${MOST_SHOWN}; i ++ ) {
               if ( uShown[ i ].w <= 0.0 ) continue;
               vec3 from = vTown - uShown[ i ].xyz;
               float over = dot( from, TO_CAMERA );
               if ( over > 0.3 )
-                open = max( open, uShown[ i ].w * smoothstep( 2.2, 1.3, length( from - over * TO_CAMERA ) ) );
+                open = max( open, uShown[ i ].w * smoothstep( 2.2, 1.3, apartOf( from - over * TO_CAMERA, isTree ) ) );
             }
           if ( open > 0.0 ) {
             vec2 across = vTown.xz * 7.0 + vTown.y * vec2( 6.0, - 5.0 );
@@ -309,7 +315,7 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
         float gloss = vKind.y / 255.0 * pattern.a;
         bool isWater = vKind.x == ${LAYERS.indexOf("worn")}.0 && gloss > 0.9;
         if ( gloss > 0.25 ) outgoingLight += gleamOf( facing, diffuseColor.rgb, gloss, isWater );
-        outgoingLight += uSky * gloss * ( 0.25 + 0.75 * facing.y ) * ( isWater ? 0.5 : part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
+        outgoingLight += uSky * gloss * ( 0.25 + 0.75 * facing.y ) * ( isWater ? 0.36 : part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
       }
       outgoingLight = withMist( outgoingLight, lamps );
       vec3 inTheOpen = outgoingLight;
