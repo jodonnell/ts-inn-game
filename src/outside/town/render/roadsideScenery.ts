@@ -18,6 +18,7 @@ import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, SICKLY } from "./roadsideThings"
 import { layOnStationLot, STATION_LOT_AT } from "./stationLot"
 import { layOnStation } from "./stationRoof"
+import { dressShop } from "./stationShop"
 import { dressStation } from "./stationWalls"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
@@ -33,6 +34,7 @@ const both = (en: string, es: string) => ({ en, es })
 const houseOf = (id: HouseId) => ROADSIDE.houses.find((each) => each.id === id)!
 const partOf = (id: HouseId) =>
   partsOf(ROADSIDE.houses.indexOf(houseOf(id))).near
+const farOf = (id: HouseId) => partsOf(ROADSIDE.houses.indexOf(houseOf(id))).far
 const DINER = houseOf("diner")
 const CANOPY = houseOf("canopy")
 const STATION = houseOf("gasStation")
@@ -171,6 +173,7 @@ const dressing: Scenery["dressing"] = [
     make: (tools) => {
       layOnStation(tools, STATION, partOf("gasStation"))
       dressStation(tools, STATION, partOf("gasStation"))
+      dressShop(tools, STATION, farOf("gasStation"))
     },
   },
   { ...STATION_LOT_AT, make: layOnStationLot },

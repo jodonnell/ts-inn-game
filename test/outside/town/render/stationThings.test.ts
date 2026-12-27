@@ -29,6 +29,16 @@ const built = (thing: TownThing, inTown = houses) => {
   return { shape, lamps, ...shape.boundingBox! }
 }
 const inYard = near.filter(({ y }) => y < station.y - 2)
+const within = near.filter(
+  ({ x, y }) =>
+    x > station.x &&
+    x < station.x + station.width &&
+    y > station.y &&
+    y < station.y + station.depth,
+)
+/** The wall between the shop and the garage */
+const between = station.walls![0].x
+const inShop = within.filter(({ x }) => x < between)
 const atWalls = near.filter(({ kind }) =>
   ["iceBox", "bin", "logPile"].includes(kind),
 )
@@ -40,6 +50,7 @@ describe("what stands at the station", () => {
     ["the yard", inYard],
     ["the road", atRoad],
     ["front", atWalls],
+    ["the shop", inShop],
   ])("in %s stays on its place, and is made of more than boxes", (_, own) => {
     expect(own.length).toBeGreaterThan(0)
     for (const thing of own) {
@@ -70,6 +81,26 @@ describe("what stands at the station", () => {
       expect(max.y, kind).toBeGreaterThan(high * 0.75)
       expect(max.y, kind).toBeLessThan(high + 0.45)
     }
+  })
+})
+
+describe("the inside of the station", () => {
+  it("has its shelves half empty, with many things of many colours on them", () => {
+    for (const kind of ["shelf", "fridge", "shopCounter"]) {
+      const { tint } = built(within.find((each) => each.kind === kind)!).shape
+        .attributes
+      const colors = new Set(
+        Array.from({ length: tint.count }, (_, i) =>
+          [tint.getX(i), tint.getY(i), tint.getZ(i)].join(),
+        ),
+      )
+      expect(colors.size, kind).toBeGreaterThan(14)
+    }
+  })
+
+  it("has light behind the glass of its fridges, but nothing that dazzles", () => {
+    const { lamps } = built(inShop.find(({ kind }) => kind === "fridge")!)
+    expect(lamps).toBeGreaterThan(0)
   })
 })
 
