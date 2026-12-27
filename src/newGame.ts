@@ -42,7 +42,7 @@ import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { WholeState } from "./game/sim/state"
 import { nightInYard, strollInTown } from "./game/sim/tryOut"
-import { afternoonInTown } from "@/src/game/sim/begin"
+import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
@@ -94,9 +94,11 @@ const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
-const SET_UP = [...["garbage", "bar", "chef", "yard", "town", "stroll"]]
+const SET_UP = [
+  ...["garbage", "bar", "chef", "yard", "town", "night", "stroll"],
+]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard", "town", "stroll"]
+const FOR_PLAYERS = ["yard", "town", "night", "stroll"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -124,8 +126,8 @@ const stroll = () => {
  * no list, as it comes on set days: `&day` is then the earliest. So is the bar, which is
  * bought, and open then, and the chef at work.
  * `?event=yard` is a fight in place of the inn, also for two: see outside/combat/. And `?event=town`
- * is an inn with a town around it, which one goes out into at night: see outside/town/. Those
- * can be played in every build.
+ * is an inn with a town around it, which one goes out into at night: see outside/town/.
+ * `?event=night` is the same, but begins out there. Those can be played in every build.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
@@ -176,6 +178,7 @@ const beginLater = () => {
       const begin = isBrowserTest() ? window.__newGameTestTown : undefined
       return begin?.(afternoon) ?? afternoon
     }
+    if (event === "night") return nightInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }

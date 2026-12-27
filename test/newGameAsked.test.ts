@@ -135,6 +135,16 @@ describe("startGame", () => {
     expect(screen.getByRole("img", { name: /6 of 6/ })).toBeDefined()
   })
 
+  it("begins out in the town at night, in what is built for players too", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=night")
+    await start()
+    await soon(
+      () => expect(screen.getByRole("img", { name: /hearts/ })).toBeDefined(),
+      { timeout: 15_000 },
+    )
+  })
+
   it("begins as the chef comes in, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")
     await start()

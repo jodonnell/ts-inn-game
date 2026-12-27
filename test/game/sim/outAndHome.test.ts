@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { moneyOf } from "@/src/sim/money"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
+import { nightInTown } from "@/src/game/sim/begin"
 import { outfitted, roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
@@ -90,6 +91,24 @@ describe("going out", () => {
     expect(later.step).toBe(outside.step + 100)
     expect(later.guests).toBe(outside.guests)
     expect(later.doors).toBe(outside.doors)
+  })
+})
+
+describe("a game that begins out there", () => {
+  const players = ["ann", "bob"]
+  const night = nightInTown(innWorld, { seed: 5, players })
+
+  it("has all of them before the front door, as it opens in the evening", () => {
+    expect(minuteOf(night)).toBe(DAY.opens)
+    expect(Object.keys(night.yard!.fighters)).toEqual(players)
+    for (const { x, y } of Object.values(night.yard!.fighters))
+      expect(TOWN.home.starts).toContainEqual({ x, y })
+  })
+
+  it("is one like any other, which a friend's window takes, and goes on", () => {
+    const sent = JSON.parse(JSON.stringify(night)) as unknown
+    expect(stateOf(sent, innWorld)).toEqual(night)
+    expect(isHome(after(night, 60))).toBe(false)
   })
 })
 

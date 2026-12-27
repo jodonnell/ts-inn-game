@@ -1,4 +1,4 @@
-import { timeOf } from "@/src/sim/clock"
+import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { gameFrom, type LaterDayOptions } from "@/src/sim/laterDay"
@@ -10,7 +10,9 @@ import { spotInBed, bedOf } from "@/src/sim/beds"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { TOWN_CONFIG } from "./config"
 import { LOOT, MEALS, type MealId } from "@/src/outside/town/sim/gives"
+import { DAY as HOURS } from "@/src/outside/town/sim/hours"
 import { seated, withoutTheirCalls } from "./home"
+import { goOut } from "./leaving"
 import { lobbySeats } from "./places"
 import type { Town } from "./state"
 
@@ -93,4 +95,16 @@ export const afternoonInTown = (
     }),
     players: state.players.map((each) => ({ ...each, place })),
   }
+}
+
+/** The same on that evening, with all of them out before the front door already. */
+export const nightInTown = (
+  world: World,
+  options: Pick<LaterDayOptions, "seed" | "players">,
+): WholeState => {
+  const afternoon = afternoonInTown(world, options)
+  const now = minutesIntoDay(timeOf(afternoon, TOWN_CONFIG), TOWN_CONFIG)
+  const left = Math.round(stepsIn(HOURS.opens - now, TOWN_CONFIG))
+  const evening = { ...afternoon, step: afternoon.step + left }
+  return goOut(evening, evening.town!)
 }
