@@ -4,10 +4,10 @@
 #
 #   scripts/github/latestTimings.sh
 #
-# Only of combat and main, as those run all tests.
+# Only of main and combat, as those run all tests.
 folder=$(mktemp -d) || exit 1
 trap 'rm -rf "$folder"' EXIT
-for branch in combat main; do
+for branch in main combat; do
   # Some only changed docs, and have no reports.
   for run in $(gh run list --workflow tests.yml --branch $branch --status success --limit 5 --json databaseId --jq '.[].databaseId'); do
     rm -rf "$folder/reports"
