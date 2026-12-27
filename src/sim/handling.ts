@@ -24,7 +24,6 @@ import { dumpBag, isFillingUp } from "./garbage"
 import type { Carriables, Carrier } from "./loose"
 import { serveBreakfast, type ServeTap } from "./serving"
 import { hangNumber } from "./numbers"
-import { tapShoe, type TakeShoeTap } from "./shoe"
 import type { GameState, Player } from "./state"
 import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
@@ -46,7 +45,6 @@ export type HandlingTap =
   | KitchenTap
   | ServeTap
   | BucketTap
-  | TakeShoeTap
   | GiveKeepsakeTap
 
 type Handled = Carriables &
@@ -131,8 +129,6 @@ export const handle = <T extends Handled>(
     case "needsLinen":
     case "needsTowels":
       return state
-    case "takeShoe":
-      return tapShoe(state, tap, by.id)
     case "takeTowel":
     case "returnTowel":
     case "giveTowel":

@@ -96,16 +96,12 @@ export type TapHint =
         | "putOutLamps"
         | "lightSign"
         | "putOutSign"
-        | "apologizeForShoe"
         | LockTap["kind"]
         | PartyTap["kind"]
         | "showToSeat"
         | "takeRing"
         | "giveRing"
-        | "takeShoe"
         | "apologize"
-        | "giveShoe"
-        | "askToWait"
         | "takeBob"
         | "knockForBob"
         | "giveKeepsake"
@@ -498,7 +494,6 @@ export type Language = Readonly<{
   skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   fedUpAtDesk: string
-  shoeWaitedFor: string
   bobKnocks: string
   bobLies: string
   bobWrote: string

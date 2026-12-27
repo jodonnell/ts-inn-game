@@ -8,7 +8,6 @@ import { drippingIn } from "@/src/sim/leaks"
 import { numberIdOf } from "@/src/sim/numbers"
 import { keyOfMark, OLD_KEYS } from "@/src/sim/oldKeys"
 import { basinWithRing } from "@/src/sim/ring"
-import { ownerDoes, ownerAt, roomOfShoe } from "@/src/sim/shoe"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
 import { ringOf, theTwo, waitingForSeat } from "@/src/sim/weddingParty"
@@ -224,36 +223,6 @@ export const HELPS: readonly Help[] = [
             config.lockedIn.keySize,
           )
         : [],
-  },
-  {
-    taps: ["giveShoe"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, state, me, config) => {
-      const { shoe, litter } = state
-      const at = shoe && litter[shoe.id]
-      return at?.kind === "carried" && at.by === me.id
-        ? by(world, ownerAt(world, state, config), config)
-        : []
-    },
-  },
-  {
-    taps: ["takeShoe"],
-    isUrgent: true,
-    isOpenHanded: true,
-    spots: (world, state, _, config) => {
-      const { shoe, litter } = state
-      const room = shoe && roomOfShoe(world, shoe.id)
-      // Not before they are there, or it would only be in hand
-      return shoe &&
-        room &&
-        litter[shoe.id].kind === "putAway" &&
-        ownerDoes(world, state, config) === "waits"
-        ? world.rooms[room].furniture
-            .filter(({ kind }) => kind === "wardrobe")
-            .map((at) => ({ room, at }))
-        : []
-    },
   },
   {
     taps: ["giveKeepsake"],

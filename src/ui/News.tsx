@@ -24,8 +24,6 @@ type NewsProps = Readonly<{
   skunkIn: "street" | "inn" | null
   /** Some complain there of a day indoors. */
   isFedUpAtDesk: boolean
-  /** Somebody waits out front for the shoe that they left. */
-  isShoeWaitedFor: boolean
   bob: BobNews | null
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
@@ -73,7 +71,6 @@ export const News = ({
   isNewAtDesk,
   skunkIn,
   isFedUpAtDesk,
-  isShoeWaitedFor,
   bob,
   checkedOut,
   stormGotInto,
@@ -116,11 +113,6 @@ export const News = ({
     {isFedUpAtDesk && (
       <div className="note">
         <p>{words.fedUpAtDesk()}</p>
-      </div>
-    )}
-    {isShoeWaitedFor && (
-      <div className="note">
-        <p>{words.shoeWaitedFor()}</p>
       </div>
     )}
     {bob && (

@@ -24,8 +24,6 @@ import { payEvening } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
 import { seeToBob } from "./bob"
-import { meetOwner } from "./shoe"
-import { apologize } from "./shoeSorry"
 import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
@@ -103,7 +101,6 @@ type Shared = Pick<
   | "eggMoney"
   | "tips"
   | "rewards"
-  | "shoe"
   | "strayBob"
   | "spent"
   | "party"
@@ -159,7 +156,7 @@ export const settle = (
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, wedding } = state
   const { buckets, leaks } = state
-  const { rewards, shoe, keepsakes, noVacancy, junk } = state
+  const { rewards, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -273,11 +270,6 @@ export const settle = (
           return { ...current, bat: seeToLamps(current.bat, did) }
         case "flipSign":
           return flipSign(current, did)
-        case "apologizeForShoe":
-          return apologize(current, did, player.id, step + 1)
-        case "giveShoe":
-        case "askToWait":
-          return meetOwner(current, did, player.id, step + 1, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -307,7 +299,6 @@ export const settle = (
         case "binFull":
         case "needsLinen":
         case "needsTowels":
-        case "takeShoe":
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
@@ -443,7 +434,6 @@ export const settle = (
         dumpsters,
         wedding,
         ring,
-        shoe,
         keepsakes,
       },
       ...(rewards && { rewards }),

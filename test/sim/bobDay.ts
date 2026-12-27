@@ -1,7 +1,10 @@
 import { bringBob } from "@/src/sim/bob"
 import { CONFIG } from "@/src/sim/config"
+import type { Inputs } from "@/src/shared/sim/input"
 import { innWorld as world } from "@/src/sim/rooms"
+import { bodyOf } from "@/src/sim/standing"
 import type { Bob, GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 import { at, DAY, fridayNight, HOUR } from "./saturday"
 import { asleepSince, onlyResting } from "./tired"
@@ -61,3 +64,35 @@ export const ledTo = (which: "wife" | "other", change: Partial<Bob> = {}) => {
     strayBob: { ...bob, place, does: "follows", by: "ann", ...change } as Bob,
   }
 }
+
+/** With a player at a place. */
+export const placed = (state: GameState, place: Place): GameState => ({
+  ...state,
+  players: state.players.map((player) =>
+    player.id === "ann" ? { ...player, place } : player,
+  ),
+})
+
+export const step = (state: GameState, inputs: Inputs = {}) =>
+  tick(world, state, inputs)
+
+/** The first state in which something is so, within so many steps. */
+export const playUntil = (
+  start: GameState,
+  isSo: (state: GameState) => boolean,
+  inputs: Inputs = {},
+  most = CONFIG.stepsPerDay / 2,
+): GameState => {
+  let state = start
+  for (let i = 0; !isSo(state); i += 1) {
+    if (i > most) throw new Error("It never came to that")
+    state = step(state, inputs)
+  }
+  return state
+}
+
+/** Where somebody stands right beside another. */
+export const beside = (place: Place): Place => ({
+  x: place.x + bodyOf({ place }, CONFIG).width,
+  y: place.y,
+})

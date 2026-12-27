@@ -1755,6 +1755,18 @@ describe("the report", () => {
     expect(reportOn(warned[0]).truckAt).toMatchObject({ hour: 8, minute: 0 })
   })
 
+  it("has what people paid who didn't stay on that day, and on no other", () => {
+    const tipsOn = (inBed: number, rewards?: GameState["rewards"]) => {
+      const players = { ann: { place: BY_GUEST, inBed, reads: 0 } }
+      return hudFor(gameWith(players, { ...(rewards && { rewards }) }))!.report!
+        .tips
+    }
+    const rewards = [{ amount: 10, paidAt: 0 }]
+    expect(tipsOn(0, rewards)).toBe(10)
+    expect(tipsOn(1, rewards)).toBeUndefined()
+    expect(tipsOn(0)).toBeUndefined()
+  })
+
   it("leaves nothing for E to do but to close it", () => {
     for (const place of [BY_GUEST, BY_BED]) {
       const state = gameWith({ ann: { place, inBed: 0, reads: 0 } })

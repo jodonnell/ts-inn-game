@@ -4,7 +4,6 @@ import { isToMakeUp } from "@/src/sim/makingUp"
 import { coursesOf } from "@/src/sim/recipes"
 import { isKept } from "@/src/sim/reserved"
 import { roomWithRing } from "@/src/sim/ring"
-import { isShoeWantedIn } from "@/src/sim/shoe"
 import { isOrderOn } from "@/src/sim/serving"
 import type { Ordered } from "./dishDrawings"
 import type { GameState, Want } from "@/src/sim/state"
@@ -22,7 +21,6 @@ export const DOOR_CARDS = [
   "cobweb over the bed",
   "wants clean sheets",
   "reserved",
-  "shoe is wanted",
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
@@ -54,7 +52,7 @@ export const dishFor = (state: GameState, room: string, playerId: string) => {
 
 /**
  * The one card on the door of a guest room, if any: a breakfast that whoever looks has in
- * hand for them goes first, for them alone, and then what its guest wants, then their luggage, and then a shoe in there that somebody who left wants back. Once all who stay there have gone out, or nobody has it, it asks to make up
+ * hand for them goes first, for them alone, then what its guest wants, and then their luggage. Once all who stay there have gone out, or nobody has it, it asks to make up
  * the room, until it is fully clean. One that is kept for somebody on a later day says so
  * instead.
  */
@@ -78,7 +76,6 @@ export const doorCardOf = (
       awaitsLuggage !== undefined || (asksDown !== undefined && !luggageDown),
   )
   if (isForLuggage) return "waits for luggage"
-  if (isShoeWantedIn(world, state, room)) return "shoe is wanted"
   const staying = guests.filter(isStayingOn)
   const inside = staying.filter(({ plan }) => plan === "stay")
   if (inside.length > 0)

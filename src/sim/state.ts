@@ -1216,28 +1216,6 @@ export type StormIn = Readonly<{
   due: readonly number[]
 }>
 
-/** The shoe that somebody who left has forgotten, and whose it is: see shoe.ts. */
-export type Shoe = Readonly<{
-  /** Its id, among what lay on a floor at first: see `litter`. */
-  id: string
-  /** What whose it is looks like, as a guest's `look`. */
-  look: number
-  /**
-   * When they ring next, in minutes since the game's first midnight, and how often
-   * nobody heard them out. Both are missing once somebody has, and the second before that.
-   */
-  ringsAt?: number
-  missed?: number
-  /** The step in which somebody was told. It is missing until then. */
-  told?: number
-  /** They have been asked to wait longer for it. It is missing if they haven't. */
-  asked?: true
-  /** Since when they are on their way home, with it or without. It is missing until then. */
-  left?: number
-  /** What they last said out front, or are about to, since the step it begins. */
-  says?: Guest["says"]
-}>
-
 /** Somebody who looks for his wife at night: see bob.ts. */
 export type Bob = Readonly<{
   look: number
@@ -1513,8 +1491,6 @@ export type GameState = Readonly<{
    * the game's first midnight. It is missing but on such a day: see thief.ts.
    */
   thiefWaits?: number
-  /** It is null while nobody misses any. */
-  shoe: Shoe | null
   /** It is missing but on an evening on which somebody looks for his wife: see bob.ts. */
   strayBob?: Bob
   /** When one can read what he wrote about the inn, in minutes since the game's first midnight. */

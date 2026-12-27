@@ -32,7 +32,6 @@ import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
 import { goesToWith } from "@/src/sim/wrongHook"
 import { BOB } from "@/src/sim/bob"
-import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
@@ -169,7 +168,6 @@ export const tapMarkOf = (
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)
-    case "takeShoe":
     case "findThing":
       return pieceMark("wardrobe")
     case "hangBack":
@@ -210,17 +208,13 @@ export const tapMarkOf = (
       const door = here.doors.find(({ to }) => to.room === tap.room)!
       return { kind: "door", id: door.id, area: door }
     }
-    case "keepTalking":
-    case "askToWait":
-    case "giveShoe":
-      return { kind: "guest", id: OWNER }
     case "takeTeeth":
       return {
         ...{ kind: "litter", id: "teeth" },
         area: areaOf(teethIn(world, state, config)!),
       }
     case "showTeeth":
-    case "apologizeForShoe":
+    case "keepTalking":
     case "hush":
     case "apologize":
     case "soothe":

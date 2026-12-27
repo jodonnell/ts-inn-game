@@ -10,7 +10,6 @@ import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
 import { isOutsider } from "@/src/sim/outsiders"
-import { OWNER, roomOfShoe } from "@/src/sim/shoe"
 import { withStaff } from "@/src/sim/stories/staff"
 import { BOARD, boardAt } from "@/src/sim/stories/board"
 import { CASE } from "@/src/sim/stories/suitcase"
@@ -102,18 +101,15 @@ const aboutTalker = (
     state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
 })
 
-/** Who a player talks to who is no guest: they left a shoe in a room, or something else. */
+/** Who a player talks to who is no guest. */
 const aboutOutsider = (
   world: World,
-  { shoe, strayBob, guests }: GameState,
+  { strayBob, guests }: GameState,
   id: string | undefined,
 ): AboutGuest | undefined => {
   if (id === undefined || !isOutsider(id)) return undefined
   const hers = id === JANE && wifeOf({ strayBob, guests })?.room
-  if (hers) return { ...ABOUT_NOBODY, room: numberOf(world, hers) }
-  if (id !== OWNER) return ABOUT_NOBODY
-  const room = shoe && roomOfShoe(world, shoe.id)
-  return room ? { ...ABOUT_NOBODY, room: numberOf(world, room) } : undefined
+  return hers ? { ...ABOUT_NOBODY, room: numberOf(world, hers) } : ABOUT_NOBODY
 }
 
 /** The phone at the front desk, if a line comes out of it. */

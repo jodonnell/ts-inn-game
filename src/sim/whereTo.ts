@@ -22,7 +22,6 @@ import {
   type TidiedInto,
 } from "./litter"
 import { givenAway, storyThingOf } from "./keepsakes"
-import { hasWantedShoe, OWNER, ownerAt } from "./shoe"
 import { isOrderOn, waitingIn } from "./serving"
 import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
@@ -367,23 +366,6 @@ const toCircle = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/** The way out to whose shoe it is, who is there or still to come: see shoe.ts. */
-const toOwner = (
-  world: World,
-  state: GameState,
-  here: string,
-  config: Config,
-): WhereTo => {
-  if (!world.wayOut) return NOWHERE
-  const street = roomAt(world, world.wayOut)
-  const isInView = roomsInView(world, state.doors, here).includes(street)
-  const isThere = ownerAt(world, state, config) !== null
-  return {
-    goals: isInView && isThere ? [{ kind: "guest", id: OWNER }] : [],
-    door: here === street ? null : doorTowards(world, here, [street]),
-  }
-}
-
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -423,7 +405,6 @@ export const whereItGoes = (
       door: isHere ? null : doorTowards(world, here, there),
     }
   }
-  if (hasWantedShoe(state, player)) return toOwner(world, state, here, config)
   const rooms = roomsToGoTo(world, state)
   const each = all.map((id) => goalsFor(world, state, player, id, config))
   // Several things may go in one machine, or in one bin.

@@ -10,9 +10,18 @@ import type { Bob, GameState } from "@/src/sim/state"
 import { happinessOf, reasonsOf } from "@/src/sim/stays"
 import { asSeen } from "@/src/sim/uproar"
 import { distance, roomAt } from "@/src/sim/world"
-import { inFrontOf, lateEvening, ledTo, roomsOf, withBob } from "./bobDay"
+import {
+  beside,
+  inFrontOf,
+  lateEvening,
+  ledTo,
+  placed,
+  playUntil,
+  roomsOf,
+  step,
+  withBob,
+} from "./bobDay"
 import { at, DAY, HOUR, minutesOf } from "./saturday"
-import { beside, placed, playUntil, step } from "./shoeDay"
 
 const PRESS = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 const TAP = { ann: PRESS }

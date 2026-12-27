@@ -6,7 +6,6 @@ import type { Config } from "../config"
 import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
 import { GOODS } from "../goods"
-import { roomOfShoe } from "../shoe"
 import { KEEPSAKES } from "../keepsakes"
 import type {
   Bookings,
@@ -44,7 +43,6 @@ import type {
   Ring,
   Seance,
   Bob,
-  Shoe,
   Priscilla,
   Troubles,
   Valuer,
@@ -131,14 +129,7 @@ export const eventsIn = (
       | "ring"
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
-  | (
-      | "thiefWaits"
-      | "shoe"
-      | "strayBob"
-      | "bobWrites"
-      | "priscilla"
-      | "priscillaWaits"
-    )
+  | ("thiefWaits" | "strayBob" | "bobWrites" | "priscilla" | "priscillaWaits")
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const isMouseOf = ({
@@ -647,25 +638,6 @@ export const eventsIn = (
     ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
   )
 
-  /** It is still to be told of, or has been. */
-  const isShoe = where(
-    recordOf<Shoe>({
-      id: isId,
-      look: whole(0, config.arrivals.looks - 1),
-      ringsAt: maybe(isMinute),
-      missed: maybe(whole(1, config.shoe.tries - 1)),
-      told: maybe(isStep),
-      asked: maybe(isTrue),
-      left: maybe(isStep),
-      says: maybe(isSaid),
-    }),
-    ({ id, ringsAt, missed, told, asked, left, says }) =>
-      roomOfShoe(world, id) !== undefined &&
-      (told === undefined
-        ? ringsAt !== undefined && !(asked ?? left ?? says)
-        : ringsAt === undefined && missed === undefined),
-  )
-
   /** He is off to a room only while he goes there, knocks or goes in, and led only by who has him along. */
   const isBob = where(
     recordOf<Bob>({
@@ -870,7 +842,6 @@ export const eventsIn = (
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),
     thiefWaits: maybe(isMinute),
-    shoe: orNull(isShoe),
     strayBob: maybe(isBob),
     bobWrites: maybe(isMinute),
     priscilla: maybe(isPriscilla),

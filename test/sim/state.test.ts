@@ -84,7 +84,6 @@ describe("createGame", () => {
       inspector: null,
       ...{ party: null, partyWaits: null, wedding: null },
       tips: 0,
-      shoe: null,
       webs: {},
       boards: {},
       junk: {},

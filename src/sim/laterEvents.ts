@@ -28,14 +28,8 @@ import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startPriscilla } from "./priscilla"
 import { bringBob } from "./bob"
-import { missShoe } from "./shoe"
 import { startThief } from "./thief"
-import {
-  afterFormerGuest,
-  byTheCloset,
-  stayOn,
-  withPriscilla,
-} from "./tryingOut"
+import { byTheCloset, stayOn, withPriscilla } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
 import { hurryNext, oneLeaves } from "./wrongHook"
@@ -362,13 +356,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 13 * 60 },
     start: startThief,
     tryOut: { prepare: byTheCloset },
-  },
-  {
-    id: "shoe",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 10 * 60, to: 13 * 60 },
-    start: missShoe,
-    tryOut: { prepare: afterFormerGuest },
   },
   {
     id: "priscilla",

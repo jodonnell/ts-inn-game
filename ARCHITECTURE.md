@@ -702,21 +702,6 @@ moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`)
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
 
-### The shoe
-
-Somebody who has left can miss a shoe (`shoe.ts`), one that is in the wardrobe of a room, if there is one that a guest
-has now. They are no guest: `shoe` in the state says which shoe it is, and how far it has come, and is null again once it
-is over. They ring the desk between the calls of guests (`stepShoe.ts`), up to three times, until somebody has heard
-which room it is. A card with a shoe then hangs on its door, until somebody has it in hand. With empty hands E takes it
-out of the wardrobe, and from then on it is a thing like others (`litter.ts`), but whoever carries it is shown out.
-A guest who is startled by who comes in for it can be told so (`shoeSorry.ts`), and then it costs them nothing. After two
-hours and a half whose it is comes by. Where they are follows from the step (`ownerAt`), and `asSeen` adds them to the
-guests that are drawn and heard. They wait out front, longer if asked to, and pay for the shoe, or leave without.
-What they pay is one of the `tips` in the state, apart from what guests pay for their stay.
-
-Those who ring from outside and come by, and are no guests, share a few rules: when they ring (`outsideCall.ts`), and
-that nothing that is done with guests is for them (`outsiders.ts`). `strangersSeen.ts` adds Bob to the guests that are drawn.
-
 ### Bob
 
 On some later evenings somebody in a good suit comes in who looks for his wife (`bob.ts`, `stepBob.ts`). `strayBob` in the
@@ -727,6 +712,10 @@ lies down in front of hers until the morning, and she is less happy (`bobLost`).
 him beside them a tap at a door has him knock there, once at each. At hers she claims him (`bobBack`). She rings the desk
 too, by `outsideCall.ts`, and says which room she has. Either way his review can be read the morning after (`bobWrites`). It
 is for reading only, and doesn't count for the stars of the inn.
+
+Who rings from outside and is no guest does so by `outsideCall.ts`, between the calls of guests, up to three times, until
+somebody has heard them out. Nothing that is done with guests is for them, nor for him (`outsiders.ts`), and
+`strangersSeen.ts` adds him to the guests that are drawn.
 
 ### Sally
 

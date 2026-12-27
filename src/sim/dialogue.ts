@@ -483,9 +483,6 @@ export type LineId =
   | "fussyArrives"
   | "thermosArrives"
   | "turnedAwayBooked"
-  /** The same by somebody who has left, and as somebody will look for it: see shoe.ts. */
-  | "leftShoe"
-  | "comesForShoe"
   /** By who looks for his wife at night, as he knocks, is taken along and lies down: see bob.ts. */
   | "looksForJane"
   | "youAreNotJane"
@@ -504,12 +501,7 @@ export type LineId =
   | "lostBob"
   | "waitsUpForBob"
   /** And as they come by for it, are asked to wait for it, get it, or don't. */
-  | "cameForShoe"
-  | "waitsForShoe"
-  | "getsShoe"
-  | "leavesWithoutShoe"
   /** Said by one whose room it is in, to who walked in on them for it. */
-  | "forgivesForShoe"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -743,7 +735,6 @@ export type ChoiceId =
   | "seeToIt"
   | "bringCoffee"
   | "bringSheets"
-  | "lookForShoe"
   | "willBringBob"
   | "onMyWay"
   /** To who phones for a room for the next day: see bookings.ts. */
@@ -832,9 +823,6 @@ export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
 /** What a player says to a guest who is to be surprised: see surpriseParty.ts. */
 export type StallId = "seenTheCarpet" | "seenTheCabinets" | "seenTheWall"
 
-/** What a player says to who comes by for the shoe that they left, or whose room it is in: see shoe.ts. */
-export type ShoeWordId = "hereIsShoe" | "shoeIsComing" | "sorryForShoe"
-
 /** What a player says as they take Bob along: see bob.ts. */
 export type BobWordId = "weWillFindJane"
 
@@ -844,7 +832,7 @@ export type SaidId =
   | (GooseWordId | BeeWordId | RaccoonWordId)
   | (DogWordId | SkunkWordId | StallId)
   | BarWordId
-  | (SootheId | ShoeWordId)
+  | SootheId
   | BobWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
@@ -1439,20 +1427,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   fussyArrives: { ...NEEDS_ROOM, sentences: [34, 41] },
   thermosArrives: { ...NEEDS_ROOM, sentences: [40, 43] },
   turnedAwayBooked: { ...plain(15, 36), outcome: "turnAway" },
-  leftShoe: {
-    sentences: [32, 32, 22, 28],
-    choices: [
-      { id: "lookForShoe", next: "comesForShoe" },
-      { id: "seeToIt", next: "comesForShoe" },
-    ],
-    isByPhone: true,
-  },
-  cameForShoe: plain(15, 25),
-  waitsForShoe: plain(10, 35),
-  getsShoe: plain(16, 35),
-  leavesWithoutShoe: plain(21, 45),
-  forgivesForShoe: plain(25, 33),
-  comesForShoe: { ...plain(14, 40), isByPhone: true },
   looksForJane: shouted(6),
   youAreNotJane: plain(17),
   areYouJane: plain(15, 29),

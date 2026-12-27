@@ -110,7 +110,6 @@ export const createGame = (
     wind: null,
     visit: null,
     inspector: null,
-    shoe: null,
     webs: {},
     boards: {},
     junk: {},

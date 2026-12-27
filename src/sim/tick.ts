@@ -83,7 +83,6 @@ import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
 import { stepSlipping } from "./slipping"
 import { stepBob } from "./stepBob"
-import { stepShoe } from "./stepShoe"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
 import { stepSkunk } from "./skunk"
@@ -267,7 +266,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
   stepBookings,
-  (world, state, config, { before }) => stepShoe(world, before, state, config),
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (world, state, config, { before }) =>
     stepOstranders(world, before, state, config),

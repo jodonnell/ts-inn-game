@@ -1288,7 +1288,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - What only comes in the course of something else holds up nobody's turn. Default: so.
 - An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
-- Saturday has two of these: of the things and people the shoe and Priscilla. The user
+- Saturday has two of these, which can be Priscilla. The user
   wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
   from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
@@ -2524,27 +2524,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   4 for a mug, at once and never more than it has. No page says so yet: only the money is less. Should the report?
   Default: no, to be decided.
 
-## The shoe (docs/day-events.md, event 13)
-
-- On some days from Saturday on, whatever the weather, somebody rings about a shoe between 10 AM and 1 PM, and on Saturday
-  from noon on. Default: so.
-- `?event=shoe` begins a game half an hour before it: one guest has left that morning, the others stay on, and the shoes
-  of their rooms are in the wardrobes. Default: so.
-- It is any shoe that is in its wardrobe, of an occupied room if there is one. Whether whoever rings has really stayed there
-  isn't looked up, nor are they drawn as somebody who did. Default: so.
-- A call that nobody takes comes again after 20 minutes, three times in all. Then nothing comes of it, and it costs nothing.
-  Default: so.
-- They come by 2 and a half hours after the call and wait for an hour, which are 94 and 38 seconds. Any player without the
-  shoe can ask them once to wait 45 minutes more. Default: so.
-- It is worth 10, and to miss it costs nothing. Default: so, as the brief has it.
-- There is no knocking. Who is up and startled forgives it if a player beside them says that it is for a shoe. That also takes
-  back what an earlier intrusion cost. Who was woken doesn't forgive. Default: so.
-- The shoe can't be thrown out, as no shoe can. If Sally or a guest leaves it on the floor meanwhile, it is picked up there.
-  Default: so.
-- They are drawn with both shoes on, and stand on both legs. Default: so, as it is only a small event.
-- The money of a shoe is a tip, in a list of its own (`rewards`), with a line in the report. Its words are only about a shoe:
-  another event with tips needs a `what` there. Default: so.
-
 ## Feedback from playing with two
 
 - Room 5 is still the one that is offered if it is ready, or if no other room is. Default: so.
@@ -2771,5 +2750,5 @@ Asked for on 2026-12-26, after a playtest: nobody shouts at who brings or does w
 - With the card on the door that asks to make up the room, it counts if a player is in there while the guest is out, or if
   it isn't done as they come back. Who comes in within the hour after that isn't shouted at either. Default: so.
 - Who has complained about their room, and is on their way to one again, minds nobody for that hour. Default: so.
-- What nobody of the room has asked for is as it was: a mouse, a bat, the shoe and what Priscilla
+- What nobody of the room has asked for is as it was: a mouse, a bat and what Priscilla
   misses. While those last, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.

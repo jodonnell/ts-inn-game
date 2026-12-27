@@ -30,7 +30,6 @@ import {
   OVER_DOOR,
   makeUpRoomSign,
   reservedCard,
-  wantedShoeSign,
   wantsCoffeeSign,
   wantsLuggageSign,
   wantsSheetsSign,
@@ -102,7 +101,6 @@ export function* createDoorSignViews(
       "cobweb over the bed": cobwebSign(door),
       "wants clean sheets": wantsSheetsSign(door),
       reserved: reservedCard(door, reserved),
-      "shoe is wanted": wantedShoeSign(door),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
     const hang = (card: DoorCard | DishCard, shape: BufferGeometry) => {

@@ -32,9 +32,9 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
 
 - **What happens:** somebody checks out in a hurry and leaves a box on the desk. Later they phone: it's Mother. They will
   come back for her.
-- **Rules:** calls from outside, somebody who stops by for what they left (`shoe.ts`), and things that are carried.
+- **Rules:** calls from outside, somebody who stops by for what they left, and things that are carried.
 - **To do:** keep her off the floor, dry and out of the trash until then.
-- **New:** a thing that minds where it is. Unlike the shoe it isn't searched for, but looked after.
+- **New:** a thing that minds where it is. It isn't searched for, but looked after.
 - "Is she somewhere warm? She hates a draft."
 - After: [You left WHAT at the front desk?!](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/gg2g9k/you_left_what_at_the_front_desk/)
 

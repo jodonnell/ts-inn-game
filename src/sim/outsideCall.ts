@@ -7,7 +7,7 @@ import type { GameState, Phone } from "./state"
 import { isAsked, withoutTalk } from "./talking"
 
 /*
- * Calls of somebody who is no guest, as whose shoe it is: see stepShoe.ts. They are by the
+ * Calls of somebody who is no guest, as she who has lost her Bob: see stepBob.ts. They are by the
  * rules of those of guests, see phone.ts, and come between them, once the line is free.
  */
 

@@ -65,8 +65,6 @@ import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { isAwaited } from "./reservation"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import { bobTapOf, knockTapOf, type BobTap } from "./bob"
-import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
-import { sorryTapOf, type SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
 import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
 import { sootheTapOf, type SootheTap } from "./fedUp"
@@ -188,9 +186,7 @@ export type TapTarget =
   | CatchTap
   | BucketTap
   | TeethTap
-  | ShoeTap
   | BobTap
-  | SorryTap
   | BarTap
 
 /**
@@ -492,10 +488,6 @@ const tapTarget = (
   }
   const teeth = isEmpty ? takeTeethTapOf(world, state, place, config) : null
   if (teeth) return teeth
-  const owner = ownerTapOf(world, state, player, config)
-  if (owner?.kind === "giveShoe") return owner
-  const sorry = sorryTapOf(world, state, player, config)
-  if (sorry) return sorry
   const givesBack = giveKeepsakeTapOf(world, state, player, config)
   if (givesBack) return givesBack
   const handsOver = giveThingTapOf(world, state, player, config)
@@ -532,7 +524,6 @@ const tapTarget = (
     ]),
     ...placesForThing(world, state, player, room),
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
-    ...(isEmpty ? wardrobeToOpenIn(world, state, room) : []),
     ...(isEmpty ? wardrobeWithThing(world, state, room) : []),
     ...ifRoom("linen", toStripIn(world, state, room)),
     ...ifRoom("towels", usedOnRailIn(world, state, room)),
@@ -556,7 +547,6 @@ const tapTarget = (
   if (apology) return apology
   const party = partyTapOf(world, state, place, config)
   if (party) return party
-  if (owner) return owner
   const knock = knockTapOf(world, state, player, config)
   if (knock) return knock
   const ask = askTapOf(world, state, player, config)

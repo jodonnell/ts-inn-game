@@ -11,7 +11,6 @@ import {
   type SootheId,
   type KindWordId,
   type BobWordId,
-  type ShoeWordId,
   type OwnWordId,
   type SkunkWordId,
   type LineId,
@@ -74,9 +73,6 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
 const STALLS: Readonly<Record<StallId, 0>> = {
   ...{ seenTheCarpet: 0, seenTheCabinets: 0, seenTheWall: 0 },
 }
-const SHOE_WORDS: Readonly<Record<ShoeWordId, 0>> = {
-  ...{ hereIsShoe: 0, shoeIsComing: 0, sorryForShoe: 0 },
-}
 const BOB_WORDS: Readonly<Record<BobWordId, 0>> = { weWillFindJane: 0 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
@@ -92,7 +88,6 @@ const SAID: Readonly<Record<string, unknown>> = {
   ...STALLS,
   ...{
     ...GOOSE_WORDS,
-    ...SHOE_WORDS,
     ...BOB_WORDS,
   },
 }

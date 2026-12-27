@@ -10,8 +10,7 @@ import type { StoryLineId } from "./lines"
 import type { StoryCall } from "./memory"
 
 /*
- * Those who phone the desk from outside in a story. They do as those do whose shoe was found,
- * see stepShoe.ts: they wait for a free line, and try again if nobody hears them out, but
+ * Those who phone the desk from outside in a story. They wait for a free line, and try again if nobody hears them out, but
  * not for ever. What is said to them is up to their story, and so is what nobody said.
  */
 

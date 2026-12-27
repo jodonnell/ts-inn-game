@@ -1099,8 +1099,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.strayBob && {
     strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
   }),
-  // Nothing is said of a shoe that nobody misses.
-  shoe: state.shoe ?? undefined,
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
@@ -1583,7 +1581,6 @@ export const placedInInn =
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),
       }),
-      shoe: state.shoe ?? null,
       mud: mud.flatMap((each) => {
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]

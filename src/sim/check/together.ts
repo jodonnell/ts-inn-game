@@ -59,7 +59,6 @@ import { isStaffThere } from "../stories/staff"
 import { callerIdOf, isStoryCaller } from "../stories/callers"
 import { JANE } from "../bob"
 import { isOutsider } from "../outsiders"
-import { OWNER } from "../shoe"
 import type {
   Call,
   Course,
@@ -139,9 +138,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (gooseTimes.inSince ?? 0) <= step &&
     (state.priscilla?.since ?? 0) <= now &&
     // They answer a little after a player has spoken, as Sally does.
-    (state.shoe?.left ?? 0) <= step &&
-    (state.shoe?.says?.since ?? 0) <= step + config.replySteps &&
-    (state.shoe?.told ?? 0) <= step &&
     (state.strayBob?.since ?? 0) <= step &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
@@ -357,11 +353,7 @@ const isLockRight: Rule = (world, { step, guests, doors, lockedIn, oldKeys }) =>
         lockedIn.since <= (lockedIn.jams ?? step) &&
         (lockedIn.jams ?? lockedIn.since) <= step,
     ))
-/** Whether it may ring for who has left a shoe: until somebody has heard them out. */
-const isShoeCall = ({ phone, shoe }: GameState) =>
-  phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
-
-/** Or for who phones in a story, until they have been heard out. */
+/** Whether it may ring for who phones in a story, until they have been heard out. */
 const isStoryCall = ({ phone, stories }: GameState) =>
   (stories?.calls ?? []).some(
     ({ line }) => callerIdOf(line) === phone.rings?.by,
@@ -400,7 +392,6 @@ const isPhoneRight: Rule = (world, state, config) => {
     (rings === undefined ||
       ((callers.includes(rings.by) ||
         rings.by === CALLER ||
-        isShoeCall(state) ||
         isStoryCall(state) ||
         isBobsCall(state) ||
         isLuggageCall(state)) &&
@@ -449,7 +440,6 @@ const isTalkRight: Rule = (_, state, config) => {
         (id === VISITOR && isWaiting(state, config)) ||
         // That they are is held against who phones: see `areBookingsRight`.
         id === CALLER ||
-        (id === OWNER && state.shoe !== null) ||
         isStoryCaller(id) ||
         isInCast(state, id) ||
         isStaffThere(state, id) ||

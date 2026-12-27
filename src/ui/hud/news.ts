@@ -1,5 +1,4 @@
 import { turnsUpFor } from "@/src/sim/stories/lylesDays"
-import { ownerAt, ownerDoes } from "@/src/sim/shoe"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
@@ -313,17 +312,6 @@ export const weddingNewsFor = (
       (each) => needs[each] && (each !== "seats" || isThere),
     ),
   }
-}
-/** Whether whose shoe it is waits out front for it, but for who sees them there. */
-export const isShoeWaitedFor = (
-  world: World,
-  state: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): boolean => {
-  const at = ownerAt(world, state, config)
-  const isWaiting = ownerDoes(world, state, config) === "waits"
-  return at !== null && isWaiting && !isSeen(at)
 }
 
 export type BobNews = "knocks" | "lies" | "wrote"
