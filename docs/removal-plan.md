@@ -115,11 +115,11 @@ So it teaches the whole loop in some five minutes: go out, bring something home,
 
 Decided on 2026-12-27, in the place of the mortgage: the inn runs out of things, and they are only to be had outside.
 
-| What      | Without it                                                                      | How far it is                                                   |
-| --------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Gas**   | The generator stops: no lights, the sign is out, and nobody new comes           | The pump and the can are on `combat-feedback2`, the generator isn't built |
-| **Food**  | The kitchen has nothing to cook                                                 | Food is found on `combat-feedback2`, and is only a bonus so far |
-| **Water** | To be decided. Proposed: no showers, laundry or coffee                          | Not built                                                       |
+| What      | Without it                                                            | How far it is                                                             |
+| --------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Gas**   | The generator stops: no lights, the sign is out, and nobody new comes | The pump and the can are on `combat-feedback2`, the generator isn't built |
+| **Food**  | The kitchen has nothing to cook                                       | Food is found on `combat-feedback2`, and is only a bonus so far           |
+| **Water** | To be decided. Proposed: no showers, laundry or coffee                | Not built                                                                 |
 
 - A can of gas lasts some days. None of the three ever ends the game: it gets worse at the inn until somebody goes out.
 - They shouldn't all run out on the same day, and one sees ahead of time what is low.

@@ -64,7 +64,9 @@ const nextOut = (state: WholeState): WholeState => {
   const up = until(state, ({ players }) =>
     players.every(({ inBed }) => inBed === undefined),
   )
-  return goingOut(atTime(up, DAY.evening + 10))
+  // Who fell in the evening may be up again on the same one.
+  const isToday = minuteOf(up) < DAY.evening
+  return goingOut(atTime(up, DAY.evening + 10 + (isToday ? 0 : 24 * 60)))
 }
 
 describe("who goes down for good", () => {

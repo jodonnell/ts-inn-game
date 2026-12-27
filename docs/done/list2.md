@@ -22,9 +22,9 @@ All words are in English and Spanish.
 
 The user's list, word for word:
 
-> when you enter someones room when they are in there they should act surprised and angry.  What are you doing in here???  I'm in here, come back later!!!  etc.
+> when you enter someones room when they are in there they should act surprised and angry. What are you doing in here??? I'm in here, come back later!!! etc.
 >
-> when someone goes out for the day you should make up their room.  like the beginning room 5.  change their towels. make their bed.  etc
+> when someone goes out for the day you should make up their room. like the beginning room 5. change their towels. make their bed. etc
 >
 > if you press e next to a person when there is no dialog tree, the manager says something like have a nice day.
 >

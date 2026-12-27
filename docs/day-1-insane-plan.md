@@ -7,10 +7,10 @@ Day 1 builds to a busload of children at 8 PM, then the title. That is 9 minutes
 - **5:32 AM, 0 to 10%.** No music in the opening scene. Plucked strings as you get up, a little more once you see the soaked guest. The Room 1 key, the master bedroom's, has a RESERVED tag from the start.
 - **About 6 AM, jumps to 35%.** The guest of Room 3 bursts out screaming about the leak. Fixed: back to 25%.
 - **8 to 11 AM, 40%.** Checkouts, as now. The guests of Room 1 leave, so the reserved room has to be made up by tonight.
-- **About 11:30 AM, 50%.** The wind blows the front door open: leaves and mud all over the lobby, and the fire goes out. *New, but mostly made of things we have.*
-- **About 1:30 PM, 60%.** Three soaked people at once, as the road is flooded. They all want the master bedroom. Only Room 4 is free, if it is made up. *Uses the arrivals we have.*
-- **About 3:30 PM, 70%.** Lightning, and the power goes out. Find the fuse box in the dark, while guests shout from their rooms. *New, and the biggest of these.*
-- **About 5:30 PM, 85%.** Everything at once: a toilet overflows, the leak is back, and a goose has come in and runs from you. *The goose is new. It can be cut.*
+- **About 11:30 AM, 50%.** The wind blows the front door open: leaves and mud all over the lobby, and the fire goes out. _New, but mostly made of things we have._
+- **About 1:30 PM, 60%.** Three soaked people at once, as the road is flooded. They all want the master bedroom. Only Room 4 is free, if it is made up. _Uses the arrivals we have._
+- **About 3:30 PM, 70%.** Lightning, and the power goes out. Find the fuse box in the dark, while guests shout from their rooms. _New, and the biggest of these._
+- **About 5:30 PM, 85%.** Everything at once: a toilet overflows, the leak is back, and a goose has come in and runs from you. _The goose is new. It can be cut._
 - **About 7:15 PM, drops to 5%.** The last thing is fixed. Quiet, and only the strings.
 - **8 PM.** Headlights sweep across the windows. A polite person walks in, rings the bell at the desk rather rapidly, and waits: "I have a reservation for the master bedroom. May I have the key, please?" Everybody can still walk and work. With the key: "Great, let me just get the kids." Two beats of silence.
 - **100%.** The door opens, children pour in and run everywhere, faster and faster. Black. **INN** (crash) **FUCKING** (crash) **SANE** (crash, one ding of the bell).

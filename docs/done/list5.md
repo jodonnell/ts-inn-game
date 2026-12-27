@@ -21,7 +21,7 @@ All words are in English and Spanish.
 
 The user's text, word for word:
 
-> now mud is too quick to mop up lol.  go back to what it was previously.
-> checking out doesnt seem to work.  two guests should check out the first day.
-> then 3 people should try to check in.  one must be turned away.
-> you should close peoples doors when you leave their room.  you could get dinged if you dont and they probabyl will say something about it when they pass you
+> now mud is too quick to mop up lol. go back to what it was previously.
+> checking out doesnt seem to work. two guests should check out the first day.
+> then 3 people should try to check in. one must be turned away.
+> you should close peoples doors when you leave their room. you could get dinged if you dont and they probabyl will say something about it when they pass you

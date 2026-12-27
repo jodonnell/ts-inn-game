@@ -222,6 +222,7 @@ being needed in more places at once than you have people.
       - 3.7: `e2e/lobby.spec.ts` has two pages meet, play and come back over real WebRTC. Its
         `__newGameTestBroker`, only read with `?e2e`, keeps them on this computer.
       - 4.2: what the browser keeps goes through `src/session/memory.ts`, which does without storage.
+
 - [x] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
       the game ends for both until it's hosted again.
 
@@ -245,6 +246,7 @@ being needed in more places at once than you have people.
         does that if their input says so, as in `createHostGame` after a link has closed.
       - 4.2: the menu says that the game isn't saved (`paused` in `words.ts`), and so do the words for a
         host who leaves and a game that was lost. They change with saving.
+
 - [x] 3.7 **Browser tests with two pages,** playing the whole story together.
 
       **From 3.7, for the next items:** `e2e/story.spec.ts` plays the story once, from the bell to the last
@@ -289,6 +291,7 @@ being needed in more places at once than you have people.
         never save over anything that couldn't be read, whatever the problem.
       - If a wall or furniture moves, an upgrade must move whoever was saved in its place, or they are stuck.
         A save edited by hand can put somebody in a wall too: nothing fails, but they can't walk.
+
 - [x] 4.2 **Autosave and continue,** by the host, with a copy for the friend so either can host next time.
 
       **From 4.2a, for 4.2b:** a game alone saves itself and can be gone on with. `src/save/storage.ts`
@@ -348,6 +351,7 @@ being needed in more places at once than you have people.
 
       **From 5.1, for 5.2:** `npm run prepare:electron-assets` copies `assets/` into `dist/assets/`, and
       `files` packs it once more. Vite has put the sounds in the build already, so neither may be needed.
+
 - [ ] 5.2 **The desktop app.** Check the packaged Electron build, online play included.
 - [x] 5.3 **Docs.** Rewrite `ARCHITECTURE.md`, and close or update `tech-debt.org`.
 

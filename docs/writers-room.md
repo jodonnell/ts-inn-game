@@ -944,7 +944,7 @@ At check-out: "Five stars! You can't put a price on that. I tried."
 
 ### The ghost hunter
 
-**Mina Thorpe**, 39. One night, 150, and she wants the *worst* room there is. She'd take one with boards across the
+**Mina Thorpe**, 39. One night, 150, and she wants the _worst_ room there is. She'd take one with boards across the
 door. **Bad how:** she stands in the hallway in the dark all night, asks it questions, and tells everybody at the
 coffee machine what it said. By noon two guests want to change rooms. **The tell:** her idea of a good room.
 
