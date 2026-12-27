@@ -96,7 +96,7 @@ const withEveningOver = (state: GameState): GameState => {
 const EVERY = 5 * CONFIG.stepsPerSecond
 
 /** What is due seen to, all at once. */
-export const seenTo = (state: GameState): GameState =>
+const seenTo = (state: GameState): GameState =>
   withEveningOver(withAllDone(withBillsPaid(withOpenRoomsLet(state))))
 
 /** Every state of it, one after another. A night is over in a few. */

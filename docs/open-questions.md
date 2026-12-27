@@ -1281,14 +1281,14 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - None comes on a day with planned rain or thunder. Other events may, unless their entry says `dry`. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- Two things go wrong on every day, if two fit, and one otherwise. The user decided it, to be tried in play: `some` and
-  `two` in `config/troubles.ts` make it less. Never more than two, besides the planned weather.
+- One thing goes wrong on a day at most, besides the planned weather, and nothing on about three days of ten. The user
+  decided on one, down from two, as trouble is to come from outside now. How many days have none is `some` in
+  `config/troubles.ts`. Default: 70 of a hundred have one.
 - Nothing comes again before all else that could come was seen, nor twice in a row. If all that is left needs a dry day,
   a day with planned weather brings nothing. Default: so.
-- What only comes in the course of something else holds up nobody's turn. Default: so.
-- An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
+- An event's first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
-- Saturday has two of these. The user wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
+- Saturday has one of these too. The user wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
   from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
@@ -2000,8 +2000,6 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
 - The kitchen is a tile deeper to the front. A room of a saved game that is open there loses nothing by it. Default: so.
 - In the tree, what comes later can be looked at with the mouse or a finger. The arrow keys only go to what can be bought.
   Should they stop there too? Default: no.
-- Five tastes go by personality, and no guest of a story has one of their own. Should Dot always want the
-  same? Default: no, until their lines speak of it.
 - By the count a meal doesn't pay for itself in 3 to 5 days for a bot who plays alone, but in some 10 or more, as it serves only
   a third of the orders well. Who serves nearly all of them has the price back in 3 to 5. Should they cost less? Default: no.
 - On the tree the full breakfast is "With bacon" and the juice "Juice", for the letters to be large enough in a small window. Under
@@ -2320,13 +2318,10 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
 - Two players who press in the same step, both for who was told first: one gives the key, and the other keeps theirs for the
   next one, with another press. Default: so.
 - A game saved before doesn't say who was told first, so there it is who has been kept waiting longest. Default: so.
-- Those of the stories who come to the desk without being guests, such as Dot, Helen and Mr. Jones, are talked to from all behind
-  it, as guests are, for as long as they have something to say. Default: so.
 
 ## What lies behind the desk
 
-- While nobody waits at the desk, E there picks up what is in reach on the floor behind it, before eggs, letters and the card on
-  the desk. Somebody who passes by and can be talked to still comes first, as they have soon walked on. Default: so.
+- While nobody waits at the desk, E there picks up what is in reach on the floor behind it. Somebody who passes by and can be talked to still comes first, as they have soon walked on. Default: so.
 - While somebody waits, it is picked up only by who stands right at it, within a quarter of a tile, and not also right before who
   waits. Who has the key of a room in hand never picks it up then, and nobody does in a talk. Default: so, as a press that takes
   litter when a guest is meant is worse.

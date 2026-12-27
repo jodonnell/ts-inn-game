@@ -52,7 +52,6 @@ import {
   isIn,
   idsOf,
 } from "@/src/shared/sim/is"
-import { isBeat } from "./stories"
 import { placesIn, isShift, isSaid, isPerson, isWant } from "./places"
 
 /** What is checked of all who come and go but guests, and of what goes wrong. */
@@ -197,7 +196,7 @@ export const eventsIn = (
   )
 
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
-  const isArrivals = ({ day, came, due, met }: Arrivals) => {
+  const isArrivals = ({ day, came, due }: Arrivals) => {
     const { onFirst, later, ...first } = config.arrivals
     const rooms = Object.keys(world.guestRooms).length
     const most = day > 0 ? rooms + later.extra.to - 1 : onFirst - came
@@ -210,7 +209,6 @@ export const eventsIn = (
     const gap = day > 0 ? leastApart(most, { comes, apart }) : apart
     return (
       due.length <= Math.max(0, most) &&
-      (met === undefined || met.length > 0) &&
       (day > 0 || came <= onFirst) &&
       due.every((at) => isIn(comes, at - day * MINUTES_PER_DAY)) &&
       due.every((at, i) => i === 0 || at - due[i - 1] >= gap)
@@ -227,14 +225,11 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       due: listOf(
         recordOf({
-          id: (id): id is string => isEvent(id) || isBeat(id),
+          id: isEvent,
           at: isMinute,
         }),
       ),
       seen: setOf(isEvent),
-      named: maybe(
-        where(setOf(keyOf(config.named)), ({ length }) => length > 0),
-      ),
     }),
     ({ day, due }) =>
       idsOf(due).size === due.length &&
@@ -307,8 +302,6 @@ export const eventsIn = (
     hired: listOf(isDay),
     random: isRandom,
     day: isDay,
-    unpaid: maybe(listOf(isDay)),
-    raised: maybe(isDay),
     turnsUp: maybe(keyOf({ late: 0, never: 0 })),
     shift: maybe(where(isShift, ({ from, until }) => from < until)),
     here: maybe(
@@ -316,7 +309,6 @@ export const eventsIn = (
         place: isPlace,
         through: maybe(isThrough),
         busy: maybe(recordOf({ id: isId, steps: whole(0, MOST_STEPS) })),
-        pause: maybe(isMinute),
         says: maybe(isSaid),
       }),
     ),
@@ -369,7 +361,6 @@ export const eventsIn = (
         day: whole(0, MOST_DAYS),
         came: whole(0, MOST_IN_LIST),
         due: listOf(isMinute),
-        met: maybe(setOf(keyOf(config.named))),
       }),
       isArrivals,
     ),

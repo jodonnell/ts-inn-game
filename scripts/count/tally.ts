@@ -51,7 +51,7 @@ export type Tally = Readonly<{
   pressing: readonly number[]
   /** The same by the hour of the day: how much couldn't wait, on average. */
   byHour: readonly (number | null)[]
-  /** What was to go wrong on that day, and which part of a story came. */
+  /** What was to go wrong on that day. */
   events: readonly string[]
 }>
 
@@ -188,10 +188,9 @@ export class Tallier {
   }
 }
 
-/** The events of today, and the beats of stories. */
-export const eventsOn = (state: GameState, day: number): readonly string[] => [
-  ...(state.troubles.day === day ? state.troubles.due : []).map(({ id }) => id),
-  ...(state.stories?.beats ?? []).flatMap((beat) =>
-    beat.day === day ? [beat.beat] : [],
-  ),
-]
+/** The events of today. */
+export const eventsOn = (
+  { troubles }: GameState,
+  day: number,
+): readonly string[] =>
+  troubles.day === day ? troubles.due.map(({ id }) => id) : []

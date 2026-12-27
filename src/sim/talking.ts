@@ -1,4 +1,3 @@
-import { moneyOf } from "./money"
 import { hasBetterBed } from "./betterBeds"
 import { COMES_FOR_ROOM, roomAskedFor, roomBookedFor } from "./booked"
 import { CONFIG, type CallerId, type Config } from "./config"
@@ -10,17 +9,12 @@ import {
   type LineId,
   type SaidId,
 } from "./dialogue"
-import { hasDone } from "./stories/deeds"
-import { withCast } from "./stories/cast"
-import { withStaff } from "./stories/staff"
-import { isOffFeet } from "./beds"
 import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "@/src/shared/sim/input"
 import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
-import { ownLineOf } from "./named"
 import { distanceSquared } from "./reach"
 import { withoutAnswer } from "./setOff"
 import { shared, replaced, withChanged, withChanges } from "./shared"
@@ -76,10 +70,6 @@ const isSo = (
   guestId: string,
   condition: Condition,
 ): boolean => {
-  if (condition === "hasEarring")
-    return hasDone(state, "affair-1", "earringKept")
-  if (condition === "canPayBack")
-    return moneyOf(state) >= CONFIG.stories.affair.pay.silence
   if (condition === "canKeep") {
     const room = roomAskedFor(state)
     return room !== null && canBeKept(world, state, room)
@@ -111,11 +101,7 @@ const isSo = (
 }
 
 /** The choices of the line in a conversation that are there as things are now. */
-export const choicesFor = (
-  world: World,
-  state: GameState,
-  { guest, line }: Talk,
-) =>
+const choicesFor = (world: World, state: GameState, { guest, line }: Talk) =>
   DIALOGUE[line].choices.filter(
     ({ when }) => !when || isSo(world, state, guest, when),
   )
@@ -181,17 +167,12 @@ const TALKS: readonly Guest["plan"][] = [
   ...(["return", "complain", "checkOut"] as const),
 ]
 
-/** Whether a story has them say something, which waits until they have a room. */
-const hasToTell = ({ toTell, plan }: Guest) =>
-  toTell !== undefined && plan !== "wait" && plan !== "comeIn"
-
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
  * on their way down to do so, or out of their room for a while. Once they have been to bed, they
  * have nothing more to say, nor has who runs from the goose.
  */
 export const canTalk = (guest: Guest) => {
-  if (hasToTell(guest)) return !isOffFeet(guest) && !guest.bitten
   const { plan, doing, bitten } = guest
   return doing === undefined && !bitten && TALKS.includes(plan)
 }
@@ -230,7 +211,7 @@ const saidByBooked = (who: CallerId, line: LineId): LineId | undefined => {
 }
 const asSaidBy = (guest: Guest, line: LineId): LineId => {
   const { cameLater, wet, booked, desperate } = guest
-  const own = ownLineOf(guest, line) ?? (booked && saidByBooked(booked, line))
+  const own = booked && saidByBooked(booked, line)
   if (own || !cameLater) return own ?? line
   if (line === "needsRoom" && desperate) return "begsForRoom"
   // The road is under water only for who has just come in from the rain.
@@ -266,7 +247,7 @@ const firstOf = (guest: Guest, config: Config): LineId => {
  * are only for the way to its room.
  */
 const greetingOf = (guest: Guest, config: Config): LineId =>
-  hasToTell(guest) ? guest.toTell! : asSaidBy(guest, firstOf(guest, config))
+  asSaidBy(guest, firstOf(guest, config))
 
 /**
  * A guest who sets off for their room, or for good, with nothing more to ask at
@@ -674,9 +655,7 @@ export const stepTalk = (
     player: withoutTalk(player),
     outcome: outcomeOf(talk),
   }
-  const guest = withStaff(withCast(state)).guests.find(
-    ({ id }) => id === talk.guest,
-  )
+  const guest = state.guests.find(({ id }) => id === talk.guest)
   if (guest?.plan === "leave" && choices.length > 0 && !isStopped) return ended
   if (isByPhone && isOffCord(world, state, player.place, config)) return ended
   const told = { line: talk.line, choices: choices.map(({ id }) => id) }

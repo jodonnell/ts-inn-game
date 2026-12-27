@@ -60,8 +60,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 6 * 60 + 30, to: 7 * 60 + 30 },
     // It brings its own storm.
     dry: true,
-    // Both have to do with the front door.
-    notWith: ["mouse"],
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
     tryOut: { before: -30, prepare: allStayIdle },

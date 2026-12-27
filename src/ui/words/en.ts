@@ -1,9 +1,3 @@
-import { affairEn } from "./affair"
-import { bankEn } from "./bank"
-import { bankLettersEn } from "./bankLetters"
-import { dotEn } from "./dot"
-import { idaEn } from "./ida"
-import { staffEn } from "./staff"
 import type { Language } from "./language"
 
 export const en: Language = {
@@ -486,11 +480,6 @@ export const en: Language = {
       "I was only going to wash them.",
       "Here. Have it all back.",
     ],
-    ...affairEn.line,
-    ...bankEn.line,
-    ...dotEn.line,
-    ...idaEn.line,
-    ...staffEn.line,
   },
   complaint: {
     bed: [
@@ -518,11 +507,6 @@ export const en: Language = {
   },
   choice: {
     sellJunk: "Sell wood and metal",
-    ...affairEn.choice,
-    ...bankEn.choice,
-    ...dotEn.choice,
-    ...idaEn.choice,
-    ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     weHaveRoom: "Yes, we do. I'll get you a key.",
     noRoomTonight: "I'm sorry, we have no room.",
@@ -635,7 +619,20 @@ export const en: Language = {
     thunderstorm: "A thunderstorm tomorrow.",
   },
   bankWrites: "A letter from the bank",
-  bankLetters: bankLettersEn,
+  bankLetters: {
+    1: {
+      text: "We hear that you can't pay us all of it tonight. It happens to the best of inns. Kindly send the rest tomorrow.",
+      signed: "Warm regards, the bank",
+    },
+    2: {
+      text: "Short again. We took yesterday for a slip, and now suspect that it was a habit. Do find our money.",
+      signed: "Regards, the bank",
+    },
+    3: {
+      text: "We have financed chicken coops with better managers and cleaner sheets. Your inn is a dump, and so is your bookkeeping. Pay up.",
+      signed: "No regards, the bank",
+    },
+  },
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },
     takeBack: "Take back",
@@ -762,7 +759,6 @@ export const en: Language = {
       "Lyle isn't coming today. He says his grandmother has died. Again.",
       "Lyle isn't coming today. He says it's his other back.",
     ],
-    isTrue: ["Lyle isn't coming today. He sent a card."],
   },
   wing: "A new wing",
   aboutWing: "{{rooms}} rooms, {{boarded}} boarded up. Takes {{days}} days.",
@@ -787,7 +783,6 @@ export const en: Language = {
     heardSinging: "Somebody came home singing, and woke them up.",
     heardWasher: "The washer rattled, and woke them up.",
     heardKaraoke: "Somebody sang karaoke in the lobby, and woke them up.",
-    heardQuarrel: "A quarrel next door woke them up.",
     ignored: "You walked off while they were talking to you.",
     sawLitter: "They saw something left lying on the floor.",
     sawCobwebs: "There were cobwebs wherever they looked.",
@@ -804,7 +799,6 @@ export const en: Language = {
     gooseBit: "A goose bit them.",
     accused: "You took them for a thief.",
     lateWish: "What they asked for came late, or not at all.",
-    noTaxi: "The taxi had broken down, and they missed their train.",
     wasCold: "They froze, as the fire was left to burn down.",
     noCoffee: "They came for a coffee, and the machine was empty.",
     goodBreakfast: "Their food was hot and in time.",
@@ -898,7 +892,6 @@ export const en: Language = {
     goToBed: "Go to bed",
     greet: "Say something kind",
     calm: "Calm them down",
-    findThing: "Look in the wardrobe",
     chat: "Talk to Sally",
     callDog: "Call the dog",
     letDogGo: "Let the dog go",
@@ -922,12 +915,6 @@ export const en: Language = {
     leaveTowel: "Leave the towel on the bed",
     pourCoffee: "Pour a cup of coffee",
     returnCup: "Put the cup back",
-    giveThing: "Hand it over",
-    keepThing: "Keep it at the desk",
-    leaveForLyle: "Leave it with his tools",
-    readBoard: "Read what is on the board",
-    readCard: "Read the card",
-    binThing: "Throw it out",
     giveCoffee: "Hand over the coffee",
     lastOne: "Say that it was the last one",
     sendHome: "Wake them and send them home",
@@ -1000,8 +987,6 @@ export const en: Language = {
     },
   },
   pickUp: {
-    earring: "Pick up the earring",
-    casserole: "Pick up the casserole",
     towels: "Pick up the towels",
     pillow: "Pick up the pillow",
     bottle: "Pick up the bottle",
@@ -1038,8 +1023,6 @@ export const en: Language = {
     holdall: "Pick up the travel bag",
   },
   putDown: {
-    earring: "Put down the earring",
-    casserole: "Put down the casserole",
     towels: "Put down the towels",
     pillow: "Put down the pillow",
     bottle: "Put down the bottle",

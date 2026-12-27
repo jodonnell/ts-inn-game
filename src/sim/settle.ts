@@ -35,11 +35,6 @@ import {
 import { flipSign } from "./vacancy"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
-import { readBoard } from "./stories/board"
-import { readCard } from "./stories/card"
-import { isInCast, startCastTalk } from "./stories/cast"
-import { isStaff, startStaffTalk } from "./stories/staff"
-import { handOver } from "./stories/things"
 import type { World } from "./world"
 import { promiseKey } from "./whoseKey"
 
@@ -64,7 +59,6 @@ type Shared = Pick<
   | "towels"
   | "cups"
   | "trays"
-  | "keepsakes"
   | "linen"
   | "luggage"
   | "cart"
@@ -95,7 +89,6 @@ type Shared = Pick<
   | "noVacancy"
   | "junk"
   | "junkSpent"
-  | "stories"
   | "bar"
 >
 
@@ -120,7 +113,7 @@ export const settle = (
   const { handyman, cleaners, chef, kitchen } = state
   const { power, dumpsters } = state
   const { buckets, leaks } = state
-  const { rewards, keepsakes, noVacancy, junk } = state
+  const { rewards, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -130,10 +123,6 @@ export const settle = (
       if (served) return serve(current, served, player.id, step + 1)
       switch (did.kind) {
         case "talk":
-          if (isInCast(current, did.guest))
-            return startCastTalk(current, player.id, did.guest, step + 1)
-          if (isStaff(did.guest))
-            return startStaffTalk(current, player.id, did.guest, step + 1)
           return startTalk(
             current,
             player.id,
@@ -265,16 +254,6 @@ export const settle = (
         case "basketFull":
         case "needsHands":
           return current
-        case "readCard":
-          return readCard(current, player, step + 1)
-        case "readBoard":
-          return readBoard(state, current, player, step + 1, config)
-        case "giveThing":
-        case "keepThing":
-        case "leaveForLyle":
-        case "binThing":
-        case "findThing":
-          return handOver(current, did, player.id, step + 1, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -332,10 +311,8 @@ export const settle = (
       ...(chef && { chef }),
       ...{
         dumpsters,
-        keepsakes,
       },
       ...(rewards && { rewards }),
-      ...(state.stories && { stories: state.stories }),
       ...(earned && { earned }),
       ...{ power },
       ...(cat && { cat }),

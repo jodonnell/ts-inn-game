@@ -26,7 +26,6 @@ import {
 } from "@/src/shared/sim/is"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
-import { storiesIn } from "./check/stories"
 import { thingsIn } from "./check/things"
 import { goesTogether } from "./check/together"
 import { CONFIG, type Config } from "./config"
@@ -46,8 +45,7 @@ import type { World } from "./world"
  * fail. It isn't checked whether a game could have led to it.
  *
  * Each type of the state has its fields listed here once. One that is missing
- * fails the type check, and a field that isn't listed is refused, so every test
- * of a whole story fails until it is.
+ * fails the type check, and a field that isn't listed is refused.
  *
  * What it is checked with is in check/: what goes together, in together.ts.
  */
@@ -202,7 +200,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       coffeeBreaks: listOf(isDay),
       gum: maybe(listOf(isDay)),
     }),
-    stories: maybe(storiesIn(world, config)),
     ...thingsIn(world, config),
     ...eventsIn(world, config),
   })

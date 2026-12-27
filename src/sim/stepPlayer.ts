@@ -25,9 +25,6 @@ import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import type { BoardTap } from "./stories/board"
-import type { CardTap } from "./stories/card"
-import type { ThingTap } from "./stories/things"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
@@ -91,9 +88,6 @@ export type Stepped = Readonly<{
 
 export type Did =
   | KeyTap
-  | ThingTap
-  | BoardTap
-  | CardTap
   | TalkTap
   | HandlingTap
   | BasketFullTap

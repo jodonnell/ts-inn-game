@@ -5,7 +5,6 @@ import { wageOn, wagesUntil } from "./extras"
 import { staffPayOn, staffPayUntil } from "./hiring"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import type { GameState, Payment } from "./state"
-import { reliefOf } from "./stories/relief"
 
 /*
  * What the inn has: all that guests and others have paid, that machines earned, and a little for wood and metal, less what
@@ -137,18 +136,15 @@ export type Bill = Readonly<{
 
 type Money = Pick<
   GameState,
-  | (
-      | "payments"
-      | "takenBefore"
-      | "earned"
-      | "rewards"
-      | "spent"
-      | "extras"
-      | "handyman"
-      | "cleaners"
-      | "chef"
-    )
-  | "stories"
+  | "payments"
+  | "takenBefore"
+  | "earned"
+  | "rewards"
+  | "spent"
+  | "extras"
+  | "handyman"
+  | "cleaners"
+  | "chef"
 >
 
 /**
@@ -195,38 +191,11 @@ const mortgageUntil = (day: number, config: Config): number => {
   return perDay * (day + 1) + (climbs * times * (times + 1)) / 2
 }
 
-/** The same with what the bank has let the inn off since: see stories/relief.ts. */
-export const mortgageDueOn = (
-  state: Pick<GameState, "stories">,
-  day: number,
-  config: Config,
-): number => {
-  const relief = reliefOf(state)
-  const usual = mortgageOn(day, config)
-  return relief && day >= relief.from
-    ? usual - Math.floor(usual / relief.parts)
-    : usual
-}
-
-/** And what that has come to until a day, and with it. */
-const letOffUntil = (
-  state: Pick<GameState, "stories">,
-  day: number,
-  config: Config,
-): number => {
-  const relief = reliefOf(state)
-  if (!relief) return 0
-  let all = 0
-  for (let each = relief.from; each <= day; each += 1)
-    all += mortgageOn(each, config) - mortgageDueOn(state, each, config)
-  return all
-}
-
 /** The mortgage on that evening, for which there is what they leave. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
-    mortgageDueOn(state, day, config),
-    mortgageUntil(day, config) - letOffUntil(state, day, config),
+    mortgageOn(day, config),
+    mortgageUntil(day, config),
     state.spent.mortgage,
     moneyOf(state) - wagesOf(state, day, config).pays,
     config.mortgage.leaves,

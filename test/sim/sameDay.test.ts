@@ -9,8 +9,7 @@ import { stagedEvening } from "./stagedEvening"
 import { NINE, stormyMorning, untilStormy } from "./stormyDay"
 
 /*
- * Two events come on most later days: here is what one does so that the other goes on, and
- * which are kept apart, as both want the same guests.
+ * Several things may go on at the same time: here is what one does so that the other goes on.
  */
 
 const evening = stagedEvening(world, { seed: 1, players: ["ann"] })
