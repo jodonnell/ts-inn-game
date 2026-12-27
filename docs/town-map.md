@@ -1,4 +1,7 @@
-# The town: its map
+# The old town: its map
+
+What is played now is the smaller town in the woods: see [roadside-map.md](roadside-map.md). This one is there with `&map=old`.
+Both have the inn by the lake, which is told of here.
 
 The town by the inn, by night. The inn itself stands south of it, by a lake. It is the same town every night, so that one gets to know it by heart. Only some doors,
 barricades and what lies where change. What is where is data, in `src/outside/town/sim/map/`, and how it looks is in
@@ -59,7 +62,7 @@ boarding house, the gap in the lido's hedge, and the hole in the playground's fe
 
 A lodge-like motel among tall firs, tucked away from the highway: from there one sees its red sign and its glow through the
 trees, not its walls. All of it is in `lakeside.ts`, told from its own north-west corner, and `lakesideAt(corner)` puts it into
-any map. Only `oldLakeside.ts` says where it lies in this one. It is drawn by `lakeside*.ts` and `home*.ts` in
+any map. `oldLakeside.ts` says where it lies in this one, and `roadside.ts` in the other. It is drawn by `lakeside*.ts` and `home*.ts` in
 `src/outside/town/render/`.
 
 - **It is the inn one knows from inside:** its wings lie as the rooms of the game's inn do. When those move, `WINGS` has to
