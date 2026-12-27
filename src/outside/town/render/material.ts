@@ -157,7 +157,7 @@ const APART = 0.62
 const GLEAM = /* glsl */ `
   uniform highp sampler2D uSeen;
   const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
-  vec3 gleamOf( vec3 facing, vec3 own, float gloss ) {
+  vec3 gleamOf( vec3 facing, vec3 own, float gloss, bool isWater ) {
     vec3 way = reflect( - TO_CAMERA, facing );
     vec3 shine = vec3( 0.0 );
     // Nothing is so smooth that its lamps have hard edges.
@@ -174,7 +174,7 @@ const GLEAM = /* glsl */ `
     shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
     // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
     float slant = 1.0 - max( 0.0, dot( facing, TO_CAMERA ) );
-    vec3 share = gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
+    vec3 share = isWater ? vec3( 0.55 ) : gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
     return shine * share;
   }
 `
@@ -302,8 +302,9 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
       // What is wet or polished has the sky in it.
       else if ( vKind.w < ${CHANNELS.cloth - 0.5} ) {
         float gloss = vKind.y / 255.0 * pattern.a;
-        if ( gloss > 0.25 ) outgoingLight += gleamOf( facing, diffuseColor.rgb, gloss );
-        outgoingLight += uSky * vKind.y / 255.0 * pattern.a * ( 0.25 + 0.75 * facing.y ) * ( part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
+        bool isWater = vKind.x == ${LAYERS.indexOf("worn")}.0 && gloss > 0.9;
+        if ( gloss > 0.25 ) outgoingLight += gleamOf( facing, diffuseColor.rgb, gloss, isWater );
+        outgoingLight += uSky * gloss * ( 0.25 + 0.75 * facing.y ) * ( isWater ? 0.5 : part > 0 && facing.y > 0.3 ? 2.2 : 0.9 );
       }
       outgoingLight = withMist( outgoingLight, lamps );
       vec3 inTheOpen = outgoingLight;

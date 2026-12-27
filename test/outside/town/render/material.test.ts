@@ -50,3 +50,10 @@ it("wears stains away towards their edges, and has none of them glow", () => {
   )
   expect(block).toMatch(/^[^}]*discard;[^}]*glow = 0\.0;/)
 })
+
+it("has water that stands somewhere mirror the lamps more than paint does", () => {
+  const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
+  const water = /isWater \? vec3\( ([\d.]+) \)/.exec(fragmentShader)
+  const paint = /: vec3\( ([\d.]+) \+ [\d.]+ \* slant/.exec(fragmentShader)
+  expect(Number(water![1])).toBeGreaterThan(2 * Number(paint![1]))
+})
