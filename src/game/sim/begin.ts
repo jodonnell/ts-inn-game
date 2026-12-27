@@ -29,7 +29,7 @@ const DAY = 2
 const BEGINS = 15 * 60 + 30
 
 /** What lasts for some days, for nobody to have to go out for it on the first. */
-const BEGINS_WITH = { water: 3 } as const
+const BEGINS_WITH = { food: 3, water: 3 } as const
 
 /** Somebody who lies in their bed, awake, and stays. */
 const laidUp = (world: World, guest: Guest, now: number): Guest => {

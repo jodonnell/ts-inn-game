@@ -83,13 +83,16 @@ it("says in the morning what lies out there, and that there is one chance", () =
   expect(screen.getByText(new RegExp(text.oneChance))).toBeDefined()
 })
 
-it("says so when there is no water", () => {
+it.each([
+  ["water", text.isDry],
+  ["food", text.hasNoFood],
+])("says so when there is no %s", (what, line) => {
   const { stock } = begun().town!
   mount(begun())
-  expect(screen.queryByText(text.isDry)).toBeNull()
+  expect(screen.queryByText(line)).toBeNull()
   cleanup()
-  mount(withTown(begun(), { stock: { ...stock, water: 0 } }))
-  expect(screen.getByText(text.isDry)).toBeDefined()
+  mount(withTown(begun(), { stock: { ...stock, [what]: 0 } }))
+  expect(screen.getByText(line)).toBeDefined()
 })
 
 it("says how long the generator lasts, and what to do once it is dry", () => {

@@ -19,6 +19,7 @@ In the user's words:
 | The baker, freed             | Stays, bakes, sits in the lobby. Bread is ordered and paid for | Tells of a house further on           |
 | Medicine                     | A hurt guest gets better day by day, then pays and thanks      | Tells of the same house, if not known |
 | Flour                        | More loaves the next morning                                   |                                       |
+| A box of food, and of water  | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
 | A trophy                     | Stands in the lobby, and is remarked on                        |                                       |
 | Money, a bottle, wood, metal | Money at once, or for what is bought next                      |                                       |
 

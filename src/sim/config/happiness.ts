@@ -57,6 +57,8 @@ export const HAPPINESS = {
     sawBrokenFloor: -1,
     /** There was no water to drink on a day. It counts once. */
     thirsty: -1,
+    /** The same for food. */
+    hungry: -1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
     /** They found somebody in their bed who walks in their sleep. It counts once. */
