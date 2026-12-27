@@ -1,8 +1,14 @@
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { comeBack } from "@/src/sim/away"
+import {
+  MINUTES_PER_DAY,
+  dayOf,
+  minutesIntoDay,
+  stepsIn,
+  timeOf,
+} from "@/src/sim/clock"
 import { CALLER } from "@/src/sim/booked"
 import { withoutCall } from "@/src/sim/bookings"
-import { dayOf, minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
 import {
@@ -190,14 +196,21 @@ export const comeHome = (
   const day = dayOf(now, config)
   const minute = minutesIntoDay(now, config)
   const isUp = (id: string) => isIn(id) && minute < DAY.midnight
-  const until = state.step + Math.ceil(stepsIn(DAY.sleeps, config))
-  const sleeps = minute + DAY.sleeps < DAY.midnight && { sleepsUntil: until }
-  const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
+  // Whoever fell sleeps for some hours, or until the morning if it is late.
+  const awake = minute + DAY.sleeps
+  const morning = MINUTES_PER_DAY + config.bedtime.wakeAt
+  const slept = (awake < DAY.midnight ? awake : morning) - minute
+  const sleepsUntil = state.step + Math.ceil(stepsIn(slept, config))
   const { state: paid, town } = withBrought(state, rest, brought, config)
+  const lying = paid.players.filter(({ id }) => !isUp(id))
+  const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
   const players = paid.players.map((each, i) =>
     isUp(each.id)
       ? inLobby(world, each, i, config)
-      : { ...inBed(world, each, i, day), ...sleeps },
+      : {
+          ...inBed(world, each, lying.indexOf(each), day),
+          ...(!isIn(each.id) && { sleepsUntil }),
+        },
   )
   // The baker comes in with whoever is on their feet.
   const { place } = players.find(({ id }) => isUp(id)) ?? players[0]

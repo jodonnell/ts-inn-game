@@ -117,14 +117,14 @@ const stepDoor = (
   return { waits: since, goes }
 }
 
-/** The inn a step on, in which nobody takes the baker's seat. */
+/** The inn a step on, in which nobody takes the seat of the baker, or of who is held. */
 const stepInn = (
   inn: Inn,
   before: WholeState,
   inputs: Inputs,
   config: Config,
 ): WholeState => {
-  const kept = keptSeatsOf(before.town)
+  const kept = keptSeatsOf(before.town, before.guests)
   if (!kept.keptSeats) return inn(before, inputs, config)
   const next: WholeState & typeof kept = inn(
     { ...before, ...kept },

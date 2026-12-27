@@ -8,8 +8,12 @@ import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { middleOf } from "@/src/shared/sim/places"
+import { besideBeds } from "@/src/game/sim/places"
+import { keptSeatsOf } from "@/src/game/sim/home"
+import { freeBedIn } from "@/src/sim/bedtime"
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
+import { roomAt } from "@/src/sim/world"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import {
   after,
@@ -142,4 +146,32 @@ describe("one of two who is left down out there", () => {
     until(rests, (state) => ((steps += 1), isUp(state)))
     expect(steps / TOWN_CONFIG.stepsPerSecond).toBeLessThan(5)
   })
+})
+
+it("keeps who fell late in bed until the morning, also while the other is up", () => {
+  const late = comeHome(fallen((24 + 22) * HOUR, ["ann", "bob"], ["bob"]))
+  const tried = after(late, 5, { bob: pressing })
+  expect(tried.players[0].inBed).toBeUndefined()
+  expect(tried.players[1].inBed).toBeDefined()
+})
+
+it("leaves a bed for the other, whoever of them fell", () => {
+  for (const down of ["ann", "bob"]) {
+    const late = comeHome(fallen((24 + 22) * HOUR, ["ann", "bob"], [down]))
+    const [{ place }] = late.players.filter(({ inBed }) => inBed !== undefined)
+    expect(place).toEqual(besideBeds(innWorld)[0])
+    const room = roomAt(innWorld, place)
+    expect(freeBedIn(innWorld, late, room, TOWN_CONFIG)!.kind).toBe("daybed")
+  }
+})
+
+it("gives nobody the seat of who waits to be listened to, while all sleep", () => {
+  const { teller, ...town } = begun().town!
+  const seat = "somebody's"
+  const state = begun()
+  const guests = state.guests.map((each) =>
+    each.id === teller ? { ...each, seat } : each,
+  )
+  const { keptSeats } = keptSeatsOf({ ...town, teller }, guests)
+  expect(keptSeats).toContain(seat)
 })
