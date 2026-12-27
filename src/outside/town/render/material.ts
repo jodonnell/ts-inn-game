@@ -262,10 +262,17 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           uniform vec3 uHero;
           uniform vec4 uShown[ ${MOST_SHOWN} ];
           ${GLEAM}
-          // How far beside somebody it is, as one sees it. A tree opens up to its tip, for none to float there.
-          float apartOf( vec3 beside, bool isTree ) {
+          // How far something is opened that is so far beside somebody, as one sees it, from the first of
+          // these on, and all the way from the second on. A tree opens over a longer stretch, and up to
+          // its tip, but its twigs stay, except right before who is there.
+          float openOf( vec3 beside, bool isTree, vec2 from ) {
+            if ( ! isTree ) return smoothstep( from.x, from.y, length( beside ) );
             const vec3 UP = vec3( - 0.5417, 0.6428, - 0.5417 );
-            return length( beside - ( isTree ? 0.62 * max( 0.0, dot( beside, UP ) ) : 0.0 ) * UP );
+            vec3 below = beside - 0.62 * max( 0.0, dot( beside, UP ) ) * UP;
+            float apart = length( below );
+            return max(
+              0.4 * smoothstep( 2.5, 1.2, apart ) + 0.38 * smoothstep( 1.5, 0.7, apart ),
+              smoothstep( 1.0, 0.7, length( beside ) ) );
           }
           ${sign ? "uniform sampler2D uSign; varying vec2 vSign;" : ""}
           ${shader.fragmentShader}`,
@@ -279,16 +286,16 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           bool isTree = vKind.x == ${LAYERS.indexOf("needles")}.0;
           float before = dot( fromHero, TO_CAMERA );
           if ( before > 0.9 && vTown.y > 1.0 )
-            open = smoothstep( 1.4, 0.75, apartOf( fromHero - before * TO_CAMERA, isTree ) );
+            open = openOf( fromHero - before * TO_CAMERA, isTree, vec2( 1.4, 0.75 ) );
           if ( vTown.y > 0.1 )
             for ( int i = 0; i < ${MOST_SHOWN}; i ++ ) {
               if ( uShown[ i ].w <= 0.0 ) continue;
               vec3 from = vTown - uShown[ i ].xyz;
               float over = dot( from, TO_CAMERA );
               if ( over > 0.3 )
-                open = max( open, uShown[ i ].w * smoothstep( 2.2, 1.3, apartOf( from - over * TO_CAMERA, isTree ) ) );
+                open = max( open, uShown[ i ].w * openOf( from - over * TO_CAMERA, isTree, vec2( 2.2, 1.3 ) ) );
             }
-          if ( open > 0.0 ) {
+          if ( open > 0.0 && ! isTree ) {
             vec2 across = vTown.xz * 7.0 + vTown.y * vec2( 6.0, - 5.0 );
             float torn = cloudAt( across ) * 0.6 + cloudAt( across * 2.7 ) * 0.4;
             if ( open > 0.28 + 0.4 * torn ) discard;
@@ -308,8 +315,11 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           float shore = 0.0;
           bool isWater = vKind.x == ${LAYERS.indexOf("worn")}.0 && vKind.y > ${WATER * 255};
           if ( vKind.x == ${LAYERS.indexOf("needles")}.0 ) {
-            // The edges of boughs fray, and nothing of them glows.
-            if ( glow / ${MOST_GLOW}.0 > 0.62 + pattern.b * 0.55 ) discard;
+            // The edges of boughs fray, and nothing of them glows. Before somebody they fray further and
+            // further towards the stem, down to twigs, and then to nothing.
+            float torn = cloudAt( vTown.xz * 5.0 + vTown.y * vec2( 4.0, - 3.0 ) ) - 0.5;
+            float left = 1.0 - open - torn * 0.9 * open * ( 1.0 - open );
+            if ( left <= 0.0 || glow / ${MOST_GLOW}.0 > ( 0.62 + pattern.b * 0.55 ) * left ) discard;
             glow = 0.0;
           } else if ( isWater ) {
             shore = 0.36 + 0.4 * cloudAt( vTown.xz * 1.9 + 3.0 ) + 0.16 * cloudAt( vTown.xz * 6.0 ) - glow / ${MOST_GLOW}.0;
