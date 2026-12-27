@@ -47,6 +47,13 @@ const doorsOf = (id: string) =>
 const tilesPerSecond = (speed * RAID.paces.walks * 20) / 100 / TILE
 
 describe("the roadside town", () => {
+  it("has pumps that one gets to, and hears from where one stands", () => {
+    const { pumps = [] } = TOWN
+    expect(pumps.length).toBeGreaterThan(1)
+    for (const { noise } of pumps) expect(reach.isReached(noise)).toBe(true)
+    expect(mapOf("old").pumps).toBeUndefined()
+  })
+
   it("is the one that is played, unless the old one is asked for", () => {
     expect(TOWN).toBe(mapOf())
     expect(TOWN.size.width).toBe(ROADSIDE.size.width * TILE)

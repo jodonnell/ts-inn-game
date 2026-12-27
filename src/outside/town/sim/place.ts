@@ -69,6 +69,14 @@ export type Spot = Rect &
     always?: LootId
   }>
 
+/** It gives a can of fuel, and is loud: see pumping.ts. */
+export type Pump = Rect &
+  Readonly<{
+    id: string
+    /** Where all go who hear it: beside it, where one can stand. */
+    noise: Point
+  }>
+
 /** Where enemies can stand as a night begins. */
 export type Den = Point &
   Readonly<{
@@ -90,6 +98,8 @@ export type TownMap = Readonly<{
   things: readonly TownThing[]
   buildings: readonly Building[]
   spots: readonly Spot[]
+  /** It is missing where none works. */
+  pumps?: readonly Pump[]
   dens: readonly Den[]
   parts: readonly TownPart[]
   /** Nobody is drawn to who knocks: enough are about. */

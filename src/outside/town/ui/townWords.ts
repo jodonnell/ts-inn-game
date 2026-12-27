@@ -47,6 +47,11 @@ export type TownWords = Readonly<{
     search: string
     fetchBag: string
     free: string
+    pump: string
+    pumping: string
+    takeCan: string
+    canIsTooBig: string
+    pumpIsDry: string
     bagIsFull: string
   }>
   opensAt: string
@@ -255,6 +260,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       search: "Search",
       fetchBag: "Take it all back",
       free: "Hold to get them out",
+      pump: "Start the pump. It is loud",
+      pumping: "Hold to fill it faster",
+      takeCan: "Take the can of fuel",
+      canIsTooBig: "The can is full, and so is the backpack",
+      pumpIsDry: "Not a drop left",
       bagIsFull: "Your backpack is full",
     },
     opensAt: "Out by the front door from 20:00",
@@ -473,6 +483,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       search: "Registrar",
       fetchBag: "Recuperarlo todo",
       free: "Mantener para sacar a quien está dentro",
+      pump: "Encender el surtidor. Hace ruido",
+      pumping: "Mantener para llenarlo antes",
+      takeCan: "Coger el bidón",
+      canIsTooBig: "El bidón está lleno, y la mochila también",
+      pumpIsDry: "No queda ni gota",
       bagIsFull: "Tu mochila está llena",
     },
     opensAt: "Desde las 20:00 se sale por la puerta principal",

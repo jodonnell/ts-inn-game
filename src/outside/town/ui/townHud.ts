@@ -3,6 +3,7 @@ import { canFree } from "@/src/outside/town/sim/baker"
 import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import type { LootId, TownMap } from "@/src/outside/town/sim/place"
 import { hasRoomFor, spotBeside } from "@/src/outside/town/sim/searching"
 import type { Freed, Night, StreetState } from "@/src/outside/town/sim/state"
@@ -46,7 +47,13 @@ export type Open = Readonly<{
   most: number
 }>
 
-export type StreetPrompt = "search" | "fetchBag" | "bagIsFull" | "free"
+export type StreetPrompt =
+  "search" | "fetchBag" | "bagIsFull" | "free" | PumpDoes
+
+/** Those that only say how it is: E does nothing there. */
+export const NO_KEY: readonly StreetPrompt[] = [
+  ...(["bagIsFull", "canIsTooBig", "pumpIsDry"] as const),
+]
 
 export type StreetHud = Readonly<{
   open: Open | null
@@ -105,6 +112,8 @@ const promptOf = (
       night.bags[bag].what.some((each) => hasRoomFor(night, id, each))
       ? "fetchBag"
       : "bagIsFull"
+  const pump = doesAtPump(map, night, id, own)
+  if (pump) return pump
   return spotBeside(map, night, own) ? "search" : null
 }
 

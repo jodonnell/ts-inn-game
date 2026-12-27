@@ -65,6 +65,8 @@ export type Night = Readonly<{
   >
   /** What was left out there the last time, and nobody has fetched yet. */
   bags: readonly Bag[]
+  /** The one pump that was started: for how long it has run, and whether its can is gone. */
+  pump?: Readonly<{ at: string; ran: number; taken?: true }>
   /** It is missing once they live in the inn. */
   baker?: Freed
   /** Somebody has been away from the inn's door, which leads home only then. */

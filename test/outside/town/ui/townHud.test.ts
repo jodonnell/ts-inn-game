@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { LINES, type LineId } from "@/src/outside/town/sim/lines"
-import { TILE } from "@/src/outside/town/sim/place"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { TILE, type LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
@@ -72,6 +73,22 @@ describe("what is over the street", () => {
     expect(seen(withNight(state, { packs: { ann: tins } })).prompt).toBe(
       "bagIsFull",
     )
+  })
+
+  it("says at a pump what it is at", () => {
+    const { id, noise } = TOWN.pumps![0]
+    const at = standingAt(out(), noise.x, noise.y)
+    const promptWith = (
+      pump: Street["night"]["pump"],
+      pack: readonly LootId[] = [],
+    ) => seen(withNight(at, { pump, packs: { ann: pack } })).prompt
+    expect(seen(at).prompt).toBe("pump")
+    const { takes } = NIGHT.pump
+    expect(promptWith({ at: id, ran: 5 })).toBe("pumping")
+    expect(promptWith({ at: id, ran: takes })).toBe("takeCan")
+    const tins = Array.from({ length: 8 }, () => "tins" as const)
+    expect(promptWith({ at: id, ran: takes }, tins)).toBe("canIsTooBig")
+    expect(promptWith({ at: id, ran: takes, taken: true })).toBe("pumpIsDry")
   })
 
   it("shows what is uncovered in what one looks into, and only how many more there are", () => {

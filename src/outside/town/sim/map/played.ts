@@ -12,6 +12,9 @@ import { isLow, openTown, pointOf, rectOf, wallsOf, type Town } from "./town"
 
 const TILE = 3200
 
+/** So far to the east of a pump one stands to use it. */
+const BESIDE = 0.5
+
 const dangerOf = (danger: number) => Math.min(4, Math.max(1, danger)) as Danger
 
 const wallsIn = ({ houses }: Plan): readonly TownThing[] =>
@@ -56,6 +59,15 @@ export const playedOn = (
   const byId = new Map(
     town.things.map((thing) => [`${thing.kind} ${thing.x} ${thing.y}`, thing]),
   )
+  const pumps = town.things
+    .filter(({ kind }) => kind === "fuelPump")
+    .map((pump) => {
+      const { kind, x, y, width, depth } = pump
+      return {
+        ...{ ...rectOf(pump), id: `${kind} ${x} ${y}` },
+        noise: pointOf({ x: x + width + BESIDE, y: y + depth / 2 }),
+      }
+    })
   const map: TownMap = {
     ...(id && { id }),
     size: town.arena.size,
@@ -78,6 +90,7 @@ export const playedOn = (
         ...(Object.hasOwn(always, id) && { always: always[id] }),
       }
     }),
+    ...(pumps.length > 0 && { pumps }),
     dens: town.posts.map(({ x, y, sits }) => ({
       // Who sits stays there until something stirs them.
       ...{ x, y, wanders: sits ? 0 : 2.5 * TILE },

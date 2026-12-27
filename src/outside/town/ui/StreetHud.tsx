@@ -10,13 +10,14 @@ import type { Mark, Pocket } from "@/src/outside/town/session/pocket"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"
+import { doesAtPump } from "@/src/outside/town/sim/pumping"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
 import { atEdge, type Box } from "./edge"
 import { RARITY_COLORS } from "./rarity"
-import type { Open, StreetHud as StreetHudState } from "./townHud"
+import { NO_KEY, type Open, type StreetHud as StreetHudState } from "./townHud"
 import { TOWN_WORDS, type TownWords } from "./townWords"
 import "./town.css"
 
@@ -284,7 +285,7 @@ export const StreetHud = ({
       </div>
       {hud.prompt && (
         <p className="town-prompt" aria-live="polite">
-          {hud.prompt !== "bagIsFull" && <kbd>E</kbd>} {text.does[hud.prompt]}
+          {!NO_KEY.includes(hud.prompt) && <kbd>E</kbd>} {text.does[hud.prompt]}
         </p>
       )}
       {hud.open && pocket && (
@@ -306,6 +307,17 @@ export const StreetHud = ({
     </>
   )
 }
+
+/** For how full the can at the pump is, from 0 to 1, for who is beside it. */
+export const pumpedShare =
+  (playerId: string) =>
+  ({ yard, town }: StreetPicture): number | null => {
+    const night = town?.night
+    const own = yard.fighters[playerId]
+    if (!night?.pump) return null
+    const does = doesAtPump(mapOf(yard.map), night, playerId, own)
+    return does === "pumping" ? night.pump.ran / NIGHT.pump.takes : null
+  }
 
 /** For how far the baker is out of what they are shut into, from 0 to 1. */
 export const freedShare = ({ town }: StreetPicture): number | null => {
