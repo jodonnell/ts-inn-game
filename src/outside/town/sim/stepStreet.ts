@@ -17,7 +17,7 @@ import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
-import { gearFor, type MealId, type WareId } from "./gives"
+import { filterIn, gearFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
@@ -59,6 +59,7 @@ export const beginStreet = (
   { seed, step, players, owns, places, isBakerHome, had, bags = [] }: Begins,
 ): Street => {
   const { starts } = map.home
+  const filter = filterIn(owns)
   const lie = laidOut(map, bags)
   const about = foesAbout(map, lie, seed, step)
   const fighters = players.map(({ id, meals, kept }, i): [string, Fighter] => {
@@ -99,6 +100,7 @@ export const beginStreet = (
       ]),
     ),
     ...{ searches: {}, spent: {} },
+    ...(filter && { filter }),
     ...(hunters && { hunters }),
     ...(!isBakerHome && {
       baker: {

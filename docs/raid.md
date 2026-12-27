@@ -95,6 +95,9 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - **A minute outdoors for the whole night**, for each player (`src/outside/town/sim/clock.ts`). It stands still in any house, in the inn's
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
 - Whoever has none left is down for good, and nobody can help them.
+- **With a filter for the mask it is two minutes,** for both players (`FILTERS` in `gives.ts`). It is a row of steps, and each
+  hangs beside the inn's front door once the inn has the one before it. There is only the first yet. The night
+  keeps which one they went out with (`night.filter`), so one that is made meanwhile counts from the next time on.
 - At a run the diner is 18 seconds from the inn, and the gas station 11.
 
 ## Hearing

@@ -42,10 +42,13 @@ const promptText = (act: Act, text: TownWords): string => {
     case "buy": {
       const { price, needs } = WARES[act.ware]
       const things = (["wood", "metal"] as const).flatMap((each) =>
-        needs[each] > 0 ? [text.loot[each].toLowerCase()] : [],
+        needs[each] > 0
+          ? [text.needs(needs[each], text.loot[each].toLowerCase())]
+          : [],
       )
       const what = `${text.wares[act.ware]}, ${text.price(price, things)}`
-      return act.can ? text.does.buy(what) : `${what}. ${text.does.cannotBuy}`
+      if (!act.can) return `${what}. ${text.does.cannotBuy}`
+      return (price > 0 ? text.does.buy : text.does.make)(what)
     }
     case "refuel":
       return act.lacks ? text.cannotRefuel[act.lacks] : text.does.refuel

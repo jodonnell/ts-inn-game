@@ -14,6 +14,7 @@ import {
   whole,
   type Is,
 } from "@/src/shared/sim/is"
+import { mostOutdoors } from "./clock"
 import type { Drop } from "./drops"
 import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed } from "./packing"
@@ -105,14 +106,18 @@ const isAnyNight = recordOf<Night>({
       hurt: maybe(isStep),
     }),
   ),
-  spent: listed(whole(0, NIGHT.clock.most)),
+  spent: listed(isStep),
+  filter: maybe(keyOf({ filter: 0 })),
   isAway: maybe(isTrue),
   leaves: whole(0, NIGHT.leaves),
 })
 
-/** Nothing in a backpack lies over anything else. */
-export const isNight: Is<Night> = where(isAnyNight, ({ packs, places }) =>
-  Object.values(packs).every((pack) => isWellPacked(pack, places)),
+/** Nothing in a backpack lies over anything else, and nobody is out for longer than there is. */
+export const isNight: Is<Night> = where(
+  isAnyNight,
+  ({ packs, places, spent, filter }) =>
+    Object.values(packs).every((pack) => isWellPacked(pack, places)) &&
+    Object.values(spent).every((each) => each <= mostOutdoors({ filter })),
 )
 
 /** A fight as well, as it can be a stroll on a night that the map has. */

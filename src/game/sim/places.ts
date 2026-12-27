@@ -58,7 +58,7 @@ export const lobbySeats = (world: World): readonly Seat[] => {
   )
 }
 
-/** Inside, on both sides of the front door: what hangs there is for who goes out. */
+/** Inside, on both sides of the front door, and round the corner: what hangs there is for who goes out. */
 export const besideDoor = (world: World, config: Config): readonly Place[] => {
   const lobby = roomAt(world, world.desk)
   const out = world.wayOut && roomAt(world, world.wayOut)
@@ -66,14 +66,18 @@ export const besideDoor = (world: World, config: Config): readonly Place[] => {
   if (!door) return []
   const { x, y } = middleOf(door)
   const tile = config.unitsPerTile
+  const along = (all: readonly number[], dy = 1.2) =>
+    all.map((dx) => [dx, dy] as const)
   return [
-    [-2, -3, -4],
-    [2, 3, 4],
+    along([-2, -3, -4]),
+    along([2, 3, 4]),
+    // Far enough from the others that one is beside only one of them
+    [...along([2, 3], 4), ...along([-5, -6])],
   ].flatMap((side) => {
     const place = side
-      .map((dx) => ({
+      .map(([dx, dy]) => ({
         x: Math.round(x + dx * tile),
-        y: Math.round(y + 1.2 * tile),
+        y: Math.round(y + dy * tile),
       }))
       .find((each) => isFree(world, lobby, each, config))
     return place ? [place] : []

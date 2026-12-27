@@ -31,7 +31,9 @@ export type TownWords = Readonly<{
   oneChance: string
   stock: string
   wares: Readonly<Record<WareId, string>>
+  /** Nothing is said of money where it costs none. */
   price: (dollars: number, needs: readonly string[]) => string
+  needs: (many: number, what: string) => string
   meals: Readonly<Record<MealId, string>>
   /** What E does. */
   does: Readonly<{
@@ -40,6 +42,7 @@ export type TownWords = Readonly<{
     goOn: string
     end: string
     buy: (ware: string) => string
+    make: (ware: string) => string
     cannotBuy: string
     takeBread: string
     giveBread: string
@@ -195,7 +198,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
       wood: "for a larger backpack",
-      metal: "for a larger magazine",
+      metal: "for a larger magazine, or a filter for the mask",
       money: "",
       bottle: "for the bar",
       tins: "for the kitchen",
@@ -265,8 +268,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     wares: {
       magazine: "Larger magazine",
       backpack: "Larger backpack",
+      filter: "Filter for the mask, to stay out longer",
     },
-    price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
+    price: (dollars, needs) =>
+      [...(dollars > 0 ? [`$${dollars}`] : []), ...needs].join(" + "),
+    needs: (many, what) => (many > 1 ? `${many} × ${what}` : what),
     meals: { pancakes: "pancakes" },
     does: {
       talk: "Talk",
@@ -274,6 +280,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       goOn: "Go on",
       end: "Right",
       buy: (ware) => `Buy: ${ware}`,
+      make: (ware) => `Make: ${ware}`,
       cannotBuy: "You haven't got what it takes",
       takeBread: "Take a loaf",
       giveBread: "Serve the bread",
@@ -446,7 +453,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
       wood: "para una mochila más grande",
-      metal: "para un cargador más grande",
+      metal: "para un cargador más grande, o un filtro para la máscara",
       money: "",
       bottle: "para el bar",
       tins: "para la cocina",
@@ -517,8 +524,11 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     wares: {
       magazine: "Cargador más grande",
       backpack: "Mochila más grande",
+      filter: "Filtro para la máscara, para aguantar más fuera",
     },
-    price: (dollars, needs) => [`$${dollars}`, ...needs].join(" + "),
+    price: (dollars, needs) =>
+      [...(dollars > 0 ? [`$${dollars}`] : []), ...needs].join(" + "),
+    needs: (many, what) => (many > 1 ? `${many} × ${what}` : what),
     meals: { pancakes: "las tortitas" },
     does: {
       talk: "Hablar",
@@ -526,6 +536,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       goOn: "Seguir",
       end: "Bien",
       buy: (ware) => `Comprar: ${ware}`,
+      make: (ware) => `Hacer: ${ware}`,
       cannotBuy: "No tienes lo que hace falta",
       takeBread: "Coger un pan",
       giveBread: "Servir el pan",

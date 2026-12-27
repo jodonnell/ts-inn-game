@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
+import { isNight } from "@/src/outside/town/sim/check"
 import { clockOf } from "@/src/outside/town/sim/clock"
+import { FILTERS, WARES, type WareId } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { TownMap } from "@/src/outside/town/sim/place"
 import type { Street } from "@/src/outside/town/sim/stepStreet"
@@ -67,5 +69,37 @@ describe("the time that one has outdoors", () => {
     const after = run(from, 10)
     expect(clockOf(map, after, "ann")!.left).toBe(most)
     expect(clockOf(map, after, "bob")!.left).toBe(most - 10)
+  })
+
+  describe("with a filter for the mask", () => {
+    const filtered = (owns: readonly WareId[]) =>
+      street(["ann", "ben"], FIELD, 1, owns)
+    const left = (from: Street) => clockOf(map, from, "ann")!.left
+
+    it("is longer with each of them, and two minutes with the first", () => {
+      expect(left(filtered(["filter"])) / 20).toBe(120)
+      const all = FILTERS.map((_, i) => left(filtered(FILTERS.slice(0, i + 1))))
+      expect(all).toEqual([...new Set(all)].toSorted((a, b) => a - b))
+      expect(all[0]).toBeGreaterThan(most)
+    })
+
+    it("goes on past the first minute, and ends all the same", () => {
+      const from = nearlyOut(filtered(["filter"]), 0)
+      expect(isDown(run(from, 5))).toBe(false)
+      const late = withNight(from, {
+        spent: { ann: WARES.filter.outdoors - 2 },
+      })
+      expect(isDown(run(late, 2))).toBe(true)
+    })
+
+    it("is let in from a friend's window, but no more time than there is", () => {
+      const { night } = filtered(["filter"])
+      const spending = (steps: number, of = night) =>
+        isNight({ ...of, spent: { ann: steps } })
+      expect(spending(WARES.filter.outdoors)).toBe(true)
+      expect(spending(WARES.filter.outdoors + 1)).toBe(false)
+      expect(spending(most, filtered([]).night)).toBe(true)
+      expect(spending(most + 1, filtered([]).night)).toBe(false)
+    })
   })
 })

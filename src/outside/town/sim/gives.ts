@@ -150,8 +150,26 @@ export const WARES = {
   /** It has so many rounds more in it, but they have to be found. */
   magazine: { price: 60, needs: { wood: 0, metal: 1 }, rounds: 4 },
   backpack: { price: 60, needs: { wood: 1, metal: 0 }, places: 4 },
+  /** For the mask: it is made, not bought. One has so many steps outdoors with it. */
+  // Two minutes
+  filter: { price: 0, needs: { wood: 0, metal: 2 }, outdoors: 2400 },
 } as const
 export type WareId = keyof typeof WARES
+
+/** One filter after the other, each better than all before it. There is only the first yet. */
+export const FILTERS = ["filter"] as const satisfies readonly WareId[]
+export type FilterId = (typeof FILTERS)[number]
+
+/** What hangs beside the front door: of each row the first that the inn hasn't got yet. */
+export const WARE_ROWS: readonly (readonly WareId[])[] = [
+  ["magazine"],
+  ["backpack"],
+  FILTERS,
+]
+
+/** The best filter that there is for whoever goes out, if any. */
+export const filterIn = (owns: readonly WareId[]): FilterId | undefined =>
+  FILTERS.findLast((each) => owns.includes(each))
 
 /** How much a backpack holds without any of that. */
 const PLACES = 8

@@ -1,6 +1,7 @@
 import { packOf } from "@/src/outside/town/sim/packing"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { Night } from "@/src/outside/town/sim/state"
+import { WARES } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { createTownAudio } from "@/src/outside/town/ui/townAudio"
 import { street } from "../sim/field"
@@ -88,4 +89,14 @@ it("ticks each second once one's time outdoors gets short", () => {
   expect(heard(left(warns - 19), left(warns - 20))).toHaveLength(1)
   expect(heard(left(warns - 25), left(warns - 26))).toEqual([])
   expect(heard(left(41, "ben"), left(40, "ben"))).toEqual([])
+})
+
+it("ticks at the end of the time that there is with a filter, and not at that without", () => {
+  const { most, warns } = NIGHT.clock
+  const { night } = street(["ann"], undefined, 1, ["filter"])
+  const at = (steps: number): Night => ({ ...night, spent: { ann: steps } })
+  expect(heard(at(most - 21), at(most - 20))).toEqual([])
+  const { outdoors } = WARES.filter
+  const last = outdoors - warns
+  expect(heard(at(last + 19), at(last + 20))).toHaveLength(1)
 })

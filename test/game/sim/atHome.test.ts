@@ -7,7 +7,17 @@ import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
 import { actOf, BAKER, placeOfTalker, waresAt } from "@/src/game/sim/acts"
 import { withHousemates } from "@/src/game/sim/home"
-import { BREAD, RECOVERY, WARES } from "@/src/outside/town/sim/gives"
+import {
+  BREAD,
+  RECOVERY,
+  WARE_ROWS,
+  WARES,
+  type WareId,
+} from "@/src/outside/town/sim/gives"
+import { goOut } from "@/src/game/sim/leaving"
+import { clockOf } from "@/src/outside/town/sim/clock"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
+import { TOWN } from "@/src/outside/town/sim/theMap"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { bakesAt, besideBeds, lobbySeats } from "@/src/game/sim/places"
 import type { LineId } from "@/src/outside/town/sim/lines"
@@ -198,13 +208,15 @@ describe("the baker at home", () => {
 })
 
 describe("getting ready", () => {
+  const both = begun(["ann", "bob"])
   const rich: WholeState = withTown(
     { ...first, takenBefore: first.takenBefore + 1000 },
-    { stock: { ...first.town!.stock, wood: 1, metal: 1 } },
+    { stock: { ...first.town!.stock, wood: 5, metal: 5 } },
   )
+  const hung = waresAt(innWorld, CONFIG)
 
   it("is by the front door, for money and what was brought home", () => {
-    for (const { ware, place } of waresAt(innWorld, CONFIG)) {
+    for (const { ware, place } of hung) {
       const before = withAt(rich, place)
       const bought = after(before, 1, press)
       expect(bought.town!.owns).toEqual([ware])
@@ -212,6 +224,45 @@ describe("getting ready", () => {
       const poor = withTown(before, { stock: first.town!.stock })
       expect(after(poor, 1, press).town!.owns).toEqual([])
     }
-    expect(waresAt(innWorld, CONFIG)).toHaveLength(2)
+    expect(hung).toHaveLength(WARE_ROWS.length)
+  })
+
+  it("has a filter that is made of scrap metal, and costs no money", () => {
+    const { place } = hung.find(({ ware }) => ware === "filter")!
+    const { metal } = WARES.filter.needs
+    const withMetal = (many: number) =>
+      withTown(withAt(first, place), {
+        stock: { ...first.town!.stock, metal: many },
+      })
+    const penniless = {
+      ...withMetal(metal),
+      takenBefore: first.takenBefore - moneyOf(first),
+    }
+    expect(moneyOf(penniless)).toBe(0)
+    const made = after(penniless, 1, press)
+    expect(made.town!.owns).toEqual(["filter"])
+    expect(made.town!.stock.metal).toBe(0)
+    expect(after(withMetal(metal - 1), 1, press).town!.owns).toEqual([])
+  })
+
+  it("has the first of each row that the inn hasn't got yet", () => {
+    const all = WARE_ROWS.flat()
+    const owns = WARE_ROWS.map(([first]) => first)
+    for (const { ware } of waresAt(innWorld, CONFIG, owns))
+      expect(owns).not.toContain(ware)
+    expect(waresAt(innWorld, CONFIG, all)).toEqual([])
+  })
+
+  it("takes all along who go out", () => {
+    const clocks = (owns: readonly WareId[]) => {
+      const { town, yard } = goOut(both, { ...both.town!, owns })
+      return ["ann", "bob"].map(
+        (id) => clockOf(TOWN, { yard: yard!, night: town!.night! }, id)!.left,
+      )
+    }
+    const { most } = NIGHT.clock
+    expect(clocks([])).toEqual([most, most])
+    const { outdoors } = WARES.filter
+    expect(clocks(["filter"])).toEqual([outdoors, outdoors])
   })
 })
