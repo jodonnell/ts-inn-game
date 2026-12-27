@@ -261,7 +261,7 @@ const weeds = (m: Mason) => {
         [
           px + dx * long * 0.7,
           0.1 + mess(i + own * 2) * 0.09,
-          pz + Math.min(0.1, dz * long),
+          pz + Math.max(-0.1, Math.min(0.1, dz * long)),
         ],
         mixed(0x5d7a42, 0xa09a5a, mess(own + i)),
       )
