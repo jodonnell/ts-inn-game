@@ -44,10 +44,10 @@ const INSIDE: readonly Row[] = [
   ["shelf", 7.4, 14.2, 2.6, 0.7],
   ["sack", 7.2, 18, 1.1, 0.85],
   ["cupboard", 9.2, 18.1, 1.5, 0.75],
-  ["grill", 13, 14.2, 3, 0.9],
-  ["oven", 16.4, 14.2, 1.7, 0.9],
+  ["grill", 14.7, 14.2, 3, 0.9],
+  ["oven", 12.8, 14.2, 1.7, 0.9],
   ["fridge", 23, 14.2, 1.6, 0.9],
-  ["prep", 14.8, 15.9, 4, 1.1],
+  ["prep", 14.8, 16.15, 4, 0.85],
   ["crates", 23.6, 17.7, 1.1, 1.1],
   ["hatch", 11.12, 18.75, 3.86, 0.5],
   ["till", 9, 21, 1, 1.1],
@@ -122,7 +122,7 @@ const posts: readonly Post[] = [
   ),
   // At the grill, and at the workbench of the garage, with their backs to who comes
   {
-    ...{ id: "cook", kind: "runner", x: 13.5, y: 15.6 },
+    ...{ id: "cook", kind: "runner", x: 16.6, y: 15.6 },
     sits: { way: NORTH, share: 100, does: "busy" },
   },
   { id: "dinerLot", kind: "runner", x: 7.4, y: 34.4 },
@@ -134,7 +134,7 @@ export const DINER_PART: Part = {
   things: standing([...INSIDE, ...OUTSIDE]),
   places: [
     {
-      ...{ id: "dinerKitchen", danger: 3, at: { x: 19.5, y: 15.5 } },
+      ...{ id: "dinerKitchen", danger: 3, at: { x: 16.5, y: 17.6 } },
       area: { ...DINER, depth: 5 },
     },
     { id: "diner", danger: 3, at: { x: 12.5, y: 19.7 }, area: DINER },
