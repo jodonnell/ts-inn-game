@@ -1,4 +1,3 @@
-import { Group } from "three"
 import { STOOLS } from "@/src/outside/town/sim/map/diner"
 import { MILL_ROAD } from "@/src/outside/town/sim/map/forest"
 import { moved } from "@/src/outside/town/sim/map/part"
@@ -8,8 +7,8 @@ import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
 import { ROADSIDE, SOUTH_AT } from "@/src/outside/town/sim/map/roadside"
 import { mess, PAINT, TURNS, type Tools } from "./building"
 import { partsOf } from "./houses"
-import type { Life } from "./life"
 import type { Layer, Mason, Vec } from "./mason"
+import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import { FROST, NEON } from "./roadsideThings"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
@@ -29,11 +28,6 @@ const DINER = houseOf("diner")
 const CANOPY = houseOf("canopy")
 const POLES = ROADSIDE.things.filter(({ kind }) => kind === "telephonePole")
 const ROAD = { ...HIGHWAY, y: HIGHWAY.y + SOUTH_AT.y }
-/** The empty crossing, where the logging road comes down to the highway. */
-const CROSSING = {
-  x: MILL_ROAD.x + MILL_ROAD.width / 2,
-  z: ROAD.y + ROAD.depth / 2,
-}
 
 const [YELLOW, WHITE] = [0xc49a3c, 0xb9b7a8]
 const flatsOf =
@@ -201,28 +195,18 @@ const stool = ({ m }: Tools) => {
   })
 }
 
-/** Its three lamps hang over the middle of the crossing. Only the amber one still goes. */
-const trafficLight = ({ m, shine }: Tools) => {
-  const [y, reach] = [4.7, ROAD.depth / 2 + 1.2]
-  for (const z of [-reach, reach]) m.post([0, 0, z], 0.09, 5.4, P.iron)
+/** From post to post over the road, for the traffic light to hang by. */
+const wireOverRoad = ({ m }: Tools) => {
+  const reach = ROAD.depth / 2 + 1.2
+  for (const z of [-reach, reach]) m.post([0, 0, z], 0.09, 5.5, P.iron)
   m.rod(
     [
-      [0, 5.3, -reach],
-      [0, y + 0.3, 0],
-      [0, 5.3, reach],
+      [0, 5.4, -reach],
+      [0, HANGS, 0],
+      [0, 5.4, reach],
     ],
     ...([0.025, P.dark, 4] as const),
   )
-  m.with({ gloss: 0.6 }, () =>
-    m.box([0, y - 0.8, 0], [0.4, 1.1, 0.4], 0xc9a03a, { soft: 0.06 }),
-  )
-  for (const [i, color] of [0x6fae6a, 0xffa020, 0x7a2a26].entries())
-    m.with(i === 1 ? { glow: 3, channel: "dying" } : { gloss: 1 }, () => {
-      const high = y - 0.6 + i * 0.34
-      m.ball([0, high, 0.2], [0.12, 0.12, 0.06], color, 9, 6)
-      m.ball([0.2, high, 0], [0.06, 0.12, 0.12], color, 9, 6)
-    })
-  shine([0, 2.6, 0], 0xffa020, 1.6, 7, { channel: "dying" })
 }
 
 const dressing: Scenery["dressing"] = [
@@ -232,7 +216,7 @@ const dressing: Scenery["dressing"] = [
   ...leftOnRoad(ROADSIDE).map((left) => ({
     ...{ x: left.x, z: left.z, make: (tools: Tools) => layOnRoad(tools, left) },
   })),
-  { ...CROSSING, make: (t) => t.m.at(CROSSING, () => trafficLight(t)) },
+  { ...CROSSING, make: (t) => t.m.at(CROSSING, () => wireOverRoad(t)) },
   ...STOOLS.map((each) => moved(each, DINER_AT)).map(({ x, y }) => ({
     ...{ x, z: y },
     make: (tools: Tools) => tools.m.at({ x, z: y }, () => stool(tools)),
@@ -256,13 +240,7 @@ const dressing: Scenery["dressing"] = [
   }),
 ]
 
-/** Nothing moves by itself there yet. */
-const createLife = (): Life => ({
-  group: new Group(),
-  show() {},
-  dispose() {},
-})
-
 export const ROADSIDE_SCENERY: Scenery = {
-  ...{ dressing, paint, dressHouses, createLife },
+  ...{ dressing, paint, dressHouses },
+  createLife: (material, toolsOf) => createRoadsideLife(material, toolsOf),
 }
