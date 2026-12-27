@@ -57,8 +57,8 @@ describe("who is about in the street", () => {
     const hears = (far: number, input: ReturnType<typeof doing>) =>
       moodAfter(withFoe(there, at(20 + far / TILE, 20)), { ann: input }) !==
       "dozes"
-    expect(hears(shot - TILE, doing({ aim, shoots: true }))).toBe(true)
-    expect(hears(shot + TILE, doing({ aim, shoots: true }))).toBe(false)
+    expect(hears(shot - TILE, doing({ aim, fires: true }))).toBe(true)
+    expect(hears(shot + TILE, doing({ aim, fires: true }))).toBe(false)
     expect(hears(run - TILE, doing({ aim, way }, { runs: true }))).toBe(true)
     expect(hears(walk + TILE, doing({ aim, way }))).toBe(false)
   })

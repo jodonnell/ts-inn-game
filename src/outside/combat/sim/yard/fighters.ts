@@ -6,6 +6,8 @@ import { chance } from "./chance"
 import { along, slide, wayOf, wayTo } from "./geometry"
 import type { Numbers } from "./numbers"
 import type { Fighter, Shot } from "./state"
+import { askToShoot, isShooting } from "./trigger"
+import { without } from "./without"
 
 /*
  * What players do in the yard: they walk, roll, aim, shoot and reload. All of it goes by
@@ -45,17 +47,6 @@ export const muzzleOf = (
   return { x: x + by.x, y: y + by.y }
 }
 
-/** Without what is no more: a state has no fields for nothing. */
-const without = <T extends object, K extends keyof T>(
-  from: T,
-  key: K,
-): Omit<T, K> => {
-  if (!(key in from)) return from
-  const { [key]: _, ...rest } = from
-  void _
-  return rest
-}
-
 /** They begin to roll now, or keep in mind that they want to. */
 const askToRoll = (
   before: Fighter,
@@ -83,8 +74,10 @@ const walk = (
   before: Fighter,
   input: FightingInput,
   now: number,
-  { fighter: { speed, radius }, roll, paces }: Numbers,
+  numbers: Numbers,
 ): Fighter => {
+  const { fighter, roll, paces, outside } = numbers
+  const { speed, radius } = fighter
   const { rolls } = before
   if (rolls !== undefined) {
     const at = now - rolls
@@ -99,8 +92,10 @@ const walk = (
   const way = wayIn(input)
   const still = without(before, "runs")
   if (way === null) return without(still, "goes")
-  // Whoever shoots walks.
-  const runs = paces && input.runs && !input.fight?.shoots
+  // Whoever shoots walks, until they could again.
+  const shoots =
+    isShooting(before, input, numbers) || (outside && now < before.ready)
+  const runs = paces && input.runs && !shoots
   const pace = paces ? paces[runs ? "runs" : "walks"] : 100
   return {
     ...{ ...still, way, goes: true, ...(runs && { runs }) },
@@ -149,17 +144,17 @@ export const stepFighter = (
   const aimed = aim === before.aim ? before : { ...before, aim }
   const walked = walk(
     arena,
-    askToRoll(aimed, input, now, numbers),
+    askToRoll(askToShoot(aimed, input, now, numbers), input, now, numbers),
     ...([input, now, numbers] as const),
   )
-  const hands = stepHands(seed, id, walked, input, now)
+  const hands = stepHands(seed, id, walked, input, now, numbers)
   if (hands.isBusy) {
     const [shot, ...more] = hands.shots ?? []
     return { fighter: hands.fighter, ...(shot && { shot, more }) }
   }
   const loaded = load(hands.fighter, input, now, numbers)
   const shoots =
-    input.fight?.shoots === true &&
+    isShooting(loaded, input, numbers) &&
     loaded.rolls === undefined &&
     loaded.loads === undefined &&
     now >= loaded.ready
@@ -170,7 +165,7 @@ export const stepFighter = (
   const rounds = loaded.rounds - 1
   return {
     fighter: {
-      ...{ ...loaded, rounds, ready: now + pistol.every },
+      ...{ ...without(loaded, "pulls"), rounds, ready: now + pistol.every },
       fired: loaded.fired + 1,
       ...(rounds === 0 && { loads: now }),
     },

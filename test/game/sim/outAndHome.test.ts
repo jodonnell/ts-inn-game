@@ -258,7 +258,7 @@ describe("the state of it", () => {
   it("is let in from a friend's window at any time", () => {
     const { ann } = outside.yard!.fighters
     const played = after(outside, 60, {
-      ann: doing({ aim: ann.aim, shoots: true }, { moveX: 1 }),
+      ann: doing({ aim: ann.aim, fires: true }, { moveX: 1 }),
     })
     for (const state of [first, evening, outside, played]) {
       const sent = JSON.parse(JSON.stringify(state)) as unknown

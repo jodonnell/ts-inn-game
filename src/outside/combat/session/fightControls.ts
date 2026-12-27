@@ -31,7 +31,10 @@ export type FightEyes = Readonly<{
 const KEEPS_MS = 150
 /** From then on after the right stick was let go, one aims where one walks. */
 const LOOKS_AHEAD_MS = 400
-/** For so many steps a click still wants to shoot. A pistol is ready again by then. */
+/**
+ * For so many steps a click still wants to shoot in the yard. A pistol is ready again by then.
+ * Outside the simulation sees to that: see trigger.ts in ../sim/yard.
+ */
 const CLICK_STEPS = YARD.pistol.every - 1
 
 /**
@@ -170,6 +173,7 @@ export const createFightControls = (
         ...(taken?.isWay && { moveX: 0, moveY: 0 }),
         fight: {
           ...goingOn(shoots),
+          ...(pressed.has("shoot") && { fires: true }),
           ...(rolls && { rolls }),
           ...(pressed.has("reload") && { reloads: true }),
           ...(pressed.has("swap") && { swaps: true }),

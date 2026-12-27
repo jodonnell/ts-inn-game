@@ -109,6 +109,12 @@ const aimAt = ({ own, id, yard, step }: Known, foe: Point) => {
   return wayOf(wayTo(own, foe) + off)
 }
 
+/** One pull of the trigger for each shot, as soon as the pistol is ready for it. */
+const pull = ({ own, step }: Known) =>
+  step + 1 >= own.ready && own.pulls === undefined && own.loads === undefined
+    ? ({ fires: true } as const)
+    : {}
+
 /** Walks slowly, looks about, lets those lie who sleep and shoots at whoever comes. */
 export const careful: Bot = (known) => {
   const { own, seen, heard, step } = known
@@ -125,7 +131,7 @@ export const careful: Bot = (known) => {
     const by = isNear ? TURN / 4 : TURN / 9
     return doing({
       ...{ aim: aimAt(known, foe), way: wayOf(wayTo(own, foe) + by) },
-      ...(isOpen && { shoots: true }),
+      ...(isOpen && pull(known)),
       ...(foe.does === "runs" && isInDanger(known) && { rolls: true }),
       ...(!isOpen && own.rounds < 5 && { reloads: true }),
     })
@@ -133,7 +139,7 @@ export const careful: Bot = (known) => {
   if (foe)
     return doing({
       aim: aimAt(known, foe),
-      shoots: true,
+      ...pull(known),
       ...((isWading || farBetween(own, foe) < 6 * TILE) && {
         way: awayFrom(known),
       }),
@@ -152,7 +158,7 @@ export const careful: Bot = (known) => {
     farBetween(own, asleep) < 6 * TILE &&
     Math.abs(turned(way, wayTo(own, asleep))) < TURN / 5
   )
-    return doing({ aim: aimAt(known, asleep), shoots: true })
+    return doing({ aim: aimAt(known, asleep), ...pull(known) })
   if (own.binds !== undefined) return doing({ aim: own.aim })
   if (own.loads === undefined && own.rounds < 6)
     return doing({ aim: way, reloads: true })
@@ -190,7 +196,7 @@ export const hasty: Bot = (known) => {
   )
   return doing(
     foe
-      ? { aim: aimAt(known, foe), shoots: true, ...goes }
+      ? { aim: aimAt(known, foe), ...pull(known), ...goes }
       : { aim: way, ...goes },
     { runs: true },
   )

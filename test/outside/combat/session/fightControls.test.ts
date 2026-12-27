@@ -112,6 +112,27 @@ describe("in a fight", () => {
   })
 
   it.each([
+    [
+      "the left button",
+      () => void mouse("mousedown", { button: 0 }),
+      () => void mouse("mouseup", { button: 0 }),
+    ],
+    [
+      "the right trigger",
+      () => void (pads = [padWith([RIGHT_TRIGGER])]),
+      () => void (pads = [padWith([])]),
+    ],
+  ])("pulls the trigger once by %s, however long it is held", (_, down, up) => {
+    for (let i = 0; i < 2; i += 1) {
+      down()
+      expect(took().fires).toBe(true)
+      for (let j = 0; j < 9; j += 1) expect(took().fires).toBeUndefined()
+      up()
+      expect(took().fires).toBeUndefined()
+    }
+  })
+
+  it.each([
     ["Space", () => void key("keydown", "Space")],
     ["the right button", () => void mouse("mousedown", { button: 2 })],
     ["Enter", () => void key("keydown", "Enter")],

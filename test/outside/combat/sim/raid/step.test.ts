@@ -40,7 +40,7 @@ const notices = (far: number, input: FightingInput) =>
 const NORTH = (3 * TURN) / 4
 const walking = doing({ way: NORTH, aim: NORTH })
 const running = doing({ way: NORTH, aim: NORTH }, { runs: true })
-const shooting = doing({ aim: NORTH, shoots: true })
+const shooting = doing({ aim: NORTH, fires: true })
 
 describe("a step of going out", () => {
   it("has a shot heard far, a run near, and a walk hardly", () => {
@@ -64,13 +64,13 @@ describe("a step of going out", () => {
     const far = (input: FightingInput) =>
       farBetween(START, played(yardWith(15), 10, input).at(-1)!.fighters.ann)
     expect(far(running)).toBeGreaterThan(1.3 * far(walking))
-    const both = doing({ way: NORTH, aim: NORTH, shoots: true }, { runs: true })
+    const both = doing({ way: NORTH, aim: NORTH, fires: true }, { runs: true })
     expect(far(both)).toBe(far(walking))
   })
 
   it("hurts who knows nothing more than who does", () => {
     const shots = (yard: Yard) => {
-      const all = played(yard, 60, doing({ aim: 0, shoots: true }))
+      const all = played(yard, 60, doing({ aim: 0, fires: true }))
       return all.find(({ foes }) => !foes.foe)!.fighters.ann.fired
     }
     const knowing = yardWith(5)

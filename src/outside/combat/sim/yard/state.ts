@@ -35,6 +35,8 @@ export type Fighter = Point &
     rounds: number
     /** From when on the pistol can shoot again. */
     ready: number
+    /** They have pulled the trigger, and it still counts until then: see trigger.ts. */
+    pulls?: number
     /** Since when they reload, if they do. */
     loads?: number
     /** How many shots they have fired in all. */

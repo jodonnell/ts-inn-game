@@ -10,8 +10,11 @@ import { RAID } from "./numbers"
 
 /* One step of going out: that of the yard, but nobody knows of anybody whom they neither see nor hear. */
 
-/** The yard's numbers, but one can walk and run. */
-export const RAID_YARD: Numbers = { ...YARD, paces: RAID.paces }
+/** The yard's numbers, but one can walk and run, and pulls the trigger for each shot. */
+export const RAID_YARD: Numbers = {
+  ...YARD,
+  ...{ paces: RAID.paces, outside: RAID.hands },
+}
 
 /** The same fighter, with since when they stand still. */
 const withStands = (fighter: Fighter, was: Fighter, now: number): Fighter => {

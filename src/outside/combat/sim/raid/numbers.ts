@@ -29,6 +29,11 @@ export const RAID = {
     /** Somebody calls for the manager. */
     call: 14 * TILE,
   },
+  /**
+   * A pull of the trigger that came too early still counts for so many steps: for more than a
+   * pistol takes until the next shot, and than it takes to have another weapon in hand.
+   */
+  hands: { wanted: 6 },
   /** What is found out there to fight with. Ranges and noises are far from those of the pistol. */
   arms: {
     /** Until another one is ready in one's hands. */

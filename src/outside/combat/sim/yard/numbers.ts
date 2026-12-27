@@ -132,4 +132,9 @@ export type Numbers = typeof YARD &
   Readonly<{
     /** How fast one walks and runs, in percent of that, where one can do both. */
     paces?: Readonly<{ walks: number; runs: number }>
+    /**
+     * It is outside, where each pull of the trigger is one shot, and one that came too early
+     * still counts for so many steps.
+     */
+    outside?: Readonly<{ wanted: number }>
   }>

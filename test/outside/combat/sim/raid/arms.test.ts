@@ -71,7 +71,50 @@ const annOf = (all: readonly Yard[]) => all.at(-1)!.fighters.ann
 const holding = (kit: Kit): Yard =>
   withFighter(played(annWith(kit), 1, press({ swaps: true }))[0], { ready: 0 })
 const shots = (yard: Yard) => Object.values(yard.shots)
-const shooting = doing({ aim: 0, shoots: true })
+const shooting = doing({ aim: 0, fires: true })
+
+describe("the trigger", () => {
+  const { every } = YARD.pistol
+  const PISTOL: Yard = { ...quietYard(), arena: "street" }
+  const at = (steps: readonly number[]) => (step: number) =>
+    doing({
+      aim: 0,
+      shoots: true,
+      ...(steps.includes(step) && { fires: true }),
+    })
+  /** In which steps something was shot, with the trigger pulled in these. */
+  const shotIn = (yard: Yard, steps: readonly number[], many = 40) =>
+    played(yard, many, at(steps)).flatMap(({ fighters }, i, all) =>
+      fighters.ann.fired > (all[i - 1]?.fighters.ann.fired ?? 0) ? [i] : [],
+    )
+
+  it("sends out one shot for each pull, however long it is held", () => {
+    for (const yard of [PISTOL, holding(WITH.shotgun), holding(WITH.nailer)]) {
+      expect(shotIn(yard, [])).toEqual([])
+      expect(shotIn(yard, [0])).toEqual([0])
+    }
+    const later = 3 * every
+    expect(shotIn(PISTOL, [0, later])).toEqual([0, later])
+  })
+
+  it("keeps a pull in mind that comes a little too early, and no other", () => {
+    expect(shotIn(PISTOL, [0, 1])).toEqual([0, every])
+    // However many come meanwhile, it is one more.
+    expect(shotIn(PISTOL, [0, 1, 2, 3])).toEqual([0, every])
+    const { every: long } = arms.shotgun
+    const shotgun = holding(WITH.shotgun)
+    expect(shotIn(shotgun, [0, long - 1])).toEqual([0, long])
+    expect(shotIn(shotgun, [0, 1])).toEqual([0])
+  })
+
+  it("isn't lost to who has just taken something else in hand", () => {
+    const yard = annWith(WITH.shotgun)
+    const all = played(yard, arms.change + 3, (step) =>
+      doing(step === 0 ? { swaps: true } : step === 1 ? { fires: true } : {}),
+    )
+    expect(annOf(all).fired).toBe(1)
+  })
+})
 
 describe("two weapons in hand", () => {
   it("are changed by a press, and by another one back", () => {
@@ -146,7 +189,7 @@ describe("the nail gun", () => {
       const at = yard.foes.foe
       const mind = mindAt({ x: at.x, y: at.y, wanders: 0 }, 0)
       const foe = { ...at, mind }
-      const north = doing({ aim: 3072, shoots: true })
+      const north = doing({ aim: 3072, fires: true })
       return played({ ...yard, foes: { foe } }, 3, north).at(-1)!.foes.foe.mind!
         .mood
     }
@@ -209,7 +252,7 @@ describe("a bandage", () => {
   it("is kept if something comes in between: a roll, a shot, or being hurt", () => {
     const begun = played(hurt(), 20, press({ binds: true })).at(-1)!
     expect(begun.fighters.ann.binds).toBeDefined()
-    for (const what of [{ rolls: true }, { shoots: true }] as const) {
+    for (const what of [{ rolls: true }, { fires: true }] as const) {
       const all = played(begun, 80, press(what))
       expect(annOf(all).hearts).toBe(2)
       expect(kitOf(annOf(all)).bandages).toBe(2)

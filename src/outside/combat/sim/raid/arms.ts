@@ -4,6 +4,8 @@ import { along, farBetween, TURN, turned, wayOf, wayTo } from "../yard/geometry"
 import { YARD, type Numbers } from "../yard/numbers"
 import { hitBy, isCovered } from "../yard/shots"
 import type { Fighter, Shot, Yard } from "../yard/state"
+import { isShooting } from "../yard/trigger"
+import { without } from "../yard/without"
 import { TAKES, type Arm, type FoundId, type Gear, type Kit } from "./kit"
 import { RAID } from "./numbers"
 
@@ -33,7 +35,6 @@ export const inHand = ({ found }: Pick<Fighter, "found">): FoundId | null =>
 export const reloadOf = (arm: FoundId | null) =>
   arm === null || arm === "mop" ? YARD.pistol.reload : RAID.arms[arm].reload
 
-type Loose = { -readonly [K in keyof Fighter]: Fighter[K] }
 const withArm = (kit: Kit, next: Arm): Kit => ({
   ...kit,
   arms: kit.arms.map((arm) => (arm.kind === next.kind ? next : arm)),
@@ -97,23 +98,23 @@ const bind = (
     void _
     return { ...calm, binds: now }
   }
-  const without: Fighter = {
+  const unbound: Fighter = {
     ...rest,
     ...(hurt !== undefined && { hurt }),
     ...(found && { found }),
   }
   const isBroken =
-    fight?.shoots ||
+    fight?.fires ||
     fight?.swaps ||
     fight?.takes ||
     (runs && fighter.goes) ||
     fighter.rolls !== undefined ||
     (hurt !== undefined && hurt >= binds)
-  if (isBroken || !found) return without
+  if (isBroken || !found) return unbound
   if (now - binds < RAID.bandage.takes) return fighter
   const { kit } = found
   return {
-    ...without,
+    ...unbound,
     hearts: Math.min(most, fighter.hearts + RAID.bandage.hearts),
     found: { ...found, kit: { ...kit, bandages: kit.bandages - 1 } },
   }
@@ -154,6 +155,7 @@ export const stepHands = (
   before: Fighter,
   input: FightingInput,
   now: number,
+  numbers: Numbers,
 ): Did => {
   if (!before.found) return { fighter: before, isBusy: false }
   const fighter = change(bind(before, input, now), input, now)
@@ -163,7 +165,7 @@ export const stepHands = (
   const arm = found && kind && armOf(found.kit, kind)
   if (!arm) return { fighter, isBusy: false }
   const shoots =
-    input.fight?.shoots === true &&
+    isShooting(fighter, input, numbers) &&
     fighter.rolls === undefined &&
     fighter.loads === undefined &&
     now >= fighter.ready
@@ -171,7 +173,7 @@ export const stepHands = (
   if (arm.kind === "mop") {
     if (!shoots) return { fighter, isBusy: true }
     const swung = { swings: now, ready: now + every, fired: fighter.fired + 1 }
-    return { fighter: { ...fighter, ...swung }, isBusy: true }
+    return { fighter: { ...without(fighter, "pulls"), ...swung }, isBusy: true }
   }
   const { holds, reload } = RAID.arms[arm.kind]
   const spare = spareFor(found.kit, arm.kind)
@@ -193,8 +195,8 @@ export const stepHands = (
     return { fighter: { ...fighter, loads: now }, isBusy: true }
   if (!shoots) return { fighter, isBusy: true }
   const kit = withArm(found.kit, { ...arm, loaded: arm.loaded - 1 })
-  const next: Loose = {
-    ...{ ...fighter, found: { ...found, kit } },
+  const next: Fighter = {
+    ...{ ...without(fighter, "pulls"), found: { ...found, kit } },
     ...{ ready: now + every, fired: fighter.fired + 1 },
   }
   return {

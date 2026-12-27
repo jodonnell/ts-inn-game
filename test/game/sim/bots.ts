@@ -56,7 +56,7 @@ const SEES = 9 * TILE
 export type Style = Readonly<{
   /** They see all so many steps late. */
   late: number
-  /** Of ten steps, in how many they pull the trigger. */
+  /** How often they pull the trigger, of ten times that they could. */
   shoots: number
   /** How far off they aim, to either side. */
   off: number
@@ -127,6 +127,10 @@ const isInDanger = (yard: Yard, own: Point) =>
   ) ||
   Object.values(yard.spits).some((spit) => farBetween(spit, own) < 1.7 * TILE)
 
+/** One pull for each shot, as soon as the pistol is ready for it. */
+const canPull = ({ ready, pulls, loads }: Fighter, step: number): boolean =>
+  step + 1 >= ready && pulls === undefined && loads === undefined
+
 /** Shoots at who is nearest, and keeps away from all of them, but not from where they want to go. */
 const fighting = (
   yard: Yard,
@@ -153,9 +157,10 @@ const fighting = (
     ...NO_INPUT,
     fight: {
       ...{ aim: wayOf(wayTo(own, foe) + by), way: best },
-      ...(chance(yard.seed, `${id} shoots`, step >> 2, 10) < shoots && {
-        shoots: true,
-      }),
+      ...(canPull(own, step) &&
+        chance(yard.seed, `${id} shoots`, step >> 2, 10) < shoots && {
+          fires: true,
+        }),
       ...(canRoll && isInDanger(yard, own) && { rolls: true }),
     },
   }

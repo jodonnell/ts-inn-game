@@ -50,7 +50,7 @@ const played = (yard: Yard, steps: number, input: FightingInput = doing()) => {
   }
   return all
 }
-const shooting = doing({ aim: EAST, shoots: true })
+const shooting = doing({ aim: EAST, fires: true })
 
 describe("who hides behind their luggage", () => {
   const at = east(4)

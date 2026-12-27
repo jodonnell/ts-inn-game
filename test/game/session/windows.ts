@@ -40,8 +40,8 @@ const openWindow = (
       // A press is only one.
       input = rest
       if (fight) {
-        const { rolls: _, ...held } = fight
-        void _
+        const { rolls: _, fires: __, ...held } = fight
+        void [_, __]
         input = { ...rest, fight: held }
       }
       return taken

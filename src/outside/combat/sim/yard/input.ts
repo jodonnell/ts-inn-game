@@ -14,9 +14,11 @@ export type FightInput = Readonly<{
   aim: number
   /** Which way they walk, if a stick says it. It goes before what the keys say. */
   way?: number
-  /** They hold the trigger. */
+  /** They hold the trigger, which is all that counts in the yard. */
   shoots?: true
-  /** These went down since the last step. */
+  /** These went down since the last step: the trigger, which is all that counts outside, */
+  fires?: true
+  /** and these. */
   rolls?: true
   reloads?: true
   starts?: true
@@ -38,7 +40,7 @@ const isWay = (data: unknown): data is number =>
   Number.isInteger(data) && Number(data) >= 0 && Number(data) < TURN
 
 const PRESSES = [
-  ...(["shoots", "rolls", "reloads", "starts"] as const),
+  ...(["shoots", "fires", "rolls", "reloads", "starts"] as const),
   ...(["swaps", "takes", "binds"] as const),
 ]
 
@@ -76,6 +78,7 @@ export const fightingOf = (inputs: unknown, playerId: string): FightingInput =>
 const goesOnFighting = (before?: FightInput, next?: FightInput) =>
   before?.way === next?.way &&
   before?.shoots === next?.shoots &&
+  !next?.fires &&
   !next?.rolls &&
   !next?.reloads &&
   !next?.starts &&
