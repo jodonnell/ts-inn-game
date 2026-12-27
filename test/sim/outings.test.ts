@@ -8,7 +8,6 @@ import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isLoose } from "@/src/sim/mice"
 import { bedtimeOf } from "@/src/sim/meters"
-import { VISITOR } from "@/src/sim/ending"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { isDownstairs, stayOf } from "@/src/sim/stays"
@@ -488,8 +487,7 @@ describe.each([
         states.flatMap(({ payments }) => payments.map(({ guest }) => guest)),
       )
       expect([...paid].toSorted()).toEqual(
-        // And who came late on the first day, for the room that was reserved
-        [...leaving.map(({ id }) => id), VISITOR].toSorted(),
+        leaving.map(({ id }) => id).toSorted(),
       )
       // None is left open, but somebody who stays on may be in one just then.
       for (const { room } of stayers) {

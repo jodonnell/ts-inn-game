@@ -10,9 +10,7 @@ import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import type { GameState, Player } from "@/src/sim/state"
-import { isLookingOn } from "@/src/sim/ending"
 import { isStockNeeded } from "@/src/sim/repairs"
-import { watchedAt } from "@/src/sim/lookingOut"
 import { inOneWorld } from "@/src/sim/wings"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
@@ -22,18 +20,14 @@ import {
   sceneFor,
   isShouting,
   textsFor,
-  endingFor,
   type SceneHud,
   type TextsHud,
-  type EndingHud,
 } from "./hud/scene"
 import {
   toldFor,
   saidBy,
   calledBy,
-  criedIn,
   grumbledBy,
-  askedFor,
   repeatedBy,
   type ToldHud,
   type SaidHud,
@@ -166,8 +160,6 @@ export type Hud = Readonly<{
   canGetUp: boolean
   /** They have fallen asleep on the floor, and can be seen there behind what they read. */
   isDim: boolean
-  /** The ending of the first day, from when players only look on until it is over. */
-  ending: EndingHud | null
 }>
 
 /**
@@ -201,8 +193,7 @@ export const hudOf = (
   const { previous, current } = frame
   const player = current.players.find(({ id }) => id === playerId)
   if (!player) return null
-  const watched = watchedAt(world, current, 0, false, config)
-  const map = roomAt(world, watched ?? player.place)
+  const map = roomAt(world, player.place)
   const { tap, hold } = interactionsOf(world, current, player, config)
   const isWorking = hold !== null && player.workIn === 0
   const { night: _, ...clock } = clockAt(playStepAt(current), config)
@@ -270,19 +261,16 @@ export const hudOf = (
         ...job,
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
-    saying: isLookingOn(current, config)
-      ? criedIn(world, current, isSeen, config)
-      : [
-          ...current.players.flatMap((each) =>
-            saidBy(world, current, each, isSeen, config),
-          ),
-          ...(isInBed ? [] : current.guests).flatMap((each) =>
-            calledBy(world, current, each, player, isSeen, config),
-          ),
-          ...grumbledBy(current, isSeen, config),
-          ...askedFor(world, current, isSeen, config),
-          ...repeatedBy(world, current, isSeen, config),
-        ],
+    saying: [
+      ...current.players.flatMap((each) =>
+        saidBy(world, current, each, isSeen, config),
+      ),
+      ...(isInBed ? [] : current.guests).flatMap((each) =>
+        calledBy(world, current, each, player, isSeen, config),
+      ),
+      ...grumbledBy(current, isSeen, config),
+      ...repeatedBy(world, current, isSeen, config),
+    ],
     banged: bangedIn(world, current, isSeen),
     woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.
@@ -303,7 +291,6 @@ export const hudOf = (
     isLastCall: !isInBed && isLastCallNow(current, config),
     canGetUp: canGetUp(current, config),
     isDim: player.reads !== undefined && isOnFloor(world, player, config),
-    ending: endingFor(current, config),
   }
 }
 

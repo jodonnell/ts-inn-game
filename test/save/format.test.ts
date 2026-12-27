@@ -643,11 +643,7 @@ it("keeps a big bag where its middle is, as large as it is", () => {
 })
 
 it("keeps which rooms are closed, and says nothing of it while none is", () => {
-  // None that is kept for somebody
-  const free = Object.entries(innWorld.guestRooms).flatMap(
-    ([room, { reservedOn }]) => (reservedOn === undefined ? [room] : []),
-  )
-  const [first, , third] = free
+  const [first, , third] = Object.keys(innWorld.guestRooms)
   const state = {
     ...{ ...game, guests: game.guests.filter(({ room }) => room === null) },
     keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),

@@ -392,8 +392,6 @@ type GuestRoomPlan = Readonly<{
   /** Who is asleep in its bed as a game starts: up to 2 people. */
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  /** The day on which it is kept for somebody, from 0: see reserved.ts. */
-  reservedOn?: number
   /** The day on which the storm gets into it, from 0: see stormDamage.ts. */
   closesOn?: number
 }>
@@ -532,7 +530,6 @@ export type GuestRoom = Readonly<{
   bathroom?: string
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
-  reservedOn?: number
   closesOn?: number
 }>
 
@@ -611,12 +608,6 @@ export const isOn = ({ x, y }: Point, rect: Rect) =>
 export const distance = (from: Point, to: Point): number =>
   // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
   Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
-
-/** The place this share of the way from one to another. */
-export const partWay = (from: Point, to: Point, share: number): Place => ({
-  x: from.x + (to.x - from.x) * share,
-  y: from.y + (to.y - from.y) * share,
-})
 
 /** The place of a marker. */
 export const placeOf = (

@@ -1,11 +1,11 @@
 /*
- * Makes the snore of a child who sleeps where they fell: a soft rattle in, and a
+ * Makes the snore of who sleeps where they fell: a soft rattle in, and a
  * little puff out, with a whistle in it.
  *
  *   node scripts/make-snore.mjs
  *
  * It writes assets/sfx/snore.wav, the same every time. Change the numbers here, run it
- * again, and test/ui/snore.test.ts checks it.
+ * again, and test/outside/combat/ui/raid/snore.test.ts checks it.
  */
 import { loudest } from "./things.mjs"
 import {

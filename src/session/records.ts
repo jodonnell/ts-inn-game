@@ -70,15 +70,13 @@ export type Playing = Readonly<{
 const recordsOn = (day: number) => {
   if (day < FIRST_DAY) return []
   const count = day - FIRST_DAY
-  const all = [
+  return [
     ...BEGIN.day.map((minute, i) => ({
       name: BY_DAY[(count * BEGIN.day.length + i) % BY_DAY.length],
       minute,
     })),
     { name: BY_NIGHT[count % BY_NIGHT.length], minute: BEGIN.night },
   ]
-  // The first morning after belongs to the children, and to the silence after them.
-  return day === FIRST_DAY ? all.slice(1) : all
 }
 
 /** What is played, or null for silence: while players sleep, too. */

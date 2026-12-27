@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { OVER, SERVED, startOf } from "../ending"
 import {
   afterAll,
   afterEach,
@@ -235,26 +234,6 @@ describe("the view of the game", () => {
       drawFrame()
       expect(style.filter).toBe("")
     }
-  })
-
-  it("is black at once as the title of the ending comes", () => {
-    const at = (step: number): Frame => {
-      const current = { ...state, ...SERVED, step }
-      return still(current)
-    }
-    const black = startOf("black")
-    frame = at(black - 1)
-    create()
-    const { style } = FakeRenderer.last.canvas
-    expect(style.filter).toBe("")
-    for (const step of [black, OVER - 1]) {
-      frame = at(step)
-      drawFrame()
-      expect(style.filter).toBe("brightness(0)")
-    }
-    frame = at(OVER)
-    drawFrame()
-    expect(style.filter).toBe("")
   })
 
   describe("taking turns with shadows and the glow", () => {

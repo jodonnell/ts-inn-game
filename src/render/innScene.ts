@@ -25,7 +25,6 @@ import { createProps } from "./props"
 import { roomsInView } from "@/src/sim/doors"
 import { growthOf } from "@/src/sim/wings"
 import { setsInView } from "./inView"
-import { createChildrenView } from "./children"
 import type { IsRung } from "./deskBell"
 import type { DoorCards } from "./doorSignViews"
 import { createGlintLook } from "./glint"
@@ -38,8 +37,6 @@ import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
 import type { MoreView, Stage } from "./stage"
 import { createStirring } from "./stirring"
-import { withVisitorInBed } from "@/src/sim/visitor"
-import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "@/src/shared/render/quality"
 import { createSwings } from "./swinging"
 import { createShine } from "./shine"
@@ -180,9 +177,6 @@ export const createInnScene = (
   )
   inn.add(crowd.group, crowd.spares)
   stillHere()
-  const children = createChildrenView(stage, personMaterial, config)
-  inn.add(children.group)
-  stillHere()
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
@@ -285,10 +279,7 @@ export const createInnScene = (
     show(frame, playerId, reducedMotion = false) {
       const { previous, current, alpha, ownAlpha = alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
-      // At the end of the first day the picture goes after the children.
-      const watched =
-        viewer && watchedAt(stage.world, current, alpha, reducedMotion, config)
-      const map = viewer && roomAt(stage.world, watched ?? viewer.place)
+      const map = viewer && roomAt(stage.world, viewer.place)
       const shown =
         map === undefined ? [] : roomsInView(stage.world, current.doors, map)
       // Only when they change, as that takes a while
@@ -335,17 +326,12 @@ export const createInnScene = (
       leaks.show(frame, shown, reducedMotion)
       leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
-      const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withVisitorInBed(stage.world, state, config),
-      )
-      const withAll = { ...frame, previous: drawnBefore, current: drawn }
-      crowd.show(withAll, playerId, shown, reducedMotion)
+      crowd.show(frame, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
-      children.show(current, alpha, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       glints.begin()
       const moment = {
-        ...{ frame, playerId, drawn, shown, own: map, seconds },
+        ...{ frame, playerId, shown, own: map, seconds },
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
@@ -357,7 +343,6 @@ export const createInnScene = (
       steam.show(frame, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
-      if (watched) return watched
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },
@@ -375,7 +360,6 @@ export const createInnScene = (
       for (const each of inTheAir()) each.visible = !isPlain
     },
     showEverything() {
-      children.prepare()
       for (const { seeThrough } of ofRooms((each) => each)) seeThrough.showAll()
       // Which has the air of dark rooms in view until they are shown again.
       light.forget()
@@ -393,7 +377,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, dogs, goalMarks, leaves],
+        ...[crowd, dogs, goalMarks, leaves],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]

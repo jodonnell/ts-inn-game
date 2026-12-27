@@ -1,8 +1,7 @@
-import type { EndingPart } from "../ending"
 import type { ScenePart } from "../scene"
 import type { Spell, Strike } from "../storm"
 
-/* What happens at set times: the opening scene, the first day, and its ending. */
+/* What happens at set times: the opening scene, and the first day. */
 
 const FIRST_STRIKES: readonly Strike[] = []
 
@@ -81,61 +80,6 @@ export const STORY = {
     /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
     quiet: 19 * 60 + 15,
   },
-  /** The ending of the first day: see ending.ts. */
-  // 36 seconds in all, an hour of the inn's
-  ending: {
-    /** When it begins, in minutes after midnight. */
-    from: 20 * 60,
-    /** How many steps each of its parts takes, but for the wait at the desk. */
-    steps: {
-      headlights: 50,
-      comesIn: 95,
-      // Also when nothing is said, as if they had a look at the key
-      looks: 40,
-      getsKids: 50,
-      goesOut: 80,
-      // Two beats
-      quiet: 30,
-      // Down the hallway, with time for three guests to look out one after another
-      children: 330,
-      // A breath. The music goes on right after it, for the title to be its end:
-      black: 3,
-      // three beats of it, and five, of 0.4 seconds, and there the last blow rings.
-      word1: 24,
-      word2: 40,
-      word3: 100,
-    } satisfies Readonly<Record<Exclude<EndingPart, "asks">, number>>,
-    /**
-     * How many steps they wait there for their key until they help themselves to it: with
-     * no answer, and from when they have had one.
-     */
-    // 75 seconds, and 40 to fetch the key
-    waits: { unanswered: 1500, answered: 800 },
-    /** How they ring meanwhile, each from so many steps after they have begun to, */
-    // Every 8 seconds, and then every 5.5 and every 4
-    rings: [
-      { from: 0, every: 160, dings: 4, apart: 4 },
-      { from: 480, every: 110, dings: 6, apart: 4 },
-      { from: 920, every: 80, dings: 9, apart: 4 },
-    ],
-    /** and how many steps after an answer they begin again. */
-    ringsAgainAfter: 200,
-  },
-  /** The children in it, who are only drawn: see children.ts. */
-  // All are in after 3.5 seconds. A player walks at 3.75 tiles a second, and runs faster.
-  children: {
-    count: 42,
-    /** So many steps from one to the next as they pour in. */
-    apart: 1.6,
-    /** How fast they run at first, in tiles a second, and how much faster each second. */
-    speed: 3.8,
-    faster: 0.8,
-    /** They run no faster than this. */
-    most: 13,
-  },
-  /** When the children leave the morning after, in minutes after midnight: see morningAfter.ts. */
-  // It takes them more than half an hour, some 28 seconds, and they are out by 9 AM.
-  morningAfter: { leaves: 8 * 60 + 10 },
   /** The storm of the first day: see storm.ts. */
   storm: {
     /**

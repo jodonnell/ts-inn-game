@@ -3,15 +3,9 @@ import type { MusicSetting } from "@/src/shared/session/memory"
 import { recordAt } from "@/src/session/records"
 import { createEars } from "@/src/session/sounds"
 import type { Game } from "@/src/session/game"
-import { CONFIG } from "@/src/sim/config"
-import { leavingOf } from "@/src/sim/morningAfter"
-import type { WithOthers } from "@/src/sim/uproar"
-import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { createJukebox } from "./jukebox"
-import { createMorningMood } from "./morningMood"
 import { createSounds } from "./sounds"
-import { SNORE_SECONDS } from "@/src/sim/morningPlan"
 
 /** As shares of its usual loudness */
 const MUSIC_VOLUMES = {
@@ -26,8 +20,6 @@ type GameAudioOptions = Readonly<{
   watch: Game["watch"]
   /** How loud the music is at first. */
   setting: MusicSetting
-  /** Who else is in the inn: see `asSeen`. */
-  withOthers?: WithOthers
 }>
 
 /** All that is heard of a game: its sounds and its music. */
@@ -36,27 +28,18 @@ export const createGameAudio = ({
   playerId,
   watch,
   setting,
-  withOthers,
 }: GameAudioOptions) => {
   const sounds = createSounds()
   // After the sounds, as Howler only then has the context it stays with. It has
   // none in a browser without Web Audio.
   const context = Howler.ctx as AudioContext | null
-  const mood = context && createMorningMood({ context })
   const jukebox = context && createJukebox({ context })
   const setVolume = (setting: MusicSetting) => {
-    mood?.setVolume(MUSIC_VOLUMES[setting])
     jukebox?.setVolume(MUSIC_VOLUMES[setting])
   }
   setVolume(setting)
-  watch((state) => {
-    const inn = worldOf(world, state)
-    mood?.follow(leavingOf(inn, state, CONFIG))
-    jukebox?.follow(recordAt(state))
-  })
-  // After the music, which has snores of its own, and none is to run on into it.
-  const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
-  watch(createEars({ world, playerId, isMusicSnoring, withOthers, ...sounds }))
+  watch((state) => jukebox?.follow(recordAt(state)))
+  watch(createEars({ world, playerId, ...sounds }))
   return {
     ...{ play: sounds.play, cut: sounds.cut },
     hasMusic: context !== null,
@@ -64,12 +47,10 @@ export const createGameAudio = ({
     /** For a game that stands still. Its next state has the rain and the phone back. */
     quiet() {
       sounds.quiet()
-      mood?.pause()
       jukebox?.pause()
     },
     dispose() {
       sounds.dispose()
-      mood?.dispose()
       jukebox?.dispose()
     },
   }

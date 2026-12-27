@@ -3,7 +3,6 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
-import { isTheirs } from "./morningAfter"
 import { goesTo } from "./bringing"
 import { litterIn, luggageIn, type Lying } from "./litter"
 import { isOut } from "./outings"
@@ -37,7 +36,6 @@ type Around = Pick<
   GameState,
   | "step"
   | "playFrom"
-  | "visit"
   | "players"
   | "guests"
   | "litter"
@@ -58,16 +56,9 @@ const isStillToSettle = ({ plan }: Guest) =>
   plan === "complain"
 
 /** Whether something that lies there is a player's doing, and not a guest's. */
-const isLitter = (
-  world: World,
-  around: Pick<Around, "step" | "playFrom" | "visit">,
-  lying: Lying,
-  config: Config,
-) =>
+const isLitter = (lying: Lying) =>
   // One of them had it.
-  lying.kind !== "emptyCup" &&
-  lying.kind !== "usedTray" &&
-  !isTheirs(world, around, lying.id, config)
+  lying.kind !== "emptyCup" && lying.kind !== "usedTray"
 
 /**
  * Whether a guest minds something that lies in the room they are in. In their own
@@ -75,20 +66,14 @@ const isLitter = (
  * leave on the floor themselves as they go out, to be made up. Before they settle
  * in they mind nothing there, as they complain of it all instead.
  */
-const isMinded = (
-  world: World,
-  around: Around,
-  guest: Guest,
-  lying: Lying,
-  config: Config,
-) => {
+const isMinded = (world: World, guest: Guest, lying: Lying, config: Config) => {
   const { minds, unitsPerTile } = config
   const { room, place } = guest
   // It was in their own hands a moment ago.
   if (lying.id === guest.snack?.left) return false
   // The quicker question first: most things are far from most guests.
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
-  if (!isLitter(world, around, lying, config)) return false
+  if (!isLitter(lying)) return false
   if (room === null || !isInSuite(world, room, place)) return true
   const isOwn = world.rooms[room].litter.some(({ id }) => id === lying.id)
   return !isOwn && !isStillToSettle(guest)
@@ -171,7 +156,7 @@ export const stepMinding = (
         seesLuggage ||
         (looks &&
           (litterIn(world, after, roomAt(world, guest.place), config).some(
-            (lying) => isMinded(world, after, guest, lying, config),
+            (lying) => isMinded(world, guest, lying, config),
           ) ||
             puddles.some((puddle) => isByPuddle(world, guest, puddle, config))))
       if (!isSeen && !guest.seesLitter) return guest

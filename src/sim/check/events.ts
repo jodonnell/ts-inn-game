@@ -20,9 +20,8 @@ import type {
   StormIn,
   Phone,
   Troubles,
-  Visit,
 } from "../state"
-import { frontDoorOf } from "../visitor"
+import { frontDoorOf } from "../ways"
 import { rainOn } from "../weather"
 import { type World } from "../world"
 import {
@@ -58,16 +57,7 @@ export const eventsIn = (
   config: Config,
 ): Pick<
   Fields<GameState>,
-  | (
-      | "mice"
-      | "dog"
-      | "power"
-      | "wind"
-      | "visit"
-      | "arrivals"
-      | "phone"
-      | "maid"
-    )
+  | ("mice" | "dog" | "power" | "wind" | "arrivals" | "phone" | "maid")
   | (
       | "handyman"
       | "cleaners"
@@ -137,15 +127,6 @@ export const eventsIn = (
     again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
     over: maybe(isStep),
   })
-  const isTold = recordOf<Extract<Visit, { told: number }>>({
-    told: isStep,
-  })
-  const isServed = recordOf<Extract<Visit, { served: number }>>({
-    served: isStep,
-    alone: maybe(isTrue),
-  })
-  const isVisit: Is<Visit> = (data): data is Visit =>
-    isTold(data) || isServed(data)
   const isCall = where(
     recordOf<Call>({
       at: isMinute,
@@ -331,7 +312,6 @@ export const eventsIn = (
     ),
     power: orNull(isPower),
     wind: orNull(isWind),
-    visit: orNull(isVisit),
     arrivals: where(
       recordOf<Arrivals>({
         day: whole(0, MOST_DAYS),

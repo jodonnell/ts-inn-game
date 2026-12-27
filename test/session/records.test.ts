@@ -29,10 +29,10 @@ const dayFrom = (day: number) =>
 const namesOn = (day: number) =>
   playedFrom(...dayFrom(day)).map(({ name }) => name)
 /** Enough of them for every piece to have had its turn */
-const LATER_DAYS = Array.from(Object.keys(RECORDS), (_, i) => i + 2)
+const LATER_DAYS = Array.from(Object.keys(RECORDS), (_, i) => i + 1)
 
 describe("recordAt", () => {
-  it("leaves the first day to its own music, and the opening scene and the night to silence", () => {
+  it("is silent on the first day, in the opening scene and in the night", () => {
     expect(playedFrom(CONFIG.startMinute, DAY + CONFIG.newDay)).toEqual([])
     const [minute] = [2 * DAY + 13 * HOUR]
     expect(recordAt(inn(minute))).not.toBeNull()
@@ -60,13 +60,6 @@ describe("recordAt", () => {
       const before = names.slice(i, i + 3).flat()
       for (const name of today) expect(before).not.toContain(name)
     })
-  })
-
-  it("leaves the morning after the first day to the children, and to the silence after them", () => {
-    const heard = playedFrom(...dayFrom(1))
-    expect(heard).toHaveLength(namesOn(2).length - 1)
-    const noon = DAY + 12 * HOUR
-    expect(playedFrom(dayFrom(1)[0], noon)).toEqual([])
   })
 
   it("is hushed while all is black as the power goes out, and goes on where it would be", () => {

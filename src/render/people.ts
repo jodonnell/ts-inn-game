@@ -520,58 +520,6 @@ const headOf = ({ head: look, top }: Pick<Lodger, "head" | "top">) => {
   return withHead([...head.shapes, ...top(head)])
 }
 
-/** Who has reserved a room: a tidy parent in a scarf, with a side parting. */
-const visitor = () => {
-  const hair = 0x6a3f2a
-  const scarf = 0xd9573f
-  const skin = 0xf0b48c
-  return join([
-    ...plainClothes(0xe0a03c, 0x3b4a63, 0xf4ead8)(skin),
-    ...withBody([
-      lump([0, 0.735, 0.012], [0.098, 0.036, 0.094], scarf, {
-        ...{ sides: 14, rings: 7 },
-      }),
-      lump([0.05, 0.64, 0.108], [0.034, 0.1, 0.02], shade(scarf, 0.88), {
-        ...{ tilt: 0.08, sides: 9, rings: 7 },
-      }),
-    ]),
-    ...headOf({
-      head: {
-        ...{ skin, size: [0.355, 0.335, 0.33], pear: 0.04 },
-        lumps: [
-          [1, -0.45, 0.3, 0.045, 0.06],
-          [-1, -0.45, 0.3, 0.045, 0.06],
-          [0, 0.2, -1, 0.05, 0.1],
-        ],
-        ...{ eye: 0.166, pupil: 0.23 },
-        mouth: { wide: 0.16, open: 0.12, hang: 0.02 },
-        teeth: [
-          [-0.036, 0.066, 0.06, 0.02],
-          [0.034, 0.066, 0.06, -0.02],
-        ],
-      },
-      top: (head) => [
-        ...brows(head, softBrow(0.208, 0.026), ...([0.0125, hair] as const)),
-        // Combed over from its parting
-        ...[-0.75, -0.45, -0.15, 0.15, 0.45, 0.75].map((x) =>
-          rod(
-            [
-              head.on([0.35, 1, -0.1], 0),
-              head.on([0.35 + 0.5 * (x - 0.35), 1, 0.25], 0.012),
-              head.on([x, 0.78, 0.5 - 0.2 * Math.abs(x)], 0.004),
-            ],
-            ...([0.05, x > 0.2 ? shade(hair, 1.12) : hair, 7] as const),
-          ),
-        ),
-        // And down behind
-        lump(head.on([0, 0.4, -1], -0.1), [0.31, 0.25, 0.15], hair, {
-          ...{ sides: 12, rings: 7 },
-        }),
-      ],
-    }),
-  ])
-}
-
 /** Dungarees over a checked shirt with its sleeves rolled up, and a belt of tools. */
 const workClothes = (skin: number) => {
   const [denim, shirt, leather] = [0x3f5f86, 0xc8683a, 0x6b4226]
@@ -934,7 +882,6 @@ export type PeopleShapes = Readonly<{
   /** Auguste, who cooks. */
   chef: BufferGeometry
   /** Who has reserved a room, in the ending of the first day. */
-  visitor: BufferGeometry
 }>
 
 /** The one from the storm, once they are in bed. */
@@ -956,7 +903,6 @@ export const makeManagers = () => [firstManager(), secondManager()]
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: makeManagers(),
   maid: sally(),
-  visitor: visitor(),
   handyman: lyle(),
   cleaners: { ramona: ramona(), mortimer: mortimer() },
   chef: auguste(),

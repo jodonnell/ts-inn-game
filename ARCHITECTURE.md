@@ -240,7 +240,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`unpacking.ts`). Nothing is kept of that: what lies in such a spot is unpacked, and drawn open.
 - **The luggage cart** (`cart.ts`) is no furniture, as it moves. The state has where it stands, or who pushes it and which
   way they last went. It blocks nobody, so it can't shut anybody in, and it goes through every door that who pushes it
-  does. Luggage on it is `onCart`. It can't be moved until the children of the first morning have gone, as one sleeps on it.
+  does. Luggage on it is `onCart`.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words/`.
 
 ## Guests: `src/sim/`
@@ -445,7 +445,7 @@ two came is `news` of the phone's state.
 On some evenings from Saturday on somebody phones from outside (`bookings.ts`), on the same line, by an id that is no guest's
 (`CALLER` in `booked.ts`). They ask for a room for the next day and say what they pay: who may ask, and all that sets
 them apart, is in `config/bookings.ts`. A yes keeps a room for them (`bookings.kept`): one that nobody has, or else one
-whose guest leaves by then. `isReserved` tells of it wherever it matters, so nobody else is offered it, and its key
+whose guest leaves by then. `isBooked` tells of it wherever it matters, so nobody else is offered it, and its key
 stays on its hook, with a sign, until they are there. One less is drawn of those who come that day, and `stepBooked` in `arrivals.ts` has
 them come. They are guests like all others then, but for `booked`, which says who they are. The room is kept until they have one, or have left, or
 until their day is over. What each does besides goes by the rules that there are, with numbers of their own: the hen party
@@ -608,34 +608,18 @@ them, and the stars of their stay come from it. What moves it is one list there.
 and the reasons for them. What a guest pays goes by their stars (`paysPercent` in `config/money.ts`, `amountFor` in
 `money.ts`), and the payment keeps the full price besides, for the report to tell what was won or lost.
 
-### The first day, its ending and the morning after
+### The first day, and the music
 
 What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
 going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
 up to a time, and at most two go on at once until the late afternoon. The power cut of a later day waits the same way.
-The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
-step, and by `visit`: since when somebody at the desk has the key of the room they reserved, or was told that it comes
-(`visit.ts`). `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state,
-nor is how guests take it: `asSeen` in `uproar.ts` gives the state as it is drawn and heard, and
-`lookingOut.ts` tells which guests look out, one after another, and where the picture stops for them.
-The morning after (`morningAfter.ts`) follows from the step and from that key too: where the children sleep, worked out
-from what stands in the inn, when they wake, and their way out. `stepMorning.ts` is what that does to the inn: the mess
-they leave, the doors they go through, and what is paid for the room. Who brought them is in bed until then, which is
-only drawn too: `withVisitorInBed` in `visitor.ts` adds them to the guests of the state that is drawn.
-It has music of its own, in pieces that `scripts/make-morning-mood.mjs` makes: `leavingOf` tells how long it is until
-the front door shuts behind the last of them, and `src/ui/morningMood.ts` lines the pieces up from that end. While it
-is heard the snores of the game are silent, as it has its own. `src/render/morningScore.ts` knows when each of those
-is, from `assets/music/snores.json`, which the script of the music writes down: the children breathe with them, the
-one on the desk blows a bubble as he whistles, another one twitches with each note of the tune, and all but the
-whistler open their eyes at the notes that nearly wake them.
-Every later day has other music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
+Every later day has music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
 how far it is, or that it is hushed while all is black, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game`
 makes the pieces, out of `scripts/riffs`: what those over a slow break have in common is in `scripts/dust.mjs`.
-Once they are gone players sigh (`sighOf`), and only then is the visit over.
 
 ### Bedtime and the report
 
-From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
+From 8 PM on, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
 out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
 money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
 steps of the night, by the same rules, until they get up at 6 AM.

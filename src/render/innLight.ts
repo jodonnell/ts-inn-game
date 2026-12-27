@@ -2,7 +2,6 @@ import { Color, Mesh } from "three"
 import { isAsleep } from "@/src/sim/beds"
 import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
-import { endingAt } from "@/src/sim/ending"
 import { isFireLow } from "@/src/sim/fire"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isOutOfFuel, isPowerOut } from "@/src/sim/power"
@@ -16,7 +15,6 @@ import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
 import { wetnessAt } from "./drying"
 import { secondsOf, type Frame } from "./frame"
-import { withHeadlights } from "./headlights"
 import type { InnRoom } from "./innRooms"
 import type { createLights } from "./lights"
 import { createNeonLight } from "./neonSign"
@@ -165,7 +163,7 @@ export const createInnLight = (
       room: Math.max(struck.room * up, now.flash),
       sky: Math.max(struck.sky, now.flash),
     }
-    const stormy = madeOut(
+    const daylight = madeOut(
       inStorm(
         litBy(
           underground(daylightAt(minuteOfDayAt(played, config)), down),
@@ -179,8 +177,6 @@ export const createInnLight = (
       now,
       isPowerOut(current) ? flash.room : 0,
     )
-    const ending = endingAt(current, alpha, config)
-    const daylight = withHeadlights(stormy, ending, isCalm)
     const within = litAround(current.power, now.clunks, at, maps)
     lights.follow(daylight, within, up)
     outside.copy(daylight.outside)

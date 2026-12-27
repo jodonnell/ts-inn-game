@@ -10,7 +10,7 @@ import { hasOnMenu, MENU } from "../menu"
 import { COURSES } from "../recipes"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
-import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
+import { DIALOGUE } from "../dialogue"
 import { isBarOpen } from "../bar"
 import {
   barDoorOf,
@@ -35,7 +35,7 @@ import { pieceOf } from "../luggage"
 import { lootOf } from "../loot"
 import { isKeptByMouse, isToCome, isUpForMouse } from "../mice"
 import { isTaken } from "../freeRooms"
-import { isReserved } from "../reserved"
+import { isBooked } from "../booked"
 import { stockOf } from "../junk"
 import { amountFor, moneyOf, tipFor } from "../money"
 import { isClosed } from "../openRooms"
@@ -54,8 +54,6 @@ import type {
 import { isDownstairs, isFetchingCoffee } from "../stays"
 import { OFFERS } from "../talking"
 import { towelIdsOf } from "../towels"
-import { isWaiting } from "../visit"
-import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
 import { middleOf, roomAt, type World } from "../world"
 import { idsOf } from "@/src/shared/sim/is"
@@ -83,7 +81,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, playFrom, power, visit, stormHit } = state
+  const { step, playFrom, power, stormHit } = state
   const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
@@ -92,7 +90,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
     (stormIn === null || stormIn.from <= now) &&
-    (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
@@ -296,7 +293,6 @@ const isTalkRight: Rule = (_, state, config) => {
     talkedTo.every(
       (id) =>
         guestIds.has(id) ||
-        (id === VISITOR && isWaiting(state, config)) ||
         // That they are is held against who phones: see `areBookingsRight`.
         id === CALLER,
     ) &&
@@ -517,13 +513,11 @@ const areTakingsRight: Rule = (_, state, config) => {
 }
 
 /** A key is on the rack, or with a player, or with who has its room. */
-const areKeysRight: Rule = (_, { players, guests, keys, visit }) => {
+const areKeysRight: Rule = (_, { players, guests, keys }) => {
   const playerIds = idsOf(players)
-  const isServed = visit !== null && "served" in visit
   return Object.entries(keys).every(([map, holder]) => {
     if (holder === "rack") return true
     if (holder.kind === "player") return playerIds.has(holder.id)
-    if (map === MASTER_BEDROOM && holder.id === VISITOR && isServed) return true
     return guests.some(
       ({ id, room, plan }) =>
         id === holder.id && room === map && plan !== "leave",
@@ -553,7 +547,7 @@ const areClosedRoomsRight: Rule = (world, state, config) => {
         (each) => luggageIn(world, state, each, config).length === 0,
       ) &&
       !isTaken(state.guests, room) &&
-      !isReserved(world, state, room, config) &&
+      !isBooked(state, room) &&
       ![state.maid, ...Object.values(cleaners)].some(
         ({ here }) => here?.room === room,
       ) &&

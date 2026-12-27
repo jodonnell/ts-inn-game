@@ -24,11 +24,8 @@ import { stepTruck } from "./garbage"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
-import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
-import { stepMorning } from "./stepMorning"
 import { stepJobs, type Work } from "./jobs"
 import { withBedsMade } from "./linen"
-import { isLookingOn } from "./ending"
 import { stepBlackout } from "./blackout"
 import { stepFedUp } from "./fedUp"
 import { stepFirstDay } from "./firstDay"
@@ -93,24 +90,6 @@ type Tick = (
   inputs: Inputs,
   config?: Config,
 ) => GameState
-
-/** A step in which the inn is held up. Who leaves for good puts down what they have, as ever. */
-const stepHeldUp = (
-  world: World,
-  state: GameState,
-  inputs: Inputs,
-  config: Config,
-): GameState => {
-  const next = heldUp(state, inputs, config)
-  const stepped = next.players.map((player): Stepped => {
-    const isLeaving = inputOf(inputs, player.id).away === "forGood"
-    const did = isLeaving ? [{ kind: "leave" as const }] : []
-    return { player, worked: null, did }
-  })
-  return stepped.some(({ did }) => did.length > 0)
-    ? { ...next, ...settle(world, next, stepped, config) }
-    : next
-}
 
 /** What the rules of a step go by besides the state as it is by then. */
 type Moment = Readonly<{
@@ -256,7 +235,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepHandyman,
   stepChef,
   (world, state, config, { before }) => stepFeud(world, before, state, config),
-  stepMorning,
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),
   stepStormDamage,
@@ -369,13 +347,9 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   // Also where players can do nothing else, as in the night
   const cheated = withCheats(was, inputs, config)
   const { world, state } = grow(before, cheated, config)
-  const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
-  const played = isHeldUp(state, config)
-    ? stepHeldUp(world, state, given, config)
-    : stepPlay(world, state, given, config)
+  const played = stepPlay(world, state, inputs, config)
   const chased = stepDog(world, state, played, config)
-  const struck = stepWeather(stepFirstDay(world, chased, config), config)
-  const next = stepEnding(world, struck, config)
+  const next = stepWeather(stepFirstDay(world, chased, config), config)
   if (!isNight(state)) return withoutShut(next)
   let night = { world, state: next }
   for (let i = 1; i < config.bedtime.nightSteps; i += 1) {

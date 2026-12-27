@@ -1,9 +1,6 @@
 import { truckOn } from "@/src/sim/garbage"
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
-import { SERVED, startOf } from "../ending"
-import { asSeen } from "@/src/sim/uproar"
-import { frontDoorOf, visitorAt } from "@/src/sim/visitor"
 import { bucketIdsOf, standingAt } from "@/src/sim/buckets"
 import { stepsIn } from "@/src/sim/clock"
 import { leakSpots } from "@/src/sim/leaks"
@@ -14,21 +11,18 @@ import { amountFor } from "@/src/sim/money"
 import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld as stormyInn } from "@/src/sim/rooms"
-import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { frontDoorOf } from "@/src/sim/ways"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { deepFreeze } from "../sim/frozen"
-import { leavingOf, sighOf } from "@/src/sim/morningAfter"
-import { bookedInn } from "../bookedInn"
-import { at, DAY, fridayNight } from "../sim/saturday"
+import { at, DAY } from "../sim/saturday"
 import { askedAt } from "../sim/heard"
 import {
   BEHIND_DESK,
@@ -1199,108 +1193,6 @@ describe("Sally, beside a player", () => {
   })
 })
 
-describe("the one who has reserved a room", () => {
-  const players = { ann: { place: IN_LOBBY }, bob: { place: IN_HALLWAY } }
-  const stateIn = (part: EndingPart, behind = false) =>
-    gameWith(behind ? { ...players, ann: { place: BEHIND_DESK } } : players, {
-      ...{ ...SERVED, guests: [], step: startOf(part) },
-    })
-  const by = { kind: "visitor", id: VISITOR } as const
-  const at = visitorAt(innWorld, stateIn("asks"), CONFIG)!.place
-
-  it("has what they say over their head, for who is there", () => {
-    const goes = stateIn("getsKids")
-    expect(hudFor(goes)?.saying).toMatchObject([
-      { by, line: "getsTheKids", at },
-    ])
-    expect(hudFor(goes, "bob")?.saying).toEqual([])
-  })
-
-  it("is marked for who can talk to them, and is asked for the key", () => {
-    const asks = stateIn("asks", true)
-    const marks = [{ kind: "visitor", id: VISITOR, at }]
-    expect(hudFor(asks)).toMatchObject({ tap: { kind: "talk" }, marks })
-    const keys = {
-      ...asks.keys,
-      [MASTER_BEDROOM]: { kind: "player", id: "ann" } as const,
-    }
-    expect(hudFor({ ...asks, keys })?.tap).toMatchObject({ kind: "giveKey" })
-  })
-
-  it("is marked for it too as somebody else waits nearer, who can't have it", () => {
-    const asks = stateIn("asks", true)
-    const holder = { kind: "player", id: "ann" } as const
-    const keys = { ...asks.keys, [MASTER_BEDROOM]: holder }
-    const near = { ...at, x: BEHIND_DESK.x }
-    const waits = { ...guest, plan: "wait", place: near } as const
-    const both = { ...asks, keys, guests: [waits] }
-    // Where that room is reserved, as it is in the game
-    const frame = { previous: both, current: both, alpha: 0.5 }
-    expect(hudOf(bookedInn, frame, "ann", CONFIG)).toMatchObject({
-      ...{
-        tap: { kind: "giveKey" },
-        marks: [{ kind: "visitor", id: VISITOR }],
-      },
-    })
-  })
-
-  it("is marked where they are by the config of the game", () => {
-    const { ending } = CONFIG
-    const comesIn = Math.floor(ending.steps.comesIn / 2)
-    const steps = { ...ending.steps, comesIn }
-    const quick = { ...CONFIG, ending: { ...ending, steps } }
-    const step = endingStartOf("asks", SERVED, quick)
-    const asks = { ...stateIn("asks", true), step }
-    const marks = [{ kind: "visitor", id: VISITOR, at }]
-    expect(hudFor(asks, "ann", asks, quick)?.marks).toEqual(marks)
-  })
-
-  it("has what they ask over their head, and answers beside who hears it", () => {
-    const asks = stateIn("asks", true)
-    const line = "hasReservation" as const
-    const talk = { guest: VISITOR, line, since: asks.step }
-    const [ann, bob] = asks.players
-    const step = asks.step + lineSteps(line, CONFIG)
-    const talks = { ...asks, step, players: [{ ...ann, talk }, bob] }
-    const hud = hudFor(talks)!
-    expect(hud.saying).toMatchObject([{ by, line, since: talk.since, at }])
-    expect(hud.told).toMatchObject({ line, at })
-    expect(hud.told!.choices.length).toBeGreaterThan(0)
-  })
-})
-
-describe("what guests cry at the children", () => {
-  const start = startOf("children")
-  const crying = (place: Place, i: number) =>
-    asSeen(
-      innWorld,
-      gameWith(
-        { ann: { place: IN_LOBBY } },
-        { ...SERVED, step: start + i, guests: [{ ...guest, place }] },
-      ),
-      CONFIG,
-    )
-  /** The steps at which something is said to who looks on. */
-  const heardFrom = (place: Place) =>
-    Array.from({ length: CONFIG.ending.steps.children }, (_, i) => i).filter(
-      (i) => hudFor(crying(place, i))!.saying.length > 0,
-    )
-
-  it("is over their heads in the lobby, and then in the hallway, as loud as ever", () => {
-    const [inLobby, inHallway] = [BY_GUEST, IN_HALLWAY].map(heardFrom)
-    expect(inLobby[0]).toBeLessThan(CONFIG.stepsPerSecond)
-    expect(inHallway[0]).toBeGreaterThan(inLobby[0])
-    // Out of the picture, it would only be at its edge.
-    const place = inRoom("hallway", { x: 47 * CONFIG.unitsPerTile, y: 25600 })
-    const end = CONFIG.ending.steps.children - 1
-    expect(hudFor(crying(place, end))!.saying).toEqual([])
-    const [i] = inHallway.slice(-1)
-    expect(hudFor(crying(IN_HALLWAY, i))!.saying).toMatchObject([
-      { by: { kind: "guest", id: guest.id }, isLoud: true },
-    ])
-  })
-})
-
 describe("something kind to say to a guest", () => {
   const leaving: Guest = { ...guest, plan: "leave" }
   const state = gameWith(
@@ -2000,35 +1892,6 @@ describe("the phone at the front desk", () => {
     expect(hudFor(begun)?.saying).toMatchObject([{ ...said, phone: area }])
     expect(hudFor(begun, "bob")?.saying).toMatchObject([said])
   })
-})
-
-it("has every player say they are done with it once the children have left", () => {
-  const morning = at(
-    { ...fridayNight(bookedInn), visit: { served: SERVED.visit.served } },
-    DAY + CONFIG.bedtime.wakeAt,
-  )
-  const { left } = leavingOf(bookedInn, { ...morning, players: [] }, CONFIG)!
-  const gone = morning.step + Math.ceil(left * CONFIG.stepsPerSecond)
-  const { says } = sighOf(
-    bookedInn,
-    { ...morning, step: gone + CONFIG.stepsPerSecond },
-    CONFIG,
-  )!
-  const saidAt = (step: number) => {
-    const { players } = gameWith({ ann: { place: BEHIND_DESK } })
-    const current = { ...morning, players, step, guests: [] }
-    return hudOf(
-      bookedInn,
-      { previous: current, current, alpha: 0 },
-      "ann",
-      CONFIG,
-    )!.saying
-  }
-  expect(saidAt(says - 1)).toEqual([])
-  expect(saidAt(says)).toMatchObject([
-    { by: annHas, choice: "neverAgain", since: says },
-  ])
-  expect(saidAt(says + 200)).toEqual([])
 })
 
 describe("the news of people who complain of a day indoors", () => {

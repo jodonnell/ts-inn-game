@@ -32,30 +32,7 @@ vi.mock("@/src/shared/render/patterns", async (original) => ({
   paintAhead: () => void (paint.ahead += 1),
 }))
 
-/** What the music of the morning after is told. */
-const mood = vi.hoisted(() => ({
-  preloaded: 0,
-  followed: [] as (object | null)[],
-  isPaused: false,
-  isHeard: false,
-  volume: 1,
-  ended: 0,
-}))
-vi.mock("@/src/ui/morningMood", () => ({
-  preloadMorningMood: async () => void (mood.preloaded += 1),
-  createMorningMood: () => ({
-    follow(leaving: object | null) {
-      mood.isPaused = false
-      mood.followed.push(leaving)
-    },
-    isHeardWithin: () => mood.isHeard,
-    pause: () => void (mood.isPaused = true),
-    setVolume: (share: number) => void (mood.volume = share),
-    dispose: () => void (mood.ended += 1),
-  }),
-}))
-
-/** The same of the music of every later day. */
+/** What the music is told. */
 const jukebox = vi.hoisted(() => ({
   followed: [] as (object | null)[],
   isPaused: false,
@@ -104,7 +81,7 @@ export const { createInnScene: buildInnScene } = await vi.importActual<
   typeof import("@/src/render/innScene")
 >("@/src/render/innScene")
 
-export { network, paint, mood, jukebox }
+export { network, paint, jukebox }
 
 /** Waits until this passes. It looks far more often than `vi.waitFor` does by itself. */
 export const soon = <T>(
@@ -142,9 +119,7 @@ export const inCleanPage = () => {
     FakeRenderer.canStart = true
     resetHowler()
     localStorage.clear()
-    for (const each of [mood, jukebox])
-      Object.assign(each, { preloaded: 0, followed: [], volume: 1, ended: 0 })
-    mood.isHeard = false
+    Object.assign(jukebox, { followed: [], volume: 1, ended: 0 })
   })
   afterEach(async () => {
     await stop()

@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { isInSeat, isRising } from "@/src/sim/beds"
-import { CONFIG } from "@/src/sim/config"
-import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
-import { asSeen } from "@/src/sim/uproar"
+import { withTown } from "@/src/sim/townSeen"
 import {
   emptyEvening,
   last,
@@ -14,7 +12,7 @@ import {
 
 /* People from the town are drawn and heard as guests are: see townSeen.ts in src/sim. */
 
-const seenIn = (state: GameState) => asSeen(world, state, CONFIG).guests
+const seenIn = (state: GameState) => withTown(state).guests
 const sits = waitingFromTown()
 
 describe("somebody from the town, as they are seen", () => {
@@ -38,8 +36,8 @@ describe("somebody from the town, as they are seen", () => {
   })
 
   it("is the same picture for the same state, and none without anybody", () => {
-    expect(asSeen(world, sits, CONFIG)).toBe(asSeen(world, sits, CONFIG))
+    expect(withTown(sits)).toBe(withTown(sits))
     const empty = emptyEvening()
-    expect(asSeen(world, empty, CONFIG)).toBe(empty)
+    expect(withTown(empty)).toBe(empty)
   })
 })

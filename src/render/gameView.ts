@@ -1,11 +1,9 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
-import { watchedAt } from "@/src/sim/lookingOut"
-import { isCutToBlack } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
-import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
+import { withTown } from "@/src/sim/townSeen"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
 import { aimCamera, createCamera, type View } from "@/src/shared/render/camera"
 import { createCloseUp, talkIn } from "./closeUp"
@@ -75,7 +73,7 @@ type Options = Readonly<{
   /** Whether it can be seen now. It isn't drawn while something else is shown instead. */
   isShown?: () => boolean
   /** Who and what else is in the inn, if there is more to the game than that. */
-  withOthers?: WithOthers
+  withOthers?: (world: World, state: GameState) => GameState
   more?: readonly ((stage: Stage) => MoreView)[]
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
@@ -128,7 +126,7 @@ export const createGameView = ({
   isBellRung,
   stillHere = () => {},
   isShown = () => true,
-  withOthers,
+  withOthers = (_, state) => state,
   more,
   createScene = (inn) =>
     createInnScene(
@@ -237,21 +235,16 @@ export const createGameView = ({
     const { frame: given } = inOneWorld(base, getFrame())
     const shown = roomsShownTo(given.current)
     const [previous, current] = [given.previous, given.current].map((state) =>
-      asSeenOnStairs(world, asSeen(world, state, CONFIG, withOthers), shown),
+      asSeenOnStairs(world, withOthers(world, withTown(state)), shown),
     )
     const frame: Frame =
       current === given.current ? given : { ...given, previous, current }
     const { players } = frame.current
-    const isCalm = motion.matches
-    const own =
-      watchedAt(world, frame.current, frame.alpha, isCalm, CONFIG) ??
-      players.find(({ id }) => id === playerId)?.place
+    const own = players.find(({ id }) => id === playerId)?.place
     const now = own && roomAt(world, own)
     if (now !== room) anew = true
     room = now
-    const seen = isCutToBlack(frame.current)
-      ? 0
-      : openingAt(frame.current, frame.alpha).seen
+    const seen = openingAt(frame.current, frame.alpha).seen
     // Over the finished picture, so that nothing in it can shine through.
     canvas.style.filter = seen < 1 ? `brightness(${seen})` : ""
     const place = inn.show(frame, playerId, motion.matches)

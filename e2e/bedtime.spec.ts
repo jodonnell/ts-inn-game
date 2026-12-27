@@ -1,6 +1,6 @@
+import { isBedtime } from "@/src/sim/bedtime"
 import { clockAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { isEndingOver } from "@/src/sim/ending"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -11,10 +11,10 @@ import { getState, startAt } from "./helpers/newGame"
 const BY_BED = innWorld.rooms["manager-room"].markers["by-bed"]
 const hourOf = (state: GameState) => clockAt(playStepAt(state)).hour
 
-/** Once the first day's own ending is over, with somebody up after all: see ending.spec.ts. */
+/** As late as one can go to bed on the first day, with somebody up. */
 const evening = () => {
   let state = createGame(innWorld, { seed: 1, players: ["p1"] })
-  while (!isEndingOver(state)) {
+  while (!isBedtime(state, CONFIG)) {
     state = tick(innWorld, state, {})
   }
   const { players: _, ...inn } = state

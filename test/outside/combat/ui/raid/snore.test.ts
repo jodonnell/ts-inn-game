@@ -1,7 +1,7 @@
 import { expect, it } from "vitest"
-import { listenTo, RATE, sharpnessOf } from "../shared/ui/listening"
+import { listenTo, RATE, sharpnessOf } from "../../../../shared/ui/listening"
 
-/* A child who sleeps, as scripts/make-snore.mjs makes it. */
+/* Who sleeps, as scripts/make-snore.mjs makes it. */
 
 const snore = listenTo("snore")
 /** How loud it is on average, between two moments in seconds. */

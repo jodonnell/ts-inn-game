@@ -2,11 +2,7 @@ import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
 import bell from "@/assets/sfx/bell.mp3"
 import birds from "@/assets/sfx/birds.wav"
-import bus from "@/assets/sfx/bus.wav"
 import buzz from "@/assets/sfx/buzz.wav"
-import snore from "@/assets/sfx/snore.wav"
-import childrenBurst from "@/assets/sfx/children-burst.wav"
-import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
 import chop from "@/assets/sfx/chop.wav"
@@ -28,15 +24,12 @@ import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
-import sigh from "@/assets/sfx/sigh.wav"
 import sizzle from "@/assets/sfx/sizzle.wav"
 import slam from "@/assets/sfx/slam.wav"
 import song from "@/assets/sfx/song.wav"
 import sparks from "@/assets/sfx/sparks.wav"
 import squeak from "@/assets/sfx/squeak.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
-import title from "@/assets/sfx/title.wav"
-import titleRise from "@/assets/sfx/title-rise.wav"
 import toaster from "@/assets/sfx/toaster.wav"
 import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
@@ -97,8 +90,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   // A door that swings open and shut, made by scripts/make-door.mjs
   unlatch: { src: unlatch, volume: 0.6, patience: 250 },
   latch: { src: latch, volume: 0.6, patience: 250 },
-  // As the last of the children are out, made by scripts/make-sigh.mjs
-  sigh: { src: sigh, volume: 0.8, patience: 300 },
   // The same door, slammed
   slam: { src: slam, volume: 0.9, patience: 250 },
   // A glass in the bar, made by scripts/make-bar.mjs, as all that is heard of it
@@ -147,19 +138,9 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
   // A drop through the roof, made by scripts/make-drip.mjs: often, so softly
   drip: { src: drip, volume: 0.22, patience: 100 },
-  // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
-  bus: { src: bus, volume: 0.5, patience: 500 },
   // The garbage truck out in the street, made by scripts/make-truck.mjs. It is to be
   // heard all over the inn.
   truck: { src: truck, volume: 0.85, patience: 500 },
-  // children burst in, made by scripts/make-children.mjs,
-  childrenBurst: { src: childrenBurst, volume: 0.7, patience: 250 },
-  children: { src: children, volume: 0.6, patience: 500 },
-  // They sleep it off all over the inn, made by scripts/make-snore.mjs: softly
-  snore: { src: snore, volume: 0.3, patience: 250 },
-  // and the music ends with a blow for each word, made by scripts/make-title.mjs.
-  titleRise: { src: titleRise, volume: 0.8, patience: 100 },
-  title: { src: title, volume: 1, patience: 100 },
 }
 
 /**

@@ -7,8 +7,6 @@ import { SALLY } from "@/src/sim/housework"
 import { patienceOf } from "@/src/sim/personalities"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
 import { quietInn as innWorld } from "../quietInn"
-import { bookedInn } from "../bookedInn"
-import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
 import {
   createGame,
@@ -494,12 +492,21 @@ describe("stateOf", () => {
 
     it("closes none that is kept for somebody", () => {
       const reads = (closedRooms: readonly string[]) =>
-        stateOf({ ...booked, closedRooms }, bookedInn)
-      const booked = createGame(bookedInn, { seed: 1, players: ["ann"] })
-      expect(reads([MASTER_BEDROOM])).toBeNull()
-      expect(reads(rooms.filter((room) => room !== MASTER_BEDROOM))).not.toBe(
-        null,
-      )
+        stateOf({ ...booked, closedRooms }, innWorld)
+      const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+      const [kept, ...others] = Object.keys(innWorld.guestRooms)
+      const booked = {
+        ...{ ...game, guests: [] },
+        keys: Object.fromEntries(
+          Object.keys(game.keys).map((room) => [room, "rack"]),
+        ),
+        bookings: {
+          ...game.bookings,
+          kept: { who: "planner", room: kept, at: CONFIG.startMinute },
+        },
+      } as const
+      expect(reads([kept])).toBeNull()
+      expect(reads(others)).not.toBe(null)
     })
   })
 

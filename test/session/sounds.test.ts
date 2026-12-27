@@ -7,12 +7,7 @@ import {
   type Sound,
 } from "@/src/session/sounds"
 import { PATTER_EVERY } from "@/src/session/sounds/animals"
-import {
-  CHILDREN_SECONDS,
-  GUST_SECONDS,
-  TITLE_BLOWS,
-  TITLE_RISES_SECONDS,
-} from "@/src/session/sounds/cues"
+import { GUST_SECONDS } from "@/src/session/sounds/cues"
 import { TRUCK_EMPTIES_AFTER } from "@/src/session/sounds/truck"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
@@ -20,18 +15,12 @@ import { BLACKOUT } from "@/src/sim/blackout"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
-import { TITLE, VISITOR } from "@/src/sim/ending"
-import { bookedInn } from "../bookedInn"
-import { OVER, SERVED, startOf } from "../ending"
 import {
   createGame,
   type GameState,
   type Guest,
   type Mouse,
-  type Player,
 } from "@/src/sim/state"
-import { frontDoorOf } from "@/src/sim/visitor"
-import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
@@ -195,57 +184,6 @@ describe("the bell", () => {
     expect(heardBy("dan", states)).toEqual([[], ["bell"]])
     expect(heardBy("bob", states)).toEqual([[], []])
     expect(heardBy("cid", states)).toEqual([[], []])
-  })
-
-  describe("as somebody waits for the room they have reserved", () => {
-    const asks = startOf("asks")
-    const { unanswered } = CONFIG.ending.waits
-    /** The steps at which it rings, from when they get to the desk. */
-    const ringsWith = (change: Partial<GameState>, player: Partial<Player>) => {
-      const states = Array.from({ length: unanswered }, (_, i) =>
-        gameWith(
-          { ann: { place: IN_MANAGER_ROOM, ...player } },
-          { step: asks - 1 + i, ...change },
-        ),
-      )
-      return heardBy("ann", states).flatMap((heard, i) =>
-        heard.includes("bell") ? [i] : [],
-      )
-    }
-    const alone = ringsWith({}, {})
-
-    it("rings rapidly, in bursts that come sooner and get longer", () => {
-      expect(alone[0]).toBe(1)
-      const { stepsPerSecond } = CONFIG
-      const starts = alone.filter(
-        (at, i) => i === 0 || at - alone[i - 1] > stepsPerSecond,
-      )
-      const ends = starts.slice(1).map((start) => alone.indexOf(start))
-      const lengths = ends.map((end, i) => end - (ends[i - 1] ?? 0))
-      expect(starts.length).toBeGreaterThan(5)
-      expect(lengths[0]).toBeGreaterThan(2)
-      expect(lengths).toEqual(lengths.toSorted((one, other) => one - other))
-      expect(lengths.at(-1)).toBeGreaterThan(lengths[0])
-      const gaps = starts.slice(1).map((start, i) => start - starts[i])
-      expect(gaps).toEqual(gaps.toSorted((one, other) => other - one))
-      expect(gaps.at(-1)).toBeLessThan(gaps[0])
-    })
-
-    it("stops while somebody talks to them, and for a while after", () => {
-      const line = "hasReservation" as const
-      const talk = { guest: VISITOR, line, since: asks }
-      expect(ringsWith({}, { talk })).toEqual([])
-      const told = asks + 1
-      const after = ringsWith({ visit: { told } }, {})
-      expect(after[0] - 1).toBeGreaterThan(5 * CONFIG.stepsPerSecond)
-    })
-
-    it("is quiet once they have the key", () => {
-      const rings = ringsWith({ visit: { served: asks } }, {})
-      // But for the one of the title
-      const title = startOf("word3") - startOf("looks")
-      expect(rings.filter((at) => at < title)).toEqual([])
-    })
   })
 
   describe("as nobody comes to the first guest", () => {
@@ -449,90 +387,6 @@ describe("a door", () => {
     const nearBy = states.map((state) => ({ ...state, players: near.players }))
     expect(heardBy("dan", nearBy)).toEqual([[], ["unlatch"]])
     expect(heardBy("ann", states).flat()).toEqual([])
-  })
-})
-
-describe("the cut to black at the end of the first day", () => {
-  const black = startOf("black")
-  const by = (step: number, change: Partial<GameState> = {}) =>
-    gameWith({ ann: { place: innWorld.desk } }, { ...SERVED, step, ...change })
-
-  it("ends every sound, and nothing is heard until it is over", () => {
-    const hush = vi.fn()
-    const opened = { doors: { ...newGame.doors, "lobby/manager-room": true } }
-    const states = [by(black - 1), by(black), by(black + 1, opened)]
-    const heard = heardBy("ann", states, { hush })
-    expect(heard.flat()).toEqual([])
-    expect(hush).toHaveBeenCalledTimes(1)
-  })
-
-  /** What is heard from one step of play to another, with the steps it comes at. */
-  const heardFrom = (from: number, to: number) => {
-    const steps = Array.from({ length: to - from }, (_, i) => from + i)
-    const heard = heardBy(
-      "ann",
-      steps.map((step) => by(step)),
-    )
-    return steps.flatMap((step, i) =>
-      heard[i].map((sound) => ({ step, sound })),
-    )
-  }
-
-  it("has the title come as the end of the music, which runs up to the cut", () => {
-    const [first, ...others] = TITLE.map(({ part }) => startOf(part))
-    const last = others.at(-1)!
-    const heard = heardFrom(black, OVER)
-    // One recording, in which each word has its blow
-    expect(heard).toEqual([
-      { step: first, sound: "title" },
-      { step: last, sound: "bell" },
-    ])
-    expect([first, ...others]).toEqual(
-      TITLE_BLOWS.map((at) => first + at * CONFIG.stepsPerSecond),
-    )
-    const rises = heardFrom(startOf("children"), black).filter(
-      ({ sound }) => sound === "titleRise",
-    )
-    const step = black - TITLE_RISES_SECONDS * CONFIG.stepsPerSecond
-    expect(rises).toEqual([{ step, sound: "titleRise" }])
-    // No more than a breath between the two
-    expect(first - black).toBeLessThan(CONFIG.stepsPerSecond / 4)
-  })
-
-  it("has a bus come with the headlights, and children with the door", () => {
-    const heard = heardFrom(startOf("headlights") - 1, black)
-    const [bus, burst, more] = ["bus", "childrenBurst", "children"].map(
-      (sound) => heard.filter((each) => each.sound === sound),
-    )
-    expect(bus).toEqual([{ step: startOf("headlights"), sound: "bus" }])
-    const bursts = { step: startOf("children"), sound: "childrenBurst" }
-    expect(burst).toEqual([bursts])
-    // It is a recording of so long, which goes on from its end until the cut.
-    const steps = CHILDREN_SECONDS * CONFIG.stepsPerSecond
-    expect(more[0].step).toBeGreaterThan(bursts.step)
-    more
-      .slice(1)
-      .forEach(({ step }, i) => expect(step - more[i].step).toBe(steps))
-    expect(black - more.at(-1)!.step).toBeLessThanOrEqual(steps)
-  })
-
-  it("has no rain and no phone in it", () => {
-    const loud: Record<string, number> = {}
-    const listen = createEars({
-      ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
-      loop: (name, now) => (loud[name] = now),
-    })
-    const phone = {
-      ...newGame.phone,
-      rings: { since: 0, tries: 0 },
-    } as unknown as GameState["phone"]
-    listen(by(black - 1, { phone }))
-    expect(loud.rain).toBeGreaterThan(0)
-    expect(loud.ring).toBeGreaterThan(0)
-    listen(by(black, { phone }))
-    expect(loud).toMatchObject({ rain: 0, ring: 0 })
-    listen(by(OVER, { phone }))
-    expect(loud.rain).toBeGreaterThan(0)
   })
 })
 
@@ -1287,80 +1141,6 @@ describe("the wind of the first day", () => {
     ])
     expect(shut).toEqual([[], ["gust"], [], []])
     expect(CONFIG.firstDay.gustSteps).toBe(GUST_SECONDS * CONFIG.stepsPerSecond)
-  })
-})
-
-describe("the children who sleep on the morning after", () => {
-  const { startMinute, stepsPerDay, stepsPerSecond, morningAfter } = CONFIG
-  const at = (minutes: number) =>
-    stepsPerDay + stepsIn(minutes - startMinute, CONFIG)
-  /** How often one is heard in half a minute, and how loud at most. */
-  const snoresFrom = (
-    minutes: number,
-    player: Partial<Player> = {},
-    change: Partial<GameState> = {},
-    isMusicSnoring = (): boolean => false,
-  ) => {
-    const states = Array.from({ length: 30 * stepsPerSecond }, (_, i) =>
-      gameWith(
-        { ann: { place: innWorld.desk, ...player } },
-        { ...SERVED, step: at(minutes) + i, ...change },
-      ),
-    )
-    return heardBy("ann", states, { world: bookedInn, isMusicSnoring })
-      .flat()
-      .filter((each) => each === "snore").length
-  }
-
-  it("snore, for who is in a room with them, until they get up", () => {
-    const { leaves } = morningAfter
-    const count = snoresFrom(7 * 60)
-    expect(count).toBeGreaterThan(5)
-    expect(count).toBeLessThan(20)
-    expect(snoresFrom(7 * 60, { place: IN_ROOM_3 })).toBe(0)
-    expect(snoresFrom(leaves + 60)).toBe(0)
-    expect(snoresFrom(7 * 60, {}, { visit: null })).toBe(0)
-    expect(snoresFrom(7 * 60, { inBed: 1 })).toBe(0)
-  })
-
-  it("are silent while the music has snores of its own", () => {
-    expect(snoresFrom(7 * 60, {}, {}, () => true)).toBe(0)
-    let count = 0
-    // It begins, or ends, somewhere in between.
-    const some = snoresFrom(7 * 60, {}, {}, () => (count += 1) > 3)
-    expect(some).toBe(3)
-  })
-
-  it("slam the front door behind the last of them, all over the inn", () => {
-    const states = [
-      gameWith(
-        { ann: { place: IN_ROOM_3 }, bob: { place: innWorld.desk } },
-        {
-          ...{ ...SERVED, step: at(morningAfter.leaves) },
-          // No guest goes through it just then.
-          ...{ guests: [], arrivals: { day: 0, came: 0, due: [] } },
-        },
-      ),
-    ]
-    while (states.at(-1)!.step < at(9 * 60))
-      states.push(tick(bookedInn, states.at(-1)!, {}))
-    const front = frontDoorOf(bookedInn)!.id
-    const shuts = states.findIndex(
-      ({ doors }, i) => i > 0 && !doors[front] && states[i - 1].doors[front],
-    )
-    expect(shuts).toBeGreaterThan(0)
-    for (const id of ["ann", "bob"]) {
-      const heard = heardBy(id, states, { world: bookedInn })
-      expect(heard[shuts], id).toContain("slam")
-      expect(heard[shuts], id).not.toContain("latch")
-      expect(heard.flat().filter((each) => each === "slam")).toHaveLength(1)
-      // And then they sigh, once.
-      const sighs = heard.flatMap((each, i) =>
-        each.includes("sigh") ? [i] : [],
-      )
-      expect(sighs, id).toHaveLength(1)
-      expect(sighs[0]).toBeGreaterThan(shuts)
-    }
   })
 })
 

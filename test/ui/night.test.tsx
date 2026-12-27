@@ -13,7 +13,6 @@ import { hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords } from "@/src/ui/words"
 import type { Locale } from "@/src/shared/ui/locale"
-import { SERVED } from "../ending"
 import { quietInn as inn } from "../quietInn"
 import { gameWith, IN_LOBBY, pictureOf } from "./inn"
 
@@ -28,10 +27,9 @@ const evening = (
   later = 120,
 ): GameState =>
   gameWith(players, {
-    visit: SERVED.visit,
     step: stepsIn(from + later - CONFIG.startMinute, CONFIG),
   })
-/** To the second evening: the first day has an ending of its own. */
+/** To the second evening. */
 const TOMORROW = MINUTES_PER_DAY
 const hudFor = (current: GameState, id = "ann") =>
   hudOf(inn, { previous: current, current, alpha: 1 }, id, CONFIG)!

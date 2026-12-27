@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
-  mood,
   jukebox,
   soon,
   inCleanPage,
@@ -14,14 +13,7 @@ import {
   skipScene,
 } from "./game/page"
 import { act, screen } from "@testing-library/react"
-import { stepsIn } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
-import { writeSave } from "@/src/save/format"
-import { asleepAt } from "@/src/sim/morningAfter"
-import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
 import { Howl, Howler } from "./shared/ui/fakeHowler"
-import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
 describe("startGame", () => {
   inCleanPage()
@@ -100,17 +92,6 @@ describe("startGame", () => {
   })
 
   describe("the music", () => {
-    it("of the morning after is loaded then too, and told of a game from its start to its end", async () => {
-      await open()
-      expect(mood.preloaded).toBe(1)
-      await act(async () => playButton()!.click())
-      await skipScene()
-      await soon(() => expect(mood.followed).toContain(null))
-      expect(mood.followed.every((leaving) => leaving === null)).toBe(true)
-      await stop()
-      expect(mood.ended).toBe(1)
-    })
-
     it("of later days is told of a game from its start to its end, and is silent on the first", async () => {
       await start()
       await skipScene()
@@ -119,38 +100,6 @@ describe("startGame", () => {
       await stop()
       expect(jukebox.ended).toBe(1)
     })
-
-    it.each([true, false])(
-      "of the morning after takes over the snores while it is heard: %s",
-      async (isHeard) => {
-        window.history.replaceState(null, "", "/?new&e2e=1")
-        mood.isHeard = isHeard
-        const { stepsPerDay, startMinute } = CONFIG
-        const game = createGame(innWorld, { seed: 1, players: ["p1"] })
-        const onDesk = asleepAt(innWorld, CONFIG).find(
-          ({ on }) => on === "desk",
-        )!
-        const now = stepsPerDay + stepsIn(6.5 * 60 - startMinute, CONFIG)
-        // Right before the next one is due
-        const due = SNORES_EVERY * Math.ceil(now / SNORES_EVERY)
-        const step = due - 5
-        const [player] = game.players
-        localStorage.setItem(
-          "inn-game/save/alone",
-          writeSave({
-            ...{ ...game, step, visit: { served: 1 } },
-            players: [{ ...player, place: onDesk.place }],
-          }),
-        )
-        await open()
-        await act(async () =>
-          screen.getByRole("button", { name: /^Continue/ }).click(),
-        )
-        await soon(() => expect(stateNow()!.step).toBeGreaterThan(due))
-        expect(mood.followed.at(-1)).toMatchObject({ left: expect.any(Number) })
-        expect(Howl.started.includes("snore")).toBe(!isHeard)
-      },
-    )
   })
 
   describe("the menu over the game", () => {
@@ -199,7 +148,6 @@ describe("startGame", () => {
       await start()
       await skipScene()
       await escape()
-      expect(mood.isPaused).toBe(true)
       expect(jukebox.isPaused).toBe(true)
       const press = (name: string) =>
         act(async () => screen.getByRole("button", { name }).click())
@@ -207,16 +155,15 @@ describe("startGame", () => {
       await press("Music: on")
       expect(jukebox.volume).toBeGreaterThan(0)
       expect(jukebox.volume).toBeLessThan(1)
-      expect(mood.volume).toBe(jukebox.volume)
       await press("Music: quiet")
-      expect([jukebox.volume, mood.volume]).toEqual([0, 0])
+      expect(jukebox.volume).toBe(0)
       await stop()
-      jukebox.volume = mood.volume = 1
+      jukebox.volume = 1
       await open()
       await act(async () =>
         screen.getByRole("button", { name: /^Continue/ }).click(),
       )
-      expect([jukebox.volume, mood.volume]).toEqual([0, 0])
+      expect(jukebox.volume).toBe(0)
       await skipScene()
       await escape()
       await press("Music: off")

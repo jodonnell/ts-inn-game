@@ -20,7 +20,6 @@ import { paceOf } from "./hangovers"
 import { seatWith } from "./seats"
 import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
-import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
 import { isStuck } from "./walking"
 import { roomAt, type Place, type World } from "./world"
@@ -33,7 +32,6 @@ export type Around = Pick<
   GameState,
   | "step"
   | "playFrom"
-  | "visit"
   | "stormHit"
   | "players"
   | "fixtures"
@@ -87,8 +85,7 @@ const isWalking = (guest: Guest, around: Around) => {
 
 /**
  * The first spot where nobody stands, in a row from the bell to its right, and once that is
- * full in one below it, and so on. Each is one where somebody can stand. The one at the bell
- * isn't theirs while it is for who has reserved a room.
+ * full in one below it, and so on. Each is one where somebody can stand.
  */
 const spotAtDesk = (
   { rooms, desk }: World,
@@ -104,20 +101,12 @@ const spotAtDesk = (
         guest.place.x === spot.x &&
         guest.place.y === spot.y,
     )
-  const first = {
-    ...desk,
-    x: desk.x + (isBellTaken(around, config) ? guestSize : 0),
-  }
   for (let { y } = desk; y < room.y + room.height; y += guestSize)
-    for (
-      let { x } = y === desk.y ? first : desk;
-      x < room.x + room.width;
-      x += guestSize
-    ) {
+    for (let { x } = desk; x < room.x + room.width; x += guestSize) {
       const spot = { ...desk, x, y }
       if (isFree(spot) && !isStuck(spot, room, config)) return spot
     }
-  return first
+  return desk
 }
 
 /**

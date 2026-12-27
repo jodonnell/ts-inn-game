@@ -1,7 +1,6 @@
 import { ceremonyOf, paidOn } from "./ceremony"
 import { MINUTES_PER_DAY, minutesIntoDay, dayOf, timeOf } from "./clock"
 import type { Config } from "./config"
-import { isEndingOver } from "./ending"
 import type { Inputs, PlayerInput } from "@/src/shared/sim/input"
 import { isOnFloor } from "./onTheFloor"
 import { isInReach } from "./reach"
@@ -35,16 +34,14 @@ export const freeBedIn = (
   return world.rooms[room].furniture.find(({ kind }) => kind === BEDS[taken])
 }
 
-type Evening = Pick<GameState, "step" | "playFrom" | "visit">
+type Evening = Pick<GameState, "step" | "playFrom">
 
 /**
- * The day it is to those who are up, if it is late enough in it to go to bed. On the
- * first day it isn't before the ending is over: see ending.ts.
+ * The day it is to those who are up, if it is late enough in it to go to bed.
  */
 const eveningOf = (state: Evening, config: Config): number | null => {
   const now = timeOf(state, config)
   const day = dayOf(now, config)
-  if (!isEndingOver(state, config)) return null
   return minutesIntoDay(now, config) >= config.bedtime.from ? day : null
 }
 

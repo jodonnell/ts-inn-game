@@ -1,16 +1,14 @@
 import { playStepAt, stepsIn, timeAfter } from "./clock"
 import type { Config } from "./config"
 import { mayBegin } from "./disasters"
-import { endingStartOf } from "./ending"
-import { powerBack } from "./outage"
-import { cutPower, isPowerOut } from "./power"
+import { cutPower } from "./power"
 import type { GameState } from "./state"
 import { stepWind } from "./wind"
 import type { World } from "./world"
 
 /*
  * What goes wrong on the first day, and when. It follows from the state alone, so it is
- * the same for every player. How it ends is in ending.ts.
+ * the same for every player.
  */
 
 /** The wind, once it may rise. */
@@ -57,11 +55,5 @@ export const stepFirstDay = (
   if (before.playFrom === null) return before
   const state = holdCrowd(windIfDue(world, before, config), config)
   if (isPowerDue(state, config)) return cutPower(state)
-  // Nobody has seen to it all evening, but the ending is to be seen.
-  if (
-    playStepAt(state) === endingStartOf("headlights", state, config) &&
-    isPowerOut(state)
-  )
-    return { ...state, ...powerBack(state, config) }
   return state
 }

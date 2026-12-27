@@ -3,8 +3,7 @@ import type { Config } from "./config"
 import { nearestSays } from "./mouseOut"
 import { withPatch } from "./mud"
 import type { GameState, Guest, Mud } from "./state"
-import { frontDoorOf } from "./visitor"
-import { insideFrontDoor } from "./ways"
+import { frontDoorOf, insideFrontDoor } from "./ways"
 import { isOverlapping, roomAt, type Place, type World } from "./world"
 
 /*

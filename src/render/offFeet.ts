@@ -94,7 +94,7 @@ export type OffFeet = {
   anger: number
   /** and which way they look for that. */
   glance: number
-  /** How appalled one who sits is at the children who run past, from 0 to 1. */
+  /** How appalled one who sits is at what has surprised them, from 0 to 1. */
   shock: number
   /** How they were drawn last, if they were on their feet. */
   stood: Lying | undefined

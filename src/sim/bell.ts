@@ -4,7 +4,6 @@ import { isFirstWaiting } from "./firstGuest"
 import { moodOf } from "./personalities"
 import { ringsBy } from "./ringing"
 import type { GameState, Guest } from "./state"
-import { visitorRings } from "./visit"
 import { isNewAtDesk, isTalkedTo } from "./standing"
 
 /**
@@ -33,11 +32,9 @@ const impatientRings = (state: GameState, { impatientBell }: Config) =>
   ringsBy(playStepAt(state), impatientBell)
 
 /**
- * Whether a guest, or who has reserved a room, has rung the bell of the desk from one
- * state to a later one.
+ * Whether a guest has rung the bell of the desk from one state to a later one.
  */
 export const isBellRung = (last: GameState, state: GameState, config: Config) =>
-  visitorRings(state, config) > visitorRings(last, config) ||
   (isFirstRinging(state, config) &&
     impatientRings(state, config) > impatientRings(last, config)) ||
   state.guests.some(

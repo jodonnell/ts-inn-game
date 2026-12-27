@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
-import { SERVED, startOf } from "../ending"
 import { cutPower } from "@/src/sim/power"
 import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -15,9 +14,6 @@ import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place, type Point, type Rect } from "@/src/sim/world"
 import { inRoom } from "../places"
-import { leavingOf } from "@/src/sim/morningAfter"
-import { bookedInn } from "../bookedInn"
-import { at as atMinutes, DAY, fridayNight } from "../sim/saturday"
 import { lyingOnly } from "../sim/lying"
 import { towelsOf } from "../sim/towelsOf"
 import { lineSteps } from "@/src/sim/speech"
@@ -61,23 +57,6 @@ describe("what someone is seen doing", () => {
     const puffing = { ...state, players: [{ ...ann, talk }, bob] }
     expect(deed(puffing, "player", "ann").pose).toBe("talk")
     expect(deed(puffing, "player", "bob").pose).toBe("puff")
-  })
-
-  it("is throwing their hands up at the children, looking at them", () => {
-    const step = startOf("children") + 2 * CONFIG.stepsPerSecond
-    const beside = at("lobby", 9, 11)
-    const [one] = started.guests
-    const state = {
-      ...withPlayers(at("lobby", 5, 6.5), beside),
-      ...SERVED,
-      step,
-    }
-    const now = { ...state, guests: [{ ...one, place: beside }] }
-    for (const seen of [deed(now, "player", "ann"), deed(now, "guest", one.id)])
-      expect(seen).toMatchObject({
-        ...{ pose: "aghast", job: null },
-        towards: { x: expect.any(Number) },
-      })
   })
 
   it("is talking to each other, for both of the two who talk", () => {
@@ -597,27 +576,4 @@ it("has a player sweep a cobweb, up close if there is room", () => {
   expect(job?.up).toBeGreaterThan(1)
   const offOf = ({ x, y }: Point) => Math.hypot(x - web.on.x, y - web.on.y)
   expect(offOf(from!)).toBeLessThanOrEqual(offOf(place))
-})
-
-it("has players breathe in deep and let it all go once the children have left", () => {
-  const morning = atMinutes(
-    { ...fridayNight(bookedInn), visit: { served: SERVED.visit.served } },
-    DAY + CONFIG.bedtime.wakeAt,
-  )
-  const { left } = leavingOf(bookedInn, { ...morning, players: [] }, CONFIG)!
-  const player = { id: "ann", place: bookedInn.desk }
-  const poseAfter = (seconds: number) =>
-    deedOf(
-      bookedInn,
-      {
-        ...{ ...morning, players: [player] },
-        step:
-          morning.step + Math.ceil((left + seconds) * CONFIG.stepsPerSecond),
-      },
-      { kind: "player", id: "ann" },
-      CONFIG,
-    ).pose
-  expect(poseAfter(0)).toBe("stand")
-  const poses = [1, 2.6, 8].map(poseAfter)
-  expect(poses).toEqual(["breatheIn", "letGo", "stand"])
 })

@@ -50,7 +50,6 @@ import { mountUi } from "@/src/game/ui"
 import type { Notice } from "@/src/game/ui/App"
 import type { GameMenuOptions } from "@/src/shared/ui/GameMenu"
 import { createGameAudio } from "./ui/gameAudio"
-import { preloadMorningMood } from "./ui/morningMood"
 import { createPictures } from "./ui/pictures"
 import { createWords } from "./ui/words"
 import { localeOf } from "@/src/shared/ui/locale"
@@ -279,7 +278,7 @@ const showGame = ({
     view &&
     createGameAudio({
       ...{ world: innWorld, playerId, watch: game.watch },
-      ...{ setting: memory.music(), withOthers: withHousemates },
+      ...{ setting: memory.music() },
     })
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
@@ -414,8 +413,6 @@ export const startGame = (reload = () => window.location.reload()) => {
   const fight = createStreetControls(controls)
   const gate = createGate(fight)
   const memory = createMemory()
-  // For it to be there as play begins. Without it, a game does without.
-  preloadMorningMood().catch(() => {})
   paintAhead()
   const stage = document.createElement("div")
   const root = document.createElement("div")

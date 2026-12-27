@@ -12,7 +12,8 @@ import { isNewWithoutRoom } from "@/src/sim/standing"
 import { tick } from "@/src/sim/tick"
 import { stateOf } from "@/src/sim/check"
 import { doorOf } from "@/src/sim/doors"
-import { middleOf, partWay } from "@/src/sim/world"
+import { middleOf } from "@/src/sim/world"
+import { partWay } from "../places"
 import { dusted } from "../dusted"
 import { playUntil } from "./sallysDay"
 import { DAY, HOUR, minutesOf } from "./saturday"
@@ -51,11 +52,11 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
   })
 
   /** Ann behind the counter, and Bob, if he plays too, in the doorway of the held room. */
-  const inPlace = (state: GameState): GameState => ({
+  const inPlace = (state: GameState, bobAt = inDoorway): GameState => ({
     ...state,
     players: state.players.map((player, i) => ({
       ...player,
-      place: i === 0 ? middleOf(world.counter!.behind) : inDoorway,
+      place: i === 0 ? middleOf(world.counter!.behind) : bobAt,
     })),
   })
 
@@ -73,7 +74,10 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
     }
   }
 
-  /** They are in place, and the first guest in the held room. */
+  /**
+   * Ann is in place, and the first guest in the held room. Bob is in nobody's way until
+   * the day of the storm.
+   */
   const opened = (seed: number, players: readonly string[]): GameState => {
     const [morning] = playUntil(
       createGame(world, { seed, players }),
@@ -85,7 +89,7 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
     const holder = { kind: "guest", id: first.id } as const
     const given = { ...rest, keys: { ...keys, [held]: holder } }
     const start: GameState = {
-      ...inPlace(cleaned(given)),
+      ...inPlace(cleaned(given), world.desk),
       guests: morning.guests.map((guest) =>
         guest === first
           ? {
@@ -127,7 +131,7 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
   /** What they have done by when on the day, without playing it. */
   const DONE = [
     // They sleep in their own beds, and are back before the first guest leaves.
-    { by: day * DAY + 7 * HOUR, done: inPlace },
+    { by: day * DAY + 7 * HOUR, done: (state: GameState) => inPlace(state) },
     ...[10, 12, 14, 16].map((hour) => ({
       ...{ by: day * DAY + hour * HOUR, done: cleaned },
     })),

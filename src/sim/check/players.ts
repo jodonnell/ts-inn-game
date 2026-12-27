@@ -53,7 +53,7 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
     theLights: 0,
     theGenerator: 0,
   },
-  ...{ neverAgain: 0, waitOneMore: 0 },
+  ...{ waitOneMore: 0 },
   ...{ doorIsStuck: 0 },
 }
 /** All that a player can have over their head. */

@@ -51,8 +51,6 @@ import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
-import { visitorAt } from "@/src/sim/visitor"
-import { VISITOR } from "@/src/sim/ending"
 import type { Here } from "./stage"
 
 /*
@@ -225,9 +223,7 @@ type Showing = Readonly<{
   isCalm: boolean
 }>
 
-/** Who has reserved a room has their key as a guest would. */
-const nameOf = ({ kind, id }: Who) =>
-  `${kind === "visitor" ? "guest" : kind} ${id}`
+const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
 export const createCrowd = (
   here: Here,
@@ -280,10 +276,7 @@ export const createCrowd = (
       return { since, isHook: true, at: hookOf(keySlot, config) }
     }
     const people = other.kind === "player" ? state.players : state.guests
-    const place =
-      other.id === VISITOR
-        ? visitorAt(here.world, state, config)?.place
-        : people.find(({ id }) => id === other.id)?.place
+    const place = people.find(({ id }) => id === other.id)?.place
     // As high as hands are held out
     if (!place || roomAt(here.world, place) !== room) return null
     return {
@@ -314,10 +307,7 @@ export const createCrowd = (
     }
     const member = members.get(nameOf(who)) ?? join(who, first)
     const { moving: way, figure, offFeet } = member
-    // Who has reserved a room lies in bed as a guest, and gets up as themselves.
-    const isUp =
-      who.kind === "visitor" ||
-      (who.kind === "guest" && !isOffFeet(person as Guest))
+    const isUp = who.kind === "guest" && !isOffFeet(person as Guest)
     // They have just got up, and go on from how they stand.
     const risen = isUp && offFeet.isLying ? offFeet.lay : undefined
     if (moving.goTo(way, reached, place, risen, ownWay !== undefined)) {
@@ -478,7 +468,6 @@ export const createCrowd = (
   const everyoneIn = (state: GameState) => {
     const { players, guests, maid, handyman } = state
     const { cleaners = {}, chef } = state
-    const visitor = visitorAt(here.world, state, config)
     return [
       // Like a player who only walks about, as far as drawing goes
       ...(maid.here
@@ -514,15 +503,6 @@ export const createCrowd = (
       ...guests
         .filter((guest) => !isOut(guest))
         .map((person) => ({ kind: "guest" as const, person })),
-      // Like a guest too, as far as drawing goes
-      ...(visitor
-        ? [
-            {
-              kind: "visitor" as const,
-              person: { id: VISITOR, place: visitor.place },
-            },
-          ]
-        : []),
     ]
   }
 
@@ -585,8 +565,7 @@ export const createCrowd = (
           ownWay: isOwn ? ownWay : undefined,
           isCalm: reducedMotion,
         })
-        if ("wet" in person && person.id !== VISITOR)
-          mesh.geometry = pool.clothesOf(person)
+        if ("wet" in person) mesh.geometry = pool.clothesOf(person)
       }
     },
     passingOf(room) {

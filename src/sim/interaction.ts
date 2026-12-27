@@ -44,7 +44,6 @@ import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { isInReach, isNear, nearest, nearestInReach } from "./reach"
 import { canBeGiven } from "./openRooms"
 import { isBooked, isBookedGuestHere } from "./booked"
-import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import type { GameState, Player } from "./state"
 import { sootheTapOf, type SootheTap } from "./fedUp"
@@ -77,15 +76,7 @@ import {
   type TowelTap,
 } from "./towels"
 import { stuckDoorIn, type StuckDoorTap } from "./stuckDoor"
-import { VISITOR } from "./ending"
 import { flipSignTapOf, type FlipSignTap } from "./vacancy"
-import {
-  canReachThem,
-  hasTheirKey,
-  isKeyWanted,
-  visitorTapsFor,
-  waitsAt,
-} from "./visit"
 import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
@@ -169,9 +160,7 @@ const hooksFor = (
   return Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     if (keySlot.room !== here) return []
     const tap = keyTapAt(state.keys, room, player)
-    const isKept =
-      (isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
-      (isBooked(state, room) && !isBookedGuestHere(state))
+    const isKept = isBooked(state, room) && !isBookedGuestHere(state)
     const staysThere =
       tap?.kind === "takeKey" &&
       (isKept ||
@@ -194,7 +183,6 @@ const guestFor = (
   config: Config,
 ) => {
   const { id, place, talk } = player
-  const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
   const there = { ...state, players }
   const taps = talkTapsFrom(world, there, place, config).filter(
@@ -207,14 +195,12 @@ const guestFor = (
   const reached = isOnlyTheirs ? [] : taps
   const gets = whoGetsKey(state, player, reached, kept, config, talk?.guest)
   if (gets) return gets
-  // Theirs is for nobody else, so whoever has it in hand means them.
-  if (visitor.length > 0 && hasTheirKey(state.keys, id)) return visitor[0]
-  if (!talk) return nearest(place, [...taps, ...visitor])
+  if (!talk) return nearest(place, taps)
   const theirs = taps.filter(
     ({ tap: { guest } }) =>
       guest === talk.guest && keyToGive(state, id, guest, kept) !== null,
   )
-  return nearest(place, [...theirs, ...visitor])
+  return nearest(place, theirs)
 }
 
 /**
@@ -228,8 +214,6 @@ const isByTheirGuest = (
   config: Config,
 ) => {
   if (isOnPhone(player)) return true
-  if (player.talk?.guest === VISITOR)
-    return canReachThem(world, state, player.place, config)
   const guest = state.guests.find(({ id }) => id === player.talk?.guest)
   return (
     guest !== undefined && isInTalkingReach(world, player.place, guest, config)
@@ -281,11 +265,7 @@ const pickUpBehindDesk = (
   const thing = nearest(place, lying)
   if (!thing) return null
   const tap = { kind: "pickUp", id: thing.id } as const
-  const visitor = waitsAt(world, state, config)
-  const waiting = [
-    ...state.guests.filter((guest) => isAtCounter(world, guest)),
-    ...(visitor ? [{ place: visitor }] : []),
-  ]
+  const waiting = state.guests.filter((guest) => isAtCounter(world, guest))
   if (waiting.length === 0) return { tap, isRightAt: false }
   const isRightAt =
     isNear(place, thing, config.unitsPerTile / 4) &&

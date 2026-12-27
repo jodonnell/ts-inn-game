@@ -1,7 +1,16 @@
 import type { GameState, Guest, Townsperson } from "./state"
-import { AS_GUEST } from "./visitor"
 
 /* People from the town for who draws and hears them, as others are who are no guests. */
+
+/** Somebody who is no guest as one, for who draws them, as others are who are none. */
+export const AS_GUEST = {
+  ...{ look: 0, plan: "stay" },
+  ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
+  tired: { level: 0, at: 0, rises: 0, falls: 0, isFalling: true },
+  restless: { level: 0, at: 0, rises: 0 },
+  ...{ cameOn: 0, checksOut: 1, moved: false, wrong: null },
+  ...{ looked: 0, wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
+} as const satisfies Omit<Guest, "id" | "place" | "room">
 
 /** What one of them does, as a guest would. */
 const doingOf = (

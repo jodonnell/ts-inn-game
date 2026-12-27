@@ -21,7 +21,6 @@ type Around = Pick<
   GameState,
   | "step"
   | "playFrom"
-  | "visit"
   | "players"
   | "guests"
   | "mice"
@@ -91,10 +90,7 @@ const shelterer = (
   drawnBefore: number,
   config: Config,
 ): Readonly<{ guest: Guest | null; random: number }> => {
-  const [seat] = [
-    ...freeSeats(world, state, config),
-    ...freeSpots(world, state.guests),
-  ]
+  const [seat] = [...freeSeats(world, state), ...freeSpots(world, state.guests)]
   if (!world.wayOut || !seat) return { guest: null, random: drawnBefore }
   // By numbers of their own, so that nobody else is another for it.
   const { guest, random } = newcomer(
@@ -159,15 +155,11 @@ const goOutside = ({
 }
 
 /** One of those who stand about takes a seat that is free. */
-const takeSeat = (
-  world: World,
-  around: Around,
-  config: Config,
-): GameState["guests"] => {
+const takeSeat = (world: World, around: Around): GameState["guests"] => {
   const { guests } = around
   const stands = guests.find(({ plan }) => plan === "stand")
   if (!stands) return guests
-  const [seat] = freeSeats(world, around, config)
+  const [seat] = freeSeats(world, around)
   if (!seat) return guests
   return guests.map((guest) =>
     guest === stands ? { ...guest, plan: "goSit", seat: seat.id } : guest,
@@ -183,7 +175,7 @@ export const stepStormIn = (
   const now = timeAfter(state, config)
   if (isStormedIn(state, now)) {
     const come = comeIn(world, state, now, config)
-    const seated = takeSeat(world, { ...state, ...come }, config)
+    const seated = takeSeat(world, { ...state, ...come })
     return { ...come, guests: shared(seated, seated.map(driedUp)) }
   }
   const { guests } = state

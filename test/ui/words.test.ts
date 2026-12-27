@@ -358,12 +358,6 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
-it("has a player know what they think of children", () => {
-  expect(
-    LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
-  ).toEqual(["Never. Again.", "Nunca. Más."])
-})
-
 it("has a guest on the phone say which room they are in, and what they want", () => {
   const said = LOCALES.map((each) =>
     createWords(each).line("asksForTowel", { ...ABOUT, room: "4" }),

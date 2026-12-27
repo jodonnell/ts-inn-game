@@ -3,9 +3,7 @@ import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import { isToMakeUp } from "./makingUp"
-import { isMorningAfter } from "./morningAfter"
 import { isClosed } from "./openRooms"
-import { isReservedByWorld } from "./reserved"
 import type { GameState, Player } from "./state"
 import { isRailBare, usedOnRailIn } from "./towels"
 import { suiteOf, roomAt, type World } from "./world"
@@ -85,9 +83,6 @@ export const toDoFor = (
   if (
     own === undefined ||
     !canAct(state, player) ||
-    // The children sleep there, and all is to do again once they have gone.
-    (isMorningAfter(world, state, config) &&
-      isReservedByWorld(world, state, own, config)) ||
     !isToMakeUp(world, state, own)
   )
     return NOTHING

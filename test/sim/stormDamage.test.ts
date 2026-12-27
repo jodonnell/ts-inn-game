@@ -23,7 +23,8 @@ import { tick } from "@/src/sim/tick"
 import { stateOf } from "@/src/sim/check"
 import { doorOf } from "@/src/sim/doors"
 import { stepStormDamage } from "@/src/sim/stormDamage"
-import { isOn, middleOf, partWay, roomAt, type Place } from "@/src/sim/world"
+import { isOn, middleOf, roomAt, type Place } from "@/src/sim/world"
+import { partWay } from "../places"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { ALL_REPAIRED, DAY, HOUR } from "./saturday"
 import { PRESS } from "./states"
@@ -499,15 +500,6 @@ describe("as the storm gets into a room", () => {
       const away = withPlayer(id, { ...asleep, away: true })
       expect(after({ ...morning, players: away }).closedRooms).toEqual(CLOSING)
     }
-  })
-
-  it("waits until the children have left on the morning after the first day", () => {
-    const visit = { served: 0 }
-    expect(
-      after({ ...morning, visit, step: innOn(1, 7 * HOUR).step }),
-    ).toHaveProperty("closedRooms", [])
-    const late = { ...morning, visit, step: innOn(1, 10 * HOUR).step }
-    expect(after(late).closedRooms).toEqual(CLOSING)
   })
 
   it("has a mouse in there slip out under the door", () => {

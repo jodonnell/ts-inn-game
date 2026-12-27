@@ -361,26 +361,6 @@ export type LineId =
   /** And of a cup from it, now and then. */
   | "smellsGood"
   | "justWhatINeeded"
-  /** Said by who has reserved a room, in the ending of the first day: see visit.ts and visitor.ts. */
-  | "hasReservation"
-  | "charmingPlace"
-  | "noRush"
-  | "helpsHimself"
-  | "wontMind"
-  | "getsTheKids"
-  /** And as they leave with them in the morning: see morningAfter.ts. */
-  | "sleptWell"
-  /** Said by Sally at what those have left: see maid.ts. */
-  | "whatDidIMiss"
-  /** Cried as those run through the inn: see uproar.ts. */
-  | "whatThe"
-  | "whoseAreThese"
-  | "askedForQuiet"
-  | "thereAreMore"
-  /** Said at their doors, by one after the other as those come past. */
-  | "looksOut"
-  | "looksOutToo"
-  | "looksOutLast"
   /** Shouted at each other by those who want the same room: see quarrel.ts. */
   | "wantsMaster"
   | "wasHereFirst"
@@ -414,9 +394,6 @@ export type ChoiceId =
   | "roomIsReady"
   | "offerOther"
   | "thankThem"
-  /** To who has reserved a room: see visit.ts. */
-  | "rightAway"
-  | "welcomeIn"
   /** To a guest who may have taken something: see confronting.ts. */
   | "wishThemWell"
   | "askIfOurs"
@@ -469,13 +446,11 @@ export type SootheId = "willTellTheWeather"
 /**
  * What a player calls after a mouse that is out of the inn, at the wind, and once the
  * power has gone out: see mouseOut.ts, wind.ts, and blackout.ts. The first is for the garbage
- * truck, see garbage.ts, and the last is what they say once the children have left: see
- * morningAfter.ts. And one is
- * for a door in the cellar: see stuckDoor.ts.
+ * truck, see garbage.ts, and one is for a door in the cellar: see stuckDoor.ts.
  */
 export type OwnWordId =
   | "waitOneMore"
-  | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
+  | ("andStayOut" | "theDoor" | "andStayShut" | "theLights")
   | ("theGenerator" | "doorIsStuck")
 
 /** All that a player can have over their head. */
@@ -952,28 +927,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   onlyWantedOne: plain(33),
   smellsGood: plain(22),
   justWhatINeeded: plain(28),
-  hasReservation: {
-    sentences: [44, 27],
-    choices: [
-      { id: "rightAway", next: "noRush" },
-      { id: "welcomeIn", next: "charmingPlace" },
-    ],
-  },
-  charmingPlace: plain(28),
-  noRush: plain(22),
-  helpsHimself: plain(26),
-  wontMind: plain(21),
-  getsTheKids: plain(34),
-  sleptWell: plain(26, 20),
-  // From the front door to behind the desk
-  whatDidIMiss: shouted(19, 25),
-  whatThe: plain(11),
-  whoseAreThese: plain(17),
-  askedForQuiet: plain(31),
-  thereAreMore: plain(16),
-  looksOut: plain(10),
-  looksOutToo: plain(17),
-  looksOutLast: plain(13),
   wantsMaster: shouted(32),
   wasHereFirst: shouted(19),
   noIWas: shouted(12),

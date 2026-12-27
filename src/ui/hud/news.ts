@@ -1,4 +1,4 @@
-import { frontDoorOf } from "@/src/sim/visitor"
+import { frontDoorOf } from "@/src/sim/ways"
 import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"

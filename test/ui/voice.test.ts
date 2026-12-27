@@ -69,13 +69,6 @@ it("gives Lyle a voice of his own, between hers and those of players", () => {
   )
 })
 
-it("gives the one who has reserved a room a voice among those of guests", () => {
-  const theirs = pitchOf({ kind: "visitor", id: "visitor" })
-  expect(theirs).toBeGreaterThan(
-    Math.max(...pitchesOf("player", Object.values(PLAYERS))),
-  )
-})
-
 describe("the blips of a sentence", () => {
   const letters = "abcdefghijklmnopqrstuvwxyz"
 

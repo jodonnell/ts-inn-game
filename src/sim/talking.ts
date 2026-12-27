@@ -20,7 +20,6 @@ import { withoutAnswer } from "./setOff"
 import { shared, replaced, withChanged, withChanges } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
-import { visitorAt } from "./visitor"
 import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
 import { sentenceSteps, isSaidBy } from "./speech"
 import { isWithinTiles, heardAt } from "./hearing"
@@ -664,7 +663,7 @@ export const stepTalk = (
     const told = { kind: "told", guest: talk.guest } as const
     return { player: { ...withoutTalk(player), said }, outcome: told }
   }
-  const their = guest?.place ?? visitorAt(world, state, config)?.place
+  const their = guest?.place
   const isGone =
     !isByPhone &&
     their !== undefined &&

@@ -22,7 +22,6 @@ import { COURSES } from "@/src/sim/recipes"
 import { hasCup } from "@/src/sim/cups"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { doorOf } from "@/src/sim/doors"
-import { VISITOR } from "@/src/sim/ending"
 import { wrongIn } from "@/src/sim/faults"
 import { isCold } from "@/src/sim/cold"
 import { FIRE, isFireLow, stoveIn } from "@/src/sim/fire"
@@ -50,11 +49,9 @@ import { hasBasket, hasRoomFor } from "@/src/sim/loose"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isLoose } from "@/src/sim/mice"
 import { canBeGiven, isClosed, roomsToGiveIn } from "@/src/sim/openRooms"
-import { isMorningAfter } from "@/src/sim/morningAfter"
 import { isPowerOut } from "@/src/sim/power"
 import { isInReach } from "@/src/sim/reach"
 import { askedOf } from "@/src/sim/report"
-import { isReserved } from "@/src/sim/reserved"
 import { innWorld } from "@/src/sim/rooms"
 import { isOrderOn } from "@/src/sim/serving"
 import { bodyOf, isAtFrontDesk, isInTalk } from "@/src/sim/standing"
@@ -68,7 +65,6 @@ import type {
 } from "@/src/sim/state"
 import { seenFrom } from "@/src/sim/stairs"
 import { isRailBare, usedOnRailIn } from "@/src/sim/towels"
-import { waitsAt } from "@/src/sim/visit"
 import { worldOf } from "@/src/sim/wings"
 import { wantingIn } from "@/src/sim/wishes"
 import {
@@ -795,7 +791,6 @@ export class Bot {
   }
 
   private *urgentWishes(state: GameState): Generator<Target> {
-    const { config } = this
     if (this.isOnlyDigging(state)) return
     const me = this.me(state)
     const { phone, guests, keys } = state
@@ -844,9 +839,6 @@ export class Bot {
                 spots: [hook(room)],
                 can: ({ tap }) => tap?.kind === "takeKey" && tap.room === room,
               }
-    const visitor = waitsAt(inn, state, config)
-    if (this.hasNoticedNow(state, "visitor", !!visitor) && visitor)
-      yield bring("room-1", VISITOR, { place: visitor })
     for (const guest of guests.toSorted(
       (one, other) => other.unanswered - one.unanswered,
     )) {
@@ -1616,10 +1608,6 @@ export class Bot {
       !isTaken(state.guests, room) && canBeGiven(inn, state, room, config)
     const wanted = Object.keys(inn.guestRooms)
       .filter((room) => open.includes(room) && this.isToDo(state, room))
-      .filter(
-        (room) =>
-          !isMorningAfter(inn, state, config) || !isReserved(inn, state, room),
-      )
       .toSorted((one, other) => Number(isFree(other)) - Number(isFree(one)))
     const own = wanted.filter(
       (room) => !this.team.isTaken(this.id, `room ${room}`),
@@ -1894,8 +1882,6 @@ export class Bot {
     const { config } = this
     const me = this.me(state)
     const { laundry } = state
-    if (isMorningAfter(inn, state, config) && isReserved(inn, state, room))
-      return
     const bathroom = inn.guestRooms[room].bathroom!
     const beds = toStripIn(inn, state, room).map((at) => ({ room, at }))
     const used = usedOnRailIn(inn, state, bathroom)

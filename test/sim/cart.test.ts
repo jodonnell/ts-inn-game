@@ -16,16 +16,9 @@ import {
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { whereItGoes } from "@/src/sim/whereTo"
-import {
-  findRoom,
-  isOn,
-  middleOf,
-  partWay,
-  roomAt,
-  type Place,
-} from "@/src/sim/world"
+import { findRoom, isOn, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { inFrontOf } from "../places"
+import { inFrontOf, partWay } from "../places"
 import { at, DAY } from "./saturday"
 import { playerOf, TAP } from "./states"
 import {
@@ -101,7 +94,7 @@ describe("the cart in the lobby", () => {
     expect(tapOf(stateWith(game.cart!, {}, near))).toEqual({ kind: "takeCart" })
   })
 
-  it("can't be moved on the first day, nor on the morning after it", () => {
+  it("can't be moved on the first day", () => {
     const game = createGame(world, { seed: 1, players: ["ann"] })
     const state = { ...game, guests: [], webs: {} }
     const there = withPlayerAt(state, middleOf(world.cart!))

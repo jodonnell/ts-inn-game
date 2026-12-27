@@ -85,7 +85,7 @@ export type Stepped = Readonly<{
   did: readonly Did[]
 }>
 
-export type Did =
+type Did =
   | KeyTap
   | TalkTap
   | HandlingTap

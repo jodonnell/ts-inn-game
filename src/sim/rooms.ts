@@ -1322,10 +1322,7 @@ type GuestRoomPlan = InnPlan["guestRooms"][string]
 /** The guest room of this number, with its key on the rack behind the desk. */
 const guestRoom = (
   number: number,
-  own: Pick<
-    GuestRoomPlan,
-    "sleepers" | "reservedOn" | "closesOn" | "mouse"
-  > = {},
+  own: Pick<GuestRoomPlan, "sleepers" | "closesOn" | "mouse"> = {},
 ): GuestRoomPlan => ({
   hallwayEntrance: { room: "hallway", marker: `room-${number}-door` },
   interiorEntrance: "entrance",
@@ -1892,7 +1889,6 @@ export const innPlanWith = (
     guestRooms: {
       "room-1": guestRoom(1, {
         sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
-        reservedOn: 0,
       }),
       "room-2": guestRoom(2, {
         // Until Sunday, for one at least to check out then
