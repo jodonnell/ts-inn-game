@@ -17,10 +17,12 @@ import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
+import { FIRST_YARD, firstCar, stepFirst } from "./firstTrip"
 import { gearFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
+import { carBeside, fueledCars, siphonNoise, stepSiphon } from "./siphoning"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
 import { stepClock } from "./clock"
 import type { Bag, Kept, Night } from "./state"
@@ -46,6 +48,8 @@ type Begins = Readonly<{
   isBakerHome: boolean
   /** What of what is always there somebody has brought home before. */
   had?: readonly LootId[]
+  /** It is the first trip of all: see firstTrip.ts. */
+  isFirst?: boolean
   /** What was left out there the last time. */
   bags?: readonly Bag[]
 }>
@@ -58,7 +62,17 @@ const cartridgesOf = (kept?: Kept): number =>
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,
-  { seed, step, players, owns, places, isBakerHome, had, bags = [] }: Begins,
+  {
+    seed,
+    step,
+    players,
+    owns,
+    places,
+    isBakerHome,
+    had,
+    isFirst,
+    bags = [],
+  }: Begins,
 ): Street => {
   const { starts } = map.home
   const lie = laidOut(map, bags)
@@ -74,9 +88,9 @@ export const beginStreet = (
     ...{ seed: seed >>> 0, fighters: Object.fromEntries(fighters) },
     foes: about.foes,
   }
-  // In a town with no dens nobody is about at all.
+  // In a town with no dens nobody is about at all, and on the first trip only one, later on.
   const { foes, hunters }: Partial<Hunt> & Pick<Hunt, "foes"> =
-    map.dens.length > 0 ? firstHunters(map, there, step) : there
+    map.dens.length > 0 && !isFirst ? firstHunters(map, there, step) : there
   const yard: Yard = {
     ...{ arena: "street", seed: there.seed },
     ...(map.id && { map: map.id }),
@@ -101,13 +115,16 @@ export const beginStreet = (
       ]),
     ),
     ...{ searches: {}, spent: {} },
+    ...(map.cars && { cars: isFirst ? firstCar(map) : fueledCars(map, seed) }),
+    ...(isFirst && { first: {} }),
     ...(hunters && { hunters }),
-    ...(!isBakerHome && {
-      baker: {
-        ...{ ...map.people.baker, way: 0 },
-        ...{ does: "waits", since: step, helped: 0 },
-      },
-    }),
+    ...(!isBakerHome &&
+      !isFirst && {
+        baker: {
+          ...{ ...map.people.baker, way: 0 },
+          ...{ does: "waits", since: step, helped: 0 },
+        },
+      }),
   }
   /** All rounds that aren't in the pistol already. */
   const pockets = players.map(({ id, kept }) => {
@@ -136,14 +153,29 @@ export const stepStreet = (
     Object.fromEntries(all.map((id) => [id, fightingOf(inputs, id)])),
     now,
   )
-  const fought = stepRaid(ways, yard, step, given, pumpNoise(map, night))
+  const isHolding = (fighters: Yard["fighters"], id: string) =>
+    isUp(fighters[id]) && isAtRest(fighters[id], given[id])
+  const siphons = all.filter(
+    (id) =>
+      isHolding(yard.fighters, id) &&
+      !canHelp(yard, id, YARD) &&
+      !canFree(night.baker, yard.fighters[id]),
+  )
+  const fought = stepRaid(
+    ways,
+    yard,
+    step,
+    given,
+    [
+      ...pumpNoise(map, night),
+      ...siphonNoise(map, night, yard.fighters, siphons),
+    ],
+    night.first && FIRST_YARD,
+  )
   // Who helps somebody up does nothing else.
   const helps = all.filter((id) => canHelp(fought, id, YARD))
   const holds = all.filter(
-    (id) =>
-      !helps.includes(id) &&
-      isUp(fought.fighters[id]) &&
-      isAtRest(fought.fighters[id], given[id]),
+    (id) => !helps.includes(id) && isHolding(fought.fighters, id),
   )
   const frees = holds.filter((id) => canFree(night.baker, fought.fighters[id]))
   const baker =
@@ -185,15 +217,30 @@ export const stepStreet = (
     presses: all.filter((id) => given[id].interactPressed && !isElsewhere(id)),
     holds,
   })
-  const searched = stepSearching(
+  const isAtFuel = (id: string) =>
+    pumpBeside(map, pumped, fought.fighters[id]) !== null ||
+    carBeside(map, pumped, fought.fighters[id]) !== null
+  const siphoned = stepSiphon(
     map,
     pumped,
     fought.fighters,
+    holds.filter((id) => !isBusy(id)),
+  )
+  const searched = stepSearching(
+    map,
+    siphoned,
+    fought.fighters,
     (id) => given[id],
-    all.filter((id) => isElsewhere(id) || pumpBeside(map, fought.fighters[id])),
+    all.filter((id) => isElsewhere(id) || isAtFuel(id)),
     now,
   )
   const { yard: after, hunters } = stepHunters(map, fought, searched, now)
   const hunted = { ...searched, ...(hunters && { hunters }) }
-  return armed(stepClock(map, { yard: after, night: hunted }, now), fetches)
+  const next = { yard: after, night: hunted }
+  return armed(
+    night.first
+      ? stepFirst(map, next, yard.phase, now)
+      : stepClock(map, next, now),
+    fetches,
+  )
 }

@@ -119,10 +119,10 @@ _Play: is it exciting to leave the inn alone? Does a trip cost too much of the d
 - [ ] 2.2 **The way to the generator** is shown by what is lit and heard, with a short line if somebody goes astray. In the lean-to
       are a siphon and the pistol, with an empty can.
 - [ ] 2.3 **The siphon** is a hose with a hand pump. Whoever has picked it up has it for good. It takes no place in the backpack and is no
-      weapon: the knife stays as it is.
-- [ ] 2.4 **One car and one enemy** before the door. No one else comes, and the minute doesn't run. One learns to shoot and to roll by
+      weapon: the knife stays as it is. It works, and is seen and heard. Left: picking it up in the lean-to.
+- [ ] 2.4 (Built as `?event=first-trip`. Left: what leads to it.) **One car and one enemy** before the door. No one else comes, and the minute doesn't run. One learns to shoot and to roll by
       having to: the enemy lunges first, and slowly. Whoever falls gets up again right there.
-- [ ] 2.5 **Fuel out of a car,** with the siphon. Hold E with the can, which is quieter than the pump and gives less. Later on some cars have a
+- [x] 2.5 **Fuel out of a car,** with the siphon. Hold E with the can, which is quieter than the pump and gives less. Later on some cars have a
       little in them each day.
 - [ ] 2.6 **The title.** The can is poured in, and the lights come on room by room. Then one switches the sign on oneself: it flickers, buzzes,
       and says VACANCY. The picture goes out to it, the name of the game appears, and it is morning. From now on people come.
@@ -195,17 +195,17 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
 
 Guesses, for 5.2 and playing to change.
 
-| What                               | To begin with                                        |
-| ---------------------------------- | ---------------------------------------------------- |
-| Outdoors for each trip             | 60 seconds, 120 with the first filter                |
-| Speed of the inn while all are out | as usual                                             |
-| Food and water at first            | two days of each                                     |
-| Fuel after the opening             | two days                                             |
-| A can from the pump, from a car    | three days, one day                                  |
-| Rooms that can be used at first    | three, with 4 and 5 boarded up                       |
-| Guests on days 1, 2, 3 and 4       | 1, 3, 3, 4                                           |
-| Incidents                          | one in every two days                                |
-| Events                             | none on day 1, one on day 2, one or two from then on |
+| What                               | To begin with                                             |
+| ---------------------------------- | --------------------------------------------------------- |
+| Outdoors for each trip             | 60 seconds, 120 with the first filter                     |
+| Speed of the inn while all are out | as usual                                                  |
+| Food and water at first            | two days of each                                          |
+| Fuel after the opening             | two days                                                  |
+| A can from the pump, from a car    | three days, one day                                       |
+| Rooms that can be used at first    | three, with 4 and 5 boarded up                            |
+| Guests on days 1, 2, 3 and 4       | 1, 3, 3, 4                                                |
+| Incidents                          | one in every two days                                     |
+| Events                             | none on day 1, one at most on any other, and on some none |
 
 ## Which events fit
 

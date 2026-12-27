@@ -6,7 +6,13 @@ import type { PicturesSeen } from "@/src/shared/ui/pictures"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { Bar, Over } from "@/src/outside/combat/ui/yard/Over"
 import { YardHud, type YardPlaying } from "@/src/outside/combat/ui/yard/YardHud"
-import { Carried, freedShare, pumpedShare, StreetHud } from "./StreetHud"
+import {
+  Carried,
+  freedShare,
+  pumpedShare,
+  siphonedShare,
+  StreetHud,
+} from "./StreetHud"
 import { streetHudOf, type StreetHud as StreetHudState } from "./townHud"
 import { TOWN_WORDS } from "./townWords"
 
@@ -75,6 +81,7 @@ export const StreetYardHud = ({
     [pictures, playerId],
   )
   const pumped = useMemo(() => pumpedShare(playerId), [playerId])
+  const siphoned = useMemo(() => siphonedShare(playerId), [playerId])
   const shown = useSyncExternalStore(pictures.watch, getShown)
   return (
     <YardHud
@@ -89,6 +96,7 @@ export const StreetYardHud = ({
             />
             <Over {...{ pictures, id: playerId }} up={2}>
               <Bar {...{ pictures, kind: "helps", share: pumped }} />
+              <Bar {...{ pictures, kind: "helps", share: siphoned }} />
             </Over>
             <BakerSays {...{ locale, pictures }} says={shown.hud.baker} />
           </>

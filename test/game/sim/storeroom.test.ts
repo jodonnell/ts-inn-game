@@ -73,6 +73,17 @@ describe("what comes home", () => {
     expect(isLetIn(home)).toBe(true)
   })
 
+  it("has all that the inn uses up where that is used, cans of both sizes too", () => {
+    const used = ["food", "water", "fuel", "littleFuel"] as const
+    const home = backWith(evening(), {
+      ...{ ann: packOf(used.slice(0, 2)), bob: packOf(used.slice(2)) },
+    })
+    const { stock } = begun(both).town!
+    for (const each of used)
+      expect(home.town!.stock[each]).toBe(stock[each] + 1)
+    expect(inChest(home)).toEqual([])
+  })
+
   it("stays in the backpack if there is no room, goes out again, and is no news then", () => {
     const pack = packOf(["blanket", "comb"])
     const full = evening({ chest: chestOf(soaps(CELLS - 1)) })

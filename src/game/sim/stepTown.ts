@@ -2,6 +2,7 @@ import { isNight, onlyAway } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
+import type { StreetState } from "@/src/outside/town/sim/state"
 import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
@@ -35,12 +36,17 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 /** A step of the inn by all of its rules. */
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
 
-/** What time it is, in minutes after midnight, or on past that until the morning. */
+/**
+ * What time it is, in minutes after midnight, or on past that until the morning. It
+ * stands still on the first trip, which has no hurry.
+ */
 export const nightMinute = (
-  state: Pick<WholeState, "step" | "playFrom">,
+  { town, ...state }: Pick<StreetState, "step" | "playFrom" | "town">,
   config: Config,
 ): number => {
-  const minute = minutesIntoDay(timeOf(state, config), config)
+  const { night } = town ?? {}
+  const step = night?.first ? night.began : state.step
+  const minute = minutesIntoDay(timeOf({ ...state, step }, config), config)
   return minute < 12 * 60 ? minute + 24 * 60 : minute
 }
 

@@ -44,6 +44,11 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "rare", size: 4, worth: 80 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
+  /** So does this, for a third as long. It comes out of a car: see siphoning.ts. */
+  littleFuel: {
+    ...{ rarity: "uncommon", size: 2, worth: 30 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
   /** Gets the guest who is hurt well, who pays for it. */
   medicine: {
     ...{ rarity: "rare", size: 1, worth: 90 },
@@ -187,7 +192,8 @@ export const isLookedForIn = (
 
 /** What has a place of its own at the inn. All else goes into the chest: see chest.ts. */
 export const OWN_PLACES: readonly LootId[] = [
-  ...(["food", "water", "fuel", "medicine", "trophy"] as const),
+  ...(["food", "water", "fuel", "littleFuel"] as const),
+  ...(["medicine", "trophy"] as const),
 ]
 
 /** What the inn uses up, day by day. So it lies out there again each night. */

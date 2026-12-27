@@ -51,7 +51,7 @@ usual game has nothing of it.
 - It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules
   of the backpack. All players share it. The rules are in `src/outside/town/sim/chest.ts`, and those of the inn around it in
   `src/game/sim/storeroom.ts`.
-- What comes home goes into it by itself, but for what has a place of its own (food, water, fuel, medicine, the trophy), what
+- What comes home goes into it by itself, but for what has a place of its own (food, water, cans of fuel, medicine, the trophy), what
   is sold at once, and weapons, which stay in the backpack. What finds no room stays in the backpack too, and goes out again.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
   the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
@@ -101,6 +101,32 @@ for them (`LOOKED_FOR` in `gives.ts`): soap and combs in the shop, wine in the d
 cars. A few lie elsewhere, so that nobody can count on it.
 
 A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what is worth most for its place first.
+
+### Fuel
+
+- **Out of a pump** (`sim/pumping.ts`): one large can a night, which is four places in the backpack. It runs by itself for 16
+  seconds, half that while E is held, and is heard for 20 tiles.
+- **Out of a car** (`sim/siphoning.ts`): three of the cars have some on a day, which its seed draws. The filler of
+  each of them stands open, in a light. Everybody has a siphon, a hose with a hand pump. It is no weapon, takes no place in
+  the backpack, and is never lost. E is held at the filler for 9 seconds, which needn't be at one go. The hose is then seen
+  to lead from the car into a small can, and the strokes of the pump are heard for 5 tiles. That gives a small can, which is two places and a third of a large one. Who has no room for that can't begin.
+  At its filler E gets the fuel out, unless one of the pumps is nearer, and anywhere else beside a car it searches it as before.
+- The generator (`src/game/sim/generator.ts`) takes both, the largest first that its tank has room for. A large can lasts for three
+  days with three guests, and a small one for one.
+
+### The first trip
+
+`?event=first-trip` begins it, in every build, alone or for two (`sim/firstTrip.ts`, `NIGHT.first`). Nothing in the game leads
+to it yet. One learns by it how it goes out there:
+
+- Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run and
+  isn't shown, the evening stands still, and there is neither baker nor suitcase.
+- One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
+  second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
+- Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.
+- A line says what to do just then: the fuel, shoot, roll, or back in. Keys or buttons, by what one has in hand.
+- It is over as soon as one of them comes in with fuel. Without it the door leads nowhere, and who lies there is
+  waited for. If the fuel is gone with a friend who left, there is some in the car again.
 
 ### The suitcase
 
