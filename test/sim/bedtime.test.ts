@@ -245,9 +245,9 @@ describe("the report at the end of the day", () => {
       { room: "room-2", about: roomPrices["room-2"] },
       { room: "room-3", about: 2 * roomPrices["room-3"] },
     ])
-    // Nothing gives away who writes a review, or how happy anybody is.
+    // Nothing gives away how happy anybody is.
     const other = guests.map((each) => ({
-      ...{ ...each, reviews: true as const, noTaxi: true as const },
+      ...{ ...each, noTaxi: true as const },
     }))
     expect(leaving(other)).toEqual(leaving(guests))
   })

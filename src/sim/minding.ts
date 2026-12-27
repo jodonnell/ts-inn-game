@@ -5,8 +5,7 @@ import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
 import { goesTo } from "./bringing"
-import { isGood } from "./goods"
-import { keepsakeOf } from "./keepsakes"
+import { storyThingOf } from "./keepsakes"
 import { litterIn, luggageIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -89,8 +88,8 @@ const isMinded = (
   const { room, place } = guest
   // It was in their own hands a moment ago.
   if (lying.id === guest.snack?.left) return false
-  // They might like to have it.
-  if (keepsakeOf(lying.id)) return false
+  // That is up to the story that it is of.
+  if (storyThingOf(lying.id)) return false
   // The quicker question first: most things are far from most guests.
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (!isLitter(world, around, lying, config)) return false
@@ -176,8 +175,7 @@ export const stepMinding = (
         seesLuggage ||
         (looks &&
           (litterIn(world, after, roomAt(world, guest.place), config).some(
-            (lying) =>
-              !isGood(lying.id) && isMinded(world, after, guest, lying, config),
+            (lying) => isMinded(world, after, guest, lying, config),
           ) ||
             puddles.some((puddle) => isByPuddle(world, guest, puddle, config))))
       if (!isSeen && !guest.seesLitter) return guest

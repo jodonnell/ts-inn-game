@@ -12,8 +12,7 @@ import { at, DAY, HOUR } from "../saturday"
 import { innAt } from "./playing"
 
 /*
- * Which days all six stories have in many games of eight weeks. In six, those of a story that
- * begins late may not be over yet: the Ostranders come on whichever day is drawn for them. Only the days are gone through,
+ * Which days all stories have in many games of eight weeks. Only the days are gone through,
  * as they are drawn: what is done on each is drawn here, by chance, of all that can be. What
  * is played on one is in the tests of each story, and in bots there.
  */
@@ -32,13 +31,6 @@ const WAYS: Readonly<Record<BeatId, readonly (readonly DeedId[])[]>> = {
   "affair-5-told": [[]],
   "affair-4-collided": [[]],
   "affair-5-collided": [["keys"], ["asleep"]],
-  "ostranders-0": [[]],
-  "ostranders-1": [["umbrellaKept"], ["umbrellaBinned"]],
-  "ostranders-2": [["heAsked"], ["lookedWell"], []],
-  "ostranders-3": [["marry"], ["friends"], ["strangers"]],
-  "ostranders-4-marry": [["wed"]],
-  "ostranders-4-friends": [[]],
-  "ostranders-4-strangers": [[]],
   "sally-1": [["joanStays"], ["joanGone"]],
   "sally-2": [["lylePaid"], ["lyleUnpaid"]],
   "sally-3": [["casserolePut"], ["casseroleBinned"], []],
@@ -50,7 +42,7 @@ const WAYS: Readonly<Record<BeatId, readonly (readonly DeedId[])[]>> = {
   "ida-3": [[], ["gaveBack"]],
   "bank-1": [["hurt"], ["mild"], ["coops"]],
   "bank-2": [[]],
-  "bank-3": [["covered"], ["named"], ["booksRight"], ["filthy"], []],
+  "bank-3": [["covered"], ["named"], ["booksRight"], []],
   "bank-4": [[]],
   "dot-1": [["dotTold"], []],
   "dot-2": [["lent"], ["lyleMends"], []],
@@ -117,13 +109,7 @@ const played = (seed: number): Game => {
       if (from !== null && day >= from && (!each.only || each.only(inn)))
         waits.set(each.id, 1 + (waits.get(each.id) ?? 0))
     }
-    const comes: BeatId[] = [
-      ...(ids.includes("ostranders") &&
-      !past.some((each) => each.beat === "ostranders-0")
-        ? (["ostranders-0"] as const)
-        : []),
-      ...(beat ? [beat.id] : []),
-    ]
+    const comes: BeatId[] = beat ? [beat.id] : []
     const more = comes.map((id): PastBeat => {
       const ways = WAYS[id]
       return { beat: id, day, did: ways[chance(ways.length)], over: true }
@@ -141,7 +127,7 @@ const played = (seed: number): Game => {
 const FULL = innAt(5 * HOUR, { day: 1, rooms: Object.keys(world.guestRooms) })
 const GAMES = Array.from({ length: 200 }, (_, seed) => played(seed + 1))
 
-describe("the days of all six stories, in many games", () => {
+describe("the days of all stories, in many games", () => {
   it("bring each story to its end", () => {
     const open = GAMES.flatMap(({ past }, game) =>
       STORIES.filter((story) => !isStoryOver(STORY_BEATS, story, past)).map(

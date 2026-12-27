@@ -85,8 +85,7 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
         />
       )}
       {checkedOut.map((each, index) => {
-        const { room, amount, fullPrice, stars, reasons, review } = each
-        const written = review ? [words.reviewer(), words.review(stars)] : []
+        const { room, amount, fullPrice, stars, reasons } = each
         const shown = revealed.stars[index]
         return (
           <Fragment key={index}>
@@ -99,13 +98,6 @@ const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
               <span>{words.money(amount)}</span>
               <Stars stars={stars} shown={shown ?? 0} words={words} />
             </dd>
-            {written.map((text) => (
-              <Line
-                key={text}
-                {...{ text, className: "review" }}
-                {...{ size: 31, height: HIGH.reason, isShown: shown === stars }}
-              />
-            ))}
             {reasons.map((reason) => (
               <Line
                 key={reason}
@@ -175,11 +167,10 @@ const listHeight = ({
   const changes = checkedOut.filter(
     ({ amount, fullPrice }) => amount !== fullPrice,
   ).length
-  const reviews = checkedOut.filter(({ review }) => review).length
   return (
     HIGH.heading +
     HIGH.guest * Math.max(1, checkedOut.length) +
-    HIGH.reason * (reasons + changes + 2 * reviews) +
+    HIGH.reason * (reasons + changes) +
     (tips === undefined ? 0 : HIGH.left) +
     (left > 0 ? HIGH.heading + HIGH.left * left : 0) +
     (truckAt ? HIGH.truck : 0) +

@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { biteGuest } from "@/src/sim/bitten"
 import { stateOf } from "@/src/sim/check"
-import { timeOf, todayOf } from "@/src/sim/clock"
-import { expectNamed, newcomer } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
-import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -22,17 +19,6 @@ const { SECOND, evening } = {
   SECOND: CONFIG.stepsPerSecond,
   evening: stagedEvening(world, { seed: 1, players: ["ann"] }),
 }
-
-it("has nobody who only comes in for shelter be Priscilla", () => {
-  const start = stormyMorning({ due: [NINE + 1] })
-  const due = [{ id: "priscilla", at: NINE + 9 * 60 }]
-  const comes = untilStormy(
-    { ...start, troubles: { ...start.troubles, due } },
-    ({ guests }) => guests.some(({ shelters }) => shelters),
-  ).at(-1)!
-  const stranger = comes.guests.find(({ shelters }) => shelters)!
-  expect(stranger.look).not.toBe(CONFIG.keepsakes.look)
-})
 
 describe("somebody who sits in the lobby without a room", () => {
   const sheltered = untilStormy(stormyMorning({ due: [NINE + 1] }), (state) =>
@@ -85,31 +71,4 @@ describe("what is said aside", () => {
       expect(say(ann).said).toMatchObject({ since: since + 1 })
     },
   )
-})
-
-describe("events that want the same guests at the same hour", () => {
-  it("are never on one day: a séance and Priscilla", () => {
-    const [a, b] = ["seance", "priscilla"].map((id) =>
-      LATER_EVENTS.find((each) => each.id === id)!,
-    )
-    expect(
-      [a.notWith?.includes(b.id), b.notWith?.includes(a.id)].some(Boolean),
-    ).toBe(true)
-  })
-})
-
-it("has nobody be Priscilla Oake who has booked, or has a name of their own", () => {
-  const at = Math.floor(timeOf(evening, CONFIG)) + 60
-  const due = [{ id: "priscilla", at }]
-  const awaited: GameState = {
-    ...evening,
-    troubles: { ...evening.troubles, day: todayOf(evening, CONFIG), due },
-  }
-  const lookOf = (...given: Parameters<typeof newcomer>) =>
-    newcomer(...given).guest.look
-  const { look } = CONFIG.keepsakes
-  expect(lookOf(world.wayOut!, awaited, CONFIG)).toBe(look)
-  expect(lookOf(world.wayOut!, awaited, CONFIG, "planner")).not.toBe(look)
-  const withNeil = expectNamed(awaited, "neil")
-  expect(lookOf(world.wayOut!, withNeil, CONFIG)).toBe(CONFIG.named.neil.look)
 })

@@ -6,7 +6,6 @@ import {
   SAVE_VERSION,
   writeSave,
 } from "@/src/save/format"
-import { stopBus } from "@/src/sim/bus"
 import { CONFIG } from "@/src/sim/config"
 import { isBroken } from "@/src/sim/disrepair"
 import { todayOf } from "@/src/sim/clock"
@@ -108,14 +107,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "goose",
     "pileUp",
     "rewards",
-    "priscilla",
-    "strayBob",
-    "bobWrites",
-    "priscillaWaits",
-    "valuer",
-    "valued",
-    "inspector",
-    "inspections",
     "closedRooms",
     "stormHit",
     "reopensOn",
@@ -124,12 +115,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "leaks",
     "buckets",
     "stormIn",
-    "seance",
-    "seanceBy",
-    "lightsBackAt",
     "thiefWaits",
     "keepsakes",
-    "singersGo",
     "batComesBy",
     "bat",
     "dogComesOn",
@@ -137,12 +124,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "fumes",
     "noVacancy",
     "dumpsters",
-    "bus",
-    "nap",
-    "tips",
-    "party",
-    "partyWaits",
-    "wedding",
     "ajar",
     "earned",
     "parrot",
@@ -156,7 +137,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "eggMoney",
     "bees",
     "raccoon",
-    "choir",
   ])
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
@@ -307,32 +287,6 @@ it("says in one number all that is so of a guest", () => {
     expect(row[12]).toHaveProperty("is", expect.any(String))
   }
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-})
-
-it("says which mud the inspector has noted by where that is among the rest", () => {
-  const { x, y } = innWorld.desk
-  const lying = { ...CONFIG.mudPatch, work: 0, x, y }
-  const mud = [3, 7].map((step) => ({ id: `mud-${step}-gus`, ...lying }))
-  // One of them has been mopped up since.
-  const noted = ["mud:mud-7-gus", "web:lobby", "mud:mud-1-gus", "mud:mud-3-gus"]
-  const inspector = { place: innWorld.desk, seen: ["lobby"], noted }
-  const state: GameState = { ...game, mud, inspector }
-  const saved = JSON.parse(writeSave(state)) as { state: GameState }
-  expect(saved.state.inspector!.noted).toEqual([
-    ...[1, "web:lobby", "mud:mud-1-gus", 0],
-  ])
-  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-  for (const wrong of [2, -1, 0.5, null, "3"]) {
-    const inspector = { ...saved.state.inspector, noted: [wrong] }
-    const text = JSON.stringify({
-      ...saved,
-      state: { ...saved.state, inspector },
-    })
-    const isId = typeof wrong === "string"
-    expect(readSave(text)).toMatchObject(
-      isId ? { ok: true } : { ok: false, problem: "damaged" },
-    )
-  }
 })
 
 it("says of a call that nobody has made yet only when it comes", () => {
@@ -617,7 +571,7 @@ it("keeps luggage as it keeps a bag, and says nothing of it while there is none"
 
 it("keeps what is so of a guest, however much else can be", () => {
   const [guest, ...others] = game.guests
-  const all = { moved: true, goodParty: true } as const
+  const all = { moved: true, wasCold: true } as const
   const state = { ...game, guests: [{ ...guest, ...all }, ...others] }
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
@@ -632,52 +586,16 @@ it("keeps cobwebs that are back at very different times", () => {
 })
 
 it("has a row for each call: when it comes, and who wants what once that is known", () => {
-  const [one, two, three] = game.guests.map(({ id }) => id)
+  const [one, two] = game.guests.map(({ id }) => id)
   const calls = [
     ...[{ at: 400 }, { at: 410, by: one, what: "towel" }],
     ...[{ at: 420, by: two, what: "bin", missed: 1 }],
-    { at: 430, by: three, what: "coffee", envies: "room-2" },
   ] as GameState["phone"]["calls"]
-  // Only Carla Ostrander envies anybody.
-  const carla = { named: "carla", look: CONFIG.named.carla.look! } as const
-  const guests = game.guests.map((guest) =>
-    guest.id === three ? { ...guest, ...carla } : guest,
-  )
-  const state = {
-    ...{ ...game, guests, phone: { ...game.phone, calls } },
-    arrivals: { ...game.arrivals, met: ["carla" as const] },
-  }
+  const state = { ...game, phone: { ...game.phone, calls } }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
   expect(saved.phone.calls).toEqual([
     ...[400, [410, one, "towel", 0], [420, two, "bin", 1]],
-    [430, three, "coffee", 0, "room-2"],
   ])
-  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
-})
-
-it("has a row for each who came by bus, with what only some have at its end", () => {
-  const { bus } = stopBus(innWorld, game, CONFIG)
-  const [first, second, ...others] = bus!.riders
-  const says = { line: "busFindsOne", since: 3 } as const
-  const goes = { ...first, does: "goes", room: "room-1", says } as const
-  const { says: _, ...waits } = { ...second, place: innWorld.desk }
-  void _
-  const riders = [goes, waits, ...others]
-  const state: GameState = { ...game, bus: { ...bus!, riders } }
-  const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
-  const [one, two] = [goes, waits].map(({ place }) => inItsRoom(place))
-  expect(saved.bus!.riders.slice(0, 2)).toEqual([
-    [
-      ...[goes.id, goes.look, one.room, one.x, one.y, "goes", goes.since],
-      { room: "room-1", says },
-    ],
-    [waits.id, waits.look, two.room, two.x, two.y, "waits", waits.since],
-  ])
-  const moved = innMovedBy({ x: 1, y: 2 })
-  const read = readSave(writeSave(state), { world: moved })
-  expect(read.ok && read.state.bus!.riders.map(({ id }) => id)).toEqual(
-    riders.map(({ id }) => id),
-  )
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
@@ -985,13 +903,11 @@ it.each<[string, object]>([
       ["-".repeat(WEBS)],
       ["0".repeat(WEBS + 1)],
     ],
-    choir: [null, 5, [], {}, [[1, 2, 0, 0, 0, 0]], [[1, 2, 0, 0, 0, 0], []]],
     luggage: [
       ...[null, [], 5, { gus: 5 }, { gus: [[]] }, { gus: [["s1"]] }],
       ...[{ gus: [["x1", "lobby", 1, 1]] }, { gus: [["s1", "lobby", 1]] }],
     ],
     phone: [null, 5, {}, { calls: [["0", "gus"]] }],
-    bus: [null, 5, {}, { riders: [5] }, { riders: [["rider-1"]] }],
     boards: [null, {}, 5, [null], [2], ["gone"], [{ work: -1 }]],
     junk: [null, {}, 5, [null], [2], ["mended"], [{ work: -1 }]],
     bins: [undefined, null, [], 5, { "room-1": null }, { attic: 1 }],

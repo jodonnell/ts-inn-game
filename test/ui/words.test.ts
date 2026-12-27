@@ -3,7 +3,6 @@ import { bankLettersEn } from "@/src/ui/words/bankLetters"
 import { describe, expect, it } from "vitest"
 import { en as english } from "@/src/ui/words/en"
 import { es as spanish } from "@/src/ui/words/es"
-import { CHOIR_SONG } from "@/src/sim/choir"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
@@ -312,12 +311,7 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
 
 it("shows what is sung as notes, for as long as its phrase of the tune", () => {
   const sung = lineIds.filter((id) => DIALOGUE[id].sung)
-  expect(sung).toEqual([
-    ...SONG.loudly,
-    ...SONG.softly,
-    ...CHOIR_SONG,
-    "choirThanks",
-  ])
+  expect(sung).toEqual([...SONG.loudly, ...SONG.softly])
   for (const id of sung) {
     for (const words of LOCALES.map(createWords))
       for (const sentence of words.sentences(id, ABOUT))
@@ -1131,14 +1125,12 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
-          "looseFuses",
         ] as const
       ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
           ...(["greet", "calm", "hush"] as const),
-          ...(["takeTeeth", "showTeeth"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>

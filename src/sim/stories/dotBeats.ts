@@ -1,6 +1,6 @@
 import type { StoryBeat } from "./story"
 import { beatOf } from "./deeds"
-import { CROWDS, hasRooms } from "./suits"
+import { hasRooms } from "./suits"
 import { enter } from "./cast"
 import { wasHelped } from "./dotSoFar"
 import { comeIn } from "./visits"
@@ -31,7 +31,7 @@ export const DOT_BEATS: readonly StoryBeat[] = [
     tryOut: { past: { "dot-2": [["dot-1"]] } },
   },
   {
-    ...{ id: "dot-3", story: "dot", notWith: CROWDS, needs: hasRooms(1) },
+    ...{ id: "dot-3", story: "dot", needs: hasRooms(1) },
     after: { beat: "dot-2", days: 4 },
     // She is gone for a week if nobody has helped her.
     only: ({ state, day, config }) =>
@@ -52,7 +52,7 @@ export const DOT_BEATS: readonly StoryBeat[] = [
     },
   },
   {
-    ...{ id: "dot-4", story: "dot", notWith: CROWDS, needs: hasRooms(1) },
+    ...{ id: "dot-4", story: "dot", needs: hasRooms(1) },
     after: { beat: "dot-3", days: 5 },
     comes: { from: 15 * HOUR, to: 17 * HOUR },
     start: (world, state, config) => comeIn(world, state, "dotGuest", config),

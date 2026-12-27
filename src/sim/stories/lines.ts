@@ -6,11 +6,6 @@ import {
 
 import { BANK_LINES, type BankChoiceId, type BankLineId } from "./bankLines"
 import { DOT_LINES, type DotChoiceId, type DotLineId } from "./dotLines"
-import {
-  OSTRANDERS_LINES,
-  type OstrandersChoiceId,
-  type OstrandersLineId,
-} from "./ostrandersLines"
 import { IDA_LINES, type IdaChoiceId, type IdaLineId } from "./idaLines"
 
 import { STAFF_LINES, type StaffChoiceId, type StaffLineId } from "./staffLines"
@@ -20,23 +15,12 @@ import { STAFF_LINES, type StaffChoiceId, type StaffLineId } from "./staffLines"
  */
 
 export type StoryLineId =
-  | AffairLineId
-  | BankLineId
-  | DotLineId
-  | IdaLineId
-  | OstrandersLineId
-  | StaffLineId
+  AffairLineId | BankLineId | DotLineId | IdaLineId | StaffLineId
 export type StoryChoiceId =
-  | AffairChoiceId
-  | BankChoiceId
-  | DotChoiceId
-  | IdaChoiceId
-  | OstrandersChoiceId
-  | StaffChoiceId
+  AffairChoiceId | BankChoiceId | DotChoiceId | IdaChoiceId | StaffChoiceId
 
 export const STORY_LINES = {
   ...AFFAIR_LINES,
-  ...OSTRANDERS_LINES,
   ...STAFF_LINES,
   ...IDA_LINES,
   ...BANK_LINES,

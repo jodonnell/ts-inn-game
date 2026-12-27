@@ -4,8 +4,7 @@ import type { Config } from "@/src/sim/config"
 import { isAnyOn, isVessel, VESSELS } from "@/src/sim/cooking"
 import { COURSES, FILLINGS } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
-import { GOODS } from "@/src/sim/goods"
-import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
+import { STORY_THINGS, thingIdOf } from "@/src/sim/keepsakes"
 import { CHEF } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
@@ -44,7 +43,6 @@ import {
   VESSEL_SHAPES,
 } from "./kitchen"
 import { roomCard } from "./orderSlips"
-import { goodShape } from "./goods"
 import { keepsakeShape } from "./keepsakes"
 import {
   cleanLinen,
@@ -158,22 +156,15 @@ export const createLooseThings = (
   const shapeOfBigBag = bigBagShape(areaRound(config.bigBagSize, config))
   const isBig = (id: string) => bagKindOf(id) === "bigBag"
   const bags = new Map<string, Mesh>()
-  /** The good things of the inn, which are kept among them, each of its own shape. */
-  const goodKinds = new Map<string, LooseKind>(
-    GOODS.map(({ id, kind }) => [
-      id,
-      { shape: goodShape(kind), size: config.goodSize, fromHand: BELOW_HAND },
-    ]),
-  )
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
-  /** And for what a guest has given away, of which there is one each. */
+  /** And for what is left in a story, of which there is one each. */
   const keepsakes = new Map<string, Mesh>()
   const keepsakeKinds: Readonly<
     Record<string, Readonly<{ shape: BufferGeometry; size: Size }>>
   > = Object.fromEntries(
-    [...KEEPSAKES, ...STORY_THINGS].map((kind) => [
-      keepsakeIdOf(kind),
+    STORY_THINGS.map((kind) => [
+      thingIdOf(kind),
       { shape: keepsakeShape(kind), size: config.keepsakes.size },
     ]),
   )
@@ -229,7 +220,7 @@ export const createLooseThings = (
     }
   }
 
-  /** The guests who are there, by their ids: they carry luggage, loot, and what one gave away. */
+  /** The guests who are there, by their ids: they carry luggage and loot. */
   let guestIds: ReadonlySet<string> = new Set()
 
   /**
@@ -534,7 +525,7 @@ export const createLooseThings = (
   const looseIn = (state: GameState): readonly LooseThings[] => [
     {
       ...{ loose: state.bags, meshes: bags },
-      kindOf: (id) => goodKinds.get(id) ?? (isBig(id) ? bigBagKind : bagKind),
+      kindOf: (id) => (isBig(id) ? bigBagKind : bagKind),
     },
     {
       ...{ loose: state.cups, meshes: cups },
@@ -617,7 +608,6 @@ export const createLooseThings = (
     spares: [
       ...[shapeOfBag, shapeOfBigBag, shapeOfBasket, shapes.emptyCup],
       ...bucketShapes,
-      ...[...goodKinds.values()].map(({ shape }) => shape),
       ...[...linens, ...closetTowels, ...trayParts].map(
         ({ kind }) => kind.shape,
       ),

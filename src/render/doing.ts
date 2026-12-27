@@ -18,7 +18,6 @@ import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { SIGH, sighOf } from "@/src/sim/morningAfter"
 import { moodOf } from "@/src/sim/personalities"
-import { toiletWorkedOn } from "@/src/sim/plumbing"
 import { isOnPhone } from "@/src/sim/phone"
 import { isShoutingAtOthers, rivalsOf } from "@/src/sim/quarrel"
 import { isDown } from "@/src/sim/slipping"
@@ -26,10 +25,8 @@ import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
 import { isAtCoffee } from "@/src/sim/pot"
-import { isCheering, isHiding } from "@/src/sim/surpriseParty"
 import { isAghast } from "@/src/sim/uproar"
 import { isWaiting, saidByVisitor } from "@/src/sim/visit"
-import { looksAt } from "@/src/sim/weddingParty"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { openedAt } from "@/src/sim/wind"
@@ -66,16 +63,7 @@ import { isSaidBy } from "@/src/sim/speech"
 
 export type Who = Readonly<{
   kind:
-    | "player"
-    | "guest"
-    | "maid"
-    | "handyman"
-    | "cleaner"
-    | "chef"
-    | "valuer"
-    | "inspector"
-    | "visitor"
-    | "rider"
+    "player" | "guest" | "maid" | "handyman" | "cleaner" | "chef" | "visitor"
   id: string
 }>
 
@@ -194,7 +182,7 @@ const doneByPlayer = (
     const isShow = atBar === "pourDrink" || atBar === "shake"
     return { pose: atBar, towards: isShow ? guests : edge, job: middle }
   }
-  const toRefill = ["juice", "coffee", "fuses", "looseFuses", "dishes"]
+  const toRefill = ["juice", "coffee", "fuses", "dishes"]
   if (toRefill.includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }
@@ -247,10 +235,6 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   isBetter: "relief",
   settledIn: "relief",
   ...{ turnedAwayToday: "slump", assignedToday: "relief" },
-  ...{ neilArrives: "cross", carlaArrives: "cross" },
-  ...{ neilTurnedAway: "slump", carlaTurnedAway: "cross" },
-  ...{ neilLeavesCross: "cross", carlaLeavesCross: "cross" },
-  ...{ neilLeaves: "relief", carlaLeaves: "relief" },
   turnedAwayFull: "slump",
   ...{ reassignedToday: "relief", isBetterToday: "relief" },
   settledInToday: "relief",
@@ -400,8 +384,6 @@ const doneByGuest = (
   const { id, plan, room, wet, looked, place, doing, says } = guest
   if (guest.bitten || isDown(guest, state.step, config))
     return { ...STANDING, pose: "yowch" }
-  if (isHiding(state, id)) return { ...STANDING, pose: "hide" }
-  if (isCheering(state, id)) return { ...STANDING, pose: "cheer" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
@@ -417,13 +399,6 @@ const doneByGuest = (
     const scolds = isShouting ? "scold" : "cross"
     const pose = isStart && since < STARTLED_SECONDS ? "jolt" : scolds
     return { ...STANDING, pose, towards }
-  }
-  if (plan === "plumb") {
-    const toilet = toiletWorkedOn(world, guest)
-    if (!toilet) return STANDING
-    const at = middleOf(toilet)
-    const [stand] = standsRound(at, PLUNGES_FROM, PLUNGING, config)
-    return { pose: "plunge", towards: at, job: at, from: stand.from }
   }
   if (plan === "atMachine") {
     const machine = world.rooms[roomAt(world, place)].fixtures.find(
@@ -615,32 +590,6 @@ const doneByHandyman = (
   return { pose: "repair", towards: nail, job: nail, ...at }
 }
 
-/** The bank's valuer: who shows him round he looks at, and else what he may put on his list. */
-const doneByValuer = (
-  world: World,
-  { valuer, players, step }: GameState,
-  config: Config,
-): Doing => {
-  const { stop, looks, shown, says } = valuer?.here ?? {}
-  const guide = players.find(({ id }) => id === shown?.by)
-  const good =
-    looks === undefined || stop === undefined ? null : world.goods?.[stop]
-  const isTalking = says !== undefined && !isSaidBy(says, step, config)
-  return {
-    ...{ ...STANDING, pose: isTalking ? "talk" : "stand" },
-    towards: guide?.place ?? good ?? null,
-  }
-}
-
-/** The health inspector: writing, held up by somebody, or saying what they think. */
-const doneByInspector = (state: GameState, config: Config): Doing => {
-  const { stalled, writes, says } = state.inspector ?? {}
-  if (stalled?.by === "coffee") return { ...STANDING, cup: "sips" }
-  const isTalking = says !== undefined && !isSaidBy(says, state.step, config)
-  if (writes !== undefined) return { ...STANDING, pose: "scold" }
-  return stalled || isTalking ? { ...STANDING, pose: "talk" } : STANDING
-}
-
 /** Someone who stares at the nearest of the children, but not all as one. */
 const appalledBy = (
   world: World,
@@ -685,12 +634,6 @@ export const deedOf = (
   { kind, id }: Who,
   config: Config,
 ): Deed => {
-  if (kind === "rider") {
-    const does = state.bus?.riders.find((rider) => rider.id === id)?.does
-    // From one foot to the other
-    const pose = does === "waits" ? "shiver" : "stand"
-    return { ...STANDING, pose, holdsKey: false, holds: null }
-  }
   if (kind === "visitor") {
     const { place } = visitorAt(world, state, config) ?? {}
     // Over the desk, to whoever is behind it
@@ -709,8 +652,6 @@ export const deedOf = (
   }
   const isInUproar = isAghast(world, state, { kind, id }, config)
   const holdsKey = holdsKeyOf(state, kind, id)
-  if (kind === "inspector")
-    return { ...doneByInspector(state, config), holdsKey: false, holds: null }
   if (kind === "maid") {
     const holds = heldBy(world, state, SALLY)
     return { ...doneByMaid(world, state, config), holdsKey, holds }
@@ -726,8 +667,6 @@ export const deedOf = (
   }
   if (kind === "handyman")
     return { ...doneByHandyman(world, state, config), holdsKey, holds: null }
-  if (kind === "valuer")
-    return { ...doneByValuer(world, state, config), holdsKey, holds: null }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
     if (guest && isInUproar)
@@ -736,11 +675,6 @@ export const deedOf = (
         holdsKey,
         holds: null,
       }
-    const looks = state.wedding ? looksAt(world, id, config) : null
-    if (guest && looks) {
-      const pose = guest.says ? "talk" : "stand"
-      return { ...STANDING, pose, towards: looks, holdsKey, holds: null }
-    }
     const doing = guest
       ? surprised(
           world,

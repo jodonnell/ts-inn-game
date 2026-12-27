@@ -49,7 +49,6 @@ type Around = Pick<
   | "handyman"
   | "cleaners"
   | "chef"
-  | "inspector"
   | "doors"
   | "mice"
   | "fixtures"
