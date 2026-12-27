@@ -21,7 +21,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import type { Town } from "./state"
-import { innHas, takenOut } from "./storeroom"
+import { innHas, isAtChest, opened, takenOut } from "./storeroom"
 
 /*
  * What E does at the inn that has to do with the town. It goes before what E does in the usual
@@ -37,6 +37,7 @@ export type Act =
   | Readonly<{ kind: "buy"; ware: WareId; can: boolean }>
   /** A can is poured into the generator, unless there is none, or no room for it. */
   | Readonly<{ kind: "refuel"; lacks: "fuel" | "room" | null }>
+  | Readonly<{ kind: "openChest" }>
   | Readonly<{ kind: "takeBread" }>
   | Readonly<{ kind: "giveBread"; guest: string }>
   | Readonly<{ kind: "eat"; meal: MealId }>
@@ -162,6 +163,7 @@ export const actOf = (
   if (!town || town.night || player.inBed !== undefined || player.talk)
     return null
   const { id, place } = player
+  if (town.looks?.[id]) return null
   if (town.talks[id]) return { kind: "goOn" }
   const near = [BAKER, town.patient.id, ...(town.teller ? [town.teller] : [])]
     .map((who) => ({ who, at: placeOfTalker(state, who) }))
@@ -201,6 +203,7 @@ export const actOf = (
   const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
   if (tap && !isGreeting) return null
   if (old) return { kind: "talk", who: old.who, line: old.line }
+  if (isAtChest(world, place, config)) return { kind: "openChest" }
   const meal = mealInHand(state, player)
   if (meal) return { kind: "eat", meal }
   return canRest(world, state, player, config) ? { kind: "rest" } : null
@@ -300,6 +303,8 @@ export const doAct = (
     }
     case "refuel":
       return refuel(state, config)
+    case "openChest":
+      return opened(state, playerId)
     case "takeBread": {
       const { bread } = town
       if (!bread || bread.loaves === 0) return state

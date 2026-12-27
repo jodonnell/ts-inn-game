@@ -41,6 +41,9 @@ export type Talk = Readonly<{
   page: number
 }>
 
+/** Since when somebody looks into the chest, and whether they have stood still since. */
+export type Look = Readonly<{ since: number; stands?: true }>
+
 export type Town = Readonly<{
   seed: number
   /** Which map one goes out into, if it isn't the usual one. */
@@ -59,6 +62,8 @@ export type Town = Readonly<{
   chest: Pack
   /** What each player has in their backpack by day, and takes along. */
   packs: Readonly<Record<string, Pack>>
+  /** Who has the chest open. It is missing while nobody has. */
+  looks?: Readonly<Record<string, Look>>
   /** What is left in the generator: see generator.ts. */
   tank: number
   /** What each player has at home to fight with, and takes along. */

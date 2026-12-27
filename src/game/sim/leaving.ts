@@ -53,8 +53,8 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
           town.patient.since !== undefined),
     ),
   })
-  const { waits: _, news: __, ...rest } = town
-  void [_, __]
+  const { waits: _, news: __, looks: ___, ...rest } = town
+  void [_, __, ___]
   return {
     ...{ ...state, yard },
     town: {

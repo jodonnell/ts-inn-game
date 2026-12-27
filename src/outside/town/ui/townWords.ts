@@ -37,6 +37,7 @@ export type TownWords = Readonly<{
   does: Readonly<{
     talk: string
     refuel: string
+    openChest: string
     goOn: string
     end: string
     buy: (ware: string) => string
@@ -275,6 +276,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
+      openChest: "Open the chest",
       goOn: "Go on",
       end: "Right",
       buy: (ware) => `Buy: ${ware}`,
@@ -530,6 +532,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       talk: "Hablar",
       refuel: "Echar un bidón",
+      openChest: "Abrir el baúl",
       goOn: "Seguir",
       end: "Bien",
       buy: (ware) => `Comprar: ${ware}`,
