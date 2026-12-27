@@ -14,6 +14,8 @@ import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
+import type { WareId } from "@/src/outside/town/sim/gives"
+import { packOf } from "@/src/outside/town/sim/packing"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { isEmptied, spotBeside } from "@/src/outside/town/sim/searching"
 import {
@@ -390,6 +392,12 @@ export const goOut = (
     map = undefined as MapId | undefined,
     /** Whether it has far more of all than a player: see spared. */
     isSpared = true,
+    /**
+     * What it has in its backpack on the way home, in the place of what it found: so the way
+     * there is the same with any of it.
+     */
+    load = undefined as readonly LootId[] | undefined,
+    owns = [] as readonly WareId[],
   } = {},
 ): Outcome => {
   const id = "bot"
@@ -397,7 +405,7 @@ export const goOut = (
   const arena = arenaOf("street", 0, map)
   let street = beginStreet(town, {
     ...{ seed, step: 0, places: 12, isBakerHome: true },
-    owns: [],
+    owns,
     players: [{ id, meals: [] }],
   })
   if (isSpared) street = spared(street)
@@ -415,6 +423,7 @@ export const goOut = (
   let triedFor = 0
   let [kills, shots, found, outdoors] = [0, 0, 0, 0]
   let hurtAt: number | null = null
+  let isLoaded = load === undefined
   for (; step < most; step += 1) {
     const { yard, night } = street
     if (yard.phase.kind !== "fight") break
@@ -442,6 +451,12 @@ export const goOut = (
     const pumps = pump !== undefined && !night.pump?.taken
     const spot: Spot | undefined = left[0]
     const isDone = !spot && !pumps
+    if (isDone && !isLoaded) {
+      isLoaded = true
+      const packs = { [id]: packOf(load!, night.places) }
+      street = { yard, night: { ...night, packs } }
+      continue
+    }
     if (isDone && farBetween(own, home) < 2 * TILE) break
     // What somebody dropped near by it fetches first, if nobody is there.
     const drop = Object.values(night.drops ?? {}).find(
