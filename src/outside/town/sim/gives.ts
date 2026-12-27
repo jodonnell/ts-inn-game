@@ -53,7 +53,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "rare", size: 1, worth: 50 },
     lies: { 1: 1, 2: 2, 3: 3, 4: 3 },
   },
-  /** For whoever is hurt out there, or at home for whoever goes out next: one more heart, */
+  /** For whoever is hurt and can still stand, which nobody can with one heart: see HITS, */
   bandage: {
     ...{ rarity: "uncommon", size: 1, worth: 30 },
     lies: { 1: 3, 2: 3, 3: 3, 4: 3 },
@@ -136,7 +136,6 @@ const worthByPlace = (each: LootId) =>
 
 /** What the kitchen makes for whoever goes out. It lasts for one night. */
 export const MEALS = {
-  soup: { hearts: 1 },
   pancakes: { speed: 90 },
 } as const
 export type MealId = keyof typeof MEALS
@@ -156,8 +155,7 @@ export const placesIn = (owns: readonly WareId[]) =>
 
 /** What was found that helps whoever goes out next. Each takes one along, and it is used up. */
 export const KITS = {
-  bandage: { hearts: 1, rounds: 0 },
-  cartridges: { hearts: 0, rounds: 3 },
+  cartridges: { rounds: 3 },
 } as const
 export type KitId = keyof typeof KITS
 export const KIT_IDS = Object.keys(KITS) as readonly KitId[]
@@ -165,16 +163,16 @@ export const KIT_IDS = Object.keys(KITS) as readonly KitId[]
 const sumOf = (all: readonly number[]) =>
   all.reduce((sum, each) => sum + each, 0)
 
+/** How many hits one takes out there. Nothing gives more yet. */
+const HITS = 1
+
 /** What somebody goes out with who has eaten that, and takes this, in an inn that has bought these. */
 export const gearFor = (
   meals: readonly MealId[],
   owns: readonly WareId[],
   kits: readonly KitId[] = [],
 ): Readonly<{ hearts: number; speed: number; rounds: number }> => ({
-  hearts:
-    YARD.fighter.hearts +
-    (meals.includes("soup") ? MEALS.soup.hearts : 0) +
-    sumOf(kits.map((kit) => KITS[kit].hearts)),
+  hearts: HITS,
   speed:
     YARD.fighter.speed +
     (meals.includes("pancakes") ? MEALS.pancakes.speed : 0),

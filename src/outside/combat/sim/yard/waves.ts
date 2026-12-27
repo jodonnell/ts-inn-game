@@ -114,7 +114,7 @@ export const stepHelp = (
   fighters: Yard["fighters"],
   inputs: FightingInputs,
   now: number,
-  { fighter: { helpReach, helpSteps, helpedTo } }: Numbers,
+  { fighter: { helpReach, helpSteps, helpedTo, hearts } }: Numbers,
 ): Yard["fighters"] => {
   const all = Object.entries(fighters)
   if (!all.some(([, { down }]) => down)) return fighters
@@ -130,7 +130,15 @@ export const stepHelp = (
           farBetween(other, fighter) <= helpReach,
       )
       const helped = isHelped ? down.helped + 1 : 0
-      if (helped >= helpSteps) return [id, gotUp(fighter, helpedTo, now)]
+      if (helped >= helpSteps)
+        return [
+          id,
+          gotUp(
+            fighter,
+            Math.min(helpedTo, fighter.gear?.hearts ?? hearts),
+            now,
+          ),
+        ]
       if (helped === down.helped) return [id, fighter]
       return [id, { ...fighter, down: { ...down, helped } }]
     }),

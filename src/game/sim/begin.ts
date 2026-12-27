@@ -10,7 +10,7 @@ import { placeOf, roomAt, type World } from "@/src/sim/world"
 import { spotInBed, bedOf } from "@/src/sim/beds"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { TOWN_CONFIG } from "./config"
-import { LOOT, MEALS, type MealId } from "@/src/outside/town/sim/gives"
+import { LOOT } from "@/src/outside/town/sim/gives"
 import { DAY as HOURS } from "@/src/outside/town/sim/hours"
 import { seated, withoutTheirCalls } from "./home"
 import { goOut } from "./leaving"
@@ -72,7 +72,7 @@ export const afternoonInTown = (
 ): WholeState => {
   const prepare = (morning: WholeState): WholeState => ({
     ...withKitchen(world, morning),
-    kitchen: { opensOn: 1, menu: menuWith(Object.keys(MEALS) as MealId[]) },
+    kitchen: { opensOn: 1, menu: menuWith(["soup", "pancakes"]) },
   })
   const begins = DAY * MINUTES_PER_DAY + BEGINS
   const state = gameFrom(world, options, begins, prepare, config)

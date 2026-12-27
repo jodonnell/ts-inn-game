@@ -64,7 +64,10 @@ describe("something to fight with", () => {
 
   it("has a bandage gone from the backpack once it is used", () => {
     const packs = { ann: packOf(["bandage", "wood", "bandage"]) }
-    const hurt = withFighter(withNight(street(), { packs }), { hearts: 1 })
+    const hurt = withFighter(withNight(street(), { packs }), {
+      hearts: 1,
+      gear: { hearts: 6, speed: 720, rounds: 10 },
+    })
     const ready = step(hurt)
     const { takes, hearts } = RAID.bandage
     const inputs = (_: Street, now: number) => ({
