@@ -251,10 +251,6 @@ describe("with a good fire in the lobby", () => {
     ...state,
     fire: { fed: minutesAt(state.step, CONFIG), work: 0 },
   })
-  const blocked = (state: GameState): GameState => ({
-    ...goodFire(state),
-    smoke: { since: state.step, thick: 0, work: 0 },
-  })
   const steps = 300
   const worn = (state: GameState) => after(steps, state).guests[0].unanswered
 
@@ -263,10 +259,6 @@ describe("with a good fire in the lobby", () => {
     expect(worn(gameOf())).toBe(steps)
     const felt = (steps * 100) / (100 + percentLonger)
     expect(Math.abs(worn(goodFire(gameOf())) - felt)).toBeLessThanOrEqual(1)
-  })
-
-  it("they don't while its chimney is blocked and it only smokes", () => {
-    expect(worn(blocked(gameOf()))).toBe(steps)
   })
 
   it("a sofa helps besides", () => {

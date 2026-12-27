@@ -100,8 +100,6 @@ import { stepReek } from "./reek"
 import { stepSkunk } from "./skunk"
 import { airOut, stepStench } from "./stench"
 import { stepOnTheFloor } from "./onTheFloor"
-import { stepSmoke } from "./smoke"
-import { sayWhereFrom, stepSmokedOut } from "./smokedOut"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
@@ -243,7 +241,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepBeeScare,
-  stepSmokedOut,
   stepTroubles,
   stepVanished,
   stepGoods,
@@ -339,7 +336,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => ({
     players: stepReek(state, worked, config),
   }),
-  (world, state, config, { worked }) => stepSmoke(world, state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (_, state, config, { before }) => ({
     guests: stepNotes(before, state, config),
@@ -357,7 +353,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepCat,
   (world, state, config, { worked }) =>
     stepPlumber(world, state, worked, config),
-  (world, state, config) => ({ players: sayWhereFrom(world, state, config) }),
   stepMaid,
   stepCleaners,
   stepHandyman,

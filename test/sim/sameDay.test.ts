@@ -164,8 +164,6 @@ describe("events that want the same guests at the same hour", () => {
   it.each([
     ["seance", "priscilla"],
     ["toddler", "priscilla"],
-    ["smoke", "wont-leave"],
-    ["smoke", "early-guest"],
     ["locked-in", "fake-plumber"],
   ])("are never on one day: %s and %s", (one, other) => {
     const [a, b] = [one, other].map((id) =>

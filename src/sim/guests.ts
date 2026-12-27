@@ -24,7 +24,6 @@ import { seatWith } from "./seats"
 import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
-import { spotInStreet } from "./smokedOut"
 import { isStoppedShort } from "./surprise"
 import { isHeldUpBy } from "./surpriseParty"
 import type { Place, World } from "./world"
@@ -73,7 +72,6 @@ export type Around = Pick<
   | "lockedIn"
   | "party"
   | "fire"
-  | "smoke"
 >
 
 /**
@@ -101,8 +99,6 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
     plan === "goSteal" ||
     plan === "goUp" ||
     plan === "toPhone" ||
-    plan === "getOut" ||
-    plan === "goIn" ||
     plan === "potter" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return (
@@ -202,8 +198,6 @@ const goalOf = (
 ): Place | null => {
   const { plan, room, seat, place, plumber, sentTo, thief, pottersTo } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
-  if (plan === "getOut")
-    return spotInStreet(world, state.guests.indexOf(guest), config)
   if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
@@ -285,8 +279,6 @@ const ARRIVED = {
   toProtest: "protest",
   goUp: "stay",
   toPhone: "onPhone",
-  getOut: "outside",
-  goIn: "stay",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */
@@ -354,8 +346,7 @@ const stepGuest = (
     place,
     plan: isThere ? (isAtSpot ? "stand" : arrived) : plan,
     // To go on with their day from there
-    ...((plan === "comeBack" || plan === "goIn") &&
-      isThere && { doing: "toBed" as const }),
+    ...(plan === "comeBack" && isThere && { doing: "toBed" as const }),
     ...(plan === "goSit" &&
       !isAtSpot &&
       place === goal && {

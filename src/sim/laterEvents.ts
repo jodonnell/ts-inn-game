@@ -37,7 +37,6 @@ import { expectOstranders } from "./ostranders"
 import { readyToReserve, reserveRoom } from "./reservation"
 import { startRing } from "./stepRing"
 import { startSeance } from "./seance"
-import { beginSmoke } from "./smoke"
 import { bringSnow } from "./snowballs"
 import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
@@ -454,16 +453,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     tryOut: { before: -119 },
   },
   {
-    id: "smoke",
-    ...{ weight: 1, fromDay: 1 },
-    // While many are still in bed, for them to stand in the street in their pajamas
-    comes: { from: 7 * 60, to: 8 * 60 + 30 },
-    // Nobody could be in line for that from out there, wait there for their room, or refuse to
-    // leave it.
-    notWith: ["early-guest", "wont-leave"],
-    start: beginSmoke,
-  },
-  {
     id: "seance",
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
@@ -497,7 +486,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // It brings its own storm,
     dry: true,
     // and all of these have to do with who is in the lobby, or with its front door.
-    notWith: ["mouse", "smoke", "seance", "snowball-fight"],
+    notWith: ["mouse", "seance", "snowball-fight"],
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
     tryOut: { before: -30, prepare: allStayIdle },

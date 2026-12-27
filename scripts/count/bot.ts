@@ -227,7 +227,7 @@ const allJobs = (state: GameState, config: Config) => {
 }
 /** The jobs that only an event or a kitchen brings. */
 export const TROUBLES: readonly Job["type"][] = [
-  ...(["douse", "flue", "looseFuses"] as const),
+  "looseFuses",
   ...(["ring", "wash", "puddle", "dishes"] as const),
 ]
 

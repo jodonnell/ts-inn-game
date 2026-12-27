@@ -201,8 +201,7 @@ const sitOn = (
 ): Drawn => {
   const { random, step } = state
   const leaves = () => goUp(guest, visit, random, config)
-  // Smoke has everybody get up: see smokedOut.ts.
-  if (isShut(state, now, config) || guest.busyUntil === 0) return leaves()
+  if (isShut(state, now, config)) return leaves()
   const hasTime = hasTimeForDrink(guest, now, config)
   switch (nextInVisit(world, state, visit, hasTime, now, config)) {
     case "goesOn":

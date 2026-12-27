@@ -61,7 +61,6 @@ export type Reason =
   | "strangerIn"
   | "stuckLong"
   | "letOutSoon"
-  | "smokedOut"
   | "sawGhost"
   | "goodSeance"
   | "snowed"
@@ -161,7 +160,7 @@ const causesOf = (guest: Guest, config: Config) => {
     noTaxi,
   } = guest
   const { quarreled, keptApart, heardQuarrel } = guest
-  const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon, smokedOut } = guest
+  const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung, trevor } = guest
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
   const { lostWay, strangerIn } = guest
@@ -228,7 +227,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [strangerIn === true && "strangerIn", stars.strangerIn],
     [stuckLong === true && "stuckLong", stars.stuckLong],
     [letOutSoon === true && "letOutSoon", stars.letOutSoon],
-    [smokedOut !== undefined && "smokedOut", stars.smokedOut],
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
     [snowed === true && "snowed", stars.snowed],
@@ -365,10 +363,6 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
   )
 }
 
-/** Whether smoke has a guest out in the street, or on the way there or back. */
-export const isOutForSmoke = ({ plan }: Pick<Guest, "plan">): boolean =>
-  plan === "getOut" || plan === "outside" || plan === "goIn"
-
 /** Whether that is for a day's work there, and not only to sit. */
 export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
   guest.shift !== undefined && isDownstairs(guest)
@@ -379,8 +373,7 @@ export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stuck" ||
   guest.plan === "takesBed" ||
   isOnOuting(guest) ||
-  isDownstairs(guest) ||
-  isOutForSmoke(guest)
+  isDownstairs(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */
 export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>

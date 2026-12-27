@@ -8,7 +8,6 @@ import { FIRST_GUEST, isFirstWaiting } from "./firstGuest"
 import type { Around } from "./guests"
 import { patienceOf } from "./personalities"
 import { withoutBooking } from "./setOff"
-import { isFlueBlocked } from "./smoke"
 import { isOverIt, isSitIn, stepUndecided } from "./sitIn"
 import type { GameState, Guest } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./standing"
@@ -22,18 +21,17 @@ import { hasUpgrade, type Equipped } from "./upgrades"
 
 /**
  * As how many steps another step of waiting counts for guests: one, but some count for
- * nothing with a sofa or while the fire burns well, unless its chimney is blocked, and
+ * nothing with a sofa or while the fire burns well, and
  * some for two while two players are there.
  */
 export const stepsFelt = (
-  state: Equipped &
-    Pick<GameState, "step" | "players" | "playFrom" | "fire" | "smoke">,
+  state: Equipped & Pick<GameState, "step" | "players" | "playFrom" | "fire">,
   config: Config,
 ): number => {
   const { fire, innShop, forTwo } = config
   const longer =
     (hasUpgrade(state, "lobbySofa") ? innShop.lobbySofa.percentLonger : 0) +
-    (isFireLow(state, config) || isFlueBlocked(state) ? 0 : fire.percentLonger)
+    (isFireLow(state, config) ? 0 : fire.percentLonger)
   const faster = isForTwo(state, config) ? forTwo.waitsFaster : 0
   const countedBy = (step: number) =>
     Math.floor((step * (100 + faster)) / (100 + longer))

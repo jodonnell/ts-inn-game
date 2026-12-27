@@ -41,7 +41,6 @@ import type {
   Maid,
   Nap,
   Power,
-  Smoke,
   StormIn,
   Snowball,
   SnowFight,
@@ -70,7 +69,6 @@ import type {
 } from "../state"
 import type { Mark } from "../oldKeys"
 import { matsIn } from "../naps"
-import { smokingStove } from "../smoke"
 import { frontDoorOf } from "../visitor"
 import { canWed } from "../weddingParty"
 import { rainOn } from "../weather"
@@ -122,7 +120,6 @@ export const eventsIn = (
       | "skunk"
       | "fumes"
       | "power"
-      | "smoke"
       | "wind"
       | "visit"
       | "arrivals"
@@ -357,16 +354,6 @@ export const eventsIn = (
   })
   const isPower: Is<Power> = (data): data is Power =>
     isPowerCut(data) || isPowerBack(data)
-  const { most: mostSmoke, clears } = config.smoke
-  /** It comes from the lobby's stove, so not to an inn without one. */
-  const isSmoke = where(
-    recordOf<Smoke>({
-      since: isStep,
-      thick: whole(0, mostSmoke),
-      work: maybe(whole(0, clears - 1)),
-    }),
-    () => smokingStove(world) !== undefined,
-  )
   const isWind = recordOf<NonNullable<GameState["wind"]>>({
     blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
     again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
@@ -1050,7 +1037,6 @@ export const eventsIn = (
     toddler: maybe(isToddler),
     toddlerWaits: maybe(isMinute),
     power: orNull(isPower),
-    smoke: orNull(isSmoke),
     wind: orNull(isWind),
     visit: orNull(isVisit),
     arrivals: where(

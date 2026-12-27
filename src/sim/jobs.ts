@@ -13,7 +13,6 @@ import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
 import { washesIn, workOnWash } from "./reek"
 import { workOnJunk } from "./junk"
-import { FLUE, flueJob, isFlueBlocked } from "./smoke"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
 import {
@@ -28,7 +27,7 @@ import {
 
 /**
  * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
- * which is also to be put out, or its flue, the fuse box, a drain with a ring in it, a
+ * the fuse box, a drain with a ring in it, a
  * cobweb, a floorboard, what is in the sink, or somebody whom the skunk has sprayed.
  */
 export type Job = Rect &
@@ -38,7 +37,7 @@ export type Job = Rect &
       | Fixture["type"]
       | (
           | "mud"
-          | ("puddle" | "toilet" | "fire" | "douse" | "flue" | "fuses")
+          | ("puddle" | "toilet" | "fire" | "fuses")
           | ("looseFuses" | "ring" | "web")
           | ("board" | "dishes" | "wash")
           | "juice"
@@ -141,7 +140,7 @@ const leftBlockedIn = (
     return [{ x, y, width, height, id, type: "toilet", workSteps, work }]
   })
 
-/** The fire of a room, if it has burned down, or its chimney is blocked. */
+/** The fire of a room, if it has burned down. */
 const firesIn = (
   { rooms }: World,
   state: GameState,
@@ -151,12 +150,6 @@ const firesIn = (
   const stove = stoveIn(rooms[room])
   if (!stove) return []
   const { x, y, width, height } = stove
-  if (isFlueBlocked(state)) {
-    const work = workOn(state, FLUE)
-    return [
-      { ...{ x, y, width, height, id: FLUE, work }, ...flueJob(state, config) },
-    ]
-  }
   if (!isFireLow(state, config)) return []
   const { workSteps } = config.fire
   return [
@@ -366,7 +359,6 @@ export const workOn = (
     guests,
     fire,
     power,
-    smoke,
     mud,
     webs,
     boards,
@@ -391,7 +383,7 @@ export const workOn = (
         | "junk"
       )
     | ("kitchen" | "troubles" | "players" | "bus")
-    | ("ring" | "smoke" | "seance")
+    | ("ring" | "seance")
     | "bar"
   >,
   id: string,
@@ -399,7 +391,6 @@ export const workOn = (
   if (id === FIRE) return fire.work
   const poured = workOnBar({ bar }, id)
   if (poured !== undefined) return poured
-  if (id === FLUE) return smoke?.work ?? 0
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0
   if (id === PRESSING) return kitchen?.pressed ?? 0

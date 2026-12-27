@@ -1609,7 +1609,7 @@ Event 39 of the briefs for later days.
 ### A day on which nobody goes out
 
 - It is one of the events of later days, never on one with planned rain or thunder, and brings its own storm, from about
-  7 AM to between 6 and 7:30 PM. A mouse, smoke, a snowball fight or a séance don't come on that day. Default: so.
+  7 AM to between 6 and 7:30 PM. A mouse, a snowball fight or a séance don't come on that day. Default: so.
 - The bill of the evening before says nothing of it, as that only knows the planned weather. Should it? Default: later.
 - The inn has five guests at most, for six seats. So five or six people from the street come in for shelter between 8:30 AM
   and noon. They have no room, pay nothing and aren't in the report. Should they tip for a coffee, or ask for a free
@@ -2387,7 +2387,7 @@ they bring is in `docs/bar-plan.md`.
   which somebody did. It begins with 4 people on a weekday and 6 on a weekend. Default: so. A bar nobody tends is down to two or three.
 - The first come soon after 5 PM and the last at 9:20 PM. At 10:20 PM all get up. Default: so, as the way out takes up to 20 minutes.
 - Who finds no seat goes home with a line, and that doesn't count against the bar. Default: so.
-- Nobody comes during smoke, a power cut, a storm, a flood or a stench, and who is on the way turns round. In a power cut
+- Nobody comes during a power cut, a storm, a flood or a stench, and who is on the way turns round. In a power cut
   who sits there orders nothing more, and in a storm they stay where it is dry. Default: so.
 - Drunk ones sing on their way through the lobby, and can be hushed. They wake nobody, as they pass no rooms. Default: so.
 - Trouble is one who falls asleep in their seat, and has to be woken and sent home. Trying the stairs and a wrong door isn't built.
@@ -2710,20 +2710,8 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - (Wedding) Whoever has the ring keeps it anywhere in the inn, and it takes no hand. If they drop out or go to bed it is
   where it lay. Default: so.
 
-## The smoke
+## The toddler
 
-- (Smoke) It is one of the events of later days, and begins between 7 and 8:30 AM. It never comes on the day of the train,
-  which nobody could catch from out in the street. Default: so.
-- (Smoke) There is a good fire as it begins, even if nobody had fed it: a cold stove wouldn't smoke. Default: so.
-- (Smoke) The fire is put out before the flue is cleared, so the lobby has a low fire afterwards until somebody feeds it.
-  Nobody minds a low fire, but only a good one makes waiting shorter: see "A good fire". Default: so.
-- (Smoke) An open front door gets rid of more than the fire makes, so opening it is enough for as long as it stays open.
-  Guests who open it shut it behind them. Default: so.
-- (Smoke) If nobody does anything guests go out after 45 seconds, and it is over after a minute and a half, but for what
-  is still in the air. Default: so.
-- (Smoke) Being driven out costs a guest one star, once a stay. Default: so.
-- (Smoke) Who waits, complains or checks out at the desk stays there in the smoke, and Sally works on. Default: so.
-- (Smoke) It makes no sound of its own. Default: none.
 - (42) A toddler runs off on some later days, whatever the weather, between 6 and 7:30 PM, or up to an hour later if no
   guest is up in their room before. Default: so.
 - (42) Whose toddler it is isn't said: one of the guests who are up in their room looks after them for the evening, and
@@ -2950,7 +2938,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   is added to the 50% of the sofa. A low fire is as it was before, no worse. Counted over 20 games of six days, as many give
   up as before, and stars and money are the same within chance. Who feeds it early in the day has about half as many
   complaints of a long wait: 0.85 a game in place of 1.55. Is that too little? Default: 25%.
-- It doesn't help while the chimney is blocked, as it only smokes then. Default: so.
 - It helps on a freezing evening too, on top of what it does then. Default: so.
 - Wood lasts for four and a half hours of the clock, nearly three minutes of play, in place of three hours. A freezing
   evening keeps its 75 minutes. In a game saved before, wood already on it lasts that much longer too. Default: so.

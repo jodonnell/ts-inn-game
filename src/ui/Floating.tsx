@@ -116,8 +116,6 @@ export const MARK_HEIGHTS: Readonly<
     towels: 1.7,
     toilet: 0.8,
     fire: 1,
-    douse: 1,
-    flue: 1,
     fuses: 1.75,
     ring: 1.2,
     looseFuses: 1.75,

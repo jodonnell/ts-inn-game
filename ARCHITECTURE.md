@@ -283,11 +283,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
   ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
   or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
-- **Smoke** (`smoke.ts`), another one, gets thicker while the fire burns, and goes out by the front door while that is
-  open. At the stove the fire is put out first, and then the flue is cleared, both by the job `flue`. If nobody does, the
-  soot falls down by itself after `smoke.lasts`. `GameState.smoke` is null while there is none. Once it is thick enough all
-  guests who stay go out to the street (`smokedOut.ts`), by the plans `getOut`, `outside` and `goIn`, until most of it has
-  gone. Who is at the desk keeps their place. What they had on is in `smokedOut`, for them to be drawn in their pajamas.
 - **On some later evenings guests hold a séance** in the lobby (`seance.ts`), `seance` in the state while it lasts. A few of
   them get a seat each and stay in it. If too few are free they try for an hour, until `seanceBy`. Meanwhile the fuses work
   loose now and then: a job at the fuse box of its own, to be done in time, or the power fails and frightens who is there.

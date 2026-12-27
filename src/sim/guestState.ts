@@ -215,8 +215,7 @@ export type Doings = Readonly<{
    * of the inn, and up again with it: see thief.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room. The smoke in the lobby has them get out to the street, stand outside, and go
-   * back in to their room: see smokedOut.ts. Or they potter about the hallway for a moment,
+   * a room. Or they potter about the hallway for a moment,
    * to a place of their own: see priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts. A plumber goes round the toilets to
    * plumb: see plumber.ts. Who is locked in their bathroom is stuck there: see lockedIn.ts.
@@ -242,9 +241,6 @@ export type Doings = Readonly<{
     | "goUp"
     | "toPhone"
     | "onPhone"
-    | "getOut"
-    | "outside"
-    | "goIn"
     | "return"
     | "complain"
     | "bringKey"
@@ -775,11 +771,6 @@ export type Memories = Readonly<{
    * that is over, and stays.
    */
   ring?: "back" | "lost"
-  /**
-   * Smoke has driven them out of the inn, and what they had on as it last did. It is
-   * missing until it has.
-   */
-  smokedOut?: "inPajamas" | "dressed"
   /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.

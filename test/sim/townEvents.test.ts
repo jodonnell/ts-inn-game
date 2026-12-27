@@ -3,7 +3,6 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { cutPower } from "@/src/sim/power"
 import { innWorld as world } from "@/src/sim/rooms"
-import { beginSmoke } from "@/src/sim/smoke"
 import type { GameState, Townsperson } from "@/src/sim/state"
 import { startStormIn } from "@/src/sim/stormIn"
 import { tick } from "@/src/sim/tick"
@@ -29,11 +28,6 @@ const cut = (state: GameState) => cutPower(state, true)
 const reek = (state: GameState): GameState => ({
   ...state,
   fumes: { room: world.bar!, left: CONFIG.skunk.fumesSteps },
-})
-const smoke = (state: GameState) => beginSmoke(world, state, CONFIG)
-const thick = (state: GameState): GameState => ({
-  ...state,
-  smoke: { since: state.step, thick: CONFIG.smoke.most, work: 0 },
 })
 const storm = (state: GameState) => startStormIn(world, state, CONFIG)
 
@@ -67,7 +61,6 @@ const { id: comes } = townIn(evening).find(({ does }) => does === "comes")!
 describe("people from the town", () => {
   it.each([
     ["a power cut", cut],
-    ["smoke in the lobby", smoke],
     ["a skunk's smell in the bar", reek],
     ["a storm", storm],
   ])(
@@ -83,7 +76,6 @@ describe("people from the town", () => {
   )
 
   it.each([
-    ["thick smoke", thick, "rises"],
     ["a skunk's smell", reek, "rises"],
     ["a power cut", cut, "sits"],
     ["a storm", storm, "sits"],

@@ -48,7 +48,7 @@ describe("with guests in the bar", () => {
   it.each<[string, () => GameState]>([
     ["nothing else", () => busy],
     ["a power cut", () => outage(busy)],
-    ...["smoke", "mouse", "dog", "skunk", "bees", "choir", "wedding"].map(
+    ...["mouse", "dog", "skunk", "bees", "choir", "wedding"].map(
       (id): [string, () => GameState] => [id, () => begun(id)],
     ),
   ])("all are back in their rooms by the night after %s", (_, start) => {
@@ -58,23 +58,6 @@ describe("with guests in the bar", () => {
     expect(there).toHaveLength(ids.length)
     for (const { room, place } of there)
       expect(roomAt(world, place).startsWith(room!)).toBe(true)
-  })
-
-  it("smoke has them all leave it", () => {
-    let state = begun("smoke")
-    const start = state.step
-    const ids = inSeats(busy).map(({ id }) => id)
-    const areOut = ({ guests }: GameState) =>
-      guests
-        .filter(({ id }) => ids.includes(id))
-        .every(({ plan }) => plan === "getOut" || plan === "outside")
-    while (
-      !(inSeats(state).length === 0 && areOut(state)) &&
-      state.step < start + 60 * CONFIG.stepsPerSecond
-    )
-      state = tick(world, state, {})
-    expect(inSeats(state)).toEqual([])
-    expect(areOut(state)).toBe(true)
   })
 
   it("beer flows without power", () => {

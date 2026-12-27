@@ -78,7 +78,6 @@ describe("createGame", () => {
       fire: { fed: CONFIG.startMinute, work: 0 },
       power: null,
       bat: null,
-      smoke: null,
       stormIn: null,
       wind: null,
       visit: null,

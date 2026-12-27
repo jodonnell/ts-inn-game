@@ -66,7 +66,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   ring: ({ ring }) => ring !== null,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
   clocks: ({ guests }) => guests.some(({ hourOff }) => hourOff),
-  smoke: ({ smoke }) => smoke !== null,
   seance: ({ seance }) => seance !== undefined,
   "snowball-fight": ({ snowFight }) => snowFight !== undefined,
   "storm-in": ({ stormIn }) => stormIn !== null,

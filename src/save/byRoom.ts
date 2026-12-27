@@ -1192,7 +1192,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   clocks: state.clocks
     ? { ...state.clocks, all: state.clocks.all.map(clockToSave) }
     : undefined,
-  smoke: state.smoke ?? undefined,
   stormIn: state.stormIn ?? undefined,
   troubles: troublesByNumber(state.troubles),
   webs: websToSave(world, state.webs),
@@ -1758,7 +1757,6 @@ export const placedInInn =
             },
       wrongHook: state.wrongHook ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
-      smoke: state.smoke ?? null,
       stormIn: state.stormIn ?? null,
       troubles: troublesOfNumbers(state.troubles),
       cans: {

@@ -400,12 +400,6 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
-it("has a player know where smoke comes from", () => {
-  expect(
-    LOCALES.map((each) => createWords(each).choice("theChimney", null)),
-  ).toEqual(["Smoke! …The chimney!", "¡Humo! …¡La chimenea!"])
-})
-
 it("has a player know what they think of children", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("neverAgain", null)),
@@ -1123,19 +1117,18 @@ describe("the words of hints", () => {
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
-      ...(["fuses", "douse", "flue"] as const),
+      "fuses",
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire: guests wait longer"],
-      ...["Put the power back on", "Put out the fire", "Clear the chimney"],
+      "Put the power back on",
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
-      ...["Putting out the fire", "Clearing the chimney"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -1214,7 +1207,7 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
-          ...(["douse", "flue", "looseFuses"] as const),
+          "looseFuses",
         ] as const
       ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(

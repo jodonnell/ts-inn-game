@@ -3,7 +3,6 @@ import { BOX, isOnDesk } from "@/src/sim/boxOnDesk"
 import { childAt } from "@/src/sim/mothersBox"
 import { waiterAt } from "@/src/sim/otherLobby"
 import { ownerAt, ownerDoes } from "@/src/sim/shoe"
-import { isFlueBlocked } from "@/src/sim/smoke"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
@@ -187,8 +186,8 @@ const FIRE_FED_SECONDS = 6
  */
 export const isFireFedFor = (state: GameState, config: Config): boolean => {
   const { fed } = state.fire
-  // As a game begins it burns by itself, and so does what makes the smoke.
-  if (fed === config.startMinute || isFlueBlocked(state)) return false
+  // As a game begins it burns by itself.
+  if (fed === config.startMinute) return false
   const now = timeOf(state, config)
   const steps = stepsIn(now - fed, config)
   return now >= fed && steps < FIRE_FED_SECONDS * config.stepsPerSecond

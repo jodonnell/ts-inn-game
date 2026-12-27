@@ -33,7 +33,7 @@ What hangs on something else goes before it. Events and stories use pieces of th
 - [x] 0 **A check for unused code.** `knip`, as `npm run unused`, for files, exports and packages that nobody uses. First put
       right what it finds today, so that whatever it finds later is ours. It can't see unused state, numbers, words or
       assets: those are searched for by hand.
-- [ ] 1 **Events:** 52 of 58, listed below. The ones that nothing else uses first. Gone so far: `train`, `stuck-bell`, `geyser`, `hot-water`, `foam`, `walking-washer`.
+- [ ] 1 **Events:** 52 of 58, listed below. The ones that nothing else uses first. Gone so far: `train`, `stuck-bell`, `geyser`, `hot-water`, `foam`, `walking-washer`, `smoke`.
 - [ ] 2 **Stories:** all of `src/sim/stories/`, their words, the board behind the desk, and calls that are only theirs.
 - [ ] 3 **The first day:** the opening scene and texts, the wind, the set crowd, the goose, the pile-up, the ending with its
       visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. Before that, a plain inn to begin

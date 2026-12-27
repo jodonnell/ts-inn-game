@@ -103,8 +103,6 @@ export const HAPPINESS = {
     /** They were locked in their bathroom for long, or not: see lockedIn.ts. */
     stuckLong: -1,
     letOutSoon: 1,
-    /** Smoke drove them out to the street: see smokedOut.ts. It counts once. */
-    smokedOut: -1,
     /** The lights went out in the middle of their séance: see seance.ts. */
     sawGhost: -1,
     /** Their séance went well, or they have seen what haunted them. */

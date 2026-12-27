@@ -123,9 +123,6 @@ const doorOf = (stove: Rect, { unitsPerTile }: Config): Point => {
   return { x: door.x * unitsPerTile, y: door.z * unitsPerTile }
 }
 
-/** How many tiles up the pipe of a stove one gets at its flue. */
-const FLUE_HEIGHT = 1.45
-
 /** How far over the edge of junk a blow lands, and how high up, in tiles. */
 const SMASHES_PAST = 0.2
 const SMASHES_AT = 0.42
@@ -220,21 +217,13 @@ const doneByPlayer = (
     )
     return { pose: "plungeBasin", towards: bowl, job: bowl, ...at }
   }
-  if (job.type === "fire" || job.type === "douse") {
+  if (job.type === "fire") {
     const door = doorOf(job, config)
     const at = stepsUpTo(
       standsRound(door, FEEDS_FROM, FEEDING, config),
       ...([world, state, player, job, config] as const),
     )
     return { pose: "feedFire", towards: door, job: door, ...at }
-  }
-  if (job.type === "flue") {
-    // Up the pipe over it, with the duster for cobwebs
-    const at = { ...middle, up: FLUE_HEIGHT }
-    const from = stepsNearTo(
-      ...([at, SWEEPS_FROM, world, state, player, config] as const),
-    )
-    return { pose: "sweep", towards: at, job: at, from }
   }
   if (job.type === "web") {
     const sweeps = sweeping(world, state, place, job.id, config)

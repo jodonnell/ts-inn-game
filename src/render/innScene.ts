@@ -62,7 +62,6 @@ import { createHenView } from "./henView"
 import { createSkunkView } from "./skunkView"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
-import { createSmokeView } from "./smoke"
 import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
 import { createSpareBedView } from "./spareBed"
@@ -218,7 +217,6 @@ export const createInnScene = (
   const others = more.map((create) => create(stage))
   const veil = createVeilView(crowd.headOf)
   const ring = createRingView(stage, personMaterial(), config)
-  const smoke = createSmokeView(stage, config)
   inn.add(
     ...[trevor.mesh, raccoons.group, geese.group, bat.group],
     ...[dogs.group, skunk.group, spareBed.mesh, mats.group],
@@ -227,7 +225,6 @@ export const createInnScene = (
       weddingRing.group,
       veil.group,
       ring.mesh,
-      smoke.group,
     ],
   )
   stillHere()
@@ -401,7 +398,6 @@ export const createInnScene = (
       mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
       toddler.show(frame, shown, seconds, reducedMotion)
-      smoke.show(frame, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       glints.begin()
       const moment = {
@@ -479,7 +475,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
-        ...[smoke, glints, mats, weddingRing, veil, ring, steam],
+        ...[glints, mats, weddingRing, veil, ring, steam],
       ]
       for (const each of all) {
         each.dispose()

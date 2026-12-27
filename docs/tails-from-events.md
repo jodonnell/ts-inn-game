@@ -69,9 +69,9 @@ in the trash. Who stands at the counter shoves her off it.
 
 - **What happens:** smoke comes from under the door of a room whose guest is out. The longer it takes, the more guests
   leave theirs.
-- **Rules:** the smoke in the lobby (`smoke.ts`), doors, and panic.
+- **Rules:** doors, and panic.
 - **To do:** find out which room it is, put out what burns and let the smoke out.
-- **New:** smoke that begins in a guest room. Never on the same day as the smoke in the lobby.
+- **New:** smoke, which begins in a guest room.
 - "Oh no. Is that my potato?"
 - After: [The Hot Potato Incident](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/1wzjnt8/the_hot_potato_incident/)
 
