@@ -27,7 +27,7 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
   a second sees 15.5 tiles far, but only 30 degrees to each side.
 - Walls, houses and tall things are in the way, and low ones aren't. Glass isn't either, though it stops shots. So doorways
   and windows let a slice through both ways. In a house one sees all of the room, and not the next one.
-- With two, each sees what either sees.
+- With two, each sees only what they see themselves. The friend is drawn everywhere, but not who is about them.
 - What isn't in sight is darker and nearly grey, and a little lighter if one has been there. It shows the place, but nobody in
   it. Who leaves the cone fades in a quarter of a second.
 - **Chosen:** puddles, the light over a bag, and spits and shots in the air stay visible out of sight, as being hurt by
@@ -35,7 +35,7 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 - **Hidden by drawing only.** The session gives everything to everybody. Only the help that a stick gets with its aim goes by
   how far one can see, or it would point at who isn't seen.
 - **How:** each solid material asks for each dot of the picture whether it is seen: how far one sees in 2048 directions is
-  worked out for each picture, in one row of a texture for each player. No pass more, and no shader more while walking.
+  worked out for each picture, in one row of a texture. No pass more, and no shader more while walking.
   A material that comes into the street has to go through `raid.cover` before it is first drawn.
 
 ## Who is about

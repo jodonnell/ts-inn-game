@@ -433,7 +433,7 @@ export const createYardView = ({
     const inTiles = ({ x, y }: Point): SpacePoint => ({
       ...{ x: x / UNITS, y: 0, z: y / UNITS },
     })
-    const viewers: Parameters<RaidView["look"]>[0][number][] = []
+    let viewer: Parameters<RaidView["look"]>[0] | null = null
     for (const [id, fighter] of Object.entries(yard.fighters)) {
       const place = placeOfFighter(
         id,
@@ -447,9 +447,8 @@ export const createYardView = ({
       if (isOwn) own = place
       const aim = isOwn ? (input.fight?.aim ?? fighter.aim) : fighter.aim
       const seen: Fighter = fighter
-      const viewer = { id, ...place, aim, stands: fighter.stands ?? null }
-      if (isOwn) viewers.unshift(viewer)
-      else if (!fighter.away) viewers.push(viewer)
+      // A friend sees only for themselves.
+      if (isOwn) viewer = { ...place, aim, stands: fighter.stands ?? null }
       cast.showFighter(id, seen, spot, aim, now, moving)
       marks.showRing(id, spot.x, spot.z, !fighter.away)
       if (isOwn) {
@@ -471,7 +470,7 @@ export const createYardView = ({
           light.intensity - (MUZZLE.bright * seconds) / MUZZLE.fades,
         )
     }
-    raid?.look(viewers, now, seconds)
+    if (viewer) raid?.look(viewer, now, seconds)
     raid?.keep({ ...yard.foes, baker: true })
     const drawnFoes = new Map<string, Point>()
     for (const [id, foe] of Object.entries(yard.foes)) {
