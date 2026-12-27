@@ -3,6 +3,7 @@ import { growTree, thicketOf } from "./trees"
 import { mixed } from "@/src/shared/render/shapes"
 import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
 import { car, van } from "./cars"
+import { phoneBooth } from "./lotThings"
 import { suitcase, wheelAt } from "./luggage"
 import type { Vec } from "./mason"
 
@@ -302,38 +303,6 @@ const barrels: Make = ({ m }, w, d) => {
   barrel(-r, -r)
   barrel(r, -r * 0.8)
   barrel(0, r)
-}
-
-const booth: Make = ({ m, shine }, w) => {
-  m.box([0, 0, 0], [w, 0.14, w], 0x7c2824)
-  for (const x of [-1, 1])
-    for (const z of [-1, 1])
-      m.box(
-        [(x * (w - 0.12)) / 2, 0.1, (z * (w - 0.12)) / 2],
-        [0.12, 2.1, 0.12],
-        P.red,
-        { soft: 0.02 },
-      )
-  m.box([0, 2.15, 0], [w + 0.06, 0.24, w + 0.06], P.red, { soft: 0.08 })
-  m.with({ glow: 1.3 }, () => {
-    m.box([0, 1.98, w / 2], [w * 0.74, 0.17, 0.04], 0xffeec2, { soft: 0 })
-    m.box([w / 2, 1.98, 0], [0.04, 0.17, w * 0.74], 0xffeec2, { soft: 0 })
-  })
-  m.box([0, 0.1, -w / 2 + 0.06], [w, 2, 0.05], 0xa8322c, { soft: 0 })
-  m.box([-0.1, 1, -w / 2 + 0.2], [0.34, 0.5, 0.2], P.dark)
-  // Its receiver hangs down.
-  m.rod(
-    [
-      [0.05, 1.25, -0.2],
-      [0.2, 0.9, 0],
-      [0.24, 0.62, 0.05],
-    ],
-    0.015,
-    P.dark,
-    4,
-  )
-  m.box([0.24, 0.5, 0.05], [0.07, 0.2, 0.07], P.dark)
-  shine([0, 1.9, 0.1], 0xffe6b0, 1, 4)
 }
 
 /** The long table of the party, laid for many. Along x. */
@@ -820,7 +789,7 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
   bin,
   crates,
   barrels,
-  booth,
+  booth: phoneBooth,
   fountain,
   longTable: (tools, w, d, seed) =>
     w > d

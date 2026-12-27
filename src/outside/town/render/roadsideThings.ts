@@ -3,6 +3,7 @@ import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
 import { car, truck } from "./cars"
+import { fullDumpster } from "./lotThings"
 import { wheelAt } from "./luggage"
 import type { Sign } from "./signs"
 import type { Make } from "./streetThings"
@@ -327,27 +328,7 @@ const barrier: Make = along((tools, w, d) => {
   shine([w * 0.4, 1, 0.3], 0xff9a30, 0.9, 3.4, { channel: "dying" })
 })
 
-const dumpster: Make = along(({ m }, w, d, seed) => {
-  const color = pick([0x3c6a50, 0x3f5f7c, 0x6a4a3a], seed)
-  m.with({ gloss: 0.4 }, () => {
-    m.box([0, 0.12, 0], [w, 1.02, d], color, { soft: 0.04 })
-    for (let x = -w / 2 + 0.3; x < w / 2; x += 0.5)
-      m.box([x, 0.14, 0], [0.07, 0.9, d + 0.06], mixed(color, 0, 0.25), {
-        soft: 0,
-      })
-    m.box([-w * 0.25, 1.14, 0], [w * 0.48, 0.05, d + 0.04], P.dark, {
-      soft: 0.02,
-    })
-  })
-  // The other lid is open, and it is full.
-  for (let i = 0; i < 4; i += 1)
-    m.ball(
-      [w * (0.08 + i * 0.11), 1.16, (mess(seed + i) - 0.5) * d * 0.4],
-      [0.26, 0.2, 0.28],
-      ...([pick([0x24242c, 0x2c2a34, 0xc9c2b0], seed + i), 7, 5] as const),
-    )
-  m.ball([-w / 2 - 0.1, 0.18, d * 0.45], [0.26, 0.2, 0.24], 0x24242c, 7, 5)
-})
+const dumpster = along(fullDumpster)
 
 const fuelPump: Make = (tools, w, d) => {
   const { m, shine } = tools
