@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64">
+<defs><linearGradient id="can" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0574a"/><stop offset="0.5" stop-color="#c62d28"/><stop offset="1" stop-color="#771416"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe39a"/><stop offset="0.5" stop-color="#dba03c"/><stop offset="1" stop-color="#8d5517"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M58 14C58 3 84 3 84 14" fill="none" stroke-width="8"/><path d="M58 14C58 3 84 3 84 14" fill="none" stroke="#d8443a" stroke-width="3.500"/>
+<path d="M30 20L10 8L6 15L26 32Z" fill="url(#gold)" stroke-width="3"/>
+<path d="M24 28Q26 14 40 13H102Q112 13 112 23V50Q112 59 103 59H33Q24 59 24 50Z" fill="url(#can)" stroke-width="3"/>
+<path d="M34 24H102M34 48H102" stroke="#8a1a1a" stroke-width="4"/><path d="M34 22H102M34 46H102" stroke="#f47a68" stroke-width="2"/>
+<circle cx="68" cy="36" r="13" fill="#f7e3b0" stroke-width="3"/><path d="M68 26Q77 36 73 42Q68 48 63 42Q60 37 65 34Q65 30 68 26Z" fill="#e2701f"/>
+</g>
+</svg>

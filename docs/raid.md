@@ -77,6 +77,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Walking  | 1.8       |
 | Nail gun | 3.5       |
 | Rolling  | 4         |
+| Fuel out of a car | 5 |
 | Running  | 8.5       |
 | Pistol   | 12        |
 | Shotgun  | 27        |

@@ -103,7 +103,11 @@ const comer = (arena: Arena, yard: Yard, now: number, numbers: Numbers) => {
 }
 
 /** Up again, with so many hearts, and left alone for a moment. */
-const gotUp = (fighter: Fighter, hearts: number, now: number): Fighter => {
+export const gotUp = (
+  fighter: Fighter,
+  hearts: number,
+  now: number,
+): Fighter => {
   const { down: _, ...rest } = fighter
   void _
   return { ...rest, hearts, hurt: now }

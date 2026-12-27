@@ -10,6 +10,7 @@ import {
 } from "./game/page"
 import { fireEvent, screen } from "@testing-library/react"
 import { clockAt, playStepAt, todayOf } from "@/src/sim/clock"
+import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { CONFIG } from "@/src/sim/config"
 import { pageOf } from "@/src/sim/report"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
@@ -152,6 +153,17 @@ describe("startGame", () => {
       warn.mockRestore()
     },
   )
+
+  it("begins on the first trip, in what is built for players too", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=first-trip")
+    await start()
+    await soon(
+      () =>
+        expect(screen.getByText(TOWN_WORDS.en.hints.fuel.does)).toBeDefined(),
+      { timeout: 15_000 },
+    )
+  })
 
   it("begins as the chef comes in, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&event=chef")

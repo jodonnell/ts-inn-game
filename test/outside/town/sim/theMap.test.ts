@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest"
 import type { Point, Rect } from "@/src/shared/sim/places"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE } from "@/src/outside/town/sim/place"
-import { mapOf } from "@/src/outside/town/sim/theMap"
+import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 
 /* What has to be so of whichever map of the town is used: see docs/town-plan.md. */
 
 describe.each([undefined, "old"] as const)("the map (%s)", (map) => {
-  const { size, things, spots, dens, people, home } = mapOf(map)
+  const { size, things, spots, dens, people, home, cars } = mapOf(map)
   const [wide, deep] = [size.width / TILE, size.height / TILE]
 
   const isIn = ({ x, y }: Point, area: Rect, around = 0) =>
@@ -62,6 +62,17 @@ describe.each([undefined, "old"] as const)("the map (%s)", (map) => {
       ).toBe(true)
   })
 
+  it("has the filler of every car where somebody can get at it", () => {
+    for (const { id, cap } of cars ?? [])
+      expect(
+        walked.some(
+          ({ x, y }) =>
+            Math.hypot(x - cap.x, y - cap.y) < 0.8 * NIGHT.siphon.reach,
+        ),
+        id,
+      ).toBe(true)
+  })
+
   it("has a way to all who wait, and from every den", () => {
     for (const at of [...Object.values(people), ...dens])
       expect(
@@ -100,4 +111,12 @@ describe.each([undefined, "old"] as const)("the map (%s)", (map) => {
         10 * TILE,
       )
   })
+})
+
+it("has a car close to the inn's door", () => {
+  const { door } = TOWN.home
+  const far = TOWN.cars!.map(({ cap }) =>
+    Math.hypot(cap.x - door.x, cap.y - door.y),
+  )
+  expect(Math.min(...far)).toBeLessThan(14 * TILE)
 })

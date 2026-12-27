@@ -113,12 +113,8 @@ export const afternoonInTown = (
   }
 }
 
-/**
- * The same on that evening, or the next time that it is the hour that is asked for, with all
- * of them out before the front door already. While it dawns all are sent home, so an hour in
- * between is put off until it is day.
- */
-export const nightInTown = (
+/** That evening, or the next time that it is the hour that is asked for. */
+const eveningInTown = (
   world: World,
   { hour, ...options }: Begins & Readonly<{ hour?: number }>,
 ): WholeState => {
@@ -129,7 +125,24 @@ export const nightInTown = (
     asked >= HOURS.dawn - MINUTES_PER_DAY && asked < TOWN_CONFIG.newDay
   const at = isDawning ? TOWN_CONFIG.newDay : asked
   const wait = (at - now + MINUTES_PER_DAY) % MINUTES_PER_DAY
-  const left = stepsIn(wait, TOWN_CONFIG)
-  const evening = { ...afternoon, step: afternoon.step + left }
+  const left = Math.round(stepsIn(wait, TOWN_CONFIG))
+  return { ...afternoon, step: afternoon.step + left }
+}
+
+/**
+ * The same then, with all of them out before the front door already. While it dawns all are
+ * sent home, so an hour in between is put off until it is day.
+ */
+export const nightInTown = (
+  world: World,
+  options: Begins & Readonly<{ hour?: number }>,
+): WholeState => {
+  const evening = eveningInTown(world, options)
   return goOut(evening, evening.town!)
+}
+
+/** The first trip of all, by itself: see firstTrip.ts in outside/town/sim. */
+export const firstTripInTown = (world: World, options: Begins): WholeState => {
+  const evening = eveningInTown(world, options)
+  return goOut(evening, evening.town!, true)
 }
