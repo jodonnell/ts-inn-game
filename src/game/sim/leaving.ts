@@ -1,6 +1,6 @@
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { comeBack } from "@/src/sim/away"
-import { dayOf, minutesIntoDay, timeOf } from "@/src/sim/clock"
+import { dayOf, minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
 import {
@@ -12,6 +12,7 @@ import type { Player } from "@/src/sim/state"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { leftBehind } from "@/src/outside/town/sim/bags"
 import { FOUND, LOOT, placesIn, USED_UP } from "@/src/outside/town/sim/gives"
+import { DAY } from "@/src/outside/town/sim/hours"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN_CONFIG } from "./config"
@@ -30,7 +31,7 @@ import type { NightNews, Town, WholeState } from "./state"
 /** What nobody is at out there, nor asleep. */
 const LEAVES = [
   ...(["talk", "workIn", "tired", "puffs"] as const),
-  ...(["reads", "page", "inBed"] as const),
+  ...(["reads", "page", "inBed", "sleepsUntil"] as const),
 ]
 
 const upAndAbout = (player: Player): Player => {
@@ -122,32 +123,31 @@ const withBrought = (
 /** In bed, for the night to go by. */
 const inBed = (
   world: World,
-  players: readonly Player[],
+  player: Player,
+  i: number,
   day: number,
-): readonly Player[] => {
+): Player => {
   const beds = besideBeds(world)
-  return players.map((player, i) => {
-    const place = beds[i % Math.max(1, beds.length)] ?? player.place
-    return { ...upAndAbout(player), place, inBed: day }
-  })
+  const place = beds[i % Math.max(1, beds.length)] ?? player.place
+  return { ...upAndAbout(player), place, inBed: day }
 }
 
 /** Just inside the front door, for the day to go on. */
 const inLobby = (
   world: World,
-  players: readonly Player[],
+  player: Player,
+  i: number,
   config: Config,
-): readonly Player[] => {
+): Player => {
   const places = insideDoor(world, config)
-  return players.map((player, i) => ({
-    ...comeBack(upAndAbout(player)),
-    place: places[i % Math.max(1, places.length)] ?? player.place,
-  }))
+  const place = places[i % Math.max(1, places.length)] ?? player.place
+  return { ...comeBack(upAndAbout(player)), place }
 }
 
 /**
  * The state with all players at home, with what they had with them if they came through the door
- * by themselves. They are up if it isn't midnight yet, and in bed else.
+ * by themselves. Those are up if it isn't midnight yet. All others are in bed: until the morning,
+ * or by day only for some hours.
  */
 export const comeHome = (
   world: World,
@@ -182,14 +182,20 @@ export const comeHome = (
   })
   const now = timeOf(state, config)
   const day = dayOf(now, config)
-  const isUp =
-    how === "home" && minutesIntoDay(now, config) < config.bedtime.falls.at
+  const minute = minutesIntoDay(now, config)
+  const { at: midnight } = config.bedtime.falls
+  const isUp = (id: string) => isIn(id) && minute < midnight
+  const until = state.step + Math.ceil(stepsIn(DAY.sleeps, config))
+  const sleeps = minute + DAY.sleeps < midnight && { sleepsUntil: until }
   const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
   const { state: paid, town } = withBrought(state, rest, brought, config)
-  const players = isUp
-    ? inLobby(world, paid.players, config)
-    : inBed(world, paid.players, day)
-  const [{ place }] = players
+  const players = paid.players.map((each, i) =>
+    isUp(each.id)
+      ? inLobby(world, each, i, config)
+      : { ...inBed(world, each, i, day), ...sleeps },
+  )
+  // The baker comes in with whoever is on their feet.
+  const { place } = players.find(({ id }) => isUp(id)) ?? players[0]
   return {
     ...{ ...paid, players },
     town: {

@@ -149,11 +149,13 @@ export const TownHud = ({
   const says =
     waits !== null
       ? (hud.isWaiting ? text.waitsForFriend : text.friendWaits)(waits)
-      : hud.isResting
-        ? text.resting
-        : hud.hasBread
-          ? text.carriesBread
-          : null
+      : hud.isAsleep
+        ? text.friendSleeps
+        : hud.isResting
+          ? text.resting
+          : hud.hasBread
+            ? text.carriesBread
+            : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && (

@@ -76,10 +76,11 @@ export const refuel = (state: WholeState, config: Config): WholeState => {
   }
 }
 
-/** The state after a step in which it has run, if it did. */
+/** The state after so many steps in which it has run, if it did. */
 export const stepGenerator = (
   state: WholeState,
   config: Config,
+  steps = 1,
 ): WholeState => {
   const { town } = state
   if (!town) return state
@@ -87,7 +88,7 @@ export const stepGenerator = (
   const minute = minutesIntoDay(timeOf(state, config), config)
   const isDay = minute >= config.bedtime.wakeAt && minute < DAY.evening
   if (!isDay || isPowerOut(state)) return state
-  const tank = Math.max(0, town.tank - burnsPerStep(state))
+  const tank = Math.max(0, town.tank - steps * burnsPerStep(state))
   const next = { ...state, town: { ...town, tank } }
   return tank === 0 ? runDry(next) : next
 }

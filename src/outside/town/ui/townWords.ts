@@ -68,6 +68,7 @@ export type TownWords = Readonly<{
   isOpen: string
   waitsForFriend: (seconds: number) => string
   friendWaits: (seconds: number) => string
+  friendSleeps: string
   resting: string
   carriesBread: string
   wantsBread: string
@@ -312,6 +313,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       `Waiting for the other. Out in ${seconds} s all the same.`,
     friendWaits: (seconds) =>
       `The other is at the front door. You both go in ${seconds} s.`,
+    friendSleeps: "The other is still in bed. You go together, or not at all.",
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     wantsBread: "Is that bread I smell?",
@@ -564,6 +566,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       `Esperando a tu pareja. En ${seconds} s salís igualmente.`,
     friendWaits: (seconds) =>
       `Tu pareja está en la puerta. En ${seconds} s salís los dos.`,
+    friendSleeps: "Tu pareja sigue en la cama. O salís los dos, o ninguno.",
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     wantsBread: "¿Huele a pan?",

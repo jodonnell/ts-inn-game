@@ -14,6 +14,8 @@ export const DAY = {
   /** For so many steps who is at the front door waits for the other. */
   // 25 seconds
   waits: 500,
+  /** Whoever falls out there by day wakes up so many minutes later. */
+  sleeps: 3 * 60,
   /** Who has a rest by day gets up then, */
   rests: 19 * 60 + 30,
   /** and so many times as fast it goes by. */

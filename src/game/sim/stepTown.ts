@@ -1,4 +1,4 @@
-import { isNight, onlyAway } from "@/src/sim/bedtime"
+import { isNight, isSleepingOff, onlyAway } from "@/src/sim/bedtime"
 import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
@@ -103,6 +103,8 @@ const stepDoor = (
 ): Readonly<{ waits?: number; goes: boolean }> => {
   const minute = nightMinute(state, config)
   if (minute < DAY.opens || minute >= DAY.closes) return { goes: false }
+  // Nobody leaves without the other, nor takes them out of bed after a fall.
+  if (state.players.some(isSleepingOff)) return { goes: false }
   const there = state.players.filter(({ away }) => !away)
   const ready = there.filter(
     ({ id, place, inBed }) =>
@@ -170,7 +172,12 @@ const stepInside = (
       : players,
   }
   const patient = stepPatient(world, kept, town, config)
-  const better = stepGenerator(stepSupplies(patient, config), config)
+  const better = stepGenerator(
+    stepSupplies(patient, config),
+    config,
+    // Many go by at once while everybody sleeps.
+    stepped.step - was.step,
+  )
   const about = stepBakersDay(world, better, better.town!, wasNight, config)
   const baked = stepBread(about, about.town!, config)
   const { waits: _, errands: __, ...rest } = baked
@@ -258,7 +265,10 @@ const areAllResting = (state: WholeState, config: Config): boolean => {
   if (rests.length === 0) return false
   const minute = minutesIntoDay(timeOf(state, config), config)
   const there = state.players.filter(({ away }) => !away)
-  return minute < DAY.rests && there.every(({ id }) => rests.includes(id))
+  return (
+    minute < DAY.rests &&
+    there.every((each) => rests.includes(each.id) || isSleepingOff(each))
+  )
 }
 
 /** One step, or many of a day that everybody rests through. */

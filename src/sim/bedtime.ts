@@ -83,10 +83,15 @@ export const goToBed = (
   return { ...rested, inBed: day, reads: steps + later }
 }
 
+/** Whether they are in bed for something else than a night, and nothing wakes them. */
+export const isSleepingOff = ({ sleepsUntil }: Pick<Player, "sleepsUntil">) =>
+  sleepsUntil !== undefined
+
 /** The player once they are up again. */
 const getUp = (before: Player): Player => {
-  const { inBed: _, reads: __, page: ___, ...player } = before
-  void [_, __, ___]
+  const { inBed: _, reads: __, page: ___, ...others } = before
+  const { sleepsUntil: ____, ...player } = others
+  void [_, __, ___, ____]
   return player
 }
 
@@ -122,7 +127,9 @@ export const stepInBed = (
   { interactPressed }: PlayerInput,
   config: Config,
 ): Player =>
-  interactPressed && canGetUp(state, config) ? getUp(player) : player
+  interactPressed && !isSleepingOff(player) && canGetUp(state, config)
+    ? getUp(player)
+    : player
 
 /**
  * The state after a step, with whoever is in bed up again if it is morning, also if
@@ -130,9 +137,10 @@ export const stepInBed = (
  */
 export const wakeUp = (state: GameState, config: Config): GameState => {
   const now = timeOf(state, config)
-  const isOver = ({ inBed }: Player) =>
+  const isOver = ({ inBed, sleepsUntil = Infinity }: Player) =>
     inBed !== undefined &&
-    now >= (inBed + 1) * MINUTES_PER_DAY + config.bedtime.wakeAt
+    (state.step >= sleepsUntil ||
+      now >= (inBed + 1) * MINUTES_PER_DAY + config.bedtime.wakeAt)
   const players = state.players.map((player) =>
     isOver(player) ? getUp(player) : player,
   )

@@ -59,6 +59,9 @@ usual game has nothing of it.
   somebody behind: a friend who is down, or the baker.
 - Whoever comes home before midnight stands in the lobby, just inside the front door, and the day goes on. What the inn uses is in
   its place at once. After midnight it is bed.
+- Whoever falls out there by day wakes up in bed three hours later (`DAY.sleeps`), and until the morning if that would be past
+  midnight. If all are down, those hours go by at once. If only one is, the other minds the inn meanwhile, and nobody goes out
+  before both are up. The suitcase lies there on the next trip, and only on that.
 - Only what is carried through the door counts. Who is down and helped up again loses nothing.
 
 ### Searching
