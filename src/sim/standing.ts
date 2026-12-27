@@ -86,3 +86,12 @@ export const isInTalkingReach = (
   roomAt(world, guest.place) === roomAt(world, from) &&
   (isInReach(from, bodyOf(guest, config), config) ||
     isAcross(world, from, guest))
+
+/** The front desk, or null in an inn without one. */
+export const deskOf = ({ rooms, desk }: World): Rect | null =>
+  Object.values(rooms)
+    .filter(({ markers }) =>
+      Object.values(markers).some(({ x, y }) => x === desk.x && y === desk.y),
+    )
+    .flatMap(({ furniture }) => furniture)
+    .find(({ kind }) => kind === "desk") ?? null

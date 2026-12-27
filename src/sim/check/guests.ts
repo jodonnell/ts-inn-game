@@ -15,8 +15,7 @@ import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
 import { NO_LOOT, type Loot } from "../loot"
-import { BAT, MOUSE } from "../fears"
-import { isInScene } from "../mice"
+import { isInScene, mostMouseSteps } from "../mice"
 import { isOut } from "../outings"
 import { isOnAWalk } from "../passingBy"
 import { patienceOf } from "../personalities"
@@ -127,14 +126,8 @@ export const isReason = keyOf<Reason>({
     mouse: 0,
     mouseGoneAtOnce: 0,
     sawMouse: 0,
-    sawRaccoon: 0,
-    bat: 0,
-    batOutAtOnce: 0,
-    smelledSkunk: 0,
     wetBed: 0,
     gooseBit: 0,
-    slipped: 0,
-    stung: 0,
     heardDog: 0,
     dogWalked: 0,
     accused: 0,
@@ -361,13 +354,9 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     sawMouse: maybe(isTrue),
-    slipped: maybe(isStep),
-    stung: maybe(isTrue),
-    sawRaccoon: maybe(isTrue),
     wasCold: maybe(isTrue),
     heardDog: maybe(isTrue),
     dogWalked: maybe(isTrue),
-    smelledSkunk: maybe(isTrue),
     wetBed: maybe(isTrue),
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
@@ -399,13 +388,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     thief: maybe(isThief(config)),
-    mouseSteps: maybe(whole(0, MOUSE.mostSteps(config))),
-    bat: maybe(
-      recordOf<NonNullable<Guest["bat"]>>({
-        steps: whole(0, BAT.mostSteps(config)),
-        outAt: maybe(isStep),
-      }),
-    ),
+    mouseSteps: maybe(whole(0, mostMouseSteps(config))),
     through: maybe(isThrough),
   })
 }
@@ -453,12 +436,9 @@ const isLikelyIn = (world: World, config: Config) => {
       !(isForDesk && wayToDesk(world, room) === null)
     )
   }
-  /** Nobody is out for a mouse or a bat, or calms down, before it has frightened them. */
-  const isFrightenedRight = ({ doing, mouseSteps, bat }: Guest) =>
-    mouseSteps !== undefined ||
-    bat !== undefined ||
-    !isInScene(doing) ||
-    doing === "toDoor"
+  /** Nobody is out for a mouse, or calms down, before it has frightened them. */
+  const isFrightenedRight = ({ doing, mouseSteps }: Guest) =>
+    mouseSteps !== undefined || !isInScene(doing) || doing === "toDoor"
   /** Only who is drunk sings, and that ends as they come into their room. */
   const isSungRight = ({ says, tipsy, place, room }: Guest) => {
     if (tipsy && findRoom(world, place) === room) return false

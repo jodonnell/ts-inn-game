@@ -1,6 +1,5 @@
 import { barUseOf } from "./barUse"
 import { glassesOf, type BarTap } from "./barWork"
-import { lampTapOf, type LampTap } from "./bats"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { bucketsIn } from "./buckets"
 import { bucketTapOf, type BucketTap } from "./bucketTaps"
@@ -19,7 +18,6 @@ import { askTapOf } from "./confronting"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
-import { deskForEggs, deskOf, eggsIn, eggTapOf, type EggTap } from "./eggs"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
 import {
@@ -102,6 +100,7 @@ import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
 import {
+  deskOf,
   isAcrossCounter,
   isAtCounter,
   isBehindCounter,
@@ -146,7 +145,6 @@ export type TapTarget =
   | NeedsTap
   | NeedsTowelsTap
   | DoorTap
-  | EggTap
   | PhoneTap
   | HushTap
   | SootheTap
@@ -159,7 +157,6 @@ export type TapTarget =
   | BasketFullTap
   | NeedsHandsTap
   | ShooTap
-  | LampTap
   | FlipSignTap
   | BucketTap
   | BarTap
@@ -201,7 +198,7 @@ const hooksFor = (
 /**
  * The guest that a tap would talk to: who gets the key in hand, see whoseKey.ts, or the nearest.
  * Who talks already can only give a key, to their guest unless they have just turned them away,
- * or to who was promised it. Nobody talks to who reeks.
+ * or to who was promised it.
  */
 const guestFor = (
   world: World,
@@ -211,7 +208,6 @@ const guestFor = (
 ) => {
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
-  if (!talk && player.reeks) return nearest(place, visitor)
   const players = state.players.filter((player) => player.id !== id)
   const there = withStaff(withCast({ ...state, players }))
   const taps = talkTapsFrom(world, there, place, config).filter(
@@ -288,13 +284,9 @@ const pickUpBehindDesk = (
 ): Readonly<{ tap: TapTarget; isRightAt: boolean }> | null => {
   const { id, place, talk } = player
   if (talk) return null
-  const near = [
-    ...lyingFor(world, state, player, room, config).map((each) => ({
-      ...each,
-      tap: { kind: "pickUp", id: each.id } as const,
-    })),
-    ...eggsIn(world, state, room, config),
-  ].filter((each) => isInReach(place, each, config))
+  const near = lyingFor(world, state, player, room, config).filter((each) =>
+    isInReach(place, each, config),
+  )
   if (near.length === 0) return null
   const desk = deskOf(world)
   const lying = near.filter((each) => {
@@ -303,7 +295,7 @@ const pickUpBehindDesk = (
   })
   const thing = nearest(place, lying)
   if (!thing) return null
-  const { tap } = thing
+  const tap = { kind: "pickUp", id: thing.id } as const
   const visitor = waitsAt(world, state, config)
   const waiting = [
     ...withCast(state).guests.filter((guest) => isAtCounter(world, guest)),
@@ -390,7 +382,7 @@ const keptBackTapOf = (
  * Then come the rack, guests, and one who sings, doesn't know the time, or is to be asked about
  * what is missing, who has soon walked on, and so hides no door for long, and one to say sorry to. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
- * hands Sally or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
+ * hands Sally or the dog: the nearest of them.
  * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
@@ -416,19 +408,15 @@ const tapTarget = (
     hushTapOf(world, withTown(state), place, config)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
-  const forEggs = deskForEggs(world, player, room)
   if (isBehindCounter(world, place)) {
-    const eggs = nearestInReach(place, forEggs, config)?.tap
     const [kept] = placesForThing(world, state, player, room)
     const read = boardTapOf(world, state, place, config)
     const card = cardTapOf(world, state, place, config)
     const lies = pickUpBehindDesk(world, state, player, room, config)
     if (lies?.isRightAt) return lies.tap
-    const first = guest?.tap ?? hush ?? lies?.tap ?? eggs
+    const first = guest?.tap ?? hush ?? lies?.tap
     return first ?? kept?.tap ?? card ?? read
   }
-  const egg = eggTapOf(world, state, place, config)
-  if (egg) return egg
   const isOpen = isOpenHanded(state, player) && !isPushing
   if (isPushing) {
     const push = pushingTapOf(world, state, player, config)
@@ -517,14 +505,12 @@ const tapTarget = (
   const signSwitch = flip && area ? [{ ...area, tap: flip }] : []
   const near = [
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
-    ...[...beds, ...sally, ...cart, ...cats, ...forEggs, ...dog],
+    ...[...beds, ...sally, ...cart, ...cats, ...dog],
     ...signSwitch,
     ...stuckDoorIn(world, state, place, config),
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
-  const lamp = player.talk ? null : lampTapOf(world, state, place, config)
-  if (lamp) return lamp
   const letGo = isEmpty && !player.talk ? letGoTapOf(state, player.id) : null
   if (letGo) return letGo
   // Beside the guest who talks to them, a press is to answer.

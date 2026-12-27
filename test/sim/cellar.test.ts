@@ -3,7 +3,6 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { lampTapOf } from "@/src/sim/bats"
 import { floorOf } from "@/src/sim/scurrying"
 import { isClosed } from "@/src/sim/openRooms"
 import { isWithin } from "@/src/sim/reach"
@@ -167,15 +166,5 @@ describe("nobody but players", () => {
       expect(room).toBe(door.to.room)
       expect(distance(end, beforeDoor)).toBeLessThan(CONFIG.unitsPerTile)
     }
-  })
-
-  it("is let out by its bulb, which no bat sees", () => {
-    const bat = {
-      flies: { place: beforeDoor, random: 1, sits: 1 },
-      dark: [],
-    } as unknown as GameState["bat"]
-    const [{ x, y }] = world.rooms[CELLAR].lamps
-    const under = { x, y: y + CONFIG.unitsPerTile }
-    expect(lampTapOf(world, { bat }, under, CONFIG)).toBeNull()
   })
 })

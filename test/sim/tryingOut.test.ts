@@ -10,7 +10,7 @@ import { DAY, HOUR, minutesOf } from "./saturday"
 /** Events that are made up, for what a game needs that is to begin shortly before them. */
 const madeUp = vi.hoisted(() => {
   const event = (id: string, from: number): LaterEvent => ({
-    ...{ id, weight: 1, fromDay: 3, comes: { from, to: from + 1 } },
+    ...{ id, fromDay: 3, comes: { from, to: from + 1 } },
     start: (_, state) => state,
   })
   return [
@@ -24,10 +24,6 @@ const madeUp = vi.hoisted(() => {
     {
       ...event("prepared", 12 * 60),
       tryOut: { prepare: (_, state) => ({ ...state, guests: [] }) },
-    },
-    {
-      ...event("kept", 12 * 60),
-      tryOut: { keep: (state) => ({ ...state, mud: [], pileUp: 5 }) },
     },
   ] satisfies LaterEvent[]
 })
@@ -58,7 +54,6 @@ it("begins as long before an event as that needs, also the evening before", () =
 it("has all prepared that an event needs", () => {
   expect(begun("prepared").guests).toEqual([])
   expect(CONFIG.troubles.fromDay).toBeLessThan(3)
-  expect(begun("kept").pileUp).toBe(5)
 })
 
 it("begins after an event that comes while all sleep, if that says so", () => {

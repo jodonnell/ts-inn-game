@@ -1,4 +1,3 @@
-import { letBatIn, stepBat } from "./bat"
 import { stepBar } from "./barVisits"
 import { stepBarWork } from "./barWork"
 import { stepArrivals, stepBooked } from "./arrivals"
@@ -11,8 +10,6 @@ import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
-import { stepBeeScare, stepStings } from "./beeScare"
-import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepJunk } from "./junk"
 import { stepBreakfast } from "./breakfast"
@@ -25,8 +22,6 @@ import { stepFeud } from "./feud"
 import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
 import { stepGoose } from "./goose"
-import { stepGooseReturns } from "./gooseReturns"
-import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
@@ -60,19 +55,13 @@ import { stepParrot } from "./parrot"
 import { endWalks, stepPassing } from "./passingBy"
 import { noteGuests, noteLast } from "./pace"
 import { stepPhone } from "./phone"
-import { stepRaccoon } from "./raccoon"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
-import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
-import { stepSlipping } from "./slipping"
 import { stepSinging } from "./singing"
-import { stepReek } from "./reek"
-import { stepSkunk } from "./skunk"
-import { airOut, stepStench } from "./stench"
 import { stepOnTheFloor } from "./onTheFloor"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
@@ -185,11 +174,8 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before they would do something else, or go down
   stepDays,
   stepMice,
-  (world, state, config, { before }) =>
-    stepBat(world, before.players, state, config),
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
-  stepBeeScare,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -217,11 +203,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepKaraoke,
   // Before their meters turn, as it may wake some
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
-  (world, state, config) => ({ guests: stepStings(world, state, config) }),
   stepSnacks,
-  (world, state, config, { before }) => ({
-    guests: stepStench(world, before.guests, state, config),
-  }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,
   (world, state, config, { before, pressed }) => ({
@@ -261,12 +243,8 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => ({
     kitchen: stepPressing(state, worked, config),
   }),
-  (_, state, config, { worked }) => ({
-    players: stepReek(state, worked, config),
-  }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
-  (world, state, config) => ({ guests: stepRustling(world, state, config) }),
   (world, state, config) => ({ guests: stepCold(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
@@ -286,7 +264,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepStormDamage,
   stepTruck,
   stepTrouble,
-  stepGooseReturns,
   stepLeaks,
   (world, state, config, { before }) => ({
     guests: stepOnTheFloor(world, before, state, config),
@@ -380,13 +357,8 @@ const stepPlay = (
     ...{ before: state, pressed, atRest: about.guests },
     ...{ worked, minutes },
   })
-  const slipped = stepSlipping(world, state, after, config)
-  const laid = stepHen(world, slipped, config)
-  const sprayed = stepSkunk(world, state, pressed, laid, config)
-  const aired = airOut(world, sprayed, config)
-  const flown = letBatIn(world, aired, config)
   // Not one of those, as it takes something out of the state once it is over
-  const waited = stepThiefWaits(flown, config)
+  const waited = stepThiefWaits(after, config)
   return stepStories(world, state, waited, config)
 }
 
@@ -404,10 +376,7 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const out = [stepGoose, stepBees, stepRaccoon].reduce(
-    (now, step) => step(world, now, config),
-    played,
-  )
+  const out = stepGoose(world, played, config)
   const chased = stepDog(world, state, out, config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   const next = stepEnding(world, struck, config)

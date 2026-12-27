@@ -25,10 +25,6 @@ import {
 const many = townRules({ come: only(8) })
 const start = emptyEvening()
 const cut = (state: GameState) => cutPower(state, true)
-const reek = (state: GameState): GameState => ({
-  ...state,
-  fumes: { room: world.bar!, left: CONFIG.skunk.fumesSteps },
-})
 const storm = (state: GameState) => startStormIn(world, state, CONFIG)
 
 /** One sits there, with a drink that lasts for a while yet, and another is on the way. */
@@ -61,7 +57,6 @@ const { id: comes } = townIn(evening).find(({ does }) => does === "comes")!
 describe("people from the town", () => {
   it.each([
     ["a power cut", cut],
-    ["a skunk's smell in the bar", reek],
     ["a storm", storm],
   ])(
     "don't come out for a drink in %s, and turn round on the way",
@@ -76,12 +71,11 @@ describe("people from the town", () => {
   )
 
   it.each([
-    ["a skunk's smell", reek, "rises"],
-    ["a power cut", cut, "sits"],
-    ["a storm", storm, "sits"],
-  ])("who sit there with a drink as there is %s", (_, begins, does) => {
+    ["a power cut", cut],
+    ["a storm", storm],
+  ])("who sit there finish their drink as there is %s", (_, begins) => {
     const after = next(begins(drinking({ had: 1, until: 9 ** 5 })))
-    expect(doing(after, sits)).toBe(does)
+    expect(doing(after, sits)).toBe("sits")
   })
 
   it("order nothing more in the dark, but do in a storm", () => {

@@ -117,11 +117,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "stormIn",
     "thiefWaits",
     "keepsakes",
-    "batComesBy",
-    "bat",
     "dogComesOn",
-    "skunk",
-    "fumes",
     "noVacancy",
     "dumpsters",
     "ajar",
@@ -131,12 +127,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "handyman",
     "kitchen",
     "trays",
-    "grudge",
-    "gooseReturns",
-    "hen",
-    "eggMoney",
-    "bees",
-    "raccoon",
   ])
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>

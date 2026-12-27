@@ -8,7 +8,7 @@ import type { GameState, Payment } from "./state"
 import { reliefOf } from "./stories/relief"
 
 /*
- * What the inn has: all that guests and others have paid, that machines earned, and a little for eggs and for wood and metal, less what
+ * What the inn has: all that guests and others have paid, that machines earned, and a little for wood and metal, less what
  * has been spent. The mortgage
  * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired,
  * What a thief has left with is bought anew at once: see thief.ts. What there isn't enough for
@@ -55,25 +55,17 @@ export const moneyOf = ({
   payments,
   takenBefore,
   earned,
-  eggMoney = 0,
   junkSpent,
   rewards = [],
   spent,
 }: Pick<
   GameState,
-  | "payments"
-  | "takenBefore"
-  | "earned"
-  | "eggMoney"
-  | "junkSpent"
-  | "rewards"
-  | "spent"
+  "payments" | "takenBefore" | "earned" | "junkSpent" | "rewards" | "spent"
 >): number =>
   takenBefore +
   sumOf(payments) +
   sumOf(rewards) +
   (earned?.inAll ?? 0) +
-  eggMoney +
   (junkSpent?.paid ?? 0) -
   (spent.mortgage + spent.shop + spent.wages + (spent.stolen ?? 0))
 
@@ -149,7 +141,6 @@ type Money = Pick<
       | "payments"
       | "takenBefore"
       | "earned"
-      | "eggMoney"
       | "rewards"
       | "spent"
       | "extras"

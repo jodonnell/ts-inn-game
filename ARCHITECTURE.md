@@ -69,8 +69,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. An event whose entry says `dry`, such as the mouse that comes in by the
   front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list.
-  What waits for somebody once it has begun is kept apart, until it has come or it is too late for that:
-  `batComesBy` and `dogComesOn`.
+  What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `dogComesOn`.
   Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
@@ -80,7 +79,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   ```ts
   {
     id: "dog",
-    weight: 1, // how likely it is, next to the others
     fromDay: 3, // the first day on which it may come; Friday is 0
     comes: { from: 9 * 60, to: 18 * 60 }, // when it may begin, in minutes after midnight
     dry: true, // may be left out; it then comes on days with planned weather too
@@ -90,15 +88,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30. Below 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
-      ways: { "big-dog": withBig }, // more names to ask for it by, each for one way it can go by chance
-      keep: keepIn, // (state) => state, in each step from then on until play begins
-      inBed: true, // players are in bed by then, for what comes in the night
     },
   }
   ```
 
-  At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes in the course of another event has
-  `comes: { in: "dog", after: { from: 60, to: 180 } }`. What only comes on a day with planned rain or thunder, so
+  At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes on a day with planned rain or thunder, so
   many minutes after that has begun, has `comes: { inRain: { from: 45, to: 90 } }`. `start` is called once, at the end of the step in which it
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
@@ -145,12 +139,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
   **To try a beat**, ask for it as for an event: `?event=affair-3`. Its `tryOut` has what was done before it, by more names if
   there are several ways to it, such as `?event=affair-3-lied`.
-- **The hen** (`hen.ts`) gets about by the rules of the mouse, with numbers of her own (`config/hen.ts`), but strolls through
-  the lobby and the hallway by herself. `hen` in the state has where she is and the eggs that lie about, and is missing while
-  there is neither. Players drive her out of the front door, or she goes home in the evening. An egg goes in a player's
-  pocket (`eggs.ts`), and at the front desk becomes `eggMoney`, which `moneyOf` counts. Who steps on one breaks it
-  (`slipping.ts`): any guest who walks, and a player who runs, who is down as after a bite. What is left of it is one of the
-  patches of `mud`, and only its id says that it is an egg.
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
@@ -411,43 +399,7 @@ of the room the guest runs home, away from it for as long as they dare, shuts th
 with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
-On some later nights another comes for rubbish (`rubbishMouse.ts`): unseen, to the guest with the most of it in their bin,
-on their floors and in bags there, and to nobody if there is none. It is `nesting` in `mice`, by the name of any guest
-room, until the morning. Then that guest bursts out by the same rules as a player passes, or by themselves in the end. If
-the rubbish is taken out before, it is gone as it came, and they never know. Nobody has it twice in a stay.
-The evening before, the guest to whom it would come says through their door that something rustles (`rustling.ts`).
-A mouse that comes by day (`bringMouse`) is there beside that one, by the name of another room if it has to.
-
-### The raccoon
-
-On some later days a raccoon runs in by the front door (`raccoon.ts`), with rubbish of the street. `GameState.raccoon` is
-there only while it is. It runs from players by the rules of the mouse (`stepMouse`, with numbers of its own), so they
-herd it, and it is gone for good once it is out of the front door. That it never opens itself. While nobody is near it opens
-any other door on its way to the fullest bin, digs out what is in it (`loot`), and drops that as it runs about: things of the inn
-that had been thrown away, which are picked up like any others. In the evening it leaves by itself, whoever is in its way.
-Guests who see it shout what helps and mind it, once a stay. In `src/render/` it has a shape of its own on the joints of the
-mouse (`raccoon.ts`, `raccoons.ts`).
-
-### The bees
-
-A swarm (`bees` in the state, missing while there is none) gets about on the same grid as the mouse (`bees.ts`), and through
-open doors only, so players steer it with doors. It likes guest rooms. It goes after any cup of coffee that a player carries
-or has put down, if it smells it, so it can be led out of the front door. Out there it is gone for good. It never goes out by
-itself until the evening, when shut doors don't hold it. Players in its middle are slower and yelp.
-Who is up in a room with bees runs down to a seat in the lobby, by the rules of `sitting.ts`, and stays there until they are
-out of it. Who sits in the lobby goes up instead (`beeScare.ts`). Who is close to them is stung once a stay (`stung`).
-`swarm.ts` in `src/render/` draws all the bees as one mesh, which it writes anew for each picture.
-
-### The bat
-
-On some later evenings a bat comes to the bedroom of a guest who is in (`bat.ts`). What the guest does is what they do for a
-mouse, by `stepScene` in `panic.ts`: what is a mouse's or a bat's own, such as what they scream and what it costs, is in
-`fears.ts`. The bat flies about the lamps of its room (`flyToLight`). While those are out it goes to the nearest room that
-is lit (`isLampLit` in `bats.ts`), by the ways of the mouse, so through open doors only. The street is always lit, and there
-it is gone. Who runs near it, or another guest who shouts, drives it back, further from the street. While it is about, and
-only then, E by a lamp puts out all of its room, or lights them again: `GameState.bat` keeps which are out, so all are lit
-once it has gone. It goes by itself after a few hours, unseen if it can, or as everybody is in bed.
-Its event only has it wait for somebody to be in their room (`batComesBy`). Tests use `bringBat` to have one at once.
+A mouse that comes on a later day (`bringMouse`) is there beside one that is about, by the name of another room.
 
 ### The dog
 
@@ -459,19 +411,6 @@ earshot minds it, once a stay (`heardDog`), and may wake. He doesn't push past a
 for that. A bed that he has been on is used, or rumpled if somebody has the room, and his paws leave mud as he comes in
 from the street. A walk out there makes his owner happier (`dogWalked`), and him sleep for hours. Owners shut no door
 behind them while he is there, and mind neither that theirs is open nor who comes in for him.
-
-### The skunk
-
-On some later days a skunk comes up the street and sits down by the front door (`skunk.ts`). `GameState.skunk` is missing
-while there is none. It follows whoever has rubbish in hand, or some that lies about, by open doors and slower than one
-walks: led to the far end of the street it is gone, and in the evening it goes by itself. There is always something in a
-bin as it comes. A player who runs near it, or shuts a door there, gives it a fright. It warns them first, and sprays
-all players near it if they run on or it has another soon after. Guests shut doors softly. By a front door that stands
-open it comes in after a while.
-Who is sprayed `reeks` (`reek.ts`) until that wears off, or is scrubbed off in any bath, sooner with help. No guest talks to
-them. If it sprays indoors that room has `fumes` (`stench.ts`) for hours, less long with the front door open, and nobody
-sits in the lobby while it does. Who smells either minds it once a stay. All of the smell is drawn as one set of puffs
-(`skunkView.ts` in `src/render/`).
 
 ### The sign out front
 
@@ -511,10 +450,6 @@ bites a guest, stalks the nearest person along the ways of the mouse, hisses, an
 before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
 it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
 before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
-On a later day on which it is out there (`gooseReturns.ts`, and in the state), guests leave the front door open behind them. It honks in
-the street while that is open, and once it has stood open for an hour on end it comes in (`bringBackGoose`). Until its first
-bite of that day it wants only whom it bit last (`grudge` in the state), if they are up and about, also behind shut doors.
-It has had enough after some hours.
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.

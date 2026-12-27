@@ -17,7 +17,6 @@ import { seatWith, type Seat } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Town, Townsperson } from "./state"
 import { isSaidBy } from "./speech"
-import { isReeking } from "./stench"
 import { isStormedIn } from "./storm"
 import { REGULARS } from "./townRegulars"
 import { walkToGoal } from "./strolling"
@@ -160,9 +159,9 @@ const comeIn = (
   }
 }
 
-/** Whether nobody comes out for a drink, as it is dark there, storms or stinks. */
-const isKeptHome = (state: GameState, bar: string, now: number): boolean =>
-  isPowerOut(state) || isStormedIn(state, now) || isReeking(state, bar)
+/** Whether nobody comes out for a drink, as it is dark there or storms. */
+const isKeptHome = (state: GameState, now: number): boolean =>
+  isPowerOut(state) || isStormedIn(state, now)
 
 /** Whether they are to go home, as it is late or nobody is up who could serve them. */
 const isTimeToGo = (
@@ -243,9 +242,8 @@ const haveEnough = (
   const { doors, step } = state
   const now = timeOf(state, config)
   const { dozes, wantsRoom } = config.bar.town
-  const isOver =
-    isTimeToGo(state, who, now, config) || isReeking(state, world.bar!)
-  const isKept = isKeptHome(state, world.bar!, now)
+  const isOver = isTimeToGo(state, who, now, config)
+  const isKept = isKeptHome(state, now)
   const was = who.bar.had ? { was: "pleased" as const } : {}
   const luck = randomBelow(random, 100)
   const drawn = randomBelow(luck.random, TOWN_LINES.leaves.length)
@@ -288,8 +286,7 @@ const sitOn = (
 ): Turn => {
   const { doors, step } = state
   const now = timeOf(state, config)
-  const isOver =
-    isTimeToGo(state, who, now, config) || isReeking(state, world.bar!)
+  const isOver = isTimeToGo(state, who, now, config)
   if (who.bar.asleep) {
     if (isOver) return { who: wake(who, step, config), doors, random }
     const isQuiet =
@@ -394,7 +391,7 @@ const stepOne = (
   if (now >= latest) return { who: null, doors: state.doors, random }
   const isToTurn =
     who.does === "comes" &&
-    (isTimeToGo(state, who, now, config) || isKeptHome(state, world.bar!, now))
+    (isTimeToGo(state, who, now, config) || isKeptHome(state, now))
   const goes = isToTurn
     ? saying(goHome(who, state.step), TOWN_LINES.notTonight, state.step)
     : who
@@ -494,7 +491,7 @@ const letIn = (
   const left = howManyCome(state, town.word, town.day, config) - town.came
   if (now < town.next || now >= until || left <= 0) return town
   if (isShut(state, now, config)) return town
-  if (isKeptHome(state, world.bar!, now)) return town
+  if (isKeptHome(state, now)) return town
   const chance = randomBelow(town.random, 100)
   const isPair = chance.value < pairs && left > 1
   const gap = Math.max(2, ((until - now) * (isPair ? 2 : 1)) / left)

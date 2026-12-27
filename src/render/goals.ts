@@ -229,7 +229,6 @@ const SHAPES: Readonly<
   cheese: (area) => join(FURNITURE.cheese(area)),
   tomato: (area) => join(FURNITURE.tomato(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
-  desk: (area) => join(FURNITURE.desk(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
   // From the foot of the wall it hangs on
   fuses: ({ x, z, width, depth }) =>
@@ -287,8 +286,6 @@ const goalsIn = ({ rooms }: World, room: string) => {
     tomato: pieceOf("tomato"),
     // For what its guest forgot, in a guest room
     wardrobe: pieceOf("wardrobe"),
-    // For eggs, in the lobby
-    desk: pieceOf("desk"),
     "writing-desk": pieceOf("writing-desk"),
   }
   return [
