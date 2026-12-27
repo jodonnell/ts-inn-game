@@ -421,7 +421,7 @@ const CAN_BE_SO = [
   ...(["heardQuarrel"] as const),
   ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
-  ...(["sawGhost", "goodSeance", "accused"] as const),
+  ...(["accused"] as const),
   "desperate",
 ] satisfies readonly (keyof Guest)[]
 
@@ -943,15 +943,6 @@ const fixturesInInn = ({ rooms }: World, saved: unknown) => {
   )
 }
 
-/** A saved séance, with the place of what makes its noises on the map again. */
-const withTeethInInn = (world: World, seance: Record<string, unknown>) => {
-  const teeth = asRecord(seance.teeth)
-  return {
-    ...seance,
-    teeth: { ...teeth, at: inInn(world, teeth.at as RoomPlace) },
-  }
-}
-
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -1065,13 +1056,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   }),
   skunk:
     state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
-  seance: state.seance && {
-    ...state.seance,
-    teeth: {
-      ...state.seance.teeth,
-      at: byRoom(world, state.seance.teeth.at),
-    },
-  },
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
@@ -1529,9 +1513,6 @@ export const placedInInn =
       }),
       ...(state.skunk !== undefined && {
         skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
-      }),
-      ...(state.seance !== undefined && {
-        seance: withTeethInInn(world, asRecord(state.seance)),
       }),
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),

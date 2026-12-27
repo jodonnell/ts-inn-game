@@ -22,7 +22,6 @@ import {
   toPickUpIn,
   type TidiedInto,
 } from "@/src/sim/litter"
-import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
@@ -195,12 +194,6 @@ export const tapMarkOf = (
       const [{ id }] = theTwo(world, config)
       return { kind: "guest", id }
     }
-    case "takeTeeth":
-      return {
-        ...{ kind: "litter", id: "teeth" },
-        area: areaOf(teethIn(world, state, config)!),
-      }
-    case "showTeeth":
     case "keepTalking":
     case "hush":
     case "soothe":

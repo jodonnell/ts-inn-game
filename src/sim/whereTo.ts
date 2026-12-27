@@ -281,23 +281,6 @@ const toDesk = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/** Who sits in the circle of a séance, for who has the teeth to show them. */
-const toCircle = (world: World, state: GameState, here: string): WhereTo => {
-  const lobby = roomAt(world, world.desk)
-  const isInView = roomsInView(world, state.doors, here).includes(lobby)
-  const goals = state.guests
-    .filter(
-      ({ id, plan }) =>
-        plan === "sit" &&
-        state.seance?.circle.some(({ guest }) => guest === id),
-    )
-    .map(({ id }) => ({ kind: "guest", id }) as const)
-  return {
-    goals: isInView ? goals : [],
-    door: here === lobby ? null : doorTowards(world, here, [lobby]),
-  }
-}
-
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -314,10 +297,8 @@ export const whereItGoes = (
   // Anywhere in there will do.
   if (homes.length > 0 || isPushing)
     return { goals: [], door: doorTowards(world, here, homes) }
-  if (state.seance?.teeth.by === player.id) return toCircle(world, state, here)
   if (all.length === 0) {
-    if (isToBeMended(state, config) || state.seance?.loose)
-      return toFuseBox(world, state, here)
+    if (isToBeMended(state, config)) return toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
     return NOWHERE
   }

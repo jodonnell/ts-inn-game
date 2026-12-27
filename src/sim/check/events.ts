@@ -38,7 +38,6 @@ import type {
   Skunk,
   Friend,
   Party,
-  Seance,
   Troubles,
   Valuer,
   Finding,
@@ -120,7 +119,7 @@ export const eventsIn = (
       | "partyWaits"
       | "wedding"
     )
-  | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
+  | "stormIn"
   | "thiefWaits"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
@@ -582,26 +581,6 @@ export const eventsIn = (
       [until, ...due].every((at) => dayOf(at, config) === dayOf(from, config)),
   )
 
-  /** The fuses work loose in it, so it isn't held in an inn without any. */
-  const isSeance = where(
-    recordOf<Seance>({
-      random: isRandom,
-      since: isStep,
-      until: isMinute,
-      circle: listOf(recordOf({ guest: isId, seat: isId })),
-      next: whole(0, MOST_STEPS + config.troubles.seance.fuses.first),
-      loose: maybe(
-        recordOf({
-          since: isStep,
-          work: whole(0, config.troubles.seance.fuses.workSteps - 1),
-        }),
-      ),
-      teeth: recordOf<Seance["teeth"]>({ at: isPlace, by: maybe(isId) }),
-      shownTo: maybe(isId),
-    }),
-    ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
-  )
-
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -762,8 +741,6 @@ export const eventsIn = (
     partyWaits: orNull(isMinute),
     wedding: orNull(isWedding),
     stormIn: orNull(isStormIn),
-    ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
-    lightsBackAt: maybe(isMinute),
     thiefWaits: maybe(isMinute),
     phone: isPhone,
     bookings: isBookings,

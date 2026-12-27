@@ -1126,26 +1126,6 @@ export type Inspection = Readonly<{
   fine: number
 }>
 
-/** A séance that guests hold in the lobby: see seance.ts. */
-export type Seance = Readonly<{
-  /** The state of its own random number generator. */
-  random: number
-  /** The step of the first state with it. */
-  since: number
-  /** Until when it lasts, in minutes since the game's first midnight. */
-  until: number
-  /** Who sits in the circle, or is on the way there, and in which seat. */
-  circle: readonly Readonly<{ guest: string; seat: string }>[]
-  /** The step from which on the fuses may work loose. */
-  next: number
-  /** Since which step they are, and how much work they have had. It is missing if they aren't. */
-  loose?: Readonly<{ since: number; work: number }>
-  /** Where the teeth chatter that make the noises, and the player who has them in hand. */
-  teeth: Readonly<{ at: Place; by?: string }>
-  /** Within a step only: the guest to whom they have just been shown, which ends it. */
-  shownTo?: string
-}>
-
 /** A storm that lasts all day, in which nobody goes out: see stormIn.ts. */
 export type StormIn = Readonly<{
   /** The state of its own random number generator. */
@@ -1356,12 +1336,6 @@ export type GameState = Readonly<{
   buckets: Readonly<Record<string, Bucket>>
   /** It is null on all days on which it doesn't storm so, and once it is over. */
   stormIn: StormIn | null
-  /** It is missing while there is none. */
-  seance?: Seance
-  /** Until when guests try to begin one, as there were too few of them. Missing if none do. */
-  seanceBy?: number
-  /** When the power that failed in one is back by itself. It is missing if it didn't. */
-  lightsBackAt?: number
   /**
    * Until when one of the guests is to be a thief as soon as one can be, in minutes since
    * the game's first midnight. It is missing but on such a day: see thief.ts.

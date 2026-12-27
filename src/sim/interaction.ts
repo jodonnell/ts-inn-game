@@ -60,7 +60,6 @@ import { isBooked, isBookedGuestHere } from "./booked"
 import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import type { GameState, Player } from "./state"
-import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
 import { sootheTapOf, type SootheTap } from "./fedUp"
 import { hushTapOf, type HushTap } from "./singing"
 import { withTown } from "./townSeen"
@@ -174,7 +173,6 @@ export type TapTarget =
   | FlipSignTap
   | WeddingTap
   | BucketTap
-  | TeethTap
   | BarTap
 
 /**
@@ -435,7 +433,6 @@ const tapTarget = (
     coaxTapOf(world, state, player, config)
   const all = allCarriedBy(state, player.id)
   const isEmpty = all.length === 0 && !isPushing
-  const hasTeeth = state.seance?.teeth.by === player.id
   const forEggs = deskForEggs(world, player, room)
   if (isBehindCounter(world, place)) {
     const eggs = nearestInReach(place, forEggs, config)?.tap
@@ -446,16 +443,6 @@ const tapTarget = (
     if (lies?.isRightAt) return lies.tap
     const first = guest?.tap ?? hush ?? lies?.tap ?? eggs
     return first ?? kept?.tap ?? card ?? read
-  }
-  // Both hands are needed for them, as they bite.
-  if (hasTeeth) {
-    const show = showTeethTapOf(world, state, place, config)
-    if (show) return show
-    const doors = world.rooms[room].doors.flatMap((door) => {
-      const tap = doorTapOf(world, door, state, config)
-      return tap ? [{ ...door, tap }] : []
-    })
-    return nearestInReach(place, doors, config)?.tap ?? null
   }
   const egg = eggTapOf(world, state, place, config)
   if (egg) return egg
@@ -468,8 +455,6 @@ const tapTarget = (
     const serve = serveBreakfastTapOf(world, state, place, player.id, config)
     if (serve) return serve
   }
-  const teeth = isEmpty ? takeTeethTapOf(world, state, place, config) : null
-  if (teeth) return teeth
   const handsOver = giveThingTapOf(world, state, player, config)
   if (handsOver) return handsOver
   if (hasCup(state, player.id)) {
@@ -600,9 +585,7 @@ const usedInBar = (
   const { id, place } = player
   if (!state.bar || roomAt(world, place) !== world.bar) return null
   const isEmptyHanded =
-    allCarriedBy(state, id).length === 0 &&
-    !hasCart(state, id) &&
-    state.seance?.teeth.by !== id
+    allCarriedBy(state, id).length === 0 && !hasCart(state, id)
   const use = isEmptyHanded ? barUseOf(world, state, player, config) : null
   if (use) return use
   if (glassesOf(state.bar, id).length === 0) return null

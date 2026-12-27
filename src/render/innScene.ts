@@ -58,7 +58,6 @@ import { createSkunkView } from "./skunkView"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSteamView } from "./steam"
-import { createTeethView } from "./teeth"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
 import { restUnseen } from "./unseen"
@@ -213,7 +212,6 @@ export const createInnScene = (
   )
   stillHere()
 
-  const showTeeth = createTeethView(stage, crowd.keyOf)
   const cart = createCartView(stage, crowd.pusherOf)
   const looseThings = createLooseThings(stage, crowd, props, {
     ofRooms: () => ofRooms(({ loose }) => loose),
@@ -397,7 +395,6 @@ export const createInnScene = (
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
       steam.show(frame, reducedMotion)
-      showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       if (watched) return watched

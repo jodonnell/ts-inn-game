@@ -24,7 +24,6 @@ import { takeCall } from "./phone"
 import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
-import { tapTeeth } from "./teeth"
 import type { GameState } from "./state"
 import type { Stepped, Did } from "./stepPlayer"
 import { tapParty } from "./surpriseParty"
@@ -112,7 +111,6 @@ type Shared = Pick<
   | "bat"
   | "dog"
   | "wedding"
-  | "seance"
   | "noVacancy"
   | "junk"
   | "junkSpent"
@@ -219,9 +217,6 @@ export const settle = (
           return callDog(state, current, player.id, config)
         case "letDogGo":
           return letDogGo(current, player.id)
-        case "takeTeeth":
-        case "showTeeth":
-          return tapTeeth(current, did, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "showRound": {
@@ -400,7 +395,6 @@ export const settle = (
       ...(state.valued && { valued: state.valued }),
       ...(state.dog && { dog: state.dog }),
       ...{ buckets, leaks },
-      ...(state.seance && { seance: state.seance }),
       ...(noVacancy && { noVacancy }),
       players: stepped.map(({ player }) => player),
     },

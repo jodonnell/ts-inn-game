@@ -15,8 +15,7 @@ import { bringRaccoon } from "./raccoon"
 import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
-import { startSeance } from "./seance"
-import { allStayIdle, allStayThen } from "./stayingLonger"
+import { allStayIdle } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startThief } from "./thief"
 import { byTheCloset } from "./tryingOut"
@@ -236,15 +235,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: startLeaks,
   },
   {
-    id: "seance",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
-    // The power that fails in it is back after a while, as no rain is to end first.
-    dry: true,
-    start: startSeance,
-    tryOut: { prepare: allStayThen },
-  },
-  {
     id: "storm-in",
     ...{ weight: 1, fromDay: 1 },
     // As players are up and most guests aren't
@@ -252,7 +242,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // It brings its own storm,
     dry: true,
     // and all of these have to do with who is in the lobby, or with its front door.
-    notWith: ["mouse", "seance"],
+    notWith: ["mouse"],
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
     tryOut: { before: -30, prepare: allStayIdle },

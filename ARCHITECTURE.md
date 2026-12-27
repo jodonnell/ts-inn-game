@@ -217,11 +217,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
   ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
   or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
-- **On some later evenings guests hold a séance** in the lobby (`seance.ts`), `seance` in the state while it lasts. A few of
-  them get a seat each and stay in it. If too few are free they try for an hour, until `seanceBy`. Meanwhile the fuses work
-  loose now and then: a job at the fuse box of its own, to be done in time, or the power fails and frightens who is there.
-  It is dry, so `weather.ts` has the power back at `lightsBackAt`. The noises come from wind-up teeth (`teeth.ts`), which a
-  player can take and show them. It takes itself out of the state as it ends, so it is apart from the other rules of a step.
 - **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
   coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
   `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else

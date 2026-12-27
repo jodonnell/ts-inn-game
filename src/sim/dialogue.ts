@@ -170,20 +170,6 @@ export type LineId =
   | "batOutAtOnce"
   /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
   | "rainsOnMyBed"
-  /** Said by one in a séance, in turns: see seance.ts. */
-  | "isAnybodyThere"
-  | "somethingChatters"
-  | "thatWasMyKnee"
-  | "askWhereTheSpoonsAre"
-  | "holdsMyHand"
-  /** The same as the lights flicker, */
-  | "itHearsUs"
-  /** shouted once they are out, and said a while after, */
-  | "itIsInTheRoom"
-  | "wontGoUpYet"
-  /** as they see what haunted them, and if nothing did in the end. */
-  | "areThoseMine"
-  | "sheSaidGoodnight"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
   /** By one who has slipped on an egg: see slipping.ts. */
@@ -650,7 +636,7 @@ export type OwnWordId =
   | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
   // As they slip on one: see slipping.ts
   | "anEgg"
-  | ("theFuses" | "doorIsStuck")
+  | "doorIsStuck"
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -906,16 +892,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   batOut: shouted(10, 22),
   batOutAtOnce: shouted(15, 30),
   rainsOnMyBed: { ...plain(16, 12), isShouted: true },
-  isAnybodyThere: plain(17, 21),
-  somethingChatters: plain(38),
-  thatWasMyKnee: plain(19, 24),
-  askWhereTheSpoonsAre: plain(43),
-  holdsMyHand: plain(36),
-  itHearsUs: shouted(29),
-  itIsInTheRoom: shouted(34),
-  wontGoUpYet: plain(22, 25),
-  areThoseMine: plain(3, 28),
-  sheSaidGoodnight: plain(31, 27),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   slippedOnEgg: shouted(15, 35),
   introducesDog: plain(18, 32),

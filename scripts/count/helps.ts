@@ -49,7 +49,7 @@ export type Help = Readonly<{
 export const LEFT_ALONE = [
   ...["bees", "skunk", "hen: she is only robbed of her eggs"],
   ...["thief", "inspector", "valuer"],
-  ...["seance: the teeth", "bat: only its lamp is put out"],
+  ...["bat: only its lamp is put out"],
 ] as const
 
 const spotIn = (world: World, at: Rect): Spot[] => {

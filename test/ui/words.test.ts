@@ -1131,14 +1131,12 @@ it("has every word in both languages, none of them the same", () => {
       ...(
         [
           ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
-          "looseFuses",
         ] as const
       ).flatMap((job) => [words.job(job), words.working(job)]),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
           ...(["greet", "calm", "hush"] as const),
-          ...(["takeTeeth", "showTeeth"] as const),
         ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>

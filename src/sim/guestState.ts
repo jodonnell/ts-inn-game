@@ -545,9 +545,6 @@ export type Memories = Readonly<{
   smelledSkunk?: true
   /** The roof has leaked onto their bed while they were in their room: see leaks.ts. */
   wetBed?: true
-  /** A séance of theirs ended in the dark, or well. Each is missing until one has. */
-  sawGhost?: true
-  goodSeance?: true
   /**
    * They have come down to the bar on this day, for at most so many drinks, and had some:
    * see barVisits.ts. There they wait for one since a step, or drink one until a time, in

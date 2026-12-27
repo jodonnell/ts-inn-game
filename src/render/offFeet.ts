@@ -239,13 +239,10 @@ export const createRest = (here: Here, config: Config) => {
     was: OffFeet,
     guest: Guest | null,
     { seconds, passed, isCalm }: Passing,
-    /** Whether they sit in the circle of a séance, where nobody reads. */
-    isInCircle: boolean,
   ) => {
     if (guest && isInSeat(guest)) {
       const reads =
         was.isSeated &&
-        !isInCircle &&
         !isAtWork(guest) &&
         guest.cup === undefined &&
         !isBarSeat(here.world, guest.seat) &&
@@ -340,10 +337,7 @@ export const createRest = (here: Here, config: Config) => {
   ): Lying | undefined => {
     const seconds = secondsOf(frame, config)
     const passing = { seconds, passed, isCalm }
-    const { seance } = frame.current
-    const isInCircle =
-      seance?.circle.some((each) => each.guest === guest?.id) ?? false
-    sitUp(was, guest, passing, isInCircle)
+    sitUp(was, guest, passing)
     const isOnMat = isNapper(id)
     const fallen = guest ? undefined : onFloorIn(frame.current, id)
     const isFallen = fallen !== undefined

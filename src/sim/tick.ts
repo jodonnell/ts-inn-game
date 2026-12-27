@@ -95,7 +95,6 @@ import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormIn } from "./stormIn"
 import { stepStormDamage } from "./stormDamage"
-import { stepSeance } from "./seance"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
 import { stepParty } from "./surpriseParty"
@@ -412,9 +411,8 @@ const stepPlay = (
   const sprayed = stepSkunk(world, state, pressed, laid, config)
   const aired = airOut(world, sprayed, config)
   const flown = letBatIn(world, aired, config)
-  // None of those, as they take something out of the state once they are over
-  const held = stepSeance(world, flown, worked, config)
-  const waited = stepThiefWaits(held, config)
+  // Not one of those, as it takes something out of the state once it is over
+  const waited = stepThiefWaits(flown, config)
   return stepStories(world, state, waited, config)
 }
 

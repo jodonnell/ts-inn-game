@@ -1442,29 +1442,10 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   wet? One of a guest who stays is only to be made again. Default: so, as nothing else has to be learned.
 - Who sleeps under a leak minds it, but sleeps on. Should it wake them? Default: no.
 
-## The séance
-
-- It is one of the events of later days, and never on one with planned rain or thunder. Two to four guests hold a séance in
-  the lobby, from between 6:30 and 7:15 PM on, for two and a half hours of the clock. If too few are free they try for an
-  hour, and else there is none. Default: so.
-- What makes the noises is a set of wind-up teeth on a broken floorboard, in a room that is nobody's. They turn out to
-  belong to whoever is shown them. It is never a ghost. Default: so.
-- The fuses first work loose 25 seconds after guests set out, and then 12 to 20 seconds after somebody has pushed them back
-  in. There are 23 seconds for that, and it takes 19 to walk there from the circle. Hard enough alone, or too hard? Default: so, to be seen in play.
-- If they come out, the power fails with the strike and the dark of the first day, though it is dry. The strike is that of
-  the storm, as that moment is made of it. Another start for it? Default: later.
-- The power is back by itself 45 minutes of the clock later, if nobody sees to the fuse box. Default: so.
-- Who was there thinks a star less of the inn, says that they won't go up yet, and dares not for an hour. They don't ask
-  for another room, as they can't be given one: nobody changes rooms in the game yet. Should they? Default: later.
-- A séance that goes well, or ends with the teeth, is worth a star more. Default: so.
-- Whoever has the teeth can use doors, serve at the desk and work, but take nothing else. They can't be put down, and are
-  back on their board once who has them leaves, is bitten or goes to bed. Default: so.
-- It goes on while both players sleep, so to go to bed then is to let the fuses fail. Default: so.
-
 ## A day on which nobody goes out
 
 - It is one of the events of later days, never on one with planned rain or thunder, and brings its own storm, from about
-  7 AM to between 6 and 7:30 PM. A mouse or a séance don't come on that day. Default: so.
+  7 AM to between 6 and 7:30 PM. A mouse doesn't come on that day. Default: so.
 - The bill of the evening before says nothing of it, as that only knows the planned weather. Should it? Default: later.
 - The inn has five guests at most, for six seats. So five or six people from the street come in for shelter between 8:30 AM
   and noon. They have no room, pay nothing and aren't in the report. Should they tip for a coffee, or ask for a free

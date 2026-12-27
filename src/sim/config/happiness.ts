@@ -77,10 +77,6 @@ export const HAPPINESS = {
     dogWalked: 1,
     /** They smelled the skunk, on a player or in the lobby. It counts once. */
     smelledSkunk: -1,
-    /** The lights went out in the middle of their séance: see seance.ts. */
-    sawGhost: -1,
-    /** Their séance went well, or they have seen what haunted them. */
-    goodSeance: 1,
     /** A player took them for a thief. It counts once. */
     accused: -1,
     /** What they asked for came late, or not at all. It counts once. */

@@ -36,7 +36,7 @@ export type Job = Rect &
       | (
           | "mud"
           | ("puddle" | "toilet" | "fire" | "fuses")
-          | ("looseFuses" | "web")
+          | "web"
           | ("board" | "dishes" | "wash")
           | "juice"
           | "junk"
@@ -53,9 +53,6 @@ export type Job = Rect &
     /** What sort of junk it is. */
     kind?: Junk["kind"]
   }>
-
-/** The id of the job that fuses are which work loose in a séance: see seance.ts. */
-export const LOOSE_FUSES = "loose-fuses"
 
 /** The id of the job that the blocked toilet of a guest room is. */
 export const toiletIdOf = (room: string) => `toilet-${room}`
@@ -158,24 +155,16 @@ const firesIn = (
   ]
 }
 
-/** The fuse box, if it is in this room and the power is out, or the fuses are loose. */
+/** The fuse box, if it is in this room and the power is out. */
 const fusesIn = (
   world: World,
   state: GameState,
   room: string,
-  { power: { workSteps }, troubles: { seance } }: Config,
+  { power: { workSteps } }: Config,
 ): Job[] => {
   const { fuseBox } = world
-  const loose = state.seance?.loose
-  if (!fuseBox || (!isPowerOut(state) && !loose)) return []
+  if (!fuseBox || !isPowerOut(state)) return []
   if (roomAt(world, middleOf(fuseBox)) !== room) return []
-  if (loose && !isPowerOut(state))
-    return [
-      {
-        ...{ ...fuseBox, id: LOOSE_FUSES, type: "looseFuses" },
-        ...{ workSteps: seance.fuses.workSteps, work: loose.work },
-      },
-    ]
   const work = workOnFuses(state)
   return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
 }
@@ -348,7 +337,6 @@ export const workOn = (
     troubles: { clogged = {} },
     players,
     bus,
-    seance,
     bar,
   }: Pick<
     GameState,
@@ -363,7 +351,6 @@ export const workOn = (
         | "junk"
       )
     | ("kitchen" | "troubles" | "players" | "bus")
-    | "seance"
     | "bar"
   >,
   id: string,
@@ -376,7 +363,6 @@ export const workOn = (
   if (id === PRESSING) return kitchen?.pressed ?? 0
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
-  if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

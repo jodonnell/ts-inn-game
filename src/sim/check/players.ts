@@ -66,7 +66,7 @@ const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
-  ...{ theFuses: 0, neverAgain: 0, anEgg: 0, waitOneMore: 0 },
+  ...{ neverAgain: 0, anEgg: 0, waitOneMore: 0 },
   ...{ doorIsStuck: 0 },
 }
 const STALLS: Readonly<Record<StallId, 0>> = {

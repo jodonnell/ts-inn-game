@@ -194,7 +194,7 @@ const doneByPlayer = (
     const isShow = atBar === "pourDrink" || atBar === "shake"
     return { pose: atBar, towards: isShow ? guests : edge, job: middle }
   }
-  const toRefill = ["juice", "coffee", "fuses", "looseFuses", "dishes"]
+  const toRefill = ["juice", "coffee", "fuses", "dishes"]
   if (toRefill.includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
   }

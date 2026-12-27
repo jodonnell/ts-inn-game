@@ -29,7 +29,6 @@ import powerOn from "@/assets/sfx/power-on.wav"
 import powerOut from "@/assets/sfx/power-out.wav"
 import rain from "@/assets/sfx/rain.wav"
 import register from "@/assets/sfx/register.wav"
-import chatter from "@/assets/sfx/chatter.wav"
 import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
@@ -254,8 +253,6 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },
   // The chef's knife, by the same
   chopping: { src: chopping, volume: 0.3, fadeMs: 80 },
-  // The teeth of a séance, made by scripts/make-chatter.mjs: louder as one comes near
-  chatter: { src: chatter, volume: 0.3, fadeMs: 150 },
   // The guests in the bar, its jukebox, and what is poured and shaken
   murmur: { src: murmur, volume: 0.3, fadeMs: 500 },
   tune: { src: tune, volume: 0.28, fadeMs: 600 },
