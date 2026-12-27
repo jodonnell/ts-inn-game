@@ -44,7 +44,7 @@ usual game has nothing of it.
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the night to come. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home. A filter for the mask is
-  round the corner from them, and takes only scrap metal (`WARES.filter`).
+  a step further in, and takes only scrap metal (`WARES.filter`).
 
 ### Out, and home again
 

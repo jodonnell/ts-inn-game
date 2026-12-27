@@ -189,9 +189,12 @@ export const actOf = (
     isBeside(world, bakery, place, TALKS, config)
   )
     return { kind: "takeBread" }
-  const ware = waresAt(world, config, town.owns).find((each) =>
-    isBeside(world, each.place, place, REACH, config),
-  )?.ware
+  const ware = waresAt(world, config, town.owns)
+    .filter((each) => isBeside(world, each.place, place, REACH, config))
+    .toSorted(
+      (one, other) =>
+        farBetween(one.place, place) - farBetween(other.place, place),
+    )[0]?.ware
   if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
   if (isAtGenerator(world, place, config))
     return { kind: "refuel", lacks: lacksFor(state) }

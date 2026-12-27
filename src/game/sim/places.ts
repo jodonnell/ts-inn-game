@@ -58,7 +58,7 @@ export const lobbySeats = (world: World): readonly Seat[] => {
   )
 }
 
-/** Inside, on both sides of the front door, and round the corner: what hangs there is for who goes out. */
+/** Inside, on both sides of the front door, and a step further in: what hangs there is for who goes out. */
 export const besideDoor = (world: World, config: Config): readonly Place[] => {
   const lobby = roomAt(world, world.desk)
   const out = world.wayOut && roomAt(world, world.wayOut)
@@ -71,8 +71,8 @@ export const besideDoor = (world: World, config: Config): readonly Place[] => {
   return [
     along([-2, -3, -4]),
     along([2, 3, 4]),
-    // Far enough from the others that one is beside only one of them, and not where the keys are
-    [...along([2, 3], 4), ...along([2, 1], 4.7)],
+    // On the way in from there, before one comes to the desk or to a seat
+    along([1, 0, -1], 3),
   ].flatMap((side) => {
     const place = side
       .map(([dx, dy]) => ({

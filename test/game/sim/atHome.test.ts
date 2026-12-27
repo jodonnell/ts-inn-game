@@ -23,7 +23,7 @@ import { TOWN } from "@/src/outside/town/sim/theMap"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { bakesAt, besideBeds, lobbySeats } from "@/src/game/sim/places"
 import type { LineId } from "@/src/outside/town/sim/lines"
-import { findRoom } from "@/src/sim/world"
+import { findRoom, placeOf, type Place } from "@/src/sim/world"
 import {
   after,
   begun,
@@ -229,18 +229,57 @@ describe("getting ready", () => {
     expect(hung).toHaveLength(WARE_ROWS.length)
   })
 
-  it("hangs its things apart, and the filter where one does nothing else", () => {
-    const places = hung.map(({ place }) => place)
-    places.forEach((one, i) => {
-      for (const other of places.slice(i + 1))
-        expect(farBetween(one, other)).toBeGreaterThan(
-          2.6 * CONFIG.unitsPerTile,
-        )
-    })
-    const { place } = hung.find(({ ware }) => ware === "filter")!
-    const there = withAt(first, place)
-    const { tap } = interactionsOf(innWorld, there, there.players[0], CONFIG)
-    expect(tap).toBeFalsy()
+  const buysAt = (state: WholeState) => {
+    const act = actOf(innWorld, state, state.players[0], CONFIG)
+    return act?.kind === "buy" ? act.ware : undefined
+  }
+  /** Where one can stand and make the filter. */
+  const { place: byFilter } = hung.find(({ ware }) => ware === "filter")!
+  const aroundFilter = [-8, -6, -4, -2, 0, 2, 4, 6, 8]
+    .flatMap((dx, _, all) => all.map((dy) => [dx, dy]))
+    .map(([dx, dy]) => ({
+      x: byFilter.x + (dx * CONFIG.unitsPerTile) / 5,
+      y: byFilter.y + (dy * CONFIG.unitsPerTile) / 5,
+    }))
+    .filter((each) => buysAt(withAt(first, each)) === "filter")
+
+  it("hangs all of it by the front door, nearer than any seat", () => {
+    const room = findRoom(innWorld, innWorld.desk)!
+    const door = placeOf(innWorld.rooms, { room, marker: "front-door" })
+    const [seat] = lobbySeats(innWorld)
+      .map(({ down }) => farBetween(down, door))
+      .toSorted((one, other) => one - other)
+    for (const { place } of hung)
+      expect(farBetween(place, door)).toBeLessThan(0.6 * seat)
+  })
+
+  it("has the nearest thing where two are in reach", () => {
+    for (const one of hung)
+      for (const other of hung) {
+        const between = {
+          x: Math.round(0.55 * one.place.x + 0.45 * other.place.x),
+          y: Math.round(0.55 * one.place.y + 0.45 * other.place.y),
+        }
+        expect([one.ware, undefined]).toContain(buysAt(withAt(first, between)))
+      }
+  })
+
+  it("leaves E as it was for who sits in the lobby, where the filter is made", () => {
+    const tapWith = (place: Place, down: Place, guest = someone) => {
+      const guests = [{ ...guest, place: down }]
+      const there = { ...withAt(first, place), guests }
+      return interactionsOf(innWorld, there, there.players[0], CONFIG).tap
+    }
+    const [{ beside, down }] = lobbySeats(innWorld)
+    // One who has nothing to ask for, and is only greeted
+    const someone = first.guests.find(
+      (guest) => tapWith(beside, down, guest)?.kind === "greet",
+    )!
+    const downs = lobbySeats(innWorld).map(({ down }) => down)
+    expect(someone).toBeDefined()
+    expect(aroundFilter.length).toBeGreaterThan(5)
+    for (const place of aroundFilter)
+      for (const down of downs) expect(tapWith(place, down)).toBeFalsy()
   })
 
   it("has a filter that is made of scrap metal, and costs no money", () => {
