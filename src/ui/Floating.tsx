@@ -126,7 +126,7 @@ export const MARK_HEIGHTS: Readonly<
   ...{ ham: 1.4, cheese: 1.4, tomato: 1.4 },
   ...{ juice: 1.4, sink: 1.35, dishes: 1.35, rack: 1.5, trash: 0.95 },
   ...{ whiskey: 1.5, beer: 1.55, cocktail: 1.5, glasses: 1.3, glass: 1.25 },
-  ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25, hideout: 1.2 },
+  ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25 },
 }
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */
