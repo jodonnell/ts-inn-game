@@ -99,8 +99,6 @@ export type Reason =
   | "partySpoiled"
   | "ringBack"
   | "ringLost"
-  | "newBedSoon"
-  | "noNewBed"
   | "keepsakesBack"
   | "keepsakesLost"
 
@@ -165,7 +163,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
   const { lostWay, strangerIn } = guest
   const { wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
-  const { foundInBed, foundAsleep = [], newBed, accused, keepsakes } = guest
+  const { foundInBed, foundAsleep = [], accused, keepsakes } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
@@ -272,8 +270,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [partySpoiled === true && "partySpoiled", stars.partySpoiled],
     [guest.ring === "back" && "ringBack", stars.ringBack],
     [guest.ring === "lost" && "ringLost", stars.ringLost],
-    [newBed?.came === "soon" && "newBedSoon", stars.newBedSoon],
-    [newBed?.came === "never" && "noNewBed", stars.noNewBed],
     [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
     [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]
@@ -371,7 +367,6 @@ export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" ||
   guest.plan === "stuck" ||
-  guest.plan === "takesBed" ||
   isOnOuting(guest) ||
   isDownstairs(guest)
 

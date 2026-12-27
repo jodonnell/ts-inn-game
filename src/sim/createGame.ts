@@ -144,7 +144,6 @@ export const createGame = (
     ring: null,
     leaks: {},
     buckets: {},
-    brokenBed: null,
     payments: [],
     takenBefore: 0,
     tips: 0,

@@ -28,7 +28,6 @@ import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "@/src/sim/bell"
 import { createAnimalEars } from "./sounds/animals"
 import { createBarEars } from "./sounds/bar"
-import { createBedEars } from "./sounds/bed"
 import { createBoxEars } from "./sounds/box"
 import { createCues } from "./sounds/cues"
 import { createJunkEars } from "./sounds/junk"
@@ -209,7 +208,6 @@ const createEarsIn = ({
   const { hearBat, hearDog, hearSkunk } = animals
   const hearHen = createHenEars({ listener, play })
   const { hearTaxi } = createTaxiEars({ listener, play, config })
-  const { hearBed } = createBedEars({ listener, play })
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -457,7 +455,6 @@ const createEarsIn = ({
     hearGoose(last, state)
     hearDog(last, state)
     hearSkunk(last, state)
-    hearBed(last, state)
     hearDrain(last, state)
     hearNumbers(last, state)
     hearBox(last, state)

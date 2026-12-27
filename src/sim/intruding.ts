@@ -85,21 +85,16 @@ export const toldToGetOut = (
  * Whether a guest expects somebody to come in: they have called for something, or only just
  * got it, see awaited.ts, or wait for their luggage, or are up and wait for their breakfast
  * or to hear that somebody is sorry, or who shares their room does, or a ring is down its
- * drain, or their bed is broken.
+ * drain.
  * They don't mind who comes without it either.
  */
 export const isExpecting = (
-  {
-    guests,
-    ring,
-    brokenBed,
-  }: Pick<GameState, "guests" | "ring"> & Partial<Pick<GameState, "brokenBed">>,
+  { guests, ring }: Pick<GameState, "guests" | "ring">,
   { room, expects }: Guest,
 ): boolean =>
   room !== null &&
   (expects !== undefined ||
     roomWithRing({ guests, ring }) === room ||
-    brokenBed?.room === room ||
     guests.some(
       (guest) =>
         guest.room === room &&
@@ -150,11 +145,11 @@ export type Around = Pick<
     )
   | ("keepsakes" | "priscilla")
 > &
-  Partial<Pick<GameState, "brokenBed" | "stories">>
+  Partial<Pick<GameState, "stories">>
 
 /**
  * Whether a room has a mouse or a bat in it, or its guest is out of there for that, or somebody
- * chased it out a little while ago, or the bathroom door has just been opened for them, or has just brought them another bed.
+ * chased it out a little while ago, or the bathroom door has just been opened for them.
  */
 const isHelped = (
   world: World,
@@ -168,10 +163,10 @@ const isHelped = (
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
     (bat !== null && isInSuite(world, room, bat.flies.place)) ||
     guests.some(
-      ({ room: theirs, doing, helpedAt, freedAt, bat, newBed }) =>
+      ({ room: theirs, doing, helpedAt, freedAt, bat }) =>
         theirs === room &&
         (isInScene(doing) ||
-          [helpedAt, freedAt, bat?.outAt, newBed?.at].some(
+          [helpedAt, freedAt, bat?.outAt].some(
             (at) => at !== undefined && step < at + lasts,
           )),
     )

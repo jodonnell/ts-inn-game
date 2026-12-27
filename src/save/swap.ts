@@ -35,14 +35,9 @@ export const swapPlayers = (state: GameState): GameState => {
     snowFight,
     seance,
     toddler,
-    brokenBed,
   } = state
   return {
     ...state,
-    brokenBed: brokenBed && {
-      ...brokenBed,
-      heldBy: brokenBed.heldBy.map(other),
-    },
     goose: isLooseGoose(goose)
       ? {
           ...goose,

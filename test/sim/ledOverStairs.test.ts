@@ -41,14 +41,14 @@ const walked = (
   const states: GameState[] = [
     { ...tallState, players: [{ id: "ann", place: from }], ...change },
   ]
-  const most = (4 * stairs.steps.width) / CONFIG.brokenBed.dragSpeed
+  const most = (10 * stairs.steps.width) / CONFIG.playerSpeed
   for (let i = 0; i < most; i += 1) {
     const state = states.at(-1)!
     const place = placeIn(state)
     if (!place || roomAt(tallInn, place) === to) break
     const far = farApart(tallInn, state.players[0].place, place)
     const walks = { ...NO_INPUT, moveX: far < 2 * TILE ? moveX : 0 } as const
-    states.push(tick(tallInn, state, { ann: walks, bob: walks }))
+    states.push(tick(tallInn, state, { ann: walks }))
   }
   return states
 }
@@ -115,29 +115,6 @@ describe.each(WAYS)("over the stairs, $goes", (way) => {
       true,
     )
   })
-
-  it.each([["ann"], ["ann", "bob"]])(
-    "the spare bed is pulled along",
-    (...by) => {
-      const guest = staying()
-      const brokenBed = {
-        ...{ guest: guest.id, room: guest.room!, since: tallState.step },
-        ...{ spare: from, heldBy: by },
-      }
-      const change = {
-        guests: [guest],
-        ...{ brokenBed, players: by.map((id) => ({ id, place: from })) },
-      }
-      const states = walked(way, change, (each) => each.brokenBed?.spare)
-      const end = states.at(-1)!
-      expect(end.brokenBed?.heldBy).toEqual(by)
-      expect(roomAt(tallInn, end.brokenBed!.spare)).toBe(to)
-      const tiles = CONFIG.brokenBed.grip / TILE + 1
-      expect(isNearIn(states, (each) => each.brokenBed?.spare, tiles)).toBe(
-        true,
-      )
-    },
-  )
 })
 
 it("who walks in their sleep only goes to rooms off their own hallway", () => {

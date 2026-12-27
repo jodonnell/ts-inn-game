@@ -45,7 +45,6 @@ import { go, rest } from "./running"
 import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
 import { saysInSnow, type SnowTap } from "./snowTaps"
-import { pace, type SpareTap } from "./spareBed"
 import type { ChildTap } from "./mothersBox"
 import type { BobTap } from "./bob"
 import type { WaiterTap } from "./otherLobby"
@@ -148,7 +147,6 @@ export type Did =
   | FlipSignTap
   | DogTap
   | CatchTap
-  | SpareTap
   | OwnerTap
   | ChildTap
   | WaiterTap
@@ -232,11 +230,7 @@ export const stepPlayer = (
     playerSpeed === null
       ? go(
           ...([world, state.doors, player] as const),
-          ...pace(
-            ...([state, player] as const),
-            ...([input, config, percent] as const),
-          ),
-          state.junk,
+          ...([input, config, percent, state.junk] as const),
         )
       : go(
           ...([world, state.doors, player, withoutRunning(input)] as const),

@@ -22,8 +22,6 @@ import { stepJunk } from "./junk"
 import { stepCheese } from "./cheese"
 import { stepBreakfast } from "./breakfast"
 import { stepChoir } from "./choir"
-import { sleepOn, stepBedWaits, stepBrokenBed } from "./brokenBed"
-import { haul } from "./spareBed"
 import { stepCoffee } from "./coffee"
 import { stepCold, stepFire } from "./cold"
 import { stepWebs } from "./cobwebs"
@@ -307,7 +305,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (world, state, config, { before }) =>
     stepOstranders(world, before, state, config),
-  (_, { guests }) => ({ guests: sleepOn(guests) }),
   (_, state, config) => ({ guests: turnMeters(state, config) }),
   // After the meters, which tell who has just gone to sleep
   (_, state, config, { before }) => ({
@@ -382,7 +379,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepWedding,
   (world, state, config, { worked }) => stepRing(world, state, worked, config),
   stepLeaks,
-  stepBrokenBed,
   (world, state, config, { before }) => ({
     guests: stepOnTheFloor(world, before, state, config),
   }),
@@ -391,7 +387,7 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state) => ({ guests: endWalks(state.guests) }),
 ]
 
-/** What is shared once whoever hauls a bed, waits, or has something to say has had their turn. */
+/** What is shared once whoever waits, or has something to say has had their turn. */
 const talkedAfter = <T extends ReturnType<typeof settle>>(
   world: World,
   before: GameState,
@@ -399,9 +395,7 @@ const talkedAfter = <T extends ReturnType<typeof settle>>(
   config: Config,
 ): T => {
   const now = before.step + 1
-  const hauled = haul(world, before.players, done, config)
-  const settled = withChanges<ReturnType<typeof settle>>(done, hauled) as T
-  const promised = keepPromises(world, settled, before)
+  const promised = keepPromises(world, done, before)
   const kept = keptRoomsOf(world, before)
   const asked = speakUp(world, promised, now, config, kept)
   return callOut(world, asked, now, config)
@@ -487,7 +481,7 @@ const stepPlay = (
   const flown = letBatIn(world, stepTwoSingers(aired, config), config)
   // None of those, as they take something out of the state once they are over
   const held = stepSeance(world, flown, worked, config)
-  const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
+  const waited = stepThiefWaits(held, config)
   const boxed = stepBox(world, state, waited, config)
   const met = stepOtherLobby(world, state, boxed, config)
   const looked = stepBob(world, state, met, config)

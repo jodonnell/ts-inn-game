@@ -1290,7 +1290,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   all it takes. Its other numbers are in `config/`. Default: so.
 - Saturday has two of these: of the things and people the shoe, the toddler and Priscilla, with one of the last two at most. The user
   wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. The
-  sleepwalker, the broken bed and the thief come from Sunday on. Default: so.
+  sleepwalker and the thief come from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
@@ -1643,26 +1643,6 @@ Event 39 of the briefs for later days.
 - Whoever finds them in their bed minds it by one star. The sleepwalker minds being woken by two, as anybody, however it
   came to that. Default: so.
 - Nobody knows of it who was led home in time, and so nobody says thanks. Should Sally hear of it? Default: later.
-
-## A bed that breaks
-
-- It breaks on some later days, whatever the weather, and never in the night of a sleepwalker. Default: so.
-- At midnight players are often in bed. The crash gets them up, but for who still reads the report on their day, and they
-  can go back to bed at once, which opens that report again. Default: so.
-- It breaks under somebody who is alone in their room and in bed. If nobody is by midnight, it waits for that until 3 AM, and
-  then there is none. Default: so.
-- The guest stays in what is left of the bed and shouts. They mind nobody who comes in, also for a while after. Default: so.
-- E takes hold of the spare bed, and lets go of it. Who has hold of it can open doors, but do nothing else. Whoever doesn't
-  hold it isn't in its way, and it isn't in theirs. Default: so.
-- One who drags it walks at two fifths of the usual pace, and each step within 3 tiles of a sleeper's door wakes them with a
-  chance of 1%. Being woken costs as much as ever, 2 stars. Too hard for one alone? Default: so, to be seen in play.
-- With another within 75 minutes of the clock the guest is pleased, by 1 star. Later than that it changes nothing. With none
-  after 2 hours, or 3 while somebody has hold of it, it costs 2 stars. Default: so.
-- They then have the manager's bed until 6 AM, and players share the daybed. The spare bed can't be brought any more, and is
-  gone from where it was. Default: so.
-- The spare bed is in the closet only while one is broken, and nobody has to carry the broken one away. Default: so.
-- The crash and the bumps are the slam of a door, played lower. Default: so, until there is a sound for it.
-- Earplugs don't help against a bed that is dragged past, as its chance in a step is too small to halve. Default: so.
 
 ## Priscilla Oake
 
@@ -2788,7 +2768,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   closet, the kitchen or the street. Default: so.
 - They keep what is in their hands, and only let go of the luggage cart. Default: so.
 - Somebody whose link is lost falls asleep once they are back, not while they are gone. Default: so.
-- A sleepwalker or a broken bed can still be seen to after midnight, with an hour to get back to bed. But nobody is up
+- A sleepwalker can still be seen to after midnight, with an hour to get back to bed. But nobody is up
   any more to hush guests who come home singing between 1 and 3 AM, or the two who sing. Should those come home earlier?
   Default: left as it is.
 - Guests put their luggage away one piece after another, but never while a player sees into the room, so nothing jumps

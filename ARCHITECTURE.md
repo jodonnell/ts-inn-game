@@ -293,12 +293,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   carry, and a guest minds it once a stay (`snowed`). Where a ball lands there can be slush, which is mud by another look
   (`isSlush`). What players do about it is in `snowTaps.ts`: with the front door open they throw back, and two hits send
   one home. With it shut nobody gets more snow, and each goes home once told to. All go by themselves after two hours of the clock.
-- **A bed breaks** at midnight on some later days (`brokenBed.ts`), under a guest who then sits in it and shouts. While it is,
-  `brokenBed` in the state has whose it is, where the spare bed is and who has hold of that (`spareBed.ts`). The spare one starts at the marker
-  `spare-bed` in the supply closet. It follows its holders through open doors in the step in which they walk (`haul`), and holds
-  back who gets too far from it. It is put up once it is near the broken one. If none comes, the guest's plan is
-  `takesBed`: they sleep in the manager's bed and go home in the morning, and `sleepElsewhere` alone moves them.
-  If nobody is in bed at midnight, `bedWaits` says until when it still may break.
 - **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
   coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
   `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else

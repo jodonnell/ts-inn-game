@@ -26,19 +26,14 @@ const BEDS: readonly Furniture["kind"][] = ["bed", "daybed"]
 /** The bed in a room for the next who goes to sleep there, if any is left. */
 export const freeBedIn = (
   world: World,
-  {
-    players,
-    brokenBed,
-  }: Pick<GameState, "players"> & Partial<Pick<GameState, "brokenBed">>,
+  { players }: Pick<GameState, "players">,
   room: string,
   config: Config,
 ): Furniture | undefined => {
   const taken = players.filter(
     (player) => player.inBed !== undefined && !isOnFloor(world, player, config),
   ).length
-  // With a guest in the first, they squeeze into the second.
-  const next = brokenBed?.takes ? "daybed" : BEDS[taken]
-  return world.rooms[room].furniture.find(({ kind }) => kind === next)
+  return world.rooms[room].furniture.find(({ kind }) => kind === BEDS[taken])
 }
 
 type Evening = Pick<GameState, "step" | "playFrom" | "visit">
@@ -61,9 +56,7 @@ export const isBedtime = (state: Evening, config: Config): boolean =>
 /** The tap that goes to bed, for someone in reach of one that is free. */
 export const bedtimeTapOf = (
   world: World,
-  state: Evening &
-    Pick<GameState, "players"> &
-    Partial<Pick<GameState, "brokenBed">>,
+  state: Evening & Pick<GameState, "players">,
   place: Place,
   config: Config,
 ): BedtimeTap | null => {
@@ -99,11 +92,11 @@ export const getUp = (before: Player): Player => {
 }
 
 type Sleeping = Pick<GameState, "players" | "guests">
-type Trouble = Pick<GameState, "guests" | "brokenBed" | "roused">
+type Trouble = Pick<GameState, "guests" | "roused">
 
-/** Whether somebody has to be seen to who is about in their sleep, or whose bed is broken. */
-const isSomebodyInNeed = ({ guests, brokenBed }: Trouble): boolean =>
-  strayOf({ guests }) !== undefined || (brokenBed !== null && !brokenBed.takes)
+/** Whether somebody has to be seen to who is about in their sleep. */
+const isSomebodyInNeed = (state: Pick<GameState, "guests">): boolean =>
+  strayOf(state) !== undefined
 
 /**
  * Whether it is so late that nobody can be up: who is falls asleep on the floor where they

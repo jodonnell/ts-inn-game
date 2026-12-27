@@ -21,7 +21,6 @@ import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
 import { isShoutedAtNoise } from "./singing"
-import { draggingIn, hasBrokenBed, isJustGivenBed } from "./spareBed"
 import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
 import { hasUpgrade, type Equipped } from "./upgrades"
@@ -39,7 +38,7 @@ import { roomAt, type World } from "./world"
  */
 
 /** What makes noise, or keeps someone awake. */
-type Around = Pick<GameState, "players" | "doors" | "brokenBed">
+type Around = Pick<GameState, "players" | "doors">
 
 /** How likely a door that is used in a room is to wake somebody there, in percent. */
 const doorNoise = (state: Equipped, { noise, innShop }: Config): number =>
@@ -277,7 +276,6 @@ export const stepSleepers = (
   /** When two get up in the same step, the second knows when the first goes down. */
   let known = after.guests
   const guests = after.guests.map((each, index) => {
-    if (hasBrokenBed(after, each)) return each
     const isNewDay =
       (isNextDay || goesOutAtOnce(each)) && isUpForTheDay(each, minutes, config)
     const up = isNewDay
@@ -302,10 +300,7 @@ export const stepSleepers = (
       return guest
     if (doing !== resting) return { ...guest, doing: resting }
     if (doing === "reading") return guest
-    if (isJustGivenBed(guest, now, config)) return guest
-    const near = noiseIn(world, before, after, room, config)
-    const dragged = draggingIn(world, before, after, room, config)
-    const noise = Math.max(near, dragged)
+    const noise = noiseIn(world, before, after, room, config)
     if (noise === 0 || isKevin(guest)) return guest
     const percent = hearsAtNight(before, noise, minutes, config)
     const drawn = randomBelow(random, 100)
@@ -315,8 +310,7 @@ export const stepSleepers = (
     const isForThem =
       guest.expects !== undefined && isDoorUsedIn(world, before, after, room)
     if (isForThem) return wakeThankful(guest, now)
-    const line = near > 0 ? toldToGetOut(guest) : "whatIsThatNoise"
-    return wake(guest, now, line)
+    return wake(guest, now, toldToGetOut(guest))
   })
   return { guests: shared(after.guests, guests), random }
 }

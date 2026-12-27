@@ -38,7 +38,6 @@ import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
 import { tapTeeth } from "./teeth"
 import { hushFight, throwBack } from "./snowTaps"
-import { takeHold } from "./spareBed"
 import type { GameState } from "./state"
 import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
@@ -146,7 +145,6 @@ type Shared = Pick<
   | "seance"
   | "snowFight"
   | "toddler"
-  | "brokenBed"
   | "noVacancy"
   | "junk"
   | "junkSpent"
@@ -187,7 +185,7 @@ export const settle = (
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, feud, wedding } = state
   const { buckets, leaks, snowFight, toddler } = state
-  const { brokenBed, rewards, shoe, keepsakes, noVacancy, junk } = state
+  const { rewards, shoe, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -448,12 +446,6 @@ export const settle = (
         case "takeRing":
         case "giveRing":
           return passRing(current, did, player.id, step + 1, config)
-        case "holdBed":
-        case "letGoOfBed":
-          return {
-            ...current,
-            brokenBed: takeHold(current.brokenBed, did, player.id),
-          }
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -527,7 +519,6 @@ export const settle = (
         feud,
         wedding,
         ring,
-        brokenBed,
         shoe,
         keepsakes,
       },

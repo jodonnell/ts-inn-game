@@ -15,7 +15,6 @@ import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { bringEarly, lastDayOfAll } from "./earlyGuest"
-import { startBrokenBed } from "./brokenBed"
 import { headDown } from "./cheese"
 import { startClocks } from "./clocksBack"
 import { startLeaks } from "./leaks"
@@ -75,8 +74,7 @@ import { askForWedding } from "./wedding"
  * raise SAVE_VERSION if any other moves.
  *
  * Saturday, which is day 1, is to have only those that few guests are enough for and that
- * players can cope with so early. So the thief, the sleepwalker and the broken bed wait for
- * Sunday.
+ * players can cope with so early. So the thief and the sleepwalker wait for Sunday.
  */
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
@@ -497,8 +495,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     ...{ weight: 1, fromDay: 2 },
     // 1:45 to 2:15 AM, so that it is over before the next day begins
     comes: { from: 25 * 60 + 45, to: 26 * 60 + 15 },
-    // Both get players out of bed, and show them where to go.
-    notWith: ["broken-bed"],
     start: startSleepwalk,
     tryOut: { before: 10, prepare: stayOn, inBed: true },
   },
@@ -510,16 +506,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     notWith: ["priscilla"],
     start: startToddler,
     tryOut: { prepare: stayOn },
-  },
-  {
-    id: "broken-bed",
-    // Not on Saturday, as for the sleepwalker.
-    ...{ weight: 1, fromDay: 2 },
-    // Just before midnight, as who is up then with nobody to see to falls asleep
-    comes: { from: 24 * 60 - 2, to: 24 * 60 - 1 },
-    notWith: ["sleepwalker"],
-    start: startBrokenBed,
-    tryOut: { before: 10, prepare: stayOn },
   },
   {
     id: "thief",
@@ -568,7 +554,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Once most are asleep, with time left before midnight to see to him
     comes: { from: 21 * 60 + 45, to: 22 * 60 + 10 },
     // Each has people woken in the same evening.
-    notWith: ["hiccups", "broken-bed"],
+    notWith: ["hiccups"],
     start: bringBob,
     tryOut: { prepare: stayOn },
   },
@@ -579,7 +565,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 21 * 60 + 30, to: 22 * 60 + 5 },
     needs: "kitchen",
     // In each of these somebody else is up and about in the hallway that night.
-    notWith: ["sleepwalker", "broken-bed", "priscilla", "bob", "hiccups"],
+    notWith: ["sleepwalker", "priscilla", "bob", "hiccups"],
     start: headDown,
     tryOut: { prepare: withKitchen },
   },

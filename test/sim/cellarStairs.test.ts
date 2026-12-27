@@ -184,17 +184,4 @@ describe.each([
     const end = led({ strayBob }, (state) => state.strayBob?.place)
     expect(end.strayBob).toMatchObject({ does: "follows", by: "ann" })
   })
-
-  it("the spare bed is pulled along", () => {
-    const guest = staying()
-    const brokenBed = {
-      ...{ guest: guest.id, room: guest.room!, since },
-      ...{ spare: from, heldBy: ["ann"] },
-    }
-    const end = led(
-      { guests: [guest], brokenBed },
-      (state) => state.brokenBed?.spare,
-    )
-    expect(end.brokenBed!.heldBy).toEqual(["ann"])
-  })
 })

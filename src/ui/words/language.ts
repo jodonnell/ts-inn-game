@@ -110,8 +110,6 @@ export type TapHint =
         | "showToSeat"
         | "takeRing"
         | "giveRing"
-        | "holdBed"
-        | "letGoOfBed"
         | "takeShoe"
         | "apologize"
         | "giveShoe"

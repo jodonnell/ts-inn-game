@@ -149,7 +149,6 @@ describe("createGame", () => {
       ring: null,
       leaks: {},
       buckets: {},
-      brokenBed: null,
       payments: [],
       takenBefore: 0,
       spent: { mortgage: 0, shop: 0, wages: 0 },

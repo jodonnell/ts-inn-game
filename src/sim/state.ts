@@ -29,7 +29,7 @@ import type { Reason } from "./stays"
 import type { Stories } from "./stories/memory"
 import type { Place, Rect } from "./world"
 
-export { type GameOptions, firstLaundry, createGame } from "./createGame"
+export { firstLaundry, createGame } from "./createGame"
 
 export type Player = Readonly<{
   id: string
@@ -1362,23 +1362,6 @@ export type StormIn = Readonly<{
   due: readonly number[]
 }>
 
-/** A guest's bed that has broken, and what becomes of it: see brokenBed.ts. */
-export type BrokenBed = Readonly<{
-  /** Whose bed it is, by their id, and in which room. */
-  guest: string
-  room: string
-  /** The step of the first state with it. */
-  since: number
-  /** Where the middle of the spare bed is, */
-  spare: Place
-  /** and the ids of the players who have hold of it: two at most. */
-  heldBy: readonly string[]
-  /** Its guest has had enough, and has the manager's bed. It is missing until then. */
-  takes?: true
-  /** It is morning, and they go home from there. */
-  goesHome?: true
-}>
-
 /** The shoe that somebody who left has forgotten, and whose it is: see shoe.ts. */
 export type Shoe = Readonly<{
   /** Its id, among what lay on a floor at first: see `litter`. */
@@ -1752,13 +1735,6 @@ export type GameState = Readonly<{
   seanceBy?: number
   /** When the power that failed in one is back by itself. It is missing if it didn't. */
   lightsBackAt?: number
-  /** It is null while no bed is broken. */
-  brokenBed: BrokenBed | null
-  /**
-   * Until when one is to break as soon as somebody is in it, in minutes since the game's
-   * first midnight. It is missing but on such a night on which nobody was in bed in time.
-   */
-  bedWaits?: number
   /**
    * When somebody last had to be seen to in the night, in minutes since the game's first
    * midnight. It is missing unless that was not long ago: see bedtime.ts.

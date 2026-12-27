@@ -192,8 +192,7 @@ export const isUpToEat = ({
 
 /** Whether somebody is where they can wait for what they have ordered, or will be by then. */
 export const canHaveOrder = (guest: Guest): boolean =>
-  // Who has the manager's bed is home again by then: see brokenBed.ts.
-  guest.plan === "stay" || guest.plan === "takesBed" || isUpToEat(guest)
+  guest.plan === "stay" || isUpToEat(guest)
 
 /** Whether somebody has waited for it for so long that they give up on it. */
 export const hasGivenUpOn = (

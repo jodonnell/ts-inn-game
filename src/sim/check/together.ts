@@ -384,22 +384,6 @@ const isLockRight: Rule = (world, { step, guests, doors, lockedIn, oldKeys }) =>
         lockedIn.since <= (lockedIn.jams ?? step) &&
         (lockedIn.jams ?? lockedIn.since) <= step,
     ))
-/** Only who has a broken bed is up for it, or has the manager's, and only players hold one. */
-const isBrokenBedRight: Rule = (_, state) => {
-  const { step, guests, players, brokenBed, bedWaits } = state
-  const elsewhere = guests.filter(({ plan }) => plan === "takesBed")
-  if (!brokenBed) return elsewhere.length === 0
-  const { guest, room, since, heldBy, takes } = brokenBed
-  const playerIds = idsOf(players)
-  return (
-    since <= step &&
-    bedWaits === undefined &&
-    heldBy.every((id) => playerIds.has(id)) &&
-    guests.some((each) => each.id === guest && each.room === room) &&
-    elsewhere.length === (takes ? 1 : 0) &&
-    elsewhere.every(({ id }) => id === guest)
-  )
-}
 /** Whether it may ring for who has left a shoe: until somebody has heard them out. */
 const isShoeCall = ({ phone, shoe }: GameState) =>
   phone.rings?.by === OWNER && shoe !== null && shoe.told === undefined
@@ -1117,7 +1101,6 @@ const RULES: readonly Rule[] = [
     isWindInTime,
     isToddlerRight,
     isBobRight,
-    isBrokenBedRight,
     areIdsTheirOwn,
     areNamesRight,
   ],

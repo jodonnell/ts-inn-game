@@ -1161,14 +1161,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.strayBob && {
     strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
   }),
-  // Nothing is said of a shoe that nobody misses, or a broken bed while there is none.
+  // Nothing is said of a shoe that nobody misses.
   shoe: state.shoe ?? undefined,
-  brokenBed: state.brokenBed
-    ? {
-        ...state.brokenBed,
-        spare: byRoom(world, state.brokenBed.spare),
-      }
-    : undefined,
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
@@ -1418,17 +1412,6 @@ const snowFightInInn = (world: World, saved: unknown) => {
     fighters: asList(fighters).map((each) => fighterOfRow(world, each)),
     balls: asList(balls).map((each) => ballOfRow(world, each)),
   }
-}
-
-/** The broken bed of a save, with the spare one where it is in this inn, or null if none is. */
-const brokenBedInInn = (
-  saved: unknown,
-  /** Where it is, clear of what stands there by now, as it is dragged like somebody walks */
-  spotOf: (spare: RoomPlace) => Place,
-) => {
-  if (typeof saved !== "object" || saved === null) return null
-  const { spare } = saved as Readonly<{ spare: RoomPlace }>
-  return { ...saved, spare: spotOf(spare) }
 }
 
 /** How far apart the spots are that somebody stuck may be put on. */
@@ -1713,9 +1696,6 @@ export const placedInInn =
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),
       }),
-      brokenBed: brokenBedInInn(state.brokenBed, (spare) =>
-        standingSpot(spare.room, inInn(world, spare)),
-      ),
       shoe: state.shoe ?? null,
       mud: mud.flatMap((each) => {
         const placed = inInn(world, each)

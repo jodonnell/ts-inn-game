@@ -64,7 +64,6 @@ import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSteamView } from "./steam"
 import { createTeethView } from "./teeth"
-import { createSpareBedView } from "./spareBed"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
 import { restUnseen } from "./unseen"
@@ -211,7 +210,6 @@ export const createInnScene = (
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const skunk = createSkunkView(stage, config, personMaterial)
-  const spareBed = createSpareBedView(stage, config, material)
   const mats = createMats(stage, config, personMaterial())
   const weddingRing = createWeddingRingView(stage, config)
   const others = more.map((create) => create(stage))
@@ -219,7 +217,7 @@ export const createInnScene = (
   const ring = createRingView(stage, personMaterial(), config)
   inn.add(
     ...[trevor.mesh, raccoons.group, geese.group, bat.group],
-    ...[dogs.group, skunk.group, spareBed.mesh, mats.group],
+    ...[dogs.group, skunk.group, mats.group],
     ...[
       ...others.map(({ mesh }) => mesh),
       weddingRing.group,
@@ -417,7 +415,6 @@ export const createInnScene = (
       weddingRing.show(current, alpha, shown, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       ring.show(frame, shown, reducedMotion)
-      spareBed.show(frame, shown, seconds)
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)

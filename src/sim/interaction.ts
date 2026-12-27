@@ -81,7 +81,6 @@ import { hushTapOf, type HushTap } from "./singing"
 import { withTown } from "./townSeen"
 import { partyTapOf, type PartyTap } from "./surpriseParty"
 import { hushFightTapOf, throwTapOf, type SnowTap } from "./snowTaps"
-import { holdingTapOf, holdTapOf, type SpareTap } from "./spareBed"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -204,7 +203,6 @@ export type TapTarget =
   | CatchTap
   | BucketTap
   | TeethTap
-  | SpareTap
   | ShoeTap
   | ChildTap
   | WaiterTap
@@ -521,8 +519,6 @@ const tapTarget = (
   }
   const teeth = isEmpty ? takeTeethTapOf(world, state, place, config) : null
   if (teeth) return teeth
-  const spare = isEmpty && holdTapOf(world, state, player, config)
-  if (spare) return spare
   const owner = ownerTapOf(world, state, player, config)
   if (owner?.kind === "giveShoe") return owner
   const child = childTapOf(world, state, player, config)
@@ -720,14 +716,12 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  * state and place. A press is answered after that step's walk, which can give
  * a different answer from the hint the player last got. While they talk,
  * it does all of this too, and answers only where it has nothing else to do:
- * see `answersWithInteract`. Who has hold of the spare bed only opens doors, or lets go of it.
- * With the report
- * open it only closes that: see report.ts. With nothing at all to tap or hold,
- * they say something kind to a guest beside them, see kindWords.ts, or calm one down
- * who is in a panic, see mice.ts. After that, but
- * before what is in hand is put down, comes an open door a bit further off, to close
- * it, though not from behind the counter. During the opening scene interact only asks
- * to skip that: see scene.ts.
+ * see `answersWithInteract`. With the report open it only closes that: see report.ts.
+ * With nothing at all to tap or hold, they say something kind to a guest beside them, see
+ * kindWords.ts, or calm one down who is in a panic, see mice.ts. After that, but before
+ * what is in hand is put down, comes an open door a bit further off, to close it, though
+ * not from behind the counter. During the opening scene interact only asks to skip that:
+ * see scene.ts.
  *
  * A ring that has come up is caught ahead of all else, and its basin is plunged from further
  * away than other jobs are done: see ring.ts.
@@ -750,8 +744,6 @@ export const interactionsOf = (
   // It is only up for a moment, so nothing else gets in the way of that press.
   const caught = catchTapOf(world, state, player.place, config)
   if (caught) return { tap: caught, hold: null }
-  const letsGo = holdingTapOf(world, state, player, config)
-  if (letsGo) return { tap: letsGo, hold: null }
   const inBar = usedInBar(world, state, player, config)
   if (inBar) return inBar
   const tap = tapTarget(world, state, player, config)

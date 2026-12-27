@@ -45,8 +45,8 @@ import { roomAt, type World } from "./world"
  * Where what a player has in hand goes, for them to see. It goes by the same rules
  * as a tap beside each place does: see interaction.ts. With empty hands they are shown
  * to the fuse box while the power is out, and with the key of a room to its door while the
- * number is off that, to the spare bed while one is broken, and what
- * to do about who walks in their sleep, or to what a guest wants back.
+ * number is off that, and what to do about who walks in their sleep, or to what a guest
+ * wants back.
  */
 
 /**
@@ -390,28 +390,6 @@ const toWalker = (
   return { goals: [], door: doorTowards(world, here, [to]) }
 }
 
-/**
- * Where the spare bed is, for who is to fetch it, or the broken one, for who has hold of
- * that: null if neither is anything to them.
- */
-const forBrokenBed = (
-  world: World,
-  { brokenBed, doors }: GameState,
-  { id }: Player,
-  here: string,
-): WhereTo | null => {
-  if (!brokenBed || brokenBed.takes) return null
-  const { heldBy, room, spare } = brokenBed
-  if (!heldBy.includes(id))
-    return { goals: [], door: doorTowards(world, here, [roomAt(world, spare)]) }
-  const bed = bedOf(world, room)
-  const isInView = roomsInView(world, doors, here).includes(room)
-  return {
-    goals: bed && isInView ? [{ kind: "bed", id: bed.id }] : [],
-    door: doorTowards(world, here, [room]),
-  }
-}
-
 /** The way out to whose shoe it is, who is there or still to come: see shoe.ts. */
 const toOwner = (
   world: World,
@@ -460,8 +438,6 @@ export const whereItGoes = (
     if (isToBeMended(state, config) || state.seance?.loose)
       return toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
-    const forBed = forBrokenBed(world, state, player, here)
-    if (forBed) return forBed
     const stray = strayOf(state)
     if (stray) return toWalker(world, stray, here)
     const ofKey = toDoorOfKey(world, state, player, here)

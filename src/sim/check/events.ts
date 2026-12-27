@@ -23,7 +23,6 @@ import type {
   Cleaner,
   Rider,
   Feud,
-  BrokenBed,
   Fighter,
   Goose,
   GooseReturns,
@@ -148,7 +147,7 @@ export const eventsIn = (
       | "ring"
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
-  | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
+  | ("snowFight" | "toddler" | "toddlerWaits")
   | "roused"
   | (
       | "thiefWaits"
@@ -785,16 +784,6 @@ export const eventsIn = (
     ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
   )
 
-  const isBrokenBed = where(
-    recordOf<BrokenBed>({
-      ...{ guest: isId, room: keyOf(world.guestRooms), since: isStep },
-      ...{ spare: isPlace, heldBy: setOf(isId) },
-      ...{ takes: maybe(isTrue), goesHome: maybe(isTrue) },
-    }),
-    ({ heldBy, takes, goesHome }) =>
-      heldBy.length <= (takes ? 0 : 2) && (takes || !goesHome) === true,
-  )
-
   /** It is still to be told of, or has been. */
   const isShoe = where(
     recordOf<Shoe>({
@@ -1073,8 +1062,6 @@ export const eventsIn = (
     stormIn: orNull(isStormIn),
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),
-    brokenBed: orNull(isBrokenBed),
-    bedWaits: maybe(isMinute),
     roused: maybe(isMinute),
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),

@@ -3,13 +3,11 @@ import { stateOf } from "@/src/sim/check"
 import { webOverBed } from "@/src/sim/cobwebs"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { BED_SHOUTS } from "@/src/sim/brokenBed"
-import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import { bedOf } from "@/src/sim/beds"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest, Want } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { bedNight } from "./bedNight"
 import { Person } from "./play"
 import { FREE, fridayNight, HOUR, minutesOf, QUIET_DAYS } from "./saturday"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
@@ -121,7 +119,7 @@ const settledIn = (state: GameState, id: string) =>
 const ALL: Readonly<
   Record<
     | Want
-    | ("luggageUp" | "luggageDown" | "breakfast" | "ring" | "brokenBed")
+    | ("luggageUp" | "luggageDown" | "breakfast" | "ring")
     | ("anotherRoom" | "roomMadeUp"),
     Asked
   >
@@ -165,21 +163,6 @@ const ALL: Readonly<
     asks: (state) => ({ ...state, ring: { by: ASKED, since: step, work: 0 } }),
     done: (state) => ({ ...state, ring: null }),
   },
-  brokenBed: {
-    asks: () =>
-      untilItIs(
-        bedNight(world, { seed: 1, players: ["ann", "bob"] }),
-        ({ brokenBed }) => brokenBed !== null,
-      ),
-    done: (state) => ({
-      ...withGuest(state, state.brokenBed!.guest, {
-        newBed: { at: state.step, came: "soon" },
-      }),
-      brokenBed: null,
-    }),
-    by: ({ brokenBed }) => brokenBed!.guest,
-    onlyAwake: true,
-  },
   anotherRoom: {
     asks: (state) => {
       const { doing: _, ...guest } = guestOf(state, NEW)
@@ -217,10 +200,6 @@ const ALL: Readonly<
     isAway: true,
   },
 }
-
-/** Whose bed breaks shouts at that, and not at who comes. */
-const isShoutedAtSomebody = (line: LineId) =>
-  DIALOGUE[line].isShouted === true && !BED_SHOUTS.some((each) => each === line)
 
 /** Every state while somebody goes in there from the hallway, and out again. */
 const inAndOut = (start: GameState, id: string, room: string) => {
@@ -267,7 +246,7 @@ describe.each(CASES)("a guest who has asked for %s, %s", (_, mood, asked) => {
         state = states.at(-1)!
         const shouted = states.flatMap(({ guests }) =>
           guests.flatMap(({ says, ...guest }) =>
-            guest.room === room && says && isShoutedAtSomebody(says.line)
+            guest.room === room && says && DIALOGUE[says.line].isShouted
               ? [says.line]
               : [],
           ),

@@ -71,7 +71,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "storm-in": ({ stormIn }) => stormIn !== null,
   sleepwalker: (state) => strayOf(state) !== undefined,
   toddler: ({ toddler }) => toddler !== undefined,
-  "broken-bed": ({ brokenBed }) => brokenBed !== null,
   thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),
   shoe: ({ shoe }) => shoe !== null,
   priscilla: ({ priscilla }) => priscilla !== undefined,

@@ -89,8 +89,7 @@ describe("what goes wrong on later days", () => {
     const come = new Set(saturdays.flat())
     for (const id of ["mouse", "shoe", "toddler", "priscilla"])
       expect(come).toContain(id)
-    for (const id of ["thief", "sleepwalker", "broken-bed"])
-      expect(come).not.toContain(id)
+    for (const id of ["thief", "sleepwalker"]) expect(come).not.toContain(id)
     const evening = ["toddler", "priscilla"]
     for (const ids of saturdays)
       expect(ids.filter((id) => evening.includes(id)).length).toBeLessThan(2)
@@ -239,16 +238,6 @@ describe("the list of what may go wrong", () => {
           ...("in" in comes ? [comes.in] : []),
         ]),
       )
-  })
-
-  it("never has a bed break on the night of a sleepwalker", () => {
-    const both = ["sleepwalker", "broken-bed"]
-    const nights = [1, 2, 3, 4, 5]
-      .flatMap((seed) => drawnOn(seed))
-      .map((state) => both.filter((id) => dueIn(state, id) !== undefined))
-    for (const id of both)
-      expect(nights.some((ids) => ids.includes(id))).toBe(true)
-    expect(nights.filter((ids) => ids.length > 1)).toEqual([])
   })
 
   it("has what needs the kitchen come only once that is open", () => {

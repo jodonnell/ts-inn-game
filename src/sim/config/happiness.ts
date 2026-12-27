@@ -166,9 +166,6 @@ export const HAPPINESS = {
     /** Their ring was got out of the drain, or is gone for good: see ring.ts. */
     ringBack: 1,
     ringLost: -1,
-    /** Their bed broke, and there was another soon, or none all night. */
-    newBedSoon: 1,
-    noNewBed: -2,
     /** They had all back that they gave away, or not all of it: see priscilla.ts. */
     keepsakesBack: 1,
     keepsakesLost: -1,

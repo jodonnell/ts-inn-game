@@ -40,7 +40,6 @@ import { OWNER } from "@/src/sim/shoe"
 import { visitorAt } from "@/src/sim/visitor"
 import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
-import { spareAreaOf } from "@/src/sim/spareBed"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
 import {
@@ -146,7 +145,6 @@ export const tapMarkOf = (
     case "setBucket":
     case "emptyBucket":
     case "catch":
-    case "letGoOfBed":
       return null
     case "takeCart":
       return cartMark(state, config)
@@ -159,11 +157,6 @@ export const tapMarkOf = (
     }
     case "callDog":
       return { kind: "dog", id: "dog", at: state.dog!.place }
-    case "holdBed":
-      return {
-        ...{ kind: "bed", id: "spare-bed" },
-        area: spareAreaOf(state.brokenBed!, config),
-      }
     case "putBack":
     case "leaveCoffee":
     case "leaveTowel":

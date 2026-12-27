@@ -248,8 +248,6 @@ export type Doings = Readonly<{
     | "plumb"
     | "leave"
     | "stuck"
-    /** Their bed is broken, and they have the manager's: see brokenBed.ts. */
-    | "takesBed"
   /**
    * Where they are to walk in the hallway, from when they are about to: see priscilla.ts.
    * It is missing otherwise.
@@ -808,12 +806,6 @@ export type Memories = Readonly<{
   desperate?: true
   /** They have found nothing wrong with the lobby. It is missing until then, and stays. */
   likedLobby?: true
-  /**
-   * Their bed broke, and how soon another came: see brokenBed.ts. `at` is the step of the
-   * first state in which it was there, or in which they gave up on it. It is missing
-   * until then, and stays.
-   */
-  newBed?: Readonly<{ at: number; came: "soon" | "late" | "never" }>
   /**
    * They gave their belongings away, and had all of them back in time, or not: see
    * priscilla.ts. It is missing until then, and stays.
