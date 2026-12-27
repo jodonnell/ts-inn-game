@@ -20,9 +20,10 @@ export type Known = Foe & Readonly<{ mind: Mind }>
 export type Around = Surroundings & Readonly<{ noises: readonly Noise[] }>
 
 export const into = (mind: Mind, mood: Mood, now: number, at?: Point): Mind => {
-  const { x, y, wanders, sits, sure, saw } = mind
+  const { x, y, wanders, hunts, sits, sure, saw } = mind
   return {
     ...{ x, y, wanders, mood, since: now },
+    ...(hunts && { hunts }),
     // They get up as soon as they do more than listen.
     ...(sits && mood === "listens" && { sits }),
     ...(sure !== undefined && { sure }),

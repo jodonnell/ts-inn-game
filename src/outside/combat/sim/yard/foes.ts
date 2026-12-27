@@ -277,5 +277,9 @@ export const stepFoes = (
   return { foes: apart(acted, around), spits }
 }
 
-/** Whether somebody hurts who touches them: not as they climb in, or are out of breath. */
-export const isHarmful = ({ does }: Foe) => does !== "comes" && does !== "rests"
+/**
+ * Whether somebody hurts who touches them: not as they climb in, or are out of breath. Who
+ * hunts does so only as they lunge, for one touch is enough.
+ */
+export const isHarmful = ({ kind, does }: Foe) =>
+  kind === "clay" ? does === "runs" : does !== "comes" && does !== "rests"

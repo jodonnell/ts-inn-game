@@ -54,7 +54,7 @@ export const isBags = listOf(
     ...{ ...PLACE, owner: isId, what: isLootList },
     rounds: maybe(isRounds),
     foes: listOf(
-      keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0 }),
+      keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0, clay: 0 }),
     ),
   }),
 )

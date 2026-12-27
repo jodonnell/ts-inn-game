@@ -75,7 +75,7 @@ const isPush = whole(-3 * YARD.push.first, 3 * YARD.push.first)
 
 const isFoe = recordOf<Foe>({
   ...PLACE,
-  kind: keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0 }),
+  kind: keyOf({ runner: 0, spitter: 0, last: 0, hider: 0, caller: 0, clay: 0 }),
   does: keyOf({ comes: 0, walks: 0, warns: 0, runs: 0, rests: 0 }),
   since: isStep,
   way: isWay,

@@ -8,7 +8,15 @@ import {
   type Acted,
   type Surroundings,
 } from "../yard/foes"
-import { along, farBetween, TURN, turned, wayOf, wayTo } from "../yard/geometry"
+import {
+  along,
+  farBetween,
+  slide,
+  TURN,
+  turned,
+  wayOf,
+  wayTo,
+} from "../yard/geometry"
 import { isClear } from "../yard/paths"
 import type { Fighter, Foe, Yard } from "../yard/state"
 import type { Noise } from "./noises"
@@ -145,12 +153,30 @@ const aheadOf = (foe: Known, goal: Fighter, { numbers }: Around): Fighter => {
 
 /** Whether they are too far from somebody for all that they do. With luggage nobody hurries. */
 const isFarFrom = (foe: Known, goal: Point, { now, numbers }: Around) => {
-  if (foe.does !== "walks" || foe.kind === "hider" || now < foe.ready)
-    return false
+  if (foe.does !== "walks" || foe.kind === "hider") return false
+  if (now < foe.ready && foe.kind !== "clay") return false
   const kind = numbers.foes[foe.kind]
   const near = "far" in kind ? kind.far : "runsFrom" in kind ? kind.runsFrom : 0
   return farBetween(foe, goal) > near
 }
+
+/** Who is about to lunge goes on after them as they give the sign, up to so near. */
+const stalking = (foe: Known, goal: Fighter | null, around: Around): Known => {
+  if (foe.kind !== "clay" || foe.does !== "warns" || !goal) return foe
+  const { arena, numbers } = around
+  const { stalks, radius } = numbers.foes.clay
+  const far = Math.round(farBetween(foe, goal) - stalks.near)
+  if (far <= 0) return foe
+  const by = along(foe.way, Math.min(stalks.speed, far))
+  return { ...foe, ...slide(arena, foe, by, radius) }
+}
+
+/** How fast they are after somebody who isn't near enough yet, */
+const hurriesOf = ({ kind }: Known) =>
+  kind === "clay" ? RAID.hunters.chases[kind] : FEEL.hurries
+/** and to where they saw them last. */
+const seeksOf = ({ kind }: Known) =>
+  kind === "clay" ? RAID.hunters.chases[kind] : FEEL.seeks
 
 const stepOne = (
   before: Known,
@@ -173,10 +199,12 @@ const stepOne = (
         )!
       : null
     if (goal && isFarFrom(foe, goal, around))
-      return { foe: walksRound(foe, goal, FEEL.hurries, around) }
-    if (goal || foe.does !== "walks")
-      return act(foe, id, goal && aheadOf(foe, goal, around), around)
-    return { foe: walksRound(foe, mind.at!, FEEL.seeks, around) }
+      return { foe: walksRound(foe, goal, hurriesOf(foe), around) }
+    if (goal || foe.does !== "walks") {
+      const did = act(foe, id, goal && aheadOf(foe, goal, around), around)
+      return { ...did, foe: stalking(did.foe as Known, goal, around) }
+    }
+    return { foe: walksRound(foe, mind.at!, seeksOf(foe), around) }
   }
   // Whatever they were about to do they do first.
   if (foe.does !== "walks") return act(foe, id, null, around)

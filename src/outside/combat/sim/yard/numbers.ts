@@ -1,3 +1,4 @@
+import { RAID } from "../raid/numbers"
 import type { FoeKind } from "./state"
 
 /*
@@ -112,6 +113,8 @@ export const YARD = {
       /** How many spits a fan has, and how far it opens. A ring goes all round. */
       ...{ fan: 7, opens: 1000, ring: 14 },
     },
+    /** Only in the town. */
+    clay: RAID.hunters.clay,
   } satisfies Record<FoeKind, unknown> & { comes: number },
   waves: {
     /** Between two of them. */

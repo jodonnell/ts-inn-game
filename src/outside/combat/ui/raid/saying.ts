@@ -11,7 +11,7 @@ export const sayingOf = (
   { id, sound, says }: Heard,
 ): Saying | null => {
   const foe = foes[id]
-  if (sound !== "mutters" || !foe) return null
+  if (sound !== "mutters" || !foe || foe.kind === "clay") return null
   const kind = foe.mind?.mood === "listens" ? "wonders" : foe.kind
   return {
     ...{ id, kind },

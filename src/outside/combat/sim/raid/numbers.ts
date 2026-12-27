@@ -114,5 +114,28 @@ export const RAID = {
     /** They never look for somebody for longer than this. */
     most: 500,
   },
+  /** Who hunts one through the town at night. All of them are gone with one hit. */
+  hunters: {
+    /** What the yard has of its own: see YARD.foes. */
+    clay: {
+      ...{ radius: 1000, left: 1, gives: 100 },
+      /** How fast they get closer while they can't lunge yet. */
+      speed: 620,
+      /** From how near they lunge, */
+      runsFrom: 2.6 * TILE,
+      /** the sign before it, and until when in it they still turn. */
+      ...{ warns: 8, fixed: 3 },
+      /** As they give it they keep up with who runs, but come no nearer than this. */
+      stalks: { speed: 880, near: 1.3 * TILE },
+      // Nearly 5 tiles
+      run: { speed: 1750, steps: 9 },
+      /** How long they are off balance after it. */
+      // 1.2 seconds
+      ...{ rests: 24, waits: 8 },
+    },
+    /** How fast they are after whom they see. Who runs goes 828 in a step. */
+    // 7 tiles a second
+    chases: { clay: 1120 },
+  },
 } as const
 export type RaidNumbers = typeof RAID

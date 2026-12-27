@@ -114,7 +114,7 @@ export const sayingIn = (
   })
   for (const id in yard.foes) {
     const { kind, does, since } = yard.foes[id]
-    if (!isNear(yard, yard.foes[id], heardBy)) continue
+    if (!isNear(yard, yard.foes[id], heardBy) || kind === "clay") continue
     if (kind === "caller" && does === "runs")
       shouting.push(pick(id, "calls", since))
     else if (does === "warns" && kind === "runner") {
