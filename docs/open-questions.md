@@ -1049,15 +1049,15 @@ Asked for on 2026-12-24, as guests took no notice of what happened around them.
 - As the power is back, all who are up breathe again, and one of them shouts. It costs no star. Default: so.
 - Sally isn't surprised at anything. Default: so.
 
-## The music of later days
+## The music
 
-- From the second day on three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. A
+- Three pieces play a day, at 6:45 AM, 12:50 PM and 6 PM, each once and then a while of quiet. A
   fourth plays at 11 PM for who is still up. Default: so.
 - There are sixteen for the day and four quieter ones for the night, always in the same order. One by day comes again
   after five days or so, and one at night after four. Default: so.
 - They go by the clock and not by what goes on in the inn. Default: so.
 - They stop as all players are in bed. Default: so.
-- They are a good deal softer than the music of the first day at its worst, for guests to be heard. Default: so.
+- They are soft enough for guests to be heard. Default: so.
 
 ## Later days
 

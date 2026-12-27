@@ -6,7 +6,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 
 /*
- * What music is played on every day but the first, which has its own, and when. It
+ * What music is played on each day, and when. It
  * follows from the clock alone, so friends hear the same, and a loaded game goes on in the
  * middle of a piece. scripts/make-riffs.mjs makes the pieces.
  */
@@ -18,6 +18,9 @@ export const RECORDS: Readonly<Record<RecordName, number>> = lengths
 
 /** Those for the day come in turns, three on each, with the bright ones spread out. */
 const BY_DAY: readonly RecordName[] = [
+  "folly",
+  "bucket",
+  "everybody",
   "longwinter",
   "nocturne",
   "caprice",
@@ -31,19 +34,14 @@ const BY_DAY: readonly RecordName[] = [
   "serenade",
   "laundry",
   "remember",
-  "folly",
-  "bucket",
-  "everybody",
 ]
 /** Those for the night are quieter, and there is one on each. */
 const BY_NIGHT: readonly RecordName[] = [
+  "disturb",
   "corridor",
   "wayhome",
   "lullaby",
-  "disturb",
 ]
-/** The first day with music of these */
-const FIRST_DAY = 1
 /** When they begin, in minutes after midnight: with a while of quiet after each. */
 const BEGIN = {
   day: [6 * 60 + 45, 12 * 60 + 50, 18 * 60],
@@ -61,17 +59,13 @@ export type Playing = Readonly<{
 }>
 
 /** The pieces of a day, in order. */
-const recordsOn = (day: number) => {
-  if (day < FIRST_DAY) return []
-  const count = day - FIRST_DAY
-  return [
-    ...BEGIN.day.map((minute, i) => ({
-      name: BY_DAY[(count * BEGIN.day.length + i) % BY_DAY.length],
-      minute,
-    })),
-    { name: BY_NIGHT[count % BY_NIGHT.length], minute: BEGIN.night },
-  ]
-}
+const recordsOn = (day: number) => [
+  ...BEGIN.day.map((minute, i) => ({
+    name: BY_DAY[(day * BEGIN.day.length + i) % BY_DAY.length],
+    minute,
+  })),
+  { name: BY_NIGHT[day % BY_NIGHT.length], minute: BEGIN.night },
+]
 
 /** What is played, or null for silence: while players sleep, too. */
 export const recordAt = (

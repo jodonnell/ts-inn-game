@@ -29,12 +29,11 @@ const dayFrom = (day: number) =>
 const namesOn = (day: number) =>
   playedFrom(...dayFrom(day)).map(({ name }) => name)
 /** Enough of them for every piece to have had its turn */
-const LATER_DAYS = Array.from(Object.keys(RECORDS), (_, i) => i + 1)
+const DAYS = Array.from(Object.keys(RECORDS), (_, i) => i)
 
 describe("recordAt", () => {
-  it("is silent on the first day and in the night", () => {
-    expect(playedFrom(CONFIG.startMinute, DAY + CONFIG.newDay)).toEqual([])
-    const [minute] = [2 * DAY + 13 * HOUR]
+  it("is silent while all players sleep", () => {
+    const minute = 13 * HOUR
     expect(recordAt(inn(minute))).not.toBeNull()
     const [ann] = inn(minute).players
     const asleep = { players: [{ ...ann, inBed: 2 }] }
@@ -42,19 +41,19 @@ describe("recordAt", () => {
   })
 
   it("plays three pieces by day and one at night, and the night has its own", () => {
-    const days = LATER_DAYS.map(namesOn)
+    const days = DAYS.map(namesOn)
     for (const names of days) expect(names).toHaveLength(4)
     const byDay = new Set(days.flatMap((names) => names.slice(0, -1)))
     for (const names of days) expect(byDay).not.toContain(names.at(-1))
   })
 
   it("plays all of them before long", () => {
-    const heard = new Set(LATER_DAYS.flatMap(namesOn))
+    const heard = new Set(DAYS.flatMap(namesOn))
     expect([...heard].sort()).toEqual(Object.keys(RECORDS).sort())
   })
 
   it("plays none again until days later", () => {
-    const names = LATER_DAYS.map(namesOn)
+    const names = DAYS.map(namesOn)
     names.slice(3).forEach((today, i) => {
       const before = names.slice(i, i + 3).flat()
       for (const name of today) expect(before).not.toContain(name)
@@ -80,7 +79,7 @@ describe("recordAt", () => {
   it("lets each piece ring out, and is quiet for a while between two of them", () => {
     const secondsIn = (minutes: number) =>
       stepsIn(minutes, CONFIG) / CONFIG.stepsPerSecond
-    for (const day of LATER_DAYS) {
+    for (const day of DAYS) {
       const [from, until] = dayFrom(day)
       const all = Array.from({ length: until - from }, (_, i) =>
         recordAt(inn(from + i)),
