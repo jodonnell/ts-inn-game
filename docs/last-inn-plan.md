@@ -19,8 +19,9 @@ now and then an **incident** that comes before both (a fever).
 
 - **The story is in [story.md](story.md), and is not on this list.** Whoever builds an item that adds a place, a thing, a
   sound or words reads it first, leaves one clue at most, and writes that into its table. Nothing is built for its sake.
-- It is built into `?event=town`, which has most of it already. **The usual game stays as it is** until the user says
-  otherwise.
+- **It is built on what is left.** Most of the old inn is being cut on the branch `combat-remove`: see `removal-plan.md`. What is on
+  its list isn't used, mended or brought back. Merge that branch in often, then run `npm ci` and `npm run typecheck`.
+- It is built into `?event=town`, which becomes the usual game in 5.4.
 - What is the inn's stays in `src/sim`, what is outside in `src/outside`, and what joins them in `src/game`. See `areas.md`.
 - Every number goes in the config of its area, and all words are in English and Spanish.
 - Each rule holds for one player and for two. For now two go out together, as today.
@@ -28,20 +29,22 @@ now and then an **incident** that comes before both (a fever).
 
 ## What there is already
 
-| From the notes                           | Now                                                                        | So                      |
-| ---------------------------------------- | -------------------------------------------------------------------------- | ----------------------- |
-| One minute outdoors                      | Built, but for a whole night, and it stands still indoors                  | Give it for each trip   |
-| Going out several times a day            | Once, from 20:00 to 2:00, while the inn stands still                       | **Change, stage 1**     |
-| A generator that burns fuel              | Built, with cans and the dark when it is empty                             | Use it                  |
-| Water for each day                       | Built. Guests mind a day without any                                       | Use it                  |
-| Food for each day                        | Fills the soup pot, and nobody minds without                               | Change                  |
-| Shooting, rolling, being hunted          | Built                                                                      | Use it                  |
-| A backpack grid, a suitcase if one falls | Built                                                                      | Use both                |
-| Somebody to rescue                       | Built: Basil the baker                                                     | He is the one of day 3  |
-| Medicine for a guest                     | Built, without any hurry                                                   | Make it a fever         |
-| The kitchen as a project                 | It is bought in the shop. The junk in the cellar is worked on by holding E | Build it from both      |
-| Events                                   | 58, all of them off in the town                                            | Sort them, turn some on |
-| The opening, storage, barter, air        | Nothing                                                                    | New                     |
+| From the notes                           | Now                                                                           | So                                |
+| ---------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------- |
+| One minute outdoors                      | Built, but for a whole night, and it stands still indoors                     | Give it for each trip             |
+| Going out several times a day            | Once, from 20:00 to 2:00, while the inn stands still                          | **Change, stage 1**               |
+| A generator that burns fuel              | Built, with cans and the dark when it is empty                                | Use it                            |
+| Water for each day                       | Built. Guests mind a day without any                                          | Use it                            |
+| Food for each day                        | Fills the soup pot, and nobody minds without                                  | Change                            |
+| Shooting, rolling, being hunted          | Built                                                                         | Use it                            |
+| A backpack grid, a suitcase if one falls | Built                                                                         | Use both                          |
+| Somebody to rescue                       | Built: Basil the baker                                                        | He is the one of day 3            |
+| Medicine for a guest                     | Built, without any hurry                                                      | Make it a fever                   |
+| The kitchen as a project                 | It is bought in the shop, and stays                                           | Have it built instead             |
+| Events                                   | Six stay: cold, storm-in, roof-leaks, mouse, dog, thief. The other 52 are cut | Turn those on, and write new ones |
+| Sally, Lyle, the chef, the cleaners      | They are hired in the shop                                                    | Later they are found outside      |
+| Rooms 4 and 5                            | Boarded up                                                                    | A project, for wood and metal     |
+| The opening, storage, barter, air        | Nothing. The old opening scene is cut                                         | New                               |
 
 ## The clock
 
@@ -60,7 +63,34 @@ the usual speed, and is the first thing to change if a trip costs too much.
 | 1   | Supplies, the first trip | Two days of food and water. One guest leaves | A tip by that guest                | Somebody waits at the door      |
 | 2   | Choosing                 | Three guests, cold food                      | Water, and a comb                  | The kitchen has its worktop     |
 | 3   | An incident              | A guest has a fever                          | Medicine, a little too far away    | Basil is home                   |
-| 4   | How it all goes together | The first surge, told of beforehand          | Whatever one chooses               | The stove is lit: a real dinner |
+| 4   | How it all goes together | The first surge, if there is a filter        | Whatever one chooses               | The stove is lit: a real dinner |
+
+## What waits for the cutting
+
+The cutting stays out of `src/outside`, and touches `src/game` only where it must. So what is built there can begin now, and
+what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/session` waits. The steps are those of `removal-plan.md`.
+
+| Here          | Can begin                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside`                                 |
+| 2.3, 2.4, 2.5 | **Now.** They are outside                                                                    |
+| 4.4, 4.6, 4.7 | **Now.** They are outside                                                                    |
+| The rest of 2 | After step 3, the old first day                                                              |
+| Stage 3       | After step 6. 3.1, 3.4 and 3.5 are mostly in `src/game` and `src/outside`, and can go before |
+| 3.11 and 3.12 | After step 7, which makes picking events simpler                                             |
+| The rest of 4 | After step 3, as the power is part of the old first day too                                  |
+| 5.3 and 5.4   | After step 7                                                                                 |
+
+**Steps 8 to 13 of `removal-plan.md` are what is built afterwards, and are done here,** so that nobody builds them twice:
+
+| There                              | Here                                                         |
+| ---------------------------------- | ------------------------------------------------------------ |
+| 8 Wood and metal repair Rooms 4, 5 | 3.13                                                         |
+| 9 The new first day                | Stage 2, by the user's notes rather than the draft there     |
+| 10 Gas, food and water run out     | Gas and water are built. Food is 3.1                         |
+| 11 The usual game, and saved       | 5.3 and 5.4                                                  |
+| 12 The staff are found outside     | 5.5                                                          |
+| 13 The shop is open by day         | 3.14. The bar stays in the evening, as one can go out by day |
 
 ## Items, test first
 
@@ -85,7 +115,7 @@ _Play: is it exciting to leave the inn alone? Does a trip cost too much of the d
 ### 2 The opening
 
 - [ ] 2.1 **One wakes in the dark.** Eyes open, close and open again. Nothing works. A lantern stands by the bed, and lights the way
-      from then on wherever the power is out. The scene and its parts are as in `scene.ts`.
+      from then on wherever the power is out. It is a new scene, as the old one is cut with all that it has.
 - [ ] 2.2 **The way to the generator** is shown by what is lit and heard, with a short line if somebody goes astray. In the lean-to
       are a scythe and the pistol, with an empty can.
 - [ ] 2.3 **The scythe** takes the place of the knife for good: it reaches a little further and needs a little longer.
@@ -93,8 +123,8 @@ _Play: is it exciting to leave the inn alone? Does a trip cost too much of the d
       having to: the enemy lunges first, and slowly. Whoever falls gets up again right there.
 - [ ] 2.5 **Fuel out of a car.** Hold E with the can, which is quieter than the pump and gives less. Later on some cars have a
       little in them each day.
-- [ ] 2.6 **The title.** The can is poured in, the lights come on room by room, and the picture goes out to the sign: it flickers, and
-      says VACANCY. Then the name of the game, and it is morning.
+- [ ] 2.6 **The title.** The can is poured in, and the lights come on room by room. Then one switches the sign on oneself: it flickers, buzzes,
+      and says VACANCY. The picture goes out to it, the name of the game appears, and it is morning. From now on people come.
 - [ ] 2.7 **The first morning.** One is sent to the supply closet, which shows two days of food and two of water. The one
       guest checks out, pays, and mentions a place that nobody has emptied yet.
 - [ ] 2.8 **It can be skipped,** and tests and later days begin without it.
@@ -117,14 +147,18 @@ _Play: does one know what to do without being told? How long is it until the tit
       over it. If it is in the storeroom already, all the better.
 - [ ] 3.7 **The kitchen is built, not bought.** Three stages: a worktop (wood), the stove (metal and a part that lies in one
       place), pots (found). One brings it there and holds E, some 20 seconds for each stage in all. It can be left and
-      gone on with, and one sees how far it is.
+      gone on with, and one sees how far it is. It leaves the shop. The junk in the cellar worked like that, but is cut.
 - [ ] 3.8 **The first hot dinner.** With a kitchen, food becomes a meal that all come down for. Moods rise, and small luxuries are asked
       for again: "This coffee is cold."
 - [ ] 3.9 **Barter at the desk.** Who asks for a room offers one of these: money, water or food, a day's work (they make up rooms), or
       a tip about a place. One says yes or no. There are more who ask than rooms.
 - [ ] 3.10 **The fever.** The hurt guest of today, as an incident: it begins on day 3, one has until the next evening, and the
       medicine lies a little further than is comfortable. Too late, and they are taken away. Nobody dies at the inn for now.
-- [ ] 3.11 **Events that fit** are turned on again, by the list below. An event says of itself whether it fits, for new ones to do so too.
+- [ ] 3.11 **The six old events** come into this game: a cold night, a storm that gets in, a leaking roof, the mouse, the dog and the thief.
+- [ ] 3.12 **Six new events,** made for this world, each a commit of its own: see the list below. The notes count on events to keep the
+      days fresh, and with six there would be the same ones again within a week.
+- [ ] 3.13 **Rooms 4 and 5 are won back** with wood and metal from outside, by the work of 3.7.
+- [ ] 3.14 **The shop is open by day,** as one is out at any time.
 
 _Play a day from morning to night: is there always one thing more than one has time for?_
 
@@ -151,7 +185,10 @@ _Play: is one afraid for the inn while out? Does one leave something behind on p
       stuck, and the clumsy one falls behind and gets back up. It counts trips a day, stores each evening and the time with
       nothing to do. The numbers are set by that.
 - [ ] 5.3 **It is saved.** A game with a town can't be, and four days are an hour. No upgrade of older saves.
-- [ ] 5.4 **The user plays all four days,** and what comes of it is written here.
+- [ ] 5.4 **It is the usual game.** Who starts the game gets this one, and what only the old beginning needed goes.
+- [ ] 5.5 **The staff are found outside,** as Basil is: Sally first. Hiring and wages go in the same step, so that there is never a game
+      without a way to get them. Until then they can be hired.
+- [ ] 5.6 **The user plays all four days,** and what comes of it is written here.
 
 ## The numbers to start with
 
@@ -164,23 +201,21 @@ Guesses, for 5.2 and playing to change.
 | Food and water at first            | two days of each                                     |
 | Fuel after the opening             | two days                                             |
 | A can from the pump, from a car    | three days, one day                                  |
-| Rooms that can be used at first    | three                                                |
+| Rooms that can be used at first    | three, with 4 and 5 boarded up                       |
 | Guests on days 1, 2, 3 and 4       | 1, 3, 3, 4                                           |
 | Incidents                          | one in every two days                                |
 | Events                             | none on day 1, one on day 2, one or two from then on |
 
 ## Which events fit
 
-A first sorting by what each is about. 3.11 goes through them in the code.
+Six old ones stay (3.11). For 3.12 these are proposed, each to upset a plan rather than to add a chore. The user may strike any:
 
-- **As they are:** mouse, rubbish mouse, raccoon, bat, bees, skunk, dog, goose, hen, trevor, wont-leave, vanished, early guest,
-  cold, double-booked, wrong-hook, locked-in, room-numbers, not-speaking, hiccups, stuck-bell, sleepwalker, toddler, broken-bed, thief, ring,
-  shoe, box, bob, priscilla, edgar, night-cheese, geyser, hot-water, foam, smoke, roof-leaks, storm-in, clocks, seance, two-singers,
-  other-lobby, alarms.
-- **With other words, or with a reason to exist now:** fake-plumber, reviewer, inspector, valuer, choir, reservation, coffee-envy,
-  walking-washer, snowball-fight, ostranders. An inspector who still comes, to the minute, is funnier than before.
-- **Not for now,** as they need a world that works: train, tour-bus, wedding, surprise-party, nap-convention. The same goes for the
-  mortgage and the bank, the garbage truck and the taxi.
+1. **No mask.** Somebody stands outside the door without one, and has no money. Let them in, and they are odd until the evening.
+2. **The hose.** A guest siphons fuel out of the generator by night. One hears it, or finds less in the morning.
+3. **He went out.** A guest hasn't come back from "a short walk". They are out there, with their minute running.
+4. **The filter is full.** The scrubber coughs, and somebody has to clean it by hand, now. Only once there is one (4.1).
+5. **Something in the pantry.** What came home in a box of food wasn't only food.
+6. **Two of the same bed.** Two groups arrive in bad air, there is one room, and each has something that one needs.
 
 ## Chosen without asking
 
@@ -189,7 +224,7 @@ The user can overturn any of these.
 - **One resource for light and air.** The notes thought of another one for the scrubber. With one, the opening
   already teaches what keeps everybody alive.
 - **Guests help when the air is gone,** not an emergency crew: nobody is left who would come.
-- **No mortgage** in these four days. Money buys what it buys today, and what else it is for is to be found out by playing.
+- **What money is for** without a mortgage: the shop, for now. Whether that is enough is to be found out by playing.
 - **No violence towards guests,** and no theft beyond the event that there is. The tone of that isn't decided.
 - **Who loots** is of the same folk as everybody, and is drawn as those who hunt now.
 
@@ -200,4 +235,3 @@ The user can overturn any of these.
 - One goes out while the other minds the inn, for two players.
 - More of the map, and the machine at its far end.
 - More rooms and wings as projects, by what is there already (`growing-plan.md`).
-- Whether this becomes the usual game.
