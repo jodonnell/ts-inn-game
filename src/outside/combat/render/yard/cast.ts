@@ -122,6 +122,8 @@ const pistolShape = () =>
 
 /** So long a stab is seen, in steps, and at what share of that it is out furthest. */
 const STAB = { lasts: 6, out: 0.3 }
+/** How far they go with it, in tiles. */
+const LUNGE = 0.28
 /** How far out a knife is, from 0 to 1: it goes out at once, and comes back slowly. */
 const stabAt = (share: number) =>
   share < STAB.out
@@ -507,8 +509,8 @@ export const createCast = (
         : 0
     tumble.rotation.set(0, actor.turned, 0)
     // They go with it a little.
-    tumble.position.x += Math.sin(actor.turned) * 0.16 * stab
-    tumble.position.z += Math.cos(actor.turned) * 0.16 * stab
+    tumble.position.x += Math.sin(actor.turned) * LUNGE * stab
+    tumble.position.z += Math.cos(actor.turned) * LUNGE * stab
     const stance =
       pace > 0.3 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
     const { kick } = one
