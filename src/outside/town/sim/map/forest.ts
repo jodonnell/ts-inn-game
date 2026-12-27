@@ -99,6 +99,9 @@ const ROWS: readonly Row[] = [
   ["car", 47.6, 54.4, 3.8, 1.8],
   ["van", 69, 58, 4.4, 2],
   ["car", 98, 54.6, 3.8, 1.8],
+  // Who comes from the west is told where they are, and where there is what.
+  ["carvedSign", 55, 51, 3.4, 0.5],
+  ["arrowSign", 75, 50.8, 1.4, 0.4],
   // The school bus, which waits for the children still
   ["bus", 78.4, 28.4, 2.4, 8, "e"],
   ["car", 80.6, 41, 1.9, 3.9, "s"],
@@ -112,6 +115,12 @@ const ROWS: readonly Row[] = [
   ["campfire", 69.6, 27.4, 1.1, 1.1],
   ["suitcases", 72, 25.4, 1, 1],
   ["log", 68.4, 29.6, 3, 0.7],
+]
+
+/** Before what is to be read from the road, as the camera looks at it. */
+export const VIEWS: readonly Piece[] = [
+  piece(54, 50, 9, 5),
+  piece(74, 50, 8, 5),
 ]
 
 /** All of it, but where the other parts have their clearings. */
@@ -128,7 +137,10 @@ export const forestWith = (clearings: readonly Piece[]): Part => {
   ]
   return {
     ...{ houses: [], ground },
-    things: [...things, ...standing(firs(clear([...clearings, ...among])))],
+    things: [
+      ...things,
+      ...standing(firs(clear([...clearings, ...VIEWS, ...among]))),
+    ],
     places: [
       {
         ...{ id: "camp", danger: 2, at: { x: 71, y: 28.8 } },

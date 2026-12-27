@@ -184,7 +184,7 @@ export const TALL = [
   ...(["fuelPump", "canopyPost", "dinerSign", "priceSign"] as const),
   ...(["billboard", "streetlight"] as const),
   ...(["trailer", "truckCab", "patrolCar"] as const),
-  ...(["logPile", "logTrailer"] as const),
+  ...(["logPile", "logTrailer", "carvedSign", "arrowSign"] as const),
 ] as const
 export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 

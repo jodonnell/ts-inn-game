@@ -13,6 +13,7 @@ import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, NEON } from "./roadsideThings"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
+import { fern, fernsIn, layOnRoad, leftOnRoad, skidMarks } from "./undergrowth"
 
 /*
  * What the town along the highway looks like besides its houses and what stands there: the
@@ -43,6 +44,8 @@ const flatsOf =
 
 const paint = (m: Mason) => {
   const flat = flatsOf(m)
+  // The truck came from the east, and hasn't got round the bend.
+  skidMarks({ m }, { x: 62, z: CROSSING.z + 2 }, { x: 38.5, z: ROAD.y + 6.6 })
   // Where one stopped, coming down out of the hills
   flat([MILL_ROAD.x, ROAD.y - 0.9, MILL_ROAD.width / 2, 0.35], WHITE, "gravel")
   // The checks of the diner's floor, from the counter to the windows
@@ -178,6 +181,12 @@ const wireOverRoad = ({ m }: Tools) => {
 }
 
 const dressing: Scenery["dressing"] = [
+  ...fernsIn(ROADSIDE).map((spot) => ({
+    ...{ x: spot.x, z: spot.z, make: (tools: Tools) => fern(tools, spot) },
+  })),
+  ...leftOnRoad(ROADSIDE).map((left) => ({
+    ...{ x: left.x, z: left.z, make: (tools: Tools) => layOnRoad(tools, left) },
+  })),
   { ...CROSSING, make: (t) => t.m.at(CROSSING, () => wireOverRoad(t)) },
   ...STOOLS.map((each) => moved(each, DINER_AT)).map(({ x, y }) => ({
     ...{ x, z: y },
@@ -195,6 +204,8 @@ export const ROADSIDE_SCENERY: Scenery = {
     "canopy",
     "campTent",
     "campfire",
+    "carvedSign",
+    "arrowSign",
   ] as const),
   createGlow: createRoadsideGlow,
 }

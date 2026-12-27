@@ -522,6 +522,62 @@ const logPile: Make = along(({ m }, w, d, seed) => {
   )
 })
 
+/** Carved into a slab of a trunk, by somebody who had the time. */
+const carvedSign: Make = ({ m, sign, shine }, w) => {
+  for (const x of [-w * 0.42, w * 0.42])
+    m.with({ layer: "planks" }, () =>
+      m.post([x, 0, 0], 0.13, 2, BARK, { sides: 7, top: 0.11 }),
+    )
+  m.with({ layer: "planks" }, () => {
+    m.box([0, 0.7, 0], [w, 1.15, 0.16], 0x7a5434, { soft: 0.07 })
+    m.box([0, 1.88, 0], [w * 1.08, 0.1, 0.5], 0x4a382c, { soft: 0.03 })
+  })
+  m.with({ layer: "grass" }, () =>
+    m.ball([-w * 0.2, 1.96, 0], [0.6, 0.07, 0.26], 0x5c7a3c, 8, 4),
+  )
+  sign(
+    {
+      text: both(
+        "FIR HOLLOW|WELCOMES YOU|TOWNSPEOPLE: 412 - SOME",
+        "FIR HOLLOW|LE DA LA BIENVENIDA|VECINOS: 412 - ALGUNOS",
+      ),
+      ...{ ink: "#f0dfb4", board: "#6e4a2e", font: "wide", glow: 0.25 },
+    },
+    ...([
+      [0, 1.27, 0.1],
+      [w * 0.94, 1],
+    ] as const),
+  )
+  // A lamp for it, which has a timer
+  shine([0, 0.9, 0.9], AMBER, 1, 4)
+  m.with({ glow: 2 }, () =>
+    m.ball([0, 0.08, 0.7], [0.1, 0.07, 0.1], AMBER, 7, 5),
+  )
+}
+
+/** Painted by hand, on boards of any length. */
+const arrowSign: Make = ({ m, sign }, w) => {
+  m.with({ layer: "planks" }, () =>
+    m.post([0, 0, 0], 0.09, 2.5, BARK, { sides: 6 }),
+  )
+  for (const [text, y, x, wide] of [
+    [both("<- PIE", "<- TARTA"), 2.1, -0.18, 1.2],
+    [both("GAS ->", "GASOLINA ->"), 1.72, 0.14, 1.3],
+    [both("SLEEP", "DORMIR"), 1.34, 0, 0.9],
+  ] as const) {
+    m.with({ layer: "planks" }, () =>
+      m.box([x, y - 0.15, 0.08], [wide * (w / 1.4), 0.3, 0.05], 0x8a6442, {
+        soft: 0.02,
+      }),
+    )
+    sign(
+      { text, ink: "#f4ead2", font: "hand", glow: 0.2 },
+      [x, y, 0.115],
+      [wide * (w / 1.4) * 0.92, 0.26],
+    )
+  }
+}
+
 /** What the logs were on, with those that stayed on it. */
 const logTrailer: Make = along((tools, w, d, seed) => {
   const { m } = tools
@@ -741,5 +797,5 @@ export const ROADSIDE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
   ...{ fuelPump, canopyPost, dinerSign, priceSign },
   ...{ billboard, streetlight, lift, workbench },
   ...{ trailer, truckCab, patrolCar },
-  ...{ campfire, logPile, logTrailer },
+  ...{ campfire, logPile, logTrailer, carvedSign, arrowSign },
 }
