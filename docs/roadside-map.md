@@ -72,6 +72,16 @@ same firs (`trees.ts`), ferns (`undergrowth.ts`) and mist (`lakesideMist.ts`). W
 - Light is in pools, with dark between. A lamp that reaches everywhere shows nothing.
 - What is drawn is no larger than its place on the map: walls, shots and sight go by the map.
 
+The gas station is made the same way, in `src/outside/town/render/`:
+
+- `stationLot.ts` is its ground, `pumps.ts` the pumps and posts, `canopyRoof.ts`, `stationRoof.ts` and `stationWalls.ts` the house.
+  `roadSigns.ts` has the price sign and the billboard.
+- `stationFront.ts`, `stationShop.ts`, `stationGarage.ts` and `scrapyard.ts` are what stands there. `putThing.ts` takes a thing's look from
+  them by where it stands, so a fridge in the shop isn't one in the diner. The map and its rules know nothing of it.
+- A wreck stands on blocks, is dull and has no light, for it not to be taken for a parked car: `stationThings.test.ts`.
+- Light: a cold pool under the canopy that ends at its edge, greenish from the shop, one warm lamp in the garage. A lamp with a reach of 0
+  only shows in water. Stains and rust are the layer `worn`, whose edges fray. On a pale floor they have to be nearly as pale.
+
 ## The places
 
 | Place                | Danger | Why go there                     | Who is there                                               |

@@ -1,7 +1,7 @@
 import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { mess } from "./building"
-import type { Look, Mason, Vec } from "./mason"
+import { MOST_GLOW, type Look, type Mason, type Vec } from "./mason"
 import { blot } from "./stains"
 
 /*
@@ -115,6 +115,8 @@ export const thicketOf = (
   }))
 
 const DARK = 0x0a1716
+/** How far what is about the trunk frays: less than boughs do, so that one never sees it. */
+export const WITHIN = 0.58
 /** From the trunk to the edge */
 const FRAYS = [0, 1, 1, 1] as const
 /** Lit from above, and turned a bit to its side */
@@ -207,7 +209,7 @@ export const growTree = (m: Mason, tree: Tree) =>
         [
           [thick * 1.5, 0],
           [thick * 1.02, 0.22],
-          [thick * 0.8, high],
+          [thick * 0.3, high + 0.7],
         ],
         (row) => (row === 0 ? 0x4a3a30 : 0x6a5344),
         7,
@@ -222,29 +224,40 @@ export const growTree = (m: Mason, tree: Tree) =>
     })
     litter(m, tree)
     m.with({ layer: "needles" }, () => {
-      // Within, it is too dense to look through.
-      m.lathe(
-        [leans[0] * 0.3, lowest.up - 0.3, leans[1] * 0.3],
-        [
-          [lowest.long * 0.42, 0],
-          [lowest.long * 0.22, (tall - lowest.up) * 0.5],
-          [0, (tall - lowest.up) * 0.94],
-        ],
-        mixed(tree.color, DARK, 0.72),
-        6,
+      // Within, it is too dense to look through. Where it opens before somebody, that goes first.
+      m.with({ glow: WITHIN * MOST_GLOW }, () =>
+        m.lathe(
+          [leans[0] * 0.3, lowest.up - 0.3, leans[1] * 0.3],
+          [
+            [lowest.long * 0.42, 0],
+            [lowest.long * 0.22, (tall - lowest.up) * 0.5],
+            [0, (tall - lowest.up) * 0.94],
+          ],
+          mixed(tree.color, DARK, 0.72),
+          6,
+        ),
       )
       boughs.forEach((bough, i) => growBough(m, bough, tree, seed + i * 3.1))
-      // Its tip, which goes up straight
       const [x, z] = leans
-      m.lathe(
-        [x, tall - 0.55, z],
-        [
-          [0.13, 0],
-          [0, 0.6],
-        ],
-        mixed(tree.color, 0x8fb49c, 0.26),
-        4,
-      )
+      // What its boughs grow from, which one sees where they are opened
+      const top = tall - 0.4
+      const neck = Math.max(lowest.up, top - 1)
+      const share = (neck - lowest.up) / (top - lowest.up)
+      const bend: Vec = [x * share, neck, z * share]
+      m.rod([[0, lowest.up, 0], bend], 0.035, DARK, 3)
+      // Its tip, which goes up straight, and what holds it. They go before the stem below them.
+      m.with({ glow: 0.4 * MOST_GLOW }, () => {
+        m.rod([bend, [x, top, z]], 0.035, DARK, 3)
+        m.lathe(
+          [x, tall - 0.55, z],
+          [
+            [0.13, 0],
+            [0, 0.6],
+          ],
+          mixed(tree.color, 0x8fb49c, 0.26),
+          4,
+        )
+      })
     })
   })
 

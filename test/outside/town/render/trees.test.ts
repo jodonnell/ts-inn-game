@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { createMason, LAYERS } from "@/src/outside/town/render/mason"
 import { putThing } from "@/src/outside/town/render/putThing"
-import { growTree, growWood, treesOf } from "@/src/outside/town/render/trees"
+import {
+  growTree,
+  growWood,
+  treesOf,
+  WITHIN,
+} from "@/src/outside/town/render/trees"
 import { planOf } from "@/src/outside/town/sim/map/plans"
 
 /* The firs of all woods, as they are grown and drawn. */
@@ -18,6 +23,7 @@ const cornersOf = (tree: ReturnType<typeof treesOf>[number]) => {
   return Array.from({ length: position.count }, (_, i) => ({
     ...{ up: position.getY(i), bright: tint.getX(i) + tint.getY(i) },
     far: Math.hypot(position.getX(i), position.getZ(i)),
+    frays: tint.getW(i),
     isGreen: kind.getX(i) === LAYERS.indexOf("needles"),
   }))
 }
@@ -33,6 +39,54 @@ describe("a fir", () => {
         Math.floor(((way / Math.PI) * 2) % 4),
       )
       expect(new Set(ways).size).toBe(4)
+    }
+  })
+
+  it("has what is about its trunk go before its boughs where it opens, but never else", () => {
+    // From here on something of a bough is frayed away, though nobody is behind it: see material.ts.
+    const EDGE = 0.62
+    for (const tree of some.slice(0, 10)) {
+      const within = cornersOf(tree).filter(
+        ({ isGreen, frays }) => isGreen && Math.abs(frays - WITHIN) < 0.01,
+      )
+      expect(within.length).toBeGreaterThan(0)
+    }
+    expect(WITHIN).toBeLessThan(EDGE)
+    expect(WITHIN).toBeGreaterThan(EDGE / 2)
+  })
+
+  it("has a thin stem up to what goes with its tip, for nothing to float where its boughs are opened", () => {
+    for (const tree of some.slice(0, 10)) {
+      const m = createMason()
+      growTree(m, { ...tree, x: 0, z: 0 })
+      const { index, attributes } = m.finish()!
+      const { position, tint, kind } = attributes
+      const corners = Array.from(index!.array)
+      const stands = corners.some((_, i) => {
+        if (i % 3 !== 0) return false
+        const all = corners.slice(i, i + 3)
+        const ups = all.map((corner) => position.getY(corner))
+        return (
+          all.every((c) => kind.getX(c) === LAYERS.indexOf("needles")) &&
+          all.every((c) => tint.getW(c) === 0) &&
+          Math.max(...ups) > tree.tall - 1.6 &&
+          Math.min(...ups) < tree.boughs[0].up + 1
+        )
+      })
+      expect(stands).toBe(true)
+    }
+  })
+
+  it("lets go of its tip before its stem, for that not to float over somebody's head", () => {
+    for (const tree of some.slice(0, 10)) {
+      const tip = cornersOf(tree).filter(
+        ({ isGreen, up, far }) => isGreen && up > tree.tall - 0.1 && far < 1,
+      )
+      expect(tip.length).toBeGreaterThan(0)
+      for (const { frays } of tip) {
+        expect(frays).toBeGreaterThan(0.2)
+        expect(frays).toBeLessThan(0.6)
+      }
     }
   })
 

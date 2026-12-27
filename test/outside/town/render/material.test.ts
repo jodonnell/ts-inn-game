@@ -51,9 +51,26 @@ it("wears stains away towards their edges, and has none of them glow", () => {
   expect(block).toMatch(/^[^}]*discard;[^}]*glow = 0\.0;/)
 })
 
-it("has water that stands somewhere mirror the lamps more than paint does", () => {
+it("mirrors lamps smoothly in water: between the spots of their map, and with no noise of its own", () => {
   const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
-  const water = /isWater \? vec3\( ([\d.]+) \)/.exec(fragmentShader)
-  const paint = /: vec3\( ([\d.]+) \+ [\d.]+ \* slant/.exec(fragmentShader)
-  expect(Number(water![1])).toBeGreaterThan(Number(paint![1]))
+  const [, after] = fragmentShader.split("vec3 waterAt(")
+  const water = after.slice(0, after.indexOf("\n  }\n"))
+  expect(water.match(/texelFetch\( uSeen/g)).toHaveLength(1)
+  expect(water).toMatch(/for \( int \w+ = 0; \w+ < 4;/)
+  expect(water).toContain("mix( 1.0 - part, part, corner )")
+  // Its sky, for what is far from any lamp
+  expect(water).toContain("uSky")
+})
+
+it("opens a tree by thinning its boughs to twigs, with none of it cut along a line", () => {
+  const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
+  // The torn edge is for all else.
+  expect(fragmentShader).toMatch(/if \( open > 0\.0 && ! isTree \)/)
+  // How far boughs fray is by how far they are opened, and all of them go in the end.
+  const [, boughs] = fragmentShader.split(
+    `vKind.x == ${LAYERS.indexOf("needles")}.0 ) {`,
+  )
+  expect(boughs).toMatch(
+    /^[^}]*left = [^;]*open[^}]*left <= 0\.0 \|\|[^}]*\* left \) discard;/,
+  )
 })

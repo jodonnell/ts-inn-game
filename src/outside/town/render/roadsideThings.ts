@@ -1,10 +1,13 @@
 import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
+import { iceBox, logPile } from "./stationFront"
+import { billboard, priceSign } from "./roadSigns"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
 import { car, truck } from "./cars"
 import { fullDumpster } from "./lotThings"
 import { wheelAt } from "./luggage"
+import { canopyPost, fuelPump } from "./pumps"
 import type { Sign } from "./signs"
 import type { Make } from "./streetThings"
 import { arrowSign, carvedSign } from "./woodenSigns"
@@ -23,8 +26,10 @@ export const DINER_NAME: Sign = {
   ...{ ink: "#ff6fa8", glow: 2.1, channel: "neon", isBent: true },
 }
 export const NEON = { pink: 0xff6fa8, blue: 0x6fc8ff } as const
-/** The light under the canopy and in the shop, which is good for nobody's looks. */
+/** The light under the canopy */
 export const FROST = 0xe0f0ff
+/** The light of the shop, which is good for nobody's looks */
+export const SICKLY = 0xd6f0b0
 
 const both = (en: string, es: string) => ({ en, es })
 
@@ -291,25 +296,6 @@ const shopCounter: Make = (tools, w, d, seed) => {
     )
 }
 
-const iceBox: Make = (tools, w, d) => {
-  const { m, sign, shine } = tools
-  m.with({ gloss: 0.8 }, () => {
-    m.box([0, 0, 0], [w, 1.3, d], 0xdfe8ee, { soft: 0.05 })
-    m.box([0, 0.1, d / 2], [0.03, 1, 0.03], P.steel, { soft: 0 })
-  })
-  sign(
-    {
-      ...{ text: both("ICE", "HIELO"), ink: "#e8f6ff", board: "#2f6fae" },
-      ...{ font: "wide", glow: 0.7, channel: "dying" },
-    },
-    ...([
-      [0, 0.86, d / 2 + 0.03],
-      [w * 0.8, 0.5],
-    ] as const),
-  )
-  shine([0, 1, d / 2 + 0.4], FROST, 0.6, 2.4, { channel: "dying" })
-}
-
 const barrier: Make = along((tools, w, d) => {
   const { m, shine } = tools
   const many = Math.max(3, Math.round(w / 0.45))
@@ -330,40 +316,6 @@ const barrier: Make = along((tools, w, d) => {
 })
 
 const dumpster = along(fullDumpster)
-
-const fuelPump: Make = (tools, w, d) => {
-  const { m, shine } = tools
-  m.with({ gloss: 0.8 }, () => {
-    m.box([0, 0.08, 0], [w * 0.84, 1.42, d * 0.62], 0xe8ecf0, { soft: 0.05 })
-    m.box([0, 0.1, 0], [w * 0.86, 0.44, d * 0.64], 0x2f6fae, { soft: 0.04 })
-    m.box([0, 1.5, 0], [w * 0.9, 0.2, d * 0.66], 0xd23c34, { soft: 0.04 })
-  })
-  for (const side of [-1, 1]) {
-    m.with({ glow: 1.1 }, () =>
-      m.box([0, 1.08, side * d * 0.31], [w * 0.56, 0.24, 0.03], 0xbfe8c0, {
-        soft: 0,
-      }),
-    )
-    m.rod(
-      [
-        [w * 0.42, 1.2, side * 0.1],
-        [w * 0.6, 0.6, side * 0.22],
-        [w * 0.5, 0.22, side * 0.3],
-        [w * 0.42, 0.8, side * 0.3],
-      ],
-      0.035,
-      P.rubber,
-      5,
-    )
-  }
-  shine([0, 1.1, d * 0.6], 0xcfeee0, 0.5, 2.2)
-}
-
-const canopyPost: Make = ({ m }, w) =>
-  m.with({ gloss: 0.7 }, () => {
-    m.box([0, 0, 0], [w * 0.8, 3.6, w * 0.8], 0xe8ecf0, { soft: 0.03 })
-    m.box([0, 0, 0], [w, 0.7, w], 0xe0b43c, { soft: 0.03 })
-  })
 
 /** The tall one at the road, which is seen from the inn */
 const dinerSign: Make = (tools) => {
@@ -421,39 +373,6 @@ const dinerSign: Make = (tools) => {
   shine([0, 2, 0.8], NEON.pink, 1.9, 5, { channel: "neon", isUnseen: true })
 }
 
-const priceSign: Make = (tools, w) => {
-  const { m, sign, shine } = tools
-  m.with({ gloss: 0.6 }, () => {
-    for (const x of [-0.7, 0.7])
-      m.box([x, 0, 0], [0.14, 2.9, 0.14], P.steel, { soft: 0.02 })
-    m.box([0, 1.3, 0], [w + 0.5, 1.9, 0.26], 0x2f6fae, { soft: 0.06 })
-  })
-  sign(
-    {
-      ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
-      ...{ board: "#c43a34", font: "wide", glow: 1 },
-    },
-    ...([
-      [0, 2.8, 0.15],
-      [w + 0.3, 0.56],
-    ] as const),
-  )
-  sign(
-    {
-      text: both(
-        "REGULAR  1.09|DIESEL  .97|ICE  FREE",
-        "NORMAL  1.09|GASÓLEO  .97|HIELO  GRATIS",
-      ),
-      ...{ ink: "#23262e", board: "#eef2f4", font: "plain", glow: 0.8 },
-    },
-    ...([
-      [0, 1.92, 0.15],
-      [w + 0.2, 1.06],
-    ] as const),
-  )
-  shine([0, 1.6, 0.8], FROST, 1.3, 5.5)
-}
-
 const BARK = 0x5a4334
 const CUT_WOOD = 0xc99a62
 
@@ -504,23 +423,6 @@ const campfire: Make = ({ m, shine }, w) => {
 }
 
 /** Split, and stacked higher than one can see over. */
-const logPile: Make = along(({ m }, w, d, seed) => {
-  const r = 0.15
-  for (let line = 0; line < 6; line += 1)
-    for (let x = -w / 2 + r + (line % 2) * r; x < w / 2 - r / 2; x += 2 * r)
-      m.with({ layer: "planks" }, () => {
-        const color = mixed(CUT_WOOD, 0x8a6442, mess(seed + x * 7 + line))
-        m.box([x, line * 0.26, 0], [0.27, 0.25, d * 0.92], color, {
-          soft: 0.09,
-        })
-      })
-  for (const x of [-w / 2, w / 2])
-    m.box([x, 0, 0], [0.1, 1.75, d], BARK, { soft: 0.02 })
-  m.with({ layer: "roof" }, () =>
-    m.box([0, 1.72, 0], [w + 0.4, 0.09, d + 0.5], 0x4d4a46, { soft: 0.02 }),
-  )
-})
-
 /** What the logs were on, with those that stayed on it. */
 const logTrailer: Make = along((tools, w, d, seed) => {
   const { m } = tools
@@ -546,39 +448,6 @@ const logTrailer: Make = along((tools, w, d, seed) => {
         wheelAt(tools, [0, 0, 0], 0.4, 0.3),
       )
 })
-
-/** What was once worth stopping for, and has hung there in the sun since. */
-const BOARDS = [
-  {
-    text: both("REAL PIE|2 MILES BACK", "PASTEL DE VERDAD|HACE 3 KM"),
-    ...{ ink: "#8a5a4a", board: "#cfc2a4" },
-  },
-  {
-    text: both("SMILE!|YOU'RE ALMOST THERE", "¡SONRÍA!|YA CASI HA LLEGADO"),
-    ...{ ink: "#5a6f80", board: "#c2c4b4" },
-  },
-] as const
-const billboard: Make = (tools, w, d, seed) => {
-  const { m, sign, shine } = tools
-  for (const x of [-w * 0.36, w * 0.36])
-    m.with({ layer: "planks" }, () => {
-      m.box([x, 0, -0.05], [0.18, 3.4, 0.18], 0x5a4636, { soft: 0.02 })
-    })
-  m.with({ layer: "planks" }, () =>
-    m.box([0, 1.5, 0], [w, 2.3, Math.min(d, 0.22)], 0x8f8468, { soft: 0.03 }),
-  )
-  sign(
-    { ...BOARDS[Math.round(seed) % 2], font: "grand", rim: "#a89a78" },
-    ...([
-      [0, 2.66, Math.min(d, 0.22) / 2 + 0.02],
-      [w - 0.3, 2],
-    ] as const),
-  )
-  m.with({ glow: 1.4, channel: "dying" }, () =>
-    m.box([w * 0.2, 1.42, 0.5], [0.3, 0.08, 0.12], 0xffe8c0, { soft: 0 }),
-  )
-  shine([w * 0.2, 1.7, 0.8], 0xffe0b0, 0.8, 3.6, { channel: "dying" })
-}
 
 /** From here on south one is nearly home: the lamps are warm there. */
 const HOME_FROM = 45

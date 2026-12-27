@@ -4,7 +4,7 @@ import { mess, PAINT, type Tools } from "./building"
 import { HOUSE_LOOKS } from "./looks"
 import type { Mason, Vec } from "./mason"
 import { NEON } from "./roadsideThings"
-import { blot, trail } from "./stains"
+import { blot, puddle, trail } from "./stains"
 
 /*
  * The roof of the diner, which the camera sees more of than of any of its walls: felt in strips
@@ -16,7 +16,7 @@ const { floors, roofColor } = HOUSE_LOOKS.diner
 const TOP = floors[0]
 /** How far in from the edge of the house its rim ends. */
 const RIM = 0.3
-const [TAR, WATER, RUST] = [0x181a24, 0x1a2338, 0x6e4632]
+const [TAR, RUST] = [0x181a24, 0x6e4632]
 const [ZINC, SHADE, SOOT] = [0x9aa3b4, 0x5e6676, 0x20202a]
 const [NEEDLES, WARM] = [0x8a6a48, 0xffc98a]
 const SKYLIGHTS = [
@@ -145,9 +145,7 @@ const water = (m: Mason, at: At) => {
     blot(m, [cx, TOP + 0.044, cz], [wide * 1.22, deep * 1.25], 0x6a6c74, {
       ...{ ...more, worn: [0.35, 1] },
     })
-    blot(m, [cx, TOP + 0.05, cz], [wide, deep], WATER, {
-      ...{ ...more, whole: 0.88, gloss: 0.94 },
-    })
+    puddle(m, [cx, TOP + 0.05, cz], [wide * 1.1, deep * 1.15], { seed })
   }
 }
 
@@ -400,7 +398,7 @@ const hatch = (m: Mason, [x, , z]: Vec) => {
 }
 
 /** Pipes from the drains below, with collars of lead. */
-const vents = (m: Mason, at: At) => {
+export const vents = (m: Mason, at: At) => {
   for (const [byX, byZ, high, isBent] of [
     [0.08, 0.1, 0.6, true],
     [0.4, 0.07, 0.5, false],
@@ -447,7 +445,7 @@ const vents = (m: Mason, at: At) => {
 }
 
 /** What brings in one channel, on a good night. */
-const antenna = (m: Mason, [x, , z]: Vec) => {
+export const antenna = (m: Mason, [x, , z]: Vec) => {
   const tall = 1.9
   m.with({ gloss: 0.8 }, () => {
     m.box([x, TOP, z], [0.34, 0.06, 0.34], SHADE)

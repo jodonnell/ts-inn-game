@@ -6,7 +6,7 @@ import { DINER_AT } from "@/src/outside/town/sim/map/roadsideTown"
 import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { PAINT, TURNS, type Tools } from "./building"
-import { layOnCanopy } from "./canopyRoof"
+import { edgeCanopy, layOnCanopy } from "./canopyRoof"
 import { layOnLot, LOT_AT } from "./dinerLot"
 import { lightDiner } from "./dinerNeon"
 import { layOnDiner } from "./dinerRoof"
@@ -15,7 +15,12 @@ import { partsOf } from "./houses"
 import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
 import { createRoadsideGlow } from "./roadsideLight"
-import { FROST } from "./roadsideThings"
+import { FROST, SICKLY } from "./roadsideThings"
+import { dressGarage } from "./stationGarage"
+import { layOnStationLot, STATION_LOT_AT } from "./stationLot"
+import { layOnStation } from "./stationRoof"
+import { dressShop } from "./stationShop"
+import { dressStation } from "./stationWalls"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
 import { fern, fernsIn, layOnRoad, leftOnRoad, skidMarks } from "./undergrowth"
@@ -30,8 +35,10 @@ const both = (en: string, es: string) => ({ en, es })
 const houseOf = (id: HouseId) => ROADSIDE.houses.find((each) => each.id === id)!
 const partOf = (id: HouseId) =>
   partsOf(ROADSIDE.houses.indexOf(houseOf(id))).near
+const farOf = (id: HouseId) => partsOf(ROADSIDE.houses.indexOf(houseOf(id))).far
 const DINER = houseOf("diner")
 const CANOPY = houseOf("canopy")
+const STATION = houseOf("gasStation")
 const ROAD = moved(HIGHWAY, ROADSIDE.lakeside)
 
 const WHITE = 0xb9b7a8
@@ -61,29 +68,14 @@ const paint = (m: Mason) => {
         flat([x, z, 1, Math.min(1, end - z)], 0x47333f, "tiles")
 }
 
-/** Neon that goes along the edge of a roof, on the two sides that are seen. */
-const tubeAlong = (
-  { m, shine }: Tools,
-  id: HouseId,
-  y: number,
-  color: number,
-  channel: "neon" | "steady",
-) => {
-  const { x, y: z, width, depth } = houseOf(id)
-  const out = 0.22
-  const [r, f] = [x + width + out, z + depth + out]
-  m.with({ glow: 3, channel, house: partOf(id) }, () => {
-    m.box([x + width / 2, y, f], [width + 2 * out, 0.07, 0.07], color, {
-      soft: 0,
-    })
-    m.box([r, y, z + depth / 2], [0.07, 0.07, depth + 2 * out], color, {
-      soft: 0,
-    })
-  })
+/** The light of what is along the edge of the canopy, on the two sides that are seen. */
+const lightEdge = ({ shine }: Tools) => {
+  const { x, y: z, width, depth } = CANOPY
+  const out = 0.72
   for (let at = 1.5; at < width; at += 3.6)
-    shine([x + at, 2.2, f + 0.5], color, 0.85, 4, { channel })
+    shine([x + at, 2.2, z + depth + out], FROST, 0.85, 4)
   for (let at = 2; at < depth; at += 4)
-    shine([r + 0.5, 2.2, z + at], color, 0.7, 4, { channel })
+    shine([x + width + out, 2.2, z + at], FROST, 0.7, 4)
 }
 
 const dressHouses = (tools: Tools) => {
@@ -106,24 +98,38 @@ const dressHouses = (tools: Tools) => {
   }
   lightDiner(tools, DINER, partOf("diner"))
   // The station: a cold band round its canopy, and the bay
-  tubeAlong(tools, "canopy", 3.52, FROST, "steady")
+  lightEdge(tools)
+  edgeCanopy(tools, CANOPY, partOf("canopy"))
   layOnCanopy(tools, CANOPY, partOf("canopy"))
   on("canopy", "south", [7.5, 3.86], [5.6, 0.6], {
     ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
-    ...{ board: "#c43a34", font: "wide", glow: 1.4 },
+    ...{ board: "#c43a34", font: "wide", glow: 0.3 },
   })
   on("gasStation", "south", [4.8, 2.5], [4.4, 0.46], {
     ...{ text: both("SNACKS · MAPS · BAIT", "COMIDA · MAPAS · CEBO") },
-    ...{ ink: "#ffffff", board: "#2f6fae", font: "plain", glow: 0.9 },
+    ...{ ink: "#ffffff", board: "#2f6fae", font: "plain", glow: 0.35 },
   })
   on("gasStation", "south", [13, 2.5], [3.6, 0.46], {
     ...{ text: both("GARAGE", "TALLER"), ink: "#23262e" },
     ...{ board: "#e0b43c", font: "wide", glow: 0.5 },
   })
-  // Lamps under the canopy, cold and too bright
-  for (const px of [3, 7.5, 12])
+  // Lamps under the canopy, cold and too bright, and gone where its roof ends. One is about to go.
+  for (const px of [2.6, 7.5, 12.4])
     for (const pz of [1.8, 5.2])
-      shine([CANOPY.x + px, 2.4, CANOPY.y + pz], FROST, 1.3, 6.5)
+      shine([CANOPY.x + px, 2.4, CANOPY.y + pz], FROST, 1.45, 4.4, {
+        channel: px > 12 && pz < 2 ? "dying" : "steady",
+      })
+  // Red from its name, on the ground before it, and yellow from the garage's
+  for (const px of [5.6, 9.4])
+    shine([CANOPY.x + px, 2.3, CANOPY.y + 8.2], 0xff4a38, 0.5, 3.4)
+  // It is what one sees in the water there, as large as it is.
+  for (const px of [5, 6.2, 7.5, 8.8, 10])
+    shine([CANOPY.x + px, 3.8, CANOPY.y + 7.4], 0xff5a44, 0.8, 0)
+  const { x, y: z, depth } = STATION
+  shine([x + 13, 1.9, z + depth + 0.7], 0xffb84a, 0.8, 3.2)
+  // The shop, through its windows and its door
+  for (const px of [1.8, 5, 7.6])
+    shine([x + px, 1.5, z + depth + 0.8], SICKLY, 0.7, 3)
 }
 
 const stool = ({ m }: Tools) => {
@@ -163,6 +169,16 @@ const dressing: Scenery["dressing"] = [
     make: (tools: Tools) => dress(tools, DINER, partOf("diner")),
   })),
   { ...LOT_AT, make: layOnLot },
+  {
+    ...{ x: STATION.x + STATION.width / 2, z: STATION.y + STATION.depth / 2 },
+    make: (tools) => {
+      layOnStation(tools, STATION, partOf("gasStation"))
+      dressStation(tools, STATION, partOf("gasStation"))
+      dressShop(tools, STATION, farOf("gasStation"))
+      dressGarage(tools, STATION, farOf("gasStation"))
+    },
+  },
+  { ...STATION_LOT_AT, make: layOnStationLot },
   ...fernsIn(ROADSIDE).map((spot) => ({
     ...{ x: spot.x, z: spot.z, make: (tools: Tools) => fern(tools, spot) },
   })),

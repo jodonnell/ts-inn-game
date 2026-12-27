@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createMason, LAYERS } from "@/src/outside/town/render/mason"
-import { blot, trail } from "@/src/outside/town/render/stains"
+import { blot, puddle, trail } from "@/src/outside/town/render/stains"
 
 /** Every corner of what was laid there: where it is, and how far it has worn away. */
 const cornersOf = (lay: (m: ReturnType<typeof createMason>) => void) => {
@@ -53,4 +53,21 @@ it("leaves a trail from the first point to the last, worn at both its sides", ()
   expect(Math.max(...corners.map(({ z }) => z))).toBeCloseTo(4, 0)
   expect(new Set(corners.map(({ worn }) => worn))).toContain(1)
   expect(new Set(corners.map(({ worn }) => worn))).toContain(0)
+})
+
+it("has water end within its place, by an edge that the material draws", () => {
+  const m = createMason()
+  puddle(m, [5, 0.03, 5], [1.5, 0.8], { seed: 3 })
+  const { position, kind, tint } = m.finish()!.attributes
+  const edge: number[] = []
+  for (let i = 0; i < position.count; i += 1) {
+    const [x, z] = [position.getX(i) - 5, position.getZ(i) - 5]
+    expect(Math.abs(x)).toBeLessThanOrEqual(1.5)
+    expect(Math.abs(z)).toBeLessThanOrEqual(0.8)
+    // As glossy as nothing else that is worn, by which it is told as water
+    expect(kind.getY(i) / 255).toBeGreaterThan(0.9)
+    if (Math.hypot(x / 1.5, z / 0.8) > 0.6) edge.push(tint.getW(i))
+  }
+  expect(edge.length).toBeGreaterThan(0)
+  expect(Math.max(...edge)).toBeCloseTo(1)
 })
