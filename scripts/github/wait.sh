@@ -1,6 +1,7 @@
 #!/bin/sh
 # Waits for the tests at GitHub of a commit that is pushed, and says how they went, with the
-# names of those that failed, and what takes longer than it may. It fails if they did.
+# names of those that failed, and what takes longer than it may. It fails if they did. If the
+# commit had passed before, it links to the run that has all of that.
 #
 #   scripts/github/wait.sh [commit]
 #   scripts/github/wait.sh --all
@@ -53,6 +54,8 @@ echo "Run $run: $ended"
 last=$(gh api "$runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "All passed") | .id')
 log=$([ -z "$last" ] || gh api "repos/{owner}/{repo}/actions/jobs/$last/logs" | sed 's/^[^ ]* //')
 echo "$log" | sed -n '/^## Over the time budget/,/^## The slowest/{/^## Over/p;/^- /p;}'
+# The link of the run that did test it, if this one had no need to
+echo "$log" | grep '^Tested before: '
 [ "$ended" = success ] && exit 0
 gh api "$runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.conclusion): \(.name)  \(.html_url)"'
 echo "$log" | sed -n '/^## Failed tests/,/^## [OT]/{/^- /p;}'
