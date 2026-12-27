@@ -40,19 +40,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The inn is one place.** Its rooms sit side by side on one map, in one set of units, and share walls. Each door
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
-- **The street** is the one room outside. The front door opens onto it from the lobby. The walk-in of the opening is
-  at the desk already, and new guests walk in from the end of the street. One who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
-  off along the street.
-- **New guests** come in from the street during play (`arrivals.ts`), three on Friday afternoon, one after another
-  (`CONFIG.arrivals`), for the two rooms that are free by then, and on every later day one or so for each room that is
-  free by its evening, spread over the day (`later`). The state's
-  `arrivals` has when each of those still to come does, drawn as the game starts and then as each day begins, and how many have. What they are like is
-  drawn as they come, each unlike other new ones who are there: they are guests like all others from then on, and `cameLater` tells them from the walk-in of the
-  opening, whom the report is about. They ring the bell, and a note tells who can't see them. While two or more
+- **The street** is the one room outside. The front door opens onto it from the lobby. New guests walk in
+  from its end. One who checks out, is turned away, gives up on a room or goes out for a while walks off along it.
+- **New guests** come in from the street during play (`arrivals.ts`), one or so on each day for each
+  room that is free by its evening, spread over the day (`CONFIG.arrivals`). A new game begins with nobody in the inn. The state's
+  `arrivals` has when each of those still to come does, drawn as each day begins, and how many have. What they are like is
+  drawn as they come, each unlike other new ones who are there: they are guests like all others from then on. They ring the bell, and a note tells who can't see them. While two or more
   of them are in the inn with no room promised, they turn on each other and all shout at once (`quarrel.ts`), over whoever of
-  them talks to a player. That changes nothing about what they do. In place of the lines about a
-  night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`), and only who comes in wet speaks of
-  the flooded road. They stay in until the next day.
+  them talks to a player. That changes nothing about what they do. They stay in until
+  the next day. Who has slept in the inn from the start (`sleepers.ts`), in a game that is tried out or has a town, `wasHere`.
 - **How long they stay** is drawn, but looked at once more as they settle in (`leavingDay.ts`): if nobody else would check out
   on the next day, or on a Sunday that they could stay until, they do then. On a Sunday it takes two of five rooms or more.
   Not those who have a name or a booking.
@@ -60,7 +56,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   handed. In a full inn (`isFull` in `freeRooms.ts`) there is only the no, and who is turned away then says that it is full. It costs nothing.
   A yes keeps no room: whoever gets the key first has it. Once others have all rooms, one who was told yes is `letDown`:
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
-  Nobody but the first guest (`firstGuest.ts`) waits at the desk for ever: who was told yes, was told to wait or complains leaves once they were kept
+  Nobody waits at the desk for ever: who was told yes, was told to wait or complains leaves once they were kept
   waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `patience.ts`).
   A guest's `look` is a number in the state, for `lodgers.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
@@ -124,7 +120,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   insulted. A thief who isn't caught leaves for good with it, and the inn buys as much anew (`spent.stolen`).
   If no guest can be one as it is time, `thiefWaits` says until when one still may.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
-  hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
+  hallway: drawn as they come in (`mud.ts`), the same for who is new and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
 - **The weather** follows from the step alone (`storm.ts`): the storm of the first day (`CONFIG.storm`), and after it the
   spells of rain in `CONFIG.weather`, each from when to when, how strong, with lightning or not, and when that puts the
@@ -311,7 +307,7 @@ it happens in that one step: they want none for hours, and are a little less tir
 once a stay (`noCoffee`). With a hangover they come down for this alone. The machine is empty as each day begins, until a
 player makes coffee. Then it has so many `cups` (`pot.ts`), one less with each that a guest or a player takes, and with the
 last it is empty again. How many goes by the best machine that the inn has bought (`cupsHeld`). One that a player brings back goes in again, if there is room. Nobody
-goes before 7:30 AM (`from`), nor before 10 AM on the first day (`firstFrom`), for players to have had the time to make it.
+goes before 7:30 AM (`from`), for players to have had the time to make it.
 What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
 keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or
 to get out, and else to go on reading and working by turns. To get out is a walk for who can go on one, and otherwise
@@ -330,8 +326,7 @@ trait (early bird, ordinary, night owl or party animal) is a secret, which nothi
 but for the clues below.
 Who has gone to sleep is `abed` until they are up for the day, so that whoever was woken lies down again, unless they
 are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out.
-Who works has one too, which rings once a day; who has only just gone to bed sleeps through it, and stays in. The walk-in
-hasn't slept all night, and so is as tired as can be. A guest's day begins at `newDay`, 4 AM, not at midnight
+Who works has one too, which rings once a day; who has only just gone to bed sleeps through it, and stays in. A guest's day begins at `newDay`, 4 AM, not at midnight
 (`dayOf` in `clock.ts`), as some are up until after that.
 Who settles in walks to their bed, and sleeps or reads there by how tired they are.
 
@@ -727,7 +722,7 @@ guests find them is worked out from the step in which it happens, and kept with 
     npm run deploy       puts a build on the `deploy` branch, for the live site
 
 - Most tests are of the rules, with two players in different rooms as well as one alone. `test/sim/story.test.ts`
-  plays the whole story with every ending, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
+  plays the stay of one guest in all the ways it can go, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
   tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
