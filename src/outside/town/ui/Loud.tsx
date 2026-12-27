@@ -2,7 +2,7 @@ import type { CSSProperties } from "react"
 import type { Loudness } from "@/src/outside/town/sim/carrying"
 import type { TownWords } from "./townWords"
 
-/** Which of the words fits: the first is for an empty backpack alone, the last for a full one. */
+/** Which of the words fits: the first until there is a mark, the last for a full backpack. */
 const levelOf = ({ is, most }: Loudness, words: number) =>
   is === 0
     ? 0
