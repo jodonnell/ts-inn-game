@@ -158,7 +158,7 @@ const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
 /** And the teeth of a séance, for players to go by. */
 const HEARS_TEETH: Heard = { loud: 2, silent: 18, throughWalls: 0.45 }
 /** What is mopped up. */
-const MOPPED: readonly Job["type"][] = ["mud", "puddle", "foam"]
+const MOPPED: readonly Job["type"][] = ["mud", "puddle"]
 /** What gives off sparks as it is worked on. */
 const SPARKING: readonly Job["type"][] = ["fuses", "looseFuses"]
 

@@ -724,8 +724,6 @@ export type Memories = Readonly<{
   wasCold?: true
   /** They have smelled the skunk: see stench.ts. */
   smelledSkunk?: true
-  /** They have walked into foam. It is missing until they have, and stays. */
-  inFoam?: true
   /** The roof has leaked onto their bed while they were in their room: see leaks.ts. */
   wetBed?: true
   /** A séance of theirs ended in the dark, or well. Each is missing until one has. */

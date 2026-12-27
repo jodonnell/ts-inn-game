@@ -17,7 +17,6 @@ import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
 import type { EggTap } from "./eggs"
 import { saysSoothing, type SootheTap } from "./fedUp"
-import { isInFoam } from "./foam"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
 import type { PlayerInput } from "@/src/shared/sim/input"
@@ -229,19 +228,13 @@ export const stepPlayer = (
   const percent = isAmongBees(world, state, player, config)
     ? config.bees.slowPercent
     : 100
-  // Nobody runs where they can't see their feet.
-  const wades = input.runs && isInFoam(world, state, player.place)
   const walked =
     playerSpeed === null
       ? go(
           ...([world, state.doors, player] as const),
           ...pace(
             ...([state, player] as const),
-            ...([
-              wades ? withoutRunning(input) : input,
-              config,
-              percent,
-            ] as const),
+            ...([input, config, percent] as const),
           ),
           state.junk,
         )

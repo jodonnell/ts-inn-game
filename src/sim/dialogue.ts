@@ -290,10 +290,6 @@ export type LineId =
   | "isNotMyRoom"
   /** and shouted by who has that room: see astray.ts. */
   | "isMyRoom"
-  /** Said by one who has walked into foam: see foamMinded.ts. */
-  | "cannotSeeMyShoes"
-  | "trodOnSomething"
-  | "whoseBathIsThis"
   /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
   | "rainsOnMyBed"
   /** Said by one in a séance, in turns: see seance.ts. */
@@ -1488,9 +1484,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   batOutAtOnce: shouted(15, 30),
   isNotMyRoom: plain(3, 34),
   isMyRoom: shouted(23, 7),
-  cannotSeeMyShoes: shouted(26),
-  trodOnSomething: shouted(20, 9),
-  whoseBathIsThis: shouted(23),
   rainsOnMyBed: { ...plain(16, 12), isShouted: true },
   isAnybodyThere: plain(17, 21),
   somethingChatters: plain(38),

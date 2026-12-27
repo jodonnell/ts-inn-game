@@ -1344,18 +1344,6 @@ export type Ring = Readonly<{
   up?: number
 }>
 
-/** The foam out of the washer: see foam.ts and foamSpreads.ts. */
-export type Foam = Readonly<{
-  /** The step in which the washer began to foam. */
-  since: number
-  /** The step in which it was stopped. It is missing until then. */
-  stopped?: number
-  /** How many steps of work stopping it has had. It is missing at none. */
-  work?: number
-  /** The patches there are, and how many steps of work each has had. */
-  spots: Readonly<Record<string, number>>
-}>
-
 /** The washer, while it isn't in its place: see walkingWasher.ts. */
 export type Walker = Readonly<{
   /** The middle of it. */
@@ -1791,8 +1779,6 @@ export type GameState = Readonly<{
   wedding: Wedding | null
   /** It is null while none is down a drain, and none is to go down one as soon as it can. */
   ring: Ring | "toLose" | null
-  /** There is none at most times. */
-  foam: Foam | null
   /** The washer while it is about. It is missing while it stands in its place. */
   walker?: Walker
   /**

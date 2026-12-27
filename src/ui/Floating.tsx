@@ -128,7 +128,6 @@ export const MARK_HEIGHTS: Readonly<
     board: 0.1,
     clock: 0.75,
     wash: 0.75,
-    foam: 0.5,
     junk: 0.9,
   },
   ...{ washer: 1.05, dryer: 1.05, cart: 1.35 },

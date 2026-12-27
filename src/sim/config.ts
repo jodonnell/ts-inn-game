@@ -28,7 +28,6 @@ import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { STORIES } from "./config/stories"
 import { TROUBLES } from "./config/troubles"
-import { FOAM } from "./config/foam"
 import { WASHER } from "./config/washer"
 import { WISHES } from "./config/wishes"
 
@@ -82,7 +81,6 @@ const NUMBERS = {
   ...BAR,
   ...NAPS,
   ...RING,
-  ...FOAM,
   ...WASHER,
   ...SNOW,
   ...KEEPSAKES,

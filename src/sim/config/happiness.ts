@@ -85,8 +85,6 @@ export const HAPPINESS = {
     /** A bat in their room, once for each time in `bat.fear`, and out again at once. */
     bat: -1,
     batOutAtOnce: 1,
-    /** They walked into foam out of the washer. It counts once. */
-    inFoam: -1,
     /** The roof has leaked onto their bed. It counts once. */
     wetBed: -1,
     /** The goose has bitten them. */

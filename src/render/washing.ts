@@ -249,8 +249,7 @@ export const createMachineViews = (stage: Stage, map: string) => {
       const walker = walk && current.walker
       const isOn = isRunning(current, kind, config) && walker?.does !== "off"
       const isOut = isPowerOut(current)
-      // Foam alone turns in it too.
-      load.visible = current.laundry[kind] !== null || (isOn && !walker)
+      load.visible = current.laundry[kind] !== null
       const isDone = load.visible && !isOn && !walker
       const share = shareDoneOf(current, kind, config) ?? 0
       const lit = isDone ? lamps.length : isOn ? lampsWhile(share) : 0

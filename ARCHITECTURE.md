@@ -685,14 +685,6 @@ gone for good. The guest keeps what became of it (`ring`), which moves their sta
 they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
 card with a plunger hangs on their door.
 
-### Foam out of the washer
-
-On some later days the washer has too much soap in it. Its foam comes over the closet, under its door and along the hallway.
-It lies in patches on spots that follow from the world (`foam.ts`), and `foam` in the state has which there are. While the
-washer runs each new one is as near to it as there is room, so it is to be stopped first. After that they spread for a while
-at any of their ends, slower, and then go by themselves, the furthest first (`foamSpreads.ts`). What lies under foam can't be
-picked up or mopped, nobody runs in it, and a guest who walks into it minds it once a stay (`foamMinded.ts`).
-
 ### The washer that walks
 
 On some later days the washer shakes itself out of the supply closet (`walkingWasher.ts`; what others ask about it is in

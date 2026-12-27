@@ -5,7 +5,6 @@ import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
 import type { Config } from "../config"
 import type { TellId } from "../hiring"
-import { foamSpotsOf } from "../foam"
 import { LATER_EVENTS } from "../laterEvents"
 import { inRowBy } from "../envy"
 import { GOODS } from "../goods"
@@ -26,7 +25,6 @@ import type {
   Feud,
   BrokenBed,
   Fighter,
-  Foam,
   Goose,
   GooseReturns,
   LockedIn,
@@ -153,7 +151,6 @@ export const eventsIn = (
       | "partyWaits"
       | "wedding"
       | "ring"
-      | "foam"
       | "walker"
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
@@ -773,20 +770,6 @@ export const eventsIn = (
     up: maybe(isStep),
   })
 
-  const isFoam = where(
-    recordOf<Foam>({
-      since: isStep,
-      stopped: maybe(isStep),
-      work: maybe(whole(1, config.foam.stopSteps - 1)),
-      spots: areOf(
-        idsOf(foamSpotsOf(world)),
-        whole(0, config.foam.mopSteps - 1),
-      ),
-    }),
-    ({ since, stopped, work }) =>
-      stopped === undefined || (stopped >= since && work === undefined),
-  )
-
   const isWalker = where(
     recordOf<Walker>({
       place: isPlace,
@@ -1124,7 +1107,6 @@ export const eventsIn = (
     ring: orNull(
       (data): data is Ring | "toLose" => data === "toLose" || isRing(data),
     ),
-    foam: orNull(isFoam),
     walker: maybe(isWalker),
     stormIn: orNull(isStormIn),
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },

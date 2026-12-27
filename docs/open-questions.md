@@ -1541,24 +1541,10 @@ Event 39 of the briefs for later days.
 - Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
 - Nobody may be in their room as it is time, and then it waits until 6 PM for somebody to be. Should it? Default: yes.
 
-### Foam out of the washer
-
-- It comes between 9:30 AM and 1 PM, on any day from noon on Saturday on. Default: so.
-- Who put in too much soap is never said. Default: a line for Sally could own up to it, later.
-- Nothing announces it but the guests who walk into it, and the foam that comes out under the closet's door.
-  Default: so, as it does no harm in the closet.
-- Foam in the hallway costs a guest who walks into it one star, once a stay, however short their way through it.
-  Default: so.
-- It goes under the closet's door, but not into guest rooms or the lobby. Default: so, as it is then all in two places.
-- Sally doesn't mop it, and finds things under it that players can't. Default: so, as she would need minutes for it.
-- At its most it is 24 patches. Left alone it is gone some six hours after it began. One player who begins at its
-  most has all of it mopped up in about a minute after stopping the washer. Default: so, to be seen in play.
-
 ### The washer that walks
 
 - It sets off between 6:30 and 8:30 AM, as many still sleep then
   and players are up. Default: so.
-- It never comes on the day of the foam, as both need the washer. Default: so.
 - It does so whether anything is in it or not, and what is in it is there again afterwards. Default: so.
 - It stays in the hallway, and doesn't come into the lobby or a guest's room, also through an open door. Default: so.
 - It walks through people, and people through it, as through each other. It knocks nobody over. Default: so.

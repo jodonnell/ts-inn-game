@@ -16,7 +16,6 @@ import { createCartView } from "./cartView"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { createDripsView } from "./dripping"
-import { createFoamView } from "./foam"
 import { secondsOf, type Frame } from "./frame"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
@@ -247,7 +246,6 @@ export const createInnScene = (
   const mud = createMudView(stage)
   const glints = createGlintLook()
   const hen = createHenView(stage)
-  const foam = createFoamView(stage)
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
   const snowballs = createSnowballView(stage)
@@ -256,7 +254,7 @@ export const createInnScene = (
 
   // Those that nothing may be using yet.
   for (const shape of [
-    ...[...mud.shapes, ...foam.shapes, ...leaks.shapes],
+    ...[...mud.shapes, ...leaks.shapes],
     ...[snowballs.shape, ...hen.spares],
     ...looseThings.spares,
   ])
@@ -386,7 +384,6 @@ export const createInnScene = (
         )
       crowd.spares.visible = false
       mud.show(current, shown)
-      foam.show(frame, shown, reducedMotion)
       leaks.show(frame, shown, reducedMotion)
       snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)

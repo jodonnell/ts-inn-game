@@ -36,8 +36,6 @@ import { stepGoods, withGoodsPutAway } from "./goods"
 import { stepEarly } from "./earlyGuest"
 import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
-import { stepFoamMinded } from "./foamMinded"
-import { stepFoam } from "./foamSpreads"
 import { stepGoose } from "./goose"
 import { stepGooseReturns } from "./gooseReturns"
 import { stepHen } from "./hen"
@@ -344,10 +342,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (_, state, config, { worked }) => ({
     players: stepReek(state, worked, config),
   }),
-  (world, state, config, { worked }) => ({
-    foam: stepFoam(world, state, worked, config),
-  }),
-  (world, state, config) => ({ guests: stepFoamMinded(world, state, config) }),
   (world, state, config, { worked }) => stepSmoke(world, state, worked, config),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (_, state, config, { before }) => ({

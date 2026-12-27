@@ -148,7 +148,6 @@ describe("createGame", () => {
       oldKeys: {},
       ...{ feud: null, feudWaits: null, bus: null, nap: null },
       ring: null,
-      foam: null,
       leaks: {},
       buckets: {},
       brokenBed: null,

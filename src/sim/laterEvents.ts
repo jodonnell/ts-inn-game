@@ -18,7 +18,6 @@ import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import { startBrokenBed } from "./brokenBed"
 import { headDown } from "./cheese"
 import { startClocks } from "./clocksBack"
-import { startFoam } from "./foam"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
@@ -441,19 +440,10 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: startRing,
   },
   {
-    id: "foam",
-    ...{ weight: 1, fromDay: 1 },
-    // While guests come and go, and for it to be gone by itself before bed
-    comes: { from: 9 * 60 + 30, to: 13 * 60 },
-    start: startFoam,
-  },
-  {
     id: "walking-washer",
     ...{ weight: 1, fromDay: 1 },
     // Players are up by then, and many guests still sleep.
     comes: { from: 6 * 60 + 30, to: 8 * 60 + 30 },
-    // Both need the washer.
-    notWith: ["foam"],
     start: setWasherOff,
     tryOut: { prepare: stayTwoDays },
   },

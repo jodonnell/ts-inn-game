@@ -23,7 +23,6 @@ import { coaxTapOf, type CoaxTap } from "./choir"
 import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { deskForEggs, deskOf, eggsIn, eggTapOf, type EggTap } from "./eggs"
-import { isInFoam } from "./foam"
 import { maidIn, type ChatTap } from "./grumbling"
 import { scareTapOf, type ScareTap } from "./hiccups"
 import { isChore, jobsIn, type Job } from "./jobs"
@@ -322,8 +321,7 @@ const lyingFor = (
       ].filter(
         (each) =>
           canPickUp(state, each.id, player, config) &&
-          !(Object.hasOwn(state.trays, each.id) && hasKey(state, player.id)) &&
-          !isInFoam(world, state, middleOf(each)),
+          !(Object.hasOwn(state.trays, each.id) && hasKey(state, player.id)),
       )
 
 /**
@@ -739,8 +737,6 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  *
  * A tray takes both hands, as the pan does, so that its bearer takes no key or call, and works on nothing.
  *
- * A washer that foams is stopped ahead of mopping up around it: see foam.ts.
- *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
  * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
@@ -783,13 +779,7 @@ export const interactionsOf = (
       ),
     ),
   )
-  // Mopping around it is for nothing while it runs.
-  const washer = nearestInReach(
-    player.place,
-    jobs.filter(({ type }) => type === "washer"),
-    config,
-  )
-  const needed = flood ?? washer ?? near
+  const needed = flood ?? near
   if (needed) return { tap, hold: needed }
   const isLast =
     tap !== null &&

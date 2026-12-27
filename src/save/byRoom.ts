@@ -10,7 +10,6 @@ import { untouchedDoors } from "@/src/sim/doors"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
-import { foamSpotsOf } from "@/src/sim/foam"
 import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
@@ -446,7 +445,7 @@ const CAN_BE_SO = [
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
   ...(["strangerCameIn", "wrongRoom", "madePeace"] as const),
   ...(["stillNotSpeaking", "goodParty", "partySpoiled"] as const),
-  ...(["inFoam", "washerBanged"] as const),
+  ...(["washerBanged"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
   ...(["foundInBed", "desperate"] as const),
@@ -893,20 +892,6 @@ const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
   }
 }
 
-/**
- * The foam with a number for each spot, from the washer on to the last that has some: 0 for
- * none there, or one more than the steps of work it has had.
- */
-const foamToSave = (world: World, foam: GameState["foam"]) => {
-  if (!foam) return undefined
-  const all = foamSpotsOf(world)
-  const isThere = ({ id }: { id: string }) => Object.hasOwn(foam.spots, id)
-  const spots = all
-    .slice(0, all.findLastIndex(isThere) + 1)
-    .map((spot) => (isThere(spot) ? foam.spots[spot.id] + 1 : 0))
-  return { ...foam, spots }
-}
-
 /** Each leak as its number among all that there can be, and how long it has dripped. */
 const leaksToSave = (world: World, leaks: GameState["leaks"]) => {
   const ids = leakSpots(world, CONFIG).map(({ id }) => id)
@@ -1211,7 +1196,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   clocks: state.clocks
     ? { ...state.clocks, all: state.clocks.all.map(clockToSave) }
     : undefined,
-  foam: foamToSave(world, state.foam),
   smoke: state.smoke ?? undefined,
   stormIn: state.stormIn ?? undefined,
   troubles: troublesByNumber(state.troubles),
@@ -1483,23 +1467,6 @@ const standingSpotsIn = (
 
 const squaredDistance = (one: Place, other: Place) =>
   (one.x - other.x) ** 2 + (one.y - other.y) ** 2
-
-/** The foam of a save. Any on a spot that this inn doesn't have is forgotten. */
-const foamInInn = (world: World, saved: unknown) => {
-  if (saved === undefined) return null
-  const { spots, ...foam } = asRecord(saved)
-  const all = foamSpotsOf(world)
-  return {
-    ...foam,
-    spots: Object.fromEntries(
-      asList(spots).flatMap((said, i) =>
-        said === 0 || i >= all.length
-          ? []
-          : [[all[i].id, typeof said === "number" ? said - 1 : said]],
-      ),
-    ),
-  }
-}
 
 type Size = Readonly<{ width: number; height: number }>
 
@@ -1780,7 +1747,6 @@ export const placedInInn =
       phone: phoneOfSave(state.phone),
       ...{ feud: state.feud ?? null, feudWaits: state.feudWaits ?? null },
       nap: state.nap ?? null,
-      foam: foamInInn(world, state.foam),
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},

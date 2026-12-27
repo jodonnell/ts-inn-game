@@ -143,7 +143,6 @@ export const createGame = (
     ...{ feud: null, feudWaits: null, bus: null, nap: null },
     ...{ party: null, partyWaits: null, wedding: null },
     ring: null,
-    foam: null,
     leaks: {},
     buckets: {},
     brokenBed: null,

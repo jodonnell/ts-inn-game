@@ -3,7 +3,6 @@ import { isInBed } from "./beds"
 import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken, stepsToMend, type LooseBoard } from "./disrepair"
-import { foamJobsIn, isInFoam, SOAPY_WASHER } from "./foam"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { isFlooded, stepsToUnblock } from "./flood"
 import { DISHES, PRESSING, stepsToPress } from "./kitchen"
@@ -31,7 +30,7 @@ import {
 /**
  * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
  * which is also to be put out, or its flue, the fuse box, a drain with a ring in it, a
- * cobweb, a floorboard, foam, the washer that it comes from, what is in the sink, or the bell of the desk that is stuck, or somebody whom the skunk has sprayed.
+ * cobweb, a floorboard, the washer that has walked off, what is in the sink, or somebody whom the skunk has sprayed.
  */
 export type Job = Rect &
   Readonly<{
@@ -44,9 +43,7 @@ export type Job = Rect &
           | ("looseFuses" | "ring" | "web")
           | ("board" | "dishes" | "wash")
           | "juice"
-          | "foam"
           | "junk"
-          | "washer"
           | Station
         )
       | ("plug" | "cord")
@@ -338,7 +335,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its press for juice, its bell, who is to wash, its drain, a washer that walked in, its foam, its mud, its junk,
+ * its fire, its fuse box, its sink, its press for juice, who is to wash, its drain, a washer that walked in, its mud, its junk,
  * its cobwebs, and its broken boards.
  */
 export const jobsIn = (
@@ -365,12 +362,9 @@ export const jobsIn = (
   ...pressesIn(world, state, room, config),
   ...washesIn(world, state, room, config),
   ...drainsIn(world, state, room, config),
-  ...foamJobsIn(world, state, room, config),
   ...washersIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
-    // Nobody sees any under foam.
-    .filter((mud) => !isInFoam(world, state, middleOf(mud)))
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
       type:
@@ -401,7 +395,6 @@ export const workOn = (
     players,
     bus,
     ring,
-    foam,
     walker,
     seance,
     bar,
@@ -418,7 +411,7 @@ export const workOn = (
         | "junk"
       )
     | ("kitchen" | "troubles" | "players" | "bus")
-    | ("ring" | "foam" | "walker" | "smoke" | "seance")
+    | ("ring" | "walker" | "smoke" | "seance")
     | "bar"
   >,
   id: string,
@@ -433,8 +426,6 @@ export const workOn = (
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
   if (id === RING_JOB) return ringIn({ ring })?.work ?? 0
-  if (id === SOAPY_WASHER) return foam?.work ?? 0
-  if (foam && Object.hasOwn(foam.spots, id)) return foam.spots[id]
   if (id === WASHER) return walker?.work ?? 0
   if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
