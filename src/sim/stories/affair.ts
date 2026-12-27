@@ -20,7 +20,7 @@ import { knowsOfHat } from "./dotSoFar"
 import type { StoryLineId } from "./lines"
 import type { DeedId } from "./memory"
 import type { StoryBeat } from "./story"
-import { CROWDS, hasRooms } from "./suits"
+import { hasRooms } from "./suits"
 import { keepAll } from "./things"
 import { comeIn } from "./visits"
 
@@ -34,7 +34,7 @@ const HOUR = 60
 
 export const AFFAIR_BEATS: readonly StoryBeat[] = [
   {
-    ...{ id: "affair-1", story: "affair", notWith: CROWDS, needs: hasRooms(1) },
+    ...{ id: "affair-1", story: "affair", needs: hasRooms(1) },
     comes: { from: 14 * HOUR, to: 16 * HOUR },
     begins: ({ config }) => config.stories.fromDay,
     start: (world, state, config) =>
@@ -56,7 +56,7 @@ export const AFFAIR_BEATS: readonly StoryBeat[] = [
     tryOut: { past: { "affair-2": [["affair-1"]] } },
   },
   {
-    ...{ id: "affair-3", story: "affair", notWith: CROWDS, needs: hasRooms(1) },
+    ...{ id: "affair-3", story: "affair", needs: hasRooms(1) },
     after: { beat: "affair-2", days: 2 },
     comes: { from: 13 * HOUR, to: 15 * HOUR },
     start: (world, state, config) => {

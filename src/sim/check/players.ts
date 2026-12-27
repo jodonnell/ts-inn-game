@@ -10,12 +10,10 @@ import {
   type HushId,
   type SootheId,
   type KindWordId,
-  type BobWordId,
   type OwnWordId,
   type SkunkWordId,
   type LineId,
   type SaidId,
-  type StallId,
 } from "../dialogue"
 import type { Player } from "../state"
 import type { World } from "../world"
@@ -73,13 +71,9 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
     theLights: 0,
     theGenerator: 0,
   },
-  ...{ theFuses: 0, neverAgain: 0, anEgg: 0, waitOneMore: 0 },
+  ...{ neverAgain: 0, anEgg: 0, waitOneMore: 0 },
   ...{ doorIsStuck: 0 },
 }
-const STALLS: Readonly<Record<StallId, 0>> = {
-  ...{ seenTheCarpet: 0, seenTheCabinets: 0, seenTheWall: 0 },
-}
-const BOB_WORDS: Readonly<Record<BobWordId, 0>> = { weWillFindJane: 0 }
 /** All that a player can have over their head. */
 const SAID: Readonly<Record<string, unknown>> = {
   ...{
@@ -91,10 +85,8 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...RACCOON_WORDS,
   },
   ...SKUNK_WORDS,
-  ...STALLS,
   ...{
     ...GOOSE_WORDS,
-    ...BOB_WORDS,
   },
 }
 

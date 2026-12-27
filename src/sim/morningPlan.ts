@@ -492,7 +492,7 @@ export type Way = Readonly<{
   doors: readonly Readonly<{ id: string; from: number; until: number }>[]
 }>
 
-export const wayBetween = (
+const wayBetween = (
   world: World,
   from: Place,
   to: Place,

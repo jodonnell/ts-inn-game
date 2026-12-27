@@ -59,13 +59,9 @@ export const stepWait = (
     : guest
 }
 
-/** A guest who has had enough, and leaves without a room, or a plumber, who helps himself. */
+/** A guest who has had enough, and leaves without a room. */
 const giveUp = (guest: Guest, step: number): Guest => {
   const since = step + 1
-  if (guest.plumber) {
-    const says = { line: "plumberHelpsHimself", since } as const
-    return { ...withoutAnswer(guest), plan: "plumb", says }
-  }
   return {
     ...{ ...withoutAnswer(guest), plan: "leave" },
     ...{ room: null, wrong: null, says: { line: "givesUp", since } },

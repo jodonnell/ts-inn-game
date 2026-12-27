@@ -48,7 +48,7 @@ describe("with guests in the bar", () => {
   it.each<[string, () => GameState]>([
     ["nothing else", () => busy],
     ["a power cut", () => outage(busy)],
-    ...["mouse", "dog", "skunk", "bees", "choir", "wedding"].map(
+    ...["mouse", "dog", "skunk", "bees"].map(
       (id): [string, () => GameState] => [id, () => begun(id)],
     ),
   ])("all are back in their rooms by the night after %s", (_, start) => {

@@ -4,7 +4,7 @@ import {
   minutesByMachine,
   wantsCoffee,
 } from "./coffee"
-import { MINUTES_PER_DAY, dayOf, timeOf } from "./clock"
+import { MINUTES_PER_DAY, dayOf } from "./clock"
 import { coldOf, isCozy, isCold, type AtTheFire } from "./cold"
 import type { Config } from "./config"
 import { stoveIn } from "./fire"
@@ -56,8 +56,6 @@ export type Around = Pick<
   | "troubles"
   | "fire"
   | "fumes"
-  | "party"
-  | "wedding"
   | "stormIn"
 > &
   Partial<Pick<GameState, "stories">>
@@ -217,19 +215,15 @@ export const seatsFor = (
   now: number,
   config: Config,
 ): readonly Seat[] => {
-  const { guests, wedding } = around
-  // They are for its guests.
-  const isKept =
-    wedding !== null &&
-    timeOf(around, config) >= wedding.hour - config.wedding.keepsFree
-  if (isKept) return []
   const { worksHere } = config
   const free = freeSeats(world, around, config)
   if (!shift)
     return free.length === 0 && isStormedIn(around, now)
-      ? freeSpots(world, guests)
+      ? freeSpots(world, around.guests)
       : free
-  const others = guests.filter((each) => each.shift && each.seat !== undefined)
+  const others = around.guests.filter(
+    (each) => each.shift && each.seat !== undefined,
+  )
   return others.length < worksHere.atOnce
     ? free.filter(({ kind }) => kind !== "games")
     : []
@@ -260,9 +254,6 @@ export const nextFor = (
   config: Config,
 ): Next => {
   const { doing, busyUntil, shift } = guest
-  const { party } = around
-  // Until they come down for that: see surpriseParty.ts
-  if (party && !party.ends && party.guest === guest.id) return { does: "waits" }
   if (staysInFor(around, guest)) return { does: "waits" }
   if (
     (doing !== "reading" && doing !== "working") ||

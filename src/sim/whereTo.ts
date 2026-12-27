@@ -22,7 +22,7 @@ import {
   type PlaceTap,
   type TidiedInto,
 } from "./litter"
-import { givenAway, storyThingOf } from "./keepsakes"
+import { storyThingOf } from "./keepsakes"
 import { isOrderOn, waitingIn } from "./serving"
 import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
@@ -206,8 +206,6 @@ const goalsFor = (
   if (storyThingOf(id))
     return (room) =>
       storyThingOf(id) === "casserole" ? pieceIn(world, room, "linens") : []
-  if (Object.hasOwn(state.keepsakes, id))
-    return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
     const { is } = state.linen[id]
     if (is !== "clean")
@@ -256,32 +254,6 @@ const goalsFor = (
     : placed
 }
 
-/** Who gave something away and wants it back now, if they are in a room. */
-const toGiver = (
-  world: World,
-  { priscilla, guests }: GameState,
-  room: string,
-): Goal[] => {
-  const her = guests.find(({ id }) => id === priscilla?.guest)
-  return priscilla?.wants && her && roomAt(world, her.place) === room
-    ? [{ kind: "guest", id: her.id }]
-    : []
-}
-
-/** Where there is more of that, for who has nothing in hand. */
-const toKeepsakes = (
-  world: World,
-  { priscilla, keepsakes }: GameState,
-  here: string,
-): WhereTo => {
-  if (!priscilla?.wants) return NOWHERE
-  const rooms = Object.values(givenAway(keepsakes)).flatMap((thing) =>
-    thing.kind === "floor" ? [roomAt(world, thing)] : [],
-  )
-  const isHere = rooms.length === 0 || rooms.includes(here)
-  return isHere ? NOWHERE : { goals: [], door: doorTowards(world, here, rooms) }
-}
-
 /** The rooms that anything can be brought to. */
 const roomsToGoTo = (world: World, state: GameState) =>
   Object.keys(world.rooms).filter((room) => !isClosed(world, state, room))
@@ -318,23 +290,6 @@ const toDesk = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/** Who sits in the circle of a séance, for who has the teeth to show them. */
-const toCircle = (world: World, state: GameState, here: string): WhereTo => {
-  const lobby = roomAt(world, world.desk)
-  const isInView = roomsInView(world, state.doors, here).includes(lobby)
-  const goals = state.guests
-    .filter(
-      ({ id, plan }) =>
-        plan === "sit" &&
-        state.seance?.circle.some(({ guest }) => guest === id),
-    )
-    .map(({ id }) => ({ kind: "guest", id }) as const)
-  return {
-    goals: isInView ? goals : [],
-    door: here === lobby ? null : doorTowards(world, here, [lobby]),
-  }
-}
-
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -351,14 +306,13 @@ export const whereItGoes = (
   // Anywhere in there will do.
   if (homes.length > 0 || isPushing)
     return { goals: [], door: doorTowards(world, here, homes) }
-  if (state.seance?.teeth.by === player.id) return toCircle(world, state, here)
   if (all.length === 0) {
-    if (isToBeMended(state, config) || state.seance?.loose)
+    if (isToBeMended(state, config))
       return isOutOfFuel(state)
         ? toGenerator(world, here)
         : toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
-    return toKeepsakes(world, state, here)
+    return NOWHERE
   }
   const [bucket] = heldOf(state.buckets, player.id) ?? []
   // It is seen where it drips, and only the way there isn't.

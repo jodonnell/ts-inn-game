@@ -8,7 +8,7 @@ import { doorOf } from "@/src/sim/doors"
 import { startleGuests } from "@/src/sim/intruding"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { giveKeepsakeTapOf, thingIdOf } from "@/src/sim/keepsakes"
+import { thingIdOf } from "@/src/sim/keepsakes"
 import { takeCall } from "@/src/sim/phone"
 import { toldFor } from "@/src/ui/hud/saying"
 import { asSeen } from "@/src/sim/uproar"
@@ -283,24 +283,6 @@ describe("the earring", () => {
         ...{ did: ["earringKept"], over: true },
       })
     }
-  })
-
-  it("is none of the things that Priscilla Oake gave away", () => {
-    const held = heldAt(world.desk)
-    const her = held.guests[0]
-    const priscilla = {
-      guest: her.id,
-      since: 0,
-      wants: true as const,
-      took: [],
-    }
-    const given = giveKeepsakeTapOf(
-      world,
-      { ...standingAt(held, her.place), priscilla },
-      standingAt(held, her.place).players[0],
-      CONFIG,
-    )
-    expect(given).toBeNull()
   })
 })
 

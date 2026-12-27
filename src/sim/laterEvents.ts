@@ -1,37 +1,21 @@
 import { releaseBees } from "./bees"
-import { sendChoir } from "./choir"
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
-import { sendInspector } from "./inspector"
 import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
-import { bringPlumber, withPlumberReal } from "./plumber"
 import { bringRaccoon } from "./raccoon"
-import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
-import { awaitTwoToGo, withEveryRoomTaken } from "./twoSingers"
-import { readyForOstranders } from "./ostranderDay"
-import { expectOstranders } from "./ostranders"
-import { startSeance } from "./seance"
-import { allStayIdle, allStayThen } from "./stayingLonger"
+import { allStayIdle } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
-import { startPriscilla } from "./priscilla"
-import { bringBob } from "./bob"
 import { startThief } from "./thief"
-import { byTheCloset, stayOn, withPriscilla } from "./tryingOut"
+import { byTheCloset } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
-import { sendValuer } from "./valuer"
-import { startNap } from "./naps"
-import { stopBus } from "./bus"
-import { awaitParty } from "./surpriseParty"
-import { withAllIn, withLongerStays } from "./triedOut"
-import { askForWedding } from "./wedding"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -103,77 +87,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
   },
   {
-    id: "choir",
-    // It comes too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Once players are up at 6 AM, and while most guests still sleep
-    comes: { from: 6 * 60 + 15, to: 6 * 60 + 50 },
-    dry: true,
-    start: sendChoir,
-  },
-  {
-    id: "reviewer",
-    // It comes too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Before anybody new comes in, the first of whom it is
-    comes: { from: 8 * 60, to: 10 * 60 },
-    start: (_, state) => sendReviewer(state),
-  },
-  {
-    // He is a fake or a real one by chance.
-    id: "fake-plumber",
-    ...{ weight: 1, fromDay: 1 },
-    // While most guests are out, and there is a day left to put it right
-    comes: { from: 10 * 60, to: 15 * 60 },
-    start: bringPlumber,
-    // Just after he has come in, for it to be known which one he is
-    tryOut: {
-      before: -1,
-      ways: {
-        "fake-plumber": withPlumberReal(false),
-        "real-plumber": withPlumberReal(true),
-      },
-    },
-  },
-  {
-    // The good things of the inn are set out from the morning of that day on: see goods.ts.
-    id: "valuer",
-    ...{ weight: 1, fromDay: 1 },
-    // Once players have been up for a while, and well before the evening
-    comes: { from: 10 * 60, to: 15 * 60 },
-    // Only one who walks about the inn from outside at a time
-    notWith: ["fake-plumber"],
-    start: sendValuer,
-    // 37 seconds, to find the good things and to hide them
-    tryOut: { before: 60 },
-  },
-  {
-    id: "inspector",
-    ...{ weight: 1, fromDay: 1 },
-    // Players have had the morning to clean, and it is over well before the evening
-    comes: { from: 10 * 60, to: 14 * 60 },
-    // Only one who walks about the inn from outside at a time
-    notWith: ["fake-plumber", "valuer"],
-    start: sendInspector,
-  },
-  {
-    // They come home, and sing, only on the morning after.
-    id: "two-singers",
-    ...{ weight: 1, fromDay: 1 },
-    // Before anybody goes to bed
-    comes: { from: 19 * 60, to: 20 * 60 },
-    dry: true,
-    start: awaitTwoToGo,
-    tryOut: { prepare: withEveryRoomTaken },
-  },
-  {
     id: COLD,
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 15 * 60, to: 16 * 60 },
     // It snows all the while.
     dry: true,
     // By a good fire nobody is in their room, to go out from or to flee.
-    notWith: ["two-singers", "bat"],
+    notWith: ["bat"],
     start: chilled,
   },
   {
@@ -204,72 +124,11 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: sendSkunk,
   },
   {
-    id: "ostranders",
-    // Nothing comes before noon on Saturday, which is day 1.
-    ...{ weight: 1, fromDay: 2 },
-    // Before players get up. The two come in as others do, from 10:30 AM on.
-    comes: { from: 5 * 60 + 35, to: 5 * 60 + 55 },
-    start: expectOstranders,
-    // Shortly before he comes
-    tryOut: { before: -(4 * 60 + 40), prepare: readyForOstranders },
-  },
-  {
-    // Everybody on it needs a toilet: see bus.ts.
-    id: "tour-bus",
-    ...{ weight: 1, fromDay: 1 },
-    // While most guests are out, and long before bedtime
-    comes: { from: 11 * 60, to: 14 * 60 },
-    start: stopBus,
-  },
-  {
-    // Twelve who lie down in the lobby, and pay for silence: see naps.ts.
-    id: "nap-convention",
-    ...{ weight: 1, fromDay: 1 },
-    // As others ring the phone and come in from the street
-    comes: { from: 13 * 60, to: 16 * 60 },
-    // Each of them fills the lobby.
-    notWith: ["tour-bus"],
-    start: startNap,
-  },
-  {
-    // Friends who come in for a guest: see surpriseParty.ts.
-    id: "surprise-party",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 14 * 60, to: 16 * 60 },
-    // Both fill the lobby.
-    notWith: ["tour-bus", "nap-convention"],
-    start: awaitParty,
-    tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
-  },
-  {
-    // Somebody asks in the morning to hold theirs in the lobby: see wedding.ts.
-    id: "wedding",
-    // It is paid for in the morning, and nothing comes before noon on Saturday, which is day 1.
-    ...{ weight: 1, fromDay: 2 },
-    comes: { from: 9 * 60, to: 10 * 60 + 30 },
-    // It takes a clean floor and coffee: no mud from the rain, and no power failure.
-    dry: true,
-    // All of them fill the lobby, or take the seats that its guests are to have.
-    notWith: ["tour-bus", "nap-convention", "surprise-party"],
-    start: askForWedding,
-  },
-  {
     id: "roof-leaks",
     ...{ weight: 1, fromDay: 1 },
     // Once it rains as hard as it will, and long before that is over
     comes: { inRain: { from: 45, to: 90 } },
     start: startLeaks,
-  },
-  {
-    id: "seance",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
-    // The power that fails in it is back after a while, as no rain is to end first.
-    dry: true,
-    // She has guests see to something upstairs at that hour too, and there are few.
-    notWith: ["priscilla"],
-    start: startSeance,
-    tryOut: { prepare: allStayThen },
   },
   {
     id: "storm-in",
@@ -279,7 +138,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // It brings its own storm,
     dry: true,
     // and all of these have to do with who is in the lobby, or with its front door.
-    notWith: ["mouse", "seance"],
+    notWith: ["mouse"],
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
     tryOut: { before: -30, prepare: allStayIdle },
@@ -291,21 +150,5 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 13 * 60 },
     start: startThief,
     tryOut: { prepare: byTheCloset },
-  },
-  {
-    id: "priscilla",
-    ...{ weight: 1, fromDay: 1 },
-    // Before players can go to bed
-    comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
-    start: startPriscilla,
-    tryOut: { prepare: withPriscilla },
-  },
-  {
-    id: "bob",
-    ...{ weight: 1, fromDay: 1 },
-    // Once most are asleep, with time left before midnight to see to him
-    comes: { from: 21 * 60 + 45, to: 22 * 60 + 10 },
-    start: bringBob,
-    tryOut: { prepare: stayOn },
   },
 ]

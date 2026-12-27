@@ -13,23 +13,19 @@ import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
-import { isLoose } from "@/src/sim/mice"
+import { isInScene, isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import { seatWith } from "@/src/sim/seats"
 import type {
-  Choir,
   Call,
   FixtureState,
   GameState,
   Guest,
   Hen,
-  Inspection,
   Loose,
   Luggage,
   Mud,
   Payment,
-  Singer,
-  Rider,
   Whereabouts,
 } from "@/src/sim/state"
 import { BEAT_IDS, type Stories } from "@/src/sim/stories/memory"
@@ -136,18 +132,15 @@ const luggageOfSave = (saved: unknown) =>
   )
 
 /** A call as when it comes, or, once that is known, who calls for what, and all else. */
-const callToRow = ({ at, by, what, missed, envies }: Call) =>
-  by === undefined
-    ? at
-    : [at, by, what, missed ?? 0, ...(envies ? [envies] : [])]
+const callToRow = ({ at, by, what, missed }: Call) =>
+  by === undefined ? at : [at, by, what, missed ?? 0]
 
 const callOfRow = (saved: unknown) => {
   if (typeof saved === "number") return { at: saved }
-  const [at, by, what, missed, envies] = asList(saved, 4, 5)
+  const [at, by, what, missed] = asList(saved, 4)
   return {
     ...{ at, by, what },
     ...(missed !== 0 && { missed }),
-    ...(envies !== undefined && { envies }),
   }
 }
 
@@ -256,11 +249,6 @@ const storiesOfRows = (
   }
 }
 
-/** The fields of an inspection, in the order a save has them in. */
-const INSPECTION_ROW = Object.keys({
-  ...{ day: 0, at: 0, fine: 0, found: 0 },
-} satisfies Record<keyof Inspection, 0>) as (keyof Inspection)[]
-
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
 
@@ -323,12 +311,7 @@ const PAYMENT_ROW = Object.keys({
   stars: 0,
   reasons: 0,
   paidAt: 0,
-  // Last, as a row ends before it for all who were none
-  review: 0,
 } satisfies Record<keyof Payment, 0>) as (keyof Payment)[]
-
-const lengthOf = ({ review }: Payment) =>
-  review ? PAYMENT_ROW.length : PAYMENT_ROW.length - 1
 
 /** The fields of these names, from the values of a row in the same order. */
 const named = (fields: readonly string[], row: readonly unknown[]) =>
@@ -371,10 +354,8 @@ const henWithPlaces = (
  */
 const guestToRow = (world: World, guest: Guest) => {
   const { place, tired, restless, craving, bitten, ...said } = guest
-  const { pottersTo, ...given } = said
   const rest = {
-    ...given,
-    ...(pottersTo && { pottersTo: byRoom(world, pottersTo) }),
+    ...said,
     ...(bitten && {
       bitten: withPlaces(bitten, (each) => byRoom(world, each)),
     }),
@@ -420,13 +401,11 @@ const CAN_BE_SO = [
     "sawRaccoon",
     "dogWalked",
   ] as const),
-  ...(["leftOut", "heardChoir"] as const),
-  ...(["reviews", "noTaxi"] as const),
+  "noTaxi",
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
-  ...(["heardQuarrel", "keptApart", "quarreled"] as const),
-  ...(["goodParty", "partySpoiled"] as const),
+  ...(["heardQuarrel"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
-  ...(["sawGhost", "goodSeance", "accused"] as const),
+  ...(["accused"] as const),
   "desperate",
 ] satisfies readonly (keyof Guest)[]
 
@@ -517,99 +496,6 @@ const guestOfRow = (saved: unknown) => {
     tired: { level, at, isFalling: isAsleep(guest), rises, falls },
     restless: from(4),
     ...(meters.length === 10 && { craving: from(7) }),
-  }
-}
-
-/** Ways turn in the middle of cells, which are a multiple of this from the corner of a room. */
-const CORNERS = CONFIG.unitsPerTile / 4
-
-/**
- * One who sings in the choir: who they are, and where. Then come the corners of their way,
- * if they have one, each with its room only if that isn't the one before.
- */
-const singerToRow = (
-  world: World,
-  { id, look, after, quiet, out, place, way = [] }: Singer,
-) => {
-  const at = byRoom(world, place)
-  let last = at.room
-  const corners = way.flatMap((corner) => {
-    const { room, x, y } = byRoom(world, corner)
-    const isNew = room !== last
-    last = room
-    const at = [x / CORNERS, y / CORNERS]
-    return isNew ? [room, ...at] : at
-  })
-  return [
-    ...[id, look, after ?? 0, quiet ?? 0, out ? 1 : 0],
-    ...[at.room, at.x, at.y, corners],
-  ]
-}
-
-/** The same one again, still by their room. It throws for a row that says too little. */
-const singerOfRow = (saved: unknown) => {
-  const [id, look, after, quiet, out, ...at] = asList(saved, 9)
-  const [here, x, y, corners] = at
-  const all = asList(corners)
-  const way: RoomPlace[] = []
-  let room = here
-  for (let i = 0; i < all.length; i += 2) {
-    if (typeof all[i] === "string") {
-      room = all[i]
-      i += 1
-    }
-    const [x, y] = [all[i], all[i + 1]].map((each) =>
-      Math.round(Number(each) * CORNERS),
-    )
-    way.push({ room, x, y } as RoomPlace)
-  }
-  return {
-    ...{ id, look, place: { room: here, x, y } as RoomPlace },
-    ...(way.length > 0 && { way }),
-    ...(after !== 0 && { after }),
-    ...(quiet !== 0 && { quiet }),
-    ...(out !== 0 && { out: true }),
-  }
-}
-
-/** The choir: a row of its own values, and then one for each singer. */
-const choirToRow = (world: World, choir: Choir) => {
-  const { random, since, woke, ends, says, singers } = choir
-  return [
-    [random, since, woke, ends ?? 0, says?.line ?? 0, says?.since ?? 0],
-    ...singers.map((each) => singerToRow(world, each)),
-  ]
-}
-
-/** The same choir again, still by its rooms. It throws for a row that says too little. */
-const choirOfRow = (saved: unknown) => {
-  const [own, ...singers] = asList(saved)
-  const [random, since, woke, ends, line, said] = asList(own, 6)
-  return {
-    ...{ random, since, woke, singers: singers.map(singerOfRow) },
-    ...(ends !== 0 && { ends }),
-    ...(line !== 0 && { says: { line, since: said } }),
-  }
-}
-
-/** What is said of who came by bus in a row, where they are aside: all else is at its end. */
-const riderToRow = (world: World, rider: Rider) => {
-  const { id, look, place, does, since, ...others } = rider
-  const { room, x, y } = byRoom(world, place)
-  return [
-    ...[id, look, room, x, y, does, since],
-    ...(Object.keys(others).length > 0 ? [others] : []),
-  ]
-}
-
-/** The same one again, still by their room. It throws for a row of another length. */
-const riderOfRow = (saved: unknown) => {
-  const row = asList(saved, 7, 8)
-  const [id, look, room, x, y, does, since, others = {}] = row
-  const elsewhere = ["id", "look", "place", "does", "since"]
-  return {
-    ...othersIn(others, elsewhere),
-    ...{ id, look, place: { room, x, y } as RoomPlace, does, since },
   }
 }
 
@@ -712,24 +598,6 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
     return patch(`mud-${last.step}-${by}`, room, others) as RoomPlace
   })
 }
-
-/**
- * What the inspector has noted. Mud that is still there is said by which it is among all of
- * it, counted from 0, as its id would be there twice: see inspector.ts.
- */
-const NOTED_MUD = "mud:"
-const notedToSave = (noted: readonly string[], mud: GameState["mud"]) =>
-  noted.map((each) => {
-    const which = mud.findIndex(({ id }) => each === `${NOTED_MUD}${id}`)
-    return which < 0 ? each : which
-  })
-
-/** The same again, of the mud of that save. It throws for some that isn't there. */
-const notedOfSave = (noted: unknown, mud: readonly unknown[]) =>
-  asList(noted).map((each) => {
-    if (typeof each === "string") return each
-    return `${NOTED_MUD}${String(asRecord(mud[each as number]).id)}`
-  })
 
 /** Who has the key of each room, if it is nobody else: its guest, or it is on the rack. */
 const usualKeys = (
@@ -948,15 +816,6 @@ const fixturesInInn = ({ rooms }: World, saved: unknown) => {
   )
 }
 
-/** A saved séance, with the place of what makes its noises on the map again. */
-const withTeethInInn = (world: World, seance: Record<string, unknown>) => {
-  const teeth = asRecord(seance.teeth)
-  return {
-    ...seance,
-    teeth: { ...teeth, at: inInn(world, teeth.at as RoomPlace) },
-  }
-}
-
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -1010,31 +869,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     },
   }),
-  ...(state.valuer?.here && {
-    valuer: {
-      ...state.valuer,
-      here: {
-        ...state.valuer.here,
-        place: byRoom(world, state.valuer.here.place),
-      },
-    },
-  }),
-  // Mostly there is none, nor has there been one.
-  inspector: state.inspector
-    ? {
-        ...withPlaces(state.inspector, (place) => byRoom(world, place)),
-        noted: notedToSave(state.inspector.noted, state.mud),
-      }
-    : undefined,
-  inspections: orNothing(
-    state.inspections.map((each) => INSPECTION_ROW.map((field) => each[field])),
-  ),
-  bus: state.bus
-    ? {
-        ...state.bus,
-        riders: state.bus.riders.map((rider) => riderToRow(world, rider)),
-      }
-    : undefined,
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -1058,7 +892,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.raccoon && {
     raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
   }),
-  choir: state.choir && choirToRow(world, state.choir),
   bat: state.bat
     ? {
         ...state.bat,
@@ -1070,21 +903,11 @@ export const placedByRoom = (world: World, state: GameState) => ({
   }),
   skunk:
     state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
-  seance: state.seance && {
-    ...state.seance,
-    teeth: {
-      ...state.seance.teeth,
-      at: byRoom(world, state.seance.teeth.at),
-    },
-  },
-  ...(state.strayBob && {
-    strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
-  }),
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
-    PAYMENT_ROW.map((field) => paid[field]).slice(0, lengthOf(paid)),
+    PAYMENT_ROW.map((field) => paid[field]),
   ),
   keys: unusualKeys(world, state),
   bins: butUsual(state.bins, emptyIn(world, "bin")),
@@ -1110,8 +933,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   junk: listOf(junkIn(world), state.junk, (piece) =>
     piece === "gone" ? 1 : piece,
   ),
-  // Mostly nobody naps.
-  nap: state.nap ?? undefined,
   closedRooms: state.closedRooms.length > 0 ? state.closedRooms : undefined,
   stormHit: orNothing(state.stormHit),
   reopensOn: orNothing(state.reopensOn),
@@ -1175,17 +996,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   leaks: leaksToSave(world, state.leaks),
   buckets: bucketsToSave(world, state.buckets),
   laundry: orNothing(laundryToSave(state.laundry)),
-  party: state.party
-    ? {
-        ...state.party,
-        friends: state.party.friends.map((friend) =>
-          withPlaces(friend, (place) => byRoom(world, place)),
-        ),
-      }
-    : undefined,
-  partyWaits: state.partyWaits ?? undefined,
-  wedding: state.wedding ?? undefined,
-  tips: state.tips > 0 ? state.tips : undefined,
 })
 
 /** Where something kept by its room is in this inn. */
@@ -1237,14 +1047,6 @@ const barInInn = (
     return [isDown ? { ...who, place: seat.down } : stands(who)]
   })
   return { ...bar, town: { ...asRecord(town), people } }
-}
-
-const choirInInn = (world: World, saved: unknown) => {
-  const { singers, ...choir } = choirOfRow(saved)
-  return {
-    ...choir,
-    singers: singers.map((each) => withPlaces(each, (at) => inInn(world, at))),
-  }
 }
 
 /** Which doors of this inn are open in a save. One it doesn't have open is closed. */
@@ -1419,12 +1221,9 @@ export const placedInInn =
       place: standingSpot(each.place.room, inInn(world, each.place)),
     })
     const guests = asList(state.guests).map((saved) => {
-      const { bitten, pottersTo, ...guest } = guestOfRow(saved)
+      const { bitten, ...guest } = guestOfRow(saved)
       const each = {
         ...guest,
-        ...(pottersTo && {
-          pottersTo: inInn(world, pottersTo as unknown as RoomPlace),
-        }),
         ...(bitten && {
           bitten: withPlaces(bitten as Readonly<{ back?: RoomPlace }>, (at) =>
             inInn(world, at),
@@ -1434,17 +1233,16 @@ export const placedInInn =
       // Nobody can stand there.
       if (isInSeat(each))
         return { ...each, place: inSeat(world, each.seat, each.place) }
-      return isOffFeet(each)
+      // A long row at the desk goes on up to the wall, closer to it than one can walk.
+      const isInRow = each.plan === "comeIn" || each.plan === "wait"
+      // Who panics runs where nobody could stand, and goes on from there.
+      return isOffFeet(each) || isInScene(each.doing) || isInRow
         ? { ...each, place: inInn(world, each.place) }
         : withPlace(each)
     })
     const { here, ...maid } = asRecord(state.maid)
     const him = asRecord(state.handyman ?? {})
     const mud = mudOfRows(world, state.mud)
-    const valuerInInn = (valuer: Readonly<Record<string, unknown>>) =>
-      valuer.here === undefined
-        ? valuer
-        : { ...valuer, here: withPlace(valuer.here as Placed) }
     const chefInInn = (chef: Readonly<Record<string, unknown>>) => {
       if (chef.here === undefined) return chef
       const here = chef.here as Placed & Readonly<{ sits?: true }>
@@ -1453,11 +1251,6 @@ export const placedInInn =
         ? { ...here, place: inInn(world, here.place) }
         : withPlace(here)
       return { ...chef, here: placed }
-    }
-    const busInInn = (saved: unknown) => {
-      const bus = asRecord(saved)
-      const riders = asList(bus.riders).map(riderOfRow)
-      return { ...bus, riders: riders.map(withPlace) }
     }
     return {
       ...state,
@@ -1485,27 +1278,12 @@ export const placedInInn =
       ...(state.chef !== undefined && {
         chef: chefInInn(asRecord(state.chef)),
       }),
-      ...(state.valuer !== undefined && {
-        valuer: valuerInInn(asRecord(state.valuer)),
-      }),
-      inspector: state.inspector
-        ? {
-            ...withPlace(state.inspector as Placed),
-            noted: notedOfSave(asRecord(state.inspector).noted, mud),
-          }
-        : null,
-      inspections: asList(state.inspections ?? []).map((each) =>
-        named(INSPECTION_ROW, asList(each, INSPECTION_ROW.length)),
-      ),
-      bus: state.bus === undefined ? null : busInInn(state.bus),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
-      payments: asList(state.payments).map((paid) => {
-        const all = PAYMENT_ROW.length
-        const row = asList(paid, all - 1, all)
-        return named(PAYMENT_ROW.slice(0, row.length), row)
-      }),
+      payments: asList(state.payments).map((paid) =>
+        named(PAYMENT_ROW, asList(paid, PAYMENT_ROW.length)),
+      ),
       // Those of this inn: a new one is shut, and one there is no more is gone.
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),
@@ -1529,9 +1307,6 @@ export const placedInInn =
       ...(state.raccoon !== undefined && {
         raccoon: withPlaces(state.raccoon as Placed, (at) => inInn(world, at)),
       }),
-      ...(state.choir !== undefined && {
-        choir: choirInInn(world, state.choir),
-      }),
       bat: batInInn(world, state.bat),
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
@@ -1540,12 +1315,6 @@ export const placedInInn =
       }),
       ...(state.skunk !== undefined && {
         skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
-      }),
-      ...(state.seance !== undefined && {
-        seance: withTeethInInn(world, asRecord(state.seance)),
-      }),
-      ...(state.strayBob !== undefined && {
-        strayBob: withPlace(state.strayBob as Placed),
       }),
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),
@@ -1565,7 +1334,6 @@ export const placedInInn =
       ),
       junk,
       phone: phoneOfSave(state.phone),
-      nap: state.nap ?? null,
       closedRooms: state.closedRooms ?? [],
       stormHit: state.stormHit ?? {},
       reopensOn: state.reopensOn ?? {},
@@ -1586,17 +1354,6 @@ export const placedInInn =
         ...emptyIn(world, "dumpster"),
         ...(state.dumpsters !== undefined && asRecord(state.dumpsters)),
       },
-      party: state.party
-        ? {
-            ...asRecord(state.party),
-            friends: asList(asRecord(state.party).friends).map((friend) =>
-              withPlace(friend as Placed),
-            ),
-          }
-        : null,
-      partyWaits: state.partyWaits ?? null,
-      wedding: state.wedding ?? null,
-      tips: state.tips ?? 0,
       bags: thingsInInn(state.bags, (id) => bagSizeOf(id, CONFIG)),
       towels: thingsInInn(state.towels, () => CONFIG.towel.size),
       cups: thingsInInn(state.cups, () => CONFIG.coffee.cupSize),

@@ -15,7 +15,6 @@ import chop from "@/assets/sfx/chop.wav"
 import chopping from "@/assets/sfx/chopping.wav"
 import clang from "@/assets/sfx/clang.wav"
 import crash from "@/assets/sfx/crash.wav"
-import knock from "@/assets/sfx/knock.wav"
 import frying from "@/assets/sfx/frying.wav"
 import goose from "@/assets/sfx/goose.wav"
 import drain from "@/assets/sfx/drain.wav"
@@ -30,7 +29,6 @@ import powerOn from "@/assets/sfx/power-on.wav"
 import powerOut from "@/assets/sfx/power-out.wav"
 import rain from "@/assets/sfx/rain.wav"
 import register from "@/assets/sfx/register.wav"
-import chatter from "@/assets/sfx/chatter.wav"
 import patter from "@/assets/sfx/patter.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
@@ -138,8 +136,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   chop: { src: chop, volume: 0.55, patience: 100 },
   clang: { src: clang, volume: 0.45, patience: 100 },
   crash: { src: crash, volume: 0.85, patience: 150 },
-  // Three raps on a door, made by scripts/make-knock.mjs
-  knock: { src: knock, volume: 0.6, patience: 200 },
   // The calls of birds outside, made by scripts/make-birds.mjs
   birds: { src: birds, volume: 0.11, patience: 250, sprite: spriteOf(CALLS) },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -257,8 +253,6 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },
   // The chef's knife, by the same
   chopping: { src: chopping, volume: 0.3, fadeMs: 80 },
-  // The teeth of a séance, made by scripts/make-chatter.mjs: louder as one comes near
-  chatter: { src: chatter, volume: 0.3, fadeMs: 150 },
   // The guests in the bar, its jukebox, and what is poured and shaken
   murmur: { src: murmur, volume: 0.3, fadeMs: 500 },
   tune: { src: tune, volume: 0.28, fadeMs: 600 },

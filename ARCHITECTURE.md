@@ -55,7 +55,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the flooded road. They stay in until the next day.
 - **How long they stay** is drawn, but looked at once more as they settle in (`leavingDay.ts`): if nobody else would check out
   on the next day, or on a Sunday that they could stay until, they do then. On a Sunday it takes two of five rooms or more.
-  Not those who have a name or a booking, a review to write, or things to give away.
+  Not those who have a name or a booking.
   Players tell them yes or no (`NEEDS_ROOM` in `answered.ts`). A yes names no room: which one they get is up to the key that they are
   handed. In a full inn (`isFull` in `freeRooms.ts`) there is only the no, and who is turned away then says that it is full. It costs nothing.
   A yes keeps no room: whoever gets the key first has it. Once others have all rooms, one who was told yes is `letDown`:
@@ -68,12 +68,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. An event whose entry says `dry`, such as the mouse that comes in by the
-  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The bus,
-  the nap, the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
-  What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
-  `batComesBy`, `dogComesOn` and `partyWaits`.
-  Each event has a file of its own. The Ostranders are among those with a name whom an
-  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
+  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list.
+  What waits for somebody once it has begun is kept apart, until it has come or it is too late for that:
+  `batComesBy` and `dogComesOn`.
+  Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
@@ -128,8 +126,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   - `stories` in the state (`memory.ts`) has the beats that came, on which day, and what players did in each (`did`).
     While a beat isn't `over` nothing follows it, so every story has to end each of its beats by itself, whatever players do.
   - **Who comes** is either a guest with a name, let in by `guestCalled` or `comeIn` in `visits.ts`, with a nature from
-    `config/storyPeople.ts`, or somebody who takes no room: one of the `cast` (`cast.ts`), who walks, waits, sits and
-    leaves by rules of the story. `putOut.ts` makes the one out of the other. `cues` have what comes later that day.
+    `config/storyPeople.ts` and words of their own (`named.ts`), or somebody who takes no room: one of the `cast`
+    (`cast.ts`), who walks, waits, sits and leaves by rules of the story. `putOut.ts` makes the one out of the other. `cues` have what comes later that day.
   - **What they say** is in `affairLines.ts` and the like, with the words in `src/ui/words/`. A guest or one of the cast with
     `toTell` says that line as they are talked to. `answers.ts` tells the story what was answered, and that nobody did.
     Calls on the phone are in `calls.ts`, and things that are left in a room in `things.ts`.
@@ -141,8 +139,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   - **Ida Thripp's room** (`panel.ts`) is one of those that are open, and what she remembers of it goes by how the inn is
     built: near the phone or not, on the sunny side or not. A new room has clues by itself. Her case is in `suitcase.ts`.
   - **The letters of the bank** (`letters.ts`) are worked out for each evening from the beats and from what is owed. What is
-    taken off the mortgage is in `relief.ts`. Its director goes round as the inspector does (`inspector.isFromBank`), and is
-    drawn and heard as one of the cast.
+    taken off the mortgage is in `relief.ts`. Its director is drawn and heard as one of the cast.
   - **What Dot Marsh says** (`dot.ts`, `hints.ts`) has a line for each beat of all stories, or the type check fails.
 - **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.
   Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
@@ -157,39 +154,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
-- **The choir** (`choir.ts`, numbers in `config/choir.ts`) comes in early in the morning to rehearse in the lobby, and each line
-  it sings can wake any guest who sleeps: less likely the fewer sing, and with the door to the hallway shut. A tap beside a
-  singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After
-  a while all go out by themselves. If it has woken hardly anybody it leaves a tip, which counts as `earned`. Its singers
-  aren't guests: `asSeen` only adds them to the guests of the state that is drawn and heard.
-- **A secret reviewer** (`reviewer.ts`) is one of the new guests on some days: the first to come in once that event
-  has begun. They have `reviews`, which `clues.ts`, `stepNotes` and the notebook that `src/render/` puts
-  under their arm go by. They pay by a table of their own, `reviewPaysPercent`, and their payment has `review`, for the
-  report to show it.
-- **On some days a plumber comes whom nobody has called** (`plumber.ts`). He is one of the guests, with a
-  `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
-  each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets
-  (`plumb`), and can be sent off there too. A fake leaves each blocked: it is kept in `troubles.clogged` until somebody who has
-  the room can want it seen to, and is the same job as any blocked toilet. A real one mends them, and none is blocked by
-  itself until `soundUntil`. He is one
-  event, and a fake or a real one by chance: `?event=fake-plumber` and `?event=real-plumber` begin a game as each comes in.
-- **The valuer** (`valuer.ts`) goes round the places of the inn's good things (`goods.ts`, and `goods` of the world), which
-  are set out as his day begins and gone as it is over. The state keeps them among the bags, and only their ids tell them
-  from those. What he sees near him, on a floor or in hand, goes on his list: `valued` in the state, by the day. The mortgage of
-  that day is higher by it (`valued.ts`). He looks only in the lobby and the hallway, unless a player shows him round
-  (`showRound`), whom he follows for a while.
-- **The health inspector** (`inspector.ts`) is no player and no guest, as Sally isn't, and is in the state only while they
-  are there. They go by the state alone, with nothing drawn: the lobby, the supply closet, and a few guest rooms that nobody
-  is in. What is wrong near them they write down (`noted`), each thing once, and stand still for it. A press beside them,
-  or one with a coffee in hand, holds them up for a while, only so often (`stalling.ts`). At the end what they found and the
-  fine go into `inspections`, from which the evening's bill follows (`fineOf` in `money.ts`), and whether the certificate
-  hangs in the lobby (`certificate.ts` in `src/render/`).
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.
-- **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
-  game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
-  all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
 - **The garbage truck** (`garbage.ts`, `config/garbage.ts`) isn't drawn, and isn't in that list: it comes at 8 AM on
   Mondays and Thursdays (`truckOn`), besides whatever else does, so the state needs nothing for that. From Sunday on each bag stays in the big bin in the street (`dumpsters`), which
   takes no more once it is full, and only the truck empties it. On the days before, a bag thrown in is simply gone. The
@@ -197,35 +164,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
   the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
   of the list.
-- **Who comes by bus** (`bus.ts`) is no guest: `bus` in the state has them all, until it is gone, with random numbers of its
-  own. They line up in the lobby. The first in line goes to any guest room whose door stands open, if nobody is in there
-  and its toilet works, and shuts the door on the way out. Some leave the toilet blocked, which is a job as if its guest
-  had called about it. Who waits for too long strays into a room, and a guest there is `disturbed`. They all leave with
-  the bus, and nobody of them is there for long after. In `src/render/` they wear the clothes of guests.
-- **Those who nap** (`naps.ts`) are no guests. `nap` in the state has since when they are there, who is awake and what woke
-  them, and when they left. Where each is follows from the step, on a way to a mat that is worked out once. A noise in the
-  lobby wakes some of them: a player who runs, uses a door or treads on one, the phone, the bell, or a shout. They nod off
-  again after a while. Who sleeps as the hour is over pays, into `tips`, and if all are awake at once they leave unpaid.
-  `withNappers` adds them to the guests of the state that is drawn, and `mats.ts` in `src/render/` draws their mats.
-- **A surprise party** (`surpriseParty.ts`) is for a guest who is up in their room. Three friends come in, and tell what is
-  needed. E tells each to hide beside a seat (`spot`), where they get up again after a while as long as there is light. E at
-  the fuse box pulls the fuses: the usual power failure, but `byHand`, with no lightning. E beside the guest on their way
-  down stalls them, three times at most. As they come into the lobby, all must be down in the dark. If so, who is there is
-  happier (`goodParty`), and there is money in `tips`, which `moneyOf` counts. If not, it is `partySpoiled` for them. Then
-  the light is back, and the friends leave. They also do if the guest never comes. All of it is in `party` in the state,
-  which is null otherwise. The friends are no guests: `withFriends` adds them to those of the state that is drawn.
-  Until a guest can be surprised, `partyWaits` says until when that may still be.
-- **A wedding in the lobby** (`wedding.ts`) is paid for in the morning. `wedding` in the state has its hour, who was shown
-  to which seat, who has the lost ring, and how it ended. Who is there, where they are and what they say follows from that
-  and the step (`weddingParty.ts`): they are no guests, and only `asSeen` puts them among the guests, to be drawn and heard.
-  By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
-  ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
-  or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
-- **On some later evenings guests hold a séance** in the lobby (`seance.ts`), `seance` in the state while it lasts. A few of
-  them get a seat each and stay in it. If too few are free they try for an hour, until `seanceBy`. Meanwhile the fuses work
-  loose now and then: a job at the fuse box of its own, to be done in time, or the power fails and frightens who is there.
-  It is dry, so `weather.ts` has the power back at `lightsBackAt`. The noises come from wind-up teeth (`teeth.ts`), which a
-  player can take and show them. It takes itself out of the state as it ends, so it is apart from the other rules of a step.
 - **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
   coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
   `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else
@@ -233,14 +171,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   wish them well or ask whether it was them. Who has any gives all of it back, and never does it again. All others are
   insulted. A thief who isn't caught leaves for good with it, and the inn buys as much anew (`spent.stolen`).
   If no guest can be one as it is time, `thiefWaits` says until when one still may.
-- **Priscilla Oake** (`priscilla.ts`) is the first who comes in on such a day, with a look that nobody else has
-  (`keepsakes.look`). If nobody does, another guest does the same. In the evening she lays five things in the hallway, and
-  others come out one at a time and carry one home each. From 7 AM she stands by her door and wants all of it back by 10,
-  handed over in person: a star more, or one less. Whoever has one of them in their room minds nobody who comes for it
-  then. `priscilla` in the state is there until it is over, and `keepsakes` has each thing that she is without, on a floor
-  or in hand, of a player or a guest. They are no litter, and no room is unclean for them. Who is about this has the
-  plan to `potter`: they walk to `pottersTo` and see to it there.
-  If nobody is up for it as it is time, `priscillaWaits` says until when somebody still may begin.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
@@ -389,11 +319,6 @@ guest asleep behind a door that they pass in the hallway can wake from it, by ch
 little, once a stay (`heardSinging`). A song is heard further than talk, through every shut door on the way, by the
 first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
 one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
-On some later days two guests go out in the evening, as soon as two can (`twoSingers.ts`), and are back the next morning.
-Two who were at the same party (`duet`, with the id of the other and when they are back) come home one behind the other
-and sing the lines in turns (`duet.ts`). Each wakes others more easily. If only one of them was asked, they begin again a
-few seconds later, for as long as the other still sings and no player walks beside them. Once both are quiet at the same
-time they stay so, and each stops in their own room at the latest.
 The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
 and still have their room and key. Nobody goes while a mouse is in their room, or is
 still to come: they go late then, or not at all, as does who sleeps past it.
@@ -652,21 +577,6 @@ Others call about something that is wrong with their room (`roomWishes.ts`), suc
 moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`). Whoever puts it right by the usual rules, that is what they wanted, and nothing more is kept of it.
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
-
-### Bob
-
-On some later evenings somebody in a good suit comes in who looks for his wife (`bob.ts`, `stepBob.ts`). `strayBob` in the
-state is missing but while he is there, and `wife` in it is the guest who is his, drawn as he comes. He is no guest, but
-walks as they do (`walkToGoal`), so his place is in the state and in saves by its room. On his own he goes to the nearest
-door that he hasn't knocked at (`tried`), but never to hers, and wakes who sleeps there. When none is left, or it is late, he
-lies down in front of hers until the morning, and she is less happy (`bobLost`). A player can take him along (`by`), and with
-him beside them a tap at a door has him knock there, once at each. At hers she claims him (`bobBack`). She rings the desk
-too, by `outsideCall.ts`, and says which room she has. Either way his review can be read the morning after (`bobWrites`). It
-is for reading only, and doesn't count for the stars of the inn.
-
-Who rings from outside and is no guest does so by `outsideCall.ts`, between the calls of guests, up to three times, until
-somebody has heard them out. Nothing that is done with guests is for them, nor for him (`outsiders.ts`), and
-`strangersSeen.ts` adds him to the guests that are drawn.
 
 ### Sally
 

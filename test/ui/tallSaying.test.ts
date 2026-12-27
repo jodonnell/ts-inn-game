@@ -16,7 +16,7 @@ it("has who shouts from another floor heard by the stairs to it", () => {
     ...staying(),
     room,
     place: middleOf(tallInn.rooms[room].floors[0]),
-    says: { line: "comesFromBank" as const, since: tallState.step },
+    says: { line: "bringAMop" as const, since: tallState.step },
   }
   const [said] = calledBy(
     tallInn,

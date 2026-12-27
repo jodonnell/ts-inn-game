@@ -1,5 +1,4 @@
 import type { LetterId } from "@/src/sim/stories/letters"
-import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -16,8 +15,6 @@ import type { MenuWareId, ShelfId } from "@/src/sim/shop"
 import type {
   Course,
   Filling,
-  Finding,
-  Inspection,
   MenuId as KitchenMenuId,
   Wrong,
 } from "@/src/sim/state"
@@ -35,7 +32,6 @@ import type { SaveProblem } from "@/src/save/format"
 import type { BoardTap } from "@/src/sim/stories/board"
 import type { CardTap } from "@/src/sim/stories/card"
 import type { ThingTap } from "@/src/sim/stories/things"
-import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/shared/session/room"
 
@@ -68,14 +64,8 @@ export type TapHint =
         | "toBarSink"
         | "greet"
         | "calm"
-        | "takeTeeth"
-        | "showTeeth"
         | "chat"
-        | "showRound"
-        | "stallInspector"
-        | "offerCoffee"
         | "hush"
-        | "coax"
         | "callDog"
         | "letDogGo"
         | "soothe"
@@ -85,13 +75,6 @@ export type TapHint =
         | "putOutLamps"
         | "lightSign"
         | "putOutSign"
-        | PartyTap["kind"]
-        | "showToSeat"
-        | "takeRing"
-        | "giveRing"
-        | "takeBob"
-        | "knockForBob"
-        | "giveKeepsake"
         | ThingTap["kind"]
         | BoardTap["kind"]
         | CardTap["kind"]
@@ -172,17 +155,6 @@ export type CheckedOut = Readonly<{
   stars: number
 }>
 
-/** What the health inspector has found until now, and where they look next, if anywhere. */
-export type Inspecting = Readonly<{
-  next:
-    Readonly<{ room: string }> | Readonly<{ place: "lobby" | "closet" }> | null
-  found: Inspection["found"]
-  /** It is the director of the bank who looks: see stories/bank.ts. */
-  isFromBank?: true
-}>
-/** What came of it. */
-export type Inspected = Pick<Inspection, "found" | "fine">
-
 /** What a guest room is called. */
 export type RoomName = Readonly<{
   /** Its number. */
@@ -216,9 +188,7 @@ export type MortgageId =
   | "due"
   | "have"
   | "today"
-  | "valued"
   | "wages"
-  | "fine"
   | "lyle"
   | HandId
   | "before"
@@ -469,9 +439,6 @@ export type Language = Readonly<{
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
   stars: string
-  /** Who turned out to be a secret reviewer, and what they wrote, by their stars. */
-  review: string
-  reviews: Readonly<Record<1 | 2 | 3 | 4 | 5, string>>
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
@@ -479,30 +446,10 @@ export type Language = Readonly<{
   skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   fedUpAtDesk: string
-  bobKnocks: string
-  bobLies: string
-  bobWrote: string
   /** What was paid for something other than a stay, in the report on the day. */
   tips: string
   checkedOut: string
   stormGotInto: string
-  /** The list of the health inspector, with nothing on it yet and with something. */
-  inspecting: Texts<
-    | "title"
-    | "bank"
-    | "nothing"
-    | "next"
-    | "nextRoom"
-    | "leaving"
-    | "lobby"
-    | "closet"
-  >
-  /** One of each thing on it, and more. */
-  finding: Texts<Finding>
-  findings: Texts<Finding>
-  /** What came of it. */
-  inspectionPassed: string
-  inspectionFailed: string
   /** In the morning after it was paid for. */
   repaired: string
   /** On the morning on which it opens. */
@@ -519,13 +466,6 @@ export type Language = Readonly<{
   fill: Texts<Filling>
   /** and what is done with each pan but that for eggs. */
   panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
-  /** A wedding in the lobby, with what is still to be done, or nothing. */
-  weddingNeeds: string
-  weddingReady: string
-  weddingNeed: Texts<keyof WeddingNeeds>
-  weddingRingLost: string
-  weddingTip: string
-  weddingOff: string
   /** Once somebody has put wood on the fire in the lobby. */
   fireFed: string
   /** By how much that was more or less than the price, in the report on the day. */

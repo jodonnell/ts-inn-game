@@ -3,7 +3,6 @@ import { timeOf } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { hearsAtNight } from "./earplugs"
-import { joinsIn, otherOf, turnOf } from "./duet"
 import { isSomebodyIn, toldToGetOut } from "./intruding"
 import { numberIn, randomBelow } from "@/src/shared/sim/random"
 import { nearestInReach } from "./reach"
@@ -21,7 +20,7 @@ import { bodyOf } from "./standing"
  *
  * A player beside them can ask them to keep it down. That is no talk, so both walk
  * on. They say sorry, and few of them begin again, softly, until they are asked
- * once more. Two who come home together sing in turns: see duet.ts.
+ * once more.
  */
 
 /** The lines of their song, in order, and those once they sing softly. */
@@ -122,11 +121,9 @@ export const keepQuiet = <Who extends Singer>(
   { hushed = 0, again }: Tipsy,
   step: number,
   config: Config,
-  other?: Singer,
 ): Who => {
   if (step === hushed + config.replySteps) {
-    const line = other?.tipsy?.voice ? "isTheOther" : "saysSorry"
-    return { ...guest, says: { line, since: step } }
+    return { ...guest, says: { line: "saysSorry", since: step } }
   }
   return again !== undefined && step >= hushed + again
     ? singOn({ ...guest, tipsy: { voice: "softly" } }, "softly", step, config)
@@ -147,24 +144,6 @@ export const singOn = <Who extends Singer>(
     ? says.since + lineSteps(says.line, config) + config.singing.breathSteps
     : step
   if (at >= 0 && step < until) return guest
-  return {
-    ...guest,
-    says: { line: lines[(at + 1) % lines.length], since: step },
-  }
-}
-
-/** The same for one of two, who sing it in turns. */
-const singInTurn = (
-  world: World,
-  guest: Guest,
-  other: Guest,
-  step: number,
-  config: Config,
-): Guest => {
-  const { last, isTheirs } = turnOf(world, guest, other, step, config)
-  if (!isTheirs) return guest
-  const lines: readonly LineId[] = SONG.loudly
-  const at = last ? lines.indexOf(last.line) : -1
   return {
     ...guest,
     says: { line: lines[(at + 1) % lines.length], since: step },
@@ -213,8 +192,8 @@ const roomsNear = (
 
 /**
  * Which rooms are sung at in a step, and how likely that is to wake who is there, in
- * percent. Two together, and those who have booked as several, are louder, and the latter
- * say good night in front of their own door.
+ * percent. Those who have booked as several are louder, and say good night in front of their own
+ * door.
  */
 const wakesAt = (
   world: World,
@@ -232,9 +211,7 @@ const wakesAt = (
       const here = roomAt(world, place)
       const sings = booked && config.bookings.callers[booked].sings
       const { wakes } = sings ?? config.singing
-      const percent = otherOf(after, guest)
-        ? config.singing.duet.wakes
-        : wakes[voice]
+      const percent = wakes[voice]
       const isGoingIn = here === room && roomAt(world, was.place) !== here
       const heard =
         isGoingIn && sings
@@ -259,9 +236,7 @@ export const isShoutedAtNoise = (line: LineId): boolean =>
  * is, to get out.
  */
 export const wokenBy = (
-  heard:
-    | ("heardSinging" | "heardChoir" | "heardWasher" | "heardKaraoke")
-    | "heardQuarrel",
+  heard: ("heardSinging" | "heardWasher" | "heardKaraoke") | "heardQuarrel",
   guest: Guest,
   isSomebodyThere: boolean,
   step: number,
@@ -304,15 +279,9 @@ export const stepSinging = (
     }
     if (!tipsy) return guest
     if (roomAt(world, place) === room) return calmedDown(guest)
-    const other = otherOf(guests, guest)
-    if (!tipsy.voice)
-      return other && joinsIn(world, { players }, guest, other, step, config)
-        ? withoutSong({ ...guest, tipsy: { voice: "loudly" } })
-        : keepQuiet(guest, tipsy, step, config, other)
+    if (!tipsy.voice) return keepQuiet(guest, tipsy, step, config)
     if (!isSinging(world, guest)) return guest
-    return other
-      ? singInTurn(world, guest, other, step, config)
-      : singOn(guest, tipsy.voice, step, config)
+    return singOn(guest, tipsy.voice, step, config)
   })
   return { guests: shared(guests, next), random }
 }
