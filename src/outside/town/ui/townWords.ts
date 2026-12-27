@@ -87,6 +87,8 @@ export type TownWords = Readonly<{
   leave: string
   places_: (used: number, most: number) => string
   worth: (dollars: number) => string
+  /** How far one's steps are heard with what one carries, from an empty backpack to a full one. */
+  loud: Readonly<{ name: string; levels: readonly string[] }>
   home: string
   yourSuitcase: string
   friendsSuitcase: string
@@ -335,6 +337,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     leave: "leave",
     places_: (used, most) => `${used} of ${most} places`,
     worth: (dollars) => `$${dollars}`,
+    loud: {
+      name: "Your steps",
+      levels: ["quiet", "a little loud", "loud", "very loud"],
+    },
     home: "Home",
     yourSuitcase: "Your suitcase",
     friendsSuitcase: "Your friend's",
@@ -591,6 +597,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     leave: "dejarlo",
     places_: (used, most) => `${used} de ${most} sitios`,
     worth: (dollars) => `$${dollars}`,
+    loud: {
+      name: "Tus pasos",
+      levels: [...["silenciosos", "algo ruidosos", "ruidosos", "muy ruidosos"]],
+    },
     home: "Casa",
     yourSuitcase: "Tu maleta",
     friendsSuitcase: "La de tu amigo",

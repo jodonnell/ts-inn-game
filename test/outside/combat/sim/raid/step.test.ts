@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { mindAt } from "@/src/outside/combat/sim/raid/minds"
+import type { Carried } from "@/src/outside/combat/sim/raid/noises"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { stepRaid } from "@/src/outside/combat/sim/raid/step"
 import type { Arena } from "@/src/outside/combat/sim/yard/arena"
@@ -114,5 +115,30 @@ describe("a step of going out", () => {
     const on = played(chased, 45, running)
     expect(on.some(({ foes }) => foes.foe.does === "runs")).toBe(true)
     expect(on.at(-1)!.fighters.ann.hearts).toBeLessThan(ann.hearts)
+  })
+
+  it("has who carries much heard further as they walk and run, but not as they shoot or roll", () => {
+    const loud = 150
+    const hears = (far: number, input: FightingInput, carried?: Carried) => {
+      const yard = yardWith(far / TILE)
+      const next = stepRaid(EMPTY, yard, 0, { ann: input }, [], carried)
+      return next.foes.foe.mind!.mood !== "dozes"
+    }
+    const laden = { ann: { loud } }
+    for (const [input, far] of [
+      [running, noises.run],
+      [walking, noises.walk],
+    ] as const) {
+      const further = (far * loud) / 100
+      expect(hears(further - TILE / 4, input)).toBe(false)
+      expect(hears(further - TILE / 4, input, laden)).toBe(true)
+      expect(hears(further + TILE / 4, input, laden)).toBe(false)
+      // Of somebody else's backpack nobody is louder.
+      expect(hears(further - TILE / 4, input, { bob: { loud } })).toBe(false)
+    }
+    expect(hears(noises.shot + TILE / 2, shooting, laden)).toBe(false)
+    const rolling = doing({ way: NORTH, aim: NORTH, rolls: true })
+    expect(hears(noises.roll - TILE / 2, rolling, laden)).toBe(true)
+    expect(hears(noises.roll + TILE / 2, rolling, laden)).toBe(false)
   })
 })

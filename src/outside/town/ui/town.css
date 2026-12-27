@@ -83,6 +83,39 @@
   background: linear-gradient(#ffe08a, #dc9d35);
 }
 
+/* How loud one is, by a boot and marks that rise. */
+.town-loud {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.town-loud::before {
+  content: "";
+  width: 1.3rem;
+  height: 1.55rem;
+  background: url("../../combat/ui/frames/boot.svg") center / contain no-repeat;
+}
+.town-carried .town-loud {
+  padding-left: 0.5rem;
+  border-left: 1px solid #d9a54890;
+}
+.town-loud > span {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.14rem;
+  height: 1.15rem;
+}
+.town-loud i {
+  width: 0.3rem;
+  height: calc(35% + 65% * var(--at));
+  border-radius: 0.12rem;
+  background: #2a2230b0;
+  box-shadow: 0 0 0 1.5px #000a;
+}
+.town-loud [data-is-on="true"] {
+  background: linear-gradient(#ffb36b, #d0562c);
+}
+
 .town-edge {
   position: absolute;
   top: 0;

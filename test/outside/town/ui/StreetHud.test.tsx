@@ -206,6 +206,24 @@ it("tells how full the backpack is beside the hearts", () => {
   expect(own.contains(screen.getByRole("img", { name }))).toBe(true)
 })
 
+it("shows how loud one is with that, beside the hearts and beside the backpack", () => {
+  const full = { ann: packOf(["wood", "wood", "wood", "wood"]) }
+  const signs = (level: string) =>
+    screen.queryAllByRole("img", { name: `${text.loud.name}: ${level}` })
+  const show = mount(out({ packs: { ann: [] } }))
+  expect(signs(text.loud.levels[0])).toHaveLength(1)
+  show(out({ ...searching, packs: full }))
+  const loud = signs(text.loud.levels.at(-1)!)
+  expect(loud).toHaveLength(2)
+  const [own, search] = [".yard-own", ".town-search"].map((each) =>
+    document.querySelector(each)!,
+  )
+  expect(own.contains(loud[0])).toBe(true)
+  expect(search.contains(loud[1])).toBe(true)
+  for (const sign of loud)
+    expect(sign.querySelectorAll("[data-is-on=false]")).toHaveLength(0)
+})
+
 it("closes with the search", () => {
   const show = mount(out(searching))
   show(out({ ...searching, searches: {} }))

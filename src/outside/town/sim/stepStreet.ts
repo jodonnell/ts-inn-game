@@ -15,6 +15,7 @@ import { arenasOf } from "./arenas"
 import { armed, isArm, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
+import { carriedBy } from "./carrying"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
 import { filterIn, gearFor, type MealId, type WareId } from "./gives"
@@ -136,7 +137,10 @@ export const stepStreet = (
     Object.fromEntries(all.map((id) => [id, fightingOf(inputs, id)])),
     now,
   )
-  const fought = stepRaid(ways, yard, step, given, pumpNoise(map, night))
+  const fought = stepRaid(
+    ...([ways, yard, step, given] as const),
+    ...([pumpNoise(map, night), carriedBy(night)] as const),
+  )
   // Who helps somebody up does nothing else.
   const helps = all.filter((id) => canHelp(fought, id, YARD))
   const holds = all.filter(

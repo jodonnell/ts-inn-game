@@ -79,6 +79,10 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Pistol   | 12        |
 | Shotgun  | 27        |
 
+- **What one carries is heard.** For each two places of the backpack that are taken up, walking and running are heard a tenth
+  further: with a full one of 8 places running reaches 11.9 tiles and walking 2.5, and with one of 12 places 13.6 and 2.9.
+  Shots, stabs and rolls stay as they are (`NIGHT.carrying`, `carrying.ts`). A boot with marks that rise says how loud one
+  is, under the hearts and below the backpack, there in words too.
 - What they are at is a mood: hunting, listening, looking for what they heard, chasing, and going to where they last saw
   somebody. One sees it by how they stand and by a sign: a yellow `?`, a red `!`.
 - **What the Glazed drop:** 80 of 100 leave a box of cartridges where they fall, and 11 some money, shells or nails

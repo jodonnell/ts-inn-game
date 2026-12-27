@@ -125,6 +125,19 @@ describe("what is over the street", () => {
     expect(open).toMatchObject({ used: FOUND.flour.size, most: 8 })
   })
 
+  it("says how loud what one carries is, outside and beside the backpack", () => {
+    const tins = Array.from({ length: 8 }, () => "tins" as const)
+    const empty = seen(out())
+    const full = seen(withNight(out(), { packs: { ann: packOf(tins) } }))
+    expect(empty.loud.is).toBe(0)
+    expect(full.loud.is).toBe(full.loud.most)
+    const looking = withNight(out(), {
+      packs: { ann: packOf(tins) },
+      searches: { ann: { spot: spot.id, since: 0 } },
+    })
+    expect(seen(looking).open!.loud).toEqual(full.loud)
+  })
+
   it("warns before it gets light", () => {
     expect(seen(out(), DAY.opens).isDawnNear).toBe(false)
     expect(seen(out(), DAY.warns + 1).isDawnNear).toBe(true)
