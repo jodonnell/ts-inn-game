@@ -277,7 +277,13 @@ export const stepBread = (
   const now = timeOf(state, config)
   const [day, minute] = [dayOf(now, config), minutesIntoDay(now, config)]
   const { bread, baker } = town
-  if (bread?.day !== day) {
+  // Flour may come in later on a day that began without any.
+  const isIdle =
+    bread?.day === day &&
+    bread.loaves + town.carries.length + bread.had.length === 0 &&
+    minute < LATEST &&
+    innHas(town, "flour") > 0
+  if (bread?.day !== day || isIdle) {
     if (day < baker.since || minute < BAKED || minute >= LATEST) return town
     // They have brought what they had with them.
     const isFirst = bread === undefined
@@ -294,6 +300,10 @@ export const stepBread = (
     }
   }
   const left = bread.loaves + town.carries.length
+  // As coffee may, which goes with what is left of the bread.
+  const brewed =
+    left > 0 && !bread.coffee && minute < LATEST && takenOut(town, "coffee")
+  if (brewed) return { ...brewed, bread: { ...bread, coffee: true } }
   const isThere = (id: string) => {
     const guest = state.guests.find((each) => each.id === id)
     return guest !== undefined && canHave(guest)

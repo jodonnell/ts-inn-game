@@ -6,6 +6,7 @@ import { bakesAt } from "@/src/game/sim/places"
 import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import { innHas, takenOut } from "@/src/game/sim/storeroom"
+import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { BREAD } from "@/src/outside/town/sim/gives"
@@ -14,10 +15,19 @@ import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
-import { dayOf, timeOf } from "@/src/sim/clock"
+import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { middleOf } from "@/src/shared/sim/places"
-import { after, atTime, begun, pressing, until, withAt, withTown } from "./days"
+import {
+  after,
+  atTime,
+  begun,
+  hidden,
+  pressing,
+  until,
+  withAt,
+  withTown,
+} from "./days"
 
 /* Where what was brought home is kept, and what of it the inn has. */
 
@@ -198,4 +208,90 @@ it("isn't taken from a friend's window if it is wrong", () => {
     expect(isLetIn(withTown(state, wrong as unknown as Partial<Town>))).toBe(
       false,
     )
+})
+
+describe("by day", () => {
+  /** The next day, at this hour, with a baker at home who bakes, and this in the chest. */
+  const dayAt = (hour: number, more: Partial<Town> = {}): WholeState => {
+    const state = atTime(begun(both), MINUTES_PER_DAY + hour * 60)
+    const day = dayOf(timeOf(state, CONFIG), CONFIG)
+    return withTown(state, {
+      baker: { since: 0, place: bakesAt(innWorld, CONFIG)! },
+      bread: { day: day - 1, loaves: 0, wanted: [], had: [] },
+      ...more,
+    })
+  }
+  const without = { ...begun(both).town!.stock, food: 0, water: 0 }
+
+  it("has the baker bake with what is brought at noon, if there was nothing before", () => {
+    const morning = after(dayAt(11), 1)
+    expect(morning.town!.bread?.loaves ?? 0).toBe(0)
+    const home = backWith(morning, { ann: packOf(["flour"]), bob: [] })
+    const next = after(home, 1).town!
+    expect(next.bread).toMatchObject({ loaves: BREAD.loaves })
+    expect(innHas(next, "flour")).toBe(0)
+  })
+
+  it("has coffee with the bread of that day, and a second sack kept for the next", () => {
+    const morning = after(dayAt(11, { chest: chestOf(["flour"]) }), 1)
+    expect(morning.town!.bread).toMatchObject({ loaves: BREAD.loaves })
+    const home = backWith(morning, {
+      ann: packOf(["flour", "coffee"]),
+      bob: [],
+    })
+    const next = after(home, 1).town!
+    expect(next.bread).toMatchObject({ loaves: BREAD.loaves, coffee: true })
+    expect(whatIn(next.chest)).toEqual(["flour"])
+    // Once a day
+    expect(whatIn(after(home, 5).town!.chest)).toEqual(["flour"])
+  })
+
+  it("has food and water opened as they come, for nobody to mind at noon", () => {
+    const morning = after(dayAt(11, { stock: without }), 1)
+    expect(hasNoFood(morning, CONFIG) && isDry(morning, CONFIG)).toBe(true)
+    const home = backWith(morning, {
+      ...{ ann: packOf(["food"]), bob: packOf(["water"]) },
+    })
+    const next = after(home, 1)
+    expect(hasNoFood(next, CONFIG) || isDry(next, CONFIG)).toBe(false)
+    expect(next.town!.stock).toMatchObject({ food: 0, water: 0 })
+    const noon = after(atTime(next, MINUTES_PER_DAY / 2 + 5), 1)
+    expect(noon.guests.some(({ hungry, thirsty }) => hungry || thirsty)).toBe(
+      false,
+    )
+  })
+
+  it("has the night's wares made of what has just come", () => {
+    const { ware, place } = waresAt(innWorld, CONFIG)[0]
+    const rich = dayAt(11)
+    const home = backWith(
+      { ...rich, takenBefore: rich.takenBefore + 1000 },
+      { ann: packOf(["wood", "metal"]), bob: [] },
+    )
+    const bought = after(withAt(home, place, "ann"), 1, { ann: pressing })
+    expect(bought.town!.owns).toEqual([ware])
+  })
+
+  it("goes on being used up while everybody is out", () => {
+    const early = dayAt(5.9, { chest: chestOf(["flour", "flour"]) })
+    const stock = { ...without, food: 2, water: 2 }
+    const out = hidden(withTown(early, { stock }))
+    const later = after(out, stepsIn(30, CONFIG))
+    expect(later.yard).toBeDefined()
+    expect(later.town!.stock).toMatchObject({ food: 1, water: 1 })
+    expect(whatIn(later.town!.chest)).toEqual(["flour"])
+    expect(later.town!.bread!.loaves).toBe(BREAD.loaves)
+  })
+
+  it("has guests mind at noon if there is nothing, also while everybody is out", () => {
+    const out = hidden(dayAt(11.9, { stock: without }))
+    const noon = after(out, stepsIn(15, CONFIG))
+    expect(noon.yard).toBeDefined()
+    const lodgers = noon.guests.filter(
+      ({ room, plan }) => room !== null && plan !== "out",
+    )
+    expect(lodgers.length).toBeGreaterThan(0)
+    for (const guest of lodgers)
+      expect(guest).toMatchObject({ hungry: true, thirsty: true })
+  })
 })
