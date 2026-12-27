@@ -16,7 +16,7 @@ export const RAID_WORDS: Readonly<Record<Locale, RaidWords>> = {
   en: {
     arms: {
       ...{ pistol: "Pistol", shotgun: "Shotgun", nailer: "Nail gun" },
-      scythe: "Scythe",
+      knife: "Knife",
     },
     hands: "Weapons",
     spare: (many) => `and ${many} more`,
@@ -25,7 +25,7 @@ export const RAID_WORDS: Readonly<Record<Locale, RaidWords>> = {
   es: {
     arms: {
       ...{ pistol: "Pistola", shotgun: "Escopeta", nailer: "Clavadora" },
-      scythe: "Guadaña",
+      knife: "Cuchillo",
     },
     hands: "Armas",
     spare: (many) => `y ${many} más`,

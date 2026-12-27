@@ -25,7 +25,7 @@ export type FightInput = Readonly<{
   /** The same of what is only there where one goes out: the weapon one had last, and a bandage. */
   swaps?: true
   binds?: true
-  /** What they take in hand: the pistol, the scythe, or what they have found: see raid/arms.ts. */
+  /** What they take in hand: the pistol, the knife, or what they have found: see raid/arms.ts. */
   draws?: 1 | 2 | 3
   /** The next of all that they have, or the one before. */
   turns?: 1 | -1

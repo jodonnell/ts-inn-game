@@ -13,7 +13,7 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | WASD                | left stick           | Walk, which hardly anybody hears                              |
 | Shift               | press the left stick | Run. By gamepad until the stick is let go                     |
 | Mouse               | right stick, trigger | Look, aim, shoot: one press is one shot                       |
-| 1, 2                |                      | The pistol, the scythe                                        |
+| 1, 2                |                      | The pistol, the knife                                         |
 | 3                   | right bumper         | The shotgun or the nail gun, and once more the other of both  |
 | The wheel           | Y                    | The next of all that one has, and by the wheel the one before |
 | Q                   |                      | What one had in hand last                                     |
@@ -71,7 +71,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 | Noise    | Heard for |
 | -------- | --------- |
-| Scythe   | 1 tile    |
+| Stabbing | 1 tile    |
 | Walking  | 1.8       |
 | Nail gun | 3.5       |
 | Rolling  | 4         |
@@ -114,7 +114,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Pistol   | 5       | Always there, and with nine in it once one has the larger magazine                 |
 | Shotgun  | 2       | Seven at once, 6.5 tiles far. Everybody hears it. Nearly two seconds to load       |
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
-| Scythe   |         | Always there. A little over a tile far, and hurts as much as a bullet. No rounds, no noise |
+| Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
 | Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
 
@@ -122,9 +122,9 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in
   mind: while the weapon isn't ready yet, in a roll, or while another one is taken in hand. In the yard one still holds the
   trigger.
-- **The scythe** (`swings.ts`) hits who is before one, 1.15 tiles from their side at most and 50 degrees to each side, and
-  comes round again after 0.6 seconds. Whoever comes into it in the first three steps is hit too, so one may swing a little
-  early. It doesn't go through walls. It is drawn as one sweep from right to left.
+- **The knife** (`stabs.ts`) hits who is within an arm's length of one, 50 degrees to each side, nearly half a second from
+  one stab to the next. Whoever comes into it in the first three steps is hit too, so one may stab a little early. It doesn't
+  go through walls.
 - **There are only the rounds that one has.** Anybody goes out with ten for the pistol, five of them in it, and what more there is has to be
   found, two at a time (`ROUNDS` in `gives.ts`). Loading takes them out of one's pockets. What is empty with nothing left
   for it clicks, stays in hand, and nobody else hears that. The larger magazine holds more, but gives none.
@@ -138,7 +138,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.
 - **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond ten
   lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up
-  costs nothing. The pistol and the scythe are no part of any of this, so nobody is ever stuck.
+  costs nothing. The pistol and the knife are no part of any of this, so nobody is ever stuck.
 
 ## How hard it is
 

@@ -21,7 +21,7 @@ export type Slot = Readonly<{
   spare?: number
 }>
 
-/** What a player has to fight with: the pistol, the scythe, and what they have found, if anything. */
+/** What a player has to fight with: the pistol, the knife, and what they have found, if anything. */
 export const handsOf = (
   fighter: Pick<Fighter, "found" | "rounds" | "gear">,
 ): readonly Slot[] => {
@@ -38,7 +38,7 @@ export const handsOf = (
       holds: fighter.gear?.rounds ?? RAID.pistol.holds,
       spare: kit.cartridges,
     },
-    { arm: "scythe", isHeld: held === "scythe" },
+    { arm: "knife", isHeld: held === "knife" },
     ...(arm
       ? [
           {

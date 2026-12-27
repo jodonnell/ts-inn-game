@@ -7,28 +7,28 @@ import type { Yard } from "../yard/state"
 import { inHand } from "./kit"
 import { RAID } from "./numbers"
 
-/** Whoever is or gets right before somebody who swings their scythe is hit, once for each swing. */
-export const stepSwings = (
+/** Whoever is or gets right before somebody who stabs is hit, once for each stab. */
+export const stepStabs = (
   arena: Arena,
   { fighters, foes, burst }: Pick<Yard, "fighters" | "foes" | "burst">,
   now: number,
   numbers: Numbers,
 ): Pick<Yard, "foes" | "burst"> => {
-  const { reach, half, pushes, lasts } = RAID.arms.scythe
-  const reaping = Object.values(fighters).flatMap((fighter) => {
+  const { reach, half, pushes, lasts } = RAID.arms.knife
+  const stabbing = Object.values(fighters).flatMap((fighter) => {
     const { swings, rolls } = fighter
-    const isReaping =
+    const isStabbing =
       swings !== undefined &&
       now - swings < lasts &&
-      inHand(fighter) === "scythe" &&
+      inHand(fighter) === "knife" &&
       rolls === undefined &&
       isUp(fighter)
-    return isReaping ? [{ ...fighter, swings }] : []
+    return isStabbing ? [{ ...fighter, swings }] : []
   })
-  if (reaping.length === 0) return { foes, burst }
+  if (stabbing.length === 0) return { foes, burst }
   const left = { ...foes }
   let gone = burst
-  for (const fighter of reaping)
+  for (const fighter of stabbing)
     for (const id in left) {
       const foe = left[id]
       const far = farBetween(fighter, foe)

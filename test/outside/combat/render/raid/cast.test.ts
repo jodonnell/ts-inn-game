@@ -1,7 +1,6 @@
 import { Mesh, MeshLambertMaterial, Vector3, type Object3D } from "three"
-import { describe, expect, it } from "vitest"
+import { expect, it } from "vitest"
 import { createCast } from "@/src/outside/combat/render/yard/cast"
-import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { NO_KIT } from "../../sim/raid/having"
 import { quietYard, runner } from "../../sim/yard/play"
 import { TOY_LOOKS } from "../yard/toyLooks"
@@ -66,60 +65,34 @@ it("draws who fades out in part, with no other shader, and then not at all", () 
   expect(bodies()).toBe(before)
 })
 
-describe("what is in somebody's hands", () => {
+it("shows just what is in somebody's hands, and a knife goes out as they stab", () => {
   const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
   const cast = createCast(
     { makeMaterial, material: makeMaterial() },
     ...([TOY_LOOKS, ["ann"], true] as const),
   )
   const { ann } = quietYard().fighters
-  const HELD = ["pistol", "scythe", "shotgun", "nailer"] as const
-  const NOW = 100
-  /** What of that is to be seen, as she aims east and has swung it so long ago. */
-  const seen = (hand: (typeof HELD)[number], ago?: number) => {
+  const HELD = ["pistol", "knife", "shotgun", "nailer"] as const
+  /** What of that is to be seen, and how far before her. */
+  const seen = (hand: (typeof HELD)[number], swings?: number) => {
     const found = { kit: NO_KIT, ...(hand !== "pistol" && { hand }) }
-    const swings = ago === undefined ? {} : { swings: NOW - ago }
-    const fighter = { ...ann, found, ...swings }
+    const fighter = { ...ann, found, ...(swings !== undefined && { swings }) }
     for (let i = 0; i < 40; i += 1)
-      cast.showFighter("ann", fighter, { x: 0, y: 0, z: 0 }, 0, NOW, 0.05)
+      cast.showFighter("ann", fighter, { x: 0, y: 0, z: 0 }, 0, 10, 0.05)
     cast.group.updateMatrixWorld(true)
-    const all: Mesh[] = []
+    const all: [string, number][] = []
     cast.group.traverse((each) => {
       if (HELD.some((what) => what === each.name) && isDrawn(each))
-        all.push(each as Mesh)
+        all.push([each.name, each.getWorldPosition(new Vector3()).x])
     })
     return all
   }
-  /** Where its end is that is furthest from the hand: the point of a blade. */
-  const tipOf = (mesh: Mesh) => {
-    const places = mesh.geometry.getAttribute("position")
-    const [tip, each] = [new Vector3(), new Vector3()]
-    for (let i = 0; i < places.count; i += 1)
-      if (each.fromBufferAttribute(places, i).length() > tip.length())
-        tip.copy(each)
-    return mesh.localToWorld(tip)
-  }
-
-  it("is just what they hold", () => {
-    for (const hand of HELD)
-      expect(seen(hand).map(({ name }) => name)).toEqual([hand])
-  })
-
-  it("sweeps from one side to the other, if it is a scythe", () => {
-    const { lasts, every } = RAID.arms.scythe
-    const at = (ago?: number) => tipOf(seen("scythe", ago)[0])
-    const held = at()
-    const all = Array.from({ length: every }, (_, ago) => at(ago))
-    // South is to her right, as she looks east.
-    expect(all[0].z).toBeGreaterThan(0.3)
-    expect(Math.min(...all.map(({ z }) => z))).toBeLessThan(-0.3)
-    // It is before her while it still gets somebody, and about as far as it reaches.
-    const out = Math.max(...all.slice(0, lasts + 1).map(({ x }) => x))
-    expect(out).toBeGreaterThan(held.x + 0.2)
-    expect(out).toBeGreaterThan((0.8 * RAID.arms.scythe.reach) / 3200)
-    // By the next one it is back where it was.
-    expect(at(every).distanceTo(held)).toBeLessThan(0.1)
-  })
+  for (const hand of HELD)
+    expect(seen(hand).map(([name]) => name)).toEqual([hand])
+  // She aims east.
+  const [[, held]] = seen("knife")
+  const [[, out]] = seen("knife", 8)
+  expect(out).toBeGreaterThan(held + 0.1)
 })
 
 it("draws nobody who isn't there, once all has been shown to the graphics card", () => {

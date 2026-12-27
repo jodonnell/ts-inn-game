@@ -60,7 +60,7 @@ export type Fighter = Point &
     away?: true
     /** What they have found to fight with, if anything: see raid/kit.ts. */
     found?: Gear
-    /** When they swung their scythe last, */
+    /** When they stabbed with their knife last, */
     swings?: number
     /** and since when they bandage themselves, if they do. */
     binds?: number

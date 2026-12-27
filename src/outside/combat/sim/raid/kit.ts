@@ -2,7 +2,7 @@ import type { Fighter } from "../yard/state"
 import { RAID } from "./numbers"
 
 /*
- * What somebody has to fight with besides the pistol and the scythe, which are always there. Weapons and
+ * What somebody has to fight with besides the pistol and the knife, which are always there. Weapons and
  * bandages are things in their backpack, and this goes by that. Only the rounds are kept here:
  * those are in their pockets, and take up no room. See docs/raid.md.
  */
@@ -10,7 +10,7 @@ import { RAID } from "./numbers"
 /** Weapons that are found out there. */
 export type FoundId = "shotgun" | "nailer"
 /** All that can be in somebody's hands. */
-export type Held = "pistol" | "scythe" | FoundId
+export type Held = "pistol" | "knife" | FoundId
 
 /** A weapon, and the rounds that are in it. */
 export type Arm = Readonly<{ kind: FoundId; loaded: number }>

@@ -88,12 +88,12 @@ describe("who hides behind their luggage", () => {
     expect(most).toBeGreaterThan(YARD.foes.hider.covers)
   })
 
-  it("is turned aside by a scythe, and stands open then", () => {
-    const near = east(RAID.arms.scythe.reach / TILE)
+  it("is turned aside by a knife, and stands open then", () => {
+    const near = east(RAID.arms.knife.reach / TILE)
     const foe = foeAt("hider", near, { does: "rests", mind: knowing(near) })
-    const found = { kit: NO_KIT, hand: "scythe" } as const
+    const found = { kit: NO_KIT, hand: "knife" } as const
     const armed = withFighter(yardWith({ foe }), { found })
-    const next = played(armed, RAID.arms.scythe.lasts, shooting).at(-1)!
+    const next = played(armed, RAID.arms.knife.lasts, shooting).at(-1)!
     expect(next.foes.foe.left).toBe(foe.left)
     const facing = wayTo(next.foes.foe, START)
     expect(Math.abs(turned(next.foes.foe.way, facing))).toBeGreaterThan(

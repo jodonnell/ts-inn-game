@@ -128,7 +128,7 @@ const aimAt = ({ own, id, yard, step }: Known, foe: Point, most = OFF) => {
   return wayOf(wayTo(own, foe) + off)
 }
 
-/** One pull of the trigger for each shot or swing, as soon as they are ready for it. */
+/** One pull of the trigger for each shot or stab, as soon as they are ready for it. */
 const pull = ({ own, step }: Known) =>
   step + 1 >= own.ready && own.pulls === undefined && own.loads === undefined
     ? ({ fires: true } as const)
@@ -140,15 +140,15 @@ const isOutOfRounds = ({ own }: Known) => roundsOf(own).cartridges === 0
 const canLoad = ({ own }: Known, below: number) =>
   own.loads === undefined && own.rounds < below && kitOf(own).cartridges > 0
 
-/** With no rounds left it goes for whoever is there, and swings it once they are near enough. */
-const reaping = (known: Known, foe: Foe): FightingInput => {
+/** With no rounds left it goes for whoever is there, and stabs once they are near enough. */
+const stabbing = (known: Known, foe: Foe): FightingInput => {
   const { own } = known
-  const { reach } = RAID.arms.scythe
+  const { reach } = RAID.arms.knife
   const far = farBetween(own, foe) - RAID_YARD.foes[foe.kind].radius
   const isNear = far < reach + TILE / 4
   return doing({
     aim: aimAt(known, foe),
-    ...(inHand(own) !== "scythe" && { draws: 2 }),
+    ...(inHand(own) !== "knife" && { draws: 2 }),
     ...(isNear ? pull(known) : { way: wayTo(own, foe) }),
     ...(foe.does === "runs" && isInDanger(known) && { rolls: true }),
   })
@@ -162,7 +162,7 @@ export const careful: Bot = (known) => {
   const isWading = Object.values(known.yard.puddles).some(
     (puddle) => farBetween(own, puddle) < 1.1 * TILE,
   )
-  if (foe && isOutOfRounds(known)) return reaping(known, foe)
+  if (foe && isOutOfRounds(known)) return stabbing(known, foe)
   // It walks round who hides behind their luggage, and shoots once it is behind them.
   if (foe?.kind === "hider") {
     const isOpen =
@@ -234,7 +234,7 @@ export const hasty: Bot = (known) => {
     own,
     seen.filter((each) => isClear(known, each)),
   )
-  if (foe && isOutOfRounds(known)) return reaping(known, foe)
+  if (foe && isOutOfRounds(known)) return stabbing(known, foe)
   return doing(
     foe
       ? { aim: aimAt(known, foe), ...pull(known), ...goes }
@@ -282,10 +282,10 @@ export const sharp: Bot = (known) => {
       rolls: true,
       ...pull(known),
     })
-  // The scythe is for who is beside it, and it goes after nobody with that.
+  // The knife is for who is beside it, and it goes after nobody with that.
   if (isOutOfRounds(known))
     return foe.does === "rests" || farBetween(own, foe) < 2 * TILE
-      ? reaping(known, foe)
+      ? stabbing(known, foe)
       : doing({ aim: way, ...(on !== null && { way }) }, { runs: true })
   const isNear = farBetween(own, foe) < 5.5 * TILE
   return doing(
@@ -314,7 +314,7 @@ export type Outcome = Readonly<{
   fired: number
   /** How many seconds it had seen or heard anybody for when it was hurt first, if it was. */
   hurtAfter: number | null
-  /** How many it has shot or cut down, how many rounds that took, and how many it has found. */
+  /** How many it has shot or stabbed, how many rounds that took, and how many it has found. */
   kills: number
   shots: number
   found: number
@@ -484,7 +484,7 @@ export const goOut = (
     if (clockOf(town, street, id)!.runs) outdoors += 1 / 20
     const then = next.yard.fighters[id]
     const [had, has] = [own, then].map((each) => roundsOf(each).cartridges)
-    // A swing counts among what was fired, but takes no round.
+    // A stab counts among what was fired, but takes no round.
     const shot = inHand(own) === "pistol" ? then.fired - own.fired : 0
     found += Math.max(0, has - had + shot)
     shots += shot

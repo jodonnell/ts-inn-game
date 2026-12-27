@@ -33,10 +33,10 @@ const slots = () => screen.getAllByRole("listitem")
 const current = () =>
   slots().filter((slot) => slot.getAttribute("aria-current") === "true")
 
-it("has the pistol and the scythe for everybody, and a third for who found something", () => {
-  expect(handsOf(ann).map(({ arm }) => arm)).toEqual(["pistol", "scythe"])
+it("has the pistol and the knife for everybody, and a third for who found something", () => {
+  expect(handsOf(ann).map(({ arm }) => arm)).toEqual(["pistol", "knife"])
   expect(handsOf(holding("pistol")).map(({ arm }) => arm)).toEqual([
-    ...["pistol", "scythe", "shotgun"],
+    ...["pistol", "knife", "shotgun"],
   ])
   // The one in hand is the one that is seen there.
   const [, , third] = handsOf(holding("nailer"))
@@ -44,11 +44,11 @@ it("has the pistol and the scythe for everybody, and a third for who found somet
 })
 
 it("knows what is in each of them, and what is left for it", () => {
-  const [pistol, scythe, shotgun] = handsOf(holding("shotgun"))
+  const [pistol, knife, shotgun] = handsOf(holding("shotgun"))
   expect(pistol).toMatchObject({
     ...{ loaded: 3, holds: RAID.pistol.holds, spare: 6, isHeld: false },
   })
-  expect(scythe).not.toHaveProperty("loaded")
+  expect(knife).not.toHaveProperty("loaded")
   expect(shotgun).toMatchObject({
     ...{ loaded: 1, holds: RAID.arms.shotgun.holds, spare: 4, isHeld: true },
   })
@@ -58,9 +58,7 @@ it("shows a key, a picture and the rounds of each, in the player's language", ()
   for (const locale of ["en", "es"] as const) {
     const { arms } = RAID_WORDS[locale]
     show(holding("pistol"), locale)
-    for (const [i, what] of (
-      ["pistol", "scythe", "shotgun"] as const
-    ).entries())
+    for (const [i, what] of (["pistol", "knife", "shotgun"] as const).entries())
       within(slots()[i]).getByRole("img", { name: arms[what] })
     expect(
       slots().map((slot) => slot.querySelector("kbd")!.textContent),
@@ -76,7 +74,7 @@ it("marks what is in hand, also when that is empty", () => {
   const empty = { ...NO_KIT, arms: [{ kind: "nailer", loaded: 0 }] } as const
   for (const [i, fighter] of [
     { ...ann, rounds: 0 },
-    holding("scythe"),
+    holding("knife"),
     holding("nailer", empty),
   ].entries()) {
     show(fighter)
