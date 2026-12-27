@@ -1,6 +1,5 @@
 import type { Point } from "@/src/shared/sim/places"
 import { chance } from "../yard/chance"
-import { isUp } from "../yard/fighters"
 import {
   act,
   apart,
@@ -9,22 +8,14 @@ import {
   type Acted,
   type Surroundings,
 } from "../yard/foes"
-import {
-  along,
-  farBetween,
-  slide,
-  TURN,
-  turned,
-  wayOf,
-  wayTo,
-} from "../yard/geometry"
-import { isClear, wayRound } from "../yard/paths"
+import { along, farBetween, TURN, turned, wayOf, wayTo } from "../yard/geometry"
+import { isClear } from "../yard/paths"
 import type { Fighter, Foe, Yard } from "../yard/state"
-import { isOpen } from "./ground"
 import type { Noise } from "./noises"
+import { into, minding, type Around, type Known } from "./noticing"
 import { RAID } from "./numbers"
-import { isBefore } from "./sight"
 import type { Mind, Mood } from "./state"
+import { lookingAbout, turning, walks, walksRound } from "./walking"
 
 /*
  * What those who are out there know, and what they do about it. They see by a cone and hear
@@ -46,170 +37,6 @@ export const mindAt = (
   ...{ x, y, wanders, mood: "dozes", since: now },
   ...(sits && { sits }),
 })
-
-type Known = Foe & Readonly<{ mind: Mind }>
-type Around = Surroundings & Readonly<{ noises: readonly Noise[] }>
-
-const into = (mind: Mind, mood: Mood, now: number, at?: Point): Mind => {
-  const { x, y, wanders, sits, sure, saw } = mind
-  return {
-    ...{ x, y, wanders, mood, since: now },
-    // They get up as soon as they do more than listen.
-    ...(sits && mood === "listens" && { sits }),
-    ...(sure !== undefined && { sure }),
-    ...(saw !== undefined && { saw }),
-    ...(at && { at: { x: at.x, y: at.y } }),
-  }
-}
-
-const isAsleep = ({ mind }: Known) =>
-  mind.sits === "asleep" && mind.mood === "dozes"
-
-/** Whom they see: all round while they are after them, and else only before them. */
-const seenBy = (
-  foe: Known,
-  fighters: Yard["fighters"],
-  { arena }: Around,
-): Fighter | null => {
-  if (isAsleep(foe)) return null
-  let best: Fighter | null = null
-  let least = Infinity
-  const isChasing = foe.mind.mood === "chases"
-  const eyes = { x: foe.x, y: foe.y, aim: foe.way }
-  for (const id in fighters) {
-    const fighter = fighters[id]
-    if (!isUp(fighter)) continue
-    const far = farBetween(foe, fighter)
-    if (far >= least || far > FEEL.loses) continue
-    if (!isChasing && !isBefore(eyes, FEEL.sight, fighter)) continue
-    if (isOpen(arena, foe, fighter)) [best, least] = [fighter, far]
-  }
-  return best
-}
-
-/** The noise that they hear best, if any. */
-const heardBy = (foe: Known, { arena, noises }: Around): Noise | null => {
-  let best: Noise | null = null
-  let most = 0
-  const share = isAsleep(foe) ? FEEL.asleep : 100
-  for (const noise of noises) {
-    const loud = (noise.far * share) / 100
-    const far = farBetween(foe, noise)
-    if (far >= loud) continue
-    const reaches = isOpen(arena, noise, foe)
-      ? loud
-      : (loud * FEEL.muffled) / 100
-    if (reaches - far > most) [best, most] = [noise, reaches - far]
-  }
-  return best
-}
-
-/** How sure they are after a step in which they saw somebody, or nobody. */
-const sureOf = (foe: Known, seen: Fighter | null): number => {
-  const { sure = 0, mood, sits } = foe.mind
-  if (!seen) return Math.max(0, sure - FEEL.forgets)
-  const { near, far } = FEEL.sight
-  const away = farBetween(foe, seen)
-  if (away <= near) return 100
-  const share = Math.min(1, (away - near) / (far - near))
-  const gets = FEEL.sureNear + (FEEL.sureFar - FEEL.sureNear) * share
-  const by = sits
-    ? FEEL.sitting
-    : mood === "dozes"
-      ? FEEL.dozing
-      : mood === "looks" || mood === "seeks"
-        ? FEEL.looking
-        : 100
-  return Math.min(100, sure + Math.max(1, Math.round((gets * by) / 100)))
-}
-
-const withSure = (mind: Mind, sure: number): Mind => {
-  if (sure === (mind.sure ?? 0)) return mind
-  const { sure: _, ...rest } = mind
-  void _
-  return sure > 0 ? { ...rest, sure } : rest
-}
-
-/** What they make of what they see, hear and feel in a step. */
-const minding = (
-  foe: Known,
-  fighters: Yard["fighters"],
-  around: Around,
-): Mind => {
-  const { now } = around
-  const seen = seenBy(foe, fighters, around)
-  const mind = withSure(foe.mind, sureOf(foe, seen))
-  const { mood } = mind
-  if (seen && (mood === "chases" || mind.sure === 100)) {
-    const { x, y } = seen
-    const chases = mood === "chases" ? mind : into(mind, "chases", now)
-    return { ...chases, at: { x, y }, saw: now }
-  }
-  if (mood === "chases")
-    return now - mind.saw! <= FEEL.knows
-      ? mind
-      : into(mind, "seeks", now, mind.at)
-  if (foe.hit === now) {
-    const by = nearest(fighters, foe)
-    if (by) return into(mind, "seeks", now, by)
-  }
-  const heard = heardBy(foe, around)
-  if (heard) {
-    if (heard.calls) return into(mind, "seeks", now, heard.calls)
-    if (mood === "dozes" || mood === "wanders")
-      return into(mind, "listens", now, heard)
-    if (mood === "listens") return { ...mind, at: { x: heard.x, y: heard.y } }
-    return into(mind, mood, now, heard)
-  }
-  if (seen && mind.sure! >= FEEL.wonders) {
-    if (mood === "dozes" || mood === "wanders")
-      return into(mind, "listens", now, seen)
-    if (mood === "listens") return { ...mind, at: { x: seen.x, y: seen.y } }
-    return into(mind, mood, now, seen)
-  }
-  return mind
-}
-
-/** They turn, a little in each step. */
-const turning = <T extends Foe>(foe: T, to: number): T => {
-  const by = turned(foe.way, to)
-  if (by === 0) return foe
-  const { turns } = FEEL
-  return {
-    ...foe,
-    way: wayOf(foe.way + Math.max(-turns, Math.min(turns, by))),
-  }
-}
-
-const walks = <T extends Foe>(
-  foe: T,
-  to: Point,
-  speed: number,
-  { arena, numbers }: Around,
-  way = wayTo(foe, to),
-): T => {
-  const { radius } = numbers.foes[foe.kind]
-  const by = along(way, Math.min(speed, Math.ceil(farBetween(foe, to))))
-  return { ...turning(foe, way), ...slide(arena, foe, by, radius) }
-}
-const walksRound = <T extends Foe>(
-  foe: T,
-  to: Point,
-  speed: number,
-  around: Around,
-): T => {
-  const { arena, numbers } = around
-  const { radius } = numbers.foes[foe.kind]
-  return walks(foe, to, speed, around, wayRound(arena, foe, to, radius))
-}
-
-/** They look this way and that. */
-const lookingAbout = <T extends Foe>(foe: T, id: string, around: Around): T => {
-  const { seed, now } = around
-  const slot = Math.floor(now / 16)
-  return turning(foe, chance(seed, `${id} looks`, slot, TURN))
-}
-
 /** Who sits there awake, or is busy, looks aside now and then, from the way that they sit. */
 const stirring = (foe: Known, id: string, { seed, now }: Around): Known => {
   const { every, aside } = FEEL.stirs
