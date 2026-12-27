@@ -104,6 +104,9 @@ const DARKEN = /* glsl */ `
   }
 `
 
+/** For the `userData` of a material that is as bright as ever, though nobody sees it. */
+export const STAYS_LIT = { staysLit: true } as const
+
 /** Somebody who sees for the player. */
 export type Viewer = Point &
   Readonly<{
@@ -161,7 +164,8 @@ export const createFog = (ground: Ground) => {
         if (!(each instanceof Mesh)) return
         const { material } = each as Mesh
         for (const one of [material].flat())
-          if (one instanceof MeshLambertMaterial) coverMaterial(one)
+          if (one instanceof MeshLambertMaterial && !one.userData.staysLit)
+            coverMaterial(one)
       })
     },
     /** From where it is seen from now on, at this moment in steps. */
