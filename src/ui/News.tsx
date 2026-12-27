@@ -31,7 +31,6 @@ type NewsProps = Readonly<{
   /** The list of the health inspector while they are there, and what came of it. */
   inspecting: Inspecting | null
   inspected: Inspected | null
-  /** Something has just fallen down in the hallway. */
   /** The rooms that are open again since this morning. */
   repaired: readonly string[]
   /** So is the kitchen, for the first time. */

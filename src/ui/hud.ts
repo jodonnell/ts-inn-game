@@ -126,11 +126,8 @@ export type Hud = Readonly<{
   skunkIn: "street" | "inn" | null
   /** People complain there of a day indoors, where this player can't see them. */
   isFedUpAtDesk: boolean
-  /** She lies on a floor, where this player can't see it. */
   /** What is to be known of Bob: he knocks or lies where this player can't see it, or has written. */
   bob: BobNews | null
-  /** Somebody eats in the kitchen at night, where this player can't see them. */
-  /** Somebody waits in the lobby for somebody in another, where this player can't see them. */
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */

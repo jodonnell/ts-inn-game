@@ -444,8 +444,6 @@ export type LineId =
   /** And by her on the phone. */
   | "lostBob"
   | "waitsUpForBob"
-  /** And as they come by for it, are asked to wait for it, get it, or don't. */
-  /** Said by one whose room it is in, to who walked in on them for it. */
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
@@ -1275,7 +1273,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     isByPhone: true,
   },
   waitsUpForBob: { ...plain(8, 26), isByPhone: true },
-  // What can be seen and heard there tells which of the inns it is.
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),
   toiletWorks: plain(19, 18),
