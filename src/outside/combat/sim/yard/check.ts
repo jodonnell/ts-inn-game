@@ -12,6 +12,7 @@ import {
   type Is,
 } from "@/src/shared/sim/is"
 import { isGear, isMind } from "../raid/check"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import type { Point } from "@/src/shared/sim/places"
 import { ARENA_IDS, MAP_IDS, wavesIn } from "./arena"
 import { TURN } from "./geometry"
@@ -133,6 +134,7 @@ export const isYard: Is<Yard> = where(
       recordOf<NonNullable<Yard["stroll"]>>({
         night: whole(0, 1000),
         quiet: maybe(isTrue),
+        minute: maybe(whole(0, MINUTES_PER_DAY - 1)),
       }),
     ),
     seed: isRandom,

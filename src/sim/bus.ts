@@ -141,11 +141,7 @@ const turnTo = (
 }
 
 /** The bus once those who still wait have been sent to what is free: the first in line first. */
-const sendToFree = (
-  world: World,
-  state: GameState,
-  bus: Bus,
-): Bus => {
+const sendToFree = (world: World, state: GameState, bus: Bus): Bus => {
   const next =
     bus.riders.find(
       ({ does, since }) => does === "waits" && since <= state.step,

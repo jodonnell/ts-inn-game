@@ -34,14 +34,11 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 /** A step of the inn by all of its rules. */
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
 
-/** What time it is, in minutes after midnight, or on past that until the morning. */
+/** What time it is, in minutes after midnight, or on past that until a new day begins at 4 AM. */
 export const nightMinute = (
   state: Pick<WholeState, "step" | "playFrom">,
   config: Config,
-): number => {
-  const minute = minutesIntoDay(timeOf(state, config), config)
-  return minute < 12 * 60 ? minute + 24 * 60 : minute
-}
+): number => minutesIntoDay(timeOf(state, config), config)
 
 const stepOutside = (
   world: World,

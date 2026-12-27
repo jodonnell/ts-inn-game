@@ -113,6 +113,25 @@ describe("a stroll in the town", () => {
     expect(again.map).toBe("old")
   })
 
+  it("begins at the hour that is asked for, and there again once everybody was down", () => {
+    const options = { seed: 5, players: ["ann"], hour: 10.5 }
+    const game = strollInTown(innWorld, options)
+    expect(game.yard!.stroll!.minute).toBe(10.5 * 60)
+    const down = { since: 0, helped: 0 }
+    const lost = after(withAnn(game, { hearts: 0, down }), 30)
+    const again = after(lost, 1, doing({ starts: true })).yard!
+    expect(again.stroll).toEqual(game.yard!.stroll)
+    expect(begin().yard!.stroll).not.toHaveProperty("minute")
+  })
+
+  it("is let in from a friend's window at any minute of a day, and at no other", () => {
+    const at = (minute: number) =>
+      stateOf(withYard(begin(), { stroll: { night: 0, minute } }), innWorld)
+    expect(at(0)).not.toBeNull()
+    expect(at(24 * 60 - 1)).not.toBeNull()
+    for (const minute of [24 * 60, -1, 0.5]) expect(at(minute)).toBeNull()
+  })
+
   it("takes little time for each step, for two and in the thick of it", () => {
     let game = begin()
     game = withAnn(game, { x: 27 * TILE, y: 21.5 * TILE, hurt: 1e6 })
