@@ -79,13 +79,12 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 
 | What     | Holds   | How it is                                                                          |
 | -------- | ------- | ---------------------------------------------------------------------------------- |
-| Pistol   | 10      | Always there, and never out of rounds                                              |
+| Pistol   | 5       | Always there, and with nine in it once one has the larger magazine                 |
 | Shotgun  | 2       | Seven at once, 6.5 tiles far. Everybody hears it. Nearly two seconds to load       |
-| Nail gun | 12      | Quiet, exact and quick, and does little to who is awake                            |
+| Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
-| Shells   | 6 found | Go into one's pockets, and take up no place                                        |
-| Nails    | 24      | The same                                                                           |
+| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
 
 - **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in
@@ -94,6 +93,9 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 - **The knife** (`stabs.ts`) hits who is within an arm's length of one, 50 degrees to each side, nearly half a second from
   one stab to the next. Whoever comes into it in the first three steps is hit too, so one may stab a little early. It doesn't
   go through walls.
+- **There are only the rounds that one has.** Anybody goes out with five for the pistol, and what more there is has to be
+  found, two at a time (`ROUNDS` in `gives.ts`). Loading takes them out of one's pockets. What is empty with nothing left
+  for it clicks, stays in hand, and nobody else hears that. The larger magazine holds more, but gives none.
 - **They are things as all others**, in `FOUND` in `src/outside/town/sim/gives.ts`. The shotgun and the nail gun take two places in the
   backpack. A weapon always has rounds lying beside it. A second one of the same kind doesn't fit.
 - **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/outside/town/sim/arming.ts`) gives everybody
@@ -101,13 +103,15 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
   for them.
 - **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next night, where they
   take their places. They aren't sold, and aren't shared. A bandage that comes home goes on the shelf, as before.
-- **Who goes down for good leaves all of it in their bag**, with the rounds. Whoever fetches it has them back. Being helped up
+- **Rounds for the pistol** are kept too, with those in it, and who has fewer than five goes out with five.
+- **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond five
+  lies there, as they have five again the next time. Whoever fetches it has them back. Being helped up
   costs nothing. The pistol and the knife are no part of any of this, so nobody is ever stuck.
 
 ## How hard it is
 
 By bots that fetch one thing and look into three cupboards on the way (`test/outside/town/sim/raidBots.ts`), twelve nights each, alone, with
-the pistol only. The careful one walks and looks about, the hasty one runs and shoots at everybody.
+the pistol only, when that still held ten rounds and never ran out. The careful one walks and looks about, the hasty one runs and shoots at everybody.
 
 | What they fetch            | Careful: home, hearts lost | Hasty: home, hearts lost |
 | -------------------------- | -------------------------- | ------------------------ |

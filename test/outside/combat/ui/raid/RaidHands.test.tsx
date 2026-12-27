@@ -22,7 +22,7 @@ const out: Fighter = { ...armed, found: { ...armed.found!, hand: "shotgun" } }
 
 it("knows what is in hand, what is the other, and what is left for it", () => {
   expect(handsOf(ann)).toMatchObject({
-    ...{ inHand: "pistol", other: "knife", spare: null, bandages: 0 },
+    ...{ inHand: "pistol", other: "knife", spare: 0, bandages: 0 },
   })
   expect(handsOf(out)).toMatchObject({
     ...{ inHand: "shotgun", other: "pistol", loaded: 1, spare: 4, bandages: 2 },

@@ -7,7 +7,6 @@ import {
   type Held,
 } from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 
 /** What a player holds and could hold, for what is shown of it. */
@@ -24,7 +23,9 @@ export type Hands = Readonly<{
   bandages: number
 }>
 
-export const handsOf = (fighter: Pick<Fighter, "found" | "rounds">): Hands => {
+export const handsOf = (
+  fighter: Pick<Fighter, "found" | "rounds" | "gear">,
+): Hands => {
   const kit = kitOf(fighter)
   const held = inHand(fighter)
   const other = held === "pistol" ? "knife" : "pistol"
@@ -38,8 +39,12 @@ export const handsOf = (fighter: Pick<Fighter, "found" | "rounds">): Hands => {
       ? 0
       : isFoundId(held)
         ? RAID.arms[held].holds
-        : YARD.pistol.rounds,
-    spare: isFoundId(held) ? spareFor(kit, held) : null,
+        : (fighter.gear?.rounds ?? RAID.pistol.holds),
+    spare: isKnife
+      ? null
+      : isFoundId(held)
+        ? spareFor(kit, held)
+        : kit.cartridges,
     bandages: kit.bandages,
   }
 }

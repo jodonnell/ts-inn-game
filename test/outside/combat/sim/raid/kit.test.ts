@@ -10,7 +10,7 @@ const NONE = { arms: [], bandages: 0 } as const
 const armed = outfitted(
   fresh,
   { arms: ["nailer", "shotgun"], bandages: 2 },
-  { shells: shotgun.holds + 3, nails: 3 },
+  { cartridges: 4, shells: shotgun.holds + 3, nails: 3 },
 )
 
 describe("what one has to fight with", () => {
@@ -21,13 +21,13 @@ describe("what one has to fight with", () => {
   })
 
   it("is what is in the backpack, loaded with what there is for it", () => {
-    const { arms, shells, nails, bandages } = kitOf(armed)
+    const { arms, ...others } = kitOf(armed)
     expect(arms).toEqual([
       { kind: "nailer", loaded: 3 },
       { kind: "shotgun", loaded: shotgun.holds },
     ])
-    expect({ shells, nails, bandages }).toEqual({
-      ...{ shells: 3, nails: 0, bandages: 2 },
+    expect(others).toEqual({
+      ...{ cartridges: 4, shells: 3, nails: 0, bandages: 2 },
     })
     expect(armed.found!.second).toBe("nailer")
     expect(isGear(JSON.parse(JSON.stringify(armed.found)))).toBe(true)
@@ -35,7 +35,11 @@ describe("what one has to fight with", () => {
 
   it("loses no round, whatever is put away and taken again", () => {
     const all = roundsOf(armed)
-    expect(all).toEqual({ shells: shotgun.holds + 3, nails: 3 })
+    expect(all).toEqual({
+      ...{ shells: shotgun.holds + 3, nails: 3 },
+      // With those in the pistol
+      cartridges: fresh.rounds + 4,
+    })
     const without = outfitted(armed, { arms: ["nailer"], bandages: 0 })
     expect(kitOf(without).arms.map(({ kind }) => kind)).toEqual(["nailer"])
     expect(roundsOf(without)).toEqual(all)

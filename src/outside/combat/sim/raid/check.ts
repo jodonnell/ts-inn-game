@@ -26,7 +26,7 @@ import type { Mind } from "./state"
 const isMany = whole(0, MOST_ROUNDS)
 export const isFound: Is<FoundId> = keyOf(TAKES)
 export const isRounds: Is<Rounds> = recordOf<Rounds>({
-  ...{ shells: isMany, nails: isMany },
+  ...{ cartridges: isMany, shells: isMany, nails: isMany },
 })
 
 export const isKit: Is<Kit> = recordOf<Kit>({
@@ -34,7 +34,8 @@ export const isKit: Is<Kit> = recordOf<Kit>({
     listOf(recordOf<Arm>({ kind: isFound, loaded: isMany })),
     (arms) => new Set(arms.map(({ kind }) => kind)).size === arms.length,
   ),
-  ...{ shells: isMany, nails: isMany, bandages: isMany },
+  ...{ cartridges: isMany, shells: isMany, nails: isMany },
+  bandages: isMany,
 })
 
 const HELD = { pistol: 0, knife: 0, ...TAKES }

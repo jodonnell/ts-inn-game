@@ -13,7 +13,7 @@ import { TILE } from "@/src/outside/town/sim/place"
 import { test } from "../helpers/drawing"
 import { countPrograms } from "../helpers/programs"
 
-const ROUNDS = { shells: 6, nails: 0 }
+const ROUNDS = { cartridges: 0, shells: 6, nails: 0 }
 /** Out in the town with a shotgun and a bandage, hurt, and with nobody about. */
 const outside = (players: readonly string[]): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })

@@ -1,7 +1,14 @@
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { heardFrom } from "@/src/outside/combat/sim/raid/hearing"
-import { kitOf } from "@/src/outside/combat/sim/raid/kit"
+import {
+  inHand,
+  kitOf,
+  NO_ROUNDS,
+  outfitted,
+  roundsOf,
+} from "@/src/outside/combat/sim/raid/kit"
 import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
@@ -12,6 +19,7 @@ import { beginStreet, stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { Arena, MapId } from "@/src/outside/combat/sim/yard/arena"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
+import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import {
@@ -109,11 +117,31 @@ const aimAt = ({ own, id, yard, step }: Known, foe: Point) => {
   return wayOf(wayTo(own, foe) + off)
 }
 
-/** One pull of the trigger for each shot, as soon as the pistol is ready for it. */
+/** One pull of the trigger for each shot or stab, as soon as they are ready for it. */
 const pull = ({ own, step }: Known) =>
   step + 1 >= own.ready && own.pulls === undefined && own.loads === undefined
     ? ({ fires: true } as const)
     : {}
+
+/** It has no round left for the pistol, neither in it nor in its pockets. */
+const isOutOfRounds = ({ own }: Known) => roundsOf(own).cartridges === 0
+/** It loads while there is time, if there is anything to load. */
+const canLoad = ({ own }: Known, below: number) =>
+  own.loads === undefined && own.rounds < below && kitOf(own).cartridges > 0
+
+/** With no rounds left it goes for whoever is there, and stabs once they are near enough. */
+const stabbing = (known: Known, foe: Foe): FightingInput => {
+  const { own } = known
+  const { reach } = RAID.arms.knife
+  const far = farBetween(own, foe) - RAID_YARD.foes[foe.kind].radius
+  const isNear = far < reach + TILE / 4
+  return doing({
+    aim: aimAt(known, foe),
+    ...(inHand(own) !== "knife" && { draws: 2 }),
+    ...(isNear ? pull(known) : { way: wayTo(own, foe) }),
+    ...(foe.does === "runs" && isInDanger(known) && { rolls: true }),
+  })
+}
 
 /** Walks slowly, looks about, lets those lie who sleep and shoots at whoever comes. */
 export const careful: Bot = (known) => {
@@ -123,6 +151,7 @@ export const careful: Bot = (known) => {
   const isWading = Object.values(known.yard.puddles).some(
     (puddle) => farBetween(own, puddle) < 1.1 * TILE,
   )
+  if (foe && isOutOfRounds(known)) return stabbing(known, foe)
   // It walks round who hides behind their luggage, and shoots once it is behind them.
   if (foe?.kind === "hider") {
     const isOpen =
@@ -133,7 +162,7 @@ export const careful: Bot = (known) => {
       ...{ aim: aimAt(known, foe), way: wayOf(wayTo(own, foe) + by) },
       ...(isOpen && pull(known)),
       ...(foe.does === "runs" && isInDanger(known) && { rolls: true }),
-      ...(!isOpen && own.rounds < 5 && { reloads: true }),
+      ...(!isOpen && canLoad(known, 5) && { reloads: true }),
     })
   }
   if (foe)
@@ -155,13 +184,13 @@ export const careful: Bot = (known) => {
   )
   if (
     asleep &&
+    !isOutOfRounds(known) &&
     farBetween(own, asleep) < 6 * TILE &&
     Math.abs(turned(way, wayTo(own, asleep))) < TURN / 5
   )
     return doing({ aim: aimAt(known, asleep), ...pull(known) })
   if (own.binds !== undefined) return doing({ aim: own.aim })
-  if (own.loads === undefined && own.rounds < 6)
-    return doing({ aim: way, reloads: true })
+  if (canLoad(known, 6)) return doing({ aim: way, reloads: true })
   if (own.hearts < RAID_YARD.fighter.hearts - 1 && kitOf(own).bandages > 0)
     return doing({ aim: way, binds: true })
   // It turns to what it hears now and then, and stops to look ahead.
@@ -194,6 +223,7 @@ export const hasty: Bot = (known) => {
     own,
     seen.filter((each) => isClear(known, each)),
   )
+  if (foe && isOutOfRounds(known)) return stabbing(known, foe)
   return doing(
     foe
       ? { aim: aimAt(known, foe), ...pull(known), ...goes }
@@ -261,15 +291,30 @@ export const goOut = (
     searches = 3,
     via = [] as readonly Point[],
     map = undefined as MapId | undefined,
+    /**
+     * Those who are about take several hits, for which nobody has rounds enough: so it has
+     * plenty, and a pistol that holds as many as that of the yard.
+     */
+    isPlenty = true,
   } = {},
 ): Outcome => {
   const id = "bot"
   const town = mapOf(map)
   const arena = arenaOf("street", 0, map)
   let street = beginStreet(town, {
-    ...{ seed, step: 0, places: 12, isBakerHome: true, owns: [] },
+    ...{ seed, step: 0, places: 12, isBakerHome: true },
+    owns: [],
     players: [{ id, meals: [] }],
   })
+  if (isPlenty) {
+    const own = street.yard.fighters[id]
+    const { rounds } = YARD.pistol
+    const gear = { ...own.gear!, rounds }
+    const more = { ...NO_ROUNDS, cartridges: 300 }
+    const none = { arms: [], bandages: 0 }
+    const fighters = { [id]: outfitted({ ...own, gear, rounds }, none, more) }
+    street = { ...street, yard: { ...street.yard, fighters } }
+  }
   const past: Yard[] = []
   /** The first and the last time that each was seen or heard, without a long break. */
   const notes = new Map<string, readonly [number, number]>()

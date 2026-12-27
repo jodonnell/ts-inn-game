@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
-import { kitOf, roundsOf } from "@/src/outside/combat/sim/raid/kit"
+import {
+  kitOf,
+  NO_ROUNDS,
+  roundsOf,
+  type Rounds,
+} from "@/src/outside/combat/sim/raid/kit"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { FOUND, LOOT, ROUNDS, takenUp } from "@/src/outside/town/sim/gives"
+import {
+  FOUND,
+  LOOT,
+  ROUNDS,
+  takenUp,
+  WARES,
+  type WareId,
+} from "@/src/outside/town/sim/gives"
 import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
@@ -80,17 +92,65 @@ describe("something to fight with", () => {
   })
 })
 
+describe("the pistol's rounds", () => {
+  const { starts, holds } = RAID.pistol
+  /** Ann as she goes out, with so many kept from the night before. */
+  const goesOut = (
+    cartridges: number | null,
+    owns: readonly WareId[] = [],
+  ): Street =>
+    beginStreet(FIELD, {
+      ...{ seed: 1, step: 0, owns, places: 8, isBakerHome: true },
+      players: [
+        {
+          ...{ id: "ann", meals: [] },
+          ...(cartridges !== null && {
+            kept: { arms: [], rounds: { ...NO_ROUNDS, cartridges } },
+          }),
+        },
+      ],
+    })
+  const has = (street: Street) => [
+    annOf(street).rounds,
+    kitOf(annOf(street)).cartridges,
+  ]
+
+  it("are at least as many as anybody starts with, and all that one kept", () => {
+    expect(has(goesOut(null))).toEqual([starts, 0])
+    expect(has(goesOut(1))).toEqual([starts, 0])
+    expect(has(goesOut(starts + 7))).toEqual([holds, starts + 7 - holds])
+  })
+
+  it("aren't more for who has a larger magazine, but more of them are in it", () => {
+    const larger = holds + WARES.magazine.rounds
+    expect(has(goesOut(null, ["magazine"]))).toEqual([starts, 0])
+    expect(has(goesOut(larger + 2, ["magazine"]))).toEqual([larger, 2])
+  })
+
+  it("are found a few at a time, and are in one's pockets at once", () => {
+    const found = step(before(["cartridges", "cartridges"]), saying("all"))
+    expect(found.night.packs.ann).toEqual([])
+    expect(kitOf(annOf(found)).cartridges).toBe(2 * ROUNDS.cartridges)
+    expect(ROUNDS.cartridges).toBeLessThan(starts)
+  })
+})
+
 it("leaves out a weapon that there is no more, with who had one", () => {
   // The mop was one once.
   const arms = ["mop", "shotgun"] as unknown as Kept["arms"]
+  const rounds = { shells: 3, nails: 0 } as Rounds
   const begun = beginStreet(FIELD, {
     ...{ seed: 1, step: 0, owns: [], places: 8, isBakerHome: true },
     players: [
-      { id: "ann", meals: [], kept: { arms, rounds: { shells: 3, nails: 0 } } },
+      // Nor were there any of the pistol's rounds.
+      { id: "ann", meals: [], kept: { arms, rounds } },
     ],
   })
   expect(whatIn(begun.night.packs.ann)).toEqual(["shotgun"])
   expect(armsOf(begun)).toEqual(["shotgun"])
+  expect(roundsOf(annOf(begun))).toEqual({
+    ...{ shells: 3, nails: 0, cartridges: RAID.pistol.starts },
+  })
 })
 
 describe("what lies in the town to fight with", () => {

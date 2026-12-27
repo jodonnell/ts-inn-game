@@ -34,6 +34,11 @@ export const RAID = {
    * pistol takes until the next shot, and than it takes to have another weapon in hand.
    */
   hands: { wanted: 6 },
+  /**
+   * How many rounds the pistol holds, and with how many anybody goes out at least. There are
+   * only those and the ones that are found: see ROUNDS in town/sim/gives.ts.
+   */
+  pistol: { holds: 5, starts: 5 },
   /** What there is to fight with besides the pistol. Ranges and noises are far from those of the pistol. */
   arms: {
     /** Until another one is ready in one's hands. */
@@ -47,7 +52,7 @@ export const RAID = {
       pushes: 170,
     },
     nailer: {
-      ...{ holds: 12, every: 5, reload: 26 },
+      ...{ holds: 4, every: 5, reload: 26 },
       ...{ pellets: 1, spread: 16, range: 11 * TILE, pushes: 60 },
     },
     /** Always there, and quick, but only as far as an arm. */

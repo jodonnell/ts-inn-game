@@ -49,7 +49,7 @@ const isFighter = recordOf<Fighter>({
   wades: maybe(whole(1, YARD.fighter.wadesFor)),
   rounds: whole(0, MOST_ROUNDS),
   ready: isStep,
-  pulls: maybe(isStep),
+  ...{ pulls: maybe(isStep), clicks: maybe(isStep) },
   loads: maybe(isStep),
   fired: isCount,
   down: maybe(

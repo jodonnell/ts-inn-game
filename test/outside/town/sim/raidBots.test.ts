@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { careful, goOut, hasty, type Bot, type Outcome } from "./raidBots"
 
 /* How hard it is out there, by bots that fetch something. Few games, as they take long. */
@@ -37,4 +38,13 @@ describe("going out into the old town", () => {
       sum(both, ({ lost }) => lost) / 10,
     )
   })
+})
+
+it("is fought with the knife by who has no rounds left", () => {
+  const all = SEEDS.map((seed) =>
+    goOut(hasty, seed, { what: "painting", map: "old", isPlenty: false }),
+  )
+  // Each goes out with a few, and what more they did was with the knife.
+  const { starts } = RAID.pistol
+  expect(sum(all, ({ fired }) => fired > starts)).toBeGreaterThan(0)
 })

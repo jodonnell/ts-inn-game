@@ -23,6 +23,16 @@ export const askToShoot = (
     : before
 }
 
+/** Nothing comes out, as it is empty and there is nothing left to load it with. */
+export const clicked = (
+  fighter: Fighter,
+  now: number,
+  every: number,
+): Fighter => ({
+  ...without(fighter, "pulls"),
+  ...{ clicks: now, ready: now + every },
+})
+
 /** Whether they want what is in their hands to go off now. */
 export const isShooting = (
   { pulls }: Pick<Fighter, "pulls">,

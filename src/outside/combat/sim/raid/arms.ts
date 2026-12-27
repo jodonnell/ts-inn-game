@@ -3,7 +3,7 @@ import { chance } from "../yard/chance"
 import { along, wayOf } from "../yard/geometry"
 import { YARD, type Numbers } from "../yard/numbers"
 import type { Fighter, Shot } from "../yard/state"
-import { isShooting } from "../yard/trigger"
+import { clicked, isShooting } from "../yard/trigger"
 import { without } from "../yard/without"
 import {
   inHand,
@@ -206,7 +206,11 @@ export const stepHands = (
     }
     return { fighter: { ...rest, found: { ...found, kit } }, isBusy: true }
   }
-  if (arm.loaded === 0 && spare === 0) return { fighter, isBusy: true }
+  if (arm.loaded === 0 && spare === 0)
+    return {
+      fighter: shoots ? clicked(fighter, now, every) : fighter,
+      isBusy: true,
+    }
   const isAsked = input.fight?.reloads && arm.loaded < holds && spare > 0
   if (isAsked || arm.loaded === 0)
     return { fighter: { ...fighter, loads: now }, isBusy: true }

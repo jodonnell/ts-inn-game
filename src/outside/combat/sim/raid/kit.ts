@@ -15,19 +15,23 @@ export type Held = "pistol" | "knife" | FoundId
 /** A weapon, and the rounds that are in it. */
 export type Arm = Readonly<{ kind: FoundId; loaded: number }>
 
-/** For the shotgun, and for the nail gun */
-export type Rounds = Readonly<{ shells: number; nails: number }>
-export const NO_ROUNDS: Rounds = { shells: 0, nails: 0 }
-export const hasRounds = ({ shells, nails }: Rounds) => shells + nails > 0
-
-export type Kit = Readonly<{
-  /** Each kind once at most. */
-  arms: readonly Arm[]
-  /** Rounds that are in no weapon: for the shotgun, and for the nail gun. */
+/** For the pistol, for the shotgun, and for the nail gun */
+export type Rounds = Readonly<{
+  cartridges: number
   shells: number
   nails: number
-  bandages: number
 }>
+export const NO_ROUNDS: Rounds = { cartridges: 0, shells: 0, nails: 0 }
+export const hasRounds = ({ cartridges, shells, nails }: Rounds) =>
+  cartridges + shells + nails > 0
+
+/** With the rounds that are in no weapon. */
+export type Kit = Rounds &
+  Readonly<{
+    /** Each kind once at most. */
+    arms: readonly Arm[]
+    bandages: number
+  }>
 
 /** What they have found, and what of it is in their hands. */
 export type Gear = Readonly<{
@@ -56,15 +60,15 @@ type Geared = Pick<Fighter, "found">
 /** What is in their hands. */
 export const inHand = ({ found }: Geared): Held => found?.hand ?? "pistol"
 
-const NO_KIT: Kit = { arms: [], shells: 0, nails: 0, bandages: 0 }
+const NO_KIT: Kit = { arms: [], ...NO_ROUNDS, bandages: 0 }
 
 /** All that somebody has to fight with besides the pistol. */
 export const kitOf = ({ found }: Geared): Kit => found?.kit ?? NO_KIT
 
 /** All of their rounds as loose ones, with those that are in weapons. */
-export const roundsOf = (fighter: Geared): Rounds => {
-  const { arms, shells, nails } = kitOf(fighter)
-  const all = { shells, nails }
+export const roundsOf = (fighter: Geared & Pick<Fighter, "rounds">): Rounds => {
+  const { arms, cartridges, shells, nails } = kitOf(fighter)
+  const all = { cartridges: cartridges + fighter.rounds, shells, nails }
   for (const { kind, loaded } of arms) all[TAKES[kind]] += loaded
   return all
 }
@@ -93,6 +97,7 @@ export const outfitted = (
   if (isSame && !hasRounds(more)) return fighter
   const all = roundsOf(fighter)
   const loose = {
+    cartridges: Math.min(MOST_ROUNDS, kit.cartridges + more.cartridges),
     shells: Math.min(MOST_ROUNDS, all.shells + more.shells),
     nails: Math.min(MOST_ROUNDS, all.nails + more.nails),
   }

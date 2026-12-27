@@ -4,6 +4,7 @@ import {
   type FightingInputs,
 } from "@/src/outside/combat/sim/yard/input"
 import { NO_ROUNDS, type Rounds } from "@/src/outside/combat/sim/raid/kit"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { stepRaid } from "@/src/outside/combat/sim/raid/step"
 import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
@@ -45,6 +46,11 @@ type Begins = Readonly<{
   bags?: readonly Bag[]
 }>
 
+/** How many rounds for the pistol somebody goes out with: what they have kept, and never too few. */
+const cartridgesOf = (kept?: Kept): number =>
+  // Rounds that were kept once may know of none for the pistol.
+  Math.max(RAID.pistol.starts, kept?.rounds.cartridges ?? 0)
+
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,
@@ -59,12 +65,15 @@ export const beginStreet = (
       ? {}
       : drawnByKnocks(map, map.people.baker, seed, players.length, step)
   const foes = { ...drawn, ...lured, ...about.foes }
-  const fighters = players.map(({ id, meals, kits }, i): [string, Fighter] => {
-    const gear = gearFor(meals, owns, kits)
-    const { hearts, rounds } = gear
-    const fresh = freshFighter(starts[i % starts.length])
-    return [id, { ...fresh, hearts, rounds, gear }]
-  })
+  const fighters = players.map(
+    ({ id, meals, kits, kept }, i): [string, Fighter] => {
+      const gear = gearFor(meals, owns, kits)
+      const { hearts } = gear
+      const rounds = Math.min(gear.rounds, cartridgesOf(kept))
+      const fresh = freshFighter(starts[i % starts.length])
+      return [id, { ...fresh, hearts, rounds, gear }]
+    },
+  )
   const yard: Yard = {
     ...{ arena: "street", seed: seed >>> 0 },
     ...(map.id && { map: map.id }),
@@ -96,7 +105,11 @@ export const beginStreet = (
       },
     }),
   }
-  const pockets = players.map(({ id, kept }) => [id, kept?.rounds ?? NO_ROUNDS])
+  /** All rounds that aren't in the pistol already. */
+  const pockets = players.map(({ id, kept }) => {
+    const cartridges = cartridgesOf(kept) - yard.fighters[id].rounds
+    return [id, { ...NO_ROUNDS, ...kept?.rounds, cartridges }]
+  })
   return armed(
     { yard, night },
     Object.fromEntries(pockets) as Record<string, Rounds>,

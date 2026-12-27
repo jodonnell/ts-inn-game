@@ -7,6 +7,7 @@ import { inHand, kitOf, type Kit } from "@/src/outside/combat/sim/raid/kit"
 import { mindAt } from "@/src/outside/combat/sim/raid/minds"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
+import { stepIn } from "@/src/outside/combat/sim/yard/step"
 import { stepRaid } from "@/src/outside/combat/sim/raid/step"
 import type { FightInput } from "@/src/outside/combat/sim/yard/input"
 import { createYardWatch } from "@/src/outside/combat/sim/yard/happenings"
@@ -191,6 +192,67 @@ describe("what is in hand", () => {
     const after = annOf(played(loads, 40, press({ draws: 2 })))
     expect(after.loads).toBeUndefined()
     expect(after.rounds).toBe(2)
+  })
+})
+
+describe("the pistol's rounds", () => {
+  const holds = 5
+  const gear = { hearts: 6, speed: 720, rounds: holds }
+  const having = (rounds: number, cartridges: number) =>
+    annWith({ ...NO_KIT, cartridges }, { rounds, gear })
+
+  it("come out of one's pockets, as many as there are", () => {
+    const reloads = press({ reloads: true })
+    const loaded = (rounds: number, cartridges: number) => {
+      const all = played(having(rounds, cartridges), 30, reloads)
+      return [annOf(all).rounds, kitOf(annOf(all)).cartridges]
+    }
+    expect(loaded(2, 9)).toEqual([5, 6])
+    expect(loaded(2, 1)).toEqual([3, 0])
+    // Nobody begins to load for nothing.
+    const [none] = played(having(2, 0), 1, reloads)
+    expect(none.fighters.ann.loads).toBeUndefined()
+    const [full] = played(having(holds, 3), 1, reloads)
+    expect(full.fighters.ann.loads).toBeUndefined()
+  })
+
+  it("are loaded by themselves once it is empty, until there are no more", () => {
+    const all = played(having(2, 6), 300, shooting)
+    expect(annOf(all).fired).toBe(8)
+    expect(annOf(all).rounds).toBe(0)
+    expect(annOf(all).loads).toBeUndefined()
+    expect(inHand(annOf(all))).toBe("pistol")
+  })
+
+  it("have an empty one click at each pull, as all others that are empty", () => {
+    const empty = {
+      pistol: having(0, 0),
+      shotgun: holding({ ...NO_KIT, arms: [{ kind: "shotgun", loaded: 0 }] }),
+      nailer: holding({ ...NO_KIT, arms: [{ kind: "nailer", loaded: 0 }] }),
+    }
+    for (const yard of Object.values(empty)) {
+      const watch = createYardWatch()
+      watch(yard, 0)
+      const all = played(yard, 40, (step) =>
+        doing(step === 0 || step === 20 ? { fires: true } : {}),
+      )
+      const told = all.flatMap((each, i) => watch(each, i + 1))
+      expect(told.map(({ kind }) => kind)).toEqual(["click", "click"])
+      expect(annOf(all).fired).toBe(0)
+      expect(annOf(all)).not.toHaveProperty("pulls")
+    }
+  })
+
+  it("are no matter in the yard, where there are always more", () => {
+    const yard = withFighter(quietYard(), { rounds: 1 })
+    let now = yard
+    for (let step = 0; step < 30; step += 1)
+      now = stepIn(
+        ...([EMPTY, now, step] as const),
+        { ann: doing(step === 0 ? { shoots: true } : {}) },
+        YARD,
+      )
+    expect(now.fighters.ann.rounds).toBe(YARD.pistol.rounds)
   })
 })
 

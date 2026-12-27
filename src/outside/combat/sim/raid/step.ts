@@ -13,7 +13,10 @@ import { stepStabs } from "./stabs"
 /** The yard's numbers, but one can walk and run, and pulls the trigger for each shot. */
 export const RAID_YARD: Numbers = {
   ...YARD,
-  ...{ paces: RAID.paces, outside: RAID.hands },
+  ...{
+    paces: RAID.paces,
+    outside: { ...RAID.hands, holds: RAID.pistol.holds },
+  },
 }
 
 /** The same fighter, with since when they stand still. */

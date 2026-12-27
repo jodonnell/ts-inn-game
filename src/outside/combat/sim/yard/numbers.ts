@@ -134,7 +134,8 @@ export type Numbers = typeof YARD &
     paces?: Readonly<{ walks: number; runs: number }>
     /**
      * It is outside, where each pull of the trigger is one shot, and one that came too early
-     * still counts for so many steps.
+     * still counts for so many steps. The pistol holds so many rounds there, and there are no
+     * more than one has.
      */
-    outside?: Readonly<{ wanted: number }>
+    outside?: Readonly<{ wanted: number; holds: number }>
   }>

@@ -34,7 +34,7 @@ export const armed = (
     const pack = packs[id] ?? []
     const all = whatIn(pack)
     const loose = all.filter(isRounds)
-    const more = { ...(gets[id] ?? NO_ROUNDS) }
+    const more = { ...NO_ROUNDS, ...gets[id] }
     for (const each of loose) more[each] += ROUNDS[each]
     if (loose.length > 0) packs[id] = pack.filter(({ what }) => !isRounds(what))
     const bandages = all.filter((each) => each === "bandage").length

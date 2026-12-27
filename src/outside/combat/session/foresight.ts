@@ -20,12 +20,13 @@ const between = (from: number, to: number, share: number) =>
 
 /** The same fighter as if all that they do were so many steps later. */
 const later = (fighter: Fighter, by: number): Fighter => {
-  const { rolls, hurt, loads, down, swings, binds } = fighter
+  const { rolls, hurt, loads, down, clicks, swings, binds } = fighter
   return {
     ...fighter,
     ...(rolls !== undefined && { rolls: rolls + by }),
     ...(hurt !== undefined && { hurt: hurt + by }),
     ...(loads !== undefined && { loads: loads + by }),
+    ...(clicks !== undefined && { clicks: clicks + by }),
     ...(swings !== undefined && { swings: swings + by }),
     ...(binds !== undefined && { binds: binds + by }),
     ...(down && { down: { ...down, since: down.since + by } }),
