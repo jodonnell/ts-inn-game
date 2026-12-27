@@ -40,38 +40,57 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 
 ## Who is about
 
+Five to ten who hunt, at every moment of a night, and nobody else. One hit of anything is enough for each of them.
+
+- **Of clay:** wet clay on six limbs, pressed into shape by somebody's thumbs, without a face. Runs 7 tiles a second after
+  whom it sees, where a player runs 5.2, so nobody gets away from it. From 2.6 tiles it gathers itself for 0.4 seconds, with
+  its way in light on the ground, and lunges nearly 5 tiles. After that it lies flat for 1.2 seconds. What helps: a shot, a
+  roll aside, or something to stand behind.
+- **The Glazed:** baked in a kiln, white and shiny, with a painted smile and an empty head. They have a handgun. From 9.5
+  tiles they stop and aim for 0.6 seconds, with a thin red line on the ground up to the wall that they would hit. For the last
+  0.2 of it they don't move the gun any more, and the line is brighter. The bullet flies 12 tiles a second, half of them to
+  where one will be who walks on, and can be seen out of one's sight too. Then they stand for half a second and go to another
+  place, 5 to 8.5 tiles away.
+- **They come and go** by `src/outside/town/sim/hunters.ts`, with its numbers in `NIGHT.hunters`. Alone it is 7 to begin with and
+  one more every 40 seconds, up to 10, and for two 9. Whoever is gone is replaced after 5 seconds. They come outdoors, 14 to 24
+  tiles away, where no player sees and none would who turned a little. Never within 14 tiles of the inn's door, and those who are
+  there as the night begins are 22 away. 45 of 100 are of clay at first, and 70 later. Whoever is further than 37 tiles from
+  everybody makes room for another one.
+- **They search** by a rough idea of where somebody is, which is off by nearly half of how far away they are, and by no more than
+  10 tiles. They go there, look about, and get another idea, so they come nearer in sweeps. They come into houses too. They
+  never doze, and never give up.
+- **A bag of who fell** has one or two of them about it, who go no further away. One has the owner's hat on. They count among the five to ten.
 - They see by a cone too, 55 degrees to each side and 9 tiles far. They aren't sure at once: right before them it takes a
-  quarter of a second, and at the end of their sight a second and a half. Whoever dozes takes nearly twice as long.
+  quarter of a second, and at the end of their sight a second and a half.
 - They hear by distance, and through a wall two thirds as far:
 
-| Noise                 | Heard for |
-| --------------------- | --------- |
-| Walking               | 1.8 tiles |
-| Swinging the mop      | 2         |
-| Nail gun              | 3.5       |
-| Rolling               | 4         |
-| Running               | 8.5       |
-| Calling for a manager | 14        |
-| Pistol                | 18        |
-| Shotgun               | 27        |
+| Noise            | Heard for |
+| ---------------- | --------- |
+| Walking          | 1.8 tiles |
+| Swinging the mop | 2         |
+| Nail gun         | 3.5       |
+| Rolling          | 4         |
+| Running          | 8.5       |
+| Pistol           | 18        |
+| Shotgun          | 27        |
 
-- What they are at is a mood: dozing, wandering, listening, looking for what they heard, chasing, and going to where they last
-  saw somebody. After 25 seconds at most they give up and go back to where they were.
-- One sees it by how they stand and by a sign: `z z`, a yellow `?`, a red `!`.
-- **A hit on who knows of nobody counts three times.** So one from the pistol does what three do, and one with the mop is
-  enough for most.
-- They run after one faster than one walks (78 percent of the pace in the yard) and slower than one runs (115 percent).
-- **Behind the luggage:** pushes their suitcases before them, which take all shots from there. They turn slowly, so one gets
-  round them, and a mop pushes the suitcases aside for a moment.
-- **The one who wants the manager:** calls out as soon as they see somebody, and all within 14 tiles come to look. Whoever is
-  quick, or is never seen, has it quiet. Calling takes them a moment, in which they can be stopped.
+- What they are at is a mood: hunting, listening, looking for what they heard, chasing, and going to where they last saw
+  somebody. One sees it by how they stand and by a sign: a yellow `?`, a red `!`.
+- **What the Glazed drop:** 58 of 100 leave a box of cartridges where they fall, and 11 some money, shells or nails
+  (`NIGHT.drops`). A ring of light with a little of a beam shows it. E takes it up, and what is only rounds is taken by walking over
+  it. Whoever is of clay drops nothing.
+- The guests of before, who stood, dozed and called for the manager, are only in the yard now. `minds.ts` still has their
+  moods, and the maps still have their `dens`, but nothing puts them into the town. A night that was saved before keeps those who were
+  in it, and nobody new comes.
 
 ## Hearing
 
-- Suitcases on wheels, shuffling, snoring and muttering, from the side that it is on, 7 to 11 tiles far.
+- Clay is heard before it is seen: the pads of its hands for 8 tiles as it searches, and its gallop for 15. The Glazed clink for
+  9 tiles as they walk, and one hears them cock the gun. They say nothing.
 - For who can't hear: soft marks around the player, five at most, towards the loudest who aren't in sight. They only tell one
   of sixteen directions.
-- In the bots' games nearly nobody was hurt by somebody whom they had neither seen nor heard before: 0.0 to 0.2 hearts a trip.
+- In the bots' games nearly nobody was hurt by somebody whom they had neither seen nor heard before: 0.0 to 0.5 hearts a trip.
+- The sounds are made by `scripts/make-hunters.mjs`.
 
 ## What one fights with
 
@@ -97,27 +116,21 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 
 ## How hard it is
 
-By bots that fetch one thing and look into three cupboards on the way (`test/outside/town/sim/raidBots.ts`), twelve nights each, alone, with
-the pistol only. The careful one walks and looks about, the hasty one runs and shoots at everybody.
+By bots that fetch one thing and look into three cupboards on the way (`test/outside/town/sim/raidBots.ts`), eight nights each, alone,
+with the pistol only, six hearts and as many rounds as they like. The careful one walks and looks about, the hasty one runs and
+shoots at everybody. As one hit is the end for a player who has one heart, what counts is how long it takes until the first one.
 
-| What they fetch            | Careful: home, hearts lost | Hasty: home, hearts lost |
-| -------------------------- | -------------------------- | ------------------------ |
-| Trout, at the cinema       | 11 of 12, 1.3              | 11, 1.7                  |
-| Flour, at the bakery       | 11, 1.5                    | 11, 2.9                  |
-| Medicine, at the chemist's | 12, 0.6                    | 12, 0.4                  |
-| Painting, in the hotel     | 8, 3.3                     | 4, 5.3                   |
+| What they fetch            | Careful: seconds until the first hit | Hasty               |
+| -------------------------- | ------------------------------------ | ------------------- |
+| Flour, at the bakery       | 15 to 136, mostly 23                 | 5 to 74, mostly 41  |
+| Medicine, at the chemist's | 13 to 66, mostly 30                  | 13 to 52, mostly 41 |
+| Painting, in the hotel     | 13 to 63, mostly 37                  | 7 to 52, mostly 21  |
 
-These are nights on which the baker is home already: until then three to five more stand about the bakery, which aren't
-counted here.
-
-Before the inn moved to the lake the careful one lost 0.2 hearts for the trout and 0.3 for the flour, and came home from the hotel
-on 9 nights, the hasty one on 2. All ways into the town are longer now, and lead over the square.
-
-So by the square even running is no great danger, which is meant for the first nights. The danger of a part of the town and
-who is there are in `src/outside/town/sim/drawn.ts`: some 60 guests a night alone, more for two.
+The careful one was never home unhurt in 24 nights, and the hasty one six times. So speed is worth more than care now. The bots only
+roll at the last moment, and don't use walls, so a player who does should live longer.
 
 ## What it costs
 
-On a computer without a graphics card, so only the shares say something: a step of the whole street with two players and 89
-guests takes 0.4 ms (1.4 at worst), and what the browser works out for a picture 3 ms at worst. Drawn by the processor, a
-picture takes no longer than one of `?event=stroll`, which has no cone.
+On a computer without a graphics card, so only the shares say something: a step of the whole town with two players and ten who
+hunt takes 0.10 ms (0.8 for the slowest of a hundred, 5.5 at worst), and what the browser works out for a picture 3 ms at worst.
+Drawn by the processor, a picture takes no longer than one of `?event=stroll`, which has no cone.

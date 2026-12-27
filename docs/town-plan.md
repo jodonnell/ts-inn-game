@@ -151,7 +151,7 @@ from the north-west corner, as in the yard. The camera looks from the south-east
 | `things`    | All that stands there, walls too. Each blocks ways; it blocks shots and sight too unless it is `low`    |
 | `buildings` | Those that one can go into: the whole area, and its doorways, which are gaps in the walls               |
 | `spots`     | Where things can lie: a cupboard, crate or shelf, how good it is, and what is always in it, if anything |
-| `dens`      | Where enemies can stand, how far they wander from there, and how dangerous it is, from 1 to 4           |
+| `dens`      | Where enemies could stand before they hunted, see raid.md. A map without any has nobody come            |
 | `parts`     | Names of areas with how dangerous each is, for what is said and heard there                             |
 | `people`    | Where somebody waits to be freed                                                                        |
 | `home`      | The area before the inn's door in which one is home, and where one begins, for each player              |
