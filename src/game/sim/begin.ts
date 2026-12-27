@@ -12,6 +12,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { TOWN_CONFIG } from "./config"
 import { LOOT } from "@/src/outside/town/sim/gives"
 import { DAY as HOURS } from "@/src/outside/town/sim/hours"
+import { tankAtFirst } from "./generator"
 import { seated, withoutTheirCalls } from "./home"
 import { goOut } from "./leaving"
 import { lobbySeats } from "./places"
@@ -97,6 +98,7 @@ export const afternoonInTown = (
       ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
       ...BEGINS_WITH,
     },
+    tank: tankAtFirst(state),
     ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
     ...{ patient: { id: hurt.id }, teller: awake.id },
     ...{ thanked: [], carries: [], talks: {}, rests: [] },

@@ -32,6 +32,7 @@ import { worldOf } from "@/src/sim/wings"
 import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
+import { TANK } from "./generator"
 import type { Housemate, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */
@@ -46,6 +47,7 @@ const townIn = (world: World): Is<Town> => {
         LOOT.map((each) => [each, whole(0, 100_000)]),
       ) as Readonly<Record<LootId, Is<number>>>,
     ),
+    tank: whole(0, TANK.holds),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     kept: listed(recordOf<Kept>({ arms: setOf(isFound), rounds: isRounds })),
     ...{ owns: setOf(keyOf(WARES)), meals: listed(setOf(keyOf(MEALS))) },
@@ -80,8 +82,7 @@ const townIn = (world: World): Is<Town> => {
     ),
     supplied: maybe(
       recordOf<NonNullable<Town["supplied"]>>({
-        ...{ day: isDay, food: maybe(isTrue), fuel: maybe(isTrue) },
-        water: maybe(isTrue),
+        ...{ day: isDay, food: maybe(isTrue), water: maybe(isTrue) },
       }),
     ),
     ...{ waits: maybe(isStep), rests: setOf(isId), night: maybe(isNight) },

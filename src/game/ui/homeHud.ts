@@ -10,6 +10,7 @@ import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { isDry, suppliedToday } from "@/src/game/sim/supplies"
+import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import {
@@ -37,7 +38,9 @@ export type HomeHud = Readonly<{
   bags: readonly Readonly<{ isOwn: boolean; place: string | null }>[]
   stock: readonly (readonly [LootId, number])[]
   /** What somebody brought home that the inn has today. */
-  today: readonly ("food" | "fuel")[]
+  today: readonly "food"[]
+  /** For how many whole days the generator has fuel, or that the lights are out for want of it. */
+  fuel: Readonly<{ isOut: boolean; days: number }>
   /** There is no water, which guests mind. */
   isDry: boolean
   door: "closed" | "open"
@@ -121,7 +124,8 @@ export const homeHudOf = (
       const many = town.stock[each] + (isOwn ? 1 : 0)
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
-    today: (["food", "fuel"] as const).filter((each) => supplied[each]),
+    today: supplied.food ? ["food"] : [],
+    fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },
     isDry: isDry(state, config),
     door: isOpen ? "open" : "closed",
     waits:

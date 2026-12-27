@@ -84,13 +84,13 @@ The gas station is made the same way, in `src/outside/town/render/`:
 
 ## The places
 
-| Place                | Danger | Why go there                     | Who is there                                               |
-| -------------------- | ------ | -------------------------------- | ---------------------------------------------------------- |
-| **The diner**        | 3      | Food, flour, Basil, a trophy     | Booths and stools full, most asleep. The cook at the grill |
-| **The gas station**  | 2      | Fuel, medicine, a painting       | One in the shop, a mechanic at the bench, some about it    |
-| **The forest**       | 2      | Two ways round the back          | A few who wander                                           |
-| **The camp**         | 2      | What somebody left in a hurry    | One who may have been the camper                           |
-| **The logging road** | 2      | A bus to look through, and cover | One at the bus, one at the logs                            |
+| Place                | Danger | Why go there                      | Who is there                                               |
+| -------------------- | ------ | --------------------------------- | ---------------------------------------------------------- |
+| **The diner**        | 3      | Food, flour, Basil, a trophy      | Booths and stools full, most asleep. The cook at the grill |
+| **The gas station**  | 2      | Fuel, water, medicine, a painting | One in the shop, a mechanic at the bench, some about it    |
+| **The forest**       | 2      | Two ways round the back           | A few who wander                                           |
+| **The camp**         | 2      | What somebody left in a hurry     | One who may have been the camper                           |
+| **The logging road** | 2      | A bus to look through, and cover  | One at the bus, one at the logs                            |
 
 - **In the diner** all but two are asleep or busy. Who sits looks up far more slowly than who stands. One in a booth and one at
   the counter are awake, and look round now and then: the one at the counter can see into the kitchen through the hatch.
@@ -100,10 +100,16 @@ The gas station is made the same way, in `src/outside/town/render/`:
 
 ## What it is good for at home
 
-Each does one plain thing, once a day, and nobody is worse off without:
+What the inn lives on is in the supply closet, for all to see how long it lasts: crates of food and water on the larder, and
+cans of fuel beside the door to the lean-to.
 
-- **Food:** the next morning a pot of soup stands on the kitchen's stove, full and done.
-- **Fuel:** for all of the next day the stove in the lobby doesn't burn low.
+- **Food:** the next morning a pot of soup stands on the kitchen's stove, full and done. Nobody is worse off without.
+- **Water** (from the gas station): the guests drink one lot a day. On a day without any, all who have a room mind it from
+  noon on, which costs a star of their stay, once.
+- **Fuel** is for the generator in the lean-to (`src/game/sim/generator.ts`). One pours in a can by hand, and a tube at its front
+  shows how full it is. It burns by day, and faster the more guests there are: a can lasts three days with three guests, and
+  the tank holds two. Once it is dry the lights are out, the sign out front too, so that hardly anybody new comes, until
+  somebody pours in a can. The stove in the lobby is fed by hand, as ever.
 
-What was brought is remembered in `Town.supplied`, which is optional, so saved games open as before. The rules are in
-`src/game/sim/supplies.ts`.
+A game begins with water for three days and fuel for two. The food and the water used on a day are in `Town.supplied`, and
+the rules for them in `src/game/sim/supplies.ts`.

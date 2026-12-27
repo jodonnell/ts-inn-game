@@ -4,25 +4,18 @@ import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import type { WholeState } from "@/src/game/sim/state"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { cookedOn } from "@/src/sim/cooking"
-import { isFireLow } from "@/src/sim/fire"
 import { innWorld } from "@/src/sim/rooms"
 import { stayOf } from "@/src/sim/stays"
 import { after, atTime, begun, withTown } from "./days"
 
-/* What the inn has of the food and the fuel that somebody brought home. */
+/* What the inn has of the food and the water that somebody brought home. */
 
-const HOURS = { morning: 7 * 60, noon: 12 * 60, evening: 19 * 60 }
-const burntDown = (state: WholeState): WholeState => ({
-  ...state,
-  fire: { fed: 0, work: 0 },
-})
-const morningWith = (
-  more: Readonly<{ food?: number; fuel?: number; water?: number }>,
-) => {
+const HOURS = { morning: 7 * 60, noon: 12 * 60 }
+const morningWith = (more: Readonly<{ food?: number; water?: number }>) => {
   const { town } = begun()
   const evening = withTown(begun(), { stock: { ...town!.stock, ...more } })
   // The next one
-  return burntDown(atTime(evening, 24 * 60 + HOURS.morning))
+  return atTime(evening, 24 * 60 + HOURS.morning)
 }
 const soupIn = (state: WholeState) => cookedOn(state, "soup", CONFIG)
 const todayAt = (state: WholeState) => homeHudOf(innWorld, state, "ann")!.today
@@ -49,24 +42,6 @@ describe("food from the diner", () => {
   it("waits for a kitchen", () => {
     const without = after({ ...morningWith({ food: 1 }), kitchen: null }, 1)
     expect(without.town!.stock.food).toBe(1)
-  })
-})
-
-describe("fuel from the pumps", () => {
-  it("keeps the stove burning all day, and nobody has to see to it", () => {
-    const first = after(morningWith({ fuel: 1 }), 1)
-    expect(first.town!.stock.fuel).toBe(0)
-    expect(todayAt(first)).toEqual(["fuel"])
-    expect(stateOf(first, innWorld)).not.toBeNull()
-    for (const minute of [HOURS.noon, HOURS.evening])
-      expect(isFireLow(after(atTime(first, minute), 1), CONFIG)).toBe(false)
-  })
-
-  it("is missed by nobody: without it the fire is as ever", () => {
-    const state = after(morningWith({}), 1)
-    expect(isFireLow(state, CONFIG)).toBe(true)
-    expect(todayAt(state)).toEqual([])
-    expect(state.town!.supplied?.fuel).toBeUndefined()
   })
 })
 
@@ -107,7 +82,7 @@ describe("water for the guests", () => {
 })
 
 it("isn't taken from a friend's window if it is wrong", () => {
-  const state = after(morningWith({ fuel: 1 }), 1)
+  const state = after(morningWith({ food: 1 }), 1)
   const wrong = withTown(state, { supplied: { day: -1 } })
   expect(stateOf(wrong, innWorld)).toBeNull()
 })

@@ -91,3 +91,11 @@ it("says so when there is no water", () => {
   mount(withTown(begun(), { stock: { ...stock, water: 0 } }))
   expect(screen.getByText(text.isDry)).toBeDefined()
 })
+
+it("says how long the generator lasts, and what to do once it is dry", () => {
+  mount(begun())
+  expect(screen.getByText(text.fuelFor(2))).toBeDefined()
+  cleanup()
+  mount(withTown(begun(), { tank: 0 }))
+  expect(screen.getByText(text.noFuel)).toBeDefined()
+})

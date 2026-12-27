@@ -39,7 +39,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 2, worth: 40 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
-  /** The stove in the lobby burns on it for a day. It comes out of a pump. */
+  /** The generator of the inn burns it. It comes out of a pump. */
   fuel: {
     ...{ rarity: "rare", size: 4, worth: 80 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },

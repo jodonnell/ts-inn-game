@@ -1,18 +1,17 @@
 import { dayOf, minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
-import { isFireLow } from "@/src/sim/fire"
 import { isKitchenOpen } from "@/src/sim/kitchen"
 import type { Town, WholeState } from "./state"
 
 /*
- * What the inn has of the food and the fuel that somebody brought home: on the next morning
- * the soup is ready, and for a day the stove burns by itself. Without them all is as ever.
+ * What the inn has of the food that somebody brought home: on the next morning the soup is
+ * ready. Without it all is as ever.
  * Guests drink water each day, though, and whoever is there on one without any minds it.
  */
 
 /** When on a day without water they have had enough, in minutes after midnight. */
 const THIRSTY_AT = 12 * 60
-type Used = "food" | "water" | "fuel"
+type Used = "food" | "water"
 
 /** Whether one of them is of any use today, and what. */
 export const suppliedToday = (
@@ -24,7 +23,6 @@ export const suppliedToday = (
   return {
     food: isToday && supplied.food === true,
     water: isToday && supplied.water === true,
-    fuel: isToday && supplied.fuel === true,
   }
 }
 
@@ -80,13 +78,12 @@ const using = (
   },
 })
 
-/** The inn once it has had of the food, the water and the fuel what it needs in this step. */
+/** The inn once it has had of the food and the water what it needs in this step. */
 const withUsed = (state: WholeState, config: Config): WholeState => {
   const { town } = state
   if (!town) return state
   const { stock, supplied } = town
-  if (Math.max(stock.food, stock.water, stock.fuel) === 0 && !supplied)
-    return state
+  if (Math.max(stock.food, stock.water) === 0 && !supplied) return state
   const now = timeOf(state, config)
   const day = dayOf(now, config)
   const isUp = minutesIntoDay(now, config) >= config.bedtime.wakeAt
@@ -99,11 +96,7 @@ const withUsed = (state: WholeState, config: Config): WholeState => {
     }
   if (isUp && stock.water > 0 && !had.water)
     next = { ...next, town: { ...town, ...using(next.town!, "water", day) } }
-  if (isUp && stock.fuel > 0 && !had.fuel)
-    next = { ...next, town: { ...town, ...using(next.town!, "fuel", day) } }
-  return suppliedToday(next, config).fuel && isFireLow(next, config)
-    ? { ...next, fire: { ...next.fire, fed: Math.floor(now), work: 0 } }
-    : next
+  return next
 }
 
 /** The inn after a step of living on what was brought home. */

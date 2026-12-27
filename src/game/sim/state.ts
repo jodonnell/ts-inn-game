@@ -53,8 +53,9 @@ export type Town = Readonly<{
     day: number
     food?: true
     water?: true
-    fuel?: true
   }>
+  /** What is left in the generator: see generator.ts. */
+  tank: number
   /** What each player has at home to fight with, and takes along. */
   kept: Readonly<Record<string, Kept>>
   /** What of all that has ever been brought. */
