@@ -153,11 +153,7 @@ export const eventsIn = (
     const { onFirst, later, ...first } = config.arrivals
     const rooms = Object.keys(world.guestRooms).length
     const most = day > 0 ? rooms + later.extra.to - 1 : onFirst - came
-    // On the first day they may have been held back: see firstDay.ts.
-    const { comes, apart } =
-      day > 0
-        ? later
-        : { ...first, comes: { ...first.comes, to: config.firstDay.quiet } }
+    const { comes, apart } = day > 0 ? later : first
     // By how many could have come, as some of them may be here by now
     const gap = day > 0 ? leastApart(most, { comes, apart }) : apart
     return (

@@ -1,9 +1,7 @@
 import type { ScenePart } from "../scene"
-import type { Spell, Strike } from "../storm"
+import type { Spell } from "../storm"
 
 /* What happens at set times: the opening scene, and the first day. */
-
-const FIRST_STRIKES: readonly Strike[] = []
 
 const HOUR = 60
 /** When each day begins, in minutes after the game's first midnight: that is a Friday's. */
@@ -56,17 +54,6 @@ export const STORY = {
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },
-  /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
-  firstDay: {
-    /** By now those who come in by day are there, whatever else is still wrong: see `arrivals`. */
-    crowdBy: 14 * 60 + 30,
-    /** The power goes out from now on, once all that was wrong before is dealt with, */
-    powerOut: 15 * 60 + 30,
-    /** and by now even if it isn't. */
-    powerBy: 16 * 60 + 15,
-    /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
-    quiet: 19 * 60 + 15,
-  },
   /** The storm of the first day: see storm.ts. */
   storm: {
     /**
@@ -77,11 +64,6 @@ export const STORY = {
     // before it gets light, about 3 minutes later
     clearsFrom: 24 * 60,
     over: 28 * 60 + 30,
-    /**
-     * Lightning at set moments of play, in order. After it, it strikes by chance.
-     */
-    // None: the opening scene has its own, and chance leaves 13 seconds after it
-    firstStrikes: FIRST_STRIKES,
     /** A whole number that all the chance in it comes from. */
     // A near one first, some near ones all day, and only far ones by the end
     seed: 2610,

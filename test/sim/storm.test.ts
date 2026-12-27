@@ -50,9 +50,7 @@ describe("lightning", () => {
   const { stepsPerSecond } = CONFIG
   /** Many other storms too, as one may have what is asked for by luck. */
   const storms = Array.from({ length: 40 }, (_, seed) =>
-    strikesOf(
-      withStorm({ seed, firstStrikes: [{ step: 100, thunderAfter: 16 }] }),
-    ),
+    strikesOf(withStorm({ seed })),
   )
   const gapsOf = (strikes: ReturnType<typeof strikesOf>) =>
     strikes
@@ -128,18 +126,6 @@ describe("lightning", () => {
       expect(strikes.filter(isThen).length, `${hour}`).toBeGreaterThan(2)
       expect(near.filter(isThen).length, `near, ${hour}`).toBeGreaterThan(0)
     }
-  })
-
-  it("strikes first at moments that are set, and goes on by chance", () => {
-    const first = [
-      { step: 30, thunderAfter: 3 },
-      { step: 90, thunderAfter: 20 },
-    ]
-    const strikes = strikesOf(withStorm({ firstStrikes: first }))
-    expect(strikes.slice(0, 2)).toEqual(first)
-    expect(strikes.length).toBeGreaterThan(5)
-    expect(gapsOf(strikes)[1]).toBeGreaterThanOrEqual(11)
-    expect(gapsOf(strikesOf(withStorm({ firstStrikes: [] })))[0]).toBeDefined()
   })
 
   it("never strikes in a game that starts after the storm", () => {

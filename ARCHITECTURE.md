@@ -129,8 +129,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The weather** follows from the step alone (`storm.ts`): the storm of the first day (`CONFIG.storm`), and after it the
   spells of rain in `CONFIG.weather`, each from when to when, how strong, with lightning or not, and when that puts the
   power out. So far it rains on Sunday, and there is a thunderstorm on Tuesday. All that is wet, drawn or heard goes by
-  `rainIn` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, and has it back
-  as the rain is over if nobody has seen to it. The bill of the evening before says what is to come (`forecastFor`).
+  `rainIn` and `strikesOf`, on any day. `weather.ts` puts the power out, once in each such spell, but waits up to a time for
+  a mouse that is loose, or somebody new without a room, to be seen to first. It has it back as the rain is over if nobody has seen to it. The bill of the evening before says what is to come (`forecastFor`).
 - **Guests** share one set of rules (`guests.ts`): see below.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, mice, things
   on the floor, bins, the big can, bags, payments (as one sum once their day is over), which doors are open. It is plain JSON, so it can be sent, saved and compared.
@@ -608,11 +608,8 @@ them, and the stars of their stay come from it. What moves it is one list there.
 and the reasons for them. What a guest pays goes by their stars (`paysPercent` in `config/money.ts`, `amountFor` in
 `money.ts`), and the payment keeps the full price besides, for the report to tell what was won or lost.
 
-### The first day, and the music
+### The music
 
-What goes wrong on the first day begins in `firstDay.ts`, by the times in `CONFIG.firstDay`. `disasters.ts` tells what is
-going wrong now, from the state alone, and whether one more may begin: each waits for those before it to be dealt with,
-up to a time, and at most two go on at once until the late afternoon. The power cut of a later day waits the same way.
 Every later day has music, by the clock alone: `recordAt` in `src/session/records.ts` tells which piece plays and
 how far it is, or that it is hushed while all is black, and `src/ui/jukebox.ts` plays it. `scripts/make-riffs.mjs --game`
 makes the pieces, out of `scripts/riffs`: what those over a slow break have in common is in `scripts/dust.mjs`.

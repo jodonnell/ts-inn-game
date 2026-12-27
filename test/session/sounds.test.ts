@@ -20,6 +20,7 @@ import {
   type Guest,
   type Mouse,
 } from "@/src/sim/state"
+import { nearnessOf, strikesOf } from "@/src/sim/storm"
 import type { Place } from "@/src/sim/world"
 import {
   at as inRoomAt,
@@ -761,41 +762,39 @@ describe("mopping", () => {
 })
 
 describe("thunder", () => {
+  const config = CONFIG
+  const strikes = strikesOf(config)
   /** One strike right outside and one far away. */
-  const config: Config = {
-    ...CONFIG,
-    storm: {
-      ...CONFIG.storm,
-      firstStrikes: [
-        { step: 100, thunderAfter: 12 },
-        { step: 400, thunderAfter: 70 },
-      ],
-    },
-  }
-  const everyStep = Array.from({ length: 480 }, (_, i) => at(i + 2))
+  const near = strikes.find((each) => nearnessOf(each, config) > 0.8)!
+  const far = strikes.find((each) => nearnessOf(each, config) < 0.2)!
+  const HEARD = near.step + near.thunderAfter
+  /** The states from some steps before one, until some steps after it. */
+  const around = (step: number, before: number, after: number) =>
+    Array.from({ length: before + after }, (_, i) => at(step - before + i))
 
   it.each(["ann", "bob"])(
     "follows its flash, cracking near and rolling far, for %s",
     (id) => {
-      const heard = heardBy(id, everyStep, { config })
-      const byStep = heard.flatMap((sounds, i) =>
-        sounds.map((sound) => [everyStep[i].step, sound]),
-      )
-      expect(byStep).toEqual([
-        [112, "thunderclap"],
-        [470, "rumble"],
-      ])
+      for (const [strike, sound] of [
+        [near, "thunderclap"],
+        [far, "rumble"],
+      ] as const) {
+        const heardAt = strike.step + strike.thunderAfter
+        const states = around(heardAt, strike.thunderAfter, 10)
+        const heard = heardBy(id, states, { config }).flatMap((sounds, i) =>
+          sounds.map((each) => [states[i].step, each]),
+        )
+        expect(heard).toContainEqual([heardAt, sound])
+      }
     },
   )
 
   it("comes from right outside as the power goes out", () => {
     const CUT = 200
-    const states = everyStep
-      .filter(({ step }) => step >= CUT - 1 && step < CUT + 100)
-      .map((state) => ({
-        ...state,
-        power: state.step < CUT ? null : { out: CUT, work: 0 },
-      }))
+    const states = around(CUT, 1, 99).map((state) => ({
+      ...state,
+      power: state.step < CUT ? null : { out: CUT, work: 0 },
+    }))
     const thunderIn = (some: readonly GameState[]) =>
       heardBy("ann", some, { config })
         .flat()
@@ -823,11 +822,10 @@ describe("thunder", () => {
   })
 
   it("goes by the steps of play, after the opening scene", () => {
-    const states = [501, 502, 602, 612].map((step) =>
-      at(step, { ...newGame, playFrom: 500 }),
+    const states = [-2, -1, 0].map((after) =>
+      at(500 + HEARD + after, { ...newGame, playFrom: 500 }),
     )
     expect(heardBy("ann", states, { config }).slice(1)).toEqual([
-      [],
       [],
       ["thunderclap"],
     ])
@@ -835,18 +833,20 @@ describe("thunder", () => {
 
   it("is heard in every room", () => {
     const apart = { ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_3 } }
-    const states = [111, 112].map((step) => gameWith(apart, { step }))
+    const states = [HEARD - 1, HEARD].map((step) => gameWith(apart, { step }))
     for (const id of ["ann", "bob"]) {
       expect(heardBy(id, states, { config })).toEqual([[], ["thunderclap"]])
     }
   })
 
   it("is heard when the states around it are skipped, but not long after", () => {
-    expect(heardBy("ann", [at(109), at(115)], { config })).toEqual([
+    expect(heardBy("ann", [at(HEARD - 3), at(HEARD + 3)], { config })).toEqual([
       [],
       ["thunderclap"],
     ])
-    expect(heardBy("ann", [at(109), at(300)], { config })).toEqual([[], []])
+    expect(heardBy("ann", [at(HEARD - 3), at(HEARD + 60)], { config })).toEqual(
+      [[], []],
+    )
   })
 
   it("doesn't come again after loading or rejoining", () => {

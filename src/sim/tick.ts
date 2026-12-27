@@ -28,7 +28,6 @@ import { stepJobs, type Work } from "./jobs"
 import { withBedsMade } from "./linen"
 import { stepBlackout } from "./blackout"
 import { stepFedUp } from "./fedUp"
-import { stepFirstDay } from "./firstDay"
 import { stepChef } from "./chef"
 import { stepCleaners } from "./cleaners"
 import { stepHandyman } from "./handyman"
@@ -349,7 +348,7 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   const { world, state } = grow(before, cheated, config)
   const played = stepPlay(world, state, inputs, config)
   const chased = stepDog(world, state, played, config)
-  const next = stepWeather(stepFirstDay(chased, config), config)
+  const next = stepWeather(chased, config)
   if (!isNight(state)) return withoutShut(next)
   let night = { world, state: next }
   for (let i = 1; i < config.bedtime.nightSteps; i += 1) {

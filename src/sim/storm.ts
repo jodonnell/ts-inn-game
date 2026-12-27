@@ -124,7 +124,7 @@ const mix = (from: number, to: number, share: number) =>
 const strikesIn = (
   strengthAt: (step: number) => number,
   { from, until }: Readonly<{ from: number; until: number }>,
-  { first, seed }: Readonly<{ first: readonly Strike[]; seed: number }>,
+  { seed }: Readonly<{ seed: number }>,
   { stepsPerSecond }: Config,
 ): readonly Strike[] => {
   let random = seedRandom(seed)
@@ -147,8 +147,8 @@ const strikesIn = (
       thunderAfter: inSteps(mix(nearest, furthest, far)),
     }
   }
-  const strikes = [...first]
-  let next = nextAfter(first.at(-1)?.step ?? from)
+  const strikes: Strike[] = []
+  let next = nextAfter(from)
   while (next.step < until) {
     strikes.push(next)
     next = nextAfter(next.step)
@@ -161,20 +161,20 @@ const strikesIn = (
  * ones come in every game: the state keeps no seed that stays as it is for a whole game.
  */
 export const strikesOf = (config: Config = CONFIG): readonly Strike[] => {
-  const { firstStrikes: first, seed, over } = config.storm
+  const { seed, over } = config.storm
   const stepAt = (minute: number) =>
     stepsIn(minute - config.startMinute, config)
   const ofStorm = strikesIn(
     (step) => stormStrengthAt(step, config),
     { from: 0, until: stepAt(over) },
-    ...([{ first, seed }, config] as const),
+    ...([{ seed }, config] as const),
   )
   const later = config.weather.flatMap((spell) =>
     spell.lightning
       ? strikesIn(
           (step) => strengthIn(spell, minutesAt(step, config)),
           { from: stepAt(spell.from), until: stepAt(spell.over) },
-          ...([{ first: [], ...spell.lightning }, config] as const),
+          ...([spell.lightning, config] as const),
         )
       : [],
   )

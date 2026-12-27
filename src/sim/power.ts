@@ -5,7 +5,7 @@ import type { Rect, World } from "./world"
  * The electricity of the inn. Lightning can put it out, and it stays so until somebody has
  * seen to the fuse box: a job like any other. What happens meanwhile is in outage.ts.
  *
- * When it goes out is up to who calls `cutPower`: see firstDay.ts and weather.ts.
+ * When it goes out is up to who calls `cutPower`: see weather.ts.
  */
 
 /** The id of the job that the fuse box is. */

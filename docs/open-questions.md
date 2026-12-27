@@ -990,7 +990,7 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 
 ## Power cut
 
-The power goes out at 3:30 PM on the first day (`CONFIG.firstDay`), and somebody has to find the fuse box in the dark. On later days: see (3.6).
+In a thunderstorm of a later day the power goes out, and somebody has to find the fuse box in the dark: see (3.6).
 
 - The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
   the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.
@@ -1060,23 +1060,10 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 
 - No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
   then either. The first call comes on Saturday. Default: so.
-- Each thing waits until nothing else is wrong, but not for ever: the three guests until 2:30 PM, and
-  the power cut until 4:15 PM. The guests stay out on the road until then. Default: so.
-- Something is dealt with once the mouse is out of the inn, each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.
-- At most two go on at once before 5 PM. With two still open past its time, the next waits for one of them to be dealt
-  with, or until 5 PM, when everything may go wrong at once. The mouse is the one that keeps no time: it comes as players
-  pass its room, also as a third. Default: so.
-- From 7:15 PM on nothing new begins, and the music sinks to the strings, with a hint of the bassoon, once nothing is
-  wrong. With something still wrong it stays loud, also as the visitor comes at 8 PM. Default: so.
-- The music comes down a little faster than before from where it is loud: from a power cut to the strings in about 25
-  seconds instead of 37, with no crash. Default: so.
-- Once somebody has left the bedroom the music stays up as they go back in there, as soon as the soaked guest has talked
-  to them. Default: so.
 
 ## Touches to the first day
 
-- While the power is out, guests in the lobby and the hallway shout too, not only those in their rooms: at 3:30 PM most
-  are down there, and only one was heard. What fits only a room, or only a crowd, is shouted only there. Default: so.
+- While the power is out, guests in the lobby and the hallway shout too, not only those in their rooms. What fits only a room, or only a crowd, is shouted only there. Default: so.
 
 ## Guests who are surprised
 
