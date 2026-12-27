@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
-import { careful, goOut, hasty, type Bot, type Outcome } from "./raidBots"
+import {
+  careful,
+  goOut,
+  hasty,
+  sharp,
+  type Bot,
+  type Outcome,
+} from "./raidBots"
 
 /*
  * What it is like to be hunted, by bots that fetch something. They have more hearts than a
@@ -49,4 +56,26 @@ it("is fought with the knife by who has no rounds left", () => {
   // Each goes out with a few, and what more they did was with the knife.
   const { starts } = RAID.pistol
   expect(sum(all, ({ fired }) => fired > starts)).toBeGreaterThan(0)
+})
+
+describe("the rounds that there are", () => {
+  // A night with a trip to the diner and one to the gas station
+  const nights = SEEDS.map((seed) =>
+    (["food", "fuel"] as const).map((what) => goOut(sharp, seed, { what })),
+  )
+  const needed = sum(nights.flat(), ({ kills }) => kills)
+  const had =
+    RAID.pistol.starts * nights.length + sum(nights.flat(), (one) => one.found)
+
+  it("are a little too few, even if every shot hit", () => {
+    expect(had).toBeLessThan(needed)
+    expect(had).toBeGreaterThan(0.65 * needed)
+  })
+})
+
+it("lets who is good at it live for a while with one heart", () => {
+  const all = SEEDS.map((seed) =>
+    goOut(sharp, seed, { what: "food", isSpared: false }),
+  )
+  expect(sum(all, ({ unhurt }) => unhurt) / all.length).toBeGreaterThan(20)
 })

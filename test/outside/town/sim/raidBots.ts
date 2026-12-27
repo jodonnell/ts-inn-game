@@ -12,6 +12,7 @@ import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
+import { clockOf } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { LootId, Spot, TownMap } from "@/src/outside/town/sim/place"
 import { isEmptied, spotBeside } from "@/src/outside/town/sim/searching"
@@ -27,6 +28,7 @@ import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import {
+  along,
   farBetween,
   meets,
   turned,
@@ -121,8 +123,8 @@ const isInDanger = ({ own, seen, yard }: Known) =>
       Math.abs(turned(spit.way, wayTo(spit, own))) < TURN / 9,
   )
 
-const aimAt = ({ own, id, yard, step }: Known, foe: Point) => {
-  const off = chance(yard.seed, `${id} off`, step >> 2, 2 * OFF + 1) - OFF
+const aimAt = ({ own, id, yard, step }: Known, foe: Point, most = OFF) => {
+  const off = chance(yard.seed, `${id} off`, step >> 2, 2 * most + 1) - most
   return wayOf(wayTo(own, foe) + off)
 }
 
@@ -241,6 +243,63 @@ export const hasty: Bot = (known) => {
   )
 }
 
+/** Where somebody is by the time that a bullet gets there, who goes on as they go now. */
+const aheadOf = ({ own }: Known, foe: Foe): Point => {
+  if (foe.does === "rests" || (foe.does === "warns" && foe.kind === "glazed"))
+    return foe
+  const flies = farBetween(own, foe) / RAID_YARD.bullet.speed
+  const speed =
+    foe.does === "runs"
+      ? RAID.hunters.clay.run.speed
+      : isHunter(foe.kind)
+        ? RAID.hunters.chases[foe.kind]
+        : 0
+  const by = along(foe.way, speed * (LATE + flies))
+  return { x: foe.x + by.x, y: foe.y + by.y }
+}
+
+/** Runs, turns to what it hears, shoots only at who is after it and rolls out of the way: somebody who is good at it. */
+export const sharp: Bot = (known) => {
+  const { own, seen, heard } = known
+  const on = wayOn(known)
+  const way = on ?? own.aim
+  const foe = nearestOf(
+    own,
+    seen.filter((each) => !isUnaware(each) && isClear(known, each)),
+  )
+  if (!foe) {
+    if (canLoad(known, 3)) return doing({ aim: way, way, reloads: true })
+    const near = nearestOf(own, heard)
+    const isNear = near && farBetween(own, near) < 7 * TILE
+    return doing(
+      { aim: isNear ? wayTo(own, near) : way, ...(on !== null && { way }) },
+      { runs: true },
+    )
+  }
+  if (isInDanger(known))
+    return doing({
+      ...{ aim: aimAt(known, foe, OFF / 4), way: awayFrom(known) },
+      rolls: true,
+      ...pull(known),
+    })
+  // The knife is for who is beside it, and it goes after nobody with that.
+  if (isOutOfRounds(known))
+    return foe.does === "rests" || farBetween(own, foe) < 2 * TILE
+      ? stabbing(known, foe)
+      : doing({ aim: way, ...(on !== null && { way }) }, { runs: true })
+  const isNear = farBetween(own, foe) < 5.5 * TILE
+  return doing(
+    {
+      aim: aimAt(known, aheadOf(known, foe), OFF / 4),
+      ...(isNear && pull(known)),
+      ...(farBetween(own, foe) < 4 * TILE
+        ? { way: awayFrom(known) }
+        : on !== null && { way }),
+    },
+    isNear ? {} : { runs: true },
+  )
+}
+
 export type Outcome = Readonly<{
   won: boolean
   seconds: number
@@ -255,6 +314,12 @@ export type Outcome = Readonly<{
   fired: number
   /** How many seconds it had seen or heard anybody for when it was hurt first, if it was. */
   hurtAfter: number | null
+  /** How many it has shot or stabbed, how many rounds that took, and how many it has found. */
+  kills: number
+  shots: number
+  found: number
+  /** For how many seconds its time outdoors ran. */
+  outdoors: number
   /** How many seconds it was out there when it was hurt first, or until it was over. */
   unhurt: number
 }>
@@ -348,6 +413,7 @@ export const goOut = (
   const back = via.toReversed()
   let [firstMet, hurtAfter] = [Infinity, null as number | null]
   let triedFor = 0
+  let [kills, shots, found, outdoors] = [0, 0, 0, 0]
   let hurtAt: number | null = null
   for (; step < most; step += 1) {
     const { yard, night } = street
@@ -377,7 +443,14 @@ export const goOut = (
     const spot: Spot | undefined = left[0]
     const isDone = !spot && !pumps
     if (isDone && farBetween(own, home) < 2 * TILE) break
+    // What somebody dropped near by it fetches first, if nobody is there.
+    const drop = Object.values(night.drops ?? {}).find(
+      (each) =>
+        farBetween(own, each) < 6 * TILE &&
+        meets(own, each, arena.things, RAID_YARD.fighter.radius) === null,
+    )
     const goal =
+      (seen.length === 0 ? drop : undefined) ??
       passes(isDone ? back : there) ??
       (spot ? beside(arena, spot) : pumps ? pump.noise : home)
     const isThere = spot !== undefined && farBetween(own, goal) < NIGHT.reach
@@ -408,6 +481,14 @@ export const goOut = (
           }
         : bot(known)
     const next = stepStreet(town, street, step, { [id]: input })
+    if (clockOf(town, street, id)!.runs) outdoors += 1 / 20
+    const then = next.yard.fighters[id]
+    const [had, has] = [own, then].map((each) => roundsOf(each).cartridges)
+    // A stab counts among what was fired, but takes no round.
+    const shot = inHand(own) === "pistol" ? then.fired - own.fired : 0
+    found += Math.max(0, has - had + shot)
+    shots += shot
+    kills += next.yard.burst - yard.burst
     const less = own.hearts - next.yard.fighters[id].hearts
     if (less > 0) {
       lost += less
@@ -426,6 +507,7 @@ export const goOut = (
   const { hearts, fired } = street.yard.fighters[id]
   return {
     ...{ seconds: step / 20, hearts, lost, unforeseen, met: notes.size },
+    ...{ kills, shots, found, outdoors },
     ...{ fired, hurtAfter, unhurt: hurtAt ?? step / 20 },
     won:
       hearts > 0 && left.length === 0 && (!pump || !!street.night.pump?.taken),

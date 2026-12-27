@@ -140,14 +140,14 @@ export const RAID = {
       /** From how near they lunge, */
       runsFrom: 2.6 * TILE,
       /** the sign before it, and until when in it they still turn. */
-      ...{ warns: 8, fixed: 3 },
+      ...{ warns: 10, fixed: 3 },
       /** As they give it they keep up with who runs, but come no nearer than this. */
       stalks: { speed: 880, near: 1.3 * TILE },
       // Nearly 5 tiles
       run: { speed: 1750, steps: 9 },
       /** How long they are off balance after it. */
-      // 1.2 seconds
-      ...{ rests: 24, waits: 8 },
+      // 1.5 seconds
+      ...{ rests: 30, waits: 8 },
     },
     glazed: {
       ...{ radius: 1000, left: 1, gives: 100, speed: 420 },
@@ -156,10 +156,10 @@ export const RAID = {
       /** From how near they shoot. */
       shootsFrom: 9.5 * TILE,
       /** How long they aim, and until when in it they still move the gun. */
-      // 0.6 seconds
-      ...{ warns: 12, fixed: 4 },
+      // 0.8 seconds
+      ...{ warns: 16, fixed: 4 },
       /** After a shot they stand for a moment, and shoot again so much later. */
-      ...{ rests: 10, waits: 26 },
+      ...{ rests: 10, waits: 40 },
     },
     bullet: {
       /** In a step. 11.9 tiles a second: 0.7 of what a pistol of a player has */
@@ -172,17 +172,17 @@ export const RAID = {
     /** Of a hundred shots at who walks, how many go to where they are about to be. */
     leads: 50,
     /** How fast they are after whom they see. Who runs goes 828 in a step. */
-    // 7 tiles a second, and 4
-    chases: { clay: 1120, glazed: 640 },
+    // 6.3 tiles a second, and 3.5
+    chases: { clay: 1000, glazed: 560 },
     /** The same as they look for somebody. */
     hunts: { clay: 520, glazed: 400 },
     /**
      * How far from somebody their idea of where that is can be: such a share of how far away
      * they are, in percent, but no less than this and no more.
      */
-    strays: { share: 45, least: 2.5 * TILE, most: 10 * TILE },
+    strays: { share: 70, least: 8 * TILE, most: 20 * TILE },
     /** How long they listen, and look about before the next idea, and how much longer at most. */
-    ...{ listens: 9, looksAbout: 14, longer: 26 },
+    ...{ listens: 9, looksAbout: 30, longer: 60 },
     /** They never go by one idea for longer than this. */
     // 8 seconds
     most: 160,

@@ -55,9 +55,9 @@ describe("who had a handgun", () => {
   const ammo = drawn.filter((what) => what === "cartridges").length
   const other = drawn.filter((what) => what && what !== "cartridges").length
 
-  it("drops rounds on about six of ten times, and now and then something small", () => {
-    expect(ammo / drawn.length).toBeGreaterThan(0.5)
-    expect(ammo / drawn.length).toBeLessThan(0.7)
+  it("drops rounds on about eight of ten times, and now and then something small", () => {
+    expect(ammo / drawn.length).toBeGreaterThan(0.7)
+    expect(ammo / drawn.length).toBeLessThan(0.9)
     expect(other).toBeGreaterThan(20)
     expect(other).toBeLessThan(ammo / 3)
     for (const what of drawn)

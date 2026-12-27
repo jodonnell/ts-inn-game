@@ -30,15 +30,15 @@ export const NIGHT = {
     /** Never fewer than this are about, */
     least: 5,
     /** but so many to begin with, alone and for two, */
-    first: [7, 9],
+    first: [6, 8],
     /** one more after each so many steps, and no more than this. */
-    // 40 seconds
-    ...{ more: 800, most: [10, 10] },
+    // 80 seconds
+    ...{ more: 1600, most: [10, 10] },
     /** Another one comes so long after there were too few. */
-    // 5 seconds
-    every: 100,
+    // 10 seconds
+    every: 200,
     /** No nearer to anybody, and no further from one of them. */
-    ...{ near: 14 * TILE, far: 24 * TILE },
+    ...{ near: 20 * TILE, far: 34 * TILE },
     /** The same as a night begins, */
     begins: { near: 22 * TILE, far: 34 * TILE },
     /** and how near to the inn's door they never come. */
@@ -51,14 +51,14 @@ export const NIGHT = {
     /** So many places are tried for each. */
     tries: 60,
     /** Of a hundred, how many are the quick ones: one more after each so many steps, up to this. */
-    quick: { first: 45, more: 160, most: 70 },
+    quick: { first: 40, more: 160, most: 55 },
   },
 
   /** What those with a handgun leave where they fall: see drops.ts. */
   drops: {
     /** Of a hundred of them, so many have this on them, and the others nothing. */
     of: [
-      { what: "cartridges", share: 58 },
+      { what: "cartridges", share: 80 },
       { what: "money", share: 5 },
       { what: "shells", share: 3 },
       { what: "nails", share: 3 },

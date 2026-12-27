@@ -9,7 +9,6 @@ import { isNight } from "@/src/outside/town/sim/check"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE } from "@/src/outside/town/sim/place"
 import { mapOf } from "@/src/outside/town/sim/theMap"
-import { doing } from "../../combat/sim/yard/play"
 import {
   FIELD,
   played,
@@ -45,6 +44,13 @@ const nightOf = (
   const goals = reachableIn(map)
   for (let step = 0; step < steps; step += 1) {
     let now = spared(all.at(-1)!, step)
+    // Somebody is shot now and then, for another one to come.
+    if (step % 300 === 150) {
+      const [[id]] = huntersIn(now)
+      const { [id]: _, ...foes } = now.yard.foes
+      void _
+      now = { ...now, yard: { ...now.yard, foes } }
+    }
     if (step % 200 === 199) {
       // Somewhere else, a walk of ten seconds away
       const { ann } = now.yard.fighters
@@ -166,7 +172,11 @@ describe("those who hunt", () => {
     const { [id]: _, ...foes } = begun.yard.foes
     void _
     const less = { ...begun, yard: { ...begun.yard, foes } }
-    const all = played(less, FEEL.every + 20, { ann: doing() }, { map })
+    const all = [less]
+    for (let step = 0; step < FEEL.every + 20; step += 1)
+      all.push(
+        played(spared(all.at(-1)!, step), 1, {}, { map, first: step })[0],
+      )
     const many = Object.keys(begun.yard.foes).length
     const back = all.findIndex((each) => huntersIn(each).length === many)
     expect(back).toBeGreaterThan(20)
