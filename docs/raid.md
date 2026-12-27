@@ -5,7 +5,7 @@
 One sees what is in front of one, hears the rest, and goes home with a full backpack and a beating heart. This is what one
 sees, hears and fights with. The loop is in [town-plan.md](town-plan.md), and the place in [town-map.md](town-map.md).
 
-**To try it:** `?event=town`. Go out by the front door in the evening. There is no `?event=raid` any more: the town has all
+**To try it:** `?event=town`. Go out by the front door from 6:00 on. There is no `?event=raid` any more: the town has all
 of it. `?event=yard` and `?event=stroll` have none of it, and there one sees everything, as before.
 
 | Keys                | Gamepad              | What it does                                                  |
@@ -116,7 +116,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
-| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place            |
+| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
 
 - **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in

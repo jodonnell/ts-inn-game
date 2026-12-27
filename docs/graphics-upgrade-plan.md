@@ -244,6 +244,7 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
       The clock hangs in the lobby since `docs/done/front-desk-plan.md` (`clocks.ts`). Curtains stir in the shader of
       all that hangs on walls (`stirring.ts`), so they cost no drawing of their own. The dust is in `dust.ts`.
 
+
 ## Stage 6: moments
 
 - [x] 6.1 **Doors that open,** with a quick fade between rooms, never delaying control.

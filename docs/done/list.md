@@ -55,13 +55,13 @@ All words are in English and Spanish.
 
 ## The list
 
-> if you go into soemones room while they rae sleeping, making noise like opening the door can wake them up. its a chance. if they wake up they shout and telly ou to get out. it affects their rating, a big ding.
+> if you go into soemones room while they rae sleeping, making noise like opening the door can wake them up.  its a chance.  if they wake up they shout and telly ou to get out.  it affects their rating, a big ding.
 
 > rain should have a sound effect
 
-> so in the new intro only room 5 is open. you know its not ready. so you have to go make it up. as you go to make it up someone opens room 3 right before your about to go in there. THERES A LEAK IN MY ROOM, they shout. you go in and there is a leak you can fix.
+> so in the new intro only room 5 is open.  you know its not ready.  so you have to go make it up.  as you go to make it up someone opens room 3 right before your about to go in there.   THERES A LEAK IN MY ROOM, they shout.  you go in and there is a leak you can fix.
 
-> each guest is is there for a certain amount of days. at the start the inn has 4 people staying. 3 are checking out the next day.
+> each guest is is there for a certain amount of days.  at the start the inn has 4 people staying.  3 are checking out the next day.
 
 > check out is at 11am.
 
@@ -69,14 +69,14 @@ All words are in English and Spanish.
 
 > people start waking up around 6-11. some people go out for the day or a couple hours. a couple people check out.
 
-> there is a phone at the front desk. it can ring for like 5-10 minutes. if you get it people might say im in room 3, i want an extra towel. you then goto the linen closet and get them one. if you dont within an hour or two they ding the review.
+> there is a phone at the front desk.  it can ring for like 5-10 minutes.  if you get it people might say im in room 3, i want an extra towel.  you then goto the linen closet and get them one.  if you dont within an hour or two they ding the review.
 
-> each customer has an internal happniess with the hotel that can be affected for all the reasons above. if you see them passing by they will say stuff depending on it like "this place is miserable", or humming a nice tune.
+> each customer has an internal happniess with the hotel that can be affected for all the reasons above.  if you see them passing by they will say stuff depending on it like "this place is miserable", or humming a nice tune.
 
 > the initial guest should have tracked in mud from the entrance to where you first see them.
 
-> we dont need the text box when you are doing something like sweeping or making bed, it doesnt need to say Cleaning up. instead we should JUST see the progress bar.
+> we dont need the text box when you are doing something like sweeping or making bed, it doesnt need to say Cleaning up.  instead we should JUST see the progress bar.
 
-> the newest guest shouldn't crarry the key around visibly it should just hide and be in their inventory. when they get to their room they should goto bed.
+> the newest guest shouldn't crarry the key around visibly it should just hide and be in their inventory.  when they get to their room they should goto bed.
 
-> people should wake up in the morning. they dont have to leave their room but they should be doing SOME activity. maybe reading their phone in bed? maybe we should give these rooms a chair and a desk. maybe they are on laptops working.
+> people should wake up in the morning.  they dont have to leave their room but they should be doing SOME activity. maybe reading their phone in bed?  maybe we should give these rooms a chair and a desk.  maybe they are on laptops working.

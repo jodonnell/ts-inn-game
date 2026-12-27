@@ -10,23 +10,23 @@ innScene alone takes 35 s.
 
 The slowest 15 files, in seconds:
 
-| s    | tests | file                         |
-| ---- | ----- | ---------------------------- |
-| 35.4 | 104   | test/render/innScene.test.ts |
-| 32.5 | 57    | test/newGame.test.ts         |
-| 29.2 | 33    | test/session/online.test.ts  |
-| 28.2 | 31    | test/sim/story.test.ts       |
-| 12.7 | 82    | test/sim/talking.test.ts     |
-| 9.0  | 24    | test/save/goingOn.test.ts    |
-| 6.9  | 21    | test/render/gameView.test.ts |
-| 6.9  | 37    | test/sim/keys.test.ts        |
-| 5.9  | 46    | test/session/room.test.ts    |
-| 5.1  | 66    | test/save/version1.test.ts   |
-| 4.3  | 20    | test/save/code.test.ts       |
-| 4.1  | 99    | test/render/room.test.ts     |
-| 3.7  | 9     | test/render/signs.test.ts    |
-| 3.3  | 99    | test/session/menu.test.ts    |
-| 2.4  | 35    | test/render/bedding.test.ts  |
+| s    | tests | file                           |
+| ---- | ----- | ------------------------------ |
+| 35.4 | 104   | test/render/innScene.test.ts   |
+| 32.5 | 57    | test/newGame.test.ts           |
+| 29.2 | 33    | test/session/online.test.ts    |
+| 28.2 | 31    | test/sim/story.test.ts         |
+| 12.7 | 82    | test/sim/talking.test.ts       |
+| 9.0  | 24    | test/save/goingOn.test.ts      |
+| 6.9  | 21    | test/render/gameView.test.ts   |
+| 6.9  | 37    | test/sim/keys.test.ts          |
+| 5.9  | 46    | test/session/room.test.ts      |
+| 5.1  | 66    | test/save/version1.test.ts     |
+| 4.3  | 20    | test/save/code.test.ts         |
+| 4.1  | 99    | test/render/room.test.ts       |
+| 3.7  | 9     | test/render/signs.test.ts      |
+| 3.3  | 99    | test/session/menu.test.ts      |
+| 2.4  | 35    | test/render/bedding.test.ts    |
 
 In innScene.test.ts, 42 of the 51 s of processor time in a profile go to
 `createInnScene`, which most tests call again for themselves. Building the
@@ -65,11 +65,11 @@ tests a change affects.
 
 Browser tests, 2 workers:
 
-|                         | specs | one run        | all specs together | runs that passed  |
-| ----------------------- | ----- | -------------- | ------------------ | ----------------- |
-| before                  | 75    | 9.8 min        |                    | 0 of 1 (3 failed) |
-| fixed, all specs        | 75    | 5.6 to 7.8 min | 669 s              | 2 of 3            |
-| fewer and shorter specs | 73    | 4.6 to 5.9 min | 538 s              | 2 of 3            |
+| | specs | one run | all specs together | runs that passed |
+| --- | --- | --- | --- | --- |
+| before | 75 | 9.8 min | | 0 of 1 (3 failed) |
+| fixed, all specs | 75 | 5.6 to 7.8 min | 669 s | 2 of 3 |
+| fewer and shorter specs | 73 | 4.6 to 5.9 min | 538 s | 2 of 3 |
 
 The runs of the trimmed suite had the other worktree's browser tests going at
 the same time. Since then, a run with the machine swapping had 9 of 73 fail
@@ -87,11 +87,11 @@ one inn. `npm run test` took 29.8 s for 126 files and 3,105 tests.
 
 ## Browser tests with the graphics card, 2026-12-21
 
-|                                        | specs | one run        | processor time | runs that passed  |
-| -------------------------------------- | ----- | -------------- | -------------- | ----------------- |
-| before                                 | 80    | 6.2 min        | 38 min         | 0 of 1 (1 failed) |
-| after                                  | 71    | 1.1 min        | 4 to 5 min     | 3 of 3            |
-| after, with 8 busy processes beside it | 71    | 1.2 to 1.3 min | 5 min          | 2 of 2            |
+| | specs | one run | processor time | runs that passed |
+| --- | --- | --- | --- | --- |
+| before | 80 | 6.2 min | 38 min | 0 of 1 (1 failed) |
+| after | 71 | 1.1 min | 4 to 5 min | 3 of 3 |
+| after, with 8 busy processes beside it | 71 | 1.2 to 1.3 min | 5 min | 2 of 2 |
 
 - They draw with Metal, still without a window. Drawing with the processor took
   6 of the 8 cores, which made everything late. Limits on light go by Metal now,
@@ -111,11 +111,11 @@ one inn. `npm run test` took 29.8 s for 126 files and 3,105 tests.
 263 s from push to end, twice, with the caches there. The machines start after
 some 20 s, in which one looks at what changed.
 
-| job                           | machines | each         |
-| ----------------------------- | -------- | ------------ |
-| lint and types                | 1        | 36 s         |
-| unit tests                    | 6        | 146 to 230 s |
-| browser tests that don't draw | 3        | 161 to 211 s |
+| job | machines | each |
+| --- | --- | --- |
+| lint and types | 1 | 36 s |
+| unit tests | 6 | 146 to 230 s |
+| browser tests that don't draw | 3 | 161 to 211 s |
 
 - The machines have two cores that look like four, and no graphics card. With
   more than 2 workers each test takes longer, and slow ones fail for time.
@@ -131,23 +131,23 @@ some 20 s, in which one looks at what changed.
 
 Whole suite, each before and after on the same computer:
 
-|                   | workers | tests             | before                 | after                    |
-| ----------------- | ------- | ----------------- | ---------------------- | ------------------------ |
-| cloud VM, 4 cores | 4       | 11,488 and 11,605 | 29 min 15 s, 19 failed | 11 min 46 s, none failed |
-| the PC            | 6       | 11,645            | 8 min 22 s             | 3 min 29 s               |
+| | workers | tests | before | after |
+| --- | --- | --- | --- | --- |
+| cloud VM, 4 cores | 4 | 11,488 and 11,605 | 29 min 15 s, 19 failed | 11 min 46 s, none failed |
+| the PC | 6 | 11,645 | 8 min 22 s | 3 min 29 s |
 
 These are the times of the first part, merged as 19ccc1cf. The whole suite was not timed
 again after the second part, but its files were, alone or a few together on the VM:
 
-| s before | s after | file                                                   |
-| -------- | ------- | ------------------------------------------------------ |
-| 97       | 25      | test/render/gameView.test.ts                           |
-| 50       | 25      | six files on what people do, such as atWork and asleep |
-| 54       | 39      | test/sim/busyStart.test.ts                             |
-| 11       | 0.7     | test/render/dogs.test.ts                               |
-| 9        | 5       | test/render/growingView.test.ts                        |
-| 34       | 32      | test/sim/randomPlay.test.ts                            |
-| 32       | 27      | test/sim/keys.test.ts                                  |
+| s before | s after | file |
+| --- | --- | --- |
+| 97 | 25 | test/render/gameView.test.ts |
+| 50 | 25 | six files on what people do, such as atWork and asleep |
+| 54 | 39 | test/sim/busyStart.test.ts |
+| 11 | 0.7 | test/render/dogs.test.ts |
+| 9 | 5 | test/render/growingView.test.ts |
+| 34 | 32 | test/sim/randomPlay.test.ts |
+| 32 | 27 | test/sim/keys.test.ts |
 
 How it got slow, from 29.8 s for 3,105 tests on 2026-12-21:
 
