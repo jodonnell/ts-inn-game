@@ -93,6 +93,7 @@ export const createTownScene = (
     ...town.things.filter(({ kind }) => OPAQUE.has(kind)),
   ])
   const uniforms = createTownUniforms(map, patterns.texture)
+  uniforms.uCalm.value = scenery.isWoodland ? 1 : 0
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
   const homeMaterial = createTownMaterial(uniforms)
