@@ -12,6 +12,8 @@
   `test/outside/`, `test/shared/`, `test/game/`, and else the inn's.
 - To run all of one side, with the tests of the game on top: `npm run test:inn` or `npm run test:outside`, and in the
   browser `npm run test:e2e:inn` or `npm run test:e2e:outside`.
+  Of these only the ones that draw: `npm run test:e2e:inn:draws` or `npm run test:e2e:outside:draws`. Use those before a
+  merge into any branch but `main`, if only one side changed. `npm run test:e2e:draws`, which runs all that draw, is for `main`.
 - How often to check is up to your judgement. The point is that a regression doesn't go unnoticed for long, and is
   easy to trace to the commit that brought it in. Usually that means this before each commit:
   `npm run prettier; npm run lint; npm run typecheck; npm run test:changed`. Where that costs more than it tells, as
