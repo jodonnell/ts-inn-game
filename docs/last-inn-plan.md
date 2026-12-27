@@ -111,7 +111,7 @@ _The largest change, and all else depends on it. So it comes first, in the game 
       places at once. Only after midnight is it bed.
 - [x] 1.5 **Falling by day.** One wakes up in bed three hours later, and the suitcase lies there on the next trip, not the next night.
 - [x] 1.6 **What went on meanwhile** is said in one line at the door: who waits, who left, what went out.
-- [ ] 1.7 **By day it looks like day,** but murky, so that the cone still matters. How far one sees stays as it is.
+- [x] 1.7 **By day it looks like day,** but murky, so that the cone still matters. How far one sees stays as it is.
 
 **One out, one in.** For two players: one goes out while the other minds the inn. It comes next, once the branches that are under way
 are merged, before more is built on that both go together.
