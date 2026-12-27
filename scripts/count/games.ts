@@ -17,7 +17,6 @@ import { itemsIn, SELL_JUNK } from "@/src/sim/shop"
 import { paidOn } from "@/src/sim/ceremony"
 import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
-import { secondDay } from "@/src/sim/secondDay"
 import {
   createGame,
   type GameState,
@@ -314,20 +313,6 @@ export const beginGame = (
 
 const earnedOn = ({ earned }: GameState, day: number) =>
   earned?.day === day ? earned.onDay : 0
-
-/**
- * The first day as `beginGame` has it, but put together at once and not played, for games
- * that are about the days after it.
- */
-export const beginSecondDay = (
-  seed: number,
-  crew: Crew,
-  config: Config = CONFIG,
-): Day =>
-  playDay(
-    secondDay(innWorld, { seed, players: seatsFor(crew.players) }, config),
-    ...([botsFor(crew, seed, config), seed, config, 0] as const),
-  )
 
 /** A later day of the same game. */
 export const playNext = (

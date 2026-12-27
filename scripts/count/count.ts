@@ -7,7 +7,6 @@ import type { Digs, Does } from "./bot"
 import { printChef } from "./chef"
 import {
   beginGame,
-  beginSecondDay,
   playOn,
   PLAYERS,
   type Crew,
@@ -44,8 +43,6 @@ import { printSaturday } from "./saturday"
  *   --players=2         two who are alike and share the work, rather than one alone
  *   --until=9           the last day, counted from Friday, which is 0: 5 is Wednesday, as
  *                       without this, and 9 the second Sunday
- *   --from=1            begins on the evening before Saturday, with Friday put together
- *                       and not played, which saves its few seconds: see secondDay.ts
  *   --with=repair       what they have in any case, for `worth`
  *   --digs=last         they dig in the cellar: last of all, first of what can wait, or only
  *   --tends-bar          they tend the bar in the evening, once they have one
@@ -195,8 +192,6 @@ export type Spec = Readonly<{
   sets: Readonly<Record<string, number>>
   /** The most that the mortgage of a day comes to. */
   bank?: Bank
-  /** It begins on the evening before Saturday: see secondDay.ts. */
-  isLater?: true
   /** All that is paid once is to be had for nothing. */
   isFree?: true
 }>
@@ -216,7 +211,6 @@ export const playGame = (spec: Spec): Game => {
     tendsBar,
     sets,
     isFree,
-    isLater,
     bank,
   } = spec
   const all = {
@@ -235,17 +229,8 @@ export const playGame = (spec: Spec): Game => {
     players,
   }
   const failed: Record<string, number> = {}
-  const key = JSON.stringify([
-    player,
-    players,
-    seed,
-    digs,
-    tendsBar,
-    all,
-    isLater,
-  ])
-  if (first?.key !== key)
-    first = { key, day: (isLater ? beginSecondDay : beginGame)(seed, crew) }
+  const key = JSON.stringify([player, players, seed, digs, tendsBar, all])
+  if (first?.key !== key) first = { key, day: beginGame(seed, crew) }
   const evenings = playOn(
     ...([first.day, crew] as const),
     { plan: planOf(plan), seed, lastDay, bank },
@@ -507,7 +492,6 @@ export const count = async (args: readonly string[], playAll: PlayAll) => {
       ...(flags.includes("--tends-bar") && { tendsBar: true as const }),
       ...(isFree && { isFree }),
       bank,
-      ...(flag("from")[0] === "1" && { isLater: true as const }),
       sets: Object.fromEntries(
         flag("set").map((each) => {
           const [path, value] = each.split("=")

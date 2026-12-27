@@ -106,10 +106,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   never saved, and leaves the saved one as it is. `?event=menu`, `menu-supper` and `menu-shop` begin in the same way with a
   kitchen that makes everything, at breakfast or before supper, or with the money to buy all that in the evening
   (`tryMenu.ts`).
-- **A game can begin on the second day**, for who has played the first often enough. `secondDay` in `secondDay.ts` puts the
-  inn together as two decent players usually leave it on Friday evening, from the new game that `createGame` makes, and
-  plays the ending of that day with nobody doing anything. So it begins with the report, the bank and the shop, and
-  goes by the rules from there. A development build does so with `?day=1`, and `scripts/count` with `--from=1`.
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.

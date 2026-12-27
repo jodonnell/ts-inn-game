@@ -40,9 +40,9 @@ export type MenuView = Readonly<
   /**
    * The first screen, with the game alone that is saved, if there is one.
    * `wentOn` says that the game before, of the same kind as the one here, ended
-   * as another window has gone on, and `isTrial` that a new one is only to try something out.
+   * as another window has gone on.
    */
-  | { kind: "main"; save?: ReadSave; wentOn?: true; isTrial?: true }
+  | { kind: "main"; save?: ReadSave; wentOn?: true }
   /**
    * Asks before a new game takes the place of the one that is saved, or of what
    * can't be read: of the same kind, alone or with a friend. `hasChanged` says
@@ -53,7 +53,7 @@ export type MenuView = Readonly<
    * To give a name, and to choose between hosting and joining, with the game
    * with a friend that is saved, if there is one.
    */
-  | { kind: "friend"; save?: ReadSave; wentOn?: true; isTrial?: true }
+  | { kind: "friend"; save?: ReadSave; wentOn?: true }
   /**
    * Asks, in a friend's room, before their game takes the place of another one
    * that is saved, or of what can't be read. Or it is the same one, and the copy
@@ -191,8 +191,6 @@ export const createMenu = ({
   let code = ""
   /** The saved game that the room is for, unless it is for a new one. */
   let from: SavedGame | undefined
-  /** Whether the new one of the room is to begin on the second day. */
-  let skips = false
   /** The friend's game that this window has come into, once it is in. */
   let joined = ""
   /** What to show once the player lets it take the place of their save. */
@@ -201,12 +199,11 @@ export const createMenu = ({
   /** What is saved, to be gone on with. A link to try out a fight leads to nothing else. */
   const offered = (saves: typeof alone) =>
     begin && isForTwo ? undefined : (saves.read() ?? undefined)
-  const trial = begin && isForTwo ? ({ isTrial: true } as const) : {}
   const mainView = (about: { wentOn?: true } = {}): MenuView => ({
-    ...{ kind: "main", save: offered(alone), ...trial, ...about },
+    ...{ kind: "main", save: offered(alone), ...about },
   })
   const friendView = (about: { wentOn?: true } = {}): MenuView => ({
-    ...{ kind: "friend", save: offered(together), ...trial, ...about },
+    ...{ kind: "friend", save: offered(together), ...about },
   })
   const show = (next: MenuView) => {
     view = next
@@ -317,15 +314,13 @@ export const createMenu = ({
   }
   const goToMain = () => goTo({ kind: "main" })
 
-  const playAlone = (from?: GameState, skipsNow = false) => {
+  const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
     const ids = Object.keys(players)
     const triedOut = from ? undefined : begin?.(ids)
-    const later = () =>
-      skipsNow ? rules.begin({ seed: seed(), players: ids, on: 1 }) : undefined
     const game = createLocalGame({
       ...{ rules, seed: seed(), scene: true, players },
-      from: from ?? triedOut ?? later(),
+      from: from ?? triedOut,
     })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
@@ -338,10 +333,10 @@ export const createMenu = ({
         : { keep: alone.keep, hasMoved: alone.isTaken },
     )
   }
-  const startOrAsk = (skipsNow = false, again: Again = {}) => {
+  const startOrAsk = (again: Again = {}) => {
     const save = alone.read()
     if (save && !begin) show({ kind: "anew", save, ...again })
-    else playAlone(undefined, skipsNow)
+    else playAlone()
   }
   const startHosting = () => {
     room?.leave()
@@ -349,14 +344,13 @@ export const createMenu = ({
     // As for a game alone. The friend comes later, and can't know of it.
     isSaved = from !== undefined && together.keep(from.state, from.game)
     room = hostRoom({
-      ...{ rules, name: memory.name(), seed, from, skips, controls },
+      ...{ rules, name: memory.name(), seed, from, controls },
       ...(isForTwo && { begin }),
       ...{ openTransport, onChange: showRoom("host") },
     })
   }
-  const hostOrAsk = (skipsNow = false, again: Again = {}) => {
+  const hostOrAsk = (again: Again = {}) => {
     from = undefined
-    skips = skipsNow
     const save = together.read()
     if (save && !(begin && isForTwo))
       show({ kind: "anew", save, isTogether: true, ...again })
@@ -410,20 +404,19 @@ export const createMenu = ({
   }
 
   /** Says yes to a new game in place of the saved one. */
-  const startAnew = (skipsNow: boolean) => {
+  const startAnew = () => {
     if (view.kind !== "anew") return
     const { save, isTogether } = view
     const saves = isTogether ? together : alone
     // The question was about an older one.
     if (saves.isTaken()) {
       const again = { hasChanged: true } as const
-      return (isTogether ? hostOrAsk : startOrAsk)(skipsNow, again)
+      return (isTogether ? hostOrAsk : startOrAsk)(again)
     }
     // It ends in any other window now, and stays saved until the new one runs.
     if (save.ok) saves.keep(save.state, save.game)
     else saves.giveUp()
-    if (!isTogether) return playAlone(undefined, skipsNow)
-    skips = skipsNow
+    if (!isTogether) return playAlone()
     startHosting()
   }
 
@@ -455,23 +448,13 @@ export const createMenu = ({
     playAlone() {
       if (view.kind === "main") startOrAsk()
     },
-    startAnew: () => startAnew(false),
-    /**
-     * Begins on the second day, wherever a new game can be begun on the first: with the
-     * report on that, and what it brought to be spent.
-     */
-    skipToSaturday() {
-      if (view.kind === "main") startOrAsk(true)
-      else if (view.kind === "friend") hostOrAsk(true)
-      else startAnew(true)
-    },
+    startAnew,
     /** Goes on with the saved game. */
     continueGame() {
       if (view.kind === "friend") {
         const save = together.read()
         if (!save?.ok) return show(friendView())
         from = { state: save.state, game: save.game }
-        skips = false
         return startHosting()
       }
       if (view.kind !== "main") return

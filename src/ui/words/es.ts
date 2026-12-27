@@ -1202,11 +1202,7 @@ export const es: Language = {
     takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
     hasChanged:
       "Lo que hay guardado aquí ha cambiado mientras tanto, así que se te pregunta otra vez.",
-    startOnFriday: "Empezar el viernes",
-    skipToSaturday: "Saltar al sábado",
-    fromFriday: "Esta partida empieza el viernes.",
-    fromSaturday:
-      "Esta partida salta al sábado. Antes gastáis lo que dejó el viernes.",
+    startAnew: "Empezar una partida nueva",
     joinTheirs: "¿Unirte a la partida de la otra persona?",
     theirsTakesPlace:
       "Ocupará el lugar de la partida con alguien que tienes guardada.",

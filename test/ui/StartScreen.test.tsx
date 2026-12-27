@@ -22,7 +22,7 @@ const menu = {
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
   ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
   ...{ getCode: vi.fn(), enterSaveCode: vi.fn(), bringIn: vi.fn() },
-  ...{ bringInFile: vi.fn(), skipToSaturday: vi.fn() },
+  ...{ bringInFile: vi.fn() },
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
 
@@ -72,7 +72,7 @@ describe("the menu", () => {
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
         "Innsane",
       )
-      expect(screen.getAllByRole("button")).toHaveLength(4)
+      expect(screen.getAllByRole("button")).toHaveLength(3)
       // Enter and Space press what has focus.
       expect(document.activeElement).toBe(button(alone))
       expect(screen.getByRole("heading", { name: howTo })).toBeDefined()
@@ -223,9 +223,8 @@ describe("the menu", () => {
 
   it("can be walked through with up and down, and pressed with E", async () => {
     show({ kind: "main" })
-    const [alone, skips, friend, bringIn] = screen.getAllByRole("button")
+    const [alone, friend, bringIn] = screen.getAllByRole("button")
     for (const [action, focused] of [
-      ["down", skips],
       ["down", friend],
       ["down", bringIn],
       ["down", alone],
@@ -255,7 +254,7 @@ describe("the menu", () => {
     document.removeEventListener("focusin", onFocus)
     held.mockRestore()
     expect(onFocus).toHaveBeenCalledOnce()
-    expect(document.activeElement).toBe(button("Skip to Saturday"))
+    expect(document.activeElement).toBe(button("Join with a code"))
   })
 
   it("passes by a button that can't be pressed", async () => {
@@ -265,74 +264,6 @@ describe("the menu", () => {
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(button("Leave the room")),
     )
-  })
-})
-
-describe("the day that a new game begins on", () => {
-  const save = { ok: false, problem: "damaged" } as const
-
-  it.each([
-    ["main", "en", "Play alone", "Skip to Saturday"],
-    ["main", "es", "Jugar a solas", "Saltar al sábado"],
-    ["friend", "en", "Host a game", "Skip to Saturday"],
-    ["friend", "es", "Crear una partida", "Saltar al sábado"],
-  ] as const)(
-    "is the first, or the second by the button below: %s, in %s",
-    (kind, locale, first, second) => {
-      const { next } = show({ kind }, locale)
-      const all = screen.getAllByRole("button")
-      expect(document.activeElement).toBe(button(first))
-      expect(all.indexOf(button(second))).toBe(all.indexOf(button(first)) + 1)
-      fireEvent.click(button(second))
-      expect(menu.skipToSaturday).toHaveBeenCalledOnce()
-      expect(menu.playAlone).not.toHaveBeenCalled()
-      expect(menu.host).not.toHaveBeenCalled()
-      // With a saved game, it is asked first and chosen there.
-      next({ kind, save })
-      expect(screen.queryByRole("button", { name: second })).toBeNull()
-      // Where something is tried out, it would lead away from that.
-      next({ kind, isTrial: true })
-      expect(button(first)).toBeTruthy()
-      expect(screen.queryByRole("button", { name: second })).toBeNull()
-    },
-  )
-
-  it.each([
-    ["en", "Start on Friday", "Skip to Saturday"],
-    ["es", "Empezar el viernes", "Saltar al sábado"],
-  ] as const)(
-    "is chosen as a new one takes the place of another, in %s",
-    (locale, first, second) => {
-      show({ kind: "anew", save }, locale)
-      fireEvent.click(button(first))
-      expect(menu.startAnew).toHaveBeenCalledOnce()
-      expect(menu.skipToSaturday).not.toHaveBeenCalled()
-      fireEvent.click(button(second))
-      expect(menu.skipToSaturday).toHaveBeenCalledOnce()
-    },
-  )
-
-  it("isn't asked where the game to come is somebody else's", () => {
-    show({ kind: "replace", save })
-    expect(screen.queryByRole("button", { name: /Saturday/ })).toBeNull()
-  })
-
-  it.each([
-    ["en", /starts on Friday/, /skips to Saturday/],
-    ["es", /empieza el viernes/, /salta al sábado/],
-  ] as const)("is said to both in the room, in %s", (locale, first, second) => {
-    const { next } = show(inRoom({ ...lobby, begins: 0 }), locale)
-    for (const role of ["host", "guest"] as const) {
-      next(inRoom({ ...lobby, begins: 0 }, role))
-      expect(screen.getByText(first)).toBeDefined()
-      next(inRoom({ ...lobby, begins: 1 }, role))
-      expect(screen.getByText(second)).toBeDefined()
-      expect(screen.queryByText(first)).toBeNull()
-    }
-    // One that is gone on with doesn't begin.
-    next(inRoom(lobby))
-    expect(screen.queryByText(second)).toBeNull()
-    expect(screen.queryByText(first)).toBeNull()
   })
 })
 
@@ -417,7 +348,7 @@ describe("with a saved game", () => {
     fireEvent.click(button("Back"))
     expect(menu.goBack).toHaveBeenCalledOnce()
     expect(menu.startAnew).not.toHaveBeenCalled()
-    fireEvent.click(button("Start on Friday"))
+    fireEvent.click(button("Start a new game"))
     expect(menu.startAnew).toHaveBeenCalledOnce()
   })
 

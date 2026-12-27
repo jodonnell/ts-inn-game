@@ -181,8 +181,7 @@
   display: none;
 }
 
-.start .moves button,
-.start .ways .later-day {
+.start .moves button {
   /* Enough for a finger */
   min-height: 44px;
   padding-block: 0.25em;
@@ -193,17 +192,8 @@
   text-underline-offset: 0.2em;
 }
 
-.start .moves button:hover,
-.start .ways .later-day:hover {
+.start .moves button:hover {
   color: var(--ink);
-}
-
-/* Right below what begins on the first day */
-.start .ways .later-day {
-  justify-self: center;
-  margin-block: -0.5rem;
-  box-shadow: none;
-  font-size: 0.75em;
 }
 
 /* In the corner, as the rows of the first menu leave no room for one more */

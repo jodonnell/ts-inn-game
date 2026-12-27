@@ -5,7 +5,6 @@ import type { MenuView } from "@/src/session/menu"
 import { joinRoom } from "./ofInn"
 import { writeSaveCode } from "@/src/save/code"
 import { readSave, writeSave } from "@/src/save/format"
-import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { stops, pass, shared, openMenu, roomIn } from "./openedMenu"
@@ -151,32 +150,6 @@ describe("a game alone that was saved", () => {
     menu.startAnew()
     expect(await play(menu)).toMatchObject({ step: 0, playFrom: null })
     expect(stepKept()).toBe(1)
-  })
-
-  it("can begin on the second day, and is saved as any other", async () => {
-    const menu = openMenu()
-    menu.skipToSaturday()
-    menu.skipToSaturday()
-    expect(menu.views).toHaveLength(2)
-    expect(menu.view()).toMatchObject({ seat: 1, friend: null, isSaved: false })
-    const begun = await play(menu)
-    expect(begun.players.map(pageOf)).toEqual(["report"])
-    expect(stepKept()).toBe(begun.step + 1)
-    menu.goToMain()
-
-    // The next one takes its place, once the player has said so.
-    menu.skipToSaturday()
-    expect(menu.view()).toMatchObject({ kind: "anew", save: { ok: true } })
-    menu.skipToSaturday()
-    expect((await play(menu)).players.map(pageOf)).toEqual(["report"])
-  })
-
-  it("begins on the first day again if the player goes back from the second", async () => {
-    keep()
-    const menu = openMenu()
-    menu.skipToSaturday()
-    menu.startAnew()
-    expect(await play(menu)).toMatchObject({ step: 0, playFrom: null })
   })
 
   it("stays as it is when it can't be read, until the player gives it up", async () => {

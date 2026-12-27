@@ -60,9 +60,6 @@ export type ReadyMessage = Readonly<{ kind: "ready"; isReady: boolean }>
 /** How far a game is. With `playFrom`, it gives the time in the inn too. */
 export type Moment = Pick<AnyState, "step" | "playFrom">
 
-/** The day that a new game begins on, counted from Friday: that one, or Saturday. */
-export type BeginsOn = 0 | 1
-
 /** How it is in the room, for whoever joined, from its host. */
 export type Room = Readonly<{
   /** The host's. Names are empty for those who gave none. */
@@ -72,8 +69,6 @@ export type Room = Readonly<{
   /** An id of the game from its start, also where it is gone on with. */
   game: string
   at: Moment
-  /** It is missing for a game that is gone on with. */
-  begins?: BeginsOn
   /** It is only to try something out, and nobody saves it. */
   isTrial?: true
 }>
@@ -181,22 +176,17 @@ const momentIn = (sent: unknown): Moment | null => {
   return isCount(playFrom) && playFrom <= step ? { step, playFrom } : null
 }
 
-const isDay = (value: unknown): value is BeginsOn | undefined =>
-  value === undefined || value === 0 || value === 1
-
 export const roomIn = (message: unknown): Room | null => {
   const fields = fieldsOf(message, "room") ?? {}
-  const { name, isReady, areYouReady, game, begins, isTrial } = fields
+  const { name, isReady, areYouReady, game, isTrial } = fields
   const at = momentIn(fields.at)
   return typeof isReady === "boolean" &&
     typeof areYouReady === "boolean" &&
     isToken(game) &&
-    isDay(begins) &&
     (isTrial === undefined || isTrial === true) &&
     at
     ? {
         ...{ name: readName(name), isReady, areYouReady, game, at },
-        ...(begins !== undefined && { begins }),
         ...(isTrial && { isTrial }),
       }
     : null

@@ -1196,11 +1196,7 @@ export const en: Language = {
     takesPlace: "A new game takes the place of your saved one.",
     hasChanged:
       "What is saved here has changed in the meantime, so you are asked again.",
-    startOnFriday: "Start on Friday",
-    skipToSaturday: "Skip to Saturday",
-    fromFriday: "This game starts on Friday.",
-    fromSaturday:
-      "This game skips to Saturday. First you spend what Friday brought.",
+    startAnew: "Start a new game",
     joinTheirs: "Join your friend's game?",
     theirsTakesPlace:
       "It takes the place of the game with a friend that you have saved.",

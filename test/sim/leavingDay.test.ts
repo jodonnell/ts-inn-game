@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import { secondDay } from "@/src/sim/secondDay"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { emptyInn } from "./sallysDay"
@@ -121,8 +120,4 @@ it("has one who slept there on the first night leave on Sunday", () => {
   const leaving = ({ guests }: GameState) =>
     guests.filter(({ wasHere, checksOut }) => wasHere && checksOut === SUNDAY)
   expect(leaving(createGame(world, { seed: 1, players: [] }))).toHaveLength(1)
-  for (const seed of [1, 2, 3])
-    expect(leaving(secondDay(world, { seed, players: ["ann"] }))).toHaveLength(
-      1,
-    )
 })

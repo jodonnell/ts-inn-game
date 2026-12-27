@@ -37,7 +37,6 @@ import { LATER_EVENTS } from "./sim/laterEvents"
 import { needsRainOn } from "./sim/pickEvents"
 import { gameRules, isTriedOut } from "./game/session/rules"
 import { innWorld } from "./sim/rooms"
-import { secondDay } from "./sim/secondDay"
 import type { WholeState } from "./game/sim/state"
 import { nightInYard, strollInTown } from "./game/sim/tryOut"
 import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
@@ -100,16 +99,6 @@ const SET_UP = [
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = ["yard", "town", "night", "stroll"]
 
-/** What begins games on a day without any event, or nothing for the first one. */
-const beginOn = (day: string | null) => {
-  if (day === "1")
-    return (players: readonly string[]) =>
-      secondDay(innWorld, { seed: newSeed(), players })
-  if (day && day !== "0")
-    console.warn(`No game can begin on day ${day}, but on 0 or 1`)
-  return undefined
-}
-
 /** What of the town was asked for besides. */
 const askedMap = () =>
   searchParams().get("map") === "old" ? { map: "old" as const } : {}
@@ -134,15 +123,12 @@ const stroll = () => {
  * about, and `&night=3` is that one of its nights.
  * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
- *
- * `?day=1` alone begins them on the evening before that day, which is Saturday, as days
- * are counted from Friday, which is 0. Nobody can begin on a later one without an event.
  */
 const beginLater = () => {
   const event = searchParams().get("event")
   const isForPlayers = event !== null && FOR_PLAYERS.includes(event)
   if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
-  if (!event) return beginOn(searchParams().get("day"))
+  if (!event) return undefined
   const names = [...LATER_EVENTS.map(({ id }) => id), ...MENU_TRIALS, ...SET_UP]
   if (!names.includes(event)) {
     console.warn(

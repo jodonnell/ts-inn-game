@@ -15,7 +15,6 @@ import {
 import { act, screen } from "@testing-library/react"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { CONFIG } from "@/src/sim/config"
-import { pageOf } from "@/src/sim/report"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf } from "@/src/sim/pickEvents"
 import { createWindowTransport } from "@/src/shared/net/windows"
@@ -223,14 +222,6 @@ describe("startGame", () => {
       await soon(() => expect(stateNow()).toBeDefined())
       expectMouseOn(firstDayOf(LATER_EVENTS, "mouse", CONFIG), stateNow()!)
       expect(stateNow()!.players).toHaveLength(2)
-    })
-
-    it("begins on the evening before the second day for both, if asked to", async () => {
-      window.history.replaceState(null, "", "/?new&e2e=1&seat=1&day=1")
-      await start()
-      await openOther(2)
-      await soon(() => expect(stateNow()).toBeDefined())
-      expect(stateNow()!.players.map(pageOf)).toEqual(["report", "report"])
     })
 
     it("begins before the garbage truck comes for both, if asked to", async () => {

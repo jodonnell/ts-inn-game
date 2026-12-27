@@ -11,7 +11,6 @@ import {
   readName,
   readyIn,
   roomIn,
-  type BeginsOn,
   type JoinMessage,
   type Moment,
   type ReadyMessage,
@@ -90,8 +89,6 @@ export type RoomView<State = AnyState> = Readonly<
       gameId: string
       /** For who joins: how far the host's game was as they last heard. */
       at?: Moment
-      /** The day that a new game is to begin on. It is missing for a saved one. */
-      begins?: BeginsOn
       /** It is only to try something out, and nobody saves it. */
       isTrial?: true
     }
@@ -144,8 +141,6 @@ type HostOptions<State> = RoomOptions<State> &
   Readonly<{
     /** Instead of a new one. Whoever joins is its player 2. */
     from?: SavedGame<State>
-    /** A new one begins on the second day. */
-    skips?: boolean
     /** Makes the state that a new one begins in, only to try that out: see menu.ts. */
     begin?: (players: readonly string[]) => State
     /** Makes up the seed of the game. */
@@ -171,7 +166,6 @@ export const hostRoom = <State extends AnyState>({
   name: typedName,
   seed,
   from,
-  skips = false,
   begin,
   controls,
   makeCode = createCode,
@@ -183,10 +177,7 @@ export const hostRoom = <State extends AnyState>({
   const name = readName(typedName)
   const gameId = from?.game ?? createToken()
   const tries = from ? undefined : begin
-  const about = {
-    ...(!from && ({ begins: skips ? 1 : 0 } as const)),
-    ...(tries && ({ isTrial: true } as const)),
-  }
+  const about = tries && ({ isTrial: true } as const)
   let code = ""
   let transport: Transport | null = null
   let isFindable = false
@@ -251,19 +242,13 @@ export const hostRoom = <State extends AnyState>({
     } satisfies RoomMessage)
     showNow()
   }
-  const later = () =>
-    skips
-      ? rules.begin({
-          ...{ seed: seed(), players: Object.values(PLAYERS), on: 1 },
-        })
-      : undefined
   /** Starts the game once both are ready. A friend who is back goes on in it. */
   const goOn = () => {
     tell()
     if (!place?.connection || !isReady || !isFriendReady) return
     hosted ??= createHostGame({
       ...{ rules, seed: seed(), scene: true, controls },
-      from: from?.state ?? tries?.(Object.values(PLAYERS)) ?? later(),
+      from: from?.state ?? tries?.(Object.values(PLAYERS)),
       ...time,
     })
     play = hosted.admit(place.connection)
@@ -427,21 +412,13 @@ export const joinRoom = <State extends AnyState>({
         clearTimeout(patience)
         host = room.name
         gameId = room.game
-        const {
-          areYouReady,
-          name: friendName,
-          isReady,
-          at,
-          begins,
-          isTrial,
-        } = room
+        const { areYouReady, name: friendName, isReady, at, isTrial } = room
         const friend = { name: friendName, isReady }
         // The game comes right after this.
         if (friend.isReady && areYouReady) return
         show({
           ...{ kind: "lobby", code, name, isFindable: true, friend },
           ...{ isReady: areYouReady, note: null, gameId, at },
-          ...(begins !== undefined && { begins }),
           ...(isTrial && { isTrial }),
         })
       },

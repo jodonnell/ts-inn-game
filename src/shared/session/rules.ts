@@ -1,4 +1,4 @@
-import type { Answer, BeginsOn, Reading } from "@/src/shared/net/messages"
+import type { Answer, Reading } from "@/src/shared/net/messages"
 import type { InputKind, Inputs, PlayerInput } from "@/src/shared/sim/input"
 import type { Point } from "@/src/shared/sim/places"
 import type { AnyState } from "@/src/shared/sim/state"
@@ -45,8 +45,6 @@ export type Rules<State = AnyState> = Reading<State> &
         players: readonly string[]
         /** It starts with an opening scene, and not at once with play. */
         scene?: boolean
-        /** If it is missing, it is the first day. */
-        on?: BeginsOn
       }>,
     ) => State
     tick: (state: State, inputs: Inputs) => State

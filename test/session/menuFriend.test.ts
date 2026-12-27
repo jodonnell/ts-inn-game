@@ -5,7 +5,6 @@ import { joinRoom, type RoomView } from "./ofInn"
 import { readSave, writeSave } from "@/src/save/format"
 import * as swap from "@/src/save/swap"
 import { NO_INPUT } from "@/src/shared/sim/input"
-import { pageOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { PLAYERS } from "@/src/shared/session/together"
@@ -92,48 +91,9 @@ describe("a game with a friend", () => {
     )
     const menu = openMenu("/?new", begin, true)
     // Whoever has saved a game would go on with that by a single press.
-    // Nor is there a Saturday to skip to in it, which is one of the usual game.
-    expect(menu.view()).toEqual({ kind: "main", isTrial: true })
+    expect(menu.view()).toEqual({ kind: "main" })
     menu.withFriend()
-    expect(menu.view()).toEqual({ kind: "friend", isTrial: true })
-  })
-
-  it("can begin on the second day, and is saved as any other", async () => {
-    const menu = openMenu()
-    menu.withFriend()
-    menu.skipToSaturday()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
-    await friendComes(menu)
-    expect(playing(menu).isSaved).toBe(true)
-    expect(kept().state.players.map(pageOf)).toEqual(["report", "report"])
-    menu.goToMain()
-
-    // Another takes its place once its host has said so.
-    menu.withFriend()
-    menu.skipToSaturday()
-    expect(menu.view()).toMatchObject({ kind: "anew", isTogether: true })
-    menu.skipToSaturday()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
-    menu.goBack()
-    menu.host()
-    menu.startAnew()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 0 })
-  })
-
-  it("still begins on the second day after a try that failed", async () => {
-    const menu = openMenu()
-    menu.withFriend()
-    net.setBroker("down")
-    menu.skipToSaturday()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ kind: "failed" })
-    net.setBroker("up")
-    menu.tryAgain()
-    await pass()
-    expect(roomIn(menu.view())).toMatchObject({ begins: 1 })
+    expect(menu.view()).toEqual({ kind: "friend" })
   })
 
   /** Joins a friend's room, which is on another computer. */
