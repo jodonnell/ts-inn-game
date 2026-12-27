@@ -7,6 +7,7 @@ import register from "@/assets/sfx/register.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import up from "@/assets/sfx/yard-up.wav"
 import { FOUND, type Rarity } from "@/src/outside/town/sim/gives"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { Night } from "@/src/outside/town/sim/state"
 
 /* What is heard of searching, and of what one has for it: nothing else says so without looking. */
@@ -21,14 +22,20 @@ const NOISES = {
   takes: { src: rustle, volume: 0.5 },
   /** Somebody or something is with one again. */
   joins: { src: up, volume: 0.6 },
+  /** A second less of the little time that one has left outdoors. */
+  ticks: { src: clunk, volume: 0.5, rate: 2.2 },
   counts: { src: clink, volume: 0.4 },
   total: { src: register, volume: 0.5 },
 } as const satisfies Readonly<Record<Rarity | string, Noise>>
 type NoiseName = keyof typeof NOISES
 
+const secondsLeft = (spent = 0) => Math.ceil((NIGHT.clock.most - spent) / 20)
+
 /** What a player hears as one night becomes the next step of it. */
 const heardIn = (before: Night, now: Night, id: string): NoiseName[] => {
   const heard: NoiseName[] = []
+  const [had, left] = [before, now].map(({ spent }) => secondsLeft(spent[id]))
+  if (left < had && left * 20 < NIGHT.clock.warns) heard.push("ticks")
   const spot = now.searches[id]?.spot
   if (spot !== undefined) {
     if (before.searches[id]?.spot !== spot) heard.push("opens")
@@ -39,8 +46,12 @@ const heardIn = (before: Night, now: Night, id: string): NoiseName[] => {
   }
   const isFetched = now.bags.length < before.bags.length
   const isFree = before.baker?.does === "waits" && now.baker?.does === "follows"
+  // What goes into one's pockets isn't seen in a backpack.
+  const isPicked = Object.keys(before.drops ?? {}).some(
+    (each) => !now.drops?.[each],
+  )
   if (isFetched || isFree) heard.push("joins")
-  else if (now.packs[id]?.length !== before.packs[id]?.length)
+  else if (isPicked || now.packs[id]?.length !== before.packs[id]?.length)
     heard.push("takes")
   return heard
 }

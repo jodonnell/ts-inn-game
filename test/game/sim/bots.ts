@@ -26,6 +26,7 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import { findRoom, type Place, type Point } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { isHunter } from "@/src/outside/combat/sim/raid/moods"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import {
   along,
@@ -34,12 +35,15 @@ import {
   wayOf,
   wayTo,
 } from "@/src/outside/combat/sim/yard/geometry"
+import { inHand, kitOf, roundsOf } from "@/src/outside/combat/sim/raid/kit"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { isClear, wayRound } from "@/src/outside/combat/sim/yard/paths"
 import type { Fighter, Foe, Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { interactionsOf } from "@/src/sim/interaction"
 import { moneyOf } from "@/src/sim/money"
+import { spared } from "../../outside/town/sim/raidBots"
 import { minuteOf } from "./days"
 import { FLOOR, OPEN, stepTo, waysFrom } from "../../sim/bots"
 
@@ -56,7 +60,7 @@ const SEES = 9 * TILE
 export type Style = Readonly<{
   /** They see all so many steps late. */
   late: number
-  /** Of ten steps, in how many they pull the trigger. */
+  /** How often they pull the trigger, of ten times that they could. */
   shoots: number
   /** How far off they aim, to either side. */
   off: number
@@ -123,9 +127,34 @@ const isInDanger = (yard: Yard, own: Point) =>
   Object.values(yard.foes).some(
     (foe) =>
       (foe.does === "runs" && farBetween(foe, own) < 2.7 * TILE) ||
-      farBetween(foe, own) < 1.15 * TILE,
+      // One of clay lunges as soon as it has given its sign.
+      (foe.kind === "clay" &&
+        (foe.does === "warns" || foe.does === "runs") &&
+        farBetween(foe, own) < 5 * TILE) ||
+      (!isHunter(foe.kind) && farBetween(foe, own) < 1.15 * TILE),
   ) ||
-  Object.values(yard.spits).some((spit) => farBetween(spit, own) < 1.7 * TILE)
+  Object.values(yard.spits).some(
+    (spit) => farBetween(spit, own) < (spit.is ? 8 : 1.7) * TILE,
+  )
+
+/** One pull for each shot, as soon as the pistol is ready for it. */
+const canPull = ({ ready, pulls, loads }: Fighter, step: number): boolean =>
+  step + 1 >= ready && pulls === undefined && loads === undefined
+
+/** With no rounds left they go for who is nearest with the knife. */
+const stabbing = (own: Fighter, foe: Foe, step: number): FightingInput => {
+  const far = farBetween(own, foe) - YARD.foes[foe.kind].radius
+  const isNear = far < RAID.arms.knife.reach + TILE / 4
+  const aim = wayTo(own, foe)
+  return {
+    ...NO_INPUT,
+    fight: {
+      aim,
+      ...(inHand(own) !== "knife" && { draws: 2 }),
+      ...(isNear ? canPull(own, step) && { fires: true } : { way: aim }),
+    },
+  }
+}
 
 /** Shoots at who is nearest, and keeps away from all of them, but not from where they want to go. */
 const fighting = (
@@ -138,6 +167,7 @@ const fighting = (
   step: number,
 ): FightingInput => {
   const foe = nearest(own, foes)!
+  if (roundsOf(own).cartridges === 0) return stabbing(own, foe, step)
   const by = chance(yard.seed, `${id} off`, step >> 2, 2 * off + 1) - off
   let best = 0
   let least = Infinity
@@ -153,9 +183,10 @@ const fighting = (
     ...NO_INPUT,
     fight: {
       ...{ aim: wayOf(wayTo(own, foe) + by), way: best },
-      ...(chance(yard.seed, `${id} shoots`, step >> 2, 10) < shoots && {
-        shoots: true,
-      }),
+      ...(canPull(own, step) &&
+        chance(yard.seed, `${id} shoots`, step >> 2, 10) < shoots && {
+          fires: true,
+        }),
       ...(canRoll && isInDanger(yard, own) && { rolls: true }),
     },
   }
@@ -271,7 +302,7 @@ const outThere = (
   }
   if (canHelp(yard, id, YARD)) return { ...NO_INPUT, interactHeld: true }
   if (night.searches[id]) return searching(night, id)
-  if (own.rounds < 6 && own.loads === undefined)
+  if (own.rounds < 6 && own.loads === undefined && kitOf(own).cartridges > 0)
     return walking(own, goal, { reloads: true })
   const pressing = { ...NO_INPUT, interactPressed: true, interactHeld: true }
   if (goal === own_ && bagBeside(night, own) !== null) return pressing
@@ -390,6 +421,19 @@ const OUTSIDE = innWorld.wayOut!
 
 /* ---- A whole game ---- */
 
+/** What these are about is whether the loop closes: how hard it is with one heart is in raidBots. */
+const withPlenty = (state: WholeState, isQuiet?: true): WholeState => {
+  const town = state.town!
+  const { yard, night } = spared({ yard: state.yard!, night: town.night! })
+  if (!isQuiet) return { ...state, yard, town: { ...town, night } }
+  const { hunters: _, ...calm } = night
+  void _
+  return {
+    ...{ ...state, yard: { ...yard, foes: {} } },
+    town: { ...town, night: calm },
+  }
+}
+
 export type NightLog = Readonly<{
   kind: string
   seconds: number
@@ -419,15 +463,18 @@ export const playTown = (
     most = 60_000,
     onStep,
     isNightOnly,
+    isQuiet,
   }: Readonly<{
     most?: number
     onStep?: (state: WholeState) => void
     /** It ends as they come home from the last. */
     isNightOnly?: true
+    /** Nobody hunts them. */
+    isQuiet?: true
   }> = {},
 ): Log => {
   const ids = first.players.map(({ id }) => id)
-  let state = first
+  let state = first.yard ? withPlenty(first, isQuiet) : first
   const seen: WholeState[] = []
   const logs: NightLog[] = []
   const left = new Map(ids.map((id) => [id, new Set<string>()]))
@@ -453,7 +500,8 @@ export const playTown = (
         return [id, input]
       }),
     )
-    const next = tick(innWorld, state, inputs)
+    const then = tick(innWorld, state, inputs)
+    const next = !isOut && then.yard ? withPlenty(then, isQuiet) : then
     onStep?.(next)
     if (!isOut && next.yard) {
       untilOut ??= i / 20

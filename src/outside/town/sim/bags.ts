@@ -5,100 +5,45 @@ import {
   roundsOf,
   type Rounds,
 } from "@/src/outside/combat/sim/raid/kit"
-import { mindAt } from "@/src/outside/combat/sim/raid/minds"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { along, farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
-import { nearby } from "@/src/outside/combat/sim/yard/nearby"
-import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type {
   Fighter,
   Foe,
   FoeKind,
+  HunterKind,
   Yard,
 } from "@/src/outside/combat/sim/yard/state"
 import { byWorth } from "./gives"
+import { hunterOf } from "./hunters"
 import { NIGHT } from "./numbers"
 import { putAll, whatIn } from "./packing"
+import { nearestTo } from "./reachable"
 import type { TownMap } from "./place"
 import type { Bag, Night } from "./state"
 
 /*
  * What somebody had with them who didn't come home by themselves: it lies in a bag where that
- * was, on the next night that anybody goes out, and never again. Those who got them are still
- * about, and one of them has the owner's hat on.
+ * was, on the next night that anybody goes out, and never again. Some of those who hunt keep
+ * it, and one of them has the owner's hat on.
  */
 
-/** How large the squares are of which one knows whether one gets there. */
-const SQUARE = 1600
 /** More of them would be too much for a bag. */
-const MOST_FOES = 3
-
-const RADIUS = YARD.fighter.radius
-/** Whether somebody can stand there. */
-const isFreeAt = ({ things }: TownMap, { x, y }: Point): boolean =>
-  !nearby(
-    things,
-    ...([x - RADIUS, y - RADIUS, x + RADIUS, y + RADIUS] as const),
-  ).some(
-    (thing) =>
-      Math.hypot(
-        Math.max(thing.x - x, 0, x - thing.x - thing.width),
-        Math.max(thing.y - y, 0, y - thing.y - thing.height),
-      ) < RADIUS,
-  )
-
-const known = new WeakMap<TownMap, readonly Point[]>()
-
-/** The middles of all squares that one can walk to from the inn, worked out once for a map. */
-export const reachableIn = (map: TownMap): readonly Point[] => {
-  const before = known.get(map)
-  if (before) return before
-  const across = Math.floor(map.size.width / SQUARE)
-  const down = Math.floor(map.size.height / SQUARE)
-  const middle = (i: number): Point => ({
-    x: ((i % across) + 0.5) * SQUARE,
-    y: (Math.floor(i / across) + 0.5) * SQUARE,
-  })
-  const isFree = (i: number) => isFreeAt(map, middle(i))
-  const [start] = map.home.starts
-  const first =
-    Math.floor(start.y / SQUARE) * across + Math.floor(start.x / SQUARE)
-  const been = new Set([first])
-  // A set is walked through with what is added meanwhile.
-  for (const i of been) {
-    const x = i % across
-    const next = [
-      ...(x > 0 ? [i - 1] : []),
-      ...(x < across - 1 ? [i + 1] : []),
-      ...[i - across, i + across],
-    ]
-    for (const each of next)
-      if (each >= 0 && each < across * down && !been.has(each) && isFree(each))
-        been.add(each)
-  }
-  const all = [...been].map(middle)
-  known.set(map, all)
-  return all
-}
-
-/** The nearest place to this one that somebody can get to. */
-const nearestTo = (map: TownMap, { x, y }: Point): Point => {
-  let best = map.home.starts[0]
-  let least = Infinity
-  for (const each of reachableIn(map)) {
-    const far = farBetween(each, { x, y })
-    if (far < least) [best, least] = [each, far]
-  }
-  const isThere = least < SQUARE && isFreeAt(map, { x, y })
-  return isThere ? { x, y } : best
-}
+const MOST_FOES = 2
 
 /** The bags as they lie there on a night. */
 export const laidOut = (map: TownMap, bags: readonly Bag[]): readonly Bag[] =>
   bags.map((bag) => ({ ...bag, ...nearestTo(map, bag) }))
 
-/** Who is about each of them, and who has the hat. */
+/** Who keeps a bag: hunters, also on the first night after there were others. */
+const keeperOf = (kind: FoeKind): HunterKind =>
+  kind === "glazed" || kind === "spitter" || kind === "caller"
+    ? "glazed"
+    : "clay"
+
+/** Who keeps each of them, and who has the hat. None of them are at the inn's door. */
 export const foesAbout = (
   map: TownMap,
   bags: readonly Bag[],
@@ -107,25 +52,30 @@ export const foesAbout = (
 ): Readonly<{ foes: Record<string, Foe>; hats: Record<string, string> }> => {
   const foes: Record<string, Foe> = {}
   const hats: Record<string, string> = {}
+  const [door] = map.home.starts
+  const isApart = (at: Point) => farBetween(at, door) > NIGHT.hunters.door
   bags.forEach((bag, at) => {
-    const kinds: readonly FoeKind[] =
-      bag.foes.length > 0 ? bag.foes : ["runner"]
+    const kinds =
+      bag.foes.length > 0 ? bag.foes.map(keeperOf) : ["glazed" as const]
     const first = chance(seed, "about", at, TURN)
-    kinds.forEach((kind, i) => {
+    kinds.slice(0, MOST_FOES).forEach((kind, i) => {
       const id = `bag-${at}-${i}`
       const by = along(
         (first + Math.round((i * TURN) / kinds.length)) % TURN,
         NIGHT.bag.about,
       )
-      const place = nearestTo(map, {
-        x: Math.round(bag.x + by.x),
-        y: Math.round(bag.y + by.y),
-      })
+      const about = { x: Math.round(bag.x + by.x), y: Math.round(bag.y + by.y) }
+      const place = nearestTo(map, about, isApart)
+      const foe = hunterOf(
+        kind,
+        place,
+        chance(seed, `${id} looks`, 0, TURN),
+        step,
+      )
+      const { x, y } = isApart(bag) ? bag : place
       foes[id] = {
-        ...{ ...place, kind, does: "walks", since: step, ready: step },
-        way: chance(seed, `${id} looks`, 0, TURN),
-        left: YARD.foes[kind].left,
-        mind: mindAt({ x: bag.x, y: bag.y, wanders: NIGHT.bag.about }, step),
+        ...foe,
+        mind: { ...foe.mind!, x, y, wanders: NIGHT.bag.about },
       }
       if (i === 0) hats[id] = bag.owner
     })
@@ -143,7 +93,10 @@ export const leftBehind = (
     const what = whatIn(pack)
     const fighter = fighters[owner]
     if (!fighter || isIn(owner)) return []
-    const rounds = roundsOf(fighter)
+    const { cartridges, ...others } = roundsOf(fighter)
+    // They go out with some again, which can't lie there too.
+    const more = Math.max(0, cartridges - RAID.pistol.starts)
+    const rounds = { ...others, cartridges: more }
     if (what.length === 0 && !hasRounds(rounds)) return []
     const { x, y } = fighter
     const about = Object.values(foes)

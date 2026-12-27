@@ -67,7 +67,7 @@ describe("a backpack", () => {
   })
 
   it("holds one weapon of a kind", () => {
-    expect(gapFor(packOf(["mop"]), PLACES, "mop")).toBeNull()
+    expect(gapFor(packOf(["nailer"]), PLACES, "nailer")).toBeNull()
   })
 })
 

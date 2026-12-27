@@ -27,27 +27,25 @@ export const createKnown = (ground: Ground) => {
 
   return {
     texture,
-    look(eyes: readonly (Eyes & Readonly<{ look: Look }>)[], passed: number) {
+    look(eyes: Eyes & Readonly<{ look: Look }>, passed: number) {
       waited += passed
       if (waited < EVERY) return
       const more = Math.ceil(Math.min(1, waited / TAKES) * 255)
       waited = 0
       let isNew = false
-      for (const each of eyes) {
-        const reach = Math.ceil(each.look.far / UNITS)
-        const [x, y] = [each.x, each.y].map((at) => Math.floor(at / UNITS))
-        const last = Math.min(depth - 1, y + reach)
-        const right = Math.min(width - 1, x + reach)
-        for (let row = Math.max(0, y - reach); row <= last; row += 1)
-          for (let at = Math.max(0, x - reach); at <= right; at += 1) {
-            const dot = row * width + at
-            if (all[dot] === 255) continue
-            const middle = { x: (at + 0.5) * UNITS, y: (row + 0.5) * UNITS }
-            if (!isSeen(ground, each, each.look, middle)) continue
-            all[dot] = Math.min(255, all[dot] + more)
-            isNew = true
-          }
-      }
+      const reach = Math.ceil(eyes.look.far / UNITS)
+      const [x, y] = [eyes.x, eyes.y].map((at) => Math.floor(at / UNITS))
+      const last = Math.min(depth - 1, y + reach)
+      const right = Math.min(width - 1, x + reach)
+      for (let row = Math.max(0, y - reach); row <= last; row += 1)
+        for (let at = Math.max(0, x - reach); at <= right; at += 1) {
+          const dot = row * width + at
+          if (all[dot] === 255) continue
+          const middle = { x: (at + 0.5) * UNITS, y: (row + 0.5) * UNITS }
+          if (!isSeen(ground, eyes, eyes.look, middle)) continue
+          all[dot] = Math.min(255, all[dot] + more)
+          isNew = true
+        }
       if (isNew) texture.needsUpdate = true
     },
     /** For another try, in which nothing is known yet. */

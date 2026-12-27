@@ -112,6 +112,27 @@ describe("in a fight", () => {
   })
 
   it.each([
+    [
+      "the left button",
+      () => void mouse("mousedown", { button: 0 }),
+      () => void mouse("mouseup", { button: 0 }),
+    ],
+    [
+      "the right trigger",
+      () => void (pads = [padWith([RIGHT_TRIGGER])]),
+      () => void (pads = [padWith([])]),
+    ],
+  ])("pulls the trigger once by %s, however long it is held", (_, down, up) => {
+    for (let i = 0; i < 2; i += 1) {
+      down()
+      expect(took().fires).toBe(true)
+      for (let j = 0; j < 9; j += 1) expect(took().fires).toBeUndefined()
+      up()
+      expect(took().fires).toBeUndefined()
+    }
+  })
+
+  it.each([
     ["Space", () => void key("keydown", "Space")],
     ["the right button", () => void mouse("mousedown", { button: 2 })],
     ["Enter", () => void key("keydown", "Enter")],
@@ -210,35 +231,37 @@ describe("in a fight", () => {
     expect(fight.aimsBy()).toBe("stick")
   })
 
-  it("changes what is in hand by Q, the wheel and Y, and takes more out by X and a bumper", () => {
+  it("changes what is in hand by the digits, Q and Y, and bandages by F", () => {
     const [Y, LEFT_BUMPER, RIGHT_BUMPER] = [3, 4, 5]
-    for (const press of [
-      () => key("keydown", "KeyQ"),
-      () => window.dispatchEvent(new WheelEvent("wheel", { deltaY: 40 })),
-      () => void (pads = [padWith([Y])]),
-    ]) {
+    const pressing = (button: number) => () => void (pads = [padWith([button])])
+    for (const [press, does] of [
+      [() => key("keydown", "Digit1"), { draws: 1 }],
+      [() => key("keydown", "Digit2"), { draws: 2 }],
+      [() => key("keydown", "Digit3"), { draws: 3 }],
+      [() => key("keydown", "KeyQ"), { swaps: true }],
+      [pressing(Y), { turns: 1 }],
+      [pressing(RIGHT_BUMPER), { draws: 3 }],
+      [() => key("keydown", "KeyF"), { binds: true }],
+      [pressing(LEFT_BUMPER), { binds: true }],
+    ] as const) {
       press()
-      expect(took().swaps).toBe(true)
-      expect(took().swaps).toBeUndefined()
+      expect(took()).toMatchObject(does)
+      for (const what of Object.keys(does))
+        expect(took()).not.toHaveProperty(what)
     }
-    key("keydown", "KeyX")
-    expect(took().takes).toBe(true)
-    pads = [padWith([RIGHT_BUMPER])]
-    expect(took().takes).toBe(true)
-    key("keydown", "KeyF")
-    expect(took().binds).toBe(true)
-    pads = [padWith([LEFT_BUMPER])]
-    expect(took().binds).toBe(true)
   })
 
-  it("goes through the weapons once for a turn of the wheel, however many events it has", () => {
-    const turn = () =>
-      window.dispatchEvent(new WheelEvent("wheel", { deltaY: 9 }))
-    turn()
-    expect(took().swaps).toBe(true)
+  it("goes on by one for a turn of the wheel, either way, however many events it has", () => {
+    const turn = (deltaY: number) =>
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY }))
+    turn(9)
+    expect(took().turns).toBe(1)
     time += 30
-    turn()
-    expect(took().swaps).toBeUndefined()
+    turn(9)
+    expect(took().turns).toBeUndefined()
+    time += 500
+    turn(-9)
+    expect(took().turns).toBe(-1)
   })
 
   it("runs by Shift, or once the left stick was pressed until it is let go", () => {
@@ -296,5 +319,11 @@ it("leaves the keys to a window over the fight while that is open", () => {
     look: () => ({ arena: ARENAS.front, yard, id: "ann" }),
   })
   key("keydown", "KeyD")
-  expect(take()).toMatchObject({ moveX: 0, moveY: 0, choice: "take 2" })
+  for (const code of ["Digit2", "KeyQ"]) key("keydown", code)
+  window.dispatchEvent(new WheelEvent("wheel", { deltaY: 9 }))
+  const input = take()
+  expect(input).toMatchObject({ moveX: 0, moveY: 0, choice: "take 2" })
+  // They choose things there, and nothing to fight with.
+  for (const what of ["draws", "swaps", "turns"])
+    expect(input.fight).not.toHaveProperty(what)
 })

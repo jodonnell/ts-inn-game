@@ -70,7 +70,7 @@ describe("what is shown over a fight", () => {
     const yard = withFighter(both, down, "ben")
     expect(yardHudOf(yard, 1, "ann")).toMatchObject({ canHelp: true })
     expect(yardHudOf(yard, 1, "ben")).toMatchObject({
-      ...{ canHelp: false, isDown: true },
+      ...{ canHelp: false, canGetUp: true },
     })
   })
 

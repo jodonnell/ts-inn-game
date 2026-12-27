@@ -63,6 +63,12 @@ export const withNight = (
   more: Partial<Night>,
 ): Street => ({ yard, night: { ...night, ...more } })
 
+/** A night on which nobody comes to hunt, for all that needs peace. */
+export const unhunted = ({ hunters: _, ...night }: Night): Night => {
+  void _
+  return night
+}
+
 /** With somebody of the street there, who knows of nobody, stays there and looks that way. */
 export const withFoe = (
   { yard, night }: Street,

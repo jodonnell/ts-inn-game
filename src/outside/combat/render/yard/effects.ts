@@ -8,8 +8,10 @@ import {
   bothSides,
   BRASS,
   join,
+  glazed,
   polished,
   post,
+  rod,
   surface,
 } from "@/src/shared/render/shapes"
 import { createBits, type BitKind, type Bits, type Throw } from "./bits"
@@ -17,13 +19,16 @@ import { GUN } from "./flying"
 
 /*
  * What flies about: nobody bleeds here. A guest who has had enough bursts into towels,
- * feathers, slippers and unpaid bills.
+ * feathers, slippers and unpaid bills, and those who hunt into what they were made of.
  */
 
 const UNITS = 3200
 
 const any = (from: number, to: number) => from + Math.random() * (to - from)
 const angleOf = (way: number) => (way / TURN) * 2 * Math.PI
+
+/** As one of clay is, where it is wet */
+const CLAY = 0x8a4630
 
 const SHAPES = {
   feather: () =>
@@ -80,6 +85,69 @@ const SHAPES = {
     block({ x: -0.5, z: -0.5, width: 1, depth: 1 }, -0.5, 1, 0xffffff, 0),
   puff: () => lump([0, 0, 0], [1, 1, 1], 0xffffff, { sides: 8, rings: 6 }),
   drop: () => lump([0, 0, 0], [1, 1, 1], 0xffffff, { sides: 6, rings: 5 }),
+  lump: () =>
+    join([
+      lump([0, 0.05, 0], [0.11, 0.08, 0.1], CLAY, { sides: 8, rings: 5 }),
+      lump([0.07, 0.03, 0.04], [0.07, 0.05, 0.06], 0x6f3524, {
+        ...{ sides: 7, rings: 5 },
+      }),
+      lump([-0.03, 0.1, 0.03], [0.05, 0.02, 0.04], 0x2a120c, {
+        ...{ sides: 7, rings: 4 },
+      }),
+    ]),
+  /** An arm of it, with a hand that has let go */
+  limb: () =>
+    join([
+      rod(
+        [
+          [-0.26, 0.05, 0],
+          [-0.08, 0.07, 0.04],
+          [0.1, 0.05, 0],
+          [0.24, 0.04, 0.03],
+        ],
+        ...([0.052, CLAY] as const),
+      ),
+      ...[-0.7, 0, 0.7].map((turn) =>
+        rod(
+          [
+            [0.22, 0.04, 0.02],
+            [0.3 + 0.06 * Math.cos(turn), 0.06, 0.12 * Math.sin(turn)],
+            [0.32 + 0.12 * Math.cos(turn), 0.02, 0.2 * Math.sin(turn)],
+          ],
+          ...([0.02, 0x6f3524, 5] as const),
+        ),
+      ),
+    ]),
+  shard: () =>
+    bothSides(
+      glazed(
+        surface(
+          3,
+          2,
+          (u, v) => [
+            (u - 0.5) * 0.24 * (1 - 0.6 * v),
+            0.05 * Math.sin(Math.PI * u) + 0.02,
+            (v - 0.4) * 0.2 + 0.05 * u,
+          ],
+          0xf3f1ea,
+        ),
+      ),
+    ),
+  /** All that is left whole of one of the Glazed */
+  smile: () =>
+    join([
+      glazed(lump([0, 0.02, 0], [0.24, 0.05, 0.13], 0xf3f1ea, { sides: 14 })),
+      rod(
+        [
+          [-0.18, 0.055, -0.03],
+          [-0.09, 0.075, 0.035],
+          [0, 0.08, 0.055],
+          [0.09, 0.075, 0.035],
+          [0.18, 0.055, -0.03],
+        ],
+        ...([0.015, 0xb8202c] as const),
+      ),
+    ]),
   flash: () =>
     join([
       lump([0, 0, 0], [0.14, 0.14, 0.14], 0xffffff),
@@ -107,6 +175,11 @@ const KINDS: Readonly<Record<BitName, BitKind>> = {
   shell: { most: 90, falls: 13, drag: 0.7, lasts: 6, bounces: 0.5 },
   spark: { most: 200, falls: 9, drag: 0.12, lasts: 0.28 },
   puff: { most: 160, falls: -0.35, drag: 0.03, lasts: 0.55, grows: 2.2 },
+  // What is left of those who hunt lies there for longer than that of a guest.
+  lump: { most: 130, falls: 15, drag: 0.4, lasts: 9, casts: true, bounces: 0 },
+  limb: { most: 40, falls: 14, drag: 0.5, lasts: 9, casts: true, bounces: 0 },
+  shard: { most: 200, falls: 12, drag: 0.6, lasts: 8, bounces: 0.4 },
+  smile: { most: 10, falls: 11, drag: 0.6, lasts: 9, casts: true, bounces: 0 },
   drop: { most: 260, falls: 9, drag: 0.4, lasts: 0.55, bounces: 0 },
   flash: { most: 8, falls: 0, drag: 1, lasts: 0.055 },
 }
@@ -117,8 +190,12 @@ const BURSTS: Readonly<Record<FoeKind, Partial<Record<BitName, number>>>> = {
   spitter: { feather: 9, towel: 3, slipper: 2, bill: 8, puff: 7 },
   hider: { feather: 10, towel: 9, slipper: 4, bill: 6, puff: 9 },
   caller: { feather: 12, towel: 2, slipper: 2, bill: 12, puff: 7 },
+  clay: { lump: 13, limb: 4, puff: 2 },
+  glazed: { shard: 24, smile: 1, puff: 3 },
   last: { feather: 110, towel: 26, slipper: 14, bill: 60, puff: 26 },
 }
+/** Porcelain with some paint on it */
+const SHARDS = [0xffffff, 0xffffff, 0xffffff, 0x9db4ee, 0xe9a7b4]
 const SLIPPERS = [0xd97b93, 0x7fa8c9, 0xe0b04e, 0x9ac27c]
 
 /** How much each of them shakes the picture, from 0 to 1. */
@@ -144,6 +221,7 @@ export const createEffects = (material: Material, ownId: string) => {
   const bits = Object.fromEntries(
     (Object.keys(SHAPES) as BitName[]).map((name) => {
       const made = createBits(shapes[name], materialOf(name), KINDS[name])
+      made.mesh.name = name
       group.add(made.mesh)
       return [name, made]
     }),
@@ -234,6 +312,18 @@ export const createEffects = (material: Material, ownId: string) => {
           if (what.by === ownId) shake = Math.max(shake, SHAKES.shot * 2)
           return
         }
+        case "bang": {
+          const angle = angleOf(what.way)
+          const from = { x, y: GUN, z }
+          bits.flash.throw({ ...from, vx: 0, vy: 0, vz: 0, size: 1.5 })
+          spray("spark", 5, from, [angle, 7, 1.5], [0, 1.5], () => ({
+            size: any(0.02, 0.045),
+          }))
+          spray("puff", 3, from, [angle, 1, 0.5], [0, 0.6], () => ({
+            size: any(0.06, 0.13),
+          }))
+          return
+        }
         case "swing":
           spray("puff", 3, { x, y: 0.3, z }, [0, 0, 2.2], [0.1, 0.6], () => ({
             size: any(0.05, 0.1),
@@ -286,8 +376,19 @@ export const createEffects = (material: Material, ownId: string) => {
                 name === "puff" ? 0.8 : 3.2,
                 (name === "puff" ? 1.4 : 2.4) * size,
               ],
-              name === "puff" ? [0, 1] : [1.6, 4.8 * size],
+              name === "puff"
+                ? [0, 1]
+                : // Clay is heavy, and mostly falls where it is.
+                  what.what === "clay"
+                  ? [0.4, 2.6]
+                  : [1.6, 4.8 * size],
               () => {
+                if (name === "shard")
+                  return {
+                    size: any(0.5, 1.4),
+                    color: SHARDS[Math.floor(any(0, SHARDS.length))],
+                  }
+                if (name === "smile") return { spin: 0 }
                 if (name === "slipper")
                   return { color: SLIPPERS[Math.floor(any(0, 4))] }
                 return {

@@ -1,7 +1,8 @@
-import { Mesh, MeshLambertMaterial, type Object3D } from "three"
+import { Mesh, MeshLambertMaterial, Vector3, type Object3D } from "three"
 import { expect, it } from "vitest"
 import { createCast } from "@/src/outside/combat/render/yard/cast"
-import { runner } from "../../sim/yard/play"
+import { NO_KIT } from "../../sim/raid/having"
+import { quietYard, runner } from "../../sim/yard/play"
 import { TOY_LOOKS } from "../yard/toyLooks"
 import { shadersOf } from "../../../../shared/render/shadersOf"
 
@@ -62,4 +63,57 @@ it("draws who fades out in part, with no other shader, and then not at all", () 
   expect(shadersOf(cast.group)).toEqual(shaders)
   show(0)
   expect(bodies()).toBe(before)
+})
+
+it("shows just what is in somebody's hands, and a knife goes out as they stab", () => {
+  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
+  const cast = createCast(
+    { makeMaterial, material: makeMaterial() },
+    ...([TOY_LOOKS, ["ann"], true] as const),
+  )
+  const { ann } = quietYard().fighters
+  const HELD = ["pistol", "knife", "shotgun", "nailer"] as const
+  /** What of that is to be seen, and how far before her. */
+  const seen = (hand: (typeof HELD)[number], swings?: number) => {
+    const found = { kit: NO_KIT, ...(hand !== "pistol" && { hand }) }
+    const fighter = { ...ann, found, ...(swings !== undefined && { swings }) }
+    for (let i = 0; i < 40; i += 1)
+      cast.showFighter("ann", fighter, { x: 0, y: 0, z: 0 }, 0, 10, 0.05)
+    cast.group.updateMatrixWorld(true)
+    const all: [string, number][] = []
+    cast.group.traverse((each) => {
+      if (HELD.some((what) => what === each.name) && isDrawn(each))
+        all.push([each.name, each.getWorldPosition(new Vector3()).x])
+    })
+    return all
+  }
+  for (const hand of HELD)
+    expect(seen(hand).map(([name]) => name)).toEqual([hand])
+  // She aims east.
+  const [[, held]] = seen("knife")
+  const [[, out]] = seen("knife", 8)
+  expect(out).toBeGreaterThan(held + 0.1)
+})
+
+it("draws nobody who isn't there, once all has been shown to the graphics card", () => {
+  const makeMaterial = () => new MeshLambertMaterial({ vertexColors: true })
+  const cast = createCast(
+    { makeMaterial, material: makeMaterial() },
+    ...([TOY_LOOKS, ["ann"], true] as const),
+  )
+  const bodies = () => {
+    let many = 0
+    cast.group.traverse((each) => {
+      if (each instanceof Mesh && each.name === "somebody" && isDrawn(each))
+        many += 1
+    })
+    return many
+  }
+  cast.showEverything()
+  expect(bodies()).toBeGreaterThan(9)
+  cast.begin({})
+  cast.showFreed(undefined, { x: 0, y: 0, z: 0 }, 0, 0)
+  cast.end()
+  // Only the player
+  expect(bodies()).toBe(1)
 })

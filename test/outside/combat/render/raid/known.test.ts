@@ -22,19 +22,19 @@ it("keeps what was seen, but not what is behind a wall or one's back", () => {
   const known = createKnown(GROUND)
   const at = (x: number, y: number) => known.texture.image.data![y * 40 + x]
   expect(at(22, 15)).toBe(0)
-  for (let i = 0; i < 40; i += 1) known.look([eyes], 0.1)
+  for (let i = 0; i < 40; i += 1) known.look(eyes, 0.1)
   expect(at(22, 15)).toBe(255)
   expect(at(28, 15)).toBe(0)
   expect(at(12, 15)).toBe(0)
   const west = { ...eyes, aim: 2048 }
-  for (let i = 0; i < 40; i += 1) known.look([west], 0.1)
+  for (let i = 0; i < 40; i += 1) known.look(west, 0.1)
   expect(at(12, 15)).toBe(255)
   expect(at(22, 15)).toBe(255)
 })
 
 it("gets to know a place little by little, so that nothing jumps", () => {
   const known = createKnown(GROUND)
-  known.look([eyes], 0.1)
+  known.look(eyes, 0.1)
   const first = known.texture.image.data![15 * 40 + 22]
   expect(first).toBeGreaterThan(0)
   expect(first).toBeLessThan(255)
