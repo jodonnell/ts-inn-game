@@ -82,8 +82,10 @@ and merging, the browser tests that draw, looking at the game and deploying. Wit
 user plays, new ones go to the cloud. This was tried on 2026-12-25 with Claude Code 2.1.358.
 
 - **Start one** from a pushed branch, as the VM gets that branch from GitHub. It needs a terminal, so give it one:
-  `tmux new-session -d -s cloud-<job> 'claude --cloud "$(cat <file with the task>)"; sleep 60'`, and read its id with
+  `tmux new-session -d -s cloud-<job> 'claude --name "vm-<worktree>-<job>" --cloud "$(cat <file with the task>)"; sleep 60'`, and read its id with
   `tmux capture-pane -p -t cloud-<job>`. It takes some ten seconds.
+- **Name it** `vm-<worktree>-<job>`, after the worktree that you work in, so that the user sees in the Claude app whose it
+  is. Names with `o-` are for the sessions that the user opens (`o-<worktree>`): give none to a VM, and keep your own.
 - **Not with the Agent tool's `isolation: "remote"`:** that ran here, in a local worktree, without saying so. Nor as a
   scheduled task: those couldn't be messaged. Have `hostname` run first: it is `vm` there.
 - **Read along** with the tool `mcp__claude-code-remote__list_events`, with the session's id, and `after_id` for what is new.
