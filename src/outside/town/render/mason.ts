@@ -77,14 +77,26 @@ const growing = <T extends Float32Array | Int8Array | Uint8Array | Uint32Array>(
 ) => {
   let all = make(4096)
   let many = 0
+  const makeRoom = () => {
+    if (many + 4 <= all.length) return
+    const more = make(all.length * 2)
+    more.set(all)
+    all = more
+  }
+  // A town has a million of them: no list is made for each.
   return {
-    push(...values: readonly number[]) {
-      if (many + values.length > all.length) {
-        const more = make(all.length * 2)
-        more.set(all)
-        all = more
-      }
-      for (const value of values) all[many++] = value
+    three(a: number, b: number, c: number) {
+      makeRoom()
+      all[many++] = a
+      all[many++] = b
+      all[many++] = c
+    },
+    four(a: number, b: number, c: number, d: number) {
+      makeRoom()
+      all[many++] = a
+      all[many++] = b
+      all[many++] = c
+      all[many++] = d
     },
     done: () => all.slice(0, many) as T,
     length: () => many,
@@ -123,23 +135,25 @@ export const createMason = ({ isWhole = false } = {}) => {
     sways?: number,
     frays?: number,
   ) => {
-    places.push(...at)
-    normals.push(
-      ...(normal.map((each) => Math.round(each * 127)) as [
-        number,
-        number,
-        number,
-      ]),
+    places.three(at[0], at[1], at[2])
+    normals.four(
+      Math.round(normal[0] * 127),
+      Math.round(normal[1] * 127),
+      Math.round(normal[2] * 127),
       0,
     )
     const { layer = "plain", gloss = 0, glow = 0, house = 0 } = look
-    tints.push(
-      ...[(color >> 16) & 255, (color >> 8) & 255, color & 255],
+    tints.four(
+      (color >> 16) & 255,
+      (color >> 8) & 255,
+      color & 255,
       Math.min(255, Math.round((frays ?? glow / MOST_GLOW) * 255)),
     )
-    kinds.push(
-      ...[LAYERS.indexOf(layer), Math.round((sways ?? gloss) * 255)],
-      ...[house, CHANNELS[look.channel ?? "steady"]],
+    kinds.four(
+      LAYERS.indexOf(layer),
+      Math.round((sways ?? gloss) * 255),
+      house,
+      CHANNELS[look.channel ?? "steady"],
     )
     return count++
   }
@@ -167,9 +181,9 @@ export const createMason = ({ isWhole = false } = {}) => {
         frays?.[i],
       ),
     )
-    corners.push(a, b, c)
+    corners.three(a, b, c)
     // One with its first corner again at the end has only three.
-    if (at[3] !== at[0]) corners.push(a, c, d)
+    if (at[3] !== at[0]) corners.three(a, c, d)
   }
 
   const X: Vec = [1, 0, 0]
