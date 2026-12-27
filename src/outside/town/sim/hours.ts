@@ -1,3 +1,9 @@
+import {
+  MINUTES_PER_DAY,
+  STEPS_PER_DAY,
+  STEPS_PER_SECOND,
+} from "@/src/shared/sim/pace"
+
 /* When what happens in the town and its inn, in minutes after midnight. */
 
 export const DAY = {
@@ -25,5 +31,6 @@ export const DAY = {
 } as const
 
 /** So many minutes of the inn's clock go by in a second, also on a stroll, where there is no inn. */
-// A day in a quarter of an hour
-export const MINUTES_PER_SECOND = 1.6
+// 1.6
+export const MINUTES_PER_SECOND =
+  (MINUTES_PER_DAY * STEPS_PER_SECOND) / STEPS_PER_DAY

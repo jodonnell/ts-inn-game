@@ -1,4 +1,5 @@
-import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import { STEPS_PER_DAY, STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import { NEW_DAY } from "@/src/shared/sim/weather"
 
 /* The clock of the inn, its days and nights. */
 
@@ -10,7 +11,7 @@ export const CLOCK = {
    * before to them.
    */
   // 4 AM, and 6 to 8 AM
-  newDay: 4 * 60,
+  newDay: NEW_DAY,
   /** When players sleep: see bedtime.ts. */
   // From 8 PM to 6 AM, which then takes 4 seconds
   bedtime: {
@@ -36,8 +37,7 @@ export const CLOCK = {
     },
   },
   /** How many steps a day and night take. */
-  // 15 minutes
-  stepsPerDay: 18000,
+  stepsPerDay: STEPS_PER_DAY,
   daysPerSeason: 31,
   /** When the game starts, in minutes after midnight. */
   // 5:32 AM on Spring 13, a Friday
