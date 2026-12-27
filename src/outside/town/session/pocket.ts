@@ -1,5 +1,14 @@
 import type { Night } from "@/src/outside/town/sim/state"
 import type { PadOptions } from "@/src/outside/combat/session/fightDevices"
+import {
+  laidOut,
+  nextTo,
+  packed,
+  type Mark,
+  type Places,
+  type Side,
+  type Way,
+} from "./places"
 
 /*
  * What one does with what lies in a cupboard while its window is open: a mark goes over all
@@ -7,10 +16,7 @@ import type { PadOptions } from "@/src/outside/combat/session/fightDevices"
  * Meanwhile these keys and buttons are for that, and for nothing else.
  */
 
-export type Side = "there" | "pack"
-export type Mark = Readonly<{ side: Side; i: number }>
-
-type Deed = "up" | "down" | "left" | "right" | "move" | "all" | "leave" | number
+type Deed = Way | "move" | "all" | "leave" | number
 
 const KEYS: ReadonlyMap<string, Deed> = new Map<string, Deed>([
   ["ArrowUp", "up"],
@@ -46,6 +52,8 @@ const WAYS = [12, 13, 14, 15]
 export type Pocket = Readonly<{
   /** What it is on, or null if there is nothing to be moved, or no window. */
   mark: () => Mark | null
+  /** Where all of it lies, or null if there is no window. It stays the same until that changes. */
+  places: () => Places | null
   /** Calls back when the mark moves. Returns a function that stops it. */
   watch: (listener: () => void) => () => void
   /** Puts it on something, as a mouse over that does. */
@@ -67,6 +75,18 @@ const marksIn = (
   return { there, pack: (night.packs[id] ?? []).map((_, i) => i) }
 }
 
+const placesIn = (night: Night, id: string, before: Places | null): Places => {
+  const { spot } = night.searches[id]
+  const { shown } = night.uncovered[spot] ?? { shown: 0 }
+  const there = (night.lies[spot] ?? []).map((what, i) =>
+    i < shown ? what : "covered",
+  )
+  return {
+    there: laidOut(there, before?.there),
+    pack: packed(night.packs[id] ?? [], night.places),
+  }
+}
+
 export const createPocket = (
   look: () => Readonly<{ id: string; night?: Night }> | null | undefined,
   {
@@ -77,6 +97,7 @@ export const createPocket = (
   let deeds: Deed[] = []
   let clicked: string | null = null
   let mark: Mark | null = null
+  let laid: Readonly<{ spot: string; places: Places }> | null = null
   let held: ReadonlySet<number> = new Set()
   const watchers = new Set<() => void>()
 
@@ -85,6 +106,19 @@ export const createPocket = (
     return all?.night?.searches[all.id]
       ? { id: all.id, night: all.night }
       : null
+  }
+  const places = (): Places | null => {
+    const open = seen()
+    if (!open) {
+      laid = null
+      return null
+    }
+    const { spot } = open.night.searches[open.id]
+    const before = laid?.spot === spot ? laid.places : null
+    const next = placesIn(open.night, open.id, before)
+    if (!before || JSON.stringify(next) !== JSON.stringify(before))
+      laid = { spot, places: next }
+    return laid!.places
   }
   const put = (next: Mark | null) => {
     if (next?.side === mark?.side && next?.i === mark?.i) return
@@ -123,22 +157,15 @@ export const createPocket = (
       if (!mark) return null
       return `${mark.side === "there" ? "take" : "drop"} ${mark.i}`
     }
-    if (deed === "left" || deed === "right") {
-      const side = deed === "left" ? "there" : "pack"
-      const [first] = all[side]
-      if (side !== mark?.side && first !== undefined) put({ side, i: first })
-      return null
-    }
-    if (!mark) return null
-    const marks = all[mark.side]
-    const by = deed === "down" ? 1 : marks.length - 1
-    const at = (marks.indexOf(mark.i) + by) % marks.length
-    put({ side: mark.side, i: marks[at] })
+    if (mark) put(nextTo(places()!, all, mark, deed) ?? mark)
+    // Nothing is left of what was found.
+    else if (all.pack.length > 0) put({ side: "pack", i: all.pack[0] })
     return null
   }
 
   const pocket: Pocket = {
     mark: () => mark,
+    places,
     watch(listener) {
       watchers.add(listener)
       return () => watchers.delete(listener)

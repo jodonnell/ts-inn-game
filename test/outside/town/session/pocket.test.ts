@@ -15,7 +15,7 @@ const padWith = (down: readonly number[], axes = [0, 0, 0, 0]): Pad => ({
     pressed: down.includes(i),
   })),
 })
-const [A, B, Y, UP, DOWN, LEFT] = [0, 1, 3, 12, 13, 14]
+const [A, B, Y, UP, LEFT, RIGHT] = [0, 1, 3, 12, 14, 15]
 
 const yard = quietYard(["ann"])
 const open: Pick<
@@ -89,7 +89,7 @@ describe("while one looks into something", () => {
 
   it("has a mark that arrows move, past empty places, and E takes what is there", () => {
     expect(fight.pocket.mark()).toEqual({ side: "there", i: 0 })
-    key("ArrowDown")
+    key("ArrowRight")
     const input = take()
     expect(input).toMatchObject({ moveX: 0, moveY: 0 })
     expect(fight.pocket.mark()).toEqual({ side: "there", i: 2 })
@@ -98,18 +98,19 @@ describe("while one looks into something", () => {
   })
 
   it("gives back out of the backpack, on the other side", () => {
-    key("ArrowRight")
-    take()
-    key("ArrowDown")
-    take()
-    expect(fight.pocket.mark()).toEqual({ side: "pack", i: 1 })
+    for (let i = 0; i < 3; i++) {
+      key("ArrowRight")
+      take()
+    }
+    // The sack is the larger one, and lies before the tins.
+    expect(fight.pocket.mark()).toEqual({ side: "pack", i: 0 })
     key("Enter")
-    expect(take()).toMatchObject({ choice: "drop 1", fight: {} })
+    expect(take()).toMatchObject({ choice: "drop 0", fight: {} })
     expect(take().fight).not.toHaveProperty("rolls")
   })
 
   it("is done with a gamepad too", () => {
-    press(DOWN)
+    press(RIGHT)
     expect(fight.pocket.mark()).toEqual({ side: "there", i: 2 })
     const input = press(A)
     expect(input.choice).toBe("take 2")
@@ -140,8 +141,19 @@ describe("while one looks into something", () => {
     expect(take().choice).toBeNull()
   })
 
+  it("has a place for each, and what is taken leaves its gap", () => {
+    const before = fight.pocket.places()!
+    expect(before.there).toHaveLength(open.lies.crate.length)
+    expect(before.pack).toHaveLength(open.packs.ann.length)
+    expect(fight.pocket.places()).toBe(before)
+    night = { ...open, lies: { crate: [null, null, "medicine", "money"] } }
+    expect(fight.pocket.places()!.there).toEqual(before.there)
+    night = { ...open, searches: {} }
+    expect(fight.pocket.places()).toBeNull()
+  })
+
   it("has the mark on something that is there", () => {
-    key("ArrowDown")
+    key("ArrowRight")
     take()
     night = { ...open, lies: { crate: ["wood", null, null, "money"] } }
     take()
@@ -149,6 +161,10 @@ describe("while one looks into something", () => {
     night = { ...night, lies: { crate: [null, null, null, "money"] } }
     take()
     expect(fight.pocket.mark()).toBeNull()
+    // Then the arrows still get to what is in the backpack.
+    key("ArrowRight")
+    take()
+    expect(fight.pocket.mark()).toEqual({ side: "pack", i: 0 })
   })
 })
 

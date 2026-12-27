@@ -6,7 +6,8 @@ import {
   type RefObject,
 } from "react"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import type { Mark, Pocket } from "@/src/outside/town/session/pocket"
+import type { Mark } from "@/src/outside/town/session/places"
+import type { Pocket } from "@/src/outside/town/session/pocket"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { LootId } from "@/src/outside/town/sim/place"

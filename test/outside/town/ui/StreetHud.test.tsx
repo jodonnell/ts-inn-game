@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
-import type { Mark } from "@/src/outside/town/session/pocket"
+import type { Mark } from "@/src/outside/town/session/places"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import type { Night, StreetState } from "@/src/outside/town/sim/state"
@@ -22,6 +22,7 @@ let mark: Mark | null = null
 const pocket = {
   ...{ mark: () => mark, watch: () => () => {}, choose },
   pointAt: () => {},
+  places: () => null,
 }
 beforeEach(() => {
   vi.clearAllMocks()
