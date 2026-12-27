@@ -108,6 +108,8 @@ So it teaches the whole loop in some five minutes: go out, bring something home,
 
 **Defaults, to be changed by whoever plays it:**
 
+- If it gets an opening scene, the clock doesn't start until play does: step 0 is the first step of play. The old one ran in
+  steps of the game, so everything that asked for the time had to know when play had begun (`playFrom`, in 66 files).
 - The first trip has far fewer who hunt than a usual night, and going down costs nothing: one wakes up in the dark inn, and
   goes again.
 - With two, one can fill the can while the other keeps watch.
