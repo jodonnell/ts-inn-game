@@ -13,7 +13,7 @@ import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
-import { isLoose } from "@/src/sim/mice"
+import { isInScene, isLoose } from "@/src/sim/mice"
 import { isWithin } from "@/src/sim/reach"
 import { seatWith } from "@/src/sim/seats"
 import type {
@@ -1318,7 +1318,8 @@ export const placedInInn =
       // Nobody can stand there.
       if (isInSeat(each))
         return { ...each, place: inSeat(world, each.seat, each.place) }
-      return isOffFeet(each)
+      // Who panics runs where nobody could stand, and goes on from there.
+      return isOffFeet(each) || isInScene(each.doing)
         ? { ...each, place: inInn(world, each.place) }
         : withPlace(each)
     })
