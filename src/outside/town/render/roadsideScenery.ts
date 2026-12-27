@@ -18,6 +18,7 @@ import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, SICKLY } from "./roadsideThings"
 import { layOnStationLot, STATION_LOT_AT } from "./stationLot"
 import { layOnStation } from "./stationRoof"
+import { dressStation } from "./stationWalls"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
 import { fern, fernsIn, layOnRoad, leftOnRoad, skidMarks } from "./undergrowth"
@@ -167,7 +168,10 @@ const dressing: Scenery["dressing"] = [
   { ...LOT_AT, make: layOnLot },
   {
     ...{ x: STATION.x + STATION.width / 2, z: STATION.y + STATION.depth / 2 },
-    make: (tools) => layOnStation(tools, STATION, partOf("gasStation")),
+    make: (tools) => {
+      layOnStation(tools, STATION, partOf("gasStation"))
+      dressStation(tools, STATION, partOf("gasStation"))
+    },
   },
   { ...STATION_LOT_AT, make: layOnStationLot },
   ...fernsIn(ROADSIDE).map((spot) => ({

@@ -15,10 +15,10 @@ const [CHROME, SEAM, RUST, DARK] = [0xc4ccd8, 0x4a4f62, 0x8a4a2c, 0x20202a]
 const [ROSE, BURGUNDY] = [0xc2566e, 0x6a2234]
 const both = (en: string, es: string) => ({ en, es })
 type Diner = Piece & Readonly<{ openings: readonly Opening[] }>
-type Span = readonly [from: number, to: number]
+export type Span = readonly [from: number, to: number]
 
 /** One wall: along it is x, and out of it is z. */
-type Wall = Readonly<{
+export type Wall = Readonly<{
   tools: Tools
   part: number
   long: number
@@ -27,7 +27,7 @@ type Wall = Readonly<{
 }>
 
 /** Something that is cut where the wall is cut: what is above goes away with the roof. */
-const upright = (
+export const upright = (
   m: Mason,
   part: number,
   [from, to]: Span,
@@ -40,7 +40,10 @@ const upright = (
     )
 }
 /** What is left of a wall between these. */
-const between = (long: number, holes: readonly Span[]): readonly Span[] => {
+export const between = (
+  long: number,
+  holes: readonly Span[],
+): readonly Span[] => {
   const sorted = [...holes].sort((a, b) => a[0] - b[0])
   const ends = [0, ...sorted.map(([, to]) => to)]
   const starts = [...sorted.map(([from]) => from), long]
@@ -49,7 +52,7 @@ const between = (long: number, holes: readonly Span[]): readonly Span[] => {
     .filter(([from, to]) => to - from > 0.05)
 }
 /** Dirt that ran down, thin at its sides. */
-const streak = (
+export const streak = (
   { m, part }: Pick<Wall, "part"> & { m: Mason },
   x: number,
   [low, high]: Span,
@@ -531,7 +534,7 @@ const spout = ({ tools: { m }, part }: Wall, x: number) => {
   streak({ m, part }, x + 0.14, [0.45, 1.6], 0.2, 0x4a5448)
 }
 
-const spansOf = (
+export const spansOf = (
   { openings, depth }: Diner,
   side: "south" | "east",
   is: "door" | "window",
