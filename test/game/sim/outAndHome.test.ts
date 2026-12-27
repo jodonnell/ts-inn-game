@@ -17,7 +17,7 @@ import { doing } from "../../outside/combat/sim/yard/play"
 import { after, atTime, begun, minuteOf, until, withAt, withTown } from "./days"
 
 const first = begun()
-const evening = until(first, (state) => minuteOf(state) >= DAY.opens + 10)
+const evening = until(first, (state) => minuteOf(state) >= DAY.evening + 10)
 const outside = until(withAt(evening, innWorld.wayOut!), ({ yard }) =>
   Boolean(yard),
 )
@@ -45,7 +45,7 @@ const inStreet = (
 const isHome = ({ yard }: WholeState) => yard === undefined
 
 describe("going out", () => {
-  it("is by the front door, once it is evening", () => {
+  it("is by the front door, once it is open", () => {
     expect(outside.town!.night).toBeDefined()
     expect(outside.yard!.arena).toBe("street")
     const early = atTime(first, DAY.opens - 60)
@@ -54,7 +54,7 @@ describe("going out", () => {
   })
 
   it("is for both at once, who wait for each other, but not for ever", () => {
-    const two = atTime(begun(["ann", "bob"]), DAY.opens + 10)
+    const two = atTime(begun(["ann", "bob"]), DAY.evening + 10)
     const one = withAt(two, innWorld.wayOut!, "ann")
     const waiting = after(one, 40)
     expect(waiting.yard).toBeUndefined()
@@ -93,8 +93,8 @@ describe("a game that begins out there", () => {
   const players = ["ann", "bob"]
   const night = nightInTown(innWorld, { seed: 5, players })
 
-  it("has all of them before the front door, as it opens in the evening", () => {
-    expect(minuteOf(night)).toBe(DAY.opens)
+  it("has all of them before the front door, in the evening", () => {
+    expect(minuteOf(night)).toBe(DAY.evening)
     expect(Object.keys(night.yard!.fighters)).toEqual(players)
     for (const { x, y } of Object.values(night.yard!.fighters))
       expect(TOWN.home.starts).toContainEqual({ x, y })
@@ -153,7 +153,7 @@ describe("coming home", () => {
     expect(stateOf(back, innWorld)).not.toBeNull()
     const goingOut = (state: WholeState) =>
       until(
-        withAt(atTime(state, DAY.opens + 10), innWorld.wayOut!),
+        withAt(atTime(state, DAY.evening + 10), innWorld.wayOut!),
         ({ yard }) => Boolean(yard),
       )
     const up = until(back, ({ players }) =>
@@ -212,7 +212,7 @@ describe("coming home", () => {
   })
 
   it("waits for who is still up out there, and not for ever for who isn't", () => {
-    const two = atTime(begun(["ann", "bob"]), DAY.opens + 10)
+    const two = atTime(begun(["ann", "bob"]), DAY.evening + 10)
     const out = until(withAt(two, innWorld.wayOut!), ({ yard }) =>
       Boolean(yard),
     )

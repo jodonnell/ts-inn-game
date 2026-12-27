@@ -1,9 +1,11 @@
 /* When what happens in the town and its inn, in minutes after midnight. */
 
 export const DAY = {
-  /** From when one can go out, until when. Before, there is nobody to be found out there. */
-  opens: 20 * 60,
+  /** From when one can go out, as one gets up, until when. */
+  opens: 6 * 60,
   closes: 26 * 60,
+  /** It is dark from then on. */
+  evening: 20 * 60,
   /** It gets light, and all come home. It is before the day of the inn changes, at 4 AM. */
   dawn: 27 * 60 + 50,
   /** From then on one is warned of it. */

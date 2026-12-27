@@ -3,6 +3,7 @@ import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
+import { heldOf } from "@/src/sim/loose"
 import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
 import { isInStreet, type World } from "@/src/sim/world"
@@ -78,18 +79,34 @@ const restingStill = (state: WholeState, town: Town, inputs: Inputs) =>
     return player && !away && moveX === 0 && moveY === 0
   })
 
+/**
+ * Who is in the street only with a bag for the big bin. They stay so
+ * until they are inside again, for nobody to be off into the town as soon as the bag is gone.
+ */
+const errandsOf = (
+  world: World,
+  { players, bags }: WholeState,
+  { errands = [] }: Town,
+): readonly string[] =>
+  players.flatMap(({ id, place }) =>
+    isInStreet(world, place) && (errands.includes(id) || heldOf(bags, id))
+      ? [id]
+      : [],
+  )
+
 /** Whether all go out now, and since when somebody waits for that. */
 const stepDoor = (
   world: World,
   state: WholeState,
-  { waits }: Town,
+  { waits, errands = [] }: Town,
   config: Config,
 ): Readonly<{ waits?: number; goes: boolean }> => {
   const minute = nightMinute(state, config)
   if (minute < DAY.opens || minute >= DAY.closes) return { goes: false }
   const there = state.players.filter(({ away }) => !away)
   const ready = there.filter(
-    ({ place, inBed }) => inBed === undefined && isInStreet(world, place),
+    ({ id, place, inBed }) =>
+      inBed === undefined && isInStreet(world, place) && !errands.includes(id),
   )
   if (ready.length === 0) return { goes: false }
   const since = waits ?? state.step
@@ -156,15 +173,18 @@ const stepInside = (
   const better = stepGenerator(stepSupplies(patient, config), config)
   const about = stepBakersDay(world, better, better.town!, wasNight, config)
   const baked = stepBread(about, about.town!, config)
-  const { waits: _, ...rest } = baked
-  void _
-  const { waits, goes } = stepDoor(world, about, baked, config)
+  const { waits: _, errands: __, ...rest } = baked
+  void [_, __]
+  const errands = errandsOf(world, about, baked)
+  const door = { ...baked, errands }
+  const { waits, goes } = stepDoor(world, about, door, config)
   const talks = talksOn(world, about, baked.talks, config)
   const rests = restingStill(about, baked, inputs)
   const next: Town = {
     ...rest,
     talks,
     rests: rests.length === baked.rests.length ? baked.rests : rests,
+    ...(errands.length > 0 && { errands }),
     ...(waits !== undefined && { waits }),
   }
   return goes ? goOut(about, next) : { ...about, town: next }

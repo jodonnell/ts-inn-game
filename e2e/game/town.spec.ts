@@ -21,7 +21,7 @@ const PLAYERS = ["p1", "p2"] as const
 const evening = (players: readonly string[]): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
-  const step = state.step + Math.round(stepsIn(DAY.opens - now, TOWN_CONFIG))
+  const step = state.step + Math.round(stepsIn(DAY.evening - now, TOWN_CONFIG))
   return { ...state, step }
 }
 /** Outside, there, with nobody about. */

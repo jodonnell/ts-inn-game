@@ -19,6 +19,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
+  isLeft,
   isLoot,
   isNight,
   isLootList,
@@ -43,6 +44,12 @@ const townIn = (world: World): Is<Town> => {
   const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
   return recordOf<Town>({
     ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
+    today: maybe(
+      recordOf<NonNullable<Town["today"]>>({
+        ...{ day: isDay, trips: whole(1, 100_000), left: maybe(isLeft) },
+      }),
+    ),
+    errands: maybe(setOf(isId)),
     stock: recordOf<Town["stock"]>(
       Object.fromEntries(
         LOOT.map((each) => [each, whole(0, 100_000)]),

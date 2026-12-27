@@ -20,7 +20,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { after, atTime, begun, minuteOf, until, withAt, withTown } from "./days"
 
 const press = { ...NO_INPUT, interactPressed: true }
-const evening = atTime(begun(["ann", "bob"]), DAY.opens + 10)
+const evening = atTime(begun(["ann", "bob"]), DAY.evening + 10)
 const goingOut = (state: WholeState) =>
   until(withAt(state, innWorld.wayOut!), ({ yard }) => Boolean(yard))
 const out = goingOut(evening)
@@ -64,7 +64,7 @@ const nextOut = (state: WholeState): WholeState => {
   const up = until(state, ({ players }) =>
     players.every(({ inBed }) => inBed === undefined),
   )
-  return goingOut(atTime(up, DAY.opens + 10))
+  return goingOut(atTime(up, DAY.evening + 10))
 }
 
 describe("who goes down for good", () => {
@@ -127,7 +127,7 @@ describe("who goes down for good", () => {
   it("is let in from a friend's window with it", () => {
     const played = until(
       begun(["ann", "bob"]),
-      (state) => minuteOf(state) > DAY.opens,
+      (state) => minuteOf(state) > DAY.evening,
     )
     const { bags } = lost.town!
     const state = goingOut(withTown(played, { bags }))

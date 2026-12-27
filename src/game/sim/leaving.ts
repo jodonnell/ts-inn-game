@@ -13,23 +13,43 @@ import { leftBehind } from "@/src/outside/town/sim/bags"
 import { FOUND, LOOT, placesIn, USED_UP } from "@/src/outside/town/sim/gives"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
+import { TOWN_CONFIG } from "./config"
 import { besideBeds } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
 import { momentOf } from "@/src/shared/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
+import { leftOf } from "@/src/outside/town/sim/trips"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import type { NightNews, Town, WholeState } from "./state"
 
-/* From the inn into the street in the evening, and back home. */
+/* From the inn into the street, and back home. */
+
+/** What nobody is at out there, nor asleep. */
+const LEAVES = [
+  ...(["talk", "workIn", "tired", "puffs"] as const),
+  ...(["reads", "page", "inBed"] as const),
+]
+
+const upAndAbout = (player: Player): Player => {
+  const rest: Partial<Player> = { ...player }
+  for (const each of LEAVES) delete rest[each as keyof typeof rest]
+  return rest as Player
+}
 
 /** The state with all players out in the street. */
 export const goOut = (state: WholeState, town: Town): WholeState => {
   const step = momentOf(state)
-  const nights = town.nights + 1
+  const day = dayOf(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
+  const before = town.today?.day === day ? town.today : undefined
+  const nights = town.nights + (before ? 0 : 1)
+  const trips = (before?.trips ?? 0) + 1
+  // What lies there goes by the first of them.
+  const which = trips === 1 ? "night" : `trip ${trips}`
   const { yard, night } = beginStreet(mapOf(town.map), {
-    ...{ seed: chance(town.seed, "night", nights, 2 ** 32), step },
+    ...{ seed: chance(town.seed, which, nights, 2 ** 32), step },
+    ...(before?.left && { left: before.left }),
     players: state.players.map(({ id }) => ({
       ...{ id, meals: town.meals[id] ?? [] },
       ...(town.kept[id] && { kept: town.kept[id] }),
@@ -45,14 +65,18 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
           town.patient.since !== undefined),
     ),
   })
-  const { waits: _, news: __, ...rest } = town
-  void [_, __]
+  const { waits: _, news: __, errands: ___, bread, ...rest } = town
+  void [_, __, ___]
+  const loaves = (bread?.loaves ?? 0) + town.carries.length
   return {
-    ...{ ...state, yard },
+    ...{ ...state, yard, players: state.players.map(upAndAbout) },
     town: {
       ...rest,
+      // What they had in hand is there for others.
+      ...(bread && { bread: { ...bread, loaves } }),
       bags: [],
       nights,
+      today: { day, trips },
       night,
       talks: {},
       rests: [],
@@ -94,15 +118,6 @@ const withBrought = (
   }
 }
 
-const NOT_IN_BED = [
-  "talk",
-  "workIn",
-  "tired",
-  "puffs",
-  "reads",
-  "page",
-] as const
-
 /** In bed, for the night to go by. */
 const inBed = (
   world: World,
@@ -111,10 +126,8 @@ const inBed = (
 ): readonly Player[] => {
   const beds = besideBeds(world)
   return players.map((player, i) => {
-    const rest: Player = { ...player }
-    for (const each of NOT_IN_BED) delete (rest as Partial<Player>)[each]
     const place = beds[i % Math.max(1, beds.length)] ?? player.place
-    return { ...rest, place, inBed: day }
+    return { ...upAndAbout(player), place, inBed: day }
   })
 }
 
@@ -165,6 +178,7 @@ export const comeHome = (
     town: {
       ...town,
       kept: Object.fromEntries(kept),
+      ...(town.today && { today: { ...town.today, left: leftOf(night) } }),
       // Whatever still lay there is gone for good.
       bags: yard ? leftBehind(yard, night.packs, isIn) : [],
       meals: {},

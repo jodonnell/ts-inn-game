@@ -19,6 +19,7 @@ import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed } from "./packing"
 import type { LootId } from "./place"
 import type { Bag, Freed, Night } from "./state"
+import type { Left } from "./trips"
 import { NIGHT } from "./numbers"
 import { isYard } from "@/src/outside/combat/sim/yard/check"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -68,9 +69,8 @@ export const isBags = listOf(
   }),
 )
 
-const isAnyNight = recordOf<Night>({
-  ...{ seed: isRandom, began: isStep },
-  hats: listed(isId),
+/** What stays as it is until the next morning. */
+const LEFT = {
   lies: listed(
     listOf((data): data is LootId | null => data === null || isLoot(data)),
   ),
@@ -79,17 +79,25 @@ const isAnyNight = recordOf<Night>({
       ...{ shown: whole(0, MOST), took: whole(0, NIGHT.uncovers.odd) },
     }),
   ),
+  drops: maybe(listed(recordOf<Drop>({ ...PLACE, what: isLoot }))),
+  pump: maybe(
+    recordOf<NonNullable<Night["pump"]>>({
+      ...{ at: isId, ran: whole(0, NIGHT.pump.takes), taken: maybe(isTrue) },
+    }),
+  ),
+}
+export const isLeft = recordOf<Left>({
+  ...{ ...LEFT, isBakerHiding: maybe(isTrue) },
+})
+
+const isAnyNight = recordOf<Night>({
+  ...{ ...LEFT, seed: isRandom, began: isStep },
+  hats: listed(isId),
   ...{ packs: listed(isPack), bags: isBags },
   places: whole(1, 100),
   searches: listed(
     recordOf<Night["searches"][string]>({
       ...{ spot: isId, since: isStep, stands: maybe(isTrue) },
-    }),
-  ),
-  drops: maybe(listed(recordOf<Drop>({ ...PLACE, what: isLoot }))),
-  pump: maybe(
-    recordOf<NonNullable<Night["pump"]>>({
-      ...{ at: isId, ran: whole(0, NIGHT.pump.takes), taken: maybe(isTrue) },
     }),
   ),
   hunters: maybe(

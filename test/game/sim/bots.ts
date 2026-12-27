@@ -383,7 +383,7 @@ const atHome = (state: WholeState, id: string, i: number): FightingInput => {
     pressesFor(state, id, (act) => act.kind === "talk" && act.who === who) ??
     goesTo(state, id, placeOfTalker(state, who))
   const minute = minuteOf(state)
-  if (minute >= DAY.opens) return goesTo(state, id, OUTSIDE)
+  if (minute >= DAY.evening) return goesTo(state, id, OUTSIDE)
   const { patient, teller, heard, stock, bread } = town
   if (i === 0) {
     if (teller !== undefined) return talkTo(teller)
@@ -537,7 +537,7 @@ export const playTown = (
     }
     state = next
     const minute = minuteOf(state)
-    const isOver = !state.yard && minute >= 18 * 60 && minute < DAY.opens
+    const isOver = !state.yard && minute >= 18 * 60 && minute < DAY.evening
     if (logs.length >= nights && (isNightOnly || isOver)) break
   }
   return {

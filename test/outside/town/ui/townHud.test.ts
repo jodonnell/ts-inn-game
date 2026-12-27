@@ -47,7 +47,7 @@ const out = () =>
   })
 const standingAt = (street: Street, x: number, y: number) =>
   withFighter(street, { x, y })
-const seen = ({ yard, night }: Street, minute = DAY.opens) =>
+const seen = ({ yard, night }: Street, minute = DAY.evening) =>
   streetHudOf(TOWN, yard, { nights: 0, night }, { step: 0, minute }, "ann")
 const bag: Bag = {
   ...{ x: 40 * TILE, y: 12 * TILE, owner: "ann" },
@@ -126,7 +126,7 @@ describe("what is over the street", () => {
   })
 
   it("warns before it gets light", () => {
-    expect(seen(out(), DAY.opens).isDawnNear).toBe(false)
+    expect(seen(out(), DAY.evening).isDawnNear).toBe(false)
     expect(seen(out(), DAY.warns + 1).isDawnNear).toBe(true)
   })
 })
@@ -138,4 +138,9 @@ it("knows where in the town something is", () => {
   const { x, y, height } = part.area
   expect(placeNameOf(TOWN, { x: x + TILE, y: y + height / 2 })).toBe(part.id)
   expect(placeNameOf(TOWN, { x: -TILE, y: 0 })).toBeNull()
+})
+
+it("says from when on one can go out", () => {
+  for (const { opensAt } of Object.values(TOWN_WORDS))
+    expect(opensAt).toContain(` ${DAY.opens / 60}:00`)
 })

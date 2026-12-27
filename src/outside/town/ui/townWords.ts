@@ -260,7 +260,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     somewhere: "out there",
     bag: (place) => `Your suitcase lies ${place}, with all in it.`,
     friendsBag: (place) => `The other suitcase lies ${place}.`,
-    oneChance: "There is one chance to get it back: the next night out.",
+    oneChance: "There is one chance to get it back: the next time out.",
     stock: "On the shelf",
     wares: {
       magazine: "Larger magazine",
@@ -277,7 +277,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       cannotBuy: "You haven't got what it takes",
       takeBread: "Take a loaf",
       giveBread: "Serve the bread",
-      eat: (meal) => `Eat the ${meal} yourself, for the night`,
+      eat: (meal) => `Eat the ${meal} yourself, for out there`,
       rest: "Lie down until the evening",
       search: "Search",
       fetchBag: "Take it all back",
@@ -306,8 +306,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         ? "The generator won't last another day."
         : `The generator has fuel for ${days} ${days === 1 ? "day" : "days"}.`,
     isDry: "There is no water. By noon the guests will mind.",
-    opensAt: "Out by the front door from 20:00",
-    isOpen: "It's dark. Out by the front door, whenever you like.",
+    opensAt: "Out by the front door from 6:00",
+    isOpen: "Out by the front door, whenever you like.",
     waitsForFriend: (seconds) =>
       `Waiting for the other. Out in ${seconds} s all the same.`,
     friendWaits: (seconds) =>
@@ -356,7 +356,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       nothing: "Empty hands. All of them your own, though.",
       baker: "Basil came home with you.",
       left: (place) =>
-        `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next night out.`,
+        `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next time out.`,
       total: (dollars) => `Worth $${dollars} in all`,
     },
     trophy: "Did that fish just wink at me?",
@@ -512,7 +512,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     bag: (place) => `Tu maleta está ${place}, con todo dentro.`,
     friendsBag: (place) => `La otra maleta está ${place}.`,
     oneChance:
-      "Hay una sola ocasión de recuperarla: la próxima noche que se salga.",
+      "Hay una sola ocasión de recuperarla: la próxima vez que se salga.",
     stock: "En la despensa",
     wares: {
       magazine: "Cargador más grande",
@@ -529,7 +529,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       cannotBuy: "No tienes lo que hace falta",
       takeBread: "Coger un pan",
       giveBread: "Servir el pan",
-      eat: (meal) => `Comerte ${meal}, para la noche`,
+      eat: (meal) => `Comerte ${meal}, para ahí fuera`,
       rest: "Echarte hasta la tarde",
       search: "Registrar",
       fetchBag: "Recuperarlo todo",
@@ -558,8 +558,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         ? "Al generador no le queda ni un día."
         : `El generador tiene para ${days} ${days === 1 ? "día" : "días"}.`,
     isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
-    opensAt: "Desde las 20:00 se sale por la puerta principal",
-    isOpen: "Ya es de noche. Sal por la puerta principal cuando quieras.",
+    opensAt: "Desde las 6:00 se sale por la puerta principal",
+    isOpen: "Sal por la puerta principal cuando quieras.",
     waitsForFriend: (seconds) =>
       `Esperando a tu pareja. En ${seconds} s salís igualmente.`,
     friendWaits: (seconds) =>
@@ -608,7 +608,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       nothing: "Las manos vacías. Pero las dos son tuyas.",
       baker: "Basilio ha venido contigo.",
       left: (place) =>
-        `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima noche que salgas.`,
+        `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima vez que salgas.`,
       total: (dollars) => `Todo junto vale $${dollars}`,
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",

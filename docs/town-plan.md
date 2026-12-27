@@ -41,13 +41,16 @@ usual game has nothing of it.
   bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no large events, no evening bill: `src/game/sim/config.ts`.
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
-- Soup and pancakes are eaten from the tray in hand with E, for the night to come. A larger magazine and a larger backpack
+- Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home.
 
 ### Out, and home again
 
-- From 20:00 until 2:00 one goes out by the front door. Two go together: the first one waits for 25 seconds at most, and
-  then the other is taken along from wherever they are.
+- From 6:00 until 2:00 one goes out by the front door, as often as one likes. Two go together: the first one waits for 25
+  seconds at most, and then the other is taken along from wherever they are. Who only takes a bag to the big bin in the
+  street doesn't go out by that. Whoever is still inside at midnight falls asleep, as ever.
+- What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so does the pump
+  (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
 - The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and
   leave, and the generator burns. How fast is `INN_ALONE` in `src/game/sim/config.ts`, and it is as fast as ever for now.
   The fight then goes by `momentOf(state)`, not by `step`, which is the inn's clock.

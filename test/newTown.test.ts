@@ -17,7 +17,7 @@ const start = (address: string) => {
 const now = () => window.__newGameTestApi!.getState()
 /** Before the front door as it gets dark. */
 const atDoor = (state: WholeState): WholeState => {
-  const evening = atTime(state, DAY.opens)
+  const evening = atTime(state, DAY.evening)
   const place = innWorld.wayOut!
   return {
     ...evening,
