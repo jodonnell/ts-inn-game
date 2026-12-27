@@ -1,18 +1,9 @@
 import type { GameState, Guest } from "./state"
 
 /*
- * What games need that are to try out an event with guests who are in: see laterDay.ts.
+ * What games need that are to try out something with guests who are in: see barTryOut.ts.
  * No game of players goes by it.
  */
-
-/** The guests stay a night longer, so that it isn't the last day of all of them. */
-export const withLongerStays = (state: GameState): GameState => ({
-  ...state,
-  guests: state.guests.map((guest) => ({
-    ...guest,
-    checksOut: guest.checksOut + 1,
-  })),
-})
 
 /** A guest who is well and stays in on that day. */
 const keptIn = (guest: Guest): Guest => {

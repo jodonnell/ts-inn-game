@@ -88,10 +88,7 @@ export const underJob =
  */
 export const MARK_HEIGHTS: Readonly<
   Record<
-    Exclude<
-      Mark["kind"],
-      "guest" | "maid" | "handyman" | "valuer" | "inspector" | "visitor" | "dog"
-    >,
+    Exclude<Mark["kind"], "guest" | "maid" | "handyman" | "visitor" | "dog">,
     number
   >
 > = {
@@ -110,7 +107,6 @@ export const MARK_HEIGHTS: Readonly<
     toilet: 0.8,
     fire: 1,
     fuses: 1.75,
-    looseFuses: 1.75,
     can: 1.3,
     web: 1.5,
     board: 0.1,
@@ -126,7 +122,7 @@ export const MARK_HEIGHTS: Readonly<
   ...{ ham: 1.4, cheese: 1.4, tomato: 1.4 },
   ...{ juice: 1.4, sink: 1.35, dishes: 1.35, rack: 1.5, trash: 0.95 },
   ...{ whiskey: 1.5, beer: 1.55, cocktail: 1.5, glasses: 1.3, glass: 1.25 },
-  ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25, hideout: 1.2 },
+  ...{ wardrobe: 1.75, "writing-desk": 0.95, desk: 1.25 },
 }
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */

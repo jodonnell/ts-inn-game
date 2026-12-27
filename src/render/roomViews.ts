@@ -4,7 +4,6 @@ import { createBedViews } from "./bedViews"
 import { createBeddingViews } from "./bedding"
 import { createBoughtMatView } from "./boughtMat"
 import { createBuildingSites } from "./buildingSite"
-import { createCertificateView } from "./certificate"
 import { createClockViews } from "./clocks"
 import { createCoinsView } from "./coins"
 import type { conditionOf } from "./condition"
@@ -134,7 +133,6 @@ export function* roomViewsOf(
   const showSites = createBuildingSites(stage, map, doorCards.opens)
   const showBoughtMat = createBoughtMatView(stage, map)
   const showUpgrades = createUpgradeViews(stage, map)
-  const showCertificate = createCertificateView(stage, map)
   const showStoryBoard = createStoryBoardView(stage, map, config)
   const showStoryCard = createStoryCardView(stage, map)
   const stuckDoor = createStuckDoorView(stage, map)
@@ -200,7 +198,6 @@ export function* roomViewsOf(
       showSites(current)
       showBoughtMat?.(current)
       showUpgrades(current)
-      showCertificate?.(current)
       showStoryBoard?.(current)
       showStoryCard?.(current)
     },

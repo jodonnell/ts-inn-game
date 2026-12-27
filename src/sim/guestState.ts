@@ -6,7 +6,6 @@ import type {
   TraitId,
 } from "./config"
 import type { LineId } from "./dialogue"
-import type { Plumber } from "./plumberTalk"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
@@ -55,13 +54,6 @@ export type Nature = Readonly<{
    * missing for all others.
    */
   worksHere?: true
-  /**
-   * They are a secret reviewer: see reviewer.ts. It is as secret, and missing for
-   * all others.
-   */
-  reviews?: true
-  /** They want no room, but say that they are a plumber. It is missing for all others. */
-  plumber?: Plumber
 }>
 
 /** How they are: tired, or in want of something, or wet. */
@@ -182,10 +174,8 @@ export type Doings = Readonly<{
    * of the inn, and up again with it: see thief.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room. Or they potter about the hallway for a moment,
-   * to a place of their own: see priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts. A plumber goes round the toilets to
-   * plumb: see plumber.ts.
+   * a room. Who comes in from the street to ask for one walks to the desk first: see
+   * arrivals.ts.
    */
   plan:
     | "comeIn"
@@ -204,19 +194,12 @@ export type Doings = Readonly<{
     | "stand"
     | "toProtest"
     | "protest"
-    | "potter"
     | "goUp"
     | "return"
     | "complain"
     | "bringKey"
     | "checkOut"
-    | "plumb"
     | "leave"
-  /**
-   * Where they are to walk in the hallway, from when they are about to: see priscilla.ts.
-   * It is missing otherwise.
-   */
-  pottersTo?: Place
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
@@ -277,12 +260,6 @@ export type Schedule = Readonly<{
    * once they are out.
    */
   outing?: Outing
-  /**
-   * They go, or went, to a party with this other guest, by their id, and are back at
-   * this time, in minutes since the game's first midnight: see duet.ts. It stays for the
-   * rest of their stay.
-   */
-  duet?: Readonly<{ with: string; back: number }>
   /** They have been for a walk on the day they decided for. It is missing otherwise. */
   walked?: true
   /**
@@ -487,11 +464,6 @@ export type Memories = Readonly<{
   /** The taxi had broken down as they checked out: see stories/dot.ts. It is missing until then. */
   noTaxi?: true
   /**
-   * They envied somebody, and nobody ever took their call: see ostranders.ts. It is
-   * missing until they have given up, and stays.
-   */
-  leftOut?: true
-  /**
    * They have come back to their room once and found it made up. It is missing
    * until then, and stays.
    */
@@ -510,10 +482,6 @@ export type Memories = Readonly<{
    * is missing until either is so, and stays.
    */
   luggageDown?: "brought" | "carried"
-  /** They were in the lobby as a surprise party there worked: see surpriseParty.ts. */
-  goodParty?: true
-  /** They have seen that of their own too early. */
-  partySpoiled?: true
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**
@@ -531,20 +499,11 @@ export type Memories = Readonly<{
    * until then, and stays.
    */
   heardSinging?: true
-  /** The same for a choir in the lobby: see choir.ts. */
-  heardChoir?: true
   /** The same for the loud washer: see racket.ts. */
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
-  /**
-   * Who they were married to had the room next door, and they quarreled through the wall:
-   * see ostranders.ts. It is missing until then, and stays.
-   */
-  quarreled?: true
-  /** The same for who slept far enough from them for a whole night. */
-  keptApart?: true
-  /** That quarrel has woken them. It is missing until then, and stays. */
+  /** A quarrel has woken them: see stories/affairEndings.ts. It is missing until then, and stays. */
   heardQuarrel?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
@@ -570,9 +529,6 @@ export type Memories = Readonly<{
   smelledSkunk?: true
   /** The roof has leaked onto their bed while they were in their room: see leaks.ts. */
   wetBed?: true
-  /** A séance of theirs ended in the dark, or well. Each is missing until one has. */
-  sawGhost?: true
-  goodSeance?: true
   /**
    * They have come down to the bar on this day, for at most so many drinks, and had some:
    * see barVisits.ts. There they wait for one since a step, or drink one until a time, in
@@ -590,8 +546,6 @@ export type Memories = Readonly<{
   }>
   /** They had so much in the bar on an evening that it gave them a hangover. */
   drank?: true
-  /** Their Bob was brought to them, or lay in the hallway all night: see bob.ts. */
-  bob?: "back" | "lost"
   /**
    * The goose has bitten them, as the first guest or later. Only the first minds it, as
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
@@ -622,9 +576,4 @@ export type Memories = Readonly<{
   doorLeftOpen?: true
   /** They came in to ask for a room though the sign out front was off: see vacancy.ts. */
   desperate?: true
-  /**
-   * They gave their belongings away, and had all of them back in time, or not: see
-   * priscilla.ts. It is missing until then, and stays.
-   */
-  keepsakes?: "back" | "lost"
 }>

@@ -2,7 +2,7 @@ import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { LATER_EVENTS } from "./laterEvents"
-import { eventCalled, firstDayOf } from "./pickEvents"
+import { firstDayOf } from "./pickEvents"
 import type { GameState, Guest } from "./state"
 import { beatCalled, firstDayOfBeat, storiesBefore } from "./stories/tryOut"
 import { tick } from "./tick"
@@ -113,8 +113,8 @@ export const laterDay = (
 ): GameState => {
   const { event: name, day } = options
   const beat = beatCalled(name)
-  const asked = eventCalled(LATER_EVENTS, name)
-  const event = beat?.id ?? asked?.id ?? name
+  const asked = LATER_EVENTS.find(({ id }) => id === name)
+  const event = beat?.id ?? name
   const from =
     day ??
     (beat
@@ -122,7 +122,6 @@ export const laterDay = (
       : firstDayOf(LATER_EVENTS, event, config))
   const tryOut = beat?.tryOut ?? asked?.tryOut ?? {}
   const { before = BEFORE, prepare, keep } = tryOut
-  const way = asked?.tryOut?.ways?.[name]
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
     createGame(world, options),
@@ -146,5 +145,5 @@ export const laterDay = (
   let played = begun
   while (timeOf(played, config) < begins)
     played = tick(world, played, {}, config)
-  return way?.(played) ?? played
+  return played
 }

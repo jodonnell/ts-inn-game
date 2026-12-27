@@ -133,7 +133,7 @@ it("has as few characters for a long line that is said as for a short one", asyn
     return (await writeCode({ ...game, guests })).length
   }
   const short = await saying("getOut")
-  expect(await saying("askWhereTheSpoonsAre")).toBeLessThan(short + 5)
+  expect(await saying("needsRoomImpatient")).toBeLessThan(short + 5)
 })
 
 it("starts as the menu says it does", async () => {

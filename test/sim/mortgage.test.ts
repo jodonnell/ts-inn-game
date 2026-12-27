@@ -3,7 +3,6 @@ import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { GOODS } from "@/src/sim/goods"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import {
   amountFor,
@@ -101,16 +100,6 @@ describe("the mortgage", () => {
     // Nor does it take more from who comes to it later
     expect(moneyOf(payEvening(paid, 0, CONFIG))).toBe(leaves)
     expect(eveningsShort(paid, 0, CONFIG)).toBe(1)
-  })
-
-  it("is paid with what the bank's valuer has added to it that day", () => {
-    const more = CONFIG.valuer.perGood
-    const valued = { 0: [GOODS[0].id] }
-    const start = toMortgage({ ...evening(perDay + more), valued })
-    expect(mortgageOf(start, 0, CONFIG).due).toBe(perDay + more)
-    const paid = pick(start, "payMortgage")
-    expect(mortgageOf(paid, 0, CONFIG).due).toBe(0)
-    expect(moneyOf(paid)).toBe(0)
   })
 
   it("takes the last of the money for all that is due", () => {

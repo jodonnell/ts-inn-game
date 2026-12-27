@@ -1,7 +1,6 @@
 import { BAR } from "./config/bar"
 import { BOOKINGS } from "./config/bookings"
 import { CELLAR } from "./config/cellar"
-import { CHOIR } from "./config/choir"
 import { CHORES } from "./config/chores"
 import { CLOCK } from "./config/clock"
 import { CREATURES } from "./config/creatures"
@@ -11,14 +10,11 @@ import { CHEF } from "./config/chef"
 import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
-import { INSPECTOR } from "./config/inspector"
 import { LUGGAGE } from "./config/luggage"
 import { HEN } from "./config/hen"
 import { KEEPSAKES } from "./config/keepsakes"
 import { MONEY } from "./config/money"
 import { NAMED } from "./config/named"
-import { OSTRANDERS } from "./config/ostranders"
-import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
@@ -70,13 +66,9 @@ const NUMBERS = {
   ...STORIES,
   ...TROUBLES,
   ...BOOKINGS,
-  ...CHOIR,
-  ...INSPECTOR,
-  ...OSTRANDERS,
   ...GARBAGE,
   ...CELLAR,
   ...BAR,
-  ...NAPS,
   ...KEEPSAKES,
 }
 

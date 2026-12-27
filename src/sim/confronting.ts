@@ -2,7 +2,7 @@ import type { Config } from "./config"
 import { hasLoot, NO_LOOT, returned } from "./loot"
 import { isInReach, nearest } from "./reach"
 import { withChanged } from "./shared"
-import { isOutsider } from "./outsiders"
+import { isStoryCaller } from "./stories/callers"
 import { bodyOf, isBehindCounter, isInTalk } from "./standing"
 import type { GameState, Guest, Player } from "./state"
 import { roomAt, type World } from "./world"
@@ -48,7 +48,7 @@ export const askTapOf = (
     const body = bodyOf(guest, config)
     const canAsk =
       canBeAsked(guest) &&
-      !isOutsider(guest.id) &&
+      !isStoryCaller(guest.id) &&
       !isInTalk(players, guest.id) &&
       roomAt(world, guest.place) === room &&
       isInReach(place, body, config)

@@ -17,24 +17,17 @@ const leavingOn = (guest: Guest, checksOut: number): Guest => {
   }
 }
 
-/** All sleep there on the night after the event too. */
-export const allStayThen = (_: World, state: GameState): GameState => ({
+/**
+ * All sleep there on the night after the event too, and nobody has work to go to, or was at
+ * a party.
+ */
+export const allStayIdle = (_: World, state: GameState): GameState => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    leavingOn(guest, Math.max(guest.checksOut, state.troubles.day + 1)),
-  ),
+  guests: state.guests.map(({ worksHere: __, hungover: ___, ...guest }, i) => {
+    void [__, ___]
+    return {
+      ...leavingOn(guest, Math.max(guest.checksOut, state.troubles.day + 1)),
+      purpose: i % 2 === 0 ? "vacation" : "rest",
+    }
+  }),
 })
-
-/** The same, and nobody has work to go to, or was at a party. */
-export const allStayIdle = (world: World, state: GameState): GameState => {
-  const staying = allStayThen(world, state)
-  return {
-    ...staying,
-    guests: staying.guests.map(
-      ({ worksHere: _, hungover: __, ...guest }, i) => {
-        void [_, __]
-        return { ...guest, purpose: i % 2 === 0 ? "vacation" : "rest" }
-      },
-    ),
-  }
-}

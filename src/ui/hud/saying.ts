@@ -1,4 +1,3 @@
-import { JANE, wifeOf } from "@/src/sim/bob"
 import { CALLER, priceFor } from "@/src/sim/booked"
 import type { Config } from "@/src/sim/config"
 import { DIALOGUE, type LineId, type SaidId } from "@/src/sim/dialogue"
@@ -9,7 +8,7 @@ import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
 import { endingAt, VISITOR } from "@/src/sim/ending"
 import { watchedAt } from "@/src/sim/lookingOut"
 import { sighOf } from "@/src/sim/morningAfter"
-import { isOutsider } from "@/src/sim/outsiders"
+import { isStoryCaller } from "@/src/sim/stories/callers"
 import { withStaff } from "@/src/sim/stories/staff"
 import { BOARD, boardAt } from "@/src/sim/stories/board"
 import { CASE } from "@/src/sim/stories/suitcase"
@@ -27,11 +26,9 @@ import type { AboutGuest, OtherRoom } from "../words"
 import {
   CHEF_THERE,
   LYLE_THERE,
-  INSPECTOR_THERE,
   PARROT_THERE,
   SALLY_THERE,
   talkerOf,
-  VALUER_THERE,
   VISITOR_THERE,
   areaOf,
   numberOf,
@@ -39,7 +36,6 @@ import {
   type Person,
 } from "./places"
 import { heardAt } from "@/src/sim/hearing"
-import { sayingAtNap } from "@/src/sim/naps"
 import { isSaidBy } from "@/src/sim/speech"
 import { spotOf } from "@/src/sim/upgradeSpots"
 
@@ -97,15 +93,8 @@ const aboutTalker = (
 })
 
 /** Who a player talks to who is no guest. */
-const aboutOutsider = (
-  world: World,
-  { strayBob, guests }: GameState,
-  id: string | undefined,
-): AboutGuest | undefined => {
-  if (id === undefined || !isOutsider(id)) return undefined
-  const hers = id === JANE && wifeOf({ strayBob, guests })?.room
-  return hers ? { ...ABOUT_NOBODY, room: numberOf(world, hers) } : ABOUT_NOBODY
-}
+const aboutOutsider = (id: string | undefined): AboutGuest | undefined =>
+  id !== undefined && isStoryCaller(id) ? ABOUT_NOBODY : undefined
 
 /** The phone at the front desk, if a line comes out of it. */
 const phoneOf = ({ phone }: World, line: LineId) =>
@@ -159,7 +148,7 @@ export const toldFor = (
   const told = toldTo(world, state, viewer.id, config)
   const at = placeOfWords(world, state, viewer.talk?.guest, config)
   if (told && at) return { ...told, about: ABOUT_NOBODY, other: null, at }
-  const owner = aboutOutsider(world, state, viewer.talk?.guest)
+  const owner = aboutOutsider(viewer.talk?.guest)
   if (told && owner)
     return { ...told, ...phoneOf(world, told.line), about: owner, other: null }
   const guest = withStaff(state).guests.find(
@@ -206,7 +195,7 @@ export const saidBy = (
       ? aboutCaller(world, state, config)
       : guest
         ? aboutTalker(world, state, guest, config)
-        : aboutOutsider(world, state, talk?.guest)
+        : aboutOutsider(talk?.guest)
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
   const theirs: SaidHud[] =
@@ -296,20 +285,6 @@ export const calledBy = (
   return heardFrom(world, state, calling, viewer, isSeen, config)
 }
 
-/** What those from the bus say so: see bus.ts. */
-export const calledFromBus = (
-  world: World,
-  state: GameState,
-  viewer: Player,
-  isSeen: IsSeen,
-  config: Config,
-): SaidHud[] =>
-  (state.bus?.riders ?? []).flatMap(({ id, place, says }) => {
-    const by = { kind: "rider", id } as const
-    const calling = { by, place, says, about: ABOUT_NOBODY }
-    return heardFrom(world, state, calling, viewer, isSeen, config)
-  })
-
 /** So many tiles along the hallway are in the picture, to both sides. */
 const CRIES_WITHIN = 9
 
@@ -377,61 +352,6 @@ export const repeatedBy = (
     ? [{ by: PARROT_THERE, ...says, at, about: ABOUT_NOBODY }]
     : []
 }
-
-/**
- * What the bank's valuer says, for whoever is in a room in view, or over the door towards
- * him if he says it all over the inn.
- */
-export const saidByValuer = (
-  world: World,
-  { valuer, step }: GameState,
-  viewer: Player,
-  isSeen: IsSeen,
-  config: Config,
-): SaidHud[] => {
-  const { place, says } = valuer?.here ?? {}
-  if (!place || !says || step < says.since || isSaidBy(says, step, config))
-    return []
-  const said = { by: VALUER_THERE, ...says, about: ABOUT_NOBODY }
-  if (isSeen(place)) return [said]
-  if (DIALOGUE[says.line].isShouted !== "everywhere") return []
-  const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
-  const door = firstDoorTo(world, here, there)
-  return door ? [{ ...said, door }] : []
-}
-
-/** What the health inspector says, for the same. A fine is their bill. */
-export const inspectorSays = (
-  { inspector, inspections, step }: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): SaidHud[] => {
-  const { place, says, isFromBank } = inspector ?? {}
-  if (
-    isFromBank ||
-    !place ||
-    !says ||
-    step < says.since ||
-    isSaidBy(says, step, config)
-  )
-    return []
-  const about = { ...ABOUT_NOBODY, bill: inspections.at(-1)?.fine ?? 0 }
-  return isSeen(place) ? [{ by: INSPECTOR_THERE, ...says, about }] : []
-}
-
-/** What those say who nap in the lobby, for whoever is in a room in view. */
-export const nappersSay = (
-  world: World,
-  state: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): SaidHud[] =>
-  sayingAtNap(world, state, config)
-    .filter(({ place }) => isSeen(place))
-    .map(({ who, place, line, since }) => ({
-      by: { kind: "guest", id: `napper-${who}` },
-      ...{ line, since, at: place, about: ABOUT_NOBODY },
-    }))
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */
 export const askedFor = (

@@ -117,11 +117,12 @@ _Play: is it exciting to leave the inn alone? Does a trip cost too much of the d
 - [ ] 2.1 **One wakes in the dark.** Eyes open, close and open again. Nothing works. A lantern stands by the bed, and lights the way
       from then on wherever the power is out. It is a new scene, as the old one is cut with all that it has.
 - [ ] 2.2 **The way to the generator** is shown by what is lit and heard, with a short line if somebody goes astray. In the lean-to
-      are a scythe and the pistol, with an empty can.
-- [ ] 2.3 **The scythe** takes the place of the knife for good: it reaches a little further and needs a little longer.
+      are a siphon and the pistol, with an empty can.
+- [ ] 2.3 **The siphon** is a hose with a hand pump. Whoever has picked it up has it for good. It takes no place in the backpack and is no
+      weapon: the knife stays as it is.
 - [ ] 2.4 **One car and one enemy** before the door. No one else comes, and the minute doesn't run. One learns to shoot and to roll by
       having to: the enemy lunges first, and slowly. Whoever falls gets up again right there.
-- [ ] 2.5 **Fuel out of a car.** Hold E with the can, which is quieter than the pump and gives less. Later on some cars have a
+- [ ] 2.5 **Fuel out of a car,** with the siphon. Hold E with the can, which is quieter than the pump and gives less. Later on some cars have a
       little in them each day.
 - [ ] 2.6 **The title.** The can is poured in, and the lights come on room by room. Then one switches the sign on oneself: it flickers, buzzes,
       and says VACANCY. The picture goes out to it, the name of the game appears, and it is morning. From now on people come.

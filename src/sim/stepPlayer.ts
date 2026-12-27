@@ -1,4 +1,3 @@
-import type { ShowRoundTap } from "./valuer"
 import type { LampTap } from "./bats"
 import type { FlipSignTap } from "./vacancy"
 import { comeBack, goAway } from "./away"
@@ -8,7 +7,6 @@ import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import { saysInBar, type BarTap } from "./barWork"
 import type { ShooTap } from "./cat"
-import type { CoaxTap } from "./choir"
 import type { Config } from "./config"
 import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
@@ -28,9 +26,7 @@ import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
-import type { TeethTap } from "./teeth"
 import type { PhoneTap } from "./phone"
-import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
 import type { BoardTap } from "./stories/board"
 import type { CardTap } from "./stories/card"
@@ -38,11 +34,9 @@ import type { ThingTap } from "./stories/things"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
 import { saysHush, type HushTap } from "./singing"
-import type { BobTap } from "./bob"
 import { descentAt, stairsAt } from "./stairs"
 import { saysItIsStuck } from "./stuckDoor"
 import type { GameState, Player } from "./state"
-import { saysToStall, type PartyTap } from "./surpriseParty"
 import {
   outcomeOf,
   stepTalk,
@@ -51,7 +45,6 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
-import type { WeddingTap } from "./wedding"
 import type { World } from "./world"
 
 /*
@@ -112,23 +105,16 @@ export type Did =
   | EggTap
   | PhoneTap
   | HushTap
-  | CoaxTap
   | SootheTap
   | CalmTap
-  | PartyTap
-  | TeethTap
   | ChatTap
   | CartTap
   | ShooTap
-  | ShowRoundTap
-  | StallTap
   | LampTap
   | FlipSignTap
   | DogTap
-  | BobTap
   | Outcome
   | PageDeed
-  | WeddingTap
   | BarTap
   | Readonly<{ kind: "leave" }>
 
@@ -249,10 +235,6 @@ export const stepPlayer = (
     const player = saysItIsStuck(pressed, state.step)
     return { player, worked: null, did: said }
   }
-  if (tap?.kind === "stall") {
-    const player = greet(state, pressed, tap, config)
-    return { player, worked: null, did: [...said, tap] }
-  }
   if (tap?.kind === "goToBed") {
     const slept = asleep(state, pressed, config)
     return { ...slept, did: [...said, ...slept.did] }
@@ -267,16 +249,14 @@ export const stepPlayer = (
   }
   const { step } = state
   const acts =
-    tap.kind === "hush" || tap.kind === "coax"
+    tap.kind === "hush"
       ? saysHush(pressed, step)
       : tap.kind === "lastOne" || tap.kind === "sendHome"
         ? saysInBar(pressed, tap, step)
         : tap.kind === "callDog"
           ? saysCome(pressed, state.step)
-          : tap.kind === "keepTalking"
-            ? saysToStall(pressed, state)
-            : tap.kind === "soothe"
-              ? saysSoothing(pressed, step)
-              : pressed
+          : tap.kind === "soothe"
+            ? saysSoothing(pressed, step)
+            : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

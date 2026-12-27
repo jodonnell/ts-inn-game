@@ -34,7 +34,9 @@ What hangs on something else goes before it. Events and stories use pieces of th
       right what it finds today, so that whatever it finds later is ours. It can't see unused state, numbers, words or
       assets: those are searched for by hand.
 - [ ] 1 **Events:** 52 of 58, listed below. The ones that nothing else uses first. Gone so far: `train`, `stuck-bell`, `geyser`, `hot-water`, `foam`, `walking-washer`, `smoke`, `broken-bed`, `clocks`, `trevor`, `edgar`, `coffee-envy`, `hiccups`, `alarms`, `not-speaking`, `wont-leave`, `vanished`, `early-guest`, `sleepwalker`, `toddler`, `snowball-fight`, `night-cheese`,
-      `other-lobby`, `box`, `shoe`, `ring`, `wrong-hook`, `reservation`, `double-booked`, `locked-in`, `room-numbers`.
+      `other-lobby`, `box`, `shoe`, `ring`, `wrong-hook`, `reservation`, `double-booked`, `locked-in`, `room-numbers`,
+      `bob`, `two-singers`, `priscilla`, `ostranders`, `seance`, `reviewer`, `choir`, `tour-bus`, `nap-convention`,
+      `surprise-party`, `wedding`, `valuer`, `inspector`, `fake-plumber`.
 - [ ] 2 **Stories:** all of `src/sim/stories/`, their words, the board behind the desk, and calls that are only theirs.
 - [ ] 3 **The first day:** the opening scene and texts, the wind, the set crowd, the goose, the pile-up, the ending with its
       visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. Before that, a plain inn to begin
@@ -79,7 +81,6 @@ Chores are only thinned out (cobwebs, floorboards, toilets) if days still drag o
 - `power.ts`, `outage.ts` and the fuse box: the storm uses them, and so will the new first day.
 - `visitor.ts`: written for the ending, but what stays asks it who is a guest. It gets a name and a size that fit.
 - `bringMouse` in `pileUp.ts`: the event `mouse` begins with it. It moves to where the mouse is.
-- `goods.ts`: made for the valuer, and used by litter and housework. To be looked at then.
 - Buckets, for the roof. The fire, for the cold. The vacancy sign, for the first day.
 
 ## Beside other work
