@@ -705,7 +705,7 @@ export class Bot {
     return null
   }
 
-  /** What goes wrong on the first day is seen to by the bots of its tests, as is what is like it. */
+  /** Chases a mouse that is loose, one player at a time. */
   private trouble(state: GameState): PlayerInput | null {
     const { mice } = state
     const { team, id } = this

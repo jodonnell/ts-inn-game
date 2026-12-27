@@ -328,7 +328,6 @@ export const GUESTS = {
   // 2.5 minutes: a bit over twice the 70 seconds below
   keptWaitingMinutes: 240,
   /** How many steps at the desk, in all, are a long wait for a guest. */
-  // 2 minutes. Chasing the mouse and making up Room 5 first takes 70 seconds without
-  // a pause, and 100 for someone new who stops to think all the time.
+  // 2 minutes
   longWaitSteps: 2400,
 }

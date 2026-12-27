@@ -6,8 +6,7 @@ import type { GameState } from "./state"
 import { middleOf, type World } from "./world"
 
 /*
- * The big bin in the street. From the later days on it fills up with every bag that is
- * thrown in, and the first days, which have a story of their own, know nothing of that.
+ * The big bin in the street. From `fromDay` on it fills up with every bag that is thrown in.
  * Only the garbage truck empties it, on some mornings of the week. It takes what is in the
  * bin by then, and what isn't waits for the next one. Nobody sees it: it is only heard.
  */

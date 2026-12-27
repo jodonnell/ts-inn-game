@@ -40,7 +40,7 @@ import {
 import { still } from "./still"
 
 describe("the light", () => {
-  /** The step so many hours after 5:32 AM. */
+  /** The step so many hours after the game starts. */
   const hoursIn = (hours: number) =>
     Math.round((CONFIG.stepsPerDay * hours) / 24)
   const START = 0

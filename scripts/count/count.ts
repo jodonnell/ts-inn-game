@@ -196,7 +196,7 @@ export type Spec = Readonly<{
   isFree?: true
 }>
 
-/** The last first day, as it is the same for each plan. */
+/** The first day that was played last, as it is the same for each plan. */
 let first: Readonly<{ key: string; day: ReturnType<typeof beginGame> }> | null =
   null
 

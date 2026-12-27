@@ -23,7 +23,7 @@ export type LaterDayOptions = Readonly<{
   players: readonly string[]
   /** The id of the event: see laterEvents.ts. */
   event: string
-  /** The first one on which the event may come, unless it says. */
+  /** On which day it comes: the first on which it may, if this is missing. */
   day?: number
 }>
 
