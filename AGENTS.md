@@ -66,11 +66,18 @@ GitHub runs lint, type checks, the unit tests and the browser tests that don't d
 It runs only the inn's tests if a branch changes only the inn, and only the outside's if it changes only that, both with
 those of the game on top. For all else, and in any doubt, it runs all (`scripts/github/parts.ts`). A branch is compared
 with `main`, or with `combat` if it was made from that. `main` and `combat` themselves always run all. "All passed" fails
-unless all that was chosen ran.
+unless all that was chosen ran. A commit that passed all of them in an earlier run isn't tested again when it is pushed
+elsewhere: "All passed" then links to that run (`scripts/github/earlierRun.ts`). One started by hand always runs all.
 
-- **Before a merge into `main`**, with the latest `main` in it: push the branch, and `scripts/github/wait.sh --all` has all
-  tests run for that commit, waits for them and says what failed. Without `--all` it waits for what the push ran. It takes some five minutes, so in the background. Meanwhile
-  `npm run test:e2e:draws` runs the rest here. Both have to pass, on the commit that `main` gets.
+- **Before a merge into `main`**, in this order, so that all is tested once:
+  1. Merge the latest `main` in, and push the branch.
+  2. `scripts/github/wait.sh --all` has all tests run for that commit, waits for them and says what failed. It takes some
+     five minutes, so in the background. Meanwhile `npm run test:e2e:draws` runs the rest here. Both have to pass.
+  3. Push that same commit to `main`, with nothing added: a new commit, also of a merge, is tested all over again. If `main`
+     got something else meanwhile, start again at 1.
+
+  During the work run only the tests that a change affects, and no whole suite here just before the one at GitHub.
+  Without `--all`, `wait.sh` waits for what the push ran.
 - **Several branches at once:** merge them into one, and run both once for all of them.
 - **To see more of a failure:** `gh run view <run> --log-failed`, or on a VM
   `gh api repos/{owner}/{repo}/actions/jobs/<job>/logs`. What was on the page of a browser test is in
