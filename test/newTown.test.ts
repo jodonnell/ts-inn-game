@@ -15,12 +15,13 @@ const start = (address: string) => {
   return startHere()
 }
 const now = () => window.__newGameTestApi!.getState()
-/** Before the front door as it gets dark. */
+/** Before the front door as it gets dark. Who is about out there is the same each time, and far from the door. */
 const atDoor = (state: WholeState): WholeState => {
   const evening = atTime(state, DAY.opens)
   const place = innWorld.wayOut!
   return {
     ...evening,
+    town: { ...evening.town!, seed: 5 },
     players: evening.players.map((each) => ({ ...each, place })),
   }
 }
