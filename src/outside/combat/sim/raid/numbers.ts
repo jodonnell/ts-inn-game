@@ -79,6 +79,8 @@ export const RAID = {
     forgets: 3,
     /** Who dozes gets sure more slowly, and who looks for somebody more quickly, in percent. */
     ...{ dozing: 55, looking: 170 },
+    /** and who sits somewhere or is busy far more slowly. */
+    sitting: 22,
     /** What is left of a noise behind a wall, in percent. */
     muffled: 65,
     /** What is left of a noise for who is fast asleep, in percent. */

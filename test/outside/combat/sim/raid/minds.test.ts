@@ -164,7 +164,7 @@ describe("who is about out there", () => {
 })
 
 describe("who sits there", () => {
-  const sitting = (sits: "awake" | "asleep") =>
+  const sitting = (sits: "awake" | "asleep" | "busy") =>
     guest(10, 10, {
       way: 0,
       mind: mindAt({ ...at(10, 10), wanders: 0, sits }, 0),
@@ -172,12 +172,12 @@ describe("who sits there", () => {
   const before = ann(10 + (NEAR + FAR) / 2 / TILE, 10)
 
   it("stays where they sit, and stirs now and then unless they are asleep", () => {
-    for (const sits of ["awake", "asleep"] as const) {
+    for (const sits of ["awake", "asleep", "busy"] as const) {
       const all = lived(sitting(sits), 600)
       for (const { x, y, mind } of all)
         expect({ x, y, sits: mind!.sits }).toEqual({ ...at(10, 10), sits })
       const ways = new Set(all.map(({ way }) => way))
-      expect(ways.size > 1).toBe(sits === "awake")
+      expect(ways.size > 1).toBe(sits !== "asleep")
     }
   })
 
@@ -186,6 +186,22 @@ describe("who sits there", () => {
       moods(lived(sitting(sits), 60, { goes: () => before }))
     expect(sees("awake")).toContain("chases")
     expect(sees("asleep")).toEqual(["dozes"])
+  })
+
+  it("takes longer to see somebody than who stands about, and so does who is busy", () => {
+    const seesAfter = (foe: ReturnType<typeof guest>) =>
+      lived(foe, 200, { goes: () => before }).findIndex(
+        ({ mind }) => mind!.mood === "chases",
+      )
+    const { mind: _, ...standing } = sitting("awake")
+    void _
+    const stands = seesAfter({
+      ...standing,
+      mind: mindAt({ ...at(10, 10), wanders: 0 }, 0),
+    })
+    expect(stands).toBeGreaterThan(0)
+    for (const sits of ["awake", "busy"] as const)
+      expect(seesAfter(sitting(sits))).toBeGreaterThan(2 * stands)
   })
 
   it("gets up for what they hear, for which it takes more if they are asleep", () => {

@@ -83,11 +83,11 @@ export const drawFoes = (
   const largest = worst[chance(seed, "largest", 0, Math.max(1, worst.length))]
   const sit = (id: string, i: number, kind: FoeKind) => {
     const { x, y, sits, wanders } = dens[i]
-    const { way, sleeps } = sits!
+    const { way, does: busy } = sits!
     foes[id] = {
       ...{ x, y, kind, does: "walks", since: step, ready: step, way },
       left: YARD.foes[kind].left,
-      mind: mindAt({ x, y, wanders, sits: sleeps ? "asleep" : "awake" }, step),
+      mind: mindAt({ x, y, wanders, sits: busy }, step),
     }
   }
   const add = (id: string, x: number, y: number, kind: FoeKind, i: number) => {

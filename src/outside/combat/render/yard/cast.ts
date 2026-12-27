@@ -197,6 +197,27 @@ const seated = (
   }
 }
 
+/** On their feet, with their hands at something before them that has long been done. */
+const busy = (
+  { body, face }: Stance,
+  now: number,
+  sway: number,
+): Partial<Stance> => {
+  const stirs = now * 0.12
+  return {
+    arms: {
+      left: { forward: 1.05, out: 0.05, reach: 0.8, elbow: 0.7 },
+      right: {
+        ...{ forward: 1.15 + 0.12 * Math.sin(stirs), reach: 0.85 },
+        ...{ out: 0.05 + 0.18 * Math.cos(stirs), elbow: 0.6 },
+      },
+    },
+    body: { ...body, lean: 0.12, roll: sway * 0.03 },
+    head: { turn: sway * 0.08, nod: 0.32, tilt: 0.06 },
+    face: { ...face, eyes: 0.6, worry: 0, open: 0.05, smile: 0.2 },
+  }
+}
+
 /** How somebody holds themselves out there, by what they know of anybody: see raid/minds.ts. */
 const atEase = (
   { mood, there, sits }: Mind,
@@ -206,6 +227,7 @@ const atEase = (
 ): Partial<Stance> => {
   const both = (arm: Arm) => ({ left: arm, right: arm })
   const { body, face } = stance
+  if (sits === "busy" && mood === "dozes") return busy(stance, now, sway)
   if (sits && mood === "dozes") return seated(sits, stance, now, sway)
   if (mood === "dozes") {
     // Asleep on their feet: the chin sinks, and comes up again with a start.

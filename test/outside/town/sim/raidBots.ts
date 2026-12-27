@@ -167,6 +167,17 @@ export const careful: Bot = (known) => {
   return doing({ aim: wayOf(way + looks), ...(on !== null && { way }) })
 }
 
+/** Walks past whoever hasn't noticed it, and fights only who has. */
+export const quiet: Bot = (known) => {
+  const { own, seen, step } = known
+  if (seen.some((foe) => !isUnaware(foe) && isClear(known, foe)))
+    return careful(known)
+  const on = wayOn(known)
+  const way = on ?? own.aim
+  const looks = Math.round(Math.sin(step / 9) * (TURN / 11))
+  return doing({ aim: wayOf(way + looks), ...(on !== null && { way }) })
+}
+
 /** Runs through, and shoots at everything that it sees. */
 export const hasty: Bot = (known) => {
   const { own, seen } = known
@@ -195,6 +206,10 @@ export type Outcome = Readonly<{
   met: number
   /** How many of those came from whom one had neither seen nor heard before. */
   unforeseen: number
+  /** How often it has shot. */
+  fired: number
+  /** How many seconds it had seen or heard anybody for when it was hurt first, if it was. */
+  hurtAfter: number | null
 }>
 
 /** What is known before something hits: seen or heard within a few seconds, and not just then. */
@@ -238,6 +253,7 @@ export const goOut = (
     most = 20 * 360,
     what = "trophy" as LootId,
     searches = 3,
+    via = [] as readonly Point[],
     map = undefined as MapId | undefined,
   } = {},
 ): Outcome => {
@@ -253,7 +269,12 @@ export const goOut = (
   const notes = new Map<string, readonly [number, number]>()
   let [lost, unforeseen, step] = [0, 0, 0]
   const home = town.home.starts[0]
-  const left = [...placesFor(town, what, searches)]
+  const [pump] = what === "fuel" ? town.pumps! : []
+  const left = pump ? [] : [...placesFor(town, what, searches)]
+  /** Where it goes first, and by which it comes back. */
+  const there = [...via]
+  const back = via.toReversed()
+  let [firstMet, hurtAfter] = [Infinity, null as number | null]
   let triedFor = 0
   for (; step < most; step += 1) {
     const { yard, night } = street
@@ -274,9 +295,18 @@ export const goOut = (
       const [first, last] = notes.get(who) ?? [step, step]
       notes.set(who, [step - last > OLDEST ? step : first, step])
     }
+    if (notes.size > 0) firstMet = Math.min(firstMet, step)
+    const passes = (all: Point[]) => {
+      while (all[0] && farBetween(own, all[0]) < TILE) all.shift()
+      return all[0]
+    }
+    const pumps = pump !== undefined && !night.pump?.taken
     const spot: Spot | undefined = left[0]
-    if (!spot && farBetween(own, home) < 2 * TILE) break
-    const goal = spot ? beside(arena, spot) : home
+    const isDone = !spot && !pumps
+    if (isDone && farBetween(own, home) < 2 * TILE) break
+    const goal =
+      passes(isDone ? back : there) ??
+      (spot ? beside(arena, spot) : pumps ? pump.noise : home)
     const isThere = spot !== undefined && farBetween(own, goal) < NIGHT.reach
     if (isThere) triedFor += 1
     if (spot && (isEmptied(night, spot.id) || triedFor > 160)) {
@@ -289,14 +319,18 @@ export const goOut = (
       ...{ yard: late, own, id, step, seen: seen.map(([, foe]) => foe) },
       ...{ heard: heard.map(({ at }) => at), goal },
     }
-    const isSafe = isThere && !seen.some(([, foe]) => !isUnaware(foe))
+    const isPumping = pumps && farBetween(own, pump.noise) < TILE / 2
+    const isSafe =
+      (isThere || isPumping) && !seen.some(([, foe]) => !isUnaware(foe))
     const input = !isUp(own)
       ? doing()
       : isSafe
         ? {
             ...doing({ aim: own.aim }),
-            interactPressed:
-              !night.searches[id] && spotBeside(town, night, own) !== null,
+            interactHeld: isPumping,
+            interactPressed: isPumping
+              ? step % 10 === 0
+              : !night.searches[id] && spotBeside(town, night, own) !== null,
             choice: step % 10 === 0 ? "all" : null,
           }
         : bot(known)
@@ -304,6 +338,7 @@ export const goOut = (
     const less = own.hearts - next.yard.fighters[id].hearts
     if (less > 0) {
       lost += less
+      hurtAfter ??= Math.max(0, step - firstMet) / 20
       const [by] = Object.keys(yard.foes).sort(
         (one, other) =>
           farBetween(yard.foes[one], own) - farBetween(yard.foes[other], own),
@@ -314,9 +349,11 @@ export const goOut = (
     }
     street = next
   }
-  const { hearts } = street.yard.fighters[id]
+  const { hearts, fired } = street.yard.fighters[id]
   return {
     ...{ seconds: step / 20, hearts, lost, unforeseen, met: notes.size },
-    won: hearts > 0 && left.length === 0,
+    ...{ fired, hurtAfter },
+    won:
+      hearts > 0 && left.length === 0 && (!pump || !!street.night.pump?.taken),
   }
 }

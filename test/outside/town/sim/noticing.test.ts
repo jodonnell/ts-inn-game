@@ -130,7 +130,7 @@ describe("who is about on a night", () => {
       for (const { x, y, way, mind } of sitting) {
         const seat = seats.find((each) => each.x === x && each.y === y)!
         expect(way).toBe(seat.sits!.way)
-        expect(mind!.sits).toBe(seat.sits!.sleeps ? "asleep" : "awake")
+        expect(mind!.sits).toBe(seat.sits!.does)
       }
     }
     expect(new Set(nights.map(({ length }) => length)).size).toBeGreaterThan(1)

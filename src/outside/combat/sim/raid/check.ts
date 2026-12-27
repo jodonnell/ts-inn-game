@@ -56,7 +56,7 @@ export const isMind: Is<Mind> = recordOf<Mind>({
   mood: keyOf({
     ...{ dozes: 0, wanders: 0, listens: 0, looks: 0, seeks: 0, chases: 0 },
   }),
-  sits: maybe(keyOf({ awake: 0, asleep: 0 })),
+  sits: maybe(keyOf({ awake: 0, asleep: 0, busy: 0 })),
   sure: maybe(whole(0, 100)),
   at: maybe(recordOf<Point>({ x: isFar, y: isFar })),
   ...{ there: maybe(isStep), saw: maybe(isStep) },

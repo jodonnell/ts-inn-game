@@ -148,7 +148,7 @@ describe("the roadside town", () => {
 
   it("is full of who sits in the diner, whom one can see through its windows", () => {
     const { x, y, width, depth } = houseOf("diner")
-    const sitting = TOWN.dens.filter(({ sits }) => sits)
+    const sitting = TOWN.dens.filter(({ sits }) => sits && sits.does !== "busy")
     expect(sitting.length).toBeGreaterThanOrEqual(8)
     for (const den of sitting)
       expect(

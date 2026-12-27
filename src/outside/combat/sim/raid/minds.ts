@@ -106,15 +106,16 @@ const heardBy = (foe: Known, { arena, noises }: Around): Noise | null => {
 
 /** How sure they are after a step in which they saw somebody, or nobody. */
 const sureOf = (foe: Known, seen: Fighter | null): number => {
-  const { sure = 0, mood } = foe.mind
+  const { sure = 0, mood, sits } = foe.mind
   if (!seen) return Math.max(0, sure - FEEL.forgets)
   const { near, far } = FEEL.sight
   const away = farBetween(foe, seen)
   if (away <= near) return 100
   const share = Math.min(1, (away - near) / (far - near))
   const gets = FEEL.sureNear + (FEEL.sureFar - FEEL.sureNear) * share
-  const by =
-    mood === "dozes"
+  const by = sits
+    ? FEEL.sitting
+    : mood === "dozes"
       ? FEEL.dozing
       : mood === "looks" || mood === "seeks"
         ? FEEL.looking
@@ -209,12 +210,12 @@ const lookingAbout = <T extends Foe>(foe: T, id: string, around: Around): T => {
   return turning(foe, chance(seed, `${id} looks`, slot, TURN))
 }
 
-/** Who sits there awake looks aside now and then, from the way that they sit. */
+/** Who sits there awake, or is busy, looks aside now and then, from the way that they sit. */
 const stirring = (foe: Known, id: string, { seed, now }: Around): Known => {
   const { every, aside } = FEEL.stirs
   const { sits, since } = foe.mind
   const took = now - since
-  if (sits !== "awake" || took % every !== 0) return foe
+  if (sits === "asleep" || took % every !== 0) return foe
   const by = (each: number) =>
     each > 0 && chance(seed, `${id} stirs`, each, 3) === 0
       ? chance(seed, `${id} aside`, each, 2 * aside + 1) - aside

@@ -92,7 +92,7 @@ const DINER_INSIDE: readonly Row[] = [
   ["grill", 13, 14.2, 3, 0.9],
   ["oven", 16.4, 14.2, 1.7, 0.9],
   ["fridge", 23, 14.2, 1.6, 0.9],
-  ["prep", 14.2, 16.1, 4, 1.2],
+  ["prep", 14.8, 15.9, 4, 1.1],
   ["crates", 23.6, 17.7, 1.1, 1.1],
   ["hatch", 11.12, 18.75, 3.86, 0.5],
   ["till", 9, 21, 1, 1.1],
@@ -227,11 +227,11 @@ const sitting = (
   what: "booth" | "stool",
   all: readonly (readonly [x: number, y: number, way: number])[],
   share: number,
+  awake: readonly number[],
 ): readonly Post[] =>
   all.map(([x, y, way], i) => ({
     ...{ id: `${what}-${i}`, kind: i % 3 === 2 ? "spitter" : "runner", x, y },
-    // Every other one is fast asleep.
-    sits: { way, share, ...(i % 2 === 0 && { sleeps: true as const }) },
+    sits: { way, share, does: awake.includes(i) ? "awake" : "asleep" },
   }))
 
 /** Where stools stand before the counter, and some sit on them. */
@@ -247,6 +247,8 @@ const posts: readonly Post[] = [
       [x + 2.48, 25.6, WEST] as const,
     ]),
     75,
+    // One watches the west end of the counter, and one the wall
+    [3, 6],
   ),
   ...sitting(
     "stool",
@@ -254,15 +256,23 @@ const posts: readonly Post[] = [
       ({ x, y }) => [x, y, NORTH] as const,
     ),
     60,
+    [0],
   ),
-  { id: "cook", kind: "runner", x: 19.5, y: 17.5 },
-  { id: "dinerLot", kind: "runner", x: 17.5, y: 29.4 },
-  { id: "alley", kind: "runner", x: 14.5, y: 11.6 },
-  { id: "street", kind: "spitter", x: 33.8, y: 25.5 },
+  // At the grill, and at the workbench of the garage, with their backs to who comes
+  {
+    ...{ id: "cook", kind: "runner", x: 13.5, y: 15.6 },
+    sits: { way: NORTH, share: 100, does: "busy" },
+  },
+  { id: "dinerLot", kind: "runner", x: 7.4, y: 34.4 },
+  { id: "alley", kind: "runner", x: 8.6, y: 12.2 },
+  { id: "street", kind: "spitter", x: 35.6, y: 17 },
   { id: "roadblock", kind: "runner", x: 33.5, y: 8.5 },
-  { id: "pumps", kind: "runner", x: 48.5, y: 31.6 },
+  { id: "pumps", kind: "runner", x: 57, y: 29.5 },
   { id: "shop", kind: "runner", x: 45.5, y: 17.5 },
-  { id: "garage", kind: "runner", x: 54.5, y: 18.5 },
+  {
+    ...{ id: "garage", kind: "runner", x: 55.3, y: 16.2 },
+    sits: { way: EAST, share: 100, does: "busy" },
+  },
   { id: "scrapyard", kind: "spitter", x: 46.5, y: 11.6 },
 ]
 

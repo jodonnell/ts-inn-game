@@ -1,3 +1,4 @@
+import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Point, Rect } from "@/src/shared/sim/places"
 
@@ -83,8 +84,12 @@ export type Den = Point &
     danger: Danger
     /** How far they wander from there before they have noticed anybody. */
     wanders: number
-    /** They sit there and look that way, on so many of a hundred nights, and may be fast asleep. */
-    sits?: Readonly<{ way: number; share: number; sleeps?: true }>
+    /** They sit or are busy there and look that way, on so many of a hundred nights. */
+    sits?: Readonly<{
+      way: number
+      share: number
+      does: NonNullable<Mind["sits"]>
+    }>
   }>
 
 export type TownPart = Readonly<{ id: string; area: Rect; danger: Danger }>
