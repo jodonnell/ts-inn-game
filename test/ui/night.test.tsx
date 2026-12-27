@@ -105,11 +105,11 @@ describe("an hour before midnight", () => {
   it.each([
     [
       "en",
-      "An hour to midnight. Be in bed by then, or you'll fall asleep where you are.",
+      "It's late. Be in bed within the hour, or you'll fall asleep where you are.",
     ],
     [
       "es",
-      "Falta una hora para medianoche. Acuéstate antes o te dormirás donde estés.",
+      "Se hace tarde. Acuéstate antes de una hora o te dormirás donde estés.",
     ],
   ] as const)("does so in words: %s", async (locale, text) => {
     const container = await mount(

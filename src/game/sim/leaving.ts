@@ -185,10 +185,9 @@ export const comeHome = (
   const now = timeOf(state, config)
   const day = dayOf(now, config)
   const minute = minutesIntoDay(now, config)
-  const { at: midnight } = config.bedtime.falls
-  const isUp = (id: string) => isIn(id) && minute < midnight
+  const isUp = (id: string) => isIn(id) && minute < DAY.midnight
   const until = state.step + Math.ceil(stepsIn(DAY.sleeps, config))
-  const sleeps = minute + DAY.sleeps < midnight && { sleepsUntil: until }
+  const sleeps = minute + DAY.sleeps < DAY.midnight && { sleepsUntil: until }
   const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
   const { state: paid, town } = withBrought(state, rest, brought, config)
   const players = paid.players.map((each, i) =>

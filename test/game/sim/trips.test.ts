@@ -42,11 +42,14 @@ describe("the front door", () => {
     expect(goes(DAY.opens - 30)).toBe(false)
     expect(goes(DAY.opens + 1)).toBe(true)
     expect(goes(DAY.evening)).toBe(true)
+    expect(goes(DAY.midnight + 10)).toBe(true)
+    expect(goes(DAY.closes - 5)).toBe(true)
     expect(goes(DAY.closes + 1)).toBe(false)
   })
 
-  it("opens as one gets up", () => {
+  it("opens as one gets up, and shuts as who is up falls asleep", () => {
     expect(DAY.opens).toBe(TOWN_CONFIG.bedtime.wakeAt)
+    expect(DAY.closes).toBe(TOWN_CONFIG.bedtime.falls.at)
   })
 })
 

@@ -48,7 +48,8 @@ usual game has nothing of it.
 
 - From 6:00 until 2:00 one goes out by the front door, as often as one likes. Two go together: the first one waits for 25
   seconds at most, and then the other is taken along from wherever they are. Who only takes a bag to the big bin in the
-  street doesn't go out by that. Whoever is still inside at midnight falls asleep, as ever.
+  street doesn't go out by that. Whoever is still inside at 2:00 falls asleep, not at midnight as in
+  the usual game.
 - What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so does the pump
   (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
 - The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and

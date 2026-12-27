@@ -1,3 +1,4 @@
+import { DAY } from "@/src/outside/town/sim/hours"
 import { CONFIG, type Config } from "@/src/sim/config"
 
 /** A day so far off that nobody gets to it. */
@@ -16,6 +17,14 @@ export const INN_ALONE = 100
  */
 export const TOWN_CONFIG: Config = {
   ...CONFIG,
+  // One stays up for as long as the front door is open.
+  bedtime: {
+    ...CONFIG.bedtime,
+    falls: {
+      ...CONFIG.bedtime.falls,
+      ...{ warnsAt: DAY.closes - 60, at: DAY.closes },
+    },
+  },
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
   stories: { ...CONFIG.stories, fromDay: NEVER },
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
