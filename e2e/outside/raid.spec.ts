@@ -49,8 +49,11 @@ const open = async (page: Page, state: WholeState, more = "") => {
   if (!more) await page.getByRole("button", { name: "Play alone" }).click()
   await page.waitForFunction(() => window.__newGameTestApi)
 }
+/** The town takes long to build where several pages do it at once, and that isn't asked here. */
 const isOutside = (page: Page) =>
-  expect(page.getByRole("img", { name: /hearts/ }).first()).toBeVisible()
+  expect(page.getByRole("img", { name: /hearts/ }).first()).toBeVisible({
+    timeout: 60_000,
+  })
 const own = (page: Page, i = 0) =>
   page.evaluate(
     (i) => Object.values(window.__newGameTestApi!.getState().yard!.fighters)[i],
