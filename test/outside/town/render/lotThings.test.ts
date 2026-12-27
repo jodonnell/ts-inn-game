@@ -52,3 +52,15 @@ describe.each(["arrowSign", "carvedSign"] as const)("the wooden %s", (kind) => {
     }
   })
 })
+
+describe("the streetlight", () => {
+  it("has a hood over what glows, so that no light goes up into the sky", () => {
+    const { shape } = built("streetlight")
+    const { normal, tint } = shape.attributes
+    const glowing = Array.from({ length: normal.count }, (_, i) => i).filter(
+      (i) => tint.getW(i) > 0.1,
+    )
+    expect(glowing.length).toBeGreaterThan(0)
+    for (const i of glowing) expect(normal.getY(i)).toBeLessThan(0.5)
+  })
+})

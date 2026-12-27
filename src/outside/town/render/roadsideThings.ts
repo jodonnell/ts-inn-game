@@ -597,9 +597,33 @@ const streetlight: Make = ({ m, shine }, _w, _d, seed) => {
       ...([0.045, P.steel, 5] as const),
     )
   })
-  m.with({ glow: 3, channel }, () =>
-    m.box([0.9, 4.16, 0.9], [0.4, 0.1, 0.4], color, { soft: 0.03 }),
-  )
+  // A hood like the head of a snake, and what glows is under it.
+  m.at({ x: 0.9, y: 4.16, z: 0.9, turn: 0.5 }, () => {
+    m.with({ gloss: 0.8 }, () => {
+      m.ball([0, 0.1, 0.06], [0.17, 0.1, 0.36], 0x6d7686, 10, 5)
+      m.box([0, 0.05, 0.08], [0.32, 0.05, 0.62], 0x4a5262, { soft: 0.02 })
+      m.post([0, 0.19, -0.08], 0.035, 0.07, 0x2c3040, { sides: 6 })
+    })
+    m.with({ glow: 3, channel }, () =>
+      m.lathe(
+        [0, -0.09, 0.12],
+        [
+          [0.08, 0],
+          [0.17, 0.06],
+          [0.19, 0.14],
+        ],
+        color,
+        10,
+      ),
+    )
+  })
+  // A door in its foot, bolts, and a notice that nobody took down
+  m.with({ gloss: 0.6 }, () => {
+    m.post([0, 0, 0], 0.17, 0.1, P.steel, { sides: 8 })
+    m.box([0, 0.4, 0.095], [0.1, 0.24, 0.02], 0x4a5262, { soft: 0.008 })
+  })
+  m.box([0.01, 1.3, 0.098], [0.15, 0.2, 0.008], 0xd8d0bc, { soft: 0 })
+  m.box([0.01, 1.4, 0.104], [0.1, 0.07, 0.004], 0x6a4a3a, { soft: 0 })
   shine([0.7, 2.6, 0.7], color, isHome ? 2 : 1.6, isHome ? 8.5 : 7.5, {
     channel,
   })
