@@ -116,7 +116,7 @@ export const afternoonInTown = (
 const eveningInTown = (world: World, options: Begins): WholeState => {
   const afternoon = afternoonInTown(world, options)
   const now = minutesIntoDay(timeOf(afternoon, TOWN_CONFIG), TOWN_CONFIG)
-  const left = Math.round(stepsIn(HOURS.opens - now, TOWN_CONFIG))
+  const left = Math.round(stepsIn(HOURS.evening - now, TOWN_CONFIG))
   return { ...afternoon, step: afternoon.step + left }
 }
 

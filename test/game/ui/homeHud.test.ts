@@ -111,9 +111,10 @@ describe("what is over the inn", () => {
   })
 
   it("says when one can go out, and for how long the other is waited for", () => {
-    expect(home(begun()).door).toBe("closed")
-    expect(home(atTime(begun(), DAY.opens)).door).toBe("open")
-    const state = atTime(begun(["ann", "ben"]), DAY.opens)
+    expect(home(begun()).door).toBe("open")
+    expect(home(atTime(begun(), DAY.opens - 1)).door).toBe("closed")
+    expect(home(atTime(begun(), DAY.evening)).door).toBe("open")
+    const state = atTime(begun(["ann", "ben"]), DAY.evening)
     const waited = withTown(state, { waits: state.step - 100 })
     expect(home(waited).waits).toBe((DAY.waits - 100) / 20)
   })
@@ -138,7 +139,7 @@ it("counts up what was brought home, the best last, and what of it can be got ba
 })
 
 it("has it get light over the street as late as it is at the inn", () => {
-  const evening = atTime(begun(), DAY.opens)
+  const evening = atTime(begun(), DAY.evening)
   const out = goOut(evening, evening.town!)
   const isDawnNear = (state: WholeState) =>
     streetHudOf(

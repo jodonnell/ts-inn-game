@@ -5,7 +5,7 @@
 One sees what is in front of one, hears the rest, and goes home with a full backpack and a beating heart. This is what one
 sees, hears and fights with. The loop is in [town-plan.md](town-plan.md), and the place in [town-map.md](town-map.md).
 
-**To try it:** `?event=town`. Go out by the front door in the evening. There is no `?event=raid` any more: the town has all
+**To try it:** `?event=town`. Go out by the front door from 6:00 on. There is no `?event=raid` any more: the town has all
 of it. `?event=yard` and `?event=stroll` have none of it, and there one sees everything, as before.
 
 | Keys                | Gamepad              | What it does                                                  |
@@ -101,12 +101,13 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 - One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`, which upgrades
   are to raise later. Soup and bandages give nothing for now.
-- **A minute outdoors for the whole night**, for each player (`src/outside/town/sim/clock.ts`). It stands still in any house, in the inn's
+- **A minute outdoors for each trip**, for each player (`src/outside/town/sim/clock.ts`). It is full again the next time. How long it
+  is can go by what one has (`outdoorsFor` in `gives.ts`). It stands still in any house, in the inn's
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
 - Whoever has none left is down for good, and nobody can help them.
 - **With a filter for the mask it is two minutes,** for both players (`FILTERS` in `gives.ts`). It is a row of steps, and each
-  is made on the way in from the inn's front door once the inn has the one before it. There is only the first yet. The night
-  keeps which one they went out with (`night.filter`), so one that is made meanwhile counts from the next time on.
+  is made on the way in from the inn's front door once the inn has the one before it. There is only the first yet. It is
+  kept, and counts for every trip from the next one on.
 - At a run the diner is 18 seconds from the inn, and the gas station 11.
 
 ## Hearing
@@ -127,7 +128,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
-| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place            |
+| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
 
 - **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in

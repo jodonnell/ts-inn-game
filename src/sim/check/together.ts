@@ -326,8 +326,9 @@ const isTalkRight: Rule = (_, state, config) => {
 const areInBedRight: Rule = (_, state, config) => {
   const today = dayOf(timeOf(state, config), config)
   return state.players.every(
-    ({ inBed, talk, workIn, page, reads }) =>
+    ({ inBed, sleepsUntil, talk, workIn, page, reads }) =>
       (reads === undefined || inBed !== undefined) &&
+      (sleepsUntil === undefined || inBed !== undefined) &&
       // What comes after the report is closed as it is.
       (page === undefined || (reads ?? Infinity) <= config.closeSteps) &&
       // They went there on a day that has come.

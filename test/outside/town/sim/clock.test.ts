@@ -31,6 +31,15 @@ describe("the time that one has outdoors", () => {
     expect(clockOf(map, run(street(), 20), "ann")!.left).toBe(most - 20)
   })
 
+  it("goes by how long each can be out there on that trip", () => {
+    const from = street(["ann", "bob"])
+    const long = withNight(from, { outdoors: { ann: 2 * most, bob: most } })
+    const after = run(withNight(long, { spent: { ann: most, bob: most } }), 5)
+    expect(clockOf(map, after, "ann")!.left).toBe(most - 5)
+    expect(isDown(after)).toBe(false)
+    expect(isDown(after, "bob")).toBe(true)
+  })
+
   it("stands still indoors, and goes on from there outside", () => {
     const inside = run(withFighter(street(), inHut), 30)
     expect(clockOf(map, inside, "ann")).toEqual({ left: most, runs: false })

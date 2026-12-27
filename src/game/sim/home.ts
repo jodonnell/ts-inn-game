@@ -79,9 +79,15 @@ export const withoutTheirCalls = (
 /** The seat of the baker, as nobody else is to sit down there. */
 export const keptSeatsOf = (
   town: Town | undefined,
+  guests: WholeState["guests"] = [],
 ): Pick<Seated, "keptSeats"> => {
-  const seat = town?.baker?.seat
-  return seat === undefined ? {} : { keptSeats: [seat] }
+  if (!town) return {}
+  const held = heldIn(town)
+  const seats = [
+    town.baker?.seat,
+    ...guests.map(({ id, seat }) => (held.includes(id) ? seat : undefined)),
+  ].filter((seat) => seat !== undefined)
+  return seats.length === 0 ? {} : { keptSeats: seats }
 }
 
 /** A free seat in the lobby, by chance. */

@@ -276,17 +276,17 @@ export const othersFor = (
  * - reading: they have the report on the day open, or what comes after it
  * - waiting: they are in bed, and somebody else isn't
  * - waitingToRead: somebody else is too, but still has a page open
- * - night: everybody is, and it goes by
+ * - night: everybody is, and it goes by, or they sleep for some hours whoever is up
  */
 export type InBedHud = "reading" | "waiting" | "waitingToRead" | "night"
 
 export const inBedFor = (
   state: GameState,
-  { id, inBed, reads }: Player,
+  { id, inBed, sleepsUntil, reads }: Player,
 ): InBedHud | null => {
   if (inBed === undefined) return null
   if (reads !== undefined) return "reading"
-  if (isNight(state)) return "night"
+  if (isNight(state) || sleepsUntil !== undefined) return "night"
   return othersFor(state, id) === "reading" ? "waitingToRead" : "waiting"
 }
 

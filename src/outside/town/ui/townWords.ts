@@ -76,6 +76,7 @@ export type TownWords = Readonly<{
   isOpen: string
   waitsForFriend: (seconds: number) => string
   friendWaits: (seconds: number) => string
+  friendSleeps: string
   resting: string
   carriesBread: string
   wantsBread: string
@@ -120,8 +121,22 @@ export type TownWords = Readonly<{
     left: (place: string) => string
     total: (dollars: number) => string
   }>
+  /** What went on at the inn while everybody was out, each a sentence. */
+  meanwhile: Readonly<{
+    waits: (many: number) => string
+    rings: string
+    /** By the numbers of the rooms. */
+    left: (rooms: readonly string[]) => string
+    gaveUp: (many: number) => string
+    power: string
+    fire: string
+    nothing: string
+  }>
   trophy: string
 }>
+
+const listOf = (locale: Locale, all: readonly string[]) =>
+  new Intl.ListFormat(locale).format(all)
 
 export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
   en: {
@@ -208,7 +223,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "for whoever is hurt",
       flour: "a day of bread",
-      food: "the soup pot is full tomorrow, and nobody has to cook",
+      food: "fills the soup pot for a day, and nobody has to cook",
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
       littleFuel: "keeps the generator running for a day",
@@ -279,7 +294,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     somewhere: "out there",
     bag: (place) => `Your suitcase lies ${place}, with all in it.`,
     friendsBag: (place) => `The other suitcase lies ${place}.`,
-    oneChance: "There is one chance to get it back: the next night out.",
+    oneChance: "There is one chance to get it back: the next time out.",
     stock: "On the shelf",
     wares: {
       magazine: "Larger magazine",
@@ -300,7 +315,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       cannotBuy: "You haven't got what it takes",
       takeBread: "Take a loaf",
       giveBread: "Serve the bread",
-      eat: (meal) => `Eat the ${meal} yourself, for the night`,
+      eat: (meal) => `Eat the ${meal} yourself, for out there`,
       rest: "Lie down until the evening",
       search: "Search",
       fetchBag: "Take it all back",
@@ -332,12 +347,13 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         ? "The generator won't last another day."
         : `The generator has fuel for ${days} ${days === 1 ? "day" : "days"}.`,
     isDry: "There is no water. By noon the guests will mind.",
-    opensAt: "Out by the front door from 20:00",
-    isOpen: "It's dark. Out by the front door, whenever you like.",
+    opensAt: "Out by the front door from 6:00",
+    isOpen: "Out by the front door, whenever you like.",
     waitsForFriend: (seconds) =>
       `Waiting for the other. Out in ${seconds} s all the same.`,
     friendWaits: (seconds) =>
       `The other is at the front door. You both go in ${seconds} s.`,
+    friendSleeps: "The other is still in bed. You go together, or not at all.",
     resting: "Resting. Any step gets you up.",
     carriesBread: "A loaf in hand, for whoever asks for it",
     wantsBread: "Is that bread I smell?",
@@ -394,8 +410,24 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       nothing: "Empty hands. All of them your own, though.",
       baker: "Basil came home with you.",
       left: (place) =>
-        `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next night out.`,
+        `Your suitcase lies ${place}, with all in it. You have one chance to get it back: the next time out.`,
       total: (dollars) => `Worth $${dollars} in all`,
+    },
+    meanwhile: {
+      waits: (many) =>
+        many === 1
+          ? "Somebody waits at the desk."
+          : `${many} wait at the desk.`,
+      rings: "The phone rings.",
+      left: (rooms) =>
+        rooms.length === 1
+          ? `Room ${rooms[0]} has left.`
+          : `Rooms ${listOf("en", rooms)} have left.`,
+      gaveUp: (many) =>
+        `${many === 1 ? "Somebody" : many} gave up waiting for a room.`,
+      power: "The lights went out.",
+      fire: "The fire burned down.",
+      nothing: "Nobody has missed you.",
     },
     trophy: "Did that fish just wink at me?",
   },
@@ -481,7 +513,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "para quien está herido",
       flour: "pan para un día",
-      food: "mañana la olla está llena, y nadie tiene que cocinar",
+      food: "llena la olla para un día, y nadie tiene que cocinar",
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
       littleFuel: "el generador anda un día",
@@ -553,7 +585,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     bag: (place) => `Tu maleta está ${place}, con todo dentro.`,
     friendsBag: (place) => `La otra maleta está ${place}.`,
     oneChance:
-      "Hay una sola ocasión de recuperarla: la próxima noche que se salga.",
+      "Hay una sola ocasión de recuperarla: la próxima vez que se salga.",
     stock: "En la despensa",
     wares: {
       magazine: "Cargador más grande",
@@ -574,7 +606,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       cannotBuy: "No tienes lo que hace falta",
       takeBread: "Coger un pan",
       giveBread: "Servir el pan",
-      eat: (meal) => `Comerte ${meal}, para la noche`,
+      eat: (meal) => `Comerte ${meal}, para ahí fuera`,
       rest: "Echarte hasta la tarde",
       search: "Registrar",
       fetchBag: "Recuperarlo todo",
@@ -606,12 +638,13 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         ? "Al generador no le queda ni un día."
         : `El generador tiene para ${days} ${days === 1 ? "día" : "días"}.`,
     isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
-    opensAt: "Desde las 20:00 se sale por la puerta principal",
-    isOpen: "Ya es de noche. Sal por la puerta principal cuando quieras.",
+    opensAt: "Desde las 6:00 se sale por la puerta principal",
+    isOpen: "Sal por la puerta principal cuando quieras.",
     waitsForFriend: (seconds) =>
       `Esperando a tu pareja. En ${seconds} s salís igualmente.`,
     friendWaits: (seconds) =>
       `Tu pareja está en la puerta. En ${seconds} s salís los dos.`,
+    friendSleeps: "Tu pareja sigue en la cama. O salís los dos, o ninguno.",
     resting: "Descansando. Un paso y te levantas.",
     carriesBread: "Un pan en la mano, para quien lo pida",
     wantsBread: "¿Huele a pan?",
@@ -668,8 +701,26 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       nothing: "Las manos vacías. Pero las dos son tuyas.",
       baker: "Basilio ha venido contigo.",
       left: (place) =>
-        `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima noche que salgas.`,
+        `Tu maleta está ${place}, con todo dentro. Hay una sola ocasión de recuperarla: la próxima vez que salgas.`,
       total: (dollars) => `Todo junto vale $${dollars}`,
+    },
+    meanwhile: {
+      waits: (many) =>
+        many === 1
+          ? "Alguien espera en recepción."
+          : `${many} personas esperan en recepción.`,
+      rings: "Suena el teléfono.",
+      left: (rooms) =>
+        rooms.length === 1
+          ? `La habitación ${rooms[0]} se ha ido.`
+          : `Las habitaciones ${listOf("es", rooms)} se han ido.`,
+      gaveUp: (many) =>
+        many === 1
+          ? "Alguien se cansó de esperar una habitación."
+          : `${many} personas se cansaron de esperar una habitación.`,
+      power: "Se fue la luz.",
+      fire: "El fuego se ha consumido.",
+      nothing: "Nadie te ha echado de menos.",
     },
     trophy: "¿Ese pez me acaba de guiñar un ojo?",
   },

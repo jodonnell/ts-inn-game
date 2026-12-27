@@ -1,6 +1,7 @@
 import type { Config } from "@/src/sim/config"
 import type { Seat } from "@/src/sim/seats"
 import { isStuck } from "@/src/sim/walking"
+import { insideFrontDoor } from "@/src/sim/ways"
 import {
   findRoom,
   placeOf,
@@ -56,6 +57,16 @@ export const lobbySeats = (world: World): readonly Seat[] => {
   return world.seats.filter(
     ({ kind, beside }) => kind !== "spot" && findRoom(world, beside) === lobby,
   )
+}
+
+/** Where players stand who come in by the front door, one beside the other. */
+export const insideDoor = (world: World, config: Config): readonly Place[] => {
+  const inside = insideFrontDoor(world)
+  if (!inside) return []
+  const { unitsPerTile } = config
+  return [0, -1, 1]
+    .map((dx) => ({ ...inside, x: inside.x + dx * unitsPerTile }))
+    .filter((each) => isFree(world, roomAt(world, inside), each, config))
 }
 
 /** Inside, on both sides of the front door, and a step further in: what hangs there is for who goes out. */

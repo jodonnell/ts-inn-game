@@ -4,7 +4,6 @@ import type { AnyState } from "@/src/shared/sim/state"
 import type { Point } from "@/src/shared/sim/places"
 import type { FoeKind, Yard } from "@/src/outside/combat/sim/yard/state"
 import type { Drop } from "./drops"
-import type { FilterId } from "./gives"
 import type { Pack } from "./packing"
 import type { LootId } from "./place"
 
@@ -89,10 +88,10 @@ export type Night = Readonly<{
   first?: Readonly<{ came?: number }>
   /** It is missing once they live in the inn. */
   baker?: Freed
-  /** For how many steps each has been outdoors: see clock.ts. */
+  /** For how many steps each can be outdoors on this trip, which goes by what they have, */
+  outdoors: Readonly<Record<string, number>>
+  /** and for how many they have been: see clock.ts. */
   spent: Readonly<Record<string, number>>
-  /** What all have in their masks, for more time outdoors. It is missing without any. */
-  filter?: FilterId
   /** Somebody has been away from the inn's door, which leads home only then. */
   isAway?: true
   /** For how many steps all who are up have stood in the inn's door. */

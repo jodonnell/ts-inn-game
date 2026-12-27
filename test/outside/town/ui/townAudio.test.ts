@@ -109,6 +109,9 @@ it("ticks each second once one's time outdoors gets short", () => {
   expect(heard(left(warns - 19), left(warns - 20))).toHaveLength(1)
   expect(heard(left(warns - 25), left(warns - 26))).toEqual([])
   expect(heard(left(41, "ben"), left(40, "ben"))).toEqual([])
+  // Who can be out longer has it get short later.
+  const long = (night: Night) => ({ ...night, outdoors: { ann: 2 * most } })
+  expect(heard(long(left(warns - 19)), long(left(warns - 20)))).toEqual([])
 })
 
 it("ticks at the end of the time that there is with a filter, and not at that without", () => {

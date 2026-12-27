@@ -1,5 +1,6 @@
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import { NIGHT } from "./numbers"
 import type { Danger, LootId } from "./place"
 
 /*
@@ -165,7 +166,6 @@ export type WareId = keyof typeof WARES
 
 /** One filter after the other, each better than all before it. There is only the first yet. */
 export const FILTERS = ["filter"] as const satisfies readonly WareId[]
-export type FilterId = (typeof FILTERS)[number]
 
 /** What hangs beside the front door: of each row the first that the inn hasn't got yet. */
 export const WARE_ROWS: readonly (readonly WareId[])[] = [
@@ -173,10 +173,6 @@ export const WARE_ROWS: readonly (readonly WareId[])[] = [
   ["backpack"],
   FILTERS,
 ]
-
-/** The best filter that there is for whoever goes out, if any. */
-export const filterIn = (owns: readonly WareId[]): FilterId | undefined =>
-  FILTERS.findLast((each) => owns.includes(each))
 
 /** How much a backpack holds without any of that. */
 const PLACES = 8
@@ -199,6 +195,12 @@ export const gearFor = (
   rounds:
     RAID.pistol.holds + (owns.includes("magazine") ? WARES.magazine.rounds : 0),
 })
+
+/** For how many steps somebody can be outdoors on a trip. What of theirs makes that longer goes in here. */
+export const outdoorsFor = (owns: readonly WareId[]): number => {
+  const filter = FILTERS.findLast((each) => owns.includes(each))
+  return filter ? WARES[filter].outdoors : NIGHT.clock.most
+}
 
 /** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */
 export const BREAD = { loaves: 4, price: 18, withCoffee: 32 } as const

@@ -119,7 +119,7 @@ describe("an afternoon at the inn", () => {
       200,
     )
     expect(minuteOf(evening)).toBeGreaterThanOrEqual(DAY.rests)
-    expect(minuteOf(evening)).toBeLessThan(DAY.opens)
+    expect(minuteOf(evening)).toBeLessThan(DAY.evening)
     const up = after(rested, 1, { ann: { ...pressing, moveX: 1 } })
     expect(up.town!.rests).toEqual([])
   })

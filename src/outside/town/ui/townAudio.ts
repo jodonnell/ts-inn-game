@@ -7,8 +7,8 @@ import register from "@/assets/sfx/register.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import siphon from "@/assets/sfx/siphon.wav"
 import up from "@/assets/sfx/yard-up.wav"
-import { mostOutdoors } from "@/src/outside/town/sim/clock"
 import { FOUND, type Rarity } from "@/src/outside/town/sim/gives"
+import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { Point } from "@/src/shared/sim/places"
@@ -37,7 +37,7 @@ const NOISES = {
 type NoiseName = keyof typeof NOISES
 
 const secondsLeft = (night: Night, id: string) =>
-  Math.ceil((mostOutdoors(night) - (night.spent[id] ?? 0)) / 20)
+  Math.ceil(outdoorsLeft(night, id) / 20)
 
 /** Where one is, for what is only heard from close by. */
 type Ear = Readonly<{ map: TownMap; at: Point }>
