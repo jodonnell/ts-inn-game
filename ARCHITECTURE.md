@@ -402,20 +402,10 @@ There are fewer `buckets`, which stand ready in front of the supply closet. They
 no litter. `bucketTaps.ts` has what else E does with one in hand: set it right under a leak, also on a bed, or empty it
 anywhere in the street. All of them are gone the next day.
 
-### When all goes wrong at once
+### What guests are surprised at
 
-Late on the first day all goes wrong at once (`pileUp.ts`): a goose is sent in, a toilet runs over, which its guest shouts
-of all over the inn, and the mouse is back. `GameState.pileUp` is the step in which it began, until the ending.
-That toilet floods its whole bathroom (`flood.ts`). It is the job of any blocked toilet, but longer, worked on from
-anywhere in there, and never undone by itself. How deep the water is follows from how far that job is (`floodIn`).
-The goose comes in by the front door (`sendGoose` in `goose.ts`), once a game. Until then `GameState.goose` is
-"notYet", and afterwards "gone". What it does goes by phases, each with the step since which it lasts: it storms in and
-bites a guest, stalks the nearest person along the ways of the mouse, hisses, and charges in a straight line that it chose
-before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
-it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
-before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
-What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
-goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
+What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open,
+a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.
 
 ### A day on which nobody goes out
@@ -714,8 +704,6 @@ guests find them is worked out from the step in which it happens, and kept with 
   a part mended is the good one, and tests build both. That is only looks, and nothing of it is in the state. Where
   cobwebs hang and which boards are loose is up to the rules: `disrepair.ts` in `src/sim/` works it out from the room as
   the world is built, so a room that moves or changes keeps some.
-- The water of a flooded bathroom is one sheet that moves by the time alone (`flood.ts`), as high as the rules say it is
-  deep, with what runs over the bowl and what runs out under two doors. All of it has one material, made at the start.
 - Cobwebs are swept by holding E (`cobwebs.ts` in `src/sim/`), and each is back a day or two later, once no player is in
   its room. The state has only those that are swept or being swept. Broken floorboards are repaired
   the same way, but for good (`boards.ts`). Both are nearly everywhere, so they are chores
@@ -742,8 +730,7 @@ guests find them is worked out from the step in which it happens, and kept with 
 - What is heard of a game is worked out in `src/session/sounds.ts` and `src/session/sounds/`, and played by
   `gameAudio.ts`. Sounds are in `assets/sfx/`. All but the bell are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long
-  as it rings, and a mop, for as long as somebody in the room mops. The water of a flooded bathroom
-  runs in a loop too, softer through walls and as it goes down, and gurgles as the last of it does. When it is dry there
+  as it rings, and a mop, for as long as somebody in the room mops. When it is dry there
   is air outdoors, with crickets at night and a bird's call now and then by day (`src/session/outdoors.ts`). All are
   silent while the game stands still.
   A door varies a little in pitch and loudness each time.

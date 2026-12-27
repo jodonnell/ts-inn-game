@@ -50,10 +50,7 @@ export type Sound =
   | "slam"
   | "squeak"
   | "patter"
-  | "goose"
-  | "chomp"
   | "bark"
-  | "yelp"
   | "splat"
   /** It throws up its toast. */
   | "toaster"
@@ -73,7 +70,6 @@ export type Sound =
   | "powerOn"
   | "bus"
   | "truck"
-  | "drain"
   | "drip"
   | "childrenBurst"
   | "children"
@@ -94,7 +90,6 @@ export type Loop =
   /** The fuse box, while somebody in the room is at it. */
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
-  | "flood"
   /** Raw eggs in the pan, */
   | "frying"
   /** and what they sound like from when they are ready. */
@@ -179,8 +174,8 @@ const createEarsIn = ({
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
   const animals = createAnimalEars({ listener, play, config })
-  const { hearMice, hearGoose, hearBites, hearDog } = animals
-  const { floodHeard, hearDrain, hearDrips } = createWaterEars({
+  const { hearMice, hearDog } = animals
+  const { hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
 
@@ -230,12 +225,6 @@ const createEarsIn = ({
     )
     return isOutside ? 1 : WEATHER_INSIDE
   }
-
-  /** Whether the goose has just thrown open a door as it came. */
-  const isThrownOpen = (last: GameState, state: GameState, door: string) =>
-    last.goose === "notYet" &&
-    state.goose !== "notYet" &&
-    frontDoorOf(world)?.id === door
 
   /** Whether a door is slammed: by a guest who has run home through it from a mouse. */
   const isSlammed = (last: GameState, door: string) =>
@@ -337,7 +326,6 @@ const createEarsIn = ({
       worked.some(({ type }) => jobs.includes(type))
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
-    loop("flood", isSilent ? 0 : floodHeard(state))
     const pan = isSilent || isNight(state) ? null : panHeard(state)
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)
@@ -382,23 +370,19 @@ const createEarsIn = ({
     for (const door of doorsHeard(was, now, seenFrom)) {
       if (door === slamsBehind) continue
       const shuts = isSlammed(last, door) ? "slam" : "latch"
-      const opens = isThrownOpen(last, state, door) ? "slam" : "unlatch"
-      play(now.doors[door] ? opens : shuts)
+      play(now.doors[door] ? "unlatch" : shuts)
     }
     hearMice(last, state)
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
-    hearGoose(last, state)
     hearDog(last, state)
-    hearDrain(last, state)
     hearKitchen(last, state)
     hearSign(last, state)
     hearJunk(last, state)
     hearBar(last, state)
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)
-    hearBites(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!

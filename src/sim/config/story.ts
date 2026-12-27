@@ -78,20 +78,6 @@ export const STORY = {
     powerOut: 15 * 60 + 30,
     /** and by now even if it isn't. */
     powerBy: 16 * 60 + 15,
-    /**
-     * From now on any number of things may go wrong at once, and before at most two. Then
-     * all does, see pileUp.ts, as soon as somebody is in the lobby,
-     */
-    pileUp: 17 * 60,
-    /** and by now also if nobody is. */
-    pileUpBy: 17 * 60 + 30,
-    /** So many steps after the goose a toilet runs over, and the mouse is back. */
-    // 5 seconds, as the goose has bitten somebody
-    toiletAfter: 100,
-    // And 6 seconds after that
-    mouseAfter: 220,
-    /** How many steps are between two shouts about the toilet. */
-    floodShoutEvery: 160,
     /** From now on nothing new goes wrong, and all is quiet once nothing is wrong. */
     quiet: 19 * 60 + 15,
   },

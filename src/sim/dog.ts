@@ -10,9 +10,8 @@ import {
   todayOf,
 } from "./clock"
 import type { Config } from "./config"
-import { doorOf, isTouching, shutDoorsBetween } from "./doors"
+import { doorOf, isBoardedUp, isTouching, shutDoorsBetween } from "./doors"
 import type { LineId } from "./dialogue"
-import { allOpen, upToDoor, waysFrom } from "./goose"
 import { isInSuite } from "./intruding"
 import { withBedSoiled } from "./linen"
 import { turnMeters } from "./meters"
@@ -24,6 +23,8 @@ import {
   floorOf,
   goAlong,
   isShut,
+  upToDoor,
+  waysFrom,
   wayTo,
   type Floor,
   type Reached,
@@ -56,10 +57,23 @@ import {
  * His owner knows him, and leaves doors open behind them. With them he leaves the
  * inn, or after them by himself.
  *
- * He goes about on the floor of the mouse and the goose: see scurrying.ts.
+ * He goes about on the floor of the mouse: see scurrying.ts.
  */
 
 const DOG = { id: "dog" }
+
+/** All doors open that he can open: all but those that are boarded up. */
+const allOpen = (
+  world: World,
+  state: GameState,
+  config: Config,
+): GameState["doors"] =>
+  Object.fromEntries(
+    Object.keys(state.doors).map((id) => [
+      id,
+      !isBoardedUp(world, state, id, config),
+    ]),
+  )
 
 /** How many steps ago he has barked, if that is still seen and heard, or null. */
 export const sinceBark = (

@@ -67,7 +67,7 @@ const inn = (
     room === null ? [] : [[room, { kind: "guest", id }] as const],
   )
   return {
-    ...{ ...empty, guests, pileUp: 0, visit: null },
+    ...{ ...empty, guests, visit: null },
     troubles: NONE_DUE,
     maid: { ...empty.maid, day: DAY_OF },
     keys: { ...empty.keys, ...Object.fromEntries(keys) },

@@ -364,26 +364,6 @@ it("has a player know what they think of children", () => {
   ).toEqual(["Never. Again.", "Nunca. Más."])
 })
 
-it("has a player whom the goose is after say what it does, and what to do", () => {
-  const said = LOCALES.map((each) =>
-    (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>
-      createWords(each).choice(id, null),
-    ),
-  )
-  expect(said).toEqual([
-    [
-      "OWWW! My behind!",
-      "It follows me! To the front door!",
-      "It's out! Quick, shut the door!",
-    ],
-    [
-      "¡AAAY! ¡Mi trasero!",
-      "¡Me sigue! ¡A la puerta de la calle!",
-      "¡Está fuera! ¡Rápido, a cerrar la puerta!",
-    ],
-  ])
-})
-
 it("has a guest on the phone say which room they are in, and what they want", () => {
   const said = LOCALES.map((each) =>
     createWords(each).line("asksForTowel", { ...ABOUT, room: "4" }),

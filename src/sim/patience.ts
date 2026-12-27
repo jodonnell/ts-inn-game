@@ -83,7 +83,6 @@ export const losePatience = (
   const { players, step } = around
   const { id, plan, answer } = guest
   if (plan !== "wait" && plan !== "complain") return guest
-  if (guest.bitten) return guest
   const felt = stepsFelt(around, config)
   if (isTalkedTo(players, id) || felt === 0) return guest
   if (plan === "complain" || answer === "given" || answer === "told") {

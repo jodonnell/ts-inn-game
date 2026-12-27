@@ -8,7 +8,6 @@ import { isAnyReady, isFull } from "@/src/sim/freeRooms"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { isUpForMouse } from "@/src/sim/mice"
-import { stepGoose } from "@/src/sim/goose"
 import { dayReportOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import { tick } from "@/src/sim/tick"
@@ -336,27 +335,6 @@ describe("where things go", () => {
 })
 
 describe("animals", () => {
-  it("has the goose leave a closed door alone, whoever is behind it", () => {
-    const [room] = ROOMS
-    const { id } = doorOf(world, room)!
-    const { hallwayEntrance, guestDestination } = world.guestRooms[room]
-    const isBangedOpen = (closed: readonly string[]) => {
-      const state = empty(closed)
-      let now: GameState = {
-        ...state,
-        players: [{ ...ann, place: guestDestination }],
-        goose: { place: hallwayEntrance, does: "stalks", since: state.step },
-      }
-      for (let i = 0; i < 20 * CONFIG.stepsPerSecond; i += 1) {
-        now = { ...stepGoose(world, now, CONFIG), step: now.step + 1 }
-        if (now.doors[id]) return true
-      }
-      return false
-    }
-    expect(isBangedOpen([])).toBe(true)
-    expect(isBangedOpen([room])).toBe(false)
-  })
-
   it("has the mouse come though the room that brings it is closed and clean", () => {
     const [room, { mouse }] = Object.entries(innWorld.guestRooms).find(
       ([, each]) => each.mouse,

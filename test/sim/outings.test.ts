@@ -16,15 +16,7 @@ import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import {
-  at,
-  DAY,
-  HOUR,
-  minutesOf,
-  PILE_UP_OVER,
-  stayingFriday,
-  until,
-} from "./saturday"
+import { at, DAY, HOUR, minutesOf, stayingFriday, until } from "./saturday"
 import {
   asleepSince,
   asleepUntil,
@@ -381,7 +373,7 @@ describe("a guest held up outside all night, on whose last day it is", () => {
 describe("the mouse and a guest who goes out", () => {
   const mousy = createGame(world, { seed: 1, players: ["ann", "bob"] })
   // It comes in by no other way either.
-  const start = beforeOuting(2 * HOUR, { ...mousy, mud: [], ...PILE_UP_OVER })
+  const start = beforeOuting(2 * HOUR, { ...mousy, mud: [] })
   const { id } = guestIn(start, ROOM)
   const byDoor = world.guestRooms[ROOM].hallwayEntrance
   const elsewhere = world.playerStarts[1]

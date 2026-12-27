@@ -4,7 +4,6 @@ import { leaderInBed } from "./morningAfter"
 import type { Config } from "./config"
 import { isBroken, stepsToMend, type LooseBoard } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
-import { isFlooded, stepsToUnblock } from "./flood"
 import { DISHES, PRESSING, stepsToPress } from "./kitchen"
 import { hasOnMenu } from "./menu"
 import { isRoofPuddle, isSpill } from "./mud"
@@ -45,8 +44,6 @@ export type Job = Rect &
     workSteps: number
     /** How much it has had. */
     work: number
-    /** Its room is under water, and it is worked on from anywhere in there. */
-    floods?: true
     /** It is a board that nobody gets right beside: see disrepair.ts. */
     isTucked?: true
     /** What sort of junk it is. */
@@ -87,12 +84,10 @@ const toiletsIn = (
     const toilet = toiletOf(world, room)
     if (!toilet || world.guestRooms[room].bathroom !== bathroom) return []
     const { x, y, width, height } = toilet
-    const workSteps = stepsToUnblock(state, guest, config)
     return [
       {
         ...{ x, y, width, height, id: toiletIdOf(room), type: "toilet" },
-        ...{ workSteps, work: wants.work ?? 0 },
-        ...(isFlooded(state, guest, config) && { floods: true }),
+        ...{ workSteps: config.toilet.workSteps, work: wants.work ?? 0 },
       },
     ]
   })

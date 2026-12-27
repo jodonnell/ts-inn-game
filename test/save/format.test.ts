@@ -104,8 +104,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "boards",
     "junk",
     "junkSpent",
-    "goose",
-    "pileUp",
     "rewards",
     "closedRooms",
     "stormHit",

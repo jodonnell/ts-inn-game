@@ -1,7 +1,6 @@
 import { isAsleep, isInBed, isUpset } from "./beds"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
-import { isLooseGoose } from "./goose"
 import { isUpForMouse, MOUSE_SCREAMS } from "./mice"
 import { isOut } from "./outings"
 import { shared, replaced } from "./shared"
@@ -20,7 +19,7 @@ import { isTalkedTo } from "./standing"
  */
 
 export type Surprise = Readonly<{
-  kind: "door" | "goose" | "bite" | "scream" | "light"
+  kind: "door" | "scream" | "light"
   /** The step of the first state in which it is there. */
   since: number
   /** Where it is, for all in that room to see, or null if it is all over the inn. */
@@ -42,8 +41,6 @@ const SHOUTS_OF = {
     { line: "leafInMyMouth", after: 3.2 },
   ],
   doorAgain: [{ line: "doorAgain", after: 0.5 }],
-  goose: [{ line: "isThatAGoose", after: 0.4 }],
-  bite: [{ line: "didItBite", after: 0.8 }],
   light: [{ line: "lightAgain", after: 0.4 }],
 } as const satisfies Record<string, readonly Shout[]>
 /** All of it. */
@@ -51,11 +48,11 @@ const SURPRISES: readonly LineId[] = Object.values(SHOUTS_OF).flatMap(
   (shouts) => shouts.map(({ line }) => line),
 )
 
-type Around = Pick<GameState, "step" | "wind" | "goose" | "power" | "guests">
+type Around = Pick<GameState, "step" | "wind" | "power" | "guests">
 
 /** All that there is, or was, to be surprised at. */
 const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
-  const { goose, power, guests } = state
+  const { power, guests } = state
   const opened = openedAt(state)
   const inside = insideFrontDoor(world)
   const screams = guests.flatMap(({ id, place, says }): Surprise[] =>
@@ -67,18 +64,6 @@ const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
     ...(opened !== null && inside
       ? [{ kind: "door", since: opened, at: inside } as const]
       : []),
-    // It is still outside as it throws the door open.
-    ...(isLooseGoose(goose) && goose.does === "storms" && inside
-      ? [{ kind: "goose", since: goose.since, at: inside } as const]
-      : []),
-    ...(isLooseGoose(goose) && goose.does === "gloats"
-      ? [
-          {
-            ...({ kind: "bite", since: goose.since, at: goose.place } as const),
-            ...(goose.last && { by: goose.last.id }),
-          },
-        ]
-      : []),
     ...screams,
     ...(power && "back" in power
       ? [{ kind: "light", since: power.back, at: null } as const]
@@ -89,8 +74,7 @@ const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
 /** Whether a guest is in a state to be surprised at something, and in sight of it. */
 const notices = (world: World, { at, by }: Surprise, guest: Guest): boolean => {
   const { id, place, doing } = guest
-  if (id === by || guest.bitten || isOut(guest) || isInStreet(world, place))
-    return false
+  if (id === by || isOut(guest) || isInStreet(world, place)) return false
   if (isAsleep(guest) || isInBed(guest) || isUpset(doing)) return false
   if (isUpForMouse(doing)) return false
   return at === null || roomAt(world, at) === roomAt(world, place)
@@ -121,7 +105,7 @@ export const isStoppedShort = (
   // Who is in a doorway gets through it first.
   if (guest.through) return false
   const surprise = surpriseOf(world, state, guest, config)
-  if (surprise?.kind !== "door" && surprise?.kind !== "goose") return false
+  if (surprise?.kind !== "door") return false
   return state.step - surprise.since < STOPS * config.stepsPerSecond
 }
 

@@ -30,19 +30,6 @@ const WINDY: Partial<GameState> = {
   wind: { blows: 1 },
   doors: { ...gameWith({}).doors, [frontDoorOf(innWorld)!.id]: true },
 }
-const HONKING: Partial<GameState> = {
-  goose: { place: IN_HALLWAY, does: "honks", since: 1 },
-}
-/** A toilet has run over, and its guest shouts of it: see pileUp.ts. */
-const FLOODED: Partial<GameState> = {
-  pileUp: 1,
-  guests: [
-    {
-      ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-3" },
-      wants: { what: "toilet", since: 2 },
-    },
-  ],
-}
 const DARK: Partial<GameState> = { power: { out: 1, work: 0 } }
 /** Ann on her own at a time of day, with only this going wrong. */
 const dayAt = (minute: number, wrong: Partial<GameState> = {}) =>
@@ -79,9 +66,9 @@ const haveAllCome = ({ arrivals: { due } }: GameState) => due.length === 0
 describe("what is going wrong", () => {
   it("is each thing until it has been seen to", () => {
     expect(openDisasters(dayAt(arrivals.comes.from))).toEqual([])
-    const all = { ...WINDY, ...DARK, ...MOUSY, ...HONKING, ...FLOODED }
+    const all = { ...WINDY, ...DARK, ...MOUSY }
     expect(openDisasters(dayAt(arrivals.comes.from, all))).toEqual(
-      expect.arrayContaining(["mouse", "wind", "powerCut", "goose", "flood"]),
+      expect.arrayContaining(["mouse", "wind", "powerCut"]),
     )
   })
 
@@ -122,7 +109,7 @@ describe("the crowd", () => {
     expect(hasCome(last(until(start, firstDay.crowdBy + 2)))).toBe(true)
   })
 
-  it("isn't the third thing at once, until everything may be", () => {
+  it("isn't the third thing at once", () => {
     const two = { ...MOUSY, ...DARK }
     const long = last(
       until(heldAt(firstDay.crowdBy - 1, two), firstDay.crowdBy + 9),
@@ -130,13 +117,11 @@ describe("the crowd", () => {
     expect(hasCome(long)).toBe(false)
     const mended = { ...long, power: { back: 1 } }
     expect(hasCome(last(until(mended, firstDay.crowdBy + 12)))).toBe(true)
-    const start = heldAt(firstDay.pileUp - 2, two)
-    expect(hasCome(last(until(start, firstDay.pileUp + 2)))).toBe(true)
   })
 })
 
 describe("the power cut", () => {
-  const { powerOut, powerBy, pileUp } = firstDay
+  const { powerOut, powerBy } = firstDay
   const quiet = { ...NOBODY_COMES }
 
   it("waits for the mouse to be chased out, and then comes at once", () => {
@@ -162,10 +147,6 @@ describe("the power cut", () => {
     expect(isPowerOut(tick(innWorld, { ...crowded, guests: [] }, {}))).toBe(
       true,
     )
-  })
-
-  it("leaves time to mend it before everything goes wrong at once", () => {
-    expect(powerBy).toBeLessThan(pileUp)
   })
 })
 

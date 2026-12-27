@@ -22,7 +22,6 @@ import {
 import { hasExtraOn } from "../extras"
 import { CHEF, daysOfTell } from "../hiring"
 import { longestAnswer, QUARREL_LINES } from "../feud"
-import { stepsToUnblock } from "../flood"
 import { isHangoverTime } from "../hangovers"
 import { SALLY } from "../housework"
 import { staffIn } from "../staff"
@@ -84,7 +83,7 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, playFrom, power, pileUp, visit, stormHit } = state
+  const { step, playFrom, power, visit, stormHit } = state
   const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
@@ -92,7 +91,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (playFrom === null || playFrom <= step) &&
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
-    (pileUp === undefined || pileUp <= step) &&
     (stormIn === null || stormIn.from <= now) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
@@ -190,7 +188,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       // It has cost them by the step on which it is late.
       (guest.lateWish === true || !isLate(guest, step, config)) &&
       // A toilet works once it has had all of its work: more, if it has run over.
-      (wants?.work ?? 0) < stepsToUnblock(state, guest, config)
+      (wants?.work ?? 0) < config.toilet.workSteps
     )
   })
 }

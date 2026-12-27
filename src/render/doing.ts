@@ -6,7 +6,6 @@ import type { CleanerId, Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { isQuarrelling } from "@/src/sim/feud"
 import { faultsIn } from "@/src/sim/faults"
-import { isLooseGoose } from "@/src/sim/goose"
 import { chefTaskOf } from "@/src/sim/chefsWork"
 import { workerOf } from "@/src/sim/cleaners"
 import { CHEF } from "@/src/sim/hiring"
@@ -152,8 +151,7 @@ const doneByPlayer = (
   player: Player,
   config: Config,
 ): Doing => {
-  const { talk, place, bitten } = player
-  if (bitten) return { ...STANDING, pose: "yowch" }
+  const { talk, place } = player
   if (talk && world.phone && isOnPhone(player)) {
     return { ...STANDING, pose: "onPhone", towards: middleOf(world.phone) }
   }
@@ -357,22 +355,6 @@ export const outrageOf = (
   }
 }
 
-/** From this near, guests who wait look at nothing but the goose, in tiles. */
-const FEARS_GOOSE_WITHIN = 7
-
-/** The goose, if it is near somebody, and in the same room. */
-const gooseNear = (
-  world: World,
-  { goose }: GameState,
-  place: Place,
-  { unitsPerTile }: Config,
-): Point | null =>
-  isLooseGoose(goose) &&
-  roomAt(world, goose.place) === roomAt(world, place) &&
-  distance(goose.place, place) < FEARS_GOOSE_WITHIN * unitsPerTile
-    ? goose.place
-    : null
-
 const doneByGuest = (
   world: World,
   state: GameState,
@@ -381,7 +363,6 @@ const doneByGuest = (
 ): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
-  if (guest.bitten) return { ...STANDING, pose: "yowch" }
   // Who calls on the phone goes on with what they do.
   const host = players.find(
     (player) => player.talk?.guest === id && !isOnPhone(player),
@@ -409,9 +390,6 @@ const doneByGuest = (
       towards: machine ? edgeOf(machine, place) : null,
     }
   }
-  const goose = gooseNear(world, state, place, config)
-  if (goose && isAtFrontDesk(guest))
-    return { ...STANDING, pose: "shiver", towards: goose }
   const rivals = isNewAtDesk(guest) ? rivalsOf(world, state.guests, guest) : []
   if (rivals.length > 0) {
     const isLoud = isShoutingAtOthers(guest, state.step, config)

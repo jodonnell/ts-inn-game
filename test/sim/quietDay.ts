@@ -57,7 +57,7 @@ export const quietDay = ({
   const guests = taken.map((room) => lodger(room))
   const state: GameState = {
     ...{ ...game, ...NOBODY_COMES, ...ALL_REPAIRED, ...dusted(world) },
-    ...{ guests, mud: [], fixtures: allDone(game.fixtures), pileUp: 0 },
+    ...{ guests, mud: [], fixtures: allDone(game.fixtures) },
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),
     ),

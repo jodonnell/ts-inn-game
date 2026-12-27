@@ -53,7 +53,6 @@ export type Around = Pick<
   | "chef"
   | "mud"
   | "wind"
-  | "goose"
   | "dog"
   | "power"
   | "closedRooms"
@@ -64,12 +63,11 @@ export type Around = Pick<
 
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
- * so does one who upsets them. Whom the goose has just bitten hops first.
+ * so does one who upsets them.
  */
-const isWalking = (guest: Guest, around: Around, config: Config) => {
+const isWalking = (guest: Guest, around: Around) => {
   const { players } = around
-  const { id, plan, bitten } = guest
-  if (bitten && bitten.steps < config.goose.hopSteps) return false
+  const { id, plan } = guest
   const isOnTheirWay =
     plan === "comeIn" ||
     plan === "walk" ||
@@ -102,10 +100,9 @@ const spotAtDesk = (
   const isFree = (spot: Place) =>
     !around.guests.some(
       (guest) =>
-        !isWalking(guest, around, config) &&
-        // Who has run from there comes back.
-        (guest.bitten?.back ?? guest.place).x === spot.x &&
-        (guest.bitten?.back ?? guest.place).y === spot.y,
+        !isWalking(guest, around) &&
+        guest.place.x === spot.x &&
+        guest.place.y === spot.y,
     )
   const first = {
     ...desk,
@@ -267,7 +264,7 @@ const stepGuest = (
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
-  if (!isWalking(guest, state, config)) return state
+  if (!isWalking(guest, state)) return state
   if (isStoppedShort(world, state, guest, config)) return state
   // They have run already: see panic.ts.
   if (isInScene(guest.doing)) return state

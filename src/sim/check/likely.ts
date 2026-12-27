@@ -50,7 +50,6 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.breakfast && plan !== "stay") return false
-  if (guest.bitten && !guest.gooseBit) return false
   const { awaitsLuggage, luggageCame } = guest
   if (awaitsLuggage !== undefined) {
     if (!isStayingOn(guest)) return false

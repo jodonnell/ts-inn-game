@@ -21,7 +21,6 @@ import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
 import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
-import { stepGoose } from "./goose"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
@@ -374,8 +373,7 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const out = stepGoose(world, played, config)
-  const chased = stepDog(world, state, out, config)
+  const chased = stepDog(world, state, played, config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)
   const next = stepEnding(world, struck, config)
   if (!isNight(state)) return withoutShut(next)

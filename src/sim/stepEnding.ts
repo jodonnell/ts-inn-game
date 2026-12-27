@@ -150,8 +150,8 @@ const movedUp = (
   const { guests } = state
   if (!isBellTaken(state, config)) return guests
   const { guestSize, guestSpeed } = config
-  const isInRow = ({ plan, place, bitten }: Guest) =>
-    isAtFrontDesk({ plan }) && !bitten && place.y === desk.y
+  const isInRow = ({ plan, place }: Guest) =>
+    isAtFrontDesk({ plan }) && place.y === desk.y
   return shared(
     guests,
     guests.map((guest, i) => {

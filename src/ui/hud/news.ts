@@ -5,25 +5,7 @@ import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { type Place, type Rect, type World } from "@/src/sim/world"
 import type { CheckedOut, LyleNews } from "../words"
-import { numberOf, type IsSeen, type Person } from "./places"
-
-/** For how many steps the word for a bite is there. */
-const CHOMP_STEPS = 16
-
-export const chompedIn = (
-  { players, guests }: GameState,
-  isSeen: IsSeen,
-  { goose: { yelpSteps } }: Config,
-): Person[] => [
-  ...players
-    .filter(({ bitten }) => bitten && yelpSteps - bitten.left < CHOMP_STEPS)
-    .filter(({ place }) => isSeen(place))
-    .map(({ id }) => ({ kind: "player" as const, id })),
-  ...guests
-    .filter(({ bitten }) => bitten && bitten.steps < CHOMP_STEPS)
-    .filter(({ place }) => isSeen(place))
-    .map(({ id }) => ({ kind: "guest" as const, id })),
-]
+import { numberOf, type IsSeen } from "./places"
 
 /** For how many steps the bang is there. */
 const BANG_STEPS = 24

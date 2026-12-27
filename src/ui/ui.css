@@ -1193,8 +1193,8 @@
   font-style: italic;
 }
 
-/* The goose bites somebody, or the wind throws the front door open. */
-.chomp {
+/* The wind throws the front door open. */
+.bang {
   color: #fff4d6;
   font-size: 2.4em;
   font-weight: 900;
@@ -2323,12 +2323,12 @@
     }
   }
 
-  .chomp {
+  .bang {
     transform-origin: 0 60%;
-    animation: chomps 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+    animation: bangs 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
   }
 
-  @keyframes chomps {
+  @keyframes bangs {
     from {
       transform: scale(0.2) rotate(18deg);
     }

@@ -39,7 +39,6 @@ import {
   type SaidHud,
 } from "./hud/saying"
 import {
-  chompedIn,
   bangedIn,
   woofIn,
   checkedOutFor,
@@ -143,8 +142,6 @@ export type Hud = Readonly<{
    * to anyone, themselves too, and what is shouted behind a shut one.
    */
   saying: readonly SaidHud[]
-  /** Whom the goose has just bitten, for the word that says so. */
-  chomped: readonly Person[]
   /** The front door, for the bang as the wind throws it open. */
   banged: Rect | null
   /** Where the dog barks, for the word for it. */
@@ -286,7 +283,6 @@ export const hudOf = (
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),
         ],
-    chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),
     woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.

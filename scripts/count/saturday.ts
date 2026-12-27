@@ -52,7 +52,7 @@ const describe = (state: GameState): string[] => {
 }
 
 export const printSaturday = async (seed: number) => {
-  const state = morningAfter(beginGame(seed, ALONE), seed)
+  const state = morningAfter(beginGame(seed, ALONE))
   const code = await writeSaveCode(state)
   if (code === null) throw new Error("This Node is too old to make a code")
   const read = await readSaveCode(code)

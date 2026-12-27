@@ -178,7 +178,7 @@ export const stepFedUp = (
     const { busyUntil = Infinity, fedUp = 0 } = guest
     if (isInProtest(guest) && now >= busyUntil) return giveUp(guest, step)
     const joins = isOn && isAround(guest) && fedUp >= joinsFrom(config)
-    return joins && !guest.bitten ? setOff(world, guest, now, config) : guest
+    return joins ? setOff(world, guest, now, config) : guest
   })
   return shared(
     guests,

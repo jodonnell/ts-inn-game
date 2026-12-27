@@ -9,8 +9,6 @@ import type {
   Dog,
   Chef,
   Cleaner,
-  Goose,
-  GooseState,
   Arrivals,
   Call,
   GameState,
@@ -52,7 +50,7 @@ import {
   isIn,
   idsOf,
 } from "@/src/shared/sim/is"
-import { placesIn, isShift, isSaid, isPerson, isWant } from "./places"
+import { placesIn, isShift, isSaid, isWant } from "./places"
 
 /** What is checked of all who come and go but guests, and of what goes wrong. */
 export const eventsIn = (
@@ -62,7 +60,6 @@ export const eventsIn = (
   Fields<GameState>,
   | (
       | "mice"
-      | "goose"
       | "dog"
       | "power"
       | "wind"
@@ -93,26 +90,6 @@ export const eventsIn = (
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "gone" || isMouse(data)
 
-  const isGooseLoose = recordOf<Goose>({
-    place: isPlace,
-    does: keyOf<Goose["does"]>({
-      ...{ storms: 0, honks: 0, stalks: 0, hisses: 0, charges: 0, skids: 0 },
-      ...{ gloats: 0, bangs: 0, struts: 0, leaves: 0 },
-    }),
-    since: isStep,
-    after: maybe(isPerson),
-    last: maybe(isPerson),
-    to: maybe(isPlace),
-    way: maybe(isWay),
-    door: maybe(isId),
-  })
-  /** It comes by the front door, so not to an inn without one. */
-  const isGoose: Is<GooseState> = (data): data is GooseState =>
-    data === "notYet" ||
-    data === "gone" ||
-    (isGooseLoose(data) &&
-      frontDoorOf(world) !== undefined &&
-      (data.door === undefined || doorIds.has(data.door)))
   const doorIds = idsOf(
     Object.values(world.rooms).flatMap(({ doors }) => doors),
   )
@@ -352,7 +329,6 @@ export const eventsIn = (
           ([room, { mouse }]) => !mouse || Object.hasOwn(mice, room),
         ),
     ),
-    goose: isGoose,
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

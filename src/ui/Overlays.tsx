@@ -2,7 +2,6 @@ import { useRef, type ReactNode } from "react"
 import type { Frame } from "@/src/render/frame"
 import { workOn } from "@/src/sim/jobs"
 import {
-  atBite,
   Floating,
   overMark,
   overPerson,
@@ -60,7 +59,7 @@ type OverProps = Readonly<{ pictures: Pictures; children: ReactNode }>
 /** A word in large letters beside where it happens, which is heard as well. */
 const Bang = ({ by, pictures, children }: OverProps & { by: Anchor }) => (
   <Floating pictures={pictures} by={by} side="right">
-    <p className="chomp" aria-hidden="true">
+    <p className="bang" aria-hidden="true">
       {children}
     </p>
   </Floating>
@@ -107,15 +106,6 @@ export const Overlays = ({ hud, words, pictures, children }: OverlaysProps) => (
       </Floating>
     ))}
     {children}
-    {hud.chomped.map((person) => (
-      <Bang
-        key={`${person.kind} ${person.id}`}
-        by={atBite(person)}
-        pictures={pictures}
-      >
-        {words.chomp()}
-      </Bang>
-    ))}
     {hud.banged && (
       <Bang by={underJob(hud.banged)} pictures={pictures}>
         {words.bang()}

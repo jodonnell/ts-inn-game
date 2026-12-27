@@ -68,15 +68,6 @@ export type Player = Readonly<{
    */
   lastKindWord?: KindWordId
   /**
-   * The goose has just bitten them: for how many steps they can do nothing yet, and
-   * which way they are pushed: see bitten.ts. It is missing otherwise.
-   */
-  bitten?: Readonly<{
-    left: number
-    moveX: -1 | 0 | 1
-    moveY: -1 | 0 | 1
-  }>
-  /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
    */
@@ -144,39 +135,6 @@ export type Mouse = Readonly<{
 /** Somebody in the inn, by their id. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
 
-/** The goose that is after everybody: see goose.ts. */
-export type Goose = Readonly<{
-  place: Place
-  /**
-   * It storms in, and honks. Then it goes after somebody, warns them, and charges, or
-   * bangs at a shut door that is in its way. Who gets away has it stand there for a
-   * moment, and from who doesn't it backs off, to honk again. At last it struts out by
-   * itself, or it is shut out, and leaves.
-   */
-  does:
-    | "storms"
-    | "honks"
-    | "stalks"
-    | "hisses"
-    | "charges"
-    | "skids"
-    | "gloats"
-    | "bangs"
-    | "struts"
-    | "leaves"
-  /** The step of the first state in which it does. */
-  since: number
-  /** Whom it is after, and whom it has bitten last. Each is missing if there is nobody. */
-  after?: Person
-  last?: Person
-  /** Where it charges to, straight ahead. It is missing if it doesn't. */
-  to?: Place
-  /** The corners of its way, the next one first. It is missing while it has none. */
-  way?: readonly Place[]
-  /** The door that it bangs at. It is missing if it doesn't. */
-  door?: string
-}>
-
 /** The enormous dog of a guest: see dog.ts. */
 export type Dog = Readonly<{
   place: Place
@@ -212,9 +170,6 @@ export type Dog = Readonly<{
   /** How far he has gone since he left the last. */
   sinceMud: number
 }>
-
-/** The goose, once it has come: before that, and once it is gone for good, only so much. */
-export type GooseState = "notYet" | Goose | "gone"
 
 /** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
 export type MouseState = "notYet" | Mouse | "gone"
@@ -863,7 +818,6 @@ export type GameState = Readonly<{
    * by whose name one of a later day came: see `bringMouse`.
    */
   mice: Readonly<Record<string, MouseState>>
-  goose: GooseState
   /** It is missing while no guest has one with them. */
   dog?: Dog
   /** Where each thing is that lay on a floor at first, by its id. */
@@ -925,11 +879,6 @@ export type GameState = Readonly<{
    * see visit.ts. It is null until somebody has answered them.
    */
   visit: Visit | null
-  /**
-   * The step in which all goes wrong at once on the first day. It is missing until then:
-   * see pileUp.ts.
-   */
-  pileUp?: number
   /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.

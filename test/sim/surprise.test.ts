@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { sendGoose } from "@/src/sim/goose"
 import { cutPower } from "@/src/sim/power"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { SURPRISED, surpriseOf } from "@/src/sim/surprise"
@@ -112,14 +111,14 @@ describe("a surprise", () => {
 
   it("cuts short whatever else they are saying, but for a scream", () => {
     const start = blownOpen([])
-    const saying = (line: "callsOut" | "gooseBitMe") => {
+    const saying = (line: "callsOut" | "sawMouse") => {
       const says = { line, since: start.step + 5 }
-      const guests = [{ ...waits, says, gooseBit: "first" as const }]
+      const guests = [{ ...waits, says }]
       const states = play({ ...start, step: start.step + 5, guests }, SECOND)
       return linesIn(states)
     }
     expect(saying("callsOut")).toContain("whatWasThat")
-    expect(saying("gooseBitMe")).not.toContain("whatWasThat")
+    expect(saying("sawMouse")).not.toContain("whatWasThat")
   })
 
   it("has them shout something else as it flies open again", () => {
@@ -132,25 +131,6 @@ describe("a surprise", () => {
     const states = play(blownOpen([waits]), 20 * SECOND)
     expect(linesIn(states)).toContain("leafInMyMouth")
     expect(linesIn(states.slice(-SECOND))).not.toContain("leafInMyMouth")
-  })
-
-  it("is the goose, as it storms in", () => {
-    const start = sendGoose(inn, innWith([waits]))
-    expect(surprises(start, waits)?.kind).toBe("goose")
-    expect(linesIn(play(start, SECOND))).toContain("isThatAGoose")
-  })
-
-  it("is its bite, to all who see it but the one it has bitten", () => {
-    const calm = innWith([waits, comes])
-    const state: GameState = {
-      ...calm,
-      goose: {
-        ...{ place: inn.desk, does: "gloats", since: calm.step },
-        ...{ last: { kind: "guest", id: "comes" }, way: [INSIDE] },
-      },
-    }
-    expect(surprises(state, waits)?.kind).toBe("bite")
-    expect(surprises(state, comes)).toBeNull()
   })
 
   it("is somebody who bursts out screaming, to who is near", () => {

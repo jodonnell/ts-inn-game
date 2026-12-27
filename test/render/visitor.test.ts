@@ -11,7 +11,7 @@ import { BEHIND_DESK, gameWith, IN_HALLWAY } from "../ui/inn"
 import { SERVED, startOf } from "../ending"
 import { bookedInn } from "../bookedInn"
 import { quietInn as inn } from "../quietInn"
-import { at, DAY, HOUR, PILE_UP_OVER } from "../sim/saturday"
+import { at, DAY, HOUR } from "../sim/saturday"
 import { shownIn } from "../shared/render/looking"
 import { still } from "./still"
 
@@ -63,7 +63,6 @@ it("has them get out of bed on the morning after without a leap", () => {
   const leaves = DAY + CONFIG.morningAfter.leaves
   const night = {
     ...gameWith({ ann: { place: BEHIND_DESK } }, { ...SERVED, guests: [] }),
-    ...PILE_UP_OVER,
   }
   const from = at(night, leaves - HOUR)
   const late = at(night, leaves + HOUR).step

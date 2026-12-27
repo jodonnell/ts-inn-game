@@ -65,7 +65,7 @@ const morningOf = (
     .filter(({ wasHere }) => wasHere)
     .map((guest) => movedOn(guest, day, now))
   return {
-    ...{ ...game, guests, mud: [], goose: "gone", pileUp: 0 },
+    ...{ ...game, guests, mud: [] },
     step,
     mice: Object.fromEntries(
       Object.keys(game.mice).map((room) => [room, "gone"]),

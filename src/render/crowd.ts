@@ -135,8 +135,6 @@ export type Crowd = Readonly<{
   pusherOf: (
     id: string,
   ) => Readonly<{ x: number; z: number; heading: number }> | null
-  /** Where everybody is drawn who can be seen on their feet, and whether they walk. */
-  feet: () => readonly Readonly<{ x: number; z: number; isWalking: boolean }>[]
   /** Where the feet of a guest with this id are drawn, or null if they aren't seen on them. */
   standingAt: (id: string) => SpacePoint | null
   /**
@@ -633,15 +631,6 @@ export const createCrowd = (
       const { x, z } = member.figure.mesh.position
       return { x, z, heading: member.moving.heading }
     },
-    feet: () =>
-      [...members.values()]
-        .filter(
-          ({ figure, offFeet }) => figure.mesh.visible && !offFeet.isLying,
-        )
-        .map(({ figure, isWalking }) => {
-          const { x, z } = figure.mesh.position
-          return { x, z, isWalking }
-        }),
     standingAt(id) {
       const { figure, offFeet } =
         members.get(nameOf({ kind: "guest", id })) ?? {}

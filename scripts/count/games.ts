@@ -188,7 +188,6 @@ const isStalled = (inn: World, state: GameState, config: Config): boolean => {
 const inputsOf = (
   state: GameState,
   bots: readonly Bot[],
-  seed: number,
   buys: Buys,
   isToWait: (player: Player) => boolean,
 ) =>
@@ -199,7 +198,7 @@ const inputsOf = (
         ? NO_INPUT
         : bots
             .find(({ id }) => id === player.id)!
-            .play(state, seed, (at, choices) => buys(at, choices, player.id)),
+            .play(state, (at, choices) => buys(at, choices, player.id)),
     ]),
   )
 const isInShop = (player: Player) => pageOf(player) === "shop"
@@ -224,21 +223,19 @@ export const playDay = (
   bots: readonly Bot[],
   seed: number,
   config: Config,
-  /** None if it begins on an evening that is itself the one that is asked for. */
-  night = LONGEST_NIGHT,
 ): Day => {
   let [state, before] = [begun, begun]
   let [stalled, food] = [0, 0]
   const meals: Partial<Record<Meal, number>> = {}
   const tallier = new Tallier(config)
-  const dayFrom = timeOf(begun, config) + night
+  const dayFrom = timeOf(begun, config) + LONGEST_NIGHT
   const isNight = () => timeOf(state, config) < dayFrom
   while (isNight() || !state.players.every(isInShop)) {
     const isToWait = (player: Player) => isInShop(player) && !isNight()
     const isPaid = state.players.some(isInShop)
     if (!isPaid && state.players.some((each) => pageOf(each) === "mortgage"))
       before = state
-    const inputs = inputsOf(state, bots, seed, () => null, isToWait)
+    const inputs = inputsOf(state, bots, () => null, isToWait)
     const next = tick(innWorld, state, inputs, config)
     const inn = worldOf(innWorld, next)
     tallier.see(inn, state, next)
@@ -273,26 +270,21 @@ type Buys = (
 /** Shops until all of them say goodnight. */
 const shutShop = (
   { state: open, bots }: Day,
-  seed: number,
   buys: Buys,
   config: Config,
 ): GameState => {
   let state = open
   while (state.players.some(isInShop)) {
     const isOut = (player: Player) => !isInShop(player)
-    const inputs = inputsOf(state, bots, seed, buys, isOut)
+    const inputs = inputsOf(state, bots, buys, isOut)
     state = tick(innWorld, state, inputs, config)
   }
   return state
 }
 
 /** The morning after a day on which nothing is bought, as the player gets up. */
-export const morningAfter = (
-  day: Day,
-  seed: number,
-  config: Config = CONFIG,
-): GameState => {
-  let state = shutShop(day, seed, () => null, config)
+export const morningAfter = (day: Day, config: Config = CONFIG): GameState => {
+  let state = shutShop(day, () => null, config)
   while (state.players[0].inBed !== undefined)
     state = tick(innWorld, state, {}, config)
   return state
@@ -452,7 +444,7 @@ export const playOn = (
       }
       return null
     }
-    const state = shutShop(today, seed, buys, config)
+    const state = shutShop(today, buys, config)
     const evening = eveningOf(day, today, { kept: state, bought }, config)
     // By what was left, as that holds for a capped mortgage as well.
     const newBill = evening.bill - (evenings.at(-1)?.owed ?? 0)

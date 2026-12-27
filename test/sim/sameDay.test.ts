@@ -1,31 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { biteGuest } from "@/src/sim/bitten"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
-import type { GameState, Player } from "@/src/sim/state"
+import type { Player } from "@/src/sim/state"
 import { saidAside } from "@/src/sim/aside"
 import { saysSoothing } from "@/src/sim/fedUp"
 import { stagedEvening } from "./stagedEvening"
-import { NINE, stormyMorning, untilStormy } from "./stormyDay"
 
 /*
  * Several things may go on at the same time: here is what one does so that the other goes on.
  */
 
 const evening = stagedEvening(world, { seed: 1, players: ["ann"] })
-
-describe("somebody who sits in the lobby without a room", () => {
-  const sheltered = untilStormy(stormyMorning({ due: [NINE + 1] }), (state) =>
-    state.guests.some(({ shelters, plan }) => shelters && plan === "sit"),
-  ).at(-1)!
-  const strangerIn = ({ guests }: GameState) =>
-    guests.find(({ shelters }) => shelters)
-  it("goes out once the goose has bitten them, if they came in for shelter", () => {
-    const { id, place } = strangerIn(sheltered)!
-    const bitten = biteGuest(world, sheltered, id, place, CONFIG)
-    expect(strangerIn(bitten)?.plan).toBe("leave")
-  })
-})
 
 describe("what is said aside", () => {
   const [ann] = evening.players

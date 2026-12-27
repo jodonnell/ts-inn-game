@@ -112,12 +112,12 @@ describe("what a push is compared with", () => {
   afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
   it("is main for a branch made from that, with all since then", () => {
-    git("switch", "-qc", "claude/goose")
-    change("src/sim/goose.ts")
-    change("docs/goose.md")
-    expect(said("claude/goose")).toMatchObject({ part: "inn" })
+    git("switch", "-qc", "claude/mice")
+    change("src/sim/mice.ts")
+    change("docs/mice.md")
+    expect(said("claude/mice")).toMatchObject({ part: "inn" })
     change("src/shared/net/link.ts")
-    expect(said("claude/goose")).toMatchObject({ part: "all" })
+    expect(said("claude/mice")).toMatchObject({ part: "all" })
   })
 
   it("is combat for a branch made from that, which is far from main", () => {
@@ -131,16 +131,16 @@ describe("what a push is compared with", () => {
   })
 
   it("is main for a branch made from main, also once combat has it", () => {
-    git("switch", "-qc", "claude/goose")
-    change("src/sim/goose.ts")
+    git("switch", "-qc", "claude/mice")
+    change("src/sim/mice.ts")
     git("switch", "-qc", "combat")
     push("combat")
-    expect(said("claude/goose")).toMatchObject({ part: "inn" })
+    expect(said("claude/mice")).toMatchObject({ part: "inn" })
   })
 
   it("is nothing for combat and main themselves: they run all", () => {
     git("switch", "-qc", "combat")
-    change("src/sim/goose.ts")
+    change("src/sim/mice.ts")
     push("combat")
     expect(said("combat")).toMatchObject({ part: "all" })
     const before = git("rev-parse", "HEAD^")
@@ -149,25 +149,23 @@ describe("what a push is compared with", () => {
 
   it("lets docs alone go by on main, if what was there before is known", () => {
     const before = git("rev-parse", "HEAD")
-    change("docs/goose.md")
+    change("docs/mice.md")
     expect(said("main", { BEFORE: before })).toMatchObject({ part: "none" })
     const unknown = "0".repeat(40)
     expect(said("main", { BEFORE: unknown })).toMatchObject({ part: "all" })
   })
 
   it("is nothing where somebody asks for a run: that has all", () => {
-    git("switch", "-qc", "claude/goose")
-    change("src/sim/goose.ts")
-    expect(said("claude/goose", { EVENT: "workflow_dispatch" }).part).toBe(
-      "all",
-    )
+    git("switch", "-qc", "claude/mice")
+    change("src/sim/mice.ts")
+    expect(said("claude/mice", { EVENT: "workflow_dispatch" }).part).toBe("all")
   })
 
   it("takes more machines for more tests", () => {
-    git("switch", "-qc", "claude/goose")
+    git("switch", "-qc", "claude/mice")
     change("src/outside/town/sim/bags.ts")
-    const few = said("claude/goose")
-    const { units, browsers } = said("claude/goose", {
+    const few = said("claude/mice")
+    const { units, browsers } = said("claude/mice", {
       EVENT: "workflow_dispatch",
     })
     expect(JSON.parse(units).length).toBeGreaterThan(

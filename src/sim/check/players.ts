@@ -4,7 +4,6 @@ import {
   DIALOGUE,
   type BarWordId,
   type DogWordId,
-  type GooseWordId,
   type HushId,
   type SootheId,
   type KindWordId,
@@ -46,9 +45,6 @@ const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
   ...{ lastOne: 0, timeToGoHome: 0 },
   ...{ keepItDown: 0, comeHereDog: 0, willTellTheWeather: 0 },
 }
-const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
-  ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
-}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{
     andStayOut: 0,
@@ -68,13 +64,11 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...HUSH,
     ...OWN_WORDS,
   },
-  ...GOOSE_WORDS,
 }
 
 /** Whether data is a player in this inn. */
 export const playerIn = (world: World, config: Config): Is<Player> => {
   const { isPlace, isGuestRoom } = placesIn(world)
-  const isMove = whole(-1, 1) as Is<-1 | 0 | 1>
 
   return recordOf<Player>({
     id: isId,
@@ -97,13 +91,6 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
       }),
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
-    bitten: maybe(
-      recordOf({
-        left: whole(1, config.goose.yelpSteps),
-        moveX: isMove,
-        moveY: isMove,
-      }),
-    ),
     reads: maybe(
       whole(0, longestCeremony(config) + config.bedtime.falls.liesSteps),
     ),

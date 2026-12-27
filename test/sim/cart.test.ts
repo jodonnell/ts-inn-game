@@ -272,7 +272,7 @@ describe("somebody who pushes the cart", () => {
     })
   })
 
-  it("leaves it behind as their window goes for good, or the goose bites", () => {
+  it("leaves it behind as their window goes for good", () => {
     const state = withPlayerAt(
       stateWith(pushedBy(), { [BIG]: ON }, HALLWAY),
       HALLWAY,

@@ -34,7 +34,7 @@ import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
 import { withoutSally } from "./withoutSally"
 import { withLowFire } from "./states"
-import { NO_TROUBLE, NOBODY_COMES, PILE_UP_OVER } from "./saturday"
+import { NO_TROUBLE, NOBODY_COMES } from "./saturday"
 import { wellKept } from "../dusted"
 
 const innWorld = wellKept(quietInn)
@@ -554,7 +554,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
     story.play({ ann: (me) => letDown(me, story) })
     const before = {
       ...{ ...story.state, ...NOBODY_COMES },
-      ...{ ...PILE_UP_OVER, ...NO_TROUBLE },
+      ...{ ...NO_TROUBLE },
     }
     story.state = before
     const alone = withoutSally(innWorld)
@@ -575,7 +575,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
     // Nor does it matter whether Sally's day has begun.
     expect(story.state).toEqual({
       ...{ ...before, step, random, guests, phone, maid, players, power },
-      ...{ doors, mud, fire, wind, visit, pileUp: undefined },
+      ...{ doors, mud, fire, wind, visit },
     })
     const [ann] = before.players
     // Just asked, so its answers show.

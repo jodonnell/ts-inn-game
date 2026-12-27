@@ -92,8 +92,6 @@ export const CHORES = {
   // 4 seconds
   toilet: {
     workSteps: 80,
-    /** And on the one that runs over, until all of its water is gone. */
-    floodSteps: 120,
   },
   /**
    * How many minutes the fire in the lobby burns well once there is wood on it, how many

@@ -25,16 +25,6 @@ const states = [
   },
 ]
 
-/** The goose is after one of them, and has bitten the other, or was after a guest. */
-const goosed = (["player", "guest"] as const).map((kind): GameState => ({
-  ...played[0],
-  goose: {
-    ...{ place: played[0].players[0].place, does: "stalks", since: 0 },
-    after: { kind, id: kind === "player" ? "ann" : played[0].guests[0].id },
-    last: { kind: "player", id: "bob" },
-  },
-}))
-states.push(...goosed)
 /** And a dog is led by one of them. */
 const { place } = played[0].players[0]
 states.push({

@@ -20,7 +20,6 @@ import {
   minutesOf,
   NO_TROUBLE,
   NOBODY_COMES,
-  PILE_UP_OVER,
   QUIET_DAYS,
   until,
 } from "./saturday"
@@ -415,7 +414,7 @@ const dayOfOne = (
 ): GameState[] =>
   until(
     world,
-    { ...only(longStay(4), purpose, change), ...PILE_UP_OVER },
+    { ...only(longStay(4), purpose, change) },
     (state) => minutesOf(state) >= latest,
     { latest: latest + 1 },
   )

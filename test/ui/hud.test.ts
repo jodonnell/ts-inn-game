@@ -120,40 +120,6 @@ it("marks the dog that E would call along, but not one who follows already", () 
   expect(led.some(({ kind }) => kind === "dog")).toBe(false)
 })
 
-it("has the word for a bite by whom the goose has just bitten, in view", () => {
-  const bitten = { left: CONFIG.goose.yelpSteps, moveX: 0, moveY: 0 } as const
-  const guests = [
-    { ...guest, gooseBit: "first" as const, bitten: { steps: 0 } },
-  ]
-  const state = gameWith({ ann: { place: BY_GUEST, bitten } }, { guests })
-  expect(hudFor(state)?.chomped).toEqual([
-    annHas,
-    { kind: "guest", id: guest.id },
-  ])
-  // It is there only for a moment, and not through walls.
-  const later = gameWith(
-    { ann: { place: BY_GUEST, bitten: { ...bitten, left: 1 } } },
-    { guests: [{ ...guests[0], bitten: { steps: 100 } }] },
-  )
-  expect(hudFor(later)?.chomped).toEqual([])
-  const away = gameWith({ ann: { place: IN_ROOM_1 } }, { guests })
-  expect(hudFor(away)?.chomped).toEqual([])
-})
-
-it("shows a shout that is heard all over the inn at the door on the way to it", () => {
-  const upstairs: Guest = {
-    ...{ ...guest, room: "room-3", plan: "stay", doing: "reading" },
-    place: innWorld.guestRooms["room-3"].guestDestination,
-    says: { line: "toiletRunsOver", since: 0 },
-  }
-  const state = gameWith({ ann: { place: IN_LOBBY } }, { guests: [upstairs] })
-  const { doors } = innWorld.rooms.lobby
-  const { x, y } = doors.find(({ to }) => to.room === "hallway")!
-  expect(hudFor(state)?.saying).toMatchObject([
-    { line: "toiletRunsOver", door: { x, y } },
-  ])
-})
-
 describe("the hints", () => {
   it("are for what the player themself can do", () => {
     const state = gameWith({

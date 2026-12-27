@@ -62,5 +62,5 @@ it("looks at what a step has left as it was only once", () => {
 
 it("fails for a state that isn't plain", () => {
   const start = createGame(inn, { seed: 1, players: ["ann"] })
-  expect(() => frozenTick(inn, { ...start, pileUp: undefined })).toThrow()
+  expect(() => frozenTick(inn, { ...start, noVacancy: undefined })).toThrow()
 })

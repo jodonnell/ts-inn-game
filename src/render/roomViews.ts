@@ -13,7 +13,6 @@ import { createPhoneView } from "./deskPhone"
 import { createDoorBoardViews } from "./doorBoards"
 import { createDoorSignViews, type DoorCards } from "./doorSignViews"
 import { createFixtureViews } from "./fixtureViews"
-import { createFloodView } from "./flood"
 import type { Frame } from "./frame"
 import { createGlintView, type createGlintLook } from "./glint"
 import type { GoalMarks } from "./goals"
@@ -27,7 +26,6 @@ import {
 } from "./keyViews"
 import { createBarView } from "./barView"
 import { createKitchenView } from "./kitchen"
-import type { InnLights } from "./lights"
 import type { createLooseThings } from "./looseThings"
 import { createRoomMouse } from "./mice"
 import { hangNeonSign } from "./neonSign"
@@ -49,7 +47,6 @@ import { createMachineViews } from "./washing"
 export type Whole = Readonly<{
   crowd: Crowd
   props: ReturnType<typeof createProps>
-  lights: InnLights
   shine: ReturnType<typeof createShine>
   glints: ReturnType<typeof createGlintLook>
   looseThings: ReturnType<typeof createLooseThings>
@@ -89,7 +86,7 @@ export function* roomViewsOf(
   /** For what nothing may be using yet. */
   spares: Group,
 ) {
-  const { crowd, shine, lights, conditionIn, doorCards } = whole
+  const { crowd, shine, conditionIn, doorCards } = whole
   const { config, roomOf } = stage
   const isGuestRoom = Object.hasOwn(stage.world.guestRooms, map)
   const hooksNow = workedOut(stage, (world) =>
@@ -158,10 +155,6 @@ export function* roomViewsOf(
     ? createRoomMouse(stage, map, whole.personMaterial())
     : undefined
   if (mouse) stage.inn.add(mouse.mesh)
-  const flood = isGuestRoom
-    ? createFloodView(stage, map, (water) => lights.light(water))
-    : undefined
-  if (flood) stage.inn.add(flood.group)
   hangNeonSign(stage, map, shine)
   hangFuseBox(stage, map, shine)
   yield
@@ -177,7 +170,6 @@ export function* roomViewsOf(
       showBell?.(frame, isCalm)
       showCoins?.(frame, isCalm)
       showBedding(frame, isCalm)
-      flood?.show(frame, shown, crowd.feet(), isCalm)
       showBeds(drawn)
       showGlints?.(frame, shown, isCalm)
       showFixtures(drawn)
@@ -198,8 +190,7 @@ export function* roomViewsOf(
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {
-      for (const each of [machines, kitchen, bar, junk, mouse, flood])
-        each?.dispose()
+      for (const each of [machines, kitchen, bar, junk, mouse]) each?.dispose()
     },
   }
 }

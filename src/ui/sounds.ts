@@ -9,16 +9,12 @@ import childrenBurst from "@/assets/sfx/children-burst.wav"
 import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
-import chomp from "@/assets/sfx/chomp.wav"
 import chop from "@/assets/sfx/chop.wav"
 import chopping from "@/assets/sfx/chopping.wav"
 import clang from "@/assets/sfx/clang.wav"
 import crash from "@/assets/sfx/crash.wav"
 import frying from "@/assets/sfx/frying.wav"
-import goose from "@/assets/sfx/goose.wav"
-import drain from "@/assets/sfx/drain.wav"
 import drip from "@/assets/sfx/drip.wav"
-import flood from "@/assets/sfx/flood.wav"
 import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
 import lastLamp from "@/assets/sfx/last-lamp.wav"
@@ -46,7 +42,6 @@ import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import splat from "@/assets/sfx/splat.wav"
-import yelp from "@/assets/sfx/yelp.wav"
 import clink from "@/assets/sfx/clink.wav"
 import murmur from "@/assets/sfx/murmur.wav"
 import pour from "@/assets/sfx/pour.wav"
@@ -54,7 +49,6 @@ import shaker from "@/assets/sfx/shaker.wav"
 import tune from "@/assets/sfx/tune.wav"
 import { CALLS } from "@/src/session/outdoors"
 import type { Loop, Sound } from "@/src/session/sounds"
-import { GOOSE_CALLS } from "@/src/session/sounds/animals"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
 
 type Part = Readonly<{ at: number; length: number }>
@@ -112,15 +106,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   // A mouse, made by scripts/make-mouse.mjs, with feet that come often, so softly
   squeak: { src: squeak, volume: 0.45, patience: 150 },
   patter: { src: patter, volume: 0.3, patience: 100 },
-  // A goose, made by scripts/make-goose.mjs, its bite, and who is bitten, by make-bite.mjs
-  goose: {
-    src: goose,
-    volume: 0.6,
-    patience: 200,
-    sprite: spriteOf(GOOSE_CALLS),
-  },
-  chomp: { src: chomp, volume: 0.9, patience: 150 },
-  yelp: { src: yelp, volume: 0.6, patience: 200 },
   // What is tipped in the trash, made by scripts/make-splat.mjs
   splat: { src: splat, volume: 0.7, patience: 150 },
   // Toast that is done, made by scripts/make-kitchen.mjs: one waits for it
@@ -160,8 +145,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   powerOut: { src: powerOut, volume: 0.8, patience: 250 },
   powerOn: { src: powerOn, volume: 0.8, patience: 250 },
   lastLamp: { src: lastLamp, volume: 0.9, patience: 250 },
-  // The last water of a flood, made by scripts/make-flood.mjs
-  drain: { src: drain, volume: 0.6, patience: 250 },
   // A drop through the roof, made by scripts/make-drip.mjs: often, so softly
   drip: { src: drip, volume: 0.22, patience: 100 },
   // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
@@ -238,8 +221,6 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   mop: { src: mopping, volume: 0.25, fadeMs: 100 },
   // The old fuse box, made by scripts/make-sparks.mjs: it stops with who works on it.
   spark: { src: sparks, volume: 0.2, fadeMs: 60 },
-  // A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near.
-  flood: { src: flood, volume: 0.25, fadeMs: 250 },
   // Eggs in the pan, raw and then ready, made by scripts/make-kitchen.mjs
   frying: { src: frying, volume: 0.3, fadeMs: 200 },
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },

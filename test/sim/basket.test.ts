@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { bedOf } from "@/src/sim/beds"
-import { bitePlayer } from "@/src/sim/bitten"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -785,21 +784,6 @@ describe("all that is in a basket", () => {
     expect(heldIn(gone, "bob")).toEqual([THEIRS])
     expect(litterIn(world, gone, "hallway").length).toBe(holds)
     expect(stock(gone)).toEqual(stock(start))
-  })
-
-  it("is dropped by who is bitten", () => {
-    const start = filled()
-    const bitten = bitePlayer(
-      world,
-      start,
-      "ann",
-      start.players[1].place,
-      CONFIG,
-    )
-    expect(heldIn(bitten)).toEqual([])
-    expect(litterIn(world, bitten, "hallway").length).toBe(holds)
-    expect(stock(bitten)).toEqual(stock(start))
-    expect(stateOf(bitten, world)).toBe(bitten)
   })
 
   it("stays so while the storm closes a room, but for what belongs in there", () => {

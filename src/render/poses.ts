@@ -23,7 +23,6 @@ import {
   slump,
   smoke,
   talk,
-  yowch,
 } from "./feelings"
 import { fillCup } from "./holding"
 import {
@@ -87,7 +86,6 @@ const POSES = {
     relief,
     dismay,
     panic,
-    yowch,
     cross,
     slump,
     jolt,

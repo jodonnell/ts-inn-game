@@ -12,7 +12,7 @@ import { tick } from "@/src/sim/tick"
 import { SERVED } from "../ending"
 import { dyingForOne } from "./coffeeTime"
 import { guestIn, morning, ROOM, untilSo } from "./downstairs"
-import { DAY, HOUR, minutesOf, PILE_UP_OVER, until } from "./saturday"
+import { DAY, HOUR, minutesOf, until } from "./saturday"
 import { wornOut } from "./tired"
 
 /*
@@ -236,7 +236,7 @@ describe("a day in the inn", () => {
   const dayOf = (seed: number) => {
     const game = createGame(world, { seed, players: ["ann", "bob"] })
     const start = {
-      ...{ ...game, mud: [], ...PILE_UP_OVER },
+      ...{ ...game, mud: [] },
       mice: Object.fromEntries(
         Object.keys(game.mice).map((room) => [room, "gone" as const]),
       ),

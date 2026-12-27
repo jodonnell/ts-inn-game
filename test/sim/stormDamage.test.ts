@@ -16,7 +16,6 @@ import { dayReportOf } from "@/src/sim/report"
 import {
   createGame,
   type GameState,
-  type Goose,
   type Guest,
   type Loose,
 } from "@/src/sim/state"
@@ -323,15 +322,13 @@ describe("as the storm gets into a room", () => {
       expect(after(start).closedRooms).not.toContain(room)
     })
 
-    it("who is Sally, the handyman, or the goose", () => {
+    it("who is Sally or the handyman", () => {
       const shift = { from: day * DAY, until: (day + 1) * DAY }
       const maid = { ...morning.maid, shift, here: { place } }
       expect(after({ ...morning, maid }).closedRooms).not.toContain(room)
       const him = { hired: [], random: 1, day, shift, here: { place } }
       expect(after({ ...morning, handyman: him }).closedRooms) //
         .not.toContain(room)
-      const goose = { place, does: "stalks", since: morning.step } as const
-      expect(after({ ...morning, goose }).closedRooms).not.toContain(room)
     })
   })
 
@@ -472,14 +469,6 @@ describe("as the storm gets into a room", () => {
       here: { place, through },
     }
     expect(after({ ...morning, handyman }).closedRooms).not.toContain(room)
-  })
-
-  it("waits for the goose to stop banging at its door", () => {
-    const goose: Goose = {
-      ...{ place: hallwayEntrance, does: "bangs" },
-      ...{ since: morning.step, door: door.id },
-    }
-    expect(after({ ...morning, goose }).closedRooms).not.toContain(room)
   })
 
   it("waits until its guest has checked out", () => {

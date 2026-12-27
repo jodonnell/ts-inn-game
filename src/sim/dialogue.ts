@@ -115,13 +115,7 @@ export type LineId =
   | "angryInRoom"
   | "leafInMyMouth"
   | "doorAgain"
-  | "isThatAGoose"
-  | "didItBite"
   | "lightAgain"
-  /** Shouted by one whose toilet runs over: see pileUp.ts. */
-  | "toiletRunsOver"
-  | "waterEverywhere"
-  | "bringAMop"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
   | "mouseIsHuge"
@@ -134,8 +128,6 @@ export type LineId =
   | "sawMouse"
   /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
   | "rainsOnMyBed"
-  /** Shouted by one whom the goose has bitten: see bitten.ts. */
-  | "gooseBitMe"
   /**
    * Said of a dog: by who has brought him, as he is taken for a walk, and shouted by who
    * has to hear him bark. See dog.ts.
@@ -486,16 +478,9 @@ export type OwnWordId =
   | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
   | ("theGenerator" | "doorIsStuck")
 
-/**
- * What a player says of the goose: as it bites them, once they can go on, and as it is
- * out in the street with the front door open: see goose.ts.
- */
-export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
-
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
-  | GooseWordId
   | DogWordId
   | BarWordId
   | SootheId
@@ -533,10 +518,10 @@ export type Line = Readonly<{
   /** What happens when the conversation ends on this line. */
   outcome?: "turnAway" | "sendBack" | "accuse"
   /**
-   * It is heard from further away, an alarm from further yet, and one or two lines
-   * all over the inn: see `heardAt` in talking.ts.
+   * It is heard from further away, and an alarm from further yet:
+   * see `heardAt` in talking.ts.
    */
-  isShouted?: true | "alarm" | "everywhere"
+  isShouted?: true | "alarm"
   /** It is screamed in a panic: its letters bounce up and down. */
   isPanicked?: true
   /** It is a tune, hummed and not spoken. */
@@ -614,12 +599,6 @@ const screamed = (...sentences: readonly number[]): Line => ({
   ...{ isShouted: "alarm", isPanicked: true },
 })
 
-/** Of a flood, heard all over the inn. */
-const criedOut = (...sentences: readonly number[]): Line => ({
-  ...plain(...sentences),
-  ...{ isShouted: "everywhere", isPanicked: true },
-})
-
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: { ...NEEDS_ROOM, sentences: [29, 14, 33, 22] },
   coldAndTired: plain(27, 25),
@@ -689,12 +668,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   angryInRoom: plain(32),
   leafInMyMouth: shouted(27),
   doorAgain: shouted(45),
-  isThatAGoose: shouted(20),
-  didItBite: shouted(39),
   lightAgain: shouted(26),
-  toiletRunsOver: criedOut(30),
-  waterEverywhere: criedOut(34),
-  bringAMop: criedOut(27),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
@@ -703,7 +677,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
   rainsOnMyBed: { ...plain(16, 12), isShouted: true },
-  gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   introducesDog: plain(18, 32),
   thanksForWalk: plain(25, 9),
   hearsDog: shouted(25, 21),

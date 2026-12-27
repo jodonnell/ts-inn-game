@@ -501,11 +501,11 @@ const tapTarget = (
   )
 }
 
-/** Whether a player is up, and has a hand free of reading, of the scene and of their bum. */
+/** Whether a player is up, and has a hand free of reading and of the scene. */
 export const canAct = (
   { playFrom }: Pick<GameState, "playFrom">,
-  { reads, inBed, bitten }: Player,
-) => reads === undefined && inBed === undefined && !bitten && playFrom !== null
+  { reads, inBed }: Player,
+) => reads === undefined && inBed === undefined && playFrom !== null
 
 /**
  * What a player does with what is in the bar, or null if that is nothing: see barUse.ts. Who has
@@ -561,9 +561,6 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  * not from behind the counter. During the opening scene interact only asks to skip that:
  * see scene.ts.
  *
- * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
- * flood.ts.
- *
  * A tray takes both hands, as the pan does, so that its bearer takes no key or call, and works on nothing.
  *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
@@ -590,7 +587,6 @@ export const interactionsOf = (
     ({ id, type }) =>
       !(isAtHook && type === "fire") && !lacksSheets.includes(id),
   )
-  const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>
     nearest(
       player.place,
@@ -601,8 +597,7 @@ export const interactionsOf = (
       ),
     ),
   )
-  const needed = flood ?? near
-  if (needed) return { tap, hold: needed }
+  if (near) return { tap, hold: near }
   const isLast =
     tap !== null &&
     ["putDown", "leaveCart", "basketFull", "needsHands"].includes(tap.kind)

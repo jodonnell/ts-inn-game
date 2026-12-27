@@ -27,7 +27,6 @@ import { wrongIn } from "@/src/sim/faults"
 import { isCold } from "@/src/sim/cold"
 import { FIRE, isFireLow, stoveIn } from "@/src/sim/fire"
 import { isTaken, keptRoomsOf } from "@/src/sim/freeRooms"
-import { isLooseGoose } from "@/src/sim/goose"
 import { isGuestIn } from "@/src/sim/housework"
 import { NO_INPUT, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
@@ -84,7 +83,7 @@ import {
   type Rect,
   type World,
 } from "@/src/sim/world"
-import { copes, drives, DOOR, INSIDE } from "@/test/sim/bots"
+import { drives, DOOR, INSIDE } from "@/test/sim/bots"
 import { isFull, tending } from "./barkeeper"
 import { Digger, DOWN, isDown, isToDig } from "./dig"
 import { rightAnswer } from "./answers"
@@ -93,7 +92,7 @@ import { Team } from "./team"
 import { NOWHERE, waysOf, type Spot } from "./ways"
 
 /*
- * Built on the bots of the tests, which see to the mouse, the goose and the way about.
+ * Built on the bots of the tests, which see to the mouse and the way about.
  * Somebody who plays the inn as a person does: only by walking and pressing E, one thing
  * after another. They know the rules and where all is, but see and hear as if they were
  * everywhere: what is new they only notice after a while (`notices`).
@@ -340,7 +339,6 @@ export class Bot {
   /** Their input for the next step. `buys` picks what to buy in the shop. */
   play(
     state: GameState,
-    seed: number,
     buys: (state: GameState, choices: readonly string[]) => string | null,
   ): PlayerInput {
     lookAt(state)
@@ -357,13 +355,13 @@ export class Bot {
     const count = (does: Does) => {
       this.spent[does] = (this.spent[does] ?? 0) + 1
     }
-    const trouble = this.trouble(state, seed)
+    const trouble = this.trouble(state)
     if (trouble) {
       this.drop()
       count("trouble")
       return trouble
     }
-    if (me.puffs !== undefined || me.bitten) {
+    if (me.puffs !== undefined) {
       count(this.target?.does ?? "idle")
       return NO_INPUT
     }
@@ -712,10 +710,9 @@ export class Bot {
   }
 
   /** What goes wrong on the first day is seen to by the bots of its tests, as is what is like it. */
-  private trouble(state: GameState, seed: number): PlayerInput | null {
-    const { goose, mice } = state
+  private trouble(state: GameState): PlayerInput | null {
+    const { mice } = state
     const { team, id } = this
-    const isGoose = isLooseGoose(goose) && goose.does !== "leaves"
     const runner = Object.values(mice)
       .filter(isLoose)
       .find(
@@ -723,7 +720,7 @@ export class Bot {
           findRoom(innWorld, place) !== undefined && !isInStreet(inn, place),
       )
     const isRunner = this.hasNoticedNow(state, "mouse", runner !== undefined)
-    if (!isGoose && !isRunner) {
+    if (!isRunner) {
       if (team.chaser === id) team.chaser = undefined
       return null
     }
@@ -736,7 +733,6 @@ export class Bot {
     // Those bots know nothing of a wing, but how to go on from the lobby.
     if (findRoom(innWorld, place) === undefined) return null
     const seen = this.asFirst(state)
-    if (isGoose) return copes(seen, seed)
     if (!runner) return null
     // It works its way out anew each time, which takes long: every other step will do.
     const { drove } = this

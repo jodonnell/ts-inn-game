@@ -70,11 +70,6 @@ export const QUIET_DAYS: Config = {
   troubles: { ...CONFIG.troubles, some: 0 },
 }
 
-/** All that goes wrong late on the first day is long over: see pileUp.ts. */
-export const PILE_UP_OVER = {
-  pileUp: -DAY * CONFIG.stepsPerSecond,
-} as const satisfies Partial<GameState>
-
 /** The storm has been in all rooms that it gets into, and each has been repaired since. */
 export const ALL_REPAIRED = {
   stormHit: Object.fromEntries(

@@ -10,7 +10,6 @@ import { untouchedDoors } from "@/src/sim/doors"
 import { NO_EXTRAS } from "@/src/sim/extras"
 import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { bagSizeOf, thingOf } from "@/src/sim/litter"
-import { isLooseGoose } from "@/src/sim/goose"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
 import { isInScene, isLoose } from "@/src/sim/mice"
@@ -299,13 +298,7 @@ const withPlaces = <From, To>(
  * mostly not at all.
  */
 const guestToRow = (world: World, guest: Guest) => {
-  const { place, tired, restless, craving, bitten, ...said } = guest
-  const rest = {
-    ...said,
-    ...(bitten && {
-      bitten: withPlaces(bitten, (each) => byRoom(world, each)),
-    }),
-  }
+  const { place, tired, restless, craving, ...rest } = guest
   const { room, x, y } = byRoom(world, place)
   const others = Object.entries(butUsual(rest, USUAL_GUEST)).filter(
     ([field]) => !(GUEST_ROW as readonly string[]).includes(field),
@@ -764,9 +757,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     place: byRoom(world, player.place),
   })),
   guests: state.guests.map((guest) =>
-    guest.shelters && !guest.bitten
-      ? sheltererToRow(world, guest)
-      : guestToRow(world, guest),
+    guest.shelters ? sheltererToRow(world, guest) : guestToRow(world, guest),
   ),
   maid: {
     ...state.maid,
@@ -814,12 +805,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
         : mouse,
     ]),
   ),
-  // Nothing is said of it until it has come.
-  goose: isLooseGoose(state.goose)
-    ? withPlaces(state.goose, (place) => byRoom(world, place))
-    : state.goose === "notYet"
-      ? undefined
-      : state.goose,
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
@@ -1129,15 +1114,7 @@ export const placedInInn =
       place: standingSpot(each.place.room, inInn(world, each.place)),
     })
     const guests = asList(state.guests).map((saved) => {
-      const { bitten, ...guest } = guestOfRow(saved)
-      const each = {
-        ...guest,
-        ...(bitten && {
-          bitten: withPlaces(bitten as Readonly<{ back?: RoomPlace }>, (at) =>
-            inInn(world, at),
-          ),
-        }),
-      }
+      const each = guestOfRow(saved)
       // Nobody can stand there.
       if (isInSeat(each))
         return { ...each, place: inSeat(world, each.seat, each.place) }
@@ -1195,10 +1172,6 @@ export const placedInInn =
       players: (state.players as readonly Placed[]).map(withPlace),
       guests,
       mice: miceInInn(world, state.mice),
-      goose:
-        typeof state.goose === "object" && state.goose !== null
-          ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
-          : (state.goose ?? "notYet"),
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
           inInn(world, at),

@@ -47,7 +47,6 @@ import { placeBetween } from "./smoothing"
 import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
-import { createGeese } from "./geese"
 import { createSteamView } from "./steam"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
@@ -187,10 +186,9 @@ export const createInnScene = (
 
   const showDrips = createDripsView(stage, crowd.standingAt)
 
-  const geese = createGeese(stage, config, personMaterial)
   const dogs = createDogs(stage, config, personMaterial)
   const others = more.map((create) => create(stage))
-  inn.add(...[geese.group, dogs.group], ...[...others.map(({ mesh }) => mesh)])
+  inn.add(dogs.group, ...others.map(({ mesh }) => mesh))
   stillHere()
 
   const cart = createCartView(stage, crowd.pusherOf)
@@ -229,7 +227,7 @@ export const createInnScene = (
     stirring,
   })
   const whole: Whole = {
-    ...{ crowd, props, lights, shine, glints, looseThings, goalMarks },
+    ...{ crowd, props, shine, glints, looseThings, goalMarks },
     ...{ personMaterial, conditionIn, isBellRung, roomNames, doorCards },
     isRackSeen: (map, room) => units.get(map)!.views.isRackSeen(room),
   }
@@ -351,7 +349,6 @@ export const createInnScene = (
         isCalm: reducedMotion,
       }
       for (const { views } of units.values()) views.show(moment)
-      geese.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       // Before what is on it
@@ -396,7 +393,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, geese, dogs, goalMarks, leaves],
+        ...[crowd, children, dogs, goalMarks, leaves],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]
