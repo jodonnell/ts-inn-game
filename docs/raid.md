@@ -5,7 +5,7 @@
 One sees what is in front of one, hears the rest, and goes home with a full backpack and a beating heart. This is what one
 sees, hears and fights with. The loop is in [town-plan.md](town-plan.md), and the place in [town-map.md](town-map.md).
 
-**To try it:** `?event=town`. Go out by the front door in the evening. There is no `?event=raid` any more: the town has all
+**To try it:** `?event=town`. Go out by the front door from 6:00 on. There is no `?event=raid` any more: the town has all
 of it. `?event=yard` and `?event=stroll` have none of it, and there one sees everything, as before.
 
 | Keys                | Gamepad              | What it does                                                  |
@@ -93,7 +93,8 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 - One hit and one is down. A partner gets one up by E, again for one hit. How many one takes is `gear.hearts`, which upgrades
   are to raise later. Soup and bandages give nothing for now.
-- **A minute outdoors for the whole night**, for each player (`src/outside/town/sim/clock.ts`). It stands still in any house, in the inn's
+- **A minute outdoors for each trip**, for each player (`src/outside/town/sim/clock.ts`). It is full again the next time. How long it
+  is can go by what one has (`outdoorsFor` in `gives.ts`). It stands still in any house, in the inn's
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
 - Whoever has none left is down for good, and nobody can help them.
 - At a run the diner is 18 seconds from the inn, and the gas station 11.
@@ -133,7 +134,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 - **What is in the backpack is what one has at hand.** At the end of each step `armed` (`src/outside/town/sim/arming.ts`) gives everybody
   just the weapons and bandages in their backpack. Only rounds are kept with the player (`found.kit`), also without a weapon
   for them.
-- **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next night, where they
+- **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next trip, where they
   take their places. They aren't sold. One is given to a friend by way of the chest in the supply closet, where bandages go by
   themselves: whoever wants one along takes it out.
 - **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.

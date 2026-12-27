@@ -1152,7 +1152,7 @@ export const es: Language = {
   asleepOnFloor: "Duerme en el suelo",
   bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
   lastCall:
-    "Falta una hora para medianoche. Acuéstate antes o te dormirás donde estés.",
+    "Se hace tarde. Acuéstate antes de una hora o te dormirás donde estés.",
   bedWaiting: "Esperando a que el otro jugador se acueste",
   bedWaitingFor: "Esperando a que {{name}} se acueste",
   otherPlayer: "el otro jugador",

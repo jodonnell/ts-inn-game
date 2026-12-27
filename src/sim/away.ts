@@ -12,7 +12,7 @@ import type { Player } from "./state"
  * comes in their place wasn't there for that. What they have bought stays theirs.
  */
 export const goAway = (player: Player, how: Away): Player => {
-  const { id, place, away, reads, page, inBed, owns } = player
+  const { id, place, away, reads, page, inBed, sleepsUntil, owns } = player
   const keeps = how === "briefly"
   const gone: Player = {
     ...{ id, place, away: true },
@@ -20,6 +20,7 @@ export const goAway = (player: Player, how: Away): Player => {
     ...(keeps && reads !== undefined && { reads }),
     ...(keeps && page !== undefined && { page }),
     ...(keeps && inBed !== undefined && { inBed }),
+    ...(keeps && sleepsUntil !== undefined && { sleepsUntil }),
   }
   const isStill =
     away && Object.keys(player).length === Object.keys(gone).length

@@ -9,6 +9,7 @@ import {
   WebGLRenderTarget,
 } from "three"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
+import { momentOf } from "@/src/shared/sim/state"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
@@ -419,6 +420,7 @@ export const createYardView = ({
     const { previous, current, alpha } = getFrame()
     const { yard } = current
     if (!yard) return
+    const last = momentOf(current)
     const was = previous.yard ?? yard
     const seconds = Math.min(0.1, Math.max(0, at - before) / 1000)
     before = at
@@ -428,16 +430,16 @@ export const createYardView = ({
       raid?.forget()
       middle = null
     }
-    for (const what of watch(yard, current.step)) happen(what, at)
+    for (const what of watch(yard, last)) happen(what, at)
     const isHeld = at < heldUntil
-    const now = time({ step: current.step, alpha, at, isHeld })
+    const now = time({ step: last, alpha, at, isHeld })
     const passed = Math.max(0, now - (drawnAt ?? now))
     drawnAt = now
-    const ahead = now - current.step
+    const ahead = now - last
     // Small things stand still too.
     const moving = isHeld ? 0 : seconds
     const input = live()
-    const moment = [current.step, ahead, passed] as const
+    const moment = [last, ahead, passed] as const
     shown.clear()
     cast.begin(yard.foes)
     const inTiles = ({ x, y }: Point): SpacePoint => ({
@@ -527,7 +529,7 @@ export const createYardView = ({
     fillers?.show(night?.cars, now)
     cast.end()
     const foeAt = (id: string, foe: Point) => drawnFoes.get(id) ?? foe
-    flying.showShots(yard, current.step, now)
+    flying.showShots(yard, last, now)
     const known = raid
       ? {
           ...yard,

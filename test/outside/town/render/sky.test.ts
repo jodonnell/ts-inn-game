@@ -3,7 +3,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { dawnAfter, dawnAt, rainOn, skyAt } from "@/src/outside/town/render/sky"
 
 it("is dark as one goes out, and day by when all come home", () => {
-  expect(dawnAt(DAY.opens)).toBe(0)
+  expect(dawnAt(DAY.evening)).toBe(0)
   expect(dawnAt(DAY.dawn)).toBe(1)
 })
 

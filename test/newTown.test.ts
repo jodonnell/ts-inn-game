@@ -24,7 +24,7 @@ const start = (address: string) => {
 const now = () => window.__newGameTestApi!.getState()
 /** Before the front door as it gets dark. */
 const atDoor = (state: WholeState): WholeState => {
-  const evening = atTime(state, DAY.opens)
+  const evening = atTime(state, DAY.evening)
   const place = innWorld.wayOut!
   return {
     ...evening,
@@ -80,10 +80,10 @@ it("shows the street once one is out there, and the inn again after it, and save
   keys("keydown", back)
   await soon(() => expect(now().yard).toBeUndefined(), { timeout: 9000 })
   keys("keyup", back)
-  // In bed at once
-  await soon(() =>
-    expect(document.querySelector("[data-is-dark=true]")).not.toBeNull(),
-  )
+  // In the lobby at once, and not in bed
+  await soon(() => expect(plaque()).not.toBeNull())
+  expect(document.querySelector("[data-is-dark=true]")).toBeNull()
+  expect(now().players[0].inBed).toBeUndefined()
   expect(hearts()).toBeNull()
   expect(seen()).toHaveLength(1)
   expect(seen()[0]).not.toBe(street)

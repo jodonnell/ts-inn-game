@@ -19,6 +19,7 @@ import { FOUND } from "./gives"
 import { isWellPacked, type Pack, type Packed, type Room } from "./packing"
 import type { LootId } from "./place"
 import type { Bag, Freed, Night } from "./state"
+import type { Left } from "./trips"
 import { NIGHT } from "./numbers"
 import { isYard } from "@/src/outside/combat/sim/yard/check"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -71,22 +72,14 @@ export const isBags = listOf(
   }),
 )
 
-const isAnyNight = recordOf<Night>({
-  ...{ seed: isRandom, began: isStep },
-  hats: listed(isId),
+/** What stays as it is until the next morning. */
+const LEFT = {
   lies: listed(
     listOf((data): data is LootId | null => data === null || isLoot(data)),
   ),
   uncovered: listed(
     recordOf<Night["uncovered"][string]>({
       ...{ shown: whole(0, MOST), took: whole(0, NIGHT.uncovers.odd) },
-    }),
-  ),
-  ...{ packs: listed(isPack), bags: isBags },
-  places: whole(1, 100),
-  searches: listed(
-    recordOf<Night["searches"][string]>({
-      ...{ spot: isId, since: isStep, stands: maybe(isTrue) },
     }),
   ),
   drops: maybe(listed(recordOf<Drop>({ ...PLACE, what: isLoot }))),
@@ -96,6 +89,21 @@ const isAnyNight = recordOf<Night>({
     }),
   ),
   cars: maybe(listed(whole(0, NIGHT.siphon.takes))),
+}
+export const isLeft = recordOf<Left>({
+  ...{ ...LEFT, isBakerHiding: maybe(isTrue) },
+})
+
+const isAnyNight = recordOf<Night>({
+  ...{ ...LEFT, seed: isRandom, began: isStep },
+  hats: listed(isId),
+  ...{ packs: listed(isPack), bags: isBags },
+  places: whole(1, 100),
+  searches: listed(
+    recordOf<Night["searches"][string]>({
+      ...{ spot: isId, since: isStep, stands: maybe(isTrue) },
+    }),
+  ),
   hunters: maybe(
     recordOf<NonNullable<Night["hunters"]>>({
       ...{ came: whole(0, 1_000_000), since: maybe(isStep) },
@@ -110,14 +118,17 @@ const isAnyNight = recordOf<Night>({
       hurt: maybe(isStep),
     }),
   ),
-  spent: listed(whole(0, NIGHT.clock.most)),
+  ...{ outdoors: listed(whole(1, 100_000)), spent: listed(whole(0, 100_000)) },
   isAway: maybe(isTrue),
   leaves: whole(0, NIGHT.leaves),
 })
 
-/** Nothing in a backpack lies over anything else. */
-export const isNight: Is<Night> = where(isAnyNight, ({ packs, places }) =>
-  Object.values(packs).every((pack) => isWellPacked(pack, places)),
+/** Nothing in a backpack lies over anything else, and nobody has been out for too long. */
+export const isNight: Is<Night> = where(
+  isAnyNight,
+  ({ packs, places, outdoors, spent }) =>
+    Object.values(packs).every((pack) => isWellPacked(pack, places)) &&
+    Object.entries(spent).every(([id, steps]) => steps <= (outdoors[id] ?? 0)),
 )
 
 /** A fight as well, as it can be a stroll on a night that the map has. */

@@ -21,6 +21,19 @@ const stepInside = (
   return tickInn(before, was, inputs, config)
 }
 
+/**
+ * The same as somebody's own window foresees it: out in the town only the fight goes on, as
+ * nothing of the inn is seen there.
+ */
+export const foresee = (
+  before: World,
+  was: WholeState,
+  inputs: Inputs,
+): WholeState =>
+  was.town?.night
+    ? stepTown(before, was, was.town, inputs, (state) => state, 0)
+    : tick(before, was, inputs)
+
 /** One step of the whole game: see `tick` of the inn, which keeps what it doesn't know of. */
 export const tick = (
   before: World,

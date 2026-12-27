@@ -5,4 +5,15 @@ export type AnyState = Readonly<{
   /** The step from which on it is played, or null during an opening scene. */
   playFrom: number | null
   players: readonly Readonly<{ id: string }>[]
+  /**
+   * So many steps more have gone by than `step` counts, or fewer if it is below zero, where
+   * what `step` counts goes on slower or faster than the game. It is missing if none.
+   */
+  ahead?: number
 }>
+
+/** How many steps have gone by. Unlike `step`, it is one more after each. */
+export const momentOf = ({
+  step,
+  ahead = 0,
+}: Pick<AnyState, "step" | "ahead">): number => step + ahead

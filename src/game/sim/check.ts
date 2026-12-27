@@ -7,9 +7,11 @@ import {
   isTrue,
   keyOf,
   listOf,
+  orNull,
   maybe,
   recordOf,
   setOf,
+  where,
   whole,
   type Is,
 } from "@/src/shared/sim/is"
@@ -18,6 +20,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { isFound, isRounds } from "@/src/outside/combat/sim/raid/check"
 import {
   isBags,
+  isLeft,
   isLoot,
   isNight,
   isPackIn,
@@ -41,18 +44,34 @@ import type { World } from "@/src/sim/world"
 import { MAP_IDS } from "@/src/outside/combat/sim/yard/arena"
 import { isFoughtBy } from "@/src/outside/combat/sim/yard/check"
 import { TANK } from "./generator"
+import type { Before, Meanwhile } from "./meanwhile"
 import type { Housemate, Look, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */
 
 /** As many as a backpack ever has */
 const MOST_PLACES = placesOfPack(["backpack"])
+/** More guests would only be there to hold a window up. */
+const MOST = 500
 
 const townIn = (world: World): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
+  const isRoom = keyOf(world.guestRooms)
   const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
   return recordOf<Town>({
     ...{ seed: isRandom, nights: isDay, map: maybe(keyOf(MAP_IDS)) },
+    today: maybe(
+      recordOf<NonNullable<Town["today"]>>({
+        ...{ day: isDay, trips: whole(1, 100_000), left: maybe(isLeft) },
+      }),
+    ),
+    before: maybe(
+      recordOf<Before>({
+        guests: listed(orNull(isId)),
+        ...{ isDark: maybe(isTrue), isFireLow: maybe(isTrue) },
+      }),
+    ),
+    errands: maybe(setOf(isId)),
     stock: recordOf<Town["stock"]>(
       Object.fromEntries(
         LOOT.map((each) => [each, whole(0, 100_000)]),
@@ -106,6 +125,13 @@ const townIn = (world: World): Is<Town> => {
       recordOf<NonNullable<Town["news"]>>({
         kind: keyOf({ home: 0, dawn: 0, down: 0 }),
         ...{ at: isStep, brought: isLootList, baker: maybe(isTrue) },
+        meanwhile: maybe(
+          recordOf<Meanwhile>({
+            ...{ waits: whole(0, MOST), rings: maybe(isTrue) },
+            ...{ left: listOf(isRoom), gaveUp: whole(0, MOST) },
+            out: setOf(keyOf({ power: 0, fire: 0 })),
+          }),
+        ),
       }),
     ),
   })
@@ -127,6 +153,12 @@ const isTownRight = ({ yard, town, players }: WholeState) =>
     (Object.keys(town.night.packs).length === players.length &&
       players.every(({ id }) => Object.hasOwn(town.night!.packs, id))))
 
+/** So far ahead of the steps that the inn counts, or behind them, can the town be. */
+const isAhead = where(
+  (data: unknown): data is number => Number.isSafeInteger(data),
+  (ahead) => ahead !== 0,
+)
+
 /**
  * The state in this data, or null if any of it is wrong: of the inn, which is checked as it
  * is without anything outside, and of what there is outside.
@@ -137,9 +169,10 @@ export const stateOf = (
   config: Config = CONFIG,
 ): WholeState | null => {
   if (typeof data !== "object" || data === null) return null
-  const { yard, town, ...rest } = data as Partial<WholeState>
+  const { yard, town, ahead, ...rest } = data as Partial<WholeState>
   const inn = innOf(rest, world, config)
-  if (!inn || !maybe(isYardOfTown)(yard)) return null
+  if (!inn || !maybe(isYardOfTown)(yard) || !maybe(isAhead)(ahead)) return null
+  if (inn.step + (ahead ?? 0) < 0) return null
   if (!maybe(townIn(worldOf(world, inn)))(town)) return null
   if (yard && !isFoughtBy(yard, inn.players)) return null
   const state = data as WholeState

@@ -4,6 +4,8 @@ import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
 import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
+import type { Left } from "@/src/outside/town/sim/trips"
+import type { Meanwhile } from "./meanwhile"
 import type { Place } from "@/src/sim/world"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { Yard } from "@/src/outside/combat/sim/yard/state"
@@ -31,6 +33,8 @@ export type NightNews = Readonly<{
   brought: readonly LootId[]
   /** The baker came home on it. */
   baker?: true
+  /** What went on at the inn. It is missing while nobody is up who could be told. */
+  meanwhile?: Meanwhile
 }>
 
 export type Talk = Readonly<{
@@ -48,8 +52,10 @@ export type Town = Readonly<{
   seed: number
   /** Which map one goes out into, if it isn't the usual one. */
   map?: MapId
-  /** How many nights somebody has been out. */
+  /** On how many days somebody has been out, which how it looks out there goes by. */
   nights: number
+  /** The last of them, how often they went out on it, and what they left as it was. */
+  today?: Readonly<{ day: number; trips: number; left?: Left }>
   /** What was brought home, has a place of its own and isn't used yet. Money is with that of the inn. */
   stock: Readonly<Record<LootId, number>>
   /** The last day on which there was any of these to go round, and which: see supplies.ts. */
@@ -97,7 +103,18 @@ export type Town = Readonly<{
   /** The players with a loaf in hand. */
   carries: readonly string[]
   talks: Readonly<Record<string, Talk>>
-  /** Since when somebody is at the front door in the evening. */
+  /**
+   * How the inn was as they went out: who had a room, or waited for one, with whoever has come
+   * since, and what was out already. It is missing once that is told: see meanwhile.ts.
+   */
+  before?: Readonly<{
+    guests: Readonly<Record<string, string | null>>
+    isDark?: true
+    isFireLow?: true
+  }>
+  /** Who is out with a bag for the big bin, or was, and hasn't come in again. */
+  errands?: readonly string[]
+  /** Since when somebody is at the front door to go out. */
   waits?: number
   /** Who has lain down by day, for the time to go by. */
   rests: readonly string[]
@@ -111,4 +128,9 @@ export type WholeState = GameState &
     yard?: Yard
     /** The town around the inn, where that is tried out. It is never saved either. */
     town?: Town
+    /**
+     * By how many steps the town is ahead of the inn, which goes on slower while all are out:
+     * see `momentOf`. Below zero it is behind it.
+     */
+    ahead?: number
   }>

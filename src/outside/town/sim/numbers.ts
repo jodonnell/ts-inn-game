@@ -142,7 +142,7 @@ export const NIGHT = {
    */
   away: 4 * TILE,
   clock: {
-    /** So long one can be outdoors in a night, in all. */
+    /** So long one can be outdoors on a trip, in all. */
     // A minute
     most: 1200,
     /** From then on it is said loudly. */

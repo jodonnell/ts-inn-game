@@ -27,7 +27,7 @@ const soaps = (many: number): readonly LootId[] =>
   Array.from({ length: many }, () => "soap" as const)
 const CELLS = CHEST.columns * CHEST.rows
 const evening = (more: Partial<Town> = {}) =>
-  withTown(atTime(begun(both), DAY.opens + 10), more)
+  withTown(atTime(begun(both), DAY.evening + 10), more)
 
 /** Home again from a night with these in their backpacks, by the door. */
 const backWith = (
@@ -56,6 +56,7 @@ const isLetIn = (state: WholeState) =>
   stateOf(JSON.parse(JSON.stringify(state)), innWorld) !== null
 
 describe("what comes home", () => {
+  const emptyHanded = backWith(evening(), { ann: [], bob: [] })
   const home = backWith(evening(), {
     ann: packOf(["food", "wood", "comb", "money"]),
     bob: packOf(["medicine", "wine", "shotgun"]),
@@ -63,7 +64,8 @@ describe("what comes home", () => {
 
   it("goes into the chest, but for what has a place of its own or is sold", () => {
     expect(inChest(home)).toEqual(["comb", "wine", "wood"])
-    const { stock } = begun(both).town!
+    // The inn has had some of its own meanwhile.
+    const { stock } = emptyHanded.town!
     expect(home.town!.stock).toEqual({
       ...{ ...stock, food: stock.food + 1, medicine: stock.medicine + 1 },
     })
@@ -78,7 +80,7 @@ describe("what comes home", () => {
     const home = backWith(evening(), {
       ...{ ann: packOf(used.slice(0, 2)), bob: packOf(used.slice(2)) },
     })
-    const { stock } = begun(both).town!
+    const { stock } = emptyHanded.town!
     for (const each of used)
       expect(home.town!.stock[each]).toBe(stock[each] + 1)
     expect(inChest(home)).toEqual([])
@@ -93,7 +95,7 @@ describe("what comes home", () => {
     const left = pack.filter(({ what }) => what === "blanket")
     expect(back.town!.packs.ann).toEqual(left)
     expect(isLetIn(back)).toBe(true)
-    const next = atTime(back, DAY.opens + 10)
+    const next = atTime(back, DAY.evening + 60)
     const out = goOut(next, next.town!)
     expect(out.town!.night!.packs).toEqual({ ann: left, bob: [] })
     const more = packOf(["blanket", "tins"])
