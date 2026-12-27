@@ -4,6 +4,7 @@ import {
   type FightingInputs,
 } from "@/src/outside/combat/sim/yard/input"
 import { NO_ROUNDS, type Rounds } from "@/src/outside/combat/sim/raid/kit"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { stepRaid } from "@/src/outside/combat/sim/raid/step"
 import { freshFighter } from "@/src/outside/combat/sim/yard/create"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
@@ -11,11 +12,11 @@ import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import { canHelp } from "@/src/outside/combat/sim/yard/waves"
 import { arenasOf } from "./arenas"
-import { armed, withoutUsed } from "./arming"
+import { armed, isArm, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawFoes, drawLies, drawnByKnocks } from "./drawn"
-import { gearFor, type KitId, type MealId, type WareId } from "./gives"
+import { gearFor, type MealId, type WareId } from "./gives"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
@@ -29,11 +30,10 @@ export type Street = Readonly<{ yard: Yard; night: Night }>
 type Begins = Readonly<{
   seed: number
   step: number
-  /** Who goes out, what they have eaten, and what they take along. */
+  /** Who goes out, and what they have eaten. */
   players: readonly Readonly<{
     id: string
     meals: readonly MealId[]
-    kits?: readonly KitId[]
     /** What they have to fight with. */
     kept?: Kept
   }>[]
@@ -45,6 +45,11 @@ type Begins = Readonly<{
   /** What was left out there the last time. */
   bags?: readonly Bag[]
 }>
+
+/** How many rounds for the pistol somebody goes out with: what they have kept, and never too few. */
+const cartridgesOf = (kept?: Kept): number =>
+  // Rounds that were kept once may know of none for the pistol.
+  Math.max(RAID.pistol.starts, kept?.rounds.cartridges ?? 0)
 
 /** The street as they come out of the inn. */
 export const beginStreet = (
@@ -60,9 +65,10 @@ export const beginStreet = (
       ? {}
       : drawnByKnocks(map, map.people.baker, seed, players.length, step)
   const foes = { ...drawn, ...lured, ...about.foes }
-  const fighters = players.map(({ id, meals, kits }, i): [string, Fighter] => {
-    const gear = gearFor(meals, owns, kits)
-    const { hearts, rounds } = gear
+  const fighters = players.map(({ id, meals, kept }, i): [string, Fighter] => {
+    const gear = gearFor(meals, owns)
+    const { hearts } = gear
+    const rounds = Math.min(gear.rounds, cartridgesOf(kept))
     const fresh = freshFighter(starts[i % starts.length])
     return [id, { ...fresh, hearts, rounds, gear }]
   })
@@ -82,8 +88,12 @@ export const beginStreet = (
       bags: lie,
       leaves: 0,
     },
+    // One that was a weapon once may be none any more.
     packs: Object.fromEntries(
-      players.map(({ id, kept }) => [id, packOf(kept?.arms ?? [], places)]),
+      players.map(({ id, kept }) => [
+        id,
+        packOf((kept?.arms ?? []).filter(isArm), places),
+      ]),
     ),
     ...{ searches: {}, spent: {} },
     ...(!isBakerHome && {
@@ -93,7 +103,11 @@ export const beginStreet = (
       },
     }),
   }
-  const pockets = players.map(({ id, kept }) => [id, kept?.rounds ?? NO_ROUNDS])
+  /** All rounds that aren't in the pistol already. */
+  const pockets = players.map(({ id, kept }) => {
+    const cartridges = cartridgesOf(kept) - yard.fighters[id].rounds
+    return [id, { ...NO_ROUNDS, ...kept?.rounds, cartridges }]
+  })
   return armed(
     { yard, night },
     Object.fromEntries(pockets) as Record<string, Rounds>,

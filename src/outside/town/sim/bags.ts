@@ -5,6 +5,7 @@ import {
   roundsOf,
   type Rounds,
 } from "@/src/outside/combat/sim/raid/kit"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { mindAt } from "@/src/outside/combat/sim/raid/minds"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
@@ -143,7 +144,10 @@ export const leftBehind = (
     const what = whatIn(pack)
     const fighter = fighters[owner]
     if (!fighter || isIn(owner)) return []
-    const rounds = roundsOf(fighter)
+    const { cartridges, ...others } = roundsOf(fighter)
+    // They go out with some again, which can't lie there too.
+    const more = Math.max(0, cartridges - RAID.pistol.starts)
+    const rounds = { ...others, cartridges: more }
     if (what.length === 0 && !hasRounds(rounds)) return []
     const { x, y } = fighter
     const about = Object.values(foes)

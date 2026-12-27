@@ -286,3 +286,15 @@ describe("the minute outdoors", () => {
     expect(screen.queryByText(YARD_WORDS.en.wait)).toBeNull()
   })
 })
+
+it("tells which keys take what in hand, and what opens the backpack", () => {
+  for (const { keys, does } of Object.values(TOWN_WORDS)) {
+    const named = keys.map(([key]) => key)
+    expect(named).toContain("1 2 3")
+    expect(named).toContain("Tab")
+    // Those that do nothing any more
+    for (const key of ["B", "X"]) expect(named).not.toContain(key)
+    expect(does.bagIsFull).toContain("Tab")
+    expect(does.canIsTooBig).toContain("Tab")
+  }
+})

@@ -11,8 +11,9 @@ export type Happening =
         /** What it came out of, if that wasn't the pistol. */
         arm?: Shot["arm"]
       }>)
-  /** They swing a mop, begin to bandage themselves, or are done with it. */
-  | (Point & Readonly<{ kind: "swing" | "bind" | "bound"; id: string }>)
+  /** They pull the trigger of something empty, stab with a knife, begin to bandage themselves, or are done with it. */
+  | (Point &
+      Readonly<{ kind: "click" | "swing" | "bind" | "bound"; id: string }>)
   /** Somebody has taken what lay there: see raid/finds.ts. */
   /** A shot met what stands there. */
   | (Point & Readonly<{ kind: "knock"; way: number }>)
@@ -89,7 +90,7 @@ export const createYardWatch = () => {
       const tell = (
         kind:
           | ("roll" | "hurt" | "down" | "up" | "reload" | "loaded")
-          | ("swing" | "bind" | "bound"),
+          | ("click" | "swing" | "bind" | "bound"),
       ) => told.push({ kind, id, x, y })
       if (rolls !== undefined && isNews(`roll ${id}`, rolls)) tell("roll")
       // Who gets up is spared as if they had been hurt.
@@ -99,7 +100,9 @@ export const createYardWatch = () => {
       if (down && isNews(`down ${id}`, down.since)) tell("down")
       if (!down && old.down && isNews(`up ${id}`, now)) tell("up")
       if (loads !== undefined && isNews(`reload ${id}`, loads)) tell("reload")
-      const { swings, binds } = fighter
+      const { clicks, swings, binds } = fighter
+      if (clicks !== undefined && clicks !== old.clicks)
+        if (isNews(`click ${id}`, clicks)) tell("click")
       if (swings !== undefined && swings !== old.swings)
         if (isNews(`swing ${id}`, swings)) tell("swing")
       if (binds !== undefined && isNews(`bind ${id}`, binds)) tell("bind")

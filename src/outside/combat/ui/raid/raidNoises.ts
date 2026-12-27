@@ -11,6 +11,8 @@ import type { Noise } from "../yard/noises"
 export const RAID_NOISES = {
   shotgun: { src: shot, volume: 0.95, varies: 0.05, rate: 0.55 },
   nailer: { src: clunk, volume: 0.5, varies: 0.08, rate: 1.6 },
+  /** The hammer of something empty */
+  click: { src: clunk, volume: 0.4, varies: 0.05, rate: 2.6 },
   swing: { src: gust, volume: 0.35, varies: 0.12, rate: 2.6 },
   bind: { src: rustle, volume: 0.6, rate: 0.8 },
   bound: { src: up, volume: 0.45, rate: 1.2 },

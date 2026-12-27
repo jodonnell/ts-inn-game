@@ -70,7 +70,7 @@ player too. It closes as one walks away, rolls or shoots, and as one is hit.
 
 The backpack is a grid of two rows, with a cell for each place, and things have to be packed into it (`sim/packing.ts`).
 E and "all" put a thing into the first gap that is large enough, turned if need be, but never move what lies there already. So
-one that is badly packed holds less. A bag that is taken up and the can at the pump need a gap too, so B opens the backpack
+one that is badly packed holds less. A bag that is taken up and the can at the pump need a gap too, so Tab opens the backpack
 anywhere. Nothing can be left on the ground there. The other side of the window is a grid only for looks.
 
 | To pack           | Keys and mouse          | Gamepad       |

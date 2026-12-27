@@ -63,12 +63,12 @@ describe("what is over the inn", () => {
     expect(bags).toEqual([{ isOwn: true, place: placeNameOf(TOWN, bag) }])
     expect(seen).toEqual([["flour", 2]])
     // One's own weapon is there too, but not that of somebody else.
-    const rounds = { shells: 0, nails: 0 }
+    const rounds = { cartridges: 0, shells: 0, nails: 0 }
     const armed = home(
       withTown(begun(["ann", "bob"]), {
         kept: {
           ann: { arms: ["shotgun"], rounds },
-          bob: { arms: ["mop"], rounds },
+          bob: { arms: ["nailer"], rounds },
         },
       }),
     )

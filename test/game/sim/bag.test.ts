@@ -11,6 +11,7 @@ import {
   outfitted,
   roundsOf,
 } from "@/src/outside/combat/sim/raid/kit"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
@@ -90,7 +91,8 @@ describe("who goes down for good", () => {
   })
 
   it("loses weapons and rounds with it, and gets them back whole", () => {
-    const rounds = { shells: 7, nails: 3 }
+    const { starts } = RAID.pistol
+    const rounds = { cartridges: 6, shells: 7, nails: 3 }
     const gone = home(
       allDown(out, { ann: ["shotgun"], bob: [] }, at(40, 14), rounds),
     )
@@ -98,8 +100,8 @@ describe("who goes down for good", () => {
     const back = nextOut(gone)
     expect(back.town!.night!.packs.ann).toEqual([])
     const { ann } = back.yard!.fighters
-    expect(roundsOf(ann)).toEqual(NO_ROUNDS)
-    expect(ann.rounds).toBeGreaterThan(0)
+    // They always have these with them, and all others are in the bag.
+    expect(roundsOf(ann)).toEqual({ ...NO_ROUNDS, cartridges: starts })
     // Rounds are left there even by who had nothing else.
     const { bags } = back.town!.night!
     expect(bags.map(({ owner }) => owner)).toEqual(["ann", "bob"])
@@ -113,7 +115,11 @@ describe("who goes down for good", () => {
       }),
     ]
     expect(whatIn(has.night.packs.ann)).toEqual(["shotgun"])
-    expect(roundsOf(has.yard.fighters.ann)).toEqual(rounds)
+    // None is lost, and there are none more than before.
+    expect(roundsOf(has.yard.fighters.ann)).toEqual({
+      ...rounds,
+      cartridges: starts + rounds.cartridges,
+    })
     expect(has.night.bags).toEqual([])
     expect(stateOf(back, innWorld)).not.toBeNull()
   })

@@ -176,7 +176,9 @@
   background: #0b0f1ac4;
   color: #fdf3df;
 }
+/* Clear of what one has to fight with */
 .yard-hud .town-prompt {
+  bottom: 7.4rem;
   padding: 0 0.3em;
   border-radius: 0;
   background: none;
@@ -184,11 +186,11 @@
 .town-door {
   bottom: 8rem;
 }
-/* What there is to know at first, one above the other however many lines it takes, and with
-   room at both sides for what is in hand. */
+/* What there is to know at first, one above the other however many lines it takes, and above
+   what one has to fight with. */
 .town-new {
   position: absolute;
-  bottom: 1.2rem;
+  bottom: 7.4rem;
   left: 50%;
   display: flex;
   flex-direction: column;

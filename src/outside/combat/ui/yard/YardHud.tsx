@@ -17,9 +17,10 @@ import {
   type GameMenuOptions,
 } from "@/src/shared/ui/GameMenu"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
-import { inHand, reloadOf } from "@/src/outside/combat/sim/raid/arms"
-import { handsOf, type Hands } from "../raid/hands"
-import { RaidHands } from "../raid/RaidHands"
+import { reloadOf } from "@/src/outside/combat/sim/raid/arms"
+import { inHand } from "@/src/outside/combat/sim/raid/kit"
+import { handsOf, type Slot } from "../raid/hands"
+import { Hotbar } from "../raid/Hotbar"
 import { RaidSigns } from "../raid/RaidSigns"
 import { raidSayingIn } from "../raid/saying"
 import type { MenuWords } from "@/src/shared/ui/menuWords"
@@ -44,7 +45,7 @@ type Shown = Readonly<{
   hud: YardHudState
   saying: readonly Saying[]
   /** Only where one goes out. */
-  hands: Hands | null
+  hands: readonly Slot[] | null
 }>
 
 /** One sees only what is before one there, and finds things to fight with. */
@@ -145,9 +146,7 @@ export const YardHud = ({
   }, [hearts])
   if (!hud) return null
   const { hands } = shown
-  const loaded = hands?.loaded ?? hud.rounds
-  const holds =
-    hands && hands.inHand !== "pistol" ? hands.holds : hud.mostRounds
+  const { rounds: loaded, mostRounds: holds } = hud
 
   const rounds = (
     <span
@@ -173,10 +172,9 @@ export const YardHud = ({
               {...{ left: hud.hearts, most: hud.most }}
               label={text.hearts(hud.hearts, hud.most)}
             />
-            {holds > 0 && rounds}
+            {!hands && rounds}
           </div>
           {carried}
-          {hands && <RaidHands {...{ locale, hands }} />}
           {hud.friend && (
             <span className="yard-friend framed-sign">
               {friend || text.friend}{" "}
@@ -187,6 +185,7 @@ export const YardHud = ({
             </span>
           )}
         </div>
+        {hands && <Hotbar {...{ locale, hands }} isLoading={hud.isLoading} />}
         {menu && (
           <button
             type="button"

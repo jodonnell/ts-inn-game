@@ -93,25 +93,88 @@
   }
 }
 
-.raid-hands {
-  position: fixed;
-  right: 0.6rem;
-  bottom: 0.6rem;
-  display: grid;
-  justify-items: end;
-  gap: 0.2rem;
-  padding: 0 0.4rem;
-}
-.raid-hands p {
+/* What one has to fight with, at the bottom in the middle. */
+.raid-hotbar {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 50%;
   display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  margin: 0;
-  font-size: 0.95em;
+  align-items: center;
+  gap: 0.5rem;
+  transform: translateX(-50%);
 }
-.raid-hands .raid-other {
+.raid-hotbar ol {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.raid-hotbar li {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr 1.2rem;
+  justify-items: center;
+  width: 7rem;
+  height: 5.1rem;
+  padding: 0.35rem 0.4rem 0.3rem;
+  border: 2px solid #6b4a24;
+  border-radius: 0.45rem;
+  background: #1b1420b8;
+  box-shadow: inset 0 0 0.7rem #000a;
+}
+.raid-hotbar li > img {
+  justify-self: end;
+  width: 4.7rem;
+  opacity: 0.6;
+}
+/* It is larger, lighter and has a frame of gold, for who can't tell colours apart too. */
+.raid-hotbar li[aria-current] {
+  border-color: #ffd98a;
+  background: #5a3a22e0;
+  box-shadow:
+    0 0 0 2px #1b1420,
+    0 0 0.9rem #ffcf7a90;
+  transform: translateY(-0.35rem);
+}
+.raid-hotbar li[aria-current] > img {
+  opacity: 1;
+}
+.raid-hotbar li > .raid-other {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  width: 2rem;
+}
+.raid-hotbar li:has(.raid-other) .raid-loaded {
+  justify-self: start;
+}
+.raid-hotbar kbd {
+  z-index: 1;
+}
+.raid-hotbar li > kbd {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.25rem;
   font-size: 0.8em;
-  opacity: 0.85;
+}
+.raid-loaded {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.raid-loaded b {
+  font-size: 0.95em;
+  line-height: 1;
+}
+.raid-loaded .yard-rounds {
+  gap: 0.18rem;
+}
+.raid-loaded .yard-rounds i {
+  width: 0.32rem;
+  height: 0.85rem;
 }
 html:not(.by-stick) .by-pad,
 .by-stick .by-keys {
