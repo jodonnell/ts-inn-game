@@ -2,6 +2,7 @@
 import { beforeEach, expect, it, vi } from "vitest"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { createWatchers } from "@/src/shared/session/watchers"
+import { cutPower } from "@/src/sim/power"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { createGameAudio } from "@/src/ui/gameAudio"
@@ -22,6 +23,9 @@ beforeEach(resetHowler)
 
 const first = createGame(innWorld, { seed: 1, players: ["ann"] })
 
+/** The sound of it, by the end of the name of its file */
+const LIGHTS_OUT = "out"
+
 /** What is heard as the next state that is shown comes, of so many steps later. */
 const heardAfter = (steps: number, isQuiet: boolean) => {
   let state: GameState = first
@@ -32,19 +36,19 @@ const heardAfter = (steps: number, isQuiet: boolean) => {
   })
   if (isQuiet) audio.quiet()
   Howl.played = []
-  state = { ...first, step: first.step + steps, tips: first.tips + 5 }
+  state = cutPower({ ...first, step: first.step + steps })
   watchers.tell(state)
   const heard = Howl.played.map(({ name }) => name)
   audio.dispose()
   return heard
 }
 
-it("rings up what somebody gets, also just after a menu was open", () => {
-  expect(heardAfter(1, false)).toContain("register")
-  expect(heardAfter(1, true)).toContain("register")
+it("has the lights heard as they go out, also just after a menu was open", () => {
+  expect(heardAfter(1, false)).toContain(LIGHTS_OUT)
+  expect(heardAfter(1, true)).toContain(LIGHTS_OUT)
 })
 
-it("doesn't ring up what they got while nobody heard the inn", () => {
+it("has nothing heard of lights that went out while nobody heard the inn", () => {
   const minute = 60 * STEPS_PER_SECOND
-  expect(heardAfter(minute, true)).not.toContain("register")
+  expect(heardAfter(minute, true)).not.toContain(LIGHTS_OUT)
 })
