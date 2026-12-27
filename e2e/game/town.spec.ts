@@ -119,7 +119,9 @@ test("two go out by the front door together", async ({ context }) => {
   await Promise.all(
     pages.map((page, i) => open(page, { ...state, players }, `&seat=${i + 1}`)),
   )
-  for (const page of pages) await expect(hearts(page)).toBeVisible()
+  // Two towns are built at once for that, which takes long without a graphics card.
+  for (const page of pages)
+    await expect(hearts(page)).toBeVisible({ timeout: 45_000 })
 })
 
 test("no shader is made anew out there, once the sheet over the town is gone @draws", async ({
