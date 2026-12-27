@@ -160,17 +160,14 @@ export const hasTimeFor = (
  * anybody, also on the phone. They may still wait for something there.
  */
 export const canComeDown = (
-  { players, mice, phone, guests, ring }: Around,
+  { players, mice, phone, ring }: Around,
   guest: Guest,
   now: number,
   config: Config,
 ): boolean => {
   const { id, checksOut, abed, breakfast } = guest
   const today = dayOf(now, config)
-  const isCalling =
-    phone.rings?.by === id ||
-    isInTalk(players, id) ||
-    guests.some(({ onCall }) => onCall?.by === id)
+  const isCalling = phone.rings?.by === id || isInTalk(players, id)
   return (
     today < checksOut &&
     !abed &&

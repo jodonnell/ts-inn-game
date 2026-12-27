@@ -108,7 +108,7 @@ export const stepCalls = (
   const isFree =
     !phone.rings &&
     !players.some(isOnPhone) &&
-    !guests.some(({ onCall, plan }) => onCall || plan === "wait")
+    !guests.some(({ plan }) => plan === "wait")
   const next = stories?.calls?.find(({ ringsAt }) => now >= ringsAt)
   return {
     state:

@@ -166,22 +166,6 @@ describe("a coffee that is brought to a guest", () => {
     expect(guestIn(rings, near).plan).toBe("stay")
   })
 
-  it("isn't envied by the night porter, who never rings", () => {
-    const [near] = NEXT
-    const start = changed(inn([ROOM, near]), near, (guest) => ({
-      ...{ ...guest, named: "edgar", look: CONFIG.named.edgar.look! },
-    }))
-    expect(envious(served(start))).toEqual([])
-  })
-
-  it("is envied also if its guest was promised something else besides", () => {
-    const promised = changed(inn(), ROOM, (guest) => ({
-      ...{ ...guest, promised: "towel" },
-    }))
-    const bed = served(promised, ROOM, "towel")
-    expect(envious(bed).toSorted()).toEqual(NEXT.toSorted())
-  })
-
   it("goes unnoticed on any other day, and before it is time", () => {
     const { envy: _, ...troubles } = inn().troubles
     void _

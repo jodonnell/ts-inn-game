@@ -121,25 +121,6 @@ describe("what someone is seen doing", () => {
     )
   })
 
-  it("is taking a call as a guest too, and telling the nearest player of it", () => {
-    const near = at("lobby", 9, 11)
-    const place = at("lobby", 5, 9.5)
-    const onCall = { by: "gus", what: "towel", since: 0 } as const
-    const says = { line: "promisedCoffee", since: 0, room: "room-3" } as const
-    const { doing: _, ...idle } = guest
-    void _
-    const porter = { ...idle, named: "edgar", plan: "onPhone", place } as const
-    const state = withPlayers(near, apart)
-    const calls = { ...state, guests: [{ ...porter, onCall }] }
-    expect(deed(calls, "guest", guest.id)).toMatchObject({
-      ...{ pose: "onPhone", towards: middleOf(innWorld.phone!) },
-    })
-    const tells = { ...state, guests: [{ ...porter, says }] }
-    expect(deed(tells, "guest", guest.id)).toMatchObject({
-      ...{ pose: "talk", towards: near },
-    })
-  })
-
   it("is working on what interact is held for, and facing it", () => {
     const [bed] = innWorld.rooms["room-1"].fixtures
     // Out of reach of everything that a tap would pick up

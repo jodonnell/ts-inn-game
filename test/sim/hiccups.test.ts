@@ -69,20 +69,6 @@ describe("a guest with the hiccups", () => {
     expect(stateOf(last, world)).toBe(last)
   })
 
-  it("is never the night porter, who has the phone to see to", () => {
-    const start = evening()
-    const [first, ...others] = start.guests
-    const { look } = CONFIG.named.edgar
-    const edgar = { ...first, named: "edgar" as const, look: look! }
-    const states = until(
-      world,
-      { ...start, guests: [edgar, ...others] },
-      (now) => minutesOf(now) > hiccupsAt + rules.waits + 1,
-      { latest: hiccupsAt + rules.waits + 5 },
-    )
-    expect(states.some(hiccuper)).toBe(false)
-  })
-
   it("comes down however soon they would go to bed", () => {
     const start = evening()
     const [first, ...others] = start.guests

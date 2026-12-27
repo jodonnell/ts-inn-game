@@ -19,7 +19,6 @@ import type {
   Outing,
   Shift,
   Tipsy,
-  Want,
   Wish,
   Wrong,
 } from "./state"
@@ -209,8 +208,7 @@ export type Doings = Readonly<{
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
    * seat in the lobby, to sit there, and up again: see sitting.ts. On a day of storms
    * they stand about there if none is free: see stormIn.ts. Or they go to the desk to
-   * complain of it all together: see fedUp.ts. Or one of them to the
-   * phone at the desk, and up again: see porter.ts. On the way to a seat
+   * complain of it all together: see fedUp.ts. On the way to a seat
    * they may fetch a coffee from the machine: see coffee.ts. A thief goes for something
    * of the inn, and up again with it: see thief.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
@@ -239,8 +237,6 @@ export type Doings = Readonly<{
     | "protest"
     | "potter"
     | "goUp"
-    | "toPhone"
-    | "onPhone"
     | "return"
     | "complain"
     | "bringKey"
@@ -421,21 +417,6 @@ export type Calls = Readonly<{
    */
   wants?: Wish
   /**
-   * What the night porter has promised them besides, which they wait for once they have
-   * the rest: see porter.ts. It is missing if there is nothing.
-   */
-  promised?: Want
-  /**
-   * The night porter is on the phone: who with, what they want, and since which step. It
-   * is missing for all others, and otherwise.
-   */
-  onCall?: Readonly<{ by: string; what: Want; since: number }>
-  /**
-   * The night porter is still to tell a player who has called, and what he has promised
-   * them besides, if anything. It is missing otherwise.
-   */
-  tells?: Readonly<{ by: string; also?: Want }>
-  /**
    * When they last got through on the phone, or gave up on it, in minutes since the
    * game's first midnight. They don't call again for a while. It is missing until then.
    */
@@ -467,10 +448,9 @@ export type Speech = Readonly<{
    * first state with it. One who is impatient calls out, and one who gives up
    * says so. One who is upset shouts, until they are calm again, and so does
    * one with a mouse in their room, until it is out. One who passes by a player says
-   * how they feel. It is missing before that, and once somebody talks to them. If it is
-   * about another room than theirs, `room` is that one, by its name.
+   * how they feel. It is missing before that, and once somebody talks to them.
    */
-  says?: Readonly<{ line: LineId; since: number; room?: string }>
+  says?: Readonly<{ line: LineId; since: number }>
   /**
    * What they say next to whoever talks to them, once they have a room: what a story of many
    * days has them ask, see stories/. It is missing otherwise.

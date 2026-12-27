@@ -195,13 +195,11 @@ const goUp = (world: World, guest: Guest): Guest => {
     guest.plan === "protest" ||
     guest.plan === "getCoffee" ||
     guest.plan === "atMachine" ||
-    guest.plan === "toPhone" ||
-    guest.plan === "onPhone" ||
     guest.plan === "potter"
   // Who is in a doorway gets through it first.
   if (!isDown || guest.through) return guest
-  const { seat, busyUntil: _, cup: __, onCall: ___, ...up } = guest
-  void [_, __, ___]
+  const { seat, busyUntil: _, cup: __, ...up } = guest
+  void [_, __]
   const place =
     guest.plan === "sit"
       ? (seatWith(world, seat)?.beside ?? guest.place)

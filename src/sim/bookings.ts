@@ -111,7 +111,6 @@ export const stepBookings = (
   const isFree =
     !phone.rings &&
     !players.some(isOnPhone) &&
-    !guests.some(({ onCall }) => onCall) &&
     !guests.some(({ plan }) => plan === "wait")
   const room =
     isFree && now >= call.at ? roomToKeep(world, state, config) : null

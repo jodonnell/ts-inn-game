@@ -30,7 +30,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),
   "coffee-envy": ({ troubles }) => troubles.envy !== undefined,
-  edgar: ({ guests }) => guests.some(({ onCall }) => onCall),
   hiccups: ({ guests }) => guests.some(({ hiccups }) => hiccups),
   alarms: ({ clocks }) => clocks?.all.some(isRinging) ?? false,
   choir: ({ choir }) => choir !== undefined,

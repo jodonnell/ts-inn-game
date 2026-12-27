@@ -2457,18 +2457,6 @@ they bring is in `docs/bar-plan.md`.
 - (day 1) What is wrong is told only by the call, with the room it is about, and by the card with a coffee on the door. No
   smell is drawn. Default: so.
 
-### Edgar, who answers the phone
-
-- (Edgar) On his day the first who comes in is Edgar Lumley, for two nights. On a day on which nobody comes in, or if he is
-  turned away, there is nothing of it. Default: so.
-- (Edgar) He sets off after 5 seconds of ringing, and is slower than a player who walks. From Room 2 he takes about 16
-  seconds to the phone, which rings for 28. From the furthest rooms he may be too late. Default: so.
-- (Edgar) He promises one thing besides, a coffee, a towel or clean sheets, but never what there is none of left. The guest
-  waits for it only once they have what they asked for, and then has as long for it as for any wish. Default: so.
-- (Edgar) If players bring too late what he promised, it costs the guest's stars as if they had asked for it. Default: so.
-- (Edgar) He never rings himself, and can't be talked out of it. Nor does a player on the phone hear him. Default: so.
-- (Edgar) He never envies anybody a coffee either, but takes the calls of those who do. Default: so.
-
 ### Hiccups
 
 - On their day somebody gets the hiccups between 9:15 and 10 PM: the
@@ -2482,7 +2470,6 @@ they bring is in `docs/bar-plan.md`.
   fetched from a tap? Default: later.
 - Scaring them away is worth a star. No other guest minds the shout. Default: so.
 - Nothing new is drawn or heard: it shows by what they say. A jolt and a sound for each hiccup? Default: later.
-- Edgar never has them, as he would leave his seat for the phone. Default: so.
 
 ### Kevin Strand and his alarm clocks
 
@@ -2721,7 +2708,7 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - A cobweb is swept from 1.75 tiles away, and a floorboard repaired from less than half a tile. Boards that nobody gets
   right beside are still repaired from a whole tile. Default: so.
 - Guests phone about their luggage up to 45 minutes before they would have called out for it, and still call out if
-  nobody answers, or the line is taken. Edgar doesn't answer that call. Default: so.
+  nobody answers, or the line is taken. Default: so.
 - The lamps for the key rack cost $20. A room that is reserved or closed isn't lit. Default: so.
 
 ## Two players, midnight and unpacked luggage

@@ -159,8 +159,7 @@ const goDown = (
   if (breakfast) return guest
   const going = headOut(guest, "bringKey")
   if (going.plan !== "bringKey") return going
-  const { wants, promised: _, ...left } = going
-  void _
+  const { wants, ...left } = going
   const gone = {
     ...left,
     unanswered: 0,

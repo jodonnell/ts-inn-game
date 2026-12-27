@@ -301,7 +301,6 @@ const areGuestsInTime: Rule = (_, state, config) => {
       (guest.asksDown ?? 0) <= step &&
       (typeof guest.expects !== "number" || guest.expects <= step) &&
       calledAt <= now &&
-      (guest.onCall?.since ?? 0) <= step &&
       // It has cost them by the step on which it is late.
       (guest.lateWish === true || !isLate(guest, step, config)) &&
       // A toilet works once it has had all of its work: more, if it has run over.
@@ -420,7 +419,6 @@ const isPhoneRight: Rule = (world, state, config) => {
   const onPhone = [
     ...(rings ? [rings.by] : []),
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
-    ...guests.flatMap(({ onCall }) => onCall?.by ?? []),
   ]
   // Carla Ostrander envies whatever Neil has got, and all others only a coffee.
   const isEnvious = ({ by, what, envies }: Call) =>

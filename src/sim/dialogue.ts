@@ -645,21 +645,6 @@ export type LineId =
   | "breakfastIsCold"
   /** Said once it hasn't come for too long: see breakfast.ts. */
   | "givesUpOnBreakfast"
-  /** Said on the phone at the front desk by the night porter, by what is asked: see porter.ts. */
-  | "portersTowel"
-  | "portersToilet"
-  | "portersCoffee"
-  | "portersBin"
-  | "portersCobweb"
-  | "portersSheets"
-  /** What he tells a player he has promised besides, or that it is nothing, */
-  | "promisedTowel"
-  | "promisedCoffee"
-  | "promisedSheets"
-  | "promisedNoMore"
-  /** and what he says if somebody was there first, or nobody was in time. */
-  | "wasQuicker"
-  | "rangTooShort"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -1938,18 +1923,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   breakfastIsLate: plain(14, 24),
   breakfastIsCold: plain(16, 30),
   givesUpOnBreakfast: plain(10, 24),
-  portersTowel: shouted(26, 24),
-  portersToilet: shouted(26, 24),
-  portersCoffee: shouted(25, 24),
-  portersBin: shouted(26, 29),
-  portersCobweb: shouted(26, 26),
-  portersSheets: shouted(26, 30),
-  promisedTowel: shouted(22, 37),
-  promisedCoffee: shouted(22, 34),
-  promisedSheets: shouted(22, 34),
-  promisedNoMore: shouted(22, 32),
-  wasQuicker: plain(22, 35),
-  rangTooShort: plain(28),
   findsRoomMadeUp: plain(26),
   findsRoomNotMadeUp: plain(24),
   buysSnack: plain(15),

@@ -35,13 +35,6 @@ describe("a day on which Kevin Strand comes", () => {
     expect(to).toBeLessThanOrEqual(CONFIG.arrivals.later.comes.from)
   })
 
-  it("can be that of the night porter too, who comes in before or after him", () => {
-    const porter = LATER_EVENTS.find(({ id }) => id === "edgar")!
-    expect(comesOn(true, porter).guests.map(({ named }) => named)).toEqual([
-      ...["edgar", "kevin"],
-    ])
-  })
-
   it("has the first who comes in be him, for one night", () => {
     const { guests, troubles } = comesOn(true)
     const [kevin, other] = guests

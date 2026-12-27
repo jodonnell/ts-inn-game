@@ -74,7 +74,7 @@ import {
   isIn,
 } from "@/src/shared/sim/is"
 import { isOutForMouse, isLikely } from "./likely"
-import { placesIn, isShift, SAID, isWant } from "./places"
+import { placesIn, isShift, isSaid, isWant } from "./places"
 
 const isOutburst = keyOf<Outburst>({
   ...{ whatAreYouDoing: 0, comeBackLater: 0, dontYouKnock: 0, doYouMind: 0 },
@@ -93,7 +93,6 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
   ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
-  ...{ toPhone: 0, onPhone: 0 },
   ...{ toProtest: 0, protest: 0, goSteal: 0, potter: 0 },
 })
 
@@ -283,10 +282,6 @@ const isThief = ({ thief }: Config) =>
 const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const { isDoing, isTipsy, isDoorLeft, isExpected } = doingBy(config)
-  const isSaidOf = recordOf<NonNullable<Guest["says"]>>({
-    ...SAID,
-    room: maybe(isGuestRoom),
-  })
   return recordOf<Guest>({
     id: isId,
     look: isWhole,
@@ -389,9 +384,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       }),
     ),
     expects: maybe(isExpected),
-    promised: maybe(isWant),
-    onCall: maybe(recordOf({ by: isId, what: isWant, since: isStep })),
-    tells: maybe(recordOf({ by: isId, also: maybe(isWant) })),
     stuckLong: maybe(isTrue),
     letOutSoon: maybe(isTrue),
     lateWish: maybe(isTrue),
@@ -472,7 +464,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     promisedKey: maybe(isStep),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
-    says: maybe(isSaidOf),
+    says: maybe(isSaid),
     toTell: maybe(isStoryLine),
     passed: maybe(isTrue),
     snack: maybe(

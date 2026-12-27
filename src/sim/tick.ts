@@ -58,7 +58,6 @@ import { stepLockedIn, stepStuck } from "./lockedIn"
 import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
 import { sumUpTakings, withCheats } from "./money"
-import { stepPorter } from "./porter"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
@@ -295,7 +294,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) =>
     stepPhone(world, before.phone, state, config),
   stepBookings,
-  stepPorter,
   (world, state, config, { before }) => stepShoe(world, before, state, config),
   (_, state, config) => ({ guests: stepWishes(state, config) }),
   (world, state, config, { before }) =>

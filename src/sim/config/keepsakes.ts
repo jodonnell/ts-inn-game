@@ -3,7 +3,7 @@
 export const KEEPSAKES = {
   keepsakes: {
     /** What she looks like, as nobody else does: the one after those in named.ts. */
-    look: 12,
+    look: 11,
     /** How wide and deep each is as it lies on a floor. */
     size: { width: 1600, height: 1400 },
     /** If nobody is there and up who could be her, somebody is for so many minutes yet. */

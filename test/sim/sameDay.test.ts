@@ -187,6 +187,6 @@ it("has nobody be Priscilla Oake who has booked, or has a name of their own", ()
   const { look } = CONFIG.keepsakes
   expect(lookOf(world.wayOut!, awaited, CONFIG)).toBe(look)
   expect(lookOf(world.wayOut!, awaited, CONFIG, "planner")).not.toBe(look)
-  const withEdgar = expectNamed(awaited, "edgar")
-  expect(lookOf(world.wayOut!, withEdgar, CONFIG)).toBe(CONFIG.named.edgar.look)
+  const withNeil = expectNamed(awaited, "neil")
+  expect(lookOf(world.wayOut!, withNeil, CONFIG)).toBe(CONFIG.named.neil.look)
 })

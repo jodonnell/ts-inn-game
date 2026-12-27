@@ -68,7 +68,6 @@ export const stepOutsideCall = (
   const isFree =
     !phone.rings &&
     !players.some(isOnPhone) &&
-    !state.guests.some(({ onCall }) => onCall) &&
     !state.guests.some(({ plan }) => plan === "wait")
   return isFree && now >= (ringsAt ?? 0)
     ? { phone: { ...phone, rings: { by: id, since: step } }, call: ringing }

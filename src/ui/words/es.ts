@@ -833,36 +833,6 @@ export const es: Language = {
     breakfastIsLate: ["Por fin.", "Casi me como la almohada."],
     breakfastIsCold: ["Está helado.", "¿Ha venido por el camino largo?"],
     givesUpOnBreakfast: ["Olvídelo.", "Ya no tengo hambre."],
-    portersTowel: ["¡Recepción, buenas noches!", "¿Una toalla? Al momento."],
-    portersToilet: ["¡Recepción, buenas noches!", "¿Atascado? No por mucho."],
-    portersCoffee: ["¡Recepción, buenas noches!", "¿Un café? Faltaría más."],
-    portersBin: ["¡Recepción, buenas noches!", "¿La papelera? Eso está hecho."],
-    portersCobweb: ["¡Recepción, buenas noches!", "¿Telarañas? ¿En MI posada?"],
-    portersSheets: [
-      "¡Recepción, buenas noches!",
-      "¿Sábanas limpias? Ahora mismo.",
-    ],
-    promisedTowel: [
-      "Llamó la habitación {{room}}.",
-      "Dije que también llevaría una toalla.",
-    ],
-    promisedCoffee: [
-      "Llamó la habitación {{room}}.",
-      "Dije que también llevaría un café.",
-    ],
-    promisedSheets: [
-      "Llamó la habitación {{room}}.",
-      "Y también prometí sábanas limpias.",
-    ],
-    promisedNoMore: [
-      "Llamó la habitación {{room}}.",
-      "Dije que ya iba usted de camino.",
-    ],
-    wasQuicker: [
-      "Ah. Ya lo cogió usted.",
-      "Se le olvidó dar las buenas noches.",
-    ],
-    rangTooShort: ["Sonó. Casi llego."],
     plumberOffers: ["Soy el fontanero.", "Han llamado por los váteres."],
     plumberSaysWho: ["Su limpiadora.", "Me insultó dos veces."],
     plumberSaysTools: ["En esta bolsa.", "Desatascador, llave, bocata."],

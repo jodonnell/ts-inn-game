@@ -197,9 +197,8 @@ export const phonesForLuggage = (
   config: Config,
   isOnIt = false,
 ): boolean => {
-  const { checkOutAt, doing, named } = guest
-  // One answers it himself: see porter.ts.
-  if (checkOutAt === undefined || named === "edgar") return false
+  const { checkOutAt, doing } = guest
+  if (checkOutAt === undefined) return false
   if (doing !== "reading" && doing !== "working" && !isOnIt) return false
   const callsOut = checkOutAt - config.luggage.asksBefore
   const now = timeOf(state, config)

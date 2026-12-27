@@ -19,7 +19,6 @@ import { spotFor } from "./loot"
 import { trackMud } from "./mud"
 import { restingAt } from "./meters"
 import { paceOf } from "./hangovers"
-import { besidePhone } from "./phone"
 import { seatWith } from "./seats"
 import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
@@ -98,7 +97,6 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
     plan === "toProtest" ||
     plan === "goSteal" ||
     plan === "goUp" ||
-    plan === "toPhone" ||
     plan === "potter" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return (
@@ -201,7 +199,6 @@ const goalOf = (
   if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
-  if (plan === "toPhone") return besidePhone(world, config)
   // Where he is until he knows where to go
   if (plan === "plumb") return nextToilet(world, plumber, config) ?? place
   if (plan === "goSteal" && thief?.goes)
@@ -278,7 +275,6 @@ const ARRIVED = {
   goSit: "sit",
   toProtest: "protest",
   goUp: "stay",
-  toPhone: "onPhone",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */

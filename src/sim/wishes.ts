@@ -104,12 +104,7 @@ export const withWishGranted = (
   step: number,
   config: Config,
 ): Guest => {
-  const { wants, promised, ...others } = asked
-  // What the night porter has promised besides is next.
-  const guest: Guest = {
-    ...others,
-    ...(promised && { wants: { what: promised, since: step + 1 } }),
-  }
+  const { wants, ...guest } = asked
   const { room } = guest
   const doing = beforeUpset(guest.doing)
   const isThere = room !== null && isUpIn(world, guest, room)

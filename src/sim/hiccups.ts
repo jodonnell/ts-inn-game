@@ -62,7 +62,7 @@ export const awaitHiccups = (
 /**
  * The state as somebody gets the hiccups, once it is time for it: who is up in their room
  * with nothing to do, or else sits in the lobby already. If there is nobody for too long,
- * nobody does that day. Edgar doesn't, who would leave his seat for the phone: see porter.ts.
+ * nobody does that day.
  */
 export const beginHiccups = (
   world: World,
@@ -77,8 +77,7 @@ export const beginHiccups = (
   if (now >= hiccupsAt + waits) return { guests, troubles: none }
   const hiccups: Hiccups = { until: Math.floor(now) + lasts, seen: [] }
   const [seat] = freeSeats(world, state, config)
-  const able = guests.filter(({ named }) => named !== "edgar")
-  const upstairs = able.find(
+  const upstairs = guests.find(
     (guest) =>
       seat !== undefined &&
       guest.plan === "stay" &&
@@ -86,7 +85,7 @@ export const beginHiccups = (
       !guest.hungover &&
       isFree(state, guest, now, config),
   )
-  const downstairs = able.find(({ plan }) => plan === "sit")
+  const downstairs = guests.find(({ plan }) => plan === "sit")
   const who = upstairs ?? downstairs
   if (!who) return { guests, troubles }
   return {

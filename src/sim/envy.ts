@@ -57,12 +57,10 @@ export const inRowBy = (rooms: Envied, room: string): number => {
 /**
  * Whether somebody would like a coffee as soon as they hear of one: whoever is in the inn
  * and awake, but has none and asked for none, whether they drink any or not. If they are
- * down in the lobby or want something else first, they ring once they can. Edgar never rings:
- * see porter.ts.
+ * down in the lobby or want something else first, they ring once they can.
  */
 const wouldEnvy = (guest: Guest): boolean =>
   (guest.plan === "stay" ? !isAsleep(guest) : isDownstairs(guest)) &&
-  guest.named !== "edgar" &&
   !isFetchingCoffee(guest) &&
   guest.cup === undefined &&
   guest.wants?.what !== "coffee"
@@ -80,7 +78,6 @@ const servedIn = (
   before.flatMap(({ id, wants, room }) => {
     if (wants?.what !== "coffee" || room === null) return []
     const now = guests.find((guest) => guest.id === id)
-    // They may have been promised something else besides.
     return now && now.wants?.what !== "coffee" && isStayingOn(now) ? [room] : []
   })
 

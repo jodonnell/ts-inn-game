@@ -19,7 +19,6 @@ import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { bringPlumber, withPlumberReal } from "./plumber"
-import { settleEdgar } from "./porter"
 import { bringRaccoon } from "./raccoon"
 import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
@@ -144,16 +143,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     tryOut: { prepare: allStayIn },
   },
   {
-    id: "edgar",
-    // He is the first who comes in on his day, and is awaited too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Before anybody comes in: the first who does is him.
-    comes: { from: 9 * 60, to: 10 * 60 },
-    dry: true,
-    start: (_, state) => expectNamed(state, "edgar"),
-    tryOut: { prepare: settleEdgar },
-  },
-  {
     id: "hiccups",
     ...{ weight: 1, fromDay: 1 },
     // The first are asleep by then, and others up for hours.
@@ -164,7 +153,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   },
   {
     id: "alarms",
-    // As for Edgar: he is awaited too early for Saturday.
+    // He is awaited too early for Saturday.
     ...{ weight: 1, fromDay: 2 },
     // Before anybody comes in: the first who does is Kevin Strand.
     comes: { from: 9 * 60, to: 10 * 60 },

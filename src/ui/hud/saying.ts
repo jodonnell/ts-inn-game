@@ -278,14 +278,8 @@ const heardFrom = (
   config: Config,
 ): SaidHud[] => {
   if (!says || isSaidBy(says, state.step, config)) return []
-  const { line, since, room } = says
-  const said: SaidHud = {
-    ...{ by, line, since },
-    about: {
-      ...about,
-      ...(room !== undefined && { room: numberOf(world, room) }),
-    },
-  }
+  const { line, since } = says
+  const said: SaidHud = { by, line, since, about }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (isSeen(place)) return [said]
   const { doors } = state
