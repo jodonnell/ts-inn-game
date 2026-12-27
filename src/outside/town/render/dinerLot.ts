@@ -19,7 +19,7 @@ const LOT = {
   ...{ x: DINER.x - 1.8, width: DINER.width + 5.6, z: FRONT, depth: 9.4 },
 }
 const GATE = { x: DINER.x + 12, z: LOT.z + LOT.depth + 0.5 }
-type Spot = readonly [x: number, z: number]
+export type Spot = readonly [x: number, z: number]
 
 const PARKED = ROADSIDE.things
   .filter(
@@ -49,8 +49,8 @@ const curve = (from: Spot, by: Spot, to: Spot, share: number): Spot => {
     share ** 2 * to[i]
   return [on(0), on(1)]
 }
-/** Both wheels of one side go beside its middle. */
-const tracks = (
+/** What the wheels of a car leave, on both sides of its middle. */
+export const tracks = (
   m: Mason,
   [from, by, to]: readonly [Spot, Spot, Spot],
   { wide = 0.24, worn = 0.42, color = MUD } = {},
@@ -191,6 +191,14 @@ const stones = (m: Mason) => {
   }
 }
 
+/** One that has fallen, and curls */
+export const leaf = (m: Mason, [x, z]: Spot, seed: number) =>
+  m.at({ x, y: LITTER + 0.006, z, turn: mess(seed + 7) * 4 }, () => {
+    const color = mixed(0xa8452e, 0xd09a3e, mess(seed + 14))
+    m.flap([-0.09, 0, 0.03], [0.02, 0.02, 0.08], [0.02, 0.01, -0.08], color)
+    m.flap([0.02, 0.02, 0.08], [0.11, 0.05, 0], [0.02, 0.01, -0.08], color)
+  })
+
 /** What the wind puts against whatever stands in its way */
 const blownThere = (m: Mason) => {
   const drifts = [
@@ -227,11 +235,28 @@ const blownThere = (m: Mason) => {
     const z = isWall
       ? LOT.z + 0.15 + mess(i) * 0.4
       : LOT.z + mess(i + 95) * LOT.depth
-    m.at({ x, y: LITTER + 0.006, z, turn: mess(i + 7) * 4 }, () => {
-      const color = mixed(0xa8452e, 0xd09a3e, mess(i + 14))
-      m.flap([-0.09, 0, 0.03], [0.02, 0.02, 0.08], [0.02, 0.01, -0.08], color)
-      m.flap([0.02, 0.02, 0.08], [0.11, 0.05, 0], [0.02, 0.01, -0.08], color)
-    })
+    leaf(m, [x, z], i)
+  }
+}
+
+/** Some blades of a weed */
+export const tuft = (m: Mason, [x, z]: Spot, own: number) => {
+  for (let i = 0; i < 9; i += 1) {
+    const way = mess(own * 9 + i) * Math.PI * 2
+    const [dx, dz] = [Math.sin(way), Math.cos(way)]
+    const foot = 0.05 * mess(i + own)
+    const [px, pz] = [x + dx * foot, z + dz * foot]
+    const long = 0.09 + mess(own + i * 3) * 0.08
+    m.flap(
+      [px - 0.015, 0.01, pz + 0.012],
+      [px + 0.015, 0.01, pz - 0.012],
+      [
+        px + dx * long * 0.7,
+        0.1 + mess(i + own * 2) * 0.09,
+        pz + Math.max(-0.1, Math.min(0.1, dz * long)),
+      ],
+      mixed(0x5d7a42, 0xa09a5a, mess(own + i)),
+    )
   }
 }
 
@@ -246,25 +271,22 @@ const weeds = (m: Mason) => {
         : [(i % 4 ? 21.4 : -1.5) + by * 0.3, 0.6 + mess(i + 13) * 8.4]
     }),
   ]
-  spots.forEach(([x, z], own) => {
-    for (let i = 0; i < 9; i += 1) {
-      const way = mess(own * 9 + i) * Math.PI * 2
-      const [dx, dz] = [Math.sin(way), Math.cos(way)]
-      const foot = 0.05 * mess(i + own)
-      const [px, pz] = [DINER.x + x + dx * foot, FRONT + z + dz * foot]
-      const long = 0.09 + mess(own + i * 3) * 0.08
-      m.flap(
-        [px - 0.015, 0.01, pz + 0.012],
-        [px + 0.015, 0.01, pz - 0.012],
-        [
-          px + dx * long * 0.7,
-          0.1 + mess(i + own * 2) * 0.09,
-          pz + Math.max(-0.1, Math.min(0.1, dz * long)),
-        ],
-        mixed(0x5d7a42, 0xa09a5a, mess(own + i)),
-      )
-    }
-  })
+  spots.forEach(([x, z], own) => tuft(m, [DINER.x + x, FRONT + z], own))
+}
+
+/** With its lid beside it */
+export const paperCup = (m: Mason, color: number) => {
+  const lies = (from: number, to: number, wide: number, own: number) =>
+    m.rod(
+      [
+        [from, 0.05, 0],
+        [to, 0.054, 0],
+      ],
+      ...([wide, own, 9] as const),
+    )
+  lies(-0.08, 0.08, 0.055, 0xe8e0d0)
+  lies(-0.02, 0.04, 0.058, color)
+  m.lying([0.17, 0, 0.12], [0.12, 0.11], 0xd8d0c4, 0.3)
 }
 
 /** Somebody packed too much, and somebody waited for long. */
@@ -363,27 +385,7 @@ const people = (m: Mason) => {
       m.lying([0.035, 0, 0], [0.025, 0.02], 0xc08040)
     })
   const cup = (x: number, z: number, turn: number, color: number) =>
-    at(x, z, turn, () => {
-      m.rod(
-        [
-          [-0.08, 0.05, 0],
-          [0.08, 0.055, 0],
-        ],
-        0.055,
-        0xe8e0d0,
-        9,
-      )
-      m.rod(
-        [
-          [-0.02, 0.05, 0],
-          [0.04, 0.054, 0],
-        ],
-        0.058,
-        color,
-        9,
-      )
-      m.lying([0.17, 0, 0.12], [0.12, 0.11], 0xd8d0c4, 0.3)
-    })
+    at(x, z, turn, () => paperCup(m, color))
   cup(6.6, 1.5, 0.6, 0xb8443a)
   cup(16.9, 1.1, 2.3, 0x3a6a8a)
   cup(18.2, 7.6, 1.1, 0xb8443a)
