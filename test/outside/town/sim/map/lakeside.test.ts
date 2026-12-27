@@ -2,18 +2,21 @@ import { describe, expect, it } from "vitest"
 import { GROUND, SIZE } from "@/src/outside/town/sim/map/ground"
 import type { Piece } from "@/src/outside/town/sim/map/kinds"
 import {
-  FRONT_DOOR,
-  HIGHWAY,
-  HOME,
-  WATER,
-  WINGS,
+  FRONT_DOOR as DOOR,
+  HIGHWAY as ROAD,
 } from "@/src/outside/town/sim/map/lakeside"
 import { isInPiece, PLACES } from "@/src/outside/town/sim/map/places"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { TILE, walkedFrom } from "./walking"
 
-const { arena } = townOn(0)
+const { arena, plan } = townOn(0)
+const { solids: WINGS, water: WATER, lakeside } = plan
+const put = (piece: Piece): Piece => ({
+  ...piece,
+  ...{ x: piece.x + lakeside.x, y: piece.y + lakeside.y },
+})
+const [FRONT_DOOR, HIGHWAY] = [put(DOOR), put(ROAD)]
 const { radius } = YARD.fighter
 const [start] = arena.starts
 const reach = walkedFrom(arena, start, radius)
@@ -97,6 +100,6 @@ describe("the highway", () => {
     const inn = PLACES.find(({ id }) => id === "inn")!
     expect(inn.danger).toBe(0)
     expect(inn.area.y).toBeGreaterThanOrEqual(HIGHWAY.y + HIGHWAY.depth)
-    expect(HOME.y).toBeGreaterThan(HIGHWAY.y)
+    expect(plan.door.y).toBeGreaterThan(HIGHWAY.y)
   })
 })

@@ -3,7 +3,7 @@ import { VAULTS } from "./finds"
 import { GROUND, SIZE } from "./ground"
 import { HOUSES } from "./houses"
 import { INSIDE } from "./inside"
-import { DOORSTEP, STARTS, WATER, WINGS } from "./lakeside"
+import { LAKESIDE } from "./oldLakeside"
 import { PLACES } from "./places"
 import type { Plan } from "./plan"
 import { POSTS } from "./posts"
@@ -30,8 +30,9 @@ export const OLD_TOWN: Plan = {
     "cupboard 20 5.4": "painting",
   },
   baker: { x: 59, y: 56 },
-  solids: WINGS,
-  water: WATER,
-  door: DOORSTEP,
-  starts: STARTS,
+  lakeside: LAKESIDE.lakeside,
+  solids: LAKESIDE.solids,
+  water: LAKESIDE.water,
+  door: LAKESIDE.door,
+  starts: LAKESIDE.starts,
 }

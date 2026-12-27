@@ -1,10 +1,14 @@
 import type { GroundKind, Piece } from "./kinds"
-import { AT, EXTENT, LAKESIDE_GROUND } from "./lakeside"
+import { EXTENT } from "./lakeside"
+import { LAKESIDE } from "./oldLakeside"
 
 /* What one walks on. Each lies over those before it, and all is grass otherwise. */
 
 /** How large the map is, in tiles. */
-export const SIZE = { width: EXTENT.width, depth: AT.y + EXTENT.depth }
+export const SIZE = {
+  width: EXTENT.width,
+  depth: LAKESIDE.lakeside.y + EXTENT.depth,
+}
 
 export type Ground = Piece & Readonly<{ is: GroundKind }>
 
@@ -62,5 +66,5 @@ export const GROUND: readonly Ground[] = [
   on("earth", 112, 42, 12, 3),
   on("gravel", 116, 42, 2.4, 8),
   on("earth", 93, 53, 10, 9),
-  ...LAKESIDE_GROUND,
+  ...LAKESIDE.ground,
 ]

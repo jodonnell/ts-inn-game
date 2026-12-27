@@ -12,8 +12,8 @@ import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
-import { HOME } from "@/src/outside/town/sim/map/lakeside"
-import { playedTown } from "@/src/outside/town/sim/theMap"
+import { TILE } from "@/src/outside/town/sim/place"
+import { playedTown, TOWN } from "@/src/outside/town/sim/theMap"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
@@ -93,7 +93,9 @@ const MUZZLE = { bright: 15, fades: 0.06 }
 
 const STEPS = STEPS_PER_SECOND
 /** The inn's door in the town. */
-const DOOR = { x: HOME.x, y: 1, z: HOME.y }
+const DOOR = (({ x, y, width, height }) => ({
+  ...{ x: (x + width / 2) / TILE, y: 1, z: (y + height) / TILE },
+}))(TOWN.home.door)
 /** So long a town may be built in each picture, in ms. */
 const BUILDS = 12
 /** and so long while something else is seen: people are still at the inn. */
@@ -255,7 +257,11 @@ export const createYardView = ({
   const homeMaterial =
     town && lightInTown(plainSurfaces.roomMaterial(), town.uniforms)
   if (homeMaterial) homeMaterial.userData = { ...STAYS_LIT }
-  const sign = home && homeMaterial && createHomeSign(home, homeMaterial)
+  const sign =
+    home &&
+    homeMaterial &&
+    around &&
+    createHomeSign(home, homeMaterial, around.plan.lakeside)
   if (sign) scene.add(sign.group)
   raid?.cover(scene)
   const camera = createYardCamera()

@@ -1,5 +1,4 @@
 import {
-  AT,
   BAYS,
   EXTENT,
   HIGHWAY,
@@ -34,8 +33,8 @@ const lines = ({ m }: Tools) => {
       flat(from, at, long, 0.12, 0xb9b7a8)
     for (let i = 0; i <= BAYS.many; i += 1)
       flat(
-        AT.x + BAYS.x + i * BAYS.width,
-        AT.y + BAYS.y,
+        BAYS.x + i * BAYS.width,
+        BAYS.y,
         ...([0.11, BAYS.depth - 0.1, 0xb9b7a8] as const),
       )
   })
@@ -75,15 +74,13 @@ const wires = ({ m }: Tools) => {
 const shore = ({ m }: Tools) => {
   for (let i = 0; i < EXTENT.width * 1.6; i += 1) {
     const x = i / 1.6
-    const z = AT.y + shoreAt(x) + 0.25 + (mess(i) - 0.5) * 0.5
-    const at = AT.x + x
-    if (at > JETTY_AT.x - 0.5 && at < JETTY_AT.x + JETTY_AT.width + 0.5)
-      continue
+    const z = shoreAt(x) + 0.25 + (mess(i) - 0.5) * 0.5
+    if (x > JETTY_AT.x - 0.5 && x < JETTY_AT.x + JETTY_AT.width + 0.5) continue
     if (mess(i + 300) > 0.45) {
       const r = 0.14 + mess(i + 50) * 0.28
       m.with({ gloss: 0.4 }, () =>
         m.ball(
-          [at, 0.02, z],
+          [x, 0.02, z],
           [r * 1.2, r * 0.7, r],
           mixed(0x6f6c7c, 0x4a4a5c, mess(i + 8)),
           7,
@@ -96,15 +93,15 @@ const shore = ({ m }: Tools) => {
         const tall = 0.6 + mess(i + by) * 0.7
         m.rod(
           [
-            [at + dx * 0.6, 0, z + dz * 0.6],
-            [at + dx * 0.75, tall, z + dz * 0.6],
+            [x + dx * 0.6, 0, z + dz * 0.6],
+            [x + dx * 0.75, tall, z + dz * 0.6],
           ],
           0.02,
           0x5a7a48,
           3,
         )
         if (by % 2 === 0)
-          m.post([at + dx * 0.75, tall, z + dz * 0.6], 0.045, 0.2, 0x6a4028, {
+          m.post([x + dx * 0.75, tall, z + dz * 0.6], 0.045, 0.2, 0x6a4028, {
             sides: 5,
           })
       }
@@ -155,6 +152,7 @@ const jetty = ({ m, shine }: Tools) => {
   )
 }
 
+/** All of it from the lakeside's own corner, as home.ts too. */
 export const dressLakeside = (tools: Tools) => {
   lines(tools)
   wires(tools)

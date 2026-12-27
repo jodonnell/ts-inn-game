@@ -1,6 +1,6 @@
 import { HOUSES } from "./houses"
 import type { Danger, HouseId, Piece, Place, PlaceId } from "./kinds"
-import { LAKESIDE_PLACES } from "./lakeside"
+import { LAKESIDE } from "./oldLakeside"
 
 /* The places of the town: where each is, and how dangerous. The first that fits counts. */
 
@@ -25,7 +25,7 @@ const outside = (
 })
 
 export const PLACES: readonly Place[] = [
-  ...LAKESIDE_PLACES,
+  ...LAKESIDE.places,
   inHouse("bakery", 1, 61, 61),
   inHouse("chemist", 1, 72, 76),
   inHouse("wash", 1, 79, 60),

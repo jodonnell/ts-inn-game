@@ -60,8 +60,11 @@ describe("what is written and lit in the town", () => {
   HOUSES.forEach((house, i) => buildHouse(tools, house, i))
   for (const { make } of DRESSING) make(tools)
   dressHouses(tools)
-  dressLakeside(tools)
-  buildInn(tools)
+  const { x, y: z } = townOn(0).plan.lakeside
+  tools.m.at({ x, z }, () => {
+    dressLakeside(tools)
+    buildInn(tools)
+  })
 
   it("is in both languages, in as many lines", () => {
     expect(signs.length).toBeGreaterThan(20)

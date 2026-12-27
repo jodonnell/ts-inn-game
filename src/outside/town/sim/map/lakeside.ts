@@ -10,23 +10,18 @@ import type {
 /*
  * The inn by the lake, all of a piece: the highway along its north, the lot, the inn with its
  * front door to the road, the woods to both sides, and the lake behind it, over which nobody
- * comes. It knows nothing of the town, so that it can be put into any map that is as wide: it
- * says where all of it goes, and is told only `AT`. All is in tiles.
+ * comes. It knows nothing of the town, so that it can be put into any map that is as wide, with
+ * `lakesideAt`. All is in tiles, from its own north-west corner.
  */
 
 type Spot = Readonly<{ x: number; y: number }>
 
-/** Where its north-west corner is in the map. The town ends there. */
-export const AT: Spot = { x: 0, y: 99 }
 /** How far it goes. */
 export const EXTENT = { width: 128, depth: 63 }
 
-const put = <T extends Spot>(what: T): T => ({
-  ...what,
-  ...{ x: what.x + AT.x, y: what.y + AT.y },
+const piece = (x: number, y: number, width: number, depth: number): Piece => ({
+  ...{ x, y, width, depth },
 })
-const piece = (x: number, y: number, width: number, depth: number): Piece =>
-  put({ x, y, width, depth })
 
 /** Somebody can be between these, from the west to the east: past them the woods go on. */
 const EDGE = { west: 12, east: 124 }
@@ -35,7 +30,7 @@ const EDGE = { west: 12, east: 124 }
 export const HIGHWAY = piece(0, 1.4, EXTENT.width, 8)
 
 /** Where the corner is of the floor plan that the inn has in the game. */
-export const INN_AT: Spot = put({ x: 26, y: 11 })
+export const INN_AT: Spot = { x: 26, y: 11 }
 const ofInn = (x: number, y: number, width: number, depth: number): Piece => ({
   ...{ x: INN_AT.x + x, y: INN_AT.y + y, width, depth },
 })
@@ -71,15 +66,12 @@ export const WINGS: readonly InnWing[] = [
 export const FRONT_DOOR = ofInn(62, 12.5, 2, 1)
 const DOOR = { x: 88, y: 23.5 }
 /** Whoever is in here is through the door. */
-export const DOORSTEP = piece(DOOR.x, DOOR.y - 0.8, 2, 0.8)
+const DOORSTEP = piece(DOOR.x, DOOR.y - 0.8, 2, 0.8)
 /** Where players come out. */
-export const STARTS: readonly Spot[] = [
-  put({ x: DOOR.x + 0.4, y: DOOR.y - 2.3 }),
-  put({ x: DOOR.x + 1.6, y: DOOR.y - 2.3 }),
+const STARTS: readonly Spot[] = [
+  { x: DOOR.x + 0.4, y: DOOR.y - 2.3 },
+  { x: DOOR.x + 1.6, y: DOOR.y - 2.3 },
 ]
-/** What leads home leads there. */
-export const HOME: Spot = put({ x: DOOR.x + 1, y: DOOR.y })
-
 /** The neon sign, at the road, where the way into the lot goes round it. */
 export const SIGN = piece(89.8, 11.7, 3.6, 0.8)
 
@@ -133,7 +125,7 @@ export const JETTY_AT = piece(
 )
 
 /** The lake, a tile of it from west to east at a time. One sees and shoots over it. */
-export const WATER: readonly Piece[] = Array.from(
+const WATER: readonly Piece[] = Array.from(
   { length: EXTENT.width - EDGE.west - (EXTENT.width - EDGE.east) },
   (_, i) => i + EDGE.west,
 ).flatMap((x) => {
@@ -157,7 +149,7 @@ const on = (
   ...[x, y, width, depth]: readonly [number, number, number, number]
 ): LakesideGround => ({ is, ...piece(x, y, width, depth) })
 
-export const LAKESIDE_GROUND: readonly LakesideGround[] = [
+const LAKESIDE_GROUND: readonly LakesideGround[] = [
   on("grass", 0, 0, EXTENT.width, EXTENT.depth),
   // The highway, with a strip of gravel to each side
   on("gravel", 0, 0, EXTENT.width, 10.8),
@@ -276,7 +268,7 @@ const ROWS: readonly Row[] = [
   lamp(80.8, 11),
   lamp(98.6, 11.4),
   lamp(97.4, 22),
-  ["neonSign", SIGN.x - AT.x, SIGN.y - AT.y, SIGN.width, SIGN.depth],
+  ["neonSign", SIGN.x, SIGN.y, SIGN.width, SIGN.depth],
   ["machine", 85.2, 16.4, 1, 0.8, "north"],
   ["trolley", 83, 16.2, 1.4, 0.8],
   ["bench", 91.8, 22.7, 1.8, 0.6, "north"],
@@ -298,29 +290,30 @@ const ROWS: readonly Row[] = [
 ]
 
 export const LAKESIDE_THINGS: readonly TownThing[] = ROWS.map(
-  ([kind, x, y, width, depth, faces = "south"]) =>
-    put({ ...{ kind, x, y, width, depth }, faces }),
+  ([kind, x, y, width, depth, faces = "south"]) => ({
+    ...{ kind, x, y, width, depth, faces },
+  }),
 )
 
 /** Its places, for the map to be told by, and how much there is to fear in each. */
-export const LAKESIDE_PLACES: readonly Place[] = [
+const LAKESIDE_PLACES: readonly Place[] = [
   { id: "inn", danger: 0, area: piece(26, 10.8, 74.4, 53), at: STARTS[0] },
   {
     ...{ id: "highway", danger: 1, area: piece(12, 0, 112, 10.8) },
-    at: put({ x: 70, y: 5 }),
+    at: { x: 70, y: 5 },
   },
   {
     ...{ id: "westWoods", danger: 2, area: piece(12, 10.8, 14, 21) },
-    at: put({ x: 16, y: 18.4 }),
+    at: { x: 16, y: 18.4 },
   },
   {
     ...{ id: "eastWoods", danger: 2, area: piece(100.4, 10.8, 23.6, 53) },
-    at: put({ x: 114.5, y: 21 }),
+    at: { x: 114.5, y: 21 },
   },
 ]
 
 /** Who stands about there, well away from the door. */
-export const LAKESIDE_POSTS = (
+const LAKESIDE_POSTS = (
   [
     ["highway", "r", 40, 5],
     ["westWoods", "r", 16, 24.6],
@@ -328,4 +321,26 @@ export const LAKESIDE_POSTS = (
     ["eastWoods", "r", 114.4, 27],
     ["eastWoods", "s", 116.8, 50],
   ] as const
-).map(([place, kind, x, y]) => ({ place, kind, ...put({ x, y }) }))
+).map(([place, kind, x, y]) => ({ place, kind, x, y }))
+
+/** What a plan needs of all this, with its north-west corner there: see plan.ts. */
+export const lakesideAt = (corner: Spot) => {
+  const put = <T extends Spot>(what: T): T => ({
+    ...what,
+    ...{ x: what.x + corner.x, y: what.y + corner.y },
+  })
+  return {
+    lakeside: corner,
+    ground: LAKESIDE_GROUND.map(put),
+    things: LAKESIDE_THINGS.map(put),
+    solids: WINGS.map(put),
+    water: WATER.map(put),
+    places: LAKESIDE_PLACES.map((place) => ({
+      ...place,
+      ...{ area: put(place.area), at: put(place.at) },
+    })),
+    posts: LAKESIDE_POSTS.map(put),
+    door: put(DOORSTEP),
+    starts: STARTS.map(put),
+  }
+}

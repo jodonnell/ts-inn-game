@@ -8,7 +8,6 @@ import {
   type BufferGeometry,
 } from "three"
 import { SIZE } from "@/src/outside/town/sim/map/ground"
-import { WINGS } from "@/src/outside/town/sim/map/lakeside"
 import { HOUSES } from "@/src/outside/town/sim/map/houses"
 import type {
   Piece,
@@ -98,7 +97,7 @@ export const createTownScene = (
     ...HOUSES.flatMap((house): readonly Piece[] =>
       house.isShut ? [house] : wallsOf(house).filter(({ glass }) => !glass),
     ),
-    ...WINGS,
+    ...town.plan.solids,
     ...town.things.filter(({ kind }) => OPAQUE.has(kind)),
   ])
   const uniforms = createTownUniforms(map, patterns.texture)
@@ -202,11 +201,12 @@ export const createTownScene = (
     paintStreets(m)
     yield
     dressHouses(toolsOf(m))
-    dressLakeside(toolsOf(m))
+    const { x, y: z } = town.plan.lakeside
+    m.at({ x, z }, () => dressLakeside(toolsOf(m)))
     take(m, "streets")
     yield
     const inn = createMason()
-    buildInn(toolsOf(inn))
+    inn.at({ x, z }, () => buildInn(toolsOf(inn)))
     take(inn, "inn", homeMaterial)
     yield
     life = createLife(material, toolsOf, hears)

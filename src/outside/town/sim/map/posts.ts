@@ -1,5 +1,5 @@
 import type { FoeKind } from "@/src/outside/combat/sim/yard/state"
-import { LAKESIDE_POSTS } from "./lakeside"
+import { LAKESIDE } from "./oldLakeside"
 
 /*
  * Where guests who never checked out stand about, in tiles. There are more the further
@@ -105,7 +105,7 @@ export const POSTS: readonly Post[] = [
       ...{ id: `${place}-${i}`, kind: KINDS[kind], x, y },
     })),
   ),
-  ...LAKESIDE_POSTS.map(({ place, kind, x, y }, i) => ({
+  ...LAKESIDE.posts.map(({ place, kind, x, y }, i) => ({
     ...{ id: `${place}-${i}`, kind: KINDS[kind], x, y },
   })),
 ]

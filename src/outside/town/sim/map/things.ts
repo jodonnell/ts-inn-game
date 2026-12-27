@@ -1,5 +1,5 @@
 import type { Side, ThingKind, TownThing } from "./kinds"
-import { LAKESIDE_THINGS } from "./lakeside"
+import { LAKESIDE } from "./oldLakeside"
 
 /* What stands about outside, place by place. */
 
@@ -393,4 +393,4 @@ export const OUTSIDE: readonly TownThing[] = standing(
     ...[ROW, FAIR_LANE, CHURCH, CEMETERY, SCHOOL, CHURCH_LANE, AVENUE],
     ...[STATION, HOTEL, FAIR],
   ].flat(),
-).concat(LAKESIDE_THINGS)
+).concat(LAKESIDE.things)

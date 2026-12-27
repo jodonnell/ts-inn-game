@@ -12,10 +12,18 @@ import { NEON } from "./lakesideThings"
 const SIZE = 1.6
 const BRIGHT = { on: 3.4, off: 0.12 }
 
-export const createHomeSign = (look: HomeLook, material: Material) => {
+export const createHomeSign = (
+  look: HomeLook,
+  material: Material,
+  /** Where the corner is of all that is by the lake. */
+  corner: Readonly<{ x: number; y: number }>,
+) => {
   const group = new Group()
   group.name = "neon sign"
-  group.position.set(SIGN.x + SIGN.width / 2, 0, SIGN.y + SIGN.depth / 2)
+  group.position.set(
+    ...([corner.x + SIGN.x + SIGN.width / 2, 0] as const),
+    corner.y + SIGN.y + SIGN.depth / 2,
+  )
   group.scale.setScalar(SIZE)
   const { board, ...words } = look.sign()
   const stands = new Mesh(board, material)

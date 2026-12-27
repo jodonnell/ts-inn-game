@@ -2,14 +2,14 @@ import { Group, Mesh, MeshLambertMaterial } from "three"
 import { expect, it } from "vitest"
 import { createRaidView } from "@/src/outside/combat/render/raid/raidView"
 import { arenaOf } from "@/src/outside/town/sim/arenaOf"
-import { LAKESIDE_PLACES } from "@/src/outside/town/sim/map/lakeside"
+import { PLACES } from "@/src/outside/town/sim/map/places"
 
 const TILE = 3200
 
 it("has one see for the other, and turns with who looks", () => {
   const view = createRaidView(arenaOf("street"))
   // On the highway, where nothing is in the way to the west and the east
-  const { at } = LAKESIDE_PLACES.find(({ id }) => id === "highway")!
+  const { at } = PLACES.find(({ id }) => id === "highway")!
   const ann = { x: at.x * TILE, y: at.y * TILE }
   const before = { x: ann.x + 5 * TILE, y: ann.y }
   const behind = { x: ann.x - 5 * TILE, y: ann.y }
