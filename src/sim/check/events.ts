@@ -412,11 +412,6 @@ export const eventsIn = (
           whole(0, config.toilet.workSteps - 1),
         ),
       ),
-      reservation: maybe(
-        recordOf<NonNullable<Troubles["reservation"]>>({
-          ...{ room: isGuestRoom, sold: maybe(isTrue) },
-        }),
-      ),
       bookedAt: maybe(isMinute),
       stuckAt: maybe(isMinute),
     }),

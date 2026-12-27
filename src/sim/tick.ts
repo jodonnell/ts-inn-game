@@ -76,7 +76,6 @@ import { stepPriscilla } from "./priscilla"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
-import { stepReservation } from "./reservation"
 import { stepReopening } from "./reopening"
 import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
@@ -218,7 +217,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   noteLast,
   stepArrivals,
   stepBooked,
-  stepReservation,
   stepStormIn,
 ]
 

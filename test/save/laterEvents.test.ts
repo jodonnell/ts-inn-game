@@ -12,7 +12,7 @@ const DAY = 5
 vi.mock("@/src/sim/laterEvents", async (original) => {
   const { LATER_EVENTS: events, ...rest } =
     await original<typeof import("@/src/sim/laterEvents")>()
-  const more = Array.from({ length: 70 }, (_, i) => ({
+  const more = Array.from({ length: 100 }, (_, i) => ({
     ...events[0],
     ...{ id: `more-${i}`, comes: { from: 600, to: 660 } },
   }))

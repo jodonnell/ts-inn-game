@@ -153,7 +153,6 @@ export const isReason = keyOf<Reason>({
     accused: 0,
     lateWish: 0,
     leftOut: 0,
-    notReserved: 0,
     madeUp: 0,
     notMadeUp: 0,
     luggageSoon: 0,
@@ -357,8 +356,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
     booked: maybe(keyOf(config.bookings.callers)),
-    reserves: maybe(isGuestRoom),
-    bids: maybe(isGuestRoom),
     claims: maybe(
       recordOf<Claims>({
         room: isGuestRoom,

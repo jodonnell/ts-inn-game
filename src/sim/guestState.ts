@@ -159,12 +159,6 @@ export type Booking = Readonly<{
    */
   booked?: CallerId
   /**
-   * The room that they have reserved, whichever they get, and for others the one that
-   * they offer more for: see reservation.ts. Both are missing for everybody else.
-   */
-  reserves?: string
-  bids?: string
-  /**
    * The room that they and somebody else have both booked: see doubleBooked.ts. It is
    * missing for all others, and once they have a room or leave.
    */

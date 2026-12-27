@@ -9,7 +9,7 @@ import type { GameState, Player } from "@/src/sim/state"
 
 /** The answers that are right whenever there are any of them. */
 const RIGHT = [
-  ...(["giveBooked", "roomIsReady", "keepRoom", "rightAway"] as const),
+  ...(["giveBooked", "roomIsReady", "keepRoom"] as const),
   ...(["showProof"] as const),
   // To each of the two who don't speak to each other, from the other
   ...(["mapRightWayUp", "lakeTwice", "shoutedAtMap"] as const),

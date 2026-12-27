@@ -62,7 +62,6 @@ import { canBeGiven } from "./openRooms"
 import { isBooked, isBookedGuestHere } from "./booked"
 import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
-import { isAwaited } from "./reservation"
 import { bobTapOf, knockTapOf, type BobTap } from "./bob"
 import type { GameState, Player } from "./state"
 import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
@@ -207,9 +206,8 @@ const hooksFor = (
     if (keySlot.room !== here) return []
     const tap = keyTapAt(state.keys, room, player)
     const isKept =
-      ((isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
-        (isBooked(state, room) && !isBookedGuestHere(state))) &&
-      !isAwaited(state, room)
+      (isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
+      (isBooked(state, room) && !isBookedGuestHere(state))
     const staysThere =
       tap?.kind === "takeKey" &&
       (isKept ||

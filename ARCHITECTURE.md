@@ -55,7 +55,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the flooded road. They stay in until the next day.
 - **How long they stay** is drawn, but looked at once more as they settle in (`leavingDay.ts`): if nobody else would check out
   on the next day, or on a Sunday that they could stay until, they do then. On a Sunday it takes two of five rooms or more.
-  Not those who have a name, a booking or a reservation, a review to write, or things to give away.
+  Not those who have a name or a booking, a review to write, or things to give away.
   Players tell them yes or no (`NEEDS_ROOM` in `answered.ts`). A yes names no room: which one they get is up to the key that they are
   handed. In a full inn (`isFull` in `freeRooms.ts`) there is only the no, and who is turned away then says that it is full. It costs nothing.
   A yes keeps no room: whoever gets the key first has it. Once others have all rooms, one who was told yes is `letDown`:
@@ -565,26 +565,14 @@ them. If it sprays indoors that room has `fumes` (`stench.ts`) for hours, less l
 sits in the lobby while it does. Who smells either minds it once a stay. All of the smell is drawn as one set of puffs
 (`skunkView.ts` in `src/render/`).
 
-### The reservation
-
-On some later days a room is reserved from the morning on: `troubles.reservation` in the state names it. A card on its door
-and a sign at its key say so, and nobody else is offered it, gets its key or comes for it (`isKept` in `reserved.ts`).
-`reservation.ts` has who comes: at 2 PM a guest who `bids`, and pays double for one night there, and at 5 PM the one who
-`reserves` it, for three. Both are guests like all others but for that field and what they say at the desk. A player who
-sells the room makes it `sold`, until the bidder goes without it. Then whoever has reserved it takes another, which they
-mind (`notReserved`), or goes. It is over once they have a room, or are gone.
-
-The room is drawn shortly before players get up (`reserveRoom`), and one fewer comes in on that day. `?event=reservation`
-begins an hour before the first of the two comes, in an inn without guests.
-
 ### The sign out front
 
 A neon VACANCY sign stands in the street, and its switch is on the wall of the manager's room (`vacancy` in the plan and
 the `World`). `vacancy.ts` has what it does: E at the switch puts the sign out or on again (`flipSign`, which says which of
 the two, so that two who press at once don't undo each other). `noVacancy` in the state is there only while it is off.
 Then whoever is due in `arrivals.ts` goes by instead, for good, but for a few in a hundred (`desperatePercent`): those are
-`desperate`, and beg for a room. The one who bids for a reserved room stays away too.
-Who has booked or reserved comes as ever, and so does everybody who wants no room. The rules go by the switch alone, so a
+`desperate`, and beg for a room.
+Who has booked a room comes as ever, and so does everybody who wants no room. The rules go by the switch alone, so a
 power cut keeps nobody away.
 
 `neonSign.ts` in `src/render/` draws it. While it is on, some of its red comes in at the manager's window: on the glass,

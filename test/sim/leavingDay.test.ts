@@ -113,7 +113,6 @@ describe("somebody who moves in", () => {
   it.each<[string, Partial<Guest>]>([
     ["who has a name", { named: "ida-1" as Guest["named"] }],
     ["who has booked", { booked: "thermos" as Guest["booked"] }],
-    ["who has reserved a room", { reserves: ROOMS[0] }],
     ["who is to write about it", { reviews: true }],
     ["who has things to give away", { look: CONFIG.keepsakes.look }],
   ])("stays for as long as it takes: %s", (_, change) => {

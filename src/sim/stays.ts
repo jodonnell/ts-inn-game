@@ -62,7 +62,6 @@ export type Reason =
   | "wasCold"
   | "noCoffee"
   | "noTaxi"
-  | "notReserved"
   | "coopedUp"
   | "madeUp"
   | "bathrobes"
@@ -122,7 +121,7 @@ const lostBy = (
  * by how much each does by itself. This is the one list of what does.
  */
 const causesOf = (guest: Guest, config: Config) => {
-  const { room, wrong, waited, disturbed, ignored, sawLitter } = guest
+  const { wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardChoir, heardWasher, heardKaraoke } = guest
   const { noCoffee, doorLeftOpen, luggageCame, leftOut, noTaxi } = guest
@@ -136,8 +135,6 @@ const causesOf = (guest: Guest, config: Config) => {
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
-  const isElsewhere =
-    guest.reserves !== undefined && room !== null && room !== guest.reserves
   const { stuckLong, letOutSoon } = guest
   const causes: readonly (readonly [
     Reason | false | null | undefined,
@@ -195,7 +192,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [noTaxi === true && "noTaxi", stars.noTaxi],
-    [isElsewhere && "notReserved", stars.notReserved],
     [coopedUp === true && "coopedUp", stars.coopedUp],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],

@@ -2,7 +2,6 @@ import { trayOf } from "@/src/sim/cooking"
 import { isUpForMouse } from "@/src/sim/mice"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { coursesOf } from "@/src/sim/recipes"
-import { isKept } from "@/src/sim/reserved"
 import { isOrderOn } from "@/src/sim/serving"
 import type { Ordered } from "./dishDrawings"
 import type { GameState, Want } from "@/src/sim/state"
@@ -19,7 +18,6 @@ export const DOOR_CARDS = [
   "bin is full",
   "cobweb over the bed",
   "wants clean sheets",
-  "reserved",
   "make up room",
 ] as const
 export type DoorCard = (typeof DOOR_CARDS)[number]
@@ -79,6 +77,5 @@ export const doorCardOf = (
     return inside.every(({ doing }) => isUpForMouse(doing))
       ? null
       : "do not disturb"
-  if (isKept(state, room)) return "reserved"
   return isToMakeUp(world, state, room) ? "make up room" : null
 }

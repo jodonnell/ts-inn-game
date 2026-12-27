@@ -775,7 +775,6 @@ describe('"I\'ll be right with you"', () => {
     ["needsRoom", ["noRoomTonight"], false],
     ["sitsIn", ["showProof", "weHaveRoom"], false],
     ["sitsIn", ["showProof"], true],
-    ["bidsForRoom", ["sellRoom", "keepReserved"], true],
     ["complaint", ["getItReady"], true],
   ] as const)("goes with %s and %j: %s", (line, choices, isThere) => {
     expect(canPutOff({ line, choices })).toBe(isThere)

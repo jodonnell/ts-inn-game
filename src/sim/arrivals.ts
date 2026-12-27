@@ -22,7 +22,6 @@ import { roomsToGiveIn, type Givable } from "./openRooms"
 import { isTimeToCome } from "./pace"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "@/src/shared/sim/random"
-import { isKept } from "./reserved"
 import { settleRestless } from "./restless"
 import { AS_REVIEWER } from "./reviewer"
 import type { Arrivals, Bookings, GameState, Guest, Troubles } from "./state"
@@ -37,8 +36,7 @@ import type { Place, World } from "./world"
  * starts for the first day, and for every other as it begins: one for each room that can
  * be given and is free by its evening, and at times one more. What they are like is drawn
  * as they come. A room that somebody has booked for that day isn't for them, and who has
- * comes besides them: see bookings.ts. A room that is reserved on that day is for none of them, and who comes for
- * it comes besides: see reservation.ts. While the sign out front is off, nearly all who
+ * comes besides them: see bookings.ts. While the sign out front is off, nearly all who
  * are due go by instead: see vacancy.ts.
  */
 
@@ -105,13 +103,12 @@ type Around = Pick<
 /** The rooms that can be given to somebody new on a day, by its evening. */
 export const roomsFreeOn = (
   world: World,
-  state: Givable & Pick<GameState, "guests" | "troubles" | "bookings">,
+  state: Givable & Pick<GameState, "guests" | "bookings">,
   day: number,
   config: Config,
 ): readonly string[] =>
   roomsToGiveIn(world, state, config).filter(
     (room) =>
-      !isKept(state, room) &&
       !isBooked(state, room) &&
       !state.guests.some(
         (guest) => guest.room === room && guest.checksOut > day,
@@ -375,8 +372,7 @@ export const stepArrivals = (
 /** Whether a room is left on a day besides those that others wait for, or will. */
 export const hasRoomToSpare = (
   world: World,
-  state: Givable &
-    Pick<GameState, "guests" | "troubles" | "bookings" | "arrivals">,
+  state: Givable & Pick<GameState, "guests" | "bookings" | "arrivals">,
   day: number,
   config: Config,
 ): boolean => {

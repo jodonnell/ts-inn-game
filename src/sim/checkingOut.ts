@@ -30,15 +30,14 @@ const nightsPaidBy = (
 
 /** What so many nights cost a guest in a room. */
 const priceOfNights = (
-  { fineBed, booked, bids }: Guest,
+  { fineBed, booked }: Guest,
   room: string,
   nights: number,
-  { roomPrices, betterBed, bookings, troubles }: Config,
+  { roomPrices, betterBed, bookings }: Config,
 ): number => {
   const perNight = roomPrices[room] + (fineBed ? betterBed.perNight : 0)
   // Who has phoned pays as they said, but as much as anybody for what they eat.
-  const agreed = booked === undefined ? 100 : bookings.callers[booked].pays
-  const percent = bids === room ? troubles.reservation.bidsPercent : agreed
+  const percent = booked === undefined ? 100 : bookings.callers[booked].pays
   return Math.round((nights * perNight * percent) / 100)
 }
 
@@ -48,7 +47,6 @@ export const nightOf = (guest: Guest, room: string, config: Config): number =>
 
 /**
  * What all the nights of a guest cost, in the room they have, if any, and what they ate.
- * Who has offered more for it pays that: see reservation.ts.
  */
 export const fullPriceOf = (guest: Guest, config: Config): number => {
   const { room, ate } = guest

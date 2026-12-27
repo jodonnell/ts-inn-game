@@ -58,11 +58,8 @@ export type ToldHud = Told &
 const ABOUT_NOBODY: AboutGuest = { bill: 0, wrong: null, room: "" }
 
 /** The number of the room that a guest has, or else of the one they have come for. */
-const roomOf = (
-  world: World,
-  { room, reserves, bids, claims }: Guest,
-): string => {
-  const about = room ?? reserves ?? bids ?? claims?.room
+const roomOf = (world: World, { room, claims }: Guest): string => {
+  const about = room ?? claims?.room
   return about === undefined ? "" : numberOf(world, about)
 }
 

@@ -1423,17 +1423,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Whoever smells it is a star less happy, once a stay. Default: so.
 - It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
 
-## The reservation
-
-- It may come from Sunday on. The room is one that is free by that evening, and is drawn shortly before 6 AM. Default: so.
-- Who offers more comes at 2 PM and pays double for one night. Who has reserved it comes at 5 PM for three nights at the
-  usual price, which a player learns from the answer that turns the offer down. Default: so.
-- To sell it pays best if there is another room for whoever has reserved it: they take it, and give two stars less. Is
-  that too good? Default: as it is, to be seen in play.
-- They are offered any free room, a ready one first, and the master bedroom too, at its own price. Default: so.
-- Who offers more takes no other room at the desk, but does if a player hands them the key of one. Default: so.
-- Whoever goes without a room costs nothing but what they would have paid. Default: so, as with all others.
-
 ## Two who have booked the same room
 
 Event 39 of the briefs for later days.
@@ -1452,7 +1441,6 @@ Event 39 of the briefs for later days.
   then. At 7 PM they give up and leave, and nothing is paid. Default: so.
 - Others who wait at the desk lose patience twice as fast during it. It wakes nobody and bothers nobody in the lobby.
   Default: so.
-- Not on a day with a reserved room, as both keep one from all others. Default: so.
 
 ## A guest who is locked in
 
@@ -2408,7 +2396,7 @@ they bring is in `docs/bar-plan.md`.
 - By itself it is gone after four and a half hours, nearly three minutes of play. Default: so.
 - Its sounds are the squeak of the mouse and a rustle, and lamps click as doors do. Default: so, until it has its own.
 - (Ostranders) They come once in a game, from Sunday on. On a day that begins with no free room they don't come, and may
-  the next time it is their turn. Not on a day with a reserved room, or with two who have booked the same. Default: so.
+  the next time it is their turn. Not on a day with two who have booked the same room. Default: so.
 - (Ostranders) Neil always comes first, and both stay for one night. With only one free room she gets there too late, and
   is turned away with a line of her own, and he sleeps in peace. Default: so.
 - (Ostranders) Near is next to each other on one side of the hallway, or doors at most 6 tiles apart across it: 5 and 3, 3
@@ -2633,12 +2621,8 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   walk off without an answer, which costs some of their patience. Default: so.
 - "They could choose their room" is worth a star, and nobody can earn it now: a stay is worth 4 stars at most from that list, where
   it was 5. Guests in saved games keep theirs. Should something else earn it, such as the dearest room? Default: nothing yet.
-- Who has reserved a room that was sold is still told "I gave it away. Room 2 is free.", and the game picks which. It is a question
-  of its own, whether to own up. Default: left as it was.
 - Who sits in at the desk over a room booked twice is told yes as well, beside being asked for proof. Default: so.
 - Who complains is told "I'll find you another room." while any other is ready, and the key they are handed settles it. Default: so.
-- Who takes the room at whose hook their key hung goes by the hook, as no answer has named a room to them. It is only known better
-  by who was told "Room 2 is free" in place of one that they had reserved. Default: so.
 
 ## A good fire
 
@@ -2690,7 +2674,7 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
   talks to them: E is then for the other. It takes a yes to them first. Default: so. Only who sits in the lobby since the early
   morning gets it at their seat all the same, as nobody goes there by mistake.
 - While nobody was promised any, it is for whomever the player goes to, as before. Default: so.
-- Who booked or reserved a certain room, was sold one, or was told that the room booked twice is theirs, comes first for that one,
+- Who booked a certain room, or was told that the room booked twice is theirs, comes first for that one,
   whoever was told before them. Another key they get only if nobody else wants it, or the player turns to them. Default: so.
 - Who complains is promised a key by "I'll find you another room.", and not by being told that theirs is seen to. If they hear
   that later, the promise is off. Default: so.

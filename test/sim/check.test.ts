@@ -49,7 +49,7 @@ describe("stateOf", () => {
       const answered = { ...ann, said: { since: game.step, ...said } }
       return read({ ...game, players: [answered, bob] }) !== null
     }
-    const choice = "offerInstead"
+    const choice = "giveBooked"
     expect(isTaken({ choice, room: "room-2" })).toBe(true)
     expect(isTaken({ choice })).toBe(false)
     expect(isTaken({ choice, room: "lobby" })).toBe(false)

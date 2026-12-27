@@ -15,8 +15,6 @@ const isBound = (guest: Guest, { keepsakes }: Config): boolean =>
   !guest.cameLater ||
   guest.named !== undefined ||
   guest.booked !== undefined ||
-  guest.reserves !== undefined ||
-  guest.bids !== undefined ||
   guest.reviews === true ||
   guest.look === keepsakes.look
 

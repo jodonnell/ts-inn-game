@@ -125,18 +125,6 @@ export const TROUBLES = {
       /** It comes once somebody is in their room, if that is within so many minutes. */
       waits: 90,
     },
-    /** The room that somebody has reserved: see reservation.ts. */
-    reservation: {
-      /** At this time somebody else offers more for it, in minutes after midnight, */
-      bidsAt: 14 * 60,
-      /** and at this one whoever has reserved it comes, */
-      comesAt: 17 * 60,
-      /** for so many nights. Who offers more wants the one, */
-      nights: 3,
-      /** and pays so much of the price for it, in percent. */
-      // Less than those nights bring in, if whoever has reserved them can't be put elsewhere
-      bidsPercent: 200,
-    },
     /** The two who have booked the same room: see doubleBooked.ts. */
     doubleBooked: {
       /** They come once a room is free, but not from this time on, in minutes after midnight. */

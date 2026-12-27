@@ -7,15 +7,10 @@ import { middleOf, roomAt, type Place, type World } from "./world"
 /*
  * The neon sign out front. While it says that there are rooms, people come in from the
  * street to ask for one. Players can switch it off, and then only those still come who have
- * a room reserved or booked, or who want none. Of all others who would have come meanwhile,
+ * booked a room, or who want none. Of all others who would have come meanwhile,
  * now and then one is desperate enough to come in and ask all the same. The rest have gone
  * by, and don't come later.
  */
-
-/** Whether whoever comes by without a reservation sees that they can ask for a room. */
-export const saysVacancy = ({
-  noVacancy,
-}: Pick<GameState, "noVacancy">): boolean => !noVacancy
 
 /** Whether whoever comes by comes in, and whether they had to be desperate to. */
 export const drawWhoComesIn = (

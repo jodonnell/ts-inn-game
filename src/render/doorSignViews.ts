@@ -29,7 +29,6 @@ import {
   hangingNumber,
   OVER_DOOR,
   makeUpRoomSign,
-  reservedCard,
   wantsCoffeeSign,
   wantsLuggageSign,
   wantsSheetsSign,
@@ -50,7 +49,7 @@ export type DoorCards = Readonly<{
   doNotDisturb: string
   /** and of one who is out for a while, until their room is made up. */
   makeUpRoom: string
-  /** And that of a room that is kept for somebody, as the sign at its key says too. */
+  /** And the sign at the key of a room that is kept for somebody. */
   reserved: string
   /** And the notes where a wing is built */
   opens: OpensOn
@@ -90,7 +89,7 @@ export function* createDoorSignViews(
     own: Material,
   ) => {
     const { x, z } = leaf.position
-    const { doNotDisturb, makeUpRoom, reserved } = doorCards
+    const { doNotDisturb, makeUpRoom } = doorCards
     const shapes: Readonly<Record<DoorCard, BufferGeometry>> = {
       "do not disturb": doNotDisturbSign(door, doNotDisturb),
       "wants a towel": wantsTowelSign(door),
@@ -100,7 +99,6 @@ export function* createDoorSignViews(
       "bin is full": fullBinSign(door),
       "cobweb over the bed": cobwebSign(door),
       "wants clean sheets": wantsSheetsSign(door),
-      reserved: reservedCard(door, reserved),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
     const hang = (card: DoorCard | DishCard, shape: BufferGeometry) => {

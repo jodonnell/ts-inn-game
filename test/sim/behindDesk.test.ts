@@ -12,7 +12,7 @@ import { tick } from "@/src/sim/tick"
 import { middleOf, type Place } from "@/src/sim/world"
 import { isStuck } from "@/src/sim/walking"
 import { quietInn as world } from "../quietInn"
-import { reservedDay } from "./reservedDay"
+import { quietDay } from "./quietDay"
 import { playerOf, PRESS } from "./states"
 
 /*
@@ -39,9 +39,7 @@ const lyingAt = (id: string, { x, y }: Place) => {
 
 /** The desk with nobody there but Ann, the pillow behind it, and this besides. */
 const deskWith = (change: Partial<GameState> = {}): GameState => {
-  const { reservation: _, ...troubles } = reservedDay().troubles
-  void _
-  const day = { ...reservedDay(), troubles }
+  const day = quietDay()
   return {
     ...day,
     litter: { ...day.litter, ...lyingAt(PILLOW.id, PILLOW.at) },
@@ -159,7 +157,7 @@ describe("what lies behind the desk", () => {
   })
 
   it("is anything that comes to lie there, but not on the desk or before it", () => {
-    const { litter } = reservedDay()
+    const { litter } = quietDay()
     const others = Object.keys(litter).filter((id) => id !== PILLOW.id)
     const at = { x: middleOf(behind).x, y: middleOf(behind).y }
     for (const id of others)

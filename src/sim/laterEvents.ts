@@ -21,7 +21,6 @@ import { allStay, lockSomebodyIn } from "./lockedIn"
 import { dropNumbers } from "./numbers"
 import { readyForOstranders } from "./ostranderDay"
 import { expectOstranders } from "./ostranders"
-import { readyToReserve, reserveRoom } from "./reservation"
 import { startSeance } from "./seance"
 import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
@@ -208,22 +207,10 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: sendSkunk,
   },
   {
-    id: "reservation",
-    // Nothing comes before noon on Saturday, which is day 1.
-    ...{ weight: 1, fromDay: 2 },
-    // Shortly before players get up, so that nobody has been promised the room
-    comes: { from: 5 * 60 + 35, to: 5 * 60 + 55 },
-    start: reserveRoom,
-    // An hour before somebody offers more
-    tryOut: { before: -(7 * 60 + 15), prepare: readyToReserve },
-  },
-  {
     id: "double-booked",
     ...{ weight: 1, fromDay: 1 },
     // Most who check out have by then, and most who are new come later.
     comes: { from: 10 * 60, to: 13 * 60 },
-    // Both keep a room from all others.
-    notWith: ["reservation"],
     start: (_, state, config) => bringClaimants(state, config),
   },
   {
@@ -233,7 +220,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Before players get up. The two come in as others do, from 10:30 AM on.
     comes: { from: 5 * 60 + 35, to: 5 * 60 + 55 },
     // Who wants which room is enough to think of.
-    notWith: ["reservation", "double-booked"],
+    notWith: ["double-booked"],
     start: expectOstranders,
     // Shortly before he comes
     tryOut: { before: -(4 * 60 + 40), prepare: readyForOstranders },
@@ -254,7 +241,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Before most who are out come back, and new guests go up
     comes: { from: 10 * 60, to: 14 * 60 },
     // Guests go to a wrong room on those days for reasons of their own.
-    notWith: ["reservation", "double-booked", "ostranders"],
+    notWith: ["double-booked", "ostranders"],
     start: dropNumbers,
   },
   {

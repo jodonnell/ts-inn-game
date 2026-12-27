@@ -105,8 +105,6 @@ export const HAPPINESS = {
     noCoffee: -1,
     /** The taxi had broken down as they left: see stories/dot.ts. */
     noTaxi: -1,
-    /** They had reserved a room, and got another: see reservation.ts. */
-    notReserved: -2,
     /** They complained of a storm that kept them indoors, and nobody listened. Once. */
     coopedUp: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
