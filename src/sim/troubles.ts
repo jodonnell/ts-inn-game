@@ -1,4 +1,4 @@
-import { dayOf, timeAfter, timeOf, todayOf } from "./clock"
+import { dayOf, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { LATER_EVENTS } from "./laterEvents"
 import { beatDue, beginBeat, dueOf, notOnDayOf } from "./stories/today"
@@ -58,21 +58,6 @@ export const stepTroubles = (
     troubles:
       today <= troubles.day ? troubles : drawFor(world, state, today, config),
   }
-}
-
-/** What the next day will bring, for whoever tells of it the evening before. */
-export const comingTomorrow = (
-  world: World,
-  state: GameState,
-  config: Config,
-): Troubles["due"] => {
-  const { troubles } = state
-  const tomorrow = todayOf(state, config) + 1
-  // It is only known by now if it was asked for: see `withAsked`.
-  if (troubles.day === tomorrow) return troubles.due
-  return tomorrow < config.troubles.fromDay
-    ? []
-    : drawFor(world, state, tomorrow, config).due
 }
 
 /**

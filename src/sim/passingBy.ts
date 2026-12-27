@@ -205,7 +205,6 @@ export const stepPassing = (
         before.guests.find(({ id }) => id === each.id)?.plan !== each.plan
       const guest = isOver ? arrived(each) : each
       if (!isOnAWalk(guest) || guest.passed || guest.tipsy) return guest
-      if (guest.trainAt !== undefined) return guest
       // They have their work on their mind.
       if (guest.shift && guest.plan !== "goUp") return guest
       if (!hasOpinion(guest, config) || isTalkedTo(players, guest.id))

@@ -1612,25 +1612,10 @@ Event 39 of the briefs for later days.
   wet? One of a guest who stays is only to be made again. Default: so, as nothing else has to be learned.
 - Who sleeps under a leak minds it, but sleeps on. Should it wake them? Default: no.
 
-## The 9:15 train
-
-- It is one of the events of later days, so it comes as often as each of them, and a second one may come on its day. If
-  fewer than two leave on that day there is none, and nothing in its place. How often two leave on the same day in real
-  play isn't measured. Default: so.
-- The report counts who is to leave by then. Who gets a room after that, and leaves the next day, takes it too. Default: so.
-- Behind the desk one has to press E, or step along it, for who stands further down the line: they don't begin by
-  themselves from there. Four can be served alone in time by who keeps at it, and three by who only stands there.
-  With five it is close. Default: so.
-- Who isn't served in time loses one star, for a long wait, and leaves all their money by those stars. There is no reason
-  of its own in the report. Default: so, as in the draft.
-- Being walked away from costs them no patience, as they all wait until 9:15. It still costs a star, as ever. Default: so.
-- Who is being served at 9:15 is served to the end. Who only comes down later just checks out. Default: so.
-- No train is seen or heard. Default: so.
-
 ## The clocks go back
 
 - It is one of the events of later days, in any season and on any day of the week. It comes again only once all others were
-  seen. Something else may go wrong on its day, but for the train, which nobody is to catch an hour early. Default: so.
+  seen. Something else may go wrong on its day. Default: so.
 - No hour is played twice, as the clock of the game follows from its step. The news of the morning says that the clocks went
   back, and the guests who don't know are an hour early. Default: so.
 - That is half of those who are in their rooms at 4 AM, rounded up. It can be only one, or none in an empty inn, and then

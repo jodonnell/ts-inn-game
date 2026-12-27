@@ -70,14 +70,9 @@ const leavingLines = ({ leaving }: ReportHud, words: Words) => {
 
 /** Who checked out, what is left undone, and what the next day brings. */
 const Paper = ({ report, words }: Omit<ReportProps, "controls">) => {
-  const { checkedOut, tips, undone, binsLeft, forTrain, truckAt, revealed } =
-    report
+  const { checkedOut, tips, undone, binsLeft, truckAt, revealed } = report
   const next = [
     ...leavingLines(report, words).map((text) => [text, "leaving"] as const),
-    ...(forTrain > 0
-      ? [words.forTrain(forTrain), words.report("lineForTrain")]
-      : []
-    ).map((text) => [text, "train"] as const),
   ]
   const left = [...undone.map(words.notMadeUp), ...binsLeft.map(words.binLeft)]
   return (
@@ -174,7 +169,6 @@ const listHeight = ({
   binsLeft,
   leaving,
   truckAt,
-  forTrain,
 }: ReportHud) => {
   const left = undone.length + binsLeft.length
   const reasons = checkedOut.flatMap(({ reasons }) => reasons).length
@@ -190,8 +184,7 @@ const listHeight = ({
     (left > 0 ? HIGH.heading + HIGH.left * left : 0) +
     (truckAt ? HIGH.truck : 0) +
     HIGH.heading +
-    HIGH.left * (leaving.length > 1 ? leaving.length + 1 : 1) +
-    (forTrain > 0 ? HIGH.left * 2 : 0)
+    HIGH.left * (leaving.length > 1 ? leaving.length + 1 : 1)
   )
 }
 

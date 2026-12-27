@@ -378,10 +378,6 @@ export const en: Language = {
     wantsAnother: ["Another room, then.", "An empty one."],
     whoAreYou: ["Who are YOU? That's MY bed!"],
     acceptsSorry: ["Apology accepted.", "Now shut the door."],
-    callsTrain: ["My train goes at 9:15!"],
-    needsTrain: ["{{bill}}, the key, and I run!"],
-    offToTrain: ["Bye!"],
-    runsToTrain: ["Too late!", "There's your damn key!"],
     isMiserable: ["This place is miserable."],
     regretsComing: ["I should've stayed somewhere else."],
     asksToShutDoor: ["Please shut my door when you leave."],
@@ -1364,7 +1360,6 @@ export const en: Language = {
   report: {
     undone: "Left undone",
     tomorrow: "Tomorrow",
-    lineForTrain: "They'll be at the desk at 8:50, in a hurry.",
     title: "End of the day",
     taken: "Taken in today",
     nobodyLeaves: "Nobody checks out.",
@@ -1762,7 +1757,6 @@ export const en: Language = {
   leaves: "Room {{room}} checks out: about {{about}}",
   masterLeaves: "The master bedroom checks out: about {{about}}",
   leavingBrings: "About {{all}} in all",
-  forTrain: "{{guests}} guests take the 9:15 train.",
   masterBinLeft: "The master bedroom's bin wasn't emptied.",
   truckComes: "The garbage truck comes tomorrow at {{time}}.",
   tap: {

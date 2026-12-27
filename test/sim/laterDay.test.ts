@@ -12,7 +12,6 @@ import { STORY_NAMES } from "@/src/sim/stories/tryOut"
 import { strayOf } from "@/src/sim/sleepwalking"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { takingTrain } from "@/src/sim/train"
 import { isTrevorOut } from "@/src/sim/trevor"
 import { isSearchedFor } from "@/src/sim/vanished"
 import { forecastFor } from "@/src/sim/weather"
@@ -72,9 +71,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   foam: ({ foam }) => foam !== null,
   "walking-washer": ({ walker }) => walker !== undefined,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
-  // The report of the evening before warns of it.
-  train: (state) =>
-    takingTrain(state, todayOf(state, CONFIG) + 1, CONFIG).length > 0,
   clocks: ({ guests }) => guests.some(({ hourOff }) => hourOff),
   smoke: ({ smoke }) => smoke !== null,
   seance: ({ seance }) => seance !== undefined,

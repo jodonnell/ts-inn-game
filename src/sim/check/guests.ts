@@ -372,7 +372,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         ...{ coaxed: 0, paid: 0, carriedOut: 0, gaveIn: 0 },
       }),
     ),
-    trainAt: maybe(isMinute),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
     outing: maybe(
       recordOf<Outing>({

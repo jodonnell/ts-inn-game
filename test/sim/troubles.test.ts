@@ -10,12 +10,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { firstDayOf, needsRainOn, type LaterEvent } from "@/src/sim/pickEvents"
-import {
-  comingTomorrow,
-  stepTrouble,
-  stepTroubles,
-  withAsked,
-} from "@/src/sim/troubles"
+import { stepTrouble, stepTroubles, withAsked } from "@/src/sim/troubles"
 import { withKitchen } from "@/src/sim/tryingOut"
 import { forecastFor } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
@@ -118,20 +113,6 @@ describe("what goes wrong on later days", () => {
       if (forecastFor(troubles.day, CONFIG) === null)
         expect(troubles.due).not.toEqual([])
     }
-  })
-
-  it("can be told the evening before", () => {
-    const evenings = drawnOn(1).map((state) =>
-      at(state, state.troubles.day * DAY + 22 * HOUR),
-    )
-    evenings.slice(1).forEach(({ troubles }, i) => {
-      expect(comingTomorrow(world, evenings[i], NO_STORIES)).toEqual(
-        troubles.due,
-      )
-    })
-    const friday = createGame(world, { seed: 1, players: ["ann"] })
-    const late = { ...CONFIG, troubles: { ...rules, fromDay: 2 } }
-    expect(comingTomorrow(world, friday, late)).toEqual([])
   })
 
   it("is kept by a save, and must be of its day", () => {

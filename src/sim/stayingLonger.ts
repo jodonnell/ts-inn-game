@@ -17,12 +17,6 @@ const leavingOn = (guest: Guest, checksOut: number): Guest => {
   }
 }
 
-/** All leave on the day of the event. */
-export const allLeaveThen = (_: World, state: GameState): GameState => ({
-  ...state,
-  guests: state.guests.map((guest) => leavingOn(guest, state.troubles.day)),
-})
-
 /** All sleep there on the night after the event too. */
 export const allStayThen = (_: World, state: GameState): GameState => ({
   ...state,

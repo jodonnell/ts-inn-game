@@ -393,11 +393,6 @@ export type LineId =
   /** Shouted at them by who has it, and said to a player who is sorry. */
   | "whoAreYou"
   | "acceptsSorry"
-  /** The same by one with a train to catch, from first to last: see train.ts. */
-  | "callsTrain"
-  | "needsTrain"
-  | "offToTrain"
-  | "runsToTrain"
   /** Said in passing, by how they feel: see passingBy.ts. */
   | "isMiserable"
   | "regretsComing"
@@ -1587,10 +1582,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   wantsAnother: { ...NEEDS_ROOM, sentences: [19, 13] },
   whoAreYou: shouted(29),
   acceptsSorry: plain(20, 23),
-  callsTrain: plain(25),
-  needsTrain: { ...CHECKS_OUT, sentences: [25] },
-  offToTrain: plain(7),
-  runsToTrain: plain(13, 20),
   isMiserable: plain(25),
   regretsComing: plain(37),
   longsToLeave: plain(32),

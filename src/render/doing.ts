@@ -289,7 +289,6 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   goodbyeUnhappy: "cross",
   ...{ getsClaim: "relief", concedes: "slump" },
   ...{ sitsDown: "sitIn", sitsIn: "sitIn" },
-  runsToTrain: "cross",
   ...{ isInsulted: "cross", isCaught: "slump" },
 }
 

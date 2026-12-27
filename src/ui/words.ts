@@ -341,7 +341,6 @@ export const createWords = (locale: Locale) => {
       }),
     leavingBrings: (all: number) =>
       i18n.t("leavingBrings", { all: money(all) }),
-    forTrain: (guests: number) => i18n.t("forTrain", { guests }),
     tap: (hint: TapHint) => {
       if ("into" in hint) return i18n.t(`tidyAllAway.${hint.into}`)
       if (hint.kind === "turn")

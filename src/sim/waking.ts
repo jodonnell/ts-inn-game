@@ -26,7 +26,6 @@ import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
 import { hasUpgrade, type Equipped } from "./upgrades"
 import { roomAt, type World } from "./world"
-import { drawTrain } from "./train"
 
 /*
  * Guests sleep once they are tired enough, and wake by themselves once they are
@@ -255,10 +254,6 @@ const getUp = (
   }
   if (today < guest.checksOut) {
     return withOuting(world, up, now, config, left.random)
-  }
-  if (guest.trainAt !== undefined) {
-    const goes = drawTrain(world, up, today, config, left.random)
-    return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }
   }
   const goes = drawCheckOutAt(guests, today, early, config, left.random)
   return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }

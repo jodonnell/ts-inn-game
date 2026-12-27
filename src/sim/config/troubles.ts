@@ -290,20 +290,6 @@ export const TROUBLES = {
       /** They do as soon as a guest can be surprised, or not at all after so many minutes. */
       waits: 180,
     },
-    /** The train that all who leave on a day take: see train.ts. */
-    train: {
-      /** There is one on a day on which at least so many leave. */
-      atLeast: 2,
-      /** By when all of them are in line at the desk, in minutes after midnight, */
-      linesUp: 8 * 60 + 50,
-      /** each so many minutes before it, less what doors and others on the way take, */
-      early: { from: 5, to: 10 },
-      /** and until when they wait. */
-      // 25 minutes are 16 seconds
-      leaves: 9 * 60 + 15,
-      /** How far they run in a step, in place of `guestSpeed`. */
-      speed: 700,
-    },
     /** The clocks, which have gone back in the night: see clocksBack.ts. */
     clocks: {
       /** They have by so many minutes, by which half of the guests are early for all they do. */

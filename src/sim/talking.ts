@@ -320,7 +320,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (guest.claims && answer !== "given")
     return guest.claims.sitsIn ? "sitsIn" : "bookedRoom"
   if (plan === "asks") return "asksToShower"
-  if (plan === "checkOut" && guest.trainAt !== undefined) return "needsTrain"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (plan === "wait" && reserves !== undefined)
@@ -548,8 +547,7 @@ export const callOut = <
     const quiet = says ? silenced(guest) : guest
     if (isInTalk) return quiet
     if (says && since < says.since + config.callEvery) return guest
-    const line =
-      guest.trainAt === undefined ? CALLS[moodOf(guest, config)] : "callsTrain"
+    const line = CALLS[moodOf(guest, config)]
     const isHeard = players.some(
       (player) =>
         !player.away &&
@@ -743,7 +741,6 @@ const replyOf = (
   if (claims && next === SHOWN) return PROOF_LINES[claims.proof]
   if (claims && next === "concedes" && isTrueProof(claims.proof))
     return "sitsDown"
-  if (next === "goodbye" && guest.trainAt !== undefined) return "offToTrain"
   if (next === "isInsulted" && hasLoot(guest)) return "isCaught"
   if (next === "goodbye" && hasLoot(guest)) return "goodbyeWithLoot"
   if (next === "goodbye")

@@ -3,7 +3,7 @@
 The inn was a game of its own: a first day of disasters, a mortgage that climbs, and two events a day. Now it is the home
 that one goes out from (`town-plan.md`). What doesn't serve that is cut, whole, before anything new is built in its place.
 
-**Status:** agreed on 2026-12-27, nothing cut yet. The new first day is a draft, further down.
+**Status:** agreed on 2026-12-27, and under way. The new first day is a draft, further down.
 
 **What stays has to do one of three things:** give a reason to go out, show what was brought home, or be the light work of
 the day that pays for it.
@@ -23,16 +23,17 @@ One thing is one commit, and takes all of itself along. Nothing is switched off,
 Then search for its name once more, and run the check for unused code (step 0). Tests of what stays are not weakened to pass:
 if one fails, either it was about what was cut, or something was cut that shouldn't have been.
 
-`SAVE_VERSION` and `VERSION` rise once for each step below, not for each commit. Old saves aren't upgraded.
+Saved games from before needn't open any more. `SAVE_VERSION` rises once for each step below that changes what is saved, not for
+each commit, and there are no upgrades.
 
 ## The order
 
 What hangs on something else goes before it. Events and stories use pieces of the first day, so they go first.
 
-- [ ] 0 **A check for unused code.** `knip`, as `npm run unused`, for files, exports and packages that nobody uses. First put
+- [x] 0 **A check for unused code.** `knip`, as `npm run unused`, for files, exports and packages that nobody uses. First put
       right what it finds today, so that whatever it finds later is ours. It can't see unused state, numbers, words or
       assets: those are searched for by hand.
-- [ ] 1 **Events:** 52 of 58, listed below. The ones that nothing else uses first.
+- [ ] 1 **Events:** 52 of 58, listed below. The ones that nothing else uses first. Gone so far: `train`.
 - [ ] 2 **Stories:** all of `src/sim/stories/`, their words, the board behind the desk, and calls that are only theirs.
 - [ ] 3 **The first day:** the opening scene and texts, the wind, the set crowd, the goose, the pile-up, the ending with its
       visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. Before that, a plain inn to begin

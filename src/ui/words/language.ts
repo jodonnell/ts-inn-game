@@ -243,7 +243,6 @@ export type ReportId =
   | "nobody"
   | "undone"
   | "tomorrow"
-  | "lineForTrain"
   | "nobodyLeaves"
 
 /** What is said of what a day costs besides numbers. */
@@ -587,8 +586,6 @@ export type Language = Readonly<{
   masterBinLeft: string
   /** On the evening before the garbage truck does. */
   truckComes: string
-  /** How many want to be on the train of the next day. */
-  forTrain: string
   /** Who checks out on the next day, and what all of them bring. */
   leaves: string
   masterLeaves: string

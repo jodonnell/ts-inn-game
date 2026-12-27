@@ -105,8 +105,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   many minutes after that has begun, has `comes: { inRain: { from: 45, to: 90 } }`. `start` is called once, at the end of the step in which it
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day
-  begins nothing here clears up after it. `start` must do without the random numbers in `troubles`, for
-  `comingTomorrow` in `troubles.ts` to stay right: that tells, on any evening, what the next day brings.
+  begins nothing here clears up after it.
   `test/sim/troubles.test.ts` checks every entry by itself. A save has events by their place in the list, so
   new ones go to its end, or `SAVE_VERSION` rises.
 
@@ -290,11 +289,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
   ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
   or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the nap and the party.
-- **The 9:15 train** (`train.ts`) is such an event. It begins in the night, as the day does, if at least two leave on that
-  day: each of them has a train to catch (`trainAt`). The report of the evening before warns of it, by `comingTomorrow`.
-  As they get up they draw when to set off, by how far they have to the desk, for all to be in line by 8:50, and run. At
-  9:15 all who are there and aren't being served leave the key and the money, as after a long wait. Who comes down later
-  has missed it and has time.
 - **Smoke** (`smoke.ts`), another one, gets thicker while the fire burns, and goes out by the front door while that is
   open. At the stove the fire is put out first, and then the flue is cleared, both by the job `flue`. If nobody does, the
   soot falls down by itself after `smoke.lasts`. `GameState.smoke` is null while there is none. Once it is thick enough all

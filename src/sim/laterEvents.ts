@@ -44,9 +44,8 @@ import { startRing } from "./stepRing"
 import { startSeance } from "./seance"
 import { beginSmoke } from "./smoke"
 import { bringSnow } from "./snowballs"
-import { allLeaveThen, allStayIdle, allStayThen } from "./stayingLonger"
+import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
-import { startTrain } from "./train"
 import { startPriscilla } from "./priscilla"
 import { leaveBox } from "./mothersBox"
 import { bringBob } from "./bob"
@@ -498,21 +497,10 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: startLeaks,
   },
   {
-    id: "train",
-    ...{ weight: 1, fromDay: 1 },
-    // As the day begins, before anybody gets up to check out
-    comes: { from: 4 * 60 + 1, to: 4 * 60 + 2 },
-    start: startTrain,
-    // From shortly before bedtime, for the report that warns of it
-    tryOut: { before: 8 * 60 + 11, prepare: allLeaveThen },
-  },
-  {
     id: "clocks",
     ...{ weight: 1, fromDay: 1 },
     // As the day begins, while all sleep
     comes: { from: 4 * 60 + 1, to: 4 * 60 + 2 },
-    // Both have to do with when guests come down to check out.
-    notWith: ["train"],
     start: startClocks,
     // From when players get up, at 6 AM
     tryOut: { before: -119 },
@@ -524,7 +512,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 7 * 60, to: 8 * 60 + 30 },
     // Nobody could be in line for that from out there, wait there for their room, or refuse to
     // leave it.
-    notWith: ["train", "early-guest", "wont-leave"],
+    notWith: ["early-guest", "wont-leave"],
     start: beginSmoke,
   },
   {
