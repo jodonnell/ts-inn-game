@@ -9,6 +9,7 @@ import {
 } from "three"
 import type {
   Piece,
+  HouseId,
   ThingKind,
   TownThing,
 } from "@/src/outside/town/sim/map/kinds"
@@ -103,6 +104,7 @@ export const createTownScene = (
   homeMaterial.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
   const signMaterial = createTownMaterial(uniforms, signs.texture)
+  if (scenery.staysLit) signMaterial.userData = { ...STAYS_LIT }
   const ground = createGround(uniforms, town.plan)
   const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
@@ -110,7 +112,9 @@ export const createTownScene = (
   const pools = createPools(town.plan.lakeside)
   const smoke = createSmoke(town.plan.lakeside)
   const mist = createMist(town.plan.lakeside)
+  const glow = scenery.createGlow?.()
   group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh, mist.mesh)
+  if (glow) group.add(glow.mesh)
 
   const toolsOf = (m: Mason): Tools => ({
     m,
@@ -155,6 +159,8 @@ export const createTownScene = (
     mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
   }
+  const isLit = (what: ThingKind | HouseId) => !!scenery.staysLit?.has(what)
+  const materialOf = (id: HouseId) => (isLit(id) ? homeMaterial : material)
   let life: Life | null = null
   const build = function* () {
     yield* patterns.paint()
@@ -163,7 +169,7 @@ export const createTownScene = (
       const tools = toolsOf(m)
       buildHouse(tools, house, number)
       yield
-      take(m, house.id)
+      take(m, house.id, materialOf(house.id))
       yield
     }
     const chunks = new Map<
@@ -183,11 +189,12 @@ export const createTownScene = (
       ).things.push(thing)
     for (const each of scenery.dressing)
       chunkAt(each.x, each.z).dressing.push(each)
+    const lit = createMason()
     for (const [key, { things, dressing }] of chunks) {
       const m = createMason()
       const tools = toolsOf(m)
       for (const [i, thing] of things.entries()) {
-        putThing(tools, thing, houses)
+        putThing(isLit(thing.kind) ? toolsOf(lit) : tools, thing, houses)
         if (i % 4 === 3) yield
       }
       for (const each of dressing) {
@@ -200,7 +207,8 @@ export const createTownScene = (
     const m = createMason()
     scenery.paint(m)
     yield
-    scenery.dressHouses(toolsOf(m))
+    scenery.dressHouses(toolsOf(scenery.staysLit ? lit : m))
+    take(lit, "what stays lit", homeMaterial)
     const { x, y: z } = town.plan.lakeside
     m.at({ x, z }, () => dressLakeside(toolsOf(m)))
     take(m, "streets")
@@ -349,6 +357,7 @@ export const createTownScene = (
         ground,
         rain,
         pools,
+        ...(glow ? [glow] : []),
         smoke,
         mist,
         moon,

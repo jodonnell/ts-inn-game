@@ -10,6 +10,7 @@ import { PAINT, TURNS, type Tools } from "./building"
 import { partsOf } from "./houses"
 import type { Life } from "./life"
 import type { Layer, Mason } from "./mason"
+import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, NEON } from "./roadsideThings"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
@@ -210,4 +211,6 @@ const createLife = (): Life => ({
 export const ROADSIDE_SCENERY: Scenery = {
   ...{ dressing, paint, dressHouses, createLife },
   isWoodland: true,
+  staysLit: new Set(["fuelPump", "canopyPost", "priceSign", "canopy"] as const),
+  createGlow: createRoadsideGlow,
 }

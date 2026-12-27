@@ -1,4 +1,5 @@
-import type { Material } from "three"
+import type { Material, Mesh } from "three"
+import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
 import type { Plan } from "@/src/outside/town/sim/map/plan"
 import type { Tools } from "./building"
 import { DRESSING, dressHouses } from "./dressing"
@@ -11,6 +12,10 @@ import { ROADSIDE_SCENERY } from "./roadsideScenery"
 export type Scenery = Readonly<{
   /** The moon is on all its trees, seen or not, and not only on those at the lake. */
   isWoodland?: true
+  /** What is lit so well, or shines so, that it is seen wherever one looks, as home is. */
+  staysLit?: ReadonlySet<ThingKind | HouseId>
+  /** The light that lies about it, seen from everywhere. */
+  createGlow?: () => Readonly<{ mesh: Mesh; dispose: () => void }>
   /** Everything that belongs to no thing of the map, by where it is. */
   dressing: readonly Readonly<{
     x: number

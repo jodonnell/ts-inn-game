@@ -1,12 +1,4 @@
 import {
-  AdditiveBlending,
-  BufferGeometry,
-  Color,
-  Float32BufferAttribute,
-  Mesh,
-  MeshBasicMaterial,
-} from "three"
-import {
   FRONT_DOOR,
   JETTY_AT,
   LAKESIDE_THINGS,
@@ -14,6 +6,7 @@ import {
 import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import type { Tools } from "./building"
+import { createGlow, type Corner } from "./glow"
 import type { Vec } from "./mason"
 import { treesOf } from "./trees"
 
@@ -23,49 +16,12 @@ import { treesOf } from "./trees"
  */
 
 const LAMP = 0xffa850
-/** Just over the ground */
-const UP = 0.035
-const SIDES = 28
-
-type Corner = readonly [x: number, z: number, bright: number]
-
-/** What lamps throw on the ground, with its corner there. It only adds light. */
+/** What lamps throw on the ground, with its corner there. */
 export const createPools = (corner: Readonly<{ x: number; y: number }>) => {
-  const places: number[] = []
-  const colors: number[] = []
-  const three = (color: number, ...all: readonly [Corner, Corner, Corner]) => {
-    const own = new Color(color)
-    for (const [x, z, bright] of all) {
-      places.push(x, UP, z)
-      colors.push(own.r * bright, own.g * bright, own.b * bright)
-    }
-  }
-  /** Bright in its middle, and nothing at its edge. */
-  const pool = (x: number, z: number, wide: number, bright: number) => {
-    const rings = Array.from({ length: 9 }, (_, i) => {
-      const far = i / 8
-      return [far, (1 - far * far) ** 2.5] as const
-    })
-    rings.slice(1).forEach(([far, dim], i) => {
-      const [near, full] = rings[i]
-      for (let side = 0; side < SIDES; side += 1) {
-        const on = (by: number, out: number, light: number): Corner => {
-          const angle = ((side + by) / SIDES) * 2 * Math.PI
-          return [
-            x + Math.sin(angle) * out * wide,
-            z + Math.cos(angle) * out * wide,
-            light * bright,
-          ]
-        }
-        three(LAMP, on(0, far, dim), on(1, far, dim), on(1, near, full))
-        if (near > 0)
-          three(LAMP, on(0, far, dim), on(1, near, full), on(0, near, full))
-      }
-    })
-  }
+  const { pool, three, finish } = createGlow()
   for (const { kind, x, y, width, depth } of LAKESIDE_THINGS)
-    if (kind === "lotLamp") pool(x + width / 2, y + depth / 2, 4.6, 0.2)
-  pool(JETTY_AT.x + JETTY_AT.width, JETTY_AT.y + JETTY_AT.depth, 1.7, 0.3)
+    if (kind === "lotLamp") pool(x + width / 2, y + depth / 2, 4.6, 0.2, LAMP)
+  pool(JETTY_AT.x + JETTY_AT.width, JETTY_AT.y + JETTY_AT.depth, 1.7, 0.3, LAMP)
 
   // Out of the front door, wider the further it goes
   const { x, y, width } = FRONT_DOOR
@@ -95,23 +51,9 @@ export const createPools = (corner: Readonly<{ x: number; y: number }>) => {
       three(0xffb050, one, three3, four)
     }
 
-  const shape = new BufferGeometry()
-  shape.setAttribute("position", new Float32BufferAttribute(places, 3))
-  shape.setAttribute("color", new Float32BufferAttribute(colors, 3))
-  const material = new MeshBasicMaterial({
-    ...{ vertexColors: true, blending: AdditiveBlending, transparent: true },
-    depthWrite: false,
-  })
-  const mesh = new Mesh(shape, material)
-  mesh.name = "pools of light"
+  const { mesh, dispose } = finish("pools of light")
   mesh.position.set(corner.x, 0, corner.y)
-  return {
-    mesh,
-    dispose() {
-      shape.dispose()
-      material.dispose()
-    },
-  }
+  return { mesh, dispose }
 }
 
 /** So many sides a tree has, and how dark those are that look at the moon, or beside it. */
