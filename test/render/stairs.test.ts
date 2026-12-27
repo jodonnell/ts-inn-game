@@ -19,8 +19,7 @@ import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Place, type Stairs } from "@/src/sim/world"
-import { DAY_OPENED, WING } from "../sim/grownInn"
-import { at, DAY } from "../sim/saturday"
+import { WING } from "../sim/grownInn"
 import { floor, stairsUpIn, tallInn, tallState } from "../sim/tallInn"
 import { still } from "./still"
 
@@ -365,7 +364,7 @@ describe("the stairs as they are built", () => {
     },
   )
 
-  it("have the smell of a skunk on who reeks, and the ring of a wedding in their hands", () => {
+  it("have the smell of a skunk on who reeks", () => {
     const place = walkedAt(0.4)
     const onStep = groundAt(tallInn, place)
     const ann = { id: "ann", place }
@@ -385,24 +384,5 @@ describe("the stairs as they are built", () => {
       return new Vector3().setFromMatrixPosition(matrix).y
     })
     expect(Math.min(...puffs)).toBeGreaterThan(onStep)
-
-    const { hour, ringFalls, ruinedAfter } = CONFIG.wedding
-    const wedding = at(
-      stateWithNobody,
-      DAY_OPENED * DAY + hour + (ringFalls + ruinedAfter) / 2,
-    )
-    const { entrance } = tallInn.rooms[lower].markers
-    const [onFloor, onStairs] = [entrance, place].map((each) => {
-      const ring = show({
-        ...{ ...wedding, players: [{ ...ann, place: each }] },
-        wedding: {
-          ...{ booked: wedding.step - 1, hour: DAY_OPENED * DAY + hour },
-          ...{ seats: [null, null, null], ringBy: "ann" },
-        },
-      }).getObjectByName("wedding ring")!
-      expect(ring.visible).toBe(true)
-      return ring.position.y
-    })
-    expect(onStairs - onFloor).toBeCloseTo(onStep, 5)
   })
 })

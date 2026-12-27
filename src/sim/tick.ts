@@ -97,7 +97,6 @@ import { stepPressing } from "./pressing"
 import { stepSleepers } from "./waking"
 import { stepWashingUp } from "./washingUp"
 import { stepWeather } from "./weather"
-import { stepWedding } from "./wedding"
 import { grow } from "./wings"
 import type { World } from "./world"
 import { hushed } from "./speech"
@@ -297,7 +296,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepTrouble,
   stepGooseReturns,
   stepValuer,
-  stepWedding,
   stepLeaks,
   (world, state, config, { before }) => ({
     guests: stepOnTheFloor(world, before, state, config),

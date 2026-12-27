@@ -19,7 +19,6 @@ import { startThief } from "./thief"
 import { byTheCloset } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
-import { askForWedding } from "./wedding"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -163,16 +162,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // One animal at that door is plenty.
     notWith: ["dog"],
     start: sendSkunk,
-  },
-  {
-    // Somebody asks in the morning to hold theirs in the lobby: see wedding.ts.
-    id: "wedding",
-    // It is paid for in the morning, and nothing comes before noon on Saturday, which is day 1.
-    ...{ weight: 1, fromDay: 2 },
-    comes: { from: 9 * 60, to: 10 * 60 + 30 },
-    // It takes a clean floor and coffee: no mud from the rain, and no power failure.
-    dry: true,
-    start: askForWedding,
   },
   {
     id: "roof-leaks",

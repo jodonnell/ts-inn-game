@@ -45,7 +45,6 @@ import { readCard } from "./stories/card"
 import { isInCast, startCastTalk } from "./stories/cast"
 import { isStaff, startStaffTalk } from "./stories/staff"
 import { handOver } from "./stories/things"
-import { passRing, showToSeat } from "./wedding"
 import type { World } from "./world"
 import { promiseKey } from "./whoseKey"
 
@@ -88,7 +87,6 @@ type Shared = Pick<
   | "earned"
   | "hen"
   | "eggMoney"
-  | "tips"
   | "rewards"
   | "spent"
   | "power"
@@ -106,7 +104,6 @@ type Shared = Pick<
   | "valued"
   | "bat"
   | "dog"
-  | "wedding"
   | "noVacancy"
   | "junk"
   | "junkSpent"
@@ -134,7 +131,7 @@ export const settle = (
   const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
   const { hen, eggMoney, inspector, inspections, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
-  const { tips, power, dumpsters, wedding } = state
+  const { power, dumpsters } = state
   const { buckets, leaks } = state
   const { rewards, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
@@ -304,11 +301,6 @@ export const settle = (
         case "binThing":
         case "findThing":
           return handOver(current, did, player.id, step + 1, config)
-        case "showToSeat":
-          return showToSeat(current, did, step + 1)
-        case "takeRing":
-        case "giveRing":
-          return passRing(current, did, player.id, step + 1, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -369,13 +361,12 @@ export const settle = (
       ...(chef && { chef }),
       ...{
         dumpsters,
-        wedding,
         keepsakes,
       },
       ...(rewards && { rewards }),
       ...(state.stories && { stories: state.stories }),
       ...(earned && { earned }),
-      ...{ tips, power },
+      ...{ power },
       ...(cat && { cat }),
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
       ...(state.valuer && { valuer: state.valuer }),

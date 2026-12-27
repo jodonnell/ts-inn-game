@@ -9,7 +9,7 @@ import { reliefOf } from "./stories/relief"
 import { valuedOn, valuedUntil } from "./valued"
 
 /*
- * What the inn has: all that guests and others have paid, with tips, that machines earned, and a little for eggs and for wood and metal, less what
+ * What the inn has: all that guests and others have paid, that machines earned, and a little for eggs and for wood and metal, less what
  * has been spent. The mortgage
  * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired, and
  * what the health inspector has fined the inn: see inspector.ts.
@@ -41,7 +41,7 @@ export const tipFor = (
 export const sumOf = (payments: readonly Pick<Payment, "amount">[]): number =>
   payments.reduce((sum, { amount }) => sum + amount, 0)
 
-/** What machines and tips have earned by a day, once there is more on it. */
+/** What machines have earned by a day, once there is more on it. */
 export const withEarned = (
   { earned }: Pick<GameState, "earned">,
   amount: number,
@@ -59,7 +59,6 @@ export const moneyOf = ({
   earned,
   eggMoney = 0,
   junkSpent,
-  tips,
   rewards = [],
   spent,
 }: Pick<
@@ -69,7 +68,6 @@ export const moneyOf = ({
   | "earned"
   | "eggMoney"
   | "junkSpent"
-  | "tips"
   | "rewards"
   | "spent"
 >): number =>
@@ -78,8 +76,7 @@ export const moneyOf = ({
   sumOf(rewards) +
   (earned?.inAll ?? 0) +
   eggMoney +
-  (junkSpent?.paid ?? 0) +
-  tips -
+  (junkSpent?.paid ?? 0) -
   (spent.mortgage +
     spent.shop +
     spent.wages +
@@ -159,7 +156,6 @@ type Money = Pick<
       | "takenBefore"
       | "earned"
       | "eggMoney"
-      | "tips"
       | "rewards"
       | "spent"
       | "extras"

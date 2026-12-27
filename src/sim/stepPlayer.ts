@@ -47,7 +47,6 @@ import {
   type TalkTap,
 } from "./talking"
 import { workInStep } from "./tools"
-import type { WeddingTap } from "./wedding"
 import type { World } from "./world"
 
 /*
@@ -120,7 +119,6 @@ export type Did =
   | DogTap
   | Outcome
   | PageDeed
-  | WeddingTap
   | BarTap
   | Readonly<{ kind: "leave" }>
 

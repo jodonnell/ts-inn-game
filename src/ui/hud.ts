@@ -64,8 +64,6 @@ import {
   repairedFor,
   skunkInFor,
   stormGotIntoFor,
-  weddingNewsFor,
-  type WeddingNews,
 } from "./hud/news"
 import {
   reportFor,
@@ -142,8 +140,6 @@ export type Hud = Readonly<{
   isCellarNew: boolean
   /** That the handyman is late today, or doesn't come, for a while in the morning. */
   lyle: LyleNews | null
-  /** What there is to know of a wedding in the lobby, for everybody. */
-  wedding: WeddingNews | null
   /** Somebody has just put wood on the fire in the lobby. */
   isFireFed: boolean
   /** The report on the day, for who has gone to bed, until they close it. */
@@ -276,7 +272,6 @@ export const hudOf = (
     isBarNew: isBarNew(current, config),
     newWing: wingNewsFor(world, current, config),
     isCellarNew: isCellarNew(world, current, config),
-    wedding: weddingNewsFor(world, current, config),
     isFireFed: isFireFedFor(current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(world, current, player, config),

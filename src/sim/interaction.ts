@@ -100,7 +100,6 @@ import {
   visitorTapsFor,
   waitsAt,
 } from "./visit"
-import { weddingTapOf, type WeddingTap } from "./wedding"
 import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
@@ -167,7 +166,6 @@ export type TapTarget =
   | ShooTap
   | LampTap
   | FlipSignTap
-  | WeddingTap
   | BucketTap
   | BarTap
 
@@ -382,8 +380,6 @@ const keptBackTapOf = (
  * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
  * eggs can be left on it, which does no harm to who came too late for a guest.
  *
- * Next is a wedding: its lost ring, and who waits to be shown to a seat, with anything in hand.
- *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, but for towels beside sheets or the other way
@@ -417,9 +413,6 @@ const tapTarget = (
   const hasTray = areHandsFull(state, player.id)
   const phone = hasTray ? null : phoneTapOf(world, state, place, config)
   if (phone) return phone
-  // They are soon seated, and the ring is soon back, so that hides nothing for long.
-  const forWedding = weddingTapOf(world, state, player, config)
-  if (forWedding) return forWedding
   const room = roomAt(world, place)
   const guest = guestFor(world, state, player, config)
   const isPushing = hasCart(state, player.id)

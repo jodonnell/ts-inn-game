@@ -26,7 +26,6 @@ import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
 import { visitorAt } from "@/src/sim/visitor"
-import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
@@ -178,15 +177,6 @@ export const tapMarkOf = (
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return talkerOf(tap.guest)
-    }
-    case "showToSeat":
-      return { kind: "guest", id: partyIdOf(tap.guest) }
-    // It glitters by itself.
-    case "takeRing":
-      return null
-    case "giveRing": {
-      const [{ id }] = theTwo(world, config)
-      return { kind: "guest", id }
     }
     case "hush":
     case "soothe":

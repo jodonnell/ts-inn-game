@@ -11,7 +11,6 @@ import { leadsThrough, widerBy } from "./ways"
 import { findRoom, roomAt, type Place, type World } from "./world"
 import { lineSteps } from "./speech"
 import { withTown } from "./townSeen"
-import { partyAt } from "./weddingParty"
 
 /*
  * How everybody takes it that children pour into the inn: see children.ts. It is only a
@@ -195,24 +194,12 @@ const seenIn = (world: World, state: GameState, now: Now): GameState => {
 
 const known = new WeakMap<GameState, GameState>()
 
-/** With those among the guests who are there for a wedding: see weddingParty.ts. */
-const withParty = (
-  world: World,
-  state: GameState,
-  config: Config,
-): GameState => {
-  const party = partyAt(world, state, config)
-  return party.length > 0
-    ? { ...state, guests: [...state.guests, ...party] }
-    : state
-}
-
 /** Has more people be seen and heard in a state. */
 export type WithOthers = (world: World, state: GameState) => GameState
 
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
- * with those who are there for a wedding, those of a story, or who else comes by, and as it is at any other time.
+ * with those of a story, or who else comes by, and as it is at any other time.
  */
 export const asSeen = (
   world: World,
@@ -222,14 +209,11 @@ export const asSeen = (
   withOthers: WithOthers = (_, state) => state,
 ): GameState => {
   const now = endingAt(state, 0, config)
-  const isUproar = now?.part === "children"
-  if (!isUproar && !state.wedding)
+  if (now?.part !== "children")
     return withOthers(world, withTown(withCast(state)))
   const before = known.get(state)
   if (before) return before
-  const seen = isUproar
-    ? seenIn(world, state, { state, seconds: now.seconds, config })
-    : withParty(world, withTown(withCast(state)), config)
+  const seen = seenIn(world, state, { state, seconds: now.seconds, config })
   known.set(state, seen)
   return seen
 }

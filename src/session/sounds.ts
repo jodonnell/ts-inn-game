@@ -399,7 +399,6 @@ const createEarsIn = ({
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
-    if (state.tips > last.tips) play("register")
     hearGoose(last, state)
     hearDog(last, state)
     hearSkunk(last, state)

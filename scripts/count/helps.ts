@@ -6,7 +6,6 @@ import type { TapTarget } from "@/src/sim/interaction"
 import { drippingIn } from "@/src/sim/leaks"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
-import { ringOf, theTwo, waitingForSeat } from "@/src/sim/weddingParty"
 import {
   findRoom,
   isInStreet,
@@ -62,28 +61,6 @@ const by = (world: World, place: Place | null | undefined, config: Config) =>
 
 /** Those that matter most first. */
 export const HELPS: readonly Help[] = [
-  {
-    taps: ["showToSeat"],
-    isUrgent: true,
-    spots: (world, state, _, config) =>
-      waitingForSeat(world, state, config).flatMap(({ place }) =>
-        by(world, place, config),
-      ),
-  },
-  {
-    taps: ["takeRing", "giveRing"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, state, me, config) => {
-      const ring = ringOf(world, state, config)
-      if (!ring) return []
-      if (ring.by === undefined) return by(world, ring.place, config)
-      if (ring.by !== me.id) return []
-      return theTwo(world, config).flatMap(({ place }) =>
-        by(world, place, config),
-      )
-    },
-  },
   {
     taps: ["hush"],
     spots: (world, { guests }, _, config) =>

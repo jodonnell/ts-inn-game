@@ -36,10 +36,8 @@ import type {
   Inspection,
   Inspector,
   Visit,
-  Wedding,
 } from "../state"
 import { frontDoorOf } from "../visitor"
-import { canWed } from "../weddingParty"
 import { rainOn } from "../weather"
 import { type World } from "../world"
 import {
@@ -103,7 +101,6 @@ export const eventsIn = (
       | "inspector"
       | "inspections"
       | ("batComesBy" | "dogComesOn")
-      | "wedding"
     )
   | "stormIn"
   | "thiefWaits"
@@ -417,26 +414,6 @@ export const eventsIn = (
     fine: whole(0, mostFine),
   })
 
-  const isShown = recordOf<NonNullable<Wedding["seats"][number]>>({
-    seat: keyOf(Object.fromEntries(world.seats.map(({ id }) => [id, 0]))),
-    since: isStep,
-  })
-  const isWedding = where(
-    recordOf<Wedding>({
-      booked: isStep,
-      hour: isMinute,
-      seats: listOf(orNull(isShown)),
-      ringBy: maybe(isId),
-      over: maybe(
-        recordOf<NonNullable<Wedding["over"]>>({
-          how: keyOf({ wed: 0, notReady: 0, ruined: 0 }),
-          since: isStep,
-        }),
-      ),
-    }),
-    ({ seats }) => seats.length === config.wedding.guests && canWed(world),
-  )
-
   const isStormIn = where(
     recordOf<StormIn>({
       ...{ random: isRandom, from: isMinute, until: isMinute },
@@ -600,7 +577,6 @@ export const eventsIn = (
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),
     bat: orNull(isBat),
-    wedding: orNull(isWedding),
     stormIn: orNull(isStormIn),
     thiefWaits: maybe(isMinute),
     phone: isPhone,

@@ -34,7 +34,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   bat: ({ bat }) => bat !== null,
   dog: ({ dog }) => dog !== undefined,
   skunk: ({ skunk }) => skunk !== undefined,
-  wedding: ({ wedding }) => wedding !== null,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
   "storm-in": ({ stormIn }) => stormIn !== null,
   thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),

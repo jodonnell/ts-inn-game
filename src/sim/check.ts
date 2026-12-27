@@ -110,7 +110,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
         paid: whole(0, MOST_MONEY),
       }),
     ),
-    tips: whole(0, MOST_MONEY),
     rewards: maybe(
       listOf(recordOf<Tip>({ amount: whole(0, MOST_MONEY), paidAt: isStep })),
     ),

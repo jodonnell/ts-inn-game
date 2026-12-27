@@ -128,8 +128,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "fumes",
     "noVacancy",
     "dumpsters",
-    "tips",
-    "wedding",
     "ajar",
     "earned",
     "parrot",

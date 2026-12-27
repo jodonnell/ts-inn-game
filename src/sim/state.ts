@@ -989,23 +989,6 @@ export type Glass = Readonly<{
     | Readonly<{ kind: "sink" }>
 }>
 
-/** The wedding in the lobby, from when somebody comes in to ask for it: see wedding.ts. */
-export type Wedding = Readonly<{
-  /** The step of the first state in which they are there to ask. */
-  booked: number
-  /** When it is to begin, in minutes since the game's first midnight. */
-  hour: number
-  /** For each of its guests, the seat they were shown to and since which step, or null. */
-  seats: readonly (Readonly<{ seat: string; since: number }> | null)[]
-  /** The player who has the ring that was lost. It is missing while nobody does. */
-  ringBy?: string
-  /**
-   * How it ended, and since which step: they go then. It is missing until it has. They have
-   * their money back if the lobby wasn't ready, or if nobody brought the ring.
-   */
-  over?: Readonly<{ how: "wed" | "notReady" | "ruined"; since: number }>
-}>
-
 /** What came of an inspection. */
 export type Inspection = Readonly<{
   /** The day it was on, and the step of the first state with it. */
@@ -1200,8 +1183,6 @@ export type GameState = Readonly<{
    * It is missing on others, and once he is there: see dog.ts.
    */
   dogComesOn?: number
-  /** It is null until somebody asks for one, and once all of them are gone again. */
-  wedding: Wedding | null
   /**
    * Where the roof leaks, by the ids of `leakSpots`, and for how many steps each has dripped
    * past any bucket since that last came to something: see leaks.ts. Below 0 it is still
@@ -1302,8 +1283,6 @@ export type GameState = Readonly<{
    * for some of it, in all. It is missing until any has been: see junk.ts.
    */
   junkSpent?: Readonly<{ wood: number; metal: number; paid: number }>
-  /** What was given for something else than a room, on all days. */
-  tips: number
   /** What of all all money has been spent since the game began, and on what: see money.ts. */
   spent: Readonly<{
     mortgage: number

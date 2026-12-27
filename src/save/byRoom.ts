@@ -1039,8 +1039,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   leaks: leaksToSave(world, state.leaks),
   buckets: bucketsToSave(world, state.buckets),
   laundry: orNothing(laundryToSave(state.laundry)),
-  wedding: state.wedding ?? undefined,
-  tips: state.tips > 0 ? state.tips : undefined,
 })
 
 /** Where something kept by its room is in this inn. */
@@ -1413,8 +1411,6 @@ export const placedInInn =
         ...emptyIn(world, "dumpster"),
         ...(state.dumpsters !== undefined && asRecord(state.dumpsters)),
       },
-      wedding: state.wedding ?? null,
-      tips: state.tips ?? 0,
       bags: thingsInInn(state.bags, (id) => bagSizeOf(id, CONFIG)),
       towels: thingsInInn(state.towels, () => CONFIG.towel.size),
       cups: thingsInInn(state.cups, () => CONFIG.coffee.cupSize),

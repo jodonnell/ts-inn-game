@@ -80,8 +80,6 @@ describe("createGame", () => {
       wind: null,
       visit: null,
       inspector: null,
-      ...{ wedding: null },
-      tips: 0,
       webs: {},
       boards: {},
       junk: {},

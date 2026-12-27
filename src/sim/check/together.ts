@@ -3,7 +3,7 @@ import { CALLER } from "../booked"
 import { isAfterIt, isOnLine } from "../bookings"
 import { hasGivenUpOn } from "../breakfast"
 import { cartOnFloor, onCart } from "../cart"
-import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "../clock"
+import { dayOf, stepsIn, timeOf } from "../clock"
 import type { Config } from "../config"
 import { areHandsFull, hasKey, trayIdsOf, traysLeft, VESSELS } from "../cooking"
 import { hasOnMenu, MENU } from "../menu"
@@ -871,24 +871,6 @@ const isValuerRight: Rule = (_, state, config) => {
   )
 }
 
-/** A wedding is on the day that it is asked for, and each of its guests has a seat alone. */
-const isWeddingRight: Rule = (_, state, config) => {
-  const { wedding, step, guests, players } = state
-  if (!wedding) return true
-  const day = dayOf(timeOf(state, config), config)
-  const shown = wedding.seats.flatMap((each) => each ?? [])
-  const taken = guests.flatMap(({ seat }) => seat ?? [])
-  return (
-    wedding.booked <= step &&
-    (wedding.over?.since ?? 0) <= step &&
-    wedding.hour === day * MINUTES_PER_DAY + config.wedding.hour &&
-    (wedding.ringBy === undefined ||
-      (!wedding.over && players.some(({ id }) => id === wedding.ringBy))) &&
-    shown.every(({ since }) => since <= step) &&
-    areAllDifferent([...shown.map(({ seat }) => seat), ...taken])
-  )
-}
-
 /** The roof leaks, and there are buckets, only on a day on which it does. */
 const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   troubles.due.some(({ id }) => id === "roof-leaks") ||
@@ -933,7 +915,7 @@ const RULES: readonly Rule[] = [
     areOrdersRight,
     areTraysRight,
   ],
-  ...[isValuerRight, isDogRight, isWeddingRight],
+  ...[isValuerRight, isDogRight],
   ...[areLeaksRight, areStoriesRight],
 ]
 

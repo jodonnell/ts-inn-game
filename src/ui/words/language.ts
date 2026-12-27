@@ -1,5 +1,4 @@
 import type { LetterId } from "@/src/sim/stories/letters"
-import type { WeddingNeeds } from "@/src/sim/weddingParty"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -81,9 +80,6 @@ export type TapHint =
         | "putOutLamps"
         | "lightSign"
         | "putOutSign"
-        | "showToSeat"
-        | "takeRing"
-        | "giveRing"
         | ThingTap["kind"]
         | BoardTap["kind"]
         | CardTap["kind"]
@@ -505,13 +501,6 @@ export type Language = Readonly<{
   fill: Texts<Filling>
   /** and what is done with each pan but that for eggs. */
   panTap: Readonly<Record<NonNullable<PanTap["vessel"]>, Texts<PanTap["kind"]>>>
-  /** A wedding in the lobby, with what is still to be done, or nothing. */
-  weddingNeeds: string
-  weddingReady: string
-  weddingNeed: Texts<keyof WeddingNeeds>
-  weddingRingLost: string
-  weddingTip: string
-  weddingOff: string
   /** Once somebody has put wood on the fire in the lobby. */
   fireFed: string
   /** By how much that was more or less than the price, in the report on the day. */

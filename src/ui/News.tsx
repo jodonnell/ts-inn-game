@@ -1,6 +1,5 @@
 import type { FriendNews } from "@/src/shared/session/room"
 import { Code, CopyLink } from "./Invite"
-import type { WeddingNews } from "./hud/news"
 import type {
   CheckedOut,
   LyleNews,
@@ -41,8 +40,6 @@ type NewsProps = Readonly<{
   isCellarNew: boolean
   /** The handyman is late today, or doesn't come. */
   lyle?: LyleNews | null
-  /** A wedding in the lobby: see hud/news.ts. */
-  wedding: WeddingNews | null
   /** Somebody has just put wood on the fire. */
   isFireFed: boolean
   /** It is late enough to go to bed. */
@@ -56,7 +53,7 @@ type NewsProps = Readonly<{
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
  * done so, that the storm has got into a room or one is repaired, what the handyman has to say, what the health inspector finds,
- * that somebody new is at the desk or something fell down in the hallway, that there is a skunk, what a wedding needs, what a fire is good for that was just fed, and that they can go to bed. It is there without any news too, or the
+ * that somebody new is at the desk or something fell down in the hallway, that there is a skunk, what a fire is good for that was just fed, and that they can go to bed. It is there without any news too, or the
  * first wouldn't be read out.
  */
 export const News = ({
@@ -77,7 +74,6 @@ export const News = ({
   isBarNew,
   newWing,
   isCellarNew,
-  wedding,
   isFireFed,
   isLate,
   isLastCall,
@@ -157,11 +153,6 @@ export const News = ({
     {isCellarNew && (
       <div className="note">
         <p>{words.cellarNew()}</p>
-      </div>
-    )}
-    {wedding && (
-      <div className="note">
-        <p>{words.wedding(wedding)}</p>
       </div>
     )}
     {isFireFed && (

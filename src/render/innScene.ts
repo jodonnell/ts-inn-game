@@ -39,8 +39,6 @@ import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
 import type { MoreView, Stage } from "./stage"
 import { createStirring } from "./stirring"
-import { createWeddingRingView } from "./weddingRing"
-import { createVeilView } from "./weddingVeil"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "@/src/shared/render/quality"
@@ -199,13 +197,11 @@ export const createInnScene = (
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const skunk = createSkunkView(stage, config, personMaterial)
-  const weddingRing = createWeddingRingView(stage, config)
   const others = more.map((create) => create(stage))
-  const veil = createVeilView(crowd.headOf)
   inn.add(
     ...[raccoons.group, geese.group, bat.group],
     ...[dogs.group, skunk.group],
-    ...[...others.map(({ mesh }) => mesh), weddingRing.group, veil.group],
+    ...[...others.map(({ mesh }) => mesh)],
   )
   stillHere()
 
@@ -379,8 +375,6 @@ export const createInnScene = (
       bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
       skunk.show(frame, shown, seconds, reducedMotion)
-      veil.show()
-      weddingRing.show(current, alpha, shown, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       // Before what is on it
       cart.show(current, shown, map)
@@ -436,7 +430,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
-        ...[glints, weddingRing, veil, steam],
+        ...[glints, steam],
       ]
       for (const each of all) {
         each.dispose()
