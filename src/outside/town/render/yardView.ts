@@ -533,7 +533,7 @@ export const createYardView = ({
     const shaken = effects.show(moving, motion.matches)
     if (town) {
       const seen = (id: string) => shown.get(id) ?? []
-      const { exposure } = town.show({
+      const { exposure, day } = town.show({
         ...{ time: now / STEPS, passed: seconds, middle: view.middle },
         ...skyTimeOf(current, yard, (now - yard.phase.since) / STEPS, minuteOf),
         own: own && inTiles(own),
@@ -546,6 +546,7 @@ export const createYardView = ({
         }),
       })
       renderer.toneMappingExposure = EXPOSURE * exposure
+      raid?.lighten(day)
       const { uFlick, uLit } = town.uniforms
       sign?.show(home!.isFull(current), uFlick.value.x * uLit.value.y)
       if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)

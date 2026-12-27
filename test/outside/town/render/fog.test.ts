@@ -100,4 +100,41 @@ describe("what isn't in sight", () => {
     expect(fog.isInSight(at(25))).toBe(false)
     expect(fog.isInSight(at(12))).toBe(true)
   })
+
+  describe("by day", () => {
+    const fog = createFog(GROUND)
+    const solid = new MeshLambertMaterial()
+    fog.coverMaterial(solid)
+    const { uniforms } = compiled(solid, "lambert")
+    type Dark = Readonly<{ x: number; y: number; z: number }>
+    /** How much is left of white where one has been, and where one hasn't. */
+    const leftAt = (day: number) => {
+      fog.lighten(day)
+      const value = (name: string) => (uniforms[name] as { value: Dark }).value
+      const [{ x, y }, { x: r, y: g, z: b }] = [
+        value("uUnseen"),
+        value("uTint"),
+      ]
+      return {
+        known: [r * y, g * y, b * y],
+        unknown: [r * x, g * x, b * x],
+      }
+    }
+
+    it("is less dark than at night, but clearly darker still than what is in sight", () => {
+      const [night, day] = [leftAt(0), leftAt(1)]
+      for (const which of ["known", "unknown"] as const)
+        day[which].forEach((share) => expect(share).toBeLessThan(0.7))
+      expect(day.unknown[0]).toBeGreaterThan(night.unknown[0])
+      expect(day.known[0]).toBeGreaterThan(day.unknown[0])
+    })
+
+    it("has lost the blue of the moon, which is as ever at night", () => {
+      const [r, , b] = leftAt(1).known
+      expect(b / r).toBeLessThan(1.25)
+      const night = leftAt(0)
+      expect(night.unknown).toEqual([0.7 * 0.38, 0.82 * 0.38, 1.12 * 0.38])
+      expect(night.known).toEqual([0.7 * 0.58, 0.82 * 0.58, 1.12 * 0.58])
+    })
+  })
 })
