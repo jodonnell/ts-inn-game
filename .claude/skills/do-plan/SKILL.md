@@ -36,9 +36,9 @@ The whole unit and browser suites run once at the end of the plan (see below), n
 
 If anything fails, send the failure output to the implementer with SendMessage, so it keeps its context, and ask it to fix the problem. Re-run the checks.
 
-Check that the implementer reported a failing test, and its expected failure, before each piece of production code. If it wrote production code first, have it add the missing test and show that it fails with that code broken, and mention the slip in your report. The user has approved this once and for all; don't stop to ask.
+Check that the implementer reported a failing test, and its expected failure, before each piece of production code, but for the exceptions in AGENTS.md, such as pure looks. If it wrote production code first, have it add the missing test and show that it fails with that code broken, and mention the slip in your report. The user has approved this once and for all; don't stop to ask.
 
-For anything that changes the picture, take screenshots in a real browser and look at them yourself.
+For anything that changes the picture, take screenshots in a real browser and look at them yourself. Show the user those of pure looks in your report, as no test judges them.
 
 ### 3. Review
 
@@ -92,7 +92,7 @@ Your item:
 Rules:
 - Strict TDD, as in AGENTS.md. For every behavior change or new production code: write a minimal
   failing test, run it, confirm it fails for the expected reason, write the minimal code to pass, then
-  re-run the affected tests. No new production file without a failing test first. Only config or script changes that don't alter the running app are exempt. If you can't follow this, stop
+  re-run the affected tests. No new production file without a failing test first. Only the exceptions in AGENTS.md are exempt, such as pure looks: write no test for those, and list them in your reply. If you can't follow this, stop
   and say so instead of writing the code.
 - Do only this item. Don't start later items or rewrite working systems. Keep the change small enough
   to review as one atomic PR.

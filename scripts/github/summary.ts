@@ -1,9 +1,10 @@
 import { appendFileSync, globSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
+import { MOST_SECONDS } from "./budget.ts"
 
 /*
  * Reads the JSON reports of Vitest and Playwright in a folder, one from each machine, and
- * says which tests failed and which test files take longest. It goes on the page of the run
+ * says which tests failed, which test files take longest and which take too long. It goes on the page of the run
  * at GitHub, and in the log, for who reads that with `gh`.
  *
  *   node scripts/github/summary.ts <folder>
@@ -159,13 +160,48 @@ const totalOf = (files: readonly Taken[], kind: Kind) => {
   return `${own.length} ${kind} test files: ${seconds.toFixed(0)} s`
 }
 
-const pageOf = (files: readonly Taken[], failures: readonly Failure[]) =>
+type Warning = Readonly<{ file?: string; text: string }>
+
+/** What of the unit tests takes longer than it may. */
+const overBudget = (files: readonly Taken[]): Warning[] => {
+  const units = files.filter(({ kind }) => kind === "unit")
+  const all = units.reduce((sum, { ms }) => sum + ms, 0) / 1000
+  return [
+    ...(all > MOST_SECONDS.all
+      ? [
+          {
+            text: `All unit tests together take ${all.toFixed(0)} s, and may take ${MOST_SECONDS.all}`,
+          },
+        ]
+      : []),
+    ...units
+      .filter(({ ms }) => ms / 1000 > MOST_SECONDS.file)
+      .map(({ file, ms }) => ({
+        file,
+        text: `${file} takes ${(ms / 1000).toFixed(0)} s, and may take ${MOST_SECONDS.file}`,
+      })),
+  ]
+}
+
+const pageOf = (
+  files: readonly Taken[],
+  failures: readonly Failure[],
+  warnings: readonly Warning[],
+) =>
   [
     ...(failures.length > 0
       ? [
           `## Failed tests: ${failures.length}`,
           "",
           ...failures.map(({ file, title }) => `- ${file}: ${title}`),
+          "",
+        ]
+      : []),
+    ...(warnings.length > 0
+      ? [
+          "## Over the time budget",
+          "",
+          ...warnings.map(({ text }) => `- ${text}`),
           "",
         ]
       : []),
@@ -199,8 +235,14 @@ const annotationOf = ({ file, line, title, why }: Failure) => {
 
 const read = globSync(join(process.argv[2], "**/*.json")).map(readReport)
 const failures = read.flatMap((each) => each.failures)
-const page = pageOf(addUp(read.flatMap(({ taken }) => taken)), failures)
+const files = addUp(read.flatMap(({ taken }) => taken))
+const warnings = overBudget(files)
+const page = pageOf(files, failures, warnings)
 console.log(page)
 for (const each of failures) console.log(annotationOf(each))
+for (const { file, text } of warnings)
+  console.log(
+    `::warning ${file ? `file=${file},` : ""}title=Over the time budget::${text}`,
+  )
 if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, page)
