@@ -43,8 +43,6 @@ const SHOUTS_OF = {
   ],
   doorAgain: [{ line: "doorAgain", after: 0.5 }],
   goose: [{ line: "isThatAGoose", after: 0.4 }],
-  /** By whom it has come back for: see gooseReturns.ts. */
-  gooseAgain: [{ line: "knowsMyWalk", after: 0.4 }],
   bite: [{ line: "didItBite", after: 0.8 }],
   light: [{ line: "lightAgain", after: 0.4 }],
 } as const satisfies Record<string, readonly Shout[]>
@@ -137,7 +135,7 @@ const shoutsOf = ({ wind }: Around, { kind, since }: Surprise) => {
 /** The guests at the end of a step, some of whom shout about what surprises them. */
 export const stepSurprise = (
   world: World,
-  state: Around & Pick<GameState, "players" | "grudge">,
+  state: Around & Pick<GameState, "players">,
   config: Config,
 ): GameState["guests"] => {
   const { step } = state
@@ -165,15 +163,8 @@ export const stepSurprise = (
             !(guest.says && DIALOGUE[guest.says.line].isPanicked),
         )
         .toSorted((one, other) => farFrom(one) - farFrom(other))
-      const known = there.find(
-        ({ id }) =>
-          surprise.kind === "goose" &&
-          state.grudge?.kind === "guest" &&
-          state.grudge.id === id,
-      )
-      const shouter = known ?? (there[turn % there.length] as Guest | undefined)
-      const { line } = known ? SHOUTS_OF.gooseAgain[0] : shouts[turn]
-      const says = { line, since: step }
+      const shouter = there[turn % there.length] as Guest | undefined
+      const says = { line: shouts[turn].line, since: step }
       return shouter ? replaced(before, shouter, { ...shouter, says }) : before
     },
     guests,

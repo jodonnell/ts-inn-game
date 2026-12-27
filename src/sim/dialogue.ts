@@ -123,7 +123,6 @@ export type LineId =
   | "leafInMyMouth"
   | "doorAgain"
   | "isThatAGoose"
-  | "knowsMyWalk"
   | "didItBite"
   | "lightAgain"
   /** Shouted by one whose toilet runs over: see pileUp.ts. */
@@ -497,11 +496,9 @@ export type OwnWordId =
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
- * out in the street with the front door open: see goose.ts. On a later day, as it honks
- * out there, and as it comes back for them: see gooseReturns.ts.
+ * out in the street with the front door open: see goose.ts.
  */
-export type GooseWordId =
-  "ouch" | "itFollowsMe" | "shutTheDoor" | "wasThatAHonk" | "itsHerAgain"
+export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
 export type SaidId =
@@ -690,7 +687,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leafInMyMouth: shouted(27),
   doorAgain: shouted(45),
   isThatAGoose: shouted(20),
-  knowsMyWalk: shouted(28, 18),
   didItBite: shouted(39),
   lightAgain: shouted(26),
   toiletRunsOver: criedOut(30),

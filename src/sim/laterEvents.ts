@@ -1,4 +1,3 @@
-import { awaitGoose } from "./gooseReturns"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
@@ -30,21 +29,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // A cat of the inn keeps it out: see cat.ts.
     start: (world, state, config) =>
       hasUpgrade(state, "cat") ? state : bringMouse(world, state, config, true),
-  },
-  {
-    id: "goose-returns",
-    ...{ weight: 1, fromDay: 1 },
-    // 9 AM to 2 PM, so that there are hours left to forget the front door in
-    comes: { from: 9 * 60, to: 14 * 60 },
-    dry: true,
-    start: awaitGoose,
-    // It remembers the first of the players.
-    tryOut: {
-      prepare: (_, state) => ({
-        ...state,
-        grudge: { kind: "player", id: state.players[0].id },
-      }),
-    },
   },
   {
     id: COLD,

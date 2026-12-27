@@ -179,14 +179,6 @@ export type Goose = Readonly<{
   door?: string
 }>
 
-/**
- * The goose on a later day on which it is out there in the street: see gooseReturns.ts.
- * It waits, or has the step since which the front door has stood open then. Once it has
- * come in, there is the step in which it did instead.
- */
-export type GooseReturns =
-  "waits" | Readonly<{ openSince?: number; inSince?: number }>
-
 /** The enormous dog of a guest: see dog.ts. */
 export type Dog = Readonly<{
   place: Place
@@ -883,18 +875,10 @@ export type GameState = Readonly<{
   fixtures: Readonly<Record<string, FixtureState>>
   /**
    * The mouse of every guest room that gets one, by the room's name, and of any other
-   * to which one came for the rubbish.
+   * by whose name one of a later day came: see `bringMouse`.
    */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
-  /**
-   * Whom the goose bit last, on any day. They may have left since. It is null until it
-   * has bitten somebody.
-   */
-  grudge: Person | null
-  /** The goose that is back on a later day, or null while it is out of the way. */
-  gooseReturns: GooseReturns | null
-  /** It is null while there is none. */
   /** It is missing while no guest has one with them. */
   dog?: Dog
   /** Where each thing is that lay on a floor at first, by its id. */

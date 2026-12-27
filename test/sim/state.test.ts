@@ -40,8 +40,6 @@ describe("createGame", () => {
       },
       mice: { "room-3": "notYet" },
       goose: "notYet",
-      grudge: null,
-      gooseReturns: null,
       litter: Object.fromEntries(
         // Only room 1 is to be made up.
         Object.entries(innWorld.rooms).flatMap(([room, { litter }]) =>

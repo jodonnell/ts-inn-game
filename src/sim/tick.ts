@@ -22,7 +22,6 @@ import { stepFeud } from "./feud"
 import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
 import { stepGoose } from "./goose"
-import { stepGooseReturns } from "./gooseReturns"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
@@ -265,7 +264,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepStormDamage,
   stepTruck,
   stepTrouble,
-  stepGooseReturns,
   stepLeaks,
   (world, state, config, { before }) => ({
     guests: stepOnTheFloor(world, before, state, config),

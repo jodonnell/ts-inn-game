@@ -455,10 +455,6 @@ bites a guest, stalks the nearest person along the ways of the mouse, hisses, an
 before the end of the hiss, so that one can step out of it. After a bite it backs off and honks. A shut door
 it bangs open. It is gone once the front door is shut on it outside, or once it is down the street, and it leaves by itself
 before the ending. Who is bitten (`bitten.ts`) can do nothing for a moment and drops what they carry; a guest runs off.
-On a later day on which it is out there (`gooseReturns.ts`, and in the state), guests leave the front door open behind them. It honks in
-the street while that is open, and once it has stood open for an hour on end it comes in (`bringBackGoose`). Until its first
-bite of that day it wants only whom it bit last (`grudge` in the state), if they are up and about, also behind shut doors.
-It has had enough after some hours.
 What nobody could have seen coming has guests stop, gape and shout (`surprise.ts`): the front door that flies open, the
 goose, its bite, a scream, or light again. It follows from the state, so nothing of it is kept. A new event only has to be
 added to `surprisesIn` there.

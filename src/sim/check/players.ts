@@ -48,7 +48,6 @@ const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
 }
 const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
-  ...{ wasThatAHonk: 0, itsHerAgain: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{
@@ -69,9 +68,7 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...HUSH,
     ...OWN_WORDS,
   },
-  ...{
-    ...GOOSE_WORDS,
-  },
+  ...GOOSE_WORDS,
 }
 
 /** Whether data is a player in this inn. */

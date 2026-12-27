@@ -178,9 +178,8 @@ const createEarsIn = ({
 
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
-  const animals = createAnimalEars({ world, listener, play, config })
-  const { hearMice, hearGoose, hearBites } = animals
-  const { hearDog } = animals
+  const animals = createAnimalEars({ listener, play, config })
+  const { hearMice, hearGoose, hearBites, hearDog } = animals
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })

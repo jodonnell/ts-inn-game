@@ -865,8 +865,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
     : state.goose === "notYet"
       ? undefined
       : state.goose,
-  grudge: state.grudge ?? undefined,
-  gooseReturns: state.gooseReturns ?? undefined,
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
@@ -1252,8 +1250,6 @@ export const placedInInn =
         typeof state.goose === "object" && state.goose !== null
           ? withPlaces(state.goose as Placed, (at) => inInn(world, at))
           : (state.goose ?? "notYet"),
-      grudge: state.grudge ?? null,
-      gooseReturns: state.gooseReturns ?? null,
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
           inInn(world, at),

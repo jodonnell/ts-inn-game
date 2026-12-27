@@ -2085,21 +2085,6 @@ they bring is in `docs/bar-plan.md`.
 - Three come again and again: Walt (whiskey), Dolores (cocktail) and Merle (beer). They always have the same. Default: so.
 - They give no stars and mind nothing. Default: so.
 
-## Animals of later days
-
-- (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day
-  at most. The numbers are `troubles.goose` in `src/sim/config/troubles.ts`. Default: so.
-- (goose) Guests always shut doors that they have opened, so the front door would never stand open. On a day on which it is out
-  there they leave that one open, until it has come in or it is evening. Sally still shuts it. Default: so.
-- (goose) The hour counts from when it is out there, and starts anew each time the door is shut. It is 38 seconds. Default: so.
-- (goose) Nobody sees it in the street before it comes in: it is heard, and a player says so. Default: so.
-- (goose) It wants only whom it bit last until its first bite of that day, whoever that gets, and then goes for all, as ever. A
-  guest whom it bit last can be bitten once more, and minds it no more for that. Default: so.
-- (goose) The first guest whom it bites on a day gives a star less, as on the first day. None does if somebody whom it bit on
-  an earlier day is still there. Default: so.
-- (goose) On a later day it struts out by itself after three hours, about 2 minutes, or at 7:15 PM. Default: so.
-- (goose) SAVE_VERSION 90 to 92, no upgrade. Default: so.
-
 ## Save codes with animals in them
 
 - What animals leave in the state made codes of long games up to 2072 characters long, over the 2000 that a message

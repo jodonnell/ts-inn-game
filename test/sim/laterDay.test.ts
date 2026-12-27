@@ -19,7 +19,6 @@ const { fromDay } = CONFIG.troubles
 /** What each event is about, once it has begun. */
 const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   mouse: ({ mice }) => Object.values(mice).some(isLoose),
-  "goose-returns": ({ gooseReturns }) => gooseReturns !== null,
   cold: (state) => chillyFor(state, CONFIG) !== undefined,
   dog: ({ dog }) => dog !== undefined,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
