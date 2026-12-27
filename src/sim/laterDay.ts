@@ -22,8 +22,8 @@ export type LaterDayOptions = Readonly<{
   seed: number
   players: readonly string[]
   /**
-   * The id of the event, or one way for it to go: see laterEvents.ts. Or the beat of a story, or
-   * what was done before that: see stories/tryOut.ts.
+   * The id of the event: see laterEvents.ts. Or the beat of a story, or what was done before
+   * that: see stories/tryOut.ts.
    */
   event: string
   /** The first one on which the event may come, unless it says. */
@@ -121,7 +121,7 @@ export const laterDay = (
       ? firstDayOfBeat(beat, name, config)
       : firstDayOf(LATER_EVENTS, event, config))
   const tryOut = beat?.tryOut ?? asked?.tryOut ?? {}
-  const { before = BEFORE, prepare, keep } = tryOut
+  const { before = BEFORE, prepare } = tryOut
   // By the random numbers of the game, so it is known before the morning is.
   const drawn = withAsked(
     createGame(world, options),
@@ -140,7 +140,6 @@ export const laterDay = (
       return prepare?.(world, state, config) ?? state
     },
     config,
-    keep,
   )
   let played = begun
   while (timeOf(played, config) < begins)

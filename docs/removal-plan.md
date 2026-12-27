@@ -33,7 +33,7 @@ What hangs on something else goes before it. Events and stories use pieces of th
 - [x] 0 **A check for unused code.** `knip`, as `npm run unused`, for files, exports and packages that nobody uses. First put
       right what it finds today, so that whatever it finds later is ours. It can't see unused state, numbers, words or
       assets: those are searched for by hand.
-- [ ] 1 **Events:** 52 of 58, listed below. The ones that nothing else uses first. Gone so far: `train`, `stuck-bell`, `geyser`, `hot-water`, `foam`, `walking-washer`, `smoke`, `broken-bed`, `clocks`, `trevor`, `edgar`, `coffee-envy`, `hiccups`, `alarms`, `not-speaking`, `wont-leave`, `vanished`, `early-guest`, `sleepwalker`, `toddler`, `snowball-fight`, `night-cheese`,
+- [x] 1 **Events:** 52 of 58, listed below. The ones that nothing else uses first. Gone so far: `train`, `stuck-bell`, `geyser`, `hot-water`, `foam`, `walking-washer`, `smoke`, `broken-bed`, `clocks`, `trevor`, `edgar`, `coffee-envy`, `hiccups`, `alarms`, `not-speaking`, `wont-leave`, `vanished`, `early-guest`, `sleepwalker`, `toddler`, `snowball-fight`, `night-cheese`,
       `other-lobby`, `box`, `shoe`, `ring`, `wrong-hook`, `reservation`, `double-booked`, `locked-in`, `room-numbers`,
       `bob`, `two-singers`, `priscilla`, `ostranders`, `seance`, `reviewer`, `choir`, `tour-bus`, `nap-convention`,
       `surprise-party`, `wedding`, `valuer`, `inspector`, `fake-plumber`, `bees`, `hen`, `raccoon`, `skunk`,

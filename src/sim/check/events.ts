@@ -220,7 +220,7 @@ export const eventsIn = (
   const isEvent = keyOf(
     Object.fromEntries(LATER_EVENTS.map(({ id }) => [id, true])),
   )
-  /** All that is drawn for a day is on it, and what comes in something else is after that. */
+  /** All that is drawn for a day is on it, and what comes in rain is in that. */
   const isTroubles = where(
     recordOf<Troubles>({
       random: isRandom,
@@ -236,22 +236,15 @@ export const eventsIn = (
         where(setOf(keyOf(config.named)), ({ length }) => length > 0),
       ),
     }),
-    ({ day, due }) => {
-      const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
-      return (
-        idsOf(due).size === due.length &&
-        due.every(({ id, at }) => {
-          const comes = LATER_EVENTS.find((each) => each.id === id)?.comes
-          if (!comes) return true
-          if ("inRain" in comes) {
-            const rain = rainOn(day, config)
-            return rain !== undefined && at >= rain.from && at < rain.over
-          }
-          return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
-        }) &&
-        due.every(({ at }) => dayOf(at, config) === day)
-      )
-    },
+    ({ day, due }) =>
+      idsOf(due).size === due.length &&
+      due.every(({ id, at }) => {
+        const comes = LATER_EVENTS.find((each) => each.id === id)?.comes
+        if (!comes || !("inRain" in comes)) return true
+        const rain = rainOn(day, config)
+        return rain !== undefined && at >= rain.from && at < rain.over
+      }) &&
+      due.every(({ at }) => dayOf(at, config) === day),
   )
   const isCaller = keyOf(config.bookings.callers)
   const isBookings = recordOf<Bookings>({

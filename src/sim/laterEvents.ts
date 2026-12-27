@@ -22,7 +22,7 @@ import { hasUpgrade } from "./upgrades"
 export const LATER_EVENTS: readonly LaterEvent[] = [
   {
     id: "mouse",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     // While guests are up, to see it
     comes: { from: 9 * 60, to: 18 * 60 },
     dry: true,
@@ -32,7 +32,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   },
   {
     id: COLD,
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     comes: { from: 15 * 60, to: 16 * 60 },
     // It snows all the while.
     dry: true,
@@ -41,26 +41,26 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   {
     // He comes with the next new guest, for as many nights as they stay.
     id: "dog",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     comes: { from: 9 * 60, to: 13 * 60 },
     start: awaitDog,
     tryOut: { before: 5, prepare: readyForDog },
   },
   {
     id: "roof-leaks",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     // Once it rains as hard as it will, and long before that is over
     comes: { inRain: { from: 45, to: 90 } },
     start: startLeaks,
   },
   {
     id: "storm-in",
-    ...{ weight: 1, fromDay: 1 },
+    fromDay: 1,
     // As players are up and most guests aren't
     comes: { from: 6 * 60 + 30, to: 7 * 60 + 30 },
-    // It brings its own storm,
+    // It brings its own storm.
     dry: true,
-    // and all of these have to do with who is in the lobby, or with its front door.
+    // Both have to do with the front door.
     notWith: ["mouse"],
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
@@ -69,7 +69,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
   {
     id: "thief",
     // Not on Saturday: there are too few guests then for one to hide among.
-    ...{ weight: 1, fromDay: 2 },
+    fromDay: 2,
     comes: { from: 9 * 60, to: 13 * 60 },
     start: startThief,
     tryOut: { prepare: byTheCloset },

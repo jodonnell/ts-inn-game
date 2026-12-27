@@ -22,7 +22,7 @@ export type StoryBeat = Beat<Inn, BeatId, DeedId> &
     /** The state as it begins, at the end of a step. It sees to its own end. */
     start: (world: World, state: GameState, config: Config) => GameState
     /** What a game needs that begins shortly before it, to try it out: see tryOut.ts. */
-    tryOut?: Omit<NonNullable<LaterEvent["tryOut"]>, "ways"> &
+    tryOut?: NonNullable<LaterEvent["tryOut"]> &
       Readonly<{
         /** What was done in the beats before it, by all that it can be asked for by. */
         past?: Readonly<Record<string, readonly StoryStep[]>>

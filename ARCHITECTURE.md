@@ -79,7 +79,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   ```ts
   {
     id: "dog",
-    weight: 1, // how likely it is, next to the others
     fromDay: 3, // the first day on which it may come; Friday is 0
     comes: { from: 9 * 60, to: 18 * 60 }, // when it may begin, in minutes after midnight
     dry: true, // may be left out; it then comes on days with planned weather too
@@ -89,15 +88,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     tryOut: {
       before: 120, // how long before it they begin, in minutes of the clock; else 30. Below 0 is after it
       prepare: fillRooms, // (world, state, config) => state, as they begin
-      ways: { "big-dog": withBig }, // more names to ask for it by, each for one way it can go by chance
-      keep: keepIn, // (state) => state, in each step from then on until play begins
-      inBed: true, // players are in bed by then, for what comes in the night
     },
   }
   ```
 
-  At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes in the course of another event has
-  `comes: { in: "dog", after: { from: 60, to: 180 } }`. What only comes on a day with planned rain or thunder, so
+  At night `comes` goes on past `24 * 60`, up to `newDay`. What only comes on a day with planned rain or thunder, so
   many minutes after that has begun, has `comes: { inRain: { from: 45, to: 90 } }`. `start` is called once, at the end of the step in which it
   begins. All else is the event's own: a file with its rules, which `tick.ts` runs, its numbers in `config/`, and what it
   keeps in the state, with its check. It has to end by itself, as `due` only says when it began, and as the next day

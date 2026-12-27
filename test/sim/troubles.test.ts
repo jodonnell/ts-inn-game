@@ -24,8 +24,7 @@ const eventOf = (id: string): LaterEvent =>
 /** When one that comes by itself may, in minutes after midnight. */
 const timesOf = (id: string) => {
   const { comes } = eventOf(id)
-  if ("in" in comes || "inRain" in comes)
-    throw new Error(`${id} never comes by itself`)
+  if ("inRain" in comes) throw new Error(`${id} never comes by itself`)
   return comes
 }
 /** When something begins on the day of a state, if it does. */
@@ -211,25 +210,18 @@ describe("the list of what may go wrong", () => {
 
   it("names each once, and speaks only of those that are in it", () => {
     expect(new Set(ids).size).toBe(ids.length)
-    for (const { comes, notWith = [] } of LATER_EVENTS)
-      expect(ids).toEqual(
-        expect.arrayContaining([
-          ...notWith,
-          ...("in" in comes ? [comes.in] : []),
-        ]),
-      )
+    for (const { notWith = [] } of LATER_EVENTS)
+      expect(ids).toEqual(expect.arrayContaining([...notWith]))
   })
 
   it.each(LATER_EVENTS)(
     "has $id come within a day, on none of the first ones",
     (event) => {
-      const { weight, fromDay, comes } = event
-      expect(Number.isInteger(weight) && weight > 0).toBe(true)
+      const { fromDay, comes } = event
       expect(fromDay).toBeGreaterThanOrEqual(rules.fromDay)
-      const { from, to } =
-        "in" in comes ? comes.after : "inRain" in comes ? comes.inRain : comes
+      const { from, to } = "inRain" in comes ? comes.inRain : comes
       expect(from).toBeLessThan(to)
-      if ("in" in comes || "inRain" in comes) return
+      if ("inRain" in comes) return
       expect(from).toBeGreaterThan(CONFIG.newDay)
       expect(to).toBeLessThanOrEqual(DAY + CONFIG.newDay)
     },
