@@ -249,15 +249,17 @@ export const growTree = (m: Mason, tree: Tree) =>
         DARK,
         3,
       )
-      // Its tip, which goes up straight
-      m.lathe(
-        [x, tall - 0.55, z],
-        [
-          [0.13, 0],
-          [0, 0.6],
-        ],
-        mixed(tree.color, 0x8fb49c, 0.26),
-        4,
+      // Its tip, which goes up straight. The stem outlasts it.
+      m.with({ glow: 0.4 * MOST_GLOW }, () =>
+        m.lathe(
+          [x, tall - 0.55, z],
+          [
+            [0.13, 0],
+            [0, 0.6],
+          ],
+          mixed(tree.color, 0x8fb49c, 0.26),
+          4,
+        ),
       )
     })
   })

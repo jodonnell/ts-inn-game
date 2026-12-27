@@ -77,6 +77,19 @@ describe("a fir", () => {
     }
   })
 
+  it("lets go of its tip before its stem, for that not to float over somebody's head", () => {
+    for (const tree of some.slice(0, 10)) {
+      const tip = cornersOf(tree).filter(
+        ({ isGreen, up, far }) => isGreen && up > tree.tall - 0.1 && far < 1,
+      )
+      expect(tip.length).toBeGreaterThan(0)
+      for (const { frays } of tip) {
+        expect(frays).toBeGreaterThan(0.2)
+        expect(frays).toBeLessThan(0.6)
+      }
+    }
+  })
+
   it("is lighter at the tips of its boughs than in its middle", () => {
     for (const tree of some.slice(0, 10)) {
       const green = cornersOf(tree).filter(
