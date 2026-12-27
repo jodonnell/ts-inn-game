@@ -18,7 +18,7 @@ import { canFree, stepBaker } from "./baker"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
 import { FIRST_YARD, firstCar, stepFirst } from "./firstTrip"
-import { gearFor, type MealId, type WareId } from "./gives"
+import { gearFor, outdoorsFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
@@ -26,6 +26,7 @@ import { carBeside, fueledCars, siphonNoise, stepSiphon } from "./siphoning"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
 import { stepClock } from "./clock"
 import type { Bag, Kept, Night } from "./state"
+import { bakerAtFirst, foundAgain, type Left } from "./trips"
 
 /* A night in the street: a fight in which one sees only what is before one, see raid/, and all that one is out there for. */
 
@@ -50,6 +51,8 @@ type Begins = Readonly<{
   isFirst?: boolean
   /** What was left out there the last time. */
   bags?: readonly Bag[]
+  /** What the trips before of that day have left as it was. */
+  left?: Left
 }>
 
 /** How many rounds for the pistol somebody goes out with: what they have kept, and never too few. */
@@ -60,18 +63,9 @@ const cartridgesOf = (kept?: Kept): number =>
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,
-  {
-    seed,
-    step,
-    players,
-    owns,
-    places,
-    isBakerHome,
-    had,
-    isFirst,
-    bags = [],
-  }: Begins,
+  { seed, step, players, owns, places, isBakerHome, had, ...before }: Begins,
 ): Street => {
+  const { bags = [], left, isFirst } = before
   const { starts } = map.home
   const lie = laidOut(map, bags)
   const about = foesAbout(map, lie, seed, step)
@@ -99,12 +93,10 @@ export const beginStreet = (
   }
   const night: Night = {
     ...{ seed: seed >>> 0, began: step, hats: about.hats, places },
-    ...{
-      lies: drawLies(map, seed, had),
-      uncovered: {},
-      bags: lie,
-      leaves: 0,
-    },
+    ...(left
+      ? foundAgain(left)
+      : { lies: drawLies(map, seed, had), uncovered: {} }),
+    ...{ bags: lie, leaves: 0 },
     // One that was a weapon once may be none any more.
     packs: Object.fromEntries(
       players.map(({ id, kept }) => [
@@ -112,17 +104,14 @@ export const beginStreet = (
         packOf((kept?.arms ?? []).filter(isArm), places),
       ]),
     ),
+    outdoors: Object.fromEntries(players.map(({ id }) => [id, outdoorsFor()])),
     ...{ searches: {}, spent: {} },
-    ...(map.cars && { cars: isFirst ? firstCar(map) : fueledCars(map, seed) }),
+    ...(map.cars && {
+      cars: isFirst ? firstCar(map) : (left?.cars ?? fueledCars(map, seed)),
+    }),
     ...(isFirst && { first: {} }),
     ...(hunters && { hunters }),
-    ...(!isBakerHome &&
-      !isFirst && {
-        baker: {
-          ...{ ...map.people.baker, way: 0 },
-          ...{ does: "waits", since: step, helped: 0 },
-        },
-      }),
+    ...(!isBakerHome && !isFirst && { baker: bakerAtFirst(map, left, step) }),
   }
   /** All rounds that aren't in the pistol already. */
   const pockets = players.map(({ id, kept }) => {

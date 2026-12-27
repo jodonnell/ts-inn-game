@@ -94,6 +94,8 @@ export type Player = Readonly<{
    * floor where they are: see bedtime.ts. It is missing while they are up.
    */
   inBed?: number
+  /** Nothing gets them up before this step, also by day. It is missing for an ordinary night. */
+  sleepsUntil?: number
   /** They have asked to skip the opening scene. It is missing once it is over. */
   skips?: true
   /** Their window is gone: see away.ts. It is missing while they are there. */

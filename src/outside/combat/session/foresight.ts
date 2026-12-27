@@ -1,4 +1,4 @@
-import type { AnyState } from "@/src/shared/sim/state"
+import { momentOf, type AnyState } from "@/src/shared/sim/state"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import type { GameFrame } from "@/src/shared/session/rules"
@@ -54,7 +54,7 @@ const withFriends = <State extends Fought>(
   seen: GameFrame<Fought>,
   ownId: string,
 ): State => {
-  const by = state.step - seen.current.step
+  const by = momentOf(state) - momentOf(seen.current)
   const fighters = Object.entries(yard.fighters).map(([id, fighter]) => {
     const friend = id === ownId ? undefined : friendIn(seen, id)
     return [id, friend ? later(friend, by) : fighter]

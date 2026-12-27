@@ -96,7 +96,7 @@ const HOURS: readonly (readonly [minute: number, is: Hour])[] = [
   [8 * 60, MURKY],
   [17 * 60, MURKY],
   [18 * 60 + 50, DUSK],
-  [20 * 60, NIGHT],
+  [DAY.evening, NIGHT],
   [DAY.closes, NIGHT],
 ]
 

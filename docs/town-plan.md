@@ -41,17 +41,30 @@ usual game has nothing of it.
   bakery at night. What was heard is on a slip at the lower right, with what is on the shelf and where a suitcase lies.
 - Few calls, no large events, no evening bill: `src/game/sim/config.ts`.
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
-- Soup and pancakes are eaten from the tray in hand with E, for the night to come. A larger magazine and a larger backpack
+- Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home.
 
 ### Out, and home again
 
-- From 20:00 until 2:00 one goes out by the front door. Two go together: the first one waits for 25 seconds at most, and
-  then the other is taken along from wherever they are.
-- The clock runs on outside, and the inn stands still. At 3:50 it dawns, and all are brought in. From 2:55 one is told.
-  That makes five to six minutes for a night at the most.
+- From 6:00 until 2:00 one goes out by the front door, as often as one likes. Two go together: the first one waits for 25
+  seconds at most, and then the other is taken along from wherever they are. Who only takes a bag to the big bin in the
+  street doesn't go out by that. Whoever is still inside at 2:00 falls asleep, not at midnight as in
+  the usual game.
+- What was searched, taken and dropped stays so until the next morning, over all trips of a day, and so do the pump and the fuel in cars
+  (`town.today`, `sim/trips.ts`). A baker who was scared off hides until then too. Who hunts is new each time.
+- The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and
+  leave, and the generator burns. How fast is `INN_ALONE` in `src/game/sim/config.ts`, and it is as fast as ever for now.
+  The fight then goes by `momentOf(state)`, not by `step`, which is the inn's clock.
+- At 3:50 it dawns, and all are brought in. From 2:55 one is told.
 - The door leads home once somebody was away from it and all who are up stand in it. It takes longer if that leaves
   somebody behind: a friend who is down, or the baker.
+- Whoever comes home before midnight stands in the lobby, just inside the front door, and the day goes on. What the inn uses is in
+  its place at once. After midnight it is bed.
+- What went on at the inn meanwhile is one line of the news, once somebody is home and up: who waits, whether the phone rings, who
+  left, and what went out (`meanwhile.ts` in `src/game/sim`).
+- Whoever falls out there by day wakes up in bed three hours later (`DAY.sleeps`), and until the morning if that would be past
+  midnight. If all are down, those hours go by at once. If only one is, the other minds the inn meanwhile, and nobody goes out
+  before both are up. The suitcase lies there on the next trip, and only on that.
 - Only what is carried through the door counts. Who is down and helped up again loses nothing.
 
 ### Searching
@@ -100,6 +113,7 @@ to it yet. One learns by it how it goes out there:
 
 - Only the car nearest to the inn's door has fuel, and its mark is at the edge of the screen. The minute doesn't run and
   isn't shown, the evening stands still, and there is neither baker nor suitcase.
+  The inn goes on meanwhile, as on every trip, so its clock is later once one is home.
 - One of clay comes once 3 seconds of fuel have run, from out of sight over open ground, 9 to 13 tiles off. Its sign takes a
   second and a half, about three times as long as usual, and its run is slower. Nobody comes after it.
 - Whoever falls gets up again right there after 2 seconds with all they had, and is let be for some seconds.

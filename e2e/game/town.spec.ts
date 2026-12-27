@@ -21,7 +21,7 @@ const PLAYERS = ["p1", "p2"] as const
 const evening = (players: readonly string[]): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
-  const step = state.step + Math.round(stepsIn(DAY.opens - now, TOWN_CONFIG))
+  const step = state.step + Math.round(stepsIn(DAY.evening - now, TOWN_CONFIG))
   return { ...state, step }
 }
 /** Outside, there, with nobody about. */
@@ -103,9 +103,13 @@ test("one comes home with the baker, and sees what was brought", async ({
     await page.keyboard.down(key)
   const news = page.getByRole("status").filter({ hasText: "Silver" })
   await expect(news).toContainText(`$${FOUND.silver.worth}`)
-  const { yard, town } = await stateOf(page)
+  await expect(news.locator(".meanwhile")).not.toBeEmpty()
+  const { yard, town, players } = await stateOf(page)
   expect(yard).toBeUndefined()
   expect(town!.baker).toBeDefined()
+  // It isn't midnight yet, so they are up, and the clock is seen.
+  expect(players[0].inBed).toBeUndefined()
+  await expect(page.locator(".clock")).toBeVisible()
 })
 
 test("two go out by the front door together", async ({ context }) => {

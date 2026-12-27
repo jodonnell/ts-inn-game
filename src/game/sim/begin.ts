@@ -120,7 +120,7 @@ const eveningInTown = (
 ): WholeState => {
   const afternoon = afternoonInTown(world, options)
   const now = minutesIntoDay(timeOf(afternoon, TOWN_CONFIG), TOWN_CONFIG)
-  const asked = hour === undefined ? HOURS.opens : hour * 60
+  const asked = hour === undefined ? HOURS.evening : hour * 60
   const isDawning =
     asked >= HOURS.dawn - MINUTES_PER_DAY && asked < TOWN_CONFIG.newDay
   const at = isDawning ? TOWN_CONFIG.newDay : asked

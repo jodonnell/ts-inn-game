@@ -7,6 +7,9 @@ import type { Town } from "@/src/game/sim/state"
 import type { Place } from "@/src/sim/world"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { goOut } from "@/src/game/sim/leaving"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import { unhunted } from "../../outside/town/sim/field"
 
 /* Days at the inn and nights in the street, to look at what one brings the other. */
 
@@ -81,4 +84,20 @@ export const until = (
     now = tick(innWorld, now, inputs)
   }
   throw new Error("It never came to that")
+}
+
+/** All are out there from now on, in a house where nobody comes and their minute stands still. */
+export const hidden = (state: WholeState): WholeState => {
+  const out = state.yard ? state : goOut(state, state.town!)
+  const yard = out.yard!
+  const fighters = Object.fromEntries(
+    Object.entries(yard.fighters).map(([id, fighter]) => [
+      id,
+      { ...fighter, ...TOWN.people.baker },
+    ]),
+  )
+  return {
+    ...withTown(out, { night: unhunted(out.town!.night!) }),
+    yard: { ...yard, foes: {}, fighters },
+  }
 }

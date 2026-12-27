@@ -21,7 +21,7 @@ const ROUNDS = { cartridges: 0, shells: 6, nails: 0 }
 const outside = (players: readonly string[]): WholeState => {
   const state = afternoonInTown(innWorld, { seed: 5, players })
   const now = minutesIntoDay(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
-  const step = state.step + Math.round(stepsIn(DAY.opens - now, TOWN_CONFIG))
+  const step = state.step + Math.round(stepsIn(DAY.evening - now, TOWN_CONFIG))
   const kept = Object.fromEntries(
     players.map((id) => [id, { arms: ["shotgun"], rounds: ROUNDS } as const]),
   )

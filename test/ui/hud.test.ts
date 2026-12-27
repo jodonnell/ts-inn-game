@@ -2093,3 +2093,12 @@ describe("the news of people who complain of a day indoors", () => {
     })
   })
 })
+
+it("waits for nobody while a player sleeps for some hours by day", () => {
+  const place = BY_GUEST
+  const inBed = (more: { sleepsUntil?: number }) =>
+    hudFor(gameWith({ ann: { place, inBed: 0, ...more }, bob: { place } }))!
+      .inBed
+  expect(inBed({})).toBe("waiting")
+  expect(inBed({ sleepsUntil: 1_000_000 })).toBe("night")
+})

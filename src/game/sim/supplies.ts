@@ -4,7 +4,7 @@ import { isKitchenOpen } from "@/src/sim/kitchen"
 import type { Town, WholeState } from "./state"
 
 /*
- * What the inn has of the food that somebody brought home: on the next morning the soup is
+ * What the inn has of the food that somebody brought home: on a day with some of it the soup is
  * ready. Without it all is as ever.
  * Guests drink water each day, though, and whoever is there on one without any minds it.
  */

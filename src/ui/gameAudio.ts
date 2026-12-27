@@ -1,5 +1,6 @@
 import { Howler } from "howler"
 import type { MusicSetting } from "@/src/shared/session/memory"
+import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import { recordAt } from "@/src/session/records"
 import { createEars } from "@/src/session/sounds"
 import type { Game } from "@/src/session/game"
@@ -61,13 +62,29 @@ export const createGameAudio = ({
   })
   // After the music, which has snores of its own, and none is to run on into it.
   const isMusicSnoring = () => mood?.isHeardWithin(SNORE_SECONDS) ?? false
-  watch(createEars({ world, playerId, isMusicSnoring, withOthers, ...sounds }))
+  const listen = () =>
+    createEars({ world, playerId, isMusicSnoring, withOthers, ...sounds })
+  let hear = listen()
+  /** The last step that was heard. */
+  let heard = 0
+  let isQuiet = false
+  watch((state) => {
+    // They don't catch up on what went on meanwhile, all at once.
+    if (isQuiet && state.step > heard + STEPS_PER_SECOND) hear = listen()
+    isQuiet = false
+    heard = state.step
+    hear(state)
+  })
   return {
     ...{ play: sounds.play, cut: sounds.cut },
     hasMusic: music !== null,
     setVolume,
-    /** For a game that stands still. Its next state has the rain and the phone back. */
+    /**
+     * For a game that stands still, or that nobody hears for a while. Its next state has the
+     * rain and the phone back.
+     */
     quiet() {
+      isQuiet = true
       sounds.quiet()
       music?.pause()
       mood?.pause()

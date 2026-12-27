@@ -7,6 +7,8 @@ import {
 } from "react"
 import { FOUND, WARES } from "@/src/outside/town/sim/gives"
 import type { WholeState } from "@/src/game/sim/state"
+import type { Meanwhile } from "@/src/game/sim/meanwhile"
+import { numberOf } from "@/src/ui/hud/places"
 import type { Act } from "@/src/game/sim/acts"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "@/src/ui/Floating"
@@ -56,17 +58,36 @@ const promptText = (act: Act, text: TownWords): string => {
   }
 }
 
+/** All of it in one line, with the rooms by their numbers. */
+const meanwhileText = (
+  { waits, rings, left, gaveUp, out }: Meanwhile,
+  world: World,
+  { meanwhile: text }: TownWords,
+): string => {
+  const rooms = left.map((room) => numberOf(world, room))
+  const all = [
+    ...(waits > 0 ? [text.waits(waits)] : []),
+    ...(rings ? [text.rings] : []),
+    ...(rooms.length > 0 ? [text.left(rooms)] : []),
+    ...(gaveUp > 0 ? [text.gaveUp(gaveUp)] : []),
+    ...out.map((each) => text[each]),
+  ]
+  return all.length > 0 ? all.join(" ") : text.nothing
+}
+
 /** So long until each piece that was brought home is counted up, in ms. */
 const PIECE = 420
 /** And for so long all of it is there after that. */
 const STAYS = 6500
 
 const News = ({
+  world,
   news,
   bags,
   text,
   play,
 }: Readonly<{
+  world: World
   news: NonNullable<HomeHud["news"]>
   bags: HomeHud["bags"]
   text: TownWords
@@ -91,6 +112,11 @@ const News = ({
   return (
     <div className="town-news note" role="status">
       <h2>{text.news[kind]}</h2>
+      {news.meanwhile && (
+        <p className="meanwhile">
+          {meanwhileText(news.meanwhile, world, text)}
+        </p>
+      )}
       {hasBaker && <p className="baker">{text.news.baker}</p>}
       {many === 0 && left.length === 0 && <p>{text.news.nothing}</p>}
       <ul>
@@ -149,11 +175,13 @@ export const TownHud = ({
   const says =
     waits !== null
       ? (hud.isWaiting ? text.waitsForFriend : text.friendWaits)(waits)
-      : hud.isResting
-        ? text.resting
-        : hud.hasBread
-          ? text.carriesBread
-          : null
+      : hud.isAsleep
+        ? text.friendSleeps
+        : hud.isResting
+          ? text.resting
+          : hud.hasBread
+            ? text.carriesBread
+            : null
   return (
     <div className="hud town-home">
       {!hud.isInBed && (
@@ -230,7 +258,9 @@ export const TownHud = ({
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
-      {news && <News key={news.at} {...{ news, bags, text, play: onCount }} />}
+      {news && (
+        <News key={news.at} {...{ world, news, bags, text, play: onCount }} />
+      )}
     </div>
   )
 }

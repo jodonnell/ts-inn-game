@@ -5,7 +5,7 @@ import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 
 const HOUR = 60
 const at = (hour: number) => skyAt(0, 0, hour * HOUR)
-const nightOut = skyAt(0, 0, DAY.opens)
+const nightOut = skyAt(0, 0, DAY.evening)
 /** What the sky and the sun or moon give together. */
 const allLight = ({ light, moonlight }: ReturnType<typeof skyAt>) =>
   light + moonlight

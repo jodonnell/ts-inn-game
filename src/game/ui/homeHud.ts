@@ -1,4 +1,5 @@
 import type { NightNews, Town, WholeState } from "@/src/game/sim/state"
+import { isSleepingOff } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { actOf, type Act } from "@/src/game/sim/acts"
 import { isArm } from "@/src/outside/town/sim/arming"
@@ -48,6 +49,8 @@ export type HomeHud = Readonly<{
   waits: number | null
   /** It is this player who waits for the other. */
   isWaiting: boolean
+  /** They are at the door, but the other one still sleeps off a fall. */
+  isAsleep: boolean
   isResting: boolean
   isInBed: boolean
   hasBread: boolean
@@ -136,6 +139,7 @@ export const homeHudOf = (
               config.stepsPerSecond,
           ),
     isWaiting: isInStreet(world, own.place),
+    isAsleep: isInStreet(world, own.place) && state.players.some(isSleepingOff),
     isResting: town.rests.includes(id),
     isInBed: own.inBed !== undefined,
     hasBread: town.carries.includes(id),
