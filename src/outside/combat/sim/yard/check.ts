@@ -55,6 +55,7 @@ const isFighter = recordOf<Fighter>({
     recordOf<NonNullable<Fighter["down"]>>({
       since: isStep,
       helped: whole(0, YARD.fighter.helpSteps),
+      isForGood: maybe(isTrue),
     }),
   ),
   gear: maybe(

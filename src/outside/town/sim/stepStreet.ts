@@ -19,6 +19,7 @@ import { gearFor, type KitId, type MealId, type WareId } from "./gives"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
+import { stepClock } from "./clock"
 import type { Bag, Kept, Night } from "./state"
 
 /* A night in the street: a fight in which one sees only what is before one, see raid/, and all that one is out there for. */
@@ -84,7 +85,7 @@ export const beginStreet = (
     packs: Object.fromEntries(
       players.map(({ id, kept }) => [id, packOf(kept?.arms ?? [], places)]),
     ),
-    searches: {},
+    ...{ searches: {}, spent: {} },
     ...(!isBakerHome && {
       baker: {
         ...{ ...map.people.baker, way: 0 },
@@ -157,5 +158,6 @@ export const stepStreet = (
     all.filter((id) => isElsewhere(id) || pumpBeside(map, fought.fighters[id])),
     now,
   )
-  return armed({ yard: fought, night: searched }, fetches)
+  const timed = stepClock(map, { yard: fought, night: searched }, now)
+  return armed(timed, fetches)
 }

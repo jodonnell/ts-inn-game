@@ -65,6 +65,14 @@ export const NIGHT = {
    * still holds the key that leads back in.
    */
   away: 4 * TILE,
+  clock: {
+    /** So long one can be outdoors in a night, in all. */
+    // A minute
+    most: 1200,
+    /** From then on it is said loudly. */
+    // Ten seconds
+    warns: 200,
+  },
   /** Everybody has to be in the door for so long, */
   goesIn: 8,
   /** and for longer if they leave somebody behind. */

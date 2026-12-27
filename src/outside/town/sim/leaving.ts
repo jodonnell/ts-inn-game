@@ -16,7 +16,7 @@ export const comesIn = (
   (baker.does === "follows" || baker.does === "ducks") &&
   farBetween(baker, home.starts[0]) <= NIGHT.baker.home
 
-const isInDoor = (
+export const isInDoor = (
   { door }: TownMap["home"],
   { x, y }: Readonly<{ x: number; y: number }>,
 ) => {

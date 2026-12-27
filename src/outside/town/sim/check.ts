@@ -90,6 +90,7 @@ const isAnyNight = recordOf<Night>({
       hurt: maybe(isStep),
     }),
   ),
+  spent: listed(whole(0, NIGHT.clock.most)),
   isAway: maybe(isTrue),
   leaves: whole(0, NIGHT.leaves),
 })

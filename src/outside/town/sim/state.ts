@@ -73,6 +73,8 @@ export type Night = Readonly<{
   pump?: Readonly<{ at: string; ran: number; taken?: true }>
   /** It is missing once they live in the inn. */
   baker?: Freed
+  /** For how many steps each has been outdoors: see clock.ts. */
+  spent: Readonly<Record<string, number>>
   /** Somebody has been away from the inn's door, which leads home only then. */
   isAway?: true
   /** For how many steps all who are up have stood in the inn's door. */

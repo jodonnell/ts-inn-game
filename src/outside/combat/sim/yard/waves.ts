@@ -121,7 +121,7 @@ export const stepHelp = (
   return Object.fromEntries(
     all.map(([id, fighter]) => {
       const { down } = fighter
-      if (!down) return [id, fighter]
+      if (!down || down.isForGood) return [id, fighter]
       const isHelped = all.some(
         ([who, other]) =>
           isUp(other) &&
@@ -154,7 +154,8 @@ export const canHelp = (
   const own = fighters[id]
   if (!own || !isUp(own)) return false
   return Object.values(fighters).some(
-    (other) => other.down && farBetween(own, other) <= helpReach,
+    ({ down, ...other }) =>
+      down && !down.isForGood && farBetween(own, other) <= helpReach,
   )
 }
 

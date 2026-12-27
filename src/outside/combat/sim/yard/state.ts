@@ -40,7 +40,12 @@ export type Fighter = Point &
     /** How many shots they have fired in all. */
     fired: number
     /** Their hearts are gone, since then, and for so many steps somebody has helped them up. */
-    down?: Readonly<{ since: number; helped: number }>
+    down?: Readonly<{
+      since: number
+      helped: number
+      /** Nobody can help them any more. */
+      isForGood?: true
+    }>
     /**
      * What they walk and shoot with, if it is better than what the yard gives everybody: how
      * many hearts they have when they are well, how far they go in a step, and how many
