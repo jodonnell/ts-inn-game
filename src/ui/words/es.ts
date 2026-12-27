@@ -1,7 +1,6 @@
 import { affairEs } from "./affair"
 import { bankEs } from "./bank"
 import { bankLettersEs } from "./bankLetters"
-import { dotEs } from "./dot"
 import { idaEs } from "./ida"
 import { staffEs } from "./staff"
 import type { Language } from "./language"
@@ -493,7 +492,6 @@ export const es: Language = {
     ],
     ...affairEs.line,
     ...bankEs.line,
-    ...dotEs.line,
     ...idaEs.line,
     ...staffEs.line,
   },
@@ -525,7 +523,6 @@ export const es: Language = {
     sellJunk: "Vender madera y metal",
     ...affairEs.choice,
     ...bankEs.choice,
-    ...dotEs.choice,
     ...idaEs.choice,
     ...staffEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
@@ -810,7 +807,6 @@ export const es: Language = {
     gooseBit: "Le mordió un ganso.",
     accused: "Se le acusó de robar.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
-    noTaxi: "El taxi estaba averiado, y perdió su tren.",
     wasCold: "Pasó mucho frío, porque nadie echó leña al fuego.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     goodBreakfast: "La comida llegó caliente y a su hora.",

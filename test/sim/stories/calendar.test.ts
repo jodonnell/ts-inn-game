@@ -44,10 +44,6 @@ const WAYS: Readonly<Record<BeatId, readonly (readonly DeedId[])[]>> = {
   "bank-2": [[]],
   "bank-3": [["covered"], ["named"], ["booksRight"], []],
   "bank-4": [[]],
-  "dot-1": [["dotTold"], []],
-  "dot-2": [["lent"], ["lyleMends"], []],
-  "dot-3": [[]],
-  "dot-4": [["onTheHouse"], []],
 }
 
 type Game = Readonly<{
@@ -103,7 +99,7 @@ const played = (seed: number): Game => {
         waited[beat.id] = waits.get(beat.id) ?? 0
       together.push([beat, ids.filter((id) => id !== beat.id)])
     }
-    // No day counts on which one can't come, such as while the taxi is gone.
+    // No day counts on which one can't come.
     for (const each of STORY_BEATS) {
       const from = awaitedFrom(each, past, inn)
       if (from !== null && day >= from && (!each.only || each.only(inn)))

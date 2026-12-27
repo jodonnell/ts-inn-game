@@ -93,12 +93,12 @@ export const BAR = {
        */
       ...{ wantsRoom: 8, asksUntil: 21 * 60 },
       /** What they look like: see townLodgers.ts in src/render. */
-      looks: { from: 16, to: 21 },
+      looks: { from: 15, to: 20 },
       /** Those who come again and again, with what they always have, */
       regulars: {
-        walt: { look: 21, drink: "whiskey" },
-        dolores: { look: 22, drink: "cocktail" },
-        merle: { look: 23, drink: "beer" },
+        walt: { look: 20, drink: "whiskey" },
+        dolores: { look: 21, drink: "cocktail" },
+        merle: { look: 22, drink: "beer" },
       } satisfies Record<RegularId, Regular>,
       /** and how often the next to come is one of them who hasn't been there that evening, in percent. */
       regularly: 35,

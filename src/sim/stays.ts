@@ -44,7 +44,6 @@ export type Reason =
   | "lateWish"
   | "wasCold"
   | "noCoffee"
-  | "noTaxi"
   | "coopedUp"
   | "madeUp"
   | "bathrobes"
@@ -102,7 +101,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, heardWasher, heardKaraoke } = guest
-  const { noCoffee, doorLeftOpen, luggageCame, noTaxi } = guest
+  const { noCoffee, doorLeftOpen, luggageCame } = guest
   const { heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse } = guest
   const { gooseBit } = guest
@@ -148,7 +147,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [lateWish === true && "lateWish", stars.lateWish],
     [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
-    [noTaxi === true && "noTaxi", stars.noTaxi],
     [coopedUp === true && "coopedUp", stars.coopedUp],
     [madeUp === true && "madeUp", stars.madeUp],
     [guest.bathrobes === true && "bathrobes", innShop.bathrobes.stars],

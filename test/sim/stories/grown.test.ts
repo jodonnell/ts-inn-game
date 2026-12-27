@@ -4,9 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { isClosed } from "@/src/sim/openRooms"
 import { lengthOfWay } from "@/src/sim/strolling"
 import { besideOf, enter, walkMember, walkOut } from "@/src/sim/stories/cast"
-import { leansAt } from "@/src/sim/stories/dot"
 import { cluesOf } from "@/src/sim/stories/panel"
-import { isStuck } from "@/src/sim/walking"
 import { roomAt } from "@/src/sim/world"
 import { grownInn, grownState } from "../grownInn"
 import { tallInn, tallState } from "../tallInn"
@@ -66,12 +64,5 @@ describe.each([
     // She is gone before she would only be taken away.
     expect(castIn(now, "bianca")).toBeUndefined()
     expect(now.step).toBeLessThan(back + latest)
-  })
-
-  it("Dot Marsh has a place to lean on", () => {
-    const place = leansAt(world, CONFIG)
-    const room = roomAt(world, world.desk)
-    expect(roomAt(world, place)).toBe(room)
-    expect(isStuck(place, world.rooms[room], CONFIG)).toBe(false)
   })
 })

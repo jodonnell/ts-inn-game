@@ -76,7 +76,6 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
         on: maybe(isDay),
       }),
     ),
-    dotOn: maybe(isDay),
     letters: maybe(isRudeness),
     joan: maybe(isId),
     tells: maybe(

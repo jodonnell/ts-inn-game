@@ -134,7 +134,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     built: near the phone or not, on the sunny side or not. A new room has clues by itself. Her case is in `suitcase.ts`.
   - **The letters of the bank** (`letters.ts`) are worked out for each evening from the beats and from what is owed. What is
     taken off the mortgage is in `relief.ts`. Its director is drawn and heard as one of the cast.
-  - **What Dot Marsh says** (`dot.ts`, `hints.ts`) has a line for each beat of all stories, or the type check fails.
 - **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.
   Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
   **To try a beat**, ask for it as for an event: `?event=affair-3`. Its `tryOut` has what was done before it, by more names if

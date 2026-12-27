@@ -6,7 +6,6 @@ import type { GameState, Player } from "../state"
 import { middleOf, type Place, type Rect, type World } from "../world"
 import { affairOverOn } from "./affairRegulars"
 import { beatOf, hasDone } from "./deeds"
-import { isRemembered } from "./dotSoFar"
 import type { StoryLineId } from "./lines"
 
 /*
@@ -20,7 +19,7 @@ export const BOARD = "board"
 
 /** What hangs there, and what one reads on it. */
 export type Pin = Readonly<{
-  kind: "postcard" | "comb" | "taxi"
+  kind: "postcard" | "comb"
   line: StoryLineId
 }>
 
@@ -58,14 +57,6 @@ const fromIda = (state: GameState, config: Config): readonly Dated[] => {
   }))
 }
 
-/** The sign of the taxi, once Dot Marsh doesn't drive it any more. */
-const fromDot = (state: GameState): readonly Dated[] => {
-  const last = beatOf(state, "dot-4")
-  return last && isRemembered(state)
-    ? [{ pin: { kind: "taxi", line: "taxiSign" }, from: last.day + 1 }]
-    : []
-}
-
 /** The comb that Lyle has left, once Sally has said that it isn't hers. */
 const fromLyle = (state: GameState): readonly Dated[] => {
   const past = beatOf(state, "sally-5-leaves")
@@ -79,7 +70,6 @@ export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
   return [
     ...fromPells(state, config),
     ...fromLyle(state),
-    ...fromDot(state),
     ...fromIda(state, config),
   ]
     .filter(({ from }) => from <= today)

@@ -1,7 +1,6 @@
 import { affairEn } from "./affair"
 import { bankEn } from "./bank"
 import { bankLettersEn } from "./bankLetters"
-import { dotEn } from "./dot"
 import { idaEn } from "./ida"
 import { staffEn } from "./staff"
 import type { Language } from "./language"
@@ -488,7 +487,6 @@ export const en: Language = {
     ],
     ...affairEn.line,
     ...bankEn.line,
-    ...dotEn.line,
     ...idaEn.line,
     ...staffEn.line,
   },
@@ -520,7 +518,6 @@ export const en: Language = {
     sellJunk: "Sell wood and metal",
     ...affairEn.choice,
     ...bankEn.choice,
-    ...dotEn.choice,
     ...idaEn.choice,
     ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
@@ -804,7 +801,6 @@ export const en: Language = {
     gooseBit: "A goose bit them.",
     accused: "You took them for a thief.",
     lateWish: "What they asked for came late, or not at all.",
-    noTaxi: "The taxi had broken down, and they missed their train.",
     wasCold: "They froze, as the fire was left to burn down.",
     noCoffee: "They came for a coffee, and the machine was empty.",
     goodBreakfast: "Their food was hot and in time.",

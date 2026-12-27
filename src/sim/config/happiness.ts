@@ -74,8 +74,6 @@ export const HAPPINESS = {
     wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: -1,
-    /** The taxi had broken down as they left: see stories/dot.ts. */
-    noTaxi: -1,
     /** They complained of a storm that kept them indoors, and nobody listened. Once. */
     coopedUp: -1,
     /** Their room was made up while they were out, or their bed wasn't. Once each. */

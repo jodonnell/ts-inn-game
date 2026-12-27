@@ -61,13 +61,6 @@ const withCastOf = (member: CastMember): GameState => ({
 const noSeats = { ...world, seats: [] }
 
 const THERE: [string, CastId, () => GameState][] = [
-  ["Dot, with what she has seen", "dot", () => comes("dot-1", "dot")],
-  ["Dot, whose taxi is broken", "dot", () => comes("dot-2", "dot", { day: 3 })],
-  [
-    "Dot, once it runs",
-    "dot",
-    () => comes("dot-3", "dot", { past: [["dot-2"]] }),
-  ],
   ["Helen, for car keys", "helen", () => comes("affair-5-collided", "helen")],
   [
     "Mr. Jones, who wants his money",
@@ -96,12 +89,12 @@ describe("who stands at the desk in a story", () => {
   })
 
   it("are heard out from there", () => {
-    const start = standingAt(comes("dot-2", "dot", { day: 3 }), ALONG[0])
+    const start = standingAt(comes("affair-5-collided", "helen"), ALONG[0])
     const { id } = start.players[0]
     const talks = tick(world, start, { [id]: PRESS })
-    expect(talks.players[0].talk?.guest).toBe("dot")
-    const said = answered(talks, "noTaxiHelp")
-    expect(said.players[0].said?.choice).toBe("noTaxiHelp")
+    expect(talks.players[0].talk?.guest).toBe("helen")
+    const said = answered(talks, "heIsAsleep")
+    expect(said.players[0].said?.choice).toBe("heIsAsleep")
   })
 
   it("can't while they have nothing to say", () => {
