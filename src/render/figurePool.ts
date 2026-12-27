@@ -58,11 +58,9 @@ export const createFigurePool = (make: MakeProps) => {
   const visitorLook = maidLook + 1
   /** And that of the handyman. */
   const handymanLook = visitorLook + 1
-  /** And that of a plumber: see plumber.ts in src/sim. */
-  const plumberLook = handymanLook + 1
   /** And those of who cleans a wing each. */
   const cleanerIds = cleanersIn(CONFIG)
-  const firstCleaner = plumberLook + 1
+  const firstCleaner = handymanLook + 1
   /** And that of the chef. */
   const chefLook = firstCleaner + cleanerIds.length
   const cleanerOf = (look: number) => cleanerIds[look - firstCleaner]
@@ -120,7 +118,6 @@ export const createFigurePool = (make: MakeProps) => {
     if (look === visitorLook) return makeFigure(shapes.visitor)
     if (look === maidLook) return makeMaid()
     if (look === handymanLook) return withTools(makeFigure(shapes.handyman))
-    if (look === plumberLook) return withTools(makeFigure(shapes.plumber))
     if (look === chefLook) return makeChef()
     if (cleanerOf(look))
       return withTools(makeFigure(shapes.cleaners[cleanerOf(look)]))
@@ -130,7 +127,6 @@ export const createFigurePool = (make: MakeProps) => {
   putAway(maidLook, makeFor(maidLook))
   putAway(visitorLook, makeFor(visitorLook))
   putAway(handymanLook, makeFor(handymanLook))
-  putAway(plumberLook, makeFor(plumberLook))
   putAway(chefLook, makeFor(chefLook))
   for (const [i] of cleanerIds.entries())
     putAway(firstCleaner + i, makeFor(firstCleaner + i))
@@ -150,10 +146,9 @@ export const createFigurePool = (make: MakeProps) => {
      * that nobody has, or the fewest do. What guests look like is in the state, so
      * that every window shows the same.
      */
-    lookFor({ kind, id }: Who, taken: readonly number[], isPlumber: boolean) {
+    lookFor({ kind, id }: Who, taken: readonly number[]) {
       // Also while they are in bed, as a guest is
       if (id === VISITOR) return visitorLook
-      if (isPlumber) return plumberLook
       if (kind === "guest") return guestLook
       if (kind === "maid") return maidLook
       if (kind === "handyman") return handymanLook
@@ -185,11 +180,9 @@ export const createFigurePool = (make: MakeProps) => {
     putAway,
     /** What a guest wears: in bed they are in their pyjamas, and else dressed. */
     clothesOf(
-      guest: Pick<Guest, "look" | "wet"> &
-        Partial<Pick<Guest, "id" | "doing" | "plumber">>,
+      guest: Pick<Guest, "look" | "wet"> & Partial<Pick<Guest, "id" | "doing">>,
     ) {
       const { look, wet: isWet } = guest
-      if (guest.plumber) return shapes.plumber
       const isInPajamas = isInBed(guest)
       if (look > 0)
         return (isInPajamas ? shapes.sleepers : shapes.dressed)[look - 1]
@@ -201,7 +194,6 @@ export const createFigurePool = (make: MakeProps) => {
         shapes.maid,
         shapes.visitor,
         shapes.handyman,
-        shapes.plumber,
         shapes.chef,
         ...Object.values(shapes.cleaners),
         ...Object.values(shapes.guest),

@@ -6,7 +6,6 @@ import type {
   TraitId,
 } from "./config"
 import type { LineId } from "./dialogue"
-import type { Plumber } from "./plumberTalk"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import type { Place } from "./world"
@@ -55,8 +54,6 @@ export type Nature = Readonly<{
    * missing for all others.
    */
   worksHere?: true
-  /** They want no room, but say that they are a plumber. It is missing for all others. */
-  plumber?: Plumber
 }>
 
 /** How they are: tired, or in want of something, or wet. */
@@ -178,8 +175,7 @@ export type Doings = Readonly<{
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts. A plumber goes round the toilets to
-   * plumb: see plumber.ts.
+   * arrivals.ts.
    */
   plan:
     | "comeIn"
@@ -203,7 +199,6 @@ export type Doings = Readonly<{
     | "complain"
     | "bringKey"
     | "checkOut"
-    | "plumb"
     | "leave"
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is

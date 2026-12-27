@@ -51,8 +51,6 @@ export const BANK_BEATS: readonly StoryBeat[] = [
   {
     ...{ id: "bank-3", story: "bank", isBooked: true },
     after: { beat: "bank-2", days: 2 },
-    // Only one who walks about the inn from outside at a time
-    notWith: ["fake-plumber"],
     comes: { from: 13 * HOUR, to: 15 * HOUR },
     start: (world, state) => {
       const sent = enter(world, state, "crewe")

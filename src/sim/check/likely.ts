@@ -26,7 +26,6 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * Only who is at the desk has an answer there, or none, and only who waits for a first
  * room can have been let down.
  * Only who has a room and is to check out won't leave it.
- * A plumber gets no room.
  * Only who has no room yet, and may still get one, says that they booked it.
  * Who has asked for something has called, and stays on in their room.
  * Who has ordered breakfast waits for it in their room, or has the manager's bed until then.
@@ -51,7 +50,6 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.breakfast && plan !== "stay") return false
-  if (guest.plumber && room !== null) return false
   if (guest.bitten && !guest.gooseBit) return false
   const { awaitsLuggage, luggageCame } = guest
   if (awaitsLuggage !== undefined) {
@@ -103,8 +101,7 @@ export const isLikely = (guest: Guest) => {
       doing === undefined
     )
   if (room === null && isDownstairs(guest)) return false
-  if (plan === "plumb" && !guest.plumber) return false
-  if (["wait", "plumb"].includes(plan) || (plan === "leave" && room === null))
+  if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null && doing === undefined
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (guest.seat !== undefined || isDownstairs(guest)) {

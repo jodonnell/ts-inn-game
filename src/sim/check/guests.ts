@@ -11,7 +11,6 @@ import { coursesOf, FILLINGS } from "../recipes"
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import { CONFIG, type Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
-import { ANSWERS, type Plumber } from "../plumberTalk"
 import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
@@ -82,7 +81,7 @@ const isPlan = keyOf<Guest["plan"]>({
     return: 0,
     complain: 0,
   },
-  ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
+  ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
   ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
   ...{ toProtest: 0, protest: 0, goSteal: 0 },
@@ -227,17 +226,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
     named: maybe(keyOf(config.named)),
-    plumber: maybe(
-      recordOf<Plumber>({
-        ...{ isReal: isBoolean, knows: keyOf(ANSWERS) },
-        jobs: maybe(
-          recordOf<NonNullable<Plumber["jobs"]>>({
-            rooms: listOf(isGuestRoom),
-            steps: whole(0, config.plumber.workSteps - 1),
-          }),
-        ),
-      }),
-    ),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,

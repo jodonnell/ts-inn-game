@@ -1295,19 +1295,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   windows. It has the guests of the first morning. It is never saved, and leaves the saved game as it is. Default: so.
 - SAVE_VERSION 95, no upgrade. Default: so.
 
-## The plumber whom nobody has called
-
-- One of the events of later days, from noon on Saturday on: between 10 AM and 3 PM a plumber whom nobody has called comes to the
-  desk. `?event=fake-plumber` and `?event=real-plumber` begin a game as he comes in. Default: so.
-- He is real 25 times of a hundred. A fake has a good answer to one of the three questions, so one alone doesn't
-  tell. Default: so.
-- If nobody answers him for as long as a guest would wait, he helps himself, real or not. Default: so.
-- He takes no money. Should a fake send a bill, or a real one cost something? Default: no.
-- A real one mends all blocked toilets among the three he goes to, and no guest calls about one for 7 days. To send him off
-  costs nothing but that. Default: so.
-- A toilet that a fake has blocked in an empty room stays so until a player sees to it, or a new guest wants it to work. No
-  card hangs on that door until then. Default: so.
-
 ## A freezing evening
 
 - On some later days without planned rain or thunder it freezes from between 3 and 4 PM for five hours, so until about

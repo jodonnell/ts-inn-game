@@ -8,7 +8,6 @@ import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
-import { bringPlumber, withPlumberReal } from "./plumber"
 import { bringRaccoon } from "./raccoon"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
@@ -86,22 +85,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: nestInRubbish,
     // From before the evening, in which a guest hears something in their rubbish
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
-  },
-  {
-    // He is a fake or a real one by chance.
-    id: "fake-plumber",
-    ...{ weight: 1, fromDay: 1 },
-    // While most guests are out, and there is a day left to put it right
-    comes: { from: 10 * 60, to: 15 * 60 },
-    start: bringPlumber,
-    // Just after he has come in, for it to be known which one he is
-    tryOut: {
-      before: -1,
-      ways: {
-        "fake-plumber": withPlumberReal(false),
-        "real-plumber": withPlumberReal(true),
-      },
-    },
   },
   {
     id: COLD,

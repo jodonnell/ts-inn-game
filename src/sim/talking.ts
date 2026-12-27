@@ -18,7 +18,6 @@ import { canBeAsked } from "./confronting"
 import { wrongIn } from "./faults"
 import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "@/src/shared/sim/input"
-import { answerOf } from "./plumberTalk"
 import { hasLoot } from "./loot"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { ownLineOf } from "./named"
@@ -179,7 +178,7 @@ export const turnsAway = ({ line }: Talk) =>
 /** On which plans guests have something to talk about. */
 const TALKS: readonly Guest["plan"][] = [
   ...(["wait", "walk", "inspect", "stay"] as const),
-  ...(["return", "complain", "checkOut", "plumb"] as const),
+  ...(["return", "complain", "checkOut"] as const),
 ]
 
 /** Whether a story has them say something, which waits until they have a room. */
@@ -242,7 +241,6 @@ const asSaidBy = (guest: Guest, line: LineId): LineId => {
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
-  if (guest.plumber) return plan === "plumb" ? "plumberAtWork" : "plumberOffers"
   if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
@@ -276,7 +274,7 @@ const greetingOf = (guest: Guest, config: Config): LineId =>
  */
 export const setOff = (
   guest: Guest,
-  plan: "walk" | "leave" | "plumb" = "walk",
+  plan: "walk" | "leave" = "walk",
 ): Guest => ({ ...withoutAnswer(guest), plan })
 
 /**
@@ -540,8 +538,7 @@ export const ignore = <T extends Pick<GameState, "guests">>(
 })
 
 /**
- * A waiting guest sets off for the front door, as does a plumber at work. There is nobody
- * to turn away otherwise.
+ * A waiting guest sets off for the front door. There is nobody to turn away otherwise.
  */
 export const turnAway = <T extends Pick<GameState, "guests">>(
   state: T,
@@ -549,20 +546,7 @@ export const turnAway = <T extends Pick<GameState, "guests">>(
 ): T => ({
   ...state,
   guests: withChanged(state.guests, guestId, (guest) =>
-    guest.plan === "wait" || guest.plan === "plumb"
-      ? setOff(guest, "leave")
-      : guest,
-  ),
-})
-
-/** A plumber at the desk sets off for the toilets: see plumber.ts. */
-export const letWork = <T extends Pick<GameState, "guests">>(
-  state: T,
-  guestId: string,
-): T => ({
-  ...state,
-  guests: withChanged(state.guests, guestId, (guest) =>
-    guest.plumber && guest.plan === "wait" ? setOff(guest, "plumb") : guest,
+    guest.plan === "wait" ? setOff(guest, "leave") : guest,
   ),
 })
 
@@ -615,7 +599,6 @@ const replyOf = (
   config: Config,
 ) => {
   if (!guest) return next
-  if (guest.plumber) return answerOf(guest.plumber, next)
   if (
     next === "turnedAway" &&
     guest.cameLater &&

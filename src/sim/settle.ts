@@ -28,7 +28,6 @@ import type { Stepped, Did } from "./stepPlayer"
 import {
   answer,
   ignore,
-  letWork,
   sendBack,
   startTalk,
   turnAway,
@@ -174,8 +173,6 @@ export const settle = (
           return ignore(answer(current, did.guest, "none"), did.guest, config)
         case "turnAway":
           return turnAway(current, did.guest)
-        case "letWork":
-          return letWork(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
         case "accuse":

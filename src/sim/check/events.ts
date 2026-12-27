@@ -43,7 +43,6 @@ import {
   MOST_DAYS,
   recordOf,
   areOf,
-  isWhole,
   listOf,
   setOf,
   maybe,
@@ -327,13 +326,6 @@ export const eventsIn = (
       seen: setOf(isEvent),
       named: maybe(
         where(setOf(keyOf(config.named)), ({ length }) => length > 0),
-      ),
-      soundUntil: maybe(isWhole),
-      clogged: maybe(
-        areOf(
-          new Set(Object.keys(world.guestRooms)),
-          whole(0, config.toilet.workSteps - 1),
-        ),
       ),
     }),
     ({ day, due }) => {

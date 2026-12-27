@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG, type NamedId } from "@/src/sim/config"
-import { bringPlumber } from "@/src/sim/plumber"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { startTalk } from "@/src/sim/talking"
@@ -44,14 +43,6 @@ describe("a guest with a name", () => {
   it("comes one after another if more than one is to come that day", () => {
     const { guests } = comeTo(before(["dotsFare", "smith"]))
     expect(guests.map(({ named }) => named)).toEqual(["dotsFare", "smith"])
-  })
-
-  it("is no plumber, but still comes after one", () => {
-    const came = bringPlumber(world, before(), CONFIG)
-    expect(came.guests).toHaveLength(1)
-    expect(came.guests[0].plumber).toBeDefined()
-    expect(came.guests[0].named).toBeUndefined()
-    expect(came.troubles.named).toEqual(["smith"])
   })
 
   it("is nobody on another day", () => {

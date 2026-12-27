@@ -34,7 +34,6 @@ import { garbageMorning } from "./sim/garbageMorning"
 import { laterDay } from "./sim/laterDay"
 import { MENU_TRIALS, tryMenu } from "./sim/tryMenu"
 import { LATER_EVENTS } from "./sim/laterEvents"
-import { namesOf } from "./sim/pickEvents"
 import { STORY_NAMES } from "./sim/stories/tryOut"
 import { needsRainOn } from "./sim/pickEvents"
 import { gameRules, isTriedOut } from "./game/session/rules"
@@ -144,7 +143,7 @@ const beginLater = () => {
   if (import.meta.env.MODE === "production" && !isForPlayers) return undefined
   if (!event) return beginOn(searchParams().get("day"))
   const names = [
-    ...namesOf(LATER_EVENTS),
+    ...LATER_EVENTS.map(({ id }) => id),
     ...STORY_NAMES,
     ...MENU_TRIALS,
     ...SET_UP,

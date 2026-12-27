@@ -154,13 +154,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
-- **On some days a plumber comes whom nobody has called** (`plumber.ts`). He is one of the guests, with a
-  `plumber` field, who wants no room. What he answers to questions is in `plumberTalk.ts`: a real one has a good answer to
-  each, and a fake to one of them. Sent off, he leaves. Let to work, or left waiting for too long, he goes to three toilets
-  (`plumb`), and can be sent off there too. A fake leaves each blocked: it is kept in `troubles.clogged` until somebody who has
-  the room can want it seen to, and is the same job as any blocked toilet. A real one mends them, and none is blocked by
-  itself until `soundUntil`. He is one
-  event, and a fake or a real one by chance: `?event=fake-plumber` and `?event=real-plumber` begin a game as each comes in.
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.

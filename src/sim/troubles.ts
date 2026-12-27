@@ -17,15 +17,6 @@ import type { World } from "./world"
  * stories, one of which may take the place of the second event: see stories/today.ts.
  */
 
-/** What of an earlier day goes on into this one: what a plumber has done, see plumber.ts. */
-const lastingOn = (
-  day: number,
-  { soundUntil, clogged }: Troubles,
-): Partial<Troubles> => ({
-  ...(soundUntil !== undefined && soundUntil > day && { soundUntil }),
-  ...(clogged && { clogged }),
-})
-
 /** What a day brings, given what those before it did. */
 const drawFor = (
   world: World,
@@ -40,7 +31,7 @@ const drawFor = (
   const events = LATER_EVENTS.filter(({ id }) => !without.includes(id))
   return {
     ...pickEvents(events, day, troubles, config, (ids) => beatDue(inn, ids)),
-    ...{ ...lastingOn(day, troubles), day },
+    day,
   }
 }
 
@@ -77,7 +68,7 @@ export const withAsked = (
   const drawn = beat
     ? { ...troubles, due: [dueOf(beat.id, day)] }
     : pickAsked(LATER_EVENTS, id, day, troubles, config)
-  return { ...state, troubles: { ...drawn, ...lastingOn(day, troubles), day } }
+  return { ...state, troubles: { ...drawn, day } }
 }
 
 /** The state at the end of a step, in which what is drawn for the day may begin. */

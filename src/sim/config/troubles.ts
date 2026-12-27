@@ -104,18 +104,6 @@ export const TROUBLES = {
       waits: 90,
     },
   },
-  /** The plumber whom nobody has called: see plumber.ts. */
-  plumber: {
-    /** He is a real one so many times of a hundred. */
-    realPercent: 25,
-    /** Let to work, or left to himself, he goes to so many toilets, */
-    toilets: 3,
-    /** and works on each for so many steps. */
-    // 9 seconds
-    workSteps: 180,
-    /** For how many days no toilet is blocked by itself after a real one, with his own. */
-    soundFor: 7,
-  },
   /** What a day is like on which nobody goes out: see stormIn.ts. */
   stormIn: {
     /** It is over at one of these times, in minutes after midnight. */

@@ -733,13 +733,6 @@ export type Troubles = Readonly<{
    * It is missing if there is none, and once they have.
    */
   named?: readonly NamedId[]
-  /** The day from which on toilets are blocked again, after a real plumber: see plumber.ts. */
-  soundUntil?: number
-  /**
-   * The guest rooms whose toilets a fake has left blocked, with how many steps of work each
-   * has had, until somebody in the room wants it to work. It is missing if there is none.
-   */
-  clogged?: Readonly<Record<string, number>>
 }>
 
 /** Lyle, whom the inn can hire by the day for cobwebs and floorboards: see handyman.ts. */

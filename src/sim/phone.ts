@@ -4,7 +4,6 @@ import {
   dayOf,
   stepsIn,
   timeOf,
-  todayOf,
 } from "./clock"
 import { askingDown, phonesForLuggage } from "./awaiting"
 import { ASKS_TO_BOOK, CALLER } from "./booked"
@@ -161,21 +160,10 @@ const canCall = (
 /** What a guest may ask for now: only what players have a way to do. */
 const mayWantOf = (
   world: World,
-  state: Pick<
-    GameState,
-    | ("guests" | "towels" | "laundry" | "bins" | "webs")
-    | ("step" | "playFrom" | "troubles")
-  >,
+  state: Pick<GameState, "guests" | "towels" | "laundry" | "bins" | "webs">,
   { room, craving }: Guest,
-  config: Config,
 ): readonly Want[] => {
   const { guests, bins, laundry } = state
-  const { clogged = {}, soundUntil = 0 } = state.troubles
-  const isBlocked =
-    isToiletBlocked(guests, room) ||
-    (room !== null && Object.hasOwn(clogged, room))
-  /** A real plumber has been there: see plumber.ts. */
-  const isSound = todayOf(state, config) < soundUntil
   // Nobody asks for a towel that players have no way to bring.
   const towels = Object.values(state.towels)
     .filter(({ is }) => is === "clean")
@@ -187,7 +175,7 @@ const mayWantOf = (
     (what) =>
       (what !== "towel" || towels > wanted(what)) &&
       (what !== "sheets" || laundry.sheets > wanted(what)) &&
-      (what !== "toilet" || (hasToilet && !isBlocked && !isSound)) &&
+      (what !== "toilet" || (hasToilet && !isToiletBlocked(guests, room))) &&
       (what !== "cobweb" ||
         (room !== null && isWebOverBed(world, state, room))) &&
       (what !== "bin" || (room !== null && Object.hasOwn(bins, room))) &&
@@ -240,8 +228,8 @@ export const stepPhone = (
       : config.phone.apart
   /** What a guest may call about: never what the last one wanted. */
   const mayWant = (guest: Guest): readonly Want[] =>
-    mayWantOf(world, { ...after, guests, bins }, guest, config).filter(
-      (what) => (isChilly ? what === "towel" : what !== last),
+    mayWantOf(world, { ...after, guests, bins }, guest).filter((what) =>
+      isChilly ? what === "towel" : what !== last,
     )
   const change = (id: string, changed: Partial<Guest>) => {
     guests = withChanged(guests, id, (guest) => ({ ...guest, ...changed }))
