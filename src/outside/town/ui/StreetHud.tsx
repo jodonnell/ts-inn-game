@@ -20,7 +20,7 @@ const UNITS = 3200
 const WRITTEN = [
   ...[".yard-own", ".open-menu", ".yard-last", ".yard-says > *"],
   ...[".town-says > *", ".town-prompt", ".town-search"],
-  ...[".town-new > *", ".raid-hands"],
+  ...[".town-new > *", ".raid-hotbar"],
 ].join()
 
 /**

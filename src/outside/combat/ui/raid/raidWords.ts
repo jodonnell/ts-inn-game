@@ -5,7 +5,8 @@ import type { Held } from "@/src/outside/combat/sim/raid/kit"
 
 type RaidWords = Readonly<{
   arms: Readonly<Record<Held, string>>
-  bandage: string
+  /** What the bar at the bottom of the screen is */
+  hands: string
   /** Rounds in no weapon */
   spare: (many: number) => string
   binds: string
@@ -17,7 +18,7 @@ export const RAID_WORDS: Readonly<Record<Locale, RaidWords>> = {
       ...{ pistol: "Pistol", shotgun: "Shotgun", nailer: "Nail gun" },
       knife: "Knife",
     },
-    bandage: "Bandages",
+    hands: "Weapons",
     spare: (many) => `and ${many} more`,
     binds: "Bandaging",
   },
@@ -26,7 +27,7 @@ export const RAID_WORDS: Readonly<Record<Locale, RaidWords>> = {
       ...{ pistol: "Pistola", shotgun: "Escopeta", nailer: "Clavadora" },
       knife: "Cuchillo",
     },
-    bandage: "Vendas",
+    hands: "Armas",
     spare: (many) => `y ${many} más`,
     binds: "Vendando",
   },

@@ -57,7 +57,7 @@ const own = (page: Page, i = 0) =>
   )
 const loaded = async (page: Page, i = 0) =>
   (await own(page, i)).found!.kit.arms[0].loaded
-const hands = (page: Page) => page.locator(".raid-hands")
+const hands = (page: Page) => page.locator(".raid-hotbar")
 
 test("one changes weapons, shoots and uses a bandage by the keys, and none of it is saved", async ({
   page,
@@ -68,9 +68,10 @@ test("one changes weapons, shoots and uses a bandage by the keys, and none of it
   const before = await kept()
   await page.keyboard.press("f")
   await expect.poll(async () => (await own(page)).hearts).toBeGreaterThan(2)
-  await expect(hands(page)).not.toContainText("Bandage")
   await page.keyboard.press("3")
-  await expect(hands(page).locator("p").first()).toContainText("Shotgun")
+  await expect(
+    hands(page).locator("[aria-current]").getByAltText("Shotgun"),
+  ).toBeVisible()
   const full = await loaded(page)
   await page.mouse.move(700, 200)
   await page.mouse.down()

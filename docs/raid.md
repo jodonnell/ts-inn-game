@@ -20,6 +20,8 @@ of it. `?event=yard` and `?event=stroll` have none of it, and there one sees eve
 | F                   | left bumper          | A bandage, for three seconds. In a cupboard, F and Y take all |
 | Space, right button | B, left trigger      | Roll                                                          |
 
+What one has to fight with is at the bottom in the middle (`Hotbar.tsx`), with the rounds in each and those in one's pockets.
+
 All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/render/raid/` and told by `src/outside/combat/ui/raid/`. All numbers of feel are in
 `src/outside/combat/sim/raid/numbers.ts`, and those here are what they were when this was written.
 

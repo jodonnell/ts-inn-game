@@ -1,3 +1,4 @@
+import { ARM_PICTURES } from "@/src/outside/combat/ui/raid/armPictures"
 import type { LootId } from "@/src/outside/town/sim/place"
 import bandage from "./loot/bandage.svg"
 import bottle from "./loot/bottle.svg"
@@ -9,11 +10,9 @@ import fuel from "./loot/fuel.svg"
 import medicine from "./loot/medicine.svg"
 import metal from "./loot/metal.svg"
 import money from "./loot/money.svg"
-import nailer from "./loot/nailer.svg"
 import nails from "./loot/nails.svg"
 import painting from "./loot/painting.svg"
 import shells from "./loot/shells.svg"
-import shotgun from "./loot/shotgun.svg"
 import silver from "./loot/silver.svg"
 import tins from "./loot/tins.svg"
 import trophy from "./loot/trophy.svg"
@@ -31,11 +30,11 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   medicine,
   metal,
   money,
-  nailer,
+  nailer: ARM_PICTURES.nailer,
   nails,
   painting,
   shells,
-  shotgun,
+  shotgun: ARM_PICTURES.shotgun,
   silver,
   tins,
   trophy,
