@@ -119,7 +119,7 @@ const settledIn = (state: GameState, id: string) =>
 const ALL: Readonly<
   Record<
     | Want
-    | ("luggageUp" | "luggageDown" | "breakfast" | "ring")
+    | ("luggageUp" | "luggageDown" | "breakfast")
     | ("anotherRoom" | "roomMadeUp"),
     Asked
   >
@@ -158,10 +158,6 @@ const ALL: Readonly<
       },
     }),
     done: (state) => ({ ...without(state, "breakfast"), trays: {} }),
-  },
-  ring: {
-    asks: (state) => ({ ...state, ring: { by: ASKED, since: step, work: 0 } }),
-    done: (state) => ({ ...state, ring: null }),
   },
   anotherRoom: {
     asks: (state) => {

@@ -22,7 +22,6 @@ import { NAPS } from "./config/naps"
 import { PLAYERS } from "./config/players"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
-import { RING } from "./config/ring"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
 import { STORIES } from "./config/stories"
@@ -78,7 +77,6 @@ const NUMBERS = {
   ...CELLAR,
   ...BAR,
   ...NAPS,
-  ...RING,
   ...KEEPSAKES,
 }
 

@@ -599,18 +599,6 @@ power cut keeps nobody away.
 and as light in the room by way of `shineIn` in `windowLight.ts`. While it is off only the NO is lit, without a glow. It
 is dark while the power is out.
 
-### The ring in the drain
-
-On some later days the wedding ring of a guest who is in their room goes down the drain of their basin, as soon as
-there is such a guest (`stepRing.ts`, and `ring.ts` for what others ask about it). Until then, and up to 6 PM, `GameState.ring`
-says that one is `toLose`. Then it has whose it is, since when, how far the basin has been plunged, and since when it is `up`. It is up for a moment once the basin
-has had all of its work. A press catches it then, ahead of all else that E could do: that of another player, or of who
-plunged, if they let go and press again in time. Otherwise it slips back, with some of the work still done. Both are
-done from up to two tiles away, as there is little room by a basin. After three hours, or once its guest leaves, it is
-gone for good. The guest keeps what became of it (`ring`), which moves their stars, and who got it back leaves a tip as
-they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
-card with a plunger hangs on their door.
-
 ### The roof that leaks
 
 On some days with planned rain or thunder the roof leaks (`leaks.ts`, and `CONFIG.leaks`) in five of the `leakSpots`, which are worked out from the world, over

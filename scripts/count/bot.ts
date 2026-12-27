@@ -228,7 +228,7 @@ const allJobs = (state: GameState, config: Config) => {
 /** The jobs that only an event or a kitchen brings. */
 export const TROUBLES: readonly Job["type"][] = [
   "looseFuses",
-  ...(["ring", "wash", "puddle", "dishes"] as const),
+  ...(["wash", "puddle", "dishes"] as const),
 ]
 
 const pieces = (kind: Furniture["kind"]) => piecesIn(inn, kind)
@@ -378,15 +378,6 @@ export class Bot {
       if (input) return input
     }
     if (!talk) this.asked.clear()
-    // It hops up for a moment only: whoever watches for it is ready.
-    const { ring } = state
-    if (ring && ring !== "toLose" && ring.up !== undefined) {
-      const isTooSoon = state.step - ring.up < this.steps(this.habits.reacts)
-      if (this.can(state).tap?.kind === "catchRing") {
-        count("event")
-        return { ...NO_INPUT, interactPressed: !isTooSoon }
-      }
-    }
     if (this.waits > 0) {
       this.waits -= 1
       count(this.target?.does ?? "thinks")

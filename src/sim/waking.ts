@@ -258,7 +258,7 @@ const getUp = (
 export const stepSleepers = (
   world: World,
   before: GameState,
-  after: Around & Pick<GameState, "guests" | "ring">,
+  after: Around & Pick<GameState, "guests">,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const now = before.step + 1

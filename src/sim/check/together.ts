@@ -48,7 +48,6 @@ import { OLD_KEYS } from "../oldKeys"
 import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
-import { basinOf, ringIn } from "../ring"
 import { seatWith } from "../seats"
 import { BOARD, pinnedIn } from "../stories/board"
 import { CASE } from "../stories/suitcase"
@@ -299,22 +298,6 @@ const isDogRight: Rule = (_, { step, players, dog }) =>
   dog === undefined ||
   ((dog.leader === undefined || idsOf(players).has(dog.leader)) &&
     (dog.barks === undefined || dog.barks.since <= step))
-
-/** A ring is in the drain of who is there, and has not been for longer than it can be. */
-const isRingRight: Rule = (world, state) => {
-  const { step, guests } = state
-  const ring = ringIn(state)
-  if (!ring) return true
-  const guest = guests.find(({ id }) => id === ring.by)
-  return (
-    guest !== undefined &&
-    guest.room !== null &&
-    basinOf(world, guest.room) !== undefined &&
-    ring.since <= step &&
-    (ring.up ?? ring.since) >= ring.since &&
-    (ring.up ?? ring.since) <= step
-  )
-}
 
 /** Only an open door is left so. */
 const areDoorsLeftOpen: Rule = (world, { step, guests, doors }) =>
@@ -707,11 +690,11 @@ const areTakingsRight: Rule = (_, state, config) => {
     moneyOf(state) >= 0 &&
     payers.size === payments.length &&
     payments.every(
-      ({ paidAt, amount, fullPrice, stars, review, reasons }) =>
+      ({ paidAt, amount, fullPrice, stars, review }) =>
         paidAt <= step &&
         // They may have paid before there was a jar for a tip.
         [0, tipFor(state, stars, config)].includes(
-          amount - amountFor(fullPrice, stars, config, review, reasons),
+          amount - amountFor(fullPrice, stars, config, review),
         ),
     ) &&
     guests.every(({ id, plan }) => plan === "leave" || !payers.has(id))
@@ -1072,7 +1055,7 @@ const RULES: readonly Rule[] = [
     areTraysRight,
   ],
   ...[isValuerRight, isDogRight, isWeddingRight],
-  ...[isRingRight, areLeaksRight, isSeanceRight, areStoriesRight],
+  ...[areLeaksRight, isSeanceRight, areStoriesRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

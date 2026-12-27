@@ -135,9 +135,6 @@ export const HAPPINESS = {
     /** There was a surprise party around them, or their own was ruined. */
     goodParty: 1,
     partySpoiled: -1,
-    /** Their ring was got out of the drain, or is gone for good: see ring.ts. */
-    ringBack: 1,
-    ringLost: -1,
     /** They had all back that they gave away, or not all of it: see priscilla.ts. */
     keepsakesBack: 1,
     keepsakesLost: -1,

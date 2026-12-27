@@ -96,7 +96,6 @@ import { stepUnpacking } from "./unpacking"
 import { stepTown } from "./townspeople"
 import { stepToilets } from "./toilets"
 import { stepNotes } from "./reviewer"
-import { stepRing } from "./stepRing"
 import { stepStories } from "./stories/step"
 import { stepTrouble, stepTroubles } from "./troubles"
 import { stepValuer } from "./valuer"
@@ -340,7 +339,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepLockedIn,
   stepParty,
   stepWedding,
-  (world, state, config, { worked }) => stepRing(world, state, worked, config),
   stepLeaks,
   (world, state, config, { before }) => ({
     guests: stepOnTheFloor(world, before, state, config),

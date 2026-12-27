@@ -63,7 +63,6 @@ import { isBooked, isBookedGuestHere } from "./booked"
 import { isReservedByWorld } from "./reserved"
 import { serveBreakfastTapOf, type ServeTap } from "./serving"
 import { isAwaited } from "./reservation"
-import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import { bobTapOf, knockTapOf, type BobTap } from "./bob"
 import type { GameState, Player } from "./state"
 import { showTeethTapOf, takeTeethTapOf, type TeethTap } from "./teeth"
@@ -183,7 +182,6 @@ export type TapTarget =
   | LampTap
   | FlipSignTap
   | WeddingTap
-  | CatchTap
   | BucketTap
   | TeethTap
   | BobTap
@@ -671,9 +669,6 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  * not from behind the counter. During the opening scene interact only asks to skip that:
  * see scene.ts.
  *
- * A ring that has come up is caught ahead of all else, and its basin is plunged from further
- * away than other jobs are done: see ring.ts.
- *
  * A bathroom under water is drained from anywhere in it, ahead of other jobs there: see
  * flood.ts.
  *
@@ -689,9 +684,6 @@ export const interactionsOf = (
   config: Config,
 ): Interactions => {
   if (!canAct(state, player)) return { tap: null, hold: null }
-  // It is only up for a moment, so nothing else gets in the way of that press.
-  const caught = catchTapOf(world, state, player.place, config)
-  if (caught) return { tap: caught, hold: null }
   const inBar = usedInBar(world, state, player, config)
   if (inBar) return inBar
   const tap = tapTarget(world, state, player, config)
@@ -713,9 +705,7 @@ export const interactionsOf = (
       jobs.filter(
         (job) =>
           isChore(job) === isOne &&
-          (job.type === "ring" ? isAtBasin : isWorkable)(
-            ...([player.place, job, config] as const),
-          ),
+          isWorkable(...([player.place, job, config] as const)),
       ),
     ),
   )

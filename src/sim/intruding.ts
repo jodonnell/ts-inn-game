@@ -4,7 +4,6 @@ import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isInScene, isLoose, isUpForMouse } from "./mice"
-import { roomWithRing } from "./ring"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
 import { roomAt, type Place, type World } from "./world"
@@ -83,17 +82,15 @@ export const toldToGetOut = (
 /**
  * Whether a guest expects somebody to come in: they have called for something, or only just
  * got it, see awaited.ts, or wait for their luggage, or are up and wait for their breakfast
- * or to hear that somebody is sorry, or who shares their room does, or a ring is down its
- * drain.
+ * or to hear that somebody is sorry, or who shares their room does.
  * They don't mind who comes without it either.
  */
 export const isExpecting = (
-  { guests, ring }: Pick<GameState, "guests" | "ring">,
+  { guests }: Pick<GameState, "guests">,
   { room, expects }: Guest,
 ): boolean =>
   room !== null &&
   (expects !== undefined ||
-    roomWithRing({ guests, ring }) === room ||
     guests.some(
       (guest) =>
         guest.room === room &&
@@ -128,16 +125,7 @@ const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  | (
-      | "step"
-      | "playFrom"
-      | "players"
-      | "guests"
-      | "mice"
-      | "bat"
-      | "dog"
-      | "ring"
-    )
+  | ("step" | "playFrom" | "players" | "guests" | "mice" | "bat" | "dog")
   | ("keepsakes" | "priscilla")
 > &
   Partial<Pick<GameState, "stories">>

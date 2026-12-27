@@ -1500,16 +1500,6 @@ Event 39 of the briefs for later days.
 - The bus isn't seen or heard, only who gets off it. Default: a horn and a bus in the street later.
 - Two of them look the same, or like a guest, if there are more people than looks. Default: so.
 
-## A ring in the drain
-
-- How often should it happen? Default: as often as any other event, from noon on Saturday on.
-- Is the ring up for long enough to be caught alone? Default: 1.2 seconds, in which one has to let go of E and press it again. Whoever misses it plunges for 2 seconds more instead of 5.
-- Should the ring have to be carried to its guest? Default: no, whoever catches it has given it back, for there to be no way to lose it again.
-- What is it worth? Default: a star and $25 on top of the bill, paid as they check out. A ring that is gone for good costs a star.
-- Is three hours of the clock, not quite two minutes of play, a fair time? Default: yes. It ends sooner if its guest checks out.
-- Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
-- Nobody may be in their room as it is time, and then it waits until 6 PM for somebody to be. Should it? Default: yes.
-
 ## The roof that leaks
 
 - It comes on days with planned rain, so far Sunday, and with thunder, so far Tuesday, 45 to 90 minutes after that has begun,

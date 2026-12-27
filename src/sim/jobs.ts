@@ -9,7 +9,6 @@ import { DISHES, PRESSING, stepsToPress } from "./kitchen"
 import { hasOnMenu } from "./menu"
 import { isRoofPuddle, isSpill } from "./mud"
 import { freshPot } from "./pot"
-import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
 import { washesIn, workOnWash } from "./reek"
 import { workOnJunk } from "./junk"
@@ -27,8 +26,7 @@ import {
 
 /**
  * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
- * the fuse box, a drain with a ring in it, a
- * cobweb, a floorboard, what is in the sink, or somebody whom the skunk has sprayed.
+ * the fuse box, a cobweb, a floorboard, what is in the sink, or somebody whom the skunk has sprayed.
  */
 export type Job = Rect &
   Readonly<{
@@ -38,7 +36,7 @@ export type Job = Rect &
       | (
           | "mud"
           | ("puddle" | "toilet" | "fire" | "fuses")
-          | ("looseFuses" | "ring" | "web")
+          | ("looseFuses" | "web")
           | ("board" | "dishes" | "wash")
           | "juice"
           | "junk"
@@ -216,22 +214,6 @@ const pressesIn = (
   return [{ x, y, width, height, id: PRESSING, type: "juice", workSteps, work }]
 }
 
-/** The basin that a ring is down the drain of, if it is in this room. It isn't one while that is up. */
-const drainsIn = (
-  world: World,
-  state: GameState,
-  room: string,
-  { ring: { workSteps } }: Config,
-): Job[] => {
-  const at = basinWithRing(world, state)
-  const ring = ringIn(state)
-  if (!ring || ring.up !== undefined) return []
-  if (at?.bathroom !== room) return []
-  const { x, y, width, height } = at.basin
-  const { work } = ring
-  return [{ x, y, width, height, id: RING_JOB, type: "ring", workSteps, work }]
-}
-
 /** The cobwebs that hang in a room. */
 const websIn = (
   { rooms }: World,
@@ -336,7 +318,6 @@ export const jobsIn = (
   ...dishesIn(world, state, room, config),
   ...pressesIn(world, state, room, config),
   ...washesIn(world, state, room, config),
-  ...drainsIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -367,7 +348,6 @@ export const workOn = (
     troubles: { clogged = {} },
     players,
     bus,
-    ring,
     seance,
     bar,
   }: Pick<
@@ -383,7 +363,7 @@ export const workOn = (
         | "junk"
       )
     | ("kitchen" | "troubles" | "players" | "bus")
-    | ("ring" | "seance")
+    | "seance"
     | "bar"
   >,
   id: string,
@@ -396,7 +376,6 @@ export const workOn = (
   if (id === PRESSING) return kitchen?.pressed ?? 0
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
-  if (id === RING_JOB) return ringIn({ ring })?.work ?? 0
   if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined

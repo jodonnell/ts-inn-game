@@ -61,13 +61,10 @@ export const fullPriceOf = (guest: Guest, config: Config): number => {
 /** What they would pay for all of it now: it goes by how happy they are. */
 export const billOf = (guest: Guest, config: Config = CONFIG): number =>
   amountFor(
-    ...([
-      fullPriceOf(guest, config),
-      starsOf(guest, config),
-      config,
-      guest.reviews,
-    ] as const),
-    reasonsOf(guest, config),
+    fullPriceOf(guest, config),
+    starsOf(guest, config),
+    config,
+    guest.reviews,
   )
 
 /**

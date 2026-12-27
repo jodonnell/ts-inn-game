@@ -40,7 +40,6 @@ import type {
   Skunk,
   Friend,
   Party,
-  Ring,
   Seance,
   Bob,
   Priscilla,
@@ -126,7 +125,6 @@ export const eventsIn = (
       | "party"
       | "partyWaits"
       | "wedding"
-      | "ring"
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | ("thiefWaits" | "strayBob" | "bobWrites" | "priscilla" | "priscillaWaits")
@@ -600,13 +598,6 @@ export const eventsIn = (
     ({ seats }) => seats.length === config.wedding.guests && canWed(world),
   )
 
-  const isRing = recordOf<Ring>({
-    by: isId,
-    since: isStep,
-    work: whole(0, config.ring.workSteps - 1),
-    up: maybe(isStep),
-  })
-
   const isStormIn = where(
     recordOf<StormIn>({
       ...{ random: isRandom, from: isMinute, until: isMinute },
@@ -835,9 +826,6 @@ export const eventsIn = (
     party: orNull(isParty),
     partyWaits: orNull(isMinute),
     wedding: orNull(isWedding),
-    ring: orNull(
-      (data): data is Ring | "toLose" => data === "toLose" || isRing(data),
-    ),
     stormIn: orNull(isStormIn),
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),

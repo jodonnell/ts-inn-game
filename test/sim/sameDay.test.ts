@@ -5,7 +5,6 @@ import { timeOf, todayOf } from "@/src/sim/clock"
 import { expectNamed, newcomer } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import { startPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -23,20 +22,6 @@ const { SECOND, evening } = {
   SECOND: CONFIG.stepsPerSecond,
   evening: stagedEvening(world, { seed: 1, players: ["ann"] }),
 }
-
-const withRingOf = (id: string): GameState => ({
-  ...evening,
-  ring: { by: id, since: evening.step, work: 0 },
-})
-/** Whose room is as good as any other for it, but for a ring down its drain. */
-const herOf = (state: GameState) =>
-  startPriscilla(world, state, CONFIG).priscilla?.guest
-
-it("has who lost a ring down the drain not give things away", () => {
-  const her = herOf(evening)!
-  expect(herOf(withRingOf(her))).toBeDefined()
-  expect(herOf(withRingOf(her))).not.toBe(her)
-})
 
 it("has nobody who only comes in for shelter be Priscilla", () => {
   const start = stormyMorning({ due: [NINE + 1] })

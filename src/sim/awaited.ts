@@ -3,7 +3,6 @@ import type { Config } from "./config"
 import { trayOf } from "./cooking"
 import { isSomebodyIn } from "./intruding"
 import { isToMakeUp } from "./makingUp"
-import { roomWithRing } from "./ring"
 import { isOrderOn } from "./serving"
 import { shared } from "./shared"
 import type { Breakfast, GameState, Guest } from "./state"
@@ -72,11 +71,8 @@ export const stepAwaited = (
   config: Config,
 ): GameState["guests"] => {
   const { step, players, guests } = state
-  const withRing = roomWithRing(state)
   const rooms = guests.flatMap(({ room }, i) =>
-    room !== null && (room === withRing || isWaiting(world, state, guests[i]))
-      ? [room]
-      : [],
+    room !== null && isWaiting(world, state, guests[i]) ? [room] : [],
   )
   if (
     rooms.length === 0 &&

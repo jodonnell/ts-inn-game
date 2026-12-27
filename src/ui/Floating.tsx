@@ -110,7 +110,6 @@ export const MARK_HEIGHTS: Readonly<
     toilet: 0.8,
     fire: 1,
     fuses: 1.75,
-    ring: 1.2,
     looseFuses: 1.75,
     can: 1.3,
     web: 1.5,

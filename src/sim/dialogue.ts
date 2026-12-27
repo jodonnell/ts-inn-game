@@ -167,13 +167,6 @@ export type LineId =
   | "outAtLast"
   | "doorGaveWay"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
-  /** Cried by who lost their ring down a drain, and said once that is over: see ring.ts. */
-  | "ringWentDown"
-  | "needsPlunger"
-  | "thirtyYears"
-  | "thereItIs"
-  | "getsRingBack"
-  | "ringIsGone"
   | "mouse"
   | "mouseIsHuge"
   | "mouseLookedAtMe"
@@ -1090,12 +1083,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   outSoon: shouted(19, 21),
   outAtLast: shouted(16, 18),
   doorGaveWay: shouted(21, 24),
-  ringWentDown: criedOut(35),
-  needsPlunger: criedOut(35),
-  thirtyYears: criedOut(35),
-  thereItIs: criedOut(19),
-  getsRingBack: plain(25, 32),
-  ringIsGone: plain(39, 25),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),

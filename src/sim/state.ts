@@ -1174,17 +1174,6 @@ export type Inspection = Readonly<{
   fine: number
 }>
 
-/** A guest's ring that is down the drain of their basin: see ring.ts. */
-export type Ring = Readonly<{
-  /** The guest whose it is, and the step of the first state in which it is there. */
-  by: string
-  since: number
-  /** How many steps of work the drain has had. */
-  work: number
-  /** The step of the first state in which it is up, to be caught. It is missing if it isn't. */
-  up?: number
-}>
-
 /** A séance that guests hold in the lobby: see seance.ts. */
 export type Seance = Readonly<{
   /** The state of its own random number generator. */
@@ -1468,8 +1457,6 @@ export type GameState = Readonly<{
   partyWaits: number | null
   /** It is null until somebody asks for one, and once all of them are gone again. */
   wedding: Wedding | null
-  /** It is null while none is down a drain, and none is to go down one as soon as it can. */
-  ring: Ring | "toLose" | null
   /**
    * Where the roof leaks, by the ids of `leakSpots`, and for how many steps each has dripped
    * past any bucket since that last came to something: see leaks.ts. Below 0 it is still

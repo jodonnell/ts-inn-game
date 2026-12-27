@@ -121,7 +121,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "reopensOn",
     "innOwns",
     "extras",
-    "ring",
     "leaks",
     "buckets",
     "stormIn",
@@ -482,12 +481,6 @@ it("gives back a full inn that nobody cleans, as it was at any time", () => {
     if (step % 1500 !== 0) continue
     expect(readSave(writeSave(state))).toEqual({ ok: true, state })
   }
-})
-
-it("says nothing of a ring while none is down a drain", () => {
-  const { state: saved } = JSON.parse(writeSave(game)) as { state: object }
-  expect(saved).not.toHaveProperty("ring")
-  expect(readSave(writeSave(game))).toEqual({ ok: true, state: game })
 })
 
 it("has a row for each payment", () => {

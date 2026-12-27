@@ -139,7 +139,6 @@ export const createGame = (
     oldKeys: {},
     ...{ bus: null, nap: null },
     ...{ party: null, partyWaits: null, wedding: null },
-    ring: null,
     leaks: {},
     buckets: {},
     payments: [],

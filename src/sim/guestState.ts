@@ -654,11 +654,6 @@ export type Memories = Readonly<{
   /** A player has taken their dog for a walk. It is missing until then, and stays. */
   dogWalked?: true
   /**
-   * What became of their ring that went down the drain: see ring.ts. It is missing until
-   * that is over, and stays.
-   */
-  ring?: "back" | "lost"
-  /**
    * They have had enough of cobwebs, or of broken floorboards. Each is missing until they
    * have, and stays.
    */

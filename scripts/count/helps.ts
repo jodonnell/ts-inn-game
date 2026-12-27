@@ -7,7 +7,6 @@ import { givenAway } from "@/src/sim/keepsakes"
 import { drippingIn } from "@/src/sim/leaks"
 import { numberIdOf } from "@/src/sim/numbers"
 import { keyOfMark, OLD_KEYS } from "@/src/sim/oldKeys"
-import { basinWithRing } from "@/src/sim/ring"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
 import { ringOf, theTwo, waitingForSeat } from "@/src/sim/weddingParty"
@@ -87,18 +86,6 @@ const lying = (
 
 /** Those that matter most first. */
 export const HELPS: readonly Help[] = [
-  {
-    // Up for a moment only
-    taps: ["catchRing"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, state) => {
-      const at = basinWithRing(world, state)
-      const isUp =
-        typeof state.ring === "object" && state.ring?.up !== undefined
-      return at && isUp ? [{ room: at.bathroom, at: at.basin }] : []
-    },
-  },
   {
     taps: ["showToSeat"],
     isUrgent: true,

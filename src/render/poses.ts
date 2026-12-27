@@ -39,9 +39,7 @@ import {
   makeBed,
   mopAt,
   plunge,
-  plungeBasin,
   plungerAt,
-  plungerInBasinAt,
   refill,
   repair,
   scrub,
@@ -78,7 +76,6 @@ const POSES = {
   ...{
     scrub,
     plunge,
-    plungeBasin,
     feedFire,
     sweep,
     repair,
@@ -132,10 +129,6 @@ export const poseAt = (pose: PoseName, moment: Moment): Stance =>
 const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   scrub: (moment) => ({ kind: "mop", ...mopAt(moment) }),
   plunge: (moment) => ({ kind: "plunger", ...plungerAt(moment) }),
-  plungeBasin: (moment) => ({
-    kind: "plunger",
-    ...plungerInBasinAt(moment),
-  }),
   feedFire: feedAt,
   sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
   repair: (moment) => ({ kind: "hammer", ...hammerAt(moment) }),

@@ -176,17 +176,6 @@ const plungingAt = (moment: Moment): Plunging => {
   return { ...how, lean: how.lean + shakes, twist: how.twist + 2 * shakes }
 }
 
-/** The same in a basin, which is higher up: the handle leans more, and they bend less. */
-const plungingBasinAt = (moment: Moment): Plunging => {
-  const how = plungingAt(moment)
-  return {
-    ...how,
-    cup: 0.64 + 0.5 * (how.cup - SHOVED.cup),
-    leans: how.leans + 0.35,
-    lean: 0.4 * how.lean,
-  }
-}
-
 /** A plunger held so: where its cup is, and spots up along its handle. */
 const heldAt = (moment: Moment, { cup, gives, leans }: Plunging) => {
   const { x } = moment.job ?? { x: 0 }
@@ -213,11 +202,9 @@ export const plungerAt = (moment: Moment) => {
   return { ...held, drops }
 }
 
-/** The same in a basin, where no water is seen to fly about. */
-export const plungerInBasinAt = (moment: Moment) =>
-  heldAt(moment, plungingBasinAt(moment))
-
-const plungeWith = (moment: Moment, how: Plunging): Stance => {
+/** Over a toilet with a plunger, which gets stuck and comes loose with a pop. */
+export const plunge = (moment: Moment): Stance => {
+  const how = plungingAt(moment)
   const { up } = heldAt(moment, how)
   const { lean, twist, rise, nod, turn, strains, starts } = how
   const body = { lean, twist, roll: 0, rise }
@@ -236,14 +223,6 @@ const plungeWith = (moment: Moment, how: Plunging): Stance => {
     },
   }
 }
-
-/** Over a toilet with a plunger, which gets stuck and comes loose with a pop. */
-export const plunge = (moment: Moment): Stance =>
-  plungeWith(moment, plungingAt(moment))
-
-/** The same at a basin, for a ring that went down its drain. */
-export const plungeBasin = (moment: Moment): Stance =>
-  plungeWith(moment, plungingBasinAt(moment))
 
 /** How far before the door of a stove one crouches to see to its fire. */
 export const FEEDS_FROM = 1.02

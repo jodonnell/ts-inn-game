@@ -78,8 +78,6 @@ export type Reason =
   | "satIn"
   | "goodParty"
   | "partySpoiled"
-  | "ringBack"
-  | "ringLost"
   | "keepsakesBack"
   | "keepsakesLost"
 
@@ -216,8 +214,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.satIn === true && "satIn", stars.satIn],
     [goodParty === true && "goodParty", stars.goodParty],
     [partySpoiled === true && "partySpoiled", stars.partySpoiled],
-    [guest.ring === "back" && "ringBack", stars.ringBack],
-    [guest.ring === "lost" && "ringLost", stars.ringLost],
     [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
     [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]

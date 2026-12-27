@@ -38,7 +38,6 @@ import type { CardTap } from "./stories/card"
 import type { ThingTap } from "./stories/things"
 import { stepReader, type PageDeed } from "./report"
 import { go, rest } from "./running"
-import type { CatchTap } from "./ring"
 import { saysHush, type HushTap } from "./singing"
 import type { BobTap } from "./bob"
 import { descentAt, stairsAt } from "./stairs"
@@ -130,7 +129,6 @@ export type Did =
   | LampTap
   | FlipSignTap
   | DogTap
-  | CatchTap
   | BobTap
   | Outcome
   | PageDeed

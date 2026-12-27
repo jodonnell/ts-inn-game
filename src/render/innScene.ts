@@ -47,7 +47,6 @@ import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "@/src/shared/render/quality"
 import { createSwings } from "./swinging"
-import { createRingView } from "./ring"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "@/src/shared/render/space"
@@ -207,16 +206,10 @@ export const createInnScene = (
   const weddingRing = createWeddingRingView(stage, config)
   const others = more.map((create) => create(stage))
   const veil = createVeilView(crowd.headOf)
-  const ring = createRingView(stage, personMaterial(), config)
   inn.add(
     ...[raccoons.group, geese.group, bat.group],
     ...[dogs.group, skunk.group, mats.group],
-    ...[
-      ...others.map(({ mesh }) => mesh),
-      weddingRing.group,
-      veil.group,
-      ring.mesh,
-    ],
+    ...[...others.map(({ mesh }) => mesh), weddingRing.group, veil.group],
   )
   stillHere()
 
@@ -400,7 +393,6 @@ export const createInnScene = (
       veil.show()
       weddingRing.show(current, alpha, shown, reducedMotion)
       others.forEach((each) => each.show(current, shown))
-      ring.show(frame, shown, reducedMotion)
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
@@ -456,7 +448,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
-        ...[glints, mats, weddingRing, veil, ring, steam],
+        ...[glints, mats, weddingRing, veil, steam],
       ]
       for (const each of all) {
         each.dispose()

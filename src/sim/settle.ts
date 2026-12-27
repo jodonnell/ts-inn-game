@@ -29,7 +29,6 @@ import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
 import { tapTeeth } from "./teeth"
 import type { GameState } from "./state"
-import { catchRing } from "./stepRing"
 import type { Stepped, Did } from "./stepPlayer"
 import { tapParty } from "./surpriseParty"
 import {
@@ -123,7 +122,6 @@ type Shared = Pick<
   | "lockedIn"
   | "oldKeys"
   | "wedding"
-  | "ring"
   | "seance"
   | "noVacancy"
   | "junk"
@@ -151,7 +149,7 @@ export const settle = (
   const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, bookings, choir } =
     state
-  const { hen, eggMoney, inspector, inspections, bat, ring } = state
+  const { hen, eggMoney, inspector, inspections, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, wedding } = state
@@ -250,8 +248,6 @@ export const settle = (
           return callDog(state, current, player.id, config)
         case "letDogGo":
           return letDogGo(current, player.id)
-        case "catchRing":
-          return catchRing(world, current, step + 1, config)
         case "takeTeeth":
         case "showTeeth":
           return tapTeeth(current, did, player.id)
@@ -433,7 +429,6 @@ export const settle = (
         wrongNumbers,
         dumpsters,
         wedding,
-        ring,
         keepsakes,
       },
       ...(rewards && { rewards }),

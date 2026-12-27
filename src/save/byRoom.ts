@@ -1087,8 +1087,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   }),
   skunk:
     state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
-  // Nor of a ring while none is down a drain.
-  ring: state.ring ?? undefined,
   seance: state.seance && {
     ...state.seance,
     teeth: {
@@ -1571,7 +1569,6 @@ export const placedInInn =
       ...(state.skunk !== undefined && {
         skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
       }),
-      ring: state.ring ?? null,
       ...(state.seance !== undefined && {
         seance: withTeethInInn(world, asRecord(state.seance)),
       }),

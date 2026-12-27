@@ -78,7 +78,6 @@ export type TapHint =
         | "toBarSink"
         | "greet"
         | "calm"
-        | "catchRing"
         | "takeTeeth"
         | "showTeeth"
         | "chat"

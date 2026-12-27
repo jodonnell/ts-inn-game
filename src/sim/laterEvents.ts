@@ -22,7 +22,6 @@ import { dropNumbers } from "./numbers"
 import { readyForOstranders } from "./ostranderDay"
 import { expectOstranders } from "./ostranders"
 import { readyToReserve, reserveRoom } from "./reservation"
-import { startRing } from "./stepRing"
 import { startSeance } from "./seance"
 import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
@@ -310,13 +309,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // All of them fill the lobby, or take the seats that its guests are to have.
     notWith: ["tour-bus", "nap-convention", "surprise-party"],
     start: askForWedding,
-  },
-  {
-    id: "ring",
-    ...{ weight: 1, fromDay: 1 },
-    // From then on, once a guest is in their room: see config/ring.ts for until when
-    comes: { from: 9 * 60, to: 16 * 60 },
-    start: startRing,
   },
   {
     id: "roof-leaks",

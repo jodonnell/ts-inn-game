@@ -144,7 +144,6 @@ describe("createGame", () => {
       lockedIn: null,
       oldKeys: {},
       ...{ bus: null, nap: null },
-      ring: null,
       leaks: {},
       buckets: {},
       payments: [],

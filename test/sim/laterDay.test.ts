@@ -49,7 +49,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "nap-convention": ({ nap }) => nap !== null,
   "surprise-party": ({ party }) => party !== null,
   wedding: ({ wedding }) => wedding !== null,
-  ring: ({ ring }) => ring !== null,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
   seance: ({ seance }) => seance !== undefined,
   "storm-in": ({ stormIn }) => stormIn !== null,
