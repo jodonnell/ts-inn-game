@@ -203,6 +203,7 @@ export const actOf = (
   const isGreeting = tap?.kind === "greet" && tap.guest === old?.who
   if (tap && !isGreeting) return null
   if (old) return { kind: "talk", who: old.who, line: old.line }
+  // Before a loose board too: that can be mended from beside the chest.
   if (isAtChest(world, place, config)) return { kind: "openChest" }
   const meal = mealInHand(state, player)
   if (meal) return { kind: "eat", meal }

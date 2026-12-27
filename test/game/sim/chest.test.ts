@@ -3,7 +3,7 @@ import { gameRules } from "@/src/game/session/rules"
 import { stateOf } from "@/src/game/sim/check"
 import { goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
-import { chestIn } from "@/src/game/sim/storeroom"
+import { chestIn, isAtChest } from "@/src/game/sim/storeroom"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { inCells } from "@/src/outside/town/sim/chest"
 import { NO_ROUNDS } from "@/src/outside/combat/sim/raid/kit"
@@ -12,6 +12,8 @@ import { packOf, whatIn } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
+import { interactionsOf } from "@/src/sim/interaction"
+import { isStuckIn } from "@/src/sim/walking"
 import { placeOf } from "@/src/sim/world"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { after, begun, pressing, withAt, withTown } from "./days"
@@ -52,6 +54,28 @@ describe("the chest", () => {
     const far = withAt(there, elsewhere)
     expect(isOpen(after(far, 1, { ann: pressing }))).toBe(false)
     expect(stateOf(JSON.parse(JSON.stringify(open)), innWorld)).not.toBeNull()
+  })
+
+  it("keeps nobody from mending the loose boards around it", () => {
+    const { x, y, width, height } = chest
+    const step = CONFIG.unitsPerTile / 4
+    const mended = { byIt: new Set<string>(), beside: new Set<string>() }
+    for (let i = 0; i < 33 * 33; i++) {
+      const place = {
+        x: x + width / 2 + ((i % 33) - 16) * step,
+        y: y + height / 2 + (Math.floor(i / 33) - 16) * step,
+      }
+      const state = withAt(there, place)
+      if (isStuckIn(innWorld, state.doors, place, CONFIG)) continue
+      const { hold } = interactionsOf(
+        ...([innWorld, state, state.players[0], CONFIG] as const),
+      )
+      if (!hold) continue
+      const isBy = isAtChest(innWorld, place, CONFIG)
+      mended[isBy ? "byIt" : "beside"].add(JSON.stringify(hold))
+    }
+    expect(mended.byIt.size).toBeGreaterThan(0)
+    for (const each of mended.byIt) expect(mended.beside).toContain(each)
   })
 
   it("closes as one says so, walks off, or goes out", () => {

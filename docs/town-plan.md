@@ -53,6 +53,7 @@ usual game has nothing of it.
   `src/game/sim/storeroom.ts`.
 - What comes home goes into it by itself, but for what has a place of its own (food, water, cans of fuel, medicine, the trophy), what
   is sold at once, and weapons, which stay in the backpack. What finds no room stays in the backpack too, and goes out again.
+  Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there.
 - E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
   the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
 - Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
