@@ -46,13 +46,11 @@ const isHeldBy = (line: LineId) =>
   isOfStory(line) && (DIALOGUE[line].isStopped || DIALOGUE[line].isByPhone)
 
 /** Whether something of a story goes on right now, which can't be left out. */
-const isBusy = ({ stories, players, phone, guests, wedding }: GameState) =>
+const isBusy = ({ stories, players, phone, guests }: GameState) =>
   stories?.cast?.some(({ does }) => does !== "sits" && does !== "visits") ||
   players.some(({ talk }) => talk && isHeldBy(talk.line)) ||
   phone.rings !== undefined ||
-  guests.some(({ plan }) => plan === "comeIn") ||
-  // What it goes through is each done in one step, which mustn't be left out.
-  wedding !== null
+  guests.some(({ plan }) => plan === "comeIn")
 
 /** What it does before a step, by being beside whoever it is about. */
 export const acted = (

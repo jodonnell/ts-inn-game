@@ -8,7 +8,6 @@ import { affairOverOn } from "./affairRegulars"
 import { beatOf, hasDone } from "./deeds"
 import { isRemembered } from "./dotSoFar"
 import type { StoryLineId } from "./lines"
-import type { BeatId } from "./memory"
 
 /*
  * The board behind the front desk, on which hangs what the stories have left, for good. All of
@@ -21,7 +20,7 @@ export const BOARD = "board"
 
 /** What hangs there, and what one reads on it. */
 export type Pin = Readonly<{
-  kind: "postcard" | "photo" | "comb" | "taxi"
+  kind: "postcard" | "comb" | "taxi"
   line: StoryLineId
 }>
 
@@ -47,25 +46,6 @@ const fromPells = (state: GameState, config: Config): readonly Dated[] => {
     ...{ pin: { kind: "postcard", line }, from: over + first + i * every },
   }))
 }
-
-/** What the Ostranders send, by how it came out for them. */
-const fromOstranders = (state: GameState, config: Config): readonly Dated[] => {
-  const last = OSTRANDERS_END.map(({ beat, line }) => ({
-    ...{ line, past: beatOf(state, beat) },
-  })).find(({ past }) => past?.over)
-  if (!last?.past) return []
-  const { day, did } = last.past
-  const from = day + config.stories.board.postcards.first
-  const pin: Pin = did.includes("wed")
-    ? { kind: "photo", line: "photoOfTwo" }
-    : { kind: "postcard", line: last.line }
-  return [{ pin, from }]
-}
-const OSTRANDERS_END = [
-  { beat: "ostranders-4-marry", line: "cardFromTownHall" },
-  { beat: "ostranders-4-friends", line: "cardOfTwoTables" },
-  { beat: "ostranders-4-strangers", line: "cardOfOtherCarla" },
-] as const satisfies readonly Readonly<{ beat: BeatId; line: StoryLineId }>[]
 
 /** What Ida Thripp sends, if she had the money to go there. */
 const fromIda = (state: GameState, config: Config): readonly Dated[] => {
@@ -98,7 +78,6 @@ export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
   const today = todayOf(state, config)
   return [
     ...fromPells(state, config),
-    ...fromOstranders(state, config),
     ...fromLyle(state),
     ...fromDot(state),
     ...fromIda(state, config),
@@ -109,8 +88,7 @@ export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
 }
 
 /**
- * Where it hangs, on the wall to the left of who stands behind the counter: beside the
- * certificate of the inspector, see certificate.ts in src/render.
+ * Where it hangs, on the wall to the left of who stands behind the counter.
  */
 export const boardIn = ({ counter }: World): Rect | undefined => {
   if (!counter) return undefined

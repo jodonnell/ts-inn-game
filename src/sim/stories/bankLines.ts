@@ -24,7 +24,6 @@ export type BankLineId =
   | "crewePays"
   | "creweSeesBooks"
   | "creweSeesHole"
-  | "creweIsDisgusted"
   | "prudenceMovesIn"
   | "prudenceIsStuck"
   | "prudenceDidThat"
@@ -109,7 +108,6 @@ export const BANK_LINES: Readonly<Record<BankLineId, Line>> = {
   crewePays: { ...plain(35, 44), isStopped: true },
   creweSeesBooks: { ...plain(16, 29, 36), isStopped: true },
   creweSeesHole: { ...plain(28, 37), isStopped: true },
-  creweIsDisgusted: { ...plain(39, 25, 37), isStopped: true },
   prudenceMovesIn: { ...NEEDS_ROOM, sentences: [42, 35, 12] },
   prudenceIsStuck: {
     sentences: [36, 32],

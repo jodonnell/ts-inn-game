@@ -7,7 +7,7 @@ import { roomAt } from "@/src/sim/world"
 
 /*
  * Where guests sit in the bar. These are kept apart from the seats of the lobby, which all
- * that goes on there draws from: a wedding, a séance, or who works on a laptop.
+ * that goes on there draws from: who works on a laptop.
  */
 
 const { barSeats = [] } = world

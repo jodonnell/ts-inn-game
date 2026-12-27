@@ -5,7 +5,6 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import {
   amountFor,
   eveningBill,
-  fineOf,
   mortgageOn,
   moneyOf,
   sumOf,
@@ -122,10 +121,9 @@ export type Evening = Readonly<{
   /** The bill, with what was left from the days before, and what of it is still owed. */
   bill: number
   owed: number
-  /** What of the bill is new on this day, and what of that is for the staff and for fines. */
+  /** What of the bill is new on this day, and what of that is for the staff. */
   newBill: number
   wages: number
-  fines: number
   /** What there is after the bill, and after the shop. */
   after: number
   kept: number
@@ -374,7 +372,6 @@ const eveningOf = (
     bill: eveningBill(before, day, config).due,
     newBill: 0,
     wages: wagesOf(before, day, config).today,
-    fines: fineOf(before, day, config).today,
     owed: eveningBill(kept, day, config).due,
     ...{ after: moneyOf(state), kept: moneyOf(kept), bought },
     stays: paid.map(({ stars, reasons }) => ({ stars, reasons })),

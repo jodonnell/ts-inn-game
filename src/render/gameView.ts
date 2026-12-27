@@ -4,7 +4,6 @@ import { watchedAt } from "@/src/sim/lookingOut"
 import { isCutToBlack } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
-import { withFriends } from "@/src/sim/surpriseParty"
 import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { roomAt, type Point, type World } from "@/src/sim/world"
 import { comingInn, inOneWorld, worldOf } from "@/src/sim/wings"
@@ -238,11 +237,7 @@ export const createGameView = ({
     const { frame: given } = inOneWorld(base, getFrame())
     const shown = roomsShownTo(given.current)
     const [previous, current] = [given.previous, given.current].map((state) =>
-      asSeenOnStairs(
-        world,
-        withFriends(asSeen(world, state, CONFIG, withOthers)),
-        shown,
-      ),
+      asSeenOnStairs(world, asSeen(world, state, CONFIG, withOthers), shown),
     )
     const frame: Frame =
       current === given.current ? given : { ...given, previous, current }

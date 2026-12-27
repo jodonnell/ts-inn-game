@@ -16,13 +16,7 @@ import { watchedAt } from "@/src/sim/lookingOut"
 import { inOneWorld } from "@/src/sim/wings"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type {
-  CheckedOut,
-  LyleNews,
-  Inspected,
-  Inspecting,
-  TapHint,
-} from "./words"
+import type { CheckedOut, LyleNews, TapHint } from "./words"
 import { areaOf, type Person } from "./hud/places"
 import {
   sceneFor,
@@ -39,12 +33,8 @@ import {
   calledBy,
   criedIn,
   grumbledBy,
-  saidByValuer,
-  calledFromBus,
   askedFor,
   repeatedBy,
-  inspectorSays,
-  nappersSay,
   type ToldHud,
   type SaidHud,
 } from "./hud/saying"
@@ -60,16 +50,10 @@ import {
   isBarNew,
   isKitchenNew,
   wingNewsFor,
-  inspectedFor,
-  inspectingFor,
   isFireFedFor,
-  bobNews,
-  type BobNews,
   repairedFor,
   skunkInFor,
   stormGotIntoFor,
-  weddingNewsFor,
-  type WeddingNews,
 } from "./hud/news"
 import {
   reportFor,
@@ -126,19 +110,10 @@ export type Hud = Readonly<{
   skunkIn: "street" | "inn" | null
   /** People complain there of a day indoors, where this player can't see them. */
   isFedUpAtDesk: boolean
-  /** She lies on a floor, where this player can't see it. */
-  /** What is to be known of Bob: he knocks or lies where this player can't see it, or has written. */
-  bob: BobNews | null
-  /** Somebody eats in the kitchen at night, where this player can't see them. */
-  /** Somebody waits in the lobby for somebody in another, where this player can't see them. */
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into, for everybody too. */
   stormGotInto: readonly string[]
-  /** What the health inspector has written down until now, and where they look next. */
-  inspecting: Inspecting | null
-  /** And what came of it, once they have said so. */
-  inspected: Inspected | null
   /** The rooms that are open again since this morning, for as long. */
   repaired: readonly string[]
   /** The kitchen is, for as long too, */
@@ -151,8 +126,6 @@ export type Hud = Readonly<{
   isCellarNew: boolean
   /** That the handyman is late today, or doesn't come, for a while in the morning. */
   lyle: LyleNews | null
-  /** What there is to know of a wedding in the lobby, for everybody. */
-  wedding: WeddingNews | null
   /** Somebody has just put wood on the fire in the lobby. */
   isFireFed: boolean
   /** The report on the day, for who has gone to bed, until they close it. */
@@ -275,18 +248,14 @@ export const hudOf = (
     isFedUpAtDesk: current.guests.some(
       ({ plan, place }) => plan === "protest" && !isSeen(place),
     ),
-    bob: bobNews(current, isSeen, config),
     checkedOut: checkedOutFor(world, current, config),
     stormGotInto: stormGotIntoFor(world, current, config),
-    inspecting: inspectingFor(world, current, config),
-    inspected: inspectedFor(current, config),
     repaired: repairedFor(world, current, config),
     lyle: lyleNewsFor(current, config),
     isKitchenNew: isKitchenNew(current, config),
     isBarNew: isBarNew(current, config),
     newWing: wingNewsFor(world, current, config),
     isCellarNew: isCellarNew(world, current, config),
-    wedding: weddingNewsFor(world, current, config),
     isFireFed: isFireFedFor(current, config),
     report: reportFor(world, current, player, config),
     mortgage: mortgageFor(world, current, player, config),
@@ -317,17 +286,9 @@ export const hudOf = (
           ...(isInBed ? [] : current.guests).flatMap((each) =>
             calledBy(world, current, each, player, isSeen, config),
           ),
-          ...(isInBed
-            ? []
-            : calledFromBus(world, current, player, isSeen, config)),
           ...grumbledBy(current, isSeen, config),
-          ...(isInBed
-            ? []
-            : saidByValuer(world, current, player, isSeen, config)),
-          ...(isInBed ? [] : inspectorSays(current, isSeen, config)),
           ...askedFor(world, current, isSeen, config),
           ...repeatedBy(world, current, isSeen, config),
-          ...(isInBed ? [] : nappersSay(world, current, isSeen, config)),
         ],
     chomped: isInBed ? [] : chompedIn(current, isSeen, config),
     banged: bangedIn(world, current, isSeen),

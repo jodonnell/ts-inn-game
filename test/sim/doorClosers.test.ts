@@ -4,15 +4,13 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
 import type { Inputs } from "@/src/shared/sim/input"
-import { NEW_INSPECTOR } from "@/src/sim/inspector"
-import { laterDay } from "@/src/sim/laterDay"
 import { innWorld as world } from "@/src/sim/rooms"
 import { stepDoorClosers } from "@/src/sim/doorClosers"
 import type { GameState } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn } from "./sallysDay"
-import { HOUR, minutesOf, until } from "./saturday"
+import { HOUR } from "./saturday"
 import { PRESS } from "./states"
 
 /*
@@ -55,7 +53,7 @@ const moved = (state: GameState, place: Place): GameState => ({
 })
 
 describe("a door with a closer", () => {
-  it("isn't shut on who has come in from outside to walk about the inn", () => {
+  it("isn't shut on Sally as she stands in it", () => {
     const start = morning({ ann: FAR })
     const { step } = start
     const due = { ...start, ajar: { [DOOR]: step - shutsAfter } }
@@ -63,11 +61,8 @@ describe("a door with a closer", () => {
       stepDoorClosers(world, { ...due, ...somebody }, CONFIG).doors[DOOR]
     const place = middleOf(doorOf(world, ROOM)!)
     expect(isOpenWith({})).toBe(false)
-    const inspector = { ...NEW_INSPECTOR, place }
-    expect(isOpenWith({ inspector })).toBe(true)
-    expect(isOpenWith({ valuer: { day: 2, here: { place, stop: 0 } } })).toBe(
-      true,
-    )
+    const maid = { ...start.maid, here: { place } }
+    expect(isOpenWith({ maid })).toBe(true)
   })
 
   it("shuts itself a while after everybody has gone from it, and stays shut", () => {
@@ -126,35 +121,6 @@ describe("a door with a closer", () => {
     const now = { ...due, step: due.step + 1 }
     expect(isShut(now)).toBe(true)
     expect(isShut({ ...now, handyman })).toBe(false)
-  })
-
-  it("goes together with those off a bus, who shut doors behind them", () => {
-    const players = ["ann"]
-    const stops = laterDay(world, { seed: 1, players, event: "tour-bus" })
-    const start: GameState = { ...stops, innOwns: ["doorClosers"] }
-    const states = until(
-      world,
-      start,
-      ({ bus }) => bus?.riders.some(({ does }) => does === "leaves") ?? false,
-      { latest: minutesOf(start) + 5 * HOUR },
-    )
-    /** The open door that one of them is on the way through. */
-    const openFor = ({ bus, doors }: GameState) =>
-      bus?.riders
-        .flatMap(({ through }) =>
-          through
-            ? world.rooms[through.from].doors.filter(
-                ({ id, to }) => to.room === through.to && doors[id],
-              )
-            : [],
-        )
-        .at(0)?.id
-    for (const state of states) expect(stateOf(state, world)).toBe(state)
-    // Nor does one shut on any of them.
-    const goes = states.find(openFor)!
-    const id = openFor(goes)!
-    const due = { ...goes, ajar: { [id]: goes.step - shutsAfter } }
-    expect(stepDoorClosers(world, due, CONFIG).doors[id]).toBe(true)
   })
 
   it.each(["street", "manager-room"])("is also that to the %s", (room) => {

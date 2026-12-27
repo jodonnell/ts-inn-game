@@ -26,7 +26,6 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * Only who is at the desk has an answer there, or none, and only who waits for a first
  * room can have been let down.
  * Only who has a room and is to check out won't leave it.
- * A plumber gets no room.
  * Only who has no room yet, and may still get one, says that they booked it.
  * Who has asked for something has called, and stays on in their room.
  * Who has ordered breakfast waits for it in their room, or has the manager's bed until then.
@@ -51,7 +50,6 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.breakfast && plan !== "stay") return false
-  if (guest.plumber && room !== null) return false
   if (guest.bitten && !guest.gooseBit) return false
   const { awaitsLuggage, luggageCame } = guest
   if (awaitsLuggage !== undefined) {
@@ -67,31 +65,27 @@ export const isLikely = (guest: Guest) => {
   }
   if (luggageDown && asksDown === undefined) return false
   if (!isDoorLikely(guest)) return false
-  const hasBeenOut =
-    isHereToParty(guest) || guest.duet !== undefined || guest.drank
+  const hasBeenOut = isHereToParty(guest) || guest.drank
   if ((guest.hungover || guest.wantedQuiet) && !hasBeenOut) return false
   const { disturbed, woken } = guest
-  const { heardSinging, heardWasher, heardKaraoke } = guest
-  const { heardChoir, heardQuarrel } = guest
+  const { heardSinging, heardWasher, heardKaraoke, heardQuarrel } = guest
   const hasHeard = [
-    ...[heardSinging, heardWasher, heardKaraoke],
-    ...[heardChoir, heardQuarrel],
+    heardSinging,
+    heardWasher,
+    heardKaraoke,
+    heardQuarrel,
   ].includes(true)
   // Him they can hear without a room too.
   const isBothered = disturbed || woken || hasHeard || guest.heardDog
   if (guest.wantedQuiet && !isBothered) return false
   if (heardQuarrel && room === null) return false
-  if (!isNightLikely(guest)) return false
   const isFromBar = guest.bar?.had !== undefined
   const isFromParty = guest.hungover && plan === "comeBack"
   if (guest.tipsy && !isFromParty && !isFromBar) return false
   if ((hasHeard || guest.fineBed) && room === null) return false
   if (guest.coopedUp && room === null) return false
   if (isInProtest(guest) && guest.busyUntil === undefined) return false
-  const hasAsked =
-    guest.wants !== undefined ||
-    guest.lateWish === true ||
-    guest.leftOut === true
+  const hasAsked = guest.wants !== undefined || guest.lateWish === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledAt === undefined)) return false
@@ -107,8 +101,7 @@ export const isLikely = (guest: Guest) => {
       doing === undefined
     )
   if (room === null && isDownstairs(guest)) return false
-  if (plan === "plumb" && !guest.plumber) return false
-  if (["wait", "plumb"].includes(plan) || (plan === "leave" && room === null))
+  if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null && doing === undefined
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (guest.seat !== undefined || isDownstairs(guest)) {
@@ -132,11 +125,6 @@ const isShelterLikely = (guest: Guest) => {
   if (plan === "leave") return seat === undefined && doing === undefined
   return isDownstairs(guest) && plan !== "goUp" && isSeatLikely(guest)
 }
-
-/** Whether only who has a name has slept near or far from somebody, and not both. */
-const isNightLikely = ({ named, room, quarreled, keptApart }: Guest) =>
-  (!quarreled && !keptApart) ||
-  (named !== undefined && room !== null && !(quarreled && keptApart))
 
 /**
  * Whether only the door of somebody who has a room is left open, and has cost them
@@ -198,11 +186,8 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     (guest.wants && plan !== "goUp")
   )
     return false
-  // With a hangover they come down only for a coffee, or go to see to something and back
-  // again: see priscilla.ts.
-  const isOnErrand =
-    plan === "potter" || (plan === "goUp" && seat === undefined)
-  if (guest.hungover && !guest.craving && !isOnErrand) return false
+  // With a hangover they come down only for a coffee.
+  if (guest.hungover && !guest.craving) return false
   switch (plan) {
     case "stay": {
       const does = beforeUpset(doing)
@@ -221,8 +206,6 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
         doing === undefined &&
         guest.thief?.goes !== undefined
       )
-    case "potter":
-      return seat === undefined && doing === undefined
     case "sit":
       return seat !== undefined && doing === "sitting"
     case "goUp":

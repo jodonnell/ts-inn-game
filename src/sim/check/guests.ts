@@ -11,7 +11,6 @@ import { coursesOf, FILLINGS } from "../recipes"
 import { MINUTES_PER_DAY, stepsIn } from "../clock"
 import { CONFIG, type Config } from "../config"
 import { DIALOGUE, type LineId } from "../dialogue"
-import { ANSWERS, type Plumber } from "../plumberTalk"
 import { mostFedUp } from "../fedUp"
 import type { Outburst } from "../intruding"
 import type { Craving, Meter } from "../meters"
@@ -82,10 +81,10 @@ const isPlan = keyOf<Guest["plan"]>({
     return: 0,
     complain: 0,
   },
-  ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
+  ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
   ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
-  ...{ toProtest: 0, protest: 0, goSteal: 0, potter: 0 },
+  ...{ toProtest: 0, protest: 0, goSteal: 0 },
 })
 
 const isCourse = keyOf<Course>(CONFIG.recipes)
@@ -115,11 +114,8 @@ export const isReason = keyOf<Reason>({
     woken: 0,
     hungover: 0,
     heardSinging: 0,
-    heardChoir: 0,
     heardWasher: 0,
     heardKaraoke: 0,
-    quarreled: 0,
-    keptApart: 0,
     heardQuarrel: 0,
     ignored: 0,
     sawLitter: 0,
@@ -142,20 +138,13 @@ export const isReason = keyOf<Reason>({
     stung: 0,
     heardDog: 0,
     dogWalked: 0,
-    sawGhost: 0,
-    goodSeance: 0,
-    bobBack: 0,
-    bobLost: 0,
     accused: 0,
     lateWish: 0,
-    leftOut: 0,
     madeUp: 0,
     notMadeUp: 0,
     luggageSoon: 0,
     luggageLate: 0,
     carriedLuggage: 0,
-    goodParty: 0,
-    partySpoiled: 0,
     noCoffee: 0,
     cookies: 0,
     bathrobes: 0,
@@ -168,8 +157,6 @@ export const isReason = keyOf<Reason>({
     noTaxi: 0,
     wasCold: 0,
     coopedUp: 0,
-    keepsakesBack: 0,
-    keepsakesLost: 0,
   },
 })
 
@@ -240,19 +227,7 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
-    reviews: maybe(isTrue),
     named: maybe(keyOf(config.named)),
-    plumber: maybe(
-      recordOf<Plumber>({
-        ...{ isReal: isBoolean, knows: keyOf(ANSWERS) },
-        jobs: maybe(
-          recordOf<NonNullable<Plumber["jobs"]>>({
-            rooms: listOf(isGuestRoom),
-            steps: whole(0, config.plumber.workSteps - 1),
-          }),
-        ),
-      }),
-    ),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,
@@ -286,7 +261,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     plan: isPlan,
     doing: maybe(isDoing),
     seat: maybe(isId),
-    pottersTo: maybe(isPlace),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
@@ -295,9 +269,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         at: isMinute,
         lasts: whole(0, MINUTES_PER_DAY),
       }),
-    ),
-    duet: maybe(
-      recordOf<NonNullable<Guest["duet"]>>({ with: isId, back: isMinute }),
     ),
     walked: maybe(isTrue),
     shift: maybe(isShift),
@@ -330,14 +301,11 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     expects: maybe(isExpected),
     lateWish: maybe(isTrue),
-    leftOut: maybe(isTrue),
     noTaxi: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
     bathrobes: maybe(isTrue),
-    goodParty: maybe(isTrue),
-    partySpoiled: maybe(isTrue),
     leavesMess: maybe(isTrue),
     desperate: maybe(isTrue),
     calledAt: maybe(isMinute),
@@ -386,11 +354,8 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
     heardSinging: maybe(isTrue),
-    heardChoir: maybe(isTrue),
     heardWasher: maybe(isTrue),
     heardKaraoke: maybe(isTrue),
-    quarreled: maybe(isTrue),
-    keptApart: maybe(isTrue),
     heardQuarrel: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
     ignored: maybe(isTrue),
@@ -405,11 +370,8 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     dogWalked: maybe(isTrue),
     smelledSkunk: maybe(isTrue),
     wetBed: maybe(isTrue),
-    sawGhost: maybe(isTrue),
-    goodSeance: maybe(isTrue),
     bar: maybe(visitIn(config)),
     drank: maybe(isTrue),
-    bob: maybe(keyOf({ back: 0, lost: 0 })),
     accused: maybe(isTrue),
     gooseBit: maybe(keyOf({ first: 0, later: 0 })),
     bitten: maybe(
@@ -436,7 +398,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
           nights.every((night, i) => i === 0 || night > nights[i - 1]),
       ),
     ),
-    keepsakes: maybe(keyOf({ back: 0, lost: 0 })),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     thief: maybe(isThief(config)),
@@ -516,11 +477,10 @@ const isLikelyIn = (world: World, config: Config) => {
   const hasRightLook = ({ look, named }: Guest) => {
     const own = named && config.named[named].look
     if (own !== undefined) return look === own
-    // Priscilla Oake is known by hers alone: see priscilla.ts.
     const { looks } = config.bar.town
     const isOfTown = look >= looks.from && look < looks.to
     if (isOfTown) return true
-    return look < config.arrivals.looks || look === config.keepsakes.look
+    return look < config.arrivals.looks
   }
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>

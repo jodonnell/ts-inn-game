@@ -31,7 +31,6 @@ import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
 import { createHenEars } from "./sounds/hen"
 import { createKitchenEars } from "./sounds/kitchen"
-import { createKnockEars } from "./sounds/knock"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
 import { createWaterEars } from "./sounds/water"
@@ -66,7 +65,6 @@ export type Sound =
   | "clang"
   | "crash"
   /** Three raps on a door */
-  | "knock"
   | "birds"
   | "voice"
   | "hum"
@@ -108,9 +106,6 @@ export type Loop =
   | "sizzle"
   /** The knife of the chef on his board. */
   | "chopping"
-  /** The teeth that make the noises of a séance. */
-  | "chatter"
-  /** The guests in the bar, the tune of its jukebox, */
   | "murmur"
   | "tune"
   /** and a drink that is poured or shaken there. */
@@ -140,12 +135,10 @@ const HEARS_DOORS_WITHIN = 4
 const WEATHER_INSIDE = 0.45
 /** How near who sleeps is heard, as for a mouse. */
 const HEARS_SNORES: Heard = { loud: 2, silent: 9 }
-/** And the teeth of a séance, for players to go by. */
-const HEARS_TEETH: Heard = { loud: 2, silent: 18, throughWalls: 0.45 }
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "puddle"]
 /** What gives off sparks as it is worked on. */
-const SPARKING: readonly Job["type"][] = ["fuses", "looseFuses"]
+const SPARKING: readonly Job["type"][] = ["fuses"]
 
 type EarsOptions = Readonly<{
   world: World
@@ -201,7 +194,6 @@ const createEarsIn = ({
   const { barHeard, hearBar } = createBarEars({
     ...{ world, listener, play, config },
   })
-  const hearKnock = createKnockEars(listener, play)
   const { panHeard, choppingHeard, hearKitchen } = createKitchenEars({
     ...{ world, listener, play, config },
   })
@@ -294,13 +286,6 @@ const createEarsIn = ({
       : 0
   }
 
-  const teethHeard = (state: GameState) => {
-    const { teeth } = state.seance ?? {}
-    if (!teeth || !placeIn(state)) return 0
-    const holder = state.players.find(({ id }) => id === teeth.by)
-    return loudnessAt(state, holder?.place ?? teeth.at, HEARS_TEETH)
-  }
-
   /** The jobs in their room of which more is done than was in the state before. */
   const workedOn = (last: GameState, state: GameState): readonly Job[] => {
     const room = roomIn(state)
@@ -365,7 +350,6 @@ const createEarsIn = ({
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)
     loop("chopping", pan ? choppingHeard(state) : 0)
-    loop("chatter", isSilent ? 0 : teethHeard(state))
     const inBar = barHeard(state)
     for (const name of ["murmur", "tune", "pour", "shaker"] as const)
       loop(name, isSilent ? 0 : inBar[name])
@@ -415,12 +399,10 @@ const createEarsIn = ({
     hearSnores(last, state)
     if (sighOf(world, state, config) && !sighOf(world, last, config))
       play("sigh")
-    if (state.tips > last.tips) play("register")
     hearGoose(last, state)
     hearDog(last, state)
     hearSkunk(last, state)
     hearDrain(last, state)
-    hearKnock(last, state)
     hearKitchen(last, state)
     hearSign(last, state)
     hearJunk(last, state)

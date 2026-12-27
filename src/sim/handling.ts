@@ -3,7 +3,6 @@ import { tapBucket, type BucketTap } from "./bucketTaps"
 import type { Config } from "./config"
 import { hasKey, tapKitchen, type KitchenTap } from "./cooking"
 import { tapCup, type CupTap } from "./cups"
-import { giveKeepsake, type GiveKeepsakeTap } from "./keepsakes"
 import { tapLaundry, type LaundryTap } from "./laundry"
 import {
   stripBed,
@@ -44,7 +43,6 @@ export type HandlingTap =
   | KitchenTap
   | ServeTap
   | BucketTap
-  | GiveKeepsakeTap
 
 type Handled = Carriables &
   Pick<
@@ -133,8 +131,6 @@ export const handle = <T extends Handled>(
     case "takeUsedTowels":
     case "hangTowels":
       return tapTowel(world, state, tap, by, step, config)
-    case "giveKeepsake":
-      return giveKeepsake(state, tap, by.id, step + 1)
     case "pourCoffee":
     case "returnCup":
     case "giveCoffee":

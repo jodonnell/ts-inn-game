@@ -15,16 +15,7 @@ import type { InnDoor, World } from "./world"
 
 type Around = Pick<
   GameState,
-  | "step"
-  | "players"
-  | "guests"
-  | "maid"
-  | "handyman"
-  | "cleaners"
-  | "chef"
-  | "valuer"
-  | "inspector"
-  | "bus"
+  "step" | "players" | "guests" | "maid" | "handyman" | "cleaners" | "chef"
 >
 
 /** Each door as it is seen from either side, by its id, looked up once for the same rooms. */
@@ -47,18 +38,14 @@ const isSomebodyBy = (
   door: string,
   config: Config,
 ): boolean => {
-  const { players, guests, valuer, inspector } = around
-  const riders = around.bus?.riders ?? []
+  const { players, guests } = around
   const both = sidesIn(world, door)
   const rooms = both.map(({ to }) => to.room)
-  const walkers = [
-    ...[...guests, ...riders, ...staffIn(around)],
-    ...[valuer?.here, inspector],
-  ]
+  const walkers = [...guests, ...staffIn(around)]
   return (
     walkers.some(
       (each) =>
-        each?.through &&
+        each.through &&
         rooms.includes(each.through.from) &&
         rooms.includes(each.through.to),
     ) ||

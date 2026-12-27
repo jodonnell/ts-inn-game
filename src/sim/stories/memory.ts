@@ -1,4 +1,3 @@
-import type { StoryThing } from "../keepsakes"
 import type { Guest } from "../state"
 import type { Past } from "./beats"
 import type { StoryLineId } from "./lines"
@@ -15,9 +14,6 @@ export const BEAT_IDS = [
   ...(["affair-4-secret", "affair-5-secret"] as const),
   ...(["affair-4-told", "affair-5-told"] as const),
   ...(["affair-4-collided", "affair-5-collided"] as const),
-  ...(["ostranders-0", "ostranders-1", "ostranders-2"] as const),
-  ...(["ostranders-3", "ostranders-4-marry"] as const),
-  ...(["ostranders-4-friends", "ostranders-4-strangers"] as const),
   // Of Sally and Lyle
   ...(["sally-1", "sally-2", "sally-3", "sally-4"] as const),
   ...(["sally-5-stays", "sally-5-leaves"] as const),
@@ -46,14 +42,6 @@ export const DEEDS = [
   "took",
   // What she was told as she came for his keys
   ...(["keys", "asleep"] as const),
-  // What became of the umbrella of Neil Ostrander: she takes it if it was kept
-  ...(["umbrellaGiven", "umbrellaKept", "umbrellaBinned"] as const),
-  "umbrellaTaken",
-  // And what she was told of him
-  ...(["heAsked", "lookedWell"] as const),
-  // They had only a wall between them, and what has become of them
-  ...(["neighbors", "marry", "friends", "strangers"] as const),
-  "wed",
   // The spider that Sally knows by name lives, or its web was swept
   ...(["joanStays", "joanGone"] as const),
   // Lyle was told to sweep it
@@ -70,7 +58,7 @@ export const DEEDS = [
   ...(["wallKnown", "tookThing", "gaveBack"] as const),
   // What Prudence Tull was told of her letters, and how it went with her director
   ...(["hurt", "mild", "coops"] as const),
-  ...(["filthy", "covered", "named", "booksRight"] as const),
+  ...(["covered", "named", "booksRight"] as const),
   // Dot Marsh was told of a guest, how her taxi was seen to, and that she stays for nothing
   ...(["dotTold", "lent", "lyleMends", "onTheHouse"] as const),
 ] as const
@@ -121,8 +109,6 @@ export type CastMember = Readonly<{
 export const CUE_IDS = [
   ...(["biancaComes", "helenComes", "brownComes"] as const),
   ...(["buyerOneComes", "buyerTwoComes"] as const),
-  // The second of the Ostranders, whoever that is on that day
-  "ostranderComes",
 ] as const
 export type CueId = (typeof CUE_IDS)[number]
 
@@ -149,10 +135,6 @@ export type Suitcase = Readonly<{
 export type Stories = Readonly<{
   /** The last room that Gordon Pell has had: see affairAfter.ts. */
   hisRoom?: string
-  /** The room that Carla Ostrander had on her first visit: see stories/ostranders.ts. */
-  herRoom?: string
-  /** What waits in the wardrobe of a room for somebody to look there. */
-  hidden?: Readonly<{ thing: StoryThing; room: string }>
   /** The suitcase of Ida Thripp, from her first visit on: see suitcase.ts. */
   ida?: Suitcase
   /** The last day on which Dot Marsh came in without more to it than what she has seen. */

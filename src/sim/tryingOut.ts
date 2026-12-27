@@ -1,5 +1,4 @@
 import { MINUTES_PER_DAY } from "./clock"
-import type { Config } from "./config"
 import type { GameState, Guest } from "./state"
 import { placeOf, type World } from "./world"
 
@@ -9,7 +8,7 @@ import { placeOf, type World } from "./world"
  */
 
 /** Nobody checks out before the night after that day is over. */
-export const stayOn = (_: World, state: GameState): GameState => ({
+const stayOn = (_: World, state: GameState): GameState => ({
   ...state,
   guests: state.guests.map((guest): Guest => ({
     ...{ ...guest, checksOut: guest.checksOut + 1 },
@@ -36,17 +35,6 @@ const atLeisure = (world: World, state: GameState): GameState => ({
     },
   ),
 })
-
-/** The same, and one of them is Priscilla Oake: see priscilla.ts. */
-export const withPriscilla = (
-  world: World,
-  state: GameState,
-  { keepsakes: { look } }: Config,
-): GameState => {
-  const { guests, ...others } = atLeisure(world, state)
-  const [her, ...rest] = guests
-  return { ...others, guests: [{ ...her, look }, ...rest] }
-}
 
 /**
  * Guests stay on, and none is off to work or out for the night. Players are in the hallway,

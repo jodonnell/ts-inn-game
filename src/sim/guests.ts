@@ -22,9 +22,7 @@ import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
-import { isHeldUpBy } from "./surpriseParty"
 import type { Place, World } from "./world"
-import { nextToilet } from "./plumbing"
 import { walkToGoal } from "./strolling"
 import { stepWait, losePatience, withKeysLeft } from "./patience"
 import { isTalkedTo } from "./standing"
@@ -54,7 +52,6 @@ export type Around = Pick<
   | "handyman"
   | "cleaners"
   | "chef"
-  | "inspector"
   | "mud"
   | "wind"
   | "goose"
@@ -63,7 +60,6 @@ export type Around = Pick<
   | "closedRooms"
   | "innOwns"
   | "kitchen"
-  | "party"
   | "fire"
 >
 
@@ -83,7 +79,6 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
     plan === "return" ||
     plan === "bringKey" ||
     plan === "leave" ||
-    plan === "plumb" ||
     plan === "goOut" ||
     plan === "comeBack" ||
     plan === "getCoffee" ||
@@ -91,11 +86,8 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
     plan === "toProtest" ||
     plan === "goSteal" ||
     plan === "goUp" ||
-    plan === "potter" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
-  return (
-    isOnTheirWay && !isTalkedTo(players, id) && !isHeldUpBy(around, id, config)
-  )
+  return isOnTheirWay && !isTalkedTo(players, id)
 }
 
 /**
@@ -168,13 +160,10 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat, place, plumber, thief, pottersTo } = guest
+  const { plan, room, seat, thief } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
-  if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
-  // Where he is until he knows where to go
-  if (plan === "plumb") return nextToilet(world, plumber, config) ?? place
   if (plan === "goSteal" && thief?.goes)
     return spotFor(world, thief.goes, config) ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null

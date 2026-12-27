@@ -23,11 +23,8 @@ export type Reason =
   | "woken"
   | "hungover"
   | "heardSinging"
-  | "heardChoir"
   | "heardWasher"
   | "heardKaraoke"
-  | "quarreled"
-  | "keptApart"
   | "heardQuarrel"
   | "ignored"
   | "sawLitter"
@@ -50,13 +47,8 @@ export type Reason =
   | "heardDog"
   | "dogWalked"
   | "smelledSkunk"
-  | "sawGhost"
-  | "goodSeance"
-  | "bobBack"
-  | "bobLost"
   | "accused"
   | "lateWish"
-  | "leftOut"
   | "wasCold"
   | "noCoffee"
   | "noTaxi"
@@ -70,10 +62,6 @@ export type Reason =
   | "cookies"
   | "expectedMore"
   | (typeof MEALS)[number][1]
-  | "goodParty"
-  | "partySpoiled"
-  | "keepsakesBack"
-  | "keepsakesLost"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -120,15 +108,14 @@ const lostBy = (
 const causesOf = (guest: Guest, config: Config) => {
   const { wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
-  const { heardSinging, heardChoir, heardWasher, heardKaraoke } = guest
-  const { noCoffee, doorLeftOpen, luggageCame, leftOut, noTaxi } = guest
-  const { quarreled, keptApart, heardQuarrel } = guest
+  const { heardSinging, heardWasher, heardKaraoke } = guest
+  const { noCoffee, doorLeftOpen, luggageCame, noTaxi } = guest
+  const { heardQuarrel } = guest
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung } = guest
-  const { wetBed, sawGhost, goodSeance, coopedUp } = guest
-  const { foundAsleep = [], accused, keepsakes } = guest
+  const { wetBed, coopedUp } = guest
+  const { foundAsleep = [], accused } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
-  const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
   const causes: readonly (readonly [
@@ -142,11 +129,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [woken > 0 && "woken", woken * stars.woken],
     [wantedQuiet === true && "hungover", stars.hungover],
     [heardSinging === true && "heardSinging", stars.heardSinging],
-    [heardChoir === true && "heardChoir", stars.heardChoir],
     [heardWasher === true && "heardWasher", stars.heardWasher],
     [heardKaraoke === true && "heardKaraoke", stars.heardKaraoke],
-    [quarreled === true && "quarreled", stars.quarreled],
-    [keptApart === true && "keptApart", stars.keptApart],
     [heardQuarrel === true && "heardQuarrel", stars.heardQuarrel],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
@@ -175,13 +159,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
     [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],
-    [sawGhost === true && "sawGhost", stars.sawGhost],
-    [goodSeance === true && "goodSeance", stars.goodSeance],
-    [guest.bob === "back" && "bobBack", config.bob.stars.back],
-    [guest.bob === "lost" && "bobLost", config.bob.stars.lost],
     [accused === true && "accused", stars.accused],
     [lateWish === true && "lateWish", stars.lateWish],
-    [leftOut === true && "leftOut", stars.leftOut],
     [guest.wasCold === true && "wasCold", stars.wasCold],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [noTaxi === true && "noTaxi", stars.noTaxi],
@@ -196,10 +175,6 @@ const causesOf = (guest: Guest, config: Config) => {
       ([meal, reason]) =>
         [guest.ate?.were.includes(meal) && reason, stars[reason]] as const,
     ),
-    [goodParty === true && "goodParty", stars.goodParty],
-    [partySpoiled === true && "partySpoiled", stars.partySpoiled],
-    [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
-    [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]
   const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],
@@ -280,7 +255,6 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
     plan === "stand" ||
     plan === "toProtest" ||
     plan === "protest" ||
-    plan === "potter" ||
     plan === "goUp"
   )
 }
