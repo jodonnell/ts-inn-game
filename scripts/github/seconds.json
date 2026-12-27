@@ -40,7 +40,6 @@
   "test/sim/gooseBots.test.ts": 11,
   "test/newGameAsked.test.ts": 11,
   "test/newGameSeat.test.ts": 11,
-  "test/save/version.test.ts": 10,
   "test/render/feedingFire.test.ts": 10,
   "test/sim/surpriseParty.test.ts": 10,
   "test/render/poseLineUp.test.ts": 10,
