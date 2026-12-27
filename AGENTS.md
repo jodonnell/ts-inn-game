@@ -48,6 +48,13 @@
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.
 
+## The story
+
+What is true in this world, and players are never told, is in `docs/story.md`. Read it before you add or change anything that
+players see, read or hear: a place, a thing, a sound, a line, an event, a sign. It says how to leave a clue, how many, and
+which words never appear in the game. Look at its table of what has been left already, and add yours in the same commit. None is
+better than a forced one, and nothing is built just for the story.
+
 ## Tests at GitHub
 
 GitHub runs lint, type checks, the unit tests and the browser tests that don't draw, for each push to any branch but

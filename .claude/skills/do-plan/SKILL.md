@@ -82,7 +82,8 @@ You're implementing item {N} of {plan path}, for an inn management game for one 
 (TypeScript + Vite, three.js, React). Repo: {repo path}. Work only there.
 
 Read first: AGENTS.md, ARCHITECTURE.md and the whole plan. For drawing, also read "Rules for every item" and
-"For later rounds, from the light" in docs/graphics-upgrade-plan.md. Then read the existing code you'll build
+"For later rounds, from the light" in docs/graphics-upgrade-plan.md. For anything that players see, read or hear, also read
+docs/story.md, and do as "Leaving a clue" there says. Then read the existing code you'll build
 on before changing anything.
 
 Your item:
@@ -140,7 +141,9 @@ Check, in order of importance:
    places or times a new floor plan would break. No test, lint rule or type check weakened.
 5. Folder rules: imports or logic in the wrong layer (always MUST-FIX).
 6. For drawing: the causes of hitches listed in docs/graphics-upgrade-plan.md.
-7. Only then: clarity and simplicity problems worth fixing now.
+7. Against docs/story.md: words that never appear in the game, a clue that is too loud or there already, or one that
+   isn't in its table.
+8. Only then: clarity and simplicity problems worth fixing now.
 
 Don't modify any files. Run the checks (`npm run lint; npm run typecheck; npm run test:changed; npm run build`)
 if useful, and only the browser specs that cover the change. Don't run `npm run prettier`: it rewrites files.
