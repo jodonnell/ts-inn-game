@@ -131,7 +131,6 @@ type Shop = Pick<
   | "payments"
   | "takenBefore"
   | "earned"
-  | "tips"
   | "rewards"
   | "spent"
   | "eggMoney"

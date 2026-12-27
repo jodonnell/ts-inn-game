@@ -27,8 +27,6 @@ import { roomsInView } from "@/src/sim/doors"
 import { growthOf } from "@/src/sim/wings"
 import { setsInView } from "./inView"
 import { createChildrenView } from "./children"
-import { withNappers } from "@/src/sim/naps"
-import { createMats } from "./mats"
 import type { IsRung } from "./deskBell"
 import type { DoorCards } from "./doorSignViews"
 import { createGlintLook } from "./glint"
@@ -41,8 +39,6 @@ import type { RoomViews, Whole } from "./roomViews"
 import type { Spot } from "./seeThrough"
 import type { MoreView, Stage } from "./stage"
 import { createStirring } from "./stirring"
-import { createWeddingRingView } from "./weddingRing"
-import { createVeilView } from "./weddingVeil"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "@/src/shared/render/quality"
@@ -58,7 +54,6 @@ import { createSkunkView } from "./skunkView"
 import { createRaccoons } from "./raccoons"
 import { createSwarmView } from "./swarm"
 import { createSteamView } from "./steam"
-import { createTeethView } from "./teeth"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
 import { restUnseen } from "./unseen"
@@ -202,18 +197,14 @@ export const createInnScene = (
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const skunk = createSkunkView(stage, config, personMaterial)
-  const mats = createMats(stage, config, personMaterial())
-  const weddingRing = createWeddingRingView(stage, config)
   const others = more.map((create) => create(stage))
-  const veil = createVeilView(crowd.headOf)
   inn.add(
     ...[raccoons.group, geese.group, bat.group],
-    ...[dogs.group, skunk.group, mats.group],
-    ...[...others.map(({ mesh }) => mesh), weddingRing.group, veil.group],
+    ...[dogs.group, skunk.group],
+    ...[...others.map(({ mesh }) => mesh)],
   )
   stillHere()
 
-  const showTeeth = createTeethView(stage, crowd.keyOf)
   const cart = createCartView(stage, crowd.pusherOf)
   const looseThings = createLooseThings(stage, crowd, props, {
     ofRooms: () => ofRooms(({ loose }) => loose),
@@ -274,10 +265,7 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...staffIn(state),
-      ...(state.valuer?.here ? [state.valuer.here] : []),
-      ...(state.inspector ? [state.inspector] : []),
       ...(state.dog ? [state.dog] : []),
-      ...(state.bus?.riders ?? []),
     ].map(({ place }) => ({
       ...toStanding(stage.world, place, person.height, config),
       reach: person.reach,
@@ -365,16 +353,11 @@ export const createInnScene = (
       leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
-        withNappers(
-          stage.world,
-          withVisitorInBed(stage.world, state, config),
-          config,
-        ),
+        withVisitorInBed(stage.world, state, config),
       )
       const withAll = { ...frame, previous: drawnBefore, current: drawn }
       crowd.show(withAll, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
-      mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       glints.begin()
@@ -390,14 +373,11 @@ export const createInnScene = (
       bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
       skunk.show(frame, shown, seconds, reducedMotion)
-      veil.show()
-      weddingRing.show(current, alpha, shown, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       // Before what is on it
       cart.show(current, shown, map)
       looseThings.show(current, shown, map)
       steam.show(frame, reducedMotion)
-      showTeeth(frame, shown, map, reducedMotion)
       light.showGlows(frame, shown, reducedMotion, now)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
       if (watched) return watched
@@ -448,7 +428,7 @@ export const createInnScene = (
           swarm,
         ],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
-        ...[glints, mats, weddingRing, veil, steam],
+        ...[glints, steam],
       ]
       for (const each of all) {
         each.dispose()

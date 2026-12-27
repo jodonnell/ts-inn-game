@@ -1,4 +1,3 @@
-import { inFrontOf, roomsOf, withBob } from "../sim/bobDay"
 import { CLUCKS_EVERY } from "@/src/session/sounds/hen"
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
@@ -31,7 +30,6 @@ import { bookedInn } from "../bookedInn"
 import { OVER, SERVED, startOf } from "../ending"
 import {
   createGame,
-  type Bob,
   type GameState,
   type Goose,
   type Skunk,
@@ -1481,15 +1479,6 @@ describe("the electricity", () => {
   })
 })
 
-it("rings up what those pay who napped in the lobby", () => {
-  const by = (step: number, tips?: number) =>
-    gameWith({ ann: { place: IN_ROOM_1 } }, { step, ...(tips && { tips }) })
-  const heard = heardBy("ann", [by(99), by(100, 8), by(101, 8)])
-  expect(heard.map((all) => all.includes("register"))).toEqual([
-    ...[false, true, false],
-  ])
-})
-
 describe("the moment the power goes out", () => {
   const OUT = 100
   const SECOND = CONFIG.stepsPerSecond
@@ -1774,55 +1763,5 @@ describe("the switch of the sign out front", () => {
     const states = [on, off, at(2, off), at(3, on)]
     expect(heardBy("ann", states)).toEqual([[], ["latch"], [], ["latch"]])
     expect(heardBy("bob", states).flat()).toEqual([])
-  })
-})
-
-describe("who looks for his wife", () => {
-  const start = withBob()
-  const { other } = roomsOf(start)
-  const place = inFrontOf(other)
-  const his = (step: number, does: Bob["does"]): GameState => ({
-    ...at(step, { ...start, players: [{ id: "ann", place }] }),
-    strayBob: { ...start.strayBob!, does, place },
-  })
-
-  it("is heard as he begins to knock, once for each door", () => {
-    const states = [his(1, "goes"), his(2, "knocks"), his(3, "knocks")]
-    const heard = heardBy("ann", states)
-    expect(heard.map((each) => each.includes("knock"))).toEqual([
-      ...[false, true, false],
-    ])
-  })
-})
-
-describe("the teeth of a séance", () => {
-  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
-  const at = innWorld.guestRooms["room-1"].hallwayEntrance
-  const heardFrom = (place: Place) => {
-    const state: GameState = {
-      ...game,
-      players: [{ id: "ann", place }],
-      seance: {
-        ...{ random: 1, since: 0, until: 9999, next: 9999, circle: [] },
-        teeth: { at },
-      },
-    }
-    return loudnessOf("chatter", "ann", [state])[0]
-  }
-
-  it("chatter louder the nearer one is, also through walls", () => {
-    const near = heardFrom(at)
-    const { x, y } = at
-    const further = heardFrom({ x: x + 8 * CONFIG.unitsPerTile, y })
-    const inside = heardFrom(innWorld.guestRooms["room-1"].guestDestination)
-    expect(near).toBe(1)
-    expect(further).toBeLessThan(near)
-    expect(further).toBeGreaterThan(0)
-    expect(inside).toBeGreaterThan(0)
-    expect(inside).toBeLessThan(near)
-  })
-
-  it("aren't heard without one", () => {
-    expect(loudnessOf("chatter", "ann", [game])).toEqual([0])
   })
 })

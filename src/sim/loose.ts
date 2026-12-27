@@ -6,13 +6,13 @@ import { findRoom, type Place, type World } from "./world"
 
 /*
  * What can be in somebody's hands or lie about: the things that lay on a floor at first, and
- * bags, towels, cups, trays, linen, the luggage of guests, what a guest gives away and
+ * bags, towels, cups, trays, linen, the luggage of guests, what is left in a story and
  * buckets, which come and go. The state keeps each kind by itself, by their ids. What a tap
  * does with them is in litter.ts, towels.ts, cups.ts, cooking.ts, linen.ts and bucketTaps.ts.
  *
  * Somebody has one thing in hand, or sheets and towels. Who has bought a basket has
  * several small ones in it: whatever lay on a floor at first, sheets and towels. Bags, cups,
- * trays, what a guest gives away, luggage and buckets don't go in there, and
+ * trays, what is left in a story, luggage and buckets don't go in there, and
  * take both hands.
  */
 

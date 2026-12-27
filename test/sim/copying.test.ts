@@ -4,13 +4,10 @@ import { letBatIn, stepBat } from "@/src/sim/bat"
 import { stepCheckOuts } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { stepDog } from "@/src/sim/dog"
-import { withGoodsPutAway } from "@/src/sim/goods"
 import { stepJobs } from "@/src/sim/jobs"
 import { stepKaraoke } from "@/src/sim/karaoke"
 import { litterIn } from "@/src/sim/litter"
-import { stepPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
-import { stepSeance } from "@/src/sim/seance"
 import { shared, withChanges } from "@/src/sim/shared"
 import { stepSitting } from "@/src/sim/sitting"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -18,7 +15,6 @@ import { airOut } from "@/src/sim/stench"
 import { callOut, keepPromises } from "@/src/sim/talking"
 import { stepThiefWaits } from "@/src/sim/thief"
 import { tick } from "@/src/sim/tick"
-import { stepTwoSingers } from "@/src/sim/twoSingers"
 
 /*
  * There are over a hundred rules, and nearly none has anything to do in most steps. One that
@@ -73,12 +69,8 @@ it.each<[string, (state: GameState) => unknown]>([
   ["stepDog", (state) => stepDog(world, state, state, CONFIG)],
   ["stepKaraoke", (state) => stepKaraoke(world, state, CONFIG)],
   ["stepLuggage", (state) => stepLuggage(world, state, CONFIG)],
-  ["stepPriscilla", (state) => stepPriscilla(world, state, CONFIG)],
-  ["stepSeance", (state) => stepSeance(world, state, [], CONFIG)],
   ["stepSitting", (state) => stepSitting(world, state, CONFIG)],
   ["stepThiefWaits", (state) => stepThiefWaits(state, CONFIG)],
-  ["stepTwoSingers", (state) => stepTwoSingers(state, CONFIG)],
-  ["withGoodsPutAway", (state) => withGoodsPutAway(state, CONFIG)],
 ])("doesn't copy all of a state in which nothing is up: %s", (_, rule) => {
   let copies = 0
   const state = new Proxy(quiet(), {

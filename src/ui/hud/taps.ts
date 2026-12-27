@@ -22,31 +22,20 @@ import {
   toPickUpIn,
   type TidiedInto,
 } from "@/src/sim/litter"
-import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
-import { BOB } from "@/src/sim/bob"
 import { visitorAt } from "@/src/sim/visitor"
-import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import {
-  nameOf,
-  INSPECTOR_THERE,
-  SALLY_THERE,
-  talkerOf,
-  VALUER_THERE,
-  VISITOR_THERE,
-  areaOf,
-} from "./places"
+import { nameOf, SALLY_THERE, talkerOf, VISITOR_THERE, areaOf } from "./places"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{
-      kind: "guest" | "maid" | "handyman" | "valuer" | "inspector"
+      kind: "guest" | "maid" | "handyman"
       id: string
     }>
   /** Who has reserved a room, and where they stand. */
@@ -172,43 +161,11 @@ export const tapMarkOf = (
     // The light would shine through what is said.
     case "chat":
       return canChat(state, player, config) ? SALLY_THERE : null
-    case "showRound":
-      return VALUER_THERE
-    case "stall":
-      return INSPECTOR_THERE
     case "talk": {
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return talkerOf(tap.guest)
     }
-    case "coax":
-      return { kind: "guest", id: tap.singer }
-    case "hideFriend":
-      return { kind: "guest", id: tap.friend }
-    case "pullFuses":
-      return { kind: "fuses", id: "fuses", area: areaOf(world.fuseBox!) }
-    case "showToSeat":
-      return { kind: "guest", id: partyIdOf(tap.guest) }
-    // It glitters by itself.
-    case "takeRing":
-      return null
-    case "giveRing": {
-      const [{ id }] = theTwo(world, config)
-      return { kind: "guest", id }
-    }
-    case "takeBob":
-      return { kind: "guest", id: BOB }
-    case "knockForBob": {
-      const door = here.doors.find(({ to }) => to.room === tap.room)!
-      return { kind: "door", id: door.id, area: door }
-    }
-    case "takeTeeth":
-      return {
-        ...{ kind: "litter", id: "teeth" },
-        area: areaOf(teethIn(world, state, config)!),
-      }
-    case "showTeeth":
-    case "keepTalking":
     case "hush":
     case "soothe":
     case "giveTowel":
@@ -216,7 +173,6 @@ export const tapMarkOf = (
     case "giveCoffee":
     case "serveBreakfast":
     case "notOrdered":
-    case "giveKeepsake":
     case "giveThing":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
@@ -348,8 +304,6 @@ export const hintFor = (
         ? { kind: "talk" }
         : { kind: "giveKey", ...nameOf(world, room) }
     }
-    case "stall":
-      return { kind: tap.by === "chat" ? "stallInspector" : "offerCoffee" }
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {

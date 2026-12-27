@@ -156,7 +156,7 @@ export const toStanding = (
   config: Config = CONFIG,
 ): SpacePoint => toSpace(place, height + groundAt(world, place, config), config)
 
-/** How deep in a state somebody's place can be: `bus.riders[0].place` */
+/** How deep in a state somebody's place can be: `stories.cast[0].place` */
 const DEEPEST = 4
 /** How far from its corner something small is on the steps, in units */
 const OFF_CORNER = CONFIG.unitsPerTile / 4

@@ -4,7 +4,6 @@ import { cartLeftBy, tapCart } from "./cart"
 import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
-import { coax } from "./choir"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
 import { accuse } from "./confronting"
@@ -21,18 +20,14 @@ import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
-import { seeToBob } from "./bob"
 import { buy, sellForBill } from "./shop"
 import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
-import { tapTeeth } from "./teeth"
 import type { GameState } from "./state"
 import type { Stepped, Did } from "./stepPlayer"
-import { tapParty } from "./surpriseParty"
 import {
   answer,
   ignore,
-  letWork,
   sendBack,
   startTalk,
   turnAway,
@@ -40,8 +35,6 @@ import {
   type TalkTap,
 } from "./talking"
 import { flipSign } from "./vacancy"
-import { showRound } from "./valuer"
-import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import { readBoard } from "./stories/board"
@@ -49,7 +42,6 @@ import { readCard } from "./stories/card"
 import { isInCast, startCastTalk } from "./stories/cast"
 import { isStaff, startStaffTalk } from "./stories/staff"
 import { handOver } from "./stories/things"
-import { passRing, showToSeat } from "./wedding"
 import type { World } from "./world"
 import { promiseKey } from "./whoseKey"
 
@@ -84,19 +76,14 @@ type Shared = Pick<
   | "doors"
   | "guests"
   | "maid"
-  | "inspector"
-  | "inspections"
   | "phone"
   | "payments"
   | "takenBefore"
   | "earned"
   | "hen"
   | "eggMoney"
-  | "tips"
   | "rewards"
-  | "strayBob"
   | "spent"
-  | "party"
   | "power"
   | "paidUp"
   | "fixtures"
@@ -108,13 +95,8 @@ type Shared = Pick<
   | "kitchen"
   | "extras"
   | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
-  | "choir"
-  | "valuer"
-  | "valued"
   | "bat"
   | "dog"
-  | "wedding"
-  | "seance"
   | "noVacancy"
   | "junk"
   | "junkSpent"
@@ -139,11 +121,10 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
-  const { extras, takenBefore, luggage, cart, earned, cat, bookings, choir } =
-    state
-  const { hen, eggMoney, inspector, inspections, bat } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
+  const { hen, eggMoney, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
-  const { tips, party, power, dumpsters, wedding } = state
+  const { power, dumpsters } = state
   const { buckets, leaks } = state
   const { rewards, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
@@ -192,8 +173,6 @@ export const settle = (
           return ignore(answer(current, did.guest, "none"), did.guest, config)
         case "turnAway":
           return turnAway(current, did.guest)
-        case "letWork":
-          return letWork(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
         case "accuse":
@@ -204,12 +183,6 @@ export const settle = (
             guests: askToHush(current.guests, did, step + 1),
             bar: hushTown(current.bar, did, step + 1),
           }
-        case "coax":
-          return { ...current, ...coax(current, did, player, step + 1, config) }
-        case "hideFriend":
-        case "pullFuses":
-        case "keepTalking":
-          return tapParty(world, current, did, step + 1)
         case "soothe":
           return {
             ...current,
@@ -221,20 +194,8 @@ export const settle = (
           return callDog(state, current, player.id, config)
         case "letDogGo":
           return letDogGo(current, player.id)
-        case "takeTeeth":
-        case "showTeeth":
-          return tapTeeth(current, did, player.id)
-        case "takeBob":
-        case "knockForBob":
-          return seeToBob(current, did, player.id, step + 1, config)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
-        case "showRound": {
-          const valuer = showRound(current.valuer, player.id, step + 1, config)
-          return valuer ? { ...current, valuer } : current
-        }
-        case "stall":
-          return stall(current, did, player.id, step, config)
         case "lamp":
           return { ...current, bat: seeToLamps(current.bat, did) }
         case "flipSign":
@@ -275,7 +236,6 @@ export const settle = (
         case "hangTowels":
         case "setBucket":
         case "emptyBucket":
-        case "giveKeepsake":
         case "pourCoffee":
         case "returnCup":
         case "giveCoffee":
@@ -326,11 +286,6 @@ export const settle = (
         case "binThing":
         case "findThing":
           return handOver(current, did, player.id, step + 1, config)
-        case "showToSeat":
-          return showToSeat(current, did, step + 1)
-        case "takeRing":
-        case "giveRing":
-          return passRing(current, did, player.id, step + 1, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "shoo":
@@ -382,8 +337,6 @@ export const settle = (
         cart,
         bookings,
         kitchen,
-        inspector,
-        inspections,
         bat,
       },
       ...(handyman && { handyman }),
@@ -391,23 +344,16 @@ export const settle = (
       ...(chef && { chef }),
       ...{
         dumpsters,
-        wedding,
         keepsakes,
       },
       ...(rewards && { rewards }),
       ...(state.stories && { stories: state.stories }),
-      ...(state.strayBob && { strayBob: state.strayBob }),
       ...(earned && { earned }),
-      ...{ tips, party, power },
+      ...{ power },
       ...(cat && { cat }),
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
-      ...(choir && { choir }),
-      ...(state.valuer && { valuer: state.valuer }),
-      // The bill goes by it.
-      ...(state.valued && { valued: state.valued }),
       ...(state.dog && { dog: state.dog }),
       ...{ buckets, leaks },
-      ...(state.seance && { seance: state.seance }),
       ...(noVacancy && { noVacancy }),
       players: stepped.map(({ player }) => player),
     },

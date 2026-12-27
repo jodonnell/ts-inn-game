@@ -1,14 +1,12 @@
 import { bedOf, isAsleep, isInBed } from "./beds"
-import { isSingerId } from "./choir"
 import { minuteOfDayAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { KindWordId } from "./dialogue"
 import type { ChatTap } from "./grumbling"
-import type { StallTap } from "./stalling"
 import { isOut } from "./outings"
 import { isBothered } from "./mice"
 import { isInReach, isWithin, nearest } from "./reach"
-import { isOutsider } from "./outsiders"
+import { isStoryCaller } from "./stories/callers"
 import type { GameState, Player } from "./state"
 import { canTalk } from "./talking"
 import { roomAt, type Place, type World } from "./world"
@@ -42,9 +40,7 @@ export const greetTapOf = (
   const front = isBehindCounter(world, from) ? world.counter?.front : undefined
   const near = guests.flatMap((guest) => {
     const { id, place, doing } = guest
-    // The choir is only drawn as guests: see `withChoir`.
-    if (isSingerId(id, config)) return []
-    if (canTalk(guest) || isInTalk(players, id) || isOutsider(id)) return []
+    if (canTalk(guest) || isInTalk(players, id) || isStoryCaller(id)) return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)
@@ -74,11 +70,11 @@ const wordsOfDay = (
 /** What fits who it is said to: whether they stay, or leave for good. */
 const wordsFor = (
   state: GameState,
-  tap: GreetTap | ChatTap | StallTap,
+  tap: GreetTap | ChatTap,
   config: Config,
 ): readonly KindWordId[] => {
   const [hello, wish] = wordsOfDay(state, config)
-  // Sally is no guest, nor is the inspector.
+  // Sally is no guest.
   if (tap.kind !== "greet") return [hello, wish]
   const plan = state.guests.find(({ id }) => id === tap.guest)?.plan
   // They have no room here yet.
@@ -99,7 +95,7 @@ const wordsFor = (
 export const greet = (
   state: GameState,
   player: Player,
-  tap: GreetTap | ChatTap | StallTap,
+  tap: GreetTap | ChatTap,
   config: Config,
 ): Player => {
   if (player.said) return player

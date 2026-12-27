@@ -73,12 +73,6 @@ describe("a blocked toilet", () => {
     expect(seenIn({ ...calm, guests: [later] })).toBe(true)
     expect(seenIn(calm)).toBe(false)
   })
-
-  it("is so too if somebody else than its guest has blocked it", () => {
-    const clogged = { [ROOM]: 0 }
-    const troubles = { ...calm.troubles, clogged }
-    expect(seenIn({ ...calm, troubles })).toBe(true)
-  })
 })
 
 describe("a flooded bathroom", () => {

@@ -17,11 +17,6 @@ export const placeLaptop = ({ mesh, body }: Figure, laptop: Laptop) => {
   open.position.set(x, y, z)
   open.rotation.set(tip, Math.PI / 2, 0, "XYZ")
   mesh.add(open)
-  placeUnderArm({ body }, shut)
-}
-
-/** Has something flat under their left arm, where it goes along with their chest. */
-export const placeUnderArm = ({ body }: Pick<Figure, "body">, it: Object3D) => {
-  it.position.set(UNDER_ARM.x, UNDER_ARM.y - BODY.hip.y, UNDER_ARM.z)
-  body.add(it)
+  shut.position.set(UNDER_ARM.x, UNDER_ARM.y - BODY.hip.y, UNDER_ARM.z)
+  body.add(shut)
 }

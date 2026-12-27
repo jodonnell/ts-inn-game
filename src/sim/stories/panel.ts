@@ -1,6 +1,5 @@
 import type { Config } from "../config"
 import { isClosed } from "../openRooms"
-import { outsideOf } from "../priscilla"
 import { randomBelow } from "@/src/shared/sim/random"
 import type { GameState } from "../state"
 import { lengthOfWay } from "../strolling"
@@ -30,11 +29,12 @@ const cluesIn = (
   const rooms = Object.keys(world.guestRooms)
   const desk = { place: world.desk }
   const farOf = (room: string) =>
-    lengthOfWay(world, desk, outsideOf(world, room), config)
+    lengthOfWay(world, desk, world.guestRooms[room].hallwayEntrance, config)
   const byWay = rooms.toSorted((one, other) => farOf(one) - farOf(other))
   const clues = Object.fromEntries(
     rooms.map((room) => {
-      const hallway = world.rooms[roomAt(world, outsideOf(world, room))]
+      const hallway =
+        world.rooms[roomAt(world, world.guestRooms[room].hallwayEntrance)]
       const [own, its] = [middleOf(world.rooms[room]), middleOf(hallway)]
       const isAlong = hallway.width >= hallway.height
       return [

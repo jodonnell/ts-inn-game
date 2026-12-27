@@ -54,14 +54,11 @@ const SURPRISES: readonly LineId[] = Object.values(SHOUTS_OF).flatMap(
   (shouts) => shouts.map(({ line }) => line),
 )
 
-type Around = Pick<
-  GameState,
-  "step" | "wind" | "goose" | "power" | "guests" | "party"
->
+type Around = Pick<GameState, "step" | "wind" | "goose" | "power" | "guests">
 
 /** All that there is, or was, to be surprised at. */
 const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
-  const { goose, power, guests, party } = state
+  const { goose, power, guests } = state
   const opened = openedAt(state)
   const inside = insideFrontDoor(world)
   const screams = guests.flatMap(({ id, place, says }): Surprise[] =>
@@ -86,8 +83,7 @@ const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
         ]
       : []),
     ...screams,
-    // At a party there is more to see than that.
-    ...(power && "back" in power && !party?.ends
+    ...(power && "back" in power
       ? [{ kind: "light", since: power.back, at: null } as const]
       : []),
   ]

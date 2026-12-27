@@ -76,7 +76,7 @@ const isUpForDrink = (
   if (guest.hungover || guest.shift) return false
   // Nobody could bring them what they wait for, unless a player has found the time for the bar.
   if (guest.wants && !isTended) return false
-  if (state.party?.guest === guest.id || staysInFor(state, guest)) return false
+  if (staysInFor(state, guest)) return false
   return (
     !isWorkday(guest, dayOf(now, config) + 1, config) &&
     canComeDown(state, guest, now, config) &&

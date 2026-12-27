@@ -91,7 +91,7 @@ describe("midnight for who is still up", () => {
   })
 
   it("brings the report, the bills and the shop, and then the morning", () => {
-    const start = { ...fallen([{ place: HALLWAY }]), tips: 1000 }
+    const start = { ...fallen([{ place: HALLWAY }]), takenBefore: 1000 }
     const last = readOn(start)
     expect(minutesOf(last)).toBeCloseTo(DAY + wakeAt, 0)
     expect([start.paidUp, last.paidUp]).toEqual([-1, 0])

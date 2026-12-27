@@ -42,13 +42,6 @@ export type DotLineId =
   | "hintsBusiness"
   | "hintsSuitcases"
   | "hintsCarKeys"
-  | "hintsOstranders"
-  | "hintsNeil"
-  | "hintsCarla"
-  | "hintsBothAgain"
-  | "hintsWedding"
-  | "hintsFriends"
-  | "hintsStrangers"
   | "hintsJoan"
   | "hintsGrandmother"
   | "hintsCasserole"
@@ -160,13 +153,6 @@ export const DOT_LINES: Readonly<Record<DotLineId, Line>> = {
   hintsBusiness: { ...plain(41, 28), isStopped: true },
   hintsSuitcases: { ...plain(36, 36), isStopped: true },
   hintsCarKeys: { ...plain(37, 37), isStopped: true },
-  hintsOstranders: { ...plain(36, 38), isStopped: true },
-  hintsNeil: { ...plain(30, 44), isStopped: true },
-  hintsCarla: { ...plain(39, 28), isStopped: true },
-  hintsBothAgain: { ...plain(35, 37), isStopped: true },
-  hintsWedding: { ...plain(37, 34), isStopped: true },
-  hintsFriends: { ...plain(36, 37), isStopped: true },
-  hintsStrangers: { ...plain(31, 11), isStopped: true },
   hintsJoan: { ...plain(39, 22), isStopped: true },
   hintsGrandmother: { ...plain(21, 29), isStopped: true },
   hintsCasserole: { ...plain(29, 25), isStopped: true },

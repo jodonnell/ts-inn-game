@@ -20,8 +20,6 @@ import {
   relief,
   scold,
   shiver,
-  hide,
-  cheer,
   slump,
   smoke,
   talk,
@@ -98,8 +96,6 @@ const POSES = {
     letGo,
     scold,
   },
-  // Of friends at a surprise party
-  ...{ hide, cheer },
   // In bed, and out of it
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
   // At the desk of their room

@@ -1,11 +1,4 @@
-import { isHeardSinging } from "@/src/sim/choir"
-import {
-  Group,
-  MathUtils,
-  Vector3,
-  type Object3D,
-  type SkinnedMesh,
-} from "three"
+import { Group, MathUtils, Vector3, type SkinnedMesh } from "three"
 import type { Config } from "@/src/sim/config"
 import type {
   GameState,
@@ -58,10 +51,8 @@ import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { timeOf } from "@/src/sim/clock"
 import { isPerkedUp } from "@/src/sim/pickMeUp"
-import { VALUER } from "@/src/sim/valuer"
 import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
-import { INSPECTOR } from "@/src/sim/inspector"
 import type { Here } from "./stage"
 
 /*
@@ -153,8 +144,6 @@ export type Crowd = Readonly<{
    * the lap of one who sits up in bed, as they are drawn, or neither.
    */
   underQuilt: (id: string) => "asleep" | "sittingUp" | null
-  /** The joint of the neck of a guest with this id, for what they wear, if they are seen. */
-  headOf: (id: string) => Object3D | null
   /** Whether a guest with this id is drawn as they sit and work at their desk. */
   isWorking: (id: string) => boolean
   dispose: () => void
@@ -251,14 +240,9 @@ export const createCrowd = (
   const pool = createFigurePool(make)
   const members = new Map<string, Member>()
 
-  const join = (
-    who: Who,
-    person: Player | Guest | Readonly<{ place: Place }>,
-    seen: Moving["seen"],
-  ): Member => {
+  const join = (who: Who, seen: Moving["seen"]): Member => {
     const taken = [...members.values()].map(({ look }) => look)
-    const isPlumber = "plumber" in person && person.plumber !== undefined
-    const look = pool.lookFor(who, taken, isPlumber)
+    const look = pool.lookFor(who, taken)
     const figure = pool.take(look, who.id)
     group.add(figure.mesh)
     const member: Member = {
@@ -330,7 +314,7 @@ export const createCrowd = (
       ...walks.previous,
       room: roomAt(here.world, before ?? place),
     }
-    const member = members.get(nameOf(who)) ?? join(who, person, first)
+    const member = members.get(nameOf(who)) ?? join(who, first)
     const { moving: way, figure, offFeet } = member
     // Who has reserved a room lies in bed as a guest, and gets up as themselves.
     const isUp =
@@ -476,10 +460,7 @@ export const createCrowd = (
     const usual = lying?.stance ?? stance
     const held = withHabits(member, isPushing ? withCart(usual) : usual, {
       ...{ sway, seconds },
-      isSinging:
-        guest !== null &&
-        !isCalm &&
-        (isSinging(guest) || isHeardSinging(current, guest.id, config)),
+      isSinging: guest !== null && !isCalm && isSinging(guest),
     })
     figure.hold(member.live(held, isAtRest, seconds, isCalm))
     placeCup(figure, member.carrying)
@@ -497,7 +478,7 @@ export const createCrowd = (
 
   /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
-    const { players, guests, maid, handyman, valuer, inspector, bus } = state
+    const { players, guests, maid, handyman } = state
     const { cleaners = {}, chef } = state
     const visitor = visitorAt(here.world, state, config)
     return [
@@ -531,32 +512,11 @@ export const createCrowd = (
             },
           ]
         : []),
-      ...(valuer?.here
-        ? [
-            {
-              kind: "valuer" as const,
-              person: { id: VALUER, place: valuer.here.place },
-            },
-          ]
-        : []),
-      ...(inspector && !inspector.isFromBank
-        ? [
-            {
-              kind: "inspector" as const,
-              person: { id: INSPECTOR, place: inspector.place },
-            },
-          ]
-        : []),
       ...players.map((person) => ({ kind: "player" as const, person })),
       ...guests
         .filter((guest) => !isOut(guest))
         .map((person) => ({ kind: "guest" as const, person })),
-      // In the clothes of a guest, but nothing else about them is one's
-      ...(bus?.riders ?? []).map(({ id, look, place }) => ({
-        kind: "rider" as const,
-        person: { id, look, place, wet: false },
-      })),
-      // And so is who has reserved a room.
+      // Like a guest too, as far as drawing goes
       ...(visitor
         ? [
             {
@@ -692,10 +652,6 @@ export const createCrowd = (
       const { offFeet } = members.get(nameOf({ kind: "guest", id })) ?? {}
       if (!offFeet?.isUnderQuilt) return null
       return offFeet.isUp > UNCOVERED ? "sittingUp" : "asleep"
-    },
-    headOf(id) {
-      const { figure } = members.get(nameOf({ kind: "guest", id })) ?? {}
-      return figure?.mesh.visible ? figure.head : null
     },
     isWorking: (id) =>
       Boolean(members.get(nameOf({ kind: "guest", id }))?.offFeet.isWorking),

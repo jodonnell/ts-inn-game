@@ -5,7 +5,6 @@ import {
   soon,
   inCleanPage,
   start,
-  stop,
   stateNow,
   skipScene,
 } from "./game/page"
@@ -81,20 +80,6 @@ describe("startGame", () => {
     expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
   })
 
-  it.each([
-    ["fake-plumber", false],
-    ["real-plumber", true],
-  ])(
-    "begins as a plumber comes in, if asked for a %s",
-    async (event, isReal) => {
-      window.history.replaceState(null, "", `/?new&e2e=1&event=${event}`)
-      await start()
-      const him = stateNow()!.guests.find(({ plumber }) => plumber)
-      expect(him?.plumber?.isReal).toBe(isReal)
-      await stop()
-    },
-  )
-
   it("begins before the garbage truck comes, if asked to", async () => {
     const address = "/?new&e2e=1&event=garbage"
     window.history.replaceState(null, "", address)
@@ -150,16 +135,6 @@ describe("startGame", () => {
     await start()
     expect(stateNow()!.chef?.here).toBeDefined()
   })
-
-  it.each(["tour-bus", "nap-convention", "surprise-party", "wedding"])(
-    "begins shortly before %s too",
-    async (event) => {
-      const address = `/?new&e2e=1&event=${event}`
-      window.history.replaceState(null, "", address)
-      await start()
-      expect(stateNow()!.troubles.due).toMatchObject([{ id: event }])
-    },
-  )
 
   it("begins shortly before a beat of a story, by what was done before", async () => {
     const address = "/?new&e2e=1&event=affair-3-lied"

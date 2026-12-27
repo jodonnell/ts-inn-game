@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
-import { keepsakeOf } from "./keepsakes"
+import { storyThingOf } from "./keepsakes"
 import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import { isToMakeUp } from "./makingUp"
 import { isMorningAfter } from "./morningAfter"
@@ -48,7 +48,7 @@ const leftIn = (
     litterIn(world, state, room, config)
       .filter(
         ({ id }) =>
-          keepsakeOf(id) === undefined &&
+          storyThingOf(id) === undefined &&
           (suite.includes(room) || strays.has(id)),
       )
       .map((thing) => ({

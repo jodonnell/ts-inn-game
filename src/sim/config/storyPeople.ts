@@ -24,16 +24,6 @@ export type StoryPersonId =
   | "bianca"
   | "buyerOne"
   | "buyerTwo"
-  | "neilBack"
-  | "carlaBack"
-  | "neilAgain"
-  | "carlaAgain"
-  | "neilNear"
-  | "carlaNear"
-  | "neilFriend"
-  | "carlaFriend"
-  | "carlaNew"
-  | "neilNew"
   | "idaFirst"
   | "idaAgain"
   | "idaKnowing"
@@ -50,13 +40,13 @@ export type StoryPersonId =
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = {
-  gordon: 12,
-  bianca: 13,
-  helen: 14,
-  ida: 15,
-  prudence: 16,
-  crewe: 17,
-  dot: 18,
+  gordon: 9,
+  bianca: 10,
+  helen: 11,
+  ida: 12,
+  prudence: 13,
+  crewe: 14,
+  dot: 15,
 } as const
 
 const { gordon, helen, bianca, ida, prudence, dot } = STORY_LOOKS
@@ -71,50 +61,6 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   jones: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1, look: gordon },
-  },
-  /** Neil Ostrander, and Carla, on the first visit that each makes alone: as in named.ts. */
-  neilBack: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 9 },
-  },
-  carlaBack: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 10 },
-  },
-  /** Both on the same day once more, and the same once they have talked all night. */
-  neilAgain: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 9 },
-  },
-  carlaAgain: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 10 },
-  },
-  neilNear: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 9 },
-  },
-  carlaNear: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 10 },
-  },
-  /** The two as friends, */
-  neilFriend: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 9 },
-  },
-  carlaFriend: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 10 },
-  },
-  /** or her with another Neil. */
-  carlaNew: {
-    ...{ personality: "ordinary", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1, look: 10 },
-  },
-  neilNew: {
-    ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
-    ...{ nights: 1 },
   },
   /** Ida Thripp, by how much she remembers, and once she knows whom one means, */
   idaFirst: {

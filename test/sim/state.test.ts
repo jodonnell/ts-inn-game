@@ -26,7 +26,6 @@ describe("createGame", () => {
   it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, a guest at the desk with their mud on the floor, and no payments", () => {
     const begun = {
       step: 0,
-      inspections: [],
       playFrom: 0,
       // After all that is drawn for the guests and their mud
       random: openingOf(innWorld, seedRandom(7)).random,
@@ -79,9 +78,6 @@ describe("createGame", () => {
       stormIn: null,
       wind: null,
       visit: null,
-      inspector: null,
-      ...{ party: null, partyWaits: null, wedding: null },
-      tips: 0,
       webs: {},
       boards: {},
       junk: {},
@@ -139,7 +135,6 @@ describe("createGame", () => {
       bookings: { random: seedRandom(~7 - 3), day: -1 },
       maid: { random: seedRandom(~7 - 1), day: -1 },
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
-      ...{ bus: null, nap: null },
       leaks: {},
       buckets: {},
       payments: [],

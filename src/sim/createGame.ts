@@ -107,7 +107,6 @@ export const createGame = (
     stormIn: null,
     wind: null,
     visit: null,
-    inspector: null,
     webs: {},
     boards: {},
     junk: {},
@@ -131,14 +130,10 @@ export const createGame = (
     maid: { random: seedRandom(~seed - 1), day: -1 },
     // And another for what goes wrong
     troubles: { random: seedRandom(~seed - 2), day: -1, due: [], seen: [] },
-    inspections: [],
-    ...{ bus: null, nap: null },
-    ...{ party: null, partyWaits: null, wedding: null },
     leaks: {},
     buckets: {},
     payments: [],
     takenBefore: 0,
-    tips: 0,
     spent: { mortgage: 0, shop: 0, wages: 0 },
     paidUp: -1,
   }

@@ -13,23 +13,24 @@ import { tryMenu, type MenuTrial } from "@/src/sim/tryMenu"
  * Games that begin with a kitchen, to try out what can be bought for it.
  */
 
-const begun = (trial: MenuTrial) => {
-  const state = tryMenu(world, { seed: 1, players: ["ann", "bob"] }, trial)
+const begun = (trial: MenuTrial, seed = 1) => {
+  const state = tryMenu(world, { seed, players: ["ann", "bob"] }, trial)
   expect(stateOf(state, world)).toBe(state)
   return state
 }
 
 it.each(["menu", "menu-supper"] as const)(
-  "%s begins in a kitchen that makes everything, with an order on the wall",
+  "%s begins in a kitchen that makes everything, with orders on the wall in some games",
   (trial) => {
-    const state = begun(trial)
-    expect(Object.keys(state.kitchen!.menu!).toSorted()).toEqual(
-      MENU.toSorted(),
-    )
-    expect(ordersIn(state)).not.toEqual([])
-    for (const { place, inBed } of state.players) {
-      expect(roomAt(world, place)).toBe(world.kitchen)
-      expect(inBed).toBeUndefined()
+    // Not in all of them, as guests may be out, or want nothing.
+    const states = [1, 2, 3, 4, 5, 6, 7].map((seed) => begun(trial, seed))
+    expect(states.flatMap(ordersIn)).not.toEqual([])
+    for (const { kitchen, players } of states) {
+      expect(Object.keys(kitchen!.menu!).toSorted()).toEqual(MENU.toSorted())
+      for (const { place, inBed } of players) {
+        expect(roomAt(world, place)).toBe(world.kitchen)
+        expect(inBed).toBeUndefined()
+      }
     }
   },
 )

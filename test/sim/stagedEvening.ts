@@ -72,18 +72,3 @@ export const stagedEvening = (
     ),
   }
 }
-
-/** The same, with a guest who gives her belongings away a little later: see priscilla.ts. */
-export const priscillasEvening = (
-  world: World,
-  options: Omit<GameOptions, "scene">,
-): GameState => {
-  const state = stagedEvening(world, options)
-  const due = [{ id: "priscilla", at: DAY * MINUTES_PER_DAY + MINUTE + 5 }]
-  const [her, ...others] = state.guests
-  const { look } = CONFIG.keepsakes
-  return {
-    ...{ ...state, guests: [{ ...her, look }, ...others] },
-    troubles: { ...state.troubles, due },
-  }
-}

@@ -35,17 +35,11 @@ export const HAPPINESS = {
     hungover: -1,
     /** Somebody who came home singing woke them. It counts once. */
     heardSinging: -1,
-    /** The same for a choir that rehearsed in the lobby: see choir.ts. */
-    heardChoir: -1,
     /** The same for the loud washer that the inn has bought. */
     heardWasher: -1,
     /** And for the karaoke machine. */
     heardKaraoke: -1,
-    /** Who they were married to had a room next door: see ostranders.ts. It counts once, */
-    quarreled: -1,
-    /** and so does it that they hadn't, */
-    keptApart: 1,
-    /** or, for others, that they were woken by it. */
+    /** And for a quarrel in the lobby at night: see stories/affairEndings.ts. */
     heardQuarrel: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
@@ -59,7 +53,6 @@ export const HAPPINESS = {
     thirsty: -1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
-    /** They found somebody in their bed who walks in their sleep. It counts once. */
     /** A mouse in their room, once for each time in `panic` that it was there. */
     mouse: -1,
     /** It was out again in no time. */
@@ -84,16 +77,10 @@ export const HAPPINESS = {
     dogWalked: 1,
     /** They smelled the skunk, on a player or in the lobby. It counts once. */
     smelledSkunk: -1,
-    /** The lights went out in the middle of their séance: see seance.ts. */
-    sawGhost: -1,
-    /** Their séance went well, or they have seen what haunted them. */
-    goodSeance: 1,
     /** A player took them for a thief. It counts once. */
     accused: -1,
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: -1,
-    /** The room next door got a coffee, and nobody took their call. It counts once. */
-    leftOut: -1,
     /** They froze while the fire was low: see cold.ts. It counts once. */
     wasCold: -1,
     /** They came for a coffee, and there was none. It counts once. */
@@ -119,12 +106,6 @@ export const HAPPINESS = {
     lateBreakfast: -1,
     coldBreakfast: -1,
     noBreakfast: -1,
-    /** There was a surprise party around them, or their own was ruined. */
-    goodParty: 1,
-    partySpoiled: -1,
-    /** They had all back that they gave away, or not all of it: see priscilla.ts. */
-    keepsakesBack: 1,
-    keepsakesLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

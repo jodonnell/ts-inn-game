@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { type Mesh, Vector3 } from "three"
+import { Vector3 } from "three"
 import { deedOf } from "@/src/render/doing"
 import { createInnScene } from "@/src/render/innScene"
 import { createMoving } from "@/src/render/moving"
@@ -8,7 +8,7 @@ import { CONFIG } from "@/src/sim/config"
 import { LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { innWorld as world } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import type { GameState } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import { isLyleHere, lyleIn, morning, playDay } from "../sim/lylesDay"
 import { HOUR } from "../sim/saturday"
@@ -112,23 +112,5 @@ describe("Lyle in the picture", () => {
     expect(at.x).toBeCloseTo(x, 1)
     expect(at.z).toBeCloseTo(z, 1)
     expect(shownIn(show(day[0]))).not.toContain(LYLE)
-  })
-
-  it("looks like himself after a plumber has been there too", () => {
-    const walks = there.find(isAt("web", false))!
-    const { guests } = createGame(world, { seed: 1, players: ["ann"] })
-    const plumber: Guest = {
-      ...{ ...guests[0], id: "plumber", place: lyleIn(walks).place },
-      plumber: { isReal: true, knows: "askWhoCalled" },
-    }
-    const wornBy = (id: string, state: GameState) =>
-      (show(state).getObjectByName(id) as Mesh).geometry
-    const { handyman, ...nobody } = walks
-    void handyman
-    const his = wornBy(LYLE, walks)
-    const theirs = wornBy(plumber.id, { ...nobody, guests: [plumber] })
-    show(nobody)
-    expect(wornBy(LYLE, walks)).toBe(his)
-    expect(theirs).not.toBe(his)
   })
 })
