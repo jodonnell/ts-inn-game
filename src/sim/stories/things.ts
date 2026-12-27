@@ -7,13 +7,6 @@ import { withChanged } from "../shared"
 import { isInTalkingReach } from "../standing"
 import type { GameState, Guest, Player } from "../state"
 import { roomAt, type Place, type Rect, type World } from "../world"
-import {
-  giveCase,
-  isBehindWardrobe,
-  keepCase,
-  lookAtCase,
-  SUITCASE,
-} from "./suitcase"
 import { withDeed } from "./deeds"
 import type { BeatId, DeedId } from "./memory"
 import type { LineId } from "../dialogue"
@@ -31,7 +24,6 @@ export type ThingTap =
   | Readonly<{ kind: "keepThing"; id: string }>
   | Readonly<{ kind: "leaveForLyle"; id: string }>
   | Readonly<{ kind: "binThing"; id: string; room: string }>
-  | Readonly<{ kind: "findThing"; id: string; room: string }>
 
 /** What comes of one of them, by the beat in which it lies about. */
 type About = Readonly<{
@@ -68,28 +60,6 @@ const ABOUT: Readonly<Record<StoryThing, About>> = {
     ...{ beat: "sally-3", isForLyle: true, takers: {} },
     ...{ kept: "casserolePut", binned: "casseroleBinned" },
   },
-  // What becomes of that is in suitcase.ts.
-  suitcase: {
-    ...{ beat: "ida-1", kept: "kept" },
-    takers: Object.fromEntries(
-      (["idaFirst", "idaAgain", "idaKnowing", "idaRegular"] as const).map(
-        (who) => [who, { did: "kept", says: "idaGetsCase" }],
-      ),
-    ),
-  },
-}
-
-/** The wardrobe of a room, if one of them is behind it. */
-export const wardrobeWithThing = (
-  world: World,
-  state: Pick<GameState, "stories" | "keepsakes">,
-  room: string,
-): (Rect & Readonly<{ tap: ThingTap }>)[] => {
-  if (!isBehindWardrobe(state, room)) return []
-  const tap = { kind: "findThing", id: SUITCASE, room } as const
-  return world.rooms[room].furniture
-    .filter(({ kind }) => kind === "wardrobe")
-    .map((wardrobe) => ({ ...wardrobe, tap }))
 }
 
 /** One of them that a player has in hand. */
@@ -172,22 +142,10 @@ export const handOver = <T extends Handed>(
   config: Config,
 ): T => {
   const { keepsakes, guests, rewards = [] } = state
-  const isCase = tap.id === SUITCASE
-  if (tap.kind === "findThing") {
-    // Whoever looks there after them finds nothing.
-    if (!isBehindWardrobe(state, tap.room)) return state
-    const held = { kind: "carried", by: playerId } as const
-    const found = { ...keepsakes, [tap.id]: held }
-    return { ...state, keepsakes: found }
-  }
   const thing = storyThingOf(tap.id)
   const isTheirs =
     Object.hasOwn(keepsakes, tap.id) && isHeldBy(keepsakes[tap.id], playerId)
   if (!thing || !isTheirs) return state
-  if (isCase && tap.kind === "keepThing")
-    return lookAtCase(keepCase(state), { id: playerId }, since)
-  if (isCase && tap.kind === "giveThing")
-    return giveCase(state, tap.guest, since)
   const { beat, kept, binned, takers } = ABOUT[thing]
   const gone = { ...state, keepsakes: without(keepsakes, tap.id) }
   if (tap.kind === "keepThing" || tap.kind === "leaveForLyle")

@@ -130,8 +130,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     back or throw away.
   - **What Sally and Lyle tell** (`staff.ts`) is in `stories.tells` until somebody asks them. Their quarrels as they meet are in
     `quarrels.ts`, his offer in `offer.ts`, and how it ends for them in `bothEnds.ts`.
-  - **Ida Thripp's room** (`panel.ts`) is one of those that are open, and what she remembers of it goes by how the inn is
-    built: near the phone or not, on the sunny side or not. A new room has clues by itself. Her case is in `suitcase.ts`.
   - **The letters of the bank** (`letters.ts`) are worked out for each evening from the beats and from what is owed. What is
     taken off the mortgage is in `relief.ts`. Its director is drawn and heard as one of the cast.
 - **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.

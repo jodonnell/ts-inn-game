@@ -46,17 +46,6 @@ const fromPells = (state: GameState, config: Config): readonly Dated[] => {
   }))
 }
 
-/** What Ida Thripp sends, if she had the money to go there. */
-const fromIda = (state: GameState, config: Config): readonly Dated[] => {
-  const { ida } = state.stories ?? {}
-  if (ida?.on === undefined || ida.lacks === "money") return []
-  const { first, every } = config.stories.board.postcards
-  const from = ida.on + 1 + first
-  return (["cardFromSea", "cardFromFurther"] as const).map((line, i) => ({
-    ...{ pin: { kind: "postcard", line }, from: from + i * every },
-  }))
-}
-
 /** The comb that Lyle has left, once Sally has said that it isn't hers. */
 const fromLyle = (state: GameState): readonly Dated[] => {
   const past = beatOf(state, "sally-5-leaves")
@@ -67,11 +56,7 @@ const fromLyle = (state: GameState): readonly Dated[] => {
 /** All that hangs on it on this day, oldest first. */
 export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
   const today = todayOf(state, config)
-  return [
-    ...fromPells(state, config),
-    ...fromLyle(state),
-    ...fromIda(state, config),
-  ]
+  return [...fromPells(state, config), ...fromLyle(state)]
     .filter(({ from }) => from <= today)
     .toSorted((one, other) => one.from - other.from)
     .map(({ pin }) => pin)

@@ -57,19 +57,6 @@ export const STORIES = {
       /** After so many days her novel is stuck. */
       stuckAfter: 2,
     },
-    /** Ida Thripp: see stories/ida.ts. */
-    ida: {
-      /** What she had saved, which is in her suitcase, */
-      money: 120,
-      /** and what a new cup costs, or whatever else she takes with her. */
-      costs: 6,
-      /** From when on she has that, on her second day. */
-      takesFrom: 7 * 60 + 30,
-      /** How long she waits in the lobby for the bus, in minutes. */
-      sits: 40,
-      /** When, and every how many days, she comes for as long as nobody has found it. */
-      regulars: { comes: 15 * 60, every: 14 },
-    },
     /** The affair: see stories/affair.ts. */
     /** When postcards come once the affair is over, in days. */
     board: { postcards: { first: 2, every: 6 } },

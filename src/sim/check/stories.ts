@@ -12,7 +12,6 @@ import {
   type DeedId,
   type PastBeat,
   type StoryCall,
-  type Suitcase,
   type Stories,
 } from "../stories/memory"
 import { QUARREL_IDS, type QuarrelId } from "../stories/quarrels"
@@ -68,14 +67,6 @@ export const storiesIn = (world: World, config: Config): Is<Stories> => {
   })
   return recordOf<Stories>({
     hisRoom: maybe(keyOf(world.guestRooms)),
-    ida: maybe(
-      recordOf<Suitcase>({
-        room: keyOf(world.guestRooms),
-        case: maybe(oneOf(["desk", "hers"] as const)),
-        lacks: maybe(oneOf(["money", "letter"] as const)),
-        on: maybe(isDay),
-      }),
-    ),
     letters: maybe(isRudeness),
     joan: maybe(isId),
     tells: maybe(

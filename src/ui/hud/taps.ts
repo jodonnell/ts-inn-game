@@ -149,8 +149,6 @@ export const tapMarkOf = (
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)
-    case "findThing":
-      return pieceMark("wardrobe")
     case "hangBack":
     case "takeUsedTowels":
     case "hangTowels":

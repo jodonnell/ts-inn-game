@@ -28,17 +28,6 @@ export const isJust = (
   return before < at && timeOf(state, config) >= at
 }
 
-/** Whether it is time for somebody who comes every so many days after a day. */
-export const isVisitTime = (
-  state: Pick<GameState, "step" | "playFrom">,
-  since: number,
-  { comes, every }: Readonly<{ comes: number; every: number }>,
-  config: Config,
-): boolean => {
-  const days = todayOf(state, config) - since
-  return days > 0 && days % every === 0 && isJust(state, comes, config)
-}
-
 /** The end of a beat at noon of the day after it began, whoever is still there. */
 export const overNextDay = (
   state: GameState,

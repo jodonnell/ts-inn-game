@@ -17,7 +17,6 @@ import { quietInn as innWorld } from "../quietInn"
 import { DIALOGUE, MASTER_BEDROOM, type LineId } from "@/src/sim/dialogue"
 import { LYLE } from "@/src/sim/hiring"
 import { CARD } from "@/src/sim/stories/card"
-import { CASE } from "@/src/sim/stories/suitcase"
 import { innWorld as stormyInn } from "@/src/sim/rooms"
 import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -2119,7 +2118,6 @@ describe("what is to be answered in the stories", () => {
     [SALLY, "sallyAsksForJoan"],
     [LYLE, "lyleAsksOfWeb"],
     [CARD, "cardOfLyle"],
-    [CASE, "caseIsShut"],
   ] as const)("has the answers to %s", (guest, line) => {
     const { told } = hudFor(askedBy(guest, line))!
     const { choices } = DIALOGUE[line]

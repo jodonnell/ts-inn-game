@@ -3,7 +3,7 @@
  * put down like all else, see litter.ts. The state has those that are out.
  */
 
-export const STORY_THINGS = ["earring", "casserole", "suitcase"] as const
+export const STORY_THINGS = ["earring", "casserole"] as const
 export type StoryThing = (typeof STORY_THINGS)[number]
 
 /** There is one of each, so what it is makes its id. */

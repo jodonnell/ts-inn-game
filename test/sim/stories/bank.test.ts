@@ -169,7 +169,7 @@ describe("the day of the director", () => {
         { beat: "bank-1", day: TODAY - 4, did: [], over: true },
         { beat: "bank-2", day: TODAY, did: [], over: true },
         // Two days in a row have had a beat, and another has waited for longer.
-        { beat: "ida-1", day: day - 1, did: [], over: true },
+        { beat: "sally-1", day: day - 1, did: [], over: true },
       ],
     ] as const
     const now = { ...state, stories: { beats } }

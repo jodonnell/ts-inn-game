@@ -5,7 +5,6 @@ import {
 } from "./affairLines"
 
 import { BANK_LINES, type BankChoiceId, type BankLineId } from "./bankLines"
-import { IDA_LINES, type IdaChoiceId, type IdaLineId } from "./idaLines"
 
 import { STAFF_LINES, type StaffChoiceId, type StaffLineId } from "./staffLines"
 
@@ -13,14 +12,12 @@ import { STAFF_LINES, type StaffChoiceId, type StaffLineId } from "./staffLines"
  * What is said in all stories of many days. Each has its lines in a file of its own.
  */
 
-export type StoryLineId = AffairLineId | BankLineId | IdaLineId | StaffLineId
-export type StoryChoiceId =
-  AffairChoiceId | BankChoiceId | IdaChoiceId | StaffChoiceId
+export type StoryLineId = AffairLineId | BankLineId | StaffLineId
+export type StoryChoiceId = AffairChoiceId | BankChoiceId | StaffChoiceId
 
 export const STORY_LINES = {
   ...AFFAIR_LINES,
   ...STAFF_LINES,
-  ...IDA_LINES,
   ...BANK_LINES,
 }
 

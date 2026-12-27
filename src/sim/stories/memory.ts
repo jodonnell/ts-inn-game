@@ -17,8 +17,6 @@ export const BEAT_IDS = [
   // Of Sally and Lyle
   ...(["sally-1", "sally-2", "sally-3", "sally-4"] as const),
   ...(["sally-5-stays", "sally-5-leaves"] as const),
-  // Of Ida Thripp
-  ...(["ida-1", "ida-2", "ida-3"] as const),
   // Of the bank
   ...(["bank-1", "bank-2", "bank-3", "bank-4"] as const),
 ] as const
@@ -52,8 +50,6 @@ export const DEEDS = [
   ...(["raised", "sallySpoke", "leaves"] as const),
   // He has his tools, they have said goodbye, and she has come across his comb
   ...(["toolsFetched", "goodbye", "combFound"] as const),
-  // Ida Thripp has seen that she has the room, taken what isn't hers, and given it back
-  ...(["wallKnown", "tookThing", "gaveBack"] as const),
   // What Prudence Tull was told of her letters, and how it went with her director
   ...(["hurt", "mild", "coops"] as const),
   ...(["covered", "named", "booksRight"] as const),
@@ -67,7 +63,7 @@ export const STAFF_IDS = ["sally", "lyle"] as const
 export type StaffId = (typeof STAFF_IDS)[number]
 
 /** Who comes in for a story and is no guest. */
-export const CAST_IDS = ["bianca", "helen", "gordon", "ida", "crewe"] as const
+export const CAST_IDS = ["bianca", "helen", "gordon", "crewe"] as const
 export type CastId = (typeof CAST_IDS)[number]
 
 /** What they can be up to, by turns. */
@@ -110,22 +106,9 @@ export type StoryCall = Readonly<{
   missed?: number
 }>
 
-export type Suitcase = Readonly<{
-  /** The guest room behind whose wardrobe it is, or was. */
-  room: string
-  /** It waits for her at the desk, or she has it. Else it is there still, or somebody carries it. */
-  case?: "desk" | "hers"
-  /** What somebody has taken out of it. */
-  lacks?: "money" | "letter"
-  /** The day on which she got it. */
-  on?: number
-}>
-
 export type Stories = Readonly<{
   /** The last room that Gordon Pell has had: see affairAfter.ts. */
   hisRoom?: string
-  /** The suitcase of Ida Thripp, from her first visit on: see suitcase.ts. */
-  ida?: Suitcase
   /** How rude the rudest letter of the bank has been that the inn has had: see stories/bank.ts. */
   letters?: 1 | 2 | 3
   /** The cobweb of the spider that Sally knows by name: see joan.ts. */

@@ -45,7 +45,6 @@ import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
 import { BOARD, pinnedIn } from "../stories/board"
-import { CASE } from "../stories/suitcase"
 import { CARD } from "../stories/card"
 import { beatOf } from "../stories/deeds"
 import { isInCast } from "../stories/cast"
@@ -332,7 +331,6 @@ const isTalkRight: Rule = (_, state, config) => {
         isInCast(state, id) ||
         isStaffThere(state, id) ||
         (id === CARD && beatOf(state, "sally-2") !== undefined) ||
-        (id === CASE && state.stories?.ida?.case !== undefined) ||
         (id === BOARD && pinnedIn(state, config).length > 0),
     ) &&
     // They are only ever on the phone.

@@ -20,12 +20,7 @@ import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
-import {
-  giveThingTapOf,
-  placesForThing,
-  wardrobeWithThing,
-  type ThingTap,
-} from "./stories/things"
+import { giveThingTapOf, placesForThing, type ThingTap } from "./stories/things"
 import { boardTapOf, type BoardTap } from "./stories/board"
 import { cardTapOf, type CardTap } from "./stories/card"
 import { withCast } from "./stories/cast"
@@ -458,7 +453,6 @@ const tapTarget = (
     ]),
     ...placesForThing(world, state, player, room),
     ...(bin && bag ? [{ ...bin, tap: bag }] : []),
-    ...(isEmpty ? wardrobeWithThing(world, state, room) : []),
     ...ifRoom("linen", toStripIn(world, state, room)),
     ...ifRoom("towels", usedOnRailIn(world, state, room)),
     ...(isOpen && !isEmpty

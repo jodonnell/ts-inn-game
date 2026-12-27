@@ -1,7 +1,6 @@
 import { affairEn } from "./affair"
 import { bankEn } from "./bank"
 import { bankLettersEn } from "./bankLetters"
-import { idaEn } from "./ida"
 import { staffEn } from "./staff"
 import type { Language } from "./language"
 
@@ -487,7 +486,6 @@ export const en: Language = {
     ],
     ...affairEn.line,
     ...bankEn.line,
-    ...idaEn.line,
     ...staffEn.line,
   },
   complaint: {
@@ -518,7 +516,6 @@ export const en: Language = {
     sellJunk: "Sell wood and metal",
     ...affairEn.choice,
     ...bankEn.choice,
-    ...idaEn.choice,
     ...staffEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     weHaveRoom: "Yes, we do. I'll get you a key.",
@@ -894,7 +891,6 @@ export const en: Language = {
     goToBed: "Go to bed",
     greet: "Say something kind",
     calm: "Calm them down",
-    findThing: "Look in the wardrobe",
     chat: "Talk to Sally",
     callDog: "Call the dog",
     letDogGo: "Let the dog go",

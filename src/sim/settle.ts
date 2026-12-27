@@ -273,7 +273,6 @@ export const settle = (
         case "keepThing":
         case "leaveForLyle":
         case "binThing":
-        case "findThing":
           return handOver(current, did, player.id, step + 1, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }

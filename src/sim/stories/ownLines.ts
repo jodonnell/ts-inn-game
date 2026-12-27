@@ -94,38 +94,6 @@ export const STORY_OWN_LINES: Readonly<
     ...{ goodbye: "biancaSlept", goodbyeHappy: "biancaSlept" },
     goodbyeUnhappy: "biancaSlept",
   },
-  idaFirst: {
-    ...{ needsRoom: "idaArrives", needsRoomAngry: "idaArrives" },
-    ...{ goodbye: "idaLeavesFirst", goodbyeHappy: "idaLeavesFirst" },
-    goodbyeUnhappy: "idaLeavesFirst",
-  },
-  idaAgain: {
-    ...{ needsRoom: "idaArrivesAgain", needsRoomAngry: "idaArrivesAgain" },
-    ...{ goodbye: "idaLeavesAgain", goodbyeHappy: "idaLeavesAgain" },
-    goodbyeUnhappy: "idaLeavesAgain",
-  },
-  idaKnowing: {
-    ...{ needsRoom: "idaArrivesKnowing", needsRoomAngry: "idaArrivesKnowing" },
-    ...{ goodbye: "idaLeavesKnowing", goodbyeHappy: "idaLeavesKnowing" },
-    goodbyeUnhappy: "idaLeavesKnowing",
-  },
-  idaRegular: {
-    ...{ needsRoom: "idaAsUsual", needsRoomAngry: "idaAsUsual" },
-    ...{ goodbye: "idaLeavesRegular", goodbyeHappy: "idaLeavesRegular" },
-    goodbyeUnhappy: "idaLeavesRegular",
-  },
-  idaPacked: {
-    ...{ goodbye: "idaPaysPacked", goodbyeHappy: "idaPaysPacked" },
-    goodbyeUnhappy: "idaPaysPacked",
-  },
-  idaPoor: {
-    ...{ goodbye: "idaPaysPoor", goodbyeHappy: "idaPaysPoor" },
-    goodbyeUnhappy: "idaPaysPoor",
-  },
-  idaLight: {
-    ...{ goodbye: "idaPaysLight", goodbyeHappy: "idaPaysLight" },
-    goodbyeUnhappy: "idaPaysLight",
-  },
   prudence: {
     ...{ needsRoom: "prudenceArrives", needsRoomAngry: "prudenceArrives" },
     ...{ goodbye: "prudenceLeaves", goodbyeHappy: "prudenceLeaves" },

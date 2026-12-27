@@ -24,13 +24,6 @@ export type StoryPersonId =
   | "bianca"
   | "buyerOne"
   | "buyerTwo"
-  | "idaFirst"
-  | "idaAgain"
-  | "idaKnowing"
-  | "idaRegular"
-  | "idaPacked"
-  | "idaPoor"
-  | "idaLight"
   | "prudence"
   | "prudenceWrites"
 
@@ -39,12 +32,11 @@ export const STORY_LOOKS = {
   gordon: 9,
   bianca: 10,
   helen: 11,
-  ida: 12,
-  prudence: 13,
-  crewe: 14,
+  prudence: 12,
+  crewe: 13,
 } as const
 
-const { gordon, helen, bianca, ida, prudence } = STORY_LOOKS
+const { gordon, helen, bianca, prudence } = STORY_LOOKS
 
 export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   /** Gordon Pell, who sells conservatories, on his first visit. */
@@ -56,36 +48,6 @@ export const STORY_PEOPLE: Readonly<Record<StoryPersonId, Named>> = {
   jones: {
     ...{ personality: "easygoing", trait: "ordinary", purpose: "rest" },
     ...{ nights: 1, look: gordon },
-  },
-  /** Ida Thripp, by how much she remembers, and once she knows whom one means, */
-  idaFirst: {
-    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
-    ...{ nights: 1, look: ida },
-  },
-  idaAgain: {
-    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
-    ...{ nights: 1, look: ida },
-  },
-  idaKnowing: {
-    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
-    ...{ nights: 1, look: ida },
-  },
-  idaRegular: {
-    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
-    ...{ nights: 1, look: ida },
-  },
-  /** and once she has her case: with all that was in it, without the money, or the letter. */
-  idaPacked: {
-    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
-    ...{ nights: 1, look: ida },
-  },
-  idaPoor: {
-    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
-    ...{ nights: 1, look: ida },
-  },
-  idaLight: {
-    ...{ personality: "easygoing", trait: "earlyBird", purpose: "rest" },
-    ...{ nights: 1, look: ida },
   },
   /** Prudence Tull, who writes for the bank, and once she writes a novel. */
   prudence: {

@@ -4,7 +4,6 @@ import { CONFIG } from "@/src/sim/config"
 import { isClosed } from "@/src/sim/openRooms"
 import { lengthOfWay } from "@/src/sim/strolling"
 import { besideOf, enter, walkMember, walkOut } from "@/src/sim/stories/cast"
-import { cluesOf } from "@/src/sim/stories/panel"
 import { roomAt } from "@/src/sim/world"
 import { grownInn, grownState } from "../grownInn"
 import { tallInn, tallState } from "../tallInn"
@@ -17,14 +16,6 @@ describe.each([
   ["a floor above", tallInn, tallState],
 ] as const)("in an inn with %s", (_, world, state) => {
   const rooms = Object.keys(world.guestRooms)
-
-  it("what Ida Thripp remembers leaves some rooms, and never all", () => {
-    for (const clue of ["isNear", "isSunny"] as const) {
-      const so = rooms.filter((room) => cluesOf(world, room, CONFIG)[clue])
-      expect(so.length).toBeGreaterThan(rooms.length / 4)
-      expect(so.length).toBeLessThan((3 * rooms.length) / 4)
-    }
-  })
 
   it("a visitor gets to the furthest open room in time, and out again", () => {
     const wayTo = (room: string) =>

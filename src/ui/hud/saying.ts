@@ -11,7 +11,6 @@ import { sighOf } from "@/src/sim/morningAfter"
 import { isStoryCaller } from "@/src/sim/stories/callers"
 import { withStaff } from "@/src/sim/stories/staff"
 import { BOARD, boardAt } from "@/src/sim/stories/board"
-import { CASE } from "@/src/sim/stories/suitcase"
 import { CARD, cardAt } from "@/src/sim/stories/card"
 import { visitorAt } from "@/src/sim/visitor"
 import { saidByVisitor } from "@/src/sim/visit"
@@ -80,18 +79,6 @@ const aboutCaller = (
     : undefined
 }
 
-/** What the words of a guest who talks to a player say of them, also on the phone. */
-const aboutTalker = (
-  world: World,
-  state: GameState,
-  guest: Guest,
-  config: Config,
-): AboutGuest => ({
-  ...aboutOf(world, guest, config),
-  ...(guest.toTell === "idaKnowsRoom" &&
-    state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
-})
-
 /** Who a player talks to who is no guest. */
 const aboutOutsider = (id: string | undefined): AboutGuest | undefined =>
   id !== undefined && isStoryCaller(id) ? ABOUT_NOBODY : undefined
@@ -136,7 +123,7 @@ const placeOfWords = (
 ): Place | undefined => {
   if (id === VISITOR) return visitorAt(world, state, config)?.place
   if (id === BOARD) return boardAt(world)
-  return id === CARD || id === CASE ? cardAt(world) : undefined
+  return id === CARD ? cardAt(world) : undefined
 }
 
 export const toldFor = (
@@ -157,7 +144,7 @@ export const toldFor = (
   const about =
     viewer.talk?.guest === CALLER
       ? aboutCaller(world, state, config)
-      : guest && aboutTalker(world, state, guest, config)
+      : guest && aboutOf(world, guest, config)
   if (!told || !about) return null
   const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
   return {
@@ -194,7 +181,7 @@ export const saidBy = (
     : isCaller
       ? aboutCaller(world, state, config)
       : guest
-        ? aboutTalker(world, state, guest, config)
+        ? aboutOf(world, guest, config)
         : aboutOutsider(talk?.guest)
   const onPhone = talk && phoneOf(world, talk.line)
   const from = onPhone?.phone ? middleOf(onPhone.phone) : (at ?? guest?.place)
