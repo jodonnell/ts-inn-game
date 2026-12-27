@@ -65,7 +65,7 @@ const inn = (
 }
 const isRinging = ({ phone }: GameState) => phone.rings !== undefined
 const hasCome = ({ guests }: GameState) =>
-  guests.some(({ cameLater }) => cameLater)
+  guests.some(({ wasHere }) => !wasHere)
 
 /** At what minute something is so, if it is before some other. */
 const whenIs = (

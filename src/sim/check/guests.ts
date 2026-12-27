@@ -301,7 +301,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     luggageCame: maybe(keyOf({ soon: 0, inTime: 0, late: 0 })),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
-    cameLater: maybe(isTrue),
     booked: maybe(keyOf(config.bookings.callers)),
     shelters: maybe(isTrue),
     room: orNull(isGuestRoom),

@@ -1683,7 +1683,7 @@ describe("the news of who waits to check out", () => {
 
 describe("the news of somebody new at the desk", () => {
   const asks: Guest = {
-    ...{ ...guest, id: "pat", plan: "wait", room: null, cameLater: true },
+    ...{ ...guest, id: "pat", plan: "wait", room: null },
     place: innWorld.desk,
   }
   const isNews = (playerId: string, change: Partial<Guest> = {}) =>
@@ -1702,13 +1702,6 @@ describe("the news of somebody new at the desk", () => {
     expect(isNews("ann", { answer: "given" })).toBe(false)
     expect(isNews("ann", { plan: "comeIn" })).toBe(false)
     expect(isNews("ann", { plan: "leave" })).toBe(false)
-  })
-
-  it("isn't there for the walk-in of the opening, whom all have seen", () => {
-    const { cameLater: _, ...walkIn } = asks
-    void _
-    const state = gameWith({ ann: { place: IN_HALLWAY } }, { guests: [walkIn] })
-    expect(hudFor(state)?.isNewAtDesk).toBe(false)
   })
 })
 

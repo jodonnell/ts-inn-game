@@ -22,7 +22,7 @@ const someone: Guest = {
   ...busyMorning(world, { seed: 1, players: ["ann"] }).guests.find(
     ({ plan }) => plan === "wait",
   )!,
-  ...{ cameLater: true, waited: 0 },
+  ...{ waited: 0 },
 }
 
 /** Guests who have settled in, one in each of the first rooms, by when they leave. */

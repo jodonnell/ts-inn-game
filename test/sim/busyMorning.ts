@@ -1,3 +1,4 @@
+import { newGuestId } from "@/src/sim/arrivals"
 import { settleCravings } from "@/src/sim/coffee"
 import { CONFIG } from "@/src/sim/config"
 import { ratesIn, traitsFor } from "@/src/sim/meters"
@@ -18,7 +19,7 @@ import type { World } from "@/src/sim/world"
  */
 
 /** Who has just walked in out of the rain, wet, and waits at the desk for a room */
-export const WALK_IN = "soaked-guest"
+export const WALK_IN = newGuestId(1)
 
 /** The room that nobody has got to clean yet, if the plan of the inn has none */
 const UNMADE = "room-5"
@@ -95,5 +96,11 @@ export const busyMorning = (world: World, options: GameOptions): GameState => {
   const game = createGame(world, options)
   const { guests, ...walked } = walkedIn(world, game)
   const slept = withSleepers(world, { ...game, ...walked }, CONFIG)
-  return withUnmade(world, { ...slept, guests: [...guests, ...slept.guests] })
+  const { due } = slept.arrivals
+  const arrivals = { ...slept.arrivals, came: 1, due: due.slice(1) }
+  return withUnmade(world, {
+    ...slept,
+    arrivals,
+    guests: [...guests, ...slept.guests],
+  })
 }

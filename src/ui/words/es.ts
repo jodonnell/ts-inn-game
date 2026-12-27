@@ -3,10 +3,9 @@ import type { Language } from "./language"
 export const es: Language = {
   line: {
     needsRoom: [
-      "La tormenta inundó el camino.",
-      "Estoy empapado",
-      "y no he dormido en toda la noche.",
-      "¿Tiene una habitación?",
+      "¡La carretera está inundada!",
+      "Tengo mojada hasta la ropa interior.",
+      "¡Quiero la habitación principal!",
     ],
     needsRoomAgain: ["¿Una habitación, por favor?"],
     needsRoomImpatient: ["¿Holaaa?", "¿Tiene alguna habitación o no?"],
@@ -23,21 +22,16 @@ export const es: Language = {
     asksForPromised: ["¿No dijo que tenía habitación?"],
     asksIfReady: ["¿Ya está lista mi habitación?"],
     willWait: ["Gracias.", "Esperaré la llave aquí."],
-    turnedAway: [
-      "Entiendo.",
-      "Seguiré caminando",
-      "y espero que haya sitio en otro lugar.",
-    ],
+    turnedAway: ["Qué lástima.", "Entonces probaré en otro sitio."],
     assigned: [
       "Gracias por la llave.",
       "Entonces son {{night}} por noche.",
-      "Por fin podré descansar.",
+      "Voy a ver la habitación.",
     ],
     reassigned: [
       "Gracias por la otra habitación.",
       "Aquí tiene la llave anterior",
       "para el tablero.",
-      "Por fin podré descansar.",
     ],
     willWaitUntilReady: [
       "Está bien.",
@@ -45,39 +39,14 @@ export const es: Language = {
       "pero no tarde demasiado, por favor.",
     ],
     willLookAgain: ["Gracias.", "Entonces iré a verla otra vez."],
-    isBetter: [
-      "Así está mucho mejor.",
-      "Gracias por prepararla.",
-      "Por fin podré descansar.",
-    ],
-    settledIn: [
-      "Me alegro de estar a salvo de esa tormenta.",
-      "Ahora solo quiero dormir.",
-    ],
-    needsRoomToday: [
-      "¡La carretera está inundada!",
-      "Tengo mojada hasta la ropa interior.",
-      "¡Quiero la habitación principal!",
-    ],
+    isBetter: ["Así está mucho mejor.", "Gracias por prepararla."],
+    settledIn: ["Aquí estaré muy a gusto.", "Primero desharé la maleta."],
     needsRoomByDay: ["¡Buenas!", "¿Tiene una habitación para hoy?"],
     begsForRoom: [
       "Ya sé que el letrero está apagado.",
       "Duermo en la bañera.",
       "¡Por favor!",
     ],
-    turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
-    assignedToday: [
-      "Gracias por la llave.",
-      "Entonces son {{night}} por noche.",
-      "Voy a ver la habitación.",
-    ],
-    reassignedToday: [
-      "Gracias por la otra habitación.",
-      "Aquí tiene la llave anterior",
-      "para el tablero.",
-    ],
-    isBetterToday: ["Así está mucho mejor.", "Gracias por prepararla."],
-    settledInToday: ["Aquí estaré muy a gusto.", "Primero desharé la maleta."],
     turnedAwayFull: ["¿Todo ocupado?", "Qué lástima."],
     getOut: ["¡Fuera de mi habitación!"],
     getOutAgain: ["¿Otra vez? ¡Fuera!"],

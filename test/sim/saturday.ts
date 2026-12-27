@@ -32,8 +32,9 @@ export const at = (state: GameState, minutes: number): GameState => ({
 
 /** Nobody new comes in on any day, or phones to: for tests of those who are there. */
 export const NOBODY_COMES = {
-  // As if it had been drawn already who does, for longer than any test goes on
-  arrivals: { day: 1000, came: 0, due: [] },
+  // As if it had been drawn already who does, for longer than any test goes on, with the
+  // walk-in of busyMorning.ts as the only one so far
+  arrivals: { day: 1000, came: 1, due: [] },
   bookings: { random: 1, day: 1000 },
 } as const satisfies Partial<GameState>
 

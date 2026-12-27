@@ -14,7 +14,7 @@ import { withLowFire } from "./states"
 import { busyMorning } from "./busyMorning"
 
 const BRIEFLY: PlayerInput = { ...NO_INPUT, away: "briefly" }
-const GUEST = "soaked-guest"
+const GUEST = "guest-1"
 
 const game = withLowFire(
   busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] }),

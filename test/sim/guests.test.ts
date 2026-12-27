@@ -31,6 +31,8 @@ const { "room-3": one, "room-1": two } = guestRooms
 /** On the way from the desk to room 3, which is made up. */
 const gus: Guest = {
   id: "gus",
+  // So it is known already when they leave
+  wasHere: true,
   look: 0,
   personality: "ordinary",
   cameOn: 0,
@@ -659,8 +661,10 @@ describe("two guests at once", () => {
 
   it("can be helped by two players at once, one complaining and one new", () => {
     const beside = { ...desk, x: desk.x + CONFIG.guestSize }
+    const { wasHere: _, ...another } = gus
+    void _
     const pat: Guest = {
-      ...gus,
+      ...another,
       id: "pat",
       plan: "wait",
       room: null,
@@ -684,7 +688,7 @@ describe("two guests at once", () => {
     })
     const next = step(start, { ann: TAP, bob: TAP })
     expect(next.players.map(({ talk }) => talk)).toEqual([
-      { guest: "pat", line: "needsRoom", since: next.step },
+      { guest: "pat", line: "needsRoomByDay", since: next.step },
       { guest: "gus", line: "reassigned", since: next.step },
     ])
     const ended = heardOut(innWorld, next, "bob")

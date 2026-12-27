@@ -160,9 +160,10 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   })
 
   it("name what a night costs as a guest gets the key of a room", () => {
-    for (const line of ["assigned", "assignedToday"] as const)
-      for (const night of [90, 100])
-        expect(words.line(line, { ...ABOUT, night })).toContain(` ${night} `)
+    for (const night of [90, 100])
+      expect(words.line("assigned", { ...ABOUT, night })).toContain(
+        ` ${night} `,
+      )
   })
 
   it("name what the guest pays for their nights as they check out", () => {
@@ -194,8 +195,8 @@ describe.each(LOCALES)("the sentences of guests in %s", (locale) => {
 
   it("end with what a guest asks, when they want an answer", () => {
     const asks = {
-      en: ["Do you have a room?", "I can't sleep in there like that."],
-      es: ["¿Tiene una habitación?", "Así no puedo dormir ahí."],
+      en: ["I want the master bedroom!", "I can't sleep in there like that."],
+      es: ["¡Quiero la habitación principal!", "Así no puedo dormir ahí."],
     }[locale]
     expect(words.sentences("needsRoom", ABOUT).at(-1)).toBe(asks[0])
     for (const wrong of wrongs)
@@ -208,28 +209,23 @@ describe.each(LOCALES)("the sentences of guests in %s", (locale) => {
 it.each<[LineId, string, string]>([
   [
     "needsRoom",
-    "That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
-    "La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
+    "The road's under water! I'm soaked to my underwear. I want the master bedroom!",
+    "¡La carretera está inundada! Tengo mojada hasta la ropa interior. ¡Quiero la habitación principal!",
   ],
   [
     "turnedAway",
-    "I understand. I'll keep walking and hope somewhere else has space.",
-    "Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
+    "That's a pity. Then I'll try somewhere else.",
+    "Qué lástima. Entonces probaré en otro sitio.",
   ],
   [
     "assigned",
-    "Thank you for the key. So it's 50 a night. I can finally get some rest.",
-    "Gracias por la llave. Entonces son 50 por noche. Por fin podré descansar.",
-  ],
-  [
-    "assignedToday",
     "Thank you for the key. So it's 50 a night. I'll go and have a look.",
     "Gracias por la llave. Entonces son 50 por noche. Voy a ver la habitación.",
   ],
   [
     "reassigned",
-    "Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
-    "Gracias por la otra habitación. Aquí tiene la llave anterior para el tablero. Por fin podré descansar.",
+    "Thank you for the other room. Here is the old key for the rack.",
+    "Gracias por la otra habitación. Aquí tiene la llave anterior para el tablero.",
   ],
 ])(
   "has a guest say what they need and how they take it: %s",
@@ -603,8 +599,8 @@ it("has a guest call for a coffee, and thank who brings it", () => {
 it("has a guest who has settled in speak of no key or money", () => {
   const said = LOCALES.map((each) => createWords(each).line("settledIn", ABOUT))
   expect(said).toEqual([
-    "I'm just glad to be out of that storm. Now all I want is to sleep.",
-    "Me alegro de estar a salvo de esa tormenta. Ahora solo quiero dormir.",
+    "This will do nicely. I'll unpack my things first.",
+    "Aquí estaré muy a gusto. Primero desharé la maleta.",
   ])
 })
 
@@ -982,7 +978,7 @@ describe("the words of the clock", () => {
 
   it("read as the weekday, season and day, and a time of 24 hours", () => {
     const { date, time } = createWords("en")
-    expect(`${date(start)} ${time(start)}`).toBe("Friday, Spring 13 05:32")
+    expect(`${date(start)} ${time(start)}`).toBe("Friday, Spring 13 06:00")
     const words = {
       ...start,
       weekday: "monday",

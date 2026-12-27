@@ -429,7 +429,7 @@ it.each([
   const start: GameState = {
     ...night,
     // Drawn anew who comes on Saturday
-    arrivals: { day: 0, came: 0, due: [] },
+    arrivals: { day: 0, came: 1, due: [] },
     troubles: { ...NO_TROUBLE.troubles, day: 1 },
     guests: night.guests.filter((guest) => !isTheirs(guest)),
     ...{ closedRooms: closed, keys: { ...night.keys, ...keys } },

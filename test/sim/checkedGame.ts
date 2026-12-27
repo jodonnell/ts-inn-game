@@ -16,7 +16,7 @@ export const guest: Guest = {
 }
 
 export const MUD = {
-  id: "mud-9-soaked-guest",
+  id: "mud-9-guest-1",
   ...inRoom("hallway", { x: 30_000, y: 25_000 }),
   ...{ width: 2400, height: 1200, work: 3 },
 }

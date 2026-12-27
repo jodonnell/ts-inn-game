@@ -88,7 +88,7 @@ describe("the power on a later day with a thunderstorm", () => {
     const [walkIn] = gameWith({}).guests
     const asks: Guest = {
       ...{ ...walkIn, plan: "wait", room: null },
-      ...{ cameLater: true, waited: null },
+      ...{ waited: null },
     }
     const mousy = { mice: { "room-3": loose } } as const
     const start = at(by + 1, { ...mousy, guests: [asks] })

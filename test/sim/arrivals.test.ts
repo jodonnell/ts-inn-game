@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { drawTimes, stepArrivals } from "@/src/sim/arrivals"
+import { createGame } from "@/src/sim/createGame"
+import { drawTimes, newGuestId, stepArrivals } from "@/src/sim/arrivals"
 import { bedOf, isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -29,13 +30,8 @@ const LOBBY = roomAt(world, world.desk)
 const MINUTE_STEPS = CONFIG.stepsPerDay / DAY
 
 /** Friday, just before anybody can come, with nobody in the inn, and all still to come. */
-const beforeAll = (
-  seed = 1,
-  players: readonly string[] = ["ann"],
-): GameState => ({
-  ...at(busyMorning(world, { seed, players }), comes.from - 1),
-  ...{ guests: [], mud: [] },
-})
+const beforeAll = (seed = 1, players: readonly string[] = ["ann"]): GameState =>
+  at(createGame(world, { seed, players }), comes.from - 1)
 /** The same with only the first to come. */
 const before = (seed = 1, players?: readonly string[]): GameState => {
   const all = beforeAll(seed, players)
@@ -45,7 +41,7 @@ const before = (seed = 1, players?: readonly string[]): GameState => {
   }
 }
 const newGuest = ({ guests }: GameState): Guest | undefined =>
-  guests.find(({ cameLater }) => cameLater)
+  guests.find(({ wasHere }) => !wasHere)
 const planIs = (plan: Guest["plan"]) => (state: GameState) =>
   newGuest(state)?.plan === plan
 
@@ -374,7 +370,7 @@ const given = (
 describe("somebody new at the desk", () => {
   it("asks for a room as one does by day, not after a night in the storm", () => {
     const states = until(world, atDesk(), ({ players: [ann] }) => !!ann.talk)
-    expect(linesOf(states)).toEqual(["needsRoomToday"])
+    expect(linesOf(states)).toEqual(["needsRoom"])
     const { answer: _, ...asked } = newGuest(states.at(-1)!)!
     void _
     const again = { ...states.at(-1)!, guests: [{ ...asked, answer: "none" }] }
@@ -403,7 +399,7 @@ describe("somebody new at the desk", () => {
     const states = until(world, atDesk(), ({ guests }) => guests.length === 0, {
       inputs: picks("noRoomTonight"),
     })
-    expect(linesOf(states)).toEqual(["needsRoomToday", "turnedAwayToday"])
+    expect(linesOf(states)).toEqual(["needsRoom", "turnedAway"])
     const ways = states.flatMap(({ guests }) => guests.map(({ plan }) => plan))
     expect([...new Set(ways)]).toEqual(["wait", "leave"])
   })
@@ -429,7 +425,7 @@ describe("somebody new at the desk", () => {
       FREE,
       (state) => minutesOf(state) >= DAY + CONFIG.newDay - 1,
     )
-    expect(linesOf(states)).toEqual(["assignedToday"])
+    expect(linesOf(states)).toEqual(["assigned"])
     const all = states.map((state) => newGuest(state)!)
     expect(all.at(-1)).toMatchObject({ plan: "stay", room: FREE, cameOn: 0 })
     const slept = states.findIndex((state) => isAsleep(newGuest(state)!))
@@ -451,7 +447,7 @@ describe("somebody new at the desk", () => {
     expect(newGuest(back)!.room).toBe(master)
     // Another one
     const moved = given(back, FREE, planIs("walk"))
-    expect(linesOf(moved.slice(-1))).toEqual(["reassignedToday"])
+    expect(linesOf(moved.slice(-1))).toEqual(["reassigned"])
     // Or the same, made up meanwhile
     const ready = {
       fixtures: allDone(back.fixtures),
@@ -466,7 +462,7 @@ describe("somebody new at the desk", () => {
     const visited = { ...settled, players: [{ id: "ann", place }] }
     expect(
       startTalk(visited, "ann", newGuest(settled)!.id, 0, CONFIG),
-    ).toMatchObject({ players: [{ talk: { line: "isBetterToday" } }] })
+    ).toMatchObject({ players: [{ talk: { line: "isBetter" } }] })
     const fine = {
       ...visited,
       guests: visited.guests.map((each) => ({ ...each, wrong: null })),
@@ -474,7 +470,7 @@ describe("somebody new at the desk", () => {
     expect(
       startTalk(fine, "ann", newGuest(settled)!.id, 0, CONFIG),
     ).toMatchObject({
-      players: [{ talk: { line: "settledInToday" } }],
+      players: [{ talk: { line: "settledIn" } }],
     })
   })
 })
@@ -540,13 +536,8 @@ describe("somebody new, in a state from outside", () => {
   it.each<[string, GameState, Partial<Guest>]>([
     ["comes in with a room", came, { room: FREE }],
     ["comes in with something wrong", came, { wrong: "bed" }],
-    [
-      "comes in, but was there as the game began",
-      came,
-      { cameLater: undefined },
-    ],
+    ["comes in, but was there as the game began", came, { wasHere: true }],
     ["comes in with an answer", came, { answer: "told" }],
-    ["was there before as well", settled, { wasHere: true }],
     ["is upset as they come in", came, { doing: { upset: 3 } }],
     ["is upset as they wait for a room", waiting, { doing: { upset: 3 } }],
     [
@@ -660,10 +651,8 @@ describe("more than one at the desk", () => {
   it("make room for who comes in between them and one who checks out", () => {
     const waiting = atDesk({ players: [] })
     const [first] = waiting.guests
-    const { cameLater: _, ...was } = first
-    void _
     const goer: Guest = {
-      ...{ ...was, id: "pat", wasHere: true, plan: "bringKey" },
+      ...{ ...first, id: "pat", wasHere: true, plan: "bringKey" },
       ...{ room: FREE, waited: 0, cameOn: -1, checksOut: 0 },
       place: world.guestRooms[FREE].guestDestination,
     }
@@ -693,8 +682,7 @@ describe("three who come for two rooms", () => {
     (room) => !FREE_ONES.includes(room),
   )
   const start = beforeAll()
-  const { cameLater: _, ...was } = newGuest(atDesk())!
-  void _
+  const was = newGuest(atDesk())!
   const others = taken.map((room): Guest => ({
     ...{ ...was, id: `in-${room}`, wasHere: true, plan: "stay" },
     ...{ room, waited: 0, cameOn: -1, wet: false },
@@ -773,7 +761,7 @@ describe("three who come for two rooms", () => {
       const offered = new Set(told.flatMap(({ choices }) => choices))
       expect([...offered]).toEqual(["noRoomTonight"])
       expect([...new Set(told.map(({ line }) => line))]).toEqual([
-        ...["needsRoomToday", "turnedAwayFull"],
+        ...["needsRoom", "turnedAwayFull"],
       ])
       const last = states.at(-1)!
       expect(last.keys).toEqual(keys)
@@ -789,16 +777,14 @@ describe("the last room, offered to two", () => {
   const taken = Object.keys(world.guestRooms).filter((room) => room !== LAST)
   const start = atDesk()
   const [first] = start.guests
-  const { cameLater: _, ...was } = first
-  void _
   const others = taken.map((room): Guest => ({
-    ...{ ...was, id: `in-${room}`, wasHere: true, plan: "stay" },
+    ...{ ...first, id: `in-${room}`, wasHere: true, plan: "stay" },
     ...{ room, waited: 0, cameOn: -1, wet: false },
     place: world.guestRooms[room].guestDestination,
   }))
-  /** The walk-in from the storm, who has waited until now. */
+  /** Somebody else, who has waited until now. */
   const second: Guest = {
-    ...{ ...was, id: "guest", answer: "given", cameOn: 0 },
+    ...{ ...first, id: newGuestId(2), answer: "given", cameOn: 0 },
     place: { ...first.place, x: first.place.x - 2 * CONFIG.unitsPerTile },
   }
   const heldBy = (id: string) => ({ kind: "guest", id }) as const
@@ -812,6 +798,7 @@ describe("the last room, offered to two", () => {
   /** Both wait for the key, which Ann carries. */
   const promised = (names: readonly string[]): GameState => ({
     ...start,
+    arrivals: { ...start.arrivals, came: 2, due: [] },
     guests: [{ ...first, answer: "given" }, second, ...others],
     keys: {
       ...start.keys,
@@ -860,7 +847,7 @@ describe("the last room, offered to two", () => {
           talk?.guest === second.id ? talk.line : [],
         ),
       )
-      expect([...new Set(lines)]).toEqual(["asksForPromised", "turnedAway"])
+      expect([...new Set(lines)]).toEqual(["asksForPromised", "turnedAwayFull"])
       expect(states.at(-1)!.keys[LAST]).toEqual(heldBy(first.id))
       expect(states.at(-1)!.guests).toHaveLength(others.length + 1)
     },

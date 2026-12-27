@@ -162,7 +162,7 @@ const areGuestsInTime: Rule = (_, state, config) => {
       [outing?.at, shift?.from].every(
         (goes) => goes === undefined || dayOf(goes, config) === decided,
       ) &&
-      (!guest.cameLater ||
+      (guest.wasHere ||
         guest.shelters ||
         (newIds.has(guest.id) && cameOn >= 0 && cameOn <= today)) &&
       (!guest.hungover || isHangoverTime(now, config)) &&
@@ -272,7 +272,7 @@ const areBookingsRight: Rule = (_, state, config) => {
       ((kept.room === undefined || !closedRooms.includes(kept.room)) &&
         [today, today + 1].includes(dayOf(kept.at, config)) &&
         (kept.guest === undefined || guests.some(isTheirs)))) &&
-    guests.every(({ booked, cameLater }) => !booked || cameLater)
+    guests.every(({ booked, wasHere }) => !booked || !wasHere)
   )
 }
 

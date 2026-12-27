@@ -67,7 +67,7 @@ export const alikeIn = ({ traits, restless }: Config) => {
   return {
     ...({ personality: "ordinary", trait: "ordinary" } as const),
     ...({ purpose: "rest", cameOn: 0, checksOut: 1 } as const),
-    ...({ cameLater: true, shelters: true, waited: null } as const),
+    ...({ shelters: true, waited: null } as const),
     tired: {
       ...{ level: 0, at: 0, isFalling: false },
       ...{ rises: rises.from, falls: falls.from },

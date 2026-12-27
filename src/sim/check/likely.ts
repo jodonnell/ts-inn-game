@@ -82,17 +82,11 @@ export const isLikely = (guest: Guest) => {
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledAt === undefined)) return false
-  if (wasHere && guest.cameLater) return false
-  if (guest.cookies && !guest.cameLater) return false
+  if (guest.cookies && wasHere) return false
   if (guest.bathrobes && !guest.madeUp) return false
   if (guest.shelters) return isShelterLikely(guest)
   if (plan === "comeIn")
-    return (
-      guest.cameLater === true &&
-      room === null &&
-      wrong === null &&
-      doing === undefined
-    )
+    return !wasHere && room === null && wrong === null && doing === undefined
   if (room === null && isDownstairs(guest)) return false
   if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null && doing === undefined
@@ -113,7 +107,7 @@ export const isLikely = (guest: Guest) => {
 /** Whether who came in for shelter never has a room, and does nothing but that. */
 const isShelterLikely = (guest: Guest) => {
   const { room, wrong, waited, wants, plan, seat, doing } = guest
-  if (!guest.cameLater || room !== null || wrong !== null) return false
+  if (guest.wasHere || room !== null || wrong !== null) return false
   if (waited !== null || wants || guest.shift) return false
   if (plan === "leave") return seat === undefined && doing === undefined
   return isDownstairs(guest) && plan !== "goUp" && isSeatLikely(guest)

@@ -22,7 +22,7 @@ const before = (day: number, seed = 1): GameState => {
     ...at(game, noon),
     ...{ guests: [], mud: [], ...dusted(world) },
     fixtures: allDone(game.fixtures),
-    arrivals: { day, came: 0, due: [noon] },
+    arrivals: { day, came: 1, due: [noon] },
     // No calls, and no Sally
     phone: { ...game.phone, day },
     maid: { ...game.maid, day },

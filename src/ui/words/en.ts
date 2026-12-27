@@ -3,10 +3,9 @@ import type { Language } from "./language"
 export const en: Language = {
   line: {
     needsRoom: [
-      "That storm flooded the road.",
-      "I'm soaked through",
-      "and haven't slept all night.",
-      "Do you have a room?",
+      "The road's under water!",
+      "I'm soaked to my underwear.",
+      "I want the master bedroom!",
     ],
     needsRoomAgain: ["A room, please?"],
     needsRoomImpatient: ["Hellooo??", "Do you have a room or not?"],
@@ -23,20 +22,15 @@ export const en: Language = {
     asksForPromised: ["Didn't you say you had a room?"],
     asksIfReady: ["Is my room ready yet?"],
     willWait: ["Thank you.", "I'll wait here for the key."],
-    turnedAway: [
-      "I understand.",
-      "I'll keep walking",
-      "and hope somewhere else has space.",
-    ],
+    turnedAway: ["That's a pity.", "Then I'll try somewhere else."],
     assigned: [
       "Thank you for the key.",
       "So it's {{night}} a night.",
-      "I can finally get some rest.",
+      "I'll go and have a look.",
     ],
     reassigned: [
       "Thank you for the other room.",
       "Here is the old key for the rack.",
-      "I'm glad I can finally rest.",
     ],
     willWaitUntilReady: [
       "All right.",
@@ -44,38 +38,14 @@ export const en: Language = {
       "but please don't take too long.",
     ],
     willLookAgain: ["Thank you.", "Then I'll go and have another look."],
-    isBetter: [
-      "That's much better.",
-      "Thank you for making it up.",
-      "Now I can finally rest.",
-    ],
-    settledIn: [
-      "I'm just glad to be out of that storm.",
-      "Now all I want is to sleep.",
-    ],
-    needsRoomToday: [
-      "The road's under water!",
-      "I'm soaked to my underwear.",
-      "I want the master bedroom!",
-    ],
+    isBetter: ["That's much better.", "Thank you for making it up."],
+    settledIn: ["This will do nicely.", "I'll unpack my things first."],
     needsRoomByDay: ["Hi there!", "Do you have a room for tonight?"],
     begsForRoom: [
       "The sign's off, I know.",
       "I'll sleep in the bath.",
       "Please!",
     ],
-    turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
-    assignedToday: [
-      "Thank you for the key.",
-      "So it's {{night}} a night.",
-      "I'll go and have a look.",
-    ],
-    reassignedToday: [
-      "Thank you for the other room.",
-      "Here is the old key for the rack.",
-    ],
-    isBetterToday: ["That's much better.", "Thank you for making it up."],
-    settledInToday: ["This will do nicely.", "I'll unpack my things first."],
     turnedAwayFull: ["All full?", "What a pity."],
     getOut: ["Get out of my room!"],
     getOutAgain: ["Not again! Get out!"],

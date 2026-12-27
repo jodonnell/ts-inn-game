@@ -293,7 +293,7 @@ describe("at a door", () => {
    * the guest, who has come up to them, so it goes on as they walk.
    */
   const talkingAt = (place: Place) => {
-    const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
+    const talk = { guest: "guest-1", line: "needsRoom", since: 0 } as const
     const state = stateWith(place)
     const [bob, self] = state.players
     const guests = state.guests.map((guest) =>
@@ -377,7 +377,7 @@ describe("at a door", () => {
     const talkingAt = (place: Place) => {
       const state = opened(place)
       const talk = {
-        guest: "soaked-guest",
+        guest: "guest-1",
         line: "needsRoom",
         since: 0,
       } as const
@@ -492,7 +492,7 @@ describe("in a conversation", () => {
       x: byGuest.x + 2 * playerSpeed,
     })
     const answers = inputs.map((input) => me.run(input))
-    expect(answers[1].players[1].talk?.guest).toBe("soaked-guest")
+    expect(answers[1].players[1].talk?.guest).toBe("guest-1")
     answers.forEach((state, index) => me.receive(answerOf(state, index + 1)))
     expect(me.shown()).toEqual(shown)
   })

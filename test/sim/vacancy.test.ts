@@ -95,7 +95,7 @@ describe("with the sign off", () => {
     expect(states.at(-1)!.arrivals.due).toEqual([])
     expect(
       states.some(({ guests }) =>
-        guests.some((each) => each.cameLater && !each.desperate),
+        guests.some((each) => !each.wasHere && !each.desperate),
       ),
     ).toBe(false)
   })

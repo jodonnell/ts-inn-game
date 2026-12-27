@@ -687,7 +687,7 @@ const bobHas = { kind: "player", id: "bob" } as const
 const gusHas = { kind: "guest", id: "gus" } as const
 
 it("knows what each player is being told", () => {
-  const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
+  const talk = { guest: "guest-1", line: "needsRoom", since: 0 } as const
   const game = busyMorning(innWorld, { seed: 1, players: ["ann", "bob"] })
   const { players } = game
   const state = {

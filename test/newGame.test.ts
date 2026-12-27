@@ -53,6 +53,8 @@ describe("startGame", () => {
     const begun = busyMorning(innWorld, { seed: 1, players: ["p1"] })
     const saved: WholeState = {
       ...begun,
+      // With nobody at the desk to hear of
+      guests: begun.guests.filter(({ wasHere }) => wasHere),
       players: [{ id: "p1", place }],
       // Between two strikes of lightning
       step: 1610,

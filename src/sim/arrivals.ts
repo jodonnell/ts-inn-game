@@ -189,9 +189,7 @@ export const newcomer = (
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
   // Who has phoned is who they said they are.
-  const others = guests.filter(
-    ({ cameLater, shelters }) => cameLater && !shelters,
-  )
+  const others = guests.filter(({ wasHere, shelters }) => !wasHere && !shelters)
   const {
     nights: books,
     nature = {},
@@ -222,7 +220,6 @@ export const newcomer = (
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
-    cameLater: true,
     ...(booked && { booked }),
     look: lookFor(guests, came, config),
     ...{ personality, trait },

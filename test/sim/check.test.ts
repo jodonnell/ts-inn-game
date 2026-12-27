@@ -350,10 +350,10 @@ describe("stateOf", () => {
   const keptFor = (kept: number, change: Partial<Guest> = {}) => ({
     ...state,
     players: [ann, bob],
-    keys: { ...state.keys, "room-3": { kind: "guest", id: "gus" } as const },
+    keys: { ...state.keys, "room-3": { kind: "guest", id: guest.id } as const },
     guests: [
       {
-        ...{ ...guest, id: "gus", plan: "complain", wrong: "bed" },
+        ...{ ...guest, plan: "complain", wrong: "bed" },
         ...{ kept, ...change },
       } as Guest,
     ],
@@ -1104,7 +1104,7 @@ describe("stateOf", () => {
       paidAt: 0,
       get guest() {
         looks += 1
-        return `guest-${i}`
+        return `gone-${i}`
       },
     }))
     const many = { ...game, payments }

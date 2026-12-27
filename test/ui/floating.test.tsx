@@ -131,7 +131,7 @@ describe("what things are put over", () => {
       toScreen(picture.view, toSpace(halfway, HEAD_HEIGHT)),
     )
     const { desk } = innWorld
-    expect(overPerson({ kind: "guest", id: "soaked-guest" })(picture)).toEqual(
+    expect(overPerson({ kind: "guest", id: "guest-1" })(picture)).toEqual(
       toScreen(picture.view, toSpace(desk, HEAD_HEIGHT)),
     )
     expect(overPerson({ kind: "player", id: "cat" })(picture)).toBeNull()
@@ -187,7 +187,7 @@ describe("a mark over what E would act on", () => {
   const { view } = picture
 
   it("is over the head of a guest", () => {
-    const guest = { kind: "guest", id: "soaked-guest" } as const
+    const guest = { kind: "guest", id: "guest-1" } as const
     expect(overMark(guest)(picture)).toEqual(overPerson(guest)(picture))
   })
 

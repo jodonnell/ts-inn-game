@@ -35,7 +35,7 @@ const REST = Object.keys(world.guestRooms).filter(
 
 /** Somebody who sits in their room all day, and wants nothing. */
 const settled = (room: string, id = `guest of ${room}`): Guest => {
-  const [sleeper] = fridayNight(world).guests
+  const sleeper = fridayNight(world).guests.find(({ wasHere }) => wasHere)!
   const { craving: _, ...guest } = onlyResting(outOfBed(sleeper))
   void _
   return {
@@ -115,7 +115,7 @@ describe("a dog that comes with a guest", () => {
     const now = minutesOf(inn())
     const start: GameState = {
       ...{ ...inn([], []), troubles: dogDue(now + 5) },
-      arrivals: { day: DAY_OF, came: 0, due: [now + 1, now + 10] },
+      arrivals: { day: DAY_OF, came: 1, due: [now + 1, now + 10] },
     }
     const came = until(start, ({ dog }) => dog !== undefined).at(-1)!
     // Not the first, as it was too early for him.
@@ -455,7 +455,7 @@ it("is said by his owner what he can't stand, as they come in", () => {
   const start: GameState = {
     ...inn([], []),
     troubles: dogDue(now + 1),
-    arrivals: { day: DAY_OF, came: 0, due: [now + 3] },
+    arrivals: { day: DAY_OF, came: 1, due: [now + 3] },
   }
   until(start, ({ guests }) => guests[0]?.says?.line === "introducesDog", {
     minutes: 30,

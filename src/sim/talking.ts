@@ -184,31 +184,22 @@ export const talkTapsFrom = (
       : []
   })
 
-/**
- * What a guest who comes in by day says in place of what tells of a night in the
- * storm, or of sleep.
- */
-const TODAY: Partial<Record<LineId, LineId>> = {
-  ...{ needsRoom: "needsRoomToday", turnedAway: "turnedAwayToday" },
-  ...{ assigned: "assignedToday", reassigned: "reassignedToday" },
-  ...{ isBetter: "isBetterToday", settledIn: "settledInToday" },
-}
-/** The same by one of them who has phoned the day before. */
+/** What one who has phoned the day before says in place of a line. */
 const saidByBooked = (who: CallerId, line: LineId): LineId | undefined => {
   if (line === "needsRoom") return COMES_FOR_ROOM[who]
   return line === "turnedAway" ? "turnedAwayBooked" : undefined
 }
 const asSaidBy = (guest: Guest, line: LineId): LineId => {
-  const { cameLater, wet, booked, desperate } = guest
+  const { wet, booked, desperate } = guest
   const own = booked && saidByBooked(booked, line)
-  if (own || !cameLater) return own ?? line
+  if (own) return own
   if (line === "needsRoom" && desperate) return "begsForRoom"
   // The road is under water only for who has just come in from the rain.
   if (line === "needsRoom" && !wet) return "needsRoomByDay"
-  return TODAY[line] ?? line
+  return line
 }
 
-/** What a guest from the storm would say first: see `greetingOf`. */
+/** What a guest would say first, however they came: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
   if (canBeAsked(guest)) return "whatIsIt"
@@ -553,8 +544,8 @@ const GOODBYES = {
 } as const satisfies Record<ReturnType<typeof feelingOf>, LineId>
 
 /**
- * What a guest says to an answer that leads to a line. Who comes in by day and is
- * turned away from a full inn doesn't blame anybody.
+ * What a guest says to an answer that leads to a line. Who is turned away from a full
+ * inn doesn't blame anybody.
  */
 const replyOf = (
   world: World,
@@ -566,7 +557,6 @@ const replyOf = (
   if (!guest) return next
   if (
     next === "turnedAway" &&
-    guest.cameLater &&
     !guest.booked &&
     isFull(world, state.guests, state)
   )

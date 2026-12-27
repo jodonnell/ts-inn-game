@@ -1,4 +1,3 @@
-import { anyGuestOf } from "../ui/inn"
 import { describe, expect, it } from "vitest"
 import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -52,7 +51,7 @@ const guestIs =
   (state: GameState) =>
     plans.includes(guestIn(state).plan)
 
-const heldByGuest = { kind: "guest", id: "soaked-guest" }
+const heldByGuest = { kind: "guest", id: "guest-1" }
 const heldBy = (id: string) => ({ kind: "player", id })
 /** Every key on the rack */
 const ALL_HUNG = Object.fromEntries(
@@ -81,7 +80,7 @@ const storyWithMudInHall = (ids: readonly string[]) => {
 /** A story with little fire, which makes nobody wait more gladly. */
 const storyOfAnother = (ids: readonly string[]) => {
   const story = new Story(ids)
-  const guests = [anyGuestOf(story.state)]
+  const guests = story.state.guests.slice(0, 1)
   story.state = withLowFire({ ...story.state, guests })
   story.history[0] = story.state
   return story

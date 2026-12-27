@@ -49,7 +49,7 @@ export const stagedEvening = (
     ...game,
     step: stepsIn(now - CONFIG.startMinute, CONFIG),
     ...{ guests, mud: [] },
-    arrivals: { day: NEVER, came: 0, due: [] },
+    arrivals: { day: NEVER, came: 1, due: [] },
     troubles: { ...game.troubles, day: DAY },
     phone: { ...game.phone, day: DAY },
     fire: { fed: now, work: 0 },

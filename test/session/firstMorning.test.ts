@@ -5,7 +5,7 @@ import { startSeat, type SeatView } from "./ofInn"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { busyMorning, WALK_IN } from "../sim/busyMorning"
+import { busyMorning } from "../sim/busyMorning"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -13,8 +13,8 @@ import { createFakeNetwork } from "../shared/net/fakeNetwork"
 
 /*
  * A busy morning in the real inn, in two windows over a slowed down network, as
- * in online.test.ts. There nobody checks out. Nobody comes to who
- * waits at the desk from the start either, and that one is left out.
+ * in online.test.ts. There nobody checks out. Nobody waits at the desk
+ * from the start.
  */
 
 let net: ReturnType<typeof createFakeNetwork>
@@ -38,7 +38,10 @@ const openWindow = (seat: Seat) => {
   const heard: { sound: Sound; step: number }[] = []
   const stop = startSeat({
     ...{ seat, seed: () => 7 },
-    begin: (players) => busyMorning(innWorld, { seed: 7, players }),
+    begin(players) {
+      const game = busyMorning(innWorld, { seed: 7, players })
+      return { ...game, guests: game.guests.filter(({ wasHere }) => wasHere) }
+    },
     controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
     claim: async () => () => {},
     openTransport: () => net.openTransport(),
@@ -51,12 +54,7 @@ const openWindow = (seat: Seat) => {
           loop() {},
           hush() {},
         })
-        next.game.watch(({ guests, ...state }) =>
-          listen({
-            ...state,
-            guests: guests.filter(({ id }) => id !== WALK_IN),
-          }),
-        )
+        next.game.watch(listen)
         next.game.start()
       }
       view = next
@@ -109,7 +107,7 @@ it("has a guest check out in both windows, and then somebody new come in: with o
   expect(paid).toHaveLength(1)
   expect(seen).toEqual(paid)
 
-  const isNew = ({ cameLater }: Guest) => cameLater === true
+  const isNew = ({ wasHere }: Guest) => !wasHere
   await passUntil(({ guests }) =>
     guests.some((guest) => isNew(guest) && guest.plan === "comeIn"),
   )
@@ -122,6 +120,7 @@ it("has a guest check out in both windows, and then somebody new come in: with o
   expect(after[0]).toHaveLength(before[0].length + 1)
   expect(after[1]).toEqual(after[0])
   const [theirs, same] = windows.map(({ last }) => last()!.guests.find(isNew)!)
-  // It costs them patience in every step, and one window is a few behind.
-  expect({ ...same, unanswered: theirs.unanswered }).toEqual(theirs)
+  // It costs them patience in every step, they quarrel, and one window is a few behind.
+  const { unanswered, says } = theirs
+  expect({ ...same, unanswered, says }).toEqual(theirs)
 })

@@ -466,7 +466,7 @@ describe("a room whose repair is paid", () => {
     "has guests come for it on that day, seed %i",
     (random) => {
       const comesTo = (rooms: readonly string[]) => {
-        const arrivals = { day: DAY_CLOSED, came: 0, due: [] }
+        const arrivals = { day: DAY_CLOSED, came: 1, due: [] }
         const start = lastStep(rooms, { arrivals, random })
         const { day, due } = step(start).arrivals
         expect(day).toBe(DAY_CLOSED + 1)

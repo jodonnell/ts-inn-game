@@ -534,7 +534,10 @@ describe("a guest who was given another room", () => {
       (state) => guestOf(state, guest)!.doing !== undefined,
     ).at(-1)!
     expect(guestOf(settled, guest)).toMatchObject({ room: SECOND, moved: true })
-    const asleep = step(at(settled, DAY + 5))
+    // On Saturday, whenever they would have
+    const [there] = settled.guests
+    const leaving = { ...there, checksOut: 1, alarm: guest.alarm }
+    const asleep = step(at({ ...settled, guests: [leaving] }, DAY + 5))
     const end = until(world, at(asleep, SATURDAY), isGone(guest), {
       inputs: serve,
     }).at(-1)!

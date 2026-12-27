@@ -51,7 +51,7 @@ const freezing = (since: number, fedAgo: number): GameState => {
     fire: { fed: now - fedAgo, work: 0 },
     phone: { ...start.phone, day: fromDay },
     maid: { ...start.maid, day: fromDay },
-    arrivals: { day: fromDay, came: 0, due: [] },
+    arrivals: { day: fromDay, came: 1, due: [] },
   }
 }
 /** Every state for so many minutes, with whoever is by the stove holding E or not. */

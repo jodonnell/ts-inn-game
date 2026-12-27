@@ -193,7 +193,7 @@ const stepArrival = (
   // Who came in the step in which it began was too early for him.
   const isNew = state.arrivals.came > before.arrivals.came
   if (!isNew || before.dogComesOn === undefined) return state
-  const owner = state.guests.findLast(({ cameLater }) => cameLater)
+  const owner = state.guests.findLast(({ wasHere }) => !wasHere)
   return owner ? bringDog(state, owner.id) : state
 }
 

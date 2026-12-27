@@ -110,14 +110,9 @@ export type Booking = Readonly<{
   checksOut: number
   /**
    * They already stayed here when the game started, so nobody gave them their
-   * room. It is missing for all others.
+   * room. It is missing for all who came in from the street since: see arrivals.ts.
    */
   wasHere?: true
-  /**
-   * They came in from the street during play: see arrivals.ts. It is missing for who
-   * `wasHere`, and for the walk-in of the opening.
-   */
-  cameLater?: true
   /**
    * They had phoned the day before, and somebody said yes: who of those it is who do, see
    * bookings.ts. It is missing for all others.

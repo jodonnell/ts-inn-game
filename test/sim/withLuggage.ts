@@ -39,7 +39,7 @@ export const staying = (id = OWNER, room = ROOM): Guest => {
   const minutes = DAY_OF_IT * 24 * HOUR
   return {
     ...{ ...guest, id, room, plan: "stay", doing: "working", wet: false },
-    ...{ cameLater: true, waited: 0, answer: undefined, mudLeft: undefined },
+    ...{ waited: 0, answer: undefined, mudLeft: undefined },
     ...awakeSince(minutes + 9 * HOUR),
     ...{ cameOn: DAY_OF_IT, checksOut: DAY_OF_IT + 2 },
     alarm: minutes + 2 * 24 * HOUR + 8 * HOUR,

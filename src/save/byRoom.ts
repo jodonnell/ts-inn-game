@@ -325,7 +325,7 @@ const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
  * tells apart, so it is a text of its digits. To change that takes a new version of saves. Any other is said by its name, so a new one needn't be here.
  */
 const CAN_BE_SO = [
-  ...(["moved", "wet", "wasHere", "cameLater"] as const),
+  ...(["moved", "wet", "wasHere"] as const),
   ...(["worksHere", "abed", "walked", "hungover", "fineBed"] as const),
   ...(["sawMouse", "sawCobwebs", "sawBrokenFloor", "sawLitter"] as const),
   ...(["madeUp", "notMadeUp", "lateWish", "noCoffee", "ignored"] as const),

@@ -13,7 +13,11 @@ import { still } from "./still"
 import { busyMorning } from "../sim/busyMorning"
 
 const { comes, looks } = CONFIG.arrivals
-const start = busyMorning(innWorld, { seed: 1, players: ["ann"] })
+const morning = busyMorning(innWorld, { seed: 1, players: ["ann"] })
+const start = {
+  ...morning,
+  guests: morning.guests.filter(({ wasHere }) => wasHere),
+}
 /** The game with four more, who are all at the end of the street. */
 const due = Array.from({ length: 4 }, () => comes.from)
 const later = { ...at(start, comes.from), arrivals: { day: 0, came: 0, due } }
@@ -38,8 +42,8 @@ describe("new guests, as they are drawn", () => {
   it("each look like nobody else there, with nothing made while the game goes on", () => {
     const before = new Set(everythingIn(show(start)))
     const scene = show(come)
-    const newIds = come.guests.flatMap(({ id, cameLater }) =>
-      cameLater ? [id] : [],
+    const newIds = come.guests.flatMap(({ id, wasHere }) =>
+      wasHere ? [] : [id],
     )
     expect(newIds).toHaveLength(due.length)
     // Only whether it is so is compared: a whole inn is far too much to print.

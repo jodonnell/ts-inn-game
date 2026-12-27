@@ -123,8 +123,8 @@ describe("the bell", () => {
       expect(heardBy("ann", states.slice(1, 3)).flat()).toEqual([])
     })
 
-    it("rings so too for somebody new who asks for a room, not for who was there", () => {
-      const asks = { plan: "wait", room: null, cameLater: true } as const
+    it("rings so too for somebody new who asks for a room", () => {
+      const asks = { plan: "wait", room: null } as const
       const comeIn = { ...asks, plan: "comeIn" } as const
       const all = [
         checkingOut(1, comeIn),
@@ -133,14 +133,6 @@ describe("the bell", () => {
         checkingOut(4, { ...asks, ...waited(angryAt) }),
       ]
       expect(heardBy("ann", all)).toEqual([[], ["bell"], ["bell"], ["bell"]])
-      const walkIn = all.map((state) => ({
-        ...state,
-        guests: state.guests.map(({ cameLater: _, ...guest }) => {
-          void _
-          return guest
-        }),
-      }))
-      expect(heardBy("ann", walkIn).flat()).toEqual([])
     })
 
     it("is heard all over the inn, softer from behind doors", () => {

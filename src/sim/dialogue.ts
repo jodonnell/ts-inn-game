@@ -35,18 +35,11 @@ export type LineId =
   | "willLookAgain"
   | "isBetter"
   | "settledIn"
-  /** Said in place of those above by who comes in by day: see `asSaidBy` in talking.ts. */
-  | "needsRoomToday"
-  /** The same by who comes in on a day without rain. */
+  /** Said in place of "needsRoom" by who comes in on a day without rain: see `asSaidBy` in talking.ts. */
   | "needsRoomByDay"
   /** The same by who comes in though the sign out front is off: see vacancy.ts. */
   | "begsForRoom"
-  | "turnedAwayToday"
-  | "assignedToday"
-  | "reassignedToday"
-  | "isBetterToday"
-  | "settledInToday"
-  /** The same for "turnedAway", if all rooms are taken. */
+  /** Said in place of "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
   | "getOut"
@@ -565,7 +558,7 @@ const screamed = (...sentences: readonly number[]): Line => ({
 })
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
-  needsRoom: { ...NEEDS_ROOM, sentences: [29, 14, 33, 22] },
+  needsRoom: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
   needsRoomAgain: { ...NEEDS_ROOM, sentences: [27] },
   needsRoomImpatient: { ...NEEDS_ROOM, sentences: [8, 30] },
   needsRoomAngry: { ...NEEDS_ROOM, sentences: [8, 32, 31] },
@@ -573,9 +566,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   callsOutAngry: plain(30),
   givesUp: plain(10, 25),
   willWait: plain(10, 27),
-  turnedAway: { ...plain(13, 17, 34), outcome: "turnAway" },
+  turnedAway: { ...plain(14, 29), outcome: "turnAway" },
   assigned: plain(21, 27, 24),
-  reassigned: plain(31, 28, 16, 24),
+  reassigned: plain(31, 28, 16),
   complaint: { ...COMPLAINT, sentences: [35, 39, 33] },
   complaintAgain: { ...COMPLAINT, sentences: [28] },
   waitsForKey: plain(26),
@@ -583,16 +576,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   asksIfReady: { ...COMPLAINT, sentences: [29] },
   willWaitUntilReady: plain(10, 14, 35),
   willLookAgain: { ...plain(10, 35), outcome: "sendBack" },
-  isBetter: plain(19, 27, 23),
-  settledIn: plain(43, 25),
-  needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
+  isBetter: plain(19, 27),
+  settledIn: plain(24, 26),
   needsRoomByDay: { ...NEEDS_ROOM, sentences: [9, 31] },
   begsForRoom: { ...NEEDS_ROOM, sentences: [34, 20, 11] },
-  turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
-  assignedToday: plain(21, 27, 24),
-  reassignedToday: plain(31, 28, 16),
-  isBetterToday: plain(19, 27),
-  settledInToday: plain(24, 26),
   turnedAwayFull: { ...plain(14, 12), outcome: "turnAway" },
   getOut: shouted(24),
   getOutAgain: shouted(19),

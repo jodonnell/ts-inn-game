@@ -533,7 +533,6 @@ it("keeps luggage as it keeps a bag, and says nothing of it while there is none"
   const owner = {
     ...guest,
     id: "guest-1",
-    cameLater: true as const,
     cameOn: from,
   }
   const { x, y } = innWorld.luggage!.area

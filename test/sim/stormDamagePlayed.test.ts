@@ -189,8 +189,8 @@ describe("from Friday afternoon through Saturday, with somebody at the front des
     const got = new Set<string>()
     for (const states of GAMES.flat()) {
       for (const { guests, closedRooms } of states)
-        for (const { cameLater, cameOn, room } of guests) {
-          if (!cameLater || cameOn !== day || room === null) continue
+        for (const { wasHere, cameOn, room } of guests) {
+          if (wasHere || cameOn !== day || room === null) continue
           expect(closedRooms).not.toContain(room)
           expect(CLOSING).not.toContain(room)
           got.add(room)

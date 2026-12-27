@@ -23,7 +23,7 @@ import { partWay } from "../places"
 import { emptyInn, playUntil, withMess } from "./sallysDay"
 import { ALL_REPAIRED, DAY, HOUR } from "./saturday"
 import { PRESS } from "./states"
-import { busyMorning } from "./busyMorning"
+import { busyMorning, WALK_IN } from "./busyMorning"
 
 /*
  * The storm gets into some guest rooms, on a day that the world has for each.
@@ -47,6 +47,8 @@ const someone: Guest = {
     ({ plan }) => plan === "wait",
   )!,
   id: "somebody",
+  // So it is known already when they leave
+  wasHere: true,
 }
 /** The same once they have a key. */
 const housed: Guest = { ...someone, waited: 0 }
@@ -216,7 +218,7 @@ describe("a room that the storm is about to get into", () => {
 
   it.each([1, 2, 3, 4, 5])("has nobody come for it, seed %i", (random) => {
     const comes = (change: Partial<GameState>) => {
-      const arrivals = { day: day - 1, came: 0, due: [] }
+      const arrivals = { day: day - 1, came: 1, due: [] }
       const start = inn(day, { random, arrivals, ...change })
       return stepArrivals(world, start, CONFIG).arrivals.due.length
     }
@@ -229,7 +231,7 @@ describe("a room that the storm is about to get into", () => {
     // The step before is still in the night of the day before
     const start = innOn(day, CONFIG.newDay)
     const last = { ...start, step: start.step - 1, random: 1 }
-    const before = { ...last, arrivals: { day: day - 1, came: 0, due: [] } }
+    const before = { ...last, arrivals: { day: day - 1, came: 1, due: [] } }
     const drawn = (change = {}) =>
       stepArrivals(world, { ...before, ...change }, CONFIG).arrivals
     expect(drawn().day).toBe(day)
@@ -312,8 +314,17 @@ describe("as the storm gets into a room", () => {
       const [own] = LASTING
       const start: GameState = {
         ...morning,
-        guests: [{ ...housed, plan: "walk", room: own, place }],
-        keys: { ...morning.keys, [own]: { kind: "guest", id: "somebody" } },
+        guests: [
+          {
+            ...housed,
+            id: WALK_IN,
+            wasHere: undefined,
+            plan: "walk",
+            room: own,
+            place,
+          },
+        ],
+        keys: { ...morning.keys, [own]: { kind: "guest", id: WALK_IN } },
       }
       expect(after(start).closedRooms).not.toContain(room)
     })
