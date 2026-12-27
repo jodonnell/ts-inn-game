@@ -10,7 +10,6 @@ import {
   stop,
   stateNow,
   send,
-  heardBesidesRain,
 } from "./game/page"
 import { act, screen } from "@testing-library/react"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -58,7 +57,6 @@ describe("startGame", () => {
         rules: gameRules,
         seat,
         seed: () => 1,
-        scene: true,
         controls: {
           ...{ update() {}, release() {} },
           takeInput: () => ({ ...NO_INPUT, interactPressed: true }),
@@ -90,26 +88,12 @@ describe("startGame", () => {
         )
         expect(document.querySelector("canvas")).toBeNull()
         expect(stateNow()).toBeUndefined()
-        // Once they are there, the bell rings within a moment.
-        expect(heardBesidesRain()).toEqual([])
 
         await openOther(other)
         expect(screen.queryByRole("status")).toBeNull()
         expect(document.querySelectorAll("canvas")).toHaveLength(1)
         expect(stateNow()?.players.map(({ id }) => id)).toEqual(["p1", "p2"])
         const before = stateNow()!
-        expect(before.playFrom).toBeNull()
-        await soon(() => {
-          channels.deliver()
-          expect(heardBesidesRain()).toEqual(["bell"])
-        })
-
-        // The other has asked to skip the scene, and waits for this one.
-        send("keydown", "KeyE")
-        await soon(() => {
-          channels.deliver()
-          expect(stateNow()!.playFrom).not.toBeNull()
-        })
         window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }))
         await soon(() => {
           channels.deliver()
@@ -118,7 +102,6 @@ describe("startGame", () => {
           )
           expect(walked).toEqual([seat === 1, seat === 2])
         })
-        expect(heardBesidesRain()).toEqual(["bell"])
       },
     )
 

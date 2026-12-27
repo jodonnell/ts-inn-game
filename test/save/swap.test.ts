@@ -3,18 +3,13 @@ import { expect, it } from "vitest"
 import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
 import { SALLY } from "@/src/sim/housework"
-import { NO_INPUT } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
+import { type GameState } from "@/src/sim/state"
 import { playTogether } from "./stories"
 
-const players = ["ann", "bob"]
-const scene = createGame(innWorld, { seed: 1, players, scene: true })
 const played = playTogether().history
-/** A scene that one of two has asked to skip, and a whole story of theirs. */
+/** A whole story of theirs. */
 const states = [
-  tick(innWorld, scene, { ann: { ...NO_INPUT, interactPressed: true } }),
   ...played,
   /** One of them is in bed, and reads the report. */
   {

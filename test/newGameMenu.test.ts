@@ -10,7 +10,6 @@ import {
   stop,
   stateNow,
   send,
-  skipScene,
 } from "./game/page"
 import { act, screen } from "@testing-library/react"
 import { Howl, Howler } from "./shared/ui/fakeHowler"
@@ -45,7 +44,7 @@ describe("startGame", () => {
       const files = Howl.all.map(({ options }) => options.src[0])
       expect(files).not.toEqual([])
       expect(files).toEqual([...new Set(files)])
-      expect(stateNow()).toMatchObject({ playFrom: null })
+      expect(stateNow()).toBeDefined()
     })
 
     it.each([
@@ -62,18 +61,14 @@ describe("startGame", () => {
       expect(wakings).toBe(1)
     })
 
-    it("starts with E, which doesn't skip the scene too", async () => {
+    it("starts with E", async () => {
       await open()
       send("keydown", "KeyE")
       await soon(() => expect(stateNow()?.step).toBeGreaterThan(3))
       send("keyup", "KeyE")
-      const { step } = stateNow()!
-      await soon(() => expect(stateNow()!.step).toBeGreaterThan(step + 2))
-      expect(stateNow()).toMatchObject({ playFrom: null })
-      await skipScene()
     })
 
-    it("starts with a gamepad, whose button doesn't skip the scene too", async () => {
+    it("starts with a gamepad", async () => {
       const button = { pressed: false }
       const pad = { axes: [0, 0], buttons: [button] }
       vi.stubGlobal("navigator", { getGamepads: () => [pad] })
@@ -82,19 +77,12 @@ describe("startGame", () => {
       await soon(() => expect(stateNow()?.step).toBeGreaterThan(3), {
         timeout: 4000,
       })
-      expect(stateNow()).toMatchObject({ playFrom: null })
-      button.pressed = false
-      const { step } = stateNow()!
-      await soon(() => expect(stateNow()!.step).toBeGreaterThan(step + 1))
-      button.pressed = true
-      await soon(() => expect(stateNow()!.playFrom).not.toBeNull())
     })
   })
 
   describe("the music", () => {
     it("of later days is told of a game from its start to its end, and is silent on the first", async () => {
       await start()
-      await skipScene()
       await soon(() => expect(jukebox.followed).toContain(null))
       expect(jukebox.followed.every((playing) => playing === null)).toBe(true)
       await stop()
@@ -106,16 +94,17 @@ describe("startGame", () => {
     beforeEach(() => {
       window.history.replaceState(null, "", "/?new&e2e=1")
     })
-    const escape = () =>
-      act(async () => {
+    const escape = async () => {
+      await soon(() => expect(stateNow()?.step).toBeGreaterThan(0))
+      await act(async () => {
         window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
       })
+    }
     const wait = (ms: number) =>
       act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 
     it("pauses a game alone, and goes on where it was", async () => {
       await start()
-      await skipScene()
       await escape()
       const before = stateNow()!
       send("keydown", "ArrowUp")
@@ -136,7 +125,6 @@ describe("startGame", () => {
       await start()
       const isRaining = () => Howl.of("rain").playing()
       await soon(() => expect(isRaining()).toBe(true))
-      await skipScene()
       expect(isRaining()).toBe(true)
       await escape()
       await soon(() => expect(isRaining()).toBe(false), { timeout: 3000 })
@@ -146,7 +134,6 @@ describe("startGame", () => {
 
     it("stops the music of a game alone, and is where it is turned down or off, for good", async () => {
       await start()
-      await skipScene()
       await escape()
       expect(jukebox.isPaused).toBe(true)
       const press = (name: string) =>
@@ -164,7 +151,6 @@ describe("startGame", () => {
         screen.getByRole("button", { name: /^Continue/ }).click(),
       )
       expect(jukebox.volume).toBe(0)
-      await skipScene()
       await escape()
       await press("Music: off")
       expect(jukebox.volume).toBe(1)
@@ -173,7 +159,6 @@ describe("startGame", () => {
     it("leaves one loop of rain, after another game is started too", async () => {
       await start()
       await soon(() => expect(Howl.started).toContain("rain"))
-      await skipScene()
       await escape()
       await act(async () =>
         screen.getByRole("button", { name: "Leave the game" }).click(),
@@ -208,7 +193,6 @@ describe("startGame", () => {
         },
       )
       await act(async () => playButton()!.click())
-      await skipScene()
       expect(listeners.size).toBeGreaterThan(0)
       await escape()
       await act(async () =>
@@ -228,13 +212,11 @@ describe("startGame", () => {
       await act(async () =>
         screen.getByRole("button", { name: "Start a new game" }).click(),
       )
-      expect(stateNow()).toMatchObject({ playFrom: null })
-      await skipScene()
+      expect(stateNow()).toBeDefined()
     })
 
     it("says that a game alone is saved, where the browser lets it", async () => {
       await start()
-      await skipScene()
       await escape()
       expect(screen.getByText(/It's saved/)).toBeDefined()
       await stop()
@@ -244,7 +226,6 @@ describe("startGame", () => {
         throw new DOMException("No", "QuotaExceededError")
       })
       await start()
-      await skipScene()
       await escape()
       expect(screen.getByText(/It can't be saved/)).toBeDefined()
     })

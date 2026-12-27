@@ -10,8 +10,7 @@ import {
 import {
   madePillow,
   makeBed,
-  ownQuilt,
-  smoothOn,
+  ownBed,
   stripBed,
   unmadePillow,
   unmakeBed,
@@ -245,7 +244,7 @@ describe("the manager's own bed", () => {
   const quiltIn = (corners: readonly Seen[]) =>
     corners.filter(({ pattern }) => pattern === "sprigs")
 
-  const quilt = () => ownQuilt(area, smoothOn(area))
+  const quilt = () => ownBed(area)
 
   it("is made, with a smooth blanket over it", () => {
     const onTop = quiltIn(cornersOf(quilt())).filter(

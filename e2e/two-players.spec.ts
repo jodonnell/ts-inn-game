@@ -16,7 +16,6 @@ import {
   hasStarted,
   isFlashBetween,
   roomOf,
-  skipScene,
   walkTo,
   walkUpTo,
 } from "./helpers/newGame"
@@ -96,7 +95,6 @@ test("two windows play together @draws", async ({ context }) => {
     // Otherwise it would draw nothing.
     expect(await page.evaluate(() => document.visibilityState)).toBe("visible")
   }
-  await skipScene(one, two)
   const start = await playersIn(one)
   expect(start.one.place).not.toEqual(start.two.place)
 
@@ -185,7 +183,7 @@ test("windows come back after a reload, and share no seat", async ({
   const two = await openSeat(context, 2)
   await expect(two.getByText("Waiting for player 1.")).toBeVisible()
   const one = await openSeat(context, 1)
-  await skipScene(one, two)
+  for (const page of [one, two]) await hasStarted(page)
   await goToHallway(two, "p2")
   await expect
     .poll(async () => roomOf((await playersIn(one)).two.place))
@@ -239,7 +237,7 @@ test.describe("in real time", () => {
   }) => {
     const one = await openSeat(context, 1)
     const two = await openSeat(context, 2)
-    await skipScene(one, two)
+    for (const page of [one, two]) await hasStarted(page)
     // Playwright keeps every page in view, so this does what a hidden one sees.
     await one.evaluate(() => {
       Object.defineProperty(document, "visibilityState", { value: "hidden" })

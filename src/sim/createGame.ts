@@ -17,8 +17,6 @@ export type GameOptions = Readonly<{
   seed: number
   /** The id of each player. */
   players: readonly string[]
-  /** It starts with the opening scene, and not at once with play. */
-  scene?: boolean
 }>
 
 /** The laundry as a game starts: some spare linen, and nothing in the machines. */
@@ -33,7 +31,7 @@ export const firstLaundry = ({ linen: { spares } }: Config): Laundry => ({
  */
 export const createGame = (
   world: World,
-  { seed, players, scene = false }: GameOptions,
+  { seed, players }: GameOptions,
 ): GameState => {
   const { playerStarts } = world
   if (new Set(players).size < players.length) {
@@ -47,7 +45,7 @@ export const createGame = (
   }
   const game: GameState = {
     step: 0,
-    playFrom: scene ? null : 0,
+    playFrom: 0,
     random,
     players: players.map((id, index) => ({
       id,

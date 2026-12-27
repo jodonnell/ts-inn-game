@@ -4,11 +4,10 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { litterIn } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
 import { withCups } from "../sim/coffeeTime"
-import { frozenTick } from "../sim/frozen"
 import type { Story } from "../sim/play"
 import { emptyInn } from "../sim/sallysDay"
 import { hears, planIs, playAlone, playTogether, type Moment } from "./stories"
@@ -74,32 +73,6 @@ describe("a game loaded again goes on as if it never stopped", () => {
   it.each(Object.entries({ ...MOMENTS, ...APART }))("together, %s", (_, isIt) =>
     expectToGoOn(together, isIt),
   )
-
-  it("in the opening scene, with one of two who would skip it", () => {
-    const skip = { ...NO_INPUT, interactPressed: true }
-    const play = (from: GameState, inputs: Inputs, steps: number) => {
-      let state = from
-      for (let i = 0; i < steps; i += 1)
-        state = frozenTick(innWorld, state, inputs)
-      return state
-    }
-    const scene = createGame(innWorld, {
-      ...{ seed: 1, players: ["ann", "bob"], scene: true },
-    })
-    const asked = play(play(scene, {}, 60), { ann: skip }, 1)
-    expect(asked).toMatchObject({
-      playFrom: null,
-      players: [{ skips: true }, {}],
-    })
-    const ends = [asked, reloaded(asked)].map((state) => {
-      const begun = play(state, { bob: skip }, 1)
-      expect(begun.playFrom).toBe(62)
-      const bySelf = play(state, {}, 30 * CONFIG.stepsPerSecond)
-      expect(bySelf.playFrom).toBeGreaterThan(62)
-      return [begun, bySelf]
-    })
-    expect(ends[1]).toStrictEqual(ends[0])
-  })
 })
 
 describe("Sally at the coffee machine goes on as if the game never stopped", () => {

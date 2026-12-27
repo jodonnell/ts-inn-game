@@ -78,7 +78,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
   const { isGuestRoom } = placesIn(world)
   const isState = recordOf<GameState>({
     step: isStep,
-    playFrom: orNull(isStep),
+    playFrom: isStep,
     random: isRandom,
     players: listOf(playerIn(world, config)),
     guests: listOf(guestIn(world, config)),

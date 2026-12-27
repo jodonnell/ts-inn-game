@@ -201,9 +201,6 @@ export type ShopId =
   // Over the wood and metal that there is
   "stock" | "title" | "have" | "yours" | "takeBack" | "previous" | "next"
 
-/** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
-export type TextId = "sick"
-
 /** What the menu says, and the lobby. */
 export const MENU_IDS = [
   "continue",
@@ -530,10 +527,4 @@ export type Language = Readonly<{
   friend: Texts<FriendId>
   builtAt: string
   skip: string
-  shout: string
-  text: Texts<TextId>
-  skipWaiting: string
-  skipWaitedFor: string
-  skipWaitingFor: string
-  skipWaitedForBy: string
 }>

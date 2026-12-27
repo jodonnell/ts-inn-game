@@ -376,7 +376,7 @@ describe("with a saved game", () => {
 
 describe("the code of a saved game", () => {
   const code = "INN1-abc_DEF"
-  const at = { step: 0, playFrom: null }
+  const at = { step: 0, playFrom: 0 }
 
   it.each([
     [

@@ -6,11 +6,9 @@ import {
 } from "@/src/shared/render/camera"
 import type { Picture } from "@/src/render/gameView"
 import { hookOf } from "@/src/render/handing"
-import { bedsIn, inBedAt } from "@/src/render/inBed"
-import { headOf } from "@/src/render/lying"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/shared/render/space"
-import type { Place, Rect, World } from "@/src/sim/world"
+import type { Place, Rect } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { CONFIG } from "@/src/sim/config"
 import { placeOf, type Person } from "./hud/places"
@@ -45,21 +43,6 @@ export const overPlace =
   (place: Place): Anchor =>
   ({ view, groundAt = FLAT }) =>
     toScreen(view, toSpace(place, HEAD_HEIGHT + groundAt(place)))
-
-/** From the middle of the manager's head to just above it, in tiles. */
-const OVER_HEAD = 0.42
-
-/** Over the manager's head while they are in bed, or get out of it. */
-export const overManager = (world: World): Anchor => {
-  const bed = bedsIn(world).find(({ kind }) => kind === "bed")
-  return ({ frame: { current, alpha }, view }) => {
-    // Their breaths would only make it tremble.
-    const now = bed && inBedAt(bed, current, alpha, true)
-    if (!now) return null
-    const { x, y, z } = headOf(now.lying)
-    return toScreen(view, { x, y: y + OVER_HEAD, z })
-  }
-}
 
 /**
  * Under a job, as the camera sees it: by the corner of its floor that is nearest

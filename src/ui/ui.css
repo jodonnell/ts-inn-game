@@ -946,12 +946,6 @@
   --plaque-high: 0.9;
 }
 
-/* Clear of the staff's texts, and of what skips the opening scene */
-.hud:has(.skip) .news {
-  top: auto;
-  bottom: 3.4rem;
-}
-
 .news .note + .note {
   margin-top: 0.4rem;
 }
@@ -1014,40 +1008,6 @@
 
 .way-in input {
   width: 100%;
-}
-
-/* Of the opening scene: dim, so that nobody looks there unless they want to */
-.skip {
-  position: absolute;
-  right: 1.25rem;
-  bottom: 1rem;
-  display: flex;
-  gap: 1em;
-  align-items: baseline;
-  color: rgb(253 243 223 / 55%);
-  font-size: 0.9em;
-}
-
-.skip button {
-  padding: 0.25em 0.8em;
-  border: 1px solid rgb(253 243 223 / 30%);
-  border-radius: 0.6em;
-  background: none;
-  color: inherit;
-  font: inherit;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.skip button:hover,
-.skip button:focus-visible {
-  border-color: currentcolor;
-  color: var(--paper);
-}
-
-.skip button:focus-visible {
-  outline: 2px solid var(--paper);
-  outline-offset: 2px;
 }
 
 .floating {
@@ -1202,99 +1162,6 @@
   rotate: -9deg;
   -webkit-text-stroke: 0.22em #a3261b;
   paint-order: stroke fill;
-}
-
-/* Said out loud, with its tip towards who says it */
-.shout {
-  position: relative;
-  margin-bottom: 0.6em;
-  padding: 0.3em 0.9em 0.35em;
-  border-radius: 1.1em;
-  font-size: 1.35em;
-  font-weight: 700;
-}
-
-.shout::after {
-  position: absolute;
-  bottom: calc(-0.35em - 2px);
-  left: calc(50% - 0.35em);
-  width: 0.7em;
-  height: 0.7em;
-  border: solid var(--edge);
-  border-width: 0 2px 2px 0;
-  background: inherit;
-  content: "";
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  rotate: 45deg;
-}
-
-/*
- * What a phone shows as texts come: dark glass, so that it isn't one of the
- * game's own notes. They go beside the bed, and over it in a tall window.
- */
-.texts {
-  position: absolute;
-  top: clamp(0.75rem, 8vh, 6rem);
-  right: 0.75rem;
-  /* Clear of the shout, which is still there as the first one comes */
-  left: max(57%, 50% + 4rem);
-  display: grid;
-  gap: 0.6em;
-  max-width: 23em;
-  font-family: system-ui, sans-serif;
-}
-
-@media (max-aspect-ratio: 4/5) {
-  .texts {
-    top: 0.75rem;
-    left: 0.75rem;
-    margin: 0 auto;
-    /* Wide and so not as tall, to stay clear of the bed */
-    max-width: 27em;
-  }
-}
-
-.text {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.1em 0.8em;
-  align-items: baseline;
-  padding: 0.6em 0.95em 0.75em;
-  border: 1px solid rgb(190 214 255 / 28%);
-  border-radius: 1.15em;
-  background: #1b2433;
-  box-shadow: 0 0 1.6em rgb(140 180 255 / 22%);
-  color: #f3f6fb;
-}
-
-/* Clear of the Skip button too, in a window as low as this */
-@media (max-height: 400px) {
-  .texts {
-    top: 0.5rem;
-    gap: 0.35em;
-    font-size: 0.82em;
-  }
-
-  .text {
-    padding: 0.4em 0.95em 0.5em;
-  }
-}
-
-.text time {
-  justify-self: end;
-  color: #a9b8d0;
-  font-size: 0.8em;
-  font-variant-numeric: tabular-nums;
-}
-
-.text p {
-  grid-column: 1 / -1;
-  font-size: 1.2em;
-  text-wrap: balance;
-}
-
-.texts[data-leaving="true"] {
-  opacity: 0;
 }
 
 /*
@@ -2338,19 +2205,6 @@
     }
   }
 
-  .shout {
-    transform-origin: 50% 120%;
-    animation: shouted 0.18s ease-out;
-  }
-
-  .text {
-    animation: text-comes 0.25s ease-out;
-  }
-
-  .texts[data-leaving="true"] {
-    transition: opacity 0.3s ease-in;
-  }
-
   .clock {
     animation: appears 0.33s ease-out;
   }
@@ -2392,20 +2246,6 @@
   @keyframes appears {
     from {
       opacity: 0;
-    }
-  }
-
-  @keyframes text-comes {
-    from {
-      opacity: 0;
-      translate: 0 -0.6rem;
-    }
-  }
-
-  @keyframes shouted {
-    from {
-      opacity: 0;
-      scale: 0.7;
     }
   }
 

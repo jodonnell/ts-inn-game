@@ -151,26 +151,6 @@ describe("guests who are asleep as a game starts", () => {
       CONFIG.purposes.vacation.atLatest,
     )
   })
-
-  it("go by the clock, which stands still during the opening scene", () => {
-    const players = ["ann", "bob"]
-    const scene = createGame(world, { seed: 1, players, scene: true })
-    let state = scene
-    for (let next = scene; next.playFrom === null;) {
-      state = next
-      next = tick(world, next, {})
-    }
-    expect(state.step).toBeGreaterThan(100)
-    expect(state.guests).toEqual(scene.guests)
-    expect(state.random).toBe(scene.random)
-    // So however long it took, they wake at their time.
-    const late = first(
-      { ...game, step: state.step, playFrom: state.step },
-      doingIs(ROOM, "reading"),
-    )
-    const early = first(game, doingIs(ROOM, "reading"))
-    expect(minutesOf(late)).toBe(minutesOf(early))
-  })
 })
 
 /** The same, with guests who don't get up all day: see upAndAbout.test.ts and outings.test.ts. */

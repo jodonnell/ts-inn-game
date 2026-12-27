@@ -17,7 +17,7 @@ describe("a game alone that was saved", () => {
 
   const KEY = "inn-game/save/alone"
   const saved = {
-    ...createGame(innWorld, { seed: 1, players: ["p1"], scene: true }),
+    ...createGame(innWorld, { seed: 1, players: ["p1"] }),
     ...{ step: 500, playFrom: 30 },
   }
   const NEWER = JSON.stringify({ version: 999, state: {} })
@@ -148,7 +148,7 @@ describe("a game alone that was saved", () => {
 
     menu.playAlone()
     menu.startAnew()
-    expect(await play(menu)).toMatchObject({ step: 0, playFrom: null })
+    expect(await play(menu)).toMatchObject({ step: 0 })
     expect(stepKept()).toBe(1)
   })
 

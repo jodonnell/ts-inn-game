@@ -19,7 +19,6 @@ import {
 } from "./innScene"
 import type { MoreView, Stage } from "./stage"
 import { asSeenOnStairs, groundAt, shiftOnStairs } from "./stairs"
-import { openingAt } from "./opening"
 import {
   createQualityWatch,
   isDrawnBySoftware,
@@ -240,9 +239,6 @@ export const createGameView = ({
     const now = own && roomAt(world, own)
     if (now !== room) anew = true
     room = now
-    const seen = openingAt(frame.current, frame.alpha).seen
-    // Over the finished picture, so that nothing in it can shine through.
-    canvas.style.filter = seen < 1 ? `brightness(${seen})` : ""
     const place = inn.show(frame, playerId, motion.matches)
     const zoom = easeZoom(getZoom(), at / 1000, motion.matches)
     const view =

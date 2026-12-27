@@ -52,12 +52,11 @@ const darknessAt = (
 }
 
 /**
- * How many steps of play have run, which the clock and the storm go by: none
- * during the opening scene. `alpha` is how far a picture is past the state, in
- * steps.
+ * How many steps of play have run, which the clock and the storm go by. `alpha` is
+ * how far a picture is past the state, in steps.
  */
 export const playStepAt = ({ step, playFrom }: When, alpha = 0): number =>
-  playFrom === null ? 0 : step + alpha - playFrom
+  step + alpha - playFrom
 
 /** So many minutes of the clock in whole steps, as those are what is counted. */
 export const stepsIn = (minutes: number, { stepsPerDay }: Config): number =>

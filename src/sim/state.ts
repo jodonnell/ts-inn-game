@@ -85,8 +85,6 @@ export type Player = Readonly<{
    * floor where they are: see bedtime.ts. It is missing while they are up.
    */
   inBed?: number
-  /** They have asked to skip the opening scene. It is missing once it is over. */
-  skips?: true
   /** Their window is gone: see away.ts. It is missing while they are there. */
   away?: true
 }>
@@ -790,11 +788,10 @@ export type GameState = Readonly<{
   /** How many steps have run. States are ordered by it, so it never stops. */
   step: number
   /**
-   * The step at which play began, or null during the opening scene: see
-   * scene.ts. The inn's clock and its storm go by the steps since then, which
-   * `playStepAt` counts.
+   * The step at which play began. The inn's clock and its storm go by the steps
+   * since then, which `playStepAt` counts.
    */
-  playFrom: number | null
+  playFrom: number
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]

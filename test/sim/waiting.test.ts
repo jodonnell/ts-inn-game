@@ -70,16 +70,13 @@ describe("how long a guest has waited at the desk", () => {
     expect(waited(after(1, long, {}, config))).toEqual([12])
   })
 
-  it("doesn't start before anybody has talked to them, in the scene or after", () => {
+  it("doesn't start before anybody has talked to them", () => {
     // Nobody comes near them.
     const start = gameWith(
       { ann: { place: IN_ROOM_1 }, bob: { place: IN_ROOM_1 } },
       { guests: [opening] },
     )
     expect(waited(after(500, start))).toEqual([null])
-    const scene = after(500, { ...start, playFrom: null })
-    expect(scene.playFrom).not.toBeNull()
-    expect(waited(scene)).toEqual([null])
   })
 
   it.each(["walk", "inspect", "return", "stay"] as const)(

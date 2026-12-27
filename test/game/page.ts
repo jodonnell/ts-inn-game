@@ -145,13 +145,6 @@ export const expectMouseOn = (day: number, state: WholeState) => {
   expect([id, ...others]).toEqual(["mouse"])
   expect(at).toBeGreaterThan(timeOf(state, CONFIG))
 }
-/** Skips the opening scene, as a player does. */
-export const skipScene = async () => {
-  send("keydown", "KeyE")
-  send("keyup", "KeyE")
-  await soon(() => expect(document.querySelector(".clock")).not.toBeNull())
-}
-
 /**
  * Walks from the bed south, down and left on the screen, to the door with the
  * keys, opens it, and walks on through it.

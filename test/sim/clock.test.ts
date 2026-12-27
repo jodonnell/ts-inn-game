@@ -167,11 +167,6 @@ describe("playStepAt", () => {
     expect(playStepAt({ step: 130, playFrom: 100 })).toBe(30)
     expect(playStepAt({ step: 130, playFrom: 100 }, 0.5)).toBe(30.5)
   })
-
-  it("stands still during the opening scene", () => {
-    expect(playStepAt({ step: 130, playFrom: null })).toBe(0)
-    expect(playStepAt({ step: 130, playFrom: null }, 0.5)).toBe(0)
-  })
 })
 
 describe("the time of a state", () => {
@@ -181,12 +176,6 @@ describe("the time of a state", () => {
     expect(timeOf(state, CONFIG)).toBe(minutesAt(5 * DAY, CONFIG))
     expect(timeAfter(state, CONFIG)).toBe(minutesAt(5 * DAY + 1, CONFIG))
     expect(todayOf(state, CONFIG)).toBe(dayOf(timeOf(state, CONFIG), CONFIG))
-  })
-
-  it("stands still during the opening scene", () => {
-    const scene = { step: 40, playFrom: null }
-    expect(timeOf(scene, CONFIG)).toBe(minutesAt(0, CONFIG))
-    expect(timeAfter(scene, CONFIG)).toBe(minutesAt(0, CONFIG))
   })
 
   it("goes on past midnight for those who are still up", () => {

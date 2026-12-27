@@ -1327,12 +1327,4 @@ export const es: Language = {
   },
   builtAt: "Actualizado {{when}}",
   skip: "Saltar",
-  shout: "¡Un momento!",
-  text: {
-    sick: "Hoy no voy, cielo. La espalda. Tampoco limpié la habitación libre: la 5, al final del pasillo.",
-  },
-  skipWaiting: "Esperando al otro jugador",
-  skipWaitedFor: "El otro jugador quiere saltar",
-  skipWaitingFor: "Esperando a {{name}}",
-  skipWaitedForBy: "{{name}} quiere saltar",
 }

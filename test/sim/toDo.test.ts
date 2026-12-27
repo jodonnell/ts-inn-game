@@ -146,7 +146,8 @@ describe("what is left to do in a room that is to be made up", () => {
   it("is not shown to who can't do anything, as they sleep", () => {
     const undone = { ...tidy, ...bedIs({ done: false, work: 0 }) }
     const ann = { id: "ann", place: inMiddleOf(ROOM) }
-    const early = { ...undone, players: [ann], playFrom: null }
-    expect(toDoFor(world, early, ann, CONFIG)).toEqual(NOTHING)
+    const asleep = { ...ann, inBed: 0 }
+    const night = { ...undone, players: [asleep] }
+    expect(toDoFor(world, night, asleep, CONFIG)).toEqual(NOTHING)
   })
 })

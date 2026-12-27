@@ -507,7 +507,6 @@ export const startGame = (reload = () => window.location.reload()) => {
       rules: gameRules,
       seat,
       seed: newSeed,
-      scene: true,
       begin: beginLater(),
       controls: gate.game,
       openTransport: createWindowTransport,

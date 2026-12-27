@@ -37,7 +37,7 @@ const openWindow = (seat: Seat) => {
   /** What was heard, and in which step. */
   const heard: { sound: Sound; step: number }[] = []
   const stop = startSeat({
-    ...{ seat, seed: () => 7, scene: false },
+    ...{ seat, seed: () => 7 },
     controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
     claim: async () => () => {},
     openTransport: () => net.openTransport(),

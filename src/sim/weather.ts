@@ -61,7 +61,6 @@ const isPowerDue = (
 
 /** The state after a step of play, with what the weather does in it. */
 export const stepWeather = (state: GameState, config: Config): GameState => {
-  if (state.playFrom === null) return state
   if (config.weather.some((spell) => isPowerDue(state, spell, config)))
     return cutPower(state)
   // Lightning goes on for as long as it is out, so it isn't to outlast the rain.

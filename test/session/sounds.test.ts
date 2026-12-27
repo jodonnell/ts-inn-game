@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import {
   createEars,
@@ -86,104 +86,10 @@ const loudnessOf = (
 const newGame = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const at = (step: number, state = newGame): GameState => ({ ...state, step })
 
-/** A moment of the opening scene. */
-const inScene = (step: number, state = newGame) =>
-  at(step, { ...state, playFrom: null })
-/** The first moment of play, after a scene of so many steps. */
-const begun = (step: number) => at(step, { ...newGame, playFrom: step })
-
-describe("the opening scene", () => {
-  const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-  const everyStep = Array.from({ length: LENGTH }, (_, i) => inScene(i))
-
-  it.each(["ann", "bob"])("is heard in its order, by %s", (id) => {
-    const heard = heardBy(id, [...everyStep, begun(LENGTH)])
-    const bySecond = heard.flatMap((sounds, step) =>
-      sounds.map((sound) => [step / CONFIG.stepsPerSecond, sound]),
-    )
-    expect(bySecond).toEqual([
-      [0.05, "bell"],
-      [2, "thunderclap"],
-      [4.5, "bell"],
-      [5.2, "bell"],
-      [8.5, "thunderclap"],
-      [11.5, "buzz"],
-    ])
-  })
-
-  it("is heard from where it is, after loading or rejoining", () => {
-    expect(heardBy("ann", everyStep.slice(1, 40)).flat()).toEqual([])
-    expect(heardBy("ann", everyStep.slice(90)).flat()).toEqual([
-      ...["bell", "thunderclap", "buzz"],
-    ])
-    // Nor does a text that is already there buzz again.
-    expect(heardBy("ann", everyStep.slice(231)).flat()).toEqual([])
-    expect(heardBy("ann", everyStep.slice(350)).flat()).toEqual([])
-    const without = { ...newGame, players: [newGame.players[1]] }
-    expect(heardBy("ann", [inScene(90, without), inScene(91)])).toEqual([
-      [],
-      [],
-    ])
-  })
-
-  it("is heard when the states around it are skipped, but not long after", () => {
-    const heard = (...steps: number[]) =>
-      heardBy(
-        "ann",
-        steps.map((step) => inScene(step)),
-      )
-    expect(heard(0, 9, 17)).toEqual([[], ["bell"], []])
-    expect(heard(89, 105)).toEqual([[], ["bell"]])
-    expect(heard(165, 175)).toEqual([[], ["thunderclap"]])
-    expect(heard(0, 30, 80, 130, 200).flat()).toEqual([])
-  })
-
-  it("is silent from the moment it is skipped", () => {
-    for (const [before, after] of [
-      [0, 1],
-      [89, 90],
-      [165, 171],
-      [229, 230],
-      [270, 271],
-    ]) {
-      const later = Array.from({ length: 200 }, (_, i) => ({
-        ...begun(after),
-        step: after + i,
-      }))
-      expect(heardBy("ann", [inScene(before), ...later]).flat()).toEqual([])
-    }
-  })
-
-  it("is hushed when it ends, and nothing else is", () => {
-    const hush = vi.fn()
-    heardBy("ann", [inScene(3), inScene(4)], { hush })
-    heardBy("ann", [begun(5), at(6), at(400)], { hush })
-    expect(hush).not.toHaveBeenCalled()
-    heardBy("ann", [inScene(4), begun(5), { ...begun(5), step: 6 }], { hush })
-    expect(hush).toHaveBeenCalledOnce()
-  })
-})
-
 describe("the bell", () => {
   it("doesn't ring in play with nobody who checks out", () => {
     const states = Array.from({ length: 400 }, (_, i) => at(i))
     expect(heardBy("ann", states).flat()).toEqual([])
-  })
-
-  it("is heard where it is and in the rooms next to it, but not in guest rooms", () => {
-    const apart = {
-      ann: { place: IN_HALLWAY },
-      meg: { place: IN_MANAGER_ROOM },
-      bob: { place: IN_ROOM_3 },
-      cid: { place: IN_ROOM_1 },
-      dan: { place: innWorld.desk },
-    }
-    const states = [0, 1].map((step) => inScene(step, gameWith(apart)))
-    expect(heardBy("ann", states)).toEqual([[], ["bell"]])
-    expect(heardBy("meg", states)).toEqual([[], ["bell"]])
-    expect(heardBy("dan", states)).toEqual([[], ["bell"]])
-    expect(heardBy("bob", states)).toEqual([[], []])
-    expect(heardBy("cid", states)).toEqual([[], []])
   })
 
   describe("as nobody comes to the first guest", () => {
@@ -294,7 +200,7 @@ describe("the bell", () => {
   })
 
   it("is silent for someone who isn't in the game", () => {
-    expect(heardBy("cat", [inScene(0), inScene(1)])).toEqual([[], []])
+    expect(heardBy("cat", [at(0), at(1)])).toEqual([[], []])
   })
 })
 
@@ -456,13 +362,6 @@ describe("rain", () => {
         expect(rain).toBeLessThanOrEqual(1)
       }
     }
-  })
-
-  it("is heard all through the opening scene, and on into play", () => {
-    const states = [inScene(0), inScene(100), begun(101)]
-    const [first, ...rest] = rainFor("ann", states)
-    expect(first).toBeGreaterThan(0)
-    expect(rest).toEqual([first, first])
   })
 
   it("is silent for someone who isn't in the game", () => {
@@ -819,16 +718,6 @@ describe("thunder", () => {
     )
     expect(thunder).toHaveLength(struck.length - (isHeard ? 0 : 1))
     expect(new Set(thunder).size).toBe(2)
-  })
-
-  it("goes by the steps of play, after the opening scene", () => {
-    const states = [-2, -1, 0].map((after) =>
-      at(500 + HEARD + after, { ...newGame, playFrom: 500 }),
-    )
-    expect(heardBy("ann", states, { config }).slice(1)).toEqual([
-      [],
-      ["thunderclap"],
-    ])
   })
 
   it("is heard in every room", () => {

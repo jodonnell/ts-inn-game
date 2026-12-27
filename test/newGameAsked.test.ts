@@ -1,13 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest"
-import {
-  expectMouseOn,
-  soon,
-  inCleanPage,
-  start,
-  stateNow,
-  skipScene,
-} from "./game/page"
+import { expectMouseOn, soon, inCleanPage, start, stateNow } from "./game/page"
 import { fireEvent, screen } from "@testing-library/react"
 import { CONFIG } from "@/src/sim/config"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
@@ -58,7 +51,6 @@ describe("startGame", () => {
     window.history.replaceState(null, "", "/?new&event=mouse")
     await start()
     await soon(() => expect(document.querySelector("canvas")).not.toBeNull())
-    await skipScene()
     expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
   })
 

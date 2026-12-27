@@ -17,13 +17,6 @@ import type { Pictures } from "./pictures"
 import type { CheckedOut, LyleNews, TapHint } from "./words"
 import { areaOf, type Person } from "./hud/places"
 import {
-  sceneFor,
-  isShouting,
-  textsFor,
-  type SceneHud,
-  type TextsHud,
-} from "./hud/scene"
-import {
   toldFor,
   saidBy,
   calledBy,
@@ -75,20 +68,13 @@ export type StartedJob = Omit<Job, "work"> &
  * far jobs are: those change all the time, and this only now and then.
  */
 export type Hud = Readonly<{
-  /** It is null in the opening scene, which nothing is shown over. */
-  clock: Omit<Clock, "night"> | null
+  clock: Omit<Clock, "night">
   /** All that guests have paid, less what has been spent. */
   money: number
   /** What there is of wood and metal, where that is shown: see `stockFor`. */
   stock: Stock | null
   /** The phone rings, or a guest has just rung the bell of the desk. */
   isBellShaking: boolean
-  /** The opening scene, or null once play has begun. */
-  scene: SceneHud | null
-  /** Whether the manager in bed shouts now, or just has. */
-  shout: boolean
-  /** What the staff have texted, or null when nothing of it is shown. */
-  texts: TextsHud | null
   /** What they are being told, and can answer. */
   told: ToldHud | null
   /** The rooms of those who wait to check out where this player can't see them. */
@@ -198,7 +184,6 @@ export const hudOf = (
   const before = new Map(
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
   )
-  const scene = sceneFor(current, player)
   const isInBed = player.inBed !== undefined
   // Nothing is said to who sleeps.
   const inView = isInBed ? [] : roomsInView(world, current.doors, map)
@@ -212,13 +197,10 @@ export const hudOf = (
       .map(({ id }) => ({ kind: "player", id }))
   const tapMark = tap && tapMarkOf(world, current, player, tap, config)
   return {
-    clock: scene ? null : clock,
+    clock,
     money: moneyOf(current),
     stock: isInBed ? null : stockFor(world, current, map, config),
     isBellShaking: current.phone.rings !== undefined,
-    scene,
-    shout: isShouting(current, config),
-    texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
     checkingOut: checkingOutFor(world, current, isSeen),
     luggageDown: luggageDownFor(world, current),
@@ -271,7 +253,7 @@ export const hudOf = (
     woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.
     talking: othersHere(({ talk, said }) => Boolean(talk && !said)),
-    away: othersHere(({ away }) => Boolean(away && !scene)),
+    away: othersHere(({ away }) => Boolean(away)),
     asleep: othersHere(
       (other) =>
         other.inBed !== undefined &&

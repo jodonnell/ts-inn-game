@@ -1,12 +1,4 @@
-import {
-  callOut,
-  perch,
-  propUp,
-  readInBed,
-  sitUp,
-  startle,
-  wake,
-} from "./bedPoses"
+import { asleep, perch, readInBed, sitUp } from "./bedPoses"
 import {
   aghast,
   breatheIn,
@@ -95,7 +87,7 @@ const POSES = {
     scold,
   },
   // In bed, and out of it
-  ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
+  ...{ asleep, sitUp, readInBed, perch },
   // At the desk of their room
   ...{ work },
   // In a seat in the lobby

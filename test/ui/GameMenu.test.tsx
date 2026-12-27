@@ -96,9 +96,11 @@ describe("the menu over a game", () => {
   })
 
   it("stays shut for a gamepad where Escape doesn't open it", async () => {
+    const line = "needsRoom" as const
+    const talk = { guest: "soaked-guest", line, since: 0 }
     const { step } = await mount(
       {},
-      { state: gameWith({ ann: { place: IN_HALLWAY } }, { playFrom: null }) },
+      { state: gameWith({ ann: { place: BY_GUEST, talk } }) },
     )
     down = ["menu"]
     await step()
@@ -152,15 +154,9 @@ describe("the menu over a game", () => {
       {},
       { state: gameWith({ ann: { place: BY_GUEST, talk } }) },
     )
-    for (const state of [
-      null,
-      gameWith({ ann: { place: IN_HALLWAY } }, { playFrom: null }),
-    ]) {
-      if (state) await show(state)
-      escape()
-      expect(dialog()).toBeNull()
-      expect(screen.queryByRole("button", { name: "Menu" })).toBeNull()
-    }
+    escape()
+    expect(dialog()).toBeNull()
+    expect(screen.queryByRole("button", { name: "Menu" })).toBeNull()
     // That ends what is being written, as in Japanese.
     await show(PLAYING)
     fireEvent.keyDown(window, { key: "Escape", isComposing: true })

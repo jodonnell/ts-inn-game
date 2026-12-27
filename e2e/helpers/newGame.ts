@@ -145,25 +145,6 @@ export const hasStarted = (page: Page) =>
     })
     .toBe(true)
 
-/** How long the picture goes on changing after the scene, with room to spare. */
-const SETTLED_STEPS = 0.5 * CONFIG.stepsPerSecond
-
-/**
- * Waits for a new game and skips its opening scene, as players do: each of them
- * presses E, in a page of their own. Then it waits for the room to have come up.
- */
-export const skipScene = async (...pages: Page[]) => {
-  for (const page of pages) {
-    await hasStarted(page)
-    await page.keyboard.press("e")
-  }
-  for (const page of pages) {
-    await expect
-      .poll(async () => playStepAt(await getState(page)))
-      .toBeGreaterThan(SETTLED_STEPS)
-  }
-}
-
 /**
  * Waits until no lightning of play is seen, or about to be. It changes the whole
  * picture, for tests that compare two of them.

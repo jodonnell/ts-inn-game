@@ -474,32 +474,18 @@ describe("someone in bed", () => {
       isCalm: false,
       share,
     })
-  /** How far up from the bed the chest is bent. */
-  const leanOf = (pose: PoseName) => of(pose).body.lean
-
-  it("sleeps with eyes shut and slow breaths until they wake", () => {
+  it("sleeps with eyes shut and slow breaths", () => {
     const chests = Array.from(
       { length: 40 },
-      (_, i) => of("wake", 0, i / 4).body.lean,
+      (_, i) => of("asleep", 0, i / 4).body.lean,
     )
     expect(Math.max(...chests) - Math.min(...chests)).toBeGreaterThan(0.01)
-    expect(of("wake", 0).face.eyes).toBe(0)
-    expect(of("wake", 1).face.eyes).toBeGreaterThan(0.6)
+    expect(of("asleep").face.eyes).toBe(0)
     // On a pillow
-    expect(of("wake", 0).head.nod).toBeGreaterThan(0.2)
+    expect(of("asleep").head.nod).toBeGreaterThan(0.2)
   })
 
-  it("starts with wide eyes, and calls out with an open mouth", () => {
-    expect(of("startle").face.eyes).toBeGreaterThan(1.1)
-    expect(of("startle").body.lean).toBeGreaterThan(leanOf("wake"))
-    expect(of("callOut").face.open).toBeGreaterThan(0.4)
-  })
-
-  it("comes up bit by bit: to call, on a hand, and to the edge of the bed", () => {
-    expect(leanOf("callOut")).toBeGreaterThan(leanOf("wake") + 0.1)
-    expect(leanOf("propUp")).toBeGreaterThan(leanOf("callOut") + 0.2)
-    // They look to their left, where the nightstand is.
-    expect(of("propUp").head.turn).toBeGreaterThan(0.5)
+  it("sits on the edge of the bed with the feet before it", () => {
     const { body, legs } = of("perch")
     expect(body.rise).toBeLessThan(-0.05)
     for (const side of SIDES) expect(legs[side].ahead).toBeGreaterThan(0.1)

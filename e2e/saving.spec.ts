@@ -10,7 +10,6 @@ import {
   goToLobby,
   hasStarted,
   playedOnTo,
-  skipScene,
   startNewGame,
   takeKey,
   withoutPatience,
@@ -38,7 +37,7 @@ const openWith = async (page: Page, text: string, search = "") => {
   await page.goto(`/?new&e2e=1${search}`)
 }
 
-/** Two hours into play, without its scene. */
+/** Two hours into play. */
 const SAVED = writeSave({
   ...createGame(innWorld, { seed: 1, players: ["p1"] }),
   step: CONFIG.stepsPerDay / 12,
@@ -54,7 +53,6 @@ test("goes on where it was after a reload, and after the menu", async ({
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await startNewGame(page)
-  await skipScene(page)
   await goToLobby(page)
   await takeKey(page, "room-5")
   const before = await getState(page)
@@ -81,10 +79,6 @@ test("goes on where it was after a reload, and after the menu", async ({
   expect(withoutPatience(after)).toEqual(
     withoutPatience(playedOnTo(after.step, saved)),
   )
-  // At once as it was, and not out of the black of the scene
-  expect(
-    await page.locator("canvas").evaluate((canvas) => canvas.style.filter),
-  ).toBe("")
   await expect(page.locator(".clock")).toBeVisible()
 
   await page.keyboard.press("Escape")

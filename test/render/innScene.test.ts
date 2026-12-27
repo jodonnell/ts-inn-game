@@ -24,7 +24,7 @@ import { usedCupIdOf } from "@/src/sim/cups"
 import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { type GameState, type Guest } from "@/src/sim/state"
 import { isSeeThrough, seenAt, shownIn } from "../shared/render/looking"
 import {
   at,
@@ -45,7 +45,6 @@ import {
   ownSceneOf,
   find,
   spotOf,
-  GET_UP,
 } from "./shownInn"
 import { still } from "./still"
 import { lampSpots } from "@/src/render/windowsAndLamps"
@@ -1001,13 +1000,6 @@ describe("the things the scene is made of", () => {
     inn.show(still(busy), "ann")
     const players = busy.players.map((each) => ({ ...each, workIn: 0 }))
     inn.show(still({ ...busy, players }), "ann")
-    // The opening scene, where someone is in bed
-    const scene = createGame(innWorld, {
-      ...{ seed: 1, players: ["ann", "bob"], scene: true },
-    })
-    for (const step of [130, 300, GET_UP + 15]) {
-      inn.show(still({ ...scene, step }), "ann")
-    }
     // Something is picked up.
     for (const lies of [true, false]) {
       const litter = lies

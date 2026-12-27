@@ -1,7 +1,7 @@
 import type {} from "@/src/newGame"
 import type { GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
-import { holdClock, letRun } from "./helpers/fastGame"
+import { holdClock } from "./helpers/fastGame"
 import { areTogether, host, press, status, test } from "./helpers/friends"
 import {
   getRoom,
@@ -11,7 +11,6 @@ import {
   hasStarted,
   hookOf,
   roomOf,
-  skipScene,
   walkUpTo,
 } from "./helpers/newGame"
 
@@ -168,24 +167,10 @@ test.describe("with a friend", () => {
     await expect(status(cy)).toContainText("Nobody else can come in")
     await cy.close()
 
-    // The scene mustn't be over by itself before one of them asks to skip it.
-    await holdClock([ana, bo], true)
     await press(bo, "Ready")
     await expect(status(ana)).toHaveText(/^Bo is ready/)
     await press(ana, "Ready")
     await areTogether(ana, bo)
-    expect((await getState(bo)).playFrom).toBeNull()
-    await expect(async () => {
-      // Each time, as the start screen may still be there to take the first.
-      await ana.keyboard.press("e")
-      await letRun([ana, bo], 3)
-      const soon = { timeout: 100 }
-      await expect(ana.getByText("Waiting for Bo")).toBeVisible(soon)
-      await expect(bo.getByText("Ana wants to skip")).toBeVisible(soon)
-    }).toPass({ timeout: 15_000 })
-    await holdClock([ana, bo], false)
-    await skipScene(bo, ana)
-
     // Each goes out, and the other sees it.
     await goToHallway(bo, "p2")
     await expect.poll(() => getRoom(ana, "p2")).toBe("hallway")
@@ -242,7 +227,6 @@ test.describe("with a friend", () => {
     for (const page of [closing, ana]) await press(page, "Ready")
     await areTogether(ana, closing)
     await holdClock([ana, closing], false)
-    await skipScene(ana, closing)
     await goToLobby(closing, "p2")
     await walkUpTo(closing, hookOf("room-5"), "Take the Room 5 key", "p2")
     await closing.keyboard.press("e")
@@ -299,23 +283,6 @@ test.describe("with a friend", () => {
       element.scrollWidth > element.clientWidth
     for (const name of [".status", ".players", ".sheet", ".start"])
       expect(await ana.locator(name).evaluate(isWider), name).toBe(false)
-
-    // And beside the button to skip the scene, which mustn't be over by then
-    await holdClock([ana, bo], true)
-    await press(bo, "Ready")
-    await press(ana, "Ready")
-    await areTogether(ana, bo, "W".repeat(20))
-    const words = ana.getByText(/^W{20} wants to skip/)
-    await expect(async () => {
-      // Each time, as the start screen may still be there to take the first.
-      await bo.keyboard.press("e")
-      await letRun([ana, bo], 3)
-      await expect(words).toBeVisible({ timeout: 100 })
-    }).toPass({ timeout: 15_000 })
-    expect((await words.boundingBox())!.x).toBeGreaterThanOrEqual(0)
-    const skip = ana.getByRole("button", { name: "Skip" })
-    const { x, width } = (await skip.boundingBox())!
-    expect(x + width).toBeLessThanOrEqual(390)
   })
 
   test("a link opened in the menu leads to the room, until its host leaves", async ({

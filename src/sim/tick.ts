@@ -54,7 +54,6 @@ import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
 import { stepReopening } from "./reopening"
-import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
 import { stepSinging } from "./singing"
 import { stepOnTheFloor } from "./onTheFloor"
@@ -342,7 +341,6 @@ const stepPlay = (
  * is given. The world of the state can be one that has grown out of the one that is given.
  */
 export const tick: Tick = (before, was, inputs, config = CONFIG) => {
-  if (was.playFrom === null) return stepScene(was, inputs, config)
   // Also where players can do nothing else, as in the night
   const cheated = withCheats(was, inputs, config)
   const { world, state } = grow(before, cheated, config)

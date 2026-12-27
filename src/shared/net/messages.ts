@@ -172,7 +172,6 @@ export const readyIn = (message: unknown): boolean | null => {
 const momentIn = (sent: unknown): Moment | null => {
   const { step, playFrom } = (sent ?? {}) as Partial<Moment>
   if (!isCount(step)) return null
-  if (playFrom === null) return { step, playFrom }
   return isCount(playFrom) && playFrom <= step ? { step, playFrom } : null
 }
 

@@ -4,7 +4,6 @@ import type { FriendNews } from "@/src/shared/session/room"
 import type { World } from "@/src/sim/world"
 import { Cheated } from "./Cheated"
 import { Conversation } from "./Conversation"
-import { Floating, overManager } from "./Floating"
 import {
   GameMenu,
   useGameMenu,
@@ -19,8 +18,6 @@ import { Overlays } from "./Overlays"
 import { Plaque } from "./Plaque"
 import { Said } from "./Said"
 import type { Sounds } from "./sounds"
-import { SkipScene } from "./SkipScene"
-import { StaffTexts } from "./StaffTexts"
 import type { Words } from "./words"
 
 /** A game as one player sees and plays it. */
@@ -73,12 +70,11 @@ export const GameHud = ({
     () => createHud(world, pictures, playerId),
     [world, pictures, playerId],
   )
-  const overShout = useMemo(() => overManager(world), [world])
   const hud = useSyncExternalStore(pictures.watch, getHud)
-  // The scene ends by itself, a conversation with its last line, and what comes at
-  // the end of the day with Escape too.
+  // A conversation ends with its last line, and what comes at the end of the day
+  // with Escape too.
   const isReading = Boolean(hud?.report ?? hud?.mortgage ?? hud?.shop)
-  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
+  const canOpen = Boolean(menu && hud && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, controls, canOpen)
   useLayoutEffect(() => {
     if (!isOpen) return
@@ -106,7 +102,7 @@ export const GameHud = ({
   const over = (
     <div className="hud" inert={isOpen || isReading}>
       <Night hud={hud} words={words} friend={friend} />
-      {hud.clock && !hud.inBed && (
+      {!hud.inBed && (
         <Plaque
           clock={hud.clock}
           money={hud.money}
@@ -147,22 +143,6 @@ export const GameHud = ({
         isLastCall={hud.isLastCall}
         words={words}
       />
-      {hud.scene && (
-        <SkipScene
-          scene={hud.scene}
-          words={words}
-          friend={friend}
-          onSkip={controls.skip}
-        />
-      )}
-      <div className="shouts" aria-live="polite">
-        {hud.shout && (
-          <Floating pictures={pictures} by={overShout}>
-            <p className="shout note">{words.shout()}</p>
-          </Floating>
-        )}
-      </div>
-      <StaffTexts texts={hud.texts} words={words} />
       <Overlays hud={hud} words={words} pictures={pictures}>
         {sayings}
       </Overlays>

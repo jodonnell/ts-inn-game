@@ -106,11 +106,6 @@ describe("a guest around cobwebs and broken floorboards", () => {
     for (const guest of others) expect(after(looks, inn(guest))).toEqual(guest)
   })
 
-  it("minds nothing during the opening scene", () => {
-    const start = inn(reads, { playFrom: null })
-    expect(after(3 * looks, start)).toEqual(reads)
-  })
-
   it("takes hours, so that there is time to see to it", () => {
     const takes = minutesAt(looks * every, CONFIG) - minutesAt(0, CONFIG)
     expect(takes).toBeGreaterThanOrEqual(3 * HOUR)

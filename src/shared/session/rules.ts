@@ -43,8 +43,6 @@ export type Rules<State = AnyState> = Reading<State> &
       options: Readonly<{
         seed: number
         players: readonly string[]
-        /** It starts with an opening scene, and not at once with play. */
-        scene?: boolean
       }>,
     ) => State
     tick: (state: State, inputs: Inputs) => State

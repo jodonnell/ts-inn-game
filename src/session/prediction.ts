@@ -93,9 +93,7 @@ export const createPrediction = (
   const stepOnce = (state: GameState, { input, number }: Sent): GameState => {
     stepBefore = state
     if (isElsewhere(state)) return tick(world, state, { [playerId]: input })
-    // Nobody walks in the opening scene, and only the answer says it is over.
-    if (answer.state.playFrom === null) return state
-    // Nor in a night, of which each step runs the rules many times.
+    // Nobody walks in a night, of which each step runs the rules many times.
     if (isNight(state)) return state
     const next = tick(world, state, { [playerId]: input })
     const [before, after] = [playerIn(state), playerIn(next)]

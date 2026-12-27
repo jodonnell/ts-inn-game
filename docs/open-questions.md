@@ -15,12 +15,9 @@
 
 - The vertical slice should also be day 1 of the full game.
 - Day 1 is allowed to be abnormally bad as long as the escalation is readable.
-- The opening begins on a black screen with a bell ringing at 5:32 AM.
 - The day is Friday the 13th.
 - A storm hit overnight and is still going when the game opens.
 - The manager wakes in a bedroom connected directly to the front desk area.
-- One employee has called in sick before the player reaches the desk.
-- One employee has quit by text with no notice before the player reaches the desk.
 - The first guest interaction is a walk-in check-in.
 - The first task should not be interrupted.
 - The first meaningful choice is tied to room assignment under bad conditions.
@@ -74,27 +71,11 @@
 - (opening 2) A game of more than four players would have some start at the same spot. Default: fine, as players walk through each other.
 - (opening 2) Should guests or players be kept out of the manager's room? Default: guests never go there, and both players can at any time.
 - (opening 2) Players now reach the key rack from the manager's door, on the far side of it from room 2. Sharing the leak from there just fails, where it just worked from room 1's side, as in the (2.5) question above. Default: left as it is. Ease the leak or the guest's patience? **Settled 2026-12-19: with the lobby, sharing it just works from both sides.**
-- (opening 3) The opening scene takes 19.5 seconds, 6.5 of them for the two texts. Too long or too short? Default: as it is. The times are in `scene` in `src/sim/config.ts`. **Since (guest 6) 23.5 seconds, 10.5 of them for the texts.**
-- (opening 3) In co-op the scene is skipped only once both have pressed E, and nothing yet shows that the other has asked. Show it? Default: not until item 4 draws over the scene. **Settled 2026-12-19: both windows say so, in a corner.**
-- (opening 3) Skipping cuts off the bell and the thunder at once, and during the flash its light too, from one picture to the next. Should they fade? Default: they are cut off. **Settled 2026-12-19: they fade in a third of a second.**
-- (opening 3) Only E, or its gamepad button, skips the scene. Escape or a click too? Default: no. **Settled 2026-12-19: there is a dim "Skip" button to click too, once a key or the mouse is used. Escape does nothing.**
-- (opening 3) If the browser blocks sound, a bell of the scene can still ring up to 10 seconds late, out of time with the rest, as bells could before. Default: left for item 4 and the menu, which get a key or a click first. **Settled 2026-12-19 for playing alone, by Play. It can still happen with `?seat=`.**
 - (opening 4) What is the game called? The start screen says "Inn Game", as the packaged app does, in both languages. The browser tab still says "Game Name". Default: so until there is a name. **Settled 2026-12-23: "Innsane", on all three.**
 - (opening 4) Browsers don't count a gamepad button as a press that allows sound. Someone who starts with one hears nothing until they press a key or click. Default: left so. The packaged app could allow sound from the start.
 - (opening 4) Is the opening heard in Safari? Nobody has tried it. Sound is asked for within the press that starts the game, as Safari may need. Default: try it before sharing a link.
 - (opening 4) Should windows with `?seat=` ask for Play too? Default: no, they start at once, as a reload should bring a player straight back. The lobby (core 3.5) replaces them. **Settled 2026-12-19: the menu now asks for a press from each player online. Windows with a seat stay as they are, for trying things out.**
-- (opening 4) Only the keyboard and the mouse bring up the "Skip" button. On a gamepad, the button that would skip does so at once. Default: fine.
-- (opening 5) Is the dark room dark enough, or too dark on your screen? Default: the bed, daybed and door can just be made out. The colours are `UNLIT` in `src/render/storm.ts`.
-- (opening 5) All lamps come on together as they get up, as if by one switch. Should the bedside lamp come first? Default: together.
-- (opening 6) Everyone sleeps in what they wear by day, shoes and all. Nightclothes would have to change out of sight, and they get up in full view. Default: so for now; the quilt hides it until they sit up.
-- (opening 6) The quilt draws itself up behind the manager as they step away, so the bed is made when play begins. Default: so, as an unmade bed is a job.
-- (opening 6) What does the manager shout in Spanish? Default: "¡Un momento!", which is more usual there than "¡Un minuto!".
-- (opening 6) The first player is the manager, and only they shout. A third and fourth player stand in the dark room. Default: fine until there are more than two.
 - (opening 6) The mustard cushion of the daybed now lies at its north end in play too, to lay a head on. Default: it stays there.
-- (opening 7) Who are the two, and is their tone right? Default: Nora, who is sick, and Hugo, who quits. Neither name is used for anything else. The words are in `src/ui/words.ts`.
-- (opening 7) Nobody has listened to the phone's buzz yet. Too loud, or too faint on small speakers? Default: 0.4 of full loudness, in `src/ui/sounds.ts`.
-- (opening 7) The first text comes while "One minute!" still shows, for 1.1 seconds. Should it wait? Default: no, so that there is time to read both.
-- (opening 7) The phone stays on the nightstand in play and does nothing. Should the texts be readable there later? Default: no.
 - (3.1) Is the free PeerJS service good enough, with no relay? Some pairs of networks then can't connect. Default: yes, until you have played with a friend. A relay is only a setting (`VITE_ICE_SERVERS`), but costs money.
 - (3.1) How long should a lost link be tried for? Default: about a minute of waiting, plus the tries themselves, less and less often. After that the player has to ask for it. A host tries to be found again for as long as its window is open.
 - (3.1) A link counts as lost after 5 seconds of silence. Too soon on bad Wi-Fi? Default: 5.
@@ -129,14 +110,12 @@
 - (3.6) The note with the code stays in the corner for as long as nobody is in the friend's place, also when they have left for good. Should the host be able to close it? Default: no, it is small and there is little behind it.
 - (3.6) Closing or reloading the host's page ends the game for both without asking, where the menu asks once. Should the browser ask too? Default: no. **Settled 2026-12-19: no, as both have the game saved, and either can host it again.**
 - (3.6) The friend tries to get back for two minutes at most, though anybody can take their place after one. Right? Default: yes, as hardly anybody else has the code.
-- (3.6) Escape still does nothing in the opening scene and in conversations, so the menu can't be opened there. Should it be? Default: no, both are soon over.
 - (3.6) Is the dim "Menu" button in the corner welcome, or distracting? Default: it stays, for the mouse and for who doesn't know of Escape.
 - (3.6) A gamepad can work the menu over the game, but not open it. Should its Start button? Default: not yet, as nobody has asked for one. **Settled 2026-12-23: yes, Start opens and closes it, and B goes back in menus and closes pages.**
 - (3.6) Who plays alone, or is the friend, leaves by the menu without being asked again. Alone, that loses the game, as nothing is saved, and the menu says so. Ask too? Default: no, it takes two presses as it is. **Eased 2026-12-19: a game alone is saved as you leave. Where the browser can't save it, the menu says that leaving ends it, and still doesn't ask again.**
-- (3.7) The test of the whole story takes 1.7 minutes, 20 seconds of it the opening scene, which nothing else watches with two windows. Skip the scene there to save time? Default: no.
 - (3.7) After a lag spike of about 0.3 seconds or more while the friend walks, the host has them up to a tile or so further back for about a second. E at the edge of reach may then do nothing, or take the other key when they stand between the hooks. Default: left as it is until the play-test on two networks. One fix could cover this and the next: send what the player saw E do along with the press, and the host does that or nothing. It changes the messages, so it needs a new `VERSION`.
 - (3.7) With no lag, if both players reach for the same key from between the hooks and one press lands a step later, that player gets the other key, as `hooksFor` leaves out empty hooks. Default: left as it is until then too.
-- (4.1) A loaded game goes on in the middle of whatever was going on, also of a conversation or the opening scene. Back to the last quiet moment instead? Default: no, nothing is lost or repeated this way.
+- (4.1) A loaded game goes on in the middle of whatever was going on, also of a conversation. Back to the last quiet moment instead? Default: no, nothing is lost or repeated this way.
 - (4.1) Whoever goes on alone with a game of two has the other manager stand where they were, with "Away" over them, and their key back on the rack. Should they vanish? Default: they stay, as when a friend leaves.
 - (4.1) When a host goes on with a saved game without their friend, the friend's key stays with them for a minute and then goes back on the rack, as after a lost connection. Default: so.
 - (4.1) A save with anything wrong in it is refused as a whole, and nobody tries to rescue the rest. Default: so, as half a game could have lost a key or a payment.
@@ -168,7 +147,7 @@
 - (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse. **Since 2026-12-26 also for what lies on the floor there: see "What lies behind the desk".**
 - (lobby 2) The guest in room 2 leaves after 3.6 seconds, up from 3, as the way to the keys is longer. Two still just make it, with 0.15 to 0.4 seconds to spare, and one alone just doesn't. Default: as tight as before. The numbers are in `docs/done/front-desk-plan.md`.
 - (lobby 2) Several guests queue to the right of the bell, away from the hallway door. Default: so. The game still has one guest.
-- (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. It only rings in the opening scene, when nobody is there. Default: so.
+- (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. Default: so.
 - (lobby 3) Right in front of a door, E talks to a guest who walks by, before it opens the door, as before. With guests and players sharing the lobby's doors this happens more. Default: left as it is.
 - (lobby 4) A stove burns in the lobby day and night, all year. Out on warm days? Default: always lit, as it is what makes the room a place to wait.
 - (lobby 4) The minute hand of the clock goes round in 37 seconds, as the game's hours do. Distracting? Default: no, it is small and up in the corner.
@@ -185,7 +164,7 @@
 - (guest 2) If a thing on the floor is in reach, E picks it up before anything else a single press could do, also with a key in hand. It is gone after one press, so it never hides the rest for long. Default: so.
 - (guest 2) Beside both the pillow and the bed, pressing E picks up and holding it makes the bed. Default: so, as with a door and mud.
 - (guest 2) Things vanish as they are picked up, with a rustle that everyone in the room hears. The manager doesn't bend down. Nobody has listened to the rustle yet, which is made of noise as the thunder is. Default: so.
-- (guest 2) A game saved before this finds Room 2 made up and its floor empty, so that no guest on their way there is let down by something new. Default: so. **Since (guest 6) one saved in the opening scene has Room 2 to make up, as in a new game: nobody is on their way yet, and the text says so.**
+- (guest 2) A game saved before this finds Room 2 made up and its floor empty, so that no guest on their way there is let down by something new. Default: so.
 - (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the things on the floor. Default: so. **Since item 4 they also say which it was.**
 - (guest 3) In a game saved before this, the leak is gone, whatever its state. A guest who was coming back or complaining about it walks to Room 2 again, finds it fine and stays, and keeps what they paid. Someone who was bringing them Room 1's key can hang it back. Default: so.
 - (guest 3) Until item 4, a guest who complains says "The room isn't ready. I can't sleep in there like that." In Spanish: "La habitación no está lista. Así no puedo dormir ahí." Default: so, as it is true of an unmade bed and of things on the floor. **Settled 2026-12-20: they say what was wrong.**
@@ -208,12 +187,9 @@
 - (guest 5) Letting them choose and then giving them Room 1 is worth no extra star, as they asked for the master bedroom. Being given another room than that costs nothing more by itself. Default: so, settled 2026-12-20. Which room they choose is named once, as `chooses` in `src/sim/dialogue.ts`.
 - (guest 5) With a friend the wait goes on while one of them has the menu open, as the game does. Alone the game stands still then. Default: so.
 - (guest 5) In a game saved before this, no wait until then is held against the guest, and having been asked isn't known. Default: so.
-- (guest 6) The sick colleague's new text is nearly twice as long, so the opening scene takes 4 seconds more: 23.5 in all. The second text comes after 6 seconds, when most have read the first. Too slow? Default: so, as it can be skipped. The numbers are `texts` and `textsApart` in `src/sim/config.ts`.
-- (guest 6) The text in Spanish: "Perdón, llevo toda la noche abrazada al inodoro. La habitación 1 está lista, pero dejé sin hacer la habitación principal, la 2." Better words? Default: these.
 - (guest 6) The sign hangs below the board, at Room 2's key, as letters that can be read from the desk don't fit on the board itself. Someone who stands right at that key hides it. Default: so, as they have read it by then, and the key has its number.
 - (guest 6) Both guest rooms now have their number over their door in the hallway, where nothing told them apart before. Room 2 has its name on the door too. Default: so.
 - (guest 6) In a window as narrow as a phone's, everything in the inn is too small for the signs to be read. Default: so, as a game needs a keyboard or a gamepad.
-- (guest 6) The answer "The master bedroom, if you can wait. 90." doesn't say that it is Room 2. Who skips the opening scene learns it from the sign. Say it in the answer too, as in "Room 2, the master bedroom, if you can wait. 90."? Default: no, the approved words stay. **Settled 2026-12-26: the answer is gone, see "Yes or no at the desk".**
 - (guest 6) Who moves to another room says in Spanish that the old key is "para el tablero", the board it hangs on, and not "el llavero", which is mostly a key ring. The same line without money back still has the old word, as it must match the old game until that goes (core 5.1). Default: so.
 - (guest 7) The report comes a second and a half after the last thing is done: the guest has settled in or left, no mud is left, and nobody talks or holds E. So it never breaks off making a bed. But somebody who walks to the next thing for longer than that is stopped by it. Default: so. The number is `reportSteps` in `src/sim/config.ts`.
 - (guest 7) Alone, time goes on behind the report, as behind a conversation, and the manager stands still. Only the menu, which a player opens, stops the game. Nothing is waiting by then, so it costs nothing. Default: so.
@@ -465,7 +441,6 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 - The first guest can only be offered Room 5, or no room. The answers with the master bedroom are left out while
   somebody has it, and are kept for when it is free. Default: so.
   **Settled 2026-12-26: those answers are gone, see "Yes or no at the desk".**
-- Only Nora texts in the opening scene, and Hugo no longer quits. It is 3 seconds shorter: 20.5 in all. Default: so.
 - Room 5 is far from the lobby, so who cleans it at once keeps the guest waiting 53 seconds, where Room 1 took 31.
   A long wait is still 90. Someone new who stops to think for 3 seconds before each thing stays under it.
   Default: so.

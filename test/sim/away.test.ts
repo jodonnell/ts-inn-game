@@ -120,21 +120,3 @@ it.each(["briefly", "forGood"] as const)(
     expect(state.payments).toHaveLength(1)
   },
 )
-
-it("skips the opening scene without those who are away", () => {
-  const scene = createGame(innWorld, {
-    ...{ seed: 1, players: ["ann", "bob"], scene: true },
-  })
-  const skip = { ...NO_INPUT, interactPressed: true }
-  const asked = step(scene, skip)
-  const away = step(asked, BRIEFLY)
-  expect(away.playFrom).toBeNull()
-  expect(bobIn(away)).toEqual({ ...bobIn(scene), away: true })
-  // Once they are back, they are asked again.
-  expect(step(away, NO_INPUT, skip).playFrom).toBeNull()
-  expect(step(away, NO_INPUT).players).toEqual(scene.players)
-
-  const play = step(away, BRIEFLY, skip)
-  expect(play.playFrom).toBe(play.step)
-  expect(bobIn(play)).toEqual({ ...bobIn(scene), away: true })
-})

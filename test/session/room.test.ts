@@ -148,9 +148,7 @@ describe("a friend", () => {
     expect(friend.views).toEqual([
       { kind: "connecting", isBack: false },
       // The friend is told how far the game is, as it may be a saved one.
-      ...[
-        { ...lobby, name: "Bo", friend: ana, at: { step: 0, playFrom: null } },
-      ],
+      ...[{ ...lobby, name: "Bo", friend: ana, at: { step: 0, playFrom: 0 } }],
     ])
     expect(host.views.at(-1)).toEqual({ ...lobby, friend: bo })
   })
@@ -209,9 +207,9 @@ describe("the game", () => {
       ])
       two.setReady(true)
       await pass(1)
-      // The scene opens with a bell, which only the first state brings.
+      // Both see the game from its first state.
       for (const each of [host, friend])
-        expect(each.state()).toMatchObject({ step: 0, playFrom: null })
+        expect(each.state()).toMatchObject({ step: 0 })
       expect(host.view()).toMatchObject({ isLost: false, friend: "Bo" })
       expect(friend.view()).toMatchObject({ isLost: false, friend: "Ana" })
       host.leave()

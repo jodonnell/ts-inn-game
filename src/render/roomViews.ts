@@ -1,6 +1,5 @@
 import type { Group, Material } from "three"
 import { createBedViews } from "./bedViews"
-import { createBeddingViews } from "./bedding"
 import { createBoughtMatView } from "./boughtMat"
 import { createBuildingSites } from "./buildingSite"
 import { createClockViews } from "./clocks"
@@ -112,7 +111,6 @@ export function* roomViewsOf(
   const junk = createJunkView(stage, map)
   yield
   const showTime = createClockViews(stage, map)
-  const showBedding = createBeddingViews(stage, map)
   yield
   const loose = whole.looseThings.ofRoom(stage, map, hook)
   for (const shape of loose.spares) spares.add(stage.meshOf(shape, "spare"))
@@ -166,7 +164,6 @@ export function* roomViewsOf(
       showTime(frame)
       showBell?.(frame, isCalm)
       showCoins?.(frame, isCalm)
-      showBedding(frame, isCalm)
       showBeds(frame.current)
       showGlints?.(frame, shown, isCalm)
       showFixtures(frame.current)

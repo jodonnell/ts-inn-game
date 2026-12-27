@@ -79,7 +79,7 @@ const areEventsInTime: Rule = (_, state, config) => {
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
-    (playFrom === null || playFrom <= step) &&
+    playFrom <= step &&
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
     (stormIn === null || stormIn.from <= now) &&

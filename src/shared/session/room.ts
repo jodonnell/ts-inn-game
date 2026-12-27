@@ -235,7 +235,7 @@ export const hostRoom = <State extends AnyState>({
   /** Tells the friend how it is in the lobby now, and shows it here. */
   const tell = () => {
     const state = hosted?.game.getFrame().current ?? from?.state
-    const { step, playFrom } = state ?? { step: 0, playFrom: null }
+    const { step, playFrom } = state ?? { step: 0, playFrom: 0 }
     place?.connection?.send({
       ...{ kind: "room", name, isReady, areYouReady: isFriendReady },
       ...{ game: gameId, at: { step, playFrom }, ...about },
@@ -247,7 +247,7 @@ export const hostRoom = <State extends AnyState>({
     tell()
     if (!place?.connection || !isReady || !isFriendReady) return
     hosted ??= createHostGame({
-      ...{ rules, seed: seed(), scene: true, controls },
+      ...{ rules, seed: seed(), controls },
       from: from?.state ?? tries?.(Object.values(PLAYERS)),
       ...time,
     })

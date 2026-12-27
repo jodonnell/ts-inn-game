@@ -2,7 +2,7 @@
 export type AnyState = Readonly<{
   /** Counts the steps, from 0. */
   step: number
-  /** The step from which on it is played, or null during an opening scene. */
-  playFrom: number | null
+  /** The step from which on it is played. */
+  playFrom: number
   players: readonly Readonly<{ id: string }>[]
 }>

@@ -84,7 +84,7 @@ export const recordAt = (
   state: Pick<GameState, "step" | "playFrom" | "players" | "guests" | "power">,
   config: Config = CONFIG,
 ): Playing | null => {
-  if (state.playFrom === null || isNight(state)) return null
+  if (isNight(state)) return null
   const step = playStepAt(state)
   const day = dayOf(minutesAt(step, config), config)
   const isBlack = blackoutOf(state, config) === "black"

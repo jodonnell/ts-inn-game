@@ -13,7 +13,6 @@ import {
   getState,
   goToLobby,
   playedOnTo,
-  skipScene,
   takeKey,
   withoutPatience,
 } from "./helpers/newGame"
@@ -43,7 +42,6 @@ test("the friend hosts the game again, and each is who they were", async ({
   for (const page of [bo, ana]) await press(page, "Ready")
   await areTogether(ana, bo)
   await holdClock([ana, bo], false)
-  await skipScene(ana, bo)
   await goToLobby(bo, "p2")
   await takeKey(bo, "room-5", "p2")
   await ana.keyboard.press("Escape")

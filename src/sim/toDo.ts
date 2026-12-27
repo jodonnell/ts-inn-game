@@ -80,11 +80,7 @@ export const toDoFor = (
 ): LeftToDo => {
   const here = roomAt(world, player.place)
   const own = suiteOf(world, here)
-  if (
-    own === undefined ||
-    !canAct(state, player) ||
-    !isToMakeUp(world, state, own)
-  )
+  if (own === undefined || !canAct(player) || !isToMakeUp(world, state, own))
     return NOTHING
   const inView = roomsInView(world, state.doors, here)
   const all = leftIn(world, state, own, config)

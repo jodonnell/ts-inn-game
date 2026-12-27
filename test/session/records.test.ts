@@ -32,11 +32,10 @@ const namesOn = (day: number) =>
 const LATER_DAYS = Array.from(Object.keys(RECORDS), (_, i) => i + 1)
 
 describe("recordAt", () => {
-  it("is silent on the first day, in the opening scene and in the night", () => {
+  it("is silent on the first day and in the night", () => {
     expect(playedFrom(CONFIG.startMinute, DAY + CONFIG.newDay)).toEqual([])
     const [minute] = [2 * DAY + 13 * HOUR]
     expect(recordAt(inn(minute))).not.toBeNull()
-    expect(recordAt(inn(minute, { playFrom: null }))).toBeNull()
     const [ann] = inn(minute).players
     const asleep = { players: [{ ...ann, inBed: 2 }] }
     expect(recordAt(inn(minute, asleep))).toBeNull()

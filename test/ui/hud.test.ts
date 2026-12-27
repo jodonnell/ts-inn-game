@@ -14,7 +14,6 @@ import { quietInn as innWorld } from "../quietInn"
 import { innWorld as stormyInn } from "@/src/sim/rooms"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { SALLY } from "@/src/sim/housework"
-import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
@@ -139,14 +138,6 @@ describe("the hints", () => {
       ...{ tap: { kind: "pourCoffee" }, hold: null },
       marks: [{ kind: "coffee", id, area: { x, y, width, height } }],
     })
-  })
-
-  it("are none during the opening scene, when interact does nothing", () => {
-    const players = { ann: { place: BY_GUEST }, dan: { place: BY_BED } }
-    const state = gameWith(players, { playFrom: null })
-    for (const id of ["ann", "dan"]) {
-      expect(hudFor(state, id)).toMatchObject({ tap: null, hold: null })
-    }
   })
 
   it("say whether a door opens or closes, from both sides of it", () => {
@@ -774,11 +765,6 @@ describe("the marks over what E would act on", () => {
     expect(hudWith()?.map(({ kind }) => kind)).toEqual(["door", "mud"])
     expect(hudWith(0)).toEqual([])
   })
-
-  it("are none during the opening scene", () => {
-    const state = gameWith({ ann: { place: BY_GUEST } }, { playFrom: null })
-    expect(marksOf(state)).toEqual([])
-  })
 })
 
 describe("jobs under way", () => {
@@ -1334,101 +1320,16 @@ describe("the bell of the plaque", () => {
   })
 })
 
-describe("the opening scene", () => {
-  it("is something to skip, and tells who has asked to, until play begins", () => {
-    const place = IN_HALLWAY
-    const sceneFor = (id: string, ...asked: string[]) =>
-      hudFor(
-        gameWith(
-          Object.fromEntries(
-            ["ann", "bob"].map((each) => [
-              each,
-              { place, ...(asked.includes(each) && { skips: true as const }) },
-            ]),
-          ),
-          { step: 30, playFrom: null },
-        ),
-        id,
-      )!.scene
-    expect(sceneFor("ann")).toBe("on")
-    expect(sceneFor("ann", "ann")).toBe("waiting")
-    expect(sceneFor("bob", "ann")).toBe("waitedFor")
-    const begun = gameWith({ ann: { place } }, { step: 30, playFrom: 30 })
-    expect(hudFor(begun)!.scene).toBeNull()
-  })
-})
-
-const SCENE = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-const GET_UP = SCENE - CONFIG.scene.steps.getUp
-
-describe("the manager's shout", () => {
-  it("is heard by everyone for long enough to read, and once", () => {
-    const players = { ann: { place: IN_HALLWAY }, bob: { place: IN_HALLWAY } }
-    const isHeard = (step: number, playFrom: number | null, id = "ann") =>
-      hudFor(gameWith(players, { step, playFrom }), id)!.shout
-    const heard = Array.from({ length: SCENE }, (_, step) => step).filter(
-      (step) => isHeard(step, null),
-    )
-    // From the part of the scene that is for it
-    expect(heard[0]).toBe(200)
-    expect(heard).toEqual(heard.map((_, i) => 200 + i))
-    const seconds = heard.length / CONFIG.stepsPerSecond
-    expect(seconds).toBeGreaterThanOrEqual(2)
-    expect(seconds).toBeLessThan(4)
-    expect(isHeard(210, null, "bob")).toBe(true)
-    // Nobody shouts once the scene is cut.
-    expect(isHeard(210, 209)).toBe(false)
-  })
-})
-
-describe("the texts of the staff", () => {
-  const players = { ann: { place: IN_HALLWAY }, bob: { place: IN_HALLWAY } }
-  const textsAt = (step: number, playFrom: number | null = null, id = "ann") =>
-    hudFor(gameWith(players, { step, playFrom }), id)!.texts
-
-  it("is one, which comes as the phone buzzes, for both players", () => {
-    const [first] = sceneTexts()
-    for (const id of ["ann", "bob"]) {
-      expect(textsAt(first - 1, null, id)).toBeNull()
-      const one = { come: ["sick"], isLeaving: false }
-      expect(textsAt(first, null, id)).toEqual(one)
-      expect(textsAt(GET_UP - 1, null, id)).toEqual(one)
-    }
-  })
-
-  it("go as they get up, after a moment to fade", () => {
-    const leaving = Array.from({ length: 30 }, (_, i) => textsAt(GET_UP + i))
-    const gone = leaving.indexOf(null)
-    expect(gone / CONFIG.stepsPerSecond).toBeGreaterThan(0.2)
-    expect(gone / CONFIG.stepsPerSecond).toBeLessThan(0.5)
-    leaving.forEach((texts, i) => {
-      const last = { come: ["sick"], isLeaving: true }
-      expect(texts).toEqual(i < gone ? last : null)
-    })
-  })
-
-  it("are gone at once when the scene is skipped", () => {
-    for (const cut of [100, 230, 231, 285, 360, GET_UP + 1]) {
-      for (const later of [0, 1, 60]) {
-        expect(textsAt(cut + later, cut)).toBeNull()
-      }
-    }
-  })
-})
-
 describe("the clock", () => {
-  it("is hidden during the opening scene, and goes on from 5:32", () => {
+  it("goes on from when the game starts", () => {
     const players = { ann: { place: IN_HALLWAY } }
-    const timeAt = (step: number, playFrom: number | null) =>
-      hudFor(gameWith(players, { step, playFrom }))!.clock
-    const start = { hour: 5, minute: 32 }
-    expect(timeAt(300, null)).toBeNull()
-    expect(timeAt(SCENE, SCENE)).toMatchObject(start)
-    expect(timeAt(SCENE + 25, SCENE)).toMatchObject({ hour: 5, minute: 34 })
+    const timeAt = (step: number) => hudFor(gameWith(players, { step }))!.clock
+    expect(timeAt(0)).toMatchObject({ hour: 5, minute: 32 })
+    expect(timeAt(25)).toMatchObject({ hour: 5, minute: 34 })
   })
 })
 
-it("shows who else in the room is away, but not in the opening scene", () => {
+it("shows who else in the room is away", () => {
   const away = true as const
   const players = {
     ann: { place: BY_DOOR, away },
@@ -1438,8 +1339,6 @@ it("shows who else in the room is away, but not in the opening scene", () => {
   }
   const bob = { kind: "player", id: "bob" }
   expect(hudFor(gameWith(players))!.away).toEqual([bob])
-  const scene = gameWith(players, { playFrom: null })
-  expect(hudFor(scene)!.away).toEqual([])
 })
 
 describe("the report", () => {

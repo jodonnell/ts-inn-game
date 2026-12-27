@@ -171,8 +171,8 @@ export const stillLit = (
 }
 
 /**
- * More of the light around than the opening scene has with its lamps off, as people have
- * to find their way in this. It is as pale and cold as moonlight.
+ * How much of the light around is left, as people have to find their way in this. It is
+ * as pale and cold as moonlight.
  */
 const AROUND = { sky: 0.38, key: 0.28, color: new Color(0x92b6ff), share: 0.6 }
 /**

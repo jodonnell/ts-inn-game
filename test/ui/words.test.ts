@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import { en as english } from "@/src/ui/words/en"
 import { es as spanish } from "@/src/ui/words/es"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, type KindWordId, type LineId } from "@/src/sim/dialogue"
 import { OUTBURSTS } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
@@ -13,7 +12,6 @@ import type { Reason } from "@/src/sim/stays"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
 import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
-import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
 import {
   CODE_PROBLEM_IDS,
   createWords,
@@ -144,16 +142,6 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )
-  })
-
-  it("have the text before the game name the one room that is left to clean", () => {
-    const { rooms, guestRooms } = innWorld
-    const unmade = Object.keys(guestRooms).filter((room) =>
-      rooms[room].fixtures.some(({ startsDone }) => !startsDone),
-    )
-    expect(unmade).toHaveLength(1)
-    const { label } = guestRooms[unmade[0]].keySlot
-    expect(words.text("sick").match(/\d+/g)).toEqual([label])
   })
 
   it("ask on the door of a guest who has settled in not to disturb them", () => {
@@ -989,22 +977,6 @@ describe("the words of hints", () => {
   })
 })
 
-describe.each(LOCALES)("the texts of the staff in %s", (locale) => {
-  const words = createWords(locale)
-
-  it("can be read while it is there, even by a slow reader", () => {
-    const count = `${STAFF_TEXTS.sick.from} ${words.text("sick")}`.split(" ")
-    const seconds = CONFIG.scene.steps.texts / CONFIG.stepsPerSecond
-    expect(count.length / 3).toBeLessThan(seconds)
-  })
-
-  it("came shortly before the game starts", () => {
-    const { hour, minute } = STAFF_TEXTS.sick.at
-    expect(60 * hour + minute).toBeGreaterThan(CONFIG.startMinute - 60)
-    expect(60 * hour + minute).toBeLessThan(CONFIG.startMinute)
-  })
-})
-
 describe("the words of the clock", () => {
   const start = clockAt(0)
 
@@ -1037,9 +1009,7 @@ it("has every word in both languages, none of them the same", () => {
       ...[words.hold(), words.unfinished(), words.lost()],
       ...[words.waitingFor(1), words.waitingFor(2)],
       ...[words.taken(1), words.taken(2)],
-      ...[words.skip(), words.shout()],
-      ...[words.skipWaiting(""), words.skipWaitedFor("")],
-      ...[words.skipWaiting("Ana"), words.skipWaitedFor("Ana")],
+      ...[words.skip()],
       ...MENU_IDS.map(words.menu),
       ...PROBLEM_IDS.map((id) => words.problem(id)),
       ...(["gameLost", "gameOver"] as const).flatMap((id) => [
@@ -1051,7 +1021,6 @@ it("has every word in both languages, none of them the same", () => {
       ...CODE_PROBLEM_IDS.map(words.fileProblem),
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
-      words.text("sick"),
       ...(
         [
           ...(["mud", "bed", "coffee", "toilet", "fire", "fuses"] as const),
@@ -1135,14 +1104,11 @@ it("says the name of a friend, or that it is a friend, at either end", () => {
   expect(en.friend("waitingFor", "")).toMatch(/^Waiting for your friend/)
   expect(es.friend("isReady", "")).toMatch(/^La otra persona/)
   expect(es.friend("waitingFor", "")).toMatch(/ a la otra persona/)
-  expect(en.skipWaiting("Ana")).toBe("Waiting for Ana")
-  expect(en.skipWaitedFor("")).toBe("The other player wants to skip")
 })
 
 it("shows a name just as it is, whatever is in it", () => {
   const name = "$t(menu.join) {{name}}"
   expect(createWords("en").friend("isReady", name)).toContain(name)
-  expect(createWords("en").skipWaiting(name)).toContain(name)
 })
 
 describe.each([

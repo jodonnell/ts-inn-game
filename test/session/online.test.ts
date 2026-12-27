@@ -70,7 +70,7 @@ const openWindow = (seat: Seat) => {
     },
   }
   const stop = startSeat({
-    ...{ seat, controls, seed: () => 7, scene: true },
+    ...{ seat, controls, seed: () => 7 },
     claim: async () => () => {},
     openTransport: () => net.openTransport(),
     onChange(next) {
@@ -124,48 +124,14 @@ const openBoth = async (delayMs: number) => {
   return { one, two }
 }
 
-const SCENE_SOUNDS = [
-  ...["bell", "thunderclap", "bell", "bell", "thunderclap"],
-  ...["buzz", "hush"],
-]
-
 it.each([0, 50, 400])(
-  "shows both the whole opening scene over a link of %i ms",
+  "shows both the game from its first step over a link of %i ms",
   async (delayMs) => {
     const { one, two } = await openBoth(delayMs)
     expect(two.states[0]).toEqual(one.states[0])
-    expect(two.states[0]).toMatchObject({ step: 0, playFrom: null })
-    await pass(25_000 + delayMs)
-    for (const each of [one, two]) {
-      expect(each.heard.slice(0, 8)).toEqual(SCENE_SOUNDS)
-      // Play begins once the whole scene is over.
-      const sceneSteps = Object.values(CONFIG.scene.steps).reduce(
-        (a, b) => a + b,
-      )
-      expect(each.last().playFrom).toBe(sceneSteps)
-    }
+    expect(two.states[0].step).toBe(0)
   },
 )
-
-it("has both skip the scene, and play, over a link of 400 ms", async () => {
-  const { one, two } = await openBoth(400)
-  one.do({ interactPressed: true })
-  await pass(1000)
-  expect(two.last().players[0].skips).toBe(true)
-  expect(two.last().playFrom).toBeNull()
-  // It holds on, and walks off before it can see that play has begun.
-  two.do({ interactPressed: true, interactHeld: true, moveX: 1 })
-  await pass(1500)
-  for (const each of [one, two]) {
-    const { playFrom, players } = each.last()
-    expect(playFrom).toBeGreaterThan(0)
-    expect(playFrom).toBeLessThan(60)
-    const [start, now] = [each.states[0].players[1], players[1]]
-    expect(now.place.x).toBeGreaterThan(start.place.x)
-    expect(players[0].place).toEqual(each.states[0].players[0].place)
-    expect(each.heard).toEqual(["bell", "hush"])
-  }
-})
 
 it("doesn't fall further and further behind on a narrow link", async () => {
   const { one, two } = await openBoth(50)
@@ -194,15 +160,12 @@ it("goes on over a link whose delay jumps about", async () => {
   expect(two.states.map(({ step }) => step)).toEqual(
     two.states.map((_, index) => index),
   )
-  expect(two.heard.slice(0, 2)).toEqual(["bell", "thunderclap"])
 })
 
-/** Both windows once play has begun, in the manager's room. */
+/** The same, a second later, as the link is no longer new. */
 const openPlaying = async (delayMs: number) => {
   const { one, two } = await openBoth(delayMs)
-  for (const each of [one, two]) each.do({ interactPressed: true })
   await pass(2 * delayMs + 1000)
-  expect(two.last().playFrom).not.toBeNull()
   return { one, two }
 }
 

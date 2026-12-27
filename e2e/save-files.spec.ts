@@ -10,7 +10,7 @@ import { getState, hasStarted } from "./helpers/newGame"
 const ALONE = "inn-game/save/alone"
 const BRING = "Bring in a game from another computer"
 
-/** Two hours into play, without its scene. */
+/** Two hours into play. */
 const saved = {
   ...createGame(innWorld, { seed: 1, players: ["p1"] }),
   step: CONFIG.stepsPerDay / 12,

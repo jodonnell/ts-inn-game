@@ -19,13 +19,10 @@ import {
   goIntoRoom,
   goPastGuest,
   goThrough,
-  goToHallway,
   goToLobby,
-  hasStarted,
   hookOf,
   pickUp,
   roomOf,
-  skipScene,
   startAt,
   startNewGame,
   twoPictures,
@@ -433,9 +430,7 @@ const listenToPage = (page: Page) =>
     }
   })
 
-const BELL = 2.7
 const RUSTLE = 0.3
-const BUZZ = 0.7
 const UNLATCH = 0.6
 const VOICE = 0.9
 const THUNDER = [6, 7.5]
@@ -544,78 +539,4 @@ test("carries a bag out of the front door, and throws it in the big bin in the s
   await page.keyboard.press("e")
   await expect.poll(bags).toEqual([])
   expect(await getRoom(page)).toBe("street")
-})
-
-test("the opening scene locks the controls, and E skips it", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  const start = await getState(page)
-  expect(start.playFrom).toBeNull()
-  await page.keyboard.down("ArrowRight")
-  await expect
-    .poll(async () => (await getState(page)).step)
-    .toBeGreaterThan(start.step + 20)
-  const { playFrom, players } = await getState(page)
-  expect(playFrom).toBeNull()
-  expect(players).toEqual(start.players)
-
-  await skipScene(page)
-  await expect
-    .poll(async () => (await getPlace(page))!.x)
-    .toBeGreaterThan(start.players[0].place.x)
-  await page.keyboard.up("ArrowRight")
-})
-
-test.describe("on a clock of its own", () => {
-  test.use({ isFast: false })
-  test("the opening scene is heard, and ends by itself", async ({ page }) => {
-    await page.setViewportSize({ width: 640, height: 360 })
-    await listenToPage(page)
-    // Stopped, and run on by the test: the scene would take 20 seconds.
-    await page.clock.install({ time: 0 })
-    await page.goto("/?new&e2e=1")
-    // Before the game starts, as it gives up on a sound that loads too late
-    await page.clock.pauseAt(60_000)
-    await page.getByRole("button", { name: "Play alone" }).press("Enter")
-    await hasStarted(page)
-    const sceneSteps = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-    /** Runs the game on, a few steps at a time, up to this step. */
-    const runTo = async (step: number) => {
-      for (;;) {
-        const now = (await getState(page)).step
-        if (now >= step) return
-        const ms = (1000 / CONFIG.stepsPerSecond) * Math.min(4, step - now)
-        await page.clock.fastForward(ms)
-      }
-    }
-    await runTo(1)
-    // It rains from the start, and once is enough.
-    const all = async () => (await allSoundsStarted(page)).toSorted()
-    await expect
-      .poll(async () => {
-        // Howler tells of a file that has loaded by a timer: stopped, none fires.
-        await page.clock.fastForward(1)
-        return all()
-      })
-      .toEqual([BELL, RAIN].toSorted())
-    await page.waitForLoadState("networkidle")
-    await runTo(sceneSteps - 1)
-    const [near] = THUNDER
-    await expect
-      .poll(async () =>
-        (await allSoundsStarted(page)).filter((each) => each !== RAIN),
-      )
-      .toEqual([BELL, near, BELL, BELL, near, BUZZ])
-    expect((await all()).filter((each) => each === RAIN)).toHaveLength(1)
-    expect(await getState(page)).toMatchObject({ playFrom: null })
-    await expect(page.locator(".clock")).toHaveCount(0)
-
-    await runTo(sceneSteps)
-    expect((await getState(page)).playFrom).toBe(sceneSteps)
-    await page.clock.resume()
-    await expect(page.locator(".clock")).toContainText("5:3")
-    await goToHallway(page)
-  })
 })

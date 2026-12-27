@@ -251,7 +251,6 @@ export const createInnScene = (
 
   const light = createInnLight(
     ...([stage, { lights, shine, surroundings, outside }] as const),
-    () => [...units.values()].map(({ room }) => room),
   )
 
   /** What is left out of the plainest picture. */

@@ -7,8 +7,7 @@ import type { GameState } from "./state"
  * The storm that is still going when the game opens, lasts the whole first day
  * and clears in the night after it, and the rain planned for later days. Everything about it
  * follows from the step of play alone (see `playStepAt`), so it is the same on every
- * screen without anything being sent. During the opening scene the storm is at its
- * worst, with lightning from scene.ts. Only a storm that is an event of a later day is in
+ * screen without anything being sent. Only a storm that is an event of a later day is in
  * the state, so whoever asks how hard it rains asks `rainIn`.
  */
 
@@ -91,7 +90,7 @@ export const rainIn = (
 
 /** A flash of lightning, and the thunder that follows it. */
 export type Strike = Readonly<{
-  /** Of play, or of the opening scene for one of its own. */
+  /** Of play */
   step: number
   /** How many steps later its thunder is heard: the further off, the more. */
   thunderAfter: number

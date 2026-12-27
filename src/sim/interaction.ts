@@ -481,11 +481,9 @@ const tapTarget = (
   )
 }
 
-/** Whether a player is up, and has a hand free of reading and of the scene. */
-export const canAct = (
-  { playFrom }: Pick<GameState, "playFrom">,
-  { reads, inBed }: Player,
-) => reads === undefined && inBed === undefined && playFrom !== null
+/** Whether a player is up, and has a hand free of reading. */
+export const canAct = ({ reads, inBed }: Player) =>
+  reads === undefined && inBed === undefined
 
 /**
  * What a player does with what is in the bar, or null if that is nothing: see barUse.ts. Who has
@@ -538,8 +536,7 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  * With nothing at all to tap or hold, they say something kind to a guest beside them, see
  * kindWords.ts, or calm one down who is in a panic, see mice.ts. After that, but before
  * what is in hand is put down, comes an open door a bit further off, to close it, though
- * not from behind the counter. During the opening scene interact only asks to skip that:
- * see scene.ts.
+ * not from behind the counter.
  *
  * A tray takes both hands, as the pan does, so that its bearer takes no key or call, and works on nothing.
  *
@@ -552,7 +549,7 @@ export const interactionsOf = (
   player: Player,
   config: Config,
 ): Interactions => {
-  if (!canAct(state, player)) return { tap: null, hold: null }
+  if (!canAct(player)) return { tap: null, hold: null }
   const inBar = usedInBar(world, state, player, config)
   if (inBar) return inBar
   const tap = tapTarget(world, state, player, config)

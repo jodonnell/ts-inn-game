@@ -40,10 +40,9 @@ export const stepShabbiness = (
   >,
   config: Config,
 ): GameState["guests"] => {
-  const { playFrom, guests, webs, boards } = after
+  const { guests, webs, boards } = after
   const { every, tiles } = config.shabby
-  // Not during the opening scene, and as often however long that took.
-  if (playFrom === null || playStepAt(after) % every !== 0) return guests
+  if (playStepAt(after) % every !== 0) return guests
   return shared(
     guests,
     guests.map((guest): Guest => {

@@ -79,12 +79,12 @@ looked at and dropped about 120 suspicions before that: the main ones are at the
 
 ### 4. A friend who has gone to bed is seen standing beside it, wide awake (low to medium)
 
-- **Where:** `src/render/inBed.ts` and `src/render/offFeet.ts:124-149`. Nothing in `src/render/` reads a player's `inBed`.
+- **Where:** `src/render/offFeet.ts`. Nothing in `src/render/` reads a player's `inBed`.
 - **Player:** with two playing, one goes to bed. The other sees them stand beside an empty bed, blinking and looking round, with "In bed" over
   their head if in the same room. It lasts until both are in bed or it is morning: some 6 minutes at most.
-- **Why:** going to bed leaves a player's place alone, and lying down is only drawn for guests and for the opening scene.
+- **Why:** going to bed leaves a player's place alone, and lying down is only drawn for guests and for who sleeps on the floor.
 - **Proof:** `check-render-people-proofs.test.ts`, "draws a friend who has gone to bed as they lie". No decision about it was found.
-- **Smallest fix:** draw a player with `inBed` as the manager lies before the scene. Tried in a copy, where it worked. The state doesn't say who
+- **Smallest fix:** draw a player with `inBed` as those lie who sleep on the floor, in their bed. The state doesn't say who
   has which of the two beds, so that has to be thought of.
 
 ### 5. "Make up room" hangs on the door behind which the children still sleep (low, once a game)

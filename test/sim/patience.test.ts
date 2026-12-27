@@ -57,12 +57,6 @@ describe("the patience of a guest who wants a room", () => {
     expect(step(waiting).guests[0].plan).toBe("leave")
   })
 
-  it("doesn't run during the opening scene", () => {
-    const start = { ...gameOf(), playFrom: null }
-    const [guest] = step(start).guests
-    expect(guest.unanswered).toBe(0)
-  })
-
   it("holds while somebody is talking to them", () => {
     const start = after(1, gameOf({ unanswered: 7 }, BY_GUEST))
     expect(start.players[0].talk).toBeDefined()

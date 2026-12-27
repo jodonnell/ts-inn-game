@@ -319,7 +319,7 @@ export const createMenu = ({
     const ids = Object.keys(players)
     const triedOut = from ? undefined : begin?.(ids)
     const game = createLocalGame({
-      ...{ rules, seed: seed(), scene: true, players },
+      ...{ rules, seed: seed(), players },
       from: from ?? triedOut,
     })
     // What it goes on from is this window's at once. Another window that still

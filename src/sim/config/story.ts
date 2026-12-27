@@ -1,7 +1,6 @@
-import type { ScenePart } from "../scene"
 import type { Spell } from "../storm"
 
-/* What happens at set times: the opening scene, and the first day. */
+/* What happens at set times: the weather. */
 
 const HOUR = 60
 /** When each day begins, in minutes after the game's first midnight: that is a Friday's. */
@@ -30,30 +29,6 @@ const WEATHER: readonly Spell[] = [
 ]
 
 export const STORY = {
-  /** The opening scene: see scene.ts. */
-  // 23.5 seconds in all
-  scene: {
-    /** How many steps each of its parts takes. */
-    steps: {
-      bell: 40,
-      thunder: 50,
-      moreBells: 30,
-      dark: 30,
-      // Its thunder comes as it ends: 1 second
-      lightning: 20,
-      secondThunder: 30,
-      shout: 30,
-      // 7.5 seconds, to read it in either language, also slowly
-      texts: 150,
-      getUp: 30,
-    } satisfies Readonly<Record<ScenePart, number>>,
-    /** How many steps there are from the second ring of the bell to the third. */
-    // 0.7 seconds: someone is getting impatient
-    ringsApart: 14,
-    /** How many steps before the first thunder its lightning is. */
-    // 0.6 seconds, so it is right outside
-    clapAfter: 12,
-  },
   /** The storm of the first day: see storm.ts. */
   storm: {
     /**

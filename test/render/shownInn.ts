@@ -127,8 +127,3 @@ export const find = (scene: Scene, name: string) => {
 /** It works out only that one place, as all of the inn has far more. */
 export const spotOf = (scene: Scene, name: string) =>
   find(scene, name).getWorldPosition(new Vector3())
-
-/** The steps at which they get up in the opening scene, and at which it is over. */
-export const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-
-export const GET_UP = LENGTH - CONFIG.scene.steps.getUp

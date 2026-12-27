@@ -110,7 +110,7 @@ describe("lightning", () => {
     }
   })
 
-  it("comes soon after the opening scene, near, but not at once", () => {
+  it("comes soon after the game starts, near, but not at once", () => {
     const [first] = strikesOf()
     expect(first.step / stepsPerSecond).toBeGreaterThanOrEqual(10)
     expect(first.step / stepsPerSecond).toBeLessThan(15)

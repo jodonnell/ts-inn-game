@@ -1320,12 +1320,4 @@ export const en: Language = {
   },
   builtAt: "Updated {{when}}",
   skip: "Skip",
-  shout: "One minute!",
-  text: {
-    sick: "Not coming in today, hon. My back. Didn't get to the open room either: Room 5, end of the hall.",
-  },
-  skipWaiting: "Waiting for the other player",
-  skipWaitedFor: "The other player wants to skip",
-  skipWaitingFor: "Waiting for {{name}}",
-  skipWaitedForBy: "{{name}} wants to skip",
 }

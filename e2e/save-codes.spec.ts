@@ -15,7 +15,7 @@ const BRING = "Bring in a game from another computer"
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name })
 
-/** So many hours into play, without its scene. */
+/** So many hours into play. */
 const after = (hours: number, players: string[]) => ({
   ...createGame(innWorld, { seed: 1, players }),
   step: (hours * CONFIG.stepsPerDay) / 24,

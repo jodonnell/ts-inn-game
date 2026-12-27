@@ -71,7 +71,6 @@ describe("createGame", () => {
       fire: { fed: CONFIG.startMinute, work: 0 },
       power: null,
       stormIn: null,
-      visit: null,
       webs: {},
       boards: {},
       junk: {},
@@ -172,14 +171,6 @@ describe("createGame", () => {
     expect(litter).toEqual({
       cup: lyingAt(lobby.litter[0]),
       mug: lyingAt(hallway.litter[0]),
-    })
-  })
-
-  it("starts with the opening scene if asked to, and is otherwise the same", () => {
-    const options = { seed: 7, players: ["ann", "bob"] }
-    expect(createGame(innWorld, { ...options, scene: true })).toEqual({
-      ...createGame(innWorld, options),
-      playFrom: null,
     })
   })
 

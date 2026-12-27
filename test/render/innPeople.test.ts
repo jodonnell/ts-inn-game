@@ -1,46 +1,26 @@
-import { beforeEach, describe, expect, it } from "vitest"
-import {
-  Box3,
-  Color,
-  Mesh,
-  type ShaderMaterial,
-  SkinnedMesh,
-  Vector3,
-  type Scene,
-  Line3,
-} from "three"
-import { JOINTS, LID } from "@/src/shared/render/figures"
+import { describe, expect, it } from "vitest"
+import { Box3, Mesh, SkinnedMesh, Vector3, type Scene, Line3 } from "three"
+import { JOINTS } from "@/src/shared/render/figures"
 import { BODY } from "@/src/shared/render/stance"
-import { createInnScene, type InnScene } from "@/src/render/innScene"
+import { createInnScene } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
 import { toSpace } from "@/src/shared/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame } from "@/src/sim/state"
-import { sceneTexts } from "@/src/sim/scene"
 import { isStuck } from "@/src/sim/walking"
-import {
-  createSight,
-  seenAt,
-  shownIn,
-  standingPartsOf,
-} from "../shared/render/looking"
+import { createSight, shownIn, standingPartsOf } from "../shared/render/looking"
 import {
   at,
-  cornerOf,
   game,
   guestAt,
   mudAt,
   hall,
   room3,
-  ownRoom,
   later,
   builtInn,
   sceneOf,
   find,
   spotOf,
-  LENGTH,
-  GET_UP,
 } from "./shownInn"
 import { still } from "./still"
 import { TURN_SECONDS } from "@/src/render/feelings"
@@ -545,118 +525,5 @@ describe("someone with nothing to do", () => {
 
   it("is quite still with reduced motion", () => {
     for (const list of watch(true)) expect(new Set(list).size).toBe(1)
-  })
-})
-
-describe("people in bed in the opening scene", () => {
-  const [DARK, TEXTS] = [130, 260]
-  const opening = createGame(innWorld, {
-    ...{ seed: 1, players: ["ann", "bob", "cat"], scene: true },
-  })
-  let inn: InnScene
-  beforeEach(() => {
-    inn = builtInn()
-  })
-  const showAt = (step: number, playFrom: number | null = null, alpha = 0) =>
-    inn.show({ ...still({ ...opening, step, playFrom }), alpha }, "ann")
-  const jointOf = (id: string, joint: (typeof JOINTS)[number]) => {
-    inn.scene.updateMatrixWorld()
-    const { bones } = (find(inn.scene, id) as SkinnedMesh).skeleton
-    return bones[JOINTS.indexOf(joint)]
-  }
-  const jointsOf = (id: string) =>
-    JOINTS.map((joint) => jointOf(id, joint).getWorldPosition(new Vector3()))
-  const clothOf = (name: string) =>
-    Float32Array.from(
-      (find(inn.scene, name) as Mesh).geometry.getAttribute("position").array,
-    )
-
-  it("are asleep with their heads on their pillows, and the rest stand", () => {
-    showAt(DARK)
-    const corner = cornerOf("manager-room")
-    for (const [id, east, south] of [
-      ["ann", 1.5, 4.8],
-      ["bob", 1.6, 6.8],
-    ] as const) {
-      const [x, z] = [corner.x + east, corner.z + south]
-      const [hips, neck] = [jointOf(id, "body"), jointOf(id, "head")].map(
-        (joint) => joint.getWorldPosition(new Vector3()),
-      )
-      expect(Math.abs(neck.x - x)).toBeLessThan(0.1)
-      expect(Math.abs(neck.z - z)).toBeLessThan(0.1)
-      expect(neck.y - hips.y).toBeLessThan(0.15)
-      expect(jointOf(id, "leftLid").rotation.x).toBeCloseTo(-LID.shut)
-    }
-    expect(spotOf(inn.scene, "cat").y).toBe(0)
-    expect(
-      jointOf("cat", "head").getWorldPosition(new Vector3()).y,
-    ).toBeCloseTo(BODY.neck, 1)
-  })
-
-  it("lie under a quilt and a blanket, which are as ever in play", () => {
-    const made = ["quilt", "blanket"].map((name) => {
-      showAt(LENGTH, LENGTH)
-      const inPlay = clothOf(name)
-      showAt(DARK)
-      expect(clothOf(name)).not.toEqual(inPlay)
-      return [name, inPlay] as const
-    })
-    showAt(TEXTS, TEXTS)
-    showAt(TEXTS + 10, TEXTS)
-    for (const [name, inPlay] of made) expect(clothOf(name)).toEqual(inPlay)
-  })
-
-  it("are where play has them as it begins, without a jump", () => {
-    for (const id of ["ann", "bob"]) {
-      showAt(LENGTH - 1, null, 0.9)
-      const last = jointsOf(id)
-      showAt(LENGTH, LENGTH)
-      jointsOf(id).forEach((joint, i) => {
-        expect(joint.distanceTo(last[i])).toBeLessThan(0.02)
-      })
-      expect(spotOf(inn.scene, id).y).toBe(0)
-    }
-  })
-
-  it("are shown the same to whoever comes in halfway", () => {
-    showAt(TEXTS + 20)
-    const shown = jointsOf("ann")
-    const late = createInnScene(innWorld)
-    late.show(still({ ...opening, step: TEXTS + 20 }), "ann")
-    late.scene.updateMatrixWorld()
-    const { bones } = (find(late.scene, "ann") as SkinnedMesh).skeleton
-    bones.forEach((bone, i) => {
-      const at = bone.getWorldPosition(new Vector3())
-      expect(at.distanceTo(shown[i])).toBeLessThan(0.02)
-    })
-    late.dispose()
-  })
-})
-
-describe("the phone by the bed", () => {
-  const [first] = sceneTexts()
-  const screenAt = (step: number, playFrom: number | null = null) => {
-    const { scene } = sceneOf(game({ ann: ownRoom }, { step, playFrom }))
-    const screen = find(scene, "screen") as Mesh
-    const { uLight } = (screen.material as ShaderMaterial).uniforms
-    return { scene, screen, light: (uLight.value as Color).b }
-  }
-
-  it("has a screen that shines from the first text until they get up", () => {
-    expect(screenAt(first - 1).screen.visible).toBe(false)
-    const { scene, screen, light } = screenAt(first + 10)
-    expect(screen.visible).toBe(true)
-    const middle = new Box3().setFromObject(screen).getCenter(new Vector3())
-    expect(seenAt(scene, middle)).toBe("screen")
-    const fading = screenAt(GET_UP + 3)
-    expect(fading.screen.visible).toBe(true)
-    expect(fading.light).toBeLessThan(light)
-    expect(screenAt(GET_UP + 15).screen.visible).toBe(false)
-  })
-
-  it("is dark in play, and soon after the scene is skipped", () => {
-    expect(screenAt(0, 0).screen.visible).toBe(false)
-    expect(screenAt(LENGTH, LENGTH).screen.visible).toBe(false)
-    expect(screenAt(first + 20, first + 10).screen.visible).toBe(false)
   })
 })

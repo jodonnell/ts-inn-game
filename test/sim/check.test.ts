@@ -37,9 +37,6 @@ describe("stateOf", () => {
   it("gives back a state that came as JSON", () => {
     expect(read(copy(game))).toEqual(game)
     expect(read(copy(state))).toEqual(state)
-    const scene = createGame(innWorld, { seed: 1, players: ["a"], scene: true })
-    const asked = { ...scene, players: [{ ...scene.players[0], skips: true }] }
-    expect(read(copy(asked))).toEqual(asked)
   })
 
   it("takes an answer that offers a room only with which it was, and no other with one", () => {
@@ -740,7 +737,6 @@ describe("stateOf", () => {
     ],
     ["an answer said from between two steps", withSaid({ since: 85.5 })],
     ["an answer with more to it", withSaid({ to: "gus" })],
-    ["a skip that is no skip", withAnn({ skips: false })],
     ["someone away who isn't", withAnn({ away: false })],
     ["a fixture missing", { fixtures: { "bed-1": { done: false, work: 0 } } }],
     ["a fixture done by half", withBed({ done: 1 })],

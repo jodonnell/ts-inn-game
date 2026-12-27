@@ -214,28 +214,6 @@ describe("the view of the game", () => {
     expect(drawings.at(-1)).not.toContain("bob")
   })
 
-  it("is black from the first picture on while the opening scene is", () => {
-    const at = (step: number, playFrom: number | null): Frame => {
-      const current = { ...state, step, playFrom }
-      return still(current)
-    }
-    frame = at(30, null)
-    create()
-    const { style } = FakeRenderer.last.canvas
-    expect(style.filter).toBe("brightness(0)")
-    resize(700, 900)
-    drawFrame()
-    expect(style.filter).toBe("brightness(0)")
-    frame = at(130, null)
-    drawFrame()
-    expect(style.filter).toBe("brightness(0.5)")
-    for (const shown of [at(150, null), at(410, 410)]) {
-      frame = shown
-      drawFrame()
-      expect(style.filter).toBe("")
-    }
-  })
-
   describe("taking turns with shadows and the glow", () => {
     /** Draws a frame. Tells which of the two it worked out anew. */
     const drawnAnew = () => {

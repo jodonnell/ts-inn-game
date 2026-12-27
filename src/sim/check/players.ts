@@ -95,7 +95,6 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
     page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
     owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
     inBed: maybe(isDay),
-    skips: maybe(isTrue),
     away: maybe(isTrue),
   })
 }

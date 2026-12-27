@@ -38,7 +38,7 @@ export const stepsFelt = (
 /**
  * The guest, who may have waited at the desk for another step: for a room, to
  * have a complaint settled, or to check out. That counts from when somebody has first talked to
- * them, so the opening scene doesn't, and never while somebody does.
+ * them, and never while somebody does.
  */
 export const stepWait = (
   guest: Guest,

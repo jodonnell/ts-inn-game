@@ -10,7 +10,7 @@ import { settleRestless } from "./restless"
 import { isHereToParty, purposesFor, settleWork } from "./purposes"
 import { numberIn } from "@/src/shared/sim/random"
 import type { GameState, Guest } from "./state"
-import { roomAt, type Place, type World } from "./world"
+import { type Place, type World } from "./world"
 import { insideFrontDoor, turnAtDesk } from "./ways"
 import { walkTowards } from "./strolling"
 
@@ -155,19 +155,4 @@ export const openingOf = (
   const settled = settleWork([guest, ...sleepers], rained.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config)
   return { ...settleRestless(thirsty.guests, thirsty.random, config), mud }
-}
-
-/**
- * Whether the bell of the opening scene is heard in a room: in the lobby, where the desk is, and
- * through its doors, in the manager's room and the hallway. Guest rooms are too
- * far off.
- */
-export const hearsBell = (world: World, room: string): boolean => {
-  const { rooms, desk, guestRooms } = world
-  const lobby = roomAt(world, desk)
-  return (
-    room === lobby ||
-    (!Object.hasOwn(guestRooms, room) &&
-      rooms[room].doors.some(({ to }) => to.room === lobby))
-  )
 }

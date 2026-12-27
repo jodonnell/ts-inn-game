@@ -44,13 +44,9 @@ describe("a game on this computer", () => {
     vi.unstubAllGlobals()
   })
 
-  const newGame = (
-    players: Record<string, InputSource>,
-    scene = false,
-    from?: GameState,
-  ) => {
+  const newGame = (players: Record<string, InputSource>, from?: GameState) => {
     const game = createLocalGame({
-      ...{ seed: 7, players, scene, from },
+      ...{ seed: 7, players, from },
       now: () => now,
       scheduleFrame: (callback) => {
         frames.push(callback)
@@ -79,70 +75,6 @@ describe("a game on this computer", () => {
     expect(frames).toEqual([])
   })
 
-  it("starts with the opening scene if asked to, which a press skips", () => {
-    const game = newGame({ ana: playerWho({ interactPressed: true }) }, true)
-    expect(game.getFrame().current.playFrom).toBeNull()
-    game.start()
-    frame(STEP_MS)
-    expect(game.getFrame().current).toMatchObject({ step: 1, playFrom: 1 })
-  })
-
-  describe("whose player hits F in the opening scene", () => {
-    /** Holds F, which counts until it is forgotten, as on a keyboard. */
-    const holdingF = () => {
-      let isDown = false
-      return {
-        ...playerWho(),
-        isFastForward: () => isDown,
-        release: vi.fn(() => {
-          isDown = false
-        }),
-        press: () => {
-          isDown = true
-        },
-      }
-    }
-
-    it("skips it, and fast-forwards play only once F goes down anew", () => {
-      const ana = holdingF()
-      const game = newGame({ ana }, true)
-      game.start()
-      frame(STEP_MS)
-      expect(game.getFrame().current.playFrom).toBeNull()
-
-      ana.press()
-      frame(STEP_MS)
-      expect(game.getFrame().current).toMatchObject({ step: 2, playFrom: 2 })
-      frame(STEP_MS)
-      expect(game.getFrame().current.step).toBe(3)
-
-      ana.press()
-      frame(STEP_MS)
-      expect(game.getFrame().current.step).toBeGreaterThan(4)
-    })
-
-    it("skips it even if F is up again before the next step", () => {
-      const ana = holdingF()
-      const game = newGame({ ana }, true)
-      game.start()
-      ana.press()
-      frame(STEP_MS / 4)
-      expect(game.getFrame().current.step).toBe(0)
-      ana.release()
-      frame(STEP_MS)
-      expect(game.getFrame().current.playFrom).toBe(1)
-    })
-
-    it("shows all of it to two", () => {
-      const ana = holdingF()
-      const game = newGame({ ana, ben: playerWho() }, true)
-      game.start()
-      ana.press()
-      frame(STEP_MS)
-      expect(game.getFrame().current).toMatchObject({ step: 1, playFrom: null })
-    })
-  })
-
   describe("that was saved", () => {
     const start = createGame(innWorld, { seed: 5, players: ["ana", "ben"] })
     const input = { ...NO_INPUT, moveX: 1 } as const
@@ -151,7 +83,7 @@ describe("a game on this computer", () => {
 
     it("goes on from there", () => {
       const players = { ana: playerWho(input), ben: playerWho(input) }
-      const game = newGame(players, true, saved)
+      const game = newGame(players, saved)
       expect(game.getFrame()).toMatchObject({ previous: saved, current: saved })
       game.start()
       frame(STEP_MS)
@@ -162,7 +94,7 @@ describe("a game on this computer", () => {
     it("has who doesn't play in it now be away, without a key", () => {
       const keys = { ...saved.keys, "room-3": { kind: "player", id: "ben" } }
       const held = { ...saved, keys } as GameState
-      const game = newGame({ ana: playerWho(input) }, false, held)
+      const game = newGame({ ana: playerWho(input) }, held)
       game.start()
       frame(STEP_MS)
       const { players, keys: after } = game.getFrame().current
@@ -232,7 +164,7 @@ describe("a game on this computer", () => {
     const start = createGame(innWorld, { seed: 7, players: ["ana"] })
     const players = [{ ...start.players[0], inBed: 0, reads: 0 }]
     const ana = playerWho({ choice: "goOn" })
-    newGame({ ana }, false, { ...start, players }).start()
+    newGame({ ana }, { ...start, players }).start()
     frame(STEP_MS)
     const asked = { line: "report", choices: ["goOn"] }
     expect(ana.takeInput).toHaveBeenLastCalledWith(asked)

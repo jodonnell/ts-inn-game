@@ -2,7 +2,6 @@ import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
 import bell from "@/assets/sfx/bell.mp3"
 import birds from "@/assets/sfx/birds.wav"
-import buzz from "@/assets/sfx/buzz.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import bark from "@/assets/sfx/bark.wav"
 import chop from "@/assets/sfx/chop.wav"
@@ -82,8 +81,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   // Both thunders are made by scripts/make-thunder.mjs.
   thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
   rumble: { src: rumble, volume: 0.45, patience: 500 },
-  // A phone's, made by scripts/make-buzz.mjs
-  buzz: { src: buzz, volume: 0.4, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
   // A door that swings open and shut, made by scripts/make-door.mjs
@@ -173,13 +170,7 @@ const variedFrom = (how: HowPlayed, count: number): HowPlayed => ({
   loudness: (how.loudness ?? 1) * (1 - 0.2 * ((count * 0.755) % 1)),
 })
 
-/**
- * A press that lets the browser play sound may also skip the opening scene. So
- * what has waited for one waits this many milliseconds more, to be hushed first.
- */
-const AFTER_PRESS = 150
-
-/** As long as the picture takes when the opening scene is skipped. */
+/** How long all takes to fall silent as the last lamp goes out. */
 const HUSH_MS = 330
 /** For who falls silent: not at once, which would click. */
 const CUT_MS = 50
@@ -318,7 +309,6 @@ export const createSounds = (): Sounds => {
         // Howler fades by hundredths. It also goes silent sooner for it.
         volume = Math.round(100 * full * loudness) / 100
         if (isRight()) return
-        // Not the others: one that waits for a press may still be hushed by it.
         if (!isAllowed()) startWhenAllowed()
         else if (!isHidden()) follow()
       },
@@ -367,15 +357,12 @@ export const createSounds = (): Sounds => {
     )
       return
     isWaking = true
-    const before = performance.now()
     const stopWaiting = () => {
       isWaking = false
     }
     Howler.ctx.resume().then(() => {
       stopWaiting()
-      const wasBlocked = performance.now() - before > AFTER_PRESS
-      if (wasBlocked) setTimeout(start, AFTER_PRESS)
-      else start()
+      start()
     }, stopWaiting)
   }
 

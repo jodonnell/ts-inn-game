@@ -8,7 +8,6 @@ import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn, luggageIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
-import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
 import type { GameState } from "@/src/sim/state"
 import { rainIn } from "@/src/sim/storm"
@@ -36,7 +35,6 @@ export type Sound =
   | "bell"
   | "thunderclap"
   | "rumble"
-  | "buzz"
   | "rustle"
   | "unlatch"
   | "latch"
@@ -125,8 +123,7 @@ type EarsOptions = Readonly<{
   loop: (name: Loop, loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
-   * called as play begins, for nothing of a skipped scene to be heard in it,
-   * and as the last lamp goes out when the power does.
+   * called as the last lamp goes out when the power does.
    */
   hush: () => void
   config?: Config
@@ -286,8 +283,6 @@ const createEarsIn = ({
     }
     // They sleep through it, and it goes by too fast to be heard.
     if (!last || isNight(state)) return
-    const isScene = state.playFrom === null
-    if (!isScene && last.playFrom === null) hush()
     const room = roomIn(state)
     if (room === undefined) return
     const reveal = revealed(last, state)
@@ -328,8 +323,8 @@ const createEarsIn = ({
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }
     const due = cues.dueIn(last, state)
-    // The whole inn hears thunder, and everyone in the scene the phone.
-    if (due && (due !== "bell" || hearsBell(world, room))) play(due)
+    // The whole inn hears thunder.
+    if (due) play(due)
   }
 }
 

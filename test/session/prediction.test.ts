@@ -514,22 +514,6 @@ describe("in a conversation", () => {
   )
 })
 
-it("stays where it is in the opening scene, whatever it thinks comes next", () => {
-  const me = startAt(start, { playFrom: null })
-  // Player 1 has asked to skip it.
-  const scene = me.run()
-  const [bob, self] = scene.players
-  const players = [{ ...bob, skips: true as const }, self]
-  me.receive(answerOf({ ...scene, players }))
-  me.do(press, right, right)
-  expect(me.shown()).toEqual({ previous: start, current: start })
-  me.receive(answerOf({ ...scene, playFrom: 1 }, 1))
-  me.do(right)
-  expect(me.now().x).toBeGreaterThan(start.x)
-  for (let i = 0; i < 30; i += 1) me.do(NO_INPUT)
-  expect(me.now().x).toBe(start.x + 3 * playerSpeed)
-})
-
 it("leaves the night to the window that runs the game", () => {
   const { from, nightSteps } = CONFIG.bedtime
   const bed = innWorld.rooms["manager-room"].markers["by-bed"]
