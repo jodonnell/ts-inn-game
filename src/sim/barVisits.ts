@@ -11,7 +11,6 @@ import { canComeDown, type Around } from "./routine"
 import { takenSeats, type Seat, type Seated } from "./seats"
 import { replaced } from "./shared"
 import type { Drink, GameState, Guest } from "./state"
-import { staysInFor } from "./stories/company"
 import type { World } from "./world"
 
 /*
@@ -26,7 +25,7 @@ import type { World } from "./world"
 
 const DRINKS: readonly Drink[] = ["whiskey", "beer", "cocktail"]
 
-type State = Around & Pick<GameState, "bar" | "stories">
+type State = Around & Pick<GameState, "bar">
 type Visit = NonNullable<Guest["bar"]>
 type Drawn = Readonly<{ guest: Guest; random: number }>
 
@@ -75,7 +74,6 @@ const isUpForDrink = (
   if (guest.hungover || guest.shift) return false
   // Nobody could bring them what they wait for, unless a player has found the time for the bar.
   if (guest.wants && !isTended) return false
-  if (staysInFor(state, guest)) return false
   return (
     !isWorkday(guest, dayOf(now, config) + 1, config) &&
     canComeDown(state, guest, now, config) &&

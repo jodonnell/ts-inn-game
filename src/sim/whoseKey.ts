@@ -10,8 +10,8 @@ import type { Place, Rect } from "./world"
 
 /*
  * Whose a key is that a player brings to the desk, with several who wait there. It is for who
- * was promised one, and of several for who was told first. Who has booked a certain room, or
- * has it promised by a story, gets the key of that one, and no other while somebody else wants
+ * was promised one, and of several for who was told first. Who has booked a certain room
+ * gets the key of that one, and no other while somebody else wants
  * it. A player still chooses among them, by who they stand right before or talk to.
  */
 

@@ -18,16 +18,6 @@ export const PARROT_THERE = { kind: "parrot", id: "parrot" } as const
 export const CHEF_THERE = { kind: "chef", id: CHEF } as const
 export const LYLE_THERE = { kind: "handyman", id: LYLE } as const
 
-/** Who is talked to, as somebody in the picture. */
-export const talkerOf = (
-  id: string,
-):
-  | typeof SALLY_THERE
-  | typeof LYLE_THERE
-  | Readonly<{ kind: "guest"; id: string }> =>
-  [SALLY_THERE, LYLE_THERE].find((each) => each.id === id) ?? {
-    ...{ kind: "guest", id },
-  }
 /** Who has reserved a room: see visitor.ts. */
 export const VISITOR_THERE = { kind: "visitor", id: VISITOR } as const
 

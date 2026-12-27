@@ -11,15 +11,12 @@ import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
 import { LUGGAGE } from "./config/luggage"
-import { KEEPSAKES } from "./config/keepsakes"
 import { MONEY } from "./config/money"
-import { NAMED } from "./config/named"
 import { PLAYERS } from "./config/players"
 import { MENU_ITEMS } from "./config/menu"
 import { RECIPES } from "./config/recipes"
 import { STORY } from "./config/story"
 import { TALK } from "./config/talk"
-import { STORIES } from "./config/stories"
 import { TROUBLES } from "./config/troubles"
 import { WISHES } from "./config/wishes"
 
@@ -34,7 +31,6 @@ export type { ExtraId } from "./config/chores"
 /** Those who clean a wing each. */
 export type CleanerId = keyof typeof CLEANERS.cleaners
 export type { BedId, InnItemId, ItemId } from "./config/money"
-export type { NamedId } from "./config/named"
 export type { HeardFar, TimeRange } from "./config/ranges"
 
 /** The same, but nothing in it can be changed, however deep. */
@@ -47,7 +43,6 @@ const NUMBERS = {
   ...CLOCK,
   ...PLAYERS,
   ...GUESTS,
-  ...NAMED,
   ...TALK,
   ...CHORES,
   ...HANDYMAN,
@@ -61,13 +56,11 @@ const NUMBERS = {
   ...MONEY,
   ...CREATURES,
   ...STORY,
-  ...STORIES,
   ...TROUBLES,
   ...BOOKINGS,
   ...GARBAGE,
   ...CELLAR,
   ...BAR,
-  ...KEEPSAKES,
 }
 
 /** Every number of the game. Passed to the rules, so tests can change it. */

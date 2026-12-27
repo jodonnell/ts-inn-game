@@ -601,7 +601,6 @@ describe("stateOf", () => {
         "leaks",
         "buckets",
       ],
-      "keepsakes",
     ].includes(field)
     if (!isNoneYet) expect(read({ ...state, [field]: {} })).toBeNull()
   })

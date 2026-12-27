@@ -116,7 +116,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "buckets",
     "stormIn",
     "thiefWaits",
-    "keepsakes",
     "dogComesOn",
     "noVacancy",
     "dumpsters",

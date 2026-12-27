@@ -1,4 +1,3 @@
-import { isStoryLine } from "./stories"
 import {
   beforeUpset,
   isAsleep,
@@ -115,7 +114,6 @@ export const isReason = keyOf<Reason>({
     heardSinging: 0,
     heardWasher: 0,
     heardKaraoke: 0,
-    heardQuarrel: 0,
     ignored: 0,
     sawLitter: 0,
     sawCobwebs: 0,
@@ -146,7 +144,6 @@ export const isReason = keyOf<Reason>({
     lateBreakfast: 0,
     coldBreakfast: 0,
     noBreakfast: 0,
-    noTaxi: 0,
     wasCold: 0,
     coopedUp: 0,
   },
@@ -219,7 +216,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
     worksHere: maybe(isTrue),
-    named: maybe(keyOf(config.named)),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: isMinute,
@@ -293,7 +289,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     expects: maybe(isExpected),
     lateWish: maybe(isTrue),
-    noTaxi: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),
@@ -331,7 +326,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     promisedKey: maybe(isStep),
     kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
     says: maybe(isSaid),
-    toTell: maybe(isStoryLine),
     passed: maybe(isTrue),
     snack: maybe(
       where(
@@ -348,7 +342,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     heardSinging: maybe(isTrue),
     heardWasher: maybe(isTrue),
     heardKaraoke: maybe(isTrue),
-    heardQuarrel: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
@@ -451,10 +444,8 @@ const isLikelyIn = (world: World, config: Config) => {
     const { rises, falls } = config.traits[trait]
     return isIn(rises, tired.rises) && isIn(falls, tired.falls)
   }
-  /** Only who has a story of their own may have a look of their own. */
-  const hasRightLook = ({ look, named }: Guest) => {
-    const own = named && config.named[named].look
-    if (own !== undefined) return look === own
+  /** Only who is from the town may have one of its looks. */
+  const hasRightLook = ({ look }: Guest) => {
     const { looks } = config.bar.town
     const isOfTown = look >= looks.from && look < looks.to
     if (isOfTown) return true

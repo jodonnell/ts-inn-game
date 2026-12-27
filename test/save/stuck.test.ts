@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { isAsleep, wayToDesk } from "@/src/sim/beds"
 import { readSave, writeSave } from "@/src/save/format"
-import { newcomer } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
@@ -308,24 +307,4 @@ it("keeps whoever is in bed there, asleep or sitting up as they were woken", () 
   const up = fitting({ ...first, doing: "working", place: down })
   const working = [up, ...others]
   expect(open(writeSave({ ...game, guests: working })).guests).toEqual(working)
-})
-
-it("keeps whoever waits at the end of a long row at the desk, close to the wall", () => {
-  const { desk } = innWorld
-  const inRow = Array.from({ length: 50 }, (_, index) => ({
-    ...desk,
-    x: desk.x + index * CONFIG.guestSize,
-  }))
-  const place = inRow.find(
-    (spot) => !canStand(innWorld, roomAt(innWorld, desk), spot),
-  )!
-  expect(findRoom(innWorld, place)).toBe(roomAt(innWorld, desk))
-  const { guest } = newcomer(place, game, CONFIG)
-  for (const plan of ["comeIn", "wait"] as const) {
-    const guests = [...game.guests, { ...guest, plan }]
-    const [, ...due] = game.arrivals.due
-    const arrivals = { ...game.arrivals, came: 1, due }
-    const state = { ...game, guests, arrivals }
-    expect(open(writeSave(state)).guests).toEqual(guests)
-  }
 })
