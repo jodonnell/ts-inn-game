@@ -47,33 +47,53 @@ export const fernsIn = ({
 export const fern = ({ m }: Pick<Tools, "m">, { x, z, seed }: Spot) => {
   const many = 6 + Math.floor(mess(seed + 1) * 4)
   const size = 0.75 + mess(seed + 2) * 0.6
-  for (let i = 0; i < many; i += 1) {
-    const way = (i / many) * Math.PI * 2 + mess(seed + i)
-    const long = (0.4 + mess(seed + i * 3) * 0.25) * size
-    const [dx, dz] = [Math.cos(way), Math.sin(way)]
-    const at = (far: number, up: number, side: number): Vec => [
-      x + dx * far - dz * side,
-      up * size,
-      z + dz * far + dx * side,
-    ]
-    const color = mixed(0x35603a, 0x5d8a48, mess(seed + i * 7))
-    // Up from the middle, and then down again at its end
-    m.patch(
-      [
-        at(0.02, 0.03, 0.02),
-        at(long * 0.6, 0.3, 0.09),
-        at(long * 0.6, 0.3, -0.09),
-        at(0.02, 0.03, -0.02),
-      ],
-      color,
-    )
-    m.flap(
-      at(long * 0.6, 0.3, 0.09),
-      at(long * 1.15, 0.16, 0),
-      at(long * 0.6, 0.3, -0.09),
-      mixed(color, 0x7aa05a, 0.25),
-    )
-  }
+  m.with({ layer: "needles", gloss: 0 }, () => {
+    for (let i = 0; i < many; i += 1) {
+      const way = (i / many) * Math.PI * 2 + mess(seed + i)
+      const long = (0.46 + mess(seed + i * 3) * 0.27) * size
+      const [dx, dz] = [Math.cos(way), Math.sin(way)]
+      const at = (far: number, up: number, side: number): Vec => [
+        x + dx * far * long - dz * side,
+        up * size,
+        z + dz * far * long + dx * side,
+      ]
+      const color = mixed(0x35603a, 0x5d8a48, mess(seed + i * 7))
+      const [dark, light] = [
+        mixed(color, 0x10201a, 0.45),
+        mixed(color, 0x9ab870, 0.25),
+      ]
+      // Up from the middle and down again at its end, a leaf on both sides of its rib
+      const rib = [
+        at(0.03, 0.03, 0),
+        at(0.6, 0.31, 0),
+        at(1.2, 0.13, 0),
+      ] as const
+      const wide = 0.17 * size
+      for (const side of [1, -1]) {
+        const near = at(0.16, 0.08, side * wide * 0.5)
+        const out = at(0.62, 0.25, side * wide)
+        const half = (
+          four: readonly [Vec, Vec, Vec, Vec],
+          colors: readonly [number, number, number, number],
+          frays: readonly [number, number, number, number],
+        ) => {
+          const turn = <A>([a, b, c, d]: readonly [A, A, A, A]) =>
+            side > 0 ? ([a, b, c, d] as const) : ([d, c, b, a] as const)
+          m.patch(turn(four), turn(colors), undefined, undefined, turn(frays))
+        }
+        half(
+          [rib[0], near, out, rib[1]],
+          [dark, dark, light, color],
+          [0, 0.9, 1, 0],
+        )
+        half(
+          [rib[1], out, rib[2], rib[2]],
+          [color, light, light, light],
+          [0, 1, 0.8, 0.8],
+        )
+      }
+    }
+  })
   if (mess(seed + 6) < 0.84) return
   for (const by of [0, 1]) {
     const [px, pz] = [x + 0.42 + by * 0.13, z + 0.3 - by * 0.16]
