@@ -59,7 +59,6 @@ import { isInCast, startCastTalk } from "./stories/cast"
 import { isStaff, startStaffTalk } from "./stories/staff"
 import { handOver } from "./stories/things"
 import { passRing, showToSeat } from "./wedding"
-import { catchToddler } from "./toddler"
 import type { World } from "./world"
 import { promiseKey } from "./whoseKey"
 import { acceptSorry, tapHook, tellOfRoom } from "./wrongHook"
@@ -136,7 +135,6 @@ type Shared = Pick<
   | "ring"
   | "seance"
   | "snowFight"
-  | "toddler"
   | "noVacancy"
   | "junk"
   | "junkSpent"
@@ -167,7 +165,7 @@ export const settle = (
   const { handyman, cleaners, chef, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, wedding } = state
-  const { buckets, leaks, snowFight, toddler } = state
+  const { buckets, leaks, snowFight } = state
   const { rewards, shoe, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
@@ -285,11 +283,6 @@ export const settle = (
         case "takeBob":
         case "knockForBob":
           return seeToBob(current, did, player.id, step + 1, config)
-        case "catch":
-          return {
-            ...current,
-            toddler: catchToddler(current.toddler, player.id),
-          }
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
         case "showRound": {
@@ -499,7 +492,6 @@ export const settle = (
       ...{ buckets, leaks },
       ...(state.seance && { seance: state.seance }),
       ...(snowFight && { snowFight }),
-      ...(toddler && { toddler }),
       ...(noVacancy && { noVacancy }),
       players: stepped.map(({ player }) => player),
     },

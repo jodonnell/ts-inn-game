@@ -132,8 +132,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "seanceBy",
     "lightsBackAt",
     "snowFight",
-    "toddler",
-    "toddlerWaits",
     "thiefWaits",
     "keepsakes",
     "singersGo",

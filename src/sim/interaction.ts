@@ -37,7 +37,6 @@ import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import { keyCarriedBy, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { hasSuitcase } from "./luggage"
-import { catchToddlerTapOf, type CatchToddlerTap } from "./toddler"
 import { calmTapOf, type CalmTap } from "./mice"
 import {
   allCarriedBy,
@@ -179,7 +178,6 @@ export type TapTarget =
   | GreetTap
   | CalmTap
   | PartyTap
-  | CatchToddlerTap
   | ChatTap
   | ShowRoundTap
   | StallTap
@@ -421,8 +419,6 @@ const keptBackTapOf = (
  *
  * Next is a wedding: its lost ring, and who waits to be shown to a seat, with anything in hand. Only snowballs fly over it.
  *
- * Next is a toddler on the run, who is out of reach again in no time, whatever is in hand.
- *
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, but for towels beside sheets or the other way
@@ -492,8 +488,6 @@ const tapTarget = (
     })
     return nearestInReach(place, doors, config)?.tap ?? null
   }
-  const caught = catchToddlerTapOf(world, state, place, config)
-  if (caught) return caught
   const egg = eggTapOf(world, state, place, config)
   if (egg) return egg
   const isOpen = isOpenHanded(state, player) && !isPushing

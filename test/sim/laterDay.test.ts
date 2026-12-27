@@ -54,7 +54,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   seance: ({ seance }) => seance !== undefined,
   "snowball-fight": ({ snowFight }) => snowFight !== undefined,
   "storm-in": ({ stormIn }) => stormIn !== null,
-  toddler: ({ toddler }) => toddler !== undefined,
   thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),
   shoe: ({ shoe }) => shoe !== null,
   priscilla: ({ priscilla }) => priscilla !== undefined,

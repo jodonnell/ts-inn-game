@@ -47,8 +47,8 @@ What the rules need that know of the lobby, a hallway or of how far something is
 - **Noise** goes by how near two places are, so none gets to another floor, but for what is heard all over the inn.
 - **Animals** run over stairs as people do (`scurrying.ts`), as one upstairs would else have no way out to the street. What
   only the hallway off the lobby has, such as the walking washer, stays there.
-- **Who follows a player** over the stairs has them far off on the map in the middle of them. So a toddler by the hand
-  and the spare bed go by `farApart` and `seenFrom` in `stairs.ts`.
+- **Who follows a player** over the stairs has them far off on the map in the middle of them. So the
+  spare bed goes by `farApart` and `seenFrom` in `stairs.ts`.
 - **The hallway** that many rules know is the one off the lobby, and stays that: see `wingEvents.test.ts`.
 
 ## Decided

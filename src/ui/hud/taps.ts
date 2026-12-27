@@ -132,7 +132,6 @@ export const tapMarkOf = (
     case "letDogGo":
     case "setBucket":
     case "emptyBucket":
-    case "catch":
       return null
     case "takeCart":
       return cartMark(state, config)

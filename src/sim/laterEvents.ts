@@ -35,7 +35,6 @@ import { bringBob } from "./bob"
 import { meetInLobby } from "./otherLobby"
 import { missShoe } from "./shoe"
 import { startThief } from "./thief"
-import { startToddler } from "./toddler"
 import {
   afterFormerGuest,
   byTheCloset,
@@ -376,15 +375,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: startStormIn,
     // From when it storms, for people to come in for shelter within two minutes
     tryOut: { before: -30, prepare: allStayIdle },
-  },
-  {
-    id: "toddler",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 18 * 60, to: 19 * 60 + 30 },
-    // Each has players run all over the inn in the same evening.
-    notWith: ["priscilla"],
-    start: startToddler,
-    tryOut: { prepare: stayOn },
   },
   {
     id: "thief",

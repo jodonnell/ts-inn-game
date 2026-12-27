@@ -1141,9 +1141,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       balls: state.snowFight.balls.map((each) => ballToRow(world, each)),
     },
   }),
-  ...(state.toddler && {
-    toddler: withPlaces(state.toddler, (place) => byRoom(world, place)),
-  }),
   ...(state.strayBob && {
     strayBob: { ...state.strayBob, place: byRoom(world, state.strayBob.place) },
   }),
@@ -1664,9 +1661,6 @@ export const placedInInn =
       }),
       ...(state.snowFight !== undefined && {
         snowFight: snowFightInInn(world, state.snowFight),
-      }),
-      ...(state.toddler !== undefined && {
-        toddler: withPlaces(state.toddler as Placed, (at) => inInn(world, at)),
       }),
       ...(state.strayBob !== undefined && {
         strayBob: withPlace(state.strayBob as Placed),

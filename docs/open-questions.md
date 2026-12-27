@@ -1288,7 +1288,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - What only comes in the course of something else holds up nobody's turn. Default: so.
 - An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
-- Saturday has two of these: of the things and people the shoe, the toddler and Priscilla, with one of the last two at most. The user
+- Saturday has two of these: of the things and people the shoe and Priscilla. The user
   wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
   from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
@@ -2516,19 +2516,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   same. Default: so.
 - (Wedding) Whoever has the ring keeps it anywhere in the inn, and it takes no hand. If they drop out or go to bed it is
   where it lay. Default: so.
-
-## The toddler
-
-- (42) A toddler runs off on some later days, whatever the weather, between 6 and 7:30 PM, or up to an hour later if no
-  guest is up in their room before. Default: so.
-- (42) Whose toddler it is isn't said: one of the guests who are up in their room looks after them for the evening, and
-  nobody sees them at any other time. Default: so.
-- (42) They are caught with E from a tile and a half away, whatever one has in hand, and then walk along by themselves. One
-  who runs with them doesn't lose them. Default: so.
-- (42) Brought back they are worth a star, and it costs one if they come home by themselves after two hours of the clock,
-  75 seconds. If somebody has them by the hand, they have twice as long. Default: so.
-- (42) They leave 8 muddy prints at most, in the lobby and the hallway. They wake nobody, and have no laugh of their own to
-  be heard yet: only their guest's shouts are. Default: so.
 
 ## Thief (event 46)
 

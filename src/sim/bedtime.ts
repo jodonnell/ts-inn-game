@@ -84,7 +84,7 @@ export const goToBed = (
 }
 
 /** The player once they are up again. */
-export const getUp = (before: Player): Player => {
+const getUp = (before: Player): Player => {
   const { inBed: _, reads: __, page: ___, ...player } = before
   void [_, __, ___]
   return player

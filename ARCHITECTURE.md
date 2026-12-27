@@ -510,25 +510,13 @@ room behind it, where its words are over the door.
 A guest room can have a mouse, listed with it in `rooms.ts` along with the room whose making up brings it, once a
 game (`panic.ts`, and `mice.ts` for what others ask about it). While that other room isn't ready and a player is
 upstairs, the guest gets up unseen and waits behind their door. In the step in which a player passes it, they burst
-out screaming. They run about in the hallway for as long as the mouse is in their room, and after a while stand there
+out screaming. Until then no noise wakes them and nobody disturbs them. They run about in the hallway for as long as the mouse is in their room, and after a while stand there
 and tremble. How long the mouse stays costs them happiness, and to be rid of it in no time pleases them. The mouse
 (`scurrying.ts`) runs from players along ways on the grid of `ways.ts`, and through open doors only. Once it is out
 of the room the guest runs home, away from it for as long as they dare, shuts the door behind them and goes on
 with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
 Whoever is nearest as it runs out of the front door calls something after it (`mouseOut.ts`).
 Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
-
-### The toddler
-
-On some later evenings a toddler whom a guest looks after bursts out of that guest's room (`toddler.ts`), once one is up
-in theirs. `toddler` in the state is missing while there is none. They run about on the mouse's floor (`scurrying.ts`), by
-open doors and never through the front door, leave a few muddy prints, and run from players who come near: faster than
-those walk, but not than they run. E beside them (`catch`) has them go by the hand of that player, until they are near the
-door of their room, where they go in by themselves. They get loose from who leaves or is too far away. If nobody brings them
-they trot home once they are worn out, or as everybody is asleep. Their guest shouts after them, and is happier for one
-brought back (`toddlerBack`), or minds it (`toddlerLate`).
-If no guest is up in their room as they are to, `toddlerWaits` in the state says until when one still may.
-Until then no noise wakes them and nobody disturbs them.
 On some later nights another comes for rubbish (`rubbishMouse.ts`): unseen, to the guest with the most of it in their bin,
 on their floors and in bags there, and to nobody if there is none. It is `nesting` in `mice`, by the name of any guest
 room, until the morning. Then that guest bursts out by the same rules as a player passes, or by themselves in the end. If

@@ -30,7 +30,6 @@ import { greet } from "./kindWords"
 import type { LockTap } from "./lockedIn"
 import type { CalmTap } from "./mice"
 import type { TeethTap } from "./teeth"
-import type { CatchToddlerTap } from "./toddler"
 import type { PhoneTap } from "./phone"
 import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
@@ -129,7 +128,6 @@ export type Did =
   | CalmTap
   | PartyTap
   | TeethTap
-  | CatchToddlerTap
   | ChatTap
   | CartTap
   | ShooTap

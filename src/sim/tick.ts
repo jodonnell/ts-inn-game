@@ -95,7 +95,6 @@ import { stepOnTheFloor } from "./onTheFloor"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
 import { withCupsLeft } from "./cups"
-import { stepToddler } from "./toddler"
 import { buyAnew, stepThief, stepThiefWaits } from "./thief"
 import { stepUnpacking } from "./unpacking"
 import { stepTown } from "./townspeople"
@@ -474,10 +473,9 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const tucked = stepToddler(world, played, config)
   const out = [stepGoose, stepBees, stepRaccoon].reduce(
     (now, step) => step(world, now, config),
-    tucked,
+    played,
   )
   const chased = stepSnow(world, stepDog(world, state, out, config), config)
   const struck = stepWeather(stepFirstDay(world, chased, config), config)

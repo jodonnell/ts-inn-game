@@ -99,9 +99,6 @@ export const HAPPINESS = {
     goodSeance: 1,
     /** A snowball has hit them, in the inn. It counts once. */
     snowed: -1,
-    /** A player brought back the toddler they look after, or nobody did. */
-    toddlerBack: 1,
-    toddlerLate: -1,
     /** A player took them for a thief. It counts once. */
     accused: -1,
     /** What they asked for came late, or not at all. It counts once. */

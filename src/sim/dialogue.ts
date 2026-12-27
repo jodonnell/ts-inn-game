@@ -230,10 +230,6 @@ export type LineId =
   /** as they see what haunted them, and if nothing did in the end. */
   | "areThoseMine"
   | "sheSaidGoodnight"
-  /** Shouted by one whose toddler has run off, and as they are back: see toddler.ts. */
-  | "toddlerRanOff"
-  | "toddlerIsBack"
-  | "toddlerWoreOut"
   /** Said as she lays out her belongings, with the first and the last: see priscilla.ts. */
   | "givesAllAway"
   | "helpYourselves"
@@ -1240,9 +1236,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   wontGoUpYet: plain(22, 25),
   areThoseMine: plain(3, 28),
   sheSaidGoodnight: plain(31, 27),
-  toddlerRanOff: criedOut(29, 25),
-  toddlerIsBack: shouted(33),
-  toddlerWoreOut: shouted(40),
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
   slippedOnEgg: shouted(15, 35),
   introducesDog: plain(18, 32),

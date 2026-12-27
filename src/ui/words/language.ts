@@ -81,7 +81,6 @@ export type TapHint =
         | "catchRing"
         | "takeTeeth"
         | "showTeeth"
-        | "catch"
         | "chat"
         | "showRound"
         | "stallInspector"

@@ -213,16 +213,6 @@ const isSeanceRight: Rule = (
   )
 }
 
-/**
- * The toddler ran off before now, isn't to run off any more, and whoever has them by the
- * hand is a player.
- */
-const isToddlerRight: Rule = (_, { step, toddler, toddlerWaits, players }) =>
-  !toddler ||
-  (toddler.since <= step &&
-    toddlerWaits === undefined &&
-    (toddler.by === undefined || idsOf(players).has(toddler.by)))
-
 /** Who has Bob along is a player, and he speaks a little after they have. */
 const isBobRight: Rule = (_, { step, strayBob: bob, players }, config) =>
   !bob ||
@@ -1088,14 +1078,7 @@ const areStoriesRight: Rule = (_, state, config) =>
   )
 
 const RULES: readonly Rule[] = [
-  ...[
-    areEventsInTime,
-    isWindInTime,
-    isToddlerRight,
-    isBobRight,
-    areIdsTheirOwn,
-    areNamesRight,
-  ],
+  ...[areEventsInTime, isWindInTime, isBobRight, areIdsTheirOwn, areNamesRight],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime, isLockRight],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],

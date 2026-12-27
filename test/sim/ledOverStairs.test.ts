@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { farApart } from "@/src/sim/stairs"
-import type { Bob, GameState, Toddler } from "@/src/sim/state"
+import type { Bob, GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
-import { floor, stairsUpIn, tallInn, tallState, TILE } from "./tallInn"
+import { stairsUpIn, tallInn, tallState, TILE } from "./tallInn"
 
 /* Who or what a player leads or pulls along comes with them over the stairs, both ways. */
 
@@ -60,21 +60,6 @@ const isNearIn = (
 
 describe.each(WAYS)("over the stairs, $goes", (way) => {
   const { from, to } = way
-
-  it("a toddler goes by the hand", () => {
-    const toddler: Toddler = {
-      ...{ place: from, home: floor.guestRooms[0], does: "held", by: "ann" },
-      ...{ random: 1, since: tallState.step, rests: 0, prints: 0, far: 0 },
-    }
-    const states = walked(way, { toddler }, (each) => each.toddler?.place)
-    const end = states.at(-1)!
-    expect(end.toddler).toMatchObject({ does: "held", by: "ann" })
-    expect(roomAt(tallInn, end.toddler!.place)).toBe(to)
-    const { letsGoTiles } = CONFIG.toddler
-    expect(isNearIn(states, (each) => each.toddler?.place, letsGoTiles)).toBe(
-      true,
-    )
-  })
 
   it("Bob comes along to look for his wife", () => {
     const strayBob: Bob = {

@@ -44,7 +44,6 @@ import type { MoreView, Stage } from "./stage"
 import { createStirring } from "./stirring"
 import { createWeddingRingView } from "./weddingRing"
 import { createVeilView } from "./weddingVeil"
-import { createToddler } from "./toddler"
 import { withVisitorInBed } from "@/src/sim/visitor"
 import { watchedAt } from "@/src/sim/lookingOut"
 import type { Quality } from "@/src/shared/render/quality"
@@ -196,8 +195,6 @@ export const createInnScene = (
   stillHere()
   const children = createChildrenView(stage, personMaterial, config)
   inn.add(children.group)
-  const toddler = createToddler(stage, config, personMaterial)
-  inn.add(toddler.group)
   stillHere()
 
   const showDrips = createDripsView(stage, crowd.standingAt)
@@ -390,7 +387,6 @@ export const createInnScene = (
       showDrips(frame, reducedMotion)
       mats.show(current, shown)
       children.show(current, alpha, shown, reducedMotion)
-      toddler.show(frame, shown, seconds, reducedMotion)
       // After the crowd, as it knows who has lain down
       glints.begin()
       const moment = {
@@ -455,7 +451,6 @@ export const createInnScene = (
         ...[
           crowd,
           children,
-          toddler,
           raccoons,
           geese,
           dogs,

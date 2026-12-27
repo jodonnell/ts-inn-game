@@ -181,27 +181,6 @@ export const HELPS: readonly Help[] = [
         : [],
   },
   {
-    taps: ["catch"],
-    spots: (world, { toddler }, _, config) =>
-      toddler && (toddler.does === "runs" || toddler.does === "giggles")
-        ? by(world, toddler.place, config)
-        : [],
-  },
-  {
-    // Home with them
-    taps: [],
-    isOwn: true,
-    isUrgent: true,
-    waits: true,
-    spots: (world, { toddler }, me) =>
-      toddler?.does === "held" && toddler.by === me.id
-        ? spotIn(world, {
-            ...world.guestRooms[toddler.home].guestDestination,
-            ...{ width: 0, height: 0 },
-          })
-        : [],
-  },
-  {
     taps: ["takeBob"],
     spots: (world, { strayBob: bob }, _, config) =>
       bob && ["waits", "goes", "lies"].includes(bob.does)

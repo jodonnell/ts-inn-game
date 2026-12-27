@@ -13,7 +13,6 @@ import { saidAside } from "@/src/sim/aside"
 import { saysSoothing } from "@/src/sim/fedUp"
 import { bringSnow, stepSnow } from "@/src/sim/snowballs"
 import { saysInSnow } from "@/src/sim/snowTaps"
-import { sendToddler } from "@/src/sim/toddler"
 import { stagedEvening } from "./stagedEvening"
 import { NINE, stormyMorning, untilStormy } from "./stormyDay"
 
@@ -35,16 +34,10 @@ const withRingOf = (id: string): GameState => ({
 const herOf = (state: GameState) =>
   startPriscilla(world, state, CONFIG).priscilla?.guest
 
-it("has who lost a ring down the drain neither give things away nor look after a toddler", () => {
+it("has who lost a ring down the drain not give things away", () => {
   const her = herOf(evening)!
   expect(herOf(withRingOf(her))).toBeDefined()
   expect(herOf(withRingOf(her))).not.toBe(her)
-  const homeIn = (state: GameState) =>
-    sendToddler(world, state, CONFIG).toddler?.home
-  const home = homeIn(evening)
-  const guard = evening.guests.find(({ room }) => room === home)!
-  expect(homeIn(withRingOf(guard.id))).toBeDefined()
-  expect(homeIn(withRingOf(guard.id))).not.toBe(home)
 })
 
 it("has nobody who only comes in for shelter be Priscilla", () => {
@@ -143,7 +136,6 @@ describe("what is said aside", () => {
 describe("events that want the same guests at the same hour", () => {
   it.each([
     ["seance", "priscilla"],
-    ["toddler", "priscilla"],
     ["locked-in", "fake-plumber"],
   ])("are never on one day: %s and %s", (one, other) => {
     const [a, b] = [one, other].map((id) =>

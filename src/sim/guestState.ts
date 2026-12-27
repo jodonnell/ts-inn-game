@@ -625,8 +625,6 @@ export type Memories = Readonly<{
   goodSeance?: true
   /** A snowball has hit them: see snowballs.ts. It is missing until one has, and stays. */
   snowed?: true
-  /** The toddler they look after ran off, and was brought back, or came back late. */
-  toddler?: "back" | "late"
   /**
    * They have come down to the bar on this day, for at most so many drinks, and had some:
    * see barVisits.ts. There they wait for one since a step, or drink one until a time, in
