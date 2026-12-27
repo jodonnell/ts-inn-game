@@ -1,4 +1,4 @@
-import type { LetterId } from "@/src/sim/stories/letters"
+import type { LetterId } from "@/src/sim/letters"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Season, Weekday } from "@/src/sim/clock"
 import type { ExtraId, InnItemId, ItemId } from "@/src/sim/config"
@@ -357,7 +357,7 @@ type Said<Id extends string> = Readonly<Record<Id, Sentences>>
 export const LONGEST_LETTER = 150
 
 /** What the bank writes, above all to who can't pay all of the mortgage, and how it signs that. */
-export type Letter = Readonly<{ text: string; signed: string }>
+type Letter = Readonly<{ text: string; signed: string }>
 
 /** Every word in one language. Leaving any of it out is a type error. */
 export type Language = Readonly<{

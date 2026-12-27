@@ -43,7 +43,6 @@ import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
-import { isInCast } from "../stories/cast"
 import type {
   Course,
   GameState,
@@ -119,10 +118,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     )
   )
 }
-
-/** Each with a name is there once. */
-const areNamesRight: Rule = (_, { guests }) =>
-  areAllDifferent(guests.flatMap((guest) => guest.named ?? []))
 
 /** Everybody, and all that is worked on, has an id of their own. */
 const areIdsTheirOwn: Rule = (world, { players, guests, mud }) => {
@@ -305,8 +300,7 @@ const isTalkRight: Rule = (_, state, config) => {
         guestIds.has(id) ||
         (id === VISITOR && isWaiting(state, config)) ||
         // That they are is held against who phones: see `areBookingsRight`.
-        id === CALLER ||
-        isInCast(state, id),
+        id === CALLER,
     ) &&
     areAllDifferent(talkedTo) &&
     players.every(
@@ -773,18 +767,8 @@ const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   troubles.due.some(({ id }) => id === "roof-leaks") ||
   Object.keys(leaks).length + Object.keys(buckets).length === 0
 
-/** No beat of a story has come before its day. */
-const areStoriesRight: Rule = (_, state, config) =>
-  (state.stories?.beats ?? []).every(
-    ({ day }) => day <= dayOf(timeOf(state, config), config),
-  ) &&
-  (state.stories?.cast ?? []).every(
-    ({ since, says }) =>
-      since <= state.step && (says?.since ?? since) <= state.step,
-  )
-
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn, areNamesRight],
+  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],
@@ -813,7 +797,7 @@ const RULES: readonly Rule[] = [
     areTraysRight,
   ],
   ...[isDogRight],
-  ...[areLeaksRight, areStoriesRight],
+  ...[areLeaksRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

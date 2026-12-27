@@ -35,7 +35,6 @@ import {
 import { flipSign } from "./vacancy"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
-import { isInCast, startCastTalk } from "./stories/cast"
 import type { World } from "./world"
 import { promiseKey } from "./whoseKey"
 
@@ -90,7 +89,6 @@ type Shared = Pick<
   | "noVacancy"
   | "junk"
   | "junkSpent"
-  | "stories"
   | "bar"
 >
 
@@ -125,8 +123,6 @@ export const settle = (
       if (served) return serve(current, served, player.id, step + 1)
       switch (did.kind) {
         case "talk":
-          if (isInCast(current, did.guest))
-            return startCastTalk(current, player.id, did.guest, step + 1)
           return startTalk(
             current,
             player.id,
@@ -317,7 +313,6 @@ export const settle = (
         dumpsters,
       },
       ...(rewards && { rewards }),
-      ...(state.stories && { stories: state.stories }),
       ...(earned && { earned }),
       ...{ power },
       ...(cat && { cat }),

@@ -1,5 +1,3 @@
-import { bankEn } from "./bank"
-import { bankLettersEn } from "./bankLetters"
 import type { Language } from "./language"
 
 export const en: Language = {
@@ -482,7 +480,6 @@ export const en: Language = {
       "I was only going to wash them.",
       "Here. Have it all back.",
     ],
-    ...bankEn.line,
   },
   complaint: {
     bed: [
@@ -510,7 +507,6 @@ export const en: Language = {
   },
   choice: {
     sellJunk: "Sell wood and metal",
-    ...bankEn.choice,
     cleanFirst: "Yes, I just need to go clean the room real quick.",
     weHaveRoom: "Yes, we do. I'll get you a key.",
     noRoomTonight: "I'm sorry, we have no room.",
@@ -623,7 +619,20 @@ export const en: Language = {
     thunderstorm: "A thunderstorm tomorrow.",
   },
   bankWrites: "A letter from the bank",
-  bankLetters: bankLettersEn,
+  bankLetters: {
+    1: {
+      text: "We hear that you can't pay us all of it tonight. It happens to the best of inns. Kindly send the rest tomorrow.",
+      signed: "Warm regards, the bank",
+    },
+    2: {
+      text: "Short again. We took yesterday for a slip, and now suspect that it was a habit. Do find our money.",
+      signed: "Regards, the bank",
+    },
+    3: {
+      text: "We have financed chicken coops with better managers and cleaner sheets. Your inn is a dump, and so is your bookkeeping. Pay up.",
+      signed: "No regards, the bank",
+    },
+  },
   shop: {
     ...{ title: "The shop", have: "You have", yours: "Yours" },
     takeBack: "Take back",

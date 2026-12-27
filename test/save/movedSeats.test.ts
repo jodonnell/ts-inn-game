@@ -15,9 +15,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { guestIn, morning } from "../sim/downstairs"
-import { withDirectorIn } from "../sim/directorSits"
 import { aTowel } from "../sim/towelsOf"
-import { castIn } from "../sim/stories/playing"
 
 /*
  * The seats of the lobby may stand elsewhere by the time a save is read. Who sits in one
@@ -75,16 +73,6 @@ describe("a game read into an inn whose seats have moved", () => {
     const state = sitting(seat, { plan: "goUp", doing })
     expect(read(state, innWorld)).toEqual(state)
     expect(guestIn(read(state)).place).toEqual(nowOf(seat).down)
-  })
-
-  it("has who sits there for a story sit there still", () => {
-    const [{ id }] = innWorld.seats
-    const state = withDirectorIn(morning(), id)
-    const { down } = later.seats.find((seat) => seat.id === id)!
-    expect(castIn(read(state, innWorld), "crewe")).toEqual(
-      castIn(state, "crewe"),
-    )
-    expect(castIn(read(state), "crewe")!.place).toEqual(down)
   })
 
   /** What stands there by now, each where there was still floor before. */

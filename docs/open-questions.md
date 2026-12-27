@@ -2000,8 +2000,6 @@ What can be bought for the kitchen, by `docs/menu-plan.md`, built on a VM while 
 - The kitchen is a tile deeper to the front. A room of a saved game that is open there loses nothing by it. Default: so.
 - In the tree, what comes later can be looked at with the mouse or a finger. The arrow keys only go to what can be bought.
   Should they stop there too? Default: no.
-- Five tastes go by personality, and no guest of a story has one of their own. Should Dot always want the
-  same? Default: no, until their lines speak of it.
 - By the count a meal doesn't pay for itself in 3 to 5 days for a bot who plays alone, but in some 10 or more, as it serves only
   a third of the orders well. Who serves nearly all of them has the price back in 3 to 5. Should they cost less? Default: no.
 - On the tree the full breakfast is "With bacon" and the juice "Juice", for the letters to be large enough in a small window. Under
@@ -2320,8 +2318,6 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
 - Two players who press in the same step, both for who was told first: one gives the key, and the other keeps theirs for the
   next one, with another press. Default: so.
 - A game saved before doesn't say who was told first, so there it is who has been kept waiting longest. Default: so.
-- Those of the stories who come to the desk without being guests, such as the director of the bank, are talked to from all behind
-  it, as guests are, for as long as they have something to say. Default: so.
 
 ## What lies behind the desk
 

@@ -11,7 +11,6 @@ const NEVER = 100_000
 export const TOWN_CONFIG: Config = {
   ...CONFIG,
   troubles: { ...CONFIG.troubles, fromDay: NEVER },
-  stories: { ...CONFIG.stories, fromDay: NEVER },
   phone: { ...CONFIG.phone, callsPerDay: { from: 1, to: 3 } },
   arrivals: {
     ...CONFIG.arrivals,

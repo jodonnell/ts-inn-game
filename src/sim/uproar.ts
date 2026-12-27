@@ -1,4 +1,3 @@
-import { withCast } from "./stories/cast"
 import { isOffFeet } from "./beds"
 import { hallwayDoorOf, hallwayFlungAt, isFreeOf } from "./children"
 import type { Config } from "./config"
@@ -209,8 +208,7 @@ export const asSeen = (
   withOthers: WithOthers = (_, state) => state,
 ): GameState => {
   const now = endingAt(state, 0, config)
-  if (now?.part !== "children")
-    return withOthers(world, withTown(withCast(state)))
+  if (now?.part !== "children") return withOthers(world, withTown(state))
   const before = known.get(state)
   if (before) return before
   const seen = seenIn(world, state, { state, seconds: now.seconds, config })

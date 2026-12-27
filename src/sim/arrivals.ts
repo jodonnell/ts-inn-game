@@ -10,7 +10,6 @@ import { settleCravings } from "./coffee"
 import {
   CONFIG,
   type Config,
-  type NamedId,
   type PersonalityId,
   type PurposeId,
   type TimeRange,
@@ -23,7 +22,7 @@ import { isTimeToCome } from "./pace"
 import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "@/src/shared/sim/random"
 import { settleRestless } from "./restless"
-import type { Arrivals, Bookings, GameState, Guest, Troubles } from "./state"
+import type { Arrivals, Bookings, GameState, Guest } from "./state"
 import { insideFrontDoor } from "./ways"
 import { hasUpgrade } from "./upgrades"
 import { drawWhoComesIn } from "./vacancy"
@@ -101,7 +100,7 @@ type Around = Pick<
   Givable
 
 /** The rooms that can be given to somebody new on a day, by its evening. */
-export const roomsFreeOn = (
+const roomsFreeOn = (
   world: World,
   state: Givable & Pick<GameState, "guests" | "bookings">,
   day: number,
@@ -163,29 +162,10 @@ const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
   return left.length > 0 ? left : all
 }
 
-/** Who the next to come in is, if it is one of those. */
-const namedNext = (
-  { troubles, guests }: Around,
-  today: number,
-): NamedId | undefined =>
-  troubles.day === today
-    ? troubles.named?.find((who) => !guests.some(({ named }) => named === who))
-    : undefined
-
-/** What goes wrong that day once this guest has come, as nobody comes twice. */
-const withoutNamed = (
-  { named = [], ...others }: Troubles,
-  who: NamedId | undefined,
-): Troubles => {
-  const left = named.filter((each) => each !== who)
-  return left.length > 0 ? { ...others, named: left } : others
-}
-
 /**
  * Somebody who comes in now, with all drawn that they are like: another personality
  * and another reason than others who came in during play and are still there. Who has
- * booked a room stays for as long as they said. Who has a name is as that one always is:
- * see named.ts.
+ * booked a room stays for as long as they said.
  */
 export const newcomer = (
   place: Place,
@@ -209,8 +189,6 @@ export const newcomer = (
   }
   const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
   // Who has phoned is who they said they are.
-  const named = booked ? undefined : namedNext(state, today)
-  const known = named && config.named[named]
   const others = guests.filter(
     ({ cameLater, shelters }) => cameLater && !shelters,
   )
@@ -225,8 +203,7 @@ export const newcomer = (
       others.map((each) => each.personality),
     ),
   )
-  const personality =
-    known?.personality ?? nature.personality ?? drawnPersonality
+  const personality = nature.personality ?? drawnPersonality
   const { traits, random: afterTrait } = traitsFor(1, random, config)
   random = afterTrait
   const drawnPurpose = pick(
@@ -236,19 +213,18 @@ export const newcomer = (
     ),
   )
   // All is drawn for each, so that the rest is the same whoever comes.
-  const purpose = known?.purpose ?? nature.purpose ?? drawnPurpose
-  const trait = known?.trait ?? nature.trait ?? traits[0]
+  const purpose = nature.purpose ?? drawnPurpose
+  const trait = nature.trait ?? traits[0]
   const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
   const drawnNights = draw(nights)
-  const checksOut = today + (known?.nights ?? books ?? drawnNights)
+  const checksOut = today + (books ?? drawnNights)
   const guest: Guest = {
     ...HOPEFUL,
     id: newGuestId(came),
     cameLater: true,
     ...(booked && { booked }),
-    ...(named && { named }),
-    look: known?.look ?? lookFor(guests, came, config),
+    look: lookFor(guests, came, config),
     ...{ personality, trait },
     purpose,
     ...{ cameOn: today, checksOut },
@@ -274,7 +250,7 @@ export const newcomer = (
 }
 
 /** All luggage, with that of somebody new, if guests have any by now. */
-export const withLuggageOf = (
+const withLuggageOf = (
   world: World,
   { luggage, random }: Pick<GameState, "luggage" | "random">,
   { id, cameOn }: Guest,
@@ -289,11 +265,8 @@ export const stepArrivals = (
   world: World,
   state: Around,
   config: Config,
-): Pick<
-  GameState,
-  "guests" | "arrivals" | "random" | "luggage" | "troubles"
-> => {
-  const { step, playFrom, guests, luggage, troubles } = state
+): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
+  const { step, playFrom, guests, luggage } = state
   const now = timeAfter({ step, playFrom }, config)
   const planned = planDay(world, state, now, config)
   const { arrivals } = planned
@@ -303,7 +276,7 @@ export const stepArrivals = (
   const isTime =
     next !== undefined &&
     (isPaced ? isTimeToCome(state, next, config) : now >= next)
-  if (!isTime || !world.wayOut) return { guests, luggage, troubles, ...planned }
+  if (!isTime || !world.wayOut) return { guests, luggage, ...planned }
   const { noVacancy, power } = state
   const who = drawWhoComesIn(
     { noVacancy, power, random: planned.random },
@@ -322,14 +295,13 @@ export const stepArrivals = (
   const after = {
     ...{ ...state, random, guests: [...guests, guest] },
     luggage: withLuggageOf(world, state, guest, config),
-    troubles: withoutNamed(troubles, guest.named),
     arrivals: { ...arrivals, came, due },
   }
   // Those of the first day come at once. Later the next one waits for a step at least.
   if (!isPaced) return stepArrivals(world, after, config)
   return {
     ...{ guests: after.guests, luggage: after.luggage },
-    ...{ troubles: after.troubles, arrivals: after.arrivals, random },
+    ...{ arrivals: after.arrivals, random },
   }
 }
 
@@ -354,11 +326,7 @@ export const welcomeFromTown = (
   config: Config,
 ): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
   const { guests, arrivals } = state
-  // Nobody who has a story of their own
-  const { named: _, ...troubles } = state.troubles
-  void _
-  const around = { ...state, troubles }
-  const came = newcomer(world.wayOut!, around, config)
+  const came = newcomer(world.wayOut!, state, config)
   const guest = { ...came.guest, look }
   return {
     guests: [...guests, guest],

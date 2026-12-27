@@ -123,8 +123,7 @@ const isComingIn = (
 export type Around = Pick<
   GameState,
   "step" | "playFrom" | "players" | "guests" | "mice" | "dog"
-> &
-  Partial<Pick<GameState, "stories">>
+>
 
 /**
  * Whether a room has a mouse in it, or its guest is out of there for that, or somebody

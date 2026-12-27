@@ -12,7 +12,7 @@ import { isStayingOn } from "./stays"
 
 /** Whether somebody stays for as long as they said, or as something that happens needs. */
 const isBound = (guest: Guest): boolean =>
-  !guest.cameLater || guest.named !== undefined || guest.booked !== undefined
+  !guest.cameLater || guest.booked !== undefined
 
 const isSunday = (day: number) => weekdayOf(day) === "sunday"
 

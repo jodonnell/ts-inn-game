@@ -1,5 +1,3 @@
-import { bankEs } from "./bank"
-import { bankLettersEs } from "./bankLetters"
 import type { Language } from "./language"
 
 export const es: Language = {
@@ -487,7 +485,6 @@ export const es: Language = {
       "Solo iba a lavarlo.",
       "Tome, se lo devuelvo todo.",
     ],
-    ...bankEs.line,
   },
   complaint: {
     bed: [
@@ -515,7 +512,6 @@ export const es: Language = {
   },
   choice: {
     sellJunk: "Vender madera y metal",
-    ...bankEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
     weHaveRoom: "Sí, tenemos. Ahora le traigo una llave.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
@@ -628,7 +624,20 @@ export const es: Language = {
     thunderstorm: "Mañana habrá tormenta.",
   },
   bankWrites: "Una carta del banco",
-  bankLetters: bankLettersEs,
+  bankLetters: {
+    1: {
+      text: "Nos dicen que esta noche no puede pagarlo todo. Le pasa a la mejor de las posadas. Tenga la bondad de enviar el resto mañana.",
+      signed: "Un cordial saludo, el banco",
+    },
+    2: {
+      text: "Otra vez falta dinero. Lo de ayer nos pareció un despiste, y ahora sospechamos que es una costumbre. Haga el favor de encontrarlo.",
+      signed: "Saludos, el banco",
+    },
+    3: {
+      text: "Hemos financiado gallineros mejor llevados y con sábanas más limpias. Tu posada es una pocilga, y tus cuentas también. Paga ya.",
+      signed: "Sin saludos, el banco",
+    },
+  },
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
     takeBack: "Anular",

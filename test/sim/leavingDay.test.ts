@@ -111,7 +111,6 @@ describe("somebody who moves in", () => {
   })
 
   it.each<[string, Partial<Guest>]>([
-    ["who has a name", { named: "prudence" as Guest["named"] }],
     ["who has booked", { booked: "thermos" as Guest["booked"] }],
   ])("stays for as long as it takes: %s", (_, change) => {
     expect(leavesOn(SATURDAY, 2, [3, 3], change)).toBe(3)

@@ -13,7 +13,7 @@ import { firstDayOf, needsRainOn, type LaterEvent } from "@/src/sim/pickEvents"
 import { stepTrouble, stepTroubles, withAsked } from "@/src/sim/troubles"
 import { forecastFor } from "@/src/sim/weather"
 import { roomAt } from "@/src/sim/world"
-import { at, DAY, fridayNight, HOUR, minutesOf, NO_STORIES } from "./saturday"
+import { at, DAY, fridayNight, HOUR, minutesOf } from "./saturday"
 
 const { troubles: rules } = CONFIG
 /** From its first later day on, so many. */
@@ -42,12 +42,12 @@ const played = (start: GameState, minutes: number) => {
 const allOnRack = ({ keys }: GameState): GameState["keys"] =>
   Object.fromEntries(Object.keys(keys).map((room) => [room, "rack"]))
 
-/** What is drawn on each of these days, of one game without the stories of many days. */
+/** What is drawn on each of these days, of one game. */
 const drawnOn = (seed: number, days = DAYS): GameState[] => {
   let state = createGame(world, { seed, players: ["ann"] })
   return days.map((day) => {
     const morning = at(state, day * DAY + CONFIG.newDay + 1)
-    state = { ...morning, ...stepTroubles(world, morning, NO_STORIES) }
+    state = { ...morning, ...stepTroubles(world, morning, CONFIG) }
     return state
   })
 }

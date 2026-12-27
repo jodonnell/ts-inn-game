@@ -20,7 +20,6 @@ import { dogIn, letGoTapOf, type DogTap } from "./dog"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { maidIn, type ChatTap } from "./grumbling"
 import { isChore, jobsIn, type Job } from "./jobs"
-import { withCast } from "./stories/cast"
 import { keyCarriedBy, keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { hasSuitcase } from "./luggage"
@@ -197,7 +196,7 @@ const guestFor = (
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
   const players = state.players.filter((player) => player.id !== id)
-  const there = withCast({ ...state, players })
+  const there = { ...state, players }
   const taps = talkTapsFrom(world, there, place, config).filter(
     ({ tap: { guest } }) => !talk || guest !== talk.guest || !turnsAway(talk),
   )
@@ -231,9 +230,7 @@ const isByTheirGuest = (
   if (isOnPhone(player)) return true
   if (player.talk?.guest === VISITOR)
     return canReachThem(world, state, player.place, config)
-  const guest = withCast(state).guests.find(
-    ({ id }) => id === player.talk?.guest,
-  )
+  const guest = state.guests.find(({ id }) => id === player.talk?.guest)
   return (
     guest !== undefined && isInTalkingReach(world, player.place, guest, config)
   )
@@ -286,7 +283,7 @@ const pickUpBehindDesk = (
   const tap = { kind: "pickUp", id: thing.id } as const
   const visitor = waitsAt(world, state, config)
   const waiting = [
-    ...withCast(state).guests.filter((guest) => isAtCounter(world, guest)),
+    ...state.guests.filter((guest) => isAtCounter(world, guest)),
     ...(visitor ? [{ place: visitor }] : []),
   ]
   if (waiting.length === 0) return { tap, isRightAt: false }

@@ -1,8 +1,8 @@
 import i18next from "i18next"
-import type { BankLetter, LetterId } from "@/src/sim/stories/letters"
+import type { LetterId } from "@/src/sim/letters"
 import type { Seat } from "@/src/shared/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
-import { weekdayOf, type Clock } from "@/src/sim/clock"
+import type { Clock } from "@/src/sim/clock"
 import { isBedId, roomOfBed } from "@/src/sim/betterBeds"
 import {
   CONFIG,
@@ -146,19 +146,7 @@ export const createWords = (locale: Locale) => {
     forecast: (id: Forecast) => i18n.t(`forecast.${id}`),
     bankWrites: () => i18n.t("bankWrites"),
     /** What the bank writes, and how it signs that. */
-    letter: ({
-      id,
-      day,
-      isSigned,
-    }: BankLetter): Language["bankLetters"][LetterId] => {
-      const { bankLetters } = LANGUAGES[locale]
-      const { text, signed } = bankLetters[id]
-      const on = day === undefined ? "" : weekday({ weekday: weekdayOf(day) })
-      return {
-        text: text.replace("{{day}}", on),
-        signed: isSigned ? bankLetters.afterBooks.signed : signed,
-      }
-    },
+    letter: (id: LetterId) => LANGUAGES[locale].bankLetters[id],
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
     shelf: (id: ShelfId) => i18n.t(`shelf.${id}`),
     shelfPage: (id: ShelfId, at: Readonly<{ page: number; pages: number }>) =>

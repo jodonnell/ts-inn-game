@@ -54,8 +54,7 @@ export type Around = Pick<
   | "troubles"
   | "fire"
   | "stormIn"
-> &
-  Partial<Pick<GameState, "stories">>
+>
 
 /** Whether somebody is to be down at work now, but for breaks. */
 export const isWorkTime = ({ shift }: Guest, now: number): boolean =>

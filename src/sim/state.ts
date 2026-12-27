@@ -20,12 +20,10 @@ import type {
   ExtraId,
   InnItemId,
   ItemId,
-  NamedId,
 } from "./config"
 import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
 import type { Reason } from "./stays"
-import type { Stories } from "./stories/memory"
 import type { Place, Rect } from "./world"
 
 export { firstLaundry, createGame } from "./createGame"
@@ -631,11 +629,6 @@ export type Troubles = Readonly<{
   due: readonly Readonly<{ id: string; at: number }>[]
   /** The ids of all that came since each could last come again, the last one last. */
   seen: readonly string[]
-  /**
-   * Guests with a story of their own who are the next to come in on that day, in this order.
-   * It is missing if there is none, and once they have.
-   */
-  named?: readonly NamedId[]
 }>
 
 /** Lyle, whom the inn can hire by the day for cobwebs and floorboards: see handyman.ts. */
@@ -1068,6 +1061,4 @@ export type GameState = Readonly<{
   }>
   /** The last day on whose evening the bank was paid all that it was owed, or -1. */
   paidUp: number
-  /** What has come of the stories of many days. It is missing until one begins. */
-  stories?: Stories
 }>

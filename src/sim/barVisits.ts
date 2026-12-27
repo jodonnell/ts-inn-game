@@ -25,7 +25,7 @@ import type { World } from "./world"
 
 const DRINKS: readonly Drink[] = ["whiskey", "beer", "cocktail"]
 
-type State = Around & Pick<GameState, "bar" | "stories">
+type State = Around & Pick<GameState, "bar">
 type Visit = NonNullable<Guest["bar"]>
 type Drawn = Readonly<{ guest: Guest; random: number }>
 

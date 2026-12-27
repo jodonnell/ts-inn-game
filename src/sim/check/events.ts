@@ -52,7 +52,6 @@ import {
   isIn,
   idsOf,
 } from "@/src/shared/sim/is"
-import { isBeat } from "./stories"
 import { placesIn, isShift, isSaid, isPerson, isWant } from "./places"
 
 /** What is checked of all who come and go but guests, and of what goes wrong. */
@@ -226,14 +225,11 @@ export const eventsIn = (
       day: whole(-1, MOST_DAYS),
       due: listOf(
         recordOf({
-          id: (id): id is string => isEvent(id) || isBeat(id),
+          id: isEvent,
           at: isMinute,
         }),
       ),
       seen: setOf(isEvent),
-      named: maybe(
-        where(setOf(keyOf(config.named)), ({ length }) => length > 0),
-      ),
     }),
     ({ day, due }) =>
       idsOf(due).size === due.length &&
