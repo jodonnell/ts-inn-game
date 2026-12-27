@@ -72,9 +72,7 @@ export const dayReportOf = (
   return {
     taken: sumOf(onDay) + (earned?.day === day ? earned.onDay : 0),
     tips: sumOf(
-      (state.rewards ?? []).filter(
-        (tip) => dayPaid(state, tip, config) === day,
-      ),
+      (state.rewards ?? []).filter((tip) => dayPaid(tip, config) === day),
     ),
     checkedOut: onDay.map(({ room, amount, fullPrice, stars, reasons }) => ({
       ...{ room, amount, fullPrice, stars, reasons },

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { isAsleep, isInBed } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
+import { minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config, type TraitId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -34,11 +34,11 @@ const { full, restedAt, nearlyRestedAt } = CONFIG.tiredness
 const FRESH = restedAt + CONFIG.tiredness.sleptBadly.to + 100
 
 const DOORS: Config = { ...UP_ALL_NIGHT, noise: { door: 100, runStep: 0 } }
-const minutesOf = (state: GameState) => minutesAt(playStepAt(state), CONFIG)
+const minutesOf = (state: GameState) => minutesAt(state.step, CONFIG)
 /** The state as it would be at so many minutes since the first midnight. */
 const at = (state: GameState, minutes: number): GameState => ({
   ...state,
-  step: state.playFrom! + stepsIn(minutes - CONFIG.startMinute, CONFIG),
+  step: stepsIn(minutes - CONFIG.startMinute, CONFIG),
 })
 const run = (
   state: GameState,

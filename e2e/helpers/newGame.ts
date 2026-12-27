@@ -1,6 +1,5 @@
 import type {} from "@/src/newGame"
 import { writeSave } from "@/src/save/format"
-import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
@@ -154,7 +153,7 @@ export const betweenFlashes = (page: Page) =>
   expect
     .poll(
       async () => {
-        const step = playStepAt(await getState(page))
+        const step = (await getState(page)).step
         return isFlashBetween(step, step)
       },
       { timeout: 10_000 },
@@ -179,9 +178,9 @@ export const isFlashBetween = (from: number, to: number) => {
 export const twoPictures = async (page: Page) => {
   for (;;) {
     await betweenFlashes(page)
-    const from = playStepAt(await getState(page))
+    const from = (await getState(page)).step
     const pictures = [await getPicture(page), await getPicture(page)] as const
-    if (!isFlashBetween(from, playStepAt(await getState(page)))) return pictures
+    if (!isFlashBetween(from, (await getState(page)).step)) return pictures
   }
 }
 

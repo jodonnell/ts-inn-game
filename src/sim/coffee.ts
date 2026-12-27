@@ -140,10 +140,7 @@ export const withoutCup = (guest: Guest): Guest => {
   return others
 }
 
-type Around = Pick<
-  GameState,
-  "step" | "playFrom" | "guests" | "fixtures" | "random"
->
+type Around = Pick<GameState, "step" | "guests" | "fixtures" | "random">
 type Served = Readonly<{ guest: Guest; random: number }>
 
 /** Somebody at the machine who fills a cup. */

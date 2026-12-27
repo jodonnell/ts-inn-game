@@ -24,7 +24,6 @@ describe("createGame", () => {
   it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, no guests, clean floors, and no payments", () => {
     const begun = {
       step: 0,
-      playFrom: 0,
       random: seedRandom(7),
       players: [{ id: "ann", place: starts[0] }],
       fixtures: {

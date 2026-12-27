@@ -3,7 +3,6 @@ import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { snowIn } from "@/src/sim/cold"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { playStepAt } from "@/src/sim/clock"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { litterIn, luggageIn } from "@/src/sim/litter"
@@ -254,7 +253,7 @@ const createEarsIn = ({
     before = state
     const isDark = blackoutOf(state, config) === "black"
     const weather = isDark ? 0 : weatherIn(state)
-    const played = playStepAt(state)
+    const played = state.step
     const snow = snowIn(state, config)(played)
     const outdoors = outdoorsAt(state, played, config, snow)
     loop("rain", weather * rainIn(state, played, config))
@@ -308,11 +307,11 @@ const createEarsIn = ({
       const loudness = ringHeardAt(world, state.doors, place, config)
       play("bell", { loudness })
     }
-    const late = playStepAt(state) - cues.mostLate
+    const late = state.step - cues.mostLate
     const bird = birdBetween(
       state,
-      Math.max(playStepAt(last), late),
-      playStepAt(state),
+      Math.max(last.step, late),
+      state.step,
       config,
     )
     if (bird) {

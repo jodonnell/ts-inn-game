@@ -1,4 +1,3 @@
-import { playStepAt } from "./clock"
 import type { Config } from "./config"
 import { cutSince, isOutOfFuel } from "./power"
 import { numberIn, seedRandom } from "@/src/shared/sim/random"
@@ -12,7 +11,7 @@ import type { Strike } from "./storm"
  * they are the same on every screen.
  */
 
-type Now = Pick<GameState, "step" | "playFrom" | "power">
+type Now = Pick<GameState, "step" | "power">
 
 /** How long one flash has to itself, so that they never flicker. */
 const APART_SECONDS = 1
@@ -37,10 +36,9 @@ export const cutStrikes = (state: Now, config: Config): readonly Strike[] => {
     random = next.random
     return next.value
   }
-  const { playFrom } = state
-  const by = playStepAt(state)
+  const by = state.step
   const strikes: Strike[] = []
-  let step = playStepAt({ step: out, playFrom })
+  let step = out
   while (step <= by) {
     const isFirst = strikes.length === 0
     // Every other one is near.
@@ -60,15 +58,15 @@ export const strikesWith = (
   state: Now,
   config: Config,
 ): readonly Strike[] => {
-  const { power, playFrom } = state
+  const { power } = state
   // Without fuel the lights may be out for days, whatever the storm does meanwhile.
   if (power === null || isOutOfFuel(state)) return ofStorm
   const apart = APART_SECONDS * config.stepsPerSecond
   if ("back" in power) {
-    const from = playStepAt({ step: power.back, playFrom }) + apart
+    const from = power.back + apart
     return ofStorm.filter(({ step }) => step >= from)
   }
-  const until = playStepAt({ step: power.out, playFrom }) - apart
+  const until = power.out - apart
   return [
     ...ofStorm.filter(({ step }) => step <= until),
     ...cutStrikes(state, config),

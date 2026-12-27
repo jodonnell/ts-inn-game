@@ -1,5 +1,5 @@
 import { isBedtime } from "@/src/sim/bedtime"
-import { clockAt, playStepAt } from "@/src/sim/clock"
+import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { type GameState } from "@/src/sim/state"
@@ -10,7 +10,7 @@ import { getState, startAt } from "./helpers/newGame"
 import { busyMorning } from "../test/sim/busyMorning"
 
 const BY_BED = innWorld.rooms["manager-room"].markers["by-bed"]
-const hourOf = (state: GameState) => clockAt(playStepAt(state)).hour
+const hourOf = (state: GameState) => clockAt(state.step).hour
 
 /** As late as one can go to bed on the first day, with somebody up. */
 const evening = () => {

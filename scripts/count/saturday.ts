@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
-import { clockAt, playStepAt, todayOf, weekdayOf } from "@/src/sim/clock"
+import { clockAt, todayOf, weekdayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isBinLeftIn, lacksLeftIn } from "@/src/sim/faults"
 import { eveningBill, moneyOf } from "@/src/sim/money"
@@ -16,8 +16,8 @@ import { beginGame, CAREFUL, morningAfter, playNext, type Crew } from "./games"
 
 const ALONE: Crew = { habits: CAREFUL, players: 1 }
 
-const momentOf = (when: Pick<GameState, "step" | "playFrom">) => {
-  const { weekday, hour, minute } = clockAt(playStepAt(when))
+const momentOf = (when: Pick<GameState, "step">) => {
+  const { weekday, hour, minute } = clockAt(when.step)
   return `${weekday} ${hour}:${String(minute).padStart(2, "0")}`
 }
 

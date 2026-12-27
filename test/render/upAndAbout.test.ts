@@ -54,7 +54,7 @@ const startIn = (room: string): GameState => {
   const { id } = guestIn(game, room)
   return {
     ...game,
-    step: game.playFrom! + stepsIn(WAKES - CONFIG.startMinute, CONFIG),
+    step: stepsIn(WAKES - CONFIG.startMinute, CONFIG),
     players: [{ id: "ann", place: guestDestination }],
     // Whoever shares the bed sleeps on. Who came that day doesn't go out, and
     // nobody goes down for a coffee.

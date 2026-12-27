@@ -186,7 +186,7 @@ it("reads whether a player is ready", () => {
 
 it("reads how it is in the room", () => {
   const game = createToken()
-  const at = { step: 9, playFrom: 4 }
+  const at = { step: 9 }
   const room = { name: "Ana", isReady: true, areYouReady: false, game, at }
   const more = { more: 1 }
   const sent = { kind: "room", ...room, at: { ...at, ...more }, ...more }
@@ -200,9 +200,8 @@ it("reads how it is in the room", () => {
       ...{ kind: "room", ...room, isTrial },
     })),
     ...[
-      ...[undefined, null, 9, {}, { step: 9 }, { playFrom: 0 }],
-      ...[-1, 1.5, "9", NaN, 2 ** 60].map((step) => ({ step, playFrom: 0 })),
-      ...[null, -1, 1.5, "4", 10].map((playFrom) => ({ step: 9, playFrom })),
+      ...[undefined, null, 9, {}],
+      ...[-1, 1.5, "9", NaN, 2 ** 60].map((step) => ({ step })),
     ].map((at) => ({ kind: "room", ...room, at })),
     ...[undefined, 5, "", "G1", [game], "x".repeat(100_000)].map((game) => ({
       ...{ kind: "room", ...room, game },

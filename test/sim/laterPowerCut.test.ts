@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { MINUTES_PER_DAY, playStepAt, stepsIn } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { isRunning } from "@/src/sim/laundry"
@@ -181,7 +181,7 @@ describe("the power on a later day with a thunderstorm", () => {
       for (const start of starts) {
         const struckDry: number[] = []
         until(tick(innWorld, start, {}), midnight + 23 * 60, (state) => {
-          const now = playStepAt(state)
+          const now = state.step
           const isStruck = strikesWith(strikes, state, CONFIG).some(
             ({ step }) => step === now,
           )

@@ -35,7 +35,6 @@ const OVER_SOON: readonly LineId[] = [
 type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "players"
   | "guests"
   | "litter"

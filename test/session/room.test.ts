@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tick } from "@/src/sim/tick"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { VERSION } from "@/src/shared/net/hello"
 import { createToken } from "@/src/shared/net/rooms"
@@ -148,7 +149,7 @@ describe("a friend", () => {
     expect(friend.views).toEqual([
       { kind: "connecting", isBack: false },
       // The friend is told how far the game is, as it may be a saved one.
-      ...[{ ...lobby, name: "Bo", friend: ana, at: { step: 0, playFrom: 0 } }],
+      ...[{ ...lobby, name: "Bo", friend: ana, at: { step: 0 } }],
     ])
     expect(host.views.at(-1)).toEqual({ ...lobby, friend: bo })
   })
@@ -227,8 +228,7 @@ describe("the game", () => {
     host.do({})
     await pass(1000)
     for (const each of [host, friend]) {
-      const { playFrom, players } = each.state()
-      expect(playFrom).toBeLessThan(20)
+      const { players } = each.state()
       expect(players[0].place).toEqual(start.players[0].place)
       expect(players[1].place.x).toBeGreaterThan(start.players[1].place.x)
     }
@@ -270,9 +270,14 @@ describe("which game it is", () => {
   })
 
   it("is the saved one if it goes on, where it was, once both are ready", async () => {
-    const begun = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+    // Once the day is drawn, as it is in the first step
+    const begun = tick(
+      innWorld,
+      createGame(innWorld, { seed: 5, players: ["p1", "p2"] }),
+      {},
+    )
     const state = {
-      ...{ ...begun, step: 900, playFrom: 890 },
+      ...{ ...begun, step: 900 },
       players: [begun.players[0], { ...begun.players[1], away: true as const }],
       keys: { ...begun.keys, "room-3": { kind: "player", id: "p2" } as const },
     }
@@ -295,7 +300,7 @@ describe("which game it is", () => {
         ...{ ...guest, unanswered: expect.any(Number) as number },
       }))
       expect(now).toEqual({
-        ...{ ...begun, step, playFrom: 890, keys: state.keys, guests },
+        ...{ ...begun, step, keys: state.keys, guests },
       })
       expect(idOf(each.view())).toBe(from.game)
     }
@@ -304,7 +309,7 @@ describe("which game it is", () => {
 
 it("tells who joins how far the game is, at the desk and while it runs", async () => {
   const begun = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
-  const state = { ...begun, step: 900, playFrom: 390 }
+  const state = { ...begun, step: 900 }
   const token = createToken()
   /** What a window hears first of the room as it comes in. */
   const hear = async (token: string) => {
@@ -322,7 +327,7 @@ it("tells who joins how far the game is, at the desk and while it runs", async (
   }
   const host = openHost("Ana", ["ABC234"], { state })
   await pass(100)
-  expect(await hear(token)).toMatchObject({ at: { step: 900, playFrom: 390 } })
+  expect(await hear(token)).toMatchObject({ at: { step: 900 } })
   const friend = openFriend("Bo", token)
   await pass(100)
   await startBoth({ host, friend })
@@ -331,7 +336,7 @@ it("tells who joins how far the game is, at the desk and while it runs", async (
   expect(step).toBeGreaterThan(905)
   const { at } = (await hear(token)) as { at: typeof state }
   expect(at.step).toBeGreaterThanOrEqual(step)
-  expect(at).toEqual({ step: at.step, playFrom: 390 })
+  expect(at).toEqual({ step: at.step })
 })
 
 it("gives each window the host's own states, to save the game by", async () => {

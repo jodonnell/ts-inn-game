@@ -185,8 +185,8 @@ export const stepSitting = (
   state: Around,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
-  const { step, playFrom } = state
-  const now = timeAfter({ step, playFrom }, config)
+  const { step } = state
+  const now = timeAfter({ step }, config)
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)

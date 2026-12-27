@@ -18,7 +18,7 @@ describe("a game alone that was saved", () => {
   const KEY = "inn-game/save/alone"
   const saved = {
     ...createGame(innWorld, { seed: 1, players: ["p1"] }),
-    ...{ step: 500, playFrom: 30 },
+    ...{ step: 500 },
   }
   const NEWER = JSON.stringify({ version: 999, state: {} })
   const keep = () => localStorage.setItem(KEY, writeSave(saved))
@@ -346,7 +346,7 @@ describe("a code of a saved game", () => {
     await vi.waitFor(() => expect(menu.view()).toMatchObject({ kind: "code" }))
     expect(menu.view()).toEqual({
       ...{ kind: "code", code: await writeSaveCode(alone) },
-      at: { step: alone.step, playFrom: alone.playFrom },
+      at: { step: alone.step },
     })
   })
 
@@ -358,7 +358,7 @@ describe("a code of a saved game", () => {
     menu.getCode()
     await vi.waitFor(() => expect(menu.view()).toMatchObject({ kind: "code" }))
     const code = await writeSaveCode(both, G1)
-    const at = { step: both.step, playFrom: both.playFrom }
+    const at = { step: both.step }
     expect(menu.view()).toEqual({ kind: "code", code, at, isTogether: true })
   })
 

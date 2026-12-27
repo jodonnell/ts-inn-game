@@ -34,7 +34,7 @@ export const freeBedIn = (
   return world.rooms[room].furniture.find(({ kind }) => kind === BEDS[taken])
 }
 
-type Evening = Pick<GameState, "step" | "playFrom">
+type Evening = Pick<GameState, "step">
 
 /**
  * The day it is to those who are up, if it is late enough in it to go to bed.

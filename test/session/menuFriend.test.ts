@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tick } from "@/src/sim/tick"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createToken } from "@/src/shared/net/rooms"
 import { joinRoom, type RoomView } from "./ofInn"
@@ -135,7 +136,7 @@ describe("a game with a friend", () => {
   it("is kept as the host has it, not as the friend foresees it", async () => {
     const players = Object.values(PLAYERS)
     const begun = createGame(innWorld, { seed: 1, players })
-    const host = await openRoom("ABC234", { state: { ...begun, playFrom: 0 } })
+    const host = await openRoom("ABC234", { state: { ...begun } })
     const menu = await joinThem(host)
     net.network.delayMs = 150
     const { game } = gameOf(host.view())
@@ -266,10 +267,15 @@ describe("a game with a friend", () => {
 
   describe("to go on with", () => {
     const game = createToken()
-    const begun = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+    // Once the day is drawn, as it is in the first step
+    const begun = tick(
+      innWorld,
+      createGame(innWorld, { seed: 1, players: ["p1", "p2"] }),
+      {},
+    )
     const state = {
       // Before anyone gets up
-      ...{ ...begun, step: 500, playFrom: 400 },
+      ...{ ...begun, step: 500 },
       keys: { ...begun.keys, "room-3": { kind: "player", id: "p2" } as const },
     }
     const save = { ok: true, state, game }
@@ -441,13 +447,12 @@ describe("a game with a friend", () => {
     const players = ["p1", "p2"]
     const begun = {
       ...createGame(innWorld, { seed: 1, players }),
-      playFrom: 30,
     }
     const game = createToken()
     const older = { state: { ...begun, step: 500 }, game }
     const LATER = writeSave({ ...begun, step: 900 }, { game })
     const save = { ...readSave(LATER) }
-    const theirs = { step: 500, playFrom: 30 }
+    const theirs = { step: 500 }
     const join = async () => {
       localStorage.setItem(KEY, LATER)
       const menu = openMenu("/?new#room=ABC234")
@@ -477,7 +482,7 @@ describe("a game with a friend", () => {
       gameOf(host.view()).game.start()
       await pass(1000)
       expect(playing(menu).isSaved).toBe(true)
-      expect(kept()).toMatchObject({ game, state: { playFrom: 30 } })
+      expect(kept()).toMatchObject({ game })
       expect(kept().state.step).toBeLessThan(530)
       await pass(6000)
       menu.goToMain()

@@ -20,7 +20,6 @@ import { isStormedIn } from "./storm"
 type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "players"
   | "guests"
   | "mice"

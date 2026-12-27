@@ -111,7 +111,7 @@ describe("a guest who goes out into the street", () => {
     const since = game.step - lineSteps("turnedAway", CONFIG) + 1
     const talk = { guest: walkIn.id, line: "turnedAway", since } as const
     return {
-      ...{ ...leaving(spot), playFrom: game.step },
+      ...leaving(spot),
       guests: [{ ...walkIn, waited: 0, answer: "given" }],
       players: Object.entries(places).map(([id, place]) => ({
         ...{ id, place },

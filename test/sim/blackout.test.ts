@@ -62,9 +62,9 @@ it("has a last lamp go out as it gets black", () => {
 it("starts with a strike right outside, thunder and all, and has no other in it", () => {
   const strikes = strikesWith([], all.at(-1)!, CONFIG)
   const [first, second] = strikes
-  expect(first).toEqual({ step: OUT - before.playFrom!, thunderAfter: 0 })
+  expect(first).toEqual({ step: OUT, thunderAfter: 0 })
   expect(nearnessOf(first)).toBe(1)
-  const over = OUT - before.playFrom! + parts.indexOf(null)
+  const over = OUT - parts.indexOf(null)
   expect(second.step).toBeGreaterThan(over + SECOND)
 })
 

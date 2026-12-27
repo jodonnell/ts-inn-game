@@ -109,7 +109,7 @@ export const machineIn = (
 /** What a tap with a cup in hand would do for a guest: see `bringTo`. */
 export const serveTapOf = (
   world: World,
-  state: Pick<GameState, "guests" | "step" | "playFrom" | "stormIn">,
+  state: Pick<GameState, "guests" | "step" | "stormIn">,
   place: Place,
   config: Config,
 ): CupTap | null => {
@@ -155,7 +155,7 @@ export const tapCup = <T extends Tapped>(
   state: T,
   tap: CupTap,
   playerId: string,
-  before: Pick<GameState, "step" | "playFrom" | "stormIn">,
+  before: Pick<GameState, "step" | "stormIn">,
   config: Config,
 ): T => {
   const { step } = before

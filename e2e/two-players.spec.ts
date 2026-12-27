@@ -1,4 +1,3 @@
-import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
@@ -65,7 +64,7 @@ const keepQuality = (context: BrowserContext) =>
 const quietPicture = async (pages: readonly Page[]) => {
   const isQuiet = async () => {
     const state = await getState(pages[0])
-    const step = playStepAt(state)
+    const step = state.step
     return (
       !isFlashBetween(step, step) &&
       !state.doors["lobby/street"] &&

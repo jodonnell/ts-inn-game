@@ -1,7 +1,7 @@
 import { Color, Mesh } from "three"
 import { isAsleep } from "@/src/sim/beds"
 import { BLACKOUT, blackoutOf } from "@/src/sim/blackout"
-import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
+import { clockAt, minuteOfDayAt } from "@/src/sim/clock"
 import { isFireLow } from "@/src/sim/fire"
 import { strikesWith } from "@/src/sim/lightning"
 import { cutSince, isOutOfFuel, isPowerOut } from "@/src/sim/power"
@@ -86,12 +86,11 @@ export const createInnLight = (
   /** The lightning. */
   const flashIn = ({ current, alpha }: Frame, isCalm: boolean) => {
     const out = cutSince(current.power)
-    const cut = out === undefined ? undefined : out - current.playFrom
     return flashAt(
       // The one that puts the power out is part of that moment: see `lightsAt`.
-      strikesWith(strikes, current, config).filter(({ step }) => step !== cut),
-      ...([playStepAt(current, alpha), isCalm, config] as const),
-      cut,
+      strikesWith(strikes, current, config).filter(({ step }) => step !== out),
+      ...([current.step + alpha, isCalm, config] as const),
+      out,
     )
   }
   /** Whether the one who looks on is down in the cellar, where it is as at night. */
@@ -126,7 +125,7 @@ export const createInnLight = (
   ) => {
     const { current, alpha } = frame
     const step = current.step + alpha
-    const played = playStepAt(current, alpha)
+    const played = current.step + alpha
     const now = lightsAt(current.power, step, isCalm, config)
     const struck = flashIn(frame, isCalm)
     const isDown = maps[0] !== undefined && maps[0] === stage.world.cellar

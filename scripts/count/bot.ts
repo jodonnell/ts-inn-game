@@ -347,7 +347,7 @@ export class Bot {
       const ware = line === "shop" ? buys(state, choices.slice(1)) : null
       return { ...NO_INPUT, choice: ware ?? choices[0] }
     }
-    if (me.inBed !== undefined || state.playFrom === null) return NO_INPUT
+    if (me.inBed !== undefined) return NO_INPUT
     const count = (does: Does) => {
       this.spent[does] = (this.spent[does] ?? 0) + 1
     }

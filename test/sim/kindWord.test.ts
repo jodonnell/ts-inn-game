@@ -368,17 +368,16 @@ describe("what is said", () => {
     const start = {
       ...gameWith({ ann: HERE }, {}, minutes),
     }
-    /** All they could say at a time so many steps later. */
-    const wordsAt = (later: number) =>
+    /** All they could say in these steps, as many as there are words for a time. */
+    const wordsIn = (...steps: readonly number[]) =>
       new Set(
-        // The same time in games whose steps differ, by which it is picked
-        [0, 1, 2].map((more) => {
-          const step = start.step + later + more
-          return saidBy(press({ ...start, step, playFrom: more }))!.choice
+        steps.map((later) => {
+          const step = start.step + later
+          return saidBy(press({ ...start, step }))!.choice
         }),
       )
-    expect(wordsAt(-1)).toEqual(new Set([...before, "enjoyYourStay"]))
-    expect(wordsAt(0)).toEqual(new Set([...after, "enjoyYourStay"]))
+    expect(wordsIn(-3, -2, -1)).toEqual(new Set([...before, "enjoyYourStay"]))
+    expect(wordsIn(0, 1, 2)).toEqual(new Set([...after, "enjoyYourStay"]))
   })
 
   it("is never the same twice in a row for a player", () => {

@@ -40,7 +40,6 @@ import { isSaidBy } from "./speech"
 type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "players"
   | "guests"
   | "maid"
@@ -316,10 +315,10 @@ const stepHome = (
 /** Whether it is the time of the evening at which they go to bed. */
 const isLate = (
   { trait }: Guest,
-  { step, playFrom }: Around,
+  { step }: Around,
   config: Config,
 ): boolean => {
-  const now = timeAfter({ step, playFrom }, config)
+  const now = timeAfter({ step }, config)
   const evening = dayOf(now, config) * MINUTES_PER_DAY
   return now >= evening + config.traits[trait].evening
 }
@@ -461,8 +460,8 @@ const beforeMouse = (
   guest: Guest,
   usual: Config,
 ): Begun => {
-  const { step, playFrom, doors } = around
-  const now = timeAfter({ step, playFrom }, usual)
+  const { step, doors } = around
+  const now = timeAfter({ step }, usual)
   const isDue = isToBeUp(world, around, room, now, usual)
   const same = { guest, doors, mouse: around.mice[room] }
   if (!isUpForMouse(guest.doing))
@@ -498,9 +497,9 @@ const afterStep = (
   mouse: Mouse,
   config: Config,
 ): Mouse | null => {
-  const { step, playFrom } = around
+  const { step } = around
   const isSameDay =
-    todayOf(around, config) === todayOf({ step: step + 1, playFrom }, config)
+    todayOf(around, config) === todayOf({ step: step + 1 }, config)
   return isSameDay ? stepMouse(world, around, mouse, config) : null
 }
 

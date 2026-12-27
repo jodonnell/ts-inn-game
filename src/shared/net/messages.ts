@@ -57,8 +57,8 @@ export type JoinMessage = Readonly<{
 /** Whether whoever joined wants the game to start. */
 export type ReadyMessage = Readonly<{ kind: "ready"; isReady: boolean }>
 
-/** How far a game is. With `playFrom`, it gives the time in the inn too. */
-export type Moment = Pick<AnyState, "step" | "playFrom">
+/** How far a game is, which gives the time in the inn too. */
+export type Moment = Pick<AnyState, "step">
 
 /** How it is in the room, for whoever joined, from its host. */
 export type Room = Readonly<{
@@ -170,9 +170,8 @@ export const readyIn = (message: unknown): boolean | null => {
 }
 
 const momentIn = (sent: unknown): Moment | null => {
-  const { step, playFrom } = (sent ?? {}) as Partial<Moment>
-  if (!isCount(step)) return null
-  return isCount(playFrom) && playFrom <= step ? { step, playFrom } : null
+  const { step } = (sent ?? {}) as Partial<Moment>
+  return isCount(step) ? { step } : null
 }
 
 export const roomIn = (message: unknown): Room | null => {

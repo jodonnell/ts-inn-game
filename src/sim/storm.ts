@@ -6,7 +6,7 @@ import type { GameState } from "./state"
 /*
  * The storm that is still going when the game opens, lasts the whole first day
  * and clears in the night after it, and the rain planned for later days. Everything about it
- * follows from the step of play alone (see `playStepAt`), so it is the same on every
+ * follows from the step alone, so it is the same on every
  * screen without anything being sent. Only a storm that is an event of a later day is in
  * the state, so whoever asks how hard it rains asks `rainIn`.
  */

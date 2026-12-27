@@ -187,10 +187,10 @@ const QUICK: Config = {
   guestSpeed: NEVER.guestSpeed * 4,
   riseSteps: NEVER.riseSteps / 4,
 }
-const quickly = (start: GameState): GameState => {
-  const played = Math.round((start.step - start.playFrom!) / 4)
-  return { ...start, step: start.playFrom! + played }
-}
+const quickly = (start: GameState): GameState => ({
+  ...start,
+  step: Math.round(start.step / 4),
+})
 
 it("takes one break or two on any day of theirs, from any room", () => {
   const count = { 1: 0, 2: 0 } as Record<number, number>

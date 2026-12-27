@@ -10,18 +10,16 @@ import type { GameState, Payment } from "./state"
 
 /** The day on which a guest paid. */
 export const dayPaid = (
-  { playFrom }: Pick<GameState, "playFrom">,
   { paidAt: step }: Pick<Payment, "paidAt">,
   config: Config,
-): number => todayOf({ step, playFrom }, config)
+): number => todayOf({ step }, config)
 
 /** What guests paid on this day, in the order they did. */
 export const paidOn = (
-  state: Pick<GameState, "playFrom" | "payments">,
+  state: Pick<GameState, "payments">,
   day: number,
   config: Config,
-): Payment[] =>
-  state.payments.filter((each) => dayPaid(state, each, config) === day)
+): Payment[] => state.payments.filter((each) => dayPaid(each, config) === day)
 
 type Paid = Pick<Payment, "amount" | "stars">
 

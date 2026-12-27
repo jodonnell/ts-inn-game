@@ -1,4 +1,3 @@
-import { playStepAt } from "./clock"
 import type { Config } from "./config"
 import { isBroken } from "./disrepair"
 import { isLooking } from "./minding"
@@ -34,15 +33,12 @@ const lookedAgain = (
 /** The guests at the end of a step. They look around only now and then. */
 export const stepShabbiness = (
   world: World,
-  after: Pick<
-    GameState,
-    "step" | "playFrom" | "players" | "guests" | "webs" | "boards"
-  >,
+  after: Pick<GameState, "step" | "players" | "guests" | "webs" | "boards">,
   config: Config,
 ): GameState["guests"] => {
   const { guests, webs, boards } = after
   const { every, tiles } = config.shabby
-  if (playStepAt(after) % every !== 0) return guests
+  if (after.step % every !== 0) return guests
   return shared(
     guests,
     guests.map((guest): Guest => {

@@ -8,7 +8,7 @@ import type { GameState } from "./state"
  * nothing jumps as a friend comes or goes.
  */
 
-type Company = Pick<GameState, "players" | "step" | "playFrom">
+type Company = Pick<GameState, "players" | "step">
 
 /** Whether it is harder now, for two who play. Whose window is gone doesn't count. */
 export const isForTwo = (state: Pick<GameState, "players">): boolean =>

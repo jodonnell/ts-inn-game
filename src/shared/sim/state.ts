@@ -2,7 +2,5 @@
 export type AnyState = Readonly<{
   /** Counts the steps, from 0. */
   step: number
-  /** The step from which on it is played. */
-  playFrom: number
   players: readonly Readonly<{ id: string }>[]
 }>

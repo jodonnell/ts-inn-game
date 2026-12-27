@@ -29,7 +29,6 @@ import { isSaidBy, withoutSaid } from "./speech"
 type Rooms = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "players"
   | "guests"
   | "fixtures"

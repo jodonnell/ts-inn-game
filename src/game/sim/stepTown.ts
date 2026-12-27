@@ -36,7 +36,7 @@ type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
 
 /** What time it is, in minutes after midnight, or on past that until the morning. */
 export const nightMinute = (
-  state: Pick<WholeState, "step" | "playFrom">,
+  state: Pick<WholeState, "step">,
   config: Config,
 ): number => {
   const minute = minutesIntoDay(timeOf(state, config), config)

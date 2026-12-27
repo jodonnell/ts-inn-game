@@ -1,4 +1,4 @@
-import { dayOf, playStepAt, stepsIn } from "./clock"
+import { dayOf, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { isLoose } from "./mice"
 import { powerBack } from "./outage"
@@ -44,16 +44,13 @@ const isPowerDue = (
   { from, clearsFrom, powerOut }: Spell,
   config: Config,
 ): boolean => {
-  const { power, playFrom } = state
+  const { power } = state
   if (!powerOut || isPowerOut(state)) return false
   const stepAt = (minute: number) =>
     stepsIn(minute - config.startMinute, config)
-  const now = playStepAt(state)
+  const now = state.step
   if (now >= stepAt(clearsFrom)) return false
-  const wasOut =
-    power !== null &&
-    "back" in power &&
-    playStepAt({ step: power.back, playFrom }) >= stepAt(from)
+  const wasOut = power !== null && "back" in power && power.back >= stepAt(from)
   if (wasOut || now < stepAt(powerOut.from)) return false
   // Slow players get all of it, but never all at once.
   return goneWrong(state) <= (now >= stepAt(powerOut.by) ? 1 : 0)
@@ -64,7 +61,7 @@ export const stepWeather = (state: GameState, config: Config): GameState => {
   if (config.weather.some((spell) => isPowerDue(state, spell, config)))
     return cutPower(state)
   // Lightning goes on for as long as it is out, so it isn't to outlast the rain.
-  const isDry = rainIn(state, playStepAt(state), config) === 0
+  const isDry = rainIn(state, state.step, config) === 0
   const isStruck = isPowerOut(state) && !isOutOfFuel(state)
   return isStruck && isDry ? { ...state, ...powerBack(state, config) } : state
 }

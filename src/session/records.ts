@@ -1,13 +1,7 @@
 import lengths from "@/assets/music/records.json" with { type: "json" }
 import { isNight } from "@/src/sim/bedtime"
 import { blackoutOf } from "@/src/sim/blackout"
-import {
-  dayOf,
-  MINUTES_PER_DAY,
-  minutesAt,
-  playStepAt,
-  stepsIn,
-} from "@/src/sim/clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 
@@ -81,11 +75,11 @@ const recordsOn = (day: number) => {
 
 /** What is played, or null for silence: while players sleep, too. */
 export const recordAt = (
-  state: Pick<GameState, "step" | "playFrom" | "players" | "guests" | "power">,
+  state: Pick<GameState, "step" | "players" | "guests" | "power">,
   config: Config = CONFIG,
 ): Playing | null => {
   if (isNight(state)) return null
-  const step = playStepAt(state)
+  const step = state.step
   const day = dayOf(minutesAt(step, config), config)
   const isBlack = blackoutOf(state, config) === "black"
   for (const { name, minute } of recordsOn(day)) {

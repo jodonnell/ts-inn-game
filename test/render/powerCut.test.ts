@@ -58,7 +58,7 @@ const game = (
 ): GameState => {
   const state = createGame(world, { seed: 1, players: Object.keys(places) })
   return {
-    ...{ ...state, guests: [], mud: [], step: NOW, playFrom: 0 },
+    ...{ ...state, guests: [], mud: [], step: NOW },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     ...changes,
   }

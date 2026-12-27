@@ -14,7 +14,7 @@ import { middleOf, type World } from "./world"
 
 /** Whether what is thrown in the big bin stays in it, on the day of a state. */
 export const isFillingUp = (
-  when: Pick<GameState, "step" | "playFrom">,
+  when: Pick<GameState, "step">,
   config: Config,
 ): boolean => todayOf(when, config) >= config.garbage.fromDay
 
@@ -29,7 +29,7 @@ export const truckOn = (
 
 /** Whether the truck is still to come on the day of a state. */
 export const isTruckToCome = (
-  when: Pick<GameState, "step" | "playFrom">,
+  when: Pick<GameState, "step">,
   config: Config,
 ): boolean => {
   const truckAt = truckOn(todayOf(when, config), config)
@@ -67,8 +67,8 @@ export const stepTruck = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const { step, playFrom } = state
-  const isToCome = (step: number) => isTruckToCome({ step, playFrom }, config)
+  const { step } = state
+  const isToCome = (step: number) => isTruckToCome({ step }, config)
   return isToCome(step - 1) && !isToCome(step)
     ? emptyBigBins(world, state)
     : state

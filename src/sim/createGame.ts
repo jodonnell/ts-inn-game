@@ -36,7 +36,6 @@ export const createGame = (
   }
   return {
     step: 0,
-    playFrom: 0,
     random: seedRandom(seed),
     players: players.map((id, index) => ({
       id,

@@ -30,8 +30,8 @@ export const stepTroubles = (
   state: GameState,
   config: Config,
 ): Pick<GameState, "troubles"> => {
-  const { step, playFrom, troubles } = state
-  const today = dayOf(timeAfter({ step, playFrom }, config), config)
+  const { step, troubles } = state
+  const today = dayOf(timeAfter({ step }, config), config)
   return {
     troubles: today <= troubles.day ? troubles : drawFor(state, today, config),
   }
@@ -61,9 +61,9 @@ export const stepTrouble = (
   state: GameState,
   config: Config,
 ): GameState => {
-  const { step, playFrom, troubles } = state
+  const { step, troubles } = state
   const now = timeOf(state, config)
-  const before = timeOf({ step: step - 1, playFrom }, config)
+  const before = timeOf({ step: step - 1 }, config)
   return troubles.due.reduce(
     (each, { id, at }) =>
       now >= at && before < at

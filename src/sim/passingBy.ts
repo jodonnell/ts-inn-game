@@ -68,7 +68,7 @@ export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "doors" | "innOwns"
+  "step" | "players" | "guests" | "doors" | "innOwns"
 >
 
 /** Whether a player is a few tiles from a guest, in the same room. */
@@ -190,8 +190,8 @@ export const stepPassing = (
   after: Around,
   config: Config,
 ): GameState["guests"] => {
-  const { step, playFrom, players, guests } = after
-  const now = timeOf({ step, playFrom }, config)
+  const { step, players, guests } = after
+  const now = timeOf({ step }, config)
   return shared(
     guests,
     guests.map((each) => {

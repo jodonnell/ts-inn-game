@@ -1,5 +1,5 @@
 import { wayToBed } from "@/src/sim/beds"
-import { dayOf, minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
+import { dayOf, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Inputs } from "@/src/shared/sim/input"
 import { innWorld } from "@/src/sim/rooms"
@@ -22,12 +22,11 @@ export const DAY = 24 * HOUR
 export const FREE = "room-5"
 
 /** So many minutes since the game's first midnight. */
-export const minutesOf = (state: GameState) =>
-  minutesAt(playStepAt(state), CONFIG)
+export const minutesOf = (state: GameState) => minutesAt(state.step, CONFIG)
 /** The state as it would be at so many minutes since then. */
 export const at = (state: GameState, minutes: number): GameState => ({
   ...state,
-  step: state.playFrom! + stepsIn(minutes - CONFIG.startMinute, CONFIG),
+  step: stepsIn(minutes - CONFIG.startMinute, CONFIG),
 })
 
 /** Nobody new comes in on any day, or phones to: for tests of those who are there. */

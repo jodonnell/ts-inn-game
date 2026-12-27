@@ -43,7 +43,6 @@ export type Next =
 export type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "players"
   | "guests"
   | "mice"

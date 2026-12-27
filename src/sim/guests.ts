@@ -30,7 +30,6 @@ import { isTalkedTo } from "./standing"
 export type Around = Pick<
   GameState,
   | "step"
-  | "playFrom"
   | "stormHit"
   | "players"
   | "fixtures"

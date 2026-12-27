@@ -122,7 +122,7 @@ const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice" | "dog"
+  "step" | "players" | "guests" | "mice" | "dog"
 >
 
 /**
@@ -166,10 +166,10 @@ const isAtEase = (
 /** Whether it is time for a guest to go out or down, so that they are off. */
 const isOff = (
   { outing, checkOutAt }: Guest,
-  { step, playFrom }: Around,
+  { step }: Around,
   config: Config,
 ) => {
-  const now = timeOf({ step, playFrom }, config)
+  const now = timeOf({ step }, config)
   return [outing?.at, checkOutAt].some((at) => at !== undefined && now >= at)
 }
 

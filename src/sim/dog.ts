@@ -2,13 +2,7 @@ import { farApart } from "./stairs"
 import { bedOf, isAsleep, wayToBed, withBedUnmade } from "./beds"
 import { isNight } from "./bedtime"
 import { isCatOn } from "./cat"
-import {
-  MINUTES_PER_DAY,
-  minutesIntoDay,
-  playStepAt,
-  timeOf,
-  todayOf,
-} from "./clock"
+import { MINUTES_PER_DAY, minutesIntoDay, timeOf, todayOf } from "./clock"
 import type { Config } from "./config"
 import { doorOf, isBoardedUp, isTouching, shutDoorsBetween } from "./doors"
 import type { LineId } from "./dialogue"
@@ -123,7 +117,7 @@ export const saysCome = (player: Player, step: number): Player => ({
 
 /** The state once a player has called him. The last of two who do has him. */
 export const callDog = <T extends Pick<GameState, "dog">>(
-  when: Pick<GameState, "step" | "playFrom">,
+  when: Pick<GameState, "step">,
   state: T,
   leader: string,
   config: Config,
@@ -555,7 +549,7 @@ const leaveMud = (
   const { paws, pawsEvery } = config.dog
   if (isInStreet(world, dog.place)) return { mud, dog }
   if (isInStreet(world, from)) {
-    const isWet = stormStrengthAt(playStepAt(state), config) > 0
+    const isWet = stormStrengthAt(state.step, config) > 0
     return { mud, dog: { ...dog, paws: isWet ? paws.wet : paws.dry } }
   }
   const { paws: left, ...clean } = dog

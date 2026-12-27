@@ -4,7 +4,7 @@ import type { Frame } from "@/src/render/frame"
 import { isBellRung } from "@/src/sim/bell"
 import { hasHadStock, stockOf, type Stock } from "@/src/sim/junk"
 import { moneyOf } from "@/src/sim/money"
-import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
+import { clockAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -179,7 +179,7 @@ export const hudOf = (
   const map = roomAt(world, player.place)
   const { tap, hold } = interactionsOf(world, current, player, config)
   const isWorking = hold !== null && player.workIn === 0
-  const { night: _, ...clock } = clockAt(playStepAt(current), config)
+  const { night: _, ...clock } = clockAt(current.step, config)
   void _
   const before = new Map(
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),

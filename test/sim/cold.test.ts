@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
-import { playStepAt, stepsIn, todayOf } from "@/src/sim/clock"
+import { stepsIn, todayOf } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { COLD, COZY, FREEZING, isCold, snowIn } from "@/src/sim/cold"
 import { isFireLow, stoveIn } from "@/src/sim/fire"
@@ -104,12 +104,12 @@ describe("the snow of a freezing evening", () => {
   it("comes and goes with it, and hushes the crickets", () => {
     const state = freezing(0, 0)
     const snowAfter = (minutes: number) =>
-      snowIn(state, CONFIG)(playStepAt(at(state, FROM + minutes)))
+      snowIn(state, CONFIG)(at(state, FROM + minutes).step)
     expect(snowAfter(0)).toBe(0)
     expect(snowAfter(rules.lasts / 2)).toBe(1)
     expect(snowAfter(rules.lasts)).toBe(0)
 
-    const late = playStepAt(at(state, FROM + rules.lasts / 2 + 3 * HOUR))
+    const late = at(state, FROM + rules.lasts / 2 + 3 * HOUR).step
     expect(outdoorsAt(state, late, CONFIG, 0).crickets).toBeGreaterThan(0)
     expect(outdoorsAt(state, late, CONFIG, 1).crickets).toBe(0)
   })

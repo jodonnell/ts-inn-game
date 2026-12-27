@@ -146,8 +146,8 @@ type MenuOptions = Readonly<{
 }>
 
 const momentOf = (game: Game): Moment => {
-  const { step, playFrom } = game.getFrame().current
-  return { step, playFrom }
+  const { step } = game.getFrame().current
+  return { step }
 }
 
 /** Puts a room's code, or none, into the address: a reload then leads back there. */
@@ -471,9 +471,9 @@ export const createMenu = ({
       if (!save?.ok) return show(isOfTwo ? friendView() : mainView())
       const code = await writeSaveCode(save.state, save.game)
       if (view !== before) return
-      const { step, playFrom } = save.state
+      const { step } = save.state
       const about = isOfTwo ? ({ isTogether: true } as const) : {}
-      show({ kind: "code", code, at: { step, playFrom }, ...about })
+      show({ kind: "code", code, at: { step }, ...about })
     },
     enterSaveCode() {
       if (view.kind === "main") show({ kind: "bringIn" })

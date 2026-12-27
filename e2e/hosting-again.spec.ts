@@ -89,7 +89,7 @@ test("the friend hosts the game again, and each is who they were", async ({
 
 test.describe("a friend whose copy of the game is further on", () => {
   const players = ["p1", "p2"]
-  const begun = { ...busyMorning(innWorld, { seed: 1, players }), playFrom: 0 }
+  const begun = { ...busyMorning(innWorld, { seed: 1, players }) }
   // Played up to there, as guests aren't the same at another time of day.
   const older = playedOnTo(8500, begun)
   const later = playedOnTo(12_000, older)

@@ -9,6 +9,6 @@ import type { GameState } from "./state"
 
 /** Whether its door opens, which goes by the clock alone. */
 export const isCellarOpen = (
-  state: Pick<GameState, "step" | "playFrom">,
+  state: Pick<GameState, "step">,
   config: Config,
 ): boolean => todayOf(state, config) >= config.cellar.opensOn

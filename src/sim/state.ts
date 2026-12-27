@@ -785,13 +785,11 @@ export type Arrivals = Readonly<{
  * sent, saved and compared, and read-only: `tick` makes the next one.
  */
 export type GameState = Readonly<{
-  /** How many steps have run. States are ordered by it, so it never stops. */
-  step: number
   /**
-   * The step at which play began. The inn's clock and its storm go by the steps
-   * since then, which `playStepAt` counts.
+   * How many steps have run. States are ordered by it, so it never stops. The clock and
+   * the storm go by it too.
    */
-  playFrom: number
+  step: number
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]

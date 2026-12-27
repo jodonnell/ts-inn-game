@@ -1,4 +1,3 @@
-import { playStepAt } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { strikesWith } from "@/src/sim/lightning"
 import type { GameState } from "@/src/sim/state"
@@ -36,7 +35,7 @@ export const createCues = (config: Config) => {
         state.power === null
           ? usual
           : thunderOf(strikesWith(storm, state, config)),
-        ...([playStepAt(last), playStepAt(state)] as const),
+        ...([last.step, state.step] as const),
       ),
   }
 }

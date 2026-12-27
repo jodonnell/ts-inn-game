@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { isAsleep, isInBed, isRising } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
-import {
-  minutesAt,
-  MINUTES_PER_DAY,
-  playStepAt,
-  stepsIn,
-} from "@/src/sim/clock"
+import { minutesAt, MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type TraitId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -460,9 +455,9 @@ describe("how the mouse goes", () => {
     while (isLoose(state)) {
       state = step(state)
       if (isHomeBy === null && roomOf(guestIn(state)) === ROOM)
-        isHomeBy = minutesAt(playStepAt(state), CONFIG)
+        isHomeBy = minutesAt(state.step, CONFIG)
     }
-    expect(playStepAt(state)).toBeLessThanOrEqual(nextDay + 1)
+    expect(state.step).toBeLessThanOrEqual(nextDay + 1)
     // They have gone in by themselves, long before that.
     expect(isHomeBy).toBeLessThan(Math.max(...late) + 10)
     expect(isAsleep(guestIn(state))).toBe(true)

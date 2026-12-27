@@ -11,10 +11,7 @@ import type { GameState } from "./state"
  * go ahead.
  */
 
-type Paced = Pick<
-  GameState,
-  "step" | "playFrom" | "phone" | "troubles" | "bookings"
->
+type Paced = Pick<GameState, "step" | "phone" | "troubles" | "bookings">
 
 /** When something is about to come of which the time is known. */
 const comingUp = ({ troubles, bookings }: Paced): readonly number[] => [
@@ -75,9 +72,9 @@ export const noteLast = (
   state: Paced,
   config: Config,
 ): Pick<GameState, "phone"> => {
-  const { step, playFrom, phone, troubles } = state
+  const { step, phone, troubles } = state
   const now = timeOf(state, config)
-  const before = timeOf({ step: step - 1, playFrom }, config)
+  const before = timeOf({ step: step - 1 }, config)
   const began = troubles.due.filter(({ at }) => now >= at && before < at)
   const rings = phone.rings?.since === step ? 1 : 0
   return { phone: withNews(phone, began.length + rings, now, config) }

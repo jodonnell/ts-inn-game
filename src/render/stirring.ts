@@ -3,7 +3,6 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import { playStepAt } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { rainIn } from "@/src/sim/storm"
 import type { OnWall } from "@/src/sim/world"
@@ -59,7 +58,7 @@ const COMES = { seconds: 11, by: 0.35 }
 /** How far curtains stir at a moment, in tiles. */
 export const draughtAt = (frame: Frame, config: Config) => {
   const { current, alpha } = frame
-  const storm = rainIn(current, playStepAt(current, alpha), config)
+  const storm = rainIn(current, current.step + alpha, config)
   const turn = (2 * Math.PI * secondsOf(frame, config)) / COMES.seconds
   const wave = 0.6 * Math.sin(turn) + 0.4 * Math.sin(2.7 * turn + 1)
   return lerp(DRAUGHT.fine, DRAUGHT.storm, storm) * (1 + COMES.by * wave)

@@ -1,11 +1,5 @@
 import { isBooked } from "./booked"
-import {
-  MINUTES_PER_DAY,
-  dayOf,
-  minutesAt,
-  playStepAt,
-  timeAfter,
-} from "./clock"
+import { MINUTES_PER_DAY, dayOf, minutesAt, timeAfter } from "./clock"
 import { settleCravings } from "./coffee"
 import {
   type Config,
@@ -78,7 +72,7 @@ export const drawTimes = (
 type Around = Pick<
   GameState,
   | "power"
-  | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
+  | ("step" | "guests" | "arrivals" | "innOwns" | "random")
   | ("stormIn" | "troubles")
   | ("luggage" | "bookings" | "troubles" | "noVacancy" | "phone")
 > &
@@ -156,10 +150,10 @@ export const newcomer = (
   config: Config,
   booked?: NonNullable<Bookings["kept"]>["who"],
 ): Readonly<{ guest: Guest; random: number }> => {
-  const { step, playFrom, guests, arrivals, innOwns, stormIn } = state
+  const { step, guests, arrivals, innOwns, stormIn } = state
   const { random: drawnBefore } = state
   const { tired, nights } = config.arrivals
-  const playStep = playStepAt({ step: step + 1, playFrom })
+  const playStep = step + 1
   const now = minutesAt(playStep, config)
   const [at, today] = [Math.floor(now), dayOf(now, config)]
   const came = arrivals.came + 1
@@ -245,8 +239,8 @@ export const stepArrivals = (
   state: Around,
   config: Config,
 ): Pick<GameState, "guests" | "arrivals" | "random" | "luggage"> => {
-  const { step, playFrom, guests, luggage } = state
-  const now = timeAfter({ step, playFrom }, config)
+  const { step, guests, luggage } = state
+  const now = timeAfter({ step }, config)
   const planned = planDay(world, state, now, config)
   const { arrivals } = planned
   const [next, ...due] = arrivals.due

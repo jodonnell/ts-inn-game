@@ -1,5 +1,5 @@
 import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
-import { clockAt, playStepAt } from "@/src/sim/clock"
+import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { type GameState } from "@/src/sim/state"
@@ -38,14 +38,15 @@ const openWith = async (page: Page, text: string, search = "") => {
   await page.goto(`/?new&e2e=1${search}`)
 }
 
-/** Two hours into play. */
+/** Two hours into play */
+const SAVED_AT = CONFIG.stepsPerDay / 12
 const SAVED = writeSave({
   ...busyMorning(innWorld, { seed: 1, players: ["p1"] }),
-  step: CONFIG.stepsPerDay / 12,
+  step: SAVED_AT,
 })
 const SAVED_TOGETHER = writeSave({
   ...busyMorning(innWorld, { seed: 1, players: ["p1", "p2"] }),
-  step: CONFIG.stepsPerDay / 12,
+  step: SAVED_AT,
 })
 const NEWER = JSON.stringify({ version: 999, state: {} })
 
@@ -62,7 +63,7 @@ test("goes on where it was after a reload, and after the menu", async ({
   await expect(button(page, /^Continue/)).toBeFocused()
   const saved = await stateKept(page)
   // Mostly within the first hour, but a busy computer can take longer.
-  const { hour, minute } = clockAt(playStepAt(saved))
+  const { hour, minute } = clockAt(saved.step)
   const time = [hour, minute].map((n) => String(n).padStart(2, "0")).join(":")
   await expect(button(page, /^Continue/)).toContainText(
     `Friday, Spring 13 ${time}`,
@@ -95,7 +96,7 @@ test("asks before a new game takes the place of the saved one", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 700 })
   await openWith(page, SAVED)
-  await expect(button(page, "Continue Friday, Spring 13 07:32")).toBeFocused()
+  await expect(button(page, "Continue Friday, Spring 13 08:00")).toBeFocused()
   await page.keyboard.press("ArrowDown")
   await page.keyboard.press("e")
   await expect(
@@ -109,10 +110,9 @@ test("asks before a new game takes the place of the saved one", async ({
   await button(page, "Play alone").click()
   await button(page, "Start a new game").click()
   await hasStarted(page)
-  expect((await getState(page)).playFrom).toBeNull()
   await expect
-    .poll(async () => (await stateKept(page)).playFrom, { timeout: 10_000 })
-    .toBeNull()
+    .poll(async () => (await stateKept(page)).step, { timeout: 10_000 })
+    .toBeLessThan(SAVED_AT)
 })
 
 test("keeps what it can't read until the player gives it up", async ({

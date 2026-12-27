@@ -235,10 +235,10 @@ export const hostRoom = <State extends AnyState>({
   /** Tells the friend how it is in the lobby now, and shows it here. */
   const tell = () => {
     const state = hosted?.game.getFrame().current ?? from?.state
-    const { step, playFrom } = state ?? { step: 0, playFrom: 0 }
+    const { step } = state ?? { step: 0 }
     place?.connection?.send({
       ...{ kind: "room", name, isReady, areYouReady: isFriendReady },
-      ...{ game: gameId, at: { step, playFrom }, ...about },
+      ...{ game: gameId, at: { step }, ...about },
     } satisfies RoomMessage)
     showNow()
   }

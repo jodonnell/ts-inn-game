@@ -21,7 +21,7 @@ import { hasUpgrade, type Equipped } from "./upgrades"
  * some for two while two players are there.
  */
 export const stepsFelt = (
-  state: Equipped & Pick<GameState, "step" | "players" | "playFrom" | "fire">,
+  state: Equipped & Pick<GameState, "step" | "players" | "fire">,
   config: Config,
 ): number => {
   const { fire, innShop, forTwo } = config

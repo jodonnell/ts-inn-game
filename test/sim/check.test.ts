@@ -672,7 +672,6 @@ describe("stateOf", () => {
     ["a step that isn't whole", { step: 1.5 }],
     ["a step below zero", { step: -1 }],
     ["a step too far", { step: 1e300 }],
-    ["play from later than now", { playFrom: 91 }],
     ["a random number out of range", { random: 2 ** 32 }],
     ["nobody in it", { players: [], keys: game.keys }],
     ["two players with one id", { players: [ann, bob, ann] }],

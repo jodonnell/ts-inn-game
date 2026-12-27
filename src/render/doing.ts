@@ -1,6 +1,6 @@
 import { isInSeat, isUpset } from "@/src/sim/beds"
 import { lootInHand, type Loot } from "@/src/sim/loot"
-import { playStepAt, timeOf } from "@/src/sim/clock"
+import { timeOf } from "@/src/sim/clock"
 import type { CleanerId, Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { isQuarrelling } from "@/src/sim/feud"
@@ -258,7 +258,7 @@ const jumpedAt = (state: GameState, config: Config): number => {
   const last =
     state.power === null ? undefined : cutStrikes(state, config).at(-1)
   const isNear = last && nearnessOf(last, config) >= STARTLES
-  const strike = isNear ? playStepAt(state) - last.step : Infinity
+  const strike = isNear ? state.step - last.step : Infinity
   return strike / config.stepsPerSecond
 }
 

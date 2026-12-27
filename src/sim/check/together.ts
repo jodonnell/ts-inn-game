@@ -74,12 +74,11 @@ const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
-  const { step, playFrom, power, stormHit } = state
+  const { step, power, stormHit } = state
   const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
   return (
-    playFrom <= step &&
     state.fire.fed <= now &&
     (power === null || sinceOf(power) <= step) &&
     (stormIn === null || stormIn.from <= now) &&

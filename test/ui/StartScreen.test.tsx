@@ -282,8 +282,8 @@ it.each([
 
 describe("with a saved game", () => {
   const started = busyMorning(innWorld, { seed: 1, players: ["p1"] })
-  // A quarter of an hour into play, whenever that began
-  const state = { ...started, step: 390 + 188, playFrom: 390 }
+  // A quarter of an hour into play
+  const state = { ...started, step: 188 }
   const save = { ok: true, state } as const
 
   it.each([
@@ -377,7 +377,7 @@ describe("with a saved game", () => {
 
 describe("the code of a saved game", () => {
   const code = "INN1-abc_DEF"
-  const at = { step: 0, playFrom: 0 }
+  const at = { step: 0 }
 
   it.each([
     [
@@ -468,7 +468,7 @@ describe("the code of a saved game", () => {
 
   it("has the day that the game has come to in the name of its file", async () => {
     const { stepsPerDay } = CONFIG
-    show({ kind: "code", code, at: { step: stepsPerDay, playFrom: 0 } })
+    show({ kind: "code", code, at: { step: stepsPerDay } })
     const [{ name }] = await downloads("Download as a file")
     expect(name).toBe("Innsane, Saturday, Spring 14.txt")
   })
@@ -788,7 +788,7 @@ describe("bringing in a game", () => {
 describe("with a saved game with a friend", () => {
   const players = ["p1", "p2"]
   const started = busyMorning(innWorld, { seed: 1, players })
-  const state = { ...started, step: 390 + 188, playFrom: 390 }
+  const state = { ...started, step: 188 }
   const save = { ok: true, state } as const
 
   it.each([
@@ -872,7 +872,7 @@ describe("with a saved game with a friend", () => {
   ] as const)(
     "shows how far both copies are where one's own is further on, in %s",
     (locale, text, times) => {
-      const theirs = { step: 40, playFrom: 40 }
+      const theirs = { step: 0 }
       show({ kind: "replace", save, theirs }, locale)
       expect(screen.getByText(text)).toBeDefined()
       const shown = [...document.querySelectorAll("p:has(time)")]

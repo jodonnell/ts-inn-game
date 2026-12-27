@@ -11,7 +11,7 @@ import { DAY, HOUR } from "../sim/saturday"
 const lobby = gameWith({ ann: { place: IN_LOBBY } })
 const inn = (minutes: number, change: Partial<GameState> = {}): GameState => ({
   ...lobby,
-  ...{ playFrom: 0, step: stepsIn(minutes - CONFIG.startMinute, CONFIG) },
+  ...{ step: stepsIn(minutes - CONFIG.startMinute, CONFIG) },
   ...change,
 })
 /** All that is played from one minute until another, looked at every minute. */
