@@ -50,13 +50,13 @@ export type StoryPersonId =
 
 /** Their looks, which nobody else has: see storyLodgers.ts in src/render. */
 export const STORY_LOOKS = {
-  gordon: 12,
-  bianca: 13,
-  helen: 14,
-  ida: 15,
-  prudence: 16,
-  crewe: 17,
-  dot: 18,
+  gordon: 11,
+  bianca: 12,
+  helen: 13,
+  ida: 14,
+  prudence: 15,
+  crewe: 16,
+  dot: 17,
 } as const
 
 const { gordon, helen, bianca, ida, prudence, dot } = STORY_LOOKS

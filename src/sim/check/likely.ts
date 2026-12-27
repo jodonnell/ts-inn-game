@@ -197,11 +197,8 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     (guest.wants && plan !== "goUp")
   )
     return false
-  // With a hangover they come down only for a coffee, or go to see to something and back
-  // again: see priscilla.ts.
-  const isOnErrand =
-    plan === "potter" || (plan === "goUp" && seat === undefined)
-  if (guest.hungover && !guest.craving && !isOnErrand) return false
+  // With a hangover they come down only for a coffee.
+  if (guest.hungover && !guest.craving) return false
   switch (plan) {
     case "stay": {
       const does = beforeUpset(doing)
@@ -220,8 +217,6 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
         doing === undefined &&
         guest.thief?.goes !== undefined
       )
-    case "potter":
-      return seat === undefined && doing === undefined
     case "sit":
       return seat !== undefined && doing === "sitting"
     case "goUp":

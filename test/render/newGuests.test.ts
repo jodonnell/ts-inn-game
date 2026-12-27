@@ -88,8 +88,7 @@ describe("new guests, as they are drawn", () => {
 
 it("has as many looks as the rules say, awake and in bed", () => {
   const { sleepers, dressed } = makePeopleShapes()
-  // Without that of the walk-in from the storm, and then those of guests with a name, of
-  // whom Priscilla Oake is another
+  // Without that of the walk-in from the storm, and then those of guests with a name
   const named = Object.values(CONFIG.named).flatMap(({ look }) => look ?? [])
   // Who comes under several names has one look in all of them.
   const ofStories = Object.values(STORY_LOOKS)
@@ -100,7 +99,7 @@ it("has as many looks as the rules say, awake and in bed", () => {
     ...Object.values(regulars).map(({ look }) => look),
   ]
   const own = [
-    ...new Set([...named, ...ofStories, CONFIG.keepsakes.look, ...ofTown]),
+    ...new Set([...named, ...ofStories, ...ofTown]),
     // And the baker, who comes from the town around the inn
     LODGERS.indexOf(BAKER) + 1,
   ]

@@ -91,7 +91,6 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
     plan === "toProtest" ||
     plan === "goSteal" ||
     plan === "goUp" ||
-    plan === "potter" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return (
     isOnTheirWay && !isTalkedTo(players, id) && !isHeldUpBy(around, id, config)
@@ -168,9 +167,8 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat, place, plumber, thief, pottersTo } = guest
+  const { plan, room, seat, place, plumber, thief } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
-  if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   // Where he is until he knows where to go

@@ -1164,22 +1164,6 @@ export type StormIn = Readonly<{
 /** What somebody paid for something other than their stay, and in which step. */
 export type Tip = Readonly<{ amount: number; paidAt: number }>
 
-/** The guest who gives her belongings away in an evening: see priscilla.ts. */
-export type Priscilla = Readonly<{
-  /** The id of whoever she is. */
-  guest: string
-  /** When she began, in minutes since the game's first midnight. */
-  since: number
-  /** How many she has laid out so far. It is missing once she is done with that. */
-  lays?: number
-  /** The ids of those who have gone to help themselves, in that order. */
-  took: readonly string[]
-  /** It is the morning after, and she wants all of it back. It is missing until then. */
-  wants?: true
-  /** She has said so. It is missing until she has. */
-  asked?: true
-}>
-
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** The last day for which it was drawn who comes, counted as a guest's days are. */
@@ -1281,8 +1265,8 @@ export type GameState = Readonly<{
   /** Every tray that is off its shelf in the kitchen, by its id: see cooking.ts. */
   trays: Readonly<Record<string, Tray>>
   /**
-   * What a guest has given away of her belongings, by its id: see keepsakes.ts. Another
-   * guest can have it in hand too, by their id. There are none on most days.
+   * What has been left in the inn in a story, by its id: see keepsakes.ts. Who is there
+   * for the story can have it in hand too, by their id. There are none on most days.
    */
   keepsakes: Readonly<Record<string, Loose>>
   /**
@@ -1387,13 +1371,6 @@ export type GameState = Readonly<{
    * the game's first midnight. It is missing but on such a day: see thief.ts.
    */
   thiefWaits?: number
-  /** It is missing but for an evening and the morning after it, now and then. */
-  priscilla?: Priscilla
-  /**
-   * Until when a guest is to give theirs away as soon as one is up for it, in minutes since
-   * the game's first midnight. It is missing but on such an evening: see priscilla.ts.
-   */
-  priscillaWaits?: number
   /**
    * The wings that the inn has bought, by their names, with the day as which each opens, and
    * whether it has. It is missing until there is one: see wings.ts.

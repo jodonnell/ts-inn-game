@@ -5,7 +5,7 @@ import { isAnyOn, isVessel, VESSELS } from "@/src/sim/cooking"
 import { COURSES, FILLINGS } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
 import { GOODS } from "@/src/sim/goods"
-import { KEEPSAKES, keepsakeIdOf, STORY_THINGS } from "@/src/sim/keepsakes"
+import { STORY_THINGS, thingIdOf } from "@/src/sim/keepsakes"
 import { CHEF } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
@@ -167,13 +167,13 @@ export const createLooseThings = (
   )
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
-  /** And for what a guest has given away, of which there is one each. */
+  /** And for what is left in a story, of which there is one each. */
   const keepsakes = new Map<string, Mesh>()
   const keepsakeKinds: Readonly<
     Record<string, Readonly<{ shape: BufferGeometry; size: Size }>>
   > = Object.fromEntries(
-    [...KEEPSAKES, ...STORY_THINGS].map((kind) => [
-      keepsakeIdOf(kind),
+    STORY_THINGS.map((kind) => [
+      thingIdOf(kind),
       { shape: keepsakeShape(kind), size: config.keepsakes.size },
     ]),
   )
@@ -229,7 +229,7 @@ export const createLooseThings = (
     }
   }
 
-  /** The guests who are there, by their ids: they carry luggage, loot, and what one gave away. */
+  /** The guests who are there, by their ids: they carry luggage and loot. */
   let guestIds: ReadonlySet<string> = new Set()
 
   /**

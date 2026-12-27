@@ -8,7 +8,6 @@ import { withGoodsPutAway } from "@/src/sim/goods"
 import { stepJobs } from "@/src/sim/jobs"
 import { stepKaraoke } from "@/src/sim/karaoke"
 import { litterIn } from "@/src/sim/litter"
-import { stepPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
 import { stepSeance } from "@/src/sim/seance"
 import { shared, withChanges } from "@/src/sim/shared"
@@ -72,7 +71,6 @@ it.each<[string, (state: GameState) => unknown]>([
   ["stepDog", (state) => stepDog(world, state, state, CONFIG)],
   ["stepKaraoke", (state) => stepKaraoke(world, state, CONFIG)],
   ["stepLuggage", (state) => stepLuggage(world, state, CONFIG)],
-  ["stepPriscilla", (state) => stepPriscilla(world, state, CONFIG)],
   ["stepSeance", (state) => stepSeance(world, state, [], CONFIG)],
   ["stepSitting", (state) => stepSitting(world, state, CONFIG)],
   ["stepThiefWaits", (state) => stepThiefWaits(state, CONFIG)],

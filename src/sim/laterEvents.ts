@@ -20,9 +20,8 @@ import { expectOstranders } from "./ostranders"
 import { startSeance } from "./seance"
 import { allStayIdle, allStayThen } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
-import { startPriscilla } from "./priscilla"
 import { startThief } from "./thief"
-import { byTheCloset, withPriscilla } from "./tryingOut"
+import { byTheCloset } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
 import { startNap } from "./naps"
@@ -254,8 +253,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
     // The power that fails in it is back after a while, as no rain is to end first.
     dry: true,
-    // She has guests see to something upstairs at that hour too, and there are few.
-    notWith: ["priscilla"],
     start: startSeance,
     tryOut: { prepare: allStayThen },
   },
@@ -279,13 +276,5 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 13 * 60 },
     start: startThief,
     tryOut: { prepare: byTheCloset },
-  },
-  {
-    id: "priscilla",
-    ...{ weight: 1, fromDay: 1 },
-    // Before players can go to bed
-    comes: { from: 18 * 60 + 40, to: 19 * 60 + 20 },
-    start: startPriscilla,
-    tryOut: { prepare: withPriscilla },
   },
 ]

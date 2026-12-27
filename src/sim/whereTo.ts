@@ -21,7 +21,7 @@ import {
   type PlaceTap,
   type TidiedInto,
 } from "./litter"
-import { givenAway, storyThingOf } from "./keepsakes"
+import { storyThingOf } from "./keepsakes"
 import { isOrderOn, waitingIn } from "./serving"
 import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
@@ -204,8 +204,6 @@ const goalsFor = (
   if (storyThingOf(id))
     return (room) =>
       storyThingOf(id) === "casserole" ? pieceIn(world, room, "linens") : []
-  if (Object.hasOwn(state.keepsakes, id))
-    return (room) => toGiver(world, state, room)
   if (Object.hasOwn(state.linen, id)) {
     const { is } = state.linen[id]
     if (is !== "clean")
@@ -252,32 +250,6 @@ const goalsFor = (
   return hasCup(state, player.id)
     ? orBack((room) => wantedIn(world, state, room, "coffee"), placed)
     : placed
-}
-
-/** Who gave something away and wants it back now, if they are in a room. */
-const toGiver = (
-  world: World,
-  { priscilla, guests }: GameState,
-  room: string,
-): Goal[] => {
-  const her = guests.find(({ id }) => id === priscilla?.guest)
-  return priscilla?.wants && her && roomAt(world, her.place) === room
-    ? [{ kind: "guest", id: her.id }]
-    : []
-}
-
-/** Where there is more of that, for who has nothing in hand. */
-const toKeepsakes = (
-  world: World,
-  { priscilla, keepsakes }: GameState,
-  here: string,
-): WhereTo => {
-  if (!priscilla?.wants) return NOWHERE
-  const rooms = Object.values(givenAway(keepsakes)).flatMap((thing) =>
-    thing.kind === "floor" ? [roomAt(world, thing)] : [],
-  )
-  const isHere = rooms.length === 0 || rooms.includes(here)
-  return isHere ? NOWHERE : { goals: [], door: doorTowards(world, here, rooms) }
 }
 
 /** The rooms that anything can be brought to. */
@@ -347,7 +319,7 @@ export const whereItGoes = (
     if (isToBeMended(state, config) || state.seance?.loose)
       return toFuseBox(world, state, here)
     if (player.eggs) return toDesk(world, state, here)
-    return toKeepsakes(world, state, here)
+    return NOWHERE
   }
   const [bucket] = heldOf(state.buckets, player.id) ?? []
   // It is seen where it drips, and only the way there isn't.

@@ -270,7 +270,6 @@ export const settle = (
         case "hangTowels":
         case "setBucket":
         case "emptyBucket":
-        case "giveKeepsake":
         case "pourCoffee":
         case "returnCup":
         case "giveCoffee":

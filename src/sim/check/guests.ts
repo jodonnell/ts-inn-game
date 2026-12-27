@@ -85,7 +85,7 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
   ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
-  ...{ toProtest: 0, protest: 0, goSteal: 0, potter: 0 },
+  ...{ toProtest: 0, protest: 0, goSteal: 0 },
 })
 
 const isCourse = keyOf<Course>(CONFIG.recipes)
@@ -164,8 +164,6 @@ export const isReason = keyOf<Reason>({
     noTaxi: 0,
     wasCold: 0,
     coopedUp: 0,
-    keepsakesBack: 0,
-    keepsakesLost: 0,
   },
 })
 
@@ -282,7 +280,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     plan: isPlan,
     doing: maybe(isDoing),
     seat: maybe(isId),
-    pottersTo: maybe(isPlace),
     busyUntil: maybe(isMinute),
     checkOutAt: maybe(isMinute),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
@@ -426,7 +423,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
           nights.every((night, i) => i === 0 || night > nights[i - 1]),
       ),
     ),
-    keepsakes: maybe(keyOf({ back: 0, lost: 0 })),
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     thief: maybe(isThief(config)),
@@ -506,11 +502,10 @@ const isLikelyIn = (world: World, config: Config) => {
   const hasRightLook = ({ look, named }: Guest) => {
     const own = named && config.named[named].look
     if (own !== undefined) return look === own
-    // Priscilla Oake is known by hers alone: see priscilla.ts.
     const { looks } = config.bar.town
     const isOfTown = look >= looks.from && look < looks.to
     if (isOfTown) return true
-    return look < config.arrivals.looks || look === config.keepsakes.look
+    return look < config.arrivals.looks
   }
   /** They get less tired as they sleep, and only then. */
   const restsAsleep = (guest: Guest) =>

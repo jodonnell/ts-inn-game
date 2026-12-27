@@ -68,8 +68,6 @@ export type Reason =
   | (typeof MEALS)[number][1]
   | "goodParty"
   | "partySpoiled"
-  | "keepsakesBack"
-  | "keepsakesLost"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -122,7 +120,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { sawCobwebs, sawBrokenFloor, sawMouse, sawRaccoon } = guest
   const { gooseBit, stung } = guest
   const { wetBed, sawGhost, goodSeance, coopedUp } = guest
-  const { foundAsleep = [], accused, keepsakes } = guest
+  const { foundAsleep = [], accused } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
@@ -190,8 +188,6 @@ const causesOf = (guest: Guest, config: Config) => {
     ),
     [goodParty === true && "goodParty", stars.goodParty],
     [partySpoiled === true && "partySpoiled", stars.partySpoiled],
-    [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],
-    [keepsakes === "lost" && "keepsakesLost", stars.keepsakesLost],
   ]
   const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],
@@ -272,7 +268,6 @@ export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
     plan === "stand" ||
     plan === "toProtest" ||
     plan === "protest" ||
-    plan === "potter" ||
     plan === "goUp"
   )
 }

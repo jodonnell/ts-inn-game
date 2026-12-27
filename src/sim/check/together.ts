@@ -30,7 +30,7 @@ import { staffIn } from "../staff"
 import { isInSuite } from "../intruding"
 import { isKitchenOpen } from "../kitchen"
 import { isPassageOpen } from "../passage"
-import { keepsakeOf } from "../keepsakes"
+import { storyThingOf } from "../keepsakes"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf, binHoldsOf, luggageIn } from "../litter"
 import { canHold, kindsHeldBy, type Carrier, type LooseKind } from "../loose"
@@ -130,7 +130,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (state.handyman?.day ?? 0) <= today &&
     (gooseTimes.openSince ?? 0) <= step &&
     (gooseTimes.inSince ?? 0) <= step &&
-    (state.priscilla?.since ?? 0) <= now &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
     (state.earned?.day ?? 0) <= today &&
@@ -471,7 +470,7 @@ const areThingsOfInn: Rule = (world, state, config) => {
     laundry.sheets <= linenIds.length &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
-    Object.keys(keepsakes).every((id) => keepsakeOf(id) !== undefined) &&
+    Object.keys(keepsakes).every((id) => storyThingOf(id) !== undefined) &&
     Object.values(bins).every((count) => count <= binHoldsOf(state, config)) &&
     Object.keys(trays).every((id) => trayIds.includes(id))
   )
@@ -562,19 +561,18 @@ const isLaundryRight: Rule = (world, state, config) => {
 const areHandsRight: Rule = (_, state, config) => {
   const { litter, bags, towels, cups, trays, keepsakes, linen, luggage, cart } =
     state
-  const { guests, buckets } = state
+  const { buckets } = state
   const { players, maid, step } = state
   if (Object.values(trays).some(({ since = 0 }) => since > step)) return false
   if (players.some(({ id }) => areHandsFull(state, id) && hasKey(state, id)))
     return false
-  // Guests help themselves to one each: see priscilla.ts.
-  const guestIds = new Set([
-    ...idsOf(guests),
-    ...(state.stories?.cast ?? []).map(({ who }) => who),
-  ])
-  const [byGuests, ofPlayers] = [true, false].map((isGuests) =>
+  // Who is there for a story may have one of its things.
+  const castIds = new Set<string>(
+    (state.stories?.cast ?? []).map(({ who }) => who),
+  )
+  const [byCast, ofPlayers] = [true, false].map((isCasts) =>
     Object.values(keepsakes).filter(
-      (at) => (at.kind === "carried" && guestIds.has(at.by)) === isGuests,
+      (at) => (at.kind === "carried" && castIds.has(at.by)) === isCasts,
     ),
   )
   // What guests have of their own can be several pieces: see `isLuggageRight`.
@@ -610,9 +608,7 @@ const areHandsRight: Rule = (_, state, config) => {
     ),
     ...(state.chef?.here ? [{ id: CHEF }] : []),
   ]
-  const takers = byGuests.flatMap((at) =>
-    at.kind === "carried" ? [at.by] : [],
-  )
+  const takers = byCast.flatMap((at) => (at.kind === "carried" ? [at.by] : []))
   if (!areAllDifferent(takers)) return false
   return [...carriers].every((id) => {
     const person = people.find((each) => each.id === id)

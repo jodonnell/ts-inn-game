@@ -20,8 +20,8 @@ import type { LineId } from "../dialogue"
 
 /*
  * What is left in the inn in a story, for players to give to somebody, keep at the desk or
- * throw out. Until then it is carried and put down as what Priscilla Oake gives away is, with
- * which it is kept in the state: see keepsakes.ts. What is still about in the end is at the
+ * throw out. Until then it is carried and put down as all else is, and kept in
+ * the state: see keepsakes.ts. What is still about in the end is at the
  * desk.
  */
 

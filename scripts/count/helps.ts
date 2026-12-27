@@ -3,7 +3,6 @@ import { bucketsIn, bucketUnder } from "@/src/sim/buckets"
 import { heldOf } from "@/src/sim/loose"
 import { eggArea, deskOf } from "@/src/sim/eggs"
 import type { TapTarget } from "@/src/sim/interaction"
-import { givenAway } from "@/src/sim/keepsakes"
 import { drippingIn } from "@/src/sim/leaks"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
@@ -60,20 +59,6 @@ const spotIn = (world: World, at: Rect): Spot[] => {
 /** Somebody to stand beside, or what lies here. */
 const by = (world: World, place: Place | null | undefined, config: Config) =>
   place ? spotIn(world, bodyOf({ place }, config)) : []
-
-/** Everything of a kind that is loose, and lies where somebody gets at it. */
-const lying = (
-  world: World,
-  all: Readonly<Record<string, unknown>>,
-  ids: readonly string[],
-  size: Readonly<{ width: number; height: number }>,
-): Spot[] =>
-  ids.flatMap((id) => {
-    const at = all[id] as Place & Readonly<{ kind: string }>
-    return at?.kind === "floor"
-      ? spotIn(world, { ...size, x: at.x, y: at.y })
-      : []
-  })
 
 /** Those that matter most first. */
 export const HELPS: readonly Help[] = [
@@ -153,26 +138,6 @@ export const HELPS: readonly Help[] = [
             .filter(({ id }) => id === party.guest)
             .flatMap(({ place }) => by(world, place, config))
         : [],
-  },
-  {
-    taps: ["giveKeepsake"],
-    isOwn: true,
-    spots: (world, { priscilla, keepsakes, guests }, me, config) =>
-      priscilla?.wants && heldOf(givenAway(keepsakes), me.id)
-        ? guests
-            .filter(({ id }) => id === priscilla.guest)
-            .flatMap(({ place }) => by(world, place, config))
-        : [],
-  },
-  {
-    taps: ["pickUp"],
-    isOpenHanded: true,
-    spots: (world, { priscilla, keepsakes }) => {
-      const all = givenAway(keepsakes)
-      return priscilla?.wants
-        ? lying(world, all, Object.keys(all), { width: 1600, height: 1600 })
-        : []
-    },
   },
   {
     taps: ["lamp"],

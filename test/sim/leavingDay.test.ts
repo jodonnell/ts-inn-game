@@ -114,7 +114,6 @@ describe("somebody who moves in", () => {
     ["who has a name", { named: "ida-1" as Guest["named"] }],
     ["who has booked", { booked: "thermos" as Guest["booked"] }],
     ["who is to write about it", { reviews: true }],
-    ["who has things to give away", { look: CONFIG.keepsakes.look }],
   ])("stays for as long as it takes: %s", (_, change) => {
     expect(leavesOn(SATURDAY, 2, [3, 3], change)).toBe(3)
   })

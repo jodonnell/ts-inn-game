@@ -6,7 +6,6 @@ import type { Config } from "../config"
 import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
 import { GOODS } from "../goods"
-import { KEEPSAKES } from "../keepsakes"
 import type {
   Bookings,
   Bees,
@@ -40,7 +39,6 @@ import type {
   Friend,
   Party,
   Seance,
-  Priscilla,
   Troubles,
   Valuer,
   Finding,
@@ -123,7 +121,7 @@ export const eventsIn = (
       | "wedding"
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
-  | ("thiefWaits" | "priscilla" | "priscillaWaits")
+  | "thiefWaits"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
   const isMouseOf = ({
@@ -606,15 +604,6 @@ export const eventsIn = (
     ({ circle }) => world.fuseBox !== undefined && circle.length > 0,
   )
 
-  const isPriscilla = recordOf<Priscilla>({
-    guest: isId,
-    since: isMinute,
-    lays: maybe(whole(0, KEEPSAKES.length - 1)),
-    took: where(setOf(isId), ({ length }) => length <= config.keepsakes.takers),
-    wants: maybe(isTrue),
-    asked: maybe(isTrue),
-  })
-
   const isSmoking: Is<"onWay" | number> = (data) =>
     data === "onWay" || isMinute(data)
   const isMaid = where(
@@ -778,8 +767,6 @@ export const eventsIn = (
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),
     thiefWaits: maybe(isMinute),
-    priscilla: maybe(isPriscilla),
-    priscillaWaits: maybe(isMinute),
     phone: isPhone,
     bookings: isBookings,
     maid: isMaid,

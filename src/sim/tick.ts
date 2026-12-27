@@ -68,7 +68,6 @@ import { endWalks, stepPassing } from "./passingBy"
 import { noteGuests, noteLast } from "./pace"
 import { stepPhone } from "./phone"
 import { stepRaccoon } from "./raccoon"
-import { stepPriscilla } from "./priscilla"
 import { turnRestless } from "./restless"
 import { stepRacket } from "./racket"
 import { stepRoomWishes } from "./roomWishes"
@@ -419,8 +418,7 @@ const stepPlay = (
   // None of those, as they take something out of the state once they are over
   const held = stepSeance(world, flown, worked, config)
   const waited = stepThiefWaits(held, config)
-  const wanted = stepPriscilla(world, waited, config)
-  return stepStories(world, state, wanted, config)
+  return stepStories(world, state, waited, config)
 }
 
 /**

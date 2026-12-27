@@ -79,7 +79,7 @@ describe("what goes wrong on later days", () => {
     )
     for (const ids of saturdays) expect(ids).toHaveLength(2)
     const come = new Set(saturdays.flat())
-    for (const id of ["mouse", "priscilla"]) expect(come).toContain(id)
+    for (const id of ["mouse", "dog"]) expect(come).toContain(id)
     expect(come).not.toContain("thief")
   })
 

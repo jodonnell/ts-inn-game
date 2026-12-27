@@ -33,7 +33,6 @@ import { boardTapOf, type BoardTap } from "./stories/board"
 import { cardTapOf, type CardTap } from "./stories/card"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
-import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
 import { keyCarriedBy, keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { hasSuitcase } from "./luggage"
@@ -150,7 +149,6 @@ export type TapTarget =
   | StripTap
   | SwapSheetsTap
   | LaundryTap
-  | GiveKeepsakeTap
   | ThingTap
   | NeedsTap
   | NeedsTowelsTap
@@ -472,8 +470,6 @@ const tapTarget = (
   }
   const teeth = isEmpty ? takeTeethTapOf(world, state, place, config) : null
   if (teeth) return teeth
-  const givesBack = giveKeepsakeTapOf(world, state, player, config)
-  if (givesBack) return givesBack
   const handsOver = giveThingTapOf(world, state, player, config)
   if (handsOver) return handsOver
   if (hasCup(state, player.id)) {

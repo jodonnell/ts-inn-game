@@ -16,7 +16,7 @@ import {
   type Carrier,
   type Size,
 } from "./loose"
-import { keepsakeOf, type Kept } from "./keepsakes"
+import { storyThingOf, type StoryThing } from "./keepsakes"
 import { luggageKindOf, luggageSizeOf, type LuggageKind } from "./luggage"
 import { isInReach, isWithin } from "./reach"
 import type { Bag, GameState, Linen, Loose, Player, Whereabouts } from "./state"
@@ -69,7 +69,7 @@ export type Carried =
   | "usedLinen"
   | "wetLinen"
   | "cleanLinen"
-  | Kept
+  | StoryThing
   | LuggageKind
   | "bucket"
 
@@ -225,7 +225,7 @@ const LOOSE = {
   },
   keepsakes: {
     // Only what is one gets there.
-    kindOf: (_, id) => keepsakeOf(id)!,
+    kindOf: (_, id) => storyThingOf(id)!,
     sizeOf: (_, { keepsakes }) => keepsakes.size,
   },
   linen: {

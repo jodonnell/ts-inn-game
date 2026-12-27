@@ -1288,8 +1288,7 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - What only comes in the course of something else holds up nobody's turn. Default: so.
 - An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
-- Saturday has two of these, which can be Priscilla. The user
-  wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
+- Saturday has two of these. The user wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
   from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two
@@ -1448,8 +1447,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - It is one of the events of later days, and never on one with planned rain or thunder. Two to four guests hold a séance in
   the lobby, from between 6:30 and 7:15 PM on, for two and a half hours of the clock. If too few are free they try for an
   hour, and else there is none. Default: so.
-- It is never on the day of Priscilla Oake, as both want the same few guests
-  upstairs at that hour. Default: so.
 - What makes the noises is a set of wind-up teeth on a broken floorboard, in a room that is nobody's. They turn out to
   belong to whoever is shown them. It is never a ghost. Default: so.
 - The fuses first work loose 25 seconds after guests set out, and then 12 to 20 seconds after somebody has pushed them back
@@ -1482,24 +1479,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Who never drinks coffee does so from then on, once a player has handed them one. Default: so.
 - It rains as hard as in the storm of the first day, but without lightning, as that is part of its story. Default: so.
 - With six from the street and four of the inn, two of them can look alike, as there are eight looks. Default: so.
-
-## Priscilla Oake
-
-What a guest gives away in the evening and wants back in the morning: see `src/sim/priscilla.ts`.
-
-- It is on some later days, whatever the weather. Default: so.
-- She is the first new guest of that day. If nobody new comes, one of those who are there does the same, with lines that
-  fit anybody. If she is sent away or has no room by the evening, another does. Default: so.
-- She stays for one more night if she would have left in the morning, and pays for it. Default: so.
-- Three others take one thing each, so two are left in the hallway. Players can carry them all off before, which saves them
-  the way in the morning. Default: so.
-- What a guest took lies on the floor of their room. From 7 AM they mind nobody who comes for it, but one who is asleep
-  can still wake from the door, as ever. Default: so.
-- All of it by 10 AM is a star more, and anything missing a star less, however little. There is no tip. Default: so.
-- What isn't back by then is gone, also out of a player's hands. Default: so.
-- With empty hands, players are shown the door towards the nearest thing that is missing. Default: so.
-- Nothing of hers goes in a basket: it takes empty hands, as a cup does. Default: so.
-- Her name is nowhere to be read yet, as guests have none in the game. Default: so.
 
 ## The game from day to day
 
@@ -2641,5 +2620,4 @@ Asked for on 2026-12-26, after a playtest: nobody shouts at who brings or does w
 - With the card on the door that asks to make up the room, it counts if a player is in there while the guest is out, or if
   it isn't done as they come back. Who comes in within the hour after that isn't shouted at either. Default: so.
 - Who has complained about their room, and is on their way to one again, minds nobody for that hour. Default: so.
-- What nobody of the room has asked for is as it was: a mouse, a bat and what Priscilla
-  misses. While those last, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.
+- What nobody of the room has asked for is as it was: a mouse and a bat. While those last, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.

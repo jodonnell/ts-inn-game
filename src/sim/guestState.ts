@@ -182,8 +182,7 @@ export type Doings = Readonly<{
    * of the inn, and up again with it: see thief.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room. Or they potter about the hallway for a moment,
-   * to a place of their own: see priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
+   * a room. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts. A plumber goes round the toilets to
    * plumb: see plumber.ts.
    */
@@ -204,7 +203,6 @@ export type Doings = Readonly<{
     | "stand"
     | "toProtest"
     | "protest"
-    | "potter"
     | "goUp"
     | "return"
     | "complain"
@@ -212,11 +210,6 @@ export type Doings = Readonly<{
     | "checkOut"
     | "plumb"
     | "leave"
-  /**
-   * Where they are to walk in the hallway, from when they are about to: see priscilla.ts.
-   * It is missing otherwise.
-   */
-  pottersTo?: Place
   /**
    * What they do in the room they stay in, or in their seat in the lobby. It is
    * missing until they get into bed there for the first time, which they do as
@@ -612,9 +605,4 @@ export type Memories = Readonly<{
   doorLeftOpen?: true
   /** They came in to ask for a room though the sign out front was off: see vacancy.ts. */
   desperate?: true
-  /**
-   * They gave their belongings away, and had all of them back in time, or not: see
-   * priscilla.ts. It is missing until then, and stays.
-   */
-  keepsakes?: "back" | "lost"
 }>

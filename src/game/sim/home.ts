@@ -19,7 +19,7 @@ import type { Housemate, Town } from "./state"
  */
 
 /** Look of the baker, counted from 1 as all are: see lodgers.ts in src/render. */
-export const BAKER_LOOK = 27
+export const BAKER_LOOK = 26
 
 /* ---- Who is hurt, and who can't sleep ---- */
 

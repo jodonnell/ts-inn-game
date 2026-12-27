@@ -89,7 +89,6 @@ export type TapHint =
         | "showToSeat"
         | "takeRing"
         | "giveRing"
-        | "giveKeepsake"
         | ThingTap["kind"]
         | BoardTap["kind"]
         | CardTap["kind"]

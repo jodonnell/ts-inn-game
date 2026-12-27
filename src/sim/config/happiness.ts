@@ -119,9 +119,6 @@ export const HAPPINESS = {
     /** There was a surprise party around them, or their own was ruined. */
     goodParty: 1,
     partySpoiled: -1,
-    /** They had all back that they gave away, or not all of it: see priscilla.ts. */
-    keepsakesBack: 1,
-    keepsakesLost: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,
