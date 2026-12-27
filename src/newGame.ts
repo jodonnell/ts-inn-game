@@ -48,6 +48,7 @@ import {
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
+import { withWeather } from "@/src/game/sim/weather"
 import { createGeneratorView } from "@/src/game/render/generator"
 import { createLarderView } from "@/src/game/render/larder"
 import { createTrophyView } from "@/src/game/render/trophy"
@@ -113,6 +114,9 @@ const SET_UP = [
 /** And in what is built for players, for them to say how it is. */
 const FOR_PLAYERS = ["yard", "town", "night", "stroll", "first-trip"]
 
+/** And those that go by weather of their own. */
+const WITH_WEATHER = FOR_PLAYERS.filter((event) => event !== "yard")
+
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
   if (day === "1")
@@ -134,6 +138,21 @@ const askedHour = () => {
   if (hour >= 0 && hour < 24) return { hour }
   console.warn(`There is no hour ${asked}, but from 0 to 23`)
   return {}
+}
+/** What the weather can be asked to be like. */
+const WEATHERS: Readonly<Record<string, Parameters<typeof withWeather>[1]>> = {
+  ...{ dry: "dry", rain: "rain", storm: "thunderstorm" },
+}
+/** The weather that is asked for, which only what is outside has. */
+const askedWeather = (event: string) => {
+  const asked = searchParams().get("weather")
+  if (asked === null) return undefined
+  const what = Object.hasOwn(WEATHERS, asked) ? WEATHERS[asked] : undefined
+  if (what && WITH_WEATHER.includes(event)) return what
+  console.warn(
+    `No ${event} has the weather ${asked}, but ${WITH_WEATHER.join(", ")} can have ${Object.keys(WEATHERS).join(", ")}`,
+  )
+  return undefined
 }
 const stroll = () => {
   const night = Number(searchParams().get("night") ?? NaN)
@@ -157,6 +176,9 @@ const stroll = () => {
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
+ * With `&weather=rain`, `storm` or `dry` the town, a night, a first trip and a stroll have that
+ * from the start, and for good. Without it a game in the town has its own, and a stroll has rain on
+ * its nights 2, 5 and 7.
  * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
@@ -185,7 +207,8 @@ const beginLater = () => {
     console.warn(
       `No ${event} can come on day ${asked}, so it has its first day`,
     )
-  return (players: readonly string[]) => {
+  const weather = askedWeather(event)
+  const begin = (players: readonly string[]): WholeState => {
     const game = { seed: newSeed(), players }
     const from = asked && isDay ? day : undefined
     const trial = MENU_TRIALS.find((each) => each === event)
@@ -197,14 +220,18 @@ const beginLater = () => {
       return strollInTown(innWorld, { ...game, ...stroll() })
     if (event === "town") {
       const afternoon = afternoonInTown(innWorld, { ...game, ...askedMap() })
-      const begin = isBrowserTest() ? window.__newGameTestTown : undefined
-      return begin?.(afternoon) ?? afternoon
+      const change = isBrowserTest() ? window.__newGameTestTown : undefined
+      return change?.(afternoon) ?? afternoon
     }
     if (event === "night")
       return nightInTown(innWorld, { ...game, ...askedMap(), ...askedHour() })
     if (event === "first-trip") return firstTripInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
+  }
+  return (players: readonly string[]) => {
+    const state = begin(players)
+    return weather ? withWeather(state, weather) : state
   }
 }
 
