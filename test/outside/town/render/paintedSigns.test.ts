@@ -40,13 +40,20 @@ const map = createLampMap(
 )
 for (const step of map.light(lamps)) void step
 
-const { sky, light, moon, moonlight } = skyAt(0, 0, 0)
+/** At night, and from when a day begins at each time that looks different */
+const SKIES = [0, 6, 7, 8, 12, 18, 19].map((hour) => skyAt(0, 0, hour * 60))
+const [BY_NIGHT] = SKIES
 /** Red, green and blue of what is painted there in this colour. */
-const seenOf = (color: string, { sign, at, way }: (typeof signs)[number]) => {
+const seenOf = (
+  color: string,
+  { sign, at, way }: (typeof signs)[number],
+  { sky, light, moon, moonlight, lamps, glow } = BY_NIGHT,
+) => {
   const [x, y, z] = at
   const beside = [x + way[0] * 0.5, z + way[2] * 0.5] as const
   // Lamps at their brightest, whichever way they flicker, and compressed as they are there
-  const all = [0, 1, 2].reduce((sum, by) => sum + map.lightAt(...beside, by), 0)
+  const all =
+    lamps * [0, 1, 2].reduce((sum, by) => sum + map.lightAt(...beside, by), 0)
   const lit =
     (all / (1 + 0.3 * all)) *
     Math.exp(-Math.max(0, y - 2.3) * 0.55) *
@@ -60,7 +67,7 @@ const seenOf = (color: string, { sign, at, way }: (typeof signs)[number]) => {
       ((sky[by] * light + moon[by] * moonlight * Math.max(0, toMoon)) /
         Math.PI +
         lit +
-        (sign.glow ?? 0)),
+        (sign.glow ?? 0) * glow),
   )
 }
 /** As the finish weighs them */
@@ -73,7 +80,9 @@ it("lets no painted letter glow", () => {
   const glowing = painted.flatMap((each) => {
     const { ink, board, text } = each.sign
     const most = Math.max(
-      ...[ink, board!].map((color) => brightOf(seenOf(color, each))),
+      ...[ink, board!].flatMap((color) =>
+        SKIES.map((sky) => brightOf(seenOf(color, each, sky))),
+      ),
     )
     // With room to spare, for mist, and for a lamp beside it that isn't of the town
     return most > 0.9 * GLOWS_FROM ? [`${text.en}: ${most.toFixed(2)}`] : []

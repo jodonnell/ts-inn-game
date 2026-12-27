@@ -37,7 +37,7 @@ import { createRain } from "./rain"
 import { putThing } from "./putThing"
 import { sceneryOf, type Scenery } from "./scenery"
 import { createSigns } from "./signs"
-import { skyAt } from "./sky"
+import { skyAt, type Sky } from "./sky"
 import { growWood, MOONLIT } from "./trees"
 
 /*
@@ -69,9 +69,9 @@ export type TownMoment = Readonly<{
   time: number
   passed: number
   since: number
-  /** Which night it is, for its weather, and how far it has dawned: see sky.ts. */
+  /** Which night it is, for its weather, and what time, in minutes after midnight: see sky.ts. */
   night: number
-  dawn: number
+  minute: number
   middle: Readonly<{ x: number; z: number }>
   own: Readonly<{ x: number; z: number }> | null
   players: readonly Readonly<{ x: number; z: number }>[]
@@ -318,9 +318,10 @@ export const createTownScene = (
     stand: (isBuilt: IsBuilt) => (parts.stand(isBuilt) ? light : null),
     /** How many lamps burn, for looking at. */
     lamps: () => lamps.length,
-    show(moment: TownMoment) {
+    /** Says how long to expose the picture, and how light it is where nobody looks: see sky.ts. */
+    show(moment: TownMoment): Pick<Sky, "exposure" | "day"> {
       const { time, passed, since, middle, own, players } = moment
-      const now = skyAt(moment.night, since, moment.dawn)
+      const now = skyAt(moment.night, since, moment.minute)
       const wind =
         0.75 + 0.45 * Math.sin(time * 0.23) + (now.rain > 0 ? 0.4 : 0)
       const flick = uniforms.uFlick.value
@@ -340,13 +341,18 @@ export const createTownScene = (
       flick.w = now.rain
       uniforms.uTime.value = time
       uniforms.uMist.value = now.mist
-      uniforms.uSky.value.copy(now.haze)
+      uniforms.uLit.value.set(now.lamps, now.glow)
+      uniforms.uHaze.value.copy(now.haze)
+      uniforms.uSky.value.copy(now.mirrored)
+      uniforms.uGap.value.copy(now.gap)
+      for (const each of [pools, glow]) each?.shine(now.lamps)
       background.copy(now.haze).multiplyScalar(0.35)
       sky.color.copy(now.sky)
       sky.groundColor.copy(now.earth)
       sky.intensity = now.light
       moon.color.copy(now.moon)
       moon.intensity = now.moonlight
+      moon.shadow.intensity = now.shadows
       if (own) uniforms.uHero.value.set(own.x, 0.8, own.z)
       showHouses(moment)
       showing.show(moment)
@@ -362,6 +368,7 @@ export const createTownScene = (
         players,
         gone: uniforms.uGone.value,
       })
+      return now
     },
     /** Without a graphics card there are no shadows. */
     setPlain(isPlain: boolean) {

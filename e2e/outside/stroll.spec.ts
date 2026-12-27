@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import { test } from "../helpers/drawing"
-import { startNewGame } from "../helpers/newGame"
+import { getPicture, startNewGame } from "../helpers/newGame"
 import { countPrograms } from "../helpers/programs"
 
 const TILE = 3200
@@ -70,3 +70,30 @@ for (const map of [undefined, "old"] as const)
     }
     expect(await programs()).toBe(first)
   })
+
+test("it is lighter by day than at night, and no hour of it makes a shader anew @draws", async ({
+  page,
+}) => {
+  const programs = await countPrograms(page)
+  await startNewGame(page, "&event=stroll&quiet&night=1&hour=22")
+  await isOpen(page)
+  const first = await programs()
+  /** How bright the picture is on average, of 255, at this hour. */
+  const brightAt = async (hour: number) => {
+    await page.evaluate((minute) => {
+      const { yard, step } = window.__newGameTestApi!.getState()
+      Object.assign(yard!.stroll!, { minute })
+      Object.assign(yard!.phase, { since: step })
+    }, hour * 60)
+    await page.waitForTimeout(300)
+    const pixels = await getPicture(page)
+    return (
+      pixels.reduce((sum, each) => sum + ((each >> 8) & 255), 0) / pixels.length
+    )
+  }
+  const night = await brightAt(22)
+  for (const hour of [6, 12, 19])
+    expect(await brightAt(hour), `at ${hour}`).toBeGreaterThan(night + 5)
+  expect(await brightAt(12)).toBeGreaterThan(1.5 * night)
+  expect(await programs()).toBe(first)
+})

@@ -44,8 +44,12 @@ export const createTownUniforms = (
   uMist: { value: 1 },
   /** From 0 to 1, whether water lies wide and still on the roads, or in puddles all over. */
   uCalm: { value: 0 },
-  /** What mist and puddles take from the sky. */
+  /** How bright the light of lamps is by day, and all that shines itself: 1 at night. */
+  uLit: { value: new Vector2(1, 1) },
+  /** What of the sky is seen in what is wet or polished, in a puddle, and in mist. */
   uSky: { value: new Color(0x20305e) },
+  uGap: { value: new Color(0x20305e) },
+  uHaze: { value: new Color(0x20305e) },
   uGone: { value: new Float32Array(MOST_PARTS) },
   /** Where this player is: what is between them and the camera gets thin. */
   uHero: { value: new Vector3(-99, 0, -99) },
@@ -62,7 +66,9 @@ const LIGHT = /* glsl */ `
   uniform vec4 uFlick;
   uniform float uTime;
   uniform float uMist;
+  uniform vec2 uLit;
   uniform vec3 uSky;
+  uniform vec3 uHaze;
   varying vec3 vTown;
   float hashOf( vec2 p ) {
     p = fract( p * vec2( 123.34, 456.21 ) );
@@ -82,6 +88,7 @@ const LIGHT = /* glsl */ `
     vec3 all = texture2D( uLamps, vec2( at.x, row ) ).rgb
       + texture2D( uLamps, vec2( at.x, row + 1.0 / ${MAPS}.0 ) ).rgb * uFlick.x
       + texture2D( uLamps, vec2( at.x, row + 2.0 / ${MAPS}.0 ) ).rgb * uFlick.y;
+    all *= uLit.x;
     // Where many lamps shine it isn't white.
     return all / ( 1.0 + 0.3 * max( all.r, max( all.g, all.b ) ) );
   }
@@ -89,7 +96,7 @@ const LIGHT = /* glsl */ `
     vec2 at = vTown.xz * 0.16 + vec2( uTime * 0.035, uTime * 0.012 );
     float cloud = cloudAt( at ) * 0.6 + cloudAt( at * 2.7 - uTime * 0.03 ) * 0.4;
     float thick = uMist * smoothstep( 0.42, 0.95, cloud ) * exp( - max( 0.0, vTown.y ) * 1.5 );
-    return mix( color, uSky * 0.75 + lamps * 0.34, min( 0.55, thick * 0.6 ) );
+    return mix( color, uHaze * 0.75 + lamps * 0.34, min( 0.55, thick * 0.6 ) );
   }
 `
 
@@ -111,8 +118,8 @@ export const lightInTown = <Any extends Material>(
   material: Any,
   uniforms: TownUniforms,
 ): Any => {
-  const { uLamps, uTown, uFlick, uTime, uMist, uSky } = uniforms
-  const light = { uLamps, uTown, uFlick, uTime, uMist, uSky }
+  const { uLamps, uTown, uFlick, uTime, uMist, uLit, uSky, uHaze } = uniforms
+  const light = { uLamps, uTown, uFlick, uTime, uMist, uLit, uSky, uHaze }
   changeShader(
     material,
     (before) => `${before} in town`,
@@ -161,6 +168,7 @@ const APART = 0.62
  */
 const GLEAM = /* glsl */ `
   uniform highp sampler2D uSeen;
+  uniform vec3 uGap;
   const vec3 TO_CAMERA = vec3( 0.4545, 0.766, 0.4545 );
   vec3 gleamOf( vec3 facing, vec3 own, float gloss ) {
     vec3 way = reflect( - TO_CAMERA, facing );
@@ -175,7 +183,7 @@ const GLEAM = /* glsl */ `
       float apart = at.y - lamp.a * ${HIGHEST}.0;
       shine += lamp.rgb * exp( - apart * apart * 3.0 );
     }
-    shine = min( shine, vec3( 2.5 ) );
+    shine = min( shine, vec3( 2.5 ) ) * uLit.x;
     shine += lampsAt( vTown.xz + way.xz * 1.7 ) * 0.3 * ( 1.0 - 0.6 * max( 0.0, way.y ) );
     shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
     // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
@@ -205,7 +213,8 @@ const GLEAM = /* glsl */ `
     }
     // A gap in the clouds, that drifts over it
     float gap = cloudAt( vTown.xz * 0.5 + 5.0 + uTime * 0.02 ) * 0.7 + cloudAt( vTown.xz * 1.1 - uTime * 0.03 ) * 0.3;
-    vec3 sky = uSky * vec3( 1.9, 1.3, 0.6 ) * ( 0.15 + 1.5 * smoothstep( 0.3, 0.8, gap ) );
+    vec3 sky = uGap * ( 0.15 + 1.5 * smoothstep( 0.3, 0.8, gap ) );
+    shine *= uLit.x;
     // Only what is bright is seen in it, and dark stays between: it is thin water over mud.
     float most = max( shine.r, max( shine.g, shine.b ) );
     return min( shine * 0.26 * most / ( most + 1.6 ), vec3( 0.6 ) ) + sky;
@@ -385,7 +394,7 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
       /* glsl */ `
       if ( glow > 0.0 ) {
         float flick = vKind.w == ${CHANNELS.neon}.0 ? uFlick.x : vKind.w == ${CHANNELS.dying}.0 ? uFlick.y : 1.0;
-        outgoingLight += diffuseColor.rgb * glow * flick;
+        outgoingLight += diffuseColor.rgb * glow * flick * uLit.y;
       }
       // What is wet or polished has the sky in it.
       else if ( vKind.w < ${CHANNELS.cloth - 0.5} ) {
@@ -459,7 +468,7 @@ export const createGroundMaterial = (
               float apart = up - lamp.a * ${HIGHEST}.0;
               all += lamp.rgb * near.x * near.y * exp( - apart * apart * 1.1 );
             }
-            return all;
+            return all * uLit.x;
           }
           ${shader.fragmentShader}`,
           "#include <color_fragment>",

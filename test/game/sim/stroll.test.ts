@@ -7,6 +7,9 @@ import type { WholeState } from "@/src/game/sim/state"
 import { strollInTown } from "@/src/game/sim/tryOut"
 import { arenaIn } from "@/src/outside/town/sim/arenaOf"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
+import { MINUTES_PER_SECOND } from "@/src/outside/town/sim/hours"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
+import { TOWN_CONFIG as CONFIG } from "@/src/game/sim/config"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import type { Fighter, Yard } from "@/src/outside/combat/sim/yard/state"
 import { doing } from "../../outside/combat/sim/yard/play"
@@ -122,6 +125,13 @@ describe("a stroll in the town", () => {
     const again = after(lost, 1, doing({ starts: true })).yard!
     expect(again.stroll).toEqual(game.yard!.stroll)
     expect(begin().yard!.stroll).not.toHaveProperty("minute")
+  })
+
+  it("goes on as quickly as the day does at the inn", () => {
+    const { stepsPerSecond } = CONFIG
+    expect(MINUTES_PER_SECOND * CONFIG.stepsPerDay).toBeCloseTo(
+      MINUTES_PER_DAY * stepsPerSecond,
+    )
   })
 
   it("is let in from a friend's window at any minute of a day, and at no other", () => {

@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import { DirectionalLight, Light, Mesh, MeshBasicMaterial } from "three"
+import { expect, it } from "vitest"
+import { createTownScene } from "@/src/outside/town/render/townScene"
+import { townOn } from "@/src/outside/town/sim/map/town"
+
+/* What changes in the picture of the town with the time of day, and what mustn't. */
+
+const town = createTownScene(townOn(0), "en")
+const showAt = (hour: number) =>
+  town.show({
+    ...{ time: 1, passed: 0.05, since: 0, night: 1, minute: hour * 60 },
+    ...{ middle: { x: 20, z: 60 }, own: null, players: [], foes: [] },
+  })
+const lights = () => {
+  const all: Light[] = []
+  town.group.traverse((each) => {
+    if (each instanceof Light) all.push(each)
+  })
+  return all
+}
+const moon = lights().find((each) => each instanceof DirectionalLight)!
+/** How bright what lies on the ground about lamps is. */
+const poolsAt = (hour: number) => {
+  showAt(hour)
+  return ["pools of light", "light of the diner and the pumps"].map((name) => {
+    const { material } = town.group.getObjectByName(name) as Mesh
+    return (material as MeshBasicMaterial).color.r
+  })
+}
+
+it("has the light that lies about lamps get weaker by day, and still there to be found", () => {
+  expect(poolsAt(22)).toEqual([1, 1])
+  for (const bright of poolsAt(12)) {
+    expect(bright).toBeGreaterThan(0.2)
+    expect(bright).toBeLessThan(0.6)
+  }
+})
+
+it("has lamps and neon pale, and shadows get faint", () => {
+  showAt(22)
+  expect(town.uniforms.uLit.value.toArray()).toEqual([1, 1])
+  expect(moon.shadow.intensity).toBe(1)
+  showAt(12)
+  const [lamps, glow] = town.uniforms.uLit.value.toArray()
+  expect(lamps).toBeLessThan(glow)
+  expect(glow).toBeLessThan(1)
+  expect(moon.shadow.intensity).toBeLessThan(0.5)
+})
+
+it("says how long to expose the picture, and how light it is where nobody looks", () => {
+  expect(showAt(22)).toMatchObject({ exposure: 1, day: 0 })
+  const { exposure, day } = showAt(12)
+  expect(exposure).toBeGreaterThan(1)
+  expect(day).toBe(1)
+})
+
+it("needs the same shaders all day long: by them lights are counted, and who makes shadows", () => {
+  const known = () => lights().map((each) => [each.type, each.castShadow])
+  showAt(22)
+  const before = known()
+  for (const hour of [4, 6, 12, 19]) {
+    showAt(hour)
+    expect(known()).toEqual(before)
+  }
+})
