@@ -91,6 +91,14 @@ const ROWS: readonly Row[] = [
   ["truckCab", 74, 7, 4.4, 2.4, "w"],
   ["log", 77.4, 9.8, 5.6, 0.7],
   ["log", 78.6, 11.6, 4.8, 0.7],
+  // On the highway: another truck, which hasn't got far, and who came up behind it
+  ["logTrailer", 32.6, 53.2, 2.4, 5.6, "e"],
+  ["truckCab", 33.4, 59, 4.4, 2.4],
+  ["log", 36.4, 54.2, 4.8, 0.7],
+  ["log", 36, 56.4, 0.7, 2, "e"],
+  ["car", 47.6, 54.4, 3.8, 1.8],
+  ["van", 69, 58, 4.4, 2],
+  ["car", 98, 54.6, 3.8, 1.8],
   // The school bus, which waits for the children still
   ["bus", 78.4, 28.4, 2.4, 8, "e"],
   ["car", 80.6, 41, 1.9, 3.9, "s"],

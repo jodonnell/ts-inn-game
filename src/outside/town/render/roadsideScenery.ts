@@ -2,14 +2,14 @@ import { Group } from "three"
 import { STOOLS } from "@/src/outside/town/sim/map/diner"
 import { MILL_ROAD } from "@/src/outside/town/sim/map/forest"
 import { moved } from "@/src/outside/town/sim/map/part"
-import { HIGHWAY, LOT } from "@/src/outside/town/sim/map/roadsideInn"
+import { HIGHWAY } from "@/src/outside/town/sim/map/lakeside"
 import { DINER_AT } from "@/src/outside/town/sim/map/roadsideTown"
 import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
-import { ROADSIDE, SOUTH_AT } from "@/src/outside/town/sim/map/roadside"
-import { mess, PAINT, TURNS, type Tools } from "./building"
+import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
+import { PAINT, TURNS, type Tools } from "./building"
 import { partsOf } from "./houses"
 import type { Life } from "./life"
-import type { Layer, Mason, Vec } from "./mason"
+import type { Layer, Mason } from "./mason"
 import { FROST, NEON } from "./roadsideThings"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
@@ -26,15 +26,14 @@ const partOf = (id: HouseId) =>
   partsOf(ROADSIDE.houses.indexOf(houseOf(id))).near
 const DINER = houseOf("diner")
 const CANOPY = houseOf("canopy")
-const POLES = ROADSIDE.things.filter(({ kind }) => kind === "telephonePole")
-const ROAD = { ...HIGHWAY, y: HIGHWAY.y + SOUTH_AT.y }
+const ROAD = moved(HIGHWAY, ROADSIDE.lakeside)
 /** The empty crossing, where the logging road comes down to the highway. */
 const CROSSING = {
   x: MILL_ROAD.x + MILL_ROAD.width / 2,
   z: ROAD.y + ROAD.depth / 2,
 }
 
-const [YELLOW, WHITE] = [0xc49a3c, 0xb9b7a8]
+const WHITE = 0xb9b7a8
 const flatsOf =
   (m: Mason) =>
   (
@@ -49,36 +48,14 @@ const flatsOf =
 
 const paint = (m: Mason) => {
   const flat = flatsOf(m)
-  const [middle, long] = [CROSSING.z, ROAD.width]
-  for (const by of [-0.16, 0.06]) flat([0, middle + by, long, 0.1], YELLOW)
-  for (const z of [ROAD.y + 0.3, ROAD.y + ROAD.depth - 0.4])
-    flat([0, z, long, 0.1], WHITE)
   // Where one stopped, coming down out of the hills
   flat([MILL_ROAD.x, ROAD.y - 0.9, MILL_ROAD.width / 2, 0.35], WHITE, "gravel")
-  // Before the inn
-  for (let x = LOT.x + 2; x < LOT.x + LOT.width; x += 2.9)
-    flat([x, SOUTH_AT.y + LOT.y + 0.6, 0.1, 4], WHITE)
   // The checks of the diner's floor, from the counter to the windows
   const [top, end] = [DINER.y + 5.2, DINER.y + DINER.depth]
   for (let x = DINER.x; x < DINER.x + DINER.width; x += 1)
     for (let z = top; z < end - 0.2; z += 1)
       if ((Math.floor(x) + Math.floor(z)) % 2 === 0)
         flat([x, z, 1, Math.min(1, end - z)], 0x47333f, "tiles")
-  // Oil about the pumps, and what else dripped
-  for (let i = 0; i < 14; i += 1) {
-    const x = CANOPY.x + mess(i) * CANOPY.width
-    const z = CANOPY.y + mess(i + 40) * CANOPY.depth
-    m.with({ gloss: 1, layer: "plain" }, () =>
-      m.lathe(
-        [x, 0.011, z],
-        [
-          [0.2 + mess(i + 80) * 0.5, 0],
-          [0, 0.001],
-        ],
-        ...([0x2f313c, 9] as const),
-      ),
-    )
-  }
 }
 
 /** Neon that goes along the edge of a roof, on the two sides that are seen. */
@@ -172,14 +149,7 @@ const dressHouses = (tools: Tools) => {
   // Lamps under the canopy, cold and too bright
   for (const px of [3, 7.5, 12])
     for (const pz of [1.8, 5.2])
-      shine([CANOPY.x + px, 2.4, CANOPY.y + pz], FROST, 1.9, 6.5)
-  // Only for now: something of the inn's own to go home to
-  const inn = houseOf("roadInn")
-  const { door } = ROADSIDE
-  shine([door.x + 1, 1.8, inn.y - 1], 0xffb060, 2.6, 9)
-  m.with({ glow: 2.6 }, () =>
-    m.ball([door.x + 1, 2.5, inn.y - 0.2], [0.16, 0.18, 0.16], 0xffb765, 8, 6),
-  )
+      shine([CANOPY.x + px, 2.4, CANOPY.y + pz], FROST, 1.3, 6.5)
 }
 
 const stool = ({ m }: Tools) => {
@@ -228,23 +198,6 @@ const dressing: Scenery["dressing"] = [
     ...{ x, z: y },
     make: (tools: Tools) => tools.m.at({ x, z: y }, () => stool(tools)),
   })),
-  // The wires from pole to pole
-  ...POLES.slice(1).map((pole, i) => {
-    const from = POLES[i]
-    return {
-      ...{ x: pole.x, z: pole.y },
-      make({ m }: Tools) {
-        for (const z of [-0.85, 0.4]) {
-          const at = (share: number): Vec => [
-            from.x + 0.2 + (pole.x - from.x) * share,
-            4.85 - Math.sin(share * Math.PI) * 0.7,
-            pole.y + 0.2 + z,
-          ]
-          m.rod([0, 0.2, 0.4, 0.6, 0.8, 1].map(at), 0.018, P.dark, 3)
-        }
-      },
-    }
-  }),
 ]
 
 /** Nothing moves by itself there yet. */
@@ -256,4 +209,5 @@ const createLife = (): Life => ({
 
 export const ROADSIDE_SCENERY: Scenery = {
   ...{ dressing, paint, dressHouses, createLife },
+  isWoodland: true,
 }

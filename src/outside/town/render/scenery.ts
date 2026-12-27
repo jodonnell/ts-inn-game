@@ -9,6 +9,8 @@ import { ROADSIDE_SCENERY } from "./roadsideScenery"
 
 /** What a town looks like besides its houses and what stands there. */
 export type Scenery = Readonly<{
+  /** The moon is on all its trees, seen or not, and not only on those at the lake. */
+  isWoodland?: true
   /** Everything that belongs to no thing of the map, by where it is. */
   dressing: readonly Readonly<{
     x: number

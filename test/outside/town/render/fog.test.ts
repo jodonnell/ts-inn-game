@@ -10,7 +10,7 @@ import {
   type WebGLRenderer,
 } from "three"
 import { describe, expect, it } from "vitest"
-import { createFog } from "@/src/outside/combat/render/raid/fog"
+import { createFog, STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import type { LampMap } from "@/src/outside/town/render/lampMap"
 import {
   createTownUniforms,
@@ -48,6 +48,16 @@ describe("what isn't in sight", () => {
     expect(uniforms).toHaveProperty("uRays")
     expect(vertexShader.split("varying vec2 vRaidAt").length).toBe(2)
     expect(fragmentShader).toContain("seenAt")
+  })
+
+  it("leaves out what is as bright as ever: home", () => {
+    const fog = createFog(GROUND)
+    const home = new MeshLambertMaterial()
+    home.userData = { ...STAYS_LIT }
+    const scene = new Group()
+    scene.add(new Mesh(undefined, home))
+    fog.cover(scene)
+    expect(compiled(home, "lambert").uniforms).not.toHaveProperty("uRays")
   })
 
   it("says nothing twice in a town, which lights its things in its own way", () => {

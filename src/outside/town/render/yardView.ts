@@ -47,6 +47,9 @@ import { lightInTown } from "./material"
 import { dawnAfter, dawnAt } from "./sky"
 import { createTownScene, type TownScene } from "./townScene"
 import { createArenaScene } from "@/src/outside/combat/render/yard/arenaScene"
+import type { HomeLook } from "./homeLook"
+import { createHomeSign } from "./homeSign"
+import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createLeftThings } from "./leftThings"
 import {
   aimYardCamera,
@@ -106,6 +109,8 @@ export type MinuteOf = (state: StreetState) => number
 
 type Options = Readonly<{
   looks: Looks
+  /** What there is of the inn in the town. Without it, its sign is missing. */
+  home?: HomeLook
   playerId: string
   getFrame: () => Readonly<{
     previous: StreetState
@@ -168,6 +173,7 @@ const buildTown = function* (town: TownScene) {
 /** Draws a fight over the whole window, or is null where the browser can't. */
 export const createYardView = ({
   looks,
+  home,
   playerId,
   getFrame,
   minuteOf = () => 0,
@@ -212,7 +218,7 @@ export const createYardView = ({
       : null
   const town = around && createTownScene(around, locale, onHeard)
   const door = around?.plan.door
-  const home = door && {
+  const doorAt = door && {
     ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
   }
   const curtain = town && createCurtain(container, locale)
@@ -247,6 +253,16 @@ export const createYardView = ({
     ...muzzles.values(),
     ...(left ? [left.group] : []),
   )
+  /** Of the inn's own things out there: see fog.ts. */
+  const homeMaterial =
+    town && lightInTown(plainSurfaces.roomMaterial(), town.uniforms)
+  if (homeMaterial) homeMaterial.userData = { ...STAYS_LIT }
+  const sign =
+    home &&
+    homeMaterial &&
+    around &&
+    createHomeSign(home, homeMaterial, around.plan.lakeside)
+  if (sign) scene.add(sign.group)
   raid?.cover(scene)
   const camera = createYardCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -517,7 +533,8 @@ export const createYardView = ({
           return isAwake ? seen(id) : []
         }),
       })
-      if (home) curtain?.showHome(yardToScreen(view, home), size)
+      sign?.show(home!.isFull(current), town.uniforms.uFlick.value.x)
+      if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
@@ -639,6 +656,8 @@ export const createYardView = ({
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
       left?.dispose()
+      sign?.dispose()
+      homeMaterial?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()

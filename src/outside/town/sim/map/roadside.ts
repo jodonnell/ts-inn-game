@@ -1,25 +1,30 @@
-import { moved, partAt } from "./part"
+import { EXTENT, lakesideAt } from "./lakeside"
 import type { Plan } from "./plan"
-import { SOUTH, SOUTH_PART } from "./roadsideInn"
 import { NORTH_OF_HIGHWAY } from "./roadsideTown"
 
-/** Where what is south of the town begins. */
-export const SOUTH_AT = { x: 0, y: NORTH_OF_HIGHWAY.size.depth }
-const south = partAt(SOUTH_AT, SOUTH_PART)
 const { size, houses, things, ground, places, posts, ...town } =
   NORTH_OF_HIGHWAY
+/** The highway and the inn by the lake begin where the forest ends. */
+export const LAKESIDE = lakesideAt({ x: 0, y: size.depth })
+
+const KINDS = { r: "runner", s: "spitter" } as const
 
 /** What is left of a town in the woods along the highway: so far a diner and a gas station. */
 export const ROADSIDE: Plan = {
   ...town,
-  size: { width: size.width, depth: size.depth + SOUTH.size.depth },
-  ground: [...ground, ...south.ground],
-  houses: [...houses, ...south.houses],
-  things: [...things, ...south.things],
-  places: [...places, ...south.places],
-  posts: [...posts, ...south.posts],
+  ...LAKESIDE,
+  size: { width: size.width, depth: size.depth + EXTENT.depth },
+  houses,
+  ground: [...ground, ...LAKESIDE.ground],
+  things: [...things, ...LAKESIDE.things],
+  // What is north of the highway counts first.
+  places: [...places, ...LAKESIDE.places],
+  posts: [
+    ...posts,
+    ...LAKESIDE.posts.map(({ place, kind, x, y }, i) => ({
+      ...{ id: `${place} ${i}`, kind: KINDS[kind], x, y },
+    })),
+  ],
   bars: [],
   isQuiet: true,
-  door: moved(SOUTH.door, SOUTH_AT),
-  starts: SOUTH.starts.map((start) => moved(start, SOUTH_AT)),
 }

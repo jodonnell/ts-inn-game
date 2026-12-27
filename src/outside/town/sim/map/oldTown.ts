@@ -3,12 +3,13 @@ import { VAULTS } from "./finds"
 import { GROUND, SIZE } from "./ground"
 import { HOUSES } from "./houses"
 import { INSIDE } from "./inside"
+import { LAKESIDE } from "./oldLakeside"
 import { PLACES } from "./places"
 import type { Plan } from "./plan"
 import { POSTS } from "./posts"
 import { OUTSIDE } from "./things"
 
-/** The old town, from the inn to the Grand Hotel. */
+/** The old town, from the lake to the Grand Hotel. */
 export const OLD_TOWN: Plan = {
   id: "old",
   size: SIZE,
@@ -30,9 +31,9 @@ export const OLD_TOWN: Plan = {
     "cupboard 20 5.4": "painting",
   },
   baker: { x: 59, y: 56 },
-  door: { x: 91, y: 78, width: 2, depth: 0.8 },
-  starts: [
-    { x: 91.5, y: 79.5 },
-    { x: 92.5, y: 79.5 },
-  ],
+  lakeside: LAKESIDE.lakeside,
+  solids: LAKESIDE.solids,
+  water: LAKESIDE.water,
+  door: LAKESIDE.door,
+  starts: LAKESIDE.starts,
 }

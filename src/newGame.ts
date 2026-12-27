@@ -8,6 +8,7 @@ import { stuckRingOf } from "@/src/sim/bell"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "@/src/shared/session/gate"
 import { createGamepad } from "@/src/shared/session/gamepad"
+import { HOME_LOOK } from "./game/render/home"
 import { LOOKS } from "./game/render/looks"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import type { Game as GameOf } from "@/src/shared/session/localGame"
@@ -227,7 +228,7 @@ const showFight = ({
   container,
 }: ShowGameOptions) => {
   const shown = showYard({
-    looks: LOOKS,
+    ...{ looks: LOOKS, home: HOME_LOOK },
     ...{ game, playerId, controls, fight, container },
     locale: localeNow(),
   })
@@ -371,7 +372,7 @@ const showTown = (
   const street =
     inn.playing &&
     showYard({
-      looks: LOOKS,
+      ...{ looks: LOOKS, home: HOME_LOOK },
       ...{ game, playerId, controls, fight, container: streetStage },
       ...{ locale: localeNow(), minuteOf },
       forStreet: game.getFrame().current.players.map(({ id }) => id),

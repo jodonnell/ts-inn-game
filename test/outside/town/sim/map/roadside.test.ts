@@ -92,9 +92,8 @@ describe("the roadside town", () => {
     )
 
   it("has each building by itself, with forest between it and the next", () => {
-    const [diner, station, inn] = ["diner", "gasStation", "roadInn"].map(
-      houseOf,
-    )
+    const [diner, station] = ["diner", "gasStation"].map(houseOf)
+    const inn = ROADSIDE.door
     const { far: sight } = RAID.sight
     for (const [one, other] of [
       [diner, station],

@@ -1,4 +1,5 @@
 import { type BufferGeometry, Color, PlaneGeometry } from "three"
+import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { InnLights } from "./lights"
@@ -166,6 +167,19 @@ const paneOf = (world: World) => {
       z: opening.wall,
     }
   )
+}
+
+/**
+ * The sign by itself, for who shows it somewhere else: its foot is where nothing is, and it
+ * looks to the south.
+ */
+export const signOutFront = (world: World, config = CONFIG) => {
+  const foot = { x: 0, z: 0 }
+  const width = (world.vacancy?.sign.width ?? 0) / config.unitsPerTile
+  return {
+    board: boardOf(foot, width),
+    ...{ no: tubesOf(foot, "no"), vacancy: tubesOf(foot, "vacancy") },
+  }
 }
 
 /** Hangs what there is of the sign in a room: itself, or its switch and its light. */

@@ -3,6 +3,8 @@ import type { Tools } from "@/src/outside/town/render/building"
 import { sceneryOf } from "@/src/outside/town/render/scenery"
 import { buildHouse } from "@/src/outside/town/render/houses"
 import type { Lamp } from "@/src/outside/town/render/lampMap"
+import { buildInn } from "@/src/outside/town/render/home"
+import { dressLakeside } from "@/src/outside/town/render/lakeside"
 import { createMason } from "@/src/outside/town/render/mason"
 import { makerOf, putThing } from "@/src/outside/town/render/putThing"
 import type { Sign } from "@/src/outside/town/render/signs"
@@ -56,6 +58,11 @@ describe.each([undefined, "old"] as const)("the town (%s)", (map) => {
   const { dressing, dressHouses } = sceneryOf(plan)
   for (const { make } of dressing) make(tools)
   dressHouses(tools)
+  const { x, y: z } = townOn(0).plan.lakeside
+  tools.m.at({ x, z }, () => {
+    dressLakeside(tools)
+    buildInn(tools)
+  })
 
   it("has all that is written in both languages, in as many lines", () => {
     expect(signs.length).toBeGreaterThan(map === "old" ? 20 : 4)

@@ -453,57 +453,6 @@ const priceSign: Make = (tools, w) => {
   shine([0, 1.6, 0.8], FROST, 1.3, 5.5)
 }
 
-const telephonePole: Make = ({ m }, _w, _d, seed) => {
-  m.with({ layer: "planks" }, () => {
-    m.post([0, 0, 0], 0.13, 5.2, 0x5a4636, { top: 0.09, sides: 7 })
-    m.box([0, 4.6, 0], [0.12, 0.12, 2], 0x5a4636, { soft: 0.02 })
-  })
-  for (const z of [-0.85, -0.4, 0.4, 0.85])
-    m.post([0, 4.72, z], 0.04, 0.12, P.teal, { sides: 5 })
-  if (mess(seed) > 0.4)
-    m.lying([0.02, 0.013, 0.5], [0.3, 0.4], P.cream, mess(seed + 1))
-}
-
-const pine: Make = ({ m }, _w, _d, seed) => {
-  const tall = 6.4 + mess(seed) * 3.4
-  const lean = (mess(seed + 20) - 0.5) * 0.3
-  const green = mixed(0x1d3b33, 0x2c4a3c, mess(seed + 9))
-  m.post([0, 0, 0], 0.26, 2.2, P.bark, { sides: 7, top: 0.18 })
-  for (let by = 0; by < 5; by += 1) {
-    const wide = (1.55 - by * 0.27) * (0.85 + mess(seed + by) * 0.3)
-    m.lathe(
-      [(lean * by) / 5, 1.3 + (by * tall) / 6.4, (lean * by) / 7],
-      [
-        [wide, 0],
-        [wide * 0.42, tall * 0.13],
-        [0.05, tall * 0.29],
-        [0, tall * 0.3],
-      ],
-      ...([mixed(green, 0x4a7a5c, by * 0.09), 8] as const),
-    )
-  }
-  // Moss and ferns about its foot
-  m.with({ layer: "grass" }, () =>
-    m.ball([0, 0, 0], [0.42, 0.16, 0.42], 0x4d6b38, 7, 4),
-  )
-  if (mess(seed + 3) > 0.5) fern({ m }, 0.55, 0.35, seed)
-}
-
-/** Leaves that bend out from one spot. */
-const fern = ({ m }: Pick<Tools, "m">, x: number, z: number, seed: number) => {
-  for (let i = 0; i < 6; i += 1) {
-    const way = (i / 6) * Math.PI * 2 + mess(seed + i)
-    const long = 0.4 + mess(seed + i * 3) * 0.25
-    const [dx, dz] = [Math.cos(way), Math.sin(way)]
-    m.flap(
-      [x - dz * 0.08, 0.02, z + dx * 0.08],
-      [x + dz * 0.08, 0.02, z - dx * 0.08],
-      [x + dx * long, 0.36, z + dz * long],
-      mixed(0x3f6a3a, 0x5d8a48, mess(seed + i * 7)),
-    )
-  }
-}
-
 const BARK = 0x5a4334
 const CUT_WOOD = 0xc99a62
 
@@ -535,29 +484,6 @@ const trunk = (
       9,
       6,
     )
-}
-
-const log: Make = along(({ m }, w, d, seed) => {
-  trunk({ m }, w, d / 2)
-  m.with({ layer: "grass" }, () => {
-    for (let i = 0; i < 4; i += 1)
-      m.ball(
-        [(mess(seed + i) - 0.5) * w * 0.8, d * 0.86, 0],
-        [0.3 + mess(seed + i + 9) * 0.4, 0.1, d * 0.34],
-        0x5d7a3a,
-        7,
-        4,
-      )
-  })
-  fern({ m }, w * 0.3, d * 0.75, seed)
-})
-
-const stump: Make = ({ m }, w, _d, seed) => {
-  m.with({ layer: "planks" }, () =>
-    m.post([0, 0, 0], w * 0.52, 0.5, BARK, { sides: 9, top: w * 0.4 }),
-  )
-  m.post([0, 0.49, 0], w * 0.38, 0.03, CUT_WOOD, { sides: 9 })
-  fern({ m }, -w * 0.5, w * 0.4, seed)
 }
 
 const campfire: Make = ({ m, shine }, w) => {
@@ -619,37 +545,6 @@ const logTrailer: Make = along((tools, w, d, seed) => {
         wheelAt(tools, [0, 0, 0], 0.4, 0.3),
       )
 })
-
-/** For two, with a lamp in it that nobody has put out. */
-const campTent: Make = ({ m, shine }, w, d) => {
-  const [half, tall] = [w / 2, 1.5]
-  const [f, n] = [d / 2, -d / 2]
-  m.with({ glow: 0.35 }, () => {
-    for (const side of [1, -1] as const)
-      m.patch(
-        side === 1
-          ? [
-              [half, 0, f],
-              [half, 0, n],
-              [0, tall, n],
-              [0, tall, f],
-            ]
-          : [
-              [-half, 0, n],
-              [-half, 0, f],
-              [0, tall, f],
-              [0, tall, n],
-            ],
-        0xa8743a,
-      )
-    m.flap([-half, 0, f], [0, 0, f], [0, tall, f], 0x966530)
-    m.flap([0, 0, n], [-half, 0, n], [0, tall, n], 0xa8743a)
-  })
-  m.with({ glow: 1.5 }, () =>
-    m.flap([0, 0, f], [half, 0, f], [0, tall, f], AMBER),
-  )
-  shine([half * 0.3, 0.7, f + 0.5], AMBER, 0.9, 4)
-}
 
 /** What was once worth stopping for, and has hung there in the sun since. */
 const BOARDS = [
@@ -841,8 +736,8 @@ const patrolCar: Make = along((tools, w, d) => {
 export const ROADSIDE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
   ...{ lunchCounter, pies, hatch, boothTable, boothBack, jukebox },
   ...{ grill, prep, shopCounter, iceBox, barrier, dumpster },
-  ...{ fuelPump, canopyPost, dinerSign, priceSign, telephonePole, pine },
+  ...{ fuelPump, canopyPost, dinerSign, priceSign },
   ...{ billboard, streetlight, lift, workbench },
   ...{ trailer, truckCab, patrolCar },
-  ...{ log, stump, campfire, logPile, logTrailer, campTent },
+  ...{ campfire, logPile, logTrailer },
 }

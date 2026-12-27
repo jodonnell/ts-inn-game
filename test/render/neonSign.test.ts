@@ -7,6 +7,7 @@ import {
   type ShaderMaterial,
 } from "three"
 import { createInnScene } from "@/src/render/innScene"
+import { signOutFront } from "@/src/render/neonSign"
 import { toSpace } from "@/src/shared/render/space"
 import { openingOf } from "@/src/render/windowsAndLamps"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
@@ -110,5 +111,24 @@ describe("the neon sign", () => {
     expect(glow.max.y).toBeCloseTo(glass.top)
     const { x } = boxOf("sign switch").getCenter(boxOf("sign switch").min)
     expect(x).toBeCloseTo(toSpace(middleOf(button)).x, 1)
+  })
+})
+
+describe("the same sign for who shows it from elsewhere", () => {
+  it("stands on the ground, as wide as here, with its tubes before its board", () => {
+    const { board, no, vacancy } = signOutFront(world)
+    const [all, off, on] = [board, no, vacancy].map((shape) => {
+      shape.computeBoundingBox()
+      return shape.boundingBox!
+    })
+    expect(all.min.y).toBeCloseTo(0)
+    expect(all.max.x - all.min.x).toBeCloseTo(sign.width / CONFIG.unitsPerTile)
+    expect((all.max.x + all.min.x) / 2).toBeCloseTo(0)
+    for (const tubes of [off, on]) {
+      expect(tubes.max.z).toBeGreaterThan(all.max.z)
+      expect(tubes.min.x).toBeGreaterThan(all.min.x)
+      expect(tubes.max.x).toBeLessThan(all.max.x)
+    }
+    expect(off.min.y).toBeGreaterThan(on.min.y)
   })
 })

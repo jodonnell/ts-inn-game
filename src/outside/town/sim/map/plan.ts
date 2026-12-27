@@ -11,6 +11,10 @@ export type Plan = Readonly<{
   size: Readonly<{ width: number; depth: number }>
   ground: readonly Ground[]
   houses: readonly House[]
+  /** What is as solid as a house, and drawn by its own code. */
+  solids: readonly Piece[]
+  /** Nobody gets over it, but one sees and shoots there. */
+  water: readonly Piece[]
   /** All that stands about, outside and in. */
   things: readonly TownThing[]
   /** The first that fits counts. */
@@ -26,6 +30,8 @@ export type Plan = Readonly<{
   baker: Readonly<{ x: number; y: number }>
   /** Nobody is drawn there by their knocks: enough are about. */
   isQuiet?: true
+  /** Where the inn by the lake has its north-west corner: see lakeside.ts. */
+  lakeside: Readonly<{ x: number; y: number }>
   /** Whoever is in here is through the inn's door, */
   door: Piece
   /** and here they begin. */

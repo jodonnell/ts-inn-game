@@ -150,6 +150,7 @@ const makeTown = (plan: Plan, night: number, shut: readonly Bar[]): Town => {
   )
   const stops = [
     ...walls,
+    ...plan.solids.map(rectOf),
     ...things.filter((thing) => !isLow(thing)).map(rectOf),
   ]
   const glass = houses.flatMap((house) =>
@@ -170,7 +171,11 @@ const makeTown = (plan: Plan, night: number, shut: readonly Bar[]): Town => {
   const arena: Arena = {
     sight: stops.filter((each) => !isGlass(each)),
     size: { width: size.width * TILE, height: size.depth * TILE },
-    things: [...stops, ...things.filter(isLow).map(rectOf)],
+    things: [
+      ...stops,
+      ...things.filter(isLow).map(rectOf),
+      ...plan.water.map(rectOf),
+    ],
     stops,
     starts: starts.map(pointOf),
     // Nobody comes in waves: see stroll.ts.

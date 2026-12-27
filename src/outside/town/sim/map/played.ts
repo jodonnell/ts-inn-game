@@ -75,6 +75,10 @@ export const playedOn = (
     grounds: [],
     things: [
       ...wallsIn(plan),
+      ...plan.solids.map((piece) => ({ ...rectOf(piece), kind: "wall" })),
+      ...plan.water.map((piece) => ({
+        ...{ ...rectOf(piece), kind: "water", low: true as const },
+      })),
       ...town.things.map((thing) => ({
         ...rectOf(thing),
         kind: thing.kind,
@@ -106,7 +110,7 @@ export const playedOn = (
     people: { baker: pointOf(plan.baker) },
     home: { door: rectOf(plan.door), starts: town.arena.starts },
     lamps: town.things
-      .filter(({ kind }) => kind === "lamp")
+      .filter(({ kind }) => kind === "lamp" || kind === "lotLamp")
       .map((lamp) => ({ ...middleOf(rectOf(lamp)), up: 2.6 })),
   }
   return { map, town }

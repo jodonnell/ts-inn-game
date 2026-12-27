@@ -47,10 +47,10 @@ const lampsAt = (
 ) => all.map((at) => ({ at, color, power }))
 
 export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
-  inn: {
-    ...{ wall: 0xd9a27c, layer: "plaster", trim: 0xf3e8d0, base: 0x7a6f80 },
-    ...{ floors: [2.6, 1.93], roof: "hip", roofColor: 0xb0523c, rises: 1.87 },
-    ...{ door: 0x9c3330, shutters: 0x4d7d68, lit: 0.8, glass: WARM },
+  boardingHouse: {
+    ...{ wall: 0xb0a498, layer: "plaster", trim: 0xd8d0c4, base: 0x6a6472 },
+    ...{ floors: [2.6, 1.93], roof: "hip", roofColor: 0x5a5866, rises: 1.87 },
+    ...{ door: 0x4a5a6c, shutters: 0x5a6a70, lit: 0.1 },
   },
   bakery: {
     ...{ wall: 0xe8b978, layer: "plaster", trim: 0xfff2d8, base: 0x8c6b52 },
@@ -228,11 +228,6 @@ export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
     ...{ wall: 0xf0f2f4, layer: "plain", trim: 0x2f6fae, base: 0x4a5870 },
     ...{ floors: [3.6], roof: "flat", roofColor: 0x7a8090, rises: 0.5 },
     ...{ door: 0x2f6fae, lit: 0 },
-  },
-  roadInn: {
-    ...{ wall: 0xc8a888, layer: "planks", trim: 0xf0e6d0, base: 0x6a6070 },
-    ...{ floors: [2.6], roof: "east", roofColor: 0x5a4a48, rises: 1.6 },
-    ...{ door: 0x9c3330, lit: 1, glass: WARM },
   },
   southVilla: {
     ...{ wall: 0xc8876a, layer: "brick", trim: 0xf2e4cc, base: 0x6f5450 },
