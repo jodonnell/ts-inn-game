@@ -3,7 +3,7 @@ import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { mixed } from "@/src/shared/render/shapes"
 import { mess, PAINT, type Tools } from "./building"
 import type { Mason, Vec } from "./mason"
-import { blot, trail } from "./stains"
+import { blot, puddle, trail } from "./stains"
 
 /*
  * What lies on the lot before the diner: the tracks of those who came, and of one who left in a
@@ -142,9 +142,7 @@ const water = (m: Mason) => {
     blot(m, [cx, HIGH.rim, cz], [wide * 1.35, deep * 1.45], MUD, {
       ...{ seed, whole: 0.72, worn: [0.05, 1], sides: 16 },
     })
-    blot(m, [cx, HIGH.water, cz], [wide, deep], WATER, {
-      ...{ seed, whole: 0.9, gloss: 0.96, sides: 16 },
-    })
+    puddle(m, [cx, HIGH.water, cz], [wide * 1.15, deep * 1.2], { seed })
   }
 }
 
