@@ -5,12 +5,12 @@ import type { Fighter } from "@/src/outside/combat/sim/yard/state"
 import type { Point } from "@/src/shared/sim/places"
 import { arenasOf } from "./arenas"
 import { isInDoor } from "./leaving"
-import { NIGHT } from "./numbers"
 import type { TownMap } from "./place"
+import type { Night } from "./state"
 import type { Street } from "./stepStreet"
 
 /*
- * The time that each has outdoors in a night. It stands still in any house and in the inn's
+ * The time that each has outdoors on a trip. It stands still in any house and in the inn's
  * door, and never comes back. Whoever has none left is down, and nobody gets them up again.
  */
 
@@ -21,6 +21,12 @@ const isIndoors = (map: TownMap, at: Point) =>
 const runsFor = (map: TownMap, fighter: Fighter) =>
   isUp(fighter) && !isIndoors(map, fighter)
 
+/** How many steps somebody has left outdoors. */
+export const outdoorsLeft = (
+  { outdoors, spent }: Pick<Night, "outdoors" | "spent">,
+  id: string,
+): number => Math.max(0, (outdoors[id] ?? 0) - (spent[id] ?? 0))
+
 /** How many steps somebody has left outdoors, and whether they are getting fewer. */
 export const clockOf = (
   map: TownMap,
@@ -29,8 +35,7 @@ export const clockOf = (
 ): Readonly<{ left: number; runs: boolean }> | null => {
   const fighter = yard.fighters[id]
   if (!fighter) return null
-  const left = Math.max(0, NIGHT.clock.most - (night.spent[id] ?? 0))
-  return { left, runs: runsFor(map, fighter) }
+  return { left: outdoorsLeft(night, id), runs: runsFor(map, fighter) }
 }
 
 /** A step of it for all. */
@@ -46,8 +51,8 @@ export const stepClock = (
   const spent = { ...night.spent }
   const fighters = { ...yard.fighters }
   for (const id of out) {
-    spent[id] = Math.min(NIGHT.clock.most, (spent[id] ?? 0) + 1)
-    if (spent[id] < NIGHT.clock.most) continue
+    if (outdoorsLeft(night, id) > 0) spent[id] = (spent[id] ?? 0) + 1
+    if (outdoorsLeft({ ...night, spent }, id) > 0) continue
     const low = laidLow(fighters[id], now)
     fighters[id] = { ...low, down: { ...low.down!, isForGood: true } }
   }

@@ -7,6 +7,7 @@ import register from "@/assets/sfx/register.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import up from "@/assets/sfx/yard-up.wav"
 import { FOUND, type Rarity } from "@/src/outside/town/sim/gives"
+import { outdoorsLeft } from "@/src/outside/town/sim/clock"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import type { Night } from "@/src/outside/town/sim/state"
 
@@ -29,12 +30,13 @@ const NOISES = {
 } as const satisfies Readonly<Record<Rarity | string, Noise>>
 type NoiseName = keyof typeof NOISES
 
-const secondsLeft = (spent = 0) => Math.ceil((NIGHT.clock.most - spent) / 20)
+const secondsLeft = (night: Night, id: string) =>
+  Math.ceil(outdoorsLeft(night, id) / 20)
 
 /** What a player hears as one night becomes the next step of it. */
 const heardIn = (before: Night, now: Night, id: string): NoiseName[] => {
   const heard: NoiseName[] = []
-  const [had, left] = [before, now].map(({ spent }) => secondsLeft(spent[id]))
+  const [had, left] = [before, now].map((night) => secondsLeft(night, id))
   if (left < had && left * 20 < NIGHT.clock.warns) heard.push("ticks")
   const spot = now.searches[id]?.spot
   if (spot !== undefined) {

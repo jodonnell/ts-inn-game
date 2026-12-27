@@ -113,14 +113,17 @@ const isAnyNight = recordOf<Night>({
       hurt: maybe(isStep),
     }),
   ),
-  spent: listed(whole(0, NIGHT.clock.most)),
+  ...{ outdoors: listed(whole(1, 100_000)), spent: listed(whole(0, 100_000)) },
   isAway: maybe(isTrue),
   leaves: whole(0, NIGHT.leaves),
 })
 
-/** Nothing in a backpack lies over anything else. */
-export const isNight: Is<Night> = where(isAnyNight, ({ packs, places }) =>
-  Object.values(packs).every((pack) => isWellPacked(pack, places)),
+/** Nothing in a backpack lies over anything else, and nobody has been out for too long. */
+export const isNight: Is<Night> = where(
+  isAnyNight,
+  ({ packs, places, outdoors, spent }) =>
+    Object.values(packs).every((pack) => isWellPacked(pack, places)) &&
+    Object.entries(spent).every(([id, steps]) => steps <= (outdoors[id] ?? 0)),
 )
 
 /** A fight as well, as it can be a stroll on a night that the map has. */

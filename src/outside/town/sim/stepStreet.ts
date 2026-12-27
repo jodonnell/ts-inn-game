@@ -17,7 +17,7 @@ import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
-import { gearFor, type MealId, type WareId } from "./gives"
+import { gearFor, outdoorsFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
@@ -100,6 +100,7 @@ export const beginStreet = (
         packOf((kept?.arms ?? []).filter(isArm), places),
       ]),
     ),
+    outdoors: Object.fromEntries(players.map(({ id }) => [id, outdoorsFor()])),
     ...{ searches: {}, spent: {} },
     ...(hunters && { hunters }),
     ...(!isBakerHome && { baker: bakerAtFirst(map, left, step) }),

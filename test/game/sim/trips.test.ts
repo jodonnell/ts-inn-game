@@ -96,6 +96,13 @@ describe("what was done out there", () => {
     for (const id in again.yard!.foes) expect(drops).not.toHaveProperty(id)
   })
 
+  it("isn't the minute outdoors, which is full again", () => {
+    const spent = { ann: NIGHT.clock.most - 1 }
+    const next = outAgain(home(withNight(out, { spent }))).town!.night!
+    expect(next.spent).toEqual({})
+    expect(next.outdoors).toEqual({ ann: NIGHT.clock.most })
+  })
+
   it("is another hunt each time, but counts as one night of the town", () => {
     expect(again.yard!.seed).not.toBe(out.yard!.seed)
     expect(again.town!.nights).toBe(out.town!.nights)
@@ -121,6 +128,11 @@ describe("what was done out there", () => {
       expect(stateOf(sent, innWorld)).toEqual(state)
     }
     const { today } = back.town!
+    const night = {
+      ...again.town!.night!,
+      spent: { ann: 1 + NIGHT.clock.most },
+    }
+    expect(stateOf(withTown(again, { night }), innWorld)).toBeNull()
     for (const wrong of [
       { ...today, day: -1 },
       { ...today, left: { ...today!.left, uncovered: 3 } },

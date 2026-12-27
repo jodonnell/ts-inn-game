@@ -1,5 +1,6 @@
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
+import { NIGHT } from "./numbers"
 import type { Danger, LootId } from "./place"
 
 /*
@@ -174,6 +175,9 @@ export const gearFor = (
   rounds:
     RAID.pistol.holds + (owns.includes("magazine") ? WARES.magazine.rounds : 0),
 })
+
+/** For how many steps somebody can be outdoors on a trip. What of theirs makes that longer goes in here. */
+export const outdoorsFor = (): number => NIGHT.clock.most
 
 /** What the baker makes of one sack of flour, and what a guest pays for a loaf, and with coffee. */
 export const BREAD = { loaves: 4, price: 18, withCoffee: 32 } as const

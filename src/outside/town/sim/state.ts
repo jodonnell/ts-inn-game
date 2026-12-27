@@ -81,7 +81,9 @@ export type Night = Readonly<{
   hunters?: Readonly<{ came: number; since?: number }>
   /** It is missing once they live in the inn. */
   baker?: Freed
-  /** For how many steps each has been outdoors: see clock.ts. */
+  /** For how many steps each can be outdoors on this trip, which goes by what they have, */
+  outdoors: Readonly<Record<string, number>>
+  /** and for how many they have been: see clock.ts. */
   spent: Readonly<Record<string, number>>
   /** Somebody has been away from the inn's door, which leads home only then. */
   isAway?: true
