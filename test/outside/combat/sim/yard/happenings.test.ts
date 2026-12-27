@@ -45,6 +45,15 @@ it("tells of each shot, hit and burst once, and where they were", () => {
   )
 })
 
+it("tells of nobody bursting who is only gone, as those who hunt are if they are far", () => {
+  const foe = runner(ann.x + 4 * TILE, ann.y, { kind: "clay", ready: 1e6 })
+  const yard = { ...start, foes: { foe } }
+  const gone = { ...start, foes: {} }
+  expect(kindsOf(toldOf([yard, gone]))).not.toContain("burst")
+  const shot = { ...gone, burst: yard.burst + 1 }
+  expect(kindsOf(toldOf([yard, shot]))).toContain("burst")
+})
+
 it("tells nothing twice where a step is worked out again a little differently", () => {
   const rolls = { ann: doing({ rolls: true, way: 0 }) }
   const once = played(start, 5, (_, step) => (step === 0 ? rolls : NOTHING))

@@ -1,4 +1,5 @@
 import type { Point } from "@/src/shared/sim/places"
+import { isHunter } from "../raid/moods"
 import { YARD } from "./numbers"
 import { spitAt } from "./spits"
 import type { Fighter, FoeKind, Shot, Yard } from "./state"
@@ -144,7 +145,9 @@ export const createYardWatch = () => {
         told.push({ kind: "runs", ...place })
     }
     for (const [id, foe] of Object.entries(was.foes)) {
-      if (yard.foes[id] || !isNew(`burst ${id}`)) continue
+      // Those who hunt also go without that, once they are far from everybody.
+      const isGone = isHunter(foe.kind) && yard.burst <= was.burst
+      if (yard.foes[id] || isGone || !isNew(`burst ${id}`)) continue
       const { x, y, kind: what } = foe
       const way = wayOfHit(yard, foe, now)
       told.push({ kind: "burst", id, what, x, y, way })

@@ -58,6 +58,8 @@ export const RAID = {
     reach: {
       ...{ wheels: 10 * TILE, shuffles: 8.5 * TILE },
       ...{ snores: 7 * TILE, mutters: 11 * TILE },
+      // Of those who hunt
+      ...{ pads: 8 * TILE, gallops: 15 * TILE, clinks: 9 * TILE },
     },
     muffled: 60,
     /** How often they mutter, in percent. */

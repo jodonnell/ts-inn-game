@@ -6,6 +6,7 @@ import shout from "@/assets/sfx/yard-shout.wav"
 import shot from "@/assets/sfx/yard-shot.wav"
 import up from "@/assets/sfx/yard-up.wav"
 import type { Noise } from "../yard/noises"
+import { HUNTER_NOISES } from "./hunterNoises"
 
 /** What a fight has only where one goes out, all by sounds that are there for something else. */
 export const RAID_NOISES = {
@@ -17,5 +18,6 @@ export const RAID_NOISES = {
   /** Somebody draws their breath, and then calls for the manager. */
   gasps: { src: sigh, volume: 0.6, rate: 1.9 },
   calls: { src: shout, volume: 1, rate: 0.72, varies: 0.05 },
+  ...HUNTER_NOISES,
 } as const satisfies Readonly<Record<string, Noise>>
 export type RaidNoiseName = keyof typeof RAID_NOISES
