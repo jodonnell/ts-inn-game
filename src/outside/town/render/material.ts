@@ -12,7 +12,7 @@ import {
 } from "three"
 import { changeShader, replaceIn } from "@/src/shared/render/shaders"
 import { HIGHEST, MAPS, type LampMap } from "./lampMap"
-import { CHANNELS, LAYERS, MOON, MOST_GLOW } from "./mason"
+import { CHANNELS, LAYERS, MOON, MOST_GLOW, STEM } from "./mason"
 import { COVERS } from "./patterns"
 
 /*
@@ -227,6 +227,7 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
         attribute vec4 kind;
         varying vec4 vTint;
         flat varying vec4 vKind;
+        flat varying vec3 vStem;
         varying vec3 vFacing;
         varying vec3 vTown;
         uniform float uTime;
@@ -237,9 +238,15 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
         /* glsl */ `$&
         vTint = vec4( pow( tint.rgb, vec3( 2.2 ) ), tint.a * ${MOST_GLOW}.0 );
         vKind = kind;
+        vStem = vec3( 0.0 );
+        if ( kind.w >= ${STEM.from}.0 ) {
+          vec2 far = ( kind.zw - vec2( ${STEM.x}.0, ${STEM.z}.0 ) ) * ${STEM.step};
+          vStem = vec3( ( modelMatrix * vec4( position.x - far.x, 0.0, position.z - far.y, 1.0 ) ).xz, 1.0 );
+          vKind.zw = vec2( 0.0 );
+        }
         vFacing = mat3( modelMatrix ) * normal;
         ${sign ? "vSign = onSign;" : ""}
-        if ( kind.w > ${CHANNELS.cloth - 0.5} ) {
+        if ( vKind.w > ${CHANNELS.cloth - 0.5} ) {
           float far = kind.y / 255.0;
           float gust = sin( uTime * 1.7 + position.x * 0.9 + position.z * 0.7 )
             + 0.5 * sin( uTime * 3.9 + position.x * 2.3 - position.z * 1.9 );
@@ -257,21 +264,34 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           ${COVERED}
           varying vec4 vTint;
           flat varying vec4 vKind;
+          flat varying vec3 vStem;
           varying vec3 vFacing;
           uniform float uGone[ ${MOST_PARTS} ];
           uniform vec3 uHero;
           uniform vec4 uShown[ ${MOST_SHOWN} ];
           ${GLEAM}
+          const vec3 UP = vec3( - 0.5417, 0.6428, - 0.5417 );
+          // How far a fir is gone where it is so high, as somebody is behind its stem: all around it at
+          // once, and from there on up to its tip, or some of it would float over their head. While they
+          // come near, it gets shorter from its tip on, and never is a stem without boughs.
+          float felledOf( vec4 who, vec2 ahead, float splinter ) {
+            vec3 stem = vec3( vStem.x, vTown.y, vStem.y ) - who.xyz;
+            stem.y -= splinter;
+            // It is before them if it is so far ahead where one sees both at one height.
+            float near = who.w * smoothstep( ahead.x, ahead.y, 1.1 * ( stem.x + stem.z ) )
+              * smoothstep( 1.2, 0.95, abs( stem.x - stem.z ) * 0.7071 );
+            float from = mix( 6.0, - 0.9, near );
+            return smoothstep( from - 0.35, from, dot( stem, UP ) );
+          }
           // How far something is opened that is so far beside somebody, as one sees it, from the first of
           // these on, and all the way from the second on. A tree opens over a longer stretch, and up to
           // its tip, but its twigs stay, except right before who is there.
           float openOf( vec3 beside, bool isTree, vec2 from ) {
             if ( ! isTree ) return smoothstep( from.x, from.y, length( beside ) );
-            const vec3 UP = vec3( - 0.5417, 0.6428, - 0.5417 );
             vec3 below = beside - 0.62 * max( 0.0, dot( beside, UP ) ) * UP;
             float apart = length( below );
             return max(
-              0.4 * smoothstep( 2.5, 1.2, apart ) + 0.38 * smoothstep( 1.5, 0.7, apart ),
+              0.4 * smoothstep( 2.5, 1.2, apart ) + ( vStem.z > 0.5 ? 0.12 : 0.38 ) * smoothstep( 1.5, 0.7, apart ),
               smoothstep( 1.0, 0.7, length( beside ) ) );
           }
           ${sign ? "uniform sampler2D uSign; varying vec2 vSign;" : ""}
@@ -284,6 +304,10 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
           float open = 0.0;
           vec3 fromHero = vTown - uHero;
           bool isTree = vKind.x == ${LAYERS.indexOf("needles")}.0;
+          bool isFir = vStem.z > 0.5;
+          // Its trunk ends in splinters, each of them whole from the ground up.
+          float splinter = isTree ? 0.0 : 0.55 * cloudAt( vTown.xz * 14.0 );
+          float felled = isFir ? felledOf( vec4( uHero, 1.0 ), vec2( 0.5, 0.8 ), splinter ) * smoothstep( 0.9, 1.5, vTown.y ) : 0.0;
           float before = dot( fromHero, TO_CAMERA );
           if ( before > 0.9 && vTown.y > 1.0 )
             open = openOf( fromHero - before * TO_CAMERA, isTree, vec2( 1.4, 0.75 ) );
@@ -292,10 +316,15 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
               if ( uShown[ i ].w <= 0.0 ) continue;
               vec3 from = vTown - uShown[ i ].xyz;
               float over = dot( from, TO_CAMERA );
+              if ( isFir ) felled = max( felled, felledOf( uShown[ i ], vec2( 0.2, 0.5 ), splinter ) );
               if ( over > 0.3 )
                 open = max( open, uShown[ i ].w * openOf( from - over * TO_CAMERA, isTree, vec2( 2.2, 1.3 ) ) );
             }
-          if ( open > 0.0 && ! isTree ) {
+          // By all else it only gets thin, and its stem stays.
+          if ( isFir ) open = max( min( open, 0.97 ), felled );
+          if ( isFir && ! isTree ) {
+            if ( felled > 0.97 ) discard;
+          } else if ( open > 0.0 && ! isTree ) {
             vec2 across = vTown.xz * 7.0 + vTown.y * vec2( 6.0, - 5.0 );
             float torn = cloudAt( across ) * 0.6 + cloudAt( across * 2.7 ) * 0.4;
             if ( open > 0.28 + 0.4 * torn ) discard;

@@ -26,6 +26,19 @@ export const MOST_GLOW = 8
 export const CHANNELS = { steady: 0, neon: 1, dying: 2, cloth: 9 } as const
 export type Channel = keyof typeof CHANNELS
 
+/**
+ * What is of a tree is in no house and doesn't flicker. It has where its stem is there instead, as
+ * how far it is from it: so many tiles for each step, with these in the middle, and none below `from`.
+ */
+export const STEM = { step: 0.0145, x: 127, z: 135, from: 16 } as const
+const stepsTo = (far: number, middle: number, least: number) =>
+  Math.max(least, Math.min(255, Math.round(far / STEM.step) + middle))
+/** How far from its stem something is, or null if it is of no tree. */
+export const stemOf = (house: number, channel: number) =>
+  channel < STEM.from
+    ? null
+    : ([(house - STEM.x) * STEM.step, (channel - STEM.z) * STEM.step] as const)
+
 export type Look = Readonly<{
   layer?: Layer
   /**
@@ -36,6 +49,8 @@ export type Look = Readonly<{
   glow?: number
   house?: number
   channel?: Channel
+  /** Where the stem of the tree is that it is of: that opens as a whole. */
+  stem?: Vec
 }>
 
 export type Vec = readonly [x: number, y: number, z: number]
@@ -142,7 +157,7 @@ export const createMason = ({ isWhole = false } = {}) => {
       Math.round(normal[2] * 127),
       0,
     )
-    const { layer = "plain", gloss = 0, glow = 0, house = 0 } = look
+    const { layer = "plain", gloss = 0, glow = 0, house = 0, stem } = look
     tints.four(
       (color >> 16) & 255,
       (color >> 8) & 255,
@@ -152,8 +167,10 @@ export const createMason = ({ isWhole = false } = {}) => {
     kinds.four(
       LAYERS.indexOf(layer),
       Math.round((sways ?? gloss) * 255),
-      house,
-      CHANNELS[look.channel ?? "steady"],
+      stem ? stepsTo(at[0] - stem[0], STEM.x, 0) : house,
+      stem
+        ? stepsTo(at[2] - stem[2], STEM.z, STEM.from)
+        : CHANNELS[look.channel ?? "steady"],
     )
     return count++
   }
