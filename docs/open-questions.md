@@ -1335,25 +1335,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   no other, so he may have to bark to get out of a room again. Default: so.
 - He doesn't go for a bed with the cat on it, and otherwise the two take no notice of each other. Default: so.
 
-## The skunk
-
-- The skunk's food is rubbish: a bag, or anything that goes in a bin, in hand or on a floor. The inn has no other food yet.
-  Should what a kitchen makes do as well, once there is one? Default: rubbish only.
-- It comes on some later days without planned weather, between 8 AM and 3 PM, and not on the one on which a guest brings the
-  dog. While he stays he takes no notice of it, nor it of him. Default: so.
-- One fright is forgiven: it warns for 6 seconds, and sprays at the next one, or if somebody runs on for a second.
-  Then it has nothing left for half a minute. Default: so.
-- It is led off once it is near the big bin. A bag thrown in there before that is nothing to follow any more, and it goes
-  back to the door. Default: so.
-- Guests frighten it with nothing, and aren't sprayed themselves. They only smell it. Default: so.
-- One washes in the bath of any guest room, also of one with a guest in, who minds that as ever. There is no bath of the
-  manager's own. Otherwise it wears off after about 3 hours of the clock. Default: so.
-- Who reeks can still take calls, but no guest talks to them in person, so nobody is given a key by them. Default: so.
-- A lobby that it has sprayed in reeks for 4 hours of the clock, or for one with the front door open. Who waits at the desk
-  stays there. Default: so.
-- Whoever smells it is a star less happy, once a stay. Default: so.
-- It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
-
 ## The roof that leaks
 
 - It comes on days with planned rain, so far Sunday, and with thunder, so far Tuesday, 45 to 90 minutes after that has begun,
@@ -2093,7 +2074,7 @@ they bring is in `docs/bar-plan.md`.
   which somebody did. It begins with 4 people on a weekday and 6 on a weekend. Default: so. A bar nobody tends is down to two or three.
 - The first come soon after 5 PM and the last at 9:20 PM. At 10:20 PM all get up. Default: so, as the way out takes up to 20 minutes.
 - Who finds no seat goes home with a line, and that doesn't count against the bar. Default: so.
-- Nobody comes during a power cut, a storm, a flood or a stench, and who is on the way turns round. In a power cut
+- Nobody comes during a power cut, a storm or a flood, and who is on the way turns round. In a power cut
   who sits there orders nothing more, and in a storm they stay where it is dry. Default: so.
 - Drunk ones sing on their way through the lobby, and can be hushed. They wake nobody, as they pass no rooms. Default: so.
 - Trouble is one who falls asleep in their seat, and has to be woken and sent home. Trying the stairs and a wrong door isn't built.

@@ -9,7 +9,6 @@ import {
   type SootheId,
   type KindWordId,
   type OwnWordId,
-  type SkunkWordId,
   type LineId,
   type SaidId,
 } from "../dialogue"
@@ -51,9 +50,6 @@ const GOOSE_WORDS: Readonly<Record<GooseWordId, 0>> = {
   ...{ ouch: 0, itFollowsMe: 0, shutTheDoor: 0 },
   ...{ wasThatAHonk: 0, itsHerAgain: 0 },
 }
-const SKUNK_WORDS: Readonly<Record<SkunkWordId, 0>> = {
-  ...{ itIsHungry: 0, easyNow: 0, needABath: 0, goodSkunk: 0 },
-}
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{
     andStayOut: 0,
@@ -73,7 +69,6 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...HUSH,
     ...OWN_WORDS,
   },
-  ...SKUNK_WORDS,
   ...{
     ...GOOSE_WORDS,
   },
@@ -110,12 +105,6 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
         left: whole(1, config.goose.yelpSteps),
         moveX: isMove,
         moveY: isMove,
-      }),
-    ),
-    reeks: maybe(
-      recordOf({
-        left: whole(1, config.skunk.reekSteps),
-        work: whole(0, config.skunk.washSteps - 1),
       }),
     ),
     reads: maybe(

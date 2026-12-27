@@ -200,7 +200,7 @@ const hooksFor = (
 /**
  * The guest that a tap would talk to: who gets the key in hand, see whoseKey.ts, or the nearest.
  * Who talks already can only give a key, to their guest unless they have just turned them away,
- * or to who was promised it. Nobody talks to who reeks.
+ * or to who was promised it.
  */
 const guestFor = (
   world: World,
@@ -210,7 +210,6 @@ const guestFor = (
 ) => {
   const { id, place, talk } = player
   const visitor = visitorTapsFor(world, state, player, config)
-  if (!talk && player.reeks) return nearest(place, visitor)
   const players = state.players.filter((player) => player.id !== id)
   const there = withStaff(withCast({ ...state, players }))
   const taps = talkTapsFrom(world, there, place, config).filter(

@@ -156,11 +156,6 @@ export const en: Language = {
     hearsDog: ["WHOSE DOG IS THAT?!", "Open the door for him!"],
     rainsOnMyBed: ["It's raining!", "On my BED!"],
     gooseBitMe: ["AAARGH! MY BEHIND!", "Get it out by the front door!"],
-    whatIsThatSmell: ["What IS that smell?!"],
-    iCanTasteIt: ["I can TASTE it!"],
-    burnMyCoat: ["I'll have to burn this coat!"],
-    notSoClose: ["No closer.", "I can hear you from there."],
-    isThatASkunk: ["Is that a SKUNK?!", "Nobody move. Nobody RUN."],
     mouseOut: ["Is it gone?", "Finally. Thank you."],
     mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
     checksOut: [
@@ -626,10 +621,6 @@ export const en: Language = {
     shutTheDoor: "It's out! Quick, shut the door!",
     wasThatAHonk: "Was that a HONK? Shut the front door!",
     itsHerAgain: "It's her! She remembers me!",
-    itIsHungry: "It keeps sniffing at the big bin.",
-    easyNow: "Easy. Easy. Nobody runs.",
-    needABath: "Oh god. I need a bath. Now.",
-    goodSkunk: "Good skunk. Off you go.",
   },
   report: {
     undone: "Left undone",
@@ -831,7 +822,6 @@ export const en: Language = {
     dogWalked: "Somebody took their dog for a walk.",
     wetBed: "The roof leaked onto their bed.",
     gooseBit: "A goose bit them.",
-    smelledSkunk: "Something, or somebody, smelled of skunk.",
     accused: "You took them for a thief.",
     lateWish: "What they asked for came late, or not at all.",
     noTaxi: "The taxi had broken down, and they missed their train.",
@@ -856,10 +846,6 @@ export const en: Language = {
   checkingOut: "The guest in Room {{room}} is at the front desk, to check out",
   luggageDown:
     "The guest in Room {{room}} asks for their luggage to be brought down",
-  skunkIn: {
-    street: "There is a skunk by the front door",
-    inn: "There is a skunk in the inn",
-  },
   tips: "And {{amount}} from people who didn't stay.",
   newAtDesk: "A new guest is at the front desk",
   fedUpAtDesk: "People at the front desk have had enough of the storm",
@@ -1149,7 +1135,6 @@ export const en: Language = {
     beer: "Draw a beer",
     cocktail: "Shake a cocktail",
     glasses: "Wash the glasses",
-    wash: "Wash off the skunk",
     junk: "Break up the junk",
   },
   working: {
@@ -1168,7 +1153,6 @@ export const en: Language = {
     beer: "Let go when it is full",
     cocktail: "Shaking",
     glasses: "Washing up",
-    wash: "Scrubbing",
     junk: "Breaking it up",
   },
   weekday: {

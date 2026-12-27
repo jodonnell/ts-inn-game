@@ -21,10 +21,9 @@ import {
 import { seatWith, type Seat } from "./seats"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
-import { isReeking } from "./stench"
 import { isStormedIn } from "./storm"
 import { minutesToWalk } from "./ways"
-import { roomAt, type World } from "./world"
+import type { World } from "./world"
 
 /*
  * Guests who stay in by day come down now and then to sit in the lobby for a while,
@@ -62,7 +61,6 @@ const setOff = (
     return canComeDown(around, guest, now, config)
       ? { ...headOut(guest, "goSit"), seat: seat.id }
       : withoutSeat(guest)
-  if (isReeking(around, roomAt(world, world.desk))) return withoutSeat(guest)
   if (!isFree(around, guest, now, config)) return withoutSeat(guest)
   const isForCoffee =
     wantsCoffee(world, guest, now, config) &&
@@ -94,7 +92,6 @@ const goOn = (
   const next = nextFor(world, around, guest, now, config)
   if (next.does === "goesOut") return goForWalk(guest, now, config, random)
   if (next.does !== "comesDown") return { guest, random }
-  if (isReeking(around, roomAt(world, world.desk))) return { guest, random }
   const drawn = randomBelow(random, next.seats.length)
   const seat = next.seats[drawn.value]
   return {

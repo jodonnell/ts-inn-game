@@ -166,14 +166,6 @@ export type LineId =
   | "introducesDog"
   | "thanksForWalk"
   | "hearsDog"
-  /** Said by one who smells the skunk, on a player or in the lobby: see stench.ts. */
-  | "whatIsThatSmell"
-  | "iCanTasteIt"
-  | "burnMyCoat"
-  /** By one at the desk, to a player who reeks, */
-  | "notSoClose"
-  /** and by one who comes past it. */
-  | "isThatASkunk"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -526,17 +518,11 @@ export type OwnWordId =
 export type GooseWordId =
   "ouch" | "itFollowsMe" | "shutTheDoor" | "wasThatAHonk" | "itsHerAgain"
 
-/**
- * What a player says of the skunk: as it sits there, as it warns them, as it sprays them, and as it is led
- * off. See skunk.ts.
- */
-export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
-
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
   | GooseWordId
-  | (DogWordId | SkunkWordId)
+  | DogWordId
   | BarWordId
   | SootheId
 
@@ -749,11 +735,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   introducesDog: plain(18, 32),
   thanksForWalk: plain(25, 9),
   hearsDog: shouted(25, 21),
-  whatIsThatSmell: shouted(20),
-  iCanTasteIt: shouted(20),
-  burnMyCoat: shouted(29),
-  notSoClose: plain(14, 23),
-  isThatASkunk: shouted(17, 25),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

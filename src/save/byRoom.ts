@@ -384,7 +384,7 @@ const CAN_BE_SO = [
   ...(["heardKaraoke", "doorLeftOpen", "cookies", "bathrobes"] as const),
   ...(["leavesMess", "tellsOfDoor", "passed", "dogWalked"] as const),
   "noTaxi",
-  ...(["heardDog", "smelledSkunk", "wasCold"] as const),
+  ...(["heardDog", "wasCold"] as const),
   ...(["heardQuarrel"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["accused"] as const),
@@ -876,8 +876,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
-  skunk:
-    state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
   ...(state.stories && { stories: storiesToRows(world, state.stories) }),
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
@@ -1275,9 +1273,6 @@ export const placedInInn =
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
           inInn(world, at),
         ),
-      }),
-      ...(state.skunk !== undefined && {
-        skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
       }),
       ...(state.stories !== undefined && {
         stories: storiesOfRows(world, state.stories, withPlace),

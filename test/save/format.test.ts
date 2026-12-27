@@ -120,8 +120,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "batComesBy",
     "bat",
     "dogComesOn",
-    "skunk",
-    "fumes",
     "noVacancy",
     "dumpsters",
     "ajar",

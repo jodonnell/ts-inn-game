@@ -7,7 +7,6 @@ import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
-import { sendSkunk } from "./skunk"
 import { allStayIdle } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startThief } from "./thief"
@@ -85,16 +84,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 13 * 60 },
     start: awaitDog,
     tryOut: { before: 5, prepare: readyForDog },
-  },
-  {
-    id: "skunk",
-    ...{ weight: 1, fromDay: 1 },
-    // While people come and go by the front door, and hours before it has had enough
-    comes: { from: 8 * 60, to: 15 * 60 },
-    dry: true,
-    // One animal at that door is plenty.
-    notWith: ["dog"],
-    start: sendSkunk,
   },
   {
     id: "roof-leaks",

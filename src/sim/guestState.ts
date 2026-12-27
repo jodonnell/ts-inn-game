@@ -521,8 +521,6 @@ export type Memories = Readonly<{
   sawMouse?: true
   /** They have minded that the fire was low on a freezing evening: see cold.ts. */
   wasCold?: true
-  /** They have smelled the skunk: see stench.ts. */
-  smelledSkunk?: true
   /** The roof has leaked onto their bed while they were in their room: see leaks.ts. */
   wetBed?: true
   /**

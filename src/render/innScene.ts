@@ -49,7 +49,6 @@ import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
-import { createSkunkView } from "./skunkView"
 import { createSteamView } from "./steam"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
@@ -192,11 +191,10 @@ export const createInnScene = (
   const geese = createGeese(stage, config, personMaterial)
   const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
-  const skunk = createSkunkView(stage, config, personMaterial)
   const others = more.map((create) => create(stage))
   inn.add(
     ...[geese.group, bat.group],
-    ...[dogs.group, skunk.group],
+    dogs.group,
     ...[...others.map(({ mesh }) => mesh)],
   )
   stillHere()
@@ -362,7 +360,6 @@ export const createInnScene = (
       geese.show(frame, shown, seconds, reducedMotion)
       bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
-      skunk.show(frame, shown, seconds, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       // Before what is on it
       cart.show(current, shown, map)
@@ -406,7 +403,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, children, geese, dogs, skunk, goalMarks, leaves],
+        ...[crowd, children, geese, dogs, goalMarks, leaves],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]

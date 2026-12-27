@@ -23,8 +23,6 @@ import type {
   Power,
   StormIn,
   Phone,
-  Fumes,
-  Skunk,
   Troubles,
   Visit,
 } from "../state"
@@ -70,8 +68,6 @@ export const eventsIn = (
       | ("goose" | "grudge" | "gooseReturns")
       | "bat"
       | "dog"
-      | "skunk"
-      | "fumes"
       | "power"
       | "wind"
       | "visit"
@@ -173,20 +169,6 @@ export const eventsIn = (
       (does === "led") === (leader !== undefined) &&
       (does !== "naps" || room !== undefined) &&
       (barks === undefined || doorIds.has(barks.door)),
-  )
-
-  const isSkunk = where(
-    recordOf<Skunk>({
-      place: isPlace,
-      does: keyOf<Skunk["does"]>({
-        ...{ comes: 0, sits: 0, follows: 0, warns: 0, sprays: 0, leaves: 0 },
-        enters: 0,
-      }),
-      since: isStep,
-      way: maybe(isWay),
-      sprayed: maybe(isStep),
-    }),
-    () => frontDoorOf(world) !== undefined,
   )
 
   const isPowerCut = recordOf<Extract<Power, { out: number }>>({
@@ -414,13 +396,6 @@ export const eventsIn = (
     goose: isGoose,
     grudge: orNull(isPerson),
     gooseReturns: orNull(isGooseReturns),
-    skunk: maybe(isSkunk),
-    fumes: maybe(
-      recordOf<Fumes>({
-        room: keyOf(world.rooms),
-        left: whole(1, config.skunk.fumesSteps),
-      }),
-    ),
     power: orNull(isPower),
     wind: orNull(isWind),
     visit: orNull(isVisit),

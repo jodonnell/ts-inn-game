@@ -65,9 +65,6 @@ import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
 import { stepSinging } from "./singing"
-import { stepReek } from "./reek"
-import { stepSkunk } from "./skunk"
-import { airOut, stepStench } from "./stench"
 import { stepOnTheFloor } from "./onTheFloor"
 import type { GameState } from "./state"
 import { callOut, keepPromises, speakUp } from "./talking"
@@ -212,9 +209,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   // Before their meters turn, as it may wake some
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   stepSnacks,
-  (world, state, config, { before }) => ({
-    guests: stepStench(world, before.guests, state, config),
-  }),
   (world, state, config) => ({ guests: stepMinding(world, state, config) }),
   stepDoorClosers,
   (world, state, config, { before, pressed }) => ({
@@ -253,9 +247,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepTown,
   (_, state, config, { worked }) => ({
     kitchen: stepPressing(state, worked, config),
-  }),
-  (_, state, config, { worked }) => ({
-    players: stepReek(state, worked, config),
   }),
   (world, state, config) => ({ guests: stepShabbiness(world, state, config) }),
   (world, state, config) => ({ guests: stepShouts(world, state, config) }),
@@ -373,9 +364,7 @@ const stepPlay = (
     ...{ before: state, pressed, atRest: about.guests },
     ...{ worked, minutes },
   })
-  const sprayed = stepSkunk(world, state, pressed, after, config)
-  const aired = airOut(world, sprayed, config)
-  const flown = letBatIn(world, aired, config)
+  const flown = letBatIn(world, after, config)
   // Not one of those, as it takes something out of the state once it is over
   const waited = stepThiefWaits(flown, config)
   return stepStories(world, state, waited, config)

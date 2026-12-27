@@ -54,7 +54,6 @@ export type Around = Pick<
   | "random"
   | "troubles"
   | "fire"
-  | "fumes"
   | "stormIn"
 > &
   Partial<Pick<GameState, "stories">>

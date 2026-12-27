@@ -158,11 +158,6 @@ export const es: Language = {
     hearsDog: ["¡¿DE QUIÉN ES ESE PERRO?!", "¡Que alguien le abra!"],
     rainsOnMyBed: ["¡Está lloviendo!", "¡En mi CAMA!"],
     gooseBitMe: ["¡AAAY! ¡MI TRASERO!", "¡Sáquelo por la puerta de la calle!"],
-    whatIsThatSmell: ["¿¡A qué HUELE!?"],
-    iCanTasteIt: ["¡Lo noto en la BOCA!"],
-    burnMyCoat: ["¡Tendré que quemar el abrigo!"],
-    notSoClose: ["No se acerque.", "Le oigo bien desde ahí."],
-    isThatASkunk: ["¿¡Es una MOFETA!?", "Quietos. Que nadie CORRA."],
     mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
     mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
     checksOut: [
@@ -628,10 +623,6 @@ export const es: Language = {
     shutTheDoor: "¡Está fuera! ¡Rápido, a cerrar la puerta!",
     wasThatAHonk: "¿Eso ha sido un GRAZNIDO? ¡A cerrar la puerta!",
     itsHerAgain: "¡Es ella! ¡Se acuerda de mí!",
-    itIsHungry: "No deja de olfatear el contenedor.",
-    easyNow: "Tranquila. Que nadie corra.",
-    needABath: "Ay, Dios. Necesito un baño. Ya.",
-    goodSkunk: "Buena mofeta. Hala, a casa.",
   },
   report: {
     undone: "Quedó pendiente",
@@ -834,7 +825,6 @@ export const es: Language = {
     dogWalked: "Alguien sacó a pasear a su perro.",
     wetBed: "Le cayó una gotera en la cama.",
     gooseBit: "Le mordió un ganso.",
-    smelledSkunk: "Algo, o alguien, olía a mofeta.",
     accused: "Se le acusó de robar.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
     noTaxi: "El taxi estaba averiado, y perdió su tren.",
@@ -859,10 +849,6 @@ export const es: Language = {
   checkingOut:
     "El huésped de la habitación {{room}} espera en recepción para irse",
   luggageDown: "La habitación {{room}} pide que le bajen el equipaje",
-  skunkIn: {
-    street: "Hay una mofeta ante la puerta de la calle",
-    inn: "Hay una mofeta dentro de la posada",
-  },
   tips: "Y {{amount}} de gente que no se quedó.",
   newAtDesk: "Hay un huésped nuevo en recepción",
   fedUpAtDesk: "En recepción hay gente harta de la tormenta",
@@ -1153,7 +1139,6 @@ export const es: Language = {
     beer: "Tirar una cerveza",
     cocktail: "Agitar un cóctel",
     glasses: "Fregar los vasos",
-    wash: "Quitarse el olor a mofeta",
     junk: "Romper el trasto",
   },
   working: {
@@ -1172,7 +1157,6 @@ export const es: Language = {
     beer: "Suelta cuando esté lleno",
     cocktail: "Agitando",
     glasses: "Fregando",
-    wash: "Frotando",
     junk: "Rompiéndolo",
   },
   weekday: {
