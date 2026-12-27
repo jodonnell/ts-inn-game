@@ -74,7 +74,8 @@ const withoutOver = (
   return isOver ? others : bookings
 }
 
-const withoutCall = ({ call: _, ...others }: Bookings): Bookings => {
+/** As after nobody took it, or somebody hung up. */
+export const withoutCall = ({ call: _, ...others }: Bookings): Bookings => {
   void _
   return others
 }

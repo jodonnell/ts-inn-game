@@ -1,5 +1,7 @@
 import { whatIn } from "@/src/outside/town/sim/packing"
 import { comeBack } from "@/src/sim/away"
+import { CALLER } from "@/src/sim/booked"
+import { withoutCall } from "@/src/sim/bookings"
 import { dayOf, minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { withEarned } from "@/src/sim/money"
@@ -70,9 +72,11 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
   })
   const { waits: _, news: __, errands: ___, bread, ...rest } = town
   void [_, __, ___]
+  const isCalled = state.players.some(({ talk }) => talk?.guest === CALLER)
   const loaves = (bread?.loaves ?? 0) + town.carries.length
   return {
     ...{ ...state, yard, players: state.players.map(upAndAbout) },
+    ...(isCalled && { bookings: withoutCall(state.bookings) }),
     town: {
       ...rest,
       // What they had in hand is there for others.

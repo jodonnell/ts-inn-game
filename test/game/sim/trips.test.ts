@@ -7,7 +7,8 @@ import { comeHome, goOut } from "@/src/game/sim/leaving"
 import type { Town, WholeState } from "@/src/game/sim/state"
 import type { Night } from "@/src/outside/town/sim/state"
 import { TOWN } from "@/src/outside/town/sim/theMap"
-import { stepsIn } from "@/src/sim/clock"
+import { CALLER } from "@/src/sim/booked"
+import { stepsIn, timeOf } from "@/src/sim/clock"
 import { bagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { after, atTime, begun, until, withAt, withTown } from "./days"
@@ -50,6 +51,26 @@ describe("the front door", () => {
   it("opens as one gets up, and shuts as who is up falls asleep", () => {
     expect(DAY.opens).toBe(TOWN_CONFIG.bedtime.wakeAt)
     expect(DAY.closes).toBe(TOWN_CONFIG.bedtime.falls.at)
+  })
+
+  it("cuts off who phones from outside, if one is still on the phone", () => {
+    const day = Math.floor(timeOf(noon, TOWN_CONFIG) / (24 * HOUR))
+    const { calls, who } = TOWN_CONFIG.bookings
+    const at = day * 24 * HOUR + calls.from
+    const late = atTime(begun(["ann", "bob"]), (24 + 1) * HOUR + calls.from)
+    const [room] = Object.keys(innWorld.guestRooms)
+    const call = { at, who: who[0], room }
+    const talk = { guest: CALLER, line: "plannerAsks", since: late.step }
+    const talking: WholeState = {
+      ...late,
+      players: late.players.map((each) =>
+        each.id === "bob" ? { ...each, talk: talk as typeof each.talk } : each,
+      ),
+      bookings: { ...late.bookings, day, call },
+    }
+    const gone = outAgain(talking)
+    expect(gone.bookings.call).toBeUndefined()
+    expect(stateOf(JSON.parse(JSON.stringify(gone)), innWorld)).not.toBeNull()
   })
 })
 
