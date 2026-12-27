@@ -49,10 +49,11 @@ Then what is built instead, test first, each a piece of its own:
 
 - [ ] 8 Wood and metal from outside repair Rooms 4 and 5.
 - [ ] 9 The new first day.
-- [ ] 10 The town is the usual game, and can be saved. Today a game with a town never is.
-- [ ] 11 Sally, Lyle, the chef and the cleaners are found outside, as the baker is. Hiring and wages go in the same step, so
+- [ ] 10 Gas, food and water run out: see the end of this plan.
+- [ ] 11 The town is the usual game, and can be saved. Today a game with a town never is.
+- [ ] 12 Sally, Lyle, the chef and the cleaners are found outside, as the baker is. Hiring and wages go in the same step, so
       that there is never a game without a way to get them.
-- [ ] 12 The shop is open by day, and the bar earlier, as one goes out from 20:00.
+- [ ] 13 The shop is open by day, and the bar earlier, as one goes out from 20:00.
 
 Chores are only thinned out (cobwebs, floorboards, toilets) if days still drag once this has been played.
 
@@ -83,7 +84,7 @@ Chores are only thinned out (cobwebs, floorboards, toilets) if days still drag o
 
 - `combat-feedback2` and others change `src/outside/`, `src/game/` and `src/newGame.ts`, and hardly anything of the inn. Steps 0 to 7
   stay out of the first two and touch the third as little as they can. Merge `combat` in often.
-- Steps 8 to 12 need what is on those branches, so they wait until that is in `combat`.
+- Steps 8 to 13 need what is on those branches, so they wait until that is in `combat`.
 - After step 1, fixes of the inn on `main` no longer merge in cleanly. Fix what both have on `main` first.
 
 ## The new first day: a draft
@@ -107,6 +108,16 @@ So it teaches the whole loop in some five minutes: go out, bring something home,
   goes again.
 - With two, one can fill the can while the other keeps watch.
 
-**To decide:** whether the generator goes on needing fuel. Proposed: yes, a can lasts some days. Empty, the lights and the sign
-go out and nobody new comes, until somebody fetches more. That is the pressure the mortgage gave, but it sends one outside,
-and it can't be lost for good. Fuel feeds the stove on `combat-feedback2` now: then the generator would have it instead.
+## What sends one out again
+
+Decided on 2026-12-27, in the place of the mortgage: the inn runs out of things, and they are only to be had outside.
+
+| What      | Without it                                                                      | How far it is                                                   |
+| --------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| **Gas**   | The generator stops: no lights, the sign is out, and nobody new comes           | The pump and the can are on `combat-feedback2`, the generator isn't built |
+| **Food**  | The kitchen has nothing to cook                                                 | Food is found on `combat-feedback2`, and is only a bonus so far |
+| **Water** | To be decided. Proposed: no showers, laundry or coffee                          | Not built                                                       |
+
+- A can of gas lasts some days. None of the three ever ends the game: it gets worse at the inn until somebody goes out.
+- They shouldn't all run out on the same day, and one sees ahead of time what is low.
+- Fuel feeds the stove on `combat-feedback2` now: the generator gets it instead.
