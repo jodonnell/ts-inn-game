@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest"
+import { firstTripInTown } from "@/src/game/sim/begin"
+import { stateOf } from "@/src/game/sim/check"
+import type { WholeState } from "@/src/game/sim/state"
+import { packOf } from "@/src/outside/town/sim/packing"
+import { DAY } from "@/src/outside/town/sim/hours"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import { middleOf } from "@/src/shared/sim/places"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { nightMinute } from "@/src/game/sim/stepTown"
+import { stepsIn } from "@/src/sim/clock"
+import { innWorld } from "@/src/sim/rooms"
+import { after, atTime, until, withTown } from "./days"
+
+/* The first trip as a part of a whole game: how it begins, and what comes home of it. */
+
+const trip = (players: readonly string[]) =>
+  firstTripInTown(innWorld, { seed: 5, players })
+const isHome = ({ yard }: WholeState) => yard === undefined
+
+/** With this player in the inn's door, and a can of fuel in their backpack. */
+const inDoor = (state: WholeState, id: string): WholeState => {
+  const { night } = state.town!
+  const { fighters } = state.yard!
+  const own = { ...fighters[id], ...middleOf(TOWN.home.door) }
+  const packs = { ...night!.packs, [id]: packOf(["littleFuel"]) }
+  return {
+    ...withTown(state, { night: { ...night!, packs } }),
+    yard: { ...state.yard!, fighters: { ...fighters, [id]: own } },
+  }
+}
+
+describe.each([[["ann"]], [["ann", "bob"]]])("the first trip of %j", (all) => {
+  const begun = trip(all)
+  const last = all.at(-1)!
+
+  it("begins out there, as a whole game", () => {
+    expect(begun.yard!.arena).toBe("street")
+    expect(Object.keys(begun.yard!.fighters)).toEqual(all)
+    expect(stateOf(begun, innWorld)).not.toBeNull()
+  })
+
+  it("ends at home, with the fuel", () => {
+    const home = until(inDoor(begun, last), isHome, {}, 40)
+    expect(home.town!.news).toMatchObject({
+      ...{ kind: "home", brought: ["littleFuel"] },
+    })
+    expect(home.town!.stock.littleFuel).toBe(1)
+    expect(home.town!.night).toBeUndefined()
+    expect(stateOf(home, innWorld)).not.toBeNull()
+  })
+
+  it("has the evening stand still, for nobody to see it get light", () => {
+    const late = { ...begun, step: begun.step + stepsIn(8 * 60, TOWN_CONFIG) }
+    expect(nightMinute(late, TOWN_CONFIG)).toBe(nightMinute(begun, TOWN_CONFIG))
+  })
+
+  it("isn't over because it gets light", () => {
+    const late = atTime(begun, DAY.dawn - 1)
+    const later = after(late, 40)
+    expect(isHome(later)).toBe(false)
+    expect(isHome(until(inDoor(later, last), isHome, {}, 40))).toBe(true)
+  })
+})

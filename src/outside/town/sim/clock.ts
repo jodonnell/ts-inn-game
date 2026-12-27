@@ -21,14 +21,17 @@ const isIndoors = (map: TownMap, at: Point) =>
 const runsFor = (map: TownMap, fighter: Fighter) =>
   isUp(fighter) && !isIndoors(map, fighter)
 
-/** How many steps somebody has left outdoors, and whether they are getting fewer. */
+/**
+ * How many steps somebody has left outdoors, and whether they are getting fewer. It is null on
+ * the first trip, which has no hurry.
+ */
 export const clockOf = (
   map: TownMap,
   { yard, night }: Street,
   id: string,
 ): Readonly<{ left: number; runs: boolean }> | null => {
   const fighter = yard.fighters[id]
-  if (!fighter) return null
+  if (!fighter || night.first) return null
   const left = Math.max(0, NIGHT.clock.most - (night.spent[id] ?? 0))
   return { left, runs: runsFor(map, fighter) }
 }

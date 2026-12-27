@@ -37,10 +37,11 @@ export const stepRaid = (
   inputs: FightingInputs,
   /** What is to be heard besides what they do. */
   heard: readonly Noise[] = [],
+  numbers: Numbers = RAID_YARD,
 ): Yard => {
   const now = step + 1
   const next = stepIn(
-    ...([arena, yard, step, inputs, RAID_YARD] as const),
+    ...([arena, yard, step, inputs, numbers] as const),
     (then, around) => {
       const stabbed = stepStabs(arena, then, now, around.numbers)
       const noises = [

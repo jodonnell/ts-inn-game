@@ -21,7 +21,7 @@ import type {
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { armShape } from "../raid/armShapes"
-import { createClay } from "../raid/clay"
+import { createClay, type ClayPace } from "../raid/clay"
 import { glazedShape, heldByGlazed } from "../raid/glazed"
 import { withHead } from "@/src/shared/render/bodies"
 import { dressingGown } from "@/src/shared/render/clothes"
@@ -702,9 +702,11 @@ export const createCast = (
     deep: number,
     /** How much of them is to be seen, from 0 to 1. */
     shown = 1,
+    /** By what numbers one of clay moves, if not by the usual ones. */
+    ofClay?: ClayPace,
   ) => {
     if (foe.kind === "clay" && clay)
-      return clay.show(id, foe, at, turnOf(foe.way), now, passed, shown)
+      return clay.show(id, foe, at, turnOf(foe.way), now, passed, shown, ofClay)
     const actor = actorOf(id, foe, at)
     if (!actor) return
     actor.fade?.(shown)

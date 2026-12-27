@@ -39,24 +39,30 @@ const hunter = (kind: HunterKind, more: Partial<Foe> = {}): Foe => ({
   ...more,
 })
 /** Has one come there from so many tiles a second away, and says what of them is drawn. */
-const shown = (foe: Foe, now: number, pace = 0): readonly Mesh[] => {
+type Clay = Parameters<typeof cast.showFoe>[8]
+const shown = (
+  foe: Foe,
+  now: number,
+  pace = 0,
+  clay?: Clay,
+): readonly Mesh[] => {
   cast.begin({})
   cast.showFreed(undefined, { x: 0, y: 0, z: 0 }, 0, 0)
   cast.end()
   for (let i = 10; i >= 0; i -= 1) {
     cast.begin({ foe })
     const z = 5 - i * 0.05 * pace
-    cast.showFoe("foe", foe, { x: 5, y: 0, z }, now, 0.05, 90, 90, 1)
+    cast.showFoe("foe", foe, { x: 5, y: 0, z }, now, 0.05, 90, 90, 1, clay)
     cast.end()
   }
   cast.group.updateMatrixWorld(true)
   return drawn().filter((each) => !nobody.has(each))
 }
 /** What of the world it takes up. */
-const boxOf = (foe: Foe, now: number, pace?: number) => {
+const boxOf = (foe: Foe, now: number, pace?: number, clay?: Clay) => {
   const box = new Box3()
   const at = new Vector3()
-  for (const mesh of shown(foe, now, pace)) {
+  for (const mesh of shown(foe, now, pace, clay)) {
     if (!(mesh instanceof SkinnedMesh)) continue
     mesh.skeleton.update()
     const { count } = mesh.geometry.getAttribute("position")
@@ -99,6 +105,15 @@ describe("one of clay", () => {
     const lunges = boxOf(hunter("clay", { does: "runs" }), run.steps / 2, 9)
     expect(long(lunges)).toBeGreaterThan(1.25 * long(gathered))
     expect(lunges.min.y).toBeGreaterThan(goes.min.y)
+  })
+
+  it("moves by other numbers, if it is given them", () => {
+    const { clay } = RAID.hunters
+    const slow = { ...clay, warns: 3 * clay.warns }
+    const warns = hunter("clay", { does: "warns" })
+    const at = (now: number, numbers?: Clay) => boxOf(warns, now, 0, numbers)
+    const usual = at(clay.warns / 3)
+    expect(at(clay.warns, slow).max.y).toBeCloseTo(usual.max.y, 1)
   })
 
   it("lies flat after that, and is up again in the end", () => {
