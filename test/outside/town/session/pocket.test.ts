@@ -369,6 +369,16 @@ describe("at the chest of the inn", () => {
     expect(take().choice).toBeNull()
   })
 
+  it("has its keys from the first moment, while the title still fades out over it", () => {
+    const leaving = document.body.appendChild(document.createElement("div"))
+    leaving.setAttribute("inert", "")
+    const title = leaving.appendChild(document.createElement("div"))
+    title.setAttribute("aria-modal", "true")
+    key("KeyF")
+    leaving.remove()
+    expect(take().choice).toBe("all")
+  })
+
   it("is done with a gamepad too, which walks nowhere meanwhile", () => {
     expect(press(A)).toMatchObject({
       ...{ choice: "drop 0", interactPressed: false },

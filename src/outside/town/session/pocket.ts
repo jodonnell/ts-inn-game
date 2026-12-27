@@ -68,8 +68,12 @@ const BUTTONS: readonly (readonly [number, Deed])[] = [
 ]
 const WAYS = [12, 13, 14, 15]
 
-/** Whether the menu or the like is over the game: then all keys and buttons are for that. */
-const isInMenu = () => document.querySelector("[aria-modal=true]") !== null
+/**
+ * Whether the menu or the like is over the game: then all keys and buttons are for that. Not
+ * the title that fades out as one begins.
+ */
+const isInMenu = () =>
+  document.querySelector('[aria-modal="true"]:not([inert] *)') !== null
 
 const isWay = (deed: Deed): deed is Way =>
   deed === "up" || deed === "down" || deed === "left" || deed === "right"
