@@ -512,29 +512,6 @@ export type LineId =
   /** And by her on the phone. */
   | "lostBob"
   | "waitsUpForBob"
-  /** By who is in the lobby of another inn and rings, for each inn: see otherLobby.ts. */
-  | "inMillLobby"
-  | "backInMillLobby"
-  | "seesMill"
-  | "hearsMill"
-  | "inLighthouseLobby"
-  | "backInLighthouseLobby"
-  | "seesLighthouse"
-  | "hearsLighthouse"
-  | "inStagLobby"
-  | "backInStagLobby"
-  | "seesStag"
-  | "hearsStag"
-  | "readsTheSign"
-  | "signSaysNo"
-  /** And by who waits for them in the lobby, until they meet there. */
-  | "meetsInLobby"
-  | "worriesInLobby"
-  | "staysInLobby"
-  | "leavesLobby"
-  | "isInAnother"
-  | "findsThem"
-  | "wasHereAllAlong"
   /** And as they come by for it, are asked to wait for it, get it, or don't. */
   | "cameForShoe"
   | "waitsForShoe"
@@ -779,11 +756,6 @@ export type ChoiceId =
   | "sheIsRightHere"
   | "whoIsInTheBox"
   | "willBringBob"
-  | "whatDoYouSee"
-  | "whatDoYouHear"
-  | "itsTheMill"
-  | "itsTheLighthouse"
-  | "itsTheStag"
   | "onMyWay"
   /** To who phones for a room for the next day: see bookings.ts. */
   | "keepRoom"
@@ -877,9 +849,6 @@ export type ShoeWordId = "hereIsShoe" | "shoeIsComing" | "sorryForShoe"
 /** What a player says to who comes by for their mother: see mothersBox.ts. */
 export type MotherWordId = "hereIsMother" | "motherIsComing"
 
-/** What a player says to who waits in the lobby for somebody: see otherLobby.ts. */
-export type LobbyWordId = "weWillFindThem"
-
 /** What a player says as they take Bob along: see bob.ts. */
 export type BobWordId = "weWillFindJane"
 
@@ -889,7 +858,7 @@ export type SaidId =
   | (GooseWordId | BeeWordId | RaccoonWordId)
   | (DogWordId | SkunkWordId | StallId)
   | BarWordId
-  | (SootheId | ShoeWordId | MotherWordId | LobbyWordId)
+  | (SootheId | ShoeWordId | MotherWordId)
   | BobWordId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
@@ -1531,123 +1500,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   waitsUpForBob: { ...plain(8, 26), isByPhone: true },
   // What can be seen and heard there tells which of the inns it is.
-  inMillLobby: {
-    sentences: [28, 28, 14],
-    choices: [
-      { id: "whatDoYouSee", next: "seesMill" },
-      { id: "whatDoYouHear", next: "hearsMill" },
-    ],
-    isByPhone: true,
-  },
-  backInMillLobby: {
-    sentences: [30, 22],
-    choices: [
-      { id: "whatDoYouSee", next: "seesMill" },
-      { id: "whatDoYouHear", next: "hearsMill" },
-    ],
-    isByPhone: true,
-  },
-  seesMill: {
-    sentences: [43, 34],
-    choices: [
-      { id: "whatDoYouHear", next: "hearsMill" },
-      { id: "itsTheMill", next: "readsTheSign" },
-      { id: "itsTheLighthouse", next: "signSaysNo" },
-      { id: "itsTheStag", next: "signSaysNo" },
-    ],
-    isByPhone: true,
-  },
-  hearsMill: {
-    sentences: [38, 31],
-    choices: [
-      { id: "whatDoYouSee", next: "seesMill" },
-      { id: "itsTheMill", next: "readsTheSign" },
-      { id: "itsTheLighthouse", next: "signSaysNo" },
-      { id: "itsTheStag", next: "signSaysNo" },
-    ],
-    isByPhone: true,
-  },
-  inLighthouseLobby: {
-    sentences: [22, 31, 24],
-    choices: [
-      { id: "whatDoYouSee", next: "seesLighthouse" },
-      { id: "whatDoYouHear", next: "hearsLighthouse" },
-    ],
-    isByPhone: true,
-  },
-  backInLighthouseLobby: {
-    sentences: [36, 21],
-    choices: [
-      { id: "whatDoYouSee", next: "seesLighthouse" },
-      { id: "whatDoYouHear", next: "hearsLighthouse" },
-    ],
-    isByPhone: true,
-  },
-  seesLighthouse: {
-    sentences: [37, 26],
-    choices: [
-      { id: "whatDoYouHear", next: "hearsLighthouse" },
-      { id: "itsTheMill", next: "signSaysNo" },
-      { id: "itsTheLighthouse", next: "readsTheSign" },
-      { id: "itsTheStag", next: "signSaysNo" },
-    ],
-    isByPhone: true,
-  },
-  hearsLighthouse: {
-    sentences: [23, 33],
-    choices: [
-      { id: "whatDoYouSee", next: "seesLighthouse" },
-      { id: "itsTheMill", next: "signSaysNo" },
-      { id: "itsTheLighthouse", next: "readsTheSign" },
-      { id: "itsTheStag", next: "signSaysNo" },
-    ],
-    isByPhone: true,
-  },
-  inStagLobby: {
-    sentences: [29, 28, 31],
-    choices: [
-      { id: "whatDoYouSee", next: "seesStag" },
-      { id: "whatDoYouHear", next: "hearsStag" },
-    ],
-    isByPhone: true,
-  },
-  backInStagLobby: {
-    sentences: [31, 12],
-    choices: [
-      { id: "whatDoYouSee", next: "seesStag" },
-      { id: "whatDoYouHear", next: "hearsStag" },
-    ],
-    isByPhone: true,
-  },
-  seesStag: {
-    sentences: [40, 23],
-    choices: [
-      { id: "whatDoYouHear", next: "hearsStag" },
-      { id: "itsTheMill", next: "signSaysNo" },
-      { id: "itsTheLighthouse", next: "signSaysNo" },
-      { id: "itsTheStag", next: "readsTheSign" },
-    ],
-    isByPhone: true,
-  },
-  hearsStag: {
-    sentences: [41, 19],
-    choices: [
-      { id: "whatDoYouSee", next: "seesStag" },
-      { id: "itsTheMill", next: "signSaysNo" },
-      { id: "itsTheLighthouse", next: "signSaysNo" },
-      { id: "itsTheStag", next: "readsTheSign" },
-    ],
-    isByPhone: true,
-  },
-  readsTheSign: { ...plain(36, 23, 22), isByPhone: true },
-  signSaysNo: { ...plain(30, 27, 35), isByPhone: true },
-  meetsInLobby: plain(15, 39),
-  worriesInLobby: plain(36, 29),
-  staysInLobby: plain(34, 26),
-  leavesLobby: plain(18, 30),
-  isInAnother: plain(27, 17),
-  findsThem: plain(28),
-  wasHereAllAlong: plain(22),
   fetchesMother: plain(24, 28),
   getsTowel: plain(15, 19),
   getsTowelLate: plain(14, 26),

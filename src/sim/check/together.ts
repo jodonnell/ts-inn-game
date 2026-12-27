@@ -60,7 +60,6 @@ import { callerIdOf, isStoryCaller } from "../stories/callers"
 import { BOX } from "../boxOnDesk"
 import { CHILD } from "../mothersBox"
 import { JANE } from "../bob"
-import { CALLS } from "../otherLobby"
 import { isOutsider } from "../outsiders"
 import { OWNER } from "../shoe"
 import type {
@@ -142,15 +141,14 @@ const areEventsInTime: Rule = (_, state, config) => {
     (gooseTimes.inSince ?? 0) <= step &&
     (state.priscilla?.since ?? 0) <= now &&
     // They answer a little after a player has spoken, as Sally does.
-    [state.shoe, state.mother, state.otherLobby].every(
+    [state.shoe, state.mother].every(
       (each) =>
         (each?.left ?? 0) <= step &&
         (each?.says?.since ?? 0) <= step + config.replySteps,
     ) &&
     [
       ...[state.shoe?.told, state.mother?.told],
-      ...[state.otherLobby?.since, state.otherLobby?.found],
-      ...[state.otherLobby?.met, state.strayBob?.since],
+      ...[state.strayBob?.since],
     ].every((since = 0) => since <= step) &&
     (state.rewards ?? []).every(({ paidAt }) => paidAt <= step) &&
     state.paidUp <= today &&
@@ -375,10 +373,6 @@ const isStoryCall = ({ phone, stories }: GameState) =>
   (stories?.calls ?? []).some(
     ({ line }) => callerIdOf(line) === phone.rings?.by,
   )
-/** Or for who is in another lobby: see otherLobby.ts. */
-const isLobbyCall = ({ phone, otherLobby }: GameState) =>
-  phone.rings?.by === CALLS && otherLobby?.ringsAt !== undefined
-
 /** Or for who has lost her Bob: see bob.ts. */
 const isBobsCall = ({ phone, strayBob: bob }: GameState) =>
   phone.rings?.by === JANE && bob?.ringsAt !== undefined
@@ -420,7 +414,6 @@ const isPhoneRight: Rule = (world, state, config) => {
         isShoeCall(state) ||
         isStoryCall(state) ||
         isMothersCall(state) ||
-        isLobbyCall(state) ||
         isBobsCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
@@ -474,7 +467,6 @@ const isTalkRight: Rule = (_, state, config) => {
         isStaffThere(state, id) ||
         (id === CARD && beatOf(state, "sally-2") !== undefined) ||
         (id === CHILD && state.mother?.look !== undefined) ||
-        (id === CALLS && state.otherLobby !== undefined) ||
         (id === JANE && state.strayBob !== undefined) ||
         (id === CASE && state.stories?.ida?.case !== undefined) ||
         (id === BOARD && pinnedIn(state, config).length > 0),

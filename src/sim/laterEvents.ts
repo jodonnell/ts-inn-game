@@ -30,7 +30,6 @@ import { startStormIn } from "./stormIn"
 import { startPriscilla } from "./priscilla"
 import { leaveBox } from "./mothersBox"
 import { bringBob } from "./bob"
-import { meetInLobby } from "./otherLobby"
 import { missShoe } from "./shoe"
 import { startThief } from "./thief"
 import {
@@ -390,14 +389,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     notWith: ["shoe"],
     start: leaveBox,
     tryOut: { prepare: withSomebodyLeaving(10) },
-  },
-  {
-    id: "other-lobby",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 14 * 60, to: 16 * 60 },
-    // Both have somebody who waits in the lobby and somebody who rings.
-    notWith: ["shoe", "box"],
-    start: meetInLobby,
   },
   {
     id: "bob",

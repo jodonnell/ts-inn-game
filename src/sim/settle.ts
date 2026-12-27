@@ -25,7 +25,6 @@ import { chillyFor } from "./cold"
 import { takeCall } from "./phone"
 import { meetChild } from "./mothersBox"
 import { seeToBob } from "./bob"
-import { calmWaiting } from "./otherLobby"
 import { meetOwner } from "./shoe"
 import { apologize } from "./shoeSorry"
 import { buy, sellForBill } from "./shop"
@@ -107,7 +106,6 @@ type Shared = Pick<
   | "rewards"
   | "shoe"
   | "mother"
-  | "otherLobby"
   | "strayBob"
   | "spent"
   | "party"
@@ -285,8 +283,6 @@ export const settle = (
         case "giveBox":
         case "holdOnForBox":
           return meetChild(current, did, player.id, step + 1, config)
-        case "calmWaiting":
-          return calmWaiting(current, player.id, step + 1, config)
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -459,7 +455,6 @@ export const settle = (
       ...(rewards && { rewards }),
       ...(state.stories && { stories: state.stories }),
       ...(state.mother && { mother: state.mother }),
-      ...(state.otherLobby && { otherLobby: state.otherLobby }),
       ...(state.strayBob && { strayBob: state.strayBob }),
       ...(earned && { earned }),
       ...{ tips, party, power },

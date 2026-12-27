@@ -11,7 +11,6 @@ import {
   type SootheId,
   type KindWordId,
   type BobWordId,
-  type LobbyWordId,
   type MotherWordId,
   type ShoeWordId,
   type OwnWordId,
@@ -79,7 +78,6 @@ const STALLS: Readonly<Record<StallId, 0>> = {
 const SHOE_WORDS: Readonly<Record<ShoeWordId, 0>> = {
   ...{ hereIsShoe: 0, shoeIsComing: 0, sorryForShoe: 0 },
 }
-const LOBBY_WORDS: Readonly<Record<LobbyWordId, 0>> = { weWillFindThem: 0 }
 const BOB_WORDS: Readonly<Record<BobWordId, 0>> = { weWillFindJane: 0 }
 const MOTHER_WORDS: Readonly<Record<MotherWordId, 0>> = {
   ...{ hereIsMother: 0, motherIsComing: 0 },
@@ -100,7 +98,6 @@ const SAID: Readonly<Record<string, unknown>> = {
     ...GOOSE_WORDS,
     ...SHOE_WORDS,
     ...MOTHER_WORDS,
-    ...LOBBY_WORDS,
     ...BOB_WORDS,
   },
 }

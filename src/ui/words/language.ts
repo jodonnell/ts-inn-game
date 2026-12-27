@@ -107,7 +107,6 @@ export type TapHint =
         | "giveShoe"
         | "askToWait"
         | "giveBox"
-        | "calmWaiting"
         | "takeBob"
         | "knockForBob"
         | "holdOnForBox"
@@ -505,7 +504,6 @@ export type Language = Readonly<{
   shoeWaitedFor: string
   motherWaitedFor: string
   motherOnFloor: string
-  waitsInLobby: string
   bobKnocks: string
   bobLies: string
   bobWrote: string

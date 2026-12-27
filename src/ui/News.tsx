@@ -29,8 +29,6 @@ type NewsProps = Readonly<{
   /** Somebody waits for their mother, who is in a box: see mothersBox.ts. */
   isMotherWaitedFor: boolean
   isMotherOnFloor: boolean
-  /** Somebody waits there for who is in another one: see otherLobby.ts. */
-  isLobbyWaitedIn: boolean
   bob: BobNews | null
   checkedOut: readonly CheckedOut[]
   /** The rooms that the storm has just got into. */
@@ -81,7 +79,6 @@ export const News = ({
   isShoeWaitedFor,
   isMotherWaitedFor,
   isMotherOnFloor,
-  isLobbyWaitedIn,
   bob,
   checkedOut,
   stormGotInto,
@@ -145,11 +142,6 @@ export const News = ({
               ? words.bobLies()
               : words.bobWrote()}
         </p>
-      </div>
-    )}
-    {isLobbyWaitedIn && (
-      <div className="note">
-        <p>{words.waitsInLobby()}</p>
       </div>
     )}
     {isMotherOnFloor && (

@@ -7,7 +7,6 @@ import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
 import { GOODS } from "../goods"
 import { roomOfShoe } from "../shoe"
-import { LINES_OF } from "../otherLobby"
 import { KEEPSAKES } from "../keepsakes"
 import type {
   Bookings,
@@ -46,7 +45,6 @@ import type {
   Seance,
   MothersBox,
   Bob,
-  OtherLobby,
   Shoe,
   Priscilla,
   Troubles,
@@ -138,7 +136,6 @@ export const eventsIn = (
       | "thiefWaits"
       | "shoe"
       | "mother"
-      | "otherLobby"
       | "strayBob"
       | "bobWrites"
       | "priscilla"
@@ -695,31 +692,6 @@ export const eventsIn = (
             : ringsAt === undefined && missed === undefined),
   )
 
-  const { waits, waitsLonger, again } = config.otherLobby
-  const mostLost = Math.ceil((waits + waitsLonger) / again)
-  /** One waits until the other is found and has come, or until they have had enough. */
-  const isOtherLobby = where(
-    recordOf<OtherLobby>({
-      inn: keyOf(LINES_OF),
-      looks: listOf(whole(0, config.arrivals.looks - 1)),
-      since: isStep,
-      ringsAt: maybe(isMinute),
-      missed: maybe(whole(1, config.otherLobby.tries - 1)),
-      lost: maybe(whole(1, mostLost)),
-      asked: maybe(isTrue),
-      found: maybe(isStep),
-      met: maybe(isStep),
-      left: maybe(isStep),
-      says: maybe(isSaid),
-    }),
-    ({ looks, ringsAt, missed, found, met, left }) =>
-      looks.length === 2 &&
-      (ringsAt !== undefined || missed === undefined) &&
-      ((found ?? left) === undefined || ringsAt === undefined) &&
-      (found === undefined || left === undefined) &&
-      (met === undefined || found !== undefined),
-  )
-
   /** He is off to a room only while he goes there, knocks or goes in, and led only by who has him along. */
   const isBob = where(
     recordOf<Bob>({
@@ -926,7 +898,6 @@ export const eventsIn = (
     thiefWaits: maybe(isMinute),
     shoe: orNull(isShoe),
     mother: maybe(isMother),
-    otherLobby: maybe(isOtherLobby),
     strayBob: maybe(isBob),
     bobWrites: maybe(isMinute),
     priscilla: maybe(isPriscilla),

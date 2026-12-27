@@ -57,7 +57,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   shoe: ({ shoe }) => shoe !== null,
   priscilla: ({ priscilla }) => priscilla !== undefined,
   bob: ({ strayBob }) => strayBob !== undefined,
-  "other-lobby": ({ otherLobby }) => otherLobby !== undefined,
   box: ({ mother }) => mother?.look !== undefined,
 }
 

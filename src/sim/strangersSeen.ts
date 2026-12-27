@@ -1,7 +1,6 @@
 import { BOB } from "./bob"
 import type { Config } from "./config"
 import { CHILD, childAt } from "./mothersBox"
-import { CALLS, callerAt, metLines, WAITS, waiterAt } from "./otherLobby"
 import type { GameState, Guest } from "./state"
 import type { Stranger } from "./stranger"
 import { AS_GUEST, frontDoorOf } from "./visitor"
@@ -27,27 +26,17 @@ const strangersIn = (
   state: GameState,
   config: Config,
 ): readonly Readonly<{ guest: Guest; isAtDoor: boolean }>[] => {
-  const { mother, otherLobby, strayBob: bob, step } = state
-  const said = otherLobby?.met && metLines(otherLobby.met, config)
-  const [one = 0, other = 0] = otherLobby?.looks ?? []
-  const all = [
-    [CHILD, childAt(world, state, config), mother?.look ?? 0, mother?.says],
-    [
-      ...([WAITS, waiterAt(world, state, config), one] as const),
-      said && step >= said[WAITS].since ? said[WAITS] : otherLobby?.says,
-    ],
-    [CALLS, callerAt(world, state, config), other, said && said[CALLS]],
-  ] as const
-  const strangers = all.flatMap(([id, at, look, says]) =>
+  const { mother, strayBob: bob, step } = state
+  const at = childAt(world, state, config)
+  const strangers =
     at && at.does !== "isGone"
       ? [
           {
-            guest: asGuest(id, at, look, says || undefined, step),
+            guest: asGuest(CHILD, at, mother?.look ?? 0, mother?.says, step),
             isAtDoor: at.isAtDoor,
           },
         ]
-      : [],
-  )
+      : []
   // He uses the doors as guests do, so that nothing is to be opened for him.
   const lies = bob?.does === "lies" && ({ doing: "sleeping" } as const)
   const his = bob && {
@@ -66,7 +55,7 @@ export const withStrangers = (
   state: GameState,
   config: Config,
 ): GameState => {
-  if (!state.mother && !state.otherLobby && !state.strayBob) return state
+  if (!state.mother && !state.strayBob) return state
   const before = known.get(state)
   if (before) return before
   const there = strangersIn(world, state, config)

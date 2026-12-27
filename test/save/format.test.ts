@@ -111,7 +111,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "shoe",
     "priscilla",
     "mother",
-    "otherLobby",
     "strayBob",
     "bobWrites",
     "priscillaWaits",

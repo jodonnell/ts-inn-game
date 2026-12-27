@@ -9,7 +9,6 @@ import { drippingIn } from "@/src/sim/leaks"
 import { numberIdOf } from "@/src/sim/numbers"
 import { keyOfMark, OLD_KEYS } from "@/src/sim/oldKeys"
 import { childAt } from "@/src/sim/mothersBox"
-import { waiterAt } from "@/src/sim/otherLobby"
 import { basinWithRing } from "@/src/sim/ring"
 import { ownerDoes, ownerAt, roomOfShoe } from "@/src/sim/shoe"
 import { bodyOf } from "@/src/sim/standing"
@@ -277,13 +276,6 @@ export const HELPS: readonly Help[] = [
     spots: (world, state, _, config) =>
       childAt(world, state, config)
         ? lying(world, state.keepsakes, [BOX], { width: 1600, height: 1600 })
-        : [],
-  },
-  {
-    taps: ["calmWaiting"],
-    spots: (world, state, _, config) =>
-      state.otherLobby && !state.otherLobby.asked
-        ? by(world, waiterAt(world, state, config)?.place, config)
         : [],
   },
   {

@@ -66,7 +66,6 @@ import { isAwaited } from "./reservation"
 import { catchTapOf, isAtBasin, type CatchTap } from "./ring"
 import { childTapOf, type ChildTap } from "./mothersBox"
 import { bobTapOf, knockTapOf, type BobTap } from "./bob"
-import { waiterTapOf, type WaiterTap } from "./otherLobby"
 import { ownerTapOf, wardrobeToOpenIn, type ShoeTap } from "./shoe"
 import { sorryTapOf, type SorryTap } from "./shoeSorry"
 import type { GameState, Player } from "./state"
@@ -192,7 +191,6 @@ export type TapTarget =
   | TeethTap
   | ShoeTap
   | ChildTap
-  | WaiterTap
   | BobTap
   | SorryTap
   | BarTap
@@ -564,8 +562,6 @@ const tapTarget = (
   if (party) return party
   if (owner) return owner
   if (child) return child
-  const waiter = waiterTapOf(world, state, player, config)
-  if (waiter) return waiter
   const knock = knockTapOf(world, state, player, config)
   if (knock) return knock
   const ask = askTapOf(world, state, player, config)

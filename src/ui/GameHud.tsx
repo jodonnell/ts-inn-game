@@ -157,7 +157,6 @@ export const GameHud = ({
         isMotherWaitedFor={hud.isMotherWaitedFor}
         isMotherOnFloor={hud.isMotherOnFloor}
         bob={hud.bob}
-        isLobbyWaitedIn={hud.isLobbyWaitedIn}
         checkedOut={hud.checkedOut}
         stormGotInto={hud.stormGotInto}
         inspecting={hud.inspecting}

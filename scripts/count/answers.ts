@@ -1,5 +1,4 @@
 import { isTrueProof } from "@/src/sim/claims"
-import { IT_IS } from "@/src/sim/otherLobby"
 import { QUESTIONS } from "@/src/sim/plumberTalk"
 import type { GameState, Player } from "@/src/sim/state"
 
@@ -11,7 +10,7 @@ import type { GameState, Player } from "@/src/sim/state"
 /** The answers that are right whenever there are any of them. */
 const RIGHT = [
   ...(["giveBooked", "roomIsReady", "keepRoom", "rightAway"] as const),
-  ...(["showProof", "whatDoYouSee"] as const),
+  ...(["showProof"] as const),
   // To each of the two who don't speak to each other, from the other
   ...(["mapRightWayUp", "lakeTwice", "shoutedAtMap"] as const),
   ...(["sandwichForBoth", "lostWithYou", "keptYouSeat"] as const),
@@ -31,10 +30,6 @@ export const rightAnswer = (
       (isTrueProof(guest.claims.proof) ? pick("roomIsYours") : undefined) ??
       "notYourRoom"
     )
-  if (state.otherLobby) {
-    const itIs = pick(IT_IS[state.otherLobby.inn])
-    if (itIs) return itIs
-  }
   const plumber = guest?.plumber
   if (plumber) {
     const question = QUESTIONS.find((each) => pick(each) && !asked.has(each))
