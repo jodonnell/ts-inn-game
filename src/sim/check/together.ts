@@ -726,18 +726,6 @@ const suiteOf = ({ guestRooms }: World, room: string): string[] => [
  * Nobody has or is to get a closed room, cleans it or is shut in, nor is luggage or its cart, and
  * its door is shut.
  */
-/** One key at most is on a wrong hook, whose own is with the guest of that room. */
-const isWrongHookRight: Rule = (_, { wrongHook, keys }) => {
-  if (!wrongHook) return true
-  const [own, theirs] = [keys[wrongHook.key], keys[wrongHook.hook]]
-  return (
-    wrongHook.key !== wrongHook.hook &&
-    (own === "rack" || own.kind === "player") &&
-    theirs !== "rack" &&
-    theirs.kind === "guest"
-  )
-}
-
 const areClosedRoomsRight: Rule = (world, state, config) => {
   const { players, guests, inspector, cleaners = {} } = state
   const everybody = [
@@ -1037,7 +1025,7 @@ const RULES: readonly Rule[] = [
     areHandsRight,
     areNumbersRight,
   ],
-  ...[areTakingsRight, areKeysRight, isWrongHookRight, areClosedRoomsRight],
+  ...[areTakingsRight, areKeysRight, areClosedRoomsRight],
   ...[
     areWingsRight,
     areRepairsRight,

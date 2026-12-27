@@ -41,8 +41,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   reservation: ({ guests }) => guests.some(({ bids }) => bids),
   "double-booked": ({ guests }) => guests.some(({ claims }) => claims),
   ostranders: ({ guests }) => guests.some(({ named }) => named === "neil"),
-  // The next who checks out is in a hurry.
-  "wrong-hook": ({ troubles }) => troubles.hurry === true,
   "locked-in": ({ lockedIn }) => lockedIn !== null,
   "room-numbers": ({ numbers }) => Object.keys(numbers).length > 0,
   "tour-bus": ({ bus }) => (bus?.riders.length ?? 0) > 0,

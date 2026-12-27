@@ -81,8 +81,8 @@ export const toldToGetOut = (
 
 /**
  * Whether a guest expects somebody to come in: they have called for something, or only just
- * got it, see awaited.ts, or wait for their luggage, or are up and wait for their breakfast
- * or to hear that somebody is sorry, or who shares their room does.
+ * got it, see awaited.ts, or wait for their luggage, or are up and wait for their
+ * breakfast, or who shares their room does.
  * They don't mind who comes without it either.
  */
 export const isExpecting = (
@@ -97,8 +97,7 @@ export const isExpecting = (
         (guest.wants !== undefined ||
           guest.awaitsLuggage !== undefined ||
           guest.asksDown !== undefined ||
-          (guest.breakfast !== undefined && !guest.abed) ||
-          guest.strangerCameIn === true),
+          (guest.breakfast !== undefined && !guest.abed)),
     ))
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */

@@ -166,26 +166,6 @@ const isToPutDown = (world: World, around: Around, { id, plan }: Guest) =>
   plan === "comeIn" &&
   world.luggage !== undefined &&
   hasLuggageInHand(around, id)
-/** Somebody who finds that it isn't their room, for as long as they'd look at theirs. */
-const stare = (guest: Guest, config: Config): Guest =>
-  guest.looked + 1 < config.inspectSteps
-    ? { ...guest, looked: guest.looked + 1 }
-    : { ...guest, plan: "return", looked: 0 }
-
-/**
- * Somebody who is back at the desk from the room of somebody else, and wants one as at
- * first. They have handed in the key that they had: see `stepGuests`.
- */
-const withoutRoom = ({
-  sentTo: _,
-  through: __,
-  says: ___,
-  ...guest
-}: Guest): Guest => {
-  void [_, __, ___]
-  return { ...guest, plan: "wait", room: null, wrong: null, unanswered: 0 }
-}
-
 /** Where a guest walks to, or null if there is no such place. */
 const goalOf = (
   world: World,
@@ -193,7 +173,7 @@ const goalOf = (
   guest: Guest,
   config: Config,
 ): Place | null => {
-  const { plan, room, seat, place, plumber, sentTo, thief, pottersTo } = guest
+  const { plan, room, seat, place, plumber, thief, pottersTo } = guest
   if (isToPutDown(world, state, guest)) return world.luggage!.beside
   if (plan === "potter" && pottersTo) return pottersTo
   if (plan === "getCoffee") return world.coffee?.beside ?? null
@@ -207,9 +187,7 @@ const goalOf = (
     return spotAtDesk(world, state, config)
   if (plan === "bringKey" || plan === "toProtest")
     return spotAtDesk(world, state, config)
-  return room === null
-    ? null
-    : world.guestRooms[sentTo ?? room].guestDestination
+  return room === null ? null : world.guestRooms[room].guestDestination
 }
 
 /** How a guest who stays in their room gets into bed there, or onto the chair. */
@@ -285,7 +263,6 @@ const stepGuest = (
   })
   const gone = () => state.guests.filter((each) => each !== guest)
   const now = timeAfter(state, config)
-  if (plan === "inspect" && guest.sentTo) return changeTo(stare(guest, config))
   if (plan === "inspect" && room !== null) {
     const wrong = wrongIn(world, state, room)
     const today = dayOf(now, config)
@@ -325,8 +302,6 @@ const stepGuest = (
     plan === "goSit" && seatWith(world, guest.seat)?.kind === "spot"
   const { through: _, ...rest } = guest
   void _
-  if (plan === "return" && guest.sentTo && place === goal)
-    return { ...changeTo({ ...withoutRoom(guest), place }), doors }
   const moved: Guest = {
     ...rest,
     ...(through && { through }),

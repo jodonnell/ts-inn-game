@@ -27,9 +27,8 @@ const isOnItsWay = (
   })
 
 /** Whether a guest is on their way to a room once more, as they have complained about one. */
-const isAfterComplaint = ({ plan, wrong, wrongRoom }: Guest): boolean =>
-  (wrong !== null || wrongRoom === true) &&
-  (plan === "walk" || plan === "inspect")
+const isAfterComplaint = ({ plan, wrong }: Guest): boolean =>
+  wrong !== null && (plan === "walk" || plan === "inspect")
 
 /**
  * Whether a guest is out, with the card on their door that asks for their room to be made up,

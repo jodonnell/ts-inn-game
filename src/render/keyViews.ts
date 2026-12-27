@@ -4,7 +4,6 @@ import { isClosed } from "@/src/sim/openRooms"
 import { isReserved } from "@/src/sim/reserved"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { hasUpgrade } from "@/src/sim/upgrades"
-import { hookWith } from "@/src/sim/wrongHook"
 import type { Crowd } from "./crowd"
 import { secondsOf, type Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
@@ -187,9 +186,10 @@ export const createKeyView = (
   return (frame: Frame, map: string) => {
     const { current } = frame
     const seconds = secondsOf(frame, config)
-    /** Where it hangs if it does, which may be on the hook of another room. */
-    const hungOn = hookWith(current, hook.room)
-    const { x, y, z, facing } = hooksNow().find(({ room }) => room === hungOn)!
+    /** Where it hangs if it does. */
+    const { x, y, z, facing } = hooksNow().find(
+      ({ room }) => room === hook.room,
+    )!
     /** Where it is with them, if that can be seen, and which way it faces. */
     const heldBy = (holder: KeyHolder) => {
       if (holder === "rack") {

@@ -440,7 +440,6 @@ const CAN_BE_SO = [
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
-  ...(["strangerCameIn", "wrongRoom"] as const),
   ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "accused"] as const),
@@ -1121,7 +1120,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   troubles: troublesByNumber(state.troubles),
   webs: websToSave(world, state.webs),
   phone: phoneToSave(state.phone),
-  wrongHook: state.wrongHook ?? undefined,
   lockedIn: state.lockedIn ?? undefined,
   oldKeys: rowsInOrder(
     OLD_KEYS,
@@ -1608,7 +1606,6 @@ export const placedInInn =
         bar: barInInn(world, state.bar, withPlace),
       }),
       extras: state.extras ?? NO_EXTRAS,
-      wrongHook: state.wrongHook ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       stormIn: state.stormIn ?? null,
       troubles: troublesOfNumbers(state.troubles),

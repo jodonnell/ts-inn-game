@@ -15,7 +15,7 @@ import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { soothe } from "./fedUp"
 import { handle } from "./handling"
-import { withoutKeysOf } from "./keys"
+import { tapKey, withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
 import { tapLock } from "./lockedIn"
@@ -54,7 +54,6 @@ import { handOver } from "./stories/things"
 import { passRing, showToSeat } from "./wedding"
 import type { World } from "./world"
 import { promiseKey } from "./whoseKey"
-import { acceptSorry, tapHook, tellOfRoom } from "./wrongHook"
 
 /*
  * What comes of all that the players of a step did to what others can use too.
@@ -69,7 +68,6 @@ type Shared = Pick<
   GameState,
   | "players"
   | "keys"
-  | "wrongHook"
   | "litter"
   | "bins"
   | "cans"
@@ -151,7 +149,7 @@ export const settle = (
     state
   const { hen, eggMoney, inspector, inspections, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
-  const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
+  const { lockedIn, oldKeys, numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, wedding } = state
   const { buckets, leaks } = state
   const { rewards, keepsakes, noVacancy, junk } = state
@@ -184,13 +182,10 @@ export const settle = (
         case "answered": {
           // With both hands full they have the key hung on its hook.
           const taker = hasSuitcase(current, player.id) ? null : player.id
-          const known = did.room
-            ? tellOfRoom(current, did.guest, did.room)
-            : current
           const choice = player.said?.choice
           return payBill(
             promiseKey(
-              answer(known, did.guest, "given"),
+              answer(current, did.guest, "given"),
               ...([did.guest, choice, step + 1] as const),
             ),
             ...([did.guest, taker, step + 1, config, kept] as const),
@@ -228,11 +223,6 @@ export const settle = (
           }
         case "coax":
           return { ...current, ...coax(current, did, player, step + 1, config) }
-        case "apologize":
-          return {
-            ...current,
-            guests: acceptSorry(current.guests, did, step + 1),
-          }
         case "hideFriend":
         case "pullFuses":
         case "keepTalking":
@@ -388,7 +378,7 @@ export const settle = (
             cart: cartLeftBy(world, current, player, config),
           }
         default:
-          return tapHook(current, did, player)
+          return { ...current, keys: tapKey(current.keys, did, player) }
       }
     },
     {
@@ -417,7 +407,6 @@ export const settle = (
         inspector,
         inspections,
         bat,
-        wrongHook,
         lockedIn,
         oldKeys,
       },

@@ -418,7 +418,6 @@ export const eventsIn = (
         }),
       ),
       bookedAt: maybe(isMinute),
-      hurry: maybe(isTrue),
       stuckAt: maybe(isMinute),
     }),
     ({ day, due, bookedAt, stuckAt }) => {

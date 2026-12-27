@@ -41,10 +41,7 @@ import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/shared/session/room"
 
 /** What a tap would do with a guest room's key. */
-type AboutRoom =
-  | ("giveKey" | "takeKey" | "returnKey")
-  /** The same with a key that hangs on the hook of another room. */
-  | ("sendWithKey" | "takeFromHook" | "hangOnHook")
+type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
 /** What a tap would do with the number of a guest room. */
 type AboutNumber = "takeNumber" | "dropNumber" | "hangNumber"
@@ -100,7 +97,6 @@ export type TapHint =
         | "showToSeat"
         | "takeRing"
         | "giveRing"
-        | "apologize"
         | "takeBob"
         | "knockForBob"
         | "giveKeepsake"

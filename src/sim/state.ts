@@ -338,12 +338,6 @@ export type BoardState = Readonly<{ work: number }> | "mended"
 export type Visit =
   Readonly<{ told: number }> | Readonly<{ served: number; alone?: true }>
 
-/**
- * Whose key hangs on whose hook, both by the names of the rooms. The one who was `told` last
- * that they have the room of the key goes by its tag: it is missing if nobody was.
- */
-export type WrongHook = Readonly<{ key: string; hook: string; told?: string }>
-
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
@@ -793,11 +787,6 @@ export type Troubles = Readonly<{
    * do as soon as one is free. It is missing if none do, and once they have.
    */
   bookedAt?: number
-  /**
-   * The next guest to check out on that day hangs their key on a wrong hook: see
-   * wrongHook.ts. It is missing if nobody does, and once somebody has.
-   */
-  hurry?: true
   /**
    * Since when a guest is to get locked in: see lockedIn.ts. One is as soon as it can happen
    * to anybody. It is missing if none is to, and once one has been.
@@ -1402,11 +1391,6 @@ export type GameState = Readonly<{
   junk: Readonly<Record<string, JunkState>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
-  /**
-   * The key of a room that hangs on the hook of another, or that a player has taken from
-   * there: see wrongHook.ts. It is null while each is where it belongs.
-   */
-  wrongHook: WrongHook | null
   /** Whether each door is open, by its id. One door is listed in both rooms. */
   doors: Readonly<Record<string, boolean>>
   /** In every room, oldest first. */

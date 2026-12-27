@@ -283,14 +283,6 @@ export const TROUBLES = {
     // 94 seconds
     costsAfter: 150,
   },
-  wrongHook: {
-    /**
-     * For how many minutes who was walked in on stays up and is upset, for a player to
-     * say sorry in.
-     */
-    // 75 seconds: from the desk to any room and back
-    staysUpMinutes: 120,
-  },
   /** The wedding itself. */
   wedding: {
     /** What is paid for it up front, and given back if it comes to nothing. */

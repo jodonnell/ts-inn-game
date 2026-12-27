@@ -36,7 +36,7 @@ import { perCourse } from "./recipes"
 import { stepsToPress } from "./kitchen"
 import type { LineId } from "./dialogue"
 import { REPEATS } from "./parrot"
-import type { Fire, GameState, Kitchen, Payment, WrongHook, Tip } from "./state"
+import type { Fire, GameState, Kitchen, Payment, Tip } from "./state"
 import { worldOf } from "./wings"
 import type { World } from "./world"
 
@@ -133,11 +133,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       ),
     ),
     paidUp: whole(-1, MOST_DAYS),
-    wrongHook: orNull(
-      recordOf<WrongHook>({
-        ...{ key: isGuestRoom, hook: isGuestRoom, told: maybe(isId) },
-      }),
-    ),
     wings: maybe(
       areOf(
         new Set(Object.keys(world.wings ?? {})),

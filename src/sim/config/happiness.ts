@@ -57,10 +57,6 @@ export const HAPPINESS = {
     sawBrokenFloor: -1,
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: -1,
-    /** They were sent to a room that somebody else has: see wrongHook.ts. It counts once. */
-    wrongRoom: -1,
-    /** Somebody who was came into theirs, and nobody has said sorry. */
-    strangerCameIn: -2,
     /** They found somebody in their bed who walks in their sleep. It counts once. */
     /** A mouse in their room, once for each time in `panic` that it was there. */
     mouse: -1,

@@ -116,7 +116,6 @@ export const createGame = (
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),
-    wrongHook: null,
     doors: untouchedDoors(world),
     mud,
     guests,

@@ -197,14 +197,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
   game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
   all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
-- **A key on the wrong hook** (`wrongHook.ts`) is what comes of it if the next guest to check out is in a `hurry`: the key of a room that is free again hangs on the
-  hook of one that somebody else has, best of one who is asleep. `wrongHook` in the state has whose key hangs on whose hook,
-  and `keys` still who has it. Its tag and the empty hook show it, and for screen readers the hints, which speak of the hook. A player
-  puts it right by hanging it where it belongs. If they give it to a guest instead, that one goes by its tag if a player has
-  told them that room (`told`). Else they have the key of the free room but are `sentTo` the other one, and walk in on who is there. They hand the key in at the desk (`wrongRoom`), and wait for
-  a room as at first. Who was walked in on (`strangerCameIn`) stays up for a while, minds nobody who comes in, and is
-  over it once a player has said sorry (`apologize`). It rights itself once the key of that hook is back or either room
-  can't be given, and who is on their way to a room that has become free goes to their own instead.
 - **A guest who is locked in** their bathroom (`lockedIn.ts`) is `stuck` there, and `lockedIn` in the state has who, behind
   which door, and the mark on its lock. Four old keys lie about in the rooms that are nobody's (`oldKeys.ts`), one with that
   mark. They are carried like cups, but only `oldKeysIn` has them, and not `litterIn`: nobody minds them, and Sally leaves

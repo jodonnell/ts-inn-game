@@ -135,7 +135,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "dogComesOn",
     "skunk",
     "fumes",
-    "wrongHook",
     "lockedIn",
     "oldKeys",
     "numbers",

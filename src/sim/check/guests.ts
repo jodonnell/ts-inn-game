@@ -128,8 +128,6 @@ export const isReason = keyOf<Reason>({
     sawCobwebs: 0,
     sawBrokenFloor: 0,
     doorLeftOpen: 0,
-    wrongRoom: 0,
-    strangerCameIn: 0,
     foundAsleep: 0,
     mouse: 0,
     mouseGoneAtOnce: 0,
@@ -201,13 +199,7 @@ const doingBy = (config: Config) => {
     isDroppedSimply(data) ||
     (isRising(data) && data.then !== "toDoor" && data.from !== "seat")
   const isUpset = recordOf<Upset>({
-    upset: whole(
-      0,
-      stepsIn(
-        Math.max(config.backToSleepMinutes, config.wrongHook.staysUpMinutes),
-        config,
-      ) - 1,
-    ),
+    upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
     then: maybe(isDropped),
   })
   const isFleeing = recordOf<Fleeing>({
@@ -378,9 +370,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     shelters: maybe(isTrue),
     room: orNull(isGuestRoom),
     fineBed: maybe(isTrue),
-    sentTo: maybe(isGuestRoom),
-    wrongRoom: maybe(isTrue),
-    strangerCameIn: maybe(isTrue),
     moved: isBoolean,
     wrong: orNull(isWrong),
     looked: whole(0, config.inspectSteps - 1),

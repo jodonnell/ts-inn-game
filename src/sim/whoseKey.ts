@@ -18,7 +18,7 @@ import type { Place, Rect } from "./world"
 /** What tells who can have which key. */
 export type Handover = Pick<
   GameState,
-  "keys" | "guests" | "closedRooms" | "bookings" | "wrongHook"
+  "keys" | "guests" | "closedRooms" | "bookings"
 >
 
 /** Whether somebody waits for a key that a player has promised them. */
@@ -147,8 +147,7 @@ export const hasKeyFor = (
 /**
  * The room whose key a player's tap at a guest would give them: one that the player carries, if
  * the guest wants a room, which nobody has, and is neither closed nor kept for anybody else.
- * Who hasn't been told yes gets none that somebody else was promised. That goes by the key, also
- * if it hung on the hook of another: see `hookWith`.
+ * Who hasn't been told yes gets none that somebody else was promised.
  */
 export const keyToGive = (
   state: Handover,

@@ -70,7 +70,7 @@ export const isLikely = (guest: Guest) => {
     if (awaitsLuggage !== undefined) return false
   }
   if (luggageDown && asksDown === undefined) return false
-  if (!isDoorLikely(guest) || !isSentLikely(guest)) return false
+  if (!isDoorLikely(guest)) return false
   if (guest.astray && (!isGoingToRoom(guest) || guest.astray.room === room))
     return false
   const hasBeenOut =
@@ -127,11 +127,7 @@ export const isLikely = (guest: Guest) => {
   if (wasHere && !isStayingOn(guest) && !isGoing) return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
-  return (
-    room !== null &&
-    waited !== null &&
-    !(isBack && wrong === null && !guest.sentTo)
-  )
+  return room !== null && waited !== null && !(isBack && wrong === null)
 }
 
 /** Whether who came in for shelter never has a room, and does nothing but that. */
@@ -141,18 +137,6 @@ const isShelterLikely = (guest: Guest) => {
   if (waited !== null || wants || guest.shift) return false
   if (plan === "leave") return seat === undefined && doing === undefined
   return isDownstairs(guest) && plan !== "goUp" && isSeatLikely(guest)
-}
-
-/**
- * Whether only who has got a key is sent to a room, which isn't the one that it is for,
- * and minds a stranger in theirs.
- */
-const isSentLikely = (guest: Guest) => {
-  const { plan, room, sentTo, strangerCameIn } = guest
-  if (strangerCameIn && room === null) return false
-  if (sentTo === undefined) return true
-  const isGoing = plan === "walk" || plan === "inspect" || plan === "return"
-  return isGoing && room !== null && sentTo !== room
 }
 
 /** Whether only who has a name has slept near or far from somebody, and not both. */

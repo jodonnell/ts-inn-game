@@ -34,7 +34,7 @@ import { cardTapOf, type CardTap } from "./stories/card"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
 import { giveKeepsakeTapOf, type GiveKeepsakeTap } from "./keepsakes"
-import { keyCarriedBy, type KeyTap } from "./keys"
+import { keyCarriedBy, keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import { hasSuitcase } from "./luggage"
 import { calmTapOf, type CalmTap } from "./mice"
@@ -112,7 +112,6 @@ import { weddingTapOf, type WeddingTap } from "./wedding"
 import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
-import { apologyTapOf, hookTapAt, type ApologyTap } from "./wrongHook"
 import {
   bodyOf,
   isAcrossCounter,
@@ -165,7 +164,6 @@ export type TapTarget =
   | PhoneTap
   | HushTap
   | CoaxTap
-  | ApologyTap
   | SootheTap
   | GreetTap
   | CalmTap
@@ -207,7 +205,7 @@ const hooksFor = (
   const here = roomAt(world, player.place)
   return Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     if (keySlot.room !== here) return []
-    const tap = hookTapAt(state, room, player)
+    const tap = keyTapAt(state.keys, room, player)
     const isKept =
       ((isReservedByWorld(world, state, room) && !isKeyWanted(state, config)) ||
         (isBooked(state, room) && !isBookedGuestHere(state))) &&
@@ -541,8 +539,6 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
-  const apology = apologyTapOf(world, state, place, config)
-  if (apology) return apology
   const party = partyTapOf(world, state, place, config)
   if (party) return party
   const knock = knockTapOf(world, state, player, config)

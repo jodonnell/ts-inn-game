@@ -335,13 +335,6 @@ export const HELPS: readonly Help[] = [
       return desk ? spotIn(world, desk) : []
     },
   },
-  {
-    taps: ["apologize"],
-    spots: (world, { guests }, _, config) =>
-      guests
-        .filter(({ strangerCameIn }) => strangerCameIn)
-        .flatMap(({ place }) => by(world, place, config)),
-  },
 ]
 
 /** The leaks that drip on the floor or a bed. */

@@ -29,7 +29,6 @@ import { teethIn } from "@/src/sim/teeth"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import { hasTheirKey } from "@/src/sim/visit"
-import { goesToWith } from "@/src/sim/wrongHook"
 import { BOB } from "@/src/sim/bob"
 import { visitorAt } from "@/src/sim/visitor"
 import { partyIdOf, theTwo } from "@/src/sim/weddingParty"
@@ -215,7 +214,6 @@ export const tapMarkOf = (
     case "showTeeth":
     case "keepTalking":
     case "hush":
-    case "apologize":
     case "soothe":
     case "giveTowel":
     case "giveSheets":
@@ -362,12 +360,9 @@ export const hintFor = (
       const room = isTheirs
         ? MASTER_BEDROOM
         : keyToGive(state, player.id, tap.guest, kept)
-      const goesTo = room && goesToWith(state, room, tap.guest)
-      return room === null || goesTo === null
+      return room === null
         ? { kind: "talk" }
-        : goesTo === room
-          ? { kind: "giveKey", ...nameOf(world, room) }
-          : { kind: "sendWithKey", ...nameOf(world, goesTo) }
+        : { kind: "giveKey", ...nameOf(world, room) }
     }
     case "stall":
       return { kind: tap.by === "chat" ? "stallInspector" : "offerCoffee" }
@@ -401,12 +396,8 @@ export const hintFor = (
       return { kind: tap.kind, thing: isOne ? tap.thing : "several" }
     }
     case "takeKey":
-    case "returnKey": {
-      const isOdd = state.wrongHook?.hook === tap.room
-      const odd = { takeKey: "takeFromHook", returnKey: "hangOnHook" } as const
-      const kind = isOdd ? odd[tap.kind] : tap.kind
-      return { kind, ...nameOf(world, tap.room) }
-    }
+    case "returnKey":
+      return { kind: tap.kind, ...nameOf(world, tap.room) }
     case "cook":
     case "turn":
     case "plate":

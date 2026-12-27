@@ -31,7 +31,6 @@ import { startThief } from "./thief"
 import { byTheCloset, stayOn, withPriscilla } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
-import { hurryNext, oneLeaves } from "./wrongHook"
 import { startNap } from "./naps"
 import { stopBus } from "./bus"
 import { awaitParty } from "./surpriseParty"
@@ -240,18 +239,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     tryOut: { before: -(4 * 60 + 40), prepare: readyForOstranders },
   },
   {
-    id: "wrong-hook",
-    // Nothing comes before noon on Saturday, which is day 1.
-    ...{ weight: 1, fromDay: 2 },
-    // Before anybody checks out: the next who does is in a hurry.
-    comes: { from: 5 * 60 + 35, to: 5 * 60 + 55 },
-    // It is about who gets which key, as those are.
-    notWith: ["reservation", "double-booked", "ostranders"],
-    start: (_, state) => hurryNext(state),
-    // Shortly before the first of them is up
-    tryOut: { before: -15, prepare: oneLeaves },
-  },
-  {
     id: "locked-in",
     ...{ weight: 1, fromDay: 1 },
     // While somebody is up in their room, or soon after. They are out by 9 PM.
@@ -267,7 +254,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // Before most who are out come back, and new guests go up
     comes: { from: 10 * 60, to: 14 * 60 },
     // Guests go to a wrong room on those days for reasons of their own.
-    notWith: ["reservation", "double-booked", "ostranders", "wrong-hook"],
+    notWith: ["reservation", "double-booked", "ostranders"],
     start: dropNumbers,
   },
   {

@@ -45,7 +45,6 @@ import {
   type WhenOpen,
 } from "./freeRooms"
 import { hasKeyFor, keyToGive, type Handover } from "./whoseKey"
-import { goesToWith, hookWith } from "./wrongHook"
 import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
@@ -71,8 +70,6 @@ export type Outcome = Readonly<{
     | "ruleFor"
     | "ruleAgainst"
   guest: string
-  /** The room that an answer has named to them, as theirs. */
-  room?: string
 }>
 
 /** The answers that name a room, and which that is as they are given. */
@@ -276,9 +273,6 @@ const asSaidBy = (guest: Guest, line: LineId): LineId => {
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer, bids, reserves } = guest
   if (guest.plumber) return plan === "plumb" ? "plumberAtWork" : "plumberOffers"
-  const { sentTo } = guest
-  if (sentTo && plan !== "walk") return "talksAtDesk"
-  if (plan === "wait" && guest.wrongRoom && !answer) return "wasInWrongRoom"
   if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
@@ -338,12 +332,10 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
   const holder: KeyHolder = { kind: "guest", id: guest.id }
   const { fineBed: _, ...before } = setOff(guest)
   void _
-  const goesTo = goesToWith(state, room, guest.id)
   const settled: Guest = {
     ...before,
     room,
     ...(hasBetterBed(state, room) && { fineBed: true }),
-    ...(goesTo !== room && { sentTo: goesTo }),
     moved: guest.room !== null,
   }
   return {
@@ -354,7 +346,6 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
       [room]: holder,
     },
     guests: replaced(guests, guest, settled),
-    ...(hookWith(state, room) !== room && { wrongHook: null }),
   }
 }
 
@@ -813,10 +804,7 @@ export const stepTalk = (
         isByPhone || isStopped
           ? byPhone
           : kind
-            ? {
-                ...{ kind, guest: talk.guest },
-                ...(room && { room }),
-              }
+            ? { kind, guest: talk.guest }
             : null,
     }
   }
