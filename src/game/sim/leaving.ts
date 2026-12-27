@@ -15,6 +15,7 @@ import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { besideBeds } from "./places"
 import type { Night } from "@/src/outside/town/sim/state"
+import { momentOf } from "@/src/shared/sim/state"
 import { beginStreet } from "@/src/outside/town/sim/stepStreet"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { World } from "@/src/sim/world"
@@ -25,7 +26,7 @@ import type { NightNews, Town, WholeState } from "./state"
 
 /** The state with all players out in the street. */
 export const goOut = (state: WholeState, town: Town): WholeState => {
-  const { step } = state
+  const step = momentOf(state)
   const nights = town.nights + 1
   const { yard, night } = beginStreet(mapOf(town.map), {
     ...{ seed: chance(town.seed, "night", nights, 2 ** 32), step },

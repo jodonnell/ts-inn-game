@@ -87,13 +87,6 @@ describe("going out", () => {
     const been = after(there(outside, far), 1)
     expect(isHome(after(there(been, door), NIGHT.goesIn + 2))).toBe(true)
   })
-
-  it("leaves the inn as it is, while the night goes on", () => {
-    const later = after(outside, 100)
-    expect(later.step).toBe(outside.step + 100)
-    expect(later.guests).toBe(outside.guests)
-    expect(later.doors).toBe(outside.doors)
-  })
 })
 
 describe("a game that begins out there", () => {
@@ -190,14 +183,10 @@ describe("coming home", () => {
   })
 
   it("loses the backpack for who is still out at dawn, and no money", () => {
-    const late = atTime(
+    const out = atTime(
       inStreet(outside, { x: 90000, y: 55000 }, "ann", packs),
-      0,
+      DAY.dawn - 2,
     )
-    const out = {
-      ...late,
-      step: late.step + 18000 + Math.round((DAY.dawn * 18000) / 1440) - 30,
-    }
     const back = until(out, isHome, {}, 60)
     expect(back.town!.stock).toEqual(outside.town!.stock)
     expect(moneyOf(back)).toBe(moneyOf(outside))

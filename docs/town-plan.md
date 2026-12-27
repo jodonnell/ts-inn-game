@@ -48,8 +48,10 @@ usual game has nothing of it.
 
 - From 20:00 until 2:00 one goes out by the front door. Two go together: the first one waits for 25 seconds at most, and
   then the other is taken along from wherever they are.
-- The clock runs on outside, and the inn stands still. At 3:50 it dawns, and all are brought in. From 2:55 one is told.
-  That makes five to six minutes for a night at the most.
+- The inn goes on by its own rules while everybody is out, with all of them as away: guests wait, ring, get cross and
+  leave, and the generator burns. How fast is `INN_ALONE` in `src/game/sim/config.ts`, and it is as fast as ever for now.
+  The fight then goes by `momentOf(state)`, not by `step`, which is the inn's clock.
+- At 3:50 it dawns, and all are brought in. From 2:55 one is told.
 - The door leads home once somebody was away from it and all who are up stand in it. It takes longer if that leaves
   somebody behind: a friend who is down, or the baker.
 - Only what is carried through the door counts. Who is down and helped up again loses nothing.
