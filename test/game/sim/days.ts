@@ -10,8 +10,19 @@ import { CONFIG } from "@/src/sim/config"
 
 /* Days at the inn and nights in the street, to look at what one brings the other. */
 
-export const begun = (players: readonly string[] = ["ann"], seed = 5) =>
-  afternoonInTown(innWorld, { seed, players })
+const afternoons = new Map<string, WholeState>()
+
+/** The first afternoon. All of the day before it is played for that, so once in each file. */
+export const begun = (
+  players: readonly string[] = ["ann"],
+  seed = 5,
+): WholeState => {
+  const key = JSON.stringify([players, seed])
+  const first =
+    afternoons.get(key) ?? afternoonInTown(innWorld, { seed, players })
+  afternoons.set(key, first)
+  return first
+}
 
 export const pressing = { ...NO_INPUT, interactPressed: true }
 
