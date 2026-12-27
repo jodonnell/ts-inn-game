@@ -1,30 +1,25 @@
+import { moved, partAt } from "./part"
 import type { Plan } from "./plan"
-import { SOUTH_OF_TOWN } from "./roadsideInn"
-import { HIGHWAY, NORTH_OF_HIGHWAY } from "./roadsideTown"
+import { SOUTH, SOUTH_PART } from "./roadsideInn"
+import { NORTH_OF_HIGHWAY } from "./roadsideTown"
 
-/** The dead town along the highway: so far a diner and a gas station. */
+/** Where what is south of the town begins. */
+export const SOUTH_AT = { x: 0, y: NORTH_OF_HIGHWAY.size.depth }
+const south = partAt(SOUTH_AT, SOUTH_PART)
+const { size, houses, things, ground, places, posts, ...town } =
+  NORTH_OF_HIGHWAY
+
+/** What is left of a town in the woods along the highway: so far a diner and a gas station. */
 export const ROADSIDE: Plan = {
-  size: { width: HIGHWAY.width, depth: HIGHWAY.y + SOUTH_OF_TOWN.depth },
-  ground: [...NORTH_OF_HIGHWAY.ground, ...SOUTH_OF_TOWN.ground],
-  houses: [...NORTH_OF_HIGHWAY.houses, ...SOUTH_OF_TOWN.houses],
-  things: [...NORTH_OF_HIGHWAY.things, ...SOUTH_OF_TOWN.things],
-  places: [...NORTH_OF_HIGHWAY.places, ...SOUTH_OF_TOWN.places],
-  posts: NORTH_OF_HIGHWAY.posts,
+  ...town,
+  size: { width: size.width, depth: size.depth + SOUTH.size.depth },
+  ground: [...ground, ...south.ground],
+  houses: [...houses, ...south.houses],
+  things: [...things, ...south.things],
+  places: [...places, ...south.places],
+  posts: [...posts, ...south.posts],
   bars: [],
-  vaults: NORTH_OF_HIGHWAY.vaults,
-  always: {
-    // The cold room, the kitchen, and what is on show on the counter
-    "shelf 7.4 14.2": "food",
-    "fridge 23 14.2": "food",
-    "pies 20 21": "food",
-    "sack 7.2 18": "flour",
-    "cupboard 9.2 18.1": "trophy",
-    // In the shop of the gas station, and in the mechanic's locker
-    "cupboard 46.2 13.2": "medicine",
-    "wardrobe 56 19.2": "painting",
-  },
-  baker: NORTH_OF_HIGHWAY.baker,
   isQuiet: true,
-  door: SOUTH_OF_TOWN.door,
-  starts: SOUTH_OF_TOWN.starts,
+  door: moved(SOUTH.door, SOUTH_AT),
+  starts: SOUTH.starts.map((start) => moved(start, SOUTH_AT)),
 }

@@ -49,6 +49,8 @@ const OPAQUE: ReadonlySet<ThingKind> = new Set<ThingKind>([
   "statue",
   "trailer",
   "boothBack",
+  "logPile",
+  "logTrailer",
 ])
 
 export type TownMoment = Readonly<{

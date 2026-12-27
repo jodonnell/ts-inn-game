@@ -319,28 +319,6 @@ const barrier: Make = along((tools, w, d) => {
   shine([w * 0.4, 1, 0.3], 0xff9a30, 0.9, 3.4, { channel: "dying" })
 })
 
-const chainFence: Make = along(({ m }, w) => {
-  const high = 1.7
-  m.with({ gloss: 0.6 }, () => {
-    for (let x = -w / 2; x <= w / 2; x += 2.4)
-      m.post([x, 0, 0], 0.045, high, P.steel, { sides: 5 })
-    for (const y of [0.1, high - 0.06])
-      m.box([0, y, 0], [w, 0.035, 0.035], P.steel, { soft: 0 })
-    // Its wire, as thin as it can be drawn
-    for (let x = -w / 2; x < w / 2; x += 0.4)
-      for (const way of [-1, 1])
-        m.patch(
-          [
-            [x + (way < 0 ? high - 0.1 : 0), 0.1, 0],
-            [x + (way < 0 ? high - 0.08 : 0.02), 0.1, 0],
-            [x + (way < 0 ? 0.02 : high - 0.08), high, 0],
-            [x + (way < 0 ? 0 : high - 0.1), high, 0],
-          ],
-          0x6d7686,
-        )
-  })
-})
-
 const dumpster: Make = along(({ m }, w, d, seed) => {
   const color = pick([0x3c6a50, 0x3f5f7c, 0x6a4a3a], seed)
   m.with({ gloss: 0.4 }, () => {
@@ -487,19 +465,190 @@ const telephonePole: Make = ({ m }, _w, _d, seed) => {
 }
 
 const pine: Make = ({ m }, _w, _d, seed) => {
-  const tall = 4 + mess(seed) * 1.4
-  m.post([0, 0, 0], 0.16, 1, P.bark, { sides: 6 })
-  for (let by = 0; by < 4; by += 1)
+  const tall = 6.4 + mess(seed) * 3.4
+  const lean = (mess(seed + 20) - 0.5) * 0.3
+  const green = mixed(0x1d3b33, 0x2c4a3c, mess(seed + 9))
+  m.post([0, 0, 0], 0.26, 2.2, P.bark, { sides: 7, top: 0.18 })
+  for (let by = 0; by < 5; by += 1) {
+    const wide = (1.55 - by * 0.27) * (0.85 + mess(seed + by) * 0.3)
     m.lathe(
-      [0, 0.7 + (by * tall) / 5, 0],
+      [(lean * by) / 5, 1.3 + (by * tall) / 6.4, (lean * by) / 7],
       [
-        [1.3 - by * 0.28, 0],
-        [0.2, tall / 2.8],
-        [0, tall / 2.7],
+        [wide, 0],
+        [wide * 0.42, tall * 0.13],
+        [0.05, tall * 0.29],
+        [0, tall * 0.3],
       ],
-      mixed(0x274a3e, 0x4a7a5c, by * 0.16),
-      8,
+      ...([mixed(green, 0x4a7a5c, by * 0.09), 8] as const),
     )
+  }
+  // Moss and ferns about its foot
+  m.with({ layer: "grass" }, () =>
+    m.ball([0, 0, 0], [0.42, 0.16, 0.42], 0x4d6b38, 7, 4),
+  )
+  if (mess(seed + 3) > 0.5) fern({ m }, 0.55, 0.35, seed)
+}
+
+/** Leaves that bend out from one spot. */
+const fern = ({ m }: Pick<Tools, "m">, x: number, z: number, seed: number) => {
+  for (let i = 0; i < 6; i += 1) {
+    const way = (i / 6) * Math.PI * 2 + mess(seed + i)
+    const long = 0.4 + mess(seed + i * 3) * 0.25
+    const [dx, dz] = [Math.cos(way), Math.sin(way)]
+    m.flap(
+      [x - dz * 0.08, 0.02, z + dx * 0.08],
+      [x + dz * 0.08, 0.02, z - dx * 0.08],
+      [x + dx * long, 0.36, z + dz * long],
+      mixed(0x3f6a3a, 0x5d8a48, mess(seed + i * 7)),
+    )
+  }
+}
+
+const BARK = 0x5a4334
+const CUT_WOOD = 0xc99a62
+
+/** A trunk that lies along x, with moss on it. */
+const trunk = (
+  { m }: Pick<Tools, "m">,
+  long: number,
+  r: number,
+  at: Vec = [0, 0, 0],
+  color = BARK,
+) => {
+  const [x, y, z] = at
+  m.with({ layer: "planks" }, () =>
+    m.rod(
+      [
+        [x - long / 2, y + r, z],
+        [x + long / 2, y + r, z],
+      ],
+      r,
+      color,
+      9,
+    ),
+  )
+  for (const side of [-1, 1])
+    m.ball(
+      [x + (side * long) / 2, y + r, z],
+      [0.03, r * 0.94, r * 0.94],
+      CUT_WOOD,
+      9,
+      6,
+    )
+}
+
+const log: Make = along(({ m }, w, d, seed) => {
+  trunk({ m }, w, d / 2)
+  m.with({ layer: "grass" }, () => {
+    for (let i = 0; i < 4; i += 1)
+      m.ball(
+        [(mess(seed + i) - 0.5) * w * 0.8, d * 0.86, 0],
+        [0.3 + mess(seed + i + 9) * 0.4, 0.1, d * 0.34],
+        0x5d7a3a,
+        7,
+        4,
+      )
+  })
+  fern({ m }, w * 0.3, d * 0.75, seed)
+})
+
+const stump: Make = ({ m }, w, _d, seed) => {
+  m.with({ layer: "planks" }, () =>
+    m.post([0, 0, 0], w * 0.52, 0.5, BARK, { sides: 9, top: w * 0.4 }),
+  )
+  m.post([0, 0.49, 0], w * 0.38, 0.03, CUT_WOOD, { sides: 9 })
+  fern({ m }, -w * 0.5, w * 0.4, seed)
+}
+
+const campfire: Make = ({ m, shine }, w) => {
+  for (let i = 0; i < 9; i += 1) {
+    const way = (i / 9) * Math.PI * 2
+    m.ball(
+      [Math.cos(way) * w * 0.44, 0.08, Math.sin(way) * w * 0.44],
+      ...([[0.15, 0.13, 0.14], 0x77767f, 6, 4] as const),
+    )
+  }
+  for (const turn of [0.2, 1.4, 2.5])
+    m.at({ turn }, () => trunk({ m }, w * 0.62, 0.055, [0, 0.05, 0], P.dark))
+  m.with({ glow: 2.6, channel: "dying" }, () =>
+    m.ball([0, 0.08, 0], [0.2, 0.08, 0.2], 0xff6a24, 8, 5),
+  )
+  shine([0, 0.5, 0.1], 0xff8a3c, 1.3, 5, { channel: "dying" })
+}
+
+/** Split, and stacked higher than one can see over. */
+const logPile: Make = along(({ m }, w, d, seed) => {
+  const r = 0.15
+  for (let line = 0; line < 6; line += 1)
+    for (let x = -w / 2 + r + (line % 2) * r; x < w / 2 - r / 2; x += 2 * r)
+      m.with({ layer: "planks" }, () => {
+        const color = mixed(CUT_WOOD, 0x8a6442, mess(seed + x * 7 + line))
+        m.box([x, line * 0.26, 0], [0.27, 0.25, d * 0.92], color, {
+          soft: 0.09,
+        })
+      })
+  for (const x of [-w / 2, w / 2])
+    m.box([x, 0, 0], [0.1, 1.75, d], BARK, { soft: 0.02 })
+  m.with({ layer: "roof" }, () =>
+    m.box([0, 1.72, 0], [w + 0.4, 0.09, d + 0.5], 0x4d4a46, { soft: 0.02 }),
+  )
+})
+
+/** What the logs were on, with those that stayed on it. */
+const logTrailer: Make = along((tools, w, d, seed) => {
+  const { m } = tools
+  m.with({ gloss: 0.5 }, () => {
+    m.box([0, 0.55, 0], [w, 0.18, d * 0.4], P.iron, { soft: 0.02 })
+    for (const x of [-w * 0.4, 0, w * 0.4])
+      for (const z of [-1, 1])
+        m.box([x, 0.55, (z * d) / 2], [0.12, 1.5, 0.1], 0x7a4630, {
+          soft: 0.02,
+        })
+  })
+  for (const [y, z] of [
+    [0.7, -0.7],
+    [0.7, 0],
+    [0.7, 0.7],
+    [1.3, -0.35],
+    [1.3, 0.36],
+  ] as const)
+    trunk(tools, w * (0.96 + mess(seed + z * 5 + y) * 0.1), 0.33, [0, y, z])
+  for (const x of [-0.38, -0.2, 0.34])
+    for (const z of [-1, 1])
+      m.at({ x: x * w, z: z * (d / 2 - 0.1), turn: z > 0 ? 0 : 2 }, () =>
+        wheelAt(tools, [0, 0, 0], 0.4, 0.3),
+      )
+})
+
+/** For two, with a lamp in it that nobody has put out. */
+const campTent: Make = ({ m, shine }, w, d) => {
+  const [half, tall] = [w / 2, 1.5]
+  const [f, n] = [d / 2, -d / 2]
+  m.with({ glow: 0.35 }, () => {
+    for (const side of [1, -1] as const)
+      m.patch(
+        side === 1
+          ? [
+              [half, 0, f],
+              [half, 0, n],
+              [0, tall, n],
+              [0, tall, f],
+            ]
+          : [
+              [-half, 0, n],
+              [-half, 0, f],
+              [0, tall, f],
+              [0, tall, n],
+            ],
+        0xa8743a,
+      )
+    m.flap([-half, 0, f], [0, 0, f], [0, tall, f], 0x966530)
+    m.flap([0, 0, n], [-half, 0, n], [0, tall, n], 0xa8743a)
+  })
+  m.with({ glow: 1.5 }, () =>
+    m.flap([0, 0, f], [half, 0, f], [0, tall, f], AMBER),
+  )
+  shine([half * 0.3, 0.7, f + 0.5], AMBER, 0.9, 4)
 }
 
 /** What was once worth stopping for, and has hung there in the sun since. */
@@ -691,8 +840,9 @@ const patrolCar: Make = along((tools, w, d) => {
 
 export const ROADSIDE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
   ...{ lunchCounter, pies, hatch, boothTable, boothBack, jukebox },
-  ...{ grill, prep, shopCounter, iceBox, barrier, chainFence, dumpster },
+  ...{ grill, prep, shopCounter, iceBox, barrier, dumpster },
   ...{ fuelPump, canopyPost, dinerSign, priceSign, telephonePole, pine },
   ...{ billboard, streetlight, lift, workbench },
   ...{ trailer, truckCab, patrolCar },
+  ...{ log, stump, campfire, logPile, logTrailer, campTent },
 }

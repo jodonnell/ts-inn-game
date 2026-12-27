@@ -26,6 +26,7 @@ const LOOKS: Readonly<
   boards: { layer: "planks", color: 0xa9774a },
   tiles: { layer: "tiles", color: 0xd8cbb6 },
   carpet: { layer: "carpet", color: 0x744650 },
+  moss: { layer: "grass", color: 0x34482f },
   water: { layer: "plain", color: 0x1c2c4a },
 }
 const KINDS = Object.keys(LOOKS) as GroundKind[]

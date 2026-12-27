@@ -24,6 +24,8 @@ export type GroundKind =
   | "tiles"
   | "carpet"
   | "water"
+  /** The floor of a forest */
+  | "moss"
 
 export type PlaceId =
   | "inn"
@@ -52,7 +54,8 @@ export type PlaceId =
   | "avenue"
   | "towpath"
   /** Of the town along the highway */
-  | ("innLot" | "highway" | "mainStreet" | "pumps" | "scrapyard")
+  | ("innLot" | "highway" | "millRoad" | "pumps" | "scrapyard")
+  | ("forest" | "camp")
   | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot" | "gasStation")
 
 /** From nothing to fear, at the inn's door, to the Grand Hotel. */
@@ -136,7 +139,8 @@ export const LOW = [
   ] as const),
   // Of the town along the highway
   ...(["lunchCounter", "pies", "hatch", "prep", "boothTable"] as const),
-  ...(["shopCounter", "lift", "iceBox", "barrier", "chainFence"] as const),
+  ...(["shopCounter", "lift", "iceBox", "barrier"] as const),
+  ...(["log", "stump", "campfire"] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
@@ -161,6 +165,7 @@ export const TALL = [
   ...(["fuelPump", "canopyPost", "dinerSign", "priceSign"] as const),
   ...(["telephonePole", "pine", "billboard", "streetlight"] as const),
   ...(["trailer", "truckCab", "patrolCar"] as const),
+  ...(["logPile", "logTrailer", "campTent"] as const),
 ] as const
 export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 

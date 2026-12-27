@@ -68,8 +68,64 @@ describe("the roadside town", () => {
   })
 
   it("is much smaller than the old one", () => {
-    const areaOf = ({ size }: typeof ROADSIDE) => size.width * size.depth
-    expect(areaOf(ROADSIDE)).toBeLessThan(areaOf(OLD_TOWN) / 3)
+    expect(ROADSIDE.houses.length).toBeLessThan(OLD_TOWN.houses.length / 3)
+  })
+
+  const middleOf = ({ x, y, width, depth }: Piece) => ({
+    ...{ x: (x + width / 2) * TILE, y: (y + depth / 2) * TILE },
+  })
+  const firsBetween = (one: Piece, other: Piece) =>
+    town.things.filter(
+      (thing) =>
+        thing.kind === "pine" &&
+        meets(
+          middleOf(one),
+          middleOf(other),
+          [
+            {
+              ...{ x: thing.x * TILE, y: thing.y * TILE },
+              ...{ width: thing.width * TILE, height: thing.depth * TILE },
+            },
+          ],
+          TILE,
+        ) !== null,
+    )
+
+  it("has each building by itself, with forest between it and the next", () => {
+    const [diner, station, inn] = ["diner", "gasStation", "roadInn"].map(
+      houseOf,
+    )
+    const { far: sight } = RAID.sight
+    for (const [one, other] of [
+      [diner, station],
+      [diner, inn],
+      [station, inn],
+    ]) {
+      const [a, b] = [middleOf(one), middleOf(other)]
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(sight)
+    }
+    expect(firsBetween(diner, station).length).toBeGreaterThan(3)
+  })
+
+  it("has a way through the trees from behind the diner to behind the station", () => {
+    const ways = (["dinerAlley", "camp", "scrapyard"] as const).map(
+      (id) => ROADSIDE.places.find((place) => place.id === id)!.at,
+    )
+    // Without the highway, and the lots at it
+    const road = ROADSIDE.places.find(({ id }) => id === "highway")!.area
+    const shut = {
+      ...{ x: 0, y: (road.y - 14) * TILE },
+      ...{ width: ROADSIDE.size.width * TILE, height: 14 * TILE },
+    }
+    const [from, ...others] = ways.map(({ x, y }) => ({
+      ...{ x: x * TILE, y: y * TILE },
+    }))
+    const through = walkedFrom(
+      { ...arena, things: [...arena.things, shut] },
+      from,
+      radius,
+    )
+    for (const at of others) expect.soft(through.isReached(at)).toBe(true)
   })
 
   it("has nothing that stands in something else", () => {

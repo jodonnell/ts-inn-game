@@ -1,12 +1,11 @@
 import { Group } from "three"
-import {
-  NORTH_OF_HIGHWAY,
-  HIGHWAY,
-  STOOLS,
-} from "@/src/outside/town/sim/map/roadsideTown"
-import { SOUTH_OF_TOWN } from "@/src/outside/town/sim/map/roadsideInn"
+import { STOOLS } from "@/src/outside/town/sim/map/diner"
+import { MILL_ROAD } from "@/src/outside/town/sim/map/forest"
+import { moved } from "@/src/outside/town/sim/map/part"
+import { HIGHWAY, LOT } from "@/src/outside/town/sim/map/roadsideInn"
+import { DINER_AT } from "@/src/outside/town/sim/map/roadsideTown"
 import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
-import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
+import { ROADSIDE, SOUTH_AT } from "@/src/outside/town/sim/map/roadside"
 import { mess, PAINT, TURNS, type Tools } from "./building"
 import { partsOf } from "./houses"
 import type { Life } from "./life"
@@ -27,12 +26,18 @@ const partOf = (id: HouseId) =>
   partsOf(ROADSIDE.houses.indexOf(houseOf(id))).near
 const DINER = houseOf("diner")
 const CANOPY = houseOf("canopy")
-const POLES = NORTH_OF_HIGHWAY.things.filter(
-  ({ kind }) => kind === "telephonePole",
-)
+const POLES = ROADSIDE.things.filter(({ kind }) => kind === "telephonePole")
+const ROAD = { ...HIGHWAY, y: HIGHWAY.y + SOUTH_AT.y }
+/** The empty crossing, where the logging road comes down to the highway. */
+const CROSSING = {
+  x: MILL_ROAD.x + MILL_ROAD.width / 2,
+  z: ROAD.y + ROAD.depth / 2,
+}
 
-const paint = (m: Mason) => {
-  const flat = (
+const [YELLOW, WHITE] = [0xc49a3c, 0xb9b7a8]
+const flatsOf =
+  (m: Mason) =>
+  (
     [x, z, width, depth]: readonly [number, number, number, number],
     color: number,
     layer: Layer = "asphalt",
@@ -41,50 +46,28 @@ const paint = (m: Mason) => {
     m.with({ layer }, () =>
       m.lying([x + width / 2, y, z + depth / 2], [width, depth], color),
     )
-  const [yellow, white] = [0xc49a3c, 0xb9b7a8]
-  const middle = HIGHWAY.y + HIGHWAY.depth / 2
-  for (const z of [middle - 0.16, middle + 0.06]) flat([8, z, 49, 0.1], yellow)
-  for (const z of [HIGHWAY.y + 0.5, HIGHWAY.y + HIGHWAY.depth - 0.6])
-    flat([6, z, 52, 0.1], white)
-  // Up Main Street, and where one stopped before the highway
-  for (let z = 7; z < HIGHWAY.y - 3; z += 3) flat([31.4, z, 0.14, 1.5], yellow)
-  flat([28.3, HIGHWAY.y - 1, 3, 0.35], white)
-  for (let i = 0; i < 9; i += 1)
-    flat([28.4 + i * 0.72, HIGHWAY.y - 3.4, 0.42, 1.7], white)
-  // Where one parks before the diner, and at the inn
-  for (let x = 8.4; x < 23; x += 3.4) flat([x, 29.6, 0.1, 4.8], white)
-  for (let x = 16.8; x < 48; x += 3.9)
-    flat([x, HIGHWAY.y + HIGHWAY.depth + 2, 0.1, 5], white, "gravel")
-  // The rubber that the truck left behind
-  for (const [z, bend] of [
-    [0.1, 0.05],
-    [1.7, 0.02],
-  ])
-    for (let x = 0; x < 12; x += 1)
-      flat([9 + x, middle + z - x * x * bend * 0.18, 1.04, 0.24], 0x33343f)
-  // The kerbs of Main Street
-  for (const [x, from, to] of [
-    [27.9, 6, 38],
-    [34.9, 6, 38],
-  ])
-    m.with({ layer: "slabs", gloss: 0.4 }, () =>
-      m.box([x + 0.08, 0, (from + to) / 2], [0.16, 0.07, to - from], 0xa9a4a8, {
-        soft: 0.03,
-      }),
-    )
+
+const paint = (m: Mason) => {
+  const flat = flatsOf(m)
+  const [middle, long] = [CROSSING.z, ROAD.width]
+  for (const by of [-0.16, 0.06]) flat([0, middle + by, long, 0.1], YELLOW)
+  for (const z of [ROAD.y + 0.3, ROAD.y + ROAD.depth - 0.4])
+    flat([0, z, long, 0.1], WHITE)
+  // Where one stopped, coming down out of the hills
+  flat([MILL_ROAD.x, ROAD.y - 0.9, MILL_ROAD.width / 2, 0.35], WHITE, "gravel")
+  // Before the inn
+  for (let x = LOT.x + 2; x < LOT.x + LOT.width; x += 2.9)
+    flat([x, SOUTH_AT.y + LOT.y + 0.6, 0.1, 4], WHITE)
   // The checks of the diner's floor, from the counter to the windows
-  const top = 19.2
+  const [top, end] = [DINER.y + 5.2, DINER.y + DINER.depth]
   for (let x = DINER.x; x < DINER.x + DINER.width; x += 1)
-    for (let z = top; z < DINER.y + DINER.depth - 0.2; z += 1)
+    for (let z = top; z < end - 0.2; z += 1)
       if ((Math.floor(x) + Math.floor(z)) % 2 === 0)
-        flat(
-          [x, z, 1, Math.min(1, DINER.y + DINER.depth - z)],
-          0x47333f,
-          "tiles",
-        )
-  // Oil, and what else dripped
-  for (let i = 0; i < 16; i += 1) {
-    const [x, z] = [39 + mess(i) * 18, 22 + mess(i + 40) * 14]
+        flat([x, z, 1, Math.min(1, end - z)], 0x47333f, "tiles")
+  // Oil about the pumps, and what else dripped
+  for (let i = 0; i < 14; i += 1) {
+    const x = CANOPY.x + mess(i) * CANOPY.width
+    const z = CANOPY.y + mess(i + 40) * CANOPY.depth
     m.with({ gloss: 1, layer: "plain" }, () =>
       m.lathe(
         [x, 0.011, z],
@@ -192,7 +175,7 @@ const dressHouses = (tools: Tools) => {
       shine([CANOPY.x + px, 2.4, CANOPY.y + pz], FROST, 1.9, 6.5)
   // Only for now: something of the inn's own to go home to
   const inn = houseOf("roadInn")
-  const { door } = SOUTH_OF_TOWN
+  const { door } = ROADSIDE
   shine([door.x + 1, 1.8, inn.y - 1], 0xffb060, 2.6, 9)
   m.with({ glow: 2.6 }, () =>
     m.ball([door.x + 1, 2.5, inn.y - 0.2], [0.16, 0.18, 0.16], 0xffb765, 8, 6),
@@ -215,8 +198,33 @@ const stool = ({ m }: Tools) => {
   })
 }
 
+/** Its three lamps hang over the middle of the crossing. Only the amber one still goes. */
+const trafficLight = ({ m, shine }: Tools) => {
+  const [y, reach] = [4.7, ROAD.depth / 2 + 1.2]
+  for (const z of [-reach, reach]) m.post([0, 0, z], 0.09, 5.4, P.iron)
+  m.rod(
+    [
+      [0, 5.3, -reach],
+      [0, y + 0.3, 0],
+      [0, 5.3, reach],
+    ],
+    ...([0.025, P.dark, 4] as const),
+  )
+  m.with({ gloss: 0.6 }, () =>
+    m.box([0, y - 0.8, 0], [0.4, 1.1, 0.4], 0xc9a03a, { soft: 0.06 }),
+  )
+  for (const [i, color] of [0x6fae6a, 0xffa020, 0x7a2a26].entries())
+    m.with(i === 1 ? { glow: 3, channel: "dying" } : { gloss: 1 }, () => {
+      const high = y - 0.6 + i * 0.34
+      m.ball([0, high, 0.2], [0.12, 0.12, 0.06], color, 9, 6)
+      m.ball([0.2, high, 0], [0.06, 0.12, 0.12], color, 9, 6)
+    })
+  shine([0, 2.6, 0], 0xffa020, 1.6, 7, { channel: "dying" })
+}
+
 const dressing: Scenery["dressing"] = [
-  ...STOOLS.map(({ x, y }) => ({
+  { ...CROSSING, make: (t) => t.m.at(CROSSING, () => trafficLight(t)) },
+  ...STOOLS.map((each) => moved(each, DINER_AT)).map(({ x, y }) => ({
     ...{ x, z: y },
     make: (tools: Tools) => tools.m.at({ x, z: y }, () => stool(tools)),
   })),
