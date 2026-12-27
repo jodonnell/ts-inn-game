@@ -4,6 +4,7 @@ import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
 import { car, truck } from "./cars"
 import { wheelAt } from "./luggage"
+import type { Sign } from "./signs"
 import type { Make } from "./streetThings"
 
 /*
@@ -14,6 +15,11 @@ import type { Make } from "./streetThings"
 const P = PAINT
 const CHROME = 0xc4ccd8
 const VINYL = 0xb23a4c
+/** On its roof and on its sign at the road */
+export const DINER_NAME: Sign = {
+  text: { en: "Dot's Diner", es: "Diner Dot" },
+  ...{ ink: "#ff6fa8", glow: 2.1, channel: "neon", isBent: true },
+}
 export const NEON = { pink: 0xff6fa8, blue: 0x6fc8ff } as const
 /** The light under the canopy and in the shop, which is good for nobody's looks. */
 export const FROST = 0xe0f0ff
@@ -380,46 +386,57 @@ const canopyPost: Make = ({ m }, w) =>
 /** The tall one at the road, which is seen from the inn */
 const dinerSign: Make = (tools) => {
   const { m, sign, shine } = tools
-  m.with({ gloss: 0.8 }, () => {
-    for (const x of [-0.36, 0.36])
-      m.post([x, 0, 0], 0.09, 3.1, CHROME, { sides: 7 })
-    m.box([0, 2.2, 0], [3.4, 1.5, 0.3], 0x3a2c4c, { soft: 0.12 })
+  m.with({ gloss: 1 }, () => {
+    for (const x of [-0.36, 0.36]) {
+      m.post([x, 0, 0], 0.08, 3.9, CHROME, { sides: 9 })
+      m.post([x, 0, 0], 0.14, 0.16, 0x8d95a5, { sides: 9, top: 0.1 })
+    }
+    // A rim of chrome about the board
+    m.box([0, 2.16, 0], [3.44, 1.62, 0.22], CHROME, { soft: 0.1 })
   })
+  m.with({ gloss: 0.9 }, () =>
+    m.box([0, 2.22, 0.02], [3.32, 1.5, 0.28], 0x2a1834, { soft: 0.1 }),
+  )
   sign(
-    {
-      ...{ text: both("Dot's Diner", "Diner Dot"), ink: "#ff7fb4" },
-      ...{ font: "neon", glow: 2.6, channel: "neon" },
-    },
+    { ...DINER_NAME, glow: 2 },
     ...([
-      [0, 3.08, 0.17],
-      [3, 0.72],
+      [0, 3.12, 0.24],
+      [2.9, 0.86],
     ] as const),
   )
   sign(
     {
-      ...{ text: both("OPEN ALL NIGHT", "ABIERTO DE NOCHE"), ink: "#8fd8ff" },
-      ...{ font: "plain", glow: 2, channel: "dying" },
+      ...{ text: both("OPEN ALL NIGHT", "ABIERTO DE NOCHE"), ink: "#a4e0ff" },
+      ...{ font: "plain", glow: 1, channel: "dying" },
     },
     ...([
       [0, 2.5, 0.17],
-      [2.8, 0.36],
+      [2.7, 0.36],
     ] as const),
   )
-  m.with({ glow: 2.6, channel: "neon" }, () =>
+  m.with({ glow: 2, channel: "neon" }, () => {
     m.rod(
       [
-        [-1.66, 2.24, 0.17],
-        [1.66, 2.24, 0.17],
-        [1.66, 3.66, 0.17],
-        [-1.66, 3.66, 0.17],
-        [-1.66, 2.24, 0.17],
+        [-1.56, 2.32, 0.2],
+        [1.56, 2.32, 0.2],
+        [1.56, 3.62, 0.2],
+        [-1.56, 3.62, 0.2],
+        [-1.56, 2.32, 0.2],
       ],
-      0.03,
-      NEON.pink,
-      4,
-    ),
-  )
-  shine([0, 2, 0.8], NEON.pink, 1.9, 7.5, { channel: "neon" })
+      ...([0.022, NEON.pink, 5] as const),
+    )
+  })
+  // Bulbs along its top. Some have gone.
+  for (let i = 0; i < 12; i += 1) {
+    const at: Vec = [-1.5 + (i * 3) / 11, 3.84, 0]
+    const isOut = mess(i + 4) > 0.72
+    m.with(isOut ? { gloss: 0.9 } : { glow: 1.8 }, () =>
+      m.ball(at, [0.055, 0.065, 0.055], isOut ? 0x5a4c50 : 0xffd9a0, 6, 4),
+    )
+  }
+  for (const x of [-1.2, -0.6, 0, 0.6, 1.2])
+    shine([x, 2.9, 0.4], NEON.pink, 1.3, 0, { channel: "neon" })
+  shine([0, 2, 0.8], NEON.pink, 1.9, 5, { channel: "neon", isUnseen: true })
 }
 
 const priceSign: Make = (tools, w) => {
