@@ -96,7 +96,8 @@ test("it is lighter by day than at night, and no hour of it makes a shader anew 
   const night = await brightAt(22)
   for (const [hour, times] of [
     [6, 1.1],
-    [12, 1.5],
+    // As its light alone wouldn't be, without a longer exposure
+    [12, 1.7],
     [19, 1.1],
   ])
     expect(await brightAt(hour), `at ${hour}`).toBeGreaterThan(times * night)

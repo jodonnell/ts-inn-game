@@ -121,7 +121,7 @@ describe("what isn't in sight", () => {
       }
     }
 
-    it("is less dark than at night, but clearly darker still than what is in sight", () => {
+    it("is a little less dark than at night where nobody has been, but clearly darker still than what is in sight", () => {
       const [night, day] = [leftAt(0), leftAt(1)]
       for (const which of ["known", "unknown"] as const)
         day[which].forEach((share) => expect(share).toBeLessThan(0.7))

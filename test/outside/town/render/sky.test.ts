@@ -81,7 +81,7 @@ it("has water that is no lamp by day: darker than the haze over it", () => {
   expect(gap.b).toBeGreaterThan(gap.r / 1.5)
 })
 
-it("gets lighter all morning and darker all evening, with no leaps in between", () => {
+it("gets lighter from six on and darker all evening, with no leaps in between", () => {
   const every = 5
   const all = Array.from({ length: MINUTES_PER_DAY / every + 1 }, (_, i) =>
     skyAt(0, 0, i * every),

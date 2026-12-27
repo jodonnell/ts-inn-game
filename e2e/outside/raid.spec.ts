@@ -13,6 +13,7 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
 import { unhunted } from "../../test/outside/town/sim/field"
 import { test } from "../helpers/drawing"
+import { getPicture, startNewGame } from "../helpers/newGame"
 import { countPrograms } from "../helpers/programs"
 
 const ROUNDS = { cartridges: 0, shells: 6, nails: 0 }
@@ -209,6 +210,52 @@ test("what the one who joined has in hand and shoots is there for both", async (
   for (const page of [two, one])
     await expect.poll(() => loaded(page, 1)).toBeLessThan(full)
   expect(await loaded(one, 0)).toBe(full)
+})
+
+test("what isn't in sight is darker by day too, but no longer blue as by the moon @draws", async ({
+  page,
+}) => {
+  // Small, as pictures are looked at whole.
+  const [width, height] = [640, 400]
+  await page.setViewportSize({ width, height })
+  await startNewGame(page, "&event=night&hour=12&quiet")
+  await isOutside(page)
+  // On open ground before the pumps, with nobody about
+  const {
+    x,
+    y,
+    width: wide,
+    depth,
+  } = townOn(0).plan.houses.find(({ id }) => id === "canopy")!
+  await page.evaluate(
+    (at) => {
+      const { yard } = window.__newGameTestApi!.getState()
+      Object.assign(yard!, { foes: {} })
+      Object.assign(Object.values(yard!.fighters)[0], at)
+    },
+    {
+      x: Math.round((x + wide / 2) * TILE),
+      y: Math.round((y + depth + 3) * TILE),
+    },
+  )
+  /** How much red and blue there is beside the player, on their right, as they look there or away. */
+  const besideAt = async (x: number) => {
+    await page.mouse.move(x, height / 2)
+    await page.waitForTimeout(1500)
+    const pixels = await getPicture(page)
+    const colors = { red: 0, blue: 0 }
+    for (let y = height * 0.4; y < height * 0.6; y += 1)
+      for (let x = width * 0.7; x < width * 0.85; x += 1) {
+        const pixel = pixels[y * width + x]
+        colors.red += pixel & 255
+        colors.blue += (pixel >> 16) & 255
+      }
+    return colors
+  }
+  const seen = await besideAt(width * 0.9)
+  const unseen = await besideAt(width * 0.1)
+  expect(unseen.red).toBeLessThan(0.75 * seen.red)
+  expect(unseen.blue / unseen.red).toBeLessThan(1.3 * (seen.blue / seen.red))
 })
 
 test("walking about with a cone of sight makes no shader anew @draws", async ({
