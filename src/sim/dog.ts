@@ -29,7 +29,7 @@ import {
   type Reached,
 } from "./scurrying"
 import { shared } from "./shared"
-import { stormStrengthAt } from "./storm"
+import { rainIn } from "./storm"
 import { withoutSaid } from "./speech"
 import type { Dog, GameState, Guest, Player } from "./state"
 import { isStayingOn } from "./stays"
@@ -541,7 +541,7 @@ const leaveMud = (
   const { paws, pawsEvery } = config.dog
   if (isInStreet(world, dog.place)) return { mud, dog }
   if (isInStreet(world, from)) {
-    const isWet = stormStrengthAt(playStepAt(state), config) > 0
+    const isWet = rainIn(state, playStepAt(state), config) > 0
     return { mud, dog: { ...dog, paws: isWet ? paws.wet : paws.dry } }
   }
   const { paws: left, ...clean } = dog

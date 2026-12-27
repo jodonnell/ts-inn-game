@@ -28,6 +28,7 @@ type Around = Pick<
   | "phone"
   | "random"
   | "stormIn"
+  | "weather"
   | "arrivals"
 > &
   Seated &

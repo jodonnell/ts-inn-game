@@ -94,7 +94,7 @@ type Around = Pick<
   GameState,
   | "power"
   | ("step" | "playFrom" | "guests" | "arrivals" | "innOwns" | "random")
-  | ("stormIn" | "troubles")
+  | ("stormIn" | "weather" | "troubles")
   | ("luggage" | "bookings" | "troubles" | "noVacancy" | "phone")
 > &
   Givable
@@ -173,7 +173,8 @@ export const newcomer = (
   config: Config,
   booked?: NonNullable<Bookings["kept"]>["who"],
 ): Readonly<{ guest: Guest; random: number }> => {
-  const { step, playFrom, guests, arrivals, innOwns, stormIn } = state
+  const { step, playFrom, guests, arrivals, innOwns } = state
+  const { stormIn, weather } = state
   const { random: drawnBefore } = state
   const { tired, later } = config.arrivals
   const playStep = playStepAt({ step: step + 1, playFrom })
@@ -236,7 +237,13 @@ export const newcomer = (
     ...(hasUpgrade(state, "deskCookies") && { cookies: true }),
   }
   const outside = comingIn(
-    ...([{ innOwns, stormIn }, guest, playStep, config, random] as const),
+    ...([
+      { innOwns, stormIn, weather },
+      guest,
+      playStep,
+      config,
+      random,
+    ] as const),
   )
   const settled = settleWork([outside.guest], outside.random, config)
   const thirsty = settleCravings(settled.guests, settled.random, config, at)

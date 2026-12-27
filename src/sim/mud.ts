@@ -74,7 +74,7 @@ export const soaked = (
 
 /** Somebody who comes in from the street at a step of play: in the rain they get wet. */
 export const comingIn = (
-  inn: Owned & Pick<GameState, "stormIn">,
+  inn: Owned & Pick<GameState, "stormIn" | "weather">,
   guest: Guest,
   playStep: number,
   config: Config,

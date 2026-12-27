@@ -164,7 +164,7 @@ export const mortgageFor = (
       tomorrow: mortgageOn(day + 1, config),
     },
     sells: saleForBill(world, state, day, config)?.pays ?? null,
-    forecast: forecastFor(day + 1, config),
+    forecast: forecastFor(day + 1, config, state.weather),
     letter: letterOn(state, day, config),
     canClose: player.reads === 0,
   }

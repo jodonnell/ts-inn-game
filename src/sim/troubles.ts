@@ -16,12 +16,12 @@ import type { World } from "./world"
 
 /** What a day brings, given what those before it did. */
 const drawFor = (
-  { troubles }: GameState,
+  { troubles, weather }: GameState,
   day: number,
   config: Config,
 ): Troubles => {
   if (day < config.troubles.fromDay) return troubles
-  return { ...pickEvents(LATER_EVENTS, day, troubles, config), day }
+  return { ...pickEvents(LATER_EVENTS, day, troubles, config, weather), day }
 }
 
 /** What goes wrong by the end of a step, which is drawn anew as a day begins. */
@@ -50,8 +50,8 @@ export const withAsked = (
   const { fromDay } = config.troubles
   if (day < fromDay)
     throw new RangeError(`No event comes on day ${day}, before ${fromDay}`)
-  const { troubles } = state
-  const drawn = pickAsked(LATER_EVENTS, id, day, troubles, config)
+  const { troubles, weather } = state
+  const drawn = pickAsked(LATER_EVENTS, id, day, troubles, config, weather)
   return { ...state, troubles: { ...drawn, day } }
 }
 

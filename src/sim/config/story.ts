@@ -203,4 +203,9 @@ export const STORY = {
   },
   /** When it rains on later days, and how: see storm.ts. After the last there is none. */
   weather: WEATHER,
+  /**
+   * In a thunderstorm of a game's own weather the power goes out so many minutes after that is
+   * at its worst and players are up, and by then at the latest: see weather.ts.
+   */
+  lightningCuts: { after: 60, by: 105 },
 }

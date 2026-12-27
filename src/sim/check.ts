@@ -24,6 +24,7 @@ import {
   isRandom,
   isDay,
 } from "@/src/shared/sim/is"
+import { isWeather } from "@/src/shared/sim/weather"
 import { placesIn } from "./check/places"
 import { playerIn } from "./check/players"
 import { thingsIn } from "./check/things"
@@ -136,6 +137,7 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       ),
     ),
     noVacancy: maybe(isTrue),
+    weather: maybe(isWeather),
     closedRooms: setOf(isGuestRoom),
     stormHit: areOf(new Set(Object.keys(world.guestRooms)), isStep),
     reopensOn: areOf(new Set(Object.keys(world.guestRooms)), isDay),

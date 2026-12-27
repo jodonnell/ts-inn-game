@@ -1,4 +1,11 @@
-import { minutesAt, stepsIn } from "./clock"
+import {
+  spellsOn,
+  STEPS_PER_MINUTE,
+  strikesAbout,
+  weatherAt,
+  type Weather,
+} from "@/src/shared/sim/weather"
+import { dayOf, MINUTES_PER_DAY, minutesAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { strikesIn, type Strike } from "@/src/shared/sim/lightning"
 import type { GameState } from "./state"
@@ -10,6 +17,10 @@ import type { GameState } from "./state"
  * screen without anything being sent. During the opening scene the storm is at its
  * worst, with lightning from scene.ts. Only a storm that is an event of a later day is in
  * the state, so whoever asks how hard it rains asks `rainIn`.
+ *
+ * A game with a town has none of these, but the weather of all around it, which is in its
+ * state: see weather.ts in src/shared. Only `spellsOf`, `rainIn` and `strikesFor` know that
+ * there are two kinds of game. Once the other is gone, they lose what is planned.
  */
 
 /** Some hours of rain on a later day, by minutes after the game's first midnight. */
@@ -61,27 +72,31 @@ export const stormStrengthAt = (
   )
 }
 
-type Stormy = Pick<GameState, "stormIn">
+type Stormy = Pick<GameState, "stormIn" | "weather">
 
 /**
  * Whether it storms on a day on which nobody goes out for that, but to work, at a time in
  * minutes since the game's first midnight: see stormIn.ts.
  */
-export const isStormedIn = ({ stormIn }: Stormy, now: number): boolean =>
-  stormIn !== null && now >= stormIn.from && now < stormIn.until
+export const isStormedIn = (
+  { stormIn }: Pick<GameState, "stormIn">,
+  now: number,
+): boolean => stormIn !== null && now >= stormIn.from && now < stormIn.until
 
 /**
  * How hard it rains in a state after some steps of play, from 0 to 1 as in the storm: also
  * in one that lasts all day, which has no lightning. The step may be between two steps.
  */
 export const rainIn = (
-  { stormIn }: Stormy,
+  { stormIn, weather }: Stormy,
   step: number,
   config: Config = CONFIG,
 ): number => {
-  const planned = stormStrengthAt(step, config)
-  if (!stormIn) return planned
   const now = minutesAt(step, config)
+  const planned = weather
+    ? weatherAt(weather, now).strength
+    : stormStrengthAt(step, config)
+  if (!stormIn) return planned
   const { from, until } = stormIn
   return Math.max(
     planned,
@@ -113,3 +128,39 @@ export const strikesOf = (config: Config = CONFIG): readonly Strike[] => {
   )
   return [...ofStorm, ...later]
 }
+
+/** The spells of a day at the inn, which is counted as in `dayOf`. */
+export const spellsOf = (
+  weather: Weather | undefined,
+  day: number,
+  config: Config,
+): readonly Spell[] => {
+  if (!weather)
+    return config.weather.filter(({ from }) => dayOf(from, config) === day)
+  return spellsOn(weather, day).map(({ is, seed, ...spell }): Spell => {
+    if (is !== "thunderstorm") return spell
+    const { after, by } = config.lightningCuts
+    const up = day * MINUTES_PER_DAY + config.bedtime.wakeAt
+    const begins = Math.max(spell.full, up)
+    return {
+      ...{ ...spell, lightning: { seed } },
+      powerOut: { from: begins + after, by: begins + by },
+    }
+  })
+}
+
+/** All lightning that there is about a step of play, in order. */
+export const strikesFor = (
+  { weather }: Pick<GameState, "weather">,
+  step: number,
+  config: Config,
+): readonly Strike[] =>
+  weather
+    ? strikesAbout(weather, minutesAt(step, config)).map((strike) => ({
+        ...strike,
+        step: stepsIn(
+          strike.step / STEPS_PER_MINUTE - config.startMinute,
+          config,
+        ),
+      }))
+    : strikesOf(config)

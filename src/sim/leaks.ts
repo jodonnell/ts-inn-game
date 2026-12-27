@@ -342,7 +342,7 @@ export const stepLeaks = (
       ? { ...state, leaks: {}, buckets: {} }
       : state
   if (!isWet) return state
-  if (now >= (rainOn(dayOf(from, config), config)?.over ?? 0))
+  if (now >= (rainOn(dayOf(from, config), config, state.weather)?.over ?? 0))
     return { ...state, leaks: {} }
   return Object.keys(leaks).reduce((now, id) => drip(world, now, id, config), {
     ...state,

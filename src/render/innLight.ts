@@ -9,7 +9,7 @@ import { cutSince, isOutOfFuel, isPowerOut } from "@/src/sim/power"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { snowIn } from "@/src/sim/cold"
-import { rainIn, strikesOf } from "@/src/sim/storm"
+import { rainIn, strikesFor } from "@/src/sim/storm"
 import { roomAt, type World } from "@/src/sim/world"
 import type { Config } from "@/src/sim/config"
 import { areaOf } from "./areas"
@@ -90,7 +90,7 @@ export const createInnLight = (
 ) => {
   const { config, roomOf } = stage
   const showSign = createNeonLight(stage, { shine, lights })
-  const strikes = { scene: sceneStrikes(config), play: strikesOf(config) }
+  const ofScene = sceneStrikes(config)
   /** The lightning of play, with what is left of the opening scene's. */
   const flashIn = (
     { current, alpha }: Frame,
@@ -102,7 +102,7 @@ export const createInnLight = (
     const cut = out === undefined ? undefined : out - (current.playFrom ?? 0)
     const own = flashAt(
       // The one that puts the power out is part of that moment: see `lightsAt`.
-      strikesWith(strikes.play, current, config).filter(
+      strikesWith(strikesFor(current, played, config), current, config).filter(
         ({ step }) => step !== cut,
       ),
       ...([played, isCalm, config] as const),
@@ -111,7 +111,7 @@ export const createInnLight = (
     if (left === 0) return own
     // Where the scene was cut, it strikes no more.
     const step = current.playFrom ?? current.step + alpha
-    const scenes = flashAt(strikes.scene, step, isCalm, config)
+    const scenes = flashAt(ofScene, step, isCalm, config)
     return {
       room: Math.max(own.room, scenes.room * left),
       sky: Math.max(own.sky, scenes.sky * left),

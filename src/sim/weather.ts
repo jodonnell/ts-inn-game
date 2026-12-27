@@ -1,10 +1,11 @@
-import { dayOf, playStepAt, stepsIn } from "./clock"
+import { playStepAt, stepsIn, todayOf } from "./clock"
 import type { Config } from "./config"
 import { mayBegin } from "./disasters"
 import { powerBack } from "./outage"
 import { cutPower, isOutOfFuel, isPowerOut, isPulled } from "./power"
 import type { GameState } from "./state"
-import { rainIn, type Spell } from "./storm"
+import type { Weather } from "@/src/shared/sim/weather"
+import { rainIn, spellsOf, type Spell } from "./storm"
 
 /*
  * What the weather of later days does to the inn, besides the mud: see mud.ts. A
@@ -17,17 +18,22 @@ import { rainIn, type Spell } from "./storm"
 export type Forecast = "rain" | "thunderstorm"
 
 /** The weather of a day, counted as in `dayOf`, or null for nothing special. */
-export const forecastFor = (day: number, config: Config): Forecast | null => {
-  const spells = config.weather.filter(
-    ({ from }) => dayOf(from, config) === day,
-  )
+export const forecastFor = (
+  day: number,
+  config: Config,
+  weather?: Weather,
+): Forecast | null => {
+  const spells = spellsOf(weather, day, config)
   if (spells.length === 0) return null
   return spells.some(({ lightning }) => lightning) ? "thunderstorm" : "rain"
 }
 
 /** The rain that is planned for a day, the first of it, if there is any. */
-export const rainOn = (day: number, config: Config): Spell | undefined =>
-  config.weather.find(({ from }) => dayOf(from, config) === day)
+export const rainOn = (
+  day: number,
+  config: Config,
+  weather?: Weather,
+): Spell | undefined => spellsOf(weather, day, config)[0]
 
 /** Whether lightning is to put the power out now, and hasn't yet since it began to rain. */
 const isPowerDue = (
@@ -50,7 +56,8 @@ const isPowerDue = (
 /** The state after a step of play, with what the weather does in it. */
 export const stepWeather = (state: GameState, config: Config): GameState => {
   if (state.playFrom === null) return state
-  if (config.weather.some((spell) => isPowerDue(state, spell, config)))
+  const spells = spellsOf(state.weather, todayOf(state, config), config)
+  if (spells.some((spell) => isPowerDue(state, spell, config)))
     return cutPower(state)
   // Lightning goes on for as long as it is out, so it isn't to outlast the rain.
   // Fuses that somebody has pulled have nothing to do with that.

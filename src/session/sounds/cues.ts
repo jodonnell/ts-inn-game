@@ -10,7 +10,7 @@ import { strikesWith } from "@/src/sim/lightning"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { nearnessOf, type Strike } from "@/src/shared/sim/lightning"
-import { strikesOf } from "@/src/sim/storm"
+import { strikesFor } from "@/src/sim/storm"
 import type { Sound } from "../sounds"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
@@ -39,7 +39,6 @@ export const createCues = (config: Config) => {
       step: strike.step + strike.thunderAfter,
       sound: nearnessOf(strike, config) >= CRACKS ? "thunderclap" : "rumble",
     }))
-  const storm = strikesOf(config)
   const stepsOf = (seconds: number) =>
     Math.round(seconds * config.stepsPerSecond)
   /** What comes with the ending of this game, by when they have been served. */
@@ -73,7 +72,6 @@ export const createCues = (config: Config) => {
       // The phone, on the nightstand
       ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
     ],
-    play: thunderOf(storm),
   }
   const mostLate = LATE_SECONDS * config.stepsPerSecond
   /** What was due after one step and by another, if it isn't too late. */
@@ -88,9 +86,12 @@ export const createCues = (config: Config) => {
       state.playFrom === null
         ? dueAmong(cues.scene, last.step, state.step)
         : dueAmong(
-            state.power === null
-              ? cues.play
-              : thunderOf(strikesWith(storm, state, config)),
+            thunderOf(
+              strikesWith(
+                strikesFor(state, playStepAt(state), config),
+                ...([state, config] as const),
+              ),
+            ),
             ...([playStepAt(last), playStepAt(state)] as const),
           ),
     /** What comes with the end of the first day, if they are not in bed already. */
