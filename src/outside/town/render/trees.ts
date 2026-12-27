@@ -2,6 +2,7 @@ import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { mess } from "./building"
 import type { Mason, Vec } from "./mason"
+import { blot } from "./stains"
 
 /*
  * Where the firs of the woods stand, how each has grown, and how it is drawn: a trunk, and
@@ -168,29 +169,16 @@ const growBough = (
 
 /** What has fallen off it: needles in a ring that ends in the moss, and cones. */
 const litter = (m: Mason, { seed }: Tree) => {
-  const many = 9
-  const on = (i: number, far: number, y: number): Vec => {
-    const way = ((i % many) / many) * Math.PI * 2
-    return [Math.sin(way) * far, y, Math.cos(way) * far]
-  }
-  const farOf = (i: number) => 0.62 + mess(seed + (i % many) * 3) * 0.5
-  const [near, edge] = [mixed(0x5a4028, 0x3c2c20, mess(seed)), 0x2c3a28]
-  const middle: Vec = [0, 0.022, 0]
-  m.with({ layer: "gravel", gloss: 0 }, () => {
-    for (let i = 0; i < many; i += 1)
-      m.patch(
-        [
-          middle,
-          on(i, farOf(i), 0.012),
-          on(i + 1, farOf(i + 1), 0.012),
-          middle,
-        ],
-        [near, edge, edge, near],
-      )
+  const wide = 0.8 + mess(seed + 1) * 0.35
+  const color = mixed(0x6a4a2e, 0x4a3626, mess(seed))
+  blot(m, [0, 0.014, 0], [wide, wide], color, {
+    ...{ seed, whole: 0.5, worn: [0.05, 1], sides: 9 },
   })
+  const on = (way: number, far: number) =>
+    [Math.sin(way) * far, Math.cos(way) * far] as const
   m.with({ layer: "plain", gloss: 0 }, () => {
     for (let i = 0; i < 3; i += 1) {
-      const [x, , z] = on(mess(seed + i + 50) * many, 0.45 + mess(seed + i), 0)
+      const [x, z] = on(mess(seed + i + 50) * 7, 0.45 + mess(seed + i))
       m.at({ x, z, turn: mess(seed + i + 9) * 4 }, () =>
         m.patch(
           [
