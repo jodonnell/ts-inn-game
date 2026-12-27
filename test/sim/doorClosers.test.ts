@@ -4,7 +4,6 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { doorOf } from "@/src/sim/doors"
 import type { Inputs } from "@/src/shared/sim/input"
-import { NEW_INSPECTOR } from "@/src/sim/inspector"
 import { innWorld as world } from "@/src/sim/rooms"
 import { stepDoorClosers } from "@/src/sim/doorClosers"
 import type { GameState } from "@/src/sim/state"
@@ -54,7 +53,7 @@ const moved = (state: GameState, place: Place): GameState => ({
 })
 
 describe("a door with a closer", () => {
-  it("isn't shut on who has come in from outside to walk about the inn", () => {
+  it("isn't shut on Sally as she stands in it", () => {
     const start = morning({ ann: FAR })
     const { step } = start
     const due = { ...start, ajar: { [DOOR]: step - shutsAfter } }
@@ -62,8 +61,8 @@ describe("a door with a closer", () => {
       stepDoorClosers(world, { ...due, ...somebody }, CONFIG).doors[DOOR]
     const place = middleOf(doorOf(world, ROOM)!)
     expect(isOpenWith({})).toBe(false)
-    const inspector = { ...NEW_INSPECTOR, place }
-    expect(isOpenWith({ inspector })).toBe(true)
+    const maid = { ...start.maid, here: { place } }
+    expect(isOpenWith({ maid })).toBe(true)
   })
 
   it("shuts itself a while after everybody has gone from it, and stays shut", () => {

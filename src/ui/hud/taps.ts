@@ -29,20 +29,13 @@ import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import {
-  nameOf,
-  INSPECTOR_THERE,
-  SALLY_THERE,
-  talkerOf,
-  VISITOR_THERE,
-  areaOf,
-} from "./places"
+import { nameOf, SALLY_THERE, talkerOf, VISITOR_THERE, areaOf } from "./places"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{
-      kind: "guest" | "maid" | "handyman" | "inspector"
+      kind: "guest" | "maid" | "handyman"
       id: string
     }>
   /** Who has reserved a room, and where they stand. */
@@ -168,8 +161,6 @@ export const tapMarkOf = (
     // The light would shine through what is said.
     case "chat":
       return canChat(state, player, config) ? SALLY_THERE : null
-    case "stall":
-      return INSPECTOR_THERE
     case "talk": {
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
@@ -313,8 +304,6 @@ export const hintFor = (
         ? { kind: "talk" }
         : { kind: "giveKey", ...nameOf(world, room) }
     }
-    case "stall":
-      return { kind: tap.by === "chat" ? "stallInspector" : "offerCoffee" }
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {

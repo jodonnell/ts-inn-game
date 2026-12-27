@@ -139,8 +139,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   - **Ida Thripp's room** (`panel.ts`) is one of those that are open, and what she remembers of it goes by how the inn is
     built: near the phone or not, on the sunny side or not. A new room has clues by itself. Her case is in `suitcase.ts`.
   - **The letters of the bank** (`letters.ts`) are worked out for each evening from the beats and from what is owed. What is
-    taken off the mortgage is in `relief.ts`. Its director goes round as the inspector does (`inspector.isFromBank`), and is
-    drawn and heard as one of the cast.
+    taken off the mortgage is in `relief.ts`. Its director is drawn and heard as one of the cast.
   - **What Dot Marsh says** (`dot.ts`, `hints.ts`) has a line for each beat of all stories, or the type check fails.
 - **To add a story**, add its beats to `list.ts`, its names of beats, deeds and people to `memory.ts`, and one step to `step.ts`.
   Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
@@ -162,12 +161,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the room can want it seen to, and is the same job as any blocked toilet. A real one mends them, and none is blocked by
   itself until `soundUntil`. He is one
   event, and a fake or a real one by chance: `?event=fake-plumber` and `?event=real-plumber` begin a game as each comes in.
-- **The health inspector** (`inspector.ts`) is no player and no guest, as Sally isn't, and is in the state only while they
-  are there. They go by the state alone, with nothing drawn: the lobby, the supply closet, and a few guest rooms that nobody
-  is in. What is wrong near them they write down (`noted`), each thing once, and stand still for it. A press beside them,
-  or one with a coffee in hand, holds them up for a while, only so often (`stalling.ts`). At the end what they found and the
-  fine go into `inspections`, from which the evening's bill follows (`fineOf` in `money.ts`), and whether the certificate
-  hangs in the lobby (`certificate.ts` in `src/render/`).
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.

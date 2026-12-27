@@ -6,7 +6,6 @@ import {
   moneyOf,
   mortgageOf,
   mortgageDueOn,
-  fineOf,
   wagesOf,
 } from "@/src/sim/money"
 import {
@@ -120,8 +119,6 @@ export type MortgageHud = Readonly<{
   lyle: number
   /** And for each who cleans a wing, and the chef, of those who were. */
   hands: readonly Readonly<{ id: Exclude<Hand, typeof LYLE>; pay: number }>[]
-  /** What the health inspector has fined the inn on that day. */
-  fine: number
   before: number
   /** All of that, how much of it is paid now, and what is left then. */
   due: number
@@ -161,7 +158,6 @@ export const mortgageFor = (
   return {
     mortgage: today,
     ...{ wages: Math.max(0, staff - lyle - theirs), lyle, hands },
-    fine: fineOf(state, day, config).today,
     ...{ before, due, pays, left },
     ...{
       money: moneyOf(state),

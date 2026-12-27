@@ -742,35 +742,6 @@ export type Troubles = Readonly<{
   clogged?: Readonly<Record<string, number>>
 }>
 
-/** What the health inspector writes down: something of these. */
-export type Finding = keyof Config["inspector"]["fines"]
-
-/** How players hold the inspector up: see stalling.ts. */
-export type Stall = keyof Config["inspector"]["stalls"]
-
-/** The health inspector, while they are there: see inspector.ts. */
-export type Inspector = Readonly<{
-  place: Place
-  /** The door they are going through, as for a guest. */
-  through?: Guest["through"]
-  /** The rooms they have looked at, in that order. */
-  seen: readonly string[]
-  /** It is the director of the bank, who costs no fine and is seen as himself: see stories/bank.ts. */
-  isFromBank?: true
-  /** For how many steps they have looked around where they have stopped. It is missing while they walk. */
-  looks?: number
-  /** What they have written down, each once: see `notedId` in inspector.ts. */
-  noted: readonly string[]
-  /** For how many steps they still write. It is missing while they don't. */
-  writes?: number
-  /** What holds them up, and for how many steps still. It is missing if nothing does. */
-  stalled?: Readonly<{ by: Stall; left: number }>
-  /** How often each has. It is missing until one has. */
-  stalls?: Readonly<Partial<Record<Stall, number>>>
-  /** What they last said, since the step it begins. */
-  says?: Guest["says"]
-}>
-
 /** Lyle, whom the inn can hire by the day for cobwebs and floorboards: see handyman.ts. */
 export type Handyman = Readonly<{
   /** The days as of which he is hired and let go by turns, as for `extras`. */
@@ -962,17 +933,6 @@ export type Glass = Readonly<{
     | Readonly<{ kind: "sink" }>
 }>
 
-/** What came of an inspection. */
-export type Inspection = Readonly<{
-  /** The day it was on, and the step of the first state with it. */
-  day: number
-  at: number
-  /** How many of each thing were found, for those that were. */
-  found: Readonly<Partial<Record<Finding, number>>>
-  /** What it costs. The inn has passed if that is 0. */
-  fine: number
-}>
-
 /** A storm that lasts all day, in which nobody goes out: see stormIn.ts. */
 export type StormIn = Readonly<{
   /** The state of its own random number generator. */
@@ -1132,10 +1092,6 @@ export type GameState = Readonly<{
   /** In every room, oldest first. */
   mud: readonly Mud[]
   guests: readonly Guest[]
-  /** The health inspector, while they are about. */
-  inspector: Inspector | null
-  /** Oldest first. */
-  inspections: readonly Inspection[]
   arrivals: Arrivals
   troubles: Troubles
   /**
@@ -1253,8 +1209,6 @@ export type GameState = Readonly<{
     mortgage: number
     shop: number
     wages: number
-    fines?: number
-
     /** To buy anew what a thief has left with. It is missing until one has. */
     stolen?: number
   }>

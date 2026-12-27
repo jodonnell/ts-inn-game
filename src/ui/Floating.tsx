@@ -88,10 +88,7 @@ export const underJob =
  */
 export const MARK_HEIGHTS: Readonly<
   Record<
-    Exclude<
-      Mark["kind"],
-      "guest" | "maid" | "handyman" | "inspector" | "visitor" | "dog"
-    >,
+    Exclude<Mark["kind"], "guest" | "maid" | "handyman" | "visitor" | "dog">,
     number
   >
 > = {

@@ -91,7 +91,6 @@ type Speaker = Readonly<{
     | "handyman"
     | "cleaner"
     | "chef"
-    | "inspector"
     | "visitor"
     | "parrot"
   id: string
@@ -112,8 +111,6 @@ const PITCHES = {
   cleaner: [0.88, 0.88],
   // From deep in his chest
   chef: [0.8, 0.8],
-  // Dry, and through the nose
-  inspector: [0.95, 0.95],
   // Bright and polite
   visitor: [1.3, 1.3],
   // Shrill

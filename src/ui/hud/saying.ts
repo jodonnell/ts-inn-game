@@ -26,7 +26,6 @@ import type { AboutGuest, OtherRoom } from "../words"
 import {
   CHEF_THERE,
   LYLE_THERE,
-  INSPECTOR_THERE,
   PARROT_THERE,
   SALLY_THERE,
   talkerOf,
@@ -352,25 +351,6 @@ export const repeatedBy = (
   return isSeen(at)
     ? [{ by: PARROT_THERE, ...says, at, about: ABOUT_NOBODY }]
     : []
-}
-
-/** What the health inspector says, for whoever is in a room in view. A fine is their bill. */
-export const inspectorSays = (
-  { inspector, inspections, step }: GameState,
-  isSeen: IsSeen,
-  config: Config,
-): SaidHud[] => {
-  const { place, says, isFromBank } = inspector ?? {}
-  if (
-    isFromBank ||
-    !place ||
-    !says ||
-    step < says.since ||
-    isSaidBy(says, step, config)
-  )
-    return []
-  const about = { ...ABOUT_NOBODY, bill: inspections.at(-1)?.fine ?? 0 }
-  return isSeen(place) ? [{ by: INSPECTOR_THERE, ...says, about }] : []
 }
 
 /** What the one says who has reserved a room, for whoever is in a room in view. */

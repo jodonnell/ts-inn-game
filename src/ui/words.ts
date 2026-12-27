@@ -13,7 +13,7 @@ import {
 } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
-import type { Finding, MenuId as KitchenMenuId } from "@/src/sim/state"
+import type { MenuId as KitchenMenuId } from "@/src/sim/state"
 import type { Locale } from "@/src/shared/ui/locale"
 import { innWith, innWorld } from "@/src/sim/rooms"
 import type { Stock } from "@/src/sim/junk"
@@ -32,8 +32,6 @@ import {
   type AboutGuest,
   type OtherRoom,
   type CheckedOut,
-  type Inspected,
-  type Inspecting,
   type RoomName,
   type Undone,
   type Leaving,
@@ -65,8 +63,6 @@ export type {
   OtherRoom,
   CheckedOut,
   LyleNews,
-  Inspected,
-  Inspecting,
   RoomName,
   Undone,
   Leaving,
@@ -120,15 +116,6 @@ export const createWords = (locale: Locale) => {
       .map(([of, amount]) => i18n.t(`stock.${of as keyof Stock}`, { amount }))
   const lists = new Intl.ListFormat(LISTS[locale])
   const listOf = (all: readonly string[]) => lists.format(all)
-  /** All that the health inspector has found, with how many of each. */
-  const foundIn = (found: Inspected["found"]) =>
-    (Object.entries(found) as [Finding, number][])
-      .map(([kind, count]) =>
-        count === 1
-          ? i18n.t(`finding.${kind}`)
-          : i18n.t(`findings.${kind}`, { count: String(count) }),
-      )
-      .join(", ")
   const dayOfSeason = ({ season, day }: Pick<Clock, "season" | "day">) =>
     i18n.t("dayOfSeason", { season: i18n.t(`season.${season}`), day })
   return {
@@ -260,23 +247,6 @@ export const createWords = (locale: Locale) => {
     newAtDesk: () => i18n.t("newAtDesk"),
     fedUpAtDesk: () => i18n.t("fedUpAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
-    inspecting: (list: Inspecting) => {
-      const { next } = list
-      const where =
-        next === null
-          ? i18n.t("inspecting.leaving")
-          : "room" in next
-            ? i18n.t("inspecting.nextRoom", next)
-            : i18n.t("inspecting.next", {
-                place: i18n.t(`inspecting.${next.place}`),
-              })
-      const found = foundIn(list.found) || i18n.t("inspecting.nothing")
-      return `${i18n.t(list.isFromBank ? "inspecting.bank" : "inspecting.title")} ${where} ${found}`
-    },
-    inspected: ({ found, fine }: Inspected) =>
-      i18n.t(fine > 0 ? "inspectionFailed" : "inspectionPassed", {
-        ...{ found: foundIn(found), fine: money(fine) },
-      }),
     stormGotInto: (room: string) => i18n.t("stormGotInto", { room }),
     repaired: (room: string) => i18n.t("repaired", { room }),
     wingNew: () => i18n.t("wingNew"),

@@ -71,11 +71,6 @@ export const bankEn: Words = {
       "I can see through this one.",
       "It's where the money should be.",
     ],
-    creweIsDisgusted: [
-      "I had a question about a file.",
-      "Then I saw your floors.",
-      "Go on as you are. I've washed my hands.",
-    ],
     prudenceMovesIn: [
       "A room for a week. I've left the bank.",
       "Chapter one. A dreadful little inn.",
@@ -165,11 +160,6 @@ export const bankEs: Words = {
     creweSeesHole: [
       "Por aquí se ve el otro lado.",
       "Es donde tendría que estar el dinero.",
-    ],
-    creweIsDisgusted: [
-      "Tenía una pregunta sobre un expediente.",
-      "Y entonces vi sus suelos.",
-      "Sigan así. Yo me he lavado las manos.",
     ],
     prudenceMovesIn: [
       "Una habitación, una semana. Dejé el banco.",

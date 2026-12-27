@@ -15,7 +15,6 @@ import { STORY_BEATS } from "@/src/sim/stories/list"
 import type { StoryStep } from "@/src/sim/stories/story"
 import { renamed } from "@/src/sim/stories/visits"
 import { tick } from "@/src/sim/tick"
-import { stepTroubles } from "@/src/sim/troubles"
 import { at, DAY, HOUR, minutesOf } from "../saturday"
 import {
   answered,
@@ -179,22 +178,6 @@ describe("the day of the director", () => {
     expect(pick?.id).toBe("bank-3")
   })
 
-  it("never brings the inspector too", () => {
-    const beats = [{ beat: "bank-2", day: TODAY, did: [], over: true }] as const
-    const day = TODAY + comesIn
-    const start = innAt(12 * HOUR, { day: TODAY })
-    for (let random = 1; random < 200; random += 1) {
-      const troubles = { ...start.troubles, day: day - 1, random }
-      const state = { ...at(start, day * DAY + 5 * HOUR), troubles }
-      const { due } = stepTroubles(
-        ...([world, { ...state, stories: { beats } }, CONFIG] as const),
-      ).troubles
-      const ids = due.map(({ id }) => id)
-      expect(ids).toContain("bank-3")
-      expect(ids).not.toContain("inspector")
-    }
-  })
-
   const start = rich(begun("bank-3", { past }))
   const seen = playedUntil(
     start,
@@ -202,25 +185,16 @@ describe("the day of the director", () => {
     6 * 60,
   )
 
-  it("has him look at the inn as the inspector does, for no fine", () => {
-    const looking = playedUntil(
-      start,
-      ({ inspector }) => (inspector?.seen.length ?? 0) > 0,
-      3 * 60,
-    )
-    expect(castIn(looking, "crewe")!.place).toEqual(looking.inspector!.place)
-    isRight(looking)
-    expect(seen.inspector).toBeNull()
-    expect(seen.inspections).toEqual(start.inspections)
+  it("has him come in from the street, and sit down in the lobby", () => {
+    expect(castIn(start, "crewe")).toBeDefined()
+    expect(castIn(seen, "crewe")!.toTell).toBe("creweWaits")
     isRight(seen)
   })
 
   /** The evening, at the hour at which he asks. */
-  const evening = (state: GameState, filthy = false): GameState => {
+  const evening = (state: GameState): GameState => {
     const beats = state.stories!.beats.map((beat) =>
-      beat.beat === "bank-3"
-        ? { ...beat, did: filthy ? (["filthy"] as const) : [] }
-        : beat,
+      beat.beat === "bank-3" ? { ...beat, did: [] } : beat,
     )
     const now = { ...state, stories: { ...state.stories!, beats } }
     return playedFor(at(now, TODAY * DAY + asks), 0.2)
@@ -250,11 +224,6 @@ describe("the day of the director", () => {
     const there = asked(playedFor(poor, 0.1))
     expect(there.players[0].talk!.line).toBe("creweAsksOwed")
     expect(how(answered(there, "showBooks"))).toEqual([])
-  })
-
-  it("has him ask nothing if the inn is filthy", () => {
-    const there = asked(evening(seen, true))
-    expect(there.players[0].talk!.line).toBe("creweIsDisgusted")
   })
 
   it("is over that night, if nobody has said a word", () => {

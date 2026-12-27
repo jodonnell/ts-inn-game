@@ -1,17 +1,24 @@
 import { MINUTES_PER_DAY, timeOf, todayOf } from "../clock"
 import type { Config } from "../config"
 import { headOut } from "../days"
-import { fineFor, foundBy, isInspected, sendInspector } from "../inspector"
 import { mortgageOf } from "../money"
 import { freeSeats, isFree } from "../routine"
 import { isTalkedTo } from "../standing"
 import type { GameState, Guest } from "../state"
 import type { World } from "../world"
 import type { Answer } from "./answers"
-import { castOf, doing, enter, isLate, walkOut, withMember } from "./cast"
-import { hasDone, underWay, withDeed } from "./deeds"
+import {
+  castOf,
+  doing,
+  enter,
+  isLate,
+  saying,
+  walkOut,
+  withMember,
+} from "./cast"
+import { underWay, withDeed } from "./deeds"
 import type { StoryLineId } from "./lines"
-import type { CastMember, DeedId } from "./memory"
+import type { DeedId } from "./memory"
 import { settleDown, upAgain } from "./seated"
 import type { StoryBeat } from "./story"
 import { hasRooms, isJust, overNextDay } from "./suits"
@@ -20,8 +27,7 @@ import { comeIn, guestCalled, renamed } from "./visits"
 /*
  * The bank. Prudence Tull has written all of its letters, and comes to see who reads them. By
  * what she is told they change, see letters.ts, and one lets slip on which day her director
- * comes. He looks at the inn as the health inspector does, and asks about a file. What is
- * said to that changes the mortgage: see relief.ts.
+ * comes. He asks about a file, and what is said to that changes the mortgage: see relief.ts.
  */
 
 const HOUR = 60
@@ -46,16 +52,12 @@ export const BANK_BEATS: readonly StoryBeat[] = [
     ...{ id: "bank-3", story: "bank", isBooked: true },
     after: { beat: "bank-2", days: 2 },
     // Only one who walks about the inn from outside at a time
-    notWith: ["inspector", "fake-plumber"],
+    notWith: ["fake-plumber"],
     comes: { from: 13 * HOUR, to: 15 * HOUR },
     start: (world, state) => {
-      const sent = sendInspector(world, enter(world, state, "crewe"))
-      const { inspector } = sent
-      if (!inspector) return sent
-      const { says: _, ...rest } = inspector
-      void _
-      const says = { line: "creweComes", since: state.step } as const
-      return { ...sent, inspector: { ...rest, says, isFromBank: true } }
+      const sent = enter(world, state, "crewe")
+      const him = castOf(sent, "crewe")
+      return him ? saying(sent, him, "creweComes") : sent
     },
     tryOut: { past: { "bank-3": [["bank-1", "mild"], ["bank-2"]] } },
   },
@@ -171,52 +173,20 @@ const stepPrudence = (
     : state
 }
 
-/** Him as he looks at the inn, for who sees and hears him: he is where the inspector is. */
-const stepLooking = (
-  world: World,
-  state: GameState,
-  config: Config,
-): GameState => {
-  const { inspector } = state
-  if (!inspector?.isFromBank) return state
-  const him = castOf(state, "crewe")
-  const isEvening = minuteOfDay(state, config) >= config.stories.bank.asks
-  const { place, through, says } = inspector
-  const comes: CastMember = {
-    who: "crewe",
-    place,
-    does: "comes",
-    since: state.step,
-  }
-  const { through: _, says: __, ...rest } = him ?? comes
-  void [_, __]
-  const now = withMember(state, {
-    ...{ ...rest, place },
-    ...(through && { through }),
-    ...(says && { says }),
-  })
-  if (!isEvening && !isInspected(world, now, config)) return now
-  const isFilthy = fineFor(foundBy(inspector), config) > 0
-  const done = { ...now, inspector: null }
-  return isFilthy ? withDeed(done, "bank-3", "filthy") : done
-}
-
-/** What he asks in the evening, by what he has seen and what is owed. */
+/** What he asks in the evening, by what is owed. */
 const questionOf = (state: GameState, config: Config): StoryLineId => {
-  if (hasDone(state, "bank-3", "filthy")) return "creweIsDisgusted"
   const { left } = mortgageOf(state, todayOf(state, config), config)
   return left > 0 ? "creweAsksOwed" : "creweAsks"
 }
 
-/** Him from then on, until he has left. */
+/** Him from when he comes until he has left. */
 const stepCrewe = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
   const him = castOf(state, "crewe")
-  if (!him || state.inspector?.isFromBank || isTalkedTo(state.players, "crewe"))
-    return state
+  if (!him || isTalkedTo(state.players, "crewe")) return state
   const { asks, leaves } = config.stories.bank
   if (him.does === "comes")
     return settleDown(world, state, him, "creweWaits", config)
@@ -255,7 +225,7 @@ export const stepBank = (
 ): GameState => {
   if (!state.stories) return state
   const read = stepPrudence(world, state, config)
-  const seen = stepCrewe(world, stepLooking(world, read, config), config)
+  const seen = stepCrewe(world, read, config)
   const one = overNextDay(seen, "bank-1", config)
   const two = overNextDay(one, "bank-2", config)
   const three = overNextDay(two, "bank-3", config)

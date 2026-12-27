@@ -58,7 +58,7 @@ export const DEEDS = [
   ...(["wallKnown", "tookThing", "gaveBack"] as const),
   // What Prudence Tull was told of her letters, and how it went with her director
   ...(["hurt", "mild", "coops"] as const),
-  ...(["filthy", "covered", "named", "booksRight"] as const),
+  ...(["covered", "named", "booksRight"] as const),
   // Dot Marsh was told of a guest, how her taxi was seen to, and that she stays for nothing
   ...(["dotTold", "lent", "lyleMends", "onTheHouse"] as const),
 ] as const

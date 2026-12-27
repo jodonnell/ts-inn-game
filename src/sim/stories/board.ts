@@ -88,8 +88,7 @@ export const pinnedIn = (state: GameState, config: Config): readonly Pin[] => {
 }
 
 /**
- * Where it hangs, on the wall to the left of who stands behind the counter: beside the
- * certificate of the inspector, see certificate.ts in src/render.
+ * Where it hangs, on the wall to the left of who stands behind the counter.
  */
 export const boardIn = ({ counter }: World): Rect | undefined => {
   if (!counter) return undefined

@@ -27,7 +27,6 @@ import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
 import type { CalmTap } from "./mice"
 import type { PhoneTap } from "./phone"
-import type { StallTap } from "./stalling"
 import { stepPress } from "./press"
 import type { BoardTap } from "./stories/board"
 import type { CardTap } from "./stories/card"
@@ -111,7 +110,6 @@ export type Did =
   | ChatTap
   | CartTap
   | ShooTap
-  | StallTap
   | LampTap
   | FlipSignTap
   | DogTap
@@ -236,10 +234,6 @@ export const stepPlayer = (
   if (tap?.kind === "tryStuckDoor") {
     const player = saysItIsStuck(pressed, state.step)
     return { player, worked: null, did: said }
-  }
-  if (tap?.kind === "stall") {
-    const player = greet(state, pressed, tap, config)
-    return { player, worked: null, did: [...said, tap] }
   }
   if (tap?.kind === "goToBed") {
     const slept = asleep(state, pressed, config)

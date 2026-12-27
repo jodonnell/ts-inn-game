@@ -22,7 +22,6 @@ import type {
   GameState,
   Guest,
   Hen,
-  Inspection,
   Loose,
   Luggage,
   Mud,
@@ -249,11 +248,6 @@ const storiesOfRows = (
     }),
   }
 }
-
-/** The fields of an inspection, in the order a save has them in. */
-const INSPECTION_ROW = Object.keys({
-  ...{ day: 0, at: 0, fine: 0, found: 0 },
-} satisfies Record<keyof Inspection, 0>) as (keyof Inspection)[]
 
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
@@ -605,24 +599,6 @@ const mudOfRows = (world: World, saved: unknown): readonly RoomPlace[] => {
   })
 }
 
-/**
- * What the inspector has noted. Mud that is still there is said by which it is among all of
- * it, counted from 0, as its id would be there twice: see inspector.ts.
- */
-const NOTED_MUD = "mud:"
-const notedToSave = (noted: readonly string[], mud: GameState["mud"]) =>
-  noted.map((each) => {
-    const which = mud.findIndex(({ id }) => each === `${NOTED_MUD}${id}`)
-    return which < 0 ? each : which
-  })
-
-/** The same again, of the mud of that save. It throws for some that isn't there. */
-const notedOfSave = (noted: unknown, mud: readonly unknown[]) =>
-  asList(noted).map((each) => {
-    if (typeof each === "string") return each
-    return `${NOTED_MUD}${String(asRecord(mud[each as number]).id)}`
-  })
-
 /** Who has the key of each room, if it is nobody else: its guest, or it is on the rack. */
 const usualKeys = (
   { guestRooms }: World,
@@ -893,16 +869,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       },
     },
   }),
-  // Mostly there is none, nor has there been one.
-  inspector: state.inspector
-    ? {
-        ...withPlaces(state.inspector, (place) => byRoom(world, place)),
-        noted: notedToSave(state.inspector.noted, state.mud),
-      }
-    : undefined,
-  inspections: orNothing(
-    state.inspections.map((each) => INSPECTION_ROW.map((field) => each[field])),
-  ),
   mice: Object.fromEntries(
     Object.entries(state.mice).map(([room, mouse]) => [
       room,
@@ -1312,15 +1278,6 @@ export const placedInInn =
       ...(state.chef !== undefined && {
         chef: chefInInn(asRecord(state.chef)),
       }),
-      inspector: state.inspector
-        ? {
-            ...withPlace(state.inspector as Placed),
-            noted: notedOfSave(asRecord(state.inspector).noted, mud),
-          }
-        : null,
-      inspections: asList(state.inspections ?? []).map((each) =>
-        named(INSPECTION_ROW, asList(each, INSPECTION_ROW.length)),
-      ),
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...emptyIn(world, "bin"), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },

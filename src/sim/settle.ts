@@ -36,7 +36,6 @@ import {
   type TalkTap,
 } from "./talking"
 import { flipSign } from "./vacancy"
-import { stall } from "./stalling"
 import { serve } from "./visit"
 import { VISITOR } from "./ending"
 import { readBoard } from "./stories/board"
@@ -78,8 +77,6 @@ type Shared = Pick<
   | "doors"
   | "guests"
   | "maid"
-  | "inspector"
-  | "inspections"
   | "phone"
   | "payments"
   | "takenBefore"
@@ -126,7 +123,7 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
-  const { hen, eggMoney, inspector, inspections, bat } = state
+  const { hen, eggMoney, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { power, dumpsters } = state
   const { buckets, leaks } = state
@@ -202,8 +199,6 @@ export const settle = (
           return letDogGo(current, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
-        case "stall":
-          return stall(current, did, player.id, step, config)
         case "lamp":
           return { ...current, bat: seeToLamps(current.bat, did) }
         case "flipSign":
@@ -345,8 +340,6 @@ export const settle = (
         cart,
         bookings,
         kitchen,
-        inspector,
-        inspections,
         bat,
       },
       ...(handyman && { handyman }),

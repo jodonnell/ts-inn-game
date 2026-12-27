@@ -43,7 +43,6 @@ import { stepCleaners } from "./cleaners"
 import { stepHandyman } from "./handyman"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
-import { stepInspector } from "./inspector"
 import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
 import { sumUpTakings, withCheats } from "./money"
@@ -284,7 +283,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepHandyman,
   stepChef,
   (world, state, config, { before }) => stepFeud(world, before, state, config),
-  stepInspector,
   stepMorning,
   (_, state, config) => wakeUp(state, config),
   (_, state, config) => sumUpTakings(state, config),

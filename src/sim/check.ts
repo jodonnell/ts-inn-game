@@ -117,7 +117,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
       wages: whole(0, MOST_MONEY),
-      fines: maybe(whole(1, MOST_MONEY)),
       stolen: maybe(whole(1, MOST_MONEY)),
     }),
     earned: maybe(

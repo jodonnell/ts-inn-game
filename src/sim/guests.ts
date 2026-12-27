@@ -53,7 +53,6 @@ export type Around = Pick<
   | "handyman"
   | "cleaners"
   | "chef"
-  | "inspector"
   | "mud"
   | "wind"
   | "goose"

@@ -3,7 +3,6 @@ import { minuteOfDayAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { KindWordId } from "./dialogue"
 import type { ChatTap } from "./grumbling"
-import type { StallTap } from "./stalling"
 import { isOut } from "./outings"
 import { isBothered } from "./mice"
 import { isInReach, isWithin, nearest } from "./reach"
@@ -71,11 +70,11 @@ const wordsOfDay = (
 /** What fits who it is said to: whether they stay, or leave for good. */
 const wordsFor = (
   state: GameState,
-  tap: GreetTap | ChatTap | StallTap,
+  tap: GreetTap | ChatTap,
   config: Config,
 ): readonly KindWordId[] => {
   const [hello, wish] = wordsOfDay(state, config)
-  // Sally is no guest, nor is the inspector.
+  // Sally is no guest.
   if (tap.kind !== "greet") return [hello, wish]
   const plan = state.guests.find(({ id }) => id === tap.guest)?.plan
   // They have no room here yet.
@@ -96,7 +95,7 @@ const wordsFor = (
 export const greet = (
   state: GameState,
   player: Player,
-  tap: GreetTap | ChatTap | StallTap,
+  tap: GreetTap | ChatTap,
   config: Config,
 ): Player => {
   if (player.said) return player

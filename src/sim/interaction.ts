@@ -88,7 +88,6 @@ import {
   type TakeUsedTap,
   type TowelTap,
 } from "./towels"
-import { stallTapOf, type StallTap } from "./stalling"
 import { stuckDoorIn, type StuckDoorTap } from "./stuckDoor"
 import { VISITOR } from "./ending"
 import { flipSignTapOf, type FlipSignTap } from "./vacancy"
@@ -103,7 +102,6 @@ import { isOn, middleOf, roomAt, type World, type Place } from "./world"
 import { keptRoomsOf } from "./freeRooms"
 import { hasKeyFor, isRightBefore, whoGetsKey } from "./whoseKey"
 import {
-  bodyOf,
   isAcrossCounter,
   isAtCounter,
   isBehindCounter,
@@ -155,7 +153,6 @@ export type TapTarget =
   | GreetTap
   | CalmTap
   | ChatTap
-  | StallTap
   | DogTap
   | BedtimeTap
   | CartTap
@@ -393,7 +390,7 @@ const keptBackTapOf = (
  * Then come the rack, guests, and one who sings, doesn't know the time, or is to be asked about
  * what is missing, who has soon walked on, and so hides no door for long, and one to say sorry to. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
- * hands Sally and the health inspector, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
+ * hands Sally or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
  * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
@@ -446,8 +443,6 @@ const tapTarget = (
   if (hasCup(state, player.id)) {
     const serve = serveTapOf(world, state, place, config)
     if (serve) return serve
-    const treat = stallTapOf(world, state, player, config)
-    if (treat) return treat
   }
   if (hasTowel(state, player.id)) {
     const bring = bringTapOf(world, state, place, config)
@@ -516,11 +511,6 @@ const tapTarget = (
     isEmpty && !player.talk ? maidIn(world, state, room, config) : []
   const cart = isEmpty ? cartToTakeIn(world, state, room, config) : []
   const cats = catsIn(world, state, room)
-  const stall = stallTapOf(world, state, player, config)
-  const inspector =
-    stall && state.inspector
-      ? [{ ...bodyOf(state.inspector, config), tap: stall }]
-      : []
   const dog = player.talk ? [] : dogIn(world, state, player.id, room, config)
   const flip = player.talk ? null : flipSignTapOf(world, state, place, config)
   const area = world.vacancy?.switch
@@ -528,7 +518,7 @@ const tapTarget = (
   const near = [
     ...[...doors, ...stock, ...can, ...machine, ...inKitchen],
     ...[...beds, ...sally, ...cart, ...cats, ...forEggs, ...dog],
-    ...[...inspector, ...signSwitch],
+    ...signSwitch,
     ...stuckDoorIn(world, state, place, config),
   ]
   const there = nearestInReach(place, near, config)

@@ -118,8 +118,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (state.earned?.day ?? 0) <= today &&
     (state.parrot?.says?.since ?? 0) <= step &&
     state.guests.every(({ snack }) => (snack?.day ?? 0) <= today) &&
-    state.inspections.every(({ day, at }) => day <= today && at <= step) &&
-    (state.inspector?.says?.since ?? 0) <= step + config.replySteps &&
     // Sally answers a little after a player has begun to speak, or Lyle, and he her.
     staffIn(state).every(
       ({ says }) =>
@@ -615,12 +613,8 @@ const suiteOf = ({ guestRooms }: World, room: string): string[] => [
  * its door is shut.
  */
 const areClosedRoomsRight: Rule = (world, state, config) => {
-  const { players, guests, inspector, cleaners = {} } = state
-  const everybody = [
-    ...[...players, ...guests],
-    ...staffIn(state),
-    ...(inspector ? [inspector] : []),
-  ]
+  const { players, guests, cleaners = {} } = state
+  const everybody = [...[...players, ...guests], ...staffIn(state)]
   const cart = cartOnFloor(state, config)
   return state.closedRooms.every(
     (room) =>
@@ -702,8 +696,7 @@ const isMenuRight = (
  */
 const isKitchenRight: Rule = (world, state, config) => {
   const { step, players, guests, kitchen, doors } = state
-  const { inspector } = state
-  const everybody = [...[...players, ...guests, ...staffIn(state)], inspector]
+  const everybody = [...players, ...guests, ...staffIn(state)]
   const today = dayOf(timeOf(state, config), config)
   return (
     state.innOwns.includes("kitchen") === (kitchen !== null) &&
@@ -720,37 +713,33 @@ const isKitchenRight: Rule = (world, state, config) => {
             (since <= step && isKitchenOpen(state, config)),
         ))) &&
     (isKitchenOpen(state, config) ||
-      (!everybody.some(
-        (each) => each && roomAt(world, each.place) === world.kitchen,
-      ) &&
+      (!everybody.some((each) => roomAt(world, each.place) === world.kitchen) &&
         !doors[kitchenDoorOf(world)?.id ?? ""]))
   )
 }
 
 /** The same for the bar. */
 const isBarRight: Rule = (world, state, config) => {
-  const { players, guests, bar, doors, inspector } = state
+  const { players, guests, bar, doors } = state
   const today = dayOf(timeOf(state, config), config)
   if (state.innOwns.includes("bar") !== (bar !== undefined)) return false
   if (bar && (world.bar === undefined || bar.opensOn > today + 1)) return false
   if (world.bar === undefined || isBarOpen(state, config)) return true
-  const everybody = [...[...players, ...guests, ...staffIn(state)], inspector]
+  const everybody = [...players, ...guests, ...staffIn(state)]
   return (
-    !everybody.some(
-      (each) => each && roomAt(world, each.place) === world.bar,
-    ) && !doors[barDoorOf(world)?.id ?? ""]
+    !everybody.some((each) => roomAt(world, each.place) === world.bar) &&
+    !doors[barDoorOf(world)?.id ?? ""]
   )
 }
 
 /** Nobody is in the passage while that is shut, nor is its door open. */
 const isPassageRight: Rule = (world, state, config) => {
   if (world.passage === undefined || isPassageOpen(state, config)) return true
-  const { players, guests, inspector } = state
-  const everybody = [...[...players, ...guests, ...staffIn(state)], inspector]
+  const { players, guests } = state
+  const everybody = [...players, ...guests, ...staffIn(state)]
   return (
-    !everybody.some(
-      (each) => each && roomAt(world, each.place) === world.passage,
-    ) && !state.doors[passageDoorOf(world)?.id ?? ""]
+    !everybody.some((each) => roomAt(world, each.place) === world.passage) &&
+    !state.doors[passageDoorOf(world)?.id ?? ""]
   )
 }
 
@@ -763,8 +752,8 @@ const isCellarRight: Rule = (world, state, config) => {
   const { wood, metal } = stockOf(world, state, config)
   if (wood < 0 || metal < 0) return false
   if (cellar === undefined) return true
-  const { players, guests, doors, inspector } = state
-  const others = [...guests, ...staffIn(state), inspector]
+  const { players, guests, doors } = state
+  const others = [...guests, ...staffIn(state)]
   const isDown = (each: (typeof others)[number]) =>
     each && roomAt(world, each.place) === cellar
   return (

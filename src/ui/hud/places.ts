@@ -2,7 +2,6 @@ import type { CleanerId } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { CHEF, LYLE } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
-import { INSPECTOR } from "@/src/sim/inspector"
 import type { GameState } from "@/src/sim/state"
 import { VISITOR } from "@/src/sim/ending"
 import type { Place, Rect, World } from "@/src/sim/world"
@@ -10,8 +9,7 @@ import type { RoomName } from "../words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{
-  kind:
-    "player" | "guest" | "maid" | "handyman" | "cleaner" | "chef" | "inspector"
+  kind: "player" | "guest" | "maid" | "handyman" | "cleaner" | "chef"
   id: string
 }>
 
@@ -30,14 +28,12 @@ export const talkerOf = (
   [SALLY_THERE, LYLE_THERE].find((each) => each.id === id) ?? {
     ...{ kind: "guest", id },
   }
-/** The health inspector: see inspector.ts. */
-export const INSPECTOR_THERE = { kind: "inspector", id: INSPECTOR } as const
 /** Who has reserved a room: see visitor.ts. */
 export const VISITOR_THERE = { kind: "visitor", id: VISITOR } as const
 
 /** Where someone is, or nowhere if they aren't in the game or at the inn. */
 export const placeOf = (
-  { players, guests, maid, handyman, cleaners, chef, inspector }: GameState,
+  { players, guests, maid, handyman, cleaners, chef }: GameState,
   { kind, id }: Person,
 ): Place | undefined =>
   ({
@@ -45,7 +41,6 @@ export const placeOf = (
     handyman: handyman?.here?.place,
     cleaner: cleaners?.[id as CleanerId]?.here?.place,
     chef: chef?.here?.place,
-    inspector: inspector?.place,
     player: players.find((each) => each.id === id)?.place,
     guest: guests.find((each) => each.id === id)?.place,
   })[kind]

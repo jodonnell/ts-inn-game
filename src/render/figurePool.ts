@@ -60,11 +60,9 @@ export const createFigurePool = (make: MakeProps) => {
   const handymanLook = visitorLook + 1
   /** And that of a plumber: see plumber.ts in src/sim. */
   const plumberLook = handymanLook + 1
-  /** And that of the health inspector. */
-  const inspectorLook = plumberLook + 1
   /** And those of who cleans a wing each. */
   const cleanerIds = cleanersIn(CONFIG)
-  const firstCleaner = inspectorLook + 1
+  const firstCleaner = plumberLook + 1
   /** And that of the chef. */
   const chefLook = firstCleaner + cleanerIds.length
   const cleanerOf = (look: number) => cleanerIds[look - firstCleaner]
@@ -111,12 +109,6 @@ export const createFigurePool = (make: MakeProps) => {
     figure.mesh.add(cup)
     return { ...withTools(figure), cup }
   }
-  const makeInspector = (): Equipped => {
-    const figure = makeFigure(shapes.inspector)
-    const cup = make.cup()
-    figure.mesh.add(cup)
-    return { ...figure, cup }
-  }
   const withTools = (figure: Figure): Equipped => {
     const tools = createTools(make.tools)
     figure.mesh.add(tools.group)
@@ -126,7 +118,6 @@ export const createFigurePool = (make: MakeProps) => {
   const makeFor = (look: number) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
     if (look === visitorLook) return makeFigure(shapes.visitor)
-    if (look === inspectorLook) return makeInspector()
     if (look === maidLook) return makeMaid()
     if (look === handymanLook) return withTools(makeFigure(shapes.handyman))
     if (look === plumberLook) return withTools(makeFigure(shapes.plumber))
@@ -140,7 +131,6 @@ export const createFigurePool = (make: MakeProps) => {
   putAway(visitorLook, makeFor(visitorLook))
   putAway(handymanLook, makeFor(handymanLook))
   putAway(plumberLook, makeFor(plumberLook))
-  putAway(inspectorLook, makeFor(inspectorLook))
   putAway(chefLook, makeFor(chefLook))
   for (const [i] of cleanerIds.entries())
     putAway(firstCleaner + i, makeFor(firstCleaner + i))
@@ -170,7 +160,6 @@ export const createFigurePool = (make: MakeProps) => {
       if (kind === "chef") return chefLook
       if (kind === "cleaner")
         return firstCleaner + cleanerIds.indexOf(id as CleanerId)
-      if (kind === "inspector") return inspectorLook
       const wearers = (look: number) =>
         taken.filter((each) => each === look).length
       return shapes.managers
@@ -214,7 +203,6 @@ export const createFigurePool = (make: MakeProps) => {
         shapes.handyman,
         shapes.plumber,
         shapes.chef,
-        shapes.inspector,
         ...Object.values(shapes.cleaners),
         ...Object.values(shapes.guest),
         ...shapes.sleepers,

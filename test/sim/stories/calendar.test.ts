@@ -42,7 +42,7 @@ const WAYS: Readonly<Record<BeatId, readonly (readonly DeedId[])[]>> = {
   "ida-3": [[], ["gaveBack"]],
   "bank-1": [["hurt"], ["mild"], ["coops"]],
   "bank-2": [[]],
-  "bank-3": [["covered"], ["named"], ["booksRight"], ["filthy"], []],
+  "bank-3": [["covered"], ["named"], ["booksRight"], []],
   "bank-4": [[]],
   "dot-1": [["dotTold"], []],
   "dot-2": [["lent"], ["lyleMends"], []],

@@ -10,7 +10,6 @@ import { CHEF } from "./config/chef"
 import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
-import { INSPECTOR } from "./config/inspector"
 import { LUGGAGE } from "./config/luggage"
 import { HEN } from "./config/hen"
 import { KEEPSAKES } from "./config/keepsakes"
@@ -67,7 +66,6 @@ const NUMBERS = {
   ...STORIES,
   ...TROUBLES,
   ...BOOKINGS,
-  ...INSPECTOR,
   ...GARBAGE,
   ...CELLAR,
   ...BAR,

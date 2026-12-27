@@ -15,8 +15,6 @@ import type { MenuWareId, ShelfId } from "@/src/sim/shop"
 import type {
   Course,
   Filling,
-  Finding,
-  Inspection,
   MenuId as KitchenMenuId,
   Wrong,
 } from "@/src/sim/state"
@@ -67,8 +65,6 @@ export type TapHint =
         | "greet"
         | "calm"
         | "chat"
-        | "stallInspector"
-        | "offerCoffee"
         | "hush"
         | "callDog"
         | "letDogGo"
@@ -159,17 +155,6 @@ export type CheckedOut = Readonly<{
   stars: number
 }>
 
-/** What the health inspector has found until now, and where they look next, if anywhere. */
-export type Inspecting = Readonly<{
-  next:
-    Readonly<{ room: string }> | Readonly<{ place: "lobby" | "closet" }> | null
-  found: Inspection["found"]
-  /** It is the director of the bank who looks: see stories/bank.ts. */
-  isFromBank?: true
-}>
-/** What came of it. */
-export type Inspected = Pick<Inspection, "found" | "fine">
-
 /** What a guest room is called. */
 export type RoomName = Readonly<{
   /** Its number. */
@@ -204,7 +189,6 @@ export type MortgageId =
   | "have"
   | "today"
   | "wages"
-  | "fine"
   | "lyle"
   | HandId
   | "before"
@@ -466,23 +450,6 @@ export type Language = Readonly<{
   tips: string
   checkedOut: string
   stormGotInto: string
-  /** The list of the health inspector, with nothing on it yet and with something. */
-  inspecting: Texts<
-    | "title"
-    | "bank"
-    | "nothing"
-    | "next"
-    | "nextRoom"
-    | "leaving"
-    | "lobby"
-    | "closet"
-  >
-  /** One of each thing on it, and more. */
-  finding: Texts<Finding>
-  findings: Texts<Finding>
-  /** What came of it. */
-  inspectionPassed: string
-  inspectionFailed: string
   /** In the morning after it was paid for. */
   repaired: string
   /** On the morning on which it opens. */

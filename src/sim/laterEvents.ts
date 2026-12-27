@@ -2,7 +2,6 @@ import { releaseBees } from "./bees"
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
-import { sendInspector } from "./inspector"
 import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
@@ -103,15 +102,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
         "real-plumber": withPlumberReal(true),
       },
     },
-  },
-  {
-    id: "inspector",
-    ...{ weight: 1, fromDay: 1 },
-    // Players have had the morning to clean, and it is over well before the evening
-    comes: { from: 10 * 60, to: 14 * 60 },
-    // Only one who walks about the inn from outside at a time
-    notWith: ["fake-plumber"],
-    start: sendInspector,
   },
   {
     id: COLD,

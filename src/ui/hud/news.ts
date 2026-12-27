@@ -4,15 +4,8 @@ import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { foundBy, nextRoomOf } from "@/src/sim/inspector"
-import {
-  isInStreet,
-  roomAt,
-  type Place,
-  type Rect,
-  type World,
-} from "@/src/sim/world"
-import type { CheckedOut, LyleNews, Inspected, Inspecting } from "../words"
+import { isInStreet, type Place, type Rect, type World } from "@/src/sim/world"
+import type { CheckedOut, LyleNews } from "../words"
 import { numberOf, type IsSeen, type Person } from "./places"
 
 /** For how many steps the word for a bite is there. */
@@ -100,46 +93,6 @@ const isMorningOf = (day: number, state: GameState, config: Config) => {
   const told = day * MINUTES_PER_DAY + config.bedtime.wakeAt
   const steps = stepsIn(now - told, config)
   return now >= told && steps < ROOM_SECONDS * config.stepsPerSecond
-}
-
-/** What the health inspector has on their list, and where they look next, for everybody. */
-export const inspectingFor = (
-  world: World,
-  state: GameState,
-  config: Config,
-): Inspecting | null => {
-  const { inspector, inspections } = state
-  if (!inspector || inspections.some(({ at }) => isNews(state, at, config)))
-    return null
-  const room = nextRoomOf(world, state, config)
-  const next =
-    room === undefined
-      ? null
-      : Object.hasOwn(world.guestRooms, room)
-        ? { room: numberOf(world, room) }
-        : ({
-            place: room === roomAt(world, world.desk) ? "lobby" : "closet",
-          } as const)
-  return {
-    ...{ next, found: foundBy(inspector) },
-    ...(inspector.isFromBank && { isFromBank: true }),
-  }
-}
-
-const isNews = (
-  { step }: GameState,
-  since: number,
-  { stepsPerSecond }: Config,
-) => step < since + ROOM_SECONDS * stepsPerSecond
-
-/** What came of the last inspection, for as long as that is news. */
-export const inspectedFor = (
-  state: GameState,
-  config: Config,
-): Inspected | null => {
-  const last = state.inspections.at(-1)
-  if (!last || !isNews(state, last.at, config)) return null
-  return { found: last.found, fine: last.fine }
 }
 
 /** For how long the news stays that the fire burns well. */

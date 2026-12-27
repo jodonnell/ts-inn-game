@@ -10,8 +10,7 @@ import { reliefOf } from "./stories/relief"
 /*
  * What the inn has: all that guests and others have paid, that machines earned, and a little for eggs and for wood and metal, less what
  * has been spent. The mortgage
- * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired, and
- * what the health inspector has fined the inn: see inspector.ts.
+ * is due each evening, and before it what Sally is paid for each day from her first on, and the handyman if he is hired,
  * What a thief has left with is bought anew at once: see thief.ts. What there isn't enough for
  * is added to the next day's. The bank doesn't take the last of the money for only a part of
  * what it is owed: it leaves the inn enough to repair a room, for it to earn the rest.
@@ -76,15 +75,11 @@ export const moneyOf = ({
   (earned?.inAll ?? 0) +
   eggMoney +
   (junkSpent?.paid ?? 0) -
-  (spent.mortgage +
-    spent.shop +
-    spent.wages +
-    (spent.fines ?? 0) +
-    (spent.stolen ?? 0))
+  (spent.mortgage + spent.shop + spent.wages + (spent.stolen ?? 0))
 
 /**
- * The state once so much has been paid at once, or all that there is if that is less. It is no
- * fine, or the next of those would count as paid: what a thief has cost is counted the same.
+ * The state once so much has been paid at once, or all that there is if that is less. It
+ * is counted as what a thief has cost.
  */
 export const withCost = <T extends Parameters<typeof moneyOf>[0]>(
   state: T,
@@ -162,7 +157,7 @@ type Money = Pick<
       | "cleaners"
       | "chef"
     )
-  | ("inspections" | "stories")
+  | "stories"
 >
 
 /**
@@ -190,21 +185,6 @@ export const wagesOf = (state: Money, day: number, config: Config): Bill =>
     wagesUntil(state, day, config) + staffPayUntil(state, day, config),
     ...([state.spent.wages, moneyOf(state)] as const),
   )
-
-/** The fine of a day, and those before it, for which there is what she leaves. */
-export const fineOf = (state: Money, day: number, config: Config): Bill => {
-  const sum = (isDue: (on: number) => boolean) =>
-    state.inspections.reduce(
-      (all, { day, fine }) => (isDue(day) ? all + fine : all),
-      0,
-    )
-  return billOf(
-    sum((on) => on === day),
-    sum((on) => on <= day),
-    state.spent.fines ?? 0,
-    moneyOf(state) - wagesOf(state, day, config).pays,
-  )
-}
 
 /** On how many days until this one, and with it, the mortgage has climbed. */
 const climbsUntil = (day: number, { mortgage: { climbsFrom } }: Config) =>
@@ -251,33 +231,30 @@ const letOffUntil = (
   return all
 }
 
-/** The mortgage on that evening, for which there is what those two leave. */
+/** The mortgage on that evening, for which there is what they leave. */
 export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
   billOf(
     mortgageDueOn(state, day, config),
     mortgageUntil(day, config) - letOffUntil(state, day, config),
     state.spent.mortgage,
-    moneyOf(state) -
-      wagesOf(state, day, config).pays -
-      fineOf(state, day, config).pays,
+    moneyOf(state) - wagesOf(state, day, config).pays,
     config.mortgage.leaves,
   )
 
-/** What the staff is owed, any fine and the mortgage, as one bill. */
+/** What the staff is owed and the mortgage, as one bill. */
 export const eveningBill = (
   state: Money,
   day: number,
   config: Config,
 ): Bill => {
   const wages = wagesOf(state, day, config)
-  const fine = fineOf(state, day, config)
   const mortgage = mortgageOf(state, day, config)
   return {
-    today: wages.today + fine.today + mortgage.today,
-    before: wages.before + fine.before + mortgage.before,
-    due: wages.due + fine.due + mortgage.due,
-    pays: wages.pays + fine.pays + mortgage.pays,
-    left: wages.left + fine.left + mortgage.left,
+    today: wages.today + mortgage.today,
+    before: wages.before + mortgage.before,
+    due: wages.due + mortgage.due,
+    pays: wages.pays + mortgage.pays,
+    left: wages.left + mortgage.left,
   }
 }
 
@@ -290,13 +267,12 @@ export const payEvening = <T extends Money & Pick<GameState, "paidUp">>(
   const { spent } = state
   const { pays, left } = mortgageOf(state, day, config)
   const wages = spent.wages + wagesOf(state, day, config).pays
-  const fines = (spent.fines ?? 0) + fineOf(state, day, config).pays
   const mortgage = spent.mortgage + pays
   // If not, it stays as it was, for the letter to be the same for who closes it second.
   const paidUp = left === 0 ? day : state.paidUp
   return {
     ...state,
-    spent: { ...spent, wages, mortgage, ...(fines > 0 && { fines }) },
+    spent: { ...spent, wages, mortgage },
     paidUp,
   }
 }
