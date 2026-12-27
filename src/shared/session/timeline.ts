@@ -1,6 +1,6 @@
 import type { GameFrame } from "./rules"
 import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
-import type { AnyState } from "@/src/shared/sim/state"
+import { momentOf, type AnyState } from "@/src/shared/sim/state"
 
 /**
  * How many steps behind the last state it draws, on average half a step more.
@@ -33,12 +33,12 @@ export const createTimeline = <State extends AnyState>(
   let states = [first]
   const latest = () => states[states.length - 1]
   /** The moment of the game that is drawn, in steps. */
-  let drawn = first.step
+  let drawn = momentOf(first)
   let before: number | null = null
 
   return {
     add(state) {
-      if (state.step <= latest().step) return false
+      if (momentOf(state) <= momentOf(latest())) return false
       states = [...states, state].slice(-KEPT)
       return true
     },
@@ -47,18 +47,19 @@ export const createTimeline = <State extends AnyState>(
       const passed =
         (Math.max(0, now - (before ?? now)) * STEPS_PER_SECOND) / 1000
       before = now
-      const wanted = latest().step - DELAY
+      const wanted = momentOf(latest()) - DELAY
       const off = wanted - (drawn + passed)
       const ease = Math.max(-MOST_EASE, Math.min(MOST_EASE, off * EASE))
       // After a pause it can be far behind, but it never goes back.
       drawn = off > FAR ? wanted : drawn + passed * (1 + ease)
-      drawn = Math.min(drawn, latest().step)
+      drawn = Math.min(drawn, momentOf(latest()))
 
-      const next = states.findIndex(({ step }) => step >= drawn)
+      const next = states.findIndex((state) => momentOf(state) >= drawn)
       const current = states[next]
       const previous = states[Math.max(0, next - 1)]
       if (previous === current) return { previous, current, alpha: 1 }
-      const alpha = (drawn - previous.step) / (current.step - previous.step)
+      const from = momentOf(previous)
+      const alpha = (drawn - from) / (momentOf(current) - from)
       return { previous, current, alpha: Math.max(0, alpha) }
     },
   }

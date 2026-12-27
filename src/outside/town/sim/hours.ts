@@ -1,9 +1,13 @@
 /* When what happens in the town and its inn, in minutes after midnight. */
 
 export const DAY = {
-  /** From when one can go out, until when. Before, there is nobody to be found out there. */
-  opens: 20 * 60,
+  /** From when one can go out, as one gets up, until when. */
+  opens: 6 * 60,
   closes: 26 * 60,
+  /** Whoever comes home later than that goes to bed. */
+  midnight: 24 * 60,
+  /** It is dark from then on. */
+  evening: 20 * 60,
   /** It gets light, and all come home. It is before the day of the inn changes, at 4 AM. */
   dawn: 27 * 60 + 50,
   /** From then on one is warned of it. */
@@ -12,6 +16,8 @@ export const DAY = {
   /** For so many steps who is at the front door waits for the other. */
   // 25 seconds
   waits: 500,
+  /** Whoever falls out there by day wakes up so many minutes later. */
+  sleeps: 3 * 60,
   /** Who has a rest by day gets up then, */
   rests: 19 * 60 + 30,
   /** and so many times as fast it goes by. */
