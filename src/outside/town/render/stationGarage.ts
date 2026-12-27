@@ -291,7 +291,7 @@ export const bench: Make = ({ m, shine }: Tools, w, d, seed) => {
   m.with({ glow: 1.6 }, () =>
     m.ball([-w * 0.2, y + 0.59, 0], [0.06, 0.04, 0.06], 0xffe2b0, 8, 4),
   )
-  shine([-w * 0.2, 1.4, 0.2], 0xffd8a0, 1, 3.6)
+  shine([-w * 0.2, 1.4, 0.2], 0xffd8a0, 1.35, 4)
 }
 
 /** Steel, for two men, of whom one has left his coat */
@@ -546,9 +546,41 @@ const toolWall = (m: Mason, [x, y]: readonly [number, number]) =>
     })
   })
 
-const garageWall = ({ m, sign }: Tools, far: number) => {
+/** On an arm over the tools, for one to see what one takes: it burns on when the old lamp goes out. */
+const workLamp = ({ m, shine }: Tools, [x, y]: readonly [number, number]) => {
+  const out = 0.62
+  m.with({ gloss: 0.5 }, () => {
+    m.box([x, y - 0.1, 0.02], [0.12, 0.2, 0.04], IRON, { soft: 0.012 })
+    m.rod(
+      [
+        [x, y, 0.03],
+        [x, y + 0.16, out * 0.5],
+        [x, y + 0.04, out],
+      ],
+      ...([0.02, IRON, 5] as const),
+    )
+    m.lathe(
+      [x, y - 0.14, out],
+      [
+        [0.24, 0],
+        [0.09, 0.15],
+        [0.04, 0.2],
+        [0, 0.2],
+      ],
+      ...([0x3c5c4c, 12] as const),
+    )
+  })
+  m.with({ glow: 1.8 }, () =>
+    m.ball([x, y - 0.13, out], [0.09, 0.05, 0.09], 0xffe2b0, 8, 4),
+  )
+  shine([x, 1.9, out], 0xffd8a0, 1.3, 4.4)
+}
+
+const garageWall = (tools: Tools, far: number) => {
+  const { m, sign } = tools
   m.with({ house: far }, () => {
     toolWall(m, [12.1, 1.06])
+    workLamp(tools, [11.5, 2.56])
     // Belts and hoses on nails, over the drums
     for (let i = 0; i < 5; i += 1) {
       const [x, y] = [9.5 + i * 0.2, 2.2]
