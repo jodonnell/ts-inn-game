@@ -124,7 +124,7 @@ describe("a step of going out", () => {
       const next = stepRaid(EMPTY, yard, 0, { ann: input }, [], carried)
       return next.foes.foe.mind!.mood !== "dozes"
     }
-    const laden = { ann: { loud } }
+    const laden = { ann: { loud, strays: 100 } }
     for (const [input, far] of [
       [running, noises.run],
       [walking, noises.walk],
@@ -134,7 +134,9 @@ describe("a step of going out", () => {
       expect(hears(further - TILE / 4, input, laden)).toBe(true)
       expect(hears(further + TILE / 4, input, laden)).toBe(false)
       // Of somebody else's backpack nobody is louder.
-      expect(hears(further - TILE / 4, input, { bob: { loud } })).toBe(false)
+      expect(
+        hears(further - TILE / 4, input, { bob: { loud, strays: 100 } }),
+      ).toBe(false)
     }
     expect(hears(noises.shot + TILE / 2, shooting, laden)).toBe(false)
     const rolling = doing({ way: NORTH, aim: NORTH, rolls: true })

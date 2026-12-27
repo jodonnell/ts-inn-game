@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { huntingAt } from "@/src/outside/combat/sim/raid/hunting"
 import { stepMinds } from "@/src/outside/combat/sim/raid/minds"
 import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
-import type { Noise } from "@/src/outside/combat/sim/raid/noises"
+import type { Carried, Noise } from "@/src/outside/combat/sim/raid/noises"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { Arena } from "@/src/outside/combat/sim/yard/arena"
 import { farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
@@ -51,12 +51,14 @@ const lived = (
     goes = () => ann(40, 40),
     noises = () => [],
     seed = 5,
+    carried,
   }: Partial<
     Readonly<{
       arena: Arena
       goes: (step: number) => Fighter
       noises: (step: number) => readonly Noise[]
       seed: number
+      carried: Carried
     }>
   > = {},
 ): Foe[] => {
@@ -65,7 +67,7 @@ const lived = (
   for (let step = 1; step <= steps; step += 1) {
     const yard = { ...now, fighters: { ann: goes(step) } }
     const around = { arena, seed, now: step, numbers: YARD }
-    now = stepMinds(yard, noises(step), around)
+    now = stepMinds(yard, noises(step), around, carried)
     all.push(now.foes.foe)
   }
   return all
@@ -93,6 +95,26 @@ describe("who hunts one", () => {
     })
     const straying = strays.filter((far) => far > TILE)
     expect(straying.length).toBeGreaterThan(SEEDS.length / 2)
+  })
+
+  it("knows better where somebody is who carries what draws them, and best with much of it", () => {
+    /** How far off their first idea of where Ann is was, on average over many of them. */
+    const offWith = (carried?: Carried) => {
+      const all = Array.from({ length: 60 }, (_, seed) => {
+        const [foe] = lived(hunter(12, 40), 1, { seed, carried })
+        return farBetween(foe.mind!.at!, at(40, 40))
+      })
+      return all.reduce((sum, each) => sum + each, 0) / all.length
+    }
+    const drawing = (strays: number) => ({ ann: { loud: 100, strays } })
+    const [none, some, much] = [
+      ...[offWith(), offWith(drawing(80)), offWith(drawing(40))],
+    ]
+    expect(offWith(drawing(100))).toBe(none)
+    expect(some).toBeLessThan(0.9 * none)
+    expect(much).toBeLessThan(0.6 * some)
+    // What somebody else carries doesn't give her away.
+    expect(offWith({ bob: { loud: 100, strays: 40 } })).toBe(none)
   })
 
   it("stops to look about before it goes on with another idea", () => {

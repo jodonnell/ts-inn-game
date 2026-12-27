@@ -51,7 +51,7 @@ export const stepRaid = (
       ]
       return {
         ...stabbed,
-        ...stepMinds({ ...then, ...stabbed }, noises, around),
+        ...stepMinds({ ...then, ...stabbed }, noises, around, carried),
       }
     },
   )

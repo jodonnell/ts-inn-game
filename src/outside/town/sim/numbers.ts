@@ -76,6 +76,8 @@ export const NIGHT = {
   carrying: {
     /** For each so many places that are taken up, steps are heard so much further, in percent. */
     ...{ every: 2, louder: 10 },
+    /** Each piece that draws those who hunt has them guess so much less far off, up to so much. */
+    ...{ draws: 25, most: 70 },
   },
 
   pump: {

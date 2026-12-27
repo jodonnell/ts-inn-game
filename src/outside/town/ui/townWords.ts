@@ -21,6 +21,8 @@ export type TownWords = Readonly<{
   loot: Readonly<Record<LootId, string>>
   /** What each is good for. */
   uses: Readonly<Record<LootId, string>>
+  /** Of what draws those who hunt. Nobody knows why it does. */
+  draws: string
   heard: string
   tasks: Readonly<Record<HeardId, string>>
   /** Where something is, by the id of a building of the map or a part of it. */
@@ -200,7 +202,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
       wood: "for a larger backpack",
-      metal: "for a larger magazine, or a filter for the mask",
+      metal: "for a magazine or a mask filter",
       money: "",
       bottle: "for the bar",
       tins: "for the kitchen",
@@ -215,6 +217,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       nails: "for the nail gun",
       shells: "for the shotgun",
     },
+    draws: "They find you sooner with it.",
     heard: "What I've heard",
     tasks: {
       medicine:
@@ -459,7 +462,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
       wood: "para una mochila más grande",
-      metal: "para un cargador más grande, o un filtro para la máscara",
+      metal: "para un cargador o un filtro de máscara",
       money: "",
       bottle: "para el bar",
       tins: "para la cocina",
@@ -474,6 +477,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       nails: "para la clavadora",
       shells: "para la escopeta",
     },
+    draws: "Con esto te encuentran antes.",
     heard: "Lo que he oído",
     tasks: {
       medicine:

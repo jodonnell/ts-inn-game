@@ -19,6 +19,8 @@ export type Carried = Readonly<
     Readonly<{
       /** How far their steps are heard, in percent of those of who carries nothing. */
       loud: number
+      /** How far off an idea of where they are can be, in percent of the same. */
+      strays: number
     }>
   >
 >

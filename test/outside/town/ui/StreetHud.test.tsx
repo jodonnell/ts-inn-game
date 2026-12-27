@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
 import { packOf, placeOf } from "@/src/outside/town/sim/packing"
@@ -106,6 +106,17 @@ it("says what the thing under the mark is good for", () => {
   mark = { side: "there", i: 0 }
   mount(out(searching))
   expect(screen.getByText(text.uses.silver)).toBeDefined()
+})
+
+it("says of metal in the backpack that it draws those who hunt, and of nothing else", () => {
+  const packs = { ann: packOf(["metal", "wood"]) }
+  mark = { side: "pack", i: 0 }
+  mount(out({ ...searching, packs }))
+  expect(screen.getByText(new RegExp(text.draws))).toBeDefined()
+  cleanup()
+  mark = { side: "pack", i: 1 }
+  mount(out({ ...searching, packs }))
+  expect(screen.queryByText(new RegExp(text.draws))).toBeNull()
 })
 
 it("shows each as large as the places it takes, in the cells where it lies", () => {

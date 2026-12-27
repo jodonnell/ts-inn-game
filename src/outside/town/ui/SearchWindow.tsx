@@ -249,7 +249,10 @@ export const SearchWindow = ({
       </div>
       <div className="town-about">
         <h4>{marked && text.loot[marked]}</h4>
-        <p>{marked && text.uses[marked]}</p>
+        <p>
+          {marked && text.uses[marked]}
+          {marked && FOUND[marked].draws && <b>{text.draws}</b>}
+        </p>
       </div>
       <p className="town-how">
         <span>

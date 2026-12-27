@@ -20,6 +20,8 @@ type Found = Readonly<{
   lies: Readonly<Record<Danger, number>>
   /** The inn sells it at once, for what it is worth. All else is kept until it is used. */
   sold?: true
+  /** It draws those who hunt: see carrying.ts. */
+  draws?: true
 }>
 
 /** From outside to the inn */
@@ -71,7 +73,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
   },
   /** Both are used up by what is made for the night: see WARES. */
   metal: {
-    ...{ rarity: "uncommon", size: 2, worth: 30 },
+    ...{ rarity: "uncommon", size: 2, worth: 30, draws: true },
     lies: { 1: 2, 2: 4, 3: 4, 4: 3 },
   },
   wood: {

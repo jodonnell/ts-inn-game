@@ -83,6 +83,9 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   further: with a full one of 8 places running reaches 11.9 tiles and walking 2.5, and with one of 12 places 13.6 and 2.9.
   Shots, stabs and rolls stay as they are (`NIGHT.carrying`, `carrying.ts`). A boot with marks that rise says how loud one
   is, under the hearts and below the backpack, there in words too.
+- **Metal draws them.** For each piece of scrap metal in the backpack of whom they look for, their idea of where that is is a
+  quarter less far off, up to 70 of 100 with three pieces or more (`draws` in `FOUND`, `NIGHT.carrying`). The metal itself
+  says so in the backpack and in a cupboard: "They find you sooner with it." Nobody says why.
 - What they are at is a mood: hunting, listening, looking for what they heard, chasing, and going to where they last saw
   somebody. One sees it by how they stand and by a sign: a yellow `?`, a red `!`.
 - **What the Glazed drop:** 80 of 100 leave a box of cartridges where they fall, and 11 some money, shells or nails

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { carriedBy, loudnessOf } from "@/src/outside/town/sim/carrying"
-import { placesIn } from "@/src/outside/town/sim/gives"
+import { FOUND, placesIn } from "@/src/outside/town/sim/gives"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
-import { TURN } from "@/src/outside/combat/sim/yard/geometry"
+import { huntingAt } from "@/src/outside/combat/sim/raid/hunting"
+import { farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
+import type { Point } from "@/src/shared/sim/places"
 import { doing } from "../../combat/sim/yard/play"
 import {
   at,
@@ -52,6 +54,47 @@ describe("a backpack", () => {
   it("leaves a shot louder than a run with a full one of the usual size", () => {
     const { shot, run } = RAID.noises
     expect((run * loud(SMALL)) / 100).toBeLessThan(shot)
+  })
+})
+
+describe("metal", () => {
+  const strays = (...all: readonly LootId[]) =>
+    carriedBy({ packs: { ann: packOf(all, LARGE) } }).ann.strays
+  const metal = (many: number) =>
+    Array.from({ length: many }, () => "metal" as const)
+
+  it("gives away better where one is, the more of it one has, and nothing else does", () => {
+    expect(strays()).toBe(100)
+    expect(strays("wood", "silver", "tins")).toBe(100)
+    const [none, one, two, three] = [0, 1, 2, 3].map((many) =>
+      strays(...metal(many)),
+    )
+    expect(one).toBeLessThan(none)
+    expect(two).toBeLessThan(one)
+    expect(three).toBeLessThan(two)
+  })
+
+  it("never has them know exactly where that is", () => {
+    const { least } = RAID.hunters.strays
+    const full = strays(...metal(LARGE / FOUND.metal.size))
+    expect((least * full) / 100).toBeGreaterThan(2 * TILE)
+  })
+
+  it("is what is known of each of two in the street", () => {
+    const from = withFoe(street(["ann", "bob"]), at(50, 5), {
+      ...{ kind: "clay", left: 1, mind: huntingAt(at(50, 5), 0) },
+    })
+    const first = (pack: Street["night"]["packs"]) =>
+      played(withNight(from, { packs: pack }), 1)[0].yard.foes.foe.mind!.at!
+    const [metals, woods] = (["metal", "wood"] as const).map((what) =>
+      packOf([what, what, what, what]),
+    )
+    const both = { ann: metals, bob: metals }
+    const none = { ann: woods, bob: woods }
+    const starts = [at(4, 15), at(4, 17)]
+    const off = (idea: Point) =>
+      Math.min(...starts.map((each) => farBetween(each, idea)))
+    expect(off(first(both))).toBeLessThan(off(first(none)))
   })
 })
 
