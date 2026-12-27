@@ -5,7 +5,6 @@ import { isHad, isTaken } from "./freeRooms"
 import { keysCarriedBy } from "./keys"
 import { nearest } from "./reach"
 import { replaced } from "./shared"
-import { isWaitingSeated } from "./standing"
 import type { GameState, Guest } from "./state"
 import type { Place, Rect } from "./world"
 
@@ -60,8 +59,7 @@ const canHave = (
 ): boolean => {
   const { plumber, plan, claims, reserves, id } = guest
   if (plumber) return false
-  if (plan !== "wait" && plan !== "complain" && !isWaitingSeated(guest))
-    return false
+  if (plan !== "wait" && plan !== "complain") return false
   const theirs = roomBookedFor({ bookings }, id) ?? reserves
   return (
     // Who has booked one takes no other, unless they have sat in for it.
@@ -162,8 +160,6 @@ export const keyToGive = (
   if (!guest) return null
   const isFree = (room: string) =>
     isPromisedKey(guest) ||
-    // Nobody brings it to a seat by mistake.
-    isWaitingSeated(guest) ||
     !state.guests.some(
       (each) =>
         each.id !== guestId &&

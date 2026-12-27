@@ -196,10 +196,8 @@ export const stepSitting = (
   const stepOne = (around: Around, guest: Guest): Drawn => {
     const { random } = around
     const seat = seatWith(world, guest.seat)
-    // Who waits for a room has rules of their own: see earlyGuest.ts.
-    if (guest.room === null || isRising(guest.doing)) return { guest, random }
     // Who has no room to go up to stays: see stormIn.ts.
-    if (guest.shelters) return { guest, random }
+    if (guest.room === null || isRising(guest.doing)) return { guest, random }
     if (guest.plan === "sit" && isBarSeat(world, guest.seat))
       return { guest, random }
     if ((guest.plan === "sit" || guest.plan === "stand") && seat)

@@ -118,9 +118,6 @@ export const roomsFreeOn = (
       ),
   )
 
-/** The event of a later day that brings one of them early: see laterEvents.ts. */
-export const EARLY_GUEST = "early-guest"
-
 /** Who is to come on a day after the first, drawn once, as it begins. */
 const planDay = (
   world: World,
@@ -135,11 +132,8 @@ const planDay = (
   const { later } = config.arrivals
   const then = { ...state, step: step + 1 }
   const free = roomsFreeOn(world, then, day, config).length
-  const isEarlyDue = state.troubles.due.some(({ id }) => id === EARLY_GUEST)
-  // Who comes in far too early is after one of them too: see earlyGuest.ts.
-  const early = isEarlyDue && free > 0 ? 1 : 0
   const extra = numberIn(later.extra, random)
-  const count = free - early + extra.value
+  const count = free + extra.value
   const drawn = drawTimes(day, count, later, extra.random)
   return {
     arrivals: { ...arrivals, day, due: drawn.due },

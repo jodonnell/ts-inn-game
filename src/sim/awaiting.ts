@@ -123,7 +123,7 @@ const waitFor = (
   const guest = withoutSaid(before, ALL_SAID, step, config)
   const { awaitsLuggage: since, luggageCame } = guest
   if (since === undefined) {
-    // Who waits for a room has it by them in the lobby: see earlyGuest.ts.
+    // Who has no room yet has it by them in the lobby.
     const isToWait =
       own.length > 0 &&
       guest.room !== null &&

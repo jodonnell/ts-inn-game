@@ -23,8 +23,8 @@ const served = (state: GameState): GameState => {
   const [{ id, talk, away, inBed }] = state.players
   if (talk || away || inBed !== undefined) return state
   const waiting = state.guests.find(
-    ({ plan, answer, early, plumber }) =>
-      plan === "wait" && answer !== "told" && !early && !plumber,
+    ({ plan, answer, plumber }) =>
+      plan === "wait" && answer !== "told" && !plumber,
   )
   if (!waiting) return state
   const [room] = roomsFreeOn(world, state, todayOf(state, CONFIG), CONFIG)

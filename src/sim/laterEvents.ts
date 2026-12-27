@@ -5,11 +5,9 @@ import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
 import { sendInspector } from "./inspector"
 import { withSomebodyLeaving } from "./leavingToday"
-import { EARLY_GUEST } from "./arrivals"
 import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
-import { bringEarly, lastDayOfAll } from "./earlyGuest"
 import { headDown } from "./cheese"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
@@ -187,16 +185,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     dry: true,
     start: awaitTwoToGo,
     tryOut: { prepare: withEveryRoomTaken },
-  },
-  {
-    id: EARLY_GUEST,
-    // On Saturday, which is day 1, nothing comes before noon.
-    ...{ weight: 1, fromDay: 2 },
-    // Always at 7:30 AM, hours before anybody has checked out
-    comes: { from: 7 * 60 + 30, to: 7 * 60 + 31 },
-    dry: true,
-    start: bringEarly,
-    tryOut: { prepare: lastDayOfAll },
   },
   {
     id: COLD,

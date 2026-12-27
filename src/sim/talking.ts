@@ -11,7 +11,6 @@ import {
   type LineId,
   type SaidId,
 } from "./dialogue"
-import { upFromSeat } from "./days"
 import { hasDone } from "./stories/deeds"
 import { withCast } from "./stories/cast"
 import { withStaff } from "./stories/staff"
@@ -48,13 +47,7 @@ import {
 } from "./freeRooms"
 import { hasKeyFor, keyToGive, type Handover } from "./whoseKey"
 import { goesToWith, hookWith } from "./wrongHook"
-import {
-  bodyOf,
-  isTalkedTo,
-  isAtFrontDesk,
-  isInTalkingReach,
-  isWaitingSeated,
-} from "./standing"
+import { bodyOf, isTalkedTo, isAtFrontDesk, isInTalkingReach } from "./standing"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -236,7 +229,6 @@ const hasToTell = ({ toTell, plan }: Guest) =>
 export const canTalk = (guest: Guest) => {
   if (hasToTell(guest)) return !isOffFeet(guest) && !guest.bitten
   const { plan, doing, bitten } = guest
-  if (isWaitingSeated(guest)) return !bitten
   return doing === undefined && !bitten && TALKS.includes(plan)
 }
 
@@ -294,8 +286,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
-  if (isWaitingSeated(guest)) return "waitsSeated"
-  if (guest.early && plan === "wait" && !answer) return "needsRoomEarly"
   if (guest.claims && answer !== "given")
     return guest.claims.sitsIn ? "sitsIn" : "bookedRoom"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
@@ -332,12 +322,9 @@ export const greetingOf = (guest: Guest, config: Config): LineId =>
  * the desk.
  */
 export const setOff = (
-  { early: _, ...guest }: Guest,
+  guest: Guest,
   plan: "walk" | "leave" | "plumb" = "walk",
-): Guest => {
-  void _
-  return { ...withoutBooking(guest), plan }
-}
+): Guest => ({ ...withoutBooking(guest), plan })
 
 /**
  * Gives a guest the key that `keyToGive` says, and its room. If they had
@@ -353,9 +340,7 @@ const handKey = <T extends Handover & Pick<GameState, "innOwns">>(
   const room = keyToGive(state, playerId, guest.id, kept)
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
-  const { fineBed: _, ...before } = isWaitingSeated(guest)
-    ? upFromSeat(setOff(guest))
-    : setOff(guest)
+  const { fineBed: _, ...before } = setOff(guest)
   void _
   const goesTo = goesToWith(state, room, guest.id)
   const settled: Guest = {
@@ -576,12 +561,11 @@ export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
 ): T => {
   const { guests, players } = state
   const answered = guests.map((guest) => {
-    const { plan, answer, claims, early } = guest
+    const { plan, answer, claims } = guest
     if (plan !== "wait" || !answer) return guest
     // The room that they booked is kept for them.
     if (claims && !claims.sitsIn) return guest
-    // Who came far too early sits down to wait for one: see earlyGuest.ts.
-    if (early || isTalkedTo(players, guest.id)) return guest
+    if (isTalkedTo(players, guest.id)) return guest
     const [from, to] =
       isFull(world, guests, when, guest.id) && !isKeptFor(when, guest)
         ? (["given", "letDown"] as const)

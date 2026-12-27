@@ -57,7 +57,6 @@
   "test/render/innLobby.test.ts": 8,
   "test/sim/beesAndGuests.test.ts": 8,
   "test/sim/handyman.test.ts": 8,
-  "test/sim/earlyGuest.test.ts": 8,
   "test/save/code.test.ts": 8,
   "test/sim/breakfast.test.ts": 8,
   "test/newGameFriend.test.ts": 8,

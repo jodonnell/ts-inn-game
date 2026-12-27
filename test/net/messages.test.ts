@@ -94,7 +94,7 @@ it("reads an input and its number", () => {
   // To a guest, and what is picked at the end of the day
   for (const choice of [
     "noRoomTonight",
-    "haveASeat",
+    "weHaveRoom",
     "rightWithYou",
     "goOn",
     "payMortgage",

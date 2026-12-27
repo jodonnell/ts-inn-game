@@ -114,9 +114,7 @@ export const isLikely = (guest: Guest) => {
       wrong === null &&
       doing === undefined
     )
-  if (guest.early && !guest.cameLater) return false
-  if (room === null && isDownstairs(guest)) return isWaitingInLobby(guest)
-  if (guest.early && plan !== "wait") return false
+  if (room === null && isDownstairs(guest)) return false
   if (plan === "plumb" && !guest.plumber) return false
   if (["wait", "plumb"].includes(plan) || (plan === "leave" && room === null))
     return room === null && wrong === null && doing === undefined
@@ -148,20 +146,6 @@ const isShelterLikely = (guest: Guest) => {
 }
 
 /**
- * Whether somebody without a room is in the lobby as who came in far too early: with a
- * seat to wait in. Once they have had enough they get up from it.
- */
-const isWaitingInLobby = (guest: Guest) => {
-  const { plan, doing, seat, wrong, early, cameLater } = guest
-  if (!cameLater || wrong !== null || seat === undefined) return false
-  if (plan === "goUp" || (plan !== "sit" && !early)) return false
-  if (plan !== "sit") return doing === undefined
-  // They get up to fetch a coffee too.
-  if (early && doing === "sitting") return true
-  return getsUp(doing) && doing.from === "seat"
-}
-
-/**
  * Whether only who has got a key is sent to a room, which isn't the one that it is for,
  * and minds a stranger in theirs.
  */
@@ -170,9 +154,7 @@ const isSentLikely = (guest: Guest) => {
   if (strangerCameIn && room === null) return false
   if (sentTo === undefined) return true
   const isGoing = plan === "walk" || plan === "inspect" || plan === "return"
-  // Who got the key in their seat gets up from it first: see earlyGuest.ts.
-  const getsUpToGo = plan === "sit" && getsUp(guest.doing)
-  return (isGoing || getsUpToGo) && room !== null && sentTo !== room
+  return isGoing && room !== null && sentTo !== room
 }
 
 /** Whether only who has a name has slept near or far from somebody, and not both. */
@@ -210,7 +192,7 @@ const isWorkLikely = (guest: Guest) => {
 
 /**
  * Whether only somebody who drinks coffee gets one, or has found none, and has a room
- * to come from. Whoever has a cup got it from the machine, and is done with it as they
+ * to come from, or came in for shelter. Whoever has a cup got it from the machine, and is done with it as they
  * get up from their seat.
  */
 const isCoffeeLikely = (guest: Guest) => {
@@ -219,8 +201,7 @@ const isCoffeeLikely = (guest: Guest) => {
   if (guest.wants?.what === "coffee" && craving === undefined) return false
   if (cup === undefined && !noCoffee && !fetches) return true
   if (craving === undefined) return false
-  // Who came in far too early has one before they have a room.
-  if (room === null && !guest.cameLater && !guest.shelters) return false
+  if (room === null && !guest.shelters) return false
   return (
     cup === undefined ||
     plan === "atMachine" ||
@@ -267,11 +248,7 @@ const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
     case "potter":
       return seat === undefined && doing === undefined
     case "sit":
-      // Or they get up with the key they have just been given: see earlyGuest.ts.
-      return (
-        seat !== undefined &&
-        (doing === "sitting" || (getsUp(doing) && doing.from === "seat"))
-      )
+      return seat !== undefined && doing === "sitting"
     case "goUp":
       return seat === undefined
         ? doing === "toBed"

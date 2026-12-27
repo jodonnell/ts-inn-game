@@ -62,7 +62,7 @@ const isStillToSettle = ({ plan }: Guest) =>
   plan === "complain"
 
 /** Whether something that lies there is a player's doing, and not a guest's. */
-export const isLitter = (
+const isLitter = (
   world: World,
   around: Pick<Around, "step" | "playFrom" | "visit">,
   lying: Lying,
@@ -171,8 +171,7 @@ export const stepMinding = (
     guests,
     guests.map((each): Guest => {
       const guest = withoutSaid(each, OVER_SOON, step, config)
-      // Who waits for a room in the lobby takes longer over it: see earlyGuest.ts.
-      if (guest.sawLitter || guest.early) return guest
+      if (guest.sawLitter) return guest
       const looks = isLooking(world, after, guest)
       const seesLuggage = looks && isLuggageMinded(world, after, guest, config)
       const isSeen =

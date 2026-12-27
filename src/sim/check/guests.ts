@@ -27,7 +27,6 @@ import { patienceOf } from "../personalities"
 import { seatWith } from "../seats"
 import { SONG } from "../singing"
 import { WRAPPERS } from "../wrappers"
-import type { Early } from "../guestState"
 import { mostSleepwalkSteps } from "../sleepwalking"
 import type {
   Breakfast,
@@ -182,7 +181,6 @@ export const isReason = keyOf<Reason>({
     coldBreakfast: 0,
     noBreakfast: 0,
     noTaxi: 0,
-    likedLobby: 0,
     wasCold: 0,
     satIn: 0,
     ringBack: 0,
@@ -376,20 +374,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     goodParty: maybe(isTrue),
     partySpoiled: maybe(isTrue),
     leavesMess: maybe(isTrue),
-    early: maybe(
-      recordOf<Early>({
-        until: isMinute,
-        told: maybe(
-          recordOf<NonNullable<Early["told"]>>({
-            litter: maybe(isMinute),
-            coffee: maybe(isMinute),
-            webs: maybe(isMinute),
-            boards: maybe(isMinute),
-          }),
-        ),
-      }),
-    ),
-    likedLobby: maybe(isTrue),
     desperate: maybe(isTrue),
     calledAt: maybe(isMinute),
     awaitsLuggage: maybe(isStep),

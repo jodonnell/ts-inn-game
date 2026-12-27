@@ -4,7 +4,6 @@ import { stateOf } from "@/src/sim/check"
 import { timeOf, todayOf } from "@/src/sim/clock"
 import { expectNamed, newcomer } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
-import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { startPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -15,7 +14,6 @@ import { saysSoothing } from "@/src/sim/fedUp"
 import { bringSnow, stepSnow } from "@/src/sim/snowballs"
 import { saysInSnow } from "@/src/sim/snowTaps"
 import { sendToddler } from "@/src/sim/toddler"
-import { until } from "./saturday"
 import { stagedEvening } from "./stagedEvening"
 import { NINE, stormyMorning, untilStormy } from "./stormyDay"
 
@@ -81,24 +79,6 @@ describe("somebody who sits in the lobby without a room", () => {
     const plans = goOn(beset, 20).map((state) => strangerIn(state)?.plan)
     expect(plans).toContain("leave")
     expect(plans).not.toContain("goUp")
-  })
-
-  it("stays in their seat for bees if their room isn't free yet", () => {
-    const start = laterDay(world, {
-      ...{ seed: 1, players: ["ann"], event: "early-guest" },
-    })
-    const early = until(
-      world,
-      start,
-      ({ guests }) =>
-        guests.some(({ early, doing }) => early && doing === "sitting"),
-      { latest: timeOf(start, CONFIG) + 3 * 60 },
-    ).at(-1)!
-    const { place, id } = early.guests.find((guest) => guest.early)!
-    const states = goOn({ ...early, bees: { place, random: 1, rests: 1 } }, 10)
-    expect(states.at(-1)!.guests.find((guest) => guest.id === id)?.plan).toBe(
-      "sit",
-    )
   })
 
   it("goes out once the goose has bitten them, if they came in for shelter", () => {

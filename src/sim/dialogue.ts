@@ -70,18 +70,6 @@ export type LineId =
   | "reassignedToday"
   | "isBetterToday"
   | "settledInToday"
-  /** Said in place of "needsRoom" by who comes in far too early: see earlyGuest.ts. */
-  | "needsRoomEarly"
-  /** By them as they go and sit down, and to who talks to them there. */
-  | "dontMindMe"
-  | "waitsSeated"
-  /** By them there of what is wrong, as they mind it, and if nothing is. */
-  | "isThatDecor"
-  | "smellsNoCoffee"
-  | "countsCobwebs"
-  | "boardIsLoose"
-  | "writesItDown"
-  | "notOneCobweb"
   /** The same for "turnedAway", if all rooms are taken. */
   | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
@@ -789,7 +777,6 @@ export type ChoiceId =
   | "cleanFirst"
   /** To anybody else who asks for one, */
   | "weHaveRoom"
-  | "haveASeat"
   | "noRoomTonight"
   | "getItReady"
   | "roomIsReady"
@@ -1038,15 +1025,6 @@ const ASKS_FOR_TOMORROW: Answered = {
   isByPhone: true,
 }
 
-/** Who comes far too early can sit down first, so that isn't the last answer. */
-const COMES_EARLY: Answered = {
-  choices: [
-    ...NEEDS_ROOM.choices.slice(0, -1),
-    { id: "haveASeat", next: "dontMindMe" },
-    ...NEEDS_ROOM.choices.slice(-1),
-  ],
-}
-
 /** Which proof they show, and how they take it, is up to `replyOf` in talking.ts. */
 const SHOW_PROOF = { id: "showProof", next: "proofNapkin" } as const
 const BOOKED_ROOM: Answered = { choices: [SHOW_PROOF] }
@@ -1145,15 +1123,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoomToday: { ...NEEDS_ROOM, sentences: [28, 36, 32] },
   needsRoomByDay: { ...NEEDS_ROOM, sentences: [9, 31] },
   begsForRoom: { ...NEEDS_ROOM, sentences: [34, 20, 11] },
-  needsRoomEarly: { ...COMES_EARLY, sentences: [20, 21, 23] },
-  dontMindMe: plain(22, 13),
-  waitsSeated: plain(25, 25),
-  isThatDecor: plain(31, 18),
-  smellsNoCoffee: plain(21, 15),
-  countsCobwebs: plain(25, 10),
-  boardIsLoose: plain(26, 16),
-  writesItDown: plain(24, 20),
-  notOneCobweb: plain(16, 10),
   turnedAwayToday: { ...plain(14, 29), outcome: "turnAway" },
   assignedToday: plain(21, 27, 24),
   reassignedToday: plain(31, 28, 16),

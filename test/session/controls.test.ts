@@ -213,7 +213,7 @@ describe("the controls", () => {
 
   describe("while the player is asked something", () => {
     const [first, second, third, last] = [
-      ...(["weHaveRoom", "haveASeat"] as const),
+      ...(["weHaveRoom", "offerOther"] as const),
       ...(["giveBooked", "noRoomTonight"] as const),
     ]
     /** More answers than there are at once, to go through. */

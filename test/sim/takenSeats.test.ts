@@ -7,7 +7,6 @@ import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { EAGER, morning } from "./downstairs"
 import { withHelenIn } from "./helenSits"
-import { beforeEarly, theEarly } from "./earlyMorning"
 import { minutesOf } from "./saturday"
 
 /*
@@ -53,11 +52,6 @@ const EVENTS: Readonly<Record<string, readonly [() => GameState, Seats]>> = {
   "whose friends surprise them": [
     () => begun("surprise-party"),
     seatsOf((state) => [state.party?.guest]),
-  ],
-  "who came in far too early": [
-    beforeEarly,
-    (state) =>
-      state.guests.some(({ early }) => early) ? [theEarly(state).seat] : [],
   ],
 }
 

@@ -335,23 +335,7 @@ export type Schedule = Readonly<{
    * leave it so then. It is missing otherwise.
    */
   leavesMess?: true
-  /** They came in hours before there is a room for them, and wait for it in the lobby. */
-  early?: Early
 }>
-
-/**
- * How somebody waits in the lobby who came in far too early: see earlyGuest.ts. It is
- * missing for all others, and once they get up with a key, or have had enough.
- */
-export type Early = Readonly<{
-  /** Until when they do, in minutes since the game's first midnight. */
-  until: number
-  /** When they spoke of each thing that is wrong there, counted the same. */
-  told?: Readonly<Partial<Record<LobbyFault, number>>>
-}>
-
-/** What can be wrong with a lobby. */
-export type LobbyFault = "litter" | "coffee" | "webs" | "boards"
 
 /** How long they wait at the desk, and what came of it. */
 export type AtDesk = Readonly<{
@@ -722,8 +706,6 @@ export type Memories = Readonly<{
   doorLeftOpen?: true
   /** They came in to ask for a room though the sign out front was off: see vacancy.ts. */
   desperate?: true
-  /** They have found nothing wrong with the lobby. It is missing until then, and stays. */
-  likedLobby?: true
   /**
    * They gave their belongings away, and had all of them back in time, or not: see
    * priscilla.ts. It is missing until then, and stays.

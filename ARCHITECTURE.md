@@ -188,12 +188,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.
-- **Who comes far too early** (`earlyGuest.ts`), at 7:30 AM, is a new guest like others, and one of those that the day has
-  room for. If no room will be free by the evening they stay away. They ring at the desk, and sit down in the lobby if
-  nobody has a key for them (`early`, with `sit` and no room). A player can give them one there. Meanwhile they look
-  round, and say what is wrong: litter, no coffee, cobwebs, and broken boards near their seat. They mind each only if it is
-  still so an hour later, and like the place if nothing is. After three hours that counts as a long wait, and they are at
-  the desk like others.
 - **Two who have booked the same room** come in together on some later days (`doubleBooked.ts`), or as soon after
   that as a room is free: `bookedAt` in `troubles` says that they are still to. They are guests like all others who come by day, but for
   `claims`: the room, which nobody else can have meanwhile, and what they have to show for it (`PROOFS` in `claims.ts`
@@ -615,7 +609,7 @@ A neon VACANCY sign stands in the street, and its switch is on the wall of the m
 the `World`). `vacancy.ts` has what it does: E at the switch puts the sign out or on again (`flipSign`, which says which of
 the two, so that two who press at once don't undo each other). `noVacancy` in the state is there only while it is off.
 Then whoever is due in `arrivals.ts` goes by instead, for good, but for a few in a hundred (`desperatePercent`): those are
-`desperate`, and beg for a room. The guest who comes far too early and the one who bids for a reserved room stay away too.
+`desperate`, and beg for a room. The one who bids for a reserved room stays away too.
 Who has booked or reserved comes as ever, and so does everybody who wants no room. The rules go by the switch alone, so a
 power cut keeps nobody away.
 

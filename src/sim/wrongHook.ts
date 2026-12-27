@@ -254,9 +254,7 @@ export const stepSent = (
 ): GameState["guests"] => {
   const { step } = state
   return state.guests.reduce((guests, { id, sentTo, plan }) => {
-    // Who got the key in their seat gets up from it first: see earlyGuest.ts.
-    const isOnWay = plan !== "return" && plan !== "sit"
-    if (sentTo === undefined || !isOnWay) return guests
+    if (sentTo === undefined || plan === "return") return guests
     const now = { ...state, guests }
     const change = (changeOf: (guest: Guest) => Guest) =>
       guests.map((each) => (each.id === id ? changeOf(each) : each))

@@ -96,9 +96,8 @@ export const stepStench = (
       const now = Math.floor(timeOf(state, config))
       const smells: Guest = {
         ...{ ...guest, smelledSkunk: true },
-        // Whoever sits there has had enough of that, but for who has no room to go up to.
+        // Whoever sits there has had enough of that.
         ...(plan === "sit" &&
-          !guest.early &&
           busyUntil !== undefined &&
           busyUntil > now && { busyUntil: now }),
       }

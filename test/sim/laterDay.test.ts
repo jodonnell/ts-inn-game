@@ -35,7 +35,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   reviewer: ({ guests }) => guests.some(({ reviews }) => reviews),
   // They leave in the evening, and sing only on the morning after.
   "two-singers": ({ guests }) => guests.some(({ duet }) => duet),
-  "early-guest": ({ guests }) => guests.some(({ early }) => early),
   cold: (state) => chillyFor(state, CONFIG) !== undefined,
   bat: ({ bat }) => bat !== null,
   dog: ({ dog }) => dog !== undefined,

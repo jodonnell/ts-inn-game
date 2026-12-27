@@ -1422,7 +1422,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   stays there. Default: so.
 - Whoever smells it is a star less happy, once a stay. Default: so.
 - It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
-- Who came far too early sits on in the lobby while it reeks, as they have no room to go up to. Default: so.
 
 ## The reservation
 
@@ -2434,21 +2433,6 @@ they bring is in `docs/bar-plan.md`.
   names of fields, words, starts of places, and all that guests say or mind and that is sold (`src/save/pieces.ts`). It starts
   with INN4. Codes with INN3 are still read, as what they are short for hasn't changed. The longest was 1936 characters in
   some fifty games of ten days, looked at every 30 seconds: that inn had bought all there is from the start. In others it was 1897. Default: so.
-
-## The guest who comes too early (event 11)
-
-- They come on some later days without planned weather, always at 7:30 AM. Default: so.
-- They speak of what is wrong first, and mind it only an hour later (37 seconds). Each of the four things costs a star.
-  Default: so.
-- Of the boards only those within 4 tiles of their seat count, as mending all of the lobby takes one player 36 seconds.
-  Cobwebs and litter count in all of it. Mud doesn't, as nobody minds it elsewhere either. Default: so.
-- A lobby with nothing wrong gets a star more. Default: so.
-- After three hours they don't leave, but ask at the desk again, with a long wait on their mind. Default: so.
-- If no room will be free by the evening they don't come. If one is free at 7:30, they can have it at once. Default: so.
-- "Not yet. Please have a seat." is an answer only to them, and comes before turning them away. Default: so.
-- They have luggage like others, and it stands in the lobby until they have a room. Default: so.
-- With all seats taken they stay at the desk, and lose patience there as others do. Default: so.
-- In a game begun with `?event=early-guest` all who sleep there check out that day, for a room to be free. Default: so.
 
 ## The bat
 

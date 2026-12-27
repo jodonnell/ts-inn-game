@@ -4,7 +4,6 @@ import { stepArrivals, stepBooked } from "@/src/sim/arrivals"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { bringEarly } from "@/src/sim/earlyGuest"
 import { stepReservation } from "@/src/sim/reservation"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { startTalk, toldTo } from "@/src/sim/talking"
@@ -96,13 +95,6 @@ describe("with the sign off", () => {
         guests.some((each) => each.cameLater && !each.desperate),
       ),
     ).toBe(false)
-  })
-
-  it("nobody comes far too early", () => {
-    const morning = reservedDay({ minute: CONFIG.troubles.reservation.bidsAt })
-    const free = { ...morning, troubles: { ...morning.troubles } }
-    expect(bringEarly(world, free, CONFIG).guests).toHaveLength(1)
-    expect(bringEarly(world, off(free), CONFIG)).toEqual(off(free))
   })
 
   it("who has reserved a room comes, and who would pay more for it doesn't", () => {
