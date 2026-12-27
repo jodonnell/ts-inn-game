@@ -6,6 +6,7 @@ import type { WholeState } from "@/src/game/sim/state"
 import { afternoonInTown } from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { DAY } from "@/src/outside/town/sim/hours"
+import { hunterOf } from "@/src/outside/town/sim/hunters"
 import { goOut } from "@/src/game/sim/leaving"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import { mapOf } from "@/src/outside/town/sim/theMap"
@@ -214,11 +215,14 @@ test("walking about with a cone of sight makes no shader anew @draws", async ({
   page,
 }) => {
   const programs = await countPrograms(page)
-  // With all who are about, as they are drawn too.
+  // With both kinds of those who are about, as they are drawn too.
   const { step, ...state } = outside(["p1"])
   const { yard } = goOut({ ...state, step }, state.town!)
-  const { foes } = yard!
-  expect(Object.keys(foes).length).toBeGreaterThan(4)
+  const [one, two] = Object.values(yard!.foes)
+  const foes = {
+    one: hunterOf("clay", one, one.way, step),
+    two: hunterOf("glazed", two, two.way, step),
+  }
   await open(page, { ...state, step, yard: { ...state.yard!, foes } })
   await isOutside(page)
   const first = await programs()

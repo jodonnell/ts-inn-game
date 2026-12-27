@@ -119,21 +119,24 @@ describe("the pistol's rounds", () => {
   ]
 
   it("are at least as many as anybody starts with, and all that one kept", () => {
-    expect(has(goesOut(null))).toEqual([starts, 0])
-    expect(has(goesOut(1))).toEqual([starts, 0])
+    expect(has(goesOut(null))).toEqual([holds, starts - holds])
+    expect(has(goesOut(1))).toEqual([holds, starts - holds])
     expect(has(goesOut(starts + 7))).toEqual([holds, starts + 7 - holds])
   })
 
   it("aren't more for who has a larger magazine, but more of them are in it", () => {
     const larger = holds + WARES.magazine.rounds
-    expect(has(goesOut(null, ["magazine"]))).toEqual([starts, 0])
+    const [inIt, spare] = has(goesOut(null, ["magazine"]))
+    expect([inIt, spare]).toEqual([larger, starts - larger])
     expect(has(goesOut(larger + 2, ["magazine"]))).toEqual([larger, 2])
   })
 
   it("are found a few at a time, and are in one's pockets at once", () => {
-    const found = step(before(["cartridges", "cartridges"]), saying("all"))
+    const from = before(["cartridges", "cartridges"])
+    const found = step(from, saying("all"))
     expect(found.night.packs.ann).toEqual([])
-    expect(kitOf(annOf(found)).cartridges).toBe(2 * ROUNDS.cartridges)
+    const spare = (street: Street) => kitOf(annOf(street)).cartridges
+    expect(spare(found) - spare(from)).toBe(2 * ROUNDS.cartridges)
     expect(ROUNDS.cartridges).toBeLessThan(starts)
   })
 })

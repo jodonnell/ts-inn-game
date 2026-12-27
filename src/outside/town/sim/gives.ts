@@ -120,7 +120,7 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
 /** What the inn uses up, day by day. So it lies out there again each night. */
 export const USED_UP: readonly LootId[] = ["food", "water", "flour"]
 
-/** How many rounds lie there in one. They are meant to be a little too few. */
+/** How many rounds lie there in one. They are meant to be scarce: see raidBots.test.ts. */
 export const ROUNDS = { cartridges: 2, shells: 2, nails: 2 } as const
 /** What lies there with a weapon, so that nobody finds one that is of no use. */
 export const GOES_WITH: Partial<Record<LootId, LootId>> = {

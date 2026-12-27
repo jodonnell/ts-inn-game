@@ -45,7 +45,7 @@ All of it is in `src/outside/combat/sim/raid/`, drawn by `src/outside/combat/ren
 
 ## Who is about
 
-Five to ten who hunt, at every moment of a night, and nobody else. One hit of anything is enough for each of them.
+Three to five who hunt, or up to seven for two, at every moment of a night, and nobody else. One hit of anything is enough for each of them.
 
 - **Of clay:** wet clay on six limbs, pressed into shape by somebody's thumbs, without a face. Runs 6.3 tiles a second after
   whom it sees, where a player runs 5.2, so nobody gets away from it. From 2.6 tiles it gathers itself for half a second, with
@@ -56,15 +56,15 @@ Five to ten who hunt, at every moment of a night, and nobody else. One hit of an
   0.2 of it they don't move the gun any more, and the line is brighter. The bullet flies 12 tiles a second, half of them to
   where one will be who walks on, and can be seen out of one's sight too. Then they stand for half a second and go to another
   place, 5 to 8.5 tiles away.
-- **They come and go** by `src/outside/town/sim/hunters.ts`, with its numbers in `NIGHT.hunters`. Alone it is 6 to begin with and
-  one more every 80 seconds, up to 10, and for two 8. Whoever is gone is replaced after 10 seconds, and at once if fewer than 5
+- **They come and go** by `src/outside/town/sim/hunters.ts`, with its numbers in `NIGHT.hunters`. Alone it is 3 to begin with and
+  one more every 80 seconds, up to 5, and for two 4, up to 7. Whoever is gone is replaced after 20 seconds, and at once if fewer than 2
   are left. They come outdoors, 20 to 34 tiles away, where no player sees and none would who turned a little. Never within 14 tiles of the inn's door, and those who are
   there as the night begins are 22 away. 40 of 100 are of clay at first, and 55 later. Whoever is further than 37 tiles from
   everybody makes room for another one.
 - **They search** by a rough idea of where somebody is, which is off by up to two thirds of how far away they are, by 8 tiles at
   least and 20 at most. They go there, look about, and get another idea, so they come nearer in sweeps. They come into houses too. They
   never doze, and never give up.
-- **A bag of who fell** has one or two of them about it, who go no further away. One has the owner's hat on. They count among the five to ten.
+- **A bag of who fell** has one or two of them about it, who go no further away. One has the owner's hat on. They count among all these.
 - They see by a cone too, 55 degrees to each side and 9 tiles far. They aren't sure at once: right before them it takes a
   quarter of a second, and at the end of their sight a second and a half.
 - They hear by distance, and through a wall two thirds as far:
@@ -76,7 +76,7 @@ Five to ten who hunt, at every moment of a night, and nobody else. One hit of an
 | Nail gun | 3.5       |
 | Rolling  | 4         |
 | Running  | 8.5       |
-| Pistol   | 18        |
+| Pistol   | 12        |
 | Shotgun  | 27        |
 
 - What they are at is a mood: hunting, listening, looking for what they heard, chasing, and going to where they last saw
@@ -124,7 +124,7 @@ Five to ten who hunt, at every moment of a night, and nobody else. One hit of an
 - **The knife** (`stabs.ts`) hits who is within an arm's length of one, 50 degrees to each side, nearly half a second from
   one stab to the next. Whoever comes into it in the first three steps is hit too, so one may stab a little early. It doesn't
   go through walls.
-- **There are only the rounds that one has.** Anybody goes out with five for the pistol, and what more there is has to be
+- **There are only the rounds that one has.** Anybody goes out with ten for the pistol, five of them in it, and what more there is has to be
   found, two at a time (`ROUNDS` in `gives.ts`). Loading takes them out of one's pockets. What is empty with nothing left
   for it clicks, stays in hand, and nobody else hears that. The larger magazine holds more, but gives none.
 - **They are things as all others**, in `FOUND` in `src/outside/town/sim/gives.ts`. The shotgun and the nail gun take two places in the
@@ -134,9 +134,9 @@ Five to ten who hunt, at every moment of a night, and nobody else. One hit of an
   for them.
 - **Who comes home keeps weapons and rounds** (`town.kept`), and has them in the backpack again on the next night, where they
   take their places. They aren't sold, and aren't shared. A bandage that comes home goes on the shelf, as before.
-- **Rounds for the pistol** are kept too, with those in it, and who has fewer than five goes out with five.
-- **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond five
-  lies there, as they have five again the next time. Whoever fetches it has them back. Being helped up
+- **Rounds for the pistol** are kept too, with those in it, and who has fewer than ten goes out with ten.
+- **Who goes down for good leaves all of it in their bag**, with the rounds. Of those for the pistol only what is beyond ten
+  lies there, as they have ten again the next time. Whoever fetches it has them back. Being helped up
   costs nothing. The pistol and the knife are no part of any of this, so nobody is ever stuck.
 
 ## How hard it is
@@ -145,20 +145,20 @@ By bots that fetch one thing and look into three cupboards on the way (`test/out
 The sharp one runs, turns to what it hears, holds its fire until somebody is near and rolls out of the way.
 
 **Whether there are rounds enough** is found out with six hearts and rounds without end, for the trips to be played to their end.
-Who is shot needs one round each, if every shot hits. What there is are the five that one goes out with, and those found.
+Who is shot needs one round each, if every shot hits. What there is are the ten that one goes out with, and those found.
 
-| The sharp one, with six hearts | Rounds needed | Rounds there are | Seconds outdoors |
-| ------------------------------ | ------------- | ---------------- | ---------------- |
-| The food from the diner        | 16.7          | 15.6             | 47               |
-| The fuel from the gas station  | 9.1           | 9.7              | 34               |
-| Both in one night              | 25.8          | 20.3             | 80               |
+| The sharp one, with six hearts | Shot | Rounds there are | Seconds outdoors |
+| ------------------------------ | ---- | ---------------- | ---------------- |
+| The food from the diner        | 5.8  | 15.5             | 45               |
+| The fuel from the gas station  | 2.8  | 11.3             | 26               |
+| Both in one night              | 8.6  | 16.8             | 71               |
 
-So who hits with every shot is short of a few by the end of a night, and has the knife for them. A test holds that between 65 and
-100 percent. The bots hit with one shot of three or four. What it goes by is `NIGHT.drops`, `ROUNDS`, and how many come.
+So there are about enough for who hits with every other shot, and a test holds that. It was fewer than one needs with every shot
+hitting at first, with twice as many about, and those who played it were out of rounds in seconds.
 
-**With one heart and five rounds** the sharp one came home from the gas station on 2 to 5 of 20 trips, by small changes of the
-numbers, and never from the diner. It lived for some 23 and 49 seconds. The bots don't use walls or doors, and shoot badly, so a
-player should do better. The first to change if it is too hard: `NIGHT.hunters.first`, `RAID.hunters.strays`, and `warns` of both.
+**With one heart and ten rounds** the sharp one came home from the gas station on 13 of 20 trips, and from the diner on 9. The bots
+hit with one shot of four, and don't use walls or doors. What to change if it is too hard or too easy: `NIGHT.hunters.first` and
+`most`, `RAID.pistol.starts`, `RAID.noises.shot` and `NIGHT.drops`.
 
 ## What it costs
 
