@@ -34,6 +34,11 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "uncommon", size: 2, worth: 45 },
     lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
+  /** Bottles of it, which the guests drink in a day. */
+  water: {
+    ...{ rarity: "uncommon", size: 2, worth: 40 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
   /** The stove in the lobby burns on it for a day. It comes out of a pump. */
   fuel: {
     ...{ rarity: "rare", size: 4, worth: 80 },
@@ -112,6 +117,9 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     lies: { 1: 1, 2: 1, 3: 2, 4: 3 },
   },
 }
+/** What the inn uses up, day by day. So it lies out there again each night. */
+export const USED_UP: readonly LootId[] = ["food", "water", "flour"]
+
 /** How many rounds lie there in one. They are meant to be a little too few. */
 export const ROUNDS = { cartridges: 2, shells: 2, nails: 2 } as const
 /** What lies there with a weapon, so that nobody finds one that is of no use. */

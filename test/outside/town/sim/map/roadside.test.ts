@@ -279,6 +279,14 @@ describe("the roadside town", () => {
     )
   })
 
+  it("keeps water in the shop of the gas station, in more than one place", () => {
+    const station = houseOf("gasStation")
+    const water = TOWN.spots.filter(({ always }) => always === "water")
+    expect(water.length).toBeGreaterThan(1)
+    for (const { x, y } of water)
+      expect(isInPiece(station, { x: x / TILE, y: y / TILE })).toBe(true)
+  })
+
   it("lets each be searched from where one stands to look", () => {
     const { ann } = street(["ann"], TOWN).yard.fighters
     const night = { lies: {}, uncovered: {} }
