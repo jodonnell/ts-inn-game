@@ -39,7 +39,7 @@ export const isKit: Is<Kit> = recordOf<Kit>({
   bandages: isMany,
 })
 
-const HELD = { pistol: 0, knife: 0, ...TAKES }
+const HELD = { pistol: 0, scythe: 0, ...TAKES }
 const { pistol: _, ...DRAWN } = HELD
 void _
 

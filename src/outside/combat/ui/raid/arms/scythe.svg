@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 64">
+<defs><linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9edee"/><stop offset="0.45" stop-color="#9aa3a8"/><stop offset="1" stop-color="#535b61"/></linearGradient><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9914e"/><stop offset="0.5" stop-color="#a5602b"/><stop offset="1" stop-color="#6a3715"/></linearGradient></defs>
+<g stroke="#1c120c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+<path d="M5 57L10 61L98 17L95 11Z" fill="url(#wood)"/>
+<path d="M12 56L92 16" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="1.6"/>
+<path d="M30 45L24 33Q23 29 27 28Q31 28 32 31L38 42Z" fill="url(#wood)"/>
+<path d="M56 32L50 21Q49 17 53 16Q57 16 58 19L63 29Z" fill="url(#wood)"/>
+<path d="M88 9L99 4L107 17L95 24Z" fill="#343a3f"/>
+<path d="M99 5Q123 11 124 33Q124 49 113 60Q113 45 109 36Q104 25 95 20Z" fill="url(#steel)"/>
+<path d="M104 19Q113 28 115 43" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="1.6"/>
+</g>
+</svg>

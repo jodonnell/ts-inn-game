@@ -25,7 +25,7 @@ export const RAID = {
   noises: {
     ...{ walk: 1.8 * TILE, run: 8.5 * TILE, roll: 4 * TILE },
     ...{ shot: 12 * TILE, shotgun: 27 * TILE, nailer: 3.5 * TILE },
-    knife: TILE,
+    scythe: TILE,
     /** Somebody calls for the manager. */
     call: 14 * TILE,
   },
@@ -55,13 +55,14 @@ export const RAID = {
       ...{ holds: 4, every: 5, reload: 26 },
       ...{ pellets: 1, spread: 16, range: 11 * TILE, pushes: 60 },
     },
-    /** Always there, and quick, but only as far as an arm. */
-    knife: {
-      every: 9,
+    /** Always there: it reaches further than an arm, and is slow to come round again. */
+    scythe: {
+      // 0.6 seconds
+      every: 12,
       /** How far before one it hits somebody's side, and how far to each side of one. */
-      ...{ reach: 0.85 * TILE, half: degrees(50), pushes: 100 },
+      ...{ reach: 1.15 * TILE, half: degrees(50), pushes: 100 },
       /** Who comes into it so many steps from its beginning is still hit, */
-      // so that a stab that comes a little early isn't lost.
+      // so that a swing that comes a little early isn't lost.
       lasts: 3,
     },
   },

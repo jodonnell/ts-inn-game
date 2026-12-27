@@ -9,7 +9,7 @@ export type FightAction =
   | "help"
   | "reload"
   /**
-   * What one takes in hand: the pistol, the knife, what one has found, the next one or the one
+   * What one takes in hand: the pistol, the scythe, what one has found, the next one or the one
    * before, and the last one. And a bandage: see arms.ts in ../sim/raid.
    */
   | "first"

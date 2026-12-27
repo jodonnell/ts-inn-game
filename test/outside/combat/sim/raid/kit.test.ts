@@ -68,16 +68,16 @@ describe("what one has to fight with", () => {
     expect(outfitted(had, NONE).found).not.toHaveProperty("last")
   })
 
-  it("leaves the knife in hand, whatever comes and goes", () => {
-    const found = { ...armed.found!, hand: "knife" } as const
+  it("leaves the scythe in hand, whatever comes and goes", () => {
+    const found = { ...armed.found!, hand: "scythe" } as const
     const without = outfitted({ ...armed, found }, NONE)
-    expect(without.found).toMatchObject({ hand: "knife" })
+    expect(without.found).toMatchObject({ hand: "scythe" })
     expect(isGear(without.found)).toBe(true)
   })
 
   it("isn't let in from outside with something in hand that isn't there", () => {
     const { kit } = outfitted(armed, NONE).found!
-    expect(isGear({ kit, hand: "knife", last: "pistol" })).toBe(true)
+    expect(isGear({ kit, hand: "scythe", last: "pistol" })).toBe(true)
     for (const wrong of [
       ...[{ hand: "shotgun" }, { last: "nailer" }, { second: "shotgun" }],
       ...[{ hand: "mop" }, { hand: "pistol" }],

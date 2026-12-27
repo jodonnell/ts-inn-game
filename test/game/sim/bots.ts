@@ -141,16 +141,16 @@ const isInDanger = (yard: Yard, own: Point) =>
 const canPull = ({ ready, pulls, loads }: Fighter, step: number): boolean =>
   step + 1 >= ready && pulls === undefined && loads === undefined
 
-/** With no rounds left they go for who is nearest with the knife. */
-const stabbing = (own: Fighter, foe: Foe, step: number): FightingInput => {
+/** With no rounds left they go for who is nearest with the scythe. */
+const reaping = (own: Fighter, foe: Foe, step: number): FightingInput => {
   const far = farBetween(own, foe) - YARD.foes[foe.kind].radius
-  const isNear = far < RAID.arms.knife.reach + TILE / 4
+  const isNear = far < RAID.arms.scythe.reach + TILE / 4
   const aim = wayTo(own, foe)
   return {
     ...NO_INPUT,
     fight: {
       aim,
-      ...(inHand(own) !== "knife" && { draws: 2 }),
+      ...(inHand(own) !== "scythe" && { draws: 2 }),
       ...(isNear ? canPull(own, step) && { fires: true } : { way: aim }),
     },
   }
@@ -167,7 +167,7 @@ const fighting = (
   step: number,
 ): FightingInput => {
   const foe = nearest(own, foes)!
-  if (roundsOf(own).cartridges === 0) return stabbing(own, foe, step)
+  if (roundsOf(own).cartridges === 0) return reaping(own, foe, step)
   const by = chance(yard.seed, `${id} off`, step >> 2, 2 * off + 1) - off
   let best = 0
   let least = Infinity

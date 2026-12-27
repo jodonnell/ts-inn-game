@@ -51,11 +51,11 @@ describe.each([undefined, "old"] as const)("going out (%s)", (map) => {
   })
 })
 
-it("is fought with the knife by who has no rounds left", () => {
+it("is fought with the scythe by who has no rounds left", () => {
   const all = SEEDS.map((seed) =>
     goOut(hasty, seed, { what: "painting", map: "old", isSpared: false }),
   )
-  // Each goes out with a few, and what more they did was with the knife.
+  // Each goes out with a few, and what more they did was with the scythe.
   const { starts } = RAID.pistol
   expect(sum(all, ({ fired }) => fired > starts)).toBeGreaterThan(0)
 })

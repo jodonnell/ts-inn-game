@@ -12,6 +12,7 @@ import {
 } from "three"
 import { reloadOf } from "@/src/outside/combat/sim/raid/arms"
 import { inHand, type Held } from "@/src/outside/combat/sim/raid/kit"
+import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type {
   Fighter,
@@ -127,15 +128,26 @@ const pistolShape = () =>
     ),
   ])
 
-/** So long a stab is seen, in steps, and at what share of that it is out furthest. */
-const STAB = { lasts: 6, out: 0.3 }
+/**
+ * A scythe is swung from their right to their left, which takes so many steps, stays there for
+ * a moment and is back where it was held by the time that it can be swung again.
+ */
+const SWING = { sweeps: 4, stays: 6, held: 0.7 }
 /** How far they go with it, in tiles. */
-const LUNGE = 0.28
-/** How far out a knife is, from 0 to 1: it goes out at once, and comes back slowly. */
-const stabAt = (share: number) =>
-  share < STAB.out
-    ? Math.sin(((share / STAB.out) * Math.PI) / 2)
-    : (1 + Math.cos(((share - STAB.out) / (1 - STAB.out)) * Math.PI)) / 2
+const LUNGE = 0.24
+/** How far to their right a scythe is, from 1 to -1, and how far they are in the swing, from 0 to 1. */
+const swungAt = (ago: number): Readonly<{ side: number; out: number }> => {
+  const { held, sweeps, stays } = SWING
+  const { every } = RAID.arms.scythe
+  if (ago < 0 || ago >= every) return { side: held, out: 0 }
+  if (ago < sweeps) {
+    const share = Math.sin(((ago / sweeps) * Math.PI) / 2)
+    return { side: held - (held + 1) * share, out: Math.min(1, ago) }
+  }
+  const back = clamp((ago - stays) / (every - stays))
+  const eased = back * back * (3 - 2 * back)
+  return { side: -1 + (held + 1) * eased, out: 1 - eased }
+}
 
 const HANGS: Arm = { forward: 0.15, out: 0.35, reach: 0.9, elbow: 0.5 }
 const clamp = (value: number) => Math.min(1, Math.max(0, value))
@@ -356,7 +368,7 @@ export const createCast = (
   }
   const pistol = pistolShape()
   const founds = isOut
-    ? (["shotgun", "nailer", "knife"] as const).map(
+    ? (["shotgun", "nailer", "scythe"] as const).map(
         (kind) => [kind, armShape(kind)] as const,
       )
     : []
@@ -515,15 +527,14 @@ export const createCast = (
       return
     }
     actor.turned += nearTurn(actor.turned, facing) * (1 - 0.0000001 ** passed)
-    const isKnife = arm === "knife"
-    const stab =
-      isKnife && fighter.swings !== undefined
-        ? stabAt(clamp((now - fighter.swings) / STAB.lasts))
-        : 0
+    const isScythe = arm === "scythe"
+    const { side, out } = isScythe
+      ? swungAt(fighter.swings === undefined ? -1 : now - fighter.swings)
+      : { side: 0, out: 0 }
     tumble.rotation.set(0, actor.turned, 0)
     // They go with it a little.
-    tumble.position.x += Math.sin(actor.turned) * LUNGE * stab
-    tumble.position.z += Math.cos(actor.turned) * LUNGE * stab
+    tumble.position.x += Math.sin(actor.turned) * LUNGE * out
+    tumble.position.z += Math.cos(actor.turned) * LUNGE * out
     const stance =
       pace > 0.3 ? walkAt(actor.strides, Math.min(pace, 5)) : standing()
     const { kick } = one
@@ -535,14 +546,14 @@ export const createCast = (
       ...{ forward: Math.PI / 2 - 0.05 + kick * 0.4, out: -0.42 },
       ...{ reach: 0.94 - kick * 0.2, elbow: 0.3 },
     }
-    // The knife is held back, ready, with the other hand before the chest.
-    const stabs: Arm = {
-      ...{ forward: 1 + 0.57 * stab, out: 0.2 - 0.34 * stab },
-      ...{ reach: 0.72 + 0.3 * stab, elbow: 0.6 - 0.6 * stab },
+    // Both hands are on the scythe, and go from side to side with it.
+    const swings: Arm = {
+      ...{ forward: 1 + 0.25 * out, out: 0.1 + 0.6 * side },
+      ...{ reach: 0.78 + 0.2 * out, elbow: 0.1 },
     }
-    const guards: Arm = {
-      ...{ forward: 1.2 - 0.9 * stab, out: -0.1 + 0.5 * stab },
-      ...{ reach: 0.66 + 0.2 * stab, elbow: 0.7 },
+    const follows: Arm = {
+      ...{ forward: 0.95 + 0.2 * out, out: -0.4 - 0.45 * side },
+      ...{ reach: 0.72 + 0.14 * out, elbow: 0.4 },
     }
     const loading =
       loads === undefined ? 0 : clamp((now - loads) / reloadOf(arm))
@@ -576,20 +587,21 @@ export const createCast = (
             right: loadsArm,
             left: { ...loadsArm, forward: 0.95 + shakes, out: -0.35 },
           }
-        : isKnife
-          ? { right: stabs, left: guards }
+        : isScythe
+          ? { right: swings, left: follows }
           : { right: aims, left: steadies },
       body: {
         ...stance.body,
-        twist: 0.4 * stab,
+        twist: -0.6 * side,
         lean:
-          stance.body.lean * (isBack ? -0.5 : 0.6) - kick * 0.1 + 0.3 * stab,
+          stance.body.lean * (isBack ? -0.5 : 0.6) - kick * 0.1 + 0.22 * out,
       },
-      head: { turn: 0, nod: isLoading ? 0.35 : 0, tilt: 0 },
+      // They look where they aim, whichever way they have turned.
+      head: { turn: 0.6 * side, nod: isLoading ? 0.35 : 0, tilt: 0 },
       face: {
         ...stance.face,
         ...{ worry: isLoading ? 0.6 : -0.7, eyes: isLoading ? 0.8 : 0.9 },
-        open: Math.max(kick, stab) * 0.4,
+        open: Math.max(kick, out) * 0.4,
       },
     })
   }

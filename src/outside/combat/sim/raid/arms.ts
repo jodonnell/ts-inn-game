@@ -19,7 +19,7 @@ import { RAID } from "./numbers"
 
 /*
  * What players do with what they have: they change what is in their hands, shoot and
- * load it, stab with their knife (see stabs.ts), and bandage themselves. As in the yard, all of it goes by their own
+ * load it, swing their scythe (see swings.ts), and bandage themselves. As in the yard, all of it goes by their own
  * input and state, so that a window can foresee it.
  */
 
@@ -56,7 +56,7 @@ const holding = (fighter: Fighter, held: Held, now: number): Fighter => {
 
 /** All that they can have in hand, in the order in which one goes through it. */
 const allOf = (kit: Kit): readonly Held[] => [
-  ...(["pistol", "knife"] as const),
+  ...(["pistol", "scythe"] as const),
   ...(Object.keys(TAKES) as FoundId[]).filter((kind) => armOf(kit, kind)),
 ]
 
@@ -69,12 +69,12 @@ const thirdOf = (fighter: Fighter): FoundId | undefined => {
     : (fighter.found?.second ?? kinds.at(0))
 }
 
-/** What was in their hands before, or the knife and the pistol in turn. */
+/** What was in their hands before, or the scythe and the pistol in turn. */
 const lastOf = (fighter: Fighter): Held => {
   const held = inHand(fighter)
   const last = fighter.found?.last
   if (last && last !== held) return last
-  return held === "pistol" ? "knife" : "pistol"
+  return held === "pistol" ? "scythe" : "pistol"
 }
 
 const change = (
@@ -84,7 +84,7 @@ const change = (
 ): Fighter => {
   const { draws, turns, swaps } = fight ?? {}
   if (draws) {
-    const held = draws === 1 ? "pistol" : draws === 2 ? "knife" : null
+    const held = draws === 1 ? "pistol" : draws === 2 ? "scythe" : null
     return holding(
       ...([fighter, held ?? thirdOf(fighter) ?? inHand(fighter), now] as const),
     )
@@ -184,11 +184,11 @@ export const stepHands = (
     fighter.rolls === undefined &&
     fighter.loads === undefined &&
     now >= fighter.ready
-  if (held === "knife") {
+  if (held === "scythe") {
     if (!shoots) return { fighter, isBusy: true }
-    const { every } = RAID.arms.knife
-    const stabs = { swings: now, ready: now + every, fired: fighter.fired + 1 }
-    return { fighter: { ...without(fighter, "pulls"), ...stabs }, isBusy: true }
+    const { every } = RAID.arms.scythe
+    const swung = { swings: now, ready: now + every, fired: fighter.fired + 1 }
+    return { fighter: { ...without(fighter, "pulls"), ...swung }, isBusy: true }
   }
   const arm = found && armOf(found.kit, held)
   if (!arm) return { fighter, isBusy: false }

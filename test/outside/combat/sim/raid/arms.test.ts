@@ -137,10 +137,10 @@ const BOTH = annWith({
 })
 
 describe("what is in hand", () => {
-  it("is the pistol or the knife, for who has found nothing", () => {
+  it("is the pistol or the scythe, for who has found nothing", () => {
     expect(inHand(BARE.fighters.ann)).toBe("pistol")
     const presses = [{ draws: 2 }, { draws: 3 }, { draws: 1 }] as const
-    expect(handsAfter(BARE, presses)).toEqual(["knife", "knife", "pistol"])
+    expect(handsAfter(BARE, presses)).toEqual(["scythe", "scythe", "pistol"])
   })
 
   it("is what was found by the third key, and by that again the other one", () => {
@@ -157,22 +157,22 @@ describe("what is in hand", () => {
   })
 
   it("goes through all that one has, one way and the other", () => {
-    const all = ["pistol", "knife", "shotgun", "nailer"]
+    const all = ["pistol", "scythe", "shotgun", "nailer"]
     const on = Array.from({ length: 4 }, () => ({ turns: 1 }) as const)
     expect(handsAfter(BOTH, on)).toEqual([...all.slice(1), all[0]])
     const back = Array.from({ length: 4 }, () => ({ turns: -1 }) as const)
     expect(handsAfter(BOTH, back)).toEqual(all.toReversed())
     expect(handsAfter(BARE, on)).toEqual([
-      ...["knife", "pistol", "knife", "pistol"],
+      ...["scythe", "pistol", "scythe", "pistol"],
     ])
   })
 
   it("is what one had last, if asked for", () => {
     const swaps = { swaps: true } as const
-    expect(handsAfter(BARE, [swaps, swaps])).toEqual(["knife", "pistol"])
+    expect(handsAfter(BARE, [swaps, swaps])).toEqual(["scythe", "pistol"])
     expect(
       handsAfter(BOTH, [{ draws: 3 }, { draws: 2 }, swaps, swaps]),
-    ).toEqual(["shotgun", "knife", "shotgun", "knife"])
+    ).toEqual(["shotgun", "scythe", "shotgun", "scythe"])
   })
 
   it("is no use for a moment after it was changed, and only then", () => {
@@ -187,7 +187,7 @@ describe("what is in hand", () => {
       doing(step === 0 ? { rolls: true } : step === 2 ? { draws: 2 } : {}),
     )
     expect(annOf(rolls).rolls).toBeDefined()
-    expect(inHand(annOf(rolls))).toBe("knife")
+    expect(inHand(annOf(rolls))).toBe("scythe")
     const loads = withFighter(BARE, { loads: 0, rounds: 2 })
     const after = annOf(played(loads, 40, press({ draws: 2 })))
     expect(after.loads).toBeUndefined()
@@ -303,37 +303,37 @@ describe("the nail gun", () => {
   })
 })
 
-describe("the knife", () => {
-  const { reach, half, lasts, every } = arms.knife
-  const KNIFE = withFighter(played(BARE, 1, press({ draws: 2 }))[0], {
+describe("the scythe", () => {
+  const { reach, half, lasts, every } = arms.scythe
+  const SCYTHE = withFighter(played(BARE, 1, press({ draws: 2 }))[0], {
     ready: 0,
   })
   const near = (reach + YARD.foes.runner.radius) / TILE - 0.1
-  const stabbed = (yard: Yard, steps = lasts + 2, arena = EMPTY) =>
+  const swung = (yard: Yard, steps = lasts + 2, arena = EMPTY) =>
     played(yard, steps, press({ aim: 0, fires: true }), arena)
 
   it("gets who takes one bullet, right before one, and nobody else", () => {
-    const yard = withFoe(KNIFE, near, { left: 1 })
+    const yard = withFoe(SCYTHE, near, { left: 1 })
     const behind = { ...yard.foes.foe, x: START.x - near * TILE }
     const both = { ...yard, foes: { ...yard.foes, behind } }
-    const { foes, shots } = stabbed(both).at(-1)!
+    const { foes, shots } = swung(both).at(-1)!
     expect(foes.foe).toBeUndefined()
     expect(foes.behind).toBeDefined()
     expect(shots).toEqual({})
-    expect(stabbed(withFoe(KNIFE, near + 0.3)).at(-1)!.foes.foe.left).toBe(
+    expect(swung(withFoe(SCYTHE, near + 0.3)).at(-1)!.foes.foe.left).toBe(
       YARD.foes.runner.left,
     )
     expect(half).toBeLessThan(TURN / 4)
   })
 
-  it("does as much as a bullet, once for each stab", () => {
-    const all = stabbed(withFoe(KNIFE, near - 0.4), every)
+  it("does as much as a bullet, once for each swing", () => {
+    const all = swung(withFoe(SCYTHE, near - 0.4), every)
     expect(all.at(-1)!.foes.foe.left).toBe(YARD.foes.runner.left - 1)
   })
 
   it("still gets who comes into it a moment later", () => {
-    const far = withFoe(KNIFE, near + 0.4, { left: 1 })
-    const [first, second] = stabbed(far)
+    const far = withFoe(SCYTHE, near + 0.4, { left: 1 })
+    const [first, second] = swung(far)
     expect(first.foes.foe).toBeDefined()
     const { foe } = first.foes
     const closer = { ...foe, x: foe.x - 0.5 * TILE }
@@ -350,17 +350,24 @@ describe("the knife", () => {
       ...{ x: START.x + 0.5 * TILE, y: START.y - 2 * TILE },
       ...{ width: 100, height: 4 * TILE },
     }
-    const yard = withFoe(KNIFE, near, { left: 1 })
-    const all = stabbed(yard, 5, { ...EMPTY, things: [wall] })
+    const yard = withFoe(SCYTHE, near, { left: 1 })
+    const all = swung(yard, 5, { ...EMPTY, things: [wall] })
     expect(all.at(-1)!.foes.foe).toBeDefined()
   })
 
+  it("reaches further than an arm, and needs longer than the pistol", () => {
+    expect(reach).toBeGreaterThan(TILE)
+    expect(every).toBeGreaterThan(YARD.pistol.every)
+    // Whoever is about to lunge still stands further off than that.
+    expect(reach).toBeLessThan(RAID.hunters.clay.runsFrom)
+  })
+
   it("never runs out, and is hardly heard", () => {
-    const all = played(KNIFE, 200, shooting)
-    expect(inHand(annOf(all))).toBe("knife")
+    const all = played(SCYTHE, 200, shooting)
+    expect(inHand(annOf(all))).toBe("scythe")
     expect(annOf(all).fired).toBeGreaterThan(200 / every - 1)
     expect(annOf(all).rounds).toBe(BARE.fighters.ann.rounds)
-    expect(RAID.noises.knife).toBeLessThan(RAID.noises.walk)
+    expect(RAID.noises.scythe).toBeLessThan(RAID.noises.walk)
   })
 })
 
@@ -421,8 +428,8 @@ it("is told of once for each shot, swing and bandage, however many fly", () => {
   const [shot, ...others] = kindsIn(WITH.shotgun, shooting)
   expect(shot).toMatchObject({ kind: "shot", arm: "shotgun" })
   expect(others.filter(({ kind }) => kind === "shot")).toEqual([])
-  const stab = kindsIn(NO_KIT, doing({ aim: 0, fires: true, draws: 2 }))
-  expect(stab).toMatchObject([{ kind: "swing" }])
+  const swing = kindsIn(NO_KIT, doing({ aim: 0, fires: true, draws: 2 }))
+  expect(swing).toMatchObject([{ kind: "swing" }])
   const bandages = { ...NO_KIT, bandages: 1 }
   const binding = doing({ binds: true })
   expect(kindsIn(bandages, binding)).toMatchObject([{ kind: "bind" }])
