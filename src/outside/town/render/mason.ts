@@ -480,7 +480,7 @@ export const createMason = ({ isWhole = false } = {}) => {
       })
       rings.slice(1).forEach((ring, i) => {
         for (let by = 0; by < sides; by += 1) {
-          const four = [rings[i][by], rings[i][by + 1], ring[by + 1], ring[by]]
+          const four = [rings[i][by + 1], rings[i][by], ring[by], ring[by + 1]]
           patch(
             four.map(([at]) => at) as unknown as [Vec, Vec, Vec, Vec],
             color,
