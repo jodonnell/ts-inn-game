@@ -10,7 +10,7 @@ import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
 import { placeOfTap, type KitchenPiece } from "@/src/sim/cooking"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
-import { deskOf, eggArea } from "@/src/sim/eggs"
+import { deskOf } from "@/src/sim/standing"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
@@ -264,11 +264,6 @@ export const tapMarkOf = (
         ? { kind: "litter", id: thing.id, area: thing }
         : { kind: "pass", id: room, area: thing }
     }
-    case "takeEgg": {
-      const egg = state.hen!.eggs.find(({ id }) => id === tap.id)!
-      return { kind: "litter", id: egg.id, area: eggArea(egg, config) }
-    }
-    case "leaveEggs":
     case "keepThing":
       return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
     case "leaveForLyle":

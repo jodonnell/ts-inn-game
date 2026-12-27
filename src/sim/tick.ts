@@ -24,7 +24,6 @@ import { stepDog } from "./dog"
 import { stepTruck } from "./garbage"
 import { stepGoose } from "./goose"
 import { stepGooseReturns } from "./gooseReturns"
-import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
@@ -66,7 +65,6 @@ import { stepReopening } from "./reopening"
 import { stepRustling } from "./rustling"
 import { stepScene } from "./scene"
 import { shared, withChanges } from "./shared"
-import { stepSlipping } from "./slipping"
 import { stepSinging } from "./singing"
 import { stepReek } from "./reek"
 import { stepSkunk } from "./skunk"
@@ -376,9 +374,7 @@ const stepPlay = (
     ...{ before: state, pressed, atRest: about.guests },
     ...{ worked, minutes },
   })
-  const slipped = stepSlipping(world, state, after, config)
-  const laid = stepHen(world, slipped, config)
-  const sprayed = stepSkunk(world, state, pressed, laid, config)
+  const sprayed = stepSkunk(world, state, pressed, after, config)
   const aired = airOut(world, sprayed, config)
   const flown = letBatIn(world, aired, config)
   // Not one of those, as it takes something out of the state once it is over

@@ -133,8 +133,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "trays",
     "grudge",
     "gooseReturns",
-    "hen",
-    "eggMoney",
     "raccoon",
   ])
   /** Without what is as it mostly is, which it says nothing of either. */

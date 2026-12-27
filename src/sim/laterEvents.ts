@@ -1,6 +1,5 @@
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
-import { sendHen } from "./hen"
 import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
@@ -51,14 +50,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
         grudge: { kind: "player", id: state.players[0].id },
       }),
     },
-  },
-  {
-    id: "hen",
-    ...{ weight: 1, fromDay: 1 },
-    // For her to be worth keeping until the evening
-    comes: { from: 9 * 60, to: 13 * 60 },
-    dry: true,
-    start: sendHen,
   },
   {
     id: "raccoon",

@@ -77,8 +77,6 @@ export type Player = Readonly<{
     left: number
     moveX: -1 | 0 | 1
     moveY: -1 | 0 | 1
-    /** Or it was no goose, and they have slipped on an egg: see slipping.ts. */
-    by?: "egg"
   }>
   /**
    * The skunk has sprayed them: for how many steps they still reek, and how many steps of
@@ -96,8 +94,6 @@ export type Player = Readonly<{
    * once all is closed.
    */
   page?: "mortgage" | "shop"
-  /** How many eggs they have in a pocket: see eggs.ts. It is missing if there is none. */
-  eggs?: number
   /** What they have bought, in that order: see shop.ts. It is missing until they have. */
   owns?: readonly ItemId[]
   /**
@@ -278,24 +274,6 @@ export type Skunk = Readonly<{
 }>
 
 export type Fumes = Readonly<{ room: string; left: number }>
-
-/** An egg on the floor, where its middle is. */
-export type Egg = Readonly<{ id: string; place: Place }>
-
-/** The hen that walks in on some later days, and her eggs: see hen.ts. */
-export type Hen = Readonly<{
-  /** She gets about as a mouse does. It is missing once she is gone, while eggs are left. */
-  bird?: Omit<Mouse, "nested"> &
-    Readonly<{
-      /** From when on she lays the next, in minutes since the game's first midnight. */
-      lays: number
-      goesHome?: true
-    }>
-  /** How many eggs she has laid, for each to have an id of its own. */
-  laid: number
-  /** Those that lie on the floor, the oldest first. */
-  eggs: readonly Egg[]
-}>
 
 /**
  * The mouse of a guest room: still to come, somewhere in the inn, or gone for good. One
@@ -968,8 +946,6 @@ export type GameState = Readonly<{
   grudge: Person | null
   /** The goose that is back on a later day, or null while it is out of the way. */
   gooseReturns: GooseReturns | null
-  /** It is missing while there is neither a hen nor an egg of hers on a floor. */
-  hen?: Hen
   /** The raccoon that is about. It is missing if none is. */
   raccoon?: Raccoon
   /** It is null while there is none. */
@@ -1173,8 +1149,6 @@ export type GameState = Readonly<{
    * on the last day on which there was any. It is missing until there was: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
-  /** What eggs have brought in, besides. It is missing until any have: see eggs.ts. */
-  eggMoney?: number
   /**
    * How much of the wood and metal from the cellar has been spent, and what the shop has paid
    * for some of it, in all. It is missing until any has been: see junk.ts.

@@ -68,8 +68,6 @@ export const HAPPINESS = {
     wetBed: -1,
     /** The goose has bitten them. */
     gooseBit: -1,
-    /** They have slipped on an egg: see slipping.ts. It counts once. */
-    slipped: -1,
     /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
     heardDog: -1,
     dogWalked: 1,

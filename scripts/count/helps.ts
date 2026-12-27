@@ -1,7 +1,6 @@
 import type { Config } from "@/src/sim/config"
 import { bucketsIn, bucketUnder } from "@/src/sim/buckets"
 import { heldOf } from "@/src/sim/loose"
-import { eggArea, deskOf } from "@/src/sim/eggs"
 import type { TapTarget } from "@/src/sim/interaction"
 import { drippingIn } from "@/src/sim/leaks"
 import { bodyOf } from "@/src/sim/standing"
@@ -46,7 +45,7 @@ export type Help = Readonly<{
 
 /** The events for which these players do nothing that they wouldn't on any day. */
 export const LEFT_ALONE = [
-  ...["skunk", "hen: she is only robbed of her eggs"],
+  "skunk",
   "thief",
   ...["bat: only its lamp is put out"],
 ] as const
@@ -155,19 +154,6 @@ export const HELPS: readonly Help[] = [
           )
           .map((at) => ({ room, at })),
       )
-    },
-  },
-  {
-    taps: ["takeEgg"],
-    spots: (world, { hen }, _, config) =>
-      (hen?.eggs ?? []).flatMap((egg) => spotIn(world, eggArea(egg, config))),
-  },
-  {
-    taps: ["leaveEggs"],
-    isOwn: true,
-    spots: (world, _, { eggs = 0 }) => {
-      const desk = eggs > 0 && deskOf(world)
-      return desk ? spotIn(world, desk) : []
     },
   },
 ]

@@ -41,7 +41,6 @@ export type Reason =
   | "batOutAtOnce"
   | "wetBed"
   | "gooseBit"
-  | "slipped"
   | "heardDog"
   | "dogWalked"
   | "smelledSkunk"
@@ -151,7 +150,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
     [wetBed === true && "wetBed", stars.wetBed],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
-    [guest.slipped !== undefined && "slipped", stars.slipped],
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
     [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],

@@ -11,7 +11,6 @@ import { CLEANERS } from "./config/cleaners"
 import { HANDYMAN } from "./config/handyman"
 import { HAPPINESS } from "./config/happiness"
 import { LUGGAGE } from "./config/luggage"
-import { HEN } from "./config/hen"
 import { KEEPSAKES } from "./config/keepsakes"
 import { MONEY } from "./config/money"
 import { NAMED } from "./config/named"
@@ -61,7 +60,6 @@ const NUMBERS = {
   ...LUGGAGE,
   ...MONEY,
   ...CREATURES,
-  ...HEN,
   ...STORY,
   ...STORIES,
   ...TROUBLES,

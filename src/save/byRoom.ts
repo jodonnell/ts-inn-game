@@ -21,7 +21,6 @@ import type {
   FixtureState,
   GameState,
   Guest,
-  Hen,
   Loose,
   Luggage,
   Mud,
@@ -334,16 +333,6 @@ const withPlaces = <From, To>(
   ...(thing.from && { from: change(thing.from) }),
   ...(thing.to && { to: change(thing.to) }),
   ...(thing.way && { way: thing.way.map(change) }),
-})
-
-/** The hen and her eggs, with each place as `change` has it. */
-const henWithPlaces = (
-  { bird, eggs, ...hen }: Hen,
-  change: (place: Place) => Place,
-) => ({
-  ...hen,
-  ...(bird && { bird: withPlaces(bird, change) }),
-  eggs: eggs.map((egg) => ({ ...egg, place: change(egg.place) })),
 })
 
 /**
@@ -884,7 +873,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       : state.goose,
   grudge: state.grudge ?? undefined,
   gooseReturns: state.gooseReturns ?? undefined,
-  hen: state.hen && henWithPlaces(state.hen, (at) => byRoom(world, at)),
   ...(state.raccoon && {
     raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
   }),
@@ -1291,11 +1279,6 @@ export const placedInInn =
           : (state.goose ?? "notYet"),
       grudge: state.grudge ?? null,
       gooseReturns: state.gooseReturns ?? null,
-      ...(state.hen !== undefined && {
-        hen: henWithPlaces(state.hen as Hen, (at) =>
-          inInn(world, at as RoomPlace),
-        ),
-      }),
       ...(state.raccoon !== undefined && {
         raccoon: withPlaces(state.raccoon as Placed, (at) => inInn(world, at)),
       }),

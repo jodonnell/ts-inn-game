@@ -160,8 +160,6 @@ export type LineId =
   | "rainsOnMyBed"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
-  /** By one who has slipped on an egg: see slipping.ts. */
-  | "slippedOnEgg"
   /**
    * Said of a dog: by who has brought him, as he is taken for a walk, and shouted by who
    * has to hear him bark. See dog.ts.
@@ -519,8 +517,6 @@ export type SootheId = "willTellTheWeather"
 export type OwnWordId =
   | "waitOneMore"
   | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
-  // As they slip on one: see slipping.ts
-  | "anEgg"
   | ("theGenerator" | "doorIsStuck")
 
 /**
@@ -755,7 +751,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   batOutAtOnce: shouted(15, 30),
   rainsOnMyBed: { ...plain(16, 12), isShouted: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
-  slippedOnEgg: shouted(15, 35),
   introducesDog: plain(18, 32),
   thanksForWalk: plain(25, 9),
   hearsDog: shouted(25, 21),

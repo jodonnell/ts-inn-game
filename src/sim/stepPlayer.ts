@@ -9,7 +9,6 @@ import type { ShooTap } from "./cat"
 import type { Config } from "./config"
 import { saysCome, type DogTap } from "./dog"
 import type { DoorTap } from "./doors"
-import type { EggTap } from "./eggs"
 import { saysSoothing, type SootheTap } from "./fedUp"
 import { canChat, type ChatTap } from "./grumbling"
 import type { HandlingTap } from "./handling"
@@ -101,7 +100,6 @@ export type Did =
   | BasketFullTap
   | NeedsHandsTap
   | DoorTap
-  | EggTap
   | PhoneTap
   | HushTap
   | SootheTap

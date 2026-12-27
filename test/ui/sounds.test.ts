@@ -122,7 +122,7 @@ describe("createSounds", () => {
     },
   )
 
-  it.each(["squeak", "patter", "cluck", "latch"] as const)(
+  it.each(["squeak", "patter", "latch"] as const)(
     "varies a %s also when told how loud and high it is",
     async (sound) => {
       sounds = createSounds()
@@ -973,7 +973,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(55).fill(true),
+      Array(53).fill(true),
     )
   })
 })

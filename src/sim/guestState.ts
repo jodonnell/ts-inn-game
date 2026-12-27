@@ -549,8 +549,6 @@ export type Memories = Readonly<{
    * nobody knows by then how to be rid of it. It is missing until it has, and stays.
    */
   gooseBit?: "first" | "later"
-  /** The step in which they last slipped on an egg. It is missing until they have, and stays. */
-  slipped?: number
   /** Somebody else's dog has barked at a door for long. It is missing until then, and stays. */
   heardDog?: true
   /** A player has taken their dog for a walk. It is missing until then, and stays. */

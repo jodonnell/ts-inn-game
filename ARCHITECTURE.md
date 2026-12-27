@@ -145,12 +145,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Then have the bot of `test/sim/stories/bot.ts` play it: each of its ways has to end, and leave a state that saves take.
   **To try a beat**, ask for it as for an event: `?event=affair-3`. Its `tryOut` has what was done before it, by more names if
   there are several ways to it, such as `?event=affair-3-lied`.
-- **The hen** (`hen.ts`) gets about by the rules of the mouse, with numbers of her own (`config/hen.ts`), but strolls through
-  the lobby and the hallway by herself. `hen` in the state has where she is and the eggs that lie about, and is missing while
-  there is neither. Players drive her out of the front door, or she goes home in the evening. An egg goes in a player's
-  pocket (`eggs.ts`), and at the front desk becomes `eggMoney`, which `moneyOf` counts. Who steps on one breaks it
-  (`slipping.ts`): any guest who walks, and a player who runs, who is down as after a bite. What is left of it is one of the
-  patches of `mud`, and only its id says that it is an egg.
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.

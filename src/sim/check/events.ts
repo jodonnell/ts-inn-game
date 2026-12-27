@@ -13,8 +13,6 @@ import type {
   Goose,
   GooseReturns,
   GooseState,
-  Egg,
-  Hen,
   Arrivals,
   Call,
   GameState,
@@ -71,7 +69,6 @@ export const eventsIn = (
   | (
       | "mice"
       | ("goose" | "grudge" | "gooseReturns")
-      | "hen"
       | "raccoon"
       | "bat"
       | "dog"
@@ -111,25 +108,6 @@ export const eventsIn = (
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "nesting" || data === "gone" || isMouse(data)
 
-  const { sits: henSits, breath: henBreath } = config.hen.moves
-  const isHen = where(
-    recordOf<Hen>({
-      bird: maybe(
-        recordOf<NonNullable<Hen["bird"]>>({
-          place: isPlace,
-          random: isRandom,
-          way: maybe(isWay),
-          flees: maybe(isTrue),
-          sits: whole(0, Math.max(henSits.to, henBreath.to)),
-          lays: isMinute,
-          goesHome: maybe(isTrue),
-        }),
-      ),
-      laid: whole(0, MOST_IN_LIST),
-      eggs: listOf(recordOf<Egg>({ id: isId, place: isPlace })),
-    }),
-    ({ eggs }) => idsOf(eggs).size === eggs.length,
-  )
   const { moves, holds, digSteps, openSteps } = config.raccoon
   const isRaccoon = recordOf<Raccoon>({
     place: isPlace,
@@ -453,7 +431,6 @@ export const eventsIn = (
     goose: isGoose,
     grudge: orNull(isPerson),
     gooseReturns: orNull(isGooseReturns),
-    hen: maybe(isHen),
     raccoon: maybe(isRaccoon),
     skunk: maybe(isSkunk),
     fumes: maybe(

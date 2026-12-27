@@ -18,7 +18,6 @@ import type { Player } from "../state"
 import type { World } from "../world"
 import {
   type Is,
-  MOST_IN_LIST,
   recordOf,
   setOf,
   maybe,
@@ -67,7 +66,7 @@ const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
     theLights: 0,
     theGenerator: 0,
   },
-  ...{ neverAgain: 0, anEgg: 0, waitOneMore: 0 },
+  ...{ neverAgain: 0, waitOneMore: 0 },
   ...{ doorIsStuck: 0 },
 }
 /** All that a player can have over their head. */
@@ -113,10 +112,9 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     bitten: maybe(
       recordOf({
-        left: whole(1, Math.max(config.goose.yelpSteps, config.hen.downSteps)),
+        left: whole(1, config.goose.yelpSteps),
         moveX: isMove,
         moveY: isMove,
-        by: maybe(keyOf({ egg: 0 })),
       }),
     ),
     reeks: maybe(
@@ -129,7 +127,6 @@ export const playerIn = (world: World, config: Config): Is<Player> => {
       whole(0, longestCeremony(config) + config.bedtime.falls.liesSteps),
     ),
     page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
-    eggs: maybe(whole(1, MOST_IN_LIST)),
     owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
     inBed: maybe(isDay),
     skips: maybe(isTrue),

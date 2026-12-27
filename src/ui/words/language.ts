@@ -24,7 +24,6 @@ import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
 import type { BucketTap } from "@/src/sim/bucketTaps"
 import type { CupTap } from "@/src/sim/cups"
-import type { EggTap } from "@/src/sim/eggs"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
@@ -81,7 +80,6 @@ export type TapHint =
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
-        | EggTap["kind"]
         | BucketTap["kind"]
         | StripTap["kind"]
         | SwapSheetsTap["kind"]

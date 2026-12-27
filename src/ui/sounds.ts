@@ -45,8 +45,6 @@ import toaster from "@/assets/sfx/toaster.wav"
 import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
-import cackle from "@/assets/sfx/cackle.wav"
-import cluck from "@/assets/sfx/cluck.wav"
 import splat from "@/assets/sfx/splat.wav"
 import yelp from "@/assets/sfx/yelp.wav"
 import clink from "@/assets/sfx/clink.wav"
@@ -123,9 +121,7 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
-  // The hen, and an egg that is stepped on, made by scripts/make-hen.mjs
-  cluck: { src: cluck, volume: 0.3, patience: 150 },
-  cackle: { src: cackle, volume: 0.45, patience: 250 },
+  // What is tipped in the trash, made by scripts/make-splat.mjs
   splat: { src: splat, volume: 0.7, patience: 150 },
   // Toast that is done, made by scripts/make-kitchen.mjs: one waits for it
   toaster: { src: toaster, volume: 0.6, patience: 250 },
@@ -203,7 +199,6 @@ const VARIED: readonly Sound[] = [
   "latch",
   "squeak",
   "patter",
-  "cluck",
 ]
 
 /**

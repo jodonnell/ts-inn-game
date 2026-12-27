@@ -49,7 +49,6 @@ import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
 import { createDogs } from "./dogs"
 import { createGeese } from "./geese"
-import { createHenView } from "./henView"
 import { createSkunkView } from "./skunkView"
 import { createRaccoons } from "./raccoons"
 import { createSteamView } from "./steam"
@@ -215,7 +214,6 @@ export const createInnScene = (
 
   const mud = createMudView(stage)
   const glints = createGlintLook()
-  const hen = createHenView(stage)
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
   const leaves = createLeavesView(stage)
@@ -223,7 +221,6 @@ export const createInnScene = (
   // Those that nothing may be using yet.
   for (const shape of [
     ...[...mud.shapes, ...leaks.shapes],
-    ...hen.spares,
     ...looseThings.spares,
   ])
     crowd.spares.add(meshOf(shape, "spare"))
@@ -366,7 +363,6 @@ export const createInnScene = (
       for (const { views } of units.values()) views.show(moment)
       raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
-      hen.show(frame, shown, seconds, reducedMotion)
       bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
       skunk.show(frame, shown, seconds, reducedMotion)

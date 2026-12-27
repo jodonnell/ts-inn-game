@@ -29,7 +29,6 @@ import { createBarEars } from "./sounds/bar"
 import { createCues } from "./sounds/cues"
 import { createJunkEars } from "./sounds/junk"
 import { createListener, type Heard } from "./sounds/listener"
-import { createHenEars } from "./sounds/hen"
 import { createKitchenEars } from "./sounds/kitchen"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
@@ -55,8 +54,6 @@ export type Sound =
   | "chomp"
   | "bark"
   | "yelp"
-  | "cluck"
-  | "cackle"
   | "splat"
   /** It throws up its toast. */
   | "toaster"
@@ -184,7 +181,6 @@ const createEarsIn = ({
   const animals = createAnimalEars({ world, listener, play, config })
   const { hearMice, hearRaccoon, hearGoose, hearBites } = animals
   const { hearBat, hearDog, hearSkunk } = animals
-  const hearHen = createHenEars({ listener, play })
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
   })
@@ -407,7 +403,6 @@ const createEarsIn = ({
     if (isTruckHeard(last, state, config)) play("truck", { loudness: weather })
     hearDrips(last, state)
     hearBites(last, state)
-    hearHen(last, state)
     if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
