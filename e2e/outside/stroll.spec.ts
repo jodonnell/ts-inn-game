@@ -74,6 +74,8 @@ for (const map of [undefined, "old"] as const)
 test("it is lighter by day than at night, and no hour of it makes a shader anew @draws", async ({
   page,
 }) => {
+  // Small, as many pictures are looked at whole.
+  await page.setViewportSize({ width: 640, height: 400 })
   const programs = await countPrograms(page)
   await startNewGame(page, "&event=stroll&quiet&night=1&hour=22")
   await isOpen(page)
@@ -92,8 +94,11 @@ test("it is lighter by day than at night, and no hour of it makes a shader anew 
     )
   }
   const night = await brightAt(22)
-  for (const hour of [6, 12, 19])
-    expect(await brightAt(hour), `at ${hour}`).toBeGreaterThan(night + 5)
-  expect(await brightAt(12)).toBeGreaterThan(1.5 * night)
+  for (const [hour, times] of [
+    [6, 1.1],
+    [12, 1.5],
+    [19, 1.1],
+  ])
+    expect(await brightAt(hour), `at ${hour}`).toBeGreaterThan(times * night)
   expect(await programs()).toBe(first)
 })
