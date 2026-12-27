@@ -37,6 +37,11 @@
   that stays on isn't run in turn, as it would hold up everyone: stop it when you are done.
 - When a test times out, look at `uptime` before running it again. With a load far above the number of cores, wait
   for it to fall first.
+- A worktree that you make yourself for part of a job, also in the scratchpad or through a subagent, is yours to remove:
+  as soon as its work is merged or not needed, and at the latest before you report the job done. Stop what still runs in
+  it, check that `git status` there is clean and that its commits are on a branch that stays, then
+  `git worktree remove <path>`, without `--force`, and `git branch -d` for a branch made only for it. If either refuses, keep it
+  and say so in your report. Never remove one that the user or another session made.
 - We don't use pull requests: finished work is merged straight into `main`. Don't open one or offer to.
 - Please be considerate that I need to review the commits after you finish a turn. A commit should be atomic.
 - You should always implement code using strict TDD (Kent Beck):
