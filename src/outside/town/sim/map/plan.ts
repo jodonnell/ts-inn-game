@@ -28,8 +28,6 @@ export type Plan = Readonly<{
   always: Readonly<Record<string, LootId>>
   /** Where the baker is shut in. */
   baker: Readonly<{ x: number; y: number }>
-  /** Nobody is drawn there by their knocks: enough are about. */
-  isQuiet?: true
   /** Where the inn by the lake has its north-west corner: see lakeside.ts. */
   lakeside: Readonly<{ x: number; y: number }>
   /** Whoever is in here is through the inn's door, */

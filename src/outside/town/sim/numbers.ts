@@ -23,14 +23,33 @@ export const NIGHT = {
     about: 2.25 * TILE,
   },
 
-  /** Who is shut in knocks all night. That draws some of them, */
-  knocks: {
-    // Alone, and for two
-    many: [3, 5],
-    /** who stand no nearer than this and no further off, and wander so far. */
-    ...{ near: 4.5 * TILE, far: 8.5 * TILE, wanders: 2 * TILE },
-    /** Of a hundred, how many spit. */
-    spits: 30,
+  /** Those who hunt through the town: see hunters.ts. */
+  hunters: {
+    /** Never fewer than this are about, */
+    least: 5,
+    /** but so many to begin with, alone and for two, */
+    first: [7, 9],
+    /** one more after each so many steps, and no more than this. */
+    // 40 seconds
+    ...{ more: 800, most: [10, 10] },
+    /** Another one comes so long after there were too few. */
+    // 5 seconds
+    every: 100,
+    /** No nearer to anybody, and no further from one of them. */
+    ...{ near: 14 * TILE, far: 24 * TILE },
+    /** The same as a night begins, */
+    begins: { near: 22 * TILE, far: 34 * TILE },
+    /** and how near to the inn's door they never come. */
+    door: 14 * TILE,
+    /** Whoever is further from everybody than this makes room for another one. */
+    left: 37 * TILE,
+    /** They come only where nobody sees who looks so much further, and so much further round. */
+    // 20 degrees
+    margin: { far: 3 * TILE, half: 228 },
+    /** So many places are tried for each. */
+    tries: 60,
+    /** Of a hundred, how many are the quick ones: one more after each so many steps, up to this. */
+    quick: { first: 45, more: 160, most: 70 },
   },
 
   pump: {

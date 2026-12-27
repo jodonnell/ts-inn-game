@@ -9,6 +9,7 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
 import { TILE } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
+import { unhunted } from "../../test/outside/town/sim/field"
 import type { Night } from "@/src/outside/town/sim/state"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { minutesIntoDay, stepsIn, timeOf } from "@/src/sim/clock"
@@ -29,7 +30,7 @@ const outAt = (at: Point, more: Partial<Night> = {}): WholeState => {
   const out = goOut(state, state.town!)
   const yard = out.yard!
   const own = { ...yard.fighters.p1, ...at }
-  const night = { ...out.town!.night!, ...more }
+  const night = { ...unhunted(out.town!.night!), ...more }
   return {
     ...out,
     yard: { ...yard, foes: {}, fighters: { p1: own } },

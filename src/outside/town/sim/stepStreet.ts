@@ -14,8 +14,9 @@ import { arenasOf } from "./arenas"
 import { armed, withoutUsed } from "./arming"
 import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
-import { drawFoes, drawLies, drawnByKnocks } from "./drawn"
+import { drawLies } from "./drawn"
 import { gearFor, type KitId, type MealId, type WareId } from "./gives"
+import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
 import { pumpBeside, pumpNoise, stepPump } from "./pumping"
 import { isAtRest, stepLooking, stepSearching } from "./searching"
@@ -51,26 +52,27 @@ export const beginStreet = (
   { seed, step, players, owns, places, isBakerHome, had, bags = [] }: Begins,
 ): Street => {
   const { starts } = map.home
-  const drawn = drawFoes(map, seed, players.length, step)
   const lie = laidOut(map, bags)
   const about = foesAbout(map, lie, seed, step)
-  const lured =
-    isBakerHome || map.isQuiet
-      ? {}
-      : drawnByKnocks(map, map.people.baker, seed, players.length, step)
-  const foes = { ...drawn, ...lured, ...about.foes }
   const fighters = players.map(({ id, meals, kits }, i): [string, Fighter] => {
     const gear = gearFor(meals, owns, kits)
     const { hearts, rounds } = gear
     const fresh = freshFighter(starts[i % starts.length])
     return [id, { ...fresh, hearts, rounds, gear }]
   })
+  const there = {
+    ...{ seed: seed >>> 0, fighters: Object.fromEntries(fighters) },
+    foes: about.foes,
+  }
+  // In a town with no dens nobody is about at all.
+  const { foes, hunters }: Partial<Hunt> & Pick<Hunt, "foes"> =
+    map.dens.length > 0 ? firstHunters(map, there, step) : there
   const yard: Yard = {
-    ...{ arena: "street", seed: seed >>> 0 },
+    ...{ arena: "street", seed: there.seed },
     ...(map.id && { map: map.id }),
     phase: { kind: "fight", since: step },
     ...{ wave: 0, come: 0, many: players.length, burst: 0 },
-    fighters: Object.fromEntries(fighters),
+    fighters: there.fighters,
     ...{ foes, shots: {}, spits: {}, puddles: {} },
   }
   const night: Night = {
@@ -85,6 +87,7 @@ export const beginStreet = (
       players.map(({ id, kept }) => [id, packOf(kept?.arms ?? [], places)]),
     ),
     searches: {},
+    ...(hunters && { hunters }),
     ...(!isBakerHome && {
       baker: {
         ...{ ...map.people.baker, way: 0 },
@@ -157,5 +160,9 @@ export const stepStreet = (
     all.filter((id) => isElsewhere(id) || pumpBeside(map, fought.fighters[id])),
     now,
   )
-  return armed({ yard: fought, night: searched }, fetches)
+  const { yard: after, hunters } = stepHunters(map, fought, searched, now)
+  return armed(
+    { yard: after, night: { ...searched, ...(hunters && { hunters }) } },
+    fetches,
+  )
 }

@@ -90,6 +90,11 @@ const isAnyNight = recordOf<Night>({
       ...{ at: isId, ran: whole(0, NIGHT.pump.takes), taken: maybe(isTrue) },
     }),
   ),
+  hunters: maybe(
+    recordOf<NonNullable<Night["hunters"]>>({
+      ...{ came: whole(0, 1_000_000), since: maybe(isStep) },
+    }),
+  ),
   baker: maybe(
     recordOf<Freed>({
       ...{ ...PLACE, way: isWay, goes: maybe(isTrue) },

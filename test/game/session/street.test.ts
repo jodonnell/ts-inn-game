@@ -13,6 +13,7 @@ import { middleOf } from "@/src/shared/sim/places"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { isClear } from "@/src/outside/combat/sim/yard/paths"
+import { unhunted } from "../../outside/town/sim/field"
 import { atTime, begun } from "../sim/days"
 import { doing } from "../../outside/combat/sim/yard/play"
 import { openBoth, pass } from "./windows"
@@ -47,7 +48,7 @@ const atShelf = (players: readonly string[]): WholeState => {
   const out = goOut(first, { ...first.town!, map: "old" })
   const yard = out.yard!
   const night: Night = {
-    ...out.town!.night!,
+    ...unhunted(out.town!.night!),
     lies: { [box.id]: LIES },
   }
   const fighters = Object.fromEntries(

@@ -71,6 +71,11 @@ export type Night = Readonly<{
   bags: readonly Bag[]
   /** The one pump that was started: for how long it has run, and whether its can is gone. */
   pump?: Readonly<{ at: string; ran: number; taken?: true }>
+  /**
+   * How many hunters have come in all, and since when there are too few of them, if so. It is
+   * missing where nobody hunts: on a night of before there were any, and in an empty town.
+   */
+  hunters?: Readonly<{ came: number; since?: number }>
   /** It is missing once they live in the inn. */
   baker?: Freed
   /** Somebody has been away from the inn's door, which leads home only then. */

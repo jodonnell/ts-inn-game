@@ -1,7 +1,7 @@
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { heardFrom } from "@/src/outside/combat/sim/raid/hearing"
 import { kitOf } from "@/src/outside/combat/sim/raid/kit"
-import { isUnaware } from "@/src/outside/combat/sim/raid/moods"
+import { isHunter, isUnaware } from "@/src/outside/combat/sim/raid/moods"
 import { isSeen, lookOf } from "@/src/outside/combat/sim/raid/sight"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
@@ -81,7 +81,7 @@ const awayFrom = ({ arena, own, seen, yard }: Known): number => {
         (foe.does === "warns" || foe.does === "runs") &&
         Math.abs(turned(foe.way, wayTo(foe, at))) < TURN / 14
       )
-        bad += 9
+        bad += isHunter(foe.kind) ? 20 : 9
     }
     for (const spit of Object.values(yard.spits))
       if (Math.abs(turned(spit.way, wayTo(spit, at))) < TURN / 18) bad += 5
@@ -96,11 +96,16 @@ const isInDanger = ({ own, seen, yard }: Known) =>
   seen.some(
     (foe) =>
       (foe.does === "runs" && farBetween(foe, own) < 2.7 * TILE) ||
-      (!isUnaware(foe) && farBetween(foe, own) < 1.2 * TILE),
+      (foe.kind === "clay" &&
+        (foe.does === "warns" || foe.does === "runs") &&
+        farBetween(foe, own) < 5 * TILE) ||
+      (!isUnaware(foe) &&
+        !isHunter(foe.kind) &&
+        farBetween(foe, own) < 1.2 * TILE),
   ) ||
   Object.values(yard.spits).some(
     (spit) =>
-      farBetween(spit, own) < 1.9 * TILE &&
+      farBetween(spit, own) < (spit.is ? 8 : 1.9) * TILE &&
       Math.abs(turned(spit.way, wayTo(spit, own))) < TURN / 9,
   )
 
@@ -210,6 +215,8 @@ export type Outcome = Readonly<{
   fired: number
   /** How many seconds it had seen or heard anybody for when it was hurt first, if it was. */
   hurtAfter: number | null
+  /** How many seconds it was out there when it was hurt first, or until it was over. */
+  unhurt: number
 }>
 
 /** What is known before something hits: seen or heard within a few seconds, and not just then. */
@@ -276,6 +283,7 @@ export const goOut = (
   const back = via.toReversed()
   let [firstMet, hurtAfter] = [Infinity, null as number | null]
   let triedFor = 0
+  let hurtAt: number | null = null
   for (; step < most; step += 1) {
     const { yard, night } = street
     if (yard.phase.kind !== "fight") break
@@ -338,6 +346,7 @@ export const goOut = (
     const less = own.hearts - next.yard.fighters[id].hearts
     if (less > 0) {
       lost += less
+      hurtAt ??= step / 20
       hurtAfter ??= Math.max(0, step - firstMet) / 20
       const [by] = Object.keys(yard.foes).sort(
         (one, other) =>
@@ -352,7 +361,7 @@ export const goOut = (
   const { hearts, fired } = street.yard.fighters[id]
   return {
     ...{ seconds: step / 20, hearts, lost, unforeseen, met: notes.size },
-    ...{ fired, hurtAfter },
+    ...{ fired, hurtAfter, unhurt: hurtAt ?? step / 20 },
     won:
       hearts > 0 && left.length === 0 && (!pump || !!street.night.pump?.taken),
   }

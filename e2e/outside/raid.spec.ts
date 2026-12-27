@@ -10,6 +10,7 @@ import { goOut } from "@/src/game/sim/leaving"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import { TILE } from "@/src/outside/town/sim/place"
+import { unhunted } from "../../test/outside/town/sim/field"
 import { test } from "../helpers/drawing"
 import { countPrograms } from "../helpers/programs"
 
@@ -23,7 +24,7 @@ const outside = (players: readonly string[]): WholeState => {
     players.map((id) => [id, { arms: ["shotgun"], rounds: ROUNDS } as const]),
   )
   const out = goOut({ ...state, step }, { ...state.town!, kept })
-  const night = out.town!.night!
+  const night = unhunted(out.town!.night!)
   const packs = Object.fromEntries(
     players.map((id) => [id, packOf(["shotgun", "bandage"])]),
   )
@@ -201,7 +202,7 @@ test("walking about with a cone of sight makes no shader anew @draws", async ({
   const { step, ...state } = outside(["p1"])
   const { yard } = goOut({ ...state, step }, state.town!)
   const { foes } = yard!
-  expect(Object.keys(foes).length).toBeGreaterThan(9)
+  expect(Object.keys(foes).length).toBeGreaterThan(4)
   await open(page, { ...state, step, yard: { ...state.yard!, foes } })
   await isOutside(page)
   const first = await programs()

@@ -26,6 +26,7 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import { findRoom, type Place, type Point } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { isHunter } from "@/src/outside/combat/sim/raid/moods"
 import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import {
   along,
@@ -123,9 +124,15 @@ const isInDanger = (yard: Yard, own: Point) =>
   Object.values(yard.foes).some(
     (foe) =>
       (foe.does === "runs" && farBetween(foe, own) < 2.7 * TILE) ||
-      farBetween(foe, own) < 1.15 * TILE,
+      // One of clay lunges as soon as it has given its sign.
+      (foe.kind === "clay" &&
+        (foe.does === "warns" || foe.does === "runs") &&
+        farBetween(foe, own) < 5 * TILE) ||
+      (!isHunter(foe.kind) && farBetween(foe, own) < 1.15 * TILE),
   ) ||
-  Object.values(yard.spits).some((spit) => farBetween(spit, own) < 1.7 * TILE)
+  Object.values(yard.spits).some(
+    (spit) => farBetween(spit, own) < (spit.is ? 8 : 1.7) * TILE,
+  )
 
 /** Shoots at who is nearest, and keeps away from all of them, but not from where they want to go. */
 const fighting = (
