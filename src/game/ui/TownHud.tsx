@@ -12,6 +12,8 @@ import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "@/src/ui/Floating"
 import type { Pictures } from "@/src/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
+import type { Pocket } from "@/src/outside/town/session/pocket"
+import { SearchWindow } from "@/src/outside/town/ui/SearchWindow"
 import { RARITY_COLORS } from "@/src/outside/town/ui/rarity"
 import { homeHudOf, newsOf, type HomeHud } from "./homeHud"
 import { townWordsOf, type TownWords } from "@/src/outside/town/ui/townWords"
@@ -122,6 +124,8 @@ type TownHudProps = Readonly<{
   playerId: string
   pictures: Pictures
   onCount?: (piece: "piece" | "all") => void
+  /** What one does at the chest by the keys and the mouse. */
+  pocket?: Pocket
 }>
 
 export const TownHud = ({
@@ -130,6 +134,7 @@ export const TownHud = ({
   playerId,
   pictures,
   onCount,
+  pocket,
 }: TownHudProps) => {
   const getShown = useMemo(
     () => createShown(world, pictures, playerId),
@@ -226,6 +231,9 @@ export const TownHud = ({
         </p>
       )}
       {says && <p className="town-door">{says}</p>}
+      {hud.chest && pocket && (
+        <SearchWindow {...{ open: hud.chest, text, pocket }} />
+      )}
       {news && <News key={news.at} {...{ news, bags, text, play: onCount }} />}
     </div>
   )

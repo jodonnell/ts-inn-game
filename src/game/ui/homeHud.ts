@@ -9,7 +9,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
-import { innHas } from "@/src/game/sim/storeroom"
+import { innHas, storeOf } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
@@ -21,7 +21,12 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
-import { placeNameOf, worthOf } from "@/src/outside/town/ui/townHud"
+import {
+  openChestOf,
+  placeNameOf,
+  worthOf,
+  type Open,
+} from "@/src/outside/town/ui/townHud"
 
 /* What is to be shown over the inn that has to do with the town, worked out from the state. */
 
@@ -32,6 +37,8 @@ export type HomeHud = Readonly<{
     page: number
     isLast: boolean
   }> | null
+  /** The chest, if they have it open. */
+  chest: Open | null
   /** What E does that has to do with the town. */
   prompt: Act | null
   slip: readonly Readonly<{ id: HeardId; isDone: boolean }>[]
@@ -113,6 +120,7 @@ export const homeHudOf = (
     talk: talk
       ? { ...talk, isLast: talk.page + 1 >= lineOf(talk.line).pages }
       : null,
+    chest: town.looks?.[id] ? openChestOf(storeOf(town, [id]), id) : null,
     prompt: actOf(world, state, own, config),
     slip: town.heard.map((id) => ({ id, isDone: isDone(town, id) })),
     bags: town.bags.map((bag: Bag) => ({

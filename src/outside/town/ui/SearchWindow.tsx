@@ -10,11 +10,14 @@ import {
   type Side,
 } from "@/src/outside/town/session/places"
 import type { Pocket } from "@/src/outside/town/session/pocket"
-import { FOUND } from "@/src/outside/town/sim/gives"
+import { atCell } from "@/src/outside/town/sim/chest"
+import { FOUND, takenUp } from "@/src/outside/town/sim/gives"
+import { CHEST } from "@/src/outside/town/sim/numbers"
 import {
   cellsIn,
   placeOf,
   shapeOf,
+  whatIn,
   type Place,
 } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
@@ -38,6 +41,7 @@ const Thing = ({
   place,
   text,
   isTurned,
+  isPriced,
   isMarked,
   isHeld,
   fits = true,
@@ -48,6 +52,8 @@ const Thing = ({
   place: Place
   text: TownWords
   isTurned: boolean
+  /** Whether it has a price here. */
+  isPriced: boolean
   isMarked: boolean
   /** The mouse has it, and only its place is still there. */
   isHeld: boolean
@@ -55,13 +61,13 @@ const Thing = ({
   onPoint: () => void
 }> &
   ReturnType<ReturnType<typeof useDragging>["handlesOf"]>) => {
-  const { worth } = FOUND[what]
+  const price = isPriced ? text.worth(FOUND[what].worth) : null
   return (
     <button
       type="button"
       className="town-thing"
       style={{ ...rarityOf(what), ...cellsOf(place) }}
-      aria-label={`${text.loot[what]}, ${text.worth(worth)}`}
+      aria-label={[text.loot[what], price].filter(Boolean).join(", ")}
       data-is-marked={isMarked}
       data-is-turned={isTurned}
       data-is-held={isHeld}
@@ -72,7 +78,7 @@ const Thing = ({
       {...handles}
     >
       <img src={LOOT_PICTURES[what]} alt="" draggable={false} />
-      <small>{text.worth(worth)}</small>
+      {price && <small>{price}</small>}
     </button>
   )
 }
@@ -149,16 +155,19 @@ const Key = ({ name, does }: Readonly<{ name: string; does: string }>) => (
 
 /** What lies in a cupboard, beside what is in the backpack, each as large as its place. */
 export const SearchWindow = ({
-  open: { there, pack, share, used, most, isOwn },
+  open: { there, pack, share, used, most, isOwn, chest },
   text,
   pocket,
 }: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
   const mark = useSyncExternalStore(pocket.watch, pocket.mark)
   const places = useSyncExternalStore(pocket.watch, pocket.places)
   const ref = useRef<HTMLDivElement>(null)
-  const { dragged, handlesOf } = useDragging(ref, pocket, { pack, most })
+  const { dragged, handlesOf } = useDragging(ref, pocket, {
+    ...{ pack, most, chest },
+  })
   const next = there.findIndex((each) => "isCovered" in each)
-  const isEmpty = there.every((each) => "what" in each && !each.what)
+  // The chest shows by itself that nothing is in it.
+  const isEmpty = !chest && there.every((each) => "what" in each && !each.what)
   const whatAt = ({ side, i }: Mark): LootId | null | undefined => {
     if (side === "pack") return pack[i]?.what
     const each = there[i]
@@ -167,18 +176,20 @@ export const SearchWindow = ({
   const marked = mark && whatAt(mark)
   const { columns, rows } = cellsIn(most)
   const lowest = Math.max(
-    rows,
+    chest ? CHEST.rows : rows,
     ...(places?.there ?? []).map(({ y, height }) => y + height),
   )
   const thing = (side: Side, i: number, what: LootId, fits?: boolean) => {
-    // The backpack is as this picture has it. On the other side the pocket keeps the order.
-    const place = side === "pack" ? placeOf(pack[i]) : places?.there[i]
-    const isTurned = side === "pack" && pack[i].isTurned === true
+    // The backpack and the chest are as this picture has them. Else the pocket keeps the order.
+    const lies = side === "pack" ? pack[i] : chest?.[atCell(chest, i)]
+    const place = lies ? placeOf(lies) : places?.there[i]
+    const isTurned = lies?.isTurned === true
     return (
       place && (
         <Thing
           key={`${i} ${what}`}
           {...{ what, place, text, fits, isTurned }}
+          isPriced={!chest}
           isMarked={mark?.side === side && mark.i === i}
           isHeld={dragged?.side === side && dragged.i === i}
           onPoint={() => {
@@ -193,17 +204,37 @@ export const SearchWindow = ({
     )
   }
   const over = dragged?.over
+  /** The cells of this side that what the mouse has would take. */
+  const target = (side: Side) =>
+    over &&
+    over !== "there" &&
+    over.side === side &&
+    FOUND[over.what].size > 0 && (
+      <div
+        className="town-target"
+        data-fits={over.fits}
+        style={cellsOf(placeOf(over))}
+      />
+    )
   return (
     <div
       ref={ref}
       className="town-search"
       role="dialog"
-      aria-label={isOwn ? text.pack : text.does.search}
+      aria-label={chest ? text.chest : isOwn ? text.pack : text.does.search}
     >
       {!isOwn && (
         <div className="town-side">
-          <h3 className="framed-plate">{text.found}</h3>
-          <Cells side="there" columns={COLUMNS} rows={lowest}>
+          <h3 className="framed-plate">
+            {chest
+              ? `${text.chest} ${takenUp(whatIn(chest))} / ${CHEST.columns * CHEST.rows}`
+              : text.found}
+          </h3>
+          <Cells
+            side="there"
+            columns={chest ? CHEST.columns : COLUMNS}
+            rows={lowest}
+          >
             {isEmpty && <p>{text.empty}</p>}
             {there.map((each, i) => {
               if ("what" in each)
@@ -227,6 +258,7 @@ export const SearchWindow = ({
                 )
               )
             })}
+            {target("there")}
           </Cells>
         </div>
       )}
@@ -236,13 +268,7 @@ export const SearchWindow = ({
         </h3>
         <Cells side="pack" columns={columns} rows={rows}>
           {pack.map(({ what }, i) => thing("pack", i, what))}
-          {over && over !== "there" && FOUND[over.what].size > 0 && (
-            <div
-              className="town-target"
-              data-fits={over.fits}
-              style={cellsOf(placeOf(over))}
-            />
-          )}
+          {target("pack")}
         </Cells>
       </div>
       <div className="town-about">
@@ -259,7 +285,7 @@ export const SearchWindow = ({
         ) : (
           <>
             <Key name="E" does={text.take} />
-            <Key name="F" does={text.takeAll} />
+            <Key name="F" does={chest ? text.putAway : text.takeAll} />
           </>
         )}
         <Key name="Tab" does={text.leave} />

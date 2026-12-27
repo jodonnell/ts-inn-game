@@ -21,8 +21,8 @@ In the user's words:
 | Flour                           | More loaves the next morning                                   |                                       |
 | A box of food, and of water     | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
 | A trophy                        | Stands in the lobby, and is remarked on                        |                                       |
-| Money, wood, metal              | Money at once, or for what is bought next                      |                                       |
-| Comb, soap, book, blanket, wine | Kept, for guests to ask for one day                            |                                       |
+| Money, wood, metal              | Money at once. Wood and metal are kept for what is made        |                                       |
+| Comb, soap, book, blanket, wine | Kept in the chest, for guests to ask for one day               |                                       |
 
 | From the inn      | Outside                                      |
 | ----------------- | -------------------------------------------- |
@@ -45,6 +45,21 @@ usual game has nothing of it.
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the night to come. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home.
+
+### The chest
+
+- It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules
+  of the backpack. All players share it. The rules are in `src/outside/town/sim/chest.ts`, and those of the inn around it in
+  `src/game/sim/storeroom.ts`.
+- What comes home goes into it by itself, but for what has a place of its own (food, water, fuel, medicine, the trophy), what
+  is sold at once, and weapons, which stay in the backpack. What finds no room stays in the backpack too, and goes out again.
+- E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
+  the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
+- Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
+  too late for something gets nothing.
+- A weapon in the chest is anybody's. Whoever takes it out has it on them the next night. Rounds stay with their player.
+- The baker takes flour and coffee out of it, and what is made for the night its wood and metal. `innHas` says how many the
+  inn has of something, wherever that is, and `takenOut` takes one of them.
 
 ### Out, and home again
 
