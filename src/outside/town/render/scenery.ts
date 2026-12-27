@@ -1,5 +1,9 @@
 import type { Material, Mesh } from "three"
-import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
+import type {
+  HouseId,
+  Piece,
+  ThingKind,
+} from "@/src/outside/town/sim/map/kinds"
 import type { Plan } from "@/src/outside/town/sim/map/plan"
 import type { Tools } from "./building"
 import { DRESSING, dressHouses } from "./dressing"
@@ -10,6 +14,8 @@ import { ROADSIDE_SCENERY } from "./roadsideScenery"
 
 /** What a town looks like besides its houses and what stands there. */
 export type Scenery = Readonly<{
+  /** Where mist lies, besides that at the lake. */
+  mistyWoods?: readonly Piece[]
   /** The moon is on all its trees, seen or not, and not only on those at the lake. */
   isWoodland?: true
   /** What is lit so well, or shines so, that it is seen wherever one looks, as home is. */

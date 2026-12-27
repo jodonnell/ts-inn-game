@@ -112,7 +112,7 @@ export const createTownScene = (
   const lamps: Lamp[] = []
   const pools = createPools(town.plan.lakeside)
   const smoke = createSmoke(town.plan.lakeside)
-  const mist = createMist(town.plan.lakeside)
+  const mist = createMist(town.plan.lakeside, scenery.mistyWoods ?? [])
   const glow = scenery.createGlow?.()
   group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh, mist.mesh)
   if (glow) group.add(glow.mesh)

@@ -194,8 +194,16 @@ const dressing: Scenery["dressing"] = [
   })),
 ]
 
+/** Between the trunks at the sides of the logging road, and behind the diner */
+const MISTY = [
+  { x: 57, y: 8, width: 19, depth: 40 },
+  { x: 86, y: 6, width: 32, depth: 24 },
+  { x: 8, y: 8, width: 17, depth: 40 },
+]
+
 export const ROADSIDE_SCENERY: Scenery = {
   ...{ dressing, paint, dressHouses, createLife: createRoadsideLife },
+  mistyWoods: MISTY,
   isWoodland: true,
   staysLit: new Set([
     "fuelPump",

@@ -8,7 +8,7 @@ const corner = { x: 4, y: 30 }
 const { places, water, starts } = lakesideAt(corner)
 
 it("lies low over the lake and in the woods, drifts, and leaves the front door clear", () => {
-  const mist = createMist(corner)
+  const mist = createMist(corner, [])
   const banks = (time: number) => {
     mist.show(time, 1)
     return Array.from({ length: mist.mesh.count }, (_, i) => {
@@ -39,5 +39,20 @@ it("lies low over the lake and in the woods, drifts, and leaves the front door c
     }
   }
   expect(banks(3)[0].at.x).not.toBe(banks(5)[0].at.x)
+  mist.dispose()
+})
+
+it("lies in what other woods it is told of as well", () => {
+  const woods = { x: 200, y: 10, width: 30, depth: 20 }
+  const mist = createMist(corner, [woods])
+  mist.show(3, 1)
+  const about = { x: 197, y: 8, width: 36, depth: 24 }
+  const there = Array.from({ length: mist.mesh.count }, (_, i) => {
+    const place = new Matrix4()
+    mist.mesh.getMatrixAt(i, place)
+    const { x, z } = new Vector3().setFromMatrixPosition(place)
+    return isInPiece(about, { x, y: z })
+  })
+  expect(there.filter(Boolean).length).toBeGreaterThan(3)
   mist.dispose()
 })

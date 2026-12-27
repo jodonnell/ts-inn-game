@@ -8,6 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from "three"
+import type { Piece } from "@/src/outside/town/sim/map/kinds"
 import { mess } from "./building"
 
 /*
@@ -58,13 +59,30 @@ const bankShape = () => {
   return shape
 }
 
-export const createMist = (corner: Readonly<{ x: number; y: number }>) => {
+/** In other woods, on the whole map: so many tiles of them have one bank. */
+const PER_BANK = 95
+const banksIn = ({ x, y, width, depth }: Piece, i: number) =>
+  banks(
+    ...([Math.round((width * depth) / PER_BANK), 300 + i * 200] as const),
+    ...([[x, y, width, depth], 4.2] as const),
+  )
+
+export const createMist = (
+  corner: Readonly<{ x: number; y: number }>,
+  woods: readonly Piece[],
+) => {
+  const all = [
+    ...BANKS.map((bank) => ({
+      ...{ ...bank, x: corner.x + bank.x, z: corner.y + bank.z },
+    })),
+    ...woods.flatMap(banksIn),
+  ]
   const shape = bankShape()
   const material = new MeshBasicMaterial({
     ...{ color: 0x7488ac, vertexColors: true, transparent: true },
     ...{ opacity: 0.26, depthWrite: false },
   })
-  const mesh = new InstancedMesh(shape, material, BANKS.length)
+  const mesh = new InstancedMesh(shape, material, all.length)
   mesh.name = "mist"
   mesh.instanceMatrix.setUsage(DynamicDrawUsage)
   mesh.frustumCulled = false
@@ -74,13 +92,13 @@ export const createMist = (corner: Readonly<{ x: number; y: number }>) => {
     mesh,
     /** At a time in seconds, with the wind about 1. It goes to and fro, and never far. */
     show(time: number, wind: number) {
-      BANKS.forEach(({ x, z, wide }, i) => {
+      all.forEach(({ x, z, wide }, i) => {
         const own = time * 0.05 + i * 1.7
         const breath = 1 + 0.12 * Math.sin(own * 1.6)
         at.set(
-          corner.x + x + Math.sin(own) * 1.6 * wind,
+          x + Math.sin(own) * 1.6 * wind,
           0.35 + mess(i + 400) * 0.45,
-          corner.y + z + Math.cos(own * 0.7) * 0.7,
+          z + Math.cos(own * 0.7) * 0.7,
         )
         size.set(wide * breath, 1, wide * 0.6 * breath)
         mesh.setMatrixAt(i, place.compose(at, turned, size))
