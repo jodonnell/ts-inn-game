@@ -44,7 +44,6 @@ import {
   canToEmptyIn,
   isSmall,
   litterIn,
-  oldKeysIn,
   placesFor,
   putDownTapOf,
   takeOutTapOf,
@@ -54,7 +53,6 @@ import {
   type PickUpTap,
   type TakeOutTap,
 } from "./litter"
-import { lockTapOf, type LockTap } from "./lockedIn"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { hasBasket, hasRoomFor, isBasketFull, isOpenHanded } from "./loose"
 import { isInReach, isNear, nearest, nearestInReach } from "./reach"
@@ -159,7 +157,6 @@ export type TapTarget =
   | NeedsTowelsTap
   | DoorTap
   | EggTap
-  | LockTap
   | PhoneTap
   | HushTap
   | CoaxTap
@@ -287,7 +284,6 @@ const lyingFor = (
     ? []
     : [
         ...toPickUpIn(world, state, room, config),
-        ...oldKeysIn(world, state, room, config),
         ...luggageToTakeIn(world, state, room, player.id, config),
       ].filter(
         (each) =>
@@ -359,7 +355,6 @@ const keptBackTapOf = (
     ...[
       ...luggageToTakeIn(world, state, room, player.id, config),
       ...bucketsIn(world, state, room, config),
-      ...oldKeysIn(world, state, room, config),
       ...litterIn(world, state, room, config).filter(
         ({ kind }) => kind === "number",
       ),
@@ -544,9 +539,7 @@ const tapTarget = (
   const ask = askTapOf(world, state, player, config)
   if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {
-    const tap =
-      lockTapOf(state, door.id, player.id, config) ??
-      doorTapOf(world, door, state, config)
+    const tap = doorTapOf(world, door, state, config)
     return tap ? [{ ...door, tap }] : []
   })
   const stock = isOpen ? stockIn(world, state, player, room, config) : []

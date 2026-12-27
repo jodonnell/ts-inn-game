@@ -6,7 +6,6 @@ import type { TapTarget } from "@/src/sim/interaction"
 import { givenAway } from "@/src/sim/keepsakes"
 import { drippingIn } from "@/src/sim/leaks"
 import { numberIdOf } from "@/src/sim/numbers"
-import { keyOfMark, OLD_KEYS } from "@/src/sim/oldKeys"
 import { bodyOf } from "@/src/sim/standing"
 import type { GameState, Player } from "@/src/sim/state"
 import { ringOf, theTwo, waitingForSeat } from "@/src/sim/weddingParty"
@@ -179,37 +178,6 @@ export const HELPS: readonly Help[] = [
         ? doorsTo(world, (_, to) => to === wife.room)
         : []
     },
-  },
-  {
-    taps: ["askAtDoor"],
-    isOpenHanded: true,
-    spots: (world, { lockedIn, guests }) => {
-      const guest = guests.find(({ id }) => id === lockedIn?.guest)
-      return lockedIn && !guest?.says
-        ? doorsTo(world, (id) => id === lockedIn.door)
-        : []
-    },
-  },
-  {
-    taps: ["tryKey"],
-    isOwn: true,
-    isUrgent: true,
-    spots: (world, { lockedIn, oldKeys }, me) =>
-      lockedIn && heldOf(oldKeys, me.id)
-        ? doorsTo(world, (id) => id === lockedIn.door)
-        : [],
-  },
-  {
-    taps: ["pickUp"],
-    isOpenHanded: true,
-    spots: (world, { lockedIn, oldKeys }, _, config) =>
-      lockedIn
-        ? lying(
-            ...([world, oldKeys] as const),
-            OLD_KEYS.filter((id) => id === keyOfMark(lockedIn.mark)),
-            config.lockedIn.keySize,
-          )
-        : [],
   },
   {
     taps: ["giveKeepsake"],

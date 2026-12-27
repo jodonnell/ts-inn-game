@@ -6,7 +6,7 @@ import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import { doorOf, isBarred } from "@/src/sim/doors"
+import { doorOf, isBoardedUp } from "@/src/sim/doors"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
@@ -210,7 +210,7 @@ describe("one player alone", () => {
     const inHall = until(lampsOut, (s) => roomOfBat(s) === HALLWAY).at(-1)!
     const isOpen = world.rooms[LOBBY].doors
       .filter(({ to }) => to.room !== "manager-room")
-      .filter(({ id }) => !isBarred(world, inHall, id, CONFIG))
+      .filter(({ id }) => !isBoardedUp(world, inHall, id, CONFIG))
       .map((door) => [door.id, true] as const)
     const ways = { ...inHall.doors, ...Object.fromEntries(isOpen) }
     const hallOut = putOut({ ...inHall, doors: ways }, HALLWAY, 12)

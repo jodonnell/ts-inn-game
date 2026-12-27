@@ -17,7 +17,6 @@ import { handle } from "./handling"
 import { tapKey, withoutKeysOf } from "./keys"
 import { withoutLitterOf } from "./litter"
 import { hasSuitcase } from "./luggage"
-import { tapLock } from "./lockedIn"
 import { plead } from "./mice"
 import { payEvening } from "./money"
 import { chillyFor } from "./cold"
@@ -116,8 +115,6 @@ type Shared = Pick<
   | "valued"
   | "bat"
   | "dog"
-  | "lockedIn"
-  | "oldKeys"
   | "wedding"
   | "seance"
   | "noVacancy"
@@ -148,7 +145,7 @@ export const settle = (
     state
   const { hen, eggMoney, inspector, inspections, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
-  const { lockedIn, oldKeys, numbers, wrongNumbers } = state
+  const { numbers, wrongNumbers } = state
   const { tips, party, power, dumpsters, wedding } = state
   const { buckets, leaks } = state
   const { rewards, keepsakes, noVacancy, junk } = state
@@ -348,10 +345,6 @@ export const settle = (
         case "clearGlass":
         case "toBarSink":
           return tapBar(current, did, player.id, state, config)
-        case "tryKey":
-        case "askAtDoor":
-        case "keyIsStuck":
-          return tapLock(current, did, player.id, step + 1, config)
         case "payMortgage":
           return payEvening(current, did.day, config)
         case "sellForBill":
@@ -396,8 +389,6 @@ export const settle = (
         inspector,
         inspections,
         bat,
-        lockedIn,
-        oldKeys,
       },
       ...(handyman && { handyman }),
       ...(cleaners && { cleaners }),

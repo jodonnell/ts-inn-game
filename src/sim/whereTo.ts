@@ -31,7 +31,6 @@ import { strippedIn } from "./linen"
 import { keysCarriedBy } from "./keys"
 import { hasItsNumber } from "./numbers"
 import { isClosed } from "./openRooms"
-import { oldKeyOf } from "./oldKeys"
 import { isRailBare } from "./towels"
 import { wantingIn } from "./wishes"
 import { COURSES, coursesOf } from "./recipes"
@@ -316,21 +315,6 @@ const toDesk = (world: World, state: GameState, here: string): WhereTo => {
   }
 }
 
-/** The way to the door that is locked with a guest behind it, for who has an old key. */
-const toLock = (
-  world: World,
-  state: GameState,
-  { id }: Player,
-  here: string,
-): WhereTo | null => {
-  const { lockedIn, guests } = state
-  if (!lockedIn || oldKeyOf(state, id) === undefined) return null
-  const room = guests.find((guest) => guest.id === lockedIn.guest)?.room
-  if (!room) return null
-  const door = here === room ? lockedIn.door : doorTowards(world, here, [room])
-  return { goals: [], door }
-}
-
 /**
  * The door that a key in hand fits, or the one towards it, while the number is off that:
  * it is how to find out where a number goes. Else nobody is told what a key is for.
@@ -390,8 +374,6 @@ export const whereItGoes = (
     const ofKey = toDoorOfKey(world, state, player, here)
     return ofKey === NOWHERE ? toKeepsakes(world, state, here) : ofKey
   }
-  const lock = toLock(world, state, player, here)
-  if (lock) return lock
   // Of a number, players are to find out themselves where it goes.
   if (all.every((id) => Object.hasOwn(state.numbers, id)))
     return toDoorOfKey(world, state, player, here)

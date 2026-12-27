@@ -589,7 +589,7 @@ describe("stateOf", () => {
     // nor has the storm got in anywhere, or the roof leaked, or a room been repaired, or anybody
     // come with
     // luggage, nor is a tray in use,
-    // nor is anybody locked in, or a number fallen off its door, nor any junk broken up.
+    // nor has a number fallen off its door, nor any junk broken up.
     const isNoneYet = [
       ...["bags", "towels", "cups", "linen", "webs", "boards"],
       ...[
@@ -598,7 +598,6 @@ describe("stateOf", () => {
         "reopensOn",
         "luggage",
         "trays",
-        "oldKeys",
         "leaks",
         "buckets",
       ],

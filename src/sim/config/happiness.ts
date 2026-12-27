@@ -86,9 +86,6 @@ export const HAPPINESS = {
     lostWay: -1,
     /** Somebody who was lost walked in on them. It counts once. */
     strangerIn: -1,
-    /** They were locked in their bathroom for long, or not: see lockedIn.ts. */
-    stuckLong: -1,
-    letOutSoon: 1,
     /** The lights went out in the middle of their séance: see seance.ts. */
     sawGhost: -1,
     /** Their séance went well, or they have seen what haunted them. */

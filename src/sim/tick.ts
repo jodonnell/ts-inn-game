@@ -48,7 +48,6 @@ import { stepHandyman } from "./handyman"
 import { stepKaraoke } from "./karaoke"
 import { stepLeftOpen } from "./leftOpen"
 import { stepInspector } from "./inspector"
-import { stepLockedIn, stepStuck } from "./lockedIn"
 import { stepLeaks } from "./leaks"
 import { stepMaid } from "./maid"
 import { sumUpTakings, withCheats } from "./money"
@@ -323,8 +322,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepTrouble,
   stepGooseReturns,
   stepValuer,
-  stepStuck,
-  stepLockedIn,
   stepParty,
   stepWedding,
   stepLeaks,

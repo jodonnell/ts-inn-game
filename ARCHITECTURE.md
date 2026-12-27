@@ -71,7 +71,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The bus,
   the nap, the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
-  `batComesBy`, `dogComesOn` and `partyWaits`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
+  `batComesBy`, `dogComesOn` and `partyWaits`.
   Each event has a file of its own. The Ostranders are among those with a name whom an
   event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
@@ -190,11 +190,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
   game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
   all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.
-- **A guest who is locked in** their bathroom (`lockedIn.ts`) is `stuck` there, and `lockedIn` in the state has who, behind
-  which door, and the mark on its lock. Four old keys lie about in the rooms that are nobody's (`oldKeys.ts`), one with that
-  mark. They are carried like cups, but only `oldKeysIn` has them, and not `litterIn`: nobody minds them, and Sally leaves
-  them alone. One that doesn't fit gets stuck for a moment. The guest shouts all over the inn, worse as time goes on, and
-  names the mark in between or to who asks at the door. After four hours the door gives way.
 - **The numbers of the guest rooms** (`numbers.ts`) all fall off at once, and lie about in the hallway until players hang
   them up again. `numbers` in the state has those that are off, carried and put down like bags, in no basket, and `wrongNumbers` the
   doors with one of another room, which falls off as soon as somebody uses the door. The key of a room shows whoever has it

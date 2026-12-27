@@ -142,8 +142,6 @@ export const isReason = keyOf<Reason>({
     dogWalked: 0,
     lostWay: 0,
     strangerIn: 0,
-    stuckLong: 0,
-    letOutSoon: 0,
     sawGhost: 0,
     goodSeance: 0,
     bobBack: 0,
@@ -331,8 +329,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
       }),
     ),
     expects: maybe(isExpected),
-    stuckLong: maybe(isTrue),
-    letOutSoon: maybe(isTrue),
     lateWish: maybe(isTrue),
     leftOut: maybe(isTrue),
     noTaxi: maybe(isTrue),
@@ -450,7 +446,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(isStep),
     thief: maybe(isThief(config)),
-    freedAt: maybe(isStep),
     mouseSteps: maybe(whole(0, MOUSE.mostSteps(config))),
     bat: maybe(
       recordOf<NonNullable<Guest["bat"]>>({

@@ -27,7 +27,6 @@ import type { Work } from "./jobs"
 import type { KeyTap } from "./keys"
 import { hasSuitcase } from "./luggage"
 import { greet } from "./kindWords"
-import type { LockTap } from "./lockedIn"
 import type { CalmTap } from "./mice"
 import type { TeethTap } from "./teeth"
 import type { PhoneTap } from "./phone"
@@ -111,7 +110,6 @@ export type Did =
   | NeedsHandsTap
   | DoorTap
   | EggTap
-  | LockTap
   | PhoneTap
   | HushTap
   | CoaxTap

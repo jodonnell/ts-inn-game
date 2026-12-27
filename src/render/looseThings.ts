@@ -14,7 +14,6 @@ import { lootInHand } from "@/src/sim/loot"
 import { luggageKindOf, pieceOf } from "@/src/sim/luggage"
 import { numberIdOf } from "@/src/sim/numbers"
 import { isUnpacked } from "@/src/sim/unpacking"
-import { OLD_KEYS } from "@/src/sim/oldKeys"
 import type {
   GameState,
   Linen,
@@ -60,7 +59,6 @@ import {
 import { litterShape } from "./litter"
 import { luggageShape } from "./luggage"
 import type { Hooks } from "./keyViews"
-import { oldKeyShape } from "./oldKeys"
 import type { Spot } from "./seeThrough"
 import { toSpace } from "@/src/shared/render/space"
 import { toStanding } from "./stairs"
@@ -172,7 +170,6 @@ export const createLooseThings = (
   )
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
-  const oldKeys = new Map<string, Mesh>()
   /** And for the numbers of rooms that are off their doors, each of its own shape. */
   const numbers = new Map<string, Mesh>()
   /** And for what a guest has given away, of which there is one each. */
@@ -337,15 +334,6 @@ export const createLooseThings = (
     ...{ shape: shapes.cup, size: config.coffee.cupSize },
     fromHand: CUP_FROM_HAND,
   }
-  const oldKeyKinds = new Map(
-    OLD_KEYS.map((id): [string, LooseKind] => [
-      id,
-      {
-        ...{ shape: oldKeyShape(id), size: config.lockedIn.keySize },
-        fromHand: ON_LINEN,
-      },
-    ]),
-  )
   const usedCupKind: LooseKind = { ...cupKind, shape: shapes.emptyCup }
   const { sizes, pieces } = config.luggage
   /** The luggage of the guest of a room, or of one who has none yet, as that is on its tag. */
@@ -571,10 +559,6 @@ export const createLooseThings = (
     })),
     cardThings(state),
     {
-      ...{ loose: state.oldKeys, meshes: oldKeys },
-      kindOf: (id) => oldKeyKinds.get(id)!,
-    },
-    {
       ...{ loose: state.numbers, meshes: numbers },
       kindOf: (id) =>
         ofRooms().find(({ number }) => number?.id === id)!.number!,
@@ -653,7 +637,6 @@ export const createLooseThings = (
         ({ kind }) => kind.shape,
       ),
       ...spareLuggage(ofNobody),
-      ...[...oldKeyKinds.values()].map(({ shape }) => shape),
       ...Object.values(keepsakeKinds).map(({ shape }) => shape),
     ],
   }

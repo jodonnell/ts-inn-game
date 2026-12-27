@@ -88,11 +88,8 @@ describe("what is said aside", () => {
 })
 
 describe("events that want the same guests at the same hour", () => {
-  it.each([
-    ["seance", "priscilla"],
-    ["locked-in", "fake-plumber"],
-  ])("are never on one day: %s and %s", (one, other) => {
-    const [a, b] = [one, other].map((id) =>
+  it("are never on one day: a séance and Priscilla", () => {
+    const [a, b] = ["seance", "priscilla"].map((id) =>
       LATER_EVENTS.find((each) => each.id === id)!,
     )
     expect(

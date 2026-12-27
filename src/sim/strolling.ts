@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import { doorTapOf, isInDoorway, isBarred, passageTowards } from "./doors"
+import { doorTapOf, isInDoorway, isBoardedUp, passageTowards } from "./doors"
 import type { Around } from "./guests"
 import type { Walked } from "./mud"
 import type { GameState, Guest } from "./state"
@@ -137,7 +137,6 @@ export const walkToGoal = (
     | ("doors" | "players" | "guests" | "maid" | "handyman" | "cleaners")
     | "chef"
     | ("inspector" | "closedRooms" | "kitchen" | "step" | "playFrom")
-    | "lockedIn"
   >,
   { place: from, through }: Pick<Guest, "place" | "through">,
   goal: Place,
@@ -149,7 +148,7 @@ export const walkToGoal = (
   const door = world.rooms[through.from].doors.find(
     ({ to }) => to.room === through.to,
   )!
-  if (isBarred(world, around, door.id, config))
+  if (isBoardedUp(world, around, door.id, config))
     return { ...still, through: undefined }
   const beyond = placeOf(world.rooms, door.to)
   if (!doors[door.id]) {

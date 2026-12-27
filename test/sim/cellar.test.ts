@@ -4,7 +4,6 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/shared/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { lampTapOf } from "@/src/sim/bats"
-import { scatterKeys } from "@/src/sim/oldKeys"
 import { floorOf } from "@/src/sim/scurrying"
 import { isClosed } from "@/src/sim/openRooms"
 import { isWithin } from "@/src/sim/reach"
@@ -167,14 +166,6 @@ describe("nobody but players", () => {
       const { at: end, room } = cells[cellAt(place)]
       expect(room).toBe(door.to.room)
       expect(distance(end, beforeDoor)).toBeLessThan(CONFIG.unitsPerTile)
-    }
-  })
-
-  it("has to look for a key there", () => {
-    for (let seed = 1; seed <= 40; seed += 1) {
-      const { oldKeys } = scatterKeys(world, open, CONFIG, seed)
-      for (const key of Object.values(oldKeys))
-        expect(key.kind === "floor" && isDown(key)).toBe(false)
     }
   })
 

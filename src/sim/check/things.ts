@@ -90,7 +90,6 @@ export const thingsIn = (
   | "towels"
   | "cups"
   | "trays"
-  | "oldKeys"
   | "keepsakes"
   | "linen"
   | "luggage"
@@ -344,7 +343,6 @@ export const thingsIn = (
             !(isVessel(id) && (tray.used || !isPanOf(id, tray, config))),
         ),
     ),
-    oldKeys: isLoose(() => config.lockedIn.keySize),
     keepsakes: isLoose(() => config.keepsakes.size),
     linen: isLooseWith<Linen>(config.linen.size, { is: isLinenKind }),
     luggage: isLuggage,

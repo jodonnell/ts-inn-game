@@ -29,7 +29,6 @@ import {
 import { createBarView } from "./barView"
 import { createKitchenView } from "./kitchen"
 import type { InnLights } from "./lights"
-import { createLockViews } from "./lockView"
 import type { createLooseThings } from "./looseThings"
 import { createRoomMouse } from "./mice"
 import { hangNeonSign } from "./neonSign"
@@ -138,7 +137,6 @@ export function* roomViewsOf(
   const showCertificate = createCertificateView(stage, map)
   const showStoryBoard = createStoryBoardView(stage, map, config)
   const showStoryCard = createStoryCardView(stage, map)
-  const showLocks = createLockViews(stage, map)
   const stuckDoor = createStuckDoorView(stage, map)
   yield
   // Now that their signs and boards are on them
@@ -205,7 +203,6 @@ export function* roomViewsOf(
       showCertificate?.(current)
       showStoryBoard?.(current)
       showStoryCard?.(current)
-      showLocks?.(current)
     },
     /** Frees its materials. Its shapes are freed by who has the scene. */
     dispose() {

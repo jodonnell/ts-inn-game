@@ -50,8 +50,6 @@ export type Reason =
   | "smelledSkunk"
   | "lostWay"
   | "strangerIn"
-  | "stuckLong"
-  | "letOutSoon"
   | "sawGhost"
   | "goodSeance"
   | "bobBack"
@@ -134,7 +132,6 @@ const causesOf = (guest: Guest, config: Config) => {
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
-  const { stuckLong, letOutSoon } = guest
   const causes: readonly (readonly [
     Reason | false | null | undefined,
     number,
@@ -179,8 +176,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],
     [lostWay === true && "lostWay", stars.lostWay],
     [strangerIn === true && "strangerIn", stars.strangerIn],
-    [stuckLong === true && "stuckLong", stars.stuckLong],
-    [letOutSoon === true && "letOutSoon", stars.letOutSoon],
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
     [guest.bob === "back" && "bobBack", config.bob.stars.back],
@@ -297,10 +292,7 @@ export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
 
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
-  guest.plan === "stay" ||
-  guest.plan === "stuck" ||
-  isOnOuting(guest) ||
-  isDownstairs(guest)
+  guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */
 export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>

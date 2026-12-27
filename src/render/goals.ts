@@ -1,5 +1,4 @@
 import { goodShape } from "./goods"
-import { oldKeyShape } from "./oldKeys"
 import {
   Color,
   DataTexture,
@@ -276,10 +275,6 @@ const lyingShapes = (
     ...ofPriscilla,
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
-    moonKey: () => oldKeyShape("moonKey"),
-    starKey: () => oldKeyShape("starKey"),
-    heartKey: () => oldKeyShape("heartKey"),
-    cloverKey: () => oldKeyShape("cloverKey"),
   }
 }
 

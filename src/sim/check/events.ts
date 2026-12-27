@@ -20,7 +20,6 @@ import type {
   Rider,
   Goose,
   GooseReturns,
-  LockedIn,
   GooseState,
   Egg,
   Hen,
@@ -51,7 +50,6 @@ import type {
   Visit,
   Wedding,
 } from "../state"
-import type { Mark } from "../oldKeys"
 import { matsIn } from "../naps"
 import { frontDoorOf } from "../visitor"
 import { canWed } from "../weddingParty"
@@ -118,7 +116,6 @@ export const eventsIn = (
       | ("valuer" | "valued")
       | "inspector"
       | "inspections"
-      | "lockedIn"
       | ("singersGo" | "batComesBy" | "dogComesOn")
       | "bus"
       | "nap"
@@ -412,9 +409,8 @@ export const eventsIn = (
           whole(0, config.toilet.workSteps - 1),
         ),
       ),
-      stuckAt: maybe(isMinute),
     }),
-    ({ day, due, stuckAt }) => {
+    ({ day, due }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
       return (
         idsOf(due).size === due.length &&
@@ -427,8 +423,7 @@ export const eventsIn = (
           }
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
-        due.every(({ at }) => dayOf(at, config) === day) &&
-        (stuckAt === undefined || dayOf(stuckAt, config) === day)
+        due.every(({ at }) => dayOf(at, config) === day)
       )
     },
   )
@@ -483,14 +478,6 @@ export const eventsIn = (
       whole(1, MOST_IN_LIST),
     ),
     fine: whole(0, mostFine),
-  })
-
-  const isLockedIn = recordOf<LockedIn>({
-    guest: isId,
-    door: isId,
-    since: isStep,
-    mark: keyOf<Mark>({ moon: 0, star: 0, heart: 0, clover: 0 }),
-    jams: maybe(isStep),
   })
 
   const isRider = where(
@@ -811,7 +798,6 @@ export const eventsIn = (
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),
     bat: orNull(isBat),
-    lockedIn: orNull(isLockedIn),
     bus: orNull(isBus),
     nap: orNull(isNap),
     party: orNull(isParty),

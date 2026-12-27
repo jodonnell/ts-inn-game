@@ -3,7 +3,7 @@ import { biteGuest, bitePlayer, isFairGame, stepBitten } from "./bitten"
 import { MINUTES_PER_DAY, playStepAt, stepsIn, timeOf } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { endingStartOf } from "./ending"
-import { isBarred } from "./doors"
+import { isBoardedUp } from "./doors"
 import { nearestSays } from "./mouseOut"
 import {
   FAR_PER_TILE,
@@ -175,7 +175,7 @@ export const allOpen = (
   Object.fromEntries(
     Object.keys(state.doors).map((id) => [
       id,
-      !isBarred(world, state, id, config),
+      !isBoardedUp(world, state, id, config),
     ]),
   )
 

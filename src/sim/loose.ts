@@ -6,14 +6,14 @@ import { findRoom, type Place, type World } from "./world"
 
 /*
  * What can be in somebody's hands or lie about: the things that lay on a floor at first, and
- * bags, towels, cups, trays, linen, the luggage of guests, old keys, the numbers of rooms,
+ * bags, towels, cups, trays, linen, the luggage of guests, the numbers of rooms,
  * what a guest gives away and buckets, which come and go. The state keeps each kind by
  * itself, by their ids. What a tap does with them is in litter.ts, towels.ts, cups.ts,
  * cooking.ts, linen.ts, numbers.ts and bucketTaps.ts.
  *
  * Somebody has one thing in hand, or sheets and towels. Who has bought a basket has
  * several small ones in it: whatever lay on a floor at first, sheets and towels. Bags, cups,
- * trays, what a guest gives away, luggage, old keys, numbers and buckets don't go in there,
+ * trays, what a guest gives away, luggage, numbers and buckets don't go in there,
  * and take both hands.
  */
 
@@ -21,7 +21,7 @@ import { findRoom, type Place, type World } from "./world"
 export type Carriables = Pick<
   GameState,
   | ("litter" | "bags" | "towels" | "cups" | "trays" | "keepsakes")
-  | ("linen" | "luggage" | "oldKeys" | "numbers" | "buckets")
+  | ("linen" | "luggage" | "numbers" | "buckets")
 >
 
 /** What a thing is one of, by the names of a state. */
@@ -65,8 +65,7 @@ export const allHeldOf = <T extends Whereabouts>(
 
 const KINDS: readonly LooseKind[] = [
   ...(["litter", "bags", "towels", "cups"] as const),
-  ...(["trays", "keepsakes"] as const),
-  ...(["oldKeys", "numbers"] as const),
+  ...(["trays", "keepsakes", "numbers"] as const),
   ...(["linen", "luggage", "buckets"] as const),
 ]
 /** What everything is one of that somebody has in hand. */
@@ -78,7 +77,7 @@ export const kindsHeldBy = (things: Carriables, playerId: string) =>
 export const hasBasket = (by: Pick<Player, "owns">) => hasItem(by, "basket")
 /** What takes both hands. With several numbers in there nobody could say which to hang up. */
 const BY_HAND: readonly LooseKind[] = [
-  ...(["bags", "cups", "trays", "luggage", "oldKeys"] as const),
+  ...(["bags", "cups", "trays", "luggage"] as const),
   ...(["numbers", "keepsakes", "buckets"] as const),
 ]
 /** Whether something is small enough for a basket. */

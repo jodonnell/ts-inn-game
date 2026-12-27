@@ -25,7 +25,6 @@ import type { Reason } from "@/src/sim/stays"
 import type { Forecast } from "@/src/sim/weather"
 import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
-import type { LockTap } from "@/src/sim/lockedIn"
 import type { BucketTap } from "@/src/sim/bucketTaps"
 import type { CupTap } from "@/src/sim/cups"
 import type { EggTap } from "@/src/sim/eggs"
@@ -92,7 +91,6 @@ export type TapHint =
         | "putOutLamps"
         | "lightSign"
         | "putOutSign"
-        | LockTap["kind"]
         | PartyTap["kind"]
         | "showToSeat"
         | "takeRing"

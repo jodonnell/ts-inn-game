@@ -185,7 +185,7 @@ export type Doings = Readonly<{
    * a room. Or they potter about the hallway for a moment,
    * to a place of their own: see priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
    * arrivals.ts. A plumber goes round the toilets to
-   * plumb: see plumber.ts. Who is locked in their bathroom is stuck there: see lockedIn.ts.
+   * plumb: see plumber.ts.
    */
   plan:
     | "comeIn"
@@ -212,7 +212,6 @@ export type Doings = Readonly<{
     | "checkOut"
     | "plumb"
     | "leave"
-    | "stuck"
   /**
    * Where they are to walk in the hallway, from when they are about to: see priscilla.ts.
    * It is missing otherwise.
@@ -455,11 +454,6 @@ export type Bothers = Readonly<{
    * missing if there was none, and the last until then.
    */
   bat?: Readonly<{ steps: number; outAt?: number }>
-  /**
-   * The step of the first state in which they were out of the bathroom that they were
-   * locked in. For a while after it they mind nobody either. It is missing until then.
-   */
-  freedAt?: number
 }>
 
 /** What they take of the inn. */
@@ -626,12 +620,6 @@ export type Memories = Readonly<{
    */
   sawCobwebs?: true
   sawBrokenFloor?: true
-  /**
-   * They were locked in their bathroom for long, or somebody let them out soon. Each is
-   * missing until then, and stays.
-   */
-  stuckLong?: true
-  letOutSoon?: true
   /**
    * The nights in which they found a player asleep on the floor, by the days that they were
    * the ends of: see onTheFloor.ts. It is missing until then, and stays.

@@ -19,7 +19,6 @@ import type { Machine, Shelf } from "@/src/sim/laundry"
 import {
   forgottenOf,
   luggageIn,
-  oldKeysIn,
   rubbishOf,
   toPickUpIn,
   type TidiedInto,
@@ -82,7 +81,7 @@ export type Mark =
 
 /** What lies on the floor of a room, with this id. */
 const lyingIn = (world: World, state: GameState, room: string, id: string) =>
-  [toPickUpIn, luggageIn, oldKeysIn]
+  [toPickUpIn, luggageIn]
     .flatMap((lies) => lies(world, state, room))
     .find((thing) => thing.id === id)
 
@@ -295,13 +294,6 @@ export const tapMarkOf = (
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
     case "tryStuckDoor":
       return { kind: "door", id: "stuck", area: here.stuckDoor! }
-    case "tryKey":
-    case "askAtDoor":
-    case "keyIsStuck": {
-      const { door: id } = state.lockedIn!
-      const door = here.doors.find((each) => each.id === id)!
-      return { kind: "door", id, area: door }
-    }
     case "door": {
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }

@@ -15,7 +15,6 @@ import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { luggageSizeOf, pieceOf } from "@/src/sim/luggage"
 import { isLoose } from "@/src/sim/mice"
 import { numberIdOf } from "@/src/sim/numbers"
-import { OLD_KEYS } from "@/src/sim/oldKeys"
 import { isWithin } from "@/src/sim/reach"
 import { seatWith } from "@/src/sim/seats"
 import type {
@@ -95,7 +94,7 @@ const looseByRoom = (
   )
 
 /*
- * Of luggage, old keys and the numbers of rooms there can be some twenty at once. So each
+ * Of luggage and the numbers of rooms there can be some twenty at once. So each
  * is a row in a save: the room it lies in and where in it, or who else has it.
  */
 type ThingRow = readonly unknown[]
@@ -439,7 +438,7 @@ const CAN_BE_SO = [
   ...(["reviews", "noTaxi"] as const),
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled"] as const),
-  ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
+  ...(["lostWay", "strangerIn"] as const),
   ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "accused"] as const),
@@ -1120,11 +1119,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   troubles: troublesByNumber(state.troubles),
   webs: websToSave(world, state.webs),
   phone: phoneToSave(state.phone),
-  lockedIn: state.lockedIn ?? undefined,
-  oldKeys: rowsInOrder(
-    OLD_KEYS,
-    looseByRoom(world, state.oldKeys, () => CONFIG.lockedIn.keySize),
-  ),
   boards: listOf(boardsOf(world), state.boards, (board) =>
     board === "mended" ? 1 : board,
   ),
@@ -1590,11 +1584,6 @@ export const placedInInn =
         said === 1 ? "mended" : said,
       ),
       junk,
-      lockedIn: state.lockedIn ?? null,
-      oldKeys: thingsInInn(
-        ofList(OLD_KEYS, state.oldKeys, ofRow),
-        () => CONFIG.lockedIn.keySize,
-      ),
       phone: phoneOfSave(state.phone),
       nap: state.nap ?? null,
       closedRooms: state.closedRooms ?? [],

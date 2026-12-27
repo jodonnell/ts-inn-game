@@ -10,7 +10,7 @@ import { childrenLeftAt, leavingOf, sighOf } from "@/src/sim/morningAfter"
 import { asSeen, type WithOthers } from "@/src/sim/uproar"
 import { doorOf, roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
-import { litterIn, luggageIn, oldKeysIn } from "@/src/sim/litter"
+import { litterIn, luggageIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
@@ -395,9 +395,7 @@ const createEarsIn = ({
     const reveal = revealed(last, state)
     if (reveal) play(reveal)
     const lying = (then: GameState) =>
-      [litterIn, luggageIn, oldKeysIn].flatMap((lies) =>
-        lies(world, then, room),
-      ).length
+      [litterIn, luggageIn].flatMap((lies) => lies(world, then, room)).length
     if (lying(state) < lying(last)) play("rustle")
     // With those of guests who look out at the children, once one sees that
     const [was, now] = [last, state].map((each) =>

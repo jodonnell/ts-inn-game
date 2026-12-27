@@ -24,7 +24,6 @@ import type {
 } from "./config"
 import type { TellId } from "./hiring"
 import type { KindWordId, LineId, SaidId } from "./dialogue"
-import type { Mark } from "./oldKeys"
 import type { Reason } from "./stays"
 import type { Stories } from "./stories/memory"
 import type { Place, Rect } from "./world"
@@ -776,11 +775,6 @@ export type Troubles = Readonly<{
    * has had, until somebody in the room wants it to work. It is missing if there is none.
    */
   clogged?: Readonly<Record<string, number>>
-  /**
-   * Since when a guest is to get locked in: see lockedIn.ts. One is as soon as it can happen
-   * to anybody. It is missing if none is to, and once one has been.
-   */
-  stuckAt?: number
 }>
 
 /** The valuer whom the bank sends, on the day on which he comes: see valuer.ts. */
@@ -1028,22 +1022,6 @@ export type Glass = Readonly<{
     | Readonly<{ kind: "carried"; by: string }>
     | Readonly<{ kind: "seat"; seat: string }>
     | Readonly<{ kind: "sink" }>
-}>
-
-/** The guest who is locked in their bathroom: see lockedIn.ts. */
-export type LockedIn = Readonly<{
-  /** Who it is, and the door that won't open, by their ids. */
-  guest: string
-  door: string
-  /** The step of the first state in which they are. */
-  since: number
-  /** What is on the lock, and on the old key that fits: see oldKeys.ts. */
-  mark: Mark
-  /**
-   * The step of the first state in which another was stuck in it, the last time. It is
-   * missing until one has been.
-   */
-  jams?: number
 }>
 
 /** Somebody from the bus, who is no guest: see bus.ts. */
@@ -1398,10 +1376,6 @@ export type GameState = Readonly<{
    * It stays, as the mortgage goes by it, and is missing until there is any.
    */
   valued?: Readonly<Record<string, readonly string[]>>
-  /** It is null while nobody is. */
-  lockedIn: LockedIn | null
-  /** The old keys that lie about meanwhile, by their ids. There are none at other times. */
-  oldKeys: Readonly<Record<string, Loose>>
   /**
    * Until when two of the guests may still go out together, in minutes since the game's
    * first midnight. It is missing but for a while on some evenings: see twoSingers.ts.

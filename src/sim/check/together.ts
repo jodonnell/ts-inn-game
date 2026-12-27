@@ -11,7 +11,6 @@ import { COURSES } from "../recipes"
 import { isGood } from "../goods"
 import { bucketIdsOf } from "../buckets"
 import { cupIdsOf, usedCupIdOf } from "../cups"
-import { bathroomDoorOf } from "../lockedIn"
 import { DIALOGUE, MASTER_BEDROOM } from "../dialogue"
 import { isBarOpen } from "../bar"
 import {
@@ -44,7 +43,6 @@ import { isReserved } from "../reserved"
 import { stockOf } from "../junk"
 import { amountFor, moneyOf, tipFor } from "../money"
 import { numberIdOf } from "../numbers"
-import { OLD_KEYS } from "../oldKeys"
 import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
@@ -74,7 +72,7 @@ import { towelIdsOf } from "../towels"
 import { isWaiting } from "../visit"
 import { VISITOR } from "../ending"
 import { isLate } from "../wishes"
-import { findRoom, middleOf, roomAt, type World } from "../world"
+import { middleOf, roomAt, type World } from "../world"
 import { idsOf } from "@/src/shared/sim/is"
 import { isOutForMouse } from "./likely"
 
@@ -316,26 +314,6 @@ const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
 /** The cat only lies on a bed that is made. */
 const isCatRight: Rule = (_, { cat, fixtures }) =>
   cat?.on === undefined || fixtures[cat.on].done
-/**
- * Only who is locked in is stuck, in their bathroom, behind a shut door, and all of the old
- * keys are about then.
- */
-const isLockRight: Rule = (world, { step, guests, doors, lockedIn, oldKeys }) =>
-  Object.keys(oldKeys).length === (lockedIn ? OLD_KEYS.length : 0) &&
-  Object.keys(oldKeys).every((id) => OLD_KEYS.some((key) => key === id)) &&
-  guests.filter(({ plan }) => plan === "stuck").length === (lockedIn ? 1 : 0) &&
-  (lockedIn === null ||
-    guests.some(
-      ({ id, plan, room, place }) =>
-        plan === "stuck" &&
-        id === lockedIn.guest &&
-        room !== null &&
-        bathroomDoorOf(world, room)?.id === lockedIn.door &&
-        world.guestRooms[room].bathroom === findRoom(world, place) &&
-        !doors[lockedIn.door] &&
-        lockedIn.since <= (lockedIn.jams ?? step) &&
-        (lockedIn.jams ?? lockedIn.since) <= step,
-    ))
 /** Whether it may ring for who phones in a story, until they have been heard out. */
 const isStoryCall = ({ phone, stories }: GameState) =>
   (stories?.calls ?? []).some(
@@ -616,7 +594,7 @@ const isLaundryRight: Rule = (world, state, config) => {
 const areHandsRight: Rule = (_, state, config) => {
   const { litter, bags, towels, cups, trays, keepsakes, linen, luggage, cart } =
     state
-  const { oldKeys, guests, numbers, buckets } = state
+  const { guests, numbers, buckets } = state
   const { players, maid, step } = state
   if (Object.values(trays).some(({ since = 0 }) => since > step)) return false
   if (players.some(({ id }) => areHandsFull(state, id) && hasKey(state, id)))
@@ -651,7 +629,6 @@ const areHandsRight: Rule = (_, state, config) => {
         ofOthers,
         buckets,
       ],
-      oldKeys,
       numbers,
     ]
       .flatMap((all) => Object.values<Whereabouts>(all))
@@ -1014,7 +991,7 @@ const areStoriesRight: Rule = (_, state, config) =>
 
 const RULES: readonly Rule[] = [
   ...[areEventsInTime, isWindInTime, isBobRight, areIdsTheirOwn, areNamesRight],
-  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime, isLockRight],
+  ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],
   ...[

@@ -16,7 +16,6 @@ import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
 import { awaitTwoToGo, withEveryRoomTaken } from "./twoSingers"
-import { allStay, lockSomebodyIn } from "./lockedIn"
 import { dropNumbers } from "./numbers"
 import { readyForOstranders } from "./ostranderDay"
 import { expectOstranders } from "./ostranders"
@@ -214,16 +213,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: expectOstranders,
     // Shortly before he comes
     tryOut: { before: -(4 * 60 + 40), prepare: readyForOstranders },
-  },
-  {
-    id: "locked-in",
-    ...{ weight: 1, fromDay: 1 },
-    // While somebody is up in their room, or soon after. They are out by 9 PM.
-    comes: { from: 9 * 60, to: 15 * 60 },
-    // The plumber would be shut in with them, or out of where he works.
-    notWith: ["fake-plumber"],
-    start: (_, state, config) => lockSomebodyIn(state, config),
-    tryOut: { prepare: allStay },
   },
   {
     id: "room-numbers",
