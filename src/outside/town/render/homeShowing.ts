@@ -1,7 +1,8 @@
 import type { Vector4 } from "three"
 import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { coversOf } from "./covering"
-import { BLOCKS } from "./homeBlocks"
+import type { PartId } from "@/src/outside/town/sim/map/lakeside"
+import { BLOCKS, partAt } from "./homeBlocks"
 import { MOST_SHOWN } from "./material"
 import type { TownMoment } from "./townScene"
 
@@ -17,12 +18,16 @@ const SAME = 1
 
 type At = Readonly<{ x: number; z: number }>
 
+/** How high firs are, which also stand where a part of the inn isn't built yet. */
+const FIRS = { ground: 1, top: 4.5 }
+
 /** Keeps in `spots` who is to be shown, and in their `w` how much. */
 export const createShowing = (
   corner: Readonly<{ x: number; y: number }>,
   spots: readonly Vector4[],
   /** Firs hide who is behind them too: other things are never so tall. */
   things: readonly TownThing[] = [],
+  isBuilt: (part: PartId) => boolean = () => true,
 ) => {
   const firs = things.filter(({ kind }) => kind === "pine")
   const blocks = [
@@ -30,18 +35,23 @@ export const createShowing = (
       ...{ x: block.x + corner.x, y: block.y + corner.y },
       ...{ width: block.width, depth: block.depth },
       heights: { ground: block.walls, top: block.walls + block.rises / 2 },
+      part: partAt({
+        ...{ x: block.x + block.width / 2, y: block.y + block.depth / 2 },
+      }),
     })),
     // Their lower branches are wide, and it is these that hide somebody.
     ...firs.map(({ x, y, width, depth }) => ({
       ...{ x: x - 0.5, y: y - 0.5, width: width + 1, depth: depth + 1 },
-      heights: { ground: 1, top: 4.5 },
+      heights: FIRS,
+      part: undefined,
     })),
   ]
   for (const spot of spots) spot.set(0, 0, 0, 0)
   const isCovered = (at: At) =>
-    blocks.some(
-      (block) => coversOf(block, block.heights, { own: null, foes: [at] }).near,
-    )
+    blocks.some((block) => {
+      const heights = block.part && !isBuilt(block.part) ? FIRS : block.heights
+      return coversOf(block, heights, { own: null, foes: [at] }).near
+    })
   return {
     show({
       own,

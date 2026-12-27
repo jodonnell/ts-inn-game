@@ -24,6 +24,7 @@ import { buildInn } from "./home"
 import { dressLakeside } from "./lakeside"
 import { createMist } from "./lakesideMist"
 import { createPools, moonOnTrees } from "./lakesideLight"
+import { createHomeParts, type IsBuilt } from "./homeParts"
 import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
 import type { Heard, Life } from "./life"
@@ -97,10 +98,14 @@ export const createTownScene = (
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
   const homeMaterial = createTownMaterial(uniforms)
+  const parts = createHomeParts(town.plan.lakeside, {
+    ...{ inn: homeMaterial, woods: material },
+  })
   const showing = createShowing(
     town.plan.lakeside,
     uniforms.uShown.value,
     town.things,
+    parts.isBuilt,
   )
   homeMaterial.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
@@ -115,6 +120,7 @@ export const createTownScene = (
   const mist = createMist(town.plan.lakeside, scenery.mistyWoods ?? [])
   const glow = scenery.createGlow?.()
   group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh, mist.mesh)
+  group.add(parts.group)
   if (glow) group.add(glow.mesh)
 
   const toolsOf = (m: Mason): Tools => ({
@@ -163,6 +169,7 @@ export const createTownScene = (
   const isLit = (what: ThingKind | HouseId) => !!scenery.staysLit?.has(what)
   const materialOf = (id: HouseId) => (isLit(id) ? homeMaterial : material)
   let life: Life | null = null
+  const light = () => map.light([...lamps, ...parts.lamps()])
   const build = function* () {
     yield* patterns.paint()
     for (const [number, house] of houses.entries()) {
@@ -218,6 +225,7 @@ export const createTownScene = (
     inn.at({ x, z }, () => buildInn(toolsOf(inn)))
     take(inn, "inn", homeMaterial)
     yield
+    yield* parts.build()
     const moonlit = createMason()
     moonOnTrees(
       toolsOf(moonlit),
@@ -230,7 +238,7 @@ export const createTownScene = (
     life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
     yield
-    yield* map.light(lamps)
+    yield* light()
     yield* signs.write()
     const written = new Mesh(signs.shape()!, signMaterial)
     written.name = "signs"
@@ -295,6 +303,11 @@ export const createTownScene = (
     uniforms,
     background,
     build,
+    /**
+     * Has the inn stand there with the parts that it has by now. If those are others than
+     * before, the light of its lamps is to be worked out again, once all is built.
+     */
+    stand: (isBuilt: IsBuilt) => (parts.stand(isBuilt) ? light : null),
     /** How many lamps burn, for looking at. */
     lamps: () => lamps.length,
     show(moment: TownMoment) {
@@ -331,7 +344,7 @@ export const createTownScene = (
       showing.show(moment)
       moveMoon(middle)
       rain.show(middle, now.rain)
-      smoke.show(time, wind)
+      smoke.show(time, wind, parts.isBuilt)
       mist.show(time, wind)
       life?.show({
         time,
@@ -350,6 +363,7 @@ export const createTownScene = (
       for (const each of [
         ...shapes,
         patterns.texture,
+        parts,
         map,
         material,
         homeMaterial,

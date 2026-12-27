@@ -1,0 +1,87 @@
+import { Box3, MeshBasicMaterial, Matrix4 } from "three"
+import { describe, expect, it } from "vitest"
+import { CHIMNEYS } from "@/src/outside/town/render/homeBlocks"
+import { createHomeParts } from "@/src/outside/town/render/homeParts"
+import { createSmoke } from "@/src/outside/town/render/homeSmoke"
+import {
+  PART_IDS,
+  WINGS,
+  type PartId,
+} from "@/src/outside/town/sim/map/lakeside"
+
+/* What the inn has only bought later: firs stand there until then. */
+
+const corner = { x: 4, y: 30 }
+const wingsOf = (part: PartId) => WINGS.filter((wing) => wing.part === part)
+const made = () => {
+  const material = new MeshBasicMaterial()
+  const parts = createHomeParts(corner, { inn: material, woods: material })
+  for (const each of parts.build()) void each
+  return parts
+}
+const shownOf = ({ group }: ReturnType<typeof made>, name: string) =>
+  group.children.filter((each) => each.name === name && each.visible)
+
+describe("a part of the inn that can be bought", () => {
+  const parts = made()
+
+  it.each(PART_IDS)("is all firs until then, as with the %s", (part) => {
+    parts.stand((each) => each !== part)
+    expect(shownOf(parts, `inn: ${part}`)).toEqual([])
+    const firs = shownOf(parts, `firs: ${part}`)
+    expect(firs.length).toBeGreaterThan(0)
+    const box = new Box3()
+    for (const each of firs) box.expandByObject(each)
+    expect(box.max.y).toBeGreaterThan(2)
+    parts.stand(() => true)
+    expect(shownOf(parts, `firs: ${part}`)).toEqual([])
+    expect(shownOf(parts, `inn: ${part}`)).toHaveLength(1)
+  })
+
+  it.each(PART_IDS)("stands where the map has it, as the %s does", (part) => {
+    parts.stand(() => true)
+    const box = new Box3().setFromObject(shownOf(parts, `inn: ${part}`)[0])
+    const wings = wingsOf(part)
+    const from = corner.x + Math.min(...wings.map(({ x }) => x))
+    const to = corner.x + Math.max(...wings.map(({ x, width }) => x + width))
+    expect(Math.abs(box.min.x - from)).toBeLessThan(1)
+    expect(Math.abs(box.max.x - to)).toBeLessThan(1)
+  })
+
+  it("has lamps in its windows only once it is there", () => {
+    parts.stand(() => false)
+    expect(parts.lamps()).toEqual([])
+    parts.stand((part) => part === "bar")
+    const bar = wingsOf("bar")[0]
+    const lamps = parts.lamps()
+    expect(lamps.length).toBeGreaterThan(0)
+    for (const { x } of lamps) expect(x).toBeGreaterThan(corner.x + bar.x - 1)
+  })
+
+  it("says whether anything has changed", () => {
+    parts.stand(() => true)
+    expect(parts.stand(() => true)).toBe(false)
+    expect(parts.stand((part) => part !== "bar")).toBe(true)
+  })
+})
+
+it("has no smoke from ovens that aren't there", () => {
+  const smoke = createSmoke(corner)
+  const { x, z } = CHIMNEYS.find(({ part }) => part === "kitchen")!
+  const puffs = (isBuilt: (part: PartId) => boolean) => {
+    smoke.show(3, 1, isBuilt)
+    return Array.from({ length: smoke.mesh.count }, (_, i) => {
+      const at = new Matrix4()
+      smoke.mesh.getMatrixAt(i, at)
+      return at.elements
+    }).filter(
+      (at) =>
+        at[0] > 0 &&
+        Math.abs(at[12] - corner.x - x) < 2 &&
+        Math.abs(at[14] - corner.y - z) < 2,
+    ).length
+  }
+  expect(puffs(() => true)).toBeGreaterThan(3)
+  expect(puffs((part) => part !== "kitchen")).toBe(0)
+  smoke.dispose()
+})

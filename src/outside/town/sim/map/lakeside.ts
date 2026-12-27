@@ -44,11 +44,20 @@ export type WingId =
   | "wayToBar"
   | "kitchen"
   | "bar"
-export type InnWing = Piece & Readonly<{ id: WingId }>
+/** What the inn has only once it is bought. Until then there are firs in its place. */
+export const PART_IDS = ["passage", "kitchen", "bar"] as const
+export type PartId = (typeof PART_IDS)[number]
+export type InnWing = Piece &
+  Readonly<{
+    id: WingId
+    /** It stands there from when on this has been bought, or from the first. */
+    part?: PartId
+  }>
 
 /**
  * The inn as it stands there: the rooms that it has in the game, with their walls. A test of
- * the game on top holds it to those.
+ * the game on top holds it to those. Nobody gets to where a part of it is that isn't there
+ * yet, so that the map is always the same, and only what is drawn differs.
  */
 export const WINGS: readonly InnWing[] = [
   // Rooms 5, 3 and 1 with the hallway, and the manager's room
@@ -56,10 +65,10 @@ export const WINGS: readonly InnWing[] = [
   { ...ofInn(51.5, 12.5, 15, 11), id: "lobby" },
   { ...ofInn(5.5, 20.5, 31, 9), id: "frontRooms" },
   { ...ofInn(36.5, 20.5, 13, 5), id: "closet" },
-  { ...ofInn(59.5, 23.5, 6, 6), id: "passage" },
-  { ...ofInn(65.5, 26.5, 12, 3), id: "wayToBar" },
-  { ...ofInn(56.5, 29.5, 11, 7), id: "kitchen" },
-  { ...ofInn(72.5, 29.5, 13, 8), id: "bar" },
+  { ...ofInn(59.5, 23.5, 6, 6), id: "passage", part: "passage" },
+  { ...ofInn(65.5, 26.5, 12, 3), id: "wayToBar", part: "passage" },
+  { ...ofInn(56.5, 29.5, 11, 7), id: "kitchen", part: "kitchen" },
+  { ...ofInn(72.5, 29.5, 13, 8), id: "bar", part: "bar" },
 ]
 
 /** In the lobby's north wall. One goes in northwards of it. */
@@ -173,10 +182,12 @@ const LAKESIDE_GROUND: readonly LakesideGround[] = [
     return on("water", i / 2, from, 0.5, EXTENT.depth - from)
   }),
   { is: "boards", ...JETTY_AT },
-  // The floors of the inn, for where its roof is thin
-  ...WINGS.map(({ x, y, width, depth }): LakesideGround => ({
-    ...{ is: "boards", x, y, width, depth },
-  })),
+  // The floors of the inn, for where its roof is thin. Those of its parts come with them.
+  ...WINGS.filter(({ part }) => !part).map(
+    ({ x, y, width, depth }): LakesideGround => ({
+      ...{ is: "boards", x, y, width, depth },
+    }),
+  ),
 ]
 
 type Row = readonly [

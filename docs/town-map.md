@@ -63,7 +63,10 @@ any map. Only `oldLakeside.ts` says where it lies in this one. It is drawn by `l
 `src/outside/town/render/`.
 
 - **It is the inn one knows from inside:** its wings lie as the rooms of the game's inn do. When those move, `WINGS` has to
-  follow by hand.
+  follow by hand, and `innOutside.test.ts` says so.
+- **It grows as the inn does:** the passage, the kitchen and the bar stand there from the day on that they are open inside.
+  Until then there are firs in their place (`homeParts.ts`). Nobody gets there either way, so the map stays the same, and only
+  what is drawn differs. The east wing and the floor above it aren't there yet: the land by the lake is too narrow for them.
 - **It is closed, with its roofs on.** They get thin only about who is behind them, be it oneself, a friend or somebody
   dangerous, and so do the firs (`homeShowing.ts`, by the rules of `covering.ts`).
 - **The front door is found at once:** the entry has no roof, the door stands open, and light falls out onto the carpet.

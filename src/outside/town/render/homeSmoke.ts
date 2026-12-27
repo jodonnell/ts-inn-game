@@ -7,6 +7,7 @@ import {
   SphereGeometry,
   Vector3,
 } from "three"
+import type { PartId } from "@/src/outside/town/sim/map/lakeside"
 import { CHIMNEYS } from "./homeBlocks"
 
 /* Somebody has the stove on: smoke from the chimneys of the inn, day and night. */
@@ -30,9 +31,14 @@ export const createSmoke = (corner: Readonly<{ x: number; y: number }>) => {
   const [at, turned, size] = [new Vector3(), new Quaternion(), new Vector3()]
   return {
     mesh,
-    /** At a time in seconds, with the wind about 1. */
-    show(time: number, wind: number) {
-      CHIMNEYS.forEach(({ x, z, top }, chimney) => {
+    /** At a time in seconds, with the wind about 1, from what of the inn is there. */
+    show(
+      time: number,
+      wind: number,
+      isBuilt: (part: PartId) => boolean = () => true,
+    ) {
+      CHIMNEYS.forEach(({ x, z, top, part }, chimney) => {
+        const isThere = !part || isBuilt(part)
         for (let i = 0; i < PUFFS; i += 1) {
           const age = (time / LASTS + i / PUFFS + chimney * 0.37) % 1
           const sways = Math.sin(time * 0.8 + i * 2 + chimney) * 0.15 * age
@@ -42,7 +48,8 @@ export const createSmoke = (corner: Readonly<{ x: number; y: number }>) => {
             corner.y + z + age * 0.35 + sways,
           )
           // It swells, and is gone in the end.
-          size.setScalar((0.12 + age * 0.42) * Math.min(1, (1 - age) * 3))
+          const swells = (0.12 + age * 0.42) * Math.min(1, (1 - age) * 3)
+          size.setScalar(isThere ? swells : 0)
           mesh.setMatrixAt(chimney * PUFFS + i, place.compose(at, turned, size))
         }
       })

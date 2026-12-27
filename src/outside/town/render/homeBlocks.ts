@@ -1,4 +1,5 @@
-import { INN_AT } from "@/src/outside/town/sim/map/lakeside"
+import { INN_AT, WINGS, type PartId } from "@/src/outside/town/sim/map/lakeside"
+import { isInPiece } from "@/src/outside/town/sim/map/places"
 import type { Piece } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { mess, PAINT, type Tools } from "./building"
@@ -130,18 +131,32 @@ export const BLOCKS: readonly Block[] = [
   }),
 ]
 
+/** The part of the inn that something at this place is of, if that has to be bought. */
+export const partAt = (at: Readonly<{ x: number; y: number }>) =>
+  WINGS.find((wing) => isInPiece(wing, at))?.part
+/** The blocks of a part, or without one those that are there from the first. */
+export const blocksOf = (part?: PartId): readonly Block[] =>
+  BLOCKS.filter(
+    ({ x, y, width, depth }) =>
+      partAt({ x: x + width / 2, y: y + depth / 2 }) === part,
+  )
+
 /** Of the stove in the lobby, of the ovens and of a room */
 export const CHIMNEYS: readonly Readonly<{
   x: number
   z: number
   top: number
+  part?: PartId
 }>[] = (
   [
     [61, 14.4, 3.6],
     [65.1, 31.7, 3.6],
     [18.5, 11.5, 4.1],
   ] as const
-).map(([x, y, top]) => ({ x: INN_AT.x + x, z: INN_AT.y + y, top }))
+).map(([x, y, top]) => {
+  const at = { x: INN_AT.x + x, y: INN_AT.y + y }
+  return { x: at.x, z: at.y, top, part: partAt(at) }
+})
 
 const wallsOf = ({ m }: Tools, block: Block) => {
   const { x, y, width, depth, walls } = block
@@ -378,13 +393,14 @@ const roofOf = (tools: Tools, block: Block, number: number) => {
   })
 }
 
-export const buildBlocks = (tools: Tools) => {
-  BLOCKS.forEach((block, number) => {
+/** Those of a part of the inn, or without one of what is there from the first. */
+export const buildBlocks = (tools: Tools, part?: PartId) => {
+  for (const block of blocksOf(part)) {
     wallsOf(tools, block)
-    roofOf(tools, block, number)
-  })
+    roofOf(tools, block, BLOCKS.indexOf(block))
+  }
   const { m } = tools
-  for (const { x, z, top } of CHIMNEYS)
+  for (const { x, z, top } of CHIMNEYS.filter((each) => each.part === part))
     m.with({ gloss: 0.2, glow: WARMTH * 0.4 }, () => {
       m.box([x, 1.8, z], [0.8, top - 1.92, 0.7], 0x4c4540, { soft: 0.02 })
       // Stones from the lake, as they came to hand

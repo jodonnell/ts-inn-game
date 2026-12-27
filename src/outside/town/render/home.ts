@@ -3,12 +3,13 @@ import {
   LAKESIDE_THINGS,
   WINGS,
   type InnWing,
+  type PartId,
   type WingId,
 } from "@/src/outside/town/sim/map/lakeside"
 import type { Side } from "@/src/outside/town/sim/map/kinds"
 import { mess, PAINT, TURNS, WARM, type Tools } from "./building"
 import {
-  BLOCKS,
+  blocksOf,
   buildBlocks,
   EDGE,
   edgeOf,
@@ -318,7 +319,7 @@ const frontDoor = (tools: Tools) => {
 }
 
 /** Small lamps on a wire along the edges of its roofs that look at the road and the lot. */
-const lampsOnEdge = ({ m }: Tools) => {
+const lampsOnEdge = ({ m }: Tools, part?: PartId) => {
   const row = (from: Vec, to: Vec) => {
     const long = Math.hypot(to[0] - from[0], to[2] - from[2])
     const many = Math.round(long / 1.1)
@@ -342,7 +343,8 @@ const lampsOnEdge = ({ m }: Tools) => {
       )
     }
   }
-  for (const block of BLOCKS) {
+  const blocks = blocksOf(part)
+  for (const block of blocks) {
     // Those that look at the lot, and down to the bar
     if (block.y > FRONT_DOOR.y + 0.5 && block.x < FRONT_DOOR.x) continue
     if (block.rises === 0) continue
@@ -350,25 +352,46 @@ const lampsOnEdge = ({ m }: Tools) => {
     const [up, n] = [edgeOf(block) + 0.08, block.y - EDGE - 0.12]
     row([l, up, n], [right, up, n])
   }
-  const lobby = BLOCKS.find(({ hip, x }) => hip && x + 15 > FRONT_DOOR.x + 2)
+  const lobby = blocks.find(({ hip, x }) => hip && x + 15 > FRONT_DOOR.x + 2)
   if (!lobby) return
   const [up, east] = [edgeOf(lobby) + 0.08, lobby.x + lobby.width + EDGE + 0.12]
   row([east, up, lobby.y - EDGE], [east, up, lobby.y + lobby.depth])
 }
 
-export const buildInn = (tools: Tools) => {
-  const { m, shine } = tools
-  buildBlocks(tools)
+/** The walls, roofs and windows of a part, or of what is there from the first. */
+const walls = (tools: Tools, part?: PartId) => {
+  const { shine } = tools
+  buildBlocks(tools, part)
   for (const [id, side, wide, ...all] of WINDOWS)
-    for (const at of all)
+    for (const at of wingOf(id).part === part ? all : [])
       facing(tools, wingOf(id), side, at, () => {
         // Those to the north are never seen, but throw their light on the lot.
         if (side !== "north") windowIn(tools, wide)
         shine([0, 1.3, 0.35], WARM, 1.7, 6.5)
       })
+  lampsOnEdge(tools, part)
+}
+
+/** What has been bought, with its floors: see homeParts.ts. */
+export const buildPart = (tools: Tools, part: PartId) => {
+  walls(tools, part)
+  for (const { x, y, width, depth, part: own } of WINGS)
+    if (own === part)
+      tools.m.with({ layer: "planks" }, () =>
+        tools.m.lying(
+          [x + width / 2, 0.02, y + depth / 2],
+          [width, depth],
+          0x9a5c36,
+        ),
+      )
+}
+
+/** All that there is of the inn from the first. */
+export const buildInn = (tools: Tools) => {
+  const { m } = tools
+  walls(tools)
   paving(tools)
   letters(tools)
-  lampsOnEdge(tools)
   // The lamps of the lot burn for who comes home, wherever that one looks.
   for (const { kind, x, y, width, depth } of LAKESIDE_THINGS)
     if (kind === "lotLamp")
