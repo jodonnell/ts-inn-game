@@ -1,6 +1,6 @@
 import { RAID } from "@/src/outside/combat/sim/raid/numbers"
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
-import type { Danger, LootId } from "./place"
+import type { Danger, LootId, Spot, TownMap } from "./place"
 
 /*
  * What the street and the inn give each other, all in one place: what is found outside, and
@@ -86,10 +86,6 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     ...{ rarity: "common", size: 1, worth: 12, sold: true },
     lies: { 1: 6, 2: 5, 3: 3, 4: 1 },
   },
-  bottle: {
-    ...{ rarity: "uncommon", size: 1, worth: 40, sold: true },
-    lies: { 1: 1, 2: 2, 3: 4, 4: 4 },
-  },
   silver: {
     ...{ rarity: "rare", size: 2, worth: 120, sold: true },
     lies: { 1: 0, 2: 1, 3: 3, 4: 5 },
@@ -97,6 +93,27 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
   painting: {
     ...{ rarity: "odd", size: 4, worth: 280, sold: true },
     lies: { 1: 0, 2: 0, 3: 1, 4: 4 },
+  },
+  /** What makes an inn a nice one. Each has places of its own to lie in: see LOOKED_FOR. */
+  comb: {
+    ...{ rarity: "common", size: 1, worth: 8 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  soap: {
+    ...{ rarity: "common", size: 1, worth: 12 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  book: {
+    ...{ rarity: "uncommon", size: 1, worth: 15 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  blanket: {
+    ...{ rarity: "uncommon", size: 2, worth: 30 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
+  },
+  wine: {
+    ...{ rarity: "uncommon", size: 1, worth: 40 },
+    lies: { 1: 0, 2: 0, 3: 0, 4: 0 },
   },
   /** To fight with. Whoever has brought one home takes it along on each night, */
   nailer: {
@@ -117,6 +134,57 @@ export const FOUND: Readonly<Record<LootId, Found>> = {
     lies: { 1: 1, 2: 1, 3: 2, 4: 3 },
   },
 }
+/**
+ * Where one would look for a small thing: in these kinds of spots, in these places if it says
+ * so, and of a hundred things there it is so many.
+ */
+type LookedFor = Readonly<{
+  in?: readonly string[]
+  at?: readonly string[]
+  often: number
+}>
+const SHOPS = ["gasStation", "chemist", "petrol", "wash", "hotel"]
+export const LOOKED_FOR: Partial<Record<LootId, LookedFor>> = {
+  soap: {
+    in: ["shelf", "shopCounter", "cupboard", "washer", "trolley"],
+    ...{ at: SHOPS, often: 20 },
+  },
+  comb: {
+    in: ["shelf", "shopCounter", "till", "counter", "reception", "wardrobe"],
+    ...{ at: SHOPS, often: 16 },
+  },
+  book: {
+    in: ["suitcases", "bookcase", "desk", "bus", "truckCab", "caravan"],
+    often: 20,
+  },
+  blanket: { in: ["car", "van", "truckCab", "caravan", "bed"], often: 6 },
+  wine: { at: ["diner", "dinerKitchen", "hotel", "church"], often: 10 },
+}
+/** Of a hundred things where nobody would look for them, so many are one of these all the same. */
+export const LIES_ANYWHERE = 3
+
+/** Whether one would look for it there. */
+export const isLookedForIn = (
+  { parts }: Pick<TownMap, "parts">,
+  spot: Spot,
+  what: LootId,
+): boolean => {
+  const looked = LOOKED_FOR[what]
+  if (!looked) return false
+  const { in: kinds, at: places } = looked
+  if (kinds && !kinds.includes(spot.kind)) return false
+  if (!places) return true
+  const [x, y] = [spot.x + spot.width / 2, spot.y + spot.height / 2]
+  return parts.some(
+    ({ id, area }) =>
+      places.includes(id) &&
+      x >= area.x &&
+      x <= area.x + area.width &&
+      y >= area.y &&
+      y <= area.y + area.height,
+  )
+}
+
 /** What the inn uses up, day by day. So it lies out there again each night. */
 export const USED_UP: readonly LootId[] = ["food", "water", "flour"]
 

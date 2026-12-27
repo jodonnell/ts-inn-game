@@ -14,14 +14,15 @@ In the user's words:
 
 ## What feeds what
 
-| From outside                 | At the inn                                                     | Which sends one out again             |
-| ---------------------------- | -------------------------------------------------------------- | ------------------------------------- |
-| The baker, freed             | Stays, bakes, sits in the lobby. Bread is ordered and paid for | Tells of a house further on           |
-| Medicine                     | A hurt guest gets better day by day, then pays and thanks      | Tells of the same house, if not known |
-| Flour                        | More loaves the next morning                                   |                                       |
-| A box of food, and of water  | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
-| A trophy                     | Stands in the lobby, and is remarked on                        |                                       |
-| Money, a bottle, wood, metal | Money at once, or for what is bought next                      |                                       |
+| From outside                    | At the inn                                                     | Which sends one out again             |
+| ------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
+| The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for | Tells of a house further on           |
+| Medicine                        | A hurt guest gets better day by day, then pays and thanks      | Tells of the same house, if not known |
+| Flour                           | More loaves the next morning                                   |                                       |
+| A box of food, and of water     | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
+| A trophy                        | Stands in the lobby, and is remarked on                        |                                       |
+| Money, wood, metal              | Money at once, or for what is bought next                      |                                       |
+| Comb, soap, book, blanket, wine | Kept, for guests to ask for one day                            |                                       |
 
 | From the inn      | Outside                                      |
 | ----------------- | -------------------------------------------- |
@@ -79,6 +80,10 @@ anywhere. Nothing can be left on the ground there. The other side of the window 
 | Turn              | R                       | X             |
 | Shove to the next | Shift and arrows        | LB with D-pad |
 | Open, close       | B                       | View          |
+
+Most things can lie anywhere, by how good a spot is. A comb, soap, a book, a blanket and wine lie mostly where one would look
+for them (`LOOKED_FOR` in `gives.ts`): soap and combs in the shop, wine in the diner, books in luggage and cabs, blankets in
+cars. A few lie elsewhere, so that nobody can count on it.
 
 A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what is worth most for its place first.
 

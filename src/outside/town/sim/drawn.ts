@@ -1,6 +1,13 @@
 import { chance } from "@/src/outside/combat/sim/yard/chance"
-import { FOUND, GOES_WITH, LOOT } from "./gives"
-import type { Danger, LootId, TownMap } from "./place"
+import {
+  FOUND,
+  GOES_WITH,
+  isLookedForIn,
+  LIES_ANYWHERE,
+  LOOKED_FOR,
+  LOOT,
+} from "./gives"
+import type { Danger, LootId, Spot, TownMap } from "./place"
 import type { Night } from "./state"
 
 /* What lies where on each night. All of it follows from its seed. */
@@ -17,17 +24,37 @@ const drawLoot = (seed: number, id: string, i: number, worth: Danger) => {
   return LOOT.find((each) => (left -= FOUND[each].lies[worth]) < 0)!
 }
 
+const SMALL = Object.keys(LOOKED_FOR) as readonly LootId[]
+
+/** One of the small things that lie where one would look for them, or none, as mostly. */
+const drawSmall = (
+  map: TownMap,
+  spot: Spot,
+  seed: number,
+  i: number,
+): LootId | undefined => {
+  const [right, wrong] = [true, false].map((is) =>
+    SMALL.filter((each) => isLookedForIn(map, spot, each) === is),
+  )
+  let left = chance(seed, `${spot.id} small`, i, 100)
+  const found = right.find((each) => (left -= LOOKED_FOR[each]!.often) < 0)
+  if (found || left >= LIES_ANYWHERE || wrong.length === 0) return found
+  return wrong[chance(seed, `${spot.id} which`, i, wrong.length)]
+}
+
 /** What is in each spot. What was `always` there is gone once it is `had`. */
 export const drawLies = (
-  { spots }: TownMap,
+  map: TownMap,
   seed: number,
   had: readonly LootId[] = [],
 ): Night["lies"] =>
   Object.fromEntries(
-    spots.flatMap(({ id, worth, always }) => {
+    map.spots.flatMap((spot) => {
+      const { id, worth, always } = spot
       const many = MANY[worth][chance(seed, `${id} many`, 0, 4)]
-      const drawn = Array.from({ length: many }, (_, i) =>
-        drawLoot(seed, id, i, worth),
+      const drawn = Array.from(
+        { length: many },
+        (_, i) => drawSmall(map, spot, seed, i) ?? drawLoot(seed, id, i, worth),
       ).flatMap((each) => [each, GOES_WITH[each] ?? []].flat())
       // What one has come for isn't the first that one sees.
       const all = always && !had.includes(always) ? [...drawn, always] : drawn

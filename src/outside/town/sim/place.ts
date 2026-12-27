@@ -17,7 +17,7 @@ export type LootId =
   | "wood"
   | "metal"
   | "money"
-  | "bottle"
+  | "wine"
   | "tins"
   | "bandage"
   | "cartridges"
@@ -26,6 +26,8 @@ export type LootId =
   | "painting"
   /** For the inn's kitchen, for its guests to drink, and for its stove. */
   | ("food" | "water" | "fuel")
+  /** Small things, which lie where one would look for them. */
+  | ("comb" | "soap" | "book" | "blanket")
   /** To fight with out there: see raid/kit.ts. */
   | ("nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */

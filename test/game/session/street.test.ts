@@ -40,7 +40,7 @@ const box = TOWN.spots.find((spot) =>
       ),
   ),
 )!
-const LIES: readonly LootId[] = ["tins", "money", "bottle"]
+const LIES: readonly LootId[] = ["tins", "money", "wine"]
 
 /** Both stand before a shelf, with nobody about. */
 const atShelf = (players: readonly string[]): WholeState => {
