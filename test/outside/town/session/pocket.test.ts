@@ -4,7 +4,7 @@ import { ARENAS } from "@/src/outside/combat/sim/yard/arena"
 import { createGamepad } from "@/src/shared/session/gamepad"
 import { createKeyboard } from "@/src/shared/session/keyboard"
 import { createStreetControls } from "@/src/outside/town/session/streetControls"
-import { inCells, type Store } from "@/src/outside/town/sim/chest"
+import { chestDoes, inCells, type Store } from "@/src/outside/town/sim/chest"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf } from "@/src/outside/town/sim/packing"
 import { OWN_PACK } from "@/src/outside/town/sim/searching"
@@ -329,6 +329,44 @@ describe("at the chest of the inn", () => {
     fight.pocket.pointAt({ side: "pack", i: 1 })
     key("KeyR")
     expect(take().choice).toBe("turn 1")
+  })
+
+  it("keeps the mark on what is shoved or turned in the chest, wherever it lies then", () => {
+    const [soap, comb] = [
+      { what: "soap", x: 5, y: 0 },
+      { what: "comb", x: 7, y: 0 },
+    ] as const
+    now = store({ chest: [soap, comb] })
+    fight.pocket.pointAt({ side: "there", i: 5 })
+    /** As the game does it, and shows it then. */
+    const goesOn = () => {
+      const { choice } = take()
+      now = chestDoes(now!, "ann", choice!)
+      take()
+    }
+    for (let i = 0; i < 2; i++) {
+      key("ArrowLeft", false, true)
+      goesOn()
+    }
+    expect(now.chest).toEqual([{ ...soap, x: 3 }, comb])
+    expect(fight.pocket.mark()).toEqual({ side: "there", i: 3 })
+  })
+
+  it("leaves all keys to the menu while that is over it, and does nothing by them later", () => {
+    const menu = document.body.appendChild(document.createElement("div"))
+    menu.setAttribute("aria-modal", "true")
+    const got: string[] = []
+    const listen = ({ code }: KeyboardEvent) => void got.push(code)
+    window.addEventListener("keydown", listen)
+    for (const code of ["ArrowDown", "Enter", "KeyF", "Escape"]) key(code)
+    pads = [padWith([Y])]
+    fight.update()
+    pads = [padWith([])]
+    fight.update()
+    window.removeEventListener("keydown", listen)
+    menu.remove()
+    expect(got).toEqual(["ArrowDown", "Enter", "KeyF", "Escape"])
+    expect(take().choice).toBeNull()
   })
 
   it("is done with a gamepad too, which walks nowhere meanwhile", () => {
