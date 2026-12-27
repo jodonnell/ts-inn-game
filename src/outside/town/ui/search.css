@@ -244,6 +244,11 @@
   border-image: linear-gradient(90deg, #0000, var(--brass), #0000) 1;
   font-style: italic;
 }
+.town-about p b {
+  display: block;
+  color: #ffb36b;
+  font-weight: 500;
+}
 .town-how {
   grid-column: 1 / -1;
   display: flex;

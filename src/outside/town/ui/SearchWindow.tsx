@@ -22,6 +22,7 @@ import {
 } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import { useDragging, type Dragged } from "./dragging"
+import { Loud } from "./Loud"
 import { LOOT_PICTURES } from "./lootPictures"
 import { RARITY_COLORS } from "./rarity"
 import type { Open } from "./townHud"
@@ -155,7 +156,7 @@ const Key = ({ name, does }: Readonly<{ name: string; does: string }>) => (
 
 /** What lies in a cupboard, beside what is in the backpack, each as large as its place. */
 export const SearchWindow = ({
-  open: { there, pack, share, used, most, isOwn, chest },
+  open: { there, pack, share, used, most, loud, isOwn, chest },
   text,
   pocket,
 }: Readonly<{ open: Open; text: TownWords; pocket: Pocket }>) => {
@@ -270,10 +271,14 @@ export const SearchWindow = ({
           {pack.map(({ what }, i) => thing("pack", i, what))}
           {target("pack")}
         </Cells>
+        <Loud {...{ loud, text }} isSaid />
       </div>
       <div className="town-about">
         <h4>{marked && text.loot[marked]}</h4>
-        <p>{marked && text.uses[marked]}</p>
+        <p>
+          {marked && text.uses[marked]}
+          {marked && FOUND[marked].draws && <b>{text.draws}</b>}
+        </p>
       </div>
       <p className="town-how">
         <span>

@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Picture } from "@/src/render/gameView"
 import { innWorld } from "@/src/sim/rooms"
 import type { WholeState } from "@/src/game/sim/state"
-import { placeOfTalker } from "@/src/game/sim/acts"
+import { placeOfTalker, waresAt } from "@/src/game/sim/acts"
+import { CONFIG } from "@/src/sim/config"
 import type { Pocket } from "@/src/outside/town/session/pocket"
 import { packOf } from "@/src/outside/town/sim/packing"
+import { WARES } from "@/src/outside/town/sim/gives"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { createPictures } from "@/src/ui/pictures"
 import { numberOf } from "@/src/ui/hud/places"
@@ -209,4 +211,25 @@ describe("the chest", () => {
     ])
     vi.restoreAllMocks()
   })
+})
+
+it("asks for scrap metal alone for the filter, and says how much of it", () => {
+  const first = begun()
+  const { place } = waresAt(innWorld, CONFIG).find(
+    ({ ware }) => ware === "filter",
+  )!
+  const { metal } = WARES.filter.needs
+  const withMetal = (many: number) =>
+    withTown(withAt(first, place), {
+      stock: { ...first.town!.stock, metal: many },
+    })
+  const show = mount(withMetal(0))
+  const prompt = () => document.querySelector(".town-prompt")!.textContent
+  expect(prompt()).toContain(text.wares.filter)
+  expect(prompt()).toContain(text.does.cannotBuy)
+  expect(prompt()).toContain(`${metal} × ${text.loot.metal.toLowerCase()}`)
+  expect(prompt()).not.toContain("$")
+  show(withMetal(metal))
+  expect(prompt()).not.toContain(text.does.cannotBuy)
+  expect(prompt()).toContain(text.does.make(""))
 })

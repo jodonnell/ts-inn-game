@@ -9,7 +9,7 @@ import { innHas, takenOut } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { homeHudOf } from "@/src/game/ui/homeHud"
 import { roundsOf } from "@/src/outside/combat/sim/raid/kit"
-import { BREAD } from "@/src/outside/town/sim/gives"
+import { BREAD, WARES } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { CHEST } from "@/src/outside/town/sim/numbers"
 import { packOf, whatIn, type Pack } from "@/src/outside/town/sim/packing"
@@ -17,6 +17,7 @@ import type { LootId } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { dayOf, MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
+import type { Place } from "@/src/sim/world"
 import { middleOf } from "@/src/shared/sim/places"
 import {
   after,
@@ -175,17 +176,37 @@ it("has the baker take flour and coffee out of the chest", () => {
   expect(whatIn(next.chest)).toEqual(["flour"])
 })
 
-it("has what is made for the night cost what is in the chest", () => {
-  for (const { ware, place } of waresAt(innWorld, CONFIG)) {
+describe("what is made for a trip", () => {
+  const made = waresAt(innWorld, CONFIG)
+  const rich = (place: Place, more: Partial<Town>) => {
     const state = begun()
-    const rich = withTown(
-      { ...state, takenBefore: state.takenBefore + 1000 },
-      { chest: chestOf(["wood", "metal"]) },
-    )
-    const bought = after(withAt(rich, place), 1, { ann: pressing })
-    expect(bought.town!.owns).toEqual([ware])
-    expect(bought.town!.chest).toHaveLength(1)
+    const takenBefore = state.takenBefore + 1000
+    return withAt(withTown({ ...state, takenBefore }, more), place)
   }
+  const makes = (state: WholeState) => after(state, 1, { ann: pressing }).town!
+
+  it.each(made)("costs what is in the chest: $ware", ({ ware, place }) => {
+    const { wood, metal } = WARES[ware].needs
+    const needs = [
+      ...Array.from({ length: wood }, () => "wood" as const),
+      ...Array.from({ length: metal }, () => "metal" as const),
+    ]
+    const town = makes(rich(place, { chest: chestOf([...needs, "soap"]) }))
+    expect(town.owns).toEqual([ware])
+    expect(whatIn(town.chest)).toEqual(["soap"])
+    const chest = chestOf([...needs.slice(1), "soap"])
+    const lacking = makes(rich(place, { chest }))
+    expect(lacking.owns).toEqual([])
+    expect(lacking.chest).toEqual(chest)
+  })
+
+  it("takes metal for the filter from wherever there is some", () => {
+    const { ware, place } = made.find((each) => each.ware === "filter")!
+    const stock = { ...begun().town!.stock, metal: 1 }
+    const town = makes(rich(place, { stock, chest: chestOf(["metal"]) }))
+    expect(town.owns).toEqual([ware])
+    expect(innHas(town, "metal")).toBe(0)
+  })
 })
 
 it("isn't taken from a friend's window if it is wrong", () => {

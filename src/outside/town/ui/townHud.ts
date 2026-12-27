@@ -6,6 +6,7 @@ import {
 } from "@/src/outside/town/sim/chest"
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { bagBeside } from "@/src/outside/town/sim/bags"
+import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
 import { clockOf } from "@/src/outside/town/sim/clock"
 import { canFree } from "@/src/outside/town/sim/baker"
 import { dropBeside } from "@/src/outside/town/sim/drops"
@@ -65,6 +66,7 @@ export type Open = Readonly<{
   pack: Pack
   used: number
   most: number
+  loud: Loudness
 }>
 
 export type StreetPrompt =
@@ -132,6 +134,8 @@ export type StreetHud = Readonly<{
   used: number
   most: number
   worth: number
+  /** How loud all of that makes them. */
+  loud: Loudness
   isDawnNear: boolean
   /** They stand in the door. Or somebody is left out there if they go in. */
   leaves: "in" | "without" | null
@@ -160,6 +164,7 @@ export const openChestOf = (store: Store, id: string): Open => {
           },
     ),
     ...{ pack, used: takenUp(whatIn(pack)), most: places },
+    loud: loudnessOf(pack, places),
   }
 }
 
@@ -182,6 +187,7 @@ const openOf = (night: Night, id: string): Open | null => {
     ),
     share: next ? took / NIGHT.uncovers[FOUND[next].rarity] : 0,
     ...{ pack, used: takenUp(whatIn(pack)), most: night.places },
+    loud: loudnessOf(pack, night.places),
   }
 }
 
@@ -253,6 +259,7 @@ export const streetHudOf = (
       used: takenUp(whatIn(pack)),
       most: night.places,
       worth: worthOf(whatIn(pack)),
+      loud: loudnessOf(pack, night.places),
     },
     isDawnNear: minute >= DAY.warns && !night.first,
     hint: hintOf(yard, night, id),

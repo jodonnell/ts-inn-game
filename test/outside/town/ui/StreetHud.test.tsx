@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { StreetPicture } from "@/src/outside/town/render/yardView"
 import { packOf, placeOf } from "@/src/outside/town/sim/packing"
@@ -108,6 +108,17 @@ it("says what the thing under the mark is good for", () => {
   expect(screen.getByText(text.uses.silver)).toBeDefined()
 })
 
+it("says of metal in the backpack that it draws those who hunt, and of nothing else", () => {
+  const packs = { ann: packOf(["metal", "wood"]) }
+  mark = { side: "pack", i: 0 }
+  mount(out({ ...searching, packs }))
+  expect(screen.getByText(new RegExp(text.draws))).toBeDefined()
+  cleanup()
+  mark = { side: "pack", i: 1 }
+  mount(out({ ...searching, packs }))
+  expect(screen.queryByText(new RegExp(text.draws))).toBeNull()
+})
+
 it("shows each as large as the places it takes, in the cells where it lies", () => {
   mount(out(searching))
   const silver = thing(text.loot.silver)!.style
@@ -204,6 +215,24 @@ it("tells how full the backpack is beside the hearts", () => {
   const own = document.querySelector(".yard-own")!
   const name = `${text.pack} ${text.places_(3, 8)}`
   expect(own.contains(screen.getByRole("img", { name }))).toBe(true)
+})
+
+it("shows how loud one is with that, beside the hearts and beside the backpack", () => {
+  const full = { ann: packOf(["wood", "wood", "wood", "wood"]) }
+  const signs = (level: string) =>
+    screen.queryAllByRole("img", { name: `${text.loud.name}: ${level}` })
+  const show = mount(out({ packs: { ann: [] } }))
+  expect(signs(text.loud.levels[0])).toHaveLength(1)
+  show(out({ ...searching, packs: full }))
+  const loud = signs(text.loud.levels.at(-1)!)
+  expect(loud).toHaveLength(2)
+  const [own, search] = [".yard-own", ".town-search"].map((each) =>
+    document.querySelector(each)!,
+  )
+  expect(own.contains(loud[0])).toBe(true)
+  expect(search.contains(loud[1])).toBe(true)
+  for (const sign of loud)
+    expect(sign.querySelectorAll("[data-is-on=false]")).toHaveLength(0)
 })
 
 it("closes with the search", () => {

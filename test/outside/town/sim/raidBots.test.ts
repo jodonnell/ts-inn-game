@@ -9,6 +9,11 @@ import {
   type Bot,
   type Outcome,
 } from "./raidBots"
+import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
+import { packOf } from "@/src/outside/town/sim/packing"
+import type { LootId } from "@/src/outside/town/sim/place"
+import { TOWN } from "@/src/outside/town/sim/theMap"
+import { at, played, street, withFighter, withNight } from "./field"
 
 /*
  * What it is like to be hunted, by bots that fetch something. They have more hearts than a
@@ -82,4 +87,40 @@ it("lets who is good at it come home with one heart, but not always", () => {
   const home = sum(all, ({ won }) => won)
   expect(home).toBeGreaterThanOrEqual(SEEDS.length / 4)
   expect(home).toBeLessThan(SEEDS.length)
+})
+
+describe("what one carries", () => {
+  const laden = (what: LootId) => [what, what, what, what]
+
+  it("lets one come home with nothing, with much, and with much metal", () => {
+    for (const load of [[], laden("wood"), laden("metal")]) {
+      const all = SEEDS.map((seed) =>
+        goOut(sharp, seed, {
+          ...{ what: "fuel", searches: 0, isSpared: false, load },
+        }),
+      )
+      const home = sum(all, ({ won }) => won)
+      expect(home).toBeGreaterThanOrEqual(SEEDS.length / 4)
+    }
+  })
+
+  it("has whoever carries metal found sooner than with as much of anything else", () => {
+    const [camp] = ROADSIDE.places.filter(({ id }) => id === "camp")
+    /** In how many steps somebody is found who stands still in the woods, in all of these nights. */
+    const foundIn = (load: readonly LootId[]) =>
+      Array.from({ length: 24 }, (_, seed) => {
+        const from = withNight(
+          withFighter(street(["ann"], TOWN, seed), at(camp.at.x, camp.at.y)),
+          { packs: { ann: packOf(load) } },
+        )
+        let now = from
+        let step = 0
+        const isFound = () =>
+          Object.values(now.yard.foes).some((e) => e.mind?.mood === "chases")
+        for (; step < 800 && !isFound(); step += 1)
+          now = played(now, 1, {}, { map: TOWN, first: step })[0]
+        return step
+      }).reduce((all, each) => all + each, 0)
+    expect(foundIn(laden("metal"))).toBeLessThan(0.95 * foundIn(laden("wood")))
+  })
 })

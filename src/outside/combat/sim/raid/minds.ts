@@ -19,7 +19,7 @@ import {
 } from "../yard/geometry"
 import { isClear } from "../yard/paths"
 import type { Fighter, Foe, Yard } from "../yard/state"
-import type { Noise } from "./noises"
+import type { Carried, Noise } from "./noises"
 import { hunting } from "./hunting"
 import { into, minding, type Around, type Known } from "./noticing"
 import { isHunter } from "./moods"
@@ -264,8 +264,9 @@ export const stepMinds = (
   yard: Pick<Yard, "foes" | "fighters" | "spits">,
   noises: readonly Noise[],
   surroundings: Surroundings,
+  carried: Carried = {},
 ): Pick<Yard, "foes" | "spits"> => {
-  const around: Around = { ...surroundings, noises }
+  const around: Around = { ...surroundings, noises, carried }
   const foes: Record<string, Foe> = {}
   let { spits } = yard
   for (const id in yard.foes) {

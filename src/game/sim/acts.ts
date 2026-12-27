@@ -12,6 +12,7 @@ import {
   BREAD,
   MEALS,
   RECOVERY,
+  WARE_ROWS,
   WARES,
   type MealId,
   type WareId,
@@ -115,15 +116,17 @@ export const canBuy = (
   )
 }
 
-/** Where each ware hangs. */
+/** Where each ware hangs that the inn could have next. */
 export const waresAt = (
   world: World,
   config: Config,
+  owns: readonly WareId[] = [],
 ): readonly Readonly<{ ware: WareId; place: Place }>[] => {
   const places = besideDoor(world, config)
-  return (["magazine", "backpack"] as const).flatMap((ware, i) =>
-    places[i] ? [{ ware, place: places[i] }] : [],
-  )
+  return WARE_ROWS.flatMap((row, i) => {
+    const ware = row.find((each) => !owns.includes(each))
+    return ware && places[i] ? [{ ware, place: places[i] }] : []
+  })
 }
 
 /** Something good on the tray they have in hand, that they haven't had yet. */
@@ -189,11 +192,12 @@ export const actOf = (
     isBeside(world, bakery, place, TALKS, config)
   )
     return { kind: "takeBread" }
-  const ware = waresAt(world, config).find(
-    (each) =>
-      !town.owns.includes(each.ware) &&
-      isBeside(world, each.place, place, REACH, config),
-  )?.ware
+  const ware = waresAt(world, config, town.owns)
+    .filter((each) => isBeside(world, each.place, place, REACH, config))
+    .toSorted(
+      (one, other) =>
+        farBetween(one.place, place) - farBetween(other.place, place),
+    )[0]?.ware
   if (ware) return { kind: "buy", ware, can: canBuy(state, ware) }
   if (isAtGenerator(world, place, config))
     return { kind: "refuel", lacks: lacksFor(state) }

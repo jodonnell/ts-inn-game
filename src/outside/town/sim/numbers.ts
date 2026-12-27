@@ -75,6 +75,14 @@ export const NIGHT = {
     under: number
   }>,
 
+  /** What a backpack does to who carries it: see carrying.ts. */
+  carrying: {
+    /** For each so many places that are taken up, steps are heard so much further, in percent. */
+    ...{ every: 2, louder: 10 },
+    /** Each piece that draws those who hunt has them guess so much less far off, up to so much. */
+    ...{ draws: 25, most: 70 },
+  },
+
   pump: {
     reach: 1.2 * TILE,
     /** It runs for so long, and half of that while somebody holds it, */

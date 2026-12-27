@@ -80,6 +80,14 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Pistol   | 12        |
 | Shotgun  | 27        |
 
+- **What one carries is heard.** For each two places of the backpack that are taken up, walking and running are heard a tenth
+  further: with a full one of 8 places running reaches 11.9 tiles and walking 2.5, and with one of 12 places 13.6 and 2.9.
+  So who runs with 12 places full is heard further than a shot from the pistol. What one kept from before counts too, such as a
+  shotgun. Shots, stabs and rolls stay as they are (`NIGHT.carrying`, `carrying.ts`). A boot with marks that rise says how loud one
+  is, under the hearts and below the backpack, there in words too.
+- **Metal draws them.** For each piece of scrap metal in the backpack of whom they look for, their idea of where that is is a
+  quarter less far off, up to 70 of 100 with three pieces or more (`draws` in `FOUND`, `NIGHT.carrying`). The metal itself
+  says so in the backpack and in a cupboard: "They find you sooner with it." Nobody says why.
 - What they are at is a mood: hunting, listening, looking for what they heard, chasing, and going to where they last saw
   somebody. One sees it by how they stand and by a sign: a yellow `?`, a red `!`.
 - **What the Glazed drop:** 80 of 100 leave a box of cartridges where they fall, and 11 some money, shells or nails
@@ -97,6 +105,9 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   is can go by what one has (`outdoorsFor` in `gives.ts`). It stands still in any house, in the inn's
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
 - Whoever has none left is down for good, and nobody can help them.
+- **With a filter for the mask it is two minutes,** for both players (`FILTERS` in `gives.ts`). It is a row of steps, and each
+  is made on the way in from the inn's front door once the inn has the one before it. There is only the first yet. It is
+  kept, and counts for every trip from the next one on.
 - At a run the diner is 18 seconds from the inn, and the gas station 11.
 
 ## Hearing
@@ -152,16 +163,39 @@ Who is shot needs one round each, if every shot hits. What there is are the ten 
 
 | The sharp one, with six hearts | Shot | Rounds there are | Seconds outdoors |
 | ------------------------------ | ---- | ---------------- | ---------------- |
-| The food from the diner        | 5.8  | 15.5             | 45               |
-| The fuel from the gas station  | 2.8  | 11.3             | 26               |
-| Both in one night              | 8.6  | 16.8             | 71               |
+| The food from the diner        | 6.5  | 15.1             | 43               |
+| The fuel from the gas station  | 2.8  | 12.1             | 26               |
+| Both in one night              | 9.3  | 17.2             | 69               |
 
 So there are about enough for who hits with every other shot, and a test holds that. It was fewer than one needs with every shot
 hitting at first, with twice as many about, and those who played it were out of rounds in seconds.
 
-**With one heart and ten rounds** the sharp one came home from the gas station on 13 of 20 trips, and from the diner on 9. The bots
+**With one heart and ten rounds** the sharp one came home from the gas station on 11 of 20 trips, and from the diner on 9. The bots
 hit with one shot of four, and don't use walls or doors. What to change if it is too hard or too easy: `NIGHT.hunters.first` and
 `most`, `RAID.pistol.starts`, `RAID.noises.shot` and `NIGHT.drops`.
+
+**With an empty, a full and a metal-laden backpack.** The sharp one goes there with one heart, ten rounds and one minute, only
+fetches the one thing, and has the load from then on. So the way there is the same for all three. Full is four pieces of
+wood, and metal is four pieces of that: 8 places, as many as the small backpack has.
+
+| Trips that end well       | Empty      | Full       | Full of metal |
+| ------------------------- | ---------- | ---------- | ------------- |
+| Fuel from the gas station | 161 of 250 | 157 of 250 | 158 of 250    |
+| Food from the diner       | 129 of 160 | 116 of 160 | 123 of 160    |
+
+A full one costs a few trips from the diner, and hardly any from the gas station. Metal costs the bot no more than wood does:
+the way home is short, and it shoots well at whoever comes. Some of the differences are chance: some 3 to 5 trips of 100
+either way. All 12 places of the large backpack taken up are no worse: 161 of 250 and 118 of 160 with wood, 163 and 122 with
+metal. What metal does by itself is seen in who stands still out there. On 60 nights each they were found after:
+
+| Seconds until found   | Empty | 2 pieces of metal | 4 pieces |
+| --------------------- | ----- | ----------------- | -------- |
+| In front of the diner | 10.4  | 9.1               | 8.7      |
+| At the camp           | 8.7   | 7.6               | 7.4      |
+| In the forest         | 10.4  | 9.4               | 9.3      |
+
+If metal is to be feared more, `NIGHT.carrying.draws` alone won't do it, as they are there within ten seconds anyway. Then who
+carries it would have to be the one of two whom they look for, or more of them would have to come.
 
 ## What it costs
 

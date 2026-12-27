@@ -29,6 +29,7 @@ In the user's words:
 | Soup              | One more heart for the night                 |
 | Pancakes          | Quicker feet for the night                   |
 | Money from guests | More rounds in the pistol, a larger backpack |
+| Scrap metal       | A filter for the mask: longer outdoors       |
 | What guests tell  | Where to go, and what for                    |
 
 ## This slice
@@ -44,7 +45,8 @@ usual game has nothing of it.
 - Few calls, no large events, no evening bill: `src/game/sim/config.ts`.
 - Who has nothing to do lies down on their bed: the time runs 40 times as fast until 19:30. With two, both have to.
 - Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
-  hang beside the front door, inside. Each costs money and something that was brought home.
+  hang beside the front door, inside. Each costs money and something that was brought home. A filter for the mask is
+  a step further in, and takes only scrap metal (`WARES.filter`).
 
 ### The chest
 
