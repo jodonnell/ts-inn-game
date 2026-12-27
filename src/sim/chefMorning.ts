@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import { CONFIG } from "./config"
 import { MINUTES_PER_DAY } from "./clock"
-import { gameFrom } from "./laterDay"
+import { gameFrom, playedUntil } from "./laterDay"
 import type { Dish, GameState } from "./state"
 import { withKitchen } from "./tryingOut"
 import type { World } from "./world"
@@ -36,8 +36,9 @@ export const chefMorning = (
     x: door.x + Math.round(door.width / 2),
     y: door.y - 2 * config.playerHalfSize,
   }
-  return gameFrom(
-    ...([world, options, midnight + config.chef.comes + AFTER] as const),
+  const comes = midnight + config.chef.comes
+  const morning = gameFrom(
+    ...([world, options, comes] as const),
     (morning) => {
       const state = withKitchen(world, morning)
       return {
@@ -55,4 +56,5 @@ export const chefMorning = (
     },
     config,
   )
+  return playedUntil(world, morning, comes + AFTER, config)
 }

@@ -4,15 +4,19 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frozenTick } from "./frozen"
-import { fridayNight } from "./saturday"
+import { fridayNight, NOBODY_COMES } from "./saturday"
 import { withLowFire } from "./states"
 
 const { hallwayEntrance, guestDestination } = innWorld.guestRooms["room-1"]
 
-const alone = withLowFire(createGame(innWorld, { seed: 7, players: ["ann"] }))
+/** Nobody comes in, so nothing of the day is drawn in its first step. */
+const begun = (seed: number, ...players: string[]): GameState =>
+  withLowFire({ ...createGame(innWorld, { seed, players }), ...NOBODY_COMES })
+
+const alone = begun(7, "ann")
 
 const inDifferentRooms: GameState = {
-  ...withLowFire(createGame(innWorld, { seed: 8, players: ["ann", "bob"] })),
+  ...begun(8, "ann", "bob"),
   players: [
     { id: "ann", place: hallwayEntrance },
     { id: "bob", place: guestDestination },

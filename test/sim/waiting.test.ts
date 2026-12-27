@@ -28,6 +28,8 @@ const after = (
     state = frozenTick(innWorld, state, inputs, config)
   return state
 }
+/** As if they waited no faster for two players */
+const EVEN = { ...CONFIG, forTwo: { ...CONFIG.forTwo, waitsFaster: 0 } }
 const waited = ({ guests }: GameState) => guests.map(({ waited }) => waited)
 
 const press = { ann: { ...NO_INPUT, interactPressed: true } }
@@ -47,7 +49,7 @@ describe("how long a guest has waited at the desk", () => {
 
   it("is every step in which they wait for a room from then on", () => {
     const answered = { waited: 0, answer: "given" } as const
-    expect(waited(after(50, gameOf(answered)))).toEqual([50])
+    expect(waited(after(50, gameOf(answered), {}, EVEN))).toEqual([50])
   })
 
   it("stands still while somebody talks to them", () => {
@@ -59,7 +61,7 @@ describe("how long a guest has waited at the desk", () => {
   it("goes on while they wait for an answer to a complaint", () => {
     const back = { room: "room-1", wrong: "both", waited: 7 } as const
     const start = gameOf({ ...back, plan: "complain", answer: "given" })
-    expect(waited(after(10, start))).toEqual([17])
+    expect(waited(after(10, start, {}, EVEN))).toEqual([17])
   })
 
   it("is counted no further than what is long", () => {

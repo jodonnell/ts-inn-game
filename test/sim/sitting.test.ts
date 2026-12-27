@@ -315,7 +315,7 @@ it("doesn't call from their room while they are down", () => {
   const [before, last] = states.slice(-2)
   expect(guestIn(last).plan).toBe("stay")
   expect(plansOf(states)).toEqual(["sit", "goUp", "stay"])
-  expect(before.phone.calls).toHaveLength(1)
+  expect(before.phone.calls).toContainEqual({ at: now })
 })
 
 describe("with players about", () => {

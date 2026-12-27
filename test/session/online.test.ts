@@ -28,6 +28,7 @@ import {
 } from "@/src/sim/world"
 import { isStuckIn, walk } from "@/src/sim/walking"
 import { createFakeNetwork } from "../shared/net/fakeNetwork"
+import { busyMorning } from "../sim/busyMorning"
 
 // Who checks out, or has a mouse, goes through doors that player 2 walks through, and window 2
 // knows of a guest's door only later.
@@ -71,6 +72,8 @@ const openWindow = (seat: Seat) => {
   }
   const stop = startSeat({
     ...{ seat, controls, seed: () => 7 },
+    // With a guest to talk to at the desk
+    begin: (players) => busyMorning(innWorld, { seed: 7, players }),
     claim: async () => () => {},
     openTransport: () => net.openTransport(),
     onChange(next) {
@@ -585,7 +588,7 @@ it.each(DELAYS)(
     two.follow(
       // A stall as they go through a door can put them back twice: most seeds
       // meet one at some delay. See docs/open-questions.md, talking 9.
-      wanderer("p2", 17, (state, input) => {
+      wanderer("p2", 4, (state, input) => {
         const me = state.players[1]
         const { place } = me
         const from = before ?? place

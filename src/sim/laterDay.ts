@@ -80,6 +80,20 @@ const morningOf = (
   }
 }
 
+/** A game played on until this time, in minutes since the first midnight, with nobody at the keys. */
+export const playedUntil = (
+  world: World,
+  begun: GameState,
+  until: number,
+  config: Config,
+  keep: (state: GameState) => GameState = (state) => state,
+): GameState => {
+  let state = begun
+  while (timeOf(state, config) < until)
+    state = keep(tick(world, state, {}, config))
+  return state
+}
+
 /**
  * A game that begins at this time, in minutes since the first midnight, on a later day. What
  * `prepare` says is changed in the morning before, from which it is played until then, and
@@ -94,10 +108,8 @@ export const gameFrom = (
   keep: (state: GameState) => GameState = (state) => state,
 ): GameState => {
   const day = dayOf(begins, config)
-  let state = keep(prepare(morningOf(world, options, day, begins, config)))
-  while (timeOf(state, config) < begins)
-    state = keep(tick(world, state, {}, config))
-  return state
+  const morning = keep(prepare(morningOf(world, options, day, begins, config)))
+  return playedUntil(world, morning, begins, config, keep)
 }
 
 /** A game that begins shortly before this event, on a day that brings nothing else. */
@@ -126,8 +138,5 @@ export const laterDay = (
     },
     config,
   )
-  let played = begun
-  while (timeOf(played, config) < begins)
-    played = tick(world, played, {}, config)
-  return played
+  return playedUntil(world, begun, begins, config)
 }
