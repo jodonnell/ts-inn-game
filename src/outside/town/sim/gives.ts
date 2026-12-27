@@ -185,6 +185,11 @@ export const isLookedForIn = (
   )
 }
 
+/** What has a place of its own at the inn. All else goes into the chest: see chest.ts. */
+export const OWN_PLACES: readonly LootId[] = [
+  ...(["food", "water", "fuel", "medicine", "trophy"] as const),
+]
+
 /** What the inn uses up, day by day. So it lies out there again each night. */
 export const USED_UP: readonly LootId[] = ["food", "water", "flour"]
 

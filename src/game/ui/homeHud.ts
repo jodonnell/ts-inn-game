@@ -9,6 +9,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import type { MapId } from "@/src/outside/combat/sim/yard/arena"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag } from "@/src/outside/town/sim/state"
+import { innHas } from "@/src/game/sim/storeroom"
 import { hasNoFood, isDry } from "@/src/game/sim/supplies"
 import { daysLeft } from "@/src/game/sim/generator"
 import { nightMinute } from "@/src/game/sim/stepTown"
@@ -120,7 +121,7 @@ export const homeHudOf = (
     })),
     stock: LOOT.flatMap((each) => {
       const isOwn = isArm(each) && town.kept[id]?.arms.includes(each)
-      const many = town.stock[each] + (isOwn ? 1 : 0)
+      const many = innHas(town, each) + (isOwn ? 1 : 0)
       return many > 0 && each !== "trophy" ? [[each, many] as const] : []
     }),
     fuel: { isOut: town.tank === 0, days: Math.floor(daysLeft(state)) },

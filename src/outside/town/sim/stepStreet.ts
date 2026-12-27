@@ -1,4 +1,4 @@
-import { packOf } from "./packing"
+import { packOf, type Pack } from "./packing"
 import {
   fightingOf,
   type FightingInputs,
@@ -38,6 +38,8 @@ type Begins = Readonly<{
     meals: readonly MealId[]
     /** What they have to fight with. */
     kept?: Kept
+    /** What they have in their backpack, if it is more than that. */
+    pack?: Pack
   }>[]
   owns: readonly WareId[]
   places: number
@@ -93,9 +95,9 @@ export const beginStreet = (
     },
     // One that was a weapon once may be none any more.
     packs: Object.fromEntries(
-      players.map(({ id, kept }) => [
+      players.map(({ id, kept, pack }) => [
         id,
-        packOf((kept?.arms ?? []).filter(isArm), places),
+        pack ?? packOf((kept?.arms ?? []).filter(isArm), places),
       ]),
     ),
     ...{ searches: {}, spent: {} },

@@ -1,6 +1,7 @@
 import type { GameState } from "@/src/sim/state"
 import type { MealId, WareId } from "@/src/outside/town/sim/gives"
 import type { HeardId, LineId } from "@/src/outside/town/sim/lines"
+import type { Pack } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Bag, Kept, Night } from "@/src/outside/town/sim/state"
 import type { Place } from "@/src/sim/world"
@@ -46,7 +47,7 @@ export type Town = Readonly<{
   map?: MapId
   /** How many nights somebody has been out. */
   nights: number
-  /** What was brought home and isn't used yet. Money is with that of the inn. */
+  /** What was brought home, has a place of its own and isn't used yet. Money is with that of the inn. */
   stock: Readonly<Record<LootId, number>>
   /** The last day on which there was any of these to go round, and which: see supplies.ts. */
   supplied?: Readonly<{
@@ -54,6 +55,10 @@ export type Town = Readonly<{
     food?: true
     water?: true
   }>
+  /** The chest in the supply closet, for all that has no place of its own: see storeroom.ts. */
+  chest: Pack
+  /** What each player has in their backpack by day, and takes along. */
+  packs: Readonly<Record<string, Pack>>
   /** What is left in the generator: see generator.ts. */
   tank: number
   /** What each player has at home to fight with, and takes along. */

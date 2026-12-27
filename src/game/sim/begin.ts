@@ -98,6 +98,7 @@ export const afternoonInTown = (
       ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
       ...BEGINS_WITH,
     },
+    ...{ chest: [], packs: {} },
     tank: tankAtFirst(state),
     ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
     ...{ patient: { id: hurt.id }, teller: awake.id },

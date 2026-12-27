@@ -21,6 +21,7 @@ import { lineOf, type HeardId, type LineId } from "@/src/outside/town/sim/lines"
 import { bakesAt, besideBeds, besideDoor } from "./places"
 import { isAtGenerator, lacksFor, refuel } from "./generator"
 import type { Town } from "./state"
+import { innHas, takenOut } from "./storeroom"
 
 /*
  * What E does at the inn that has to do with the town. It goes before what E does in the usual
@@ -94,7 +95,7 @@ export const lineFor = (
   const works = findRoom(world, baker.place) === world.kitchen
   void config
   if (!works) return old("bakerRests")
-  const hasBread = (town.bread?.loaves ?? 0) > 0 || stock.flour > 0
+  const hasBread = (town.bread?.loaves ?? 0) > 0 || innHas(town, "flour") > 0
   return old(hasBread ? "bakerBakes" : "bakerHasNoFlour")
 }
 
@@ -104,12 +105,12 @@ export const canBuy = (
   ware: WareId,
 ): boolean => {
   const { price, needs } = WARES[ware]
-  const stock = state.town?.stock
+  const { town } = state
   return (
     moneyOf(state) >= price &&
-    stock !== undefined &&
-    stock.wood >= needs.wood &&
-    stock.metal >= needs.metal
+    town !== undefined &&
+    innHas(town, "wood") >= needs.wood &&
+    innHas(town, "metal") >= needs.metal
   )
 }
 
@@ -288,14 +289,13 @@ export const doAct = (
     case "buy": {
       if (!canBuy(state, act.ware)) return state
       const { price, needs } = WARES[act.ware]
-      const stock = {
-        ...town.stock,
-        wood: town.stock.wood - needs.wood,
-        metal: town.stock.metal - needs.metal,
-      }
+      let left = town
+      for (const each of ["wood", "metal"] as const)
+        for (let i = 0; i < needs[each]; i += 1)
+          left = takenOut(left, each) ?? left
       return {
         ...withCost(state, price),
-        town: { ...town, stock, owns: [...town.owns, act.ware] },
+        town: { ...left, owns: [...town.owns, act.ware] },
       }
     }
     case "refuel":

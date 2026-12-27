@@ -20,12 +20,20 @@ import {
   isBags,
   isLoot,
   isNight,
+  isPackIn,
   isLootList,
   isYardOfTown,
   listed,
 } from "@/src/outside/town/sim/check"
-import { LOOT, MEALS, WARES } from "@/src/outside/town/sim/gives"
+import {
+  LOOT,
+  MEALS,
+  placesIn as placesOfPack,
+  WARES,
+} from "@/src/outside/town/sim/gives"
 import { LINES } from "@/src/outside/town/sim/lines"
+import { CHEST } from "@/src/outside/town/sim/numbers"
+import { isWellPacked } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Kept } from "@/src/outside/town/sim/state"
 import { worldOf } from "@/src/sim/wings"
@@ -37,6 +45,9 @@ import type { Housemate, Talk, Town, WholeState } from "./state"
 
 /* Whether data from a friend's window is a whole game. */
 
+/** As many as a backpack ever has */
+const MOST_PLACES = placesOfPack(["backpack"])
+
 const townIn = (world: World): Is<Town> => {
   const { isPlace, isThrough } = placesIn(world)
   const isHeard = keyOf({ medicine: 0, baker: 0, villa: 0 })
@@ -47,6 +58,8 @@ const townIn = (world: World): Is<Town> => {
         LOOT.map((each) => [each, whole(0, 100_000)]),
       ) as Readonly<Record<LootId, Is<number>>>,
     ),
+    // In the largest one here, and by what they own below
+    ...{ chest: isPackIn(CHEST), packs: listed(isPackIn(MOST_PLACES)) },
     tank: whole(0, TANK.holds),
     ...{ had: setOf(isLoot), heard: setOf(isHeard), bags: isBags },
     kept: listed(recordOf<Kept>({ arms: setOf(isFound), rounds: isRounds })),
@@ -97,6 +110,9 @@ const townIn = (world: World): Is<Town> => {
 
 /** Who is out in the town fights there, and nobody is out without that. */
 const isTownRight = ({ yard, town, players }: WholeState) =>
+  Object.values(town?.packs ?? {}).every((pack) =>
+    isWellPacked(pack, placesOfPack(town!.owns)),
+  ) &&
   (yard?.arena === "street") === (town?.night !== undefined) &&
   (!town?.night || yard?.map === town.map) &&
   (!town?.night ||

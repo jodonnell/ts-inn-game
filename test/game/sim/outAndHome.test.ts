@@ -130,7 +130,7 @@ describe("coming home", () => {
 
   it("has all of the backpack in the inn, once one is through the door", () => {
     expect(loaded.town!.stock.flour).toBe(0)
-    expect(home.town!.stock).toMatchObject({ flour: 1, wood: 1 })
+    expect(whatIn(home.town!.chest).toSorted()).toEqual(["flour", "wood"])
     expect(moneyOf(home)).toBeGreaterThan(moneyOf(loaded))
     expect(home.town!.night).toBeUndefined()
   })
@@ -245,7 +245,7 @@ describe("coming home", () => {
     }
     expect(isHome(after(left, NIGHT.goesIn + 5))).toBe(false)
     const back = until(left, isHome, {}, NIGHT.leaves + 5)
-    expect(back.town!.stock).toMatchObject({ wood: 1, flour: 0 })
+    expect(whatIn(back.town!.chest)).toEqual(["wood"])
   })
 
   it("brings in the baker, if they follow and aren't far", () => {
