@@ -8,6 +8,7 @@ import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { PAINT, TURNS, type Tools } from "./building"
 import { layOnCanopy } from "./canopyRoof"
 import { lightDiner } from "./dinerNeon"
+import { layOnDiner } from "./dinerRoof"
 import { partsOf } from "./houses"
 import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
@@ -102,6 +103,7 @@ const dressHouses = (tools: Tools) => {
     )
   }
   lightDiner(tools, DINER, partOf("diner"))
+  layOnDiner(tools, DINER, partOf("diner"))
   // The station: a cold band round its canopy, and the bay
   tubeAlong(tools, "canopy", 3.52, FROST, "steady")
   layOnCanopy(tools, CANOPY, partOf("canopy"))
