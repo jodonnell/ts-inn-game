@@ -32,6 +32,21 @@ describe("the inn by the lake", () => {
     }
   })
 
+  it("lets in whoever stops short of its door by half a tile", () => {
+    const { x, y, width, depth } = plan.door
+    const middle = { x: x + width / 2, y: y + depth / 2 }
+    for (const [dx, dy] of [
+      [0, -0.5],
+      [0.35, -0.35],
+      [-0.35, -0.35],
+    ])
+      expect(isInPiece(plan.door, { x: middle.x + dx, y: middle.y + dy })).toBe(
+        true,
+      )
+    // And who comes out isn't in it yet.
+    for (const at of plan.starts) expect(isInPiece(plan.door, at)).toBe(false)
+  })
+
   it("can't be walked into", () => {
     for (const at of inTiles)
       expect(WINGS.some((wing) => isInPiece(wing, at))).toBe(false)

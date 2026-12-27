@@ -66,7 +66,7 @@ export const WINGS: readonly InnWing[] = [
 export const FRONT_DOOR = ofInn(62, 12.5, 2, 1)
 const DOOR = { x: 88, y: 23.5 }
 /** Whoever is in here is through the door. */
-const DOORSTEP = piece(DOOR.x, DOOR.y - 0.8, 2, 0.8)
+const DOORSTEP = piece(DOOR.x, DOOR.y - 1.1, 2, 1.1)
 /** Where players come out. */
 const STARTS: readonly Spot[] = [
   { x: DOOR.x + 0.4, y: DOOR.y - 2.3 },
