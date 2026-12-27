@@ -67,7 +67,6 @@ import type {
   Inspector,
   Visit,
   Wedding,
-  Walker,
 } from "../state"
 import type { Mark } from "../oldKeys"
 import { matsIn } from "../naps"
@@ -75,7 +74,6 @@ import { smokingStove } from "../smoke"
 import { frontDoorOf } from "../visitor"
 import { canWed } from "../weddingParty"
 import { rainOn } from "../weather"
-import { isWhereWasherGoes } from "../washer"
 import { isInStreet, type World } from "../world"
 import {
   type Is,
@@ -151,7 +149,6 @@ export const eventsIn = (
       | "partyWaits"
       | "wedding"
       | "ring"
-      | "walker"
     )
   | ("stormIn" | "seance" | "seanceBy" | "lightsBackAt")
   | ("snowFight" | "toddler" | "toddlerWaits" | "brokenBed" | "bedWaits")
@@ -770,26 +767,6 @@ export const eventsIn = (
     up: maybe(isStep),
   })
 
-  const isWalker = where(
-    recordOf<Walker>({
-      place: isPlace,
-      random: isRandom,
-      began: isStep,
-      does: keyOf<Walker["does"]>({
-        ...{ shakes: 0, walks: 0, bangs: 0, shies: 0 },
-        ...{ held: 0, slips: 0, off: 0 },
-      }),
-      since: isStep,
-      way: maybe(isWay),
-      door: maybe(keyOf(world.guestRooms)),
-      until: maybe(whole(0, MOST_STEPS + config.washer.holds.to)),
-      work: maybe(whole(1, config.washer.plugSteps - 1)),
-      by: maybe(isId),
-    }),
-    // It never gets into any other room.
-    ({ place }) => isWhereWasherGoes(world, place),
-  )
-
   const isStormIn = where(
     recordOf<StormIn>({
       ...{ random: isRandom, from: isMinute, until: isMinute },
@@ -1107,7 +1084,6 @@ export const eventsIn = (
     ring: orNull(
       (data): data is Ring | "toLose" => data === "toLose" || isRing(data),
     ),
-    walker: maybe(isWalker),
     stormIn: orNull(isStormIn),
     ...{ seance: maybe(isSeance), seanceBy: maybe(isMinute) },
     lightsBackAt: maybe(isMinute),

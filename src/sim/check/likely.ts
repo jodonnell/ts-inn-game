@@ -89,10 +89,10 @@ export const isLikely = (guest: Guest) => {
   if ((guest.hungover || guest.wantedQuiet) && !hasBeenOut) return false
   const { disturbed, woken } = guest
   const { heardSinging, heardWasher, heardKaraoke, heardAlarm } = guest
-  const { heardHiccups, heardChoir, heardQuarrel, washerBanged } = guest
+  const { heardHiccups, heardChoir, heardQuarrel } = guest
   const hasHeard = [
     ...[heardSinging, heardWasher, heardKaraoke, heardAlarm, heardHiccups],
-    ...[heardChoir, heardQuarrel, washerBanged],
+    ...[heardChoir, heardQuarrel],
   ].includes(true)
   // Him they can hear without a room too.
   const isBothered = disturbed || woken || hasHeard || guest.heardDog

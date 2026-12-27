@@ -295,7 +295,6 @@ export const createInnScene = (
       ...state.players,
       ...state.guests,
       ...staffIn(state),
-      ...(state.walker ? [state.walker] : []),
       ...(state.snowFight?.fighters ?? []),
       ...(state.valuer?.here ? [state.valuer.here] : []),
       ...(state.inspector ? [state.inspector] : []),

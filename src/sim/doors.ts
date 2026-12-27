@@ -23,7 +23,7 @@ type Doors = Pick<
   GameState,
   | ("doors" | "players" | "guests" | "maid")
   | ("handyman" | "valuer" | "inspector")
-  | ("walker" | "closedRooms" | "kitchen" | "bar" | "step" | "playFrom")
+  | ("closedRooms" | "kitchen" | "bar" | "step" | "playFrom")
   | "lockedIn"
 > &
   Partial<Pick<GameState, "brokenBed">>
@@ -79,7 +79,6 @@ export const isInDoorway = (
     chef,
     valuer,
     inspector,
-    walker,
     brokenBed,
     bar,
   }: Pick<
@@ -92,7 +91,6 @@ export const isInDoorway = (
     | "chef"
     | "valuer"
     | "inspector"
-    | "walker"
   > &
     Partial<Pick<GameState, "brokenBed" | "bar">>,
   config: Config,
@@ -103,7 +101,6 @@ export const isInDoorway = (
       ...staffIn({ maid, handyman, cleaners, chef }),
       valuer?.here,
       inspector,
-      walker,
     ],
     ...(brokenBed && !brokenBed.takes ? [{ place: brokenBed.spare }] : []),
   ].some((each) => each && isTouching(door, each.place, config))

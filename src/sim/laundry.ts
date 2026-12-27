@@ -95,10 +95,7 @@ type NoShelfTap = Readonly<{
 export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
 type Stocked = Carriables &
-  Pick<
-    GameState,
-    ("step" | "playFrom" | "power" | "laundry" | "innOwns") | "walker"
-  >
+  Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "innOwns">
 type Around = Stocked & Pick<GameState, "fixtures">
 /** What tells which rooms are closed: see openRooms.ts. */
 type Open = Pick<GameState, "closedRooms" | "kitchen" | "step" | "playFrom">
@@ -120,15 +117,13 @@ const minutesFor = (
     : linen[MACHINES[machine].minutes]
 
 /**
- * Whether a machine has something in it that isn't done yet, or is the washer while that
- * walks about: see walkingWasher.ts.
+ * Whether a machine has something in it that isn't done yet.
  */
 export const isRunning = (
-  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry" | "walker">,
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
   machine: Machine,
   config: Config,
 ): boolean => {
-  if (machine === "washer" && state.walker) return true
   const load = state.laundry[machine]
   return load !== null && nowIn(state, config) < load.until
 }

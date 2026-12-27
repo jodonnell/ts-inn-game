@@ -189,7 +189,7 @@ export function* roomViewsOf(
       showGlints?.(frame, shown, isCalm)
       showFixtures(drawn)
       mouse?.show(frame, shown, seconds, isCalm)
-      machines?.show(frame, shown, isCalm)
+      machines?.show(frame, isCalm)
       kitchen?.show(frame, shown, isCalm)
       bar?.show(frame, shown, isCalm)
       junk?.show(frame, shown, isCalm)

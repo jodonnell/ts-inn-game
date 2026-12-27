@@ -53,8 +53,6 @@ export const HAPPINESS = {
     keptApart: 1,
     /** or, for others, that they were woken by it. */
     heardQuarrel: -1,
-    /** The washer that walks woke them, as it banged at their door. It counts once. */
-    washerBanged: -1,
     /** Somebody walked off while they were talking to them. */
     ignored: -1,
     /** Something lay on a floor where they were: see minding.ts. It counts once. */

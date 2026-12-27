@@ -306,10 +306,7 @@ function* partShapes(
   // In such a room the tall walls are built apart from those: see `buildRoom`.
   const standing = deep === 0 ? plain : plain.filter(isLowWall)
   const furniture: BufferGeometry[] = []
-  // Which may walk off: see walkingWasher.ts.
-  const pieces = [...piecesOf(room), ...scenery.standing].filter(
-    ({ kind }) => kind !== "washer",
-  )
+  const pieces = [...piecesOf(room), ...scenery.standing]
   for (const { kind, ...piece } of pieces) {
     furniture.push(
       ...furnitureShapes(kind, areaOf(piece, config), condition.furniture),

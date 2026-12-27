@@ -12,7 +12,6 @@ import { isWithin } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { closetOf } from "@/src/sim/washer"
 import { distance, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { emptyInn, playUntil } from "./sallysDay"
@@ -40,7 +39,7 @@ const { opensOn } = CONFIG.cellar
 describe("the cellar", () => {
   it("is off the supply closet, with one door, and is no guest room", () => {
     expect(world.rooms[CELLAR].doors).toHaveLength(1)
-    expect(door.to.room).toBe(closetOf(world))
+    expect(door.to.room).toBe("supply-closet")
     expect(door.doorway).toBeDefined()
     expect(Object.keys(world.guestRooms)).not.toContain(CELLAR)
   })

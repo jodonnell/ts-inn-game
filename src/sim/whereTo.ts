@@ -37,7 +37,6 @@ import { hasItsNumber } from "./numbers"
 import { isClosed } from "./openRooms"
 import { oldKeyOf } from "./oldKeys"
 import { isRailBare } from "./towels"
-import { closetOf } from "./washer"
 import { wantingIn } from "./wishes"
 import { COURSES, coursesOf } from "./recipes"
 import { roomAt, type World } from "./world"
@@ -356,17 +355,6 @@ const toDoorOfKey = (
     : { goals: [], door: doorTowards(world, here, [room]) }
 }
 
-/** Where the washer belongs, for who has it by its cord: see walkingWasher.ts. */
-const toCloset = (world: World, state: GameState, here: string): WhereTo => {
-  const closet = closetOf(world)
-  if (closet === undefined) return NOWHERE
-  const isInView = roomsInView(world, state.doors, here).includes(closet)
-  return {
-    goals: isInView ? pieceIn(world, closet, "washer") : [],
-    door: closet === here ? null : doorTowards(world, here, [closet]),
-  }
-}
-
 /** Who sits in the circle of a séance, for who has the teeth to show them. */
 const toCircle = (world: World, state: GameState, here: string): WhereTo => {
   const lobby = roomAt(world, world.desk)
@@ -461,7 +449,6 @@ export const whereItGoes = (
   const all = allCarriedBy(state, player.id)
   if (!canAct(state, player)) return NOWHERE
   const here = roomAt(world, player.place)
-  if (state.walker?.by === player.id) return toCloset(world, state, here)
   const isPushing = hasCart(state, player.id)
   const luggage = isPushing ? onCart(state) : all
   const homes = luggage.flatMap((id) => goesTo(world, state, id) ?? [])

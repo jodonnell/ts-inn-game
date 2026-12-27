@@ -136,8 +136,6 @@ import { stepWeather } from "./weather"
 import { stepWontLeave } from "./wontLeave"
 import { stepTwoSingers } from "./twoSingers"
 import { stepWedding } from "./wedding"
-import { stepWalker } from "./walkingWasher"
-import { stepWasherNoise } from "./washerNoise"
 import { grow } from "./wings"
 import type { World } from "./world"
 import { hushed } from "./speech"
@@ -285,7 +283,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   // Before their tiredness is turned, as whoever is woken isn't asleep any more
   stepAlarms,
   // Before their meters turn, as it may wake some
-  stepWasherNoise,
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   (world, state, config) => ({ guests: stepStings(world, state, config) }),
   stepSnacks,
@@ -494,8 +491,7 @@ const stepPlay = (
   const aired = airOut(world, sprayed, config)
   const flown = letBatIn(world, stepTwoSingers(aired, config), config)
   // None of those, as they take something out of the state once they are over
-  const parked = stepWalker(world, flown, worked, config)
-  const held = stepSeance(world, parked, worked, config)
+  const held = stepSeance(world, flown, worked, config)
   const waited = stepThiefWaits(stepBedWaits(world, held, config), config)
   const boxed = stepBox(world, state, waited, config)
   const met = stepOtherLobby(world, state, boxed, config)

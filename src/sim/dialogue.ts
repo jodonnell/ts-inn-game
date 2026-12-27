@@ -207,14 +207,6 @@ export type LineId =
   | "outSoon"
   | "outAtLast"
   | "doorGaveWay"
-  /** and by one with its water at their feet. */
-  /**
-   * Shouted as the washer bangs at a door: by one it wakes, by one who is up behind that,
-   * and by one who comes by. See washerNoise.ts.
-   */
-  | "washerWakes"
-  | "washerKnocks"
-  | "washerPasses"
   /** Shouted by one whose bed has broken: see brokenBed.ts. */
   | "bedBroke"
   | "spareInCloset"
@@ -1420,9 +1412,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   thereItIs: criedOut(19),
   getsRingBack: plain(25, 32),
   ringIsGone: plain(39, 25),
-  washerWakes: shouted(25, 43),
-  washerKnocks: shouted(10, 10),
-  washerPasses: shouted(25, 16),
   bedBroke: criedOut(9, 20),
   spareInCloset: criedOut(27, 11),
   sleepsOnFloor: criedOut(33),

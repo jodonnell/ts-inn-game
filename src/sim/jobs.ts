@@ -16,7 +16,6 @@ import { workOnJunk } from "./junk"
 import { FLUE, flueJob, isFlueBlocked } from "./smoke"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, Mud } from "./state"
-import { areaOfWasher, WASHER, washerJobOf } from "./washer"
 import {
   middleOf,
   roomAt,
@@ -30,7 +29,7 @@ import {
 /**
  * Something to work on: a fixture of the world, mud, water on a floor, a toilet, the fire,
  * which is also to be put out, or its flue, the fuse box, a drain with a ring in it, a
- * cobweb, a floorboard, the washer that has walked off, what is in the sink, or somebody whom the skunk has sprayed.
+ * cobweb, a floorboard, what is in the sink, or somebody whom the skunk has sprayed.
  */
 export type Job = Rect &
   Readonly<{
@@ -46,7 +45,6 @@ export type Job = Rect &
           | "junk"
           | Station
         )
-      | ("plug" | "cord")
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How much it has had. */
@@ -241,22 +239,6 @@ const drainsIn = (
   return [{ x, y, width, height, id: RING_JOB, type: "ring", workSteps, work }]
 }
 
-/** The plug of the washer that walks, or its cord, while there is that to do. */
-const washersIn = (
-  world: World,
-  state: GameState,
-  room: string,
-  config: Config,
-): Job[] => {
-  const { walker } = state
-  const type = washerJobOf(state)
-  if (!walker || !type || roomAt(world, walker.place) !== room) return []
-  const { place, work = 0 } = walker
-  const { plugSteps, cordSteps } = config.washer
-  const workSteps = type === "plug" ? plugSteps : cordSteps
-  return [{ ...areaOfWasher(place, config), id: WASHER, type, workSteps, work }]
-}
-
 /** The cobwebs that hang in a room. */
 const websIn = (
   { rooms }: World,
@@ -335,7 +317,7 @@ const isSleptIn = (
 
 /**
  * What still needs work in a room: its fixtures first, its toilet,
- * its fire, its fuse box, its sink, its press for juice, who is to wash, its drain, a washer that walked in, its mud, its junk,
+ * its fire, its fuse box, its sink, its press for juice, who is to wash, its drain, its mud, its junk,
  * its cobwebs, and its broken boards.
  */
 export const jobsIn = (
@@ -362,7 +344,6 @@ export const jobsIn = (
   ...pressesIn(world, state, room, config),
   ...washesIn(world, state, room, config),
   ...drainsIn(world, state, room, config),
-  ...washersIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -395,7 +376,6 @@ export const workOn = (
     players,
     bus,
     ring,
-    walker,
     seance,
     bar,
   }: Pick<
@@ -411,7 +391,7 @@ export const workOn = (
         | "junk"
       )
     | ("kitchen" | "troubles" | "players" | "bus")
-    | ("ring" | "walker" | "smoke" | "seance")
+    | ("ring" | "smoke" | "seance")
     | "bar"
   >,
   id: string,
@@ -426,7 +406,6 @@ export const workOn = (
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
   if (id === RING_JOB) return ringIn({ ring })?.work ?? 0
-  if (id === WASHER) return walker?.work ?? 0
   if (id === LOOSE_FUSES) return seance?.loose?.work ?? 0
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined

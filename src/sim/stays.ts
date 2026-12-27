@@ -33,7 +33,6 @@ export type Reason =
   | "quarreled"
   | "keptApart"
   | "heardQuarrel"
-  | "washerBanged"
   | "ignored"
   | "sawLitter"
   | "sawCobwebs"
@@ -151,8 +150,7 @@ const lostBy = (
 const causesOf = (guest: Guest, config: Config) => {
   const { room, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
-  const { heardSinging, heardChoir, heardWasher, heardKaraoke, washerBanged } =
-    guest
+  const { heardSinging, heardChoir, heardWasher, heardKaraoke } = guest
   const {
     noCoffee,
     doorLeftOpen,
@@ -196,7 +194,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [quarreled === true && "quarreled", stars.quarreled],
     [keptApart === true && "keptApart", stars.keptApart],
     [heardQuarrel === true && "heardQuarrel", stars.heardQuarrel],
-    [washerBanged === true && "washerBanged", stars.washerBanged],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [sawCobwebs === true && "sawCobwebs", stars.sawCobwebs],

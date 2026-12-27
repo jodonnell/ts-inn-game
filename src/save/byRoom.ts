@@ -445,7 +445,6 @@ const CAN_BE_SO = [
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
   ...(["strangerCameIn", "wrongRoom", "madePeace"] as const),
   ...(["stillNotSpeaking", "goodParty", "partySpoiled"] as const),
-  ...(["washerBanged"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
   ...(["foundInBed", "desperate"] as const),
@@ -1140,9 +1139,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
     state.skunk && withPlaces(state.skunk, (place) => byRoom(world, place)),
   // Nor of a ring while none is down a drain.
   ring: state.ring ?? undefined,
-  // Mostly it stands in its place.
-  walker:
-    state.walker && withPlaces(state.walker, (place) => byRoom(world, place)),
   seance: state.seance && {
     ...state.seance,
     teeth: {
@@ -1703,9 +1699,6 @@ export const placedInInn =
         skunk: withPlaces(state.skunk as Placed, (at) => inInn(world, at)),
       }),
       ring: state.ring ?? null,
-      ...(state.walker !== undefined && {
-        walker: withPlaces(state.walker as Placed, (at) => inInn(world, at)),
-      }),
       ...(state.seance !== undefined && {
         seance: withTeethInInn(world, asRecord(state.seance)),
       }),

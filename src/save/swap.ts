@@ -31,7 +31,6 @@ export const swapPlayers = (state: GameState): GameState => {
     choir,
     dog,
     wedding,
-    walker,
     strayBob,
     snowFight,
     seance,
@@ -82,9 +81,6 @@ export const swapPlayers = (state: GameState): GameState => {
     }),
     ...(wedding?.ringBy !== undefined && {
       wedding: { ...wedding, ringBy: other(wedding.ringBy) },
-    }),
-    ...(walker?.by !== undefined && {
-      walker: { ...walker, by: other(walker.by) },
     }),
     ...(strayBob?.by !== undefined && {
       strayBob: { ...strayBob, by: other(strayBob.by) },

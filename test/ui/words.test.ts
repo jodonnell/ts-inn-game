@@ -1123,21 +1123,19 @@ describe("the words of hints", () => {
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = [
       ...(["mud", "bed", "coffee", "toilet", "fire"] as const),
-      ...(["fuses", "douse", "flue", "plug", "cord"] as const),
+      ...(["fuses", "douse", "flue"] as const),
     ] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Unblock the toilet", "Put wood on the fire: guests wait longer"],
       ...["Put the power back on", "Put out the fire", "Clear the chimney"],
-      ...["Pull the plug", "Take the washer by its cord"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Unblocking the toilet"],
       ...["Putting wood on the fire", "Seeing to the fuses"],
       ...["Putting out the fire", "Clearing the chimney"],
-      ...["Pulling the plug", "Taking the cord"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })

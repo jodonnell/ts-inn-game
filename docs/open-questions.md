@@ -1541,23 +1541,6 @@ Event 39 of the briefs for later days.
 - Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
 - Nobody may be in their room as it is time, and then it waits until 6 PM for somebody to be. Should it? Default: yes.
 
-### The washer that walks
-
-- It sets off between 6:30 and 8:30 AM, as many still sleep then
-  and players are up. Default: so.
-- It does so whether anything is in it or not, and what is in it is there again afterwards. Default: so.
-- It stays in the hallway, and doesn't come into the lobby or a guest's room, also through an open door. Default: so.
-- It walks through people, and people through it, as through each other. It knocks nobody over. Default: so.
-- It bumps into doors only, and breaks nothing and leaves nothing to clean up. Should it spill water? Default: no.
-- One player can hold it for 1.5 to 2.5 seconds, and its plug takes 3.5, so alone it takes a few goes. What was pulled
-  slips back meanwhile. Two can hold it for as long as they like. Default: so, to be seen in play.
-- Its cord reaches from the closet all along the hallway, and the plug that is pulled is at the washer's end. Default: so.
-- With its plug out it follows whoever holds the cord, who has their hands free for anything else. Default: so.
-- It wakes half of those at whose doors it bangs. That costs a star, once a stay. Default: so.
-- If nobody stops it, it does so by itself after four hours. It then stands there, and nothing can be washed until
-  somebody leads it home, or until the next day. Default: so.
-- Sally doesn't mind it, and leaves used linen beside its empty place. Default: so.
-
 ## The roof that leaks
 
 - It comes on days with planned rain, so far Sunday, and with thunder, so far Tuesday, 45 to 90 minutes after that has begun,

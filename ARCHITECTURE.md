@@ -685,18 +685,6 @@ gone for good. The guest keeps what became of it (`ring`), which moves their sta
 they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
 card with a plunger hangs on their door.
 
-### The washer that walks
-
-On some later days the washer shakes itself out of the supply closet (`walkingWasher.ts`; what others ask about it is in
-`washer.ts`). `walker` in the state is there only while it is out of its place. It throws the closet's door open and hops
-along the hallway, and into no other room, from one guest's door to another, to bang at each. Who sleeps behind that may
-wake, which costs a star once a stay (`washerBanged`; `heardWasher` is for the loud one from the shop); who is up or passes only has something to say (`washerNoise.ts`).
-It shies straight away from a player who comes near. With a wall in the way it is `held`, by one player for a moment before
-it slips off to a side, and by two for as long as they stay. While it is, its plug is a job like any other. With that out it
-is `off`, and follows who has it by the cord (`by`) into the closet, where it goes into its place by itself. Until then
-nothing can be washed (`isRunning` in `laundry.ts`). Left alone it stops after a few hours, and is back by the next day.
-In `src/render/` it is a thing of its own, also while it stands in the closet, and no part of the furniture there.
-
 ### The roof that leaks
 
 On some days with planned rain or thunder the roof leaks (`leaks.ts`, and `CONFIG.leaks`) in five of the `leakSpots`, which are worked out from the world, over

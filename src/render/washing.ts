@@ -16,7 +16,6 @@ import {
 import type { Stage } from "./stage"
 import { createLampLight, litLamp } from "./machineLamps"
 import { readyMesh } from "@/src/shared/render/readyMesh"
-import { createWalkingView } from "./walkingWasher"
 
 /*
  * The washer and the dryer in the supply closet, with their backs to the north. They
@@ -203,9 +202,9 @@ const inWashing = (): BufferGeometry => {
 
 /** How fast what is in a washer or a dryer goes round. */
 const TURNS_PER_SECOND = 0.6
-/** What the washer and the dryer have in them, and their lamps, and the washer itself. */
+/** What the washer and the dryer have in them, and their lamps. */
 export const createMachineViews = (stage: Stage, map: string) => {
-  const { world, config, inn, roomOf, material, materialOf, meshOf } = stage
+  const { world, config, roomOf, materialOf, meshOf } = stage
   const { furniture } = world.rooms[map]
   if (!furniture.some(({ kind }) => kind === "washer" || kind === "dryer"))
     return undefined
@@ -214,9 +213,7 @@ export const createMachineViews = (stage: Stage, map: string) => {
     const piece = furniture.find((each) => each.kind === kind)
     if (!piece) return []
     const area = areaOf(piece, config)
-    // The washer may walk off, to where other lamps are: see walkingWasher.ts in src/sim/.
-    const own = kind === "washer" ? material : materialOf(map)
-    const load = meshOf(inWashing(), `${kind}: laundry`, own)
+    const load = meshOf(inWashing(), `${kind}: laundry`, materialOf(map))
     const { x, y, z } = inDrum(area)
     load.position.set(x, y, z)
     const lamps = lampsOf(area).map(({ name, at, color }) => {
@@ -226,31 +223,15 @@ export const createMachineViews = (stage: Stage, map: string) => {
       lamp.renderOrder = -1
       return lamp
     })
-    const all = [load, ...lamps]
-    if (kind === "dryer") roomOf(map).group.add(...all)
-    const walking =
-      kind === "washer"
-        ? createWalkingView(stage, [
-            meshOf(join(washer(area)), kind, own),
-            ...all,
-          ])
-        : undefined
-    if (walking) inn.add(walking.group)
-    return [{ kind, load, lamps, walk: walking?.show }]
+    roomOf(map).group.add(load, ...lamps)
+    return [{ kind, load, lamps }]
   })
-  const show = (
-    frame: Frame,
-    /** The rooms that are drawn. */
-    shown: readonly string[],
-    isCalm: boolean,
-  ) => {
-    const { current, alpha } = frame
-    for (const { kind, load, lamps, walk } of machines) {
-      const walker = walk && current.walker
-      const isOn = isRunning(current, kind, config) && walker?.does !== "off"
+  const show = ({ current, alpha }: Frame, isCalm: boolean) => {
+    for (const { kind, load, lamps } of machines) {
+      const isOn = isRunning(current, kind, config)
       const isOut = isPowerOut(current)
       load.visible = current.laundry[kind] !== null
-      const isDone = load.visible && !isOn && !walker
+      const isDone = load.visible && !isOn
       const share = shareDoneOf(current, kind, config) ?? 0
       const lit = isDone ? lamps.length : isOn ? lampsWhile(share) : 0
       lamps.forEach((lamp, i) => {
@@ -261,7 +242,6 @@ export const createMachineViews = (stage: Stage, map: string) => {
       const seconds = step / config.stepsPerSecond
       load.rotation.z =
         isOn && !isCalm ? -((seconds * TURNS_PER_SECOND) % 1) * 2 * Math.PI : 0
-      walk?.(frame, shown, isCalm)
     }
   }
   return { show, dispose: () => lampLight.dispose() }

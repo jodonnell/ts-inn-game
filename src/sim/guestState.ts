@@ -694,8 +694,6 @@ export type Memories = Readonly<{
   keptApart?: true
   /** That quarrel has woken them. It is missing until then, and stays. */
   heardQuarrel?: true
-  /** The washer that walks has woken them: see washerNoise.ts. It is missing until then, and stays. */
-  washerBanged?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

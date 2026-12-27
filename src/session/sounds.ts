@@ -42,7 +42,6 @@ import { createNumberEars } from "./sounds/numbers"
 import { createSignEars } from "./sounds/sign"
 import { isTruckHeard } from "./sounds/truck"
 import { hearSnow } from "./sounds/snow"
-import { createWasherEars } from "./sounds/washer"
 import { createWaterEars } from "./sounds/water"
 import { SNORES_EVERY } from "@/src/sim/morningPlan"
 
@@ -210,7 +209,6 @@ const createEarsIn = ({
   const { hearBat, hearDog, hearSkunk } = animals
   const hearHen = createHenEars({ listener, play })
   const { hearTaxi } = createTaxiEars({ listener, play, config })
-  const hearWasher = createWasherEars(listener, play)
   const { hearBed } = createBedEars({ listener, play })
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
     ...{ world, listener, play, config },
@@ -459,7 +457,6 @@ const createEarsIn = ({
     hearGoose(last, state)
     hearDog(last, state)
     hearSkunk(last, state)
-    hearWasher(last, state)
     hearBed(last, state)
     hearDrain(last, state)
     hearNumbers(last, state)

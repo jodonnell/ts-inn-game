@@ -165,8 +165,8 @@ export const walkToGoal = (
   // It is closed only once nobody stands in it. For who is away it is left open.
   if (!doorTapOf(world, door, around, config)) {
     const players = around.players.filter(({ away }) => !away)
-    // Nor do they wait for a thing that stands in it, such as the washer, which may stay there.
-    const people = { ...around, players, walker: undefined, brokenBed: null }
+    // Nor do they wait for a thing that stands in it, which may stay there.
+    const people = { ...around, players, brokenBed: null }
     return isInDoorway(door, people, config)
       ? still
       : { ...still, through: undefined }

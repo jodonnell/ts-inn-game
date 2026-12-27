@@ -45,7 +45,7 @@ export const strayOf = ({
     return sleepwalks !== "home" && sleepwalks !== "wakes"
   })
 
-type Around = Everything & Pick<GameState, "walker" | "valuer" | "inspector">
+type Around = Everything & Pick<GameState, "valuer" | "inspector">
 type Moved = Readonly<{ guest: Guest; doors: GameState["doors"] }>
 
 const without = ({ says: _, ...guest }: Guest): Guest => {

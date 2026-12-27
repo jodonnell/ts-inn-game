@@ -35,7 +35,6 @@ import { dropNumbers } from "./numbers"
 import { readyForOstranders } from "./ostranderDay"
 import { expectOstranders } from "./ostranders"
 import { readyToReserve, reserveRoom } from "./reservation"
-import { stayTwoDays } from "./stayingOn"
 import { startRing } from "./stepRing"
 import { startSeance } from "./seance"
 import { beginSmoke } from "./smoke"
@@ -68,7 +67,6 @@ import { stopBus } from "./bus"
 import { awaitParty } from "./surpriseParty"
 import { withAllIn, withLongerStays } from "./triedOut"
 import { askForWedding } from "./wedding"
-import { setWasherOff } from "./walkingWasher"
 
 /*
  * All that a later day may bring. To add an event, add one entry here, and nothing
@@ -438,14 +436,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     // From then on, once a guest is in their room: see config/ring.ts for until when
     comes: { from: 9 * 60, to: 16 * 60 },
     start: startRing,
-  },
-  {
-    id: "walking-washer",
-    ...{ weight: 1, fromDay: 1 },
-    // Players are up by then, and many guests still sleep.
-    comes: { from: 6 * 60 + 30, to: 8 * 60 + 30 },
-    start: setWasherOff,
-    tryOut: { prepare: stayTwoDays },
   },
   {
     id: "roof-leaks",
