@@ -5,6 +5,7 @@ import type { Vec } from "./mason"
 import { car, truck } from "./cars"
 import { fullDumpster } from "./lotThings"
 import { wheelAt } from "./luggage"
+import { canopyPost, fuelPump } from "./pumps"
 import type { Sign } from "./signs"
 import type { Make } from "./streetThings"
 import { arrowSign, carvedSign } from "./woodenSigns"
@@ -330,40 +331,6 @@ const barrier: Make = along((tools, w, d) => {
 })
 
 const dumpster = along(fullDumpster)
-
-const fuelPump: Make = (tools, w, d) => {
-  const { m, shine } = tools
-  m.with({ gloss: 0.8 }, () => {
-    m.box([0, 0.08, 0], [w * 0.84, 1.42, d * 0.62], 0xe8ecf0, { soft: 0.05 })
-    m.box([0, 0.1, 0], [w * 0.86, 0.44, d * 0.64], 0x2f6fae, { soft: 0.04 })
-    m.box([0, 1.5, 0], [w * 0.9, 0.2, d * 0.66], 0xd23c34, { soft: 0.04 })
-  })
-  for (const side of [-1, 1]) {
-    m.with({ glow: 1.1 }, () =>
-      m.box([0, 1.08, side * d * 0.31], [w * 0.56, 0.24, 0.03], 0xbfe8c0, {
-        soft: 0,
-      }),
-    )
-    m.rod(
-      [
-        [w * 0.42, 1.2, side * 0.1],
-        [w * 0.6, 0.6, side * 0.22],
-        [w * 0.5, 0.22, side * 0.3],
-        [w * 0.42, 0.8, side * 0.3],
-      ],
-      0.035,
-      P.rubber,
-      5,
-    )
-  }
-  shine([0, 1.1, d * 0.6], 0xcfeee0, 0.5, 2.2)
-}
-
-const canopyPost: Make = ({ m }, w) =>
-  m.with({ gloss: 0.7 }, () => {
-    m.box([0, 0, 0], [w * 0.8, 3.6, w * 0.8], 0xe8ecf0, { soft: 0.03 })
-    m.box([0, 0, 0], [w, 0.7, w], 0xe0b43c, { soft: 0.03 })
-  })
 
 /** The tall one at the road, which is seen from the inn */
 const dinerSign: Make = (tools) => {
