@@ -272,9 +272,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pumping: "Hold to fill it faster",
       takeCan: "Take the can of fuel",
       canIsTooBig:
-        "The can is full, and needs four places together. B opens your backpack",
+        "The can is full, and needs four places together. Tab opens your backpack",
       pumpIsDry: "Not a drop left",
-      bagIsFull: "Nothing in there fits into your backpack. B opens it",
+      bagIsFull: "Nothing in there fits into your backpack. Tab opens it",
     },
     today: {
       food: "There is soup from the diner in the pot. Nobody had to cook.",
@@ -316,9 +316,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["Space / right button", "roll"],
       ["R", "reload"],
       ["E", "search, help, free"],
-      ["Q / wheel", "other weapon"],
-      ["X", "next one from the backpack"],
-      ["B", "backpack"],
+      ["1 2 3", "take a weapon in hand"],
+      ["Wheel", "next weapon"],
+      ["Q", "last weapon"],
+      ["Tab", "backpack"],
       ["F", "bandage"],
     ],
     news: {
@@ -507,9 +508,9 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pumping: "Mantener para llenarlo antes",
       takeCan: "Coger el bidón",
       canIsTooBig:
-        "El bidón está lleno, y pide cuatro sitios juntos. B abre tu mochila",
+        "El bidón está lleno, y pide cuatro sitios juntos. Tab abre tu mochila",
       pumpIsDry: "No queda ni gota",
-      bagIsFull: "Nada de ahí cabe en tu mochila. B la abre",
+      bagIsFull: "Nada de ahí cabe en tu mochila. Tab la abre",
     },
     today: {
       food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
@@ -551,9 +552,10 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       ["Espacio / botón derecho", "rodar"],
       ["R", "recargar"],
       ["E", "registrar, ayudar, liberar"],
-      ["Q / rueda", "la otra arma"],
-      ["X", "la siguiente de la mochila"],
-      ["B", "mochila"],
+      ["1 2 3", "empuñar un arma"],
+      ["Rueda", "la siguiente"],
+      ["Q", "el arma de antes"],
+      ["Tab", "mochila"],
       ["F", "vendarse"],
     ],
     news: {

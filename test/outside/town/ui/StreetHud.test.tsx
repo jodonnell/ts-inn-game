@@ -248,3 +248,15 @@ it("shows as many rounds as fit into the pistol of who has a larger magazine", (
   const rounds = document.querySelectorAll(".yard-rounds i").length
   expect(rounds).toBe(state.yard!.fighters.ann.gear!.rounds)
 })
+
+it("tells which keys take what in hand, and what opens the backpack", () => {
+  for (const { keys, does } of Object.values(TOWN_WORDS)) {
+    const named = keys.map(([key]) => key)
+    expect(named).toContain("1 2 3")
+    expect(named).toContain("Tab")
+    // Those that do nothing any more
+    for (const key of ["B", "X"]) expect(named).not.toContain(key)
+    expect(does.bagIsFull).toContain("Tab")
+    expect(does.canIsTooBig).toContain("Tab")
+  }
+})

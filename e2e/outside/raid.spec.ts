@@ -131,9 +131,14 @@ test("one drags what is found into the backpack, turned, and shoots nobody by th
   await expect(wood("there")).toBeVisible()
   await page.keyboard.press("q")
   await expect(cells("pack")).toHaveCount(0)
-  await page.keyboard.press("b")
+  await page.keyboard.press("Tab")
   await expect(cells("pack")).toBeVisible()
   await expect(cells("there")).toHaveCount(0)
+  await page.keyboard.press("Tab")
+  await expect(cells("pack")).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
+    "BODY",
+  )
   expect((await own(page)).fired).toBe(fired)
 })
 
