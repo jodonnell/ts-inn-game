@@ -218,7 +218,9 @@ export const createMason = ({ isWhole = false } = {}) => {
       color: number,
       { soft = 0.04, top = color } = {},
     ) {
-      const e = Math.min(soft, width / 3, height / 3, depth / 3)
+      const fine = Math.min(soft, width / 3, height / 3, depth / 3)
+      // Finer than this it has hard edges: nobody would see the difference.
+      const e = fine < 0.012 ? 0 : fine
       const [l, r, b, t] = [x - width / 2, x + width / 2, y, y + height]
       const [n, f] = [z - depth / 2, z + depth / 2]
       patch(
@@ -266,7 +268,7 @@ export const createMason = ({ isWhole = false } = {}) => {
         ],
         top,
       )
-      if (e < 0.012) return
+      if (e === 0) return
       // Only what turns shows this one.
       patch(
         [

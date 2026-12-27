@@ -71,6 +71,14 @@ describe("what the town is built of", () => {
     }
   })
 
+  it("has the sides of a box meet its top where its edges are too fine to be made soft", () => {
+    const mason = createMason({ isWhole: true })
+    mason.box([0, 0, 0], [1, 1, 1], 0xffffff, { soft: 0.01 })
+    const high = heights(mason.finish())
+    // No slit in between, that shows what is behind the box
+    expect(new Set(high.map((y) => y.toFixed(4))).size).toBe(2)
+  })
+
   it("has no holes in a box with soft edges, but for its foot", () => {
     const mason = createMason({ isWhole: true })
     mason.box([0, 0, 0], [1, 1, 1], 0xffffff, { soft: 0.1 })
