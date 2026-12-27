@@ -190,8 +190,8 @@ const BURSTS: Readonly<Record<FoeKind, Partial<Record<BitName, number>>>> = {
   spitter: { feather: 9, towel: 3, slipper: 2, bill: 8, puff: 7 },
   hider: { feather: 10, towel: 9, slipper: 4, bill: 6, puff: 9 },
   caller: { feather: 12, towel: 2, slipper: 2, bill: 12, puff: 7 },
-  clay: { lump: 13, limb: 4, puff: 5 },
-  glazed: { shard: 22, smile: 1, puff: 9 },
+  clay: { lump: 13, limb: 4, puff: 2 },
+  glazed: { shard: 24, smile: 1, puff: 3 },
   last: { feather: 110, towel: 26, slipper: 14, bill: 60, puff: 26 },
 }
 /** Porcelain with some paint on it */

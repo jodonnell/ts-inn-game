@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  CylinderGeometry,
   DynamicDrawUsage,
   Group,
   InstancedMesh,
@@ -17,6 +18,7 @@ import {
   block,
   BRASS,
   join,
+  paint,
   polished,
   post,
   type Spot,
@@ -36,7 +38,7 @@ const roundsShape = () =>
   join([
     block(
       { x: -0.17, z: -0.12, width: 0.34, depth: 0.24 },
-      ...([0, 0.13, 0xb23a2a] as const),
+      ...([0, 0.13, 0xff5a3c] as const),
     ),
     block(
       { x: -0.175, z: -0.05, width: 0.35, depth: 0.1 },
@@ -59,7 +61,7 @@ const parcelShape = () =>
   join([
     block(
       { x: -0.16, z: -0.12, width: 0.32, depth: 0.24 },
-      ...([0, 0.16, 0xb98d5a] as const),
+      ...([0, 0.16, 0xf0bb7c] as const),
     ),
     block(
       { x: -0.02, z: -0.125, width: 0.04, depth: 0.25 },
@@ -75,12 +77,24 @@ export const createDrops = (material: Material) => {
   const group = new Group()
   const glow = new MeshBasicMaterial({
     ...{ transparent: true, depthWrite: false, blending: AdditiveBlending },
+    vertexColors: true,
   })
   glow.color.setRGB(0.62, 0.4, 0.1)
   const shapes = {
     rounds: roundsShape(),
     parcel: parcelShape(),
-    light: new RingGeometry(0.34, 0.46, 28).rotateX(-Math.PI / 2),
+    light: join([
+      paint(new RingGeometry(0.38, 0.48, 28).rotateX(-Math.PI / 2), 0xffffff),
+      // A little of a beam, to be seen over what stands before it
+      paint(
+        new CylinderGeometry(0.05, 0.24, 1.5, 16, 1, true).translate(
+          0,
+          0.75,
+          0,
+        ),
+        0x6a6a6a,
+      ),
+    ]),
   }
   const meshOf = (shape: BufferGeometry, by: Material, name: string) => {
     const mesh = new InstancedMesh(shape, by, MOST_DROPS)
@@ -127,7 +141,7 @@ export const createDrops = (material: Material) => {
           turn.setFromAxisAngle(UP, ((x + y) % 628) / 100)
           const isRounds =
             what === "cartridges" || what === "shells" || what === "nails"
-          put(isRounds ? meshes.rounds : meshes.parcel, 0.01, 1.25)
+          put(isRounds ? meshes.rounds : meshes.parcel, 0.01, 1.6)
           put(meshes.light, 0.05, 1 + 0.14 * Math.sin(now * 0.2 + x))
         }
       }

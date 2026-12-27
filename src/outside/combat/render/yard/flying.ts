@@ -234,8 +234,8 @@ export const createFlying = (
         const tail = Math.max(0.3, Math.min(TRAIL, head))
         const x = flown.x / UNITS - (Math.cos(turn) * tail) / 2
         const z = flown.y / UNITS - (Math.sin(turn) * tail) / 2
-        put(bullets, shot, [x, GUN, z], turn, [tail, 0.13, 0.13])
-        put(trails, shot, [x, GUN, z], turn, [tail * 1.2, 0.42, 0.42])
+        put(bullets, shot, [x, GUN, z], turn, [tail, 0.09, 0.09])
+        put(trails, shot, [x, GUN, z], turn, [tail * 1.1, 0.26, 0.26])
         shot += 1
         continue
       }
@@ -329,9 +329,9 @@ export const createFlying = (
         // It jumps up once they don't move the gun any more: out of the way now.
         const isSoon = share > 1 - fixed / warns
         put(lanes, i, [from.x / UNITS, 0.04, from.y / UNITS], angle, [
-          ...([(range / UNITS) * far, 1, isSoon ? 0.15 : 0.07] as const),
+          ...([(range / UNITS) * far, 1, isSoon ? 0.1 : 0.06] as const),
         ])
-        const strong = isSoon ? 1.5 : 0.25 + 0.5 * share
+        const strong = isSoon ? 1 : 0.18 + 0.3 * share
         lanes.setColorAt(i, color.setRGB(strong, strong * 0.07, strong * 0.1))
         i += 1
         continue
