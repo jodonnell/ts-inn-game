@@ -41,7 +41,11 @@ import { innWorld } from "./sim/rooms"
 import { secondDay } from "./sim/secondDay"
 import type { WholeState } from "./game/sim/state"
 import { nightInYard, strollInTown } from "./game/sim/tryOut"
-import { afternoonInTown, nightInTown } from "@/src/game/sim/begin"
+import {
+  afternoonInTown,
+  firstTripInTown,
+  nightInTown,
+} from "@/src/game/sim/begin"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { withHousemates } from "@/src/game/sim/home"
 import { nightMinute } from "@/src/game/sim/stepTown"
@@ -96,10 +100,19 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** What else can be asked for like an event. */
 const SET_UP = [
-  ...["garbage", "bar", "chef", "yard", "town", "night", "stroll"],
+  ...[
+    "garbage",
+    "bar",
+    "chef",
+    "yard",
+    "town",
+    "night",
+    "stroll",
+    "first-trip",
+  ],
 ]
 /** And in what is built for players, for them to say how it is. */
-const FOR_PLAYERS = ["yard", "town", "night", "stroll"]
+const FOR_PLAYERS = ["yard", "town", "night", "stroll", "first-trip"]
 
 /** What begins games on a day without any event, or nothing for the first one. */
 const beginOn = (day: string | null) => {
@@ -131,6 +144,8 @@ const stroll = () => {
  * `?event=yard` is a fight in place of the inn, also for two: see outside/combat/. And `?event=town`
  * is an inn with a town around it, which one goes out into at night: see outside/town/.
  * `?event=night` is the same, but begins out there. Those can be played in every build.
+ * `?event=first-trip` is the first time out there, on which one learns how it goes, for as
+ * long as it takes to come in with some fuel.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
  * With `&map=old` these three are in the town that there was before.
@@ -184,6 +199,7 @@ const beginLater = () => {
     }
     if (event === "night")
       return nightInTown(innWorld, { ...game, ...askedMap() })
+    if (event === "first-trip") return firstTripInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })
   }

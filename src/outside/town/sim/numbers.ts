@@ -94,6 +94,26 @@ export const NIGHT = {
     noise: 5 * TILE,
   },
 
+  /** The first trip of all: see firstTrip.ts. */
+  first: {
+    /** The enemy comes once so much has run out of the car, */
+    // 3 seconds
+    comesAfter: 60,
+    /** no nearer to anybody, and no further from one of them. */
+    ...{ near: 9 * TILE, far: 13 * TILE },
+    /** How they lunge: see `clay` in combat/sim/raid/numbers.ts. */
+    lunge: {
+      // A second and a half, and nearly 5 tiles
+      ...{ warns: 30, fixed: 8, rests: 50 },
+      stalks: { speed: 260, near: 1.6 * TILE },
+      run: { speed: 1000, steps: 15 },
+    },
+    /** Whoever falls lies there for so long, */
+    lies: 40,
+    /** and is let be for so long after that. */
+    lets: 70,
+  },
+
   baker: {
     /** How long it takes to free them. */
     helped: 40,

@@ -98,6 +98,7 @@ const isAnyNight = recordOf<Night>({
       ...{ came: whole(0, 1_000_000), since: maybe(isStep) },
     }),
   ),
+  first: maybe(recordOf<NonNullable<Night["first"]>>({ came: maybe(isStep) })),
   baker: maybe(
     recordOf<Freed>({
       ...{ ...PLACE, way: isWay, goes: maybe(isTrue) },

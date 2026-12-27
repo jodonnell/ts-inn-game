@@ -5,6 +5,8 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { LINES, type LineId } from "@/src/outside/town/sim/lines"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
+import { hunterOf } from "@/src/outside/town/sim/hunters"
+import type { Foe } from "@/src/outside/combat/sim/yard/state"
 import type { Bag } from "@/src/outside/town/sim/state"
 import { beginStreet, type Street } from "@/src/outside/town/sim/stepStreet"
 import { mapOf, TOWN } from "@/src/outside/town/sim/theMap"
@@ -163,4 +165,64 @@ it("knows where in the town something is", () => {
   const { x, y, height } = part.area
   expect(placeNameOf(TOWN, { x: x + TILE, y: y + height / 2 })).toBe(part.id)
   expect(placeNameOf(TOWN, { x: -TILE, y: 0 })).toBeNull()
+})
+
+describe("what is said on the first trip", () => {
+  const begun = beginStreet(TOWN, {
+    ...{ seed: 5, step: 0, places: 8, isBakerHome: false, owns: [] },
+    players: [{ id: "ann", meals: [] }],
+    isFirst: true,
+  })
+  const { ann } = begun.yard.fighters
+  const clay = (does: Foe["does"], tiles: number): Street => ({
+    ...begun,
+    yard: {
+      ...begun.yard,
+      foes: {
+        one: {
+          ...hunterOf("clay", { x: ann.x + tiles * TILE, y: ann.y }, 0, 0),
+          does,
+        },
+      },
+    },
+  })
+  const hintOf = (street: Street) => seen(street).hint
+
+  it("is where to go, how to shoot and to roll when one has to, and to come home", () => {
+    expect(hintOf(begun)).toBe("fuel")
+    expect(hintOf(clay("walks", 30))).toBe("fuel")
+    expect(hintOf(clay("walks", 6))).toBe("shoot")
+    expect(hintOf(clay("warns", 2))).toBe("roll")
+    expect(hintOf(clay("runs", 2))).toBe("roll")
+    expect(hintOf(clay("rests", 2))).toBe("shoot")
+    const packs = { ann: packOf(["littleFuel"]) }
+    expect(hintOf(withNight(begun, { packs }))).toBe("home")
+    const down = withFighter(begun, { down: { since: 0, helped: 0 } })
+    expect(hintOf(down)).toBe("down")
+  })
+
+  it("is nothing on any other night, and takes the place of all the keys", () => {
+    expect(hintOf(out())).toBeNull()
+    expect(seen(out()).isNew).toBe(true)
+    expect(seen(begun).isNew).toBe(false)
+    expect(seen(begun).clock).toBeNull()
+  })
+
+  it("doesn't say that one goes in as long as there is no fuel", () => {
+    const { x, y, width, height } = TOWN.home.door
+    const inDoor = standingAt(begun, x + width / 2, y + height / 2)
+    expect(seen(inDoor).leaves).toBeNull()
+    const packs = { ann: packOf(["littleFuel"]) }
+    expect(seen(withNight(inDoor, { packs })).leaves).toBe("in")
+  })
+
+  it.each(LOCALES)("has short words for all of it in %s", (locale) => {
+    const { hints } = TOWN_WORDS[locale]
+    for (const id of ["fuel", "shoot", "roll", "home", "down"] as const) {
+      const { keys, pad, does } = hints[id]
+      expect(does.length).toBeLessThan(50)
+      expect(Boolean(keys)).toBe(id === "shoot" || id === "roll")
+      expect(Boolean(pad)).toBe(Boolean(keys))
+    }
+  })
 })

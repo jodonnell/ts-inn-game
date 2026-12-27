@@ -17,6 +17,7 @@ import { bagBeside, foesAbout, laidOut, takingUp } from "./bags"
 import { canFree, stepBaker } from "./baker"
 import { drawLies } from "./drawn"
 import { takingDrops, withFallen } from "./drops"
+import { FIRST_YARD, firstCar, stepFirst } from "./firstTrip"
 import { gearFor, type MealId, type WareId } from "./gives"
 import { firstHunters, stepHunters, type Hunt } from "./hunters"
 import type { LootId, TownMap } from "./place"
@@ -45,6 +46,8 @@ type Begins = Readonly<{
   isBakerHome: boolean
   /** What of what is always there somebody has brought home before. */
   had?: readonly LootId[]
+  /** It is the first trip of all: see firstTrip.ts. */
+  isFirst?: boolean
   /** What was left out there the last time. */
   bags?: readonly Bag[]
 }>
@@ -57,7 +60,17 @@ const cartridgesOf = (kept?: Kept): number =>
 /** The street as they come out of the inn. */
 export const beginStreet = (
   map: TownMap,
-  { seed, step, players, owns, places, isBakerHome, had, bags = [] }: Begins,
+  {
+    seed,
+    step,
+    players,
+    owns,
+    places,
+    isBakerHome,
+    had,
+    isFirst,
+    bags = [],
+  }: Begins,
 ): Street => {
   const { starts } = map.home
   const lie = laidOut(map, bags)
@@ -73,9 +86,9 @@ export const beginStreet = (
     ...{ seed: seed >>> 0, fighters: Object.fromEntries(fighters) },
     foes: about.foes,
   }
-  // In a town with no dens nobody is about at all.
+  // In a town with no dens nobody is about at all, and on the first trip only one, later on.
   const { foes, hunters }: Partial<Hunt> & Pick<Hunt, "foes"> =
-    map.dens.length > 0 ? firstHunters(map, there, step) : there
+    map.dens.length > 0 && !isFirst ? firstHunters(map, there, step) : there
   const yard: Yard = {
     ...{ arena: "street", seed: there.seed },
     ...(map.id && { map: map.id }),
@@ -100,14 +113,16 @@ export const beginStreet = (
       ]),
     ),
     ...{ searches: {}, spent: {} },
-    ...(map.cars && { cars: fueledCars(map, seed) }),
+    ...(map.cars && { cars: isFirst ? firstCar(map) : fueledCars(map, seed) }),
+    ...(isFirst && { first: {} }),
     ...(hunters && { hunters }),
-    ...(!isBakerHome && {
-      baker: {
-        ...{ ...map.people.baker, way: 0 },
-        ...{ does: "waits", since: step, helped: 0 },
-      },
-    }),
+    ...(!isBakerHome &&
+      !isFirst && {
+        baker: {
+          ...{ ...map.people.baker, way: 0 },
+          ...{ does: "waits", since: step, helped: 0 },
+        },
+      }),
   }
   /** All rounds that aren't in the pistol already. */
   const pockets = players.map(({ id, kept }) => {
@@ -139,10 +154,17 @@ export const stepStreet = (
   const isHolding = (fighters: Yard["fighters"], id: string) =>
     isUp(fighters[id]) && isAtRest(fighters[id], given[id])
   const rests = all.filter((id) => isHolding(yard.fighters, id))
-  const fought = stepRaid(ways, yard, step, given, [
-    ...pumpNoise(map, night),
-    ...siphonNoise(map, night, yard.fighters, rests),
-  ])
+  const fought = stepRaid(
+    ways,
+    yard,
+    step,
+    given,
+    [
+      ...pumpNoise(map, night),
+      ...siphonNoise(map, night, yard.fighters, rests),
+    ],
+    night.first && FIRST_YARD,
+  )
   // Who helps somebody up does nothing else.
   const helps = all.filter((id) => canHelp(fought, id, YARD))
   const holds = all.filter(
@@ -207,5 +229,11 @@ export const stepStreet = (
   )
   const { yard: after, hunters } = stepHunters(map, fought, searched, now)
   const hunted = { ...searched, ...(hunters && { hunters }) }
-  return armed(stepClock(map, { yard: after, night: hunted }, now), fetches)
+  const next = { yard: after, night: hunted }
+  return armed(
+    night.first
+      ? stepFirst(map, next, yard.phase, now)
+      : stepClock(map, next, now),
+    fetches,
+  )
 }

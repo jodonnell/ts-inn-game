@@ -1,5 +1,7 @@
+import { isUp } from "@/src/outside/combat/sim/yard/fighters"
 import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import { middleOf } from "@/src/shared/sim/places"
+import { hasFuel } from "./firstTrip"
 import { NIGHT } from "./numbers"
 import type { Freed, Night } from "./state"
 import type { Street } from "./stepStreet"
@@ -33,6 +35,18 @@ const isFarOff = (
   place: Readonly<{ x: number; y: number }>,
 ) => farBetween(place, middleOf(door)) > NIGHT.away
 
+/** The first trip is over as soon as somebody is in with the fuel, and never without it. */
+const leavingFirst = (
+  { home }: TownMap,
+  { yard, night }: Street,
+): ReturnType<typeof stepLeaving> => {
+  const isIn = Object.entries(yard.fighters).some(
+    ([id, each]) => isUp(each) && isInDoor(home, each) && hasFuel(night, id),
+  )
+  const leaves = isIn ? night.leaves + 1 : 0
+  return { night: { leaves }, goesIn: leaves >= NIGHT.goesIn }
+}
+
 /**
  * For how many steps now all who are up have stood in the door, and whether they go in: at
  * once if nobody is left behind, and if somebody is, only after a while.
@@ -46,6 +60,7 @@ export const stepLeaving = (
 }> => {
   const there = Object.values(yard.fighters).filter(({ away }) => !away)
   const up = there.filter(({ down }) => !down)
+  if (night.first) return leavingFirst(map, { yard, night })
   const isAway =
     night.isAway ?? (up.some((each) => isFarOff(map.home, each)) || undefined)
   const away = isAway && { isAway }

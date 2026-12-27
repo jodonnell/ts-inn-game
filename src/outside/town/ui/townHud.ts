@@ -8,7 +8,9 @@ import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { doesAtPump, type PumpDoes } from "@/src/outside/town/sim/pumping"
 import { doesAtCar, type SiphonDoes } from "@/src/outside/town/sim/siphoning"
-import type { LootId, TownMap } from "@/src/outside/town/sim/place"
+import { TILE, type LootId, type TownMap } from "@/src/outside/town/sim/place"
+import { hasFuel } from "@/src/outside/town/sim/firstTrip"
+import { farBetween } from "@/src/outside/combat/sim/yard/geometry"
 import {
   hasRoomFor,
   OWN_PACK,
@@ -91,6 +93,30 @@ const clockIn = (
   }
 }
 
+export type Hint = "fuel" | "shoot" | "roll" | "home" | "down"
+
+/** From how near somebody is told how to roll, and to shoot. */
+const TELLS = { roll: 6 * TILE, shoot: 11 * TILE }
+
+const hintOf = (yard: Yard, night: Night, id: string): Hint | null => {
+  const own = yard.fighters[id]
+  if (!night.first || !own) return null
+  if (own.down) return "down"
+  const near = Object.values(yard.foes).filter(
+    (foe) => farBetween(foe, own) < TELLS.shoot,
+  )
+  const isLunging = near.some(
+    (foe) =>
+      (foe.does === "warns" || foe.does === "runs") &&
+      farBetween(foe, own) < TELLS.roll,
+  )
+  if (isLunging) return "roll"
+  if (near.length > 0) return "shoot"
+  return Object.keys(yard.fighters).some((each) => hasFuel(night, each))
+    ? "home"
+    : "fuel"
+}
+
 export type StreetHud = Readonly<{
   clock: Clock | null
   open: Open | null
@@ -103,6 +129,8 @@ export type StreetHud = Readonly<{
   isDawnNear: boolean
   /** They stand in the door. Or somebody is left out there if they go in. */
   leaves: "in" | "without" | null
+  /** What to do now on the first trip, which one learns by it. */
+  hint: Hint | null
   /** What keys do is of use in the first moments of the first night. */
   isNew: boolean
   baker: Readonly<{ does: Freed["does"]; line: number }> | null
@@ -202,9 +230,15 @@ export const streetHudOf = (
       most: night.places,
       worth: worthOf(whatIn(pack)),
     },
-    isDawnNear: minute >= DAY.warns,
-    leaves: !isInDoor ? null : night.leaves > NIGHT.goesIn ? "without" : "in",
-    isNew: town.nights <= 1 && step - night.began < NEW,
+    isDawnNear: minute >= DAY.warns && !night.first,
+    hint: hintOf(yard, night, id),
+    leaves:
+      !isInDoor || (night.first && !hasFuel(night, id))
+        ? null
+        : night.leaves > NIGHT.goesIn
+          ? "without"
+          : "in",
+    isNew: !night.first && town.nights <= 1 && step - night.began < NEW,
     baker: bakerSays(night, step, MANY),
   }
 }

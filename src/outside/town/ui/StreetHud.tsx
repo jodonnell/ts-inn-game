@@ -10,8 +10,13 @@ import { useEachPicture } from "@/src/shared/ui/pictures"
 import type { Locale } from "@/src/shared/ui/locale"
 import { atEdge, type Box } from "./edge"
 import { SearchWindow } from "./SearchWindow"
-import { NO_KEY, type Clock, type StreetHud as StreetHudState } from "./townHud"
-import { TOWN_WORDS } from "./townWords"
+import {
+  NO_KEY,
+  type Clock,
+  type Hint,
+  type StreetHud as StreetHudState,
+} from "./townHud"
+import { TOWN_WORDS, type TownWords } from "./townWords"
 import "./town.css"
 
 type Shown = PicturesSeen<StreetPicture>
@@ -59,7 +64,7 @@ const EdgeMark = ({
 }: Readonly<{
   pictures: Shown
   writtenRef: RefObject<readonly Box[]>
-  kind: "home" | "bag"
+  kind: "home" | "bag" | "fuel"
   label: string
   at: (picture: StreetPicture) => Readonly<{ x: number; y: number }> | null
 }>) => {
@@ -149,6 +154,19 @@ export const Carried = ({
   )
 }
 
+/** What to do now, and with what: keys, or a gamepad if one has that in hand. */
+const HintLine = ({ keys, pad, does }: TownWords["hints"][Hint]) => (
+  <p className="town-hint">
+    {keys && <kbd className="by-keys">{keys}</kbd>}
+    {pad && <kbd className="by-pad">{pad}</kbd>} {does}
+  </p>
+)
+
+const carAt = ({ yard, town }: StreetPicture) => {
+  const { cars = {} } = town?.night ?? {}
+  return mapOf(yard.map).cars?.find(({ id }) => id in cars)?.cap ?? null
+}
+
 /** What there is over the street besides the fight. */
 export const StreetHud = ({
   locale,
@@ -174,6 +192,12 @@ export const StreetHud = ({
         {...{ pictures, writtenRef, kind: "home", at: homeAt }}
         label={text.home}
       />
+      {hud.hint === "fuel" && (
+        <EdgeMark
+          {...{ pictures, writtenRef, kind: "fuel", at: carAt }}
+          label={text.fuel}
+        />
+      )}
       {bags.map(({ owner }, i) => (
         <EdgeMark
           key={owner}
@@ -184,6 +208,7 @@ export const StreetHud = ({
       ))}
       <div className="town-says" aria-live="polite">
         {hud.clock?.seconds === 0 && <p className="warns">{text.outOfTime}</p>}
+        {hud.hint && <HintLine {...text.hints[hud.hint]} />}
         {hud.isDawnNear && <p className="warns">{text.dawn}</p>}
         {hud.leaves && (
           <p>{hud.leaves === "in" ? text.leaving : text.leavingSomebody}</p>

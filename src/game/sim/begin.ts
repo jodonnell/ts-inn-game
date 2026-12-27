@@ -113,11 +113,21 @@ export const afternoonInTown = (
   }
 }
 
-/** The same on that evening, with all of them out before the front door already. */
-export const nightInTown = (world: World, options: Begins): WholeState => {
+const eveningInTown = (world: World, options: Begins): WholeState => {
   const afternoon = afternoonInTown(world, options)
   const now = minutesIntoDay(timeOf(afternoon, TOWN_CONFIG), TOWN_CONFIG)
   const left = Math.round(stepsIn(HOURS.opens - now, TOWN_CONFIG))
-  const evening = { ...afternoon, step: afternoon.step + left }
+  return { ...afternoon, step: afternoon.step + left }
+}
+
+/** The same on that evening, with all of them out before the front door already. */
+export const nightInTown = (world: World, options: Begins): WholeState => {
+  const evening = eveningInTown(world, options)
   return goOut(evening, evening.town!)
+}
+
+/** The first trip of all, by itself: see firstTrip.ts in outside/town/sim. */
+export const firstTripInTown = (world: World, options: Begins): WholeState => {
+  const evening = eveningInTown(world, options)
+  return goOut(evening, evening.town!, true)
 }

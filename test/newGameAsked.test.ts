@@ -10,6 +10,7 @@ import {
 } from "./game/page"
 import { fireEvent, screen } from "@testing-library/react"
 import { todayOf } from "@/src/sim/clock"
+import { TOWN_WORDS } from "@/src/outside/town/ui/townWords"
 import { CONFIG } from "@/src/sim/config"
 import { pageOf } from "@/src/sim/report"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
@@ -126,6 +127,17 @@ describe("startGame", () => {
     await start()
     await soon(
       () => expect(screen.getByRole("img", { name: /hearts/ })).toBeDefined(),
+      { timeout: 15_000 },
+    )
+  })
+
+  it("begins on the first trip, in what is built for players too", async () => {
+    vi.stubEnv("MODE", "production")
+    window.history.replaceState(null, "", "/?new&event=first-trip")
+    await start()
+    await soon(
+      () =>
+        expect(screen.getByText(TOWN_WORDS.en.hints.fuel.does)).toBeDefined(),
       { timeout: 15_000 },
     )
   })

@@ -59,7 +59,9 @@ const stepOutside = (
     comeHome(world, next, town, out.night, how, config)
   if (phase.kind === "lost" && next.step - phase.since >= NIGHT.lost)
     return home("down")
-  if (nightMinute(next, config) >= DAY.dawn) return home("dawn")
+  // The first trip has no hurry.
+  if (!town.night!.first && nightMinute(next, config) >= DAY.dawn)
+    return home("dawn")
   const { night, goesIn } = stepLeaving(map, out)
   if (goesIn) return home("home")
   return { ...next, town: { ...town, night: { ...out.night, ...night } } }
