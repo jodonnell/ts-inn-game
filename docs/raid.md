@@ -81,7 +81,8 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 
 - **What one carries is heard.** For each two places of the backpack that are taken up, walking and running are heard a tenth
   further: with a full one of 8 places running reaches 11.9 tiles and walking 2.5, and with one of 12 places 13.6 and 2.9.
-  Shots, stabs and rolls stay as they are (`NIGHT.carrying`, `carrying.ts`). A boot with marks that rise says how loud one
+  So who runs with 12 places full is heard further than a shot from the pistol. What one kept from before counts too, such as a
+  shotgun. Shots, stabs and rolls stay as they are (`NIGHT.carrying`, `carrying.ts`). A boot with marks that rise says how loud one
   is, under the hearts and below the backpack, there in words too.
 - **Metal draws them.** For each piece of scrap metal in the backpack of whom they look for, their idea of where that is is a
   quarter less far off, up to 70 of 100 with three pieces or more (`draws` in `FOUND`, `NIGHT.carrying`). The metal itself
@@ -103,7 +104,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
   door and while one is down, and doesn't come back. A roof without walls, as over the pumps, is no house.
 - Whoever has none left is down for good, and nobody can help them.
 - **With a filter for the mask it is two minutes,** for both players (`FILTERS` in `gives.ts`). It is a row of steps, and each
-  hangs beside the inn's front door once the inn has the one before it. There is only the first yet. The night
+  is made on the way in from the inn's front door once the inn has the one before it. There is only the first yet. The night
   keeps which one they went out with (`night.filter`), so one that is made meanwhile counts from the next time on.
 - At a run the diner is 18 seconds from the inn, and the gas station 11.
 
@@ -125,7 +126,7 @@ Three to five who hunt, or up to seven for two, at every moment of a night, and 
 | Nail gun | 4       | Quiet, exact and quick, and does little to who is awake                            |
 | Knife    |         | Always there. As far as an arm, and hurts as much as a bullet. No rounds, no noise |
 | Bandage  |         | Two hearts, in three seconds. A roll, a shot or being hurt ends it, and it is kept |
-| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place                                        |
+| Rounds   | 2 found | For each of the three. They go into one's pockets, and take up no place            |
 
 - **One press is one shot.** Holding does nothing more. That is decided in the simulation (`trigger.ts` in `sim/yard/`), so
   a window that foresees and a guest over the network get the same. A press that comes up to six steps too early is kept in
@@ -172,16 +173,17 @@ hit with one shot of four, and don't use walls or doors. What to change if it is
 
 **With an empty, a full and a metal-laden backpack.** The sharp one goes there with one heart, ten rounds and one minute, only
 fetches the one thing, and has the load from then on. So the way there is the same for all three. Full is four pieces of
-wood, and metal is four pieces of that, which is as loud.
+wood, and metal is four pieces of that: 8 places, as many as the small backpack has.
 
-| Trips that end well           | Empty      | Full       | Full of metal |
-| ----------------------------- | ---------- | ---------- | ------------- |
-| Fuel from the gas station     | 161 of 250 | 157 of 250 | 158 of 250    |
-| Food from the diner           | 129 of 160 | 116 of 160 | 123 of 160    |
+| Trips that end well       | Empty      | Full       | Full of metal |
+| ------------------------- | ---------- | ---------- | ------------- |
+| Fuel from the gas station | 161 of 250 | 157 of 250 | 158 of 250    |
+| Food from the diner       | 129 of 160 | 116 of 160 | 123 of 160    |
 
 A full one costs a few trips from the diner, and hardly any from the gas station. Metal costs the bot no more than wood does:
 the way home is short, and it shoots well at whoever comes. Some of the differences are chance: some 3 to 5 trips of 100
-either way. What metal does by itself is seen in who stands still out there. On 60 nights each they were found after:
+either way. All 12 places of the large backpack taken up are no worse: 161 of 250 and 118 of 160 with wood, 163 and 122 with
+metal. What metal does by itself is seen in who stands still out there. On 60 nights each they were found after:
 
 | Seconds until found   | Empty | 2 pieces of metal | 4 pieces |
 | --------------------- | ----- | ----------------- | -------- |

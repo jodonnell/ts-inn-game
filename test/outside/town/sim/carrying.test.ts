@@ -6,7 +6,6 @@ import { packOf } from "@/src/outside/town/sim/packing"
 import { TILE, type LootId } from "@/src/outside/town/sim/place"
 import { huntingAt } from "@/src/outside/combat/sim/raid/hunting"
 import { farBetween, TURN } from "@/src/outside/combat/sim/yard/geometry"
-import type { Point } from "@/src/shared/sim/places"
 import { doing } from "../../combat/sim/yard/play"
 import {
   at,
@@ -80,21 +79,38 @@ describe("metal", () => {
     expect((least * full) / 100).toBeGreaterThan(2 * TILE)
   })
 
-  it("is what is known of each of two in the street", () => {
-    const from = withFoe(street(["ann", "bob"]), at(50, 5), {
-      ...{ kind: "clay", left: 1, mind: huntingAt(at(50, 5), 0) },
-    })
-    const first = (pack: Street["night"]["packs"]) =>
-      played(withNight(from, { packs: pack }), 1)[0].yard.foes.foe.mind!.at!
+  it("is what is known of the one of two who carries it, and not of the other", () => {
+    const starts = { ann: at(14, 15), bob: at(46, 15) }
+    const from = Object.entries(starts).reduce(
+      (now, [who, place]) => withFighter(now, place, who),
+      withFoe(street(["ann", "bob"]), at(30, 15), {
+        ...{ kind: "clay", left: 1, mind: huntingAt(at(30, 15), 0) },
+      }),
+    )
     const [metals, woods] = (["metal", "wood"] as const).map((what) =>
       packOf([what, what, what, what]),
     )
-    const both = { ann: metals, bob: metals }
-    const none = { ann: woods, bob: woods }
-    const starts = [at(4, 15), at(4, 17)]
-    const off = (idea: Point) =>
-      Math.min(...starts.map((each) => farBetween(each, idea)))
-    expect(off(first(both))).toBeLessThan(off(first(none)))
+    /** How far off the first idea of them is, on each of some nights, and of whom it is. */
+    const ideas = (packs: Street["night"]["packs"]) =>
+      Array.from({ length: 12 }, (_, seed) => {
+        const night = withNight(from, { packs })
+        const now = { ...night, yard: { ...night.yard, seed } }
+        const idea = played(now, 1)[0].yard.foes.foe.mind!.at!
+        const [ann, bob] = [starts.ann, starts.bob].map((each) =>
+          farBetween(each, idea),
+        )
+        return { who: ann < bob ? "ann" : "bob", off: Math.min(ann, bob) }
+      })
+    const none = ideas({ ann: woods, bob: woods })
+    expect(new Set(none.map(({ who }) => who)).size).toBe(2)
+    for (const carrier of ["ann", "bob"] as const) {
+      const some = ideas({ ann: woods, bob: woods, [carrier]: metals })
+      some.forEach(({ who, off }, i) => {
+        expect(who).toBe(none[i].who)
+        if (who === carrier) expect(off).toBeLessThan(none[i].off)
+        else expect(off).toBe(none[i].off)
+      })
+    }
   })
 })
 
