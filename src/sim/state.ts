@@ -777,11 +777,6 @@ export type Troubles = Readonly<{
    */
   clogged?: Readonly<Record<string, number>>
   /**
-   * Since when two are to come who have booked the same room: see doubleBooked.ts. They
-   * do as soon as one is free. It is missing if none do, and once they have.
-   */
-  bookedAt?: number
-  /**
    * Since when a guest is to get locked in: see lockedIn.ts. One is as soon as it can happen
    * to anybody. It is missing if none is to, and once one has been.
    */

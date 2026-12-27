@@ -5,7 +5,6 @@ import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import { coax } from "./choir"
-import { ruleAgainst, ruleFor } from "./claims"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
 import { accuse } from "./confronting"
@@ -197,16 +196,6 @@ export const settle = (
           return answer(current, did.guest, "told")
         case "unanswered":
           return ignore(answer(current, did.guest, "none"), did.guest, config)
-        case "ruleFor":
-          return {
-            ...current,
-            guests: ruleFor(current.guests, did.guest, step + 1),
-          }
-        case "ruleAgainst":
-          return {
-            ...current,
-            guests: ruleAgainst(current.guests, did.guest, step + 1),
-          }
         case "turnAway":
           return turnAway(current, did.guest)
         case "letWork":

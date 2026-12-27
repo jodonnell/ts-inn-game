@@ -1423,25 +1423,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - Whoever smells it is a star less happy, once a stay. Default: so.
 - It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
 
-## Two who have booked the same room
-
-Event 39 of the briefs for later days.
-
-- They come between 10 AM and 1 PM, on Saturday from noon on. If no room is free they wait for one until 4 PM, and then don't come
-  that day. Default: so.
-- They come in place of the last new guest of that day, so that one more than usual asks for a room. Default: so.
-- They never claim the master bedroom, as it goes by another name. Default: so.
-- Who is right has something that looks odd and says this inn, that room and today. What the other shows looks fine, and
-  is for another inn or last year, or its ink is still wet. There are three of each. Players find out by reading, and
-  nothing in the inn has to be looked up. More of them, or some that need a look at a book on the desk? Default: later.
-- The game doesn't say whether a choice was right, but the wrong guest gives up at once, and the right one sits down on the
-  floor. Default: so.
-- The wrong one, once given the room, is a guest like any other, and pays. Default: so.
-- With nobody to decide, both sit in after 2 hours, or 75 seconds. A sit-in ends as they get any room, and costs a star
-  then. At 7 PM they give up and leave, and nothing is paid. Default: so.
-- Others who wait at the desk lose patience twice as fast during it. It wakes nobody and bothers nobody in the lobby.
-  Default: so.
-
 ## A guest who is locked in
 
 - It begins between 9 AM and 3 PM, on Saturday from noon on, with one who is up in their room alone, stays the night and has nothing else on. A player
@@ -2396,7 +2377,7 @@ they bring is in `docs/bar-plan.md`.
 - By itself it is gone after four and a half hours, nearly three minutes of play. Default: so.
 - Its sounds are the squeak of the mouse and a rustle, and lamps click as doors do. Default: so, until it has its own.
 - (Ostranders) They come once in a game, from Sunday on. On a day that begins with no free room they don't come, and may
-  the next time it is their turn. Not on a day with two who have booked the same room. Default: so.
+  the next time it is their turn. Default: so.
 - (Ostranders) Neil always comes first, and both stay for one night. With only one free room she gets there too late, and
   is turned away with a line of her own, and he sleeps in peace. Default: so.
 - (Ostranders) Near is next to each other on one side of the hallway, or doors at most 6 tiles apart across it: 5 and 3, 3
@@ -2621,7 +2602,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   walk off without an answer, which costs some of their patience. Default: so.
 - "They could choose their room" is worth a star, and nobody can earn it now: a stay is worth 4 stars at most from that list, where
   it was 5. Guests in saved games keep theirs. Should something else earn it, such as the dearest room? Default: nothing yet.
-- Who sits in at the desk over a room booked twice is told yes as well, beside being asked for proof. Default: so.
 - Who complains is told "I'll find you another room." while any other is ready, and the key they are handed settles it. Default: so.
 
 ## A good fire
@@ -2674,7 +2654,7 @@ What a playtest by hand asked for: a check-out each Sunday, a way out of debt, a
   talks to them: E is then for the other. It takes a yes to them first. Default: so. Only who sits in the lobby since the early
   morning gets it at their seat all the same, as nobody goes there by mistake.
 - While nobody was promised any, it is for whomever the player goes to, as before. Default: so.
-- Who booked a certain room, or was told that the room booked twice is theirs, comes first for that one,
+- Who booked a certain room comes first for that one,
   whoever was told before them. Another key they get only if nobody else wants it, or the player turns to them. Default: so.
 - Who complains is promised a key by "I'll find you another room.", and not by being told that theirs is seen to. If they hear
   that later, the promise is off. Default: so.

@@ -773,8 +773,6 @@ describe('"I\'ll be right with you"', () => {
   it.each([
     ["needsRoom", ["weHaveRoom", "noRoomTonight"], false],
     ["needsRoom", ["noRoomTonight"], false],
-    ["sitsIn", ["showProof", "weHaveRoom"], false],
-    ["sitsIn", ["showProof"], true],
     ["complaint", ["getItReady"], true],
   ] as const)("goes with %s and %j: %s", (line, choices, isThere) => {
     expect(canPutOff({ line, choices })).toBe(isThere)

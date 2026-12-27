@@ -621,7 +621,7 @@ it("keeps luggage as it keeps a bag, and says nothing of it while there is none"
 
 it("keeps what is so of a guest, however much else can be", () => {
   const [guest, ...others] = game.guests
-  const all = { moved: true, goodParty: true, satIn: true } as const
+  const all = { moved: true, goodParty: true } as const
   const state = { ...game, guests: [{ ...guest, ...all }, ...others] }
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })

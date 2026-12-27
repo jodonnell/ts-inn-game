@@ -57,11 +57,9 @@ export type ToldHud = Told &
 /** What the words of somebody say of them who has no room and no bill of their own. */
 const ABOUT_NOBODY: AboutGuest = { bill: 0, wrong: null, room: "" }
 
-/** The number of the room that a guest has, or else of the one they have come for. */
-const roomOf = (world: World, { room, claims }: Guest): string => {
-  const about = room ?? claims?.room
-  return about === undefined ? "" : numberOf(world, about)
-}
+/** The number of the room that a guest has, if any. */
+const roomOf = (world: World, { room }: Guest): string =>
+  room === null ? "" : numberOf(world, room)
 
 /** What a guest's words say of them. */
 const aboutOf = (world: World, guest: Guest, config: Config): AboutGuest => ({

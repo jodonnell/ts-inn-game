@@ -256,8 +256,6 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   settledInToday: "relief",
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
-  ...{ getsClaim: "relief", concedes: "slump" },
-  ...{ sitsDown: "sitIn", sitsIn: "sitIn" },
   ...{ isInsulted: "cross", isCaught: "slump" },
 }
 
@@ -441,14 +439,6 @@ const doneByGuest = (
   const goose = gooseNear(world, state, place, config)
   if (goose && isAtFrontDesk(guest))
     return { ...STANDING, pose: "shiver", towards: goose }
-  if (guest.claims?.sitsIn) {
-    const isShouting = says && !isSaidBy(says, state.step, config)
-    const host = nearestTo(place, players)
-    return {
-      ...{ ...STANDING, pose: isShouting ? "chant" : "sitIn" },
-      towards: host,
-    }
-  }
   const rivals = isNewAtDesk(guest) ? rivalsOf(world, state.guests, guest) : []
   if (rivals.length > 0) {
     const isLoud = isShoutingAtOthers(guest, state.step, config)

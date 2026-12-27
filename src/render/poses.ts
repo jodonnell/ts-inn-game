@@ -50,15 +50,7 @@ import {
   type Tool,
 } from "./jobPoses"
 import { stand, type Moment } from "./limbs"
-import {
-  chant,
-  onStool,
-  readInSeat,
-  sitBack,
-  sitIn,
-  work,
-  workInSeat,
-} from "./seatPoses"
+import { onStool, readInSeat, sitBack, work, workInSeat } from "./seatPoses"
 import { drum, pourDrink, pullTap, shake, sipAtBar, sitAtBar } from "./barPoses"
 import type { Stance } from "@/src/shared/render/stance"
 
@@ -117,7 +109,6 @@ const POSES = {
   // On both sides of the counter in the bar
   ...{ pullTap, pourDrink, shake, sitAtBar, drum, sipAtBar },
   // On the floor in front of the desk, until they get a room
-  ...{ sitIn, chant },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]

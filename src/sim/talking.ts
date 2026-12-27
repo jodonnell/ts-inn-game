@@ -1,6 +1,5 @@
 import { moneyOf } from "./money"
 import { hasBetterBed } from "./betterBeds"
-import { isClaimant, isTrueProof, PROOF_LINES, refuseRival } from "./claims"
 import { COMES_FOR_ROOM, roomAskedFor, roomBookedFor } from "./booked"
 import { CONFIG, type CallerId, type Config } from "./config"
 import {
@@ -25,7 +24,7 @@ import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { ownLineOf } from "./named"
 import { turnedAwayFor } from "./ostranders"
 import { distanceSquared } from "./reach"
-import { withoutBooking } from "./setOff"
+import { withoutAnswer } from "./setOff"
 import { shared, replaced, withChanged, withChanges } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
@@ -38,7 +37,6 @@ import {
   isAnyReady,
   isTaken,
   isFull,
-  isHad,
   type WhenOpen,
 } from "./freeRooms"
 import { hasKeyFor, keyToGive, type Handover } from "./whoseKey"
@@ -54,18 +52,11 @@ export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
 /**
  * What ending a conversation can do to its guest, and what answering them
  * does: they have been answered, told that the player will be right with them,
- * or were left with no answer. On the phone, a room is kept for who asks for one. Or it is
- * said whether the room is theirs that they and another have booked: see claims.ts.
+ * or were left with no answer. On the phone, a room is kept for who asks for one.
  */
 export type Outcome = Readonly<{
   kind:
-    | NonNullable<Line["outcome"]>
-    | "answered"
-    | "told"
-    | "unanswered"
-    | "keeps"
-    | "ruleFor"
-    | "ruleAgainst"
+    NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered" | "keeps"
   guest: string
 }>
 
@@ -109,10 +100,6 @@ const isSo = (
   if (condition === "hasRoom")
     return !hasTheirs && !isFull(world, state.guests, state, guestId)
   const guest = state.guests.find(({ id }) => id === guestId)
-  if (condition === "claimedIsFree")
-    return (
-      guest?.claims !== undefined && !isHad(state.guests, guest.claims.room)
-    )
   if (guest?.plan !== "complain" || guest.room === null) return false
   const isReady = wrongIn(world, state, guest.room) === null
   switch (condition) {
@@ -260,8 +247,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
-  if (guest.claims && answer !== "given")
-    return guest.claims.sitsIn ? "sitsIn" : "bookedRoom"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (answer === "letDown" && mood === "calm") return "asksForPromised"
@@ -294,7 +279,7 @@ export const greetingOf = (guest: Guest, config: Config): LineId =>
 export const setOff = (
   guest: Guest,
   plan: "walk" | "leave" | "plumb" = "walk",
-): Guest => ({ ...withoutBooking(guest), plan })
+): Guest => ({ ...withoutAnswer(guest), plan })
 
 /**
  * Gives a guest the key that `keyToGive` says, and its room. If they had
@@ -349,15 +334,10 @@ export const startTalk = <
   const others = state.players.filter(({ id }) => id !== playerId)
   if (!guest || isTalkedTo(others, guestId)) return state
   const handed = handKey(state, playerId, guest, kept)
-  // Who gets another room leaves that one to whoever has it, or still wants it.
-  const isSettled = isClaimant(guest) && isHad(handed.guests, guest.claims.room)
-  const given = isSettled
-    ? { ...handed, guests: refuseRival(handed.guests, guest, since) }
-    : handed
-  const after = given.guests.find(({ id }) => id === guestId) ?? guest
+  const after = handed.guests.find(({ id }) => id === guestId) ?? guest
   const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
-    ...given,
+    ...handed,
     players: withChanged(state.players, playerId, (player) => ({
       ...player,
       talk,
@@ -440,8 +420,7 @@ export const speakUp = <
   }, state)
 
 /** Whether a guest loses patience and leaves while nobody answers them. */
-const isImpatient = ({ plan, claims }: Guest) =>
-  (plan === "wait" && !claims?.sitsIn) || plan === "checkOut"
+const isImpatient = ({ plan }: Guest) => plan === "wait" || plan === "checkOut"
 
 const silenced = ({ says: _, ...guest }: Guest): Guest => {
   void _
@@ -527,10 +506,8 @@ export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
 ): T => {
   const { guests, players } = state
   const answered = guests.map((guest) => {
-    const { plan, answer, claims } = guest
+    const { plan, answer } = guest
     if (plan !== "wait" || !answer) return guest
-    // The room that they booked is kept for them.
-    if (claims && !claims.sitsIn) return guest
     if (isTalkedTo(players, guest.id)) return guest
     const [from, to] = isFull(world, guests, when, guest.id)
       ? (["given", "letDown"] as const)
@@ -628,16 +605,6 @@ const GOODBYES = {
   ...{ happy: "goodbyeHappy", plain: "goodbye", unhappy: "goodbyeUnhappy" },
 } as const satisfies Record<ReturnType<typeof feelingOf>, LineId>
 
-/** The line that asking for a proof leads to, in place of that of their own. */
-const SHOWN = DIALOGUE.bookedRoom.choices[0].next
-
-/** What it does to say something to who has booked the same room as another. */
-const doneBy = (picked: ChoiceId) => {
-  if (picked === "showProof") return null
-  if (picked === "roomIsYours") return "ruleFor"
-  return picked === "notYourRoom" ? "ruleAgainst" : "answered"
-}
-
 /**
  * What a guest says to an answer that leads to a line. Who comes in by day and is
  * turned away from a full inn doesn't blame anybody.
@@ -658,10 +625,6 @@ const replyOf = (
     isFull(world, state.guests, state)
   )
     return turnedAwayFor(state.guests, guest) ?? "turnedAwayFull"
-  const { claims } = guest
-  if (claims && next === SHOWN) return PROOF_LINES[claims.proof]
-  if (claims && next === "concedes" && isTrueProof(claims.proof))
-    return "sitsDown"
   if (next === "isInsulted" && hasLoot(guest)) return "isCaught"
   if (next === "goodbye" && hasLoot(guest)) return "goodbyeWithLoot"
   if (next === "goodbye")
@@ -773,7 +736,6 @@ export const stepTalk = (
     }
     const room = OFFERS[picked.id]?.(world, state)
     const said = { choice: picked.id, since, ...(room && { room }) }
-    const kind = isByPhone ? null : doneBy(picked.id)
     const keeps = { kind: "keeps", guest: talk.guest } as const
     const byPhone = picked.id === "keepRoom" ? keeps : null
     return {
@@ -781,9 +743,7 @@ export const stepTalk = (
       outcome:
         isByPhone || isStopped
           ? byPhone
-          : kind
-            ? { kind, guest: talk.guest }
-            : null,
+          : { kind: "answered", guest: talk.guest },
     }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {

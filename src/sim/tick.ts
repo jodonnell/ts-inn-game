@@ -23,7 +23,6 @@ import { stepCoffee } from "./coffee"
 import { stepCold, stepFire } from "./cold"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
-import { stepClaimants } from "./doubleBooked"
 import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
 import { stepGoods, withGoodsPutAway } from "./goods"
@@ -102,7 +101,6 @@ import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
 import { stepStormIn } from "./stormIn"
 import { stepStormDamage } from "./stormDamage"
-import { stepSitIn } from "./sitIn"
 import { stepSeance } from "./seance"
 import { stepSitting } from "./sitting"
 import { stepSurprise } from "./surprise"
@@ -299,7 +297,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config) => ({ guests: stepCold(world, state, config) }),
   (world, state, config) => ({ guests: stepSurprise(world, state, config) }),
   (world, state, config) => ({ guests: stepQuarrel(world, state, config) }),
-  (_, state, config) => ({ guests: stepSitIn(state, config) }),
   (world, state, config) => ({ guests: stepFedUp(world, state, config) }),
   (world, state, config) => ({ players: stepBlackout(world, state, config) }),
   (world, state, config, { before }) =>
@@ -326,7 +323,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepTrouble,
   stepGooseReturns,
   stepValuer,
-  stepClaimants,
   stepStuck,
   stepLockedIn,
   stepParty,

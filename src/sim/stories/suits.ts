@@ -17,10 +17,7 @@ export const hasRooms =
     roomsFreeOn(world, state, day, config).length >= count
 
 /** The events that bring too many, or decide who gets which room. */
-export const CROWDS = [
-  ...["ostranders", "double-booked"],
-  ...["nap-convention", "tour-bus"],
-]
+export const CROWDS = ["ostranders", "nap-convention", "tour-bus"]
 
 /** Whether a step is the first after so many minutes from midnight of the day it is on. */
 export const isJust = (

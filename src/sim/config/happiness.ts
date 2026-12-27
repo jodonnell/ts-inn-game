@@ -124,8 +124,6 @@ export const HAPPINESS = {
     lateBreakfast: -1,
     coldBreakfast: -1,
     noBreakfast: -1,
-    /** They had to sit in at the desk for a room that they booked: see sitIn.ts. */
-    satIn: -1,
     /** There was a surprise party around them, or their own was ruined. */
     goodParty: 1,
     partySpoiled: -1,

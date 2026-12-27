@@ -619,28 +619,6 @@ export type LineId =
   | "heldDoorForYou"
   | "hasBadBack"
   | "overDeadBody"
-  /** Said by who has booked the same room as another: see doubleBooked.ts. */
-  | "bookedRoom"
-  /** What they show for it, */
-  | "proofNapkin"
-  | "proofLetter"
-  | "proofPostcard"
-  | "proofOtherInn"
-  | "proofLastYear"
-  | "proofWetInk"
-  /** what they say as they get it, and if they don't: who is wrong, and who is right. */
-  | "getsClaim"
-  | "concedes"
-  | "sitsDown"
-  /** By who sits in at the desk for it, to a player, */
-  | "sitsIn"
-  /** shouted at everybody there, */
-  | "chantsRoom"
-  | "chantsWhen"
-  | "chantsFloor"
-  | "chantsKnees"
-  /** and as they give that up in the evening. */
-  | "endsSitIn"
   /** Said by Neil and Carla Ostrander, see named.ts and ostranders.ts: at the desk, through
    * the wall, in passing, as they leave, and by her on the phone. */
   | "neilArrives"
@@ -707,10 +685,6 @@ export type ChoiceId =
   | QuestionId
   | "letHimWork"
   | "sendHimOff"
-  /** To who has booked the same room as another. */
-  | "showProof"
-  | "roomIsYours"
-  | "notYourRoom"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -807,8 +781,6 @@ export type Condition =
   | "mayLeave"
   | "canKeep"
   | "hasBooked"
-  /** Nobody has the key of the room that they say they booked. */
-  | "claimedIsFree"
   /** The earring that Helen Pell looks for is at the desk: see affair.ts. */
   | "hasEarring"
   /** There is enough money for what Gordon Pell wants back. */
@@ -879,22 +851,6 @@ const ASKS_FOR_TOMORROW: Answered = {
     { id: "noRoomTomorrow", next: "asksElsewhere" },
   ],
   isByPhone: true,
-}
-
-/** Which proof they show, and how they take it, is up to `replyOf` in talking.ts. */
-const SHOW_PROOF = { id: "showProof", next: "proofNapkin" } as const
-const BOOKED_ROOM: Answered = { choices: [SHOW_PROOF] }
-const SHOWS_PROOF: Answered = {
-  choices: [
-    { id: "roomIsYours", next: "getsClaim", when: "claimedIsFree" },
-    { id: "notYourRoom", next: "concedes" },
-  ],
-}
-const SITS_IN: Answered = {
-  choices: [
-    SHOW_PROOF,
-    { id: "weHaveRoom", next: "willWait", when: "hasRoom" },
-  ],
 }
 
 const COMPLAINT: Answered = {
@@ -1510,22 +1466,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   heldDoorForYou: shouted(25),
   hasBadBack: shouted(26),
   overDeadBody: shouted(26),
-  bookedRoom: { ...BOOKED_ROOM, sentences: [33, 14] },
-  proofNapkin: { ...SHOWS_PROOF, sentences: [29, 31, 30] },
-  proofLetter: { ...SHOWS_PROOF, sentences: [29, 31, 24] },
-  proofPostcard: { ...SHOWS_PROOF, sentences: [23, 31, 37] },
-  proofOtherInn: { ...SHOWS_PROOF, sentences: [28, 36, 31] },
-  proofLastYear: { ...SHOWS_PROOF, sentences: [22, 35, 34] },
-  proofWetInk: { ...SHOWS_PROOF, sentences: [28, 31, 36] },
-  getsClaim: plain(31, 27),
-  concedes: plain(3, 28),
-  sitsDown: plain(34, 29),
-  sitsIn: { ...SITS_IN, sentences: [20, 36] },
-  chantsRoom: shouted(28),
-  chantsWhen: shouted(31),
-  chantsFloor: shouted(39),
-  chantsKnees: shouted(31),
-  endsSitIn: plain(21, 31),
   neilArrives: { ...NEEDS_ROOM, sentences: [39, 36, 28, 36] },
   carlaArrives: { ...NEEDS_ROOM, sentences: [42, 37, 44] },
   neilTurnedAway: { ...plain(22, 28), outcome: "turnAway" },

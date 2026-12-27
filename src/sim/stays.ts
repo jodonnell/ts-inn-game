@@ -72,7 +72,6 @@ export type Reason =
   | "cookies"
   | "expectedMore"
   | (typeof MEALS)[number][1]
-  | "satIn"
   | "goodParty"
   | "partySpoiled"
   | "keepsakesBack"
@@ -203,7 +202,6 @@ const causesOf = (guest: Guest, config: Config) => {
       ([meal, reason]) =>
         [guest.ate?.were.includes(meal) && reason, stars[reason]] as const,
     ),
-    [guest.satIn === true && "satIn", stars.satIn],
     [goodParty === true && "goodParty", stars.goodParty],
     [partySpoiled === true && "partySpoiled", stars.partySpoiled],
     [keepsakes === "back" && "keepsakesBack", stars.keepsakesBack],

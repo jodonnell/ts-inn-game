@@ -103,7 +103,7 @@ and large needs new things to be drawn or a guest to do something quite new. Wha
   in it.
 - **Rules:** arrivals, wishes for a room, and guests who can be moved.
 - **To do:** talk her into another room, talk the guest out of theirs, or turn her away.
-- **New:** little. It is close to the double booking, so never on a day with that.
+- **New:** little.
 - "Ask the manager. The one with the mustache."
 - After: [No we haven't been holding a room for your mom](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/t0qjmg/no_we_havent_been_holding_a_room_for_your_mom/)
 

@@ -1,7 +1,7 @@
 import { roomBookedFor } from "./booked"
 import type { Config } from "./config"
 import type { SaidId } from "./dialogue"
-import { isHad, isTaken } from "./freeRooms"
+import { isTaken } from "./freeRooms"
 import { keysCarriedBy } from "./keys"
 import { nearest } from "./reach"
 import { replaced } from "./shared"
@@ -56,22 +56,20 @@ const canHave = (
   room: string,
   kept: readonly string[],
 ): boolean => {
-  const { plumber, plan, claims, id } = guest
+  const { plumber, plan, id } = guest
   if (plumber) return false
   if (plan !== "wait" && plan !== "complain") return false
   const theirs = roomBookedFor({ bookings }, id)
   return (
-    // Who has booked one takes no other, unless they have sat in for it.
-    (!claims || claims.sitsIn || claims.room === room) &&
     (!kept.includes(room) || room === theirs) &&
     !closedRooms.includes(room) &&
-    !(claims?.room === room ? isHad(guests, room) : isTaken(guests, room))
+    !isTaken(guests, room)
   )
 }
 
 /** Whether this very room is the one that a guest has booked. */
 const isTheirs = ({ bookings }: Handover, guest: Guest, room: string) =>
-  room === roomBookedFor({ bookings }, guest.id) || room === guest.claims?.room
+  room === roomBookedFor({ bookings }, guest.id)
 
 /** Whether a guest wants a certain room, which they may still get, and not this one. */
 const wantsAnother = (state: Handover, guest: Guest, room: string) => {

@@ -38,7 +38,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   bat: ({ bat }) => bat !== null,
   dog: ({ dog }) => dog !== undefined,
   skunk: ({ skunk }) => skunk !== undefined,
-  "double-booked": ({ guests }) => guests.some(({ claims }) => claims),
   ostranders: ({ guests }) => guests.some(({ named }) => named === "neil"),
   "locked-in": ({ lockedIn }) => lockedIn !== null,
   "room-numbers": ({ numbers }) => Object.keys(numbers).length > 0,

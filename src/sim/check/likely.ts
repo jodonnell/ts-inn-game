@@ -48,8 +48,6 @@ export const isLikely = (guest: Guest) => {
   const isAnswered = answer || guest.kept || guest.promisedKey !== undefined
   if (isAnswered && !isAtFrontDesk(guest)) return false
   if (answer === "letDown" && plan !== "wait") return false
-  if (guest.claims && plan !== "comeIn" && plan !== "wait") return false
-  if (guest.claims?.sitsIn && (plan !== "wait" || !guest.satIn)) return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false

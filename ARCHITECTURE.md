@@ -187,13 +187,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **On a freezing evening** (`cold.ts`) it snows, and the fire in the lobby burns down fast. While it is good guests come
   down to sit by it and nobody rings the desk, and while it is low they ring for one towel after another, and mind it in the
   end. All of that goes by when the event began (`coldOf`), so nothing else is kept of it.
-- **Two who have booked the same room** come in together on some later days (`doubleBooked.ts`), or as soon after
-  that as a room is free: `bookedAt` in `troubles` says that they are still to. They are guests like all others who come by day, but for
-  `claims`: the room, which nobody else can have meanwhile, and what they have to show for it (`PROOFS` in `claims.ts`
-  says which of it holds, and to players only its words do). A player who says whose the room is, or gives one of them its
-  key, has decided. Who is wrong and isn't given it leaves. Who is right sits in at the desk (`sitIn.ts`), and so do both if
-  nobody decides in time: until they get a room, that one or another, or until the evening. Whoever waits beside them
-  loses patience twice as fast.
 - **The Ostranders** (`ostranders.ts`), Neil and Carla, with their names and looks in `config/ostranders.ts`, come once in a
   game, by themselves, as the first two of their day (`arrivals.named`). In neighboring rooms they quarrel through the wall
   all night, and far apart they sleep. What guests with a name say in place of others is in `named.ts`.

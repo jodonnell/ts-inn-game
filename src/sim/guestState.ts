@@ -28,21 +28,6 @@ import type {
  * all side by side: see `Guest` in state.ts.
  */
 
-/** What somebody has to show for a room that they say they booked: see claims.ts. */
-export type ProofId =
-  "napkin" | "letter" | "postcard" | "otherInn" | "lastYear" | "wetInk"
-
-/** The room that somebody says they booked, by its name, and what they have to show for it. */
-export type Claims = Readonly<{
-  room: string
-  proof: ProofId
-  /**
-   * They sit in at the desk until they get a room: see sitIn.ts. It is missing if they
-   * don't.
-   */
-  sitsIn?: true
-}>
-
 /** What somebody is like, which stays as it is. */
 export type Nature = Readonly<{
   /** Who they are, if they have a name: see named.ts. It is missing for all others. */
@@ -158,11 +143,6 @@ export type Booking = Readonly<{
    * bookings.ts. It is missing for all others.
    */
   booked?: CallerId
-  /**
-   * The room that they and somebody else have both booked: see doubleBooked.ts. It is
-   * missing for all others, and once they have a room or leave.
-   */
-  claims?: Claims
   /**
    * They only came in for shelter from a storm that lasts all day: see stormIn.ts. They
    * never have a room. It is missing for all others.
@@ -543,8 +523,6 @@ export type Memories = Readonly<{
    * is missing until either is so, and stays.
    */
   luggageDown?: "brought" | "carried"
-  /** They have sat in at the desk for a room that they booked. It is missing until then. */
-  satIn?: true
   /** They were in the lobby as a surprise party there worked: see surpriseParty.ts. */
   goodParty?: true
   /** They have seen that of their own too early. */

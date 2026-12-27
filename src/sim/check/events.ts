@@ -412,10 +412,9 @@ export const eventsIn = (
           whole(0, config.toilet.workSteps - 1),
         ),
       ),
-      bookedAt: maybe(isMinute),
       stuckAt: maybe(isMinute),
     }),
-    ({ day, due, bookedAt, stuckAt }) => {
+    ({ day, due, stuckAt }) => {
       const timeOfDue = (id: string) => due.find((each) => each.id === id)?.at
       return (
         idsOf(due).size === due.length &&
@@ -429,9 +428,7 @@ export const eventsIn = (
           return !("in" in comes) || at >= (timeOfDue(comes.in) ?? Infinity)
         }) &&
         due.every(({ at }) => dayOf(at, config) === day) &&
-        [bookedAt, stuckAt].every(
-          (at) => at === undefined || dayOf(at, config) === day,
-        )
+        (stuckAt === undefined || dayOf(stuckAt, config) === day)
       )
     },
   )
