@@ -7,6 +7,7 @@ import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { PAINT, TURNS, type Tools } from "./building"
 import { layOnCanopy } from "./canopyRoof"
+import { layOnLot, LOT_AT } from "./dinerLot"
 import { lightDiner } from "./dinerNeon"
 import { layOnDiner } from "./dinerRoof"
 import { dressDiner } from "./dinerWalls"
@@ -161,6 +162,7 @@ const dressing: Scenery["dressing"] = [
     ...{ x: DINER.x + DINER.width / 2, z: DINER.y + DINER.depth / 2 },
     make: (tools: Tools) => dress(tools, DINER, partOf("diner")),
   })),
+  { ...LOT_AT, make: layOnLot },
   ...fernsIn(ROADSIDE).map((spot) => ({
     ...{ x: spot.x, z: spot.z, make: (tools: Tools) => fern(tools, spot) },
   })),
