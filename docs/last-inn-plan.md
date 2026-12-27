@@ -191,12 +191,12 @@ _Play a day from morning to night: is there always one thing more than one has t
 - [ ] 4.2 **Bad air is felt** before it is dangerous: guests are dizzy, quarrel, and want to leave.
 - [ ] 4.3 **No air at all** is a setback and not the end. The guests who are left drag everybody out until it has cleared. One wakes up a day
       later. They have left without paying, and some of the stores are gone. A can that is enough to start again is always there.
-- [ ] 4.4 **A filter for the mask.** The first thing to make from scrap: two minutes outside, not one. Two more steps later on.
+- [x] 4.4 **A filter for the mask.** The first thing to make from scrap: two minutes outside, not one. Two more steps later on.
 - [ ] 4.5 **A surge.** Told of 30 seconds before by a sound and the light. Then for 40 seconds all who hunt are faster to
       notice and come from further away. At home the scrubber needs twice the fuel. **None before the first filter is made,** as 30 seconds are
       half of a trip without one.
-- [ ] 4.6 **What one carries is heard.** The fuller the backpack, the further one is heard. It shows beside it.
-- [ ] 4.7 **Metal draws them.** Whoever carries some is found sooner. It is said on the thing itself.
+- [x] 4.6 **What one carries is heard.** The fuller the backpack, the further one is heard. It shows beside it.
+- [x] 4.7 **Metal draws them.** Whoever carries some is found sooner. It is said on the thing itself.
 
 _Play: is one afraid for the inn while out? Does one leave something behind on purpose?_
 
