@@ -149,8 +149,11 @@ export type Yard = Readonly<{
   arena: ArenaId
   /** Of the town, if it isn't in the usual one. */
   map?: MapId
-  /** It is a walk through the town on this of its nights: see town/stroll.ts. */
-  stroll?: Readonly<{ night: number; quiet?: true }>
+  /**
+   * It is a walk through the town on this of its nights: see town/stroll.ts. It begins at
+   * this minute after midnight, or without one at night, for as long as one likes.
+   */
+  stroll?: Readonly<{ night: number; quiet?: true; minute?: number }>
   /** What all chance goes by: see chance.ts. */
   seed: number
   phase: Phase

@@ -8,10 +8,13 @@ import { innWorld } from "@/src/sim/rooms"
 import { goOut } from "@/src/game/sim/leaving"
 import type { WholeState } from "@/src/game/sim/state"
 import { nightInTown } from "@/src/game/sim/begin"
+import { TOWN_CONFIG } from "@/src/game/sim/config"
+import { nightMinute } from "@/src/game/sim/stepTown"
 import { outfitted, roundsOf } from "@/src/outside/combat/sim/raid/kit"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { TOWN } from "@/src/outside/town/sim/theMap"
+import { MINUTES_PER_DAY } from "@/src/shared/sim/pace"
 import { middleOf } from "@/src/shared/sim/places"
 import { doing } from "../../outside/combat/sim/yard/play"
 import { after, atTime, begun, minuteOf, until, withAt, withTown } from "./days"
@@ -104,6 +107,40 @@ describe("a game that begins out there", () => {
     const sent = JSON.parse(JSON.stringify(night)) as unknown
     expect(stateOf(sent, innWorld)).toEqual(night)
     expect(isHome(after(night, 60))).toBe(false)
+  })
+})
+
+describe("a game that begins out there by day, to look at it", () => {
+  const players = ["ann", "bob"]
+  const at = (hour: number) => nightInTown(innWorld, { seed: 5, players, hour })
+
+  it("begins at that hour, and nobody is sent home as if it dawned", () => {
+    for (const hour of [6, 10, 14.5, 19, 22]) {
+      const out = at(hour)
+      expect(minuteOf(out), `at ${hour}`).toBe(hour * 60)
+      expect(nightMinute(out, TOWN_CONFIG)).toBe(hour * 60)
+      expect(isHome(after(out, 60)), `at ${hour}`).toBe(false)
+    }
+  })
+
+  it("waits until it is day, if it would begin while it dawns", () => {
+    const out = at(((DAY.dawn + 5) % MINUTES_PER_DAY) / 60)
+    expect(minuteOf(out)).toBe(TOWN_CONFIG.newDay)
+    expect(isHome(after(out, 60))).toBe(false)
+  })
+
+  it("goes on past midnight until it dawns, as ever", () => {
+    expect(nightMinute(at(1), TOWN_CONFIG)).toBe(25 * 60)
+    expect(isHome(after(at(3), 60))).toBe(false)
+  })
+
+  it("is one that a friend's window takes, and leads home", () => {
+    const out = at(10)
+    const sent = JSON.parse(JSON.stringify(out)) as unknown
+    expect(stateOf(sent, innWorld)).toEqual(out)
+    const loaded = inStreet(inStreet(out, door), door, "bob")
+    const home = until(loaded, isHome)
+    expect(stateOf(after(home, 200), innWorld)).not.toBeNull()
   })
 })
 

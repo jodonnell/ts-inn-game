@@ -126,10 +126,19 @@ const beginOn = (day: string | null) => {
 /** What of the town was asked for besides. */
 const askedMap = () =>
   searchParams().get("map") === "old" ? { map: "old" as const } : {}
+/** From 0 to just before 24, also between two whole ones. */
+const askedHour = () => {
+  const asked = searchParams().get("hour")
+  if (asked === null) return {}
+  const hour = asked === "" ? NaN : Number(asked)
+  if (hour >= 0 && hour < 24) return { hour }
+  console.warn(`There is no hour ${asked}, but from 0 to 23`)
+  return {}
+}
 const stroll = () => {
   const night = Number(searchParams().get("night") ?? NaN)
   return {
-    ...{ isQuiet: searchParams().has("quiet"), ...askedMap() },
+    ...{ isQuiet: searchParams().has("quiet"), ...askedMap(), ...askedHour() },
     ...(Number.isInteger(night) && night >= 0 && { night }),
   }
 }
@@ -147,6 +156,7 @@ const stroll = () => {
  * long as it takes to come in with some fuel.
  * `?event=stroll` is a walk through the town, in the same way. With `&quiet` nobody else is
  * about, and `&night=3` is that one of its nights.
+ * With `&hour=10` a night and a stroll begin at that hour of the day, to see what it looks like then.
  * With `&map=old` these three are in the town that there was before.
  * `?event=menu` has a kitchen that makes everything: see tryMenu.ts.
  *
@@ -191,7 +201,7 @@ const beginLater = () => {
       return begin?.(afternoon) ?? afternoon
     }
     if (event === "night")
-      return nightInTown(innWorld, { ...game, ...askedMap() })
+      return nightInTown(innWorld, { ...game, ...askedMap(), ...askedHour() })
     if (event === "first-trip") return firstTripInTown(innWorld, game)
     if (event === "bar") return firstBarNight(innWorld, { ...game, from })
     return laterDay(innWorld, { ...game, event, day: from })

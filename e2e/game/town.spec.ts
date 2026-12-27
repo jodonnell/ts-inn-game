@@ -123,7 +123,16 @@ test("two go out by the front door together", async ({ context }) => {
   await Promise.all(
     pages.map((page, i) => open(page, { ...state, players }, `&seat=${i + 1}`)),
   )
-  for (const page of pages) await expect(hearts(page)).toBeVisible()
+  // In both at once, and without waiting for the town to be built: until then those who hunt
+  // may have got them.
+  await Promise.all(
+    pages.map((page) =>
+      page.waitForFunction(() => {
+        const { yard } = window.__newGameTestApi!.getState()
+        return yard && Object.keys(yard.fighters).length === 2
+      }),
+    ),
+  )
 })
 
 test("no shader is made anew out there, once the sheet over the town is gone @draws", async ({

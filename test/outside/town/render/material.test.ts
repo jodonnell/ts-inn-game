@@ -1,6 +1,7 @@
 import {
   DataArrayTexture,
   DataTexture,
+  MeshLambertMaterial,
   ShaderLib,
   type Material,
   type WebGLProgramParametersWithUniforms,
@@ -13,6 +14,7 @@ import {
   createGroundMaterial,
   createTownMaterial,
   createTownUniforms,
+  lightInTown,
 } from "@/src/outside/town/render/material"
 
 /* What the graphics card is told of all that is built outside. Whether it looks good is seen only there. */
@@ -61,7 +63,7 @@ it("mirrors lamps smoothly in water: between the spots of their map, and with no
   expect(water).toMatch(/for \( int \w+ = 0; \w+ < 4;/)
   expect(water).toContain("mix( 1.0 - part, part, corner )")
   // Its sky, for what is far from any lamp
-  expect(water).toContain("uSky")
+  expect(water).toContain("uGap")
 })
 
 it("mirrors lamps smoothly on damp ground too, with no edges of the spots of their map", () => {
@@ -111,4 +113,34 @@ it("has a fir go as a whole from where somebody is behind its stem up to its tip
     /splinter = isTree \? 0\.0 : [\d.]+ \* cloudAt\( vTown\.xz/,
   )
   expect(felled).toContain("stem.y -= splinter")
+})
+
+it("has every light that is read from the map of lamps be as weak as they all are by day", () => {
+  for (const material of [
+    createTownMaterial(uniforms),
+    createGroundMaterial(uniforms, new DataTexture(), []),
+    lightInTown(new MeshLambertMaterial(), uniforms),
+  ]) {
+    const { uniforms: given, fragmentShader } = shaderOf(material)
+    expect(given).toHaveProperty("uLit")
+    const reads = fragmentShader
+      .split(/\n(?= *(?:vec3|vec4|float|int|bool|void) \w+\( )/)
+      .filter((part) => /(texture2D|texelFetch)\( u(Seen|Lamps)/.test(part))
+    expect(reads.length).toBeGreaterThan(0)
+    for (const each of reads) expect(each).toContain("uLit.x")
+  }
+})
+
+it("has the one bright spot of the sky in chrome be as strong as that is to be", () => {
+  const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
+  const spots = fragmentShader
+    .split("\n")
+    .filter((line) => /uSky.*pow\(/.test(line))
+  expect(spots).toHaveLength(1)
+  expect(spots[0]).toContain("uLit.z")
+})
+
+it("has neon pale by day too, by a share of its own", () => {
+  const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
+  expect(fragmentShader).toMatch(/glow \* flick \* uLit\.y/)
 })
