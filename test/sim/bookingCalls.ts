@@ -73,6 +73,8 @@ export const evening = ({
       }),
     ),
     bookings: game.bookings,
+    // Nothing is drawn to go wrong on that day.
+    troubles: { ...game.troubles, day },
     // The bank was paid the evening before.
     paidUp: day - 1,
     // No guest calls, so that only those from outside do
