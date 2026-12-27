@@ -27,14 +27,17 @@ export const outdoorsLeft = (
   id: string,
 ): number => Math.max(0, (outdoors[id] ?? 0) - (spent[id] ?? 0))
 
-/** How many steps somebody has left outdoors, and whether they are getting fewer. */
+/**
+ * How many steps somebody has left outdoors, and whether they are getting fewer. It is null on
+ * the first trip, which has no hurry.
+ */
 export const clockOf = (
   map: TownMap,
   { yard, night }: Street,
   id: string,
 ): Readonly<{ left: number; runs: boolean }> | null => {
   const fighter = yard.fighters[id]
-  if (!fighter) return null
+  if (!fighter || night.first) return null
   return { left: outdoorsLeft(night, id), runs: runsFor(map, fighter) }
 }
 

@@ -85,6 +85,7 @@ const LEFT = {
       ...{ at: isId, ran: whole(0, NIGHT.pump.takes), taken: maybe(isTrue) },
     }),
   ),
+  cars: maybe(listed(whole(0, NIGHT.siphon.takes))),
 }
 export const isLeft = recordOf<Left>({
   ...{ ...LEFT, isBakerHiding: maybe(isTrue) },
@@ -105,6 +106,7 @@ const isAnyNight = recordOf<Night>({
       ...{ came: whole(0, 1_000_000), since: maybe(isStep) },
     }),
   ),
+  first: maybe(recordOf<NonNullable<Night["first"]>>({ came: maybe(isStep) })),
   baker: maybe(
     recordOf<Freed>({
       ...{ ...PLACE, way: isWay, goes: maybe(isTrue) },

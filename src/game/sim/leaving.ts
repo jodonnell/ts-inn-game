@@ -49,8 +49,12 @@ const upAndAbout = (player: Player): Player => {
   return rest as Player
 }
 
-/** The state with all players out in the street. */
-export const goOut = (state: WholeState, town: Town): WholeState => {
+/** The state with all players out in the street, on the first trip of all if so. */
+export const goOut = (
+  state: WholeState,
+  town: Town,
+  isFirst = false,
+): WholeState => {
   const step = momentOf(state)
   const day = dayOf(timeOf(state, TOWN_CONFIG), TOWN_CONFIG)
   const before = town.today?.day === day ? town.today : undefined
@@ -65,7 +69,7 @@ export const goOut = (state: WholeState, town: Town): WholeState => {
       ...{ id, meals: town.meals[id] ?? [] },
       ...(town.kept[id] && { kept: town.kept[id] }),
     })),
-    ...{ owns: town.owns, places: placesIn(town.owns) },
+    ...{ isFirst, owns: town.owns, places: placesIn(town.owns) },
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
     // What the inn uses up is there each night, and so is medicine until it is given.
     had: town.had.filter(
@@ -219,7 +223,9 @@ export const comeHome = (
     town: {
       ...town,
       kept: Object.fromEntries(kept),
-      ...(town.today && { today: { ...town.today, left: leftOf(night) } }),
+      ...(town.today && {
+        today: { ...town.today, left: leftOf(night) },
+      }),
       // Whatever still lay there is gone for good.
       bags: yard ? leftBehind(yard, night.packs, isIn) : [],
       meals: {},

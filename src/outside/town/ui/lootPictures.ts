@@ -7,6 +7,7 @@ import coffee from "./loot/coffee.svg"
 import flour from "./loot/flour.svg"
 import food from "./loot/food.svg"
 import fuel from "./loot/fuel.svg"
+import littleFuel from "./loot/littleFuel.svg"
 import medicine from "./loot/medicine.svg"
 import metal from "./loot/metal.svg"
 import money from "./loot/money.svg"
@@ -28,6 +29,7 @@ export const LOOT_PICTURES: Readonly<Record<LootId, string>> = {
   flour,
   food,
   fuel,
+  littleFuel,
   medicine,
   metal,
   money,

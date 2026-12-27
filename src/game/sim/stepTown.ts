@@ -3,6 +3,7 @@ import { minutesIntoDay, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import { inputOf, NO_INPUT, type Inputs } from "@/src/shared/sim/input"
 import { momentOf } from "@/src/shared/sim/state"
+import type { StreetState } from "@/src/outside/town/sim/state"
 import { heldOf } from "@/src/sim/loose"
 import type { Player } from "@/src/sim/state"
 import type { WholeState } from "./state"
@@ -37,11 +38,18 @@ import { mapOf } from "@/src/outside/town/sim/theMap"
 /** A step of the inn by all of its rules. */
 type Inn = (state: WholeState, inputs: Inputs, config: Config) => WholeState
 
-/** What time it is, in minutes after the midnight before: at night it goes on past the next one. */
+/**
+ * What time it is, in minutes after the midnight before: at night it goes on past the next one.
+ * It stands still on the first trip, which has no hurry, whatever time it gets at the inn.
+ */
 export const nightMinute = (
-  state: Pick<WholeState, "step" | "playFrom">,
+  { town, ...state }: Pick<StreetState, "step" | "playFrom" | "town">,
   config: Config,
-): number => minutesIntoDay(timeOf(state, config), config)
+): number => {
+  const { night } = town ?? {}
+  const step = night?.first ? night.began : state.step
+  return minutesIntoDay(timeOf({ ...state, step }, config), config)
+}
 
 /** Without the report on the day, and what comes after it: the town has no bills. */
 const withoutPages = (player: Player): Player => {

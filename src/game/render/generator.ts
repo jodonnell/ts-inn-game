@@ -23,6 +23,9 @@ const [RED, CAP, AMBER, GREEN] = [0xb8402f, 0x2b2f35, 0xe8a33a, 0x7dff9a]
 /** How high a can is, without its handle. */
 const HIGH = 0.4
 
+/** A small one is so much less high and wide. */
+const SMALL = 0.62
+
 /** A jerrycan, whose narrow side is to the front. */
 const can = ({ x, z, width, depth }: Area) => {
   const middle = z + depth / 2
@@ -62,6 +65,16 @@ export const createGeneratorView = (stage: Stage): MoreView => {
     ({ area, bottom }, i) =>
       meshOf(can(area).translate(0, bottom, 0), `can of fuel ${i + 1}`),
   )
+  const small = (pallet ? placesOnPallet(pallet.area) : []).map(
+    ({ area, bottom }, i) => {
+      const { x, z, width, depth } = area
+      const less = { x, z, width: SMALL * width, depth }
+      return meshOf(
+        can(less).scale(1, SMALL, 1).translate(0, bottom, 0),
+        `can of fuel, small ${i + 1}`,
+      )
+    },
+  )
   const generator = pieceIn(stage, "generator")
   const tube = generator && tubeOf(generator.area)
   // One high, to be as high as there is fuel
@@ -76,14 +89,23 @@ export const createGeneratorView = (stage: Stage): MoreView => {
       glazed(ball(pilot, pilot.up, 0.045, GREEN)),
       "light of the generator",
     )
-  group.add(...cans, ...(fuel ? [fuel] : []), ...(light ? [light] : []))
+  group.add(
+    ...cans,
+    ...small,
+    ...(fuel ? [fuel] : []),
+    ...(light ? [light] : []),
+  )
   return {
     mesh: group,
     show({ town }: WholeState, shown: readonly string[]) {
       const isInView = (at: { room: string } | null) =>
         town !== undefined && at !== null && shown.includes(at.room)
+      const { fuel: large = 0, littleFuel: little = 0 } = town?.stock ?? {}
       cans.forEach((each, i) => {
-        each.visible = isInView(pallet) && i < (town?.stock.fuel ?? 0)
+        each.visible = isInView(pallet) && i < large
+      })
+      small.forEach((each, i) => {
+        each.visible = isInView(pallet) && i >= large && i < large + little
       })
       const full = (town?.tank ?? 0) / TANK.holds
       const isOn = isInView(generator) && full > 0

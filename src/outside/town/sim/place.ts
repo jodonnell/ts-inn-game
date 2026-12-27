@@ -26,6 +26,8 @@ export type LootId =
   | "painting"
   /** For the inn's kitchen, for its guests to drink, and for its stove. */
   | ("food" | "water" | "fuel")
+  /** What is got out of a car: a third of a can from the pump. */
+  | "littleFuel"
   /** To fight with out there: see raid/kit.ts. */
   | ("nailer" | "nails" | "shotgun" | "shells")
   /** The odd one, of which there is only one. */
@@ -78,6 +80,14 @@ export type Pump = Rect &
     noise: Point
   }>
 
+/** Some have fuel on a day, which is got out of them at their filler: see siphoning.ts. */
+export type Car = Rect &
+  Readonly<{
+    id: string
+    /** On one of its long sides, with room before it for somebody to stand. */
+    cap: Point
+  }>
+
 /** Where somebody stands on a stroll, see stroll.ts. In a town without any, nobody hunts either. */
 export type Den = Point &
   Readonly<{
@@ -105,6 +115,8 @@ export type TownMap = Readonly<{
   spots: readonly Spot[]
   /** It is missing where none works. */
   pumps?: readonly Pump[]
+  /** It is missing where none stand about. */
+  cars?: readonly Car[]
   dens: readonly Den[]
   parts: readonly TownPart[]
   /** Where each waits to be freed. */

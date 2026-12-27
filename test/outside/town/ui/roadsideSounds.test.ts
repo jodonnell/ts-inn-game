@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { listenTo, loudnessOf, sharpnessOf } from "../../../shared/ui/listening"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
+import {
+  listenTo,
+  loudnessOf,
+  RATE,
+  sharpnessOf,
+} from "../../../shared/ui/listening"
 
 /* What scripts/make-roadside.mjs makes. */
 
@@ -35,4 +41,17 @@ it("has the pump far louder than the lights over it, and the neon sharper", () =
   expect(sharpnessOf(listenTo("neon"))).toBeGreaterThan(
     sharpnessOf(listenTo("tubes")),
   )
+})
+
+it("has a stroke of the siphon end before the next one, far quieter than the pump", () => {
+  const samples = listenTo("siphon")
+  const loudness = loudnessOf(samples)
+  const mean = (all: readonly number[]) =>
+    all.reduce((sum, each) => sum + each, 0) / all.length
+  expect(samples.length / RATE).toBeLessThanOrEqual(NIGHT.siphon.stroke / 20)
+  expect(Math.max(...loudness)).toBeGreaterThan(0.01)
+  expect(mean([...loudness])).toBeLessThan(
+    mean([...loudnessOf(listenTo("pump"))]) / 3,
+  )
+  expect(Math.abs(samples.at(-1)!)).toBeLessThan(0.02)
 })

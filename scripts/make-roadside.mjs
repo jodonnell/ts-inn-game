@@ -9,9 +9,17 @@
  *   tubes.wav    the cold hum of the lights over the pumps
  *   jukebox.wav  a slow old song that nobody has turned off, on a record that is worn
  *   pump.wav     a petrol pump that wants to be heard in the next county
+ *   siphon.wav   a stroke of the hand pump that gets fuel out of a car
  */
-import { looped, loudest, pressed } from "./things.mjs"
-import { createLowPass, createNoise, RATE, samplesOf, write } from "./wav.mjs"
+import { finished, looped, loudest, pressed } from "./things.mjs"
+import {
+  createLowPass,
+  createNoise,
+  RATE,
+  samplesOf,
+  swell,
+  write,
+} from "./wav.mjs"
 
 const wave = (hertz, time) => Math.sin(2 * Math.PI * hertz * time)
 const sumOf = (parts, time) =>
@@ -144,4 +152,24 @@ const rounded = (seconds, at) => {
     "pump",
     pressed(rounded(2, at), 1.6).map((each) => 0.7 * each),
   )
+}
+
+// One stroke of a small hand pump: its leather squeaks, and the fuel gurgles down the hose.
+{
+  const noise = createNoise(59)
+  const [low, body] = [createLowPass(), createLowPass()]
+  const SECONDS = 0.84
+  const bubbles = [0.3, 0.37, 0.42, 0.5, 0.55, 0.63, 0.69]
+  const at = (time) => {
+    const squeaks = swell(time, 0.02, 0.05, 0.14) * wave(610 + 420 * time, time)
+    const breath = swell(time, 0.04, 0.12, 0.16) * low(noise(), 1500)
+    const gurgle = bubbles.reduce((sum, from, i) => {
+      const since = time - from
+      if (since < 0) return sum
+      const hertz = 190 + 45 * (i % 3) + 900 * since
+      return sum + Math.exp(-since / 0.028) * wave(hertz, since)
+    }, 0)
+    return body(0.1 * squeaks + 0.9 * breath + 0.5 * gurgle, 2600)
+  }
+  write("siphon", finished(samplesOf(SECONDS, at), 0.24))
 }

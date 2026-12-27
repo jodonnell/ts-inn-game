@@ -68,6 +68,9 @@ export const playedOn = (
         noise: pointOf({ x: x + width + BESIDE, y: y + depth / 2 }),
       }
     })
+  const cars = town.fillers.map(({ id, cap }) => ({
+    ...{ ...rectOf(byId.get(id)!), id, cap },
+  }))
   const map: TownMap = {
     ...(id && { id }),
     size: town.arena.size,
@@ -95,6 +98,7 @@ export const playedOn = (
       }
     }),
     ...(pumps.length > 0 && { pumps }),
+    ...(cars.length > 0 && { cars }),
     dens: town.posts.map(({ x, y, sits }) => ({
       // Who sits stays there until something stirs them.
       ...{ x, y, wanders: sits ? 0 : 2.5 * TILE },

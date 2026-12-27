@@ -75,10 +75,17 @@ export type Night = Readonly<{
   /** The one pump that was started: for how long it has run, and whether its can is gone. */
   pump?: Readonly<{ at: string; ran: number; taken?: true }>
   /**
+   * The cars that still have fuel, and for how many steps somebody has been getting it out of
+   * each. It is missing in a town without cars.
+   */
+  cars?: Readonly<Record<string, number>>
+  /**
    * How many hunters have come in all, and since when there are too few of them, if so. It is
    * missing where nobody hunts: on a night of before there were any, and in an empty town.
    */
   hunters?: Readonly<{ came: number; since?: number }>
+  /** It is the first trip of all, and since when its one enemy is there: see firstTrip.ts. */
+  first?: Readonly<{ came?: number }>
   /** It is missing once they live in the inn. */
   baker?: Freed
   /** For how many steps each can be outdoors on this trip, which goes by what they have, */
