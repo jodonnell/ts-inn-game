@@ -398,7 +398,7 @@ const hatch = (m: Mason, [x, , z]: Vec) => {
 }
 
 /** Pipes from the drains below, with collars of lead. */
-const vents = (m: Mason, at: At) => {
+export const vents = (m: Mason, at: At) => {
   for (const [byX, byZ, high, isBent] of [
     [0.08, 0.1, 0.6, true],
     [0.4, 0.07, 0.5, false],
@@ -445,7 +445,7 @@ const vents = (m: Mason, at: At) => {
 }
 
 /** What brings in one channel, on a good night. */
-const antenna = (m: Mason, [x, , z]: Vec) => {
+export const antenna = (m: Mason, [x, , z]: Vec) => {
   const tall = 1.9
   m.with({ gloss: 0.8 }, () => {
     m.box([x, TOP, z], [0.34, 0.06, 0.34], SHADE)

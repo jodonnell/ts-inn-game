@@ -219,7 +219,8 @@ export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
   },
   gasStation: {
     ...{ wall: 0xe6e8ea, layer: "plaster", trim: 0x2f6fae, base: 0x4a5870 },
-    ...{ floors: [2.7], roof: "flat", roofColor: 0x565c6c, rises: 0.5 },
+    ...{ floors: [2.7], roof: "flat", roofColor: 0x565a64, rises: 0.5 },
+    isRoofBare: true,
     ...{ door: 0x2f6fae, lit: 0, glass: 0xd2ecb4 },
     ...{ inside: [0x6f8296, 0xe2e8ea], insideLayer: "plaster" },
     lamps: [
