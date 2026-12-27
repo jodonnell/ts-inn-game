@@ -292,7 +292,7 @@ const ROWS: readonly Row[] = [
   ["car", 96, 17.6, 1.9, 3.9, "south"],
   lamp(34.6, 11),
   lamp(57.8, 11),
-  lamp(76.4, 11),
+  lamp(80.8, 11),
   lamp(98.6, 11.4),
   lamp(97.4, 22),
   ["neonSign", SIGN.x, SIGN.y, SIGN.width, SIGN.depth],

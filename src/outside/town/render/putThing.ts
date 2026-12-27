@@ -8,9 +8,9 @@ import { BIG_THINGS } from "./bigThings"
 import { TURNS, type Tools } from "./building"
 import { lampPost } from "./dressing"
 import { HOUSE_THINGS } from "./houseThings"
+import { ROADSIDE_THINGS } from "./roadsideThings"
 import { LAKESIDE_MAKES } from "./lakesideThings"
 import { seedOf } from "./trees"
-import { ROADSIDE_THINGS } from "./roadsideThings"
 import { STREET, type Make } from "./streetThings"
 
 /** Some look otherwise in a house: a counter there isn't a stall. */

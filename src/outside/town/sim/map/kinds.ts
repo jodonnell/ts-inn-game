@@ -55,9 +55,9 @@ export type PlaceId =
   | "fairLane"
   | "churchLane"
   | "avenue"
-  /** Of the town along the highway */
-  | ("millRoad" | "pumps" | "scrapyard" | "forest" | "camp")
-  | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot" | "gasStation")
+  /** Of the town in the woods */
+  | ("millRoad" | "pumps" | "scrapyard" | "forest" | "camp" | "gasStation")
+  | ("diner" | "dinerKitchen" | "dinerAlley" | "dinerLot")
 
 /** From nothing to fear, at the inn's door, to the Grand Hotel. */
 export type Danger = 0 | 1 | 2 | 3 | 4
@@ -124,6 +124,7 @@ export type House = Piece &
 
 /** What stands about. Those in `LOW` are shot over, and stop only who walks. */
 export const LOW = [
+  ...(["stump", "log"] as const),
   ...(["bench", "bin", "hedge", "fence", "railing", "lowWall"] as const),
   ...(["fountain", "longTable", "suitcases", "gravestone", "tomb"] as const),
   ...(["lounger", "pool", "neonSign", "flowerbed", "pew", "seats"] as const),
@@ -141,7 +142,7 @@ export const LOW = [
   // Of the town along the highway
   ...(["lunchCounter", "pies", "hatch", "prep", "boothTable"] as const),
   ...(["shopCounter", "lift", "iceBox", "barrier"] as const),
-  ...(["log", "stump", "campfire"] as const),
+  ...(["campfire"] as const),
 ] as const
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
@@ -183,7 +184,7 @@ export const TALL = [
   ...(["fuelPump", "canopyPost", "dinerSign", "priceSign"] as const),
   ...(["billboard", "streetlight"] as const),
   ...(["trailer", "truckCab", "patrolCar"] as const),
-  ...(["logPile", "logTrailer"] as const),
+  ...(["logPile", "logTrailer", "carvedSign", "arrowSign"] as const),
 ] as const
 export type ThingKind = (typeof LOW)[number] | (typeof TALL)[number]
 

@@ -21,6 +21,7 @@ import { withHead } from "@/src/shared/render/bodies"
 import { dressingGown } from "@/src/shared/render/clothes"
 import { createFigure, type Figure } from "@/src/shared/render/figures"
 import { makeHead } from "@/src/shared/render/heads"
+import { twitchOf } from "./sleeping"
 import type { Look, Looks } from "./looks"
 import { makeFading } from "../raid/dither"
 import { makeReady, readyMesh, SHADED } from "@/src/shared/render/readyMesh"
@@ -171,6 +172,7 @@ const seated = (
   { face }: Stance,
   now: number,
   sway: number,
+  who: number,
 ): Partial<Stance> => {
   const leg = (ahead: number) => ({ ahead, up: 0, toes: 0 })
   const legs = { left: leg(0.27), right: leg(0.23) }
@@ -179,14 +181,18 @@ const seated = (
   const onTable: Arm = isAsleep
     ? { forward: 1.75, out: 0.12, reach: 0.8, elbow: 0.8 }
     : { forward: 1.15, out: 0.02, reach: 0.82, elbow: 0.5 }
-  const body = { twist: 0, roll: 0, rise: ON_SEAT }
+  const jerk = isAsleep ? twitchOf(now, who) : 0
+  const body = { twist: 0, roll: jerk * 0.3, rise: ON_SEAT }
   return {
     legs,
-    arms: { left: onTable, right: onTable },
+    arms: {
+      left: onTable,
+      right: { ...onTable, out: onTable.out + Math.abs(jerk) },
+    },
     ...(isAsleep
       ? {
           body: { ...body, lean: 0.62 + breath },
-          head: { turn: 0.35, nod: 0.75 + breath, tilt: 0.3 },
+          head: { turn: 0.35 + jerk, nod: 0.75 + breath, tilt: 0.3 },
           face: { ...face, eyes: 0, worry: 0, open: 0.2, smile: 0 },
         }
       : {
@@ -224,11 +230,13 @@ const atEase = (
   stance: Stance,
   now: number,
   sway: number,
+  /** Any number of theirs, for no two to do the same at once */
+  who: number,
 ): Partial<Stance> => {
   const both = (arm: Arm) => ({ left: arm, right: arm })
   const { body, face } = stance
   if (sits === "busy" && mood === "dozes") return busy(stance, now, sway)
-  if (sits && mood === "dozes") return seated(sits, stance, now, sway)
+  if (sits && mood === "dozes") return seated(sits, stance, now, sway, who)
   if (mood === "dozes") {
     // Asleep on their feet: the chin sinks, and comes up again with a start.
     const sinks = 0.5 + 0.5 * Math.sin(now * 0.11 + sway * 0.2)
@@ -795,7 +803,11 @@ export const createCast = (
       }
       if (!isSpitter) suitcaseAt = drags()
       if (foe.mind?.sits) suitcaseAt = null
-      if (foe.mind) Object.assign(stance, atEase(foe.mind, stance, now, sway))
+      if (foe.mind)
+        Object.assign(
+          stance,
+          atEase(foe.mind, stance, now, sway, foe.x + foe.y),
+        )
     }
     if (foe.kind === "caller" && foe.mind) {
       suitcaseAt = null

@@ -42,6 +42,8 @@ export const createTownUniforms = (
   uFlick: { value: new Vector4(1, 1, 1, 0) },
   uTime: { value: 0 },
   uMist: { value: 1 },
+  /** From 0 to 1, whether water lies wide and still on the roads, or in puddles all over. */
+  uCalm: { value: 0 },
   /** What mist and puddles take from the sky. */
   uSky: { value: new Color(0x20305e) },
   uGone: { value: new Float32Array(MOST_PARTS) },
@@ -287,6 +289,7 @@ export const createGroundMaterial = (
           /* glsl */ `
           ${LIGHT}
           ${COVERED}
+          uniform float uCalm;
           uniform sampler2D uAreas;
           uniform highp sampler2D uSeen;
           uniform vec4 uColors[ ${colors.length} ];
@@ -309,7 +312,11 @@ export const createGroundMaterial = (
           diffuseColor.rgb = area.rgb * pattern.r * mix( vec3( 1.0 ), vec3( 1.08, 0.96, 0.8 ), pattern.g * 0.5 );
           diffuseColor.rgb *= 0.74 + 0.5 * wide;
           float stands = cloudAt( here * 0.55 + 11.0 ) * 0.62 + cloudAt( here * 1.6 ) * 0.2 + pattern.b * 0.3;
-          float water = isOut * ( isSoft ? 0.35 : 1.0 ) * smoothstep( 0.69, 0.75, stands + uFlick.w * 0.06 );
+          // On a road they are wide and shallow, with an edge that one hardly sees.
+          float calm = cloudAt( here * vec2( 0.16, 0.42 ) + 11.0 ) * 0.7 + cloudAt( here * 0.62 + 4.0 ) * 0.3;
+          float water = isOut * ( isSoft ? 0.35 : 1.0 ) * mix(
+            smoothstep( 0.69, 0.75, stands + uFlick.w * 0.06 ),
+            0.85 * smoothstep( 0.5, 0.78, calm + uFlick.w * 0.05 ), uCalm );
           // The lake is water all over.
           bool isDeep = area.a == ${LAYERS.indexOf("plain")}.0;
           if ( isDeep ) water = 1.0;
@@ -329,6 +336,9 @@ export const createGroundMaterial = (
         vec3 mirrored = vec3( 0.0 );
         vec2 ripple = vec2( cloudAt( here * 7.0 + uTime * 0.4 ), cloudAt( here * 7.0 + 31.0 - uTime * 0.4 ) ) - 0.5;
         ripple += ( pattern.r - 0.9 ) * 0.5 * ( 1.0 - water );
+        // In what is calm a light is drawn out towards who looks, and not torn apart.
+        float along = ( ripple.x + ripple.y ) * 0.5;
+        ripple = mix( ripple, vec2( along ) * 0.8 + ripple * 0.12, uCalm );
         for ( int i = 0; i < 7; i ++ ) {
           float up = 0.35 + float( i ) * 0.62;
           vec2 from = here - 0.593 * up + ripple * ( 0.1 + up * 0.09 );
@@ -336,6 +346,7 @@ export const createGroundMaterial = (
           float apart = up - lamp.a * ${HIGHEST}.0;
           mirrored += lamp.rgb * exp( - apart * apart * 1.1 );
         }
+        mirrored = mix( mirrored, mirrored * 0.45 + lampsAt( here - 1.25 + ripple ) * 0.4, uCalm );
         outgoingLight += mirrored * wet * ( isDeep ? 1.1 : 0.5 );
         if ( isDeep ) {
           vec2 waves = here * vec2( 1.1, 3.4 ) + vec2( uTime * 0.25, - uTime * 0.12 );

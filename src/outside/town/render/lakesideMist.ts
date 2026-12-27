@@ -8,7 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from "three"
-import type { Plan } from "@/src/outside/town/sim/map/plan"
+import type { Piece } from "@/src/outside/town/sim/map/kinds"
 import { mess } from "./building"
 
 /*
@@ -59,32 +59,23 @@ const bankShape = () => {
   return shape
 }
 
-/** Banks among the trees of all other woods, well away from houses. */
-const banksIn = ({ houses, places }: Pick<Plan, "houses" | "places">) =>
-  places
-    .filter(({ id }) => id === "forest")
-    .flatMap(({ area: { x, y, width, depth } }) =>
-      banks(40, 400, [x + 27, y + 8, width - 34, depth - 10], 3.6),
-    )
-    .filter(({ x, z, wide }) =>
-      houses.every(
-        (house) =>
-          x < house.x - wide - 1.6 ||
-          x > house.x + house.width + wide + 1.6 ||
-          z < house.y - wide - 0.7 ||
-          z > house.y + house.depth + wide + 0.7,
-      ),
-    )
+/** In other woods, on the whole map: so many tiles of them have one bank. */
+const PER_BANK = 95
+const banksIn = ({ x, y, width, depth }: Piece, i: number) =>
+  banks(
+    ...([Math.round((width * depth) / PER_BANK), 300 + i * 200] as const),
+    ...([[x, y, width, depth], 4.2] as const),
+  )
 
 export const createMist = (
   corner: Readonly<{ x: number; y: number }>,
-  plan: Pick<Plan, "houses" | "places"> = { houses: [], places: [] },
+  woods: readonly Piece[],
 ) => {
   const all = [
     ...BANKS.map((bank) => ({
-      ...{ ...bank, x: bank.x + corner.x, z: bank.z + corner.y },
+      ...{ ...bank, x: corner.x + bank.x, z: corner.y + bank.z },
     })),
-    ...banksIn(plan),
+    ...woods.flatMap(banksIn),
   ]
   const shape = bankShape()
   const material = new MeshBasicMaterial({

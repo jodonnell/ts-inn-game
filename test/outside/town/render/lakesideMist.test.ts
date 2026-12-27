@@ -1,5 +1,6 @@
 import { Matrix4, Vector3 } from "three"
 import { expect, it } from "vitest"
+import { sceneryOf } from "@/src/outside/town/render/scenery"
 import { createMist } from "@/src/outside/town/render/lakesideMist"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
@@ -9,7 +10,7 @@ const corner = { x: 4, y: 30 }
 const { places, water, starts } = lakesideAt(corner)
 
 it("lies low over the lake and in the woods, drifts, and leaves the front door clear", () => {
-  const mist = createMist(corner)
+  const mist = createMist(corner, [])
   const banks = (time: number) => {
     mist.show(time, 1)
     return Array.from({ length: mist.mesh.count }, (_, i) => {
@@ -46,7 +47,10 @@ it("lies low over the lake and in the woods, drifts, and leaves the front door c
 it("lies in the rest of the forest too, but in no house", () => {
   const { houses, places } = ROADSIDE
   const { area } = places.find(({ id }) => id === "forest")!
-  const mist = createMist(ROADSIDE.lakeside, ROADSIDE)
+  const mist = createMist(
+    ROADSIDE.lakeside,
+    sceneryOf(ROADSIDE).mistyWoods ?? [],
+  )
   mist.show(12, 1)
   const at = new Matrix4()
   const all = Array.from({ length: mist.mesh.count }, (_, i) => {
@@ -60,5 +64,20 @@ it("lies in the rest of the forest too, but in no house", () => {
       all.some((each) => isInPiece(house, each)),
       house.id,
     ).toBe(false)
+  mist.dispose()
+})
+
+it("lies in what other woods it is told of as well", () => {
+  const woods = { x: 200, y: 10, width: 30, depth: 20 }
+  const mist = createMist(corner, [woods])
+  mist.show(3, 1)
+  const about = { x: 197, y: 8, width: 36, depth: 24 }
+  const there = Array.from({ length: mist.mesh.count }, (_, i) => {
+    const place = new Matrix4()
+    mist.mesh.getMatrixAt(i, place)
+    const { x, z } = new Vector3().setFromMatrixPosition(place)
+    return isInPiece(about, { x, y: z })
+  })
+  expect(there.filter(Boolean).length).toBeGreaterThan(3)
   mist.dispose()
 })

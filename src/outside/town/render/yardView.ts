@@ -218,7 +218,7 @@ export const createYardView = ({
       : null
   const town = around && createTownScene(around, locale, onHeard)
   const door = around?.plan.door
-  const atHome = door && {
+  const doorAt = door && {
     ...{ x: door.x + door.width / 2, y: 1, z: door.y + door.depth / 2 },
   }
   const curtain = town && createCurtain(container, locale)
@@ -534,7 +534,7 @@ export const createYardView = ({
         }),
       })
       sign?.show(home!.isFull(current), town.uniforms.uFlick.value.x)
-      if (atHome) curtain?.showHome(yardToScreen(view, atHome), size)
+      if (doorAt) curtain?.showHome(yardToScreen(view, doorAt), size)
     }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {

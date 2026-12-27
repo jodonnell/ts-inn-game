@@ -109,8 +109,8 @@ const posts: readonly Post[] = [
       [x + 2.48, 25.6, WEST] as const,
     ]),
     75,
-    // One watches the west end of the counter, and one the wall
-    [3, 6],
+    // One of them still watches the west end of the counter
+    [3],
   ),
   ...sitting(
     "stool",

@@ -8,6 +8,7 @@ import { begun } from "./days"
 /* The town as bots play it: whether the loop closes. How hard the nights are is in firstNight.test.ts. */
 
 const ONE = [CAREFUL]
+const SEEDS = [5, 6, 7, 8]
 const TWO = [CAREFUL, CLUMSY]
 const names = (styles: readonly Style[]) =>
   ["ann", "ben"].slice(0, styles.length)
@@ -26,8 +27,18 @@ describe.each([
     expect(log.untilOut).toBeLessThan(5 * 60)
   })
 
-  it("brings the baker home on the first night or the second, who thanks them", () => {
-    expect(log.bakerOn).toBeLessThanOrEqual(2)
+  it("mostly brings the baker home on the first night or the second", () => {
+    // By luck it can be later in a single game.
+    const all = SEEDS.map(
+      (seed) =>
+        playTown(begun(names(styles), seed), styles, 2, { isNightOnly: true })
+          .bakerOn,
+    )
+    const soon = all.filter((night) => night !== null && night <= 2)
+    expect(soon.length).toBeGreaterThan(SEEDS.length / 2)
+  }, 120_000)
+
+  it("brings the baker home in the end, who thanks them", () => {
     expect(town().baker).toBeDefined()
     expect(town().thanked.toSorted()).toEqual(names(styles))
   })

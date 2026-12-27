@@ -9,6 +9,7 @@ import {
 } from "three"
 import type {
   Piece,
+  HouseId,
   ThingKind,
   TownThing,
 } from "@/src/outside/town/sim/map/kinds"
@@ -17,14 +18,14 @@ import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createShine, mess, type Tools } from "./building"
 import { coversOf } from "./covering"
 import { createGround } from "./ground"
+import { buildHouse, partsOf } from "./houses"
+import { createLampMap, type Lamp } from "./lampMap"
 import { buildInn } from "./home"
+import { dressLakeside } from "./lakeside"
+import { createMist } from "./lakesideMist"
+import { createPools, moonOnTrees } from "./lakesideLight"
 import { createShowing } from "./homeShowing"
 import { createSmoke } from "./homeSmoke"
-import { buildHouse, partsOf } from "./houses"
-import { dressLakeside } from "./lakeside"
-import { createPools, moonOnTrees } from "./lakesideLight"
-import { createMist } from "./lakesideMist"
-import { createLampMap, type Lamp } from "./lampMap"
 import type { Heard, Life } from "./life"
 import { HOUSE_LOOKS } from "./looks"
 import { createMason, MOON, type Mason } from "./mason"
@@ -92,6 +93,7 @@ export const createTownScene = (
     ...town.things.filter(({ kind }) => OPAQUE.has(kind)),
   ])
   const uniforms = createTownUniforms(map, patterns.texture)
+  uniforms.uCalm.value = scenery.isWoodland ? 1 : 0
   const material = createTownMaterial(uniforms)
   /** Home is to be seen from wherever one looks: see fog.ts. */
   const homeMaterial = createTownMaterial(uniforms)
@@ -103,14 +105,17 @@ export const createTownScene = (
   homeMaterial.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
   const signMaterial = createTownMaterial(uniforms, signs.texture)
+  if (scenery.staysLit) signMaterial.userData = { ...STAYS_LIT }
   const ground = createGround(uniforms, town.plan)
   const rain = createRain(uniforms)
   const shapes: BufferGeometry[] = []
   const lamps: Lamp[] = []
   const pools = createPools(town.plan.lakeside)
   const smoke = createSmoke(town.plan.lakeside)
-  const mist = createMist(town.plan.lakeside, town.plan)
+  const mist = createMist(town.plan.lakeside, scenery.mistyWoods ?? [])
+  const glow = scenery.createGlow?.()
   group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh, mist.mesh)
+  if (glow) group.add(glow.mesh)
 
   const toolsOf = (m: Mason): Tools => ({
     m,
@@ -155,6 +160,8 @@ export const createTownScene = (
     mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
   }
+  const isLit = (what: ThingKind | HouseId) => !!scenery.staysLit?.has(what)
+  const materialOf = (id: HouseId) => (isLit(id) ? homeMaterial : material)
   let life: Life | null = null
   const build = function* () {
     yield* patterns.paint()
@@ -163,7 +170,7 @@ export const createTownScene = (
       const tools = toolsOf(m)
       buildHouse(tools, house, number)
       yield
-      take(m, house.id)
+      take(m, house.id, materialOf(house.id))
       yield
     }
     const chunks = new Map<
@@ -183,11 +190,12 @@ export const createTownScene = (
       ).things.push(thing)
     for (const each of scenery.dressing)
       chunkAt(each.x, each.z).dressing.push(each)
+    const lit = createMason()
     for (const [key, { things, dressing }] of chunks) {
       const m = createMason()
       const tools = toolsOf(m)
       for (const [i, thing] of things.entries()) {
-        putThing(tools, thing, houses)
+        putThing(isLit(thing.kind) ? toolsOf(lit) : tools, thing, houses)
         if (i % 4 === 3) yield
       }
       for (const each of dressing) {
@@ -200,7 +208,8 @@ export const createTownScene = (
     const m = createMason()
     scenery.paint(m)
     yield
-    scenery.dressHouses(toolsOf(m))
+    scenery.dressHouses(toolsOf(scenery.staysLit ? lit : m))
+    take(lit, "what stays lit", homeMaterial)
     const { x, y: z } = town.plan.lakeside
     m.at({ x, z }, () => dressLakeside(toolsOf(m)))
     take(m, "streets")
@@ -210,10 +219,15 @@ export const createTownScene = (
     take(inn, "inn", homeMaterial)
     yield
     const moonlit = createMason()
-    moonOnTrees(toolsOf(moonlit), town.things)
+    moonOnTrees(
+      toolsOf(moonlit),
+      scenery.isWoodland
+        ? town.things
+        : town.things.filter((thing) => thing.y >= z),
+    )
     take(moonlit, "moon on the woods", homeMaterial)
     yield
-    life = scenery.createLife(material, toolsOf, hears)
+    life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
     yield
     yield* map.light(lamps)
@@ -344,6 +358,7 @@ export const createTownScene = (
         ground,
         rain,
         pools,
+        ...(glow ? [glow] : []),
         smoke,
         mist,
         moon,

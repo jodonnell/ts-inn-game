@@ -2,8 +2,9 @@ import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
-import { car, wheelAt, type Make } from "./streetThings"
-import { pineOf } from "./trees"
+import { car } from "./cars"
+import { wheelAt } from "./luggage"
+import type { Make } from "./streetThings"
 
 /*
  * What stands in the town along the highway, as in streetThings.ts: each round the middle of
@@ -454,45 +455,6 @@ const priceSign: Make = (tools, w) => {
   shine([0, 1.6, 0.8], FROST, 1.3, 5.5)
 }
 
-const pine: Make = ({ m }, _w, _d, seed) => {
-  m.post([0, 0, 0], 0.22, 1.6, P.bark, { sides: 7, top: 0.18 })
-  for (const { up, wide, tall, lean, color } of pineOf(seed).rows)
-    m.lathe(
-      [lean, up, lean],
-      [
-        [wide, 0],
-        [wide * 0.5, tall * 0.48],
-        [0.05, tall],
-        [0, tall * 1.03],
-      ],
-      color,
-      8,
-    )
-  // Moss and ferns about its foot
-  m.with({ layer: "grass" }, () =>
-    m.ball([0, 0, 0], [0.42, 0.16, 0.42], 0x4d6b38, 7, 4),
-  )
-  for (let i = 0; i < 2; i += 1) {
-    const way = mess(seed + 3 + i) * 2 * Math.PI
-    fern({ m }, Math.sin(way) * 0.9, Math.cos(way) * 0.9, seed + i)
-  }
-}
-
-/** Leaves that bend out from one spot. */
-const fern = ({ m }: Pick<Tools, "m">, x: number, z: number, seed: number) => {
-  for (let i = 0; i < 6; i += 1) {
-    const way = (i / 6) * Math.PI * 2 + mess(seed + i)
-    const long = 0.4 + mess(seed + i * 3) * 0.25
-    const [dx, dz] = [Math.cos(way), Math.sin(way)]
-    m.flap(
-      [x - dz * 0.08, 0.02, z + dx * 0.08],
-      [x + dz * 0.08, 0.02, z - dx * 0.08],
-      [x + dx * long, 0.36, z + dz * long],
-      mixed(0x3f6a3a, 0x5d8a48, mess(seed + i * 7)),
-    )
-  }
-}
-
 const BARK = 0x5a4334
 const CUT_WOOD = 0xc99a62
 
@@ -524,29 +486,6 @@ const trunk = (
       9,
       6,
     )
-}
-
-const log: Make = along(({ m }, w, d, seed) => {
-  trunk({ m }, w, d / 2)
-  m.with({ layer: "grass" }, () => {
-    for (let i = 0; i < 4; i += 1)
-      m.ball(
-        [(mess(seed + i) - 0.5) * w * 0.8, d * 0.86, 0],
-        [0.3 + mess(seed + i + 9) * 0.4, 0.1, d * 0.34],
-        0x5d7a3a,
-        7,
-        4,
-      )
-  })
-  fern({ m }, w * 0.3, d * 0.75, seed)
-})
-
-const stump: Make = ({ m }, w, _d, seed) => {
-  m.with({ layer: "planks" }, () =>
-    m.post([0, 0, 0], w * 0.52, 0.5, BARK, { sides: 9, top: w * 0.4 }),
-  )
-  m.post([0, 0.49, 0], w * 0.38, 0.03, CUT_WOOD, { sides: 9 })
-  fern({ m }, -w * 0.5, w * 0.4, seed)
 }
 
 const campfire: Make = ({ m, shine }, w) => {
@@ -582,6 +521,62 @@ const logPile: Make = along(({ m }, w, d, seed) => {
     m.box([0, 1.72, 0], [w + 0.4, 0.09, d + 0.5], 0x4d4a46, { soft: 0.02 }),
   )
 })
+
+/** Carved into a slab of a trunk, by somebody who had the time. */
+const carvedSign: Make = ({ m, sign, shine }, w) => {
+  for (const x of [-w * 0.42, w * 0.42])
+    m.with({ layer: "planks" }, () =>
+      m.post([x, 0, 0], 0.13, 2, BARK, { sides: 7, top: 0.11 }),
+    )
+  m.with({ layer: "planks" }, () => {
+    m.box([0, 0.7, 0], [w, 1.15, 0.16], 0x7a5434, { soft: 0.07 })
+    m.box([0, 1.88, 0], [w * 1.08, 0.1, 0.5], 0x4a382c, { soft: 0.03 })
+  })
+  m.with({ layer: "grass" }, () =>
+    m.ball([-w * 0.2, 1.96, 0], [0.6, 0.07, 0.26], 0x5c7a3c, 8, 4),
+  )
+  sign(
+    {
+      text: both(
+        "FIR HOLLOW|WELCOMES YOU|TOWNSPEOPLE: 412 - SOME",
+        "FIR HOLLOW|LE DA LA BIENVENIDA|VECINOS: 412 - ALGUNOS",
+      ),
+      ...{ ink: "#f0dfb4", board: "#6e4a2e", font: "wide", glow: 0.25 },
+    },
+    ...([
+      [0, 1.27, 0.1],
+      [w * 0.94, 1],
+    ] as const),
+  )
+  // A lamp for it, which has a timer
+  shine([0, 0.9, 0.9], AMBER, 1, 4)
+  m.with({ glow: 2 }, () =>
+    m.ball([0, 0.08, 0.7], [0.1, 0.07, 0.1], AMBER, 7, 5),
+  )
+}
+
+/** Painted by hand, on boards of any length. */
+const arrowSign: Make = ({ m, sign }, w) => {
+  m.with({ layer: "planks" }, () =>
+    m.post([0, 0, 0], 0.09, 2.5, BARK, { sides: 6 }),
+  )
+  for (const [text, y, x, wide] of [
+    [both("<- PIE", "<- TARTA"), 2.1, -0.18, 1.2],
+    [both("GAS ->", "GASOLINA ->"), 1.72, 0.14, 1.3],
+    [both("SLEEP", "DORMIR"), 1.34, 0, 0.9],
+  ] as const) {
+    m.with({ layer: "planks" }, () =>
+      m.box([x, y - 0.15, 0.08], [wide * (w / 1.4), 0.3, 0.05], 0x8a6442, {
+        soft: 0.02,
+      }),
+    )
+    sign(
+      { text, ink: "#f4ead2", font: "hand", glow: 0.2 },
+      [x, y, 0.115],
+      [wide * (w / 1.4) * 0.92, 0.26],
+    )
+  }
+}
 
 /** What the logs were on, with those that stayed on it. */
 const logTrailer: Make = along((tools, w, d, seed) => {
@@ -799,8 +794,8 @@ const patrolCar: Make = along((tools, w, d) => {
 export const ROADSIDE_THINGS: Readonly<Partial<Record<ThingKind, Make>>> = {
   ...{ lunchCounter, pies, hatch, boothTable, boothBack, jukebox },
   ...{ grill, prep, shopCounter, iceBox, barrier, dumpster },
-  ...{ fuelPump, canopyPost, dinerSign, priceSign, pine },
+  ...{ fuelPump, canopyPost, dinerSign, priceSign },
   ...{ billboard, streetlight, lift, workbench },
   ...{ trailer, truckCab, patrolCar },
-  ...{ log, stump, campfire, logPile, logTrailer },
+  ...{ campfire, logPile, logTrailer, carvedSign, arrowSign },
 }
