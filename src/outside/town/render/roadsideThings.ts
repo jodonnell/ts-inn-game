@@ -2,7 +2,9 @@ import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
-import { car, wheelAt, type Make } from "./streetThings"
+import { car } from "./cars"
+import { wheelAt } from "./luggage"
+import type { Make } from "./streetThings"
 
 /*
  * What stands in the town along the highway, as in streetThings.ts: each round the middle of
