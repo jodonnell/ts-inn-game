@@ -575,9 +575,14 @@ const roofOver = (
       m.with({ layer: "gravel" }, () =>
         m.lying([mx, top + 0.01, mz], [width, depth], roofColor),
       )
+      // Wide enough where it faces away for one to see all of it, and not only some pixels
+      const soft = isRoof || isRoofBare ? 0.092 : 0.04
       const rim = (cx: number, cz: number, w: number, d: number) =>
         m.with({ layer }, () =>
-          m.box([cx, top - 0.1, cz], [w, rises + 0.1, d], wall, { top: trim }),
+          m.box([cx, top - 0.1, cz], [w, rises + 0.1, d], wall, {
+            top: trim,
+            soft,
+          }),
         )
       rim(mx, z + depth - 0.12, width, 0.28)
       rim(mx, z + 0.12, width, 0.28)
