@@ -1,4 +1,5 @@
 import {
+  Color,
   DynamicDrawUsage,
   InstancedMesh,
   Matrix4,
@@ -16,11 +17,13 @@ const PUFFS = 9
 /** Seconds that one is seen for, and how high it gets, in tiles. */
 const LASTS = 5
 const RISES = 2.6
+/** What colour it has at night, and by day */
+const [NIGHT, DAY] = [new Color(0x5c5a74), new Color(0x8a8884)]
 
 export const createSmoke = (corner: Readonly<{ x: number; y: number }>) => {
   const shape = new SphereGeometry(1, 9, 6)
   const material = new MeshBasicMaterial({
-    ...{ color: 0x5c5a74, transparent: true, opacity: 0.17 },
+    ...{ color: NIGHT, transparent: true, opacity: 0.17 },
     depthWrite: false,
   })
   const mesh = new InstancedMesh(shape, material, CHIMNEYS.length * PUFFS)
@@ -54,6 +57,10 @@ export const createSmoke = (corner: Readonly<{ x: number; y: number }>) => {
         }
       })
       mesh.instanceMatrix.needsUpdate = true
+    },
+    /** From 0 at night to 1 by day. */
+    lighten(day: number) {
+      material.color.lerpColors(NIGHT, DAY, day)
     },
     dispose() {
       for (const each of [shape, material, mesh]) each.dispose()

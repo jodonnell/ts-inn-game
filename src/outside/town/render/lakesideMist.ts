@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  Color,
   DynamicDrawUsage,
   Float32BufferAttribute,
   InstancedMesh,
@@ -35,6 +36,8 @@ const BANKS: readonly Bank[] = [
   ...banks(9, 140, [12, 13, 12, 17], 3.6),
   ...banks(5, 210, [104, 12, 18, 4], 3.2),
 ]
+/** What colour it has at night, and by day */
+const [NIGHT, DAY] = [new Color(0x7488ac), new Color(0x8f968f)]
 const SIDES = 20
 const RINGS = 5
 
@@ -79,7 +82,7 @@ export const createMist = (
   ]
   const shape = bankShape()
   const material = new MeshBasicMaterial({
-    ...{ color: 0x7488ac, vertexColors: true, transparent: true },
+    ...{ color: NIGHT, vertexColors: true, transparent: true },
     ...{ opacity: 0.26, depthWrite: false },
   })
   const mesh = new InstancedMesh(shape, material, all.length)
@@ -104,6 +107,10 @@ export const createMist = (
         mesh.setMatrixAt(i, place.compose(at, turned, size))
       })
       mesh.instanceMatrix.needsUpdate = true
+    },
+    /** From 0 at night to 1 by day. */
+    lighten(day: number) {
+      material.color.lerpColors(NIGHT, DAY, day)
     },
     dispose() {
       for (const each of [shape, material, mesh]) each.dispose()

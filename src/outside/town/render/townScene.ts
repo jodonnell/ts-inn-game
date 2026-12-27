@@ -360,10 +360,12 @@ export const createTownScene = (
       rain.show(middle, now.rain)
       smoke.show(time, wind, parts.isBuilt)
       mist.show(time, wind)
+      for (const each of [smoke, mist]) each.lighten(now.day)
       life?.show({
         time,
         passed,
         wind,
+        day: now.day,
         middle,
         players,
         gone: uniforms.uGone.value,

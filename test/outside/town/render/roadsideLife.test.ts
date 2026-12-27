@@ -9,9 +9,9 @@ import { isInPiece } from "@/src/outside/town/sim/map/places"
 const plan = planOf()
 const toolsOf = (m: Mason): Tools => ({ m, shine() {}, sign() {} })
 const life = createRoadsideLife(new Material(), toolsOf)
-const showAt = (time: number) =>
+const showAt = (time: number, day = 0) =>
   life.show({
-    ...{ time, passed: 0.05, wind: 1, middle: { x: 40, z: 20 } },
+    ...{ time, passed: 0.05, wind: 1, day, middle: { x: 40, z: 20 } },
     ...{ players: [], gone: new Float32Array(48) },
   })
 const named = (name: string) => life.group.getObjectByName(name)!
@@ -50,6 +50,19 @@ it("has moths about the cold light over the pumps", () => {
     for (const at of placesOf("moths"))
       expect(isInPiece(canopy, { x: at.x, y: at.z })).toBe(true)
   }
+})
+
+it("has fewer and fewer of the moths to be seen as it gets light, and none by day", () => {
+  const { material } = named("moths") as InstancedMesh
+  const seen = [0, 0.4, 1].map((day) => {
+    showAt(3, day)
+    return (material as Material).opacity
+  })
+  expect(seen[1]).toBeLessThan(seen[0])
+  expect(seen[1]).toBeGreaterThan(0)
+  expect(seen[2]).toBe(0)
+  showAt(3)
+  expect((material as Material).opacity).toBe(seen[0])
 })
 
 it("has a traffic light swing over the crossing, high over who walks there", () => {

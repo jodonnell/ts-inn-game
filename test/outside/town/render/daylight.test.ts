@@ -48,6 +48,25 @@ it("has lamps and neon pale, and shadows get faint", () => {
   expect(moon.shadow.intensity).toBeLessThan(0.5)
 })
 
+const drawnWith = (name: string) =>
+  (town.group.getObjectByName(name) as Mesh).material as MeshBasicMaterial
+
+it.each(["mist", "smoke"])(
+  "has the %s blue at night, and grey by day",
+  (of) => {
+    /** How far its colour is from any grey, as a share of it. */
+    const tintAt = (hour: number) => {
+      showAt(hour)
+      const { r, g, b } = drawnWith(of).color
+      return (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(r, g, b)
+    }
+    const night = tintAt(22)
+    expect(night).toBeGreaterThan(0.3)
+    expect(tintAt(12)).toBeLessThan(0.15)
+    expect(tintAt(23)).toBe(night)
+  },
+)
+
 it("says how long to expose the picture, and how light it is where nobody looks", () => {
   expect(showAt(22)).toMatchObject({ exposure: 1, day: 0 })
   const { exposure, day } = showAt(12)
