@@ -5,7 +5,6 @@ import { isInSuite } from "./intruding"
 import { isUpForMouse } from "./mice"
 import { isTheirs } from "./morningAfter"
 import { goesTo } from "./bringing"
-import { storyThingOf } from "./keepsakes"
 import { litterIn, luggageIn, type Lying } from "./litter"
 import { isOut } from "./outings"
 import { isRemark } from "./passingBy"
@@ -46,7 +45,6 @@ type Around = Pick<
   | "towels"
   | "cups"
   | "trays"
-  | "keepsakes"
   | "linen"
   | "luggage"
   | "mud"
@@ -88,8 +86,6 @@ const isMinded = (
   const { room, place } = guest
   // It was in their own hands a moment ago.
   if (lying.id === guest.snack?.left) return false
-  // That is up to the story that it is of.
-  if (storyThingOf(lying.id)) return false
   // The quicker question first: most things are far from most guests.
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (!isLitter(world, around, lying, config)) return false

@@ -1,7 +1,4 @@
 import { isOnPass } from "@/src/sim/pass"
-import { CARD } from "@/src/sim/stories/card"
-import { toolsIn } from "@/src/sim/stories/things"
-import { boardIn } from "@/src/sim/stories/board"
 import { barStationsIn, glassAt } from "@/src/sim/barStations"
 import { seatWith } from "@/src/sim/seats"
 import { freeBedIn } from "@/src/sim/bedtime"
@@ -9,7 +6,6 @@ import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
 import { placeOfTap, type KitchenPiece } from "@/src/sim/cooking"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
-import { deskOf } from "@/src/sim/standing"
 import { canChat } from "@/src/sim/grumbling"
 import type { TapTarget } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
@@ -28,7 +24,7 @@ import { visitorAt } from "@/src/sim/visitor"
 import { VISITOR } from "@/src/sim/ending"
 import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
 import type { TapHint } from "../words"
-import { nameOf, SALLY_THERE, talkerOf, VISITOR_THERE, areaOf } from "./places"
+import { nameOf, SALLY_THERE, VISITOR_THERE, areaOf } from "./places"
 import { keptRoomsOf } from "@/src/sim/freeRooms"
 
 /** Something that E would act on, which is marked where it is. */
@@ -133,7 +129,6 @@ export const tapMarkOf = (
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
     }
     case "throwAway":
-    case "binThing":
     case "binFull":
     case "takeOut":
       return {
@@ -149,8 +144,6 @@ export const tapMarkOf = (
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "tidyAway":
       return pieceMark(tap.into)
-    case "findThing":
-      return pieceMark("wardrobe")
     case "hangBack":
     case "takeUsedTowels":
     case "hangTowels":
@@ -162,7 +155,7 @@ export const tapMarkOf = (
     case "talk": {
       const at = visitorAt(world, state, config)?.place
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
-      return talkerOf(tap.guest)
+      return { kind: "guest", id: tap.guest }
     }
     case "hush":
     case "soothe":
@@ -171,7 +164,6 @@ export const tapMarkOf = (
     case "giveCoffee":
     case "serveBreakfast":
     case "notOrdered":
-    case "giveThing":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":
@@ -257,14 +249,6 @@ export const tapMarkOf = (
         ? { kind: "litter", id: thing.id, area: thing }
         : { kind: "pass", id: room, area: thing }
     }
-    case "keepThing":
-      return { kind: "desk", id: room, area: areaOf(deskOf(world)!) }
-    case "leaveForLyle":
-      return { kind: "linens", id: room, area: areaOf(toolsIn(world, room)!) }
-    case "readCard":
-      return { kind: "desk", id: CARD, area: areaOf(deskOf(world)!) }
-    case "readBoard":
-      return { kind: "desk", id: "board", area: areaOf(boardIn(world)!) }
     default:
       return {
         kind: "hook",

@@ -12,7 +12,6 @@ import {
   type Vector3Like,
 } from "three"
 import type { Config } from "@/src/sim/config"
-import { STORY_THINGS, type StoryThing } from "@/src/sim/keepsakes"
 import { carriedBy, type Carried, type Lying } from "@/src/sim/litter"
 import type { LuggageKind } from "@/src/sim/luggage"
 import type { GameState } from "@/src/sim/state"
@@ -46,7 +45,6 @@ import {
   wetLinen,
   wetTowels,
 } from "./linen"
-import { keepsakeShape } from "./keepsakes"
 import { LITTER_KINDS, litterShape } from "./litter"
 import { OUTLINE_REACH, outlineOf } from "./outline"
 import { readyMesh } from "@/src/shared/render/readyMesh"
@@ -246,9 +244,6 @@ const lyingShapes = (
   const ofGuests = Object.fromEntries(
     LITTER_KINDS.map((kind) => [kind, () => litterShape(kind, spot)]),
   ) as Record<Litter["kind"], () => BufferGeometry>
-  const ofStories = Object.fromEntries(
-    STORY_THINGS.map((kind) => [kind, () => keepsakeShape(kind)]),
-  ) as Record<StoryThing, () => BufferGeometry>
   return {
     ...ofGuests,
     bag: () => bagShape(areaRound(config.bagSize, config)),
@@ -261,7 +256,6 @@ const lyingShapes = (
     ...{ pan: panOf("pan"), panOfEggs: panOf("pan") },
     ...{ skillet: panOf("skillet"), burntSkillet: panOf("skillet") },
     ...{ pot: panOf("pot"), burntPot: panOf("pot") },
-    ...ofStories,
     ...{ usedLinen, wetLinen, cleanLinen },
     ...{ usedTowels, wetTowels, towel: foldedTowel },
   }

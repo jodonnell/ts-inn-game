@@ -1,11 +1,11 @@
 import { priceOfNight } from "@/src/sim/betterBeds"
 import { ceremonyAt, ceremonyOf, type Revealed } from "@/src/sim/ceremony"
-import { letterOn, type BankLetter } from "@/src/sim/stories/letters"
+import { letterOn, type LetterId } from "@/src/sim/letters"
 import {
   eveningBill,
   moneyOf,
   mortgageOf,
-  mortgageDueOn,
+  mortgageOn,
   wagesOf,
 } from "@/src/sim/money"
 import {
@@ -132,7 +132,7 @@ export type MortgageHud = Readonly<{
   /** What the weather will be then, if there is anything to say of it. */
   forecast: Forecast | null
   /** What the bank writes, if it does. */
-  letter: BankLetter | null
+  letter: LetterId | null
   canClose: boolean
 }>
 
@@ -161,7 +161,7 @@ export const mortgageFor = (
     ...{ before, due, pays, left },
     ...{
       money: moneyOf(state),
-      tomorrow: mortgageDueOn(state, day + 1, config),
+      tomorrow: mortgageOn(day + 1, config),
     },
     sells: saleForBill(world, state, day, config)?.pays ?? null,
     forecast: forecastFor(day + 1, config),

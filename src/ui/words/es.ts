@@ -1,9 +1,3 @@
-import { affairEs } from "./affair"
-import { bankEs } from "./bank"
-import { bankLettersEs } from "./bankLetters"
-import { dotEs } from "./dot"
-import { idaEs } from "./ida"
-import { staffEs } from "./staff"
 import type { Language } from "./language"
 
 export const es: Language = {
@@ -491,11 +485,6 @@ export const es: Language = {
       "Solo iba a lavarlo.",
       "Tome, se lo devuelvo todo.",
     ],
-    ...affairEs.line,
-    ...bankEs.line,
-    ...dotEs.line,
-    ...idaEs.line,
-    ...staffEs.line,
   },
   complaint: {
     bed: [
@@ -523,11 +512,6 @@ export const es: Language = {
   },
   choice: {
     sellJunk: "Vender madera y metal",
-    ...affairEs.choice,
-    ...bankEs.choice,
-    ...dotEs.choice,
-    ...idaEs.choice,
-    ...staffEs.choice,
     cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
     weHaveRoom: "Sí, tenemos. Ahora le traigo una llave.",
     noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
@@ -640,7 +624,20 @@ export const es: Language = {
     thunderstorm: "Mañana habrá tormenta.",
   },
   bankWrites: "Una carta del banco",
-  bankLetters: bankLettersEs,
+  bankLetters: {
+    1: {
+      text: "Nos dicen que esta noche no puede pagarlo todo. Le pasa a la mejor de las posadas. Tenga la bondad de enviar el resto mañana.",
+      signed: "Un cordial saludo, el banco",
+    },
+    2: {
+      text: "Otra vez falta dinero. Lo de ayer nos pareció un despiste, y ahora sospechamos que es una costumbre. Haga el favor de encontrarlo.",
+      signed: "Saludos, el banco",
+    },
+    3: {
+      text: "Hemos financiado gallineros mejor llevados y con sábanas más limpias. Tu posada es una pocilga, y tus cuentas también. Paga ya.",
+      signed: "Sin saludos, el banco",
+    },
+  },
   shop: {
     ...{ title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
     takeBack: "Anular",
@@ -767,7 +764,6 @@ export const es: Language = {
       "Lyle no viene hoy. Dice que se ha muerto su abuela. Otra vez.",
       "Lyle no viene hoy. Dice que le duele la otra espalda.",
     ],
-    isTrue: ["Lyle no viene hoy. Ha mandado una tarjeta."],
   },
   wing: "Un ala nueva",
   aboutWing:
@@ -793,7 +789,6 @@ export const es: Language = {
     heardSinging: "Alguien volvió cantando y le despertó.",
     heardWasher: "El traqueteo de la lavadora le despertó.",
     heardKaraoke: "Alguien cantó en el karaoke del vestíbulo y le despertó.",
-    heardQuarrel: "Una pelea en la habitación de al lado les despertó.",
     ignored: "Te fuiste mientras te estaba hablando.",
     sawLitter: "Vio algo tirado por el suelo.",
     sawCobwebs: "Había telarañas por todas partes.",
@@ -810,7 +805,6 @@ export const es: Language = {
     gooseBit: "Le mordió un ganso.",
     accused: "Se le acusó de robar.",
     lateWish: "Lo que pidió llegó tarde o no llegó.",
-    noTaxi: "El taxi estaba averiado, y perdió su tren.",
     wasCold: "Pasó mucho frío, porque nadie echó leña al fuego.",
     noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
     goodBreakfast: "La comida llegó caliente y a su hora.",
@@ -905,7 +899,6 @@ export const es: Language = {
     goToBed: "Irse a la cama",
     greet: "Decir algo amable",
     calm: "Intentar calmarle",
-    findThing: "Mirar en el armario",
     chat: "Hablar con Sally",
     callDog: "Llamar al perro",
     letDogGo: "Soltar al perro",
@@ -929,12 +922,6 @@ export const es: Language = {
     leaveTowel: "Dejar la toalla en la cama",
     pourCoffee: "Servir una taza de café",
     returnCup: "Devolver la taza",
-    giveThing: "Dárselo",
-    keepThing: "Guardarlo en recepción",
-    leaveForLyle: "Dejarlo con sus herramientas",
-    readBoard: "Leer lo que hay en el tablón",
-    readCard: "Leer la tarjeta",
-    binThing: "Tirarlo a la basura",
     giveCoffee: "Entregar el café",
     lastOne: "Decir que era la última",
     sendHome: "Despertar y mandar a casa",
@@ -1007,8 +994,6 @@ export const es: Language = {
     },
   },
   pickUp: {
-    earring: "Recoger el pendiente",
-    casserole: "Recoger el guiso",
     towels: "Recoger las toallas",
     pillow: "Recoger la almohada",
     bottle: "Recoger la botella",
@@ -1045,8 +1030,6 @@ export const es: Language = {
     holdall: "Recoger la bolsa de viaje",
   },
   putDown: {
-    earring: "Dejar el pendiente",
-    casserole: "Dejar el guiso",
     towels: "Dejar las toallas",
     pillow: "Dejar la almohada",
     bottle: "Dejar la botella",

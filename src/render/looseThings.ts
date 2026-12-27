@@ -4,7 +4,6 @@ import type { Config } from "@/src/sim/config"
 import { isAnyOn, isVessel, VESSELS } from "@/src/sim/cooking"
 import { COURSES, FILLINGS } from "@/src/sim/recipes"
 import { isUsedCup } from "@/src/sim/cups"
-import { STORY_THINGS, thingIdOf } from "@/src/sim/keepsakes"
 import { CHEF } from "@/src/sim/hiring"
 import { SALLY } from "@/src/sim/housework"
 import { bagKindOf } from "@/src/sim/litter"
@@ -43,7 +42,6 @@ import {
   VESSEL_SHAPES,
 } from "./kitchen"
 import { roomCard } from "./orderSlips"
-import { keepsakeShape } from "./keepsakes"
 import {
   cleanLinen,
   foldedTowel,
@@ -158,16 +156,6 @@ export const createLooseThings = (
   const bags = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
-  /** And for what is left in a story, of which there is one each. */
-  const keepsakes = new Map<string, Mesh>()
-  const keepsakeKinds: Readonly<
-    Record<string, Readonly<{ shape: BufferGeometry; size: Size }>>
-  > = Object.fromEntries(
-    STORY_THINGS.map((kind) => [
-      thingIdOf(kind),
-      { shape: keepsakeShape(kind), size: config.keepsakes.size },
-    ]),
-  )
   /**
    * And for sheets and towels that are out of the closet, by what they are, which the
    * machines change.
@@ -550,10 +538,6 @@ export const createLooseThings = (
         }
       },
     },
-    {
-      ...{ loose: state.keepsakes, meshes: keepsakes },
-      kindOf: (id) => keepsakeKinds[id],
-    },
     ...(
       [
         [linens, state.linen],
@@ -612,7 +596,6 @@ export const createLooseThings = (
         ({ kind }) => kind.shape,
       ),
       ...spareLuggage(ofNobody),
-      ...Object.values(keepsakeKinds).map(({ shape }) => shape),
     ],
   }
 }

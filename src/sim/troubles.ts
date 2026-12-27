@@ -1,8 +1,6 @@
 import { dayOf, timeAfter, timeOf } from "./clock"
 import type { Config } from "./config"
 import { LATER_EVENTS } from "./laterEvents"
-import { beatDue, beginBeat, dueOf, notOnDayOf } from "./stories/today"
-import { STORY_BEATS } from "./stories/list"
 import { pickAsked, pickEvents } from "./pickEvents"
 import type { GameState, Troubles } from "./state"
 import type { World } from "./world"
@@ -13,46 +11,35 @@ import type { World } from "./world"
  * out of the list in laterEvents.ts and as pickEvents.ts has it, by random numbers of its
  * own, so that nothing else that is drawn changes with it. Each event begins here at its
  * time, and what it does from then on is up to its own rules. The garbage truck isn't
- * drawn: it comes on set days, whatever else does, see garbage.ts. Nor are the beats of
- * stories, one of which may take the place of the second event: see stories/today.ts.
+ * drawn: it comes on set days, whatever else does, see garbage.ts.
  */
 
 /** What a day brings, given what those before it did. */
 const drawFor = (
-  world: World,
-  state: GameState,
+  { troubles }: GameState,
   day: number,
   config: Config,
 ): Troubles => {
-  const { troubles } = state
   if (day < config.troubles.fromDay) return troubles
-  const inn = { world, state, day, config }
-  const without = notOnDayOf(inn)
-  const events = LATER_EVENTS.filter(({ id }) => !without.includes(id))
-  return {
-    ...pickEvents(events, day, troubles, config, (ids) => beatDue(inn, ids)),
-    day,
-  }
+  return { ...pickEvents(LATER_EVENTS, day, troubles, config), day }
 }
 
 /** What goes wrong by the end of a step, which is drawn anew as a day begins. */
 export const stepTroubles = (
-  world: World,
+  _: World,
   state: GameState,
   config: Config,
 ): Pick<GameState, "troubles"> => {
   const { step, playFrom, troubles } = state
   const today = dayOf(timeAfter({ step, playFrom }, config), config)
   return {
-    troubles:
-      today <= troubles.day ? troubles : drawFor(world, state, today, config),
+    troubles: today <= troubles.day ? troubles : drawFor(state, today, config),
   }
 }
 
 /**
- * The state with this event, or this beat of a story, on a day, and nothing else: for tests,
- * and to try an event out. It is as if that day had been drawn, so nothing is for any day
- * before it.
+ * The state with this event on a day, and nothing else: for tests, and to try an event
+ * out. It is as if that day had been drawn, so nothing is for any day before it.
  */
 export const withAsked = (
   state: GameState,
@@ -64,10 +51,7 @@ export const withAsked = (
   if (day < fromDay)
     throw new RangeError(`No event comes on day ${day}, before ${fromDay}`)
   const { troubles } = state
-  const beat = STORY_BEATS.find((each) => each.id === id)
-  const drawn = beat
-    ? { ...troubles, due: [dueOf(beat.id, day)] }
-    : pickAsked(LATER_EVENTS, id, day, troubles, config)
+  const drawn = pickAsked(LATER_EVENTS, id, day, troubles, config)
   return { ...state, troubles: { ...drawn, day } }
 }
 
@@ -84,8 +68,10 @@ export const stepTrouble = (
     (each, { id, at }) =>
       now >= at && before < at
         ? (LATER_EVENTS.find((event) => event.id === id)?.start(
-            ...([world, each, config] as const),
-          ) ?? beginBeat(world, each, id, config))
+            world,
+            each,
+            config,
+          ) ?? each)
         : each,
     state,
   )

@@ -29,7 +29,6 @@ import { staffIn } from "../staff"
 import { isInSuite } from "../intruding"
 import { isKitchenOpen } from "../kitchen"
 import { isPassageOpen } from "../passage"
-import { storyThingOf } from "../keepsakes"
 import { linenIdsOf, strippedIn } from "../linen"
 import { bagIdOf, bigBagIdOf, binHoldsOf, luggageIn } from "../litter"
 import { canHold, kindsHeldBy, type Carrier, type LooseKind } from "../loose"
@@ -44,13 +43,6 @@ import { isClosed } from "../openRooms"
 import { canBeOnPhone, isOnPhone } from "../phone"
 import { cupsHeld } from "../pot"
 import { seatWith } from "../seats"
-import { BOARD, pinnedIn } from "../stories/board"
-import { CASE } from "../stories/suitcase"
-import { CARD } from "../stories/card"
-import { beatOf } from "../stories/deeds"
-import { isInCast } from "../stories/cast"
-import { isStaffThere } from "../stories/staff"
-import { callerIdOf, isStoryCaller } from "../stories/callers"
 import type {
   Course,
   GameState,
@@ -124,18 +116,6 @@ const areEventsInTime: Rule = (_, state, config) => {
               ? longestAnswer(config)
               : config.replySteps),
     )
-  )
-}
-
-/** Each with a name is there once, and who comes once in a game doesn't come again. */
-const areNamesRight: Rule = (_, { guests, arrivals, troubles }, config) => {
-  const { met = [] } = arrivals
-  const { named = [] } = troubles
-  const there = guests.flatMap((guest) => guest.named ?? [])
-  return (
-    areAllDifferent(there) &&
-    there.every((who) => !config.named[who].once || met.includes(who)) &&
-    !named.some((who) => met.includes(who))
   )
 }
 
@@ -250,12 +230,6 @@ const areDoorsAjar: Rule = (_, { step, doors, ajar = {} }) =>
 /** The cat only lies on a bed that is made. */
 const isCatRight: Rule = (_, { cat, fixtures }) =>
   cat?.on === undefined || fixtures[cat.on].done
-/** Whether it may ring for who phones in a story, until they have been heard out. */
-const isStoryCall = ({ phone, stories }: GameState) =>
-  (stories?.calls ?? []).some(
-    ({ line }) => callerIdOf(line) === phone.rings?.by,
-  )
-
 /** Or for one who wants their luggage brought down: see awaiting.ts. */
 const isLuggageCall = ({ phone, guests }: GameState) =>
   guests.some(
@@ -281,7 +255,6 @@ const isPhoneRight: Rule = (world, state, config) => {
     (rings === undefined ||
       ((callers.includes(rings.by) ||
         rings.by === CALLER ||
-        isStoryCall(state) ||
         isLuggageCall(state)) &&
         rings.since <= step &&
         step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
@@ -327,18 +300,8 @@ const isTalkRight: Rule = (_, state, config) => {
         guestIds.has(id) ||
         (id === VISITOR && isWaiting(state, config)) ||
         // That they are is held against who phones: see `areBookingsRight`.
-        id === CALLER ||
-        isStoryCaller(id) ||
-        isInCast(state, id) ||
-        isStaffThere(state, id) ||
-        (id === CARD && beatOf(state, "sally-2") !== undefined) ||
-        (id === CASE && state.stories?.ida?.case !== undefined) ||
-        (id === BOARD && pinnedIn(state, config).length > 0),
+        id === CALLER,
     ) &&
-    // They are only ever on the phone.
-    players
-      .filter(({ talk }) => talk && isStoryCaller(talk.guest))
-      .every(isOnPhone) &&
     areAllDifferent(talkedTo) &&
     players.every(
       ({ talk, said }) =>
@@ -386,8 +349,7 @@ const isIdOf = (id: string, firsts: readonly string[], step: number) =>
 
 /** What comes and goes has an id that such a thing can have, and no bin or shelf is overfull. */
 const areThingsOfInn: Rule = (world, state, config) => {
-  const { step, bags, bins, towels, cups, trays, keepsakes, linen, laundry } =
-    state
+  const { step, bags, bins, towels, cups, trays, linen, laundry } = state
   const { buckets } = state
   /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
   const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
@@ -411,7 +373,6 @@ const areThingsOfInn: Rule = (world, state, config) => {
     laundry.sheets <= linenIds.length &&
     Object.keys(towels).every((id) => towelIds.includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
-    Object.keys(keepsakes).every((id) => storyThingOf(id) !== undefined) &&
     Object.values(bins).every((count) => count <= binHoldsOf(state, config)) &&
     Object.keys(trays).every((id) => trayIds.includes(id))
   )
@@ -500,22 +461,12 @@ const isLaundryRight: Rule = (world, state, config) => {
  * and so does a tray, also the one for a key.
  */
 const areHandsRight: Rule = (_, state, config) => {
-  const { litter, bags, towels, cups, trays, keepsakes, linen, luggage, cart } =
-    state
+  const { litter, bags, towels, cups, trays, linen, luggage, cart } = state
   const { buckets } = state
   const { players, maid, step } = state
   if (Object.values(trays).some(({ since = 0 }) => since > step)) return false
   if (players.some(({ id }) => areHandsFull(state, id) && hasKey(state, id)))
     return false
-  // Who is there for a story may have one of its things.
-  const castIds = new Set<string>(
-    (state.stories?.cast ?? []).map(({ who }) => who),
-  )
-  const [byCast, ofPlayers] = [true, false].map((isCasts) =>
-    Object.values(keepsakes).filter(
-      (at) => (at.kind === "carried" && castIds.has(at.by)) === isCasts,
-    ),
-  )
   // What guests have of their own can be several pieces: see `isLuggageRight`.
   const ofOthers = Object.fromEntries(
     Object.entries(luggage).filter(
@@ -524,19 +475,7 @@ const areHandsRight: Rule = (_, state, config) => {
   )
   const pusher = cart?.kind === "carried" ? cart.by : null
   const carriers = new Set([
-    ...[
-      ...[
-        litter,
-        bags,
-        towels,
-        cups,
-        trays,
-        ofPlayers,
-        linen,
-        ofOthers,
-        buckets,
-      ],
-    ]
+    ...[...[litter, bags, towels, cups, trays, linen, ofOthers, buckets]]
       .flatMap((all) => Object.values<Whereabouts>(all))
       .flatMap((at) => (at.kind === "carried" ? [at.by] : [])),
     ...(pusher === null ? [] : [pusher]),
@@ -549,8 +488,6 @@ const areHandsRight: Rule = (_, state, config) => {
     ),
     ...(state.chef?.here ? [{ id: CHEF }] : []),
   ]
-  const takers = byCast.flatMap((at) => (at.kind === "carried" ? [at.by] : []))
-  if (!areAllDifferent(takers)) return false
   return [...carriers].every((id) => {
     const person = people.find((each) => each.id === id)
     const held = kindsHeldBy(state, id)
@@ -831,18 +768,8 @@ const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   troubles.due.some(({ id }) => id === "roof-leaks") ||
   Object.keys(leaks).length + Object.keys(buckets).length === 0
 
-/** No beat of a story has come before its day. */
-const areStoriesRight: Rule = (_, state, config) =>
-  (state.stories?.beats ?? []).every(
-    ({ day }) => day <= dayOf(timeOf(state, config), config),
-  ) &&
-  (state.stories?.cast ?? []).every(
-    ({ since, says }) =>
-      since <= state.step && (says?.since ?? since) <= state.step,
-  )
-
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn, areNamesRight],
+  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],
@@ -871,7 +798,7 @@ const RULES: readonly Rule[] = [
     areTraysRight,
   ],
   ...[isDogRight],
-  ...[areLeaksRight, areStoriesRight],
+  ...[areLeaksRight],
 ]
 
 /** Whether all in a state goes together, whose parts are each right by themselves. */

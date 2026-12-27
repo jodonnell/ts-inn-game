@@ -36,7 +36,6 @@ export type CoffeeSpot = Readonly<{ machine: string; beside: Place }>
 /** All who can have a seat, whether they are guests of the inn or not. */
 export type Seated = Pick<GameState, "guests"> &
   Readonly<{
-    stories?: GameState["stories"]
     bar?: GameState["bar"]
     /** What somebody has whom these rules know nothing of. It is given for a step, and never kept. */
     keptSeats?: readonly string[]
@@ -48,14 +47,12 @@ export type Seated = Pick<GameState, "guests"> &
  */
 export const takenSeats = ({
   guests,
-  stories,
   bar,
   keptSeats = [],
 }: Seated): ReadonlySet<string> =>
   new Set(
     [
       ...guests.map(({ seat }) => seat),
-      ...(stories?.cast ?? []).map(({ seat }) => seat),
       ...(bar?.town?.people ?? []).map(({ seat }) => seat),
       ...keptSeats,
     ].filter((seat) => seat !== undefined),
