@@ -74,6 +74,7 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 | Here          | Can begin                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------- |
 | Stage 1       | **Now.** Nearly all of it is in `src/game` and `src/outside`                                 |
+| 1.14 and 1.15 | After step 3, as the storm of the old first day goes with it                                 |
 | 1.8 to 1.13   | Once 1.7, 3.1, 3.4, 3.5, 4.4, 4.6 and 4.7 are merged, as they change the same files          |
 | 2.3, 2.4, 2.5 | **Now.** They are outside                                                                    |
 | 4.4, 4.6, 4.7 | **Now.** They are outside                                                                    |
@@ -130,6 +131,14 @@ are merged, before more is built on that both go together.
       sees how much of the minute the other has left. It is tested with two linked windows, one out and one in.
 
 _Play, for two: is it fun on both sides, and does who stays in have enough to do?_
+
+- [ ] 1.14 **One weather for all.** What it does belongs neither to the inn nor to the outside. It is a part of the state of its own in
+      `src/shared`: whether it rains or storms, how hard, and since when, by the clock. The rules of both only read it, and so do
+      their pictures and sounds. If it pours at the windows, it pours in the street, and a storm that begins while one is out is
+      there on the way home. Today there are two: the inn has the spells planned in `config.weather`, and the outside has rain by how
+      many days one has been out (`RAINS` in `sky.ts`).
+- [ ] 1.15 **One daylight for all.** The hours at which it gets light and dark are said once too, for the windows of the inn and the street.
+      Today a window can be dark at 15:57 while it is light outside. It is murky by day at the inn's windows too.
 
 _Play: is it exciting to leave the inn alone? Does a trip cost too much of the day?_
 
