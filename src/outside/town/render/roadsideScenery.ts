@@ -202,7 +202,13 @@ const MISTY = [
 ]
 
 export const ROADSIDE_SCENERY: Scenery = {
-  ...{ dressing, paint, dressHouses, createLife: createRoadsideLife },
+  ...{
+    dressing,
+    paint,
+    dressHouses,
+    createLife: (...[material, toolsOf, , lit]) =>
+      createRoadsideLife(material, toolsOf, lit),
+  },
   mistyWoods: MISTY,
   isWoodland: true,
   staysLit: new Set([

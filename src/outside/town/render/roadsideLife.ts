@@ -19,7 +19,7 @@ import type { HouseId } from "@/src/outside/town/sim/map/kinds"
 import { HIGHWAY } from "@/src/outside/town/sim/map/lakeside"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { mess, PAINT, type Tools } from "./building"
-import type { Heard, Life, Moment } from "./life"
+import type { Life, Moment } from "./life"
 import { createMason, type Mason } from "./mason"
 
 /*
@@ -80,7 +80,6 @@ const fan = ({ m }: Tools) => {
 export const createRoadsideLife = (
   material: Material,
   toolsOf: (m: Mason) => Tools,
-  _hears: (heard: Heard) => void = () => {},
   /** For what shines, to be seen wherever one looks */
   lit = material,
 ): Life => {
