@@ -11,7 +11,7 @@ const { ground, things, places, posts, ...inn } = lakesideAt({
 })
 const { size, ...town } = NORTH_OF_HIGHWAY
 
-/** A fir at the edge of the lakeside that stands before a sign. */
+/** A fir at the edge of the lakeside that stands before what is to be seen. */
 const hides = ({ kind, x, y }: TownThing) =>
   kind === "pine" && VIEWS.some((view) => isInPiece(view, { x, y }))
 
