@@ -188,6 +188,13 @@ const dressing: Scenery["dressing"] = [
 export const ROADSIDE_SCENERY: Scenery = {
   ...{ dressing, paint, dressHouses, createLife: createRoadsideLife },
   isWoodland: true,
-  staysLit: new Set(["fuelPump", "canopyPost", "priceSign", "canopy"] as const),
+  staysLit: new Set([
+    "fuelPump",
+    "canopyPost",
+    "priceSign",
+    "canopy",
+    "campTent",
+    "campfire",
+  ] as const),
   createGlow: createRoadsideGlow,
 }

@@ -105,6 +105,12 @@ export const LAKESIDE_MAKES: Readonly<Partial<Record<ThingKind, Make>>> = {
         9,
       ),
     )
+    // Where it was sawn through
+    for (const [x, y, z] of [
+      [-w / 2, 0.27, 0],
+      [w / 2, 0.24, 0.05],
+    ] as const)
+      m.ball([x, y, z], [0.03, 0.25, 0.25], 0xa9835a, 9, 6)
     m.with({ layer: "grass" }, () => {
       for (let i = 0; i < 4; i += 1)
         m.ball(

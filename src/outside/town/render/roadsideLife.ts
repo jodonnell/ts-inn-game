@@ -19,7 +19,7 @@ import type { HouseId } from "@/src/outside/town/sim/map/kinds"
 import { HIGHWAY } from "@/src/outside/town/sim/map/lakeside"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { mess, PAINT, type Tools } from "./building"
-import type { Life, Moment } from "./life"
+import type { Heard, Life, Moment } from "./life"
 import { createMason, type Mason } from "./mason"
 
 /*
@@ -80,14 +80,21 @@ const fan = ({ m }: Tools) => {
 export const createRoadsideLife = (
   material: Material,
   toolsOf: (m: Mason) => Tools,
+  _hears: (heard: Heard) => void = () => {},
+  /** For what shines, to be seen wherever one looks */
+  lit = material,
 ): Life => {
   const group = new Group()
   const mine: { dispose: () => void }[] = []
-  const meshOf = (name: string, make: (tools: Tools) => void) => {
+  const meshOf = (
+    name: string,
+    make: (tools: Tools) => void,
+    own = material,
+  ) => {
     const m = createMason({ isWhole: true })
     make(toolsOf(m))
     const shape = m.finish()!
-    const mesh = new Mesh(shape, material)
+    const mesh = new Mesh(shape, own)
     mesh.name = name
     mine.push(shape)
     group.add(mesh)
@@ -108,8 +115,10 @@ export const createRoadsideLife = (
     return mesh
   }
   // Made where it hangs, for its light to fall there, and then moved to turn about its wire
-  const light = meshOf("traffic light", (tools) =>
-    tools.m.at({ ...CROSSING, y: HANGS }, () => trafficLight(tools)),
+  const light = meshOf(
+    "traffic light",
+    (tools) => tools.m.at({ ...CROSSING, y: HANGS }, () => trafficLight(tools)),
+    lit,
   )
   light.geometry.translate(-CROSSING.x, -HANGS, -CROSSING.z)
   light.position.set(CROSSING.x, HANGS, CROSSING.z)

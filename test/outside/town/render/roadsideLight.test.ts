@@ -55,7 +55,13 @@ it("falls pink before the diner, and warm out of its windows", () => {
 
 it("shines from what burns by itself there, seen or not, and in the old town as before", () => {
   const { staysLit } = sceneryOf(plan)
-  for (const kind of ["fuelPump", "canopyPost", "priceSign"] as const)
+  for (const kind of [
+    "fuelPump",
+    "canopyPost",
+    "priceSign",
+    "campTent",
+    "campfire",
+  ] as const)
     expect(staysLit?.has(kind)).toBe(true)
   expect(staysLit?.has("pine")).toBe(false)
   expect(sceneryOf(planOf("old")).staysLit).toBeUndefined()

@@ -227,7 +227,7 @@ export const createTownScene = (
     )
     take(moonlit, "moon on the woods", homeMaterial)
     yield
-    life = scenery.createLife(material, toolsOf, hears)
+    life = scenery.createLife(material, toolsOf, hears, homeMaterial)
     group.add(life.group)
     yield
     yield* map.light(lamps)

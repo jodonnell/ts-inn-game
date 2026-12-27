@@ -31,6 +31,8 @@ export type Scenery = Readonly<{
     material: Material,
     toolsOf: (m: Mason) => Tools,
     hears: (heard: Heard) => void,
+    /** For what is to be seen wherever one looks. */
+    lit: Material,
   ) => Life
 }>
 
