@@ -21,7 +21,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   mouse: ({ mice }) => Object.values(mice).some(isLoose),
   "goose-returns": ({ gooseReturns }) => gooseReturns !== null,
   hen: ({ hen }) => hen?.bird !== undefined,
-  bees: ({ bees }) => bees !== undefined,
   raccoon: ({ raccoon }) => raccoon !== undefined,
   // It rustles in the evening before the mouse comes.
   "mouse-rubbish": ({ guests }) =>

@@ -397,7 +397,6 @@ const CAN_BE_SO = [
     "leavesMess",
     "tellsOfDoor",
     "passed",
-    "stung",
     "sawRaccoon",
     "dogWalked",
   ] as const),
@@ -886,9 +885,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   grudge: state.grudge ?? undefined,
   gooseReturns: state.gooseReturns ?? undefined,
   hen: state.hen && henWithPlaces(state.hen, (at) => byRoom(world, at)),
-  ...(state.bees && {
-    bees: withPlaces(state.bees, (place) => byRoom(world, place)),
-  }),
   ...(state.raccoon && {
     raccoon: withPlaces(state.raccoon, (place) => byRoom(world, place)),
   }),
@@ -1300,10 +1296,6 @@ export const placedInInn =
           inInn(world, at as RoomPlace),
         ),
       }),
-      ...(typeof state.bees === "object" &&
-        state.bees !== null && {
-          bees: withPlaces(state.bees as Placed, (at) => inInn(world, at)),
-        }),
       ...(state.raccoon !== undefined && {
         raccoon: withPlaces(state.raccoon as Placed, (at) => inInn(world, at)),
       }),

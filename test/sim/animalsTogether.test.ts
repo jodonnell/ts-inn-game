@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { releaseBees } from "@/src/sim/bees"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -57,15 +56,14 @@ const zoo = (): GameState => {
   const mouse = bringMouse(world, nesting, CONFIG, true)
   const goose = bringBackGoose(world, mouse, CONFIG)
   const raccoon = bringRaccoon(world, goose, CONFIG)
-  return releaseBees(world, sendHen(world, raccoon, CONFIG))
+  return sendHen(world, raccoon, CONFIG)
 }
 /** What of them is about. */
-const aboutIn = ({ mice, goose, raccoon, hen, bees }: GameState) => ({
+const aboutIn = ({ mice, goose, raccoon, hen }: GameState) => ({
   mice: Object.values(mice).filter(isLoose).length,
   goose: isLooseGoose(goose),
   raccoon: raccoon !== undefined,
   hen: hen?.bird !== undefined,
-  bees: bees !== undefined,
 })
 
 describe("all animals in one game", () => {
@@ -73,7 +71,7 @@ describe("all animals in one game", () => {
     const state = zoo()
     expect(aboutIn(state)).toEqual({
       ...{ mice: 2, goose: true, raccoon: true },
-      ...{ hen: true, bees: true },
+      hen: true,
     })
     expect(stateOf(state, world)).toBe(state)
   })
@@ -88,7 +86,7 @@ describe("all animals in one game", () => {
     }
     expect(aboutIn(state)).toEqual({
       ...{ mice: 0, goose: false, raccoon: false },
-      ...{ hen: false, bees: false },
+      hen: false,
     })
   })
 })

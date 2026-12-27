@@ -46,7 +46,7 @@ export type Help = Readonly<{
 
 /** The events for which these players do nothing that they wouldn't on any day. */
 export const LEFT_ALONE = [
-  ...["bees", "skunk", "hen: she is only robbed of her eggs"],
+  ...["skunk", "hen: she is only robbed of her eggs"],
   "thief",
   ...["bat: only its lamp is put out"],
 ] as const

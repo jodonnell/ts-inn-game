@@ -519,8 +519,6 @@ export type Memories = Readonly<{
   sawLitter?: true
   /** They have seen a mouse about, other than that in their room. */
   sawMouse?: true
-  /** A bee has stung them: see beeScare.ts. It is missing until one has, and stays. */
-  stung?: true
   /** They have seen a raccoon about. */
   sawRaccoon?: true
   /** They have minded that the fire was low on a freezing evening: see cold.ts. */

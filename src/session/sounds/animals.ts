@@ -1,4 +1,3 @@
-import { isNight } from "@/src/sim/bedtime"
 import type { Config } from "@/src/sim/config"
 import { sinceBark } from "@/src/sim/dog"
 import { isLooseGoose } from "@/src/sim/goose"
@@ -24,7 +23,6 @@ export const SQUEAKS_EVERY = 34
 const FLUTTERS_EVERY = 9
 /** The goose is loud. */
 const HEARS_GOOSE: Heard = { loud: 4, silent: 18, throughWalls: 0.3 }
-const HEARS_BEES: Heard = { loud: 2, silent: 14, throughWalls: 0.3 }
 /** And so is the dog: it is to be heard that he wants something, wherever he is. */
 const HEARS_DOG: Heard = { loud: 4, silent: 34, throughWalls: 0.45 }
 /** It honks as often as its beak opens in the picture, in seconds: see gooseMoves.ts. */
@@ -67,10 +65,10 @@ type AnimalEarsOptions = Readonly<{
 /** After how many steps the skunk stamps again. */
 const STAMPS_EVERY = 6
 
-/** The mice, the raccoon, the bees, a bat, the dog, the skunk, and the goose with whom it bites. */
+/** The mice, the raccoon, a bat, the dog, the skunk, and the goose with whom it bites. */
 export const createAnimalEars = ({
   world,
-  listener: { loudnessAt, placeIn },
+  listener: { loudnessAt },
   play,
   config,
 }: AnimalEarsOptions) => {
@@ -176,12 +174,6 @@ export const createAnimalEars = ({
     }
   }
 
-  /** How loud the bees are, if there are any. */
-  const beesHeard = (state: GameState) =>
-    state.bees && placeIn(state) && !isNight(state)
-      ? loudnessAt(state, state.bees.place, HEARS_BEES)
-      : 0
-
   const hearDog = (last: GameState, state: GameState) => {
     const { dog } = state
     if (!dog || state.step <= last.step) return
@@ -212,7 +204,6 @@ export const createAnimalEars = ({
     hearRaccoon,
     hearGoose,
     hearBites,
-    beesHeard,
   }
   return { ...hears, hearDog, hearSkunk }
 }

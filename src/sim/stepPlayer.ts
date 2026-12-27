@@ -2,7 +2,6 @@ import type { LampTap } from "./bats"
 import type { FlipSignTap } from "./vacancy"
 import { comeBack, goAway } from "./away"
 import { hasCart, type CartTap } from "./cart"
-import { isAmongBees } from "./bees"
 import { goToBed, isPastMidnight, stepInBed } from "./bedtime"
 import { stepYelp } from "./bitten"
 import { saysInBar, type BarTap } from "./barWork"
@@ -183,18 +182,15 @@ export const stepPlayer = (
   if (isPastMidnight(state, config))
     return asleep(state, player, config, config.bedtime.falls.liesSteps)
   const playerSpeed = burdenedSpeed(world, state, player, input, config)
-  const percent = isAmongBees(world, state, player, config)
-    ? config.bees.slowPercent
-    : 100
   const walked =
     playerSpeed === null
       ? go(
           ...([world, state.doors, player] as const),
-          ...([input, config, percent, state.junk] as const),
+          ...([input, config, state.junk] as const),
         )
       : go(
           ...([world, state.doors, player, withoutRunning(input)] as const),
-          ...([{ ...config, playerSpeed }, percent, state.junk] as const),
+          ...([{ ...config, playerSpeed }, state.junk] as const),
         )
   const { talk, workIn } = walked
   const talked = talk

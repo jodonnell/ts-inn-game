@@ -1,6 +1,5 @@
 import { isRising, isUpset } from "./beds"
 import { isBarSeat } from "./bar"
-import { hasBeesAtHome } from "./bees"
 import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
 import { timeAfter } from "./clock"
 import { chillyFor } from "./cold"
@@ -157,11 +156,9 @@ const sitOn = (
       random: drawn.random,
     }
   }
-  // Nor while there are bees in their room.
   const chilly = chillyFor(around, config) ?? -1
   const isTooCold = !guest.shift && chilly >= config.troubles.cold.leaveAfter
-  const isBusy = now < busyUntil && !isTooCold
-  if (isBusy || hasBeesAtHome(world, around, guest)) return { guest, random }
+  if (now < busyUntil && !isTooCold) return { guest, random }
   if (guest.plan === "stand") {
     const up = withoutCup(withoutSeat(others))
     return { guest: { ...up, plan: "goUp", doing: "toBed" }, random }

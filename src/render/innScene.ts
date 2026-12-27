@@ -52,7 +52,6 @@ import { createGeese } from "./geese"
 import { createHenView } from "./henView"
 import { createSkunkView } from "./skunkView"
 import { createRaccoons } from "./raccoons"
-import { createSwarmView } from "./swarm"
 import { createSteamView } from "./steam"
 import { createSurfaces } from "@/src/shared/render/surfaces"
 import { createSurroundings } from "./surroundings"
@@ -220,7 +219,6 @@ export const createInnScene = (
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
   const leaves = createLeavesView(stage)
-  const swarm = createSwarmView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [
@@ -369,7 +367,6 @@ export const createInnScene = (
       raccoons.show(frame, shown, seconds, reducedMotion)
       geese.show(frame, shown, seconds, reducedMotion)
       hen.show(frame, shown, seconds, reducedMotion)
-      swarm.show(frame, shown, seconds, reducedMotion)
       bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
       skunk.show(frame, shown, seconds, reducedMotion)
@@ -416,17 +413,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[
-          crowd,
-          children,
-          raccoons,
-          geese,
-          dogs,
-          skunk,
-          goalMarks,
-          leaves,
-          swarm,
-        ],
+        ...[crowd, children, raccoons, geese, dogs, skunk, goalMarks, leaves],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]

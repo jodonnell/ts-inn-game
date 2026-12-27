@@ -135,7 +135,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "gooseReturns",
     "hen",
     "eggMoney",
-    "bees",
     "raccoon",
   ])
   /** Without what is as it mostly is, which it says nothing of either. */

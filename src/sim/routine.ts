@@ -50,7 +50,6 @@ export type Around = Pick<
   | "players"
   | "guests"
   | "mice"
-  | "bees"
   | "phone"
   | "random"
   | "troubles"
@@ -208,7 +207,7 @@ export const freeSpots = (
  * need room for a laptop, which a chess table hasn't, and leave seats for others. On a day
  * on which nobody goes out, the others stand about if there is none: see stormIn.ts.
  */
-export const seatsFor = (
+const seatsFor = (
   world: World,
   around: Around,
   { shift }: Guest,
@@ -287,11 +286,7 @@ export const nextFor = (
     (isDone || doing === "working") && wantsCoffee(world, guest, now, config)
   if (!isThirsty && !wantsOut && !(shift && isDone)) return { does: "staysIn" }
 
-  const { bees } = around
-  const isBeset =
-    bees !== undefined &&
-    roomAt(world, bees.place) === roomAt(world, world.desk)
-  const free = isBeset ? [] : seatsFor(world, around, guest, now, config)
+  const free = seatsFor(world, around, guest, now, config)
   const seatsWithTime = (isForCoffee: boolean) =>
     free.filter((seat) =>
       hasTimeFor(world, guest, seat, now, config, isForCoffee),

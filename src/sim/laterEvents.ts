@@ -1,4 +1,3 @@
-import { releaseBees } from "./bees"
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
@@ -60,14 +59,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 13 * 60 },
     dry: true,
     start: sendHen,
-  },
-  {
-    id: "bees",
-    ...{ weight: 1, fromDay: 1 },
-    // While guests are up in their rooms, and hours before the bees leave by themselves
-    comes: { from: 9 * 60, to: 15 * 60 },
-    dry: true,
-    start: releaseBees,
   },
   {
     id: "raccoon",

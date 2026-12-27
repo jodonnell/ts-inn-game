@@ -11,8 +11,6 @@ import { stepCat } from "./cat"
 import { stepCheckOuts } from "./checkingOut"
 import { turnCart } from "./cart"
 import { timeAfter } from "./clock"
-import { stepBeeScare, stepStings } from "./beeScare"
-import { stepBees } from "./bees"
 import { stepBoards } from "./boards"
 import { stepJunk } from "./junk"
 import { stepBreakfast } from "./breakfast"
@@ -189,7 +187,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
     stepBat(world, before.players, state, config),
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
-  stepBeeScare,
   stepTroubles,
   // As the day begins, for those who come to be drawn for its rooms too
   stepReopening,
@@ -217,7 +214,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepKaraoke,
   // Before their meters turn, as it may wake some
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
-  (world, state, config) => ({ guests: stepStings(world, state, config) }),
   stepSnacks,
   (world, state, config, { before }) => ({
     guests: stepStench(world, before.guests, state, config),
@@ -404,7 +400,7 @@ export const tick: Tick = (before, was, inputs, config = CONFIG) => {
   const played = isHeldUp(state, config)
     ? stepHeldUp(world, state, given, config)
     : stepPlay(world, state, given, config)
-  const out = [stepGoose, stepBees, stepRaccoon].reduce(
+  const out = [stepGoose, stepRaccoon].reduce(
     (now, step) => step(world, now, config),
     played,
   )

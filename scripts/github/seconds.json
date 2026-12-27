@@ -51,7 +51,6 @@
   "test/sim/passingBy.test.ts": 8,
   "test/sim/mouse.test.ts": 8,
   "test/render/innLobby.test.ts": 8,
-  "test/sim/beesAndGuests.test.ts": 8,
   "test/sim/handyman.test.ts": 8,
   "test/save/code.test.ts": 8,
   "test/sim/breakfast.test.ts": 8,

@@ -1,7 +1,6 @@
 import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
 import bell from "@/assets/sfx/bell.mp3"
-import bees from "@/assets/sfx/bees.wav"
 import birds from "@/assets/sfx/birds.wav"
 import bus from "@/assets/sfx/bus.wav"
 import buzz from "@/assets/sfx/buzz.wav"
@@ -246,8 +245,6 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   spark: { src: sparks, volume: 0.2, fadeMs: 60 },
   // A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near.
   flood: { src: flood, volume: 0.25, fadeMs: 250 },
-  // Bees, made by scripts/make-bees.mjs: soft, as they may be about for hours.
-  bees: { src: bees, volume: 0.22, fadeMs: 250 },
   // Eggs in the pan, raw and then ready, made by scripts/make-kitchen.mjs
   frying: { src: frying, volume: 0.3, fadeMs: 200 },
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },

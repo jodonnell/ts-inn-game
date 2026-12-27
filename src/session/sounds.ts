@@ -98,8 +98,6 @@ export type Loop =
   | "spark"
   /** The water of a toilet that has run over, until it is dry. */
   | "flood"
-  /** A swarm of bees, while there is one. */
-  | "bees"
   /** Raw eggs in the pan, */
   | "frying"
   /** and what they sound like from when they are ready. */
@@ -184,7 +182,7 @@ const createEarsIn = ({
   const listener = createListener(world, playerId, config)
   const { placeIn, roomIn, loudnessAt } = listener
   const animals = createAnimalEars({ world, listener, play, config })
-  const { hearMice, hearRaccoon, hearGoose, hearBites, beesHeard } = animals
+  const { hearMice, hearRaccoon, hearGoose, hearBites } = animals
   const { hearBat, hearDog, hearSkunk } = animals
   const hearHen = createHenEars({ listener, play })
   const { floodHeard, hearDrain, hearDrips } = createWaterEars({
@@ -345,7 +343,6 @@ const createEarsIn = ({
     loop("mop", isWorking(MOPPED) ? 1 : 0)
     loop("spark", isWorking(SPARKING) ? 1 : 0)
     loop("flood", isSilent ? 0 : floodHeard(state))
-    loop("bees", isSilent ? 0 : beesHeard(state))
     const pan = isSilent || isNight(state) ? null : panHeard(state)
     loop("frying", pan?.frying ?? 0)
     loop("sizzle", pan?.sizzle ?? 0)

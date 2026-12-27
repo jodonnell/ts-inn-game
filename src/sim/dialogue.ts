@@ -145,9 +145,6 @@ export type LineId =
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
-  /** Of bees in their room, and of one that has stung them: see beeScare.ts. */
-  | "beesInMyRoom"
-  | "beesStungMe"
   | "sawRaccoon"
   /** The same for a bat in their room, and by who sees one: see bat.ts. */
   | "bat"
@@ -534,9 +531,6 @@ export type OwnWordId =
 export type GooseWordId =
   "ouch" | "itFollowsMe" | "shutTheDoor" | "wasThatAHonk" | "itsHerAgain"
 
-/** What a player says of bees, as they come in and as one stings them: see bees.ts. */
-export type BeeWordId = "beesLikeSugar" | "beeOuch"
-
 /** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
 export type RaccoonWordId = "openForRaccoon"
 
@@ -549,7 +543,7 @@ export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
-  | (GooseWordId | BeeWordId | RaccoonWordId)
+  | (GooseWordId | RaccoonWordId)
   | (DogWordId | SkunkWordId)
   | BarWordId
   | SootheId
@@ -749,8 +743,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
-  beesInMyRoom: screamed(29),
-  beesStungMe: { ...plain(16, 39), isShouted: true, isPanicked: true },
   sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
   bat: screamed(17),
   batInMyHair: screamed(17),

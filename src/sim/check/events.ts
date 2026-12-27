@@ -6,7 +6,6 @@ import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
   Bookings,
-  Bees,
   Bat,
   Dog,
   Chef,
@@ -73,7 +72,6 @@ export const eventsIn = (
       | "mice"
       | ("goose" | "grudge" | "gooseReturns")
       | "hen"
-      | "bees"
       | "raccoon"
       | "bat"
       | "dog"
@@ -132,14 +130,6 @@ export const eventsIn = (
     }),
     ({ eggs }) => idsOf(eggs).size === eggs.length,
   )
-  const isBees = recordOf<Bees>({
-    place: isPlace,
-    random: isRandom,
-    rests: whole(0, config.bees.rests.to),
-    way: maybe(isWay),
-    smells: maybe(isTrue),
-    leaves: maybe(isTrue),
-  })
   const { moves, holds, digSteps, openSteps } = config.raccoon
   const isRaccoon = recordOf<Raccoon>({
     place: isPlace,
@@ -464,7 +454,6 @@ export const eventsIn = (
     grudge: orNull(isPerson),
     gooseReturns: orNull(isGooseReturns),
     hen: maybe(isHen),
-    bees: maybe(isBees),
     raccoon: maybe(isRaccoon),
     skunk: maybe(isSkunk),
     fumes: maybe(
