@@ -28,19 +28,13 @@ export const MOUSE_SCREAMS = [
   "mouseOnMyFoot",
 ] as const satisfies readonly LineId[]
 
-/** The same of one that came for the rubbish in their room: see rubbishMouse.ts. */
-export const RUBBISH_SCREAMS = [
-  ...([MOUSE_SCREAMS[0], "mouseHasNapkin", "mouseInMyBin"] as const),
-  "mouseLookedAtMe",
-] as const satisfies readonly LineId[]
-
 /** Whether a mouse is about in the inn now, wherever it is. */
 export const isLoose = (mouse: MouseState | undefined): mouse is Mouse =>
   typeof mouse === "object"
 
 /** Whether a mouse is still to frighten the guest of its room. */
 export const isToCome = (mouse: MouseState | undefined): boolean =>
-  mouse === "notYet" || mouse === "nesting"
+  mouse === "notYet"
 
 /** Whether a guest runs home from a mouse. */
 export const isFleeing = (doing: Doing | undefined): doing is Fleeing =>

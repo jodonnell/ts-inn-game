@@ -2100,22 +2100,6 @@ they bring is in `docs/bar-plan.md`.
 - (goose) On a later day it struts out by itself after three hours, about 2 minutes, or at 7:15 PM. Default: so.
 - (goose) SAVE_VERSION 90 to 92, no upgrade. Default: so.
 
-## The mouse that comes for rubbish
-
-- It comes in the night after some days, whatever else was on them, between 2 and 3:30 AM. Default: so.
-- With a cat in the inn it stays away, as every mouse of later days does, and nothing rustles. Default: so.
-- Each thing in a bin or on a floor of the room and its bathroom counts the same, and a bag as much as a full bin. Default: so.
-- It only comes to a guest, so rubbish in a room without one brings none, however much. Default: so.
-- One thing is enough if nobody has more. Should it take more than that? Default: no.
-- That guest says from 7 PM on that something rustles, every 45 minutes (28 seconds) while they are up in their room. It
-  is heard near their door only. Nothing else tells of it: not the report either. Default: so.
-- They burst out from 6:30 AM on as a player passes, and at 8:30 by themselves. Default: so.
-- Rubbish taken out in the morning, before they burst out, still sends it away. Default: so.
-- Nobody has one in their room twice in a stay. The next guest with the most rubbish has it then. Default: so.
-- It costs and pays what the first mouse did, and the report has the same words for it. Default: so.
-- A mouse that comes in by day is there beside it. Players can't tell them apart. Default: so.
-- SAVE_VERSION 90, no upgrade. Default: so.
-
 ## Save codes with animals in them
 
 - What animals leave in the state made codes of long games up to 2072 characters long, over the 2000 that a message

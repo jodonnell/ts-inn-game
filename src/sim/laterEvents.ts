@@ -1,11 +1,9 @@
-import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
-import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { allStayIdle } from "./stayingLonger"
 import { startStormIn } from "./stormIn"
 import { startThief } from "./thief"
@@ -47,15 +45,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
         grudge: { kind: "player", id: state.players[0].id },
       }),
     },
-  },
-  {
-    id: RUBBISH_MOUSE,
-    ...{ weight: 1, fromDay: 1 },
-    // In the night after the day, once everybody sleeps
-    comes: CONFIG.troubles.rubbishMouse.comes,
-    start: nestInRubbish,
-    // From before the evening, in which a guest hears something in their rubbish
-    tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
   },
   {
     id: COLD,

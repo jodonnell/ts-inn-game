@@ -40,20 +40,9 @@ const quietNoon = (): GameState => {
 }
 
 const start = quietNoon()
-const [NEST] = Object.keys(world.guestRooms).filter(
-  (room) => !Object.hasOwn(start.mice, room),
-)
-/** All of them at once, with a mouse that came for rubbish in the night before. */
-const zoo = (): GameState => {
-  const { guestDestination: place } = world.guestRooms[NEST]
-  const nested = { place, random: 3, sits: 1, nested: true } as const
-  const nesting = {
-    ...start,
-    mice: { ...start.mice, [NEST]: nested },
-  }
-  const mouse = bringMouse(world, nesting, CONFIG, true)
-  return bringBackGoose(world, mouse, CONFIG)
-}
+/** All of them at once. */
+const zoo = (): GameState =>
+  bringBackGoose(world, bringMouse(world, start, CONFIG, true), CONFIG)
 /** What of them is about. */
 const aboutIn = ({ mice, goose }: GameState) => ({
   mice: Object.values(mice).filter(isLoose).length,
@@ -63,9 +52,7 @@ const aboutIn = ({ mice, goose }: GameState) => ({
 describe("all animals in one game", () => {
   it("are about together, and none takes the place of another", () => {
     const state = zoo()
-    expect(aboutIn(state)).toEqual({
-      ...{ mice: 2, goose: true },
-    })
+    expect(aboutIn(state)).toEqual({ mice: 1, goose: true })
     expect(stateOf(state, world)).toBe(state)
   })
 
@@ -77,8 +64,6 @@ describe("all animals in one game", () => {
       if (i % 100 === 0 && stateOf(state, world) === null)
         throw new Error(`Wrong after ${i} steps`)
     }
-    expect(aboutIn(state)).toEqual({
-      ...{ mice: 0, goose: false },
-    })
+    expect(aboutIn(state)).toEqual({ mice: 0, goose: false })
   })
 })

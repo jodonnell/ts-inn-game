@@ -120,8 +120,8 @@ const wayIn = (
 /**
  * A mouse of the inn that has gone is back, by the front door, and one that is about
  * still is. Its guest has no second scene: they mind it as others do. It comes on some
- * later days too, see troubles.ts, and then beside any that is about, or nests, for the
- * rubbish of a guest: as that of another room, which changes nothing for who has it.
+ * later days too, see troubles.ts, and then beside any that is about: as that of another
+ * room, which changes nothing for who has it.
  */
 export const bringMouse = (
   world: World,
@@ -134,7 +134,6 @@ export const bringMouse = (
   if (first === undefined || !inside) return state
   const isFree = (room: string) =>
     !isLoose(state.mice[room]) &&
-    state.mice[room] !== "nesting" &&
     !state.guests.some(
       (guest) => guest.room === room && isUpForMouse(guest.doing),
     )

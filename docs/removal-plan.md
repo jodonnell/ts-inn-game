@@ -37,7 +37,7 @@ What hangs on something else goes before it. Events and stories use pieces of th
       `other-lobby`, `box`, `shoe`, `ring`, `wrong-hook`, `reservation`, `double-booked`, `locked-in`, `room-numbers`,
       `bob`, `two-singers`, `priscilla`, `ostranders`, `seance`, `reviewer`, `choir`, `tour-bus`, `nap-convention`,
       `surprise-party`, `wedding`, `valuer`, `inspector`, `fake-plumber`, `bees`, `hen`, `raccoon`, `skunk`,
-      `bat`.
+      `bat`, `mouse-rubbish`.
 - [ ] 2 **Stories:** all of `src/sim/stories/`, their words, the board behind the desk, and calls that are only theirs.
 - [ ] 3 **The first day:** the opening scene and texts, the wind, the set crowd, the goose, the pile-up, the ending with its
       visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. Before that, a plain inn to begin

@@ -90,11 +90,10 @@ export const eventsIn = (
     random: isRandom,
     way: maybe(isWay),
     flees: maybe(isTrue),
-    nested: maybe(isTrue),
     sits: whole(0, Math.max(sits.to, breath.to)),
   })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
-    data === "notYet" || data === "nesting" || data === "gone" || isMouse(data)
+    data === "notYet" || data === "gone" || isMouse(data)
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -374,7 +373,7 @@ export const eventsIn = (
   return {
     mice: where(
       areOf(new Set(Object.keys(world.guestRooms)), isMouseState),
-      // One may have come for the rubbish in any other room: see rubbishMouse.ts.
+      // One of a later day may be that of any other room: see `bringMouse`.
       (mice) =>
         Object.entries(world.guestRooms).every(
           ([room, { mouse }]) => !mouse || Object.hasOwn(mice, room),
