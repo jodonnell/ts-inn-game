@@ -107,34 +107,6 @@ export const HELPS: readonly Help[] = [
         .flatMap(({ place }) => by(world, place, config)),
   },
   {
-    taps: ["hideFriend"],
-    isUrgent: true,
-    spots: (world, { party }, _, config) =>
-      party && !party.ends
-        ? party.friends
-            .filter(({ spot, up, through }) => !through && (up || !spot))
-            .flatMap(({ place }) => by(world, place, config))
-        : [],
-  },
-  {
-    taps: ["pullFuses"],
-    isUrgent: true,
-    spots: (world, { party, power }) =>
-      party && !party.ends && !power && world.fuseBox
-        ? spotIn(world, world.fuseBox)
-        : [],
-  },
-  {
-    taps: ["keepTalking"],
-    isUrgent: true,
-    spots: (world, { party, guests }, _, config) =>
-      party && !party.ends && party.comes
-        ? guests
-            .filter(({ id }) => id === party.guest)
-            .flatMap(({ place }) => by(world, place, config))
-        : [],
-  },
-  {
     taps: ["lamp"],
     spots: (world, { bat }) => {
       const room = bat && findRoom(world, bat.flies.place)

@@ -19,8 +19,6 @@ import { startThief } from "./thief"
 import { byTheCloset } from "./tryingOut"
 import { hasUpgrade } from "./upgrades"
 import { sendValuer } from "./valuer"
-import { awaitParty } from "./surpriseParty"
-import { withAllIn, withLongerStays } from "./triedOut"
 import { askForWedding } from "./wedding"
 
 /*
@@ -167,14 +165,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: sendSkunk,
   },
   {
-    // Friends who come in for a guest: see surpriseParty.ts.
-    id: "surprise-party",
-    ...{ weight: 1, fromDay: 1 },
-    comes: { from: 14 * 60, to: 16 * 60 },
-    start: awaitParty,
-    tryOut: { prepare: (_, state) => withLongerStays(state), keep: withAllIn },
-  },
-  {
     // Somebody asks in the morning to hold theirs in the lobby: see wedding.ts.
     id: "wedding",
     // It is paid for in the morning, and nothing comes before noon on Saturday, which is day 1.
@@ -182,8 +172,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 9 * 60, to: 10 * 60 + 30 },
     // It takes a clean floor and coffee: no mud from the rain, and no power failure.
     dry: true,
-    // All of them fill the lobby, or take the seats that its guests are to have.
-    notWith: ["surprise-party"],
     start: askForWedding,
   },
   {

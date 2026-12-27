@@ -53,7 +53,7 @@ export const stepWeather = (state: GameState, config: Config): GameState => {
   if (config.weather.some((spell) => isPowerDue(state, spell, config)))
     return cutPower(state)
   // Lightning goes on for as long as it is out, so it isn't to outlast the rain.
-  // Fuses that somebody has pulled have nothing to do with that: see surpriseParty.ts.
+  // Fuses that somebody has pulled have nothing to do with that.
   const isDry = rainIn(state, playStepAt(state), config) === 0
   return isPowerOut(state) && !isPulled(state) && isDry
     ? { ...state, ...powerBack(state, config) }

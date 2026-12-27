@@ -487,10 +487,6 @@ export type Memories = Readonly<{
    * is missing until either is so, and stays.
    */
   luggageDown?: "brought" | "carried"
-  /** They were in the lobby as a surprise party there worked: see surpriseParty.ts. */
-  goodParty?: true
-  /** They have seen that of their own too early. */
-  partySpoiled?: true
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**

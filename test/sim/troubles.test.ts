@@ -266,16 +266,6 @@ describe("the list of what may go wrong", () => {
     if (stateOf(begins, world)) expect(stateOf(begun, world)).toBe(begun)
   })
 
-  it("fills the lobby with one crowd a day at the most", () => {
-    const crowds = ["surprise-party", "wedding"]
-    const days = [1, 2, 3, 4].flatMap((seed) => drawnOn(seed))
-    const came = days.map(({ troubles }) =>
-      troubles.due.filter(({ id }) => crowds.includes(id)),
-    )
-    expect(Math.max(...came.map(({ length }) => length))).toBe(1)
-    expect(new Set(came.flat().map(({ id }) => id)).size).toBe(crowds.length)
-  })
-
   it.each(ids)("leaves a right state in each step as %s begins", (id) => {
     const begun = laterDay(world, { seed: 1, players: ["ann"], event: id })
     const until = dueIn(begun, id)! + 2

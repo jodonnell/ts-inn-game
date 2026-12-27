@@ -22,7 +22,6 @@ import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isBellTaken } from "./ending"
 import { isStoppedShort } from "./surprise"
-import { isHeldUpBy } from "./surpriseParty"
 import type { Place, World } from "./world"
 import { nextToilet } from "./plumbing"
 import { walkToGoal } from "./strolling"
@@ -63,7 +62,6 @@ export type Around = Pick<
   | "closedRooms"
   | "innOwns"
   | "kitchen"
-  | "party"
   | "fire"
 >
 
@@ -92,9 +90,7 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
     plan === "goSteal" ||
     plan === "goUp" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
-  return (
-    isOnTheirWay && !isTalkedTo(players, id) && !isHeldUpBy(around, id, config)
-  )
+  return isOnTheirWay && !isTalkedTo(players, id)
 }
 
 /**

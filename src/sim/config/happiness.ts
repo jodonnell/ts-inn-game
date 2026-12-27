@@ -104,9 +104,6 @@ export const HAPPINESS = {
     lateBreakfast: -1,
     coldBreakfast: -1,
     noBreakfast: -1,
-    /** There was a surprise party around them, or their own was ruined. */
-    goodParty: 1,
-    partySpoiled: -1,
     /** However it went, it is never worth less or more than these. */
     least: 1,
     most: 5,

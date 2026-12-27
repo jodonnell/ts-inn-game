@@ -68,10 +68,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What goes wrong on later days** by chance is drawn as each of them begins, from noon on Saturday on, by random numbers of its own
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. An event whose entry says `dry`, such as the mouse that comes in by the
-  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list. The surprise
-  party and the wedding below both fill the lobby, so they are never on the same day (`notWith`).
+  front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list.
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that:
-  `batComesBy`, `dogComesOn` and `partyWaits`.
+  `batComesBy` and `dogComesOn`.
   Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
@@ -184,20 +183,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before says that it comes. What isn't in the bin by then waits for the next. With nowhere for a bag to go, Sally leaves
   the bins alone. `?event=garbage` begins a game shortly before the truck (`garbageMorning.ts`), as if it were an event
   of the list.
-- **A surprise party** (`surpriseParty.ts`) is for a guest who is up in their room. Three friends come in, and tell what is
-  needed. E tells each to hide beside a seat (`spot`), where they get up again after a while as long as there is light. E at
-  the fuse box pulls the fuses: the usual power failure, but `byHand`, with no lightning. E beside the guest on their way
-  down stalls them, three times at most. As they come into the lobby, all must be down in the dark. If so, who is there is
-  happier (`goodParty`), and there is money in `tips`, which `moneyOf` counts. If not, it is `partySpoiled` for them. Then
-  the light is back, and the friends leave. They also do if the guest never comes. All of it is in `party` in the state,
-  which is null otherwise. The friends are no guests: `withFriends` adds them to those of the state that is drawn.
-  Until a guest can be surprised, `partyWaits` says until when that may still be.
 - **A wedding in the lobby** (`wedding.ts`) is paid for in the morning. `wedding` in the state has its hour, who was shown
   to which seat, who has the lost ring, and how it ended. Who is there, where they are and what they say follows from that
   and the step (`weddingParty.ts`): they are no guests, and only `asSeen` puts them among the guests, to be drawn and heard.
   By the hour the lobby needs a clean floor, a good fire, coffee and everybody seated (`weddingNeeds`). In the ceremony the
   ring rolls off, to a spot worked out from the step in which it was booked (`ringOf`). It ends as `wed`, with a tip,
-  or as `notReady` or `ruined`, with the money given back. All of that is in `tips`, as with the party.
+  or as `notReady` or `ruined`, with the money given back. All of that is in `tips`.
 - **A thief** (`thief` on the guest, `thief.ts`) goes from their room to the supply closet for a towel or sheets, or to the
   coffee machine for a mug, one at a time and by day, and home again with it in hand for all to see (`lootInHand` in
   `loot.ts`). What they take from a shelf is missing there, but for the last of it, and `check.ts` counts it with all else

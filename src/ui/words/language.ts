@@ -35,7 +35,6 @@ import type { SaveProblem } from "@/src/save/format"
 import type { BoardTap } from "@/src/sim/stories/board"
 import type { CardTap } from "@/src/sim/stories/card"
 import type { ThingTap } from "@/src/sim/stories/things"
-import type { PartyTap } from "@/src/sim/surpriseParty"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/shared/session/room"
 
@@ -82,7 +81,6 @@ export type TapHint =
         | "putOutLamps"
         | "lightSign"
         | "putOutSign"
-        | PartyTap["kind"]
         | "showToSeat"
         | "takeRing"
         | "giveRing"

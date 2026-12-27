@@ -410,7 +410,6 @@ const CAN_BE_SO = [
   "noTaxi",
   ...(["heardDog", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel"] as const),
-  ...(["goodParty", "partySpoiled"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["accused"] as const),
   "desperate",
@@ -1040,15 +1039,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   leaks: leaksToSave(world, state.leaks),
   buckets: bucketsToSave(world, state.buckets),
   laundry: orNothing(laundryToSave(state.laundry)),
-  party: state.party
-    ? {
-        ...state.party,
-        friends: state.party.friends.map((friend) =>
-          withPlaces(friend, (place) => byRoom(world, place)),
-        ),
-      }
-    : undefined,
-  partyWaits: state.partyWaits ?? undefined,
   wedding: state.wedding ?? undefined,
   tips: state.tips > 0 ? state.tips : undefined,
 })
@@ -1423,15 +1413,6 @@ export const placedInInn =
         ...emptyIn(world, "dumpster"),
         ...(state.dumpsters !== undefined && asRecord(state.dumpsters)),
       },
-      party: state.party
-        ? {
-            ...asRecord(state.party),
-            friends: asList(asRecord(state.party).friends).map((friend) =>
-              withPlace(friend as Placed),
-            ),
-          }
-        : null,
-      partyWaits: state.partyWaits ?? null,
       wedding: state.wedding ?? null,
       tips: state.tips ?? 0,
       bags: thingsInInn(state.bags, (id) => bagSizeOf(id, CONFIG)),

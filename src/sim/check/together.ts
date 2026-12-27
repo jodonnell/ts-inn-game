@@ -96,11 +96,6 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 const areEventsInTime: Rule = (_, state, config) => {
   const gooseTimes = timesOf(state)
   const { step, playFrom, power, pileUp, visit, stormHit } = state
-  const { party } = state
-  const ofParty = [
-    ...[party?.since, party?.told, party?.held?.since, party?.ends?.at],
-    ...(party?.friends ?? []).flatMap(({ hid, says }) => [hid, says?.since]),
-  ]
   const { stormIn } = state
   const now = timeOf(state, config)
   const today = dayOf(now, config)
@@ -112,7 +107,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (stormIn === null || stormIn.from <= now) &&
     (visit === null || ("told" in visit ? visit.told : visit.served) <= step) &&
     Object.values(stormHit).every((hit) => hit <= step) &&
-    ofParty.every((at = 0) => at <= step) &&
     state.phone.day <= today &&
     state.maid.day <= today &&
     // To try out what comes on a day, a game may begin the evening before: see laterDay.ts.

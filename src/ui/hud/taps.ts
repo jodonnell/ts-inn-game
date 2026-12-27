@@ -179,10 +179,6 @@ export const tapMarkOf = (
       if (tap.guest === VISITOR) return at ? { ...VISITOR_THERE, at } : null
       return talkerOf(tap.guest)
     }
-    case "hideFriend":
-      return { kind: "guest", id: tap.friend }
-    case "pullFuses":
-      return { kind: "fuses", id: "fuses", area: areaOf(world.fuseBox!) }
     case "showToSeat":
       return { kind: "guest", id: partyIdOf(tap.guest) }
     // It glitters by itself.
@@ -192,7 +188,6 @@ export const tapMarkOf = (
       const [{ id }] = theTwo(world, config)
       return { kind: "guest", id }
     }
-    case "keepTalking":
     case "hush":
     case "soothe":
     case "giveTowel":

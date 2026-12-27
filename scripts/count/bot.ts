@@ -810,9 +810,7 @@ export class Bot {
     if (hasCart(state, me.id) && me.talk) return
     if (
       this.hasNoticedNow(state, "power", isPowerOut(state)) &&
-      inn.fuseBox !== undefined &&
-      // For a surprise party they have pulled them themselves.
-      (!state.party || state.party.ends !== undefined)
+      inn.fuseBox !== undefined
     )
       yield {
         ...{ does: "fuses", spots: [spotOf(inn.fuseBox)], holds: true },

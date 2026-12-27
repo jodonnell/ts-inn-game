@@ -56,7 +56,6 @@ export type Around = Pick<
   | "troubles"
   | "fire"
   | "fumes"
-  | "party"
   | "wedding"
   | "stormIn"
 > &
@@ -260,9 +259,6 @@ export const nextFor = (
   config: Config,
 ): Next => {
   const { doing, busyUntil, shift } = guest
-  const { party } = around
-  // Until they come down for that: see surpriseParty.ts
-  if (party && !party.ends && party.guest === guest.id) return { does: "waits" }
   if (staysInFor(around, guest)) return { does: "waits" }
   if (
     (doing !== "reading" && doing !== "working") ||

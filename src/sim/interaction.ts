@@ -62,7 +62,6 @@ import type { GameState, Player } from "./state"
 import { sootheTapOf, type SootheTap } from "./fedUp"
 import { hushTapOf, type HushTap } from "./singing"
 import { withTown } from "./townSeen"
-import { partyTapOf, type PartyTap } from "./surpriseParty"
 import { keyToGive, talkTapsFrom, turnsAway, type TalkTap } from "./talking"
 import {
   hasSheets,
@@ -157,7 +156,6 @@ export type TapTarget =
   | SootheTap
   | GreetTap
   | CalmTap
-  | PartyTap
   | ChatTap
   | ShowRoundTap
   | StallTap
@@ -399,7 +397,7 @@ const keptBackTapOf = (
  * mistake. So does a leak in the roof or the street with a bucket in hand.
  *
  * Then come the rack, guests, and one who sings, doesn't know the time, or is to be asked about
- * what is missing, who has soon walked on, and so hides no door for long, one to say sorry to, and what there is to do for a surprise party. Then doors with the shelves of the closet, its machines, its big can and the coffee
+ * what is missing, who has soon walked on, and so hides no door for long, and one to say sorry to. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
  * hands Sally, the bank's valuer and the health inspector, or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
  * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
@@ -505,8 +503,6 @@ const tapTarget = (
   if (hook) return hook.tap
   if (guest) return guest.tap
   if (hush) return hush
-  const party = partyTapOf(world, state, place, config)
-  if (party) return party
   const ask = askTapOf(world, state, player, config)
   if (ask) return ask
   const doors = world.rooms[room].doors.flatMap((door) => {

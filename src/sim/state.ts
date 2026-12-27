@@ -989,38 +989,6 @@ export type Glass = Readonly<{
     | Readonly<{ kind: "sink" }>
 }>
 
-/** Somebody who has come in to surprise a guest: see surpriseParty.ts. */
-export type Friend = Readonly<{
-  id: string
-  /** What they look like, as for a guest. */
-  look: number
-  place: Place
-  through?: Guest["through"]
-  /** The seat they are to hide beside, by its id. It is missing until they were told to. */
-  spot?: string
-  /** Since which step they are down there. It is missing while they aren't. */
-  hid?: number
-  /** They were, and have got up again. It is missing otherwise. */
-  up?: true
-  says?: Guest["says"]
-}>
-
-/** A surprise for a guest in the lobby: see surpriseParty.ts. All times are steps. */
-export type Party = Readonly<{
-  /** Whom it is for. */
-  guest: string
-  /** When the friends came, and when they began to tell of it, once they have. */
-  since: number
-  told?: number
-  friends: readonly Friend[]
-  /** The guest has set off. It is missing until then. */
-  comes?: true
-  /** When somebody last stalled the guest, and how often they have been until then. */
-  held?: Readonly<{ since: number; times: number }>
-  /** When it was over, and how it went, or that the guest never came. */
-  ends?: Readonly<{ at: number; went: "well" | "badly" | "off" }>
-}>
-
 /** The wedding in the lobby, from when somebody comes in to ask for it: see wedding.ts. */
 export type Wedding = Readonly<{
   /** The step of the first state in which they are there to ask. */
@@ -1232,13 +1200,6 @@ export type GameState = Readonly<{
    * It is missing on others, and once he is there: see dog.ts.
    */
   dogComesOn?: number
-  /** It is null but while there is one. */
-  party: Party | null
-  /**
-   * Until when friends may still come in to surprise a guest, as soon as one can be, in
-   * minutes since the game's first midnight. It is null unless they are to.
-   */
-  partyWaits: number | null
   /** It is null until somebody asks for one, and once all of them are gone again. */
   wedding: Wedding | null
   /**

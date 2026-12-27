@@ -60,8 +60,6 @@ export type Reason =
   | "cookies"
   | "expectedMore"
   | (typeof MEALS)[number][1]
-  | "goodParty"
-  | "partySpoiled"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -116,7 +114,6 @@ const causesOf = (guest: Guest, config: Config) => {
   const { wetBed, coopedUp } = guest
   const { foundAsleep = [], accused } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
-  const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
   const causes: readonly (readonly [
@@ -174,8 +171,6 @@ const causesOf = (guest: Guest, config: Config) => {
       ([meal, reason]) =>
         [guest.ate?.were.includes(meal) && reason, stars[reason]] as const,
     ),
-    [goodParty === true && "goodParty", stars.goodParty],
-    [partySpoiled === true && "partySpoiled", stars.partySpoiled],
   ]
   const counted = causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],

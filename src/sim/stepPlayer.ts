@@ -39,7 +39,6 @@ import { saysHush, type HushTap } from "./singing"
 import { descentAt, stairsAt } from "./stairs"
 import { saysItIsStuck } from "./stuckDoor"
 import type { GameState, Player } from "./state"
-import { saysToStall, type PartyTap } from "./surpriseParty"
 import {
   outcomeOf,
   stepTalk,
@@ -111,7 +110,6 @@ export type Did =
   | HushTap
   | SootheTap
   | CalmTap
-  | PartyTap
   | ChatTap
   | CartTap
   | ShooTap
@@ -267,10 +265,8 @@ export const stepPlayer = (
         ? saysInBar(pressed, tap, step)
         : tap.kind === "callDog"
           ? saysCome(pressed, state.step)
-          : tap.kind === "keepTalking"
-            ? saysToStall(pressed, state)
-            : tap.kind === "soothe"
-              ? saysSoothing(pressed, step)
-              : pressed
+          : tap.kind === "soothe"
+            ? saysSoothing(pressed, step)
+            : pressed
   return { player: acts, worked, did: [...did, tap] }
 }

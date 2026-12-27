@@ -461,27 +461,6 @@ export type LineId =
   | "getsTheKids"
   /** And as they leave with them in the morning: see morningAfter.ts. */
   | "sleptWell"
-  /** Said by the friends who come for a surprise party: see surpriseParty.ts. */
-  | "itsABirthday"
-  | "needsToHide"
-  | "lightsMustGo"
-  | "whereDoIHide"
-  | "cantStayDown"
-  | "lightsAreOn"
-  | "stopBreathing"
-  | "surprise"
-  | "forYourTrouble"
-  | "surpriseAnyway"
-  | "wrongWeek"
-  /** And by the guest whom it is for, as they set off, */
-  | "goesDown"
-  /** as a player stalls them, */
-  | "likesCarpet"
-  | "likesCabinets"
-  | "seesAWall"
-  /** and as they come in, if it works or not. */
-  | "isSurprised"
-  | "sawItAll"
   /** Said by Sally at what those have left: see maid.ts. */
   | "whatDidIMiss"
   /** Said by who asks for a wedding in the lobby: see weddingParty.ts. */
@@ -628,14 +607,11 @@ export type RaccoonWordId = "openForRaccoon"
  */
 export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
 
-/** What a player says to a guest who is to be surprised: see surpriseParty.ts. */
-export type StallId = "seenTheCarpet" | "seenTheCabinets" | "seenTheWall"
-
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
   | (GooseWordId | BeeWordId | RaccoonWordId)
-  | (DogWordId | SkunkWordId | StallId)
+  | (DogWordId | SkunkWordId)
   | BarWordId
   | SootheId
 
@@ -1207,23 +1183,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   wontMind: plain(21),
   getsTheKids: plain(34),
   sleptWell: plain(26, 20),
-  itsABirthday: plain(42),
-  needsToHide: plain(27, 24),
-  lightsMustGo: plain(10, 32),
-  whereDoIHide: plain(25),
-  cantStayDown: plain(39),
-  lightsAreOn: plain(30, 29),
-  stopBreathing: plain(25),
-  surprise: shouted(14),
-  forYourTrouble: shouted(16, 29),
-  surpriseAnyway: plain(11),
-  wrongWeek: plain(30),
-  goesDown: { ...plain(29), isShouted: "everywhere" },
-  likesCarpet: plain(35),
-  likesCabinets: plain(14, 20),
-  seesAWall: plain(15, 26),
-  isSurprised: shouted(21, 24),
-  sawItAll: plain(3, 30),
   // From the front door to behind the desk
   whatDidIMiss: shouted(19, 25),
   weddingAsks: plain(22, 22, 33),

@@ -41,7 +41,6 @@
   "test/newGameAsked.test.ts": 11,
   "test/newGameSeat.test.ts": 11,
   "test/render/feedingFire.test.ts": 10,
-  "test/sim/surpriseParty.test.ts": 10,
   "test/render/poseLineUp.test.ts": 10,
   "test/sim/pileUpBots.test.ts": 10,
   "test/session/room.test.ts": 9,

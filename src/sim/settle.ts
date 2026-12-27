@@ -25,7 +25,6 @@ import { askToHush } from "./singing"
 import { hushTown } from "./townspeople"
 import type { GameState } from "./state"
 import type { Stepped, Did } from "./stepPlayer"
-import { tapParty } from "./surpriseParty"
 import {
   answer,
   ignore,
@@ -92,7 +91,6 @@ type Shared = Pick<
   | "tips"
   | "rewards"
   | "spent"
-  | "party"
   | "power"
   | "paidUp"
   | "fixtures"
@@ -136,7 +134,7 @@ export const settle = (
   const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
   const { hen, eggMoney, inspector, inspections, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
-  const { tips, party, power, dumpsters, wedding } = state
+  const { tips, power, dumpsters, wedding } = state
   const { buckets, leaks } = state
   const { rewards, keepsakes, noVacancy, junk } = state
   const all = stepped.flatMap(({ player, did }) =>
@@ -197,10 +195,6 @@ export const settle = (
             guests: askToHush(current.guests, did, step + 1),
             bar: hushTown(current.bar, did, step + 1),
           }
-        case "hideFriend":
-        case "pullFuses":
-        case "keepTalking":
-          return tapParty(world, current, did, step + 1)
         case "soothe":
           return {
             ...current,
@@ -381,7 +375,7 @@ export const settle = (
       ...(rewards && { rewards }),
       ...(state.stories && { stories: state.stories }),
       ...(earned && { earned }),
-      ...{ tips, party, power },
+      ...{ tips, power },
       ...(cat && { cat }),
       ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
       ...(state.valuer && { valuer: state.valuer }),

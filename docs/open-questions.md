@@ -2273,18 +2273,6 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
 - Who still has a bag in hand as it goes calls after it, and only the nearest to the bin of several. Default: so.
 - All events of later days share one SAVE_VERSION, no upgrade. Default: so.
 
-## The surprise party
-
-- (43) It is one of the events of later days, from 2 to 4 PM on, as
-  soon as a guest is up and free in their room. If none is for three hours, there is none that day. Default: so.
-- (43) The lights are put out at the fuse box in the hallway, for the whole inn, and not with a switch in the lobby. What runs
-  in the laundry waits, and others shout about the dark. Default: so.
-- (43) The guest sets off 40 seconds after the friends do, and can be stalled three times, for 6 seconds each. In the light the
-  friends get up again after 14 seconds or a bit more. Is that too hard alone? Default: so, to be seen in play.
-- (43) The tip is 30, and is paid at once. The evening's report doesn't list it: it is only seen in the money. Default: so.
-- (43) A ruined party costs its guest one star, and one that works gives everybody in the lobby one more. Default: so.
-- (43) The friends look like guests who aren't at the inn. Default: so.
-
 ## The wedding
 
 - (Wedding) It is one of the events of later days, but on none with rain or thunder: those who come in from that leave mud,
