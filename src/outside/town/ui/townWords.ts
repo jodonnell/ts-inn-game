@@ -206,7 +206,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "for whoever is hurt",
       flour: "a day of bread",
-      food: "the soup pot is full tomorrow, and nobody has to cook",
+      food: "fills the soup pot for a day, and nobody has to cook",
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
       wood: "for a larger backpack",
@@ -474,7 +474,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "para quien está herido",
       flour: "pan para un día",
-      food: "mañana la olla está llena, y nadie tiene que cocinar",
+      food: "llena la olla para un día, y nadie tiene que cocinar",
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
       wood: "para una mochila más grande",
