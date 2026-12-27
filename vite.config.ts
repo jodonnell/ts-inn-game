@@ -4,6 +4,7 @@ import { defineConfig } from "vite"
 import { fileURLToPath, URL } from "node:url"
 import { directImports } from "./directImports"
 import { rulesVersion } from "./rulesVersion"
+import { ownTests, sharedTests } from "./sharedTests"
 
 /**
  * Other worktrees run tests and checks meanwhile: with a worker for every core,
@@ -13,6 +14,18 @@ import { rulesVersion } from "./rulesVersion"
  */
 const MAX_WORKERS =
   process.platform === "darwin" ? 3 : Math.min(6, availableParallelism())
+
+/**
+ * Which tests share a copy of the game, and which get their own: see sharedTests.ts. By their
+ * names, as an `exclude` here would undo those of `npm run test:inn` and the like.
+ */
+const testProjects = () => [
+  {
+    extends: true as const,
+    test: { name: "shared", include: sharedTests(), isolate: false },
+  },
+  { extends: true as const, test: { name: "own", include: ownTests() } },
+]
 
 export default defineConfig(({ command }) => ({
   plugins: [react(), directImports()],
@@ -30,7 +43,7 @@ export default defineConfig(({ command }) => ({
     },
   },
   test: {
-    include: ["test/**/*.test.{ts,tsx}"],
+    ...(process.env.VITEST !== undefined && { projects: testProjects() }),
     environment: "node",
     globals: true,
     clearMocks: true,

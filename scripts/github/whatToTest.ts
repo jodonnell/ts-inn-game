@@ -68,5 +68,5 @@ const { part, since } = choose()
 const isSmall = part === "outside"
 console.log(`part=${part}
 since=${since}
-units=${shards(isSmall ? 2 : 6)}
-browsers=${shards(isSmall ? 1 : 3)}`)
+units=${shards(isSmall ? 2 : 5)}
+browsers=${shards(isSmall ? 1 : 4)}`)
