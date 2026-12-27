@@ -28,7 +28,6 @@ import {
   lowDoorSign,
   hangingNumber,
   OVER_DOOR,
-  inShowerSign,
   makeUpRoomSign,
   reservedCard,
   wantedShoeSign,
@@ -95,7 +94,6 @@ export function* createDoorSignViews(
     const { doNotDisturb, makeUpRoom, reserved } = doorCards
     const shapes: Readonly<Record<DoorCard, BufferGeometry>> = {
       "do not disturb": doNotDisturbSign(door, doNotDisturb),
-      "in the shower": inShowerSign(door),
       "wants a towel": wantsTowelSign(door),
       "toilet is blocked": blockedToiletSign(door),
       "wants a coffee": wantsCoffeeSign(door),

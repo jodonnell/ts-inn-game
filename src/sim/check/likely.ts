@@ -8,7 +8,6 @@ import { isHereToParty } from "../purposes"
 import { isAtFrontDesk } from "../standing"
 import type { Guest } from "../state"
 import {
-  isAboutShower,
   isDownstairs,
   isFetchingCoffee,
   isOnOuting,
@@ -44,7 +43,6 @@ export const isOutForMouse = (doing: Guest["doing"]) =>
  * Only who came in during play had cookies at the desk.
  * Only who found their room made up found bathrobes in it.
  * Only who is on the way to their room can take another for it.
- * Only who has asked for a shower has one, from the room they have, or was cold in it.
  * Nobody goes down to sit in the lobby with a hangover, or while they wait for a
  * towel.
  */
@@ -78,9 +76,6 @@ export const isLikely = (guest: Guest) => {
     if (awaitsLuggage !== undefined) return false
   }
   if (luggageDown && asksDown === undefined) return false
-  if ((isAboutShower(guest) || guest.coldShower) && !guest.shower) return false
-  if (guest.shower && room === null) return false
-  if (guest.shower?.inTowel && !guest.coldShower) return false
   if (guest.smokedOut && room === null) return false
   if (guest.promised && !guest.wants) return false
   if (guest.promised === "coffee" && !guest.craving) return false

@@ -36,7 +36,6 @@ import { hangNeonSign } from "./neonSign"
 import type { createProps } from "./props"
 import { createSeeThrough } from "./seeThrough"
 import type { createShine } from "./shine"
-import { createShowerViews } from "./showers"
 import { workedOut, type Stage } from "./stage"
 import { createStoryBoardView, createStoryCardView } from "./storyBoard"
 import { createStuckDoorView } from "./stuckDoor"
@@ -110,7 +109,6 @@ export function* roomViewsOf(
     ...([crowd.isWorking, conditionIn] as const),
   )
   yield
-  const showShowers = createShowerViews(stage, map)
   const showBell = createBellView(stage, map, whole.isBellRung)
   const showCoins = createCoinsView(stage, map)
   const showPhone = createPhoneView(stage, map, crowd.handsetOf)
@@ -190,7 +188,6 @@ export function* roomViewsOf(
       showBeds(drawn)
       showGlints?.(frame, shown, isCalm)
       showFixtures(drawn)
-      showShowers(current, seconds, isCalm)
       mouse?.show(frame, shown, seconds, isCalm)
       machines?.show(frame, shown, isCalm)
       kitchen?.show(frame, shown, isCalm)

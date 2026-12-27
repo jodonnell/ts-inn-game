@@ -43,7 +43,6 @@ import { stepGooseReturns } from "./gooseReturns"
 import { stepHen } from "./hen"
 import { stepGuests } from "./guests"
 import { beginHiccups, stepHiccups } from "./hiccups"
-import { stepShowers } from "./hotWater"
 import { inputOf, type Inputs } from "@/src/shared/sim/input"
 import { disturbGuests, startleGuests } from "./intruding"
 import { heldUp, isHeldUp, stepEnding } from "./stepEnding"
@@ -248,7 +247,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepBeeScare,
-  stepShowers,
   stepSmokedOut,
   stepTroubles,
   stepVanished,

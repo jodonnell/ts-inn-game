@@ -63,7 +63,6 @@ export type Reason =
   | "strangerIn"
   | "stuckLong"
   | "letOutSoon"
-  | "coldShower"
   | "smokedOut"
   | "sawGhost"
   | "goodSeance"
@@ -169,7 +168,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { gooseBit, stung, trevor } = guest
   const { heardHiccups, hiccupsCured, heardAlarm } = guest
   const { lostWay, strangerIn } = guest
-  const { coldShower, wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
+  const { wetBed, sawGhost, goodSeance, snowed, coopedUp } = guest
   const { foundInBed, foundAsleep = [], newBed, accused, keepsakes } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
   const { goodParty, partySpoiled } = guest
@@ -234,7 +233,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [strangerIn === true && "strangerIn", stars.strangerIn],
     [stuckLong === true && "stuckLong", stars.stuckLong],
     [letOutSoon === true && "letOutSoon", stars.letOutSoon],
-    [coldShower === true && "coldShower", stars.coldShower],
     [smokedOut !== undefined && "smokedOut", stars.smokedOut],
     [sawGhost === true && "sawGhost", stars.sawGhost],
     [goodSeance === true && "goodSeance", stars.goodSeance],
@@ -380,15 +378,6 @@ export const isOutForSmoke = ({ plan }: Pick<Guest, "plan">): boolean =>
 export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
   guest.shift !== undefined && isDownstairs(guest)
 
-/** Whether a guest is out of their room to ask for a shower, or on from there: see hotWater.ts. */
-export const isAboutShower = ({ plan }: Pick<Guest, "plan">): boolean =>
-  plan === "toAsk" ||
-  plan === "asks" ||
-  plan === "toShower" ||
-  plan === "showers" ||
-  plan === "toGripe" ||
-  plan === "gripes"
-
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" ||
@@ -396,7 +385,6 @@ export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "takesBed" ||
   isOnOuting(guest) ||
   isDownstairs(guest) ||
-  isAboutShower(guest) ||
   isOutForSmoke(guest)
 
 /** What a guest would say made their stay better or worse, in the order it is told. */

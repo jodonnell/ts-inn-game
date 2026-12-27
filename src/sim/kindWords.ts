@@ -46,8 +46,6 @@ export const greetTapOf = (
     if (isSingerId(id, config)) return []
     if (canTalk(guest, feud) || isInTalk(players, id) || isOutsider(id))
       return []
-    // Nobody is seen behind their curtain.
-    if (guest.plan === "showers") return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)

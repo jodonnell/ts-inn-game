@@ -1541,19 +1541,6 @@ Event 39 of the briefs for later days.
 - Should it have a card of its own on the door, and sounds of its own? Default: no. It is the card for a blocked toilet, which shows a plunger, and nothing new is heard.
 - Nobody may be in their room as it is time, and then it waits until 6 PM for somebody to be. Should it? Default: yes.
 
-### Hot water for two
-
-- It runs short from between 6 and 6:45 PM on for three hours. In the evening, as more guests are in then than in the
-  morning, when some sleep till 10. Default: so.
-- One guest of each room asks, once, at their door in the hallway, so that nobody has to walk into a room.
-  Who sits in the lobby comes up for it. Default: so.
-- Being told to wait costs nothing, however often, and nobody is happier for a warm shower. Only a cold one
-  costs a star, for all who were in it. Default: so.
-- Who hears nothing for 45 minutes of the clock (28 seconds) goes anyway. So with two guests or fewer
-  nothing can go wrong. Default: so.
-- If players go to bed meanwhile, it goes on without them, and may turn cold. Default: so.
-- Players can't soothe who complains: they go back by themselves after 10 seconds. Default: so.
-
 ### Foam out of the washer
 
 - It comes between 9:30 AM and 1 PM, on any day from noon on Saturday on. Default: so.
@@ -1621,7 +1608,7 @@ Event 39 of the briefs for later days.
 - It is one of the events of later days, and never on one with planned rain or thunder. Two to four guests hold a séance in
   the lobby, from between 6:30 and 7:15 PM on, for two and a half hours of the clock. If too few are free they try for an
   hour, and else there is none. Default: so.
-- It is never on the day of the hot water that runs short, or of Priscilla Oake, as each of them wants the same few guests
+- It is never on the day of Priscilla Oake, as both want the same few guests
   upstairs at that hour. Default: so.
 - What makes the noises is a set of wind-up teeth on a broken floorboard, in a room that is nobody's. They turn out to
   belong to whoever is shown them. It is never a ghost. Default: so.

@@ -756,18 +756,6 @@ export type LineId =
   | "phonesLuggageDown"
   | "asksLuggageDownAgain"
   | "getsLuggageDown"
-  /** Asked at their door while the hot water is short: see hotWater.ts. */
-  | "asksToShower"
-  | "goesToShower"
-  | "waitsForShower"
-  /** The same with nobody talking to them, and as they go without having been told, */
-  | "isItMyTurn"
-  | "waitsNoLonger"
-  /** and in the shower, before it turns cold and once it has. */
-  | "humsInShower"
-  | "isIceCold"
-  | "soapInMyEars"
-  | "whoUsedItAll"
   /** Said in front of the empty coffee machine: see coffee.ts. */
   | "whatKindOfInn"
   | "machineIsEmpty"
@@ -948,9 +936,6 @@ export type ChoiceId =
   /** and to who has reserved it, once it is sold: see reservation.ts. */
   | "offerInstead"
   | "admitSold"
-  /** To who asks whether they may shower: see hotWater.ts. */
-  | "mayShower"
-  | "notYet"
   /** To a guest who may have taken something: see confronting.ts. */
   | "wishThemWell"
   | "askIfOurs"
@@ -1054,7 +1039,7 @@ export type SootheId = "willTellTheWeather"
  * power has gone out: see mouseOut.ts, wind.ts, blackout.ts and, for smoke in the lobby,
  * smokedOut.ts. The first is for the garbage
  * truck, see garbage.ts, and the last is what they say once the children have left: see
- * morningAfter.ts. And one is for as the hot water runs short: see hotWater.ts. And one is
+ * morningAfter.ts. And one is
  * for a door in the cellar: see stuckDoor.ts.
  */
 export type OwnWordId =
@@ -1062,7 +1047,7 @@ export type OwnWordId =
   | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
   // As they slip on one: see slipping.ts
   | "anEgg"
-  | ("theChimney" | "theFuses" | "hotWaterForTwo" | "doorIsStuck")
+  | ("theChimney" | "theFuses" | "doorIsStuck")
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
@@ -1169,7 +1154,6 @@ export type Line = Readonly<{
   outcome?:
     | ("turnAway" | "sendBack" | "payOff" | "letWork")
     | ("tookMessage" | "comesCloser" | "takesOffence" | "accuse")
-    | ("mayShower" | "mustWait")
     | CheeseOutcome
   /**
    * It is heard from further away, an alarm from further yet, and one or two lines
@@ -2117,21 +2101,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   asksLuggageDownAgain: plain(37),
   getsLuggageDown: plain(20, 16),
-  asksToShower: {
-    sentences: [28, 17],
-    choices: [
-      { id: "mayShower", next: "goesToShower" },
-      { id: "notYet", next: "waitsForShower" },
-    ],
-  },
-  goesToShower: { ...plain(8, 30), outcome: "mayShower" },
-  waitsForShower: { ...plain(10, 26), outcome: "mustWait" },
-  isItMyTurn: shouted(18),
-  waitsNoLonger: shouted(27),
-  humsInShower: shouted(25),
-  isIceCold: { ...plain(20), isShouted: "alarm", isPanicked: true },
-  soapInMyEars: { ...plain(29), isShouted: "alarm", isPanicked: true },
-  whoUsedItAll: { ...plain(37), isShouted: "alarm", isPanicked: true },
   whatKindOfInn: plain(13, 29),
   machineIsEmpty: plain(6, 16),
   onlyWantedOne: plain(33),

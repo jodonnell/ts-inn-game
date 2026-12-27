@@ -870,7 +870,7 @@ export class Bot {
     for (const guest of guests.toSorted(
       (one, other) => other.unanswered - one.unanswered,
     )) {
-      if (!isAtFrontDesk(guest) && guest.plan !== "asks") continue
+      if (!isAtFrontDesk(guest)) continue
       const { id, plan, answer } = guest
       if (!me.talk && isInTalk(state.players, id)) continue
       if (this.team.isTaken(this.id, `guest ${id}`)) continue

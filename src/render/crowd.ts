@@ -453,8 +453,7 @@ export const createCrowd = (
       stand: upright({ x, z }, heading, stance),
       isAppalled: pose === "aghast",
     })
-    const { phone, cigarette, tools, towel } = figure
-    if (towel) towel.visible = guest?.shower?.inTowel === true
+    const { phone, cigarette, tools } = figure
     if (phone) phone.visible = isPhoneSeen(offFeet)
     const { isSeated, reads } = offFeet
     showCarried(member.carrying, figure, guest, {
@@ -497,7 +496,7 @@ export const createCrowd = (
     return mesh
   }
 
-  /** All but guests who are out, or behind the curtain of their shower, of whom nothing is to be seen. */
+  /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = (state: GameState) => {
     const { players, guests, maid, handyman, valuer, inspector, bus } = state
     const { cleaners = {}, chef } = state
@@ -551,7 +550,7 @@ export const createCrowd = (
         : []),
       ...players.map((person) => ({ kind: "player" as const, person })),
       ...guests
-        .filter((guest) => !isOut(guest) && guest.plan !== "showers")
+        .filter((guest) => !isOut(guest))
         .map((person) => ({ kind: "guest" as const, person })),
       // In the clothes of a guest, but nothing else about them is one's
       ...(bus?.riders ?? []).map(({ id, look, place }) => ({

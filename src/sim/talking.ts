@@ -197,8 +197,7 @@ const ROOM_ANSWERS: readonly ChoiceId[] = [
 /**
  * Whether "I'll be right with you" can be said to a line, with the answers that
  * there are to it: not on the phone or as they check out. Nor to who asks for a room, as
- * a yes says as much, and the first guest is only told that theirs is to be cleaned. Who
- * asks for a shower can be told to wait as it is.
+ * a yes says as much, and the first guest is only told that theirs is to be cleaned.
  */
 export const canPutOff = ({ line, choices }: Told) => {
   const { isByPhone, isStopped, answersItself, isMessage } = DIALOGUE[line]
@@ -208,7 +207,6 @@ export const canPutOff = ({ line, choices }: Told) => {
     !isStopped &&
     !answersItself &&
     choices.length > 0 &&
-    !choices.includes("notYet") &&
     !ROOM_ANSWERS.some((id) => choices.includes(id))
   )
 }
@@ -226,7 +224,7 @@ export const turnsAway = ({ line }: Talk) =>
 /** On which plans guests have something to talk about. */
 const TALKS: readonly Guest["plan"][] = [
   ...(["wait", "walk", "inspect", "stay"] as const),
-  ...(["return", "complain", "checkOut", "plumb", "asks"] as const),
+  ...(["return", "complain", "checkOut", "plumb"] as const),
 ]
 
 /** Whether a story has them say something, which waits until they have a room. */
@@ -308,7 +306,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (guest.early && plan === "wait" && !answer) return "needsRoomEarly"
   if (guest.claims && answer !== "given")
     return guest.claims.sitsIn ? "sitsIn" : "bookedRoom"
-  if (plan === "asks") return "asksToShower"
   if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (plan === "wait" && reserves !== undefined)
@@ -564,7 +561,6 @@ export const answer = <T extends Pick<GameState, "guests">>(
   state.guests.some(
     (guest) =>
       guest.id === guestId &&
-      guest.plan !== "asks" &&
       guest.answer !== given &&
       guest.plan !== "leave" &&
       isAtFrontDesk(guest),

@@ -99,7 +99,6 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
   ...{ toPhone: 0, onPhone: 0 },
   ...{ toProtest: 0, protest: 0, goSteal: 0, potter: 0 },
-  ...{ toAsk: 0, asks: 0, toShower: 0, showers: 0, toGripe: 0, gripes: 0 },
 })
 
 const isCourse = keyOf<Course>(CONFIG.recipes)
@@ -168,7 +167,6 @@ export const isReason = keyOf<Reason>({
     strangerIn: 0,
     stuckLong: 0,
     letOutSoon: 0,
-    coldShower: 0,
     smokedOut: 0,
     sawGhost: 0,
     goodSeance: 0,
@@ -426,14 +424,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         searched: maybe(setOf(isId)),
       }),
     ),
-    shower: maybe(
-      recordOf<NonNullable<Guest["shower"]>>({
-        on: whole(0, MOST_DAYS),
-        since: isStep,
-        inTowel: maybe(isTrue),
-      }),
-    ),
-    coldShower: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     cookies: maybe(isTrue),

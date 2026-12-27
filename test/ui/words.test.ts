@@ -400,28 +400,6 @@ it("has a player know what to do when the lights go out", () => {
   ).toEqual(["The lights! …The fuse box!", "¡La luz! …¡Los fusibles!"])
 })
 
-it("has a player know how far the hot water goes, and tell who may shower", () => {
-  const said = LOCALES.map((each) =>
-    (["hotWaterForTwo", "mayShower", "notYet"] as const).map((id) =>
-      createWords(each).choice(id, null),
-    ),
-  )
-  expect(said).toEqual([
-    [
-      "Hot water for two showers at a time!",
-      "Go ahead, it's your turn!",
-      "Not yet. Wait a little, please.",
-    ],
-    [
-      "¡Solo hay agua caliente para dos duchas!",
-      "¡Adelante, le toca a usted!",
-      "Todavía no. Espere un poco, por favor.",
-    ],
-  ])
-  for (const text of said.flat())
-    expect(text.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
-})
-
 it("has a player know where smoke comes from", () => {
   expect(
     LOCALES.map((each) => createWords(each).choice("theChimney", null)),

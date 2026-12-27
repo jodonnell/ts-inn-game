@@ -18,7 +18,6 @@ import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { soothe } from "./fedUp"
 import { handle } from "./handling"
-import { tellOfShower } from "./hotWater"
 import { withoutKeysOf } from "./keys"
 import { helpHiccups } from "./hiccups"
 import { withoutLitterOf } from "./litter"
@@ -258,15 +257,6 @@ export const settle = (
           return sendBack(current, did.guest)
         case "payOff":
           return { ...current, guests: payOff(current.guests, did.guest) }
-        case "mayShower":
-        case "mustWait":
-          return {
-            ...current,
-            guests: tellOfShower(
-              ...([current.guests, did.guest] as const),
-              ...([did.kind === "mayShower", step + 1] as const),
-            ),
-          }
         case "leavesFood":
         case "mayEat":
         case "goesWithout":

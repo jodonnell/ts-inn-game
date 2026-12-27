@@ -4,7 +4,6 @@ import { stateOf } from "@/src/sim/check"
 import { timeOf, todayOf } from "@/src/sim/clock"
 import { expectNamed, newcomer } from "@/src/sim/arrivals"
 import { CONFIG } from "@/src/sim/config"
-import { startHotWater } from "@/src/sim/hotWater"
 import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
 import { startPriscilla } from "@/src/sim/priscilla"
@@ -30,11 +29,6 @@ const { SECOND, evening } = {
   evening: stagedEvening(world, { seed: 1, players: ["ann"] }),
 }
 
-const after = (start: GameState, seconds: number) => {
-  let state = start
-  for (let i = 0; i < seconds * SECOND; i += 1) state = tick(world, state, {})
-  return state
-}
 const withRingOf = (id: string): GameState => ({
   ...evening,
   ring: { by: id, since: evening.step, work: 0 },
@@ -42,21 +36,6 @@ const withRingOf = (id: string): GameState => ({
 /** Whose room is as good as any other for it, but for a ring down its drain. */
 const herOf = (state: GameState) =>
   startPriscilla(world, state, CONFIG).priscilla?.guest
-
-it("lets nobody ask for a shower who is on her feet to give her things away", () => {
-  const at = Math.floor(timeOf(evening, CONFIG))
-  const short: GameState = {
-    ...startHotWater(world, evening),
-    troubles: { ...evening.troubles, due: [{ id: "hot-water", at }] },
-  }
-  const begun = startPriscilla(world, short, CONFIG)
-  const { guest } = begun.priscilla!
-  const later = after(begun, 8)
-  expect(Object.keys(later.keepsakes).length).toBeGreaterThan(0)
-  expect(later.guests.find(({ id }) => id === guest)?.shower).toBeUndefined()
-  // The others do.
-  expect(later.guests.some(({ shower }) => shower)).toBe(true)
-})
 
 it("has who lost a ring down the drain neither give things away nor look after a toddler", () => {
   const her = herOf(evening)!
@@ -79,22 +58,6 @@ it("has nobody who only comes in for shelter be Priscilla", () => {
   ).at(-1)!
   const stranger = comes.guests.find(({ shelters }) => shelters)!
   expect(stranger.look).not.toBe(CONFIG.keepsakes.look)
-})
-
-it("leaves who only came in for shelter alone while the hot water is short", () => {
-  const at = NINE + 60
-  const start = stormyMorning({ due: [NINE + 1] })
-  const comes = untilStormy(start, ({ guests }) =>
-    guests.some(({ shelters, plan }) => shelters && plan === "sit"),
-  ).at(-1)!
-  const due = [{ id: "hot-water", at }]
-  const short = untilStormy(
-    { ...comes, troubles: { ...comes.troubles, due } },
-    (state) => timeOf(state, CONFIG) > at + 5,
-  ).at(-1)!
-  const stranger = short.guests.find(({ shelters }) => shelters)!
-  expect(stranger.plan).toBe("sit")
-  expect(stranger.busyUntil).toBeUndefined()
 })
 
 describe("somebody who sits in the lobby without a room", () => {
@@ -199,7 +162,6 @@ describe("what is said aside", () => {
 
 describe("events that want the same guests at the same hour", () => {
   it.each([
-    ["seance", "hot-water"],
     ["seance", "priscilla"],
     ["toddler", "priscilla"],
     ["smoke", "wont-leave"],

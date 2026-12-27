@@ -38,15 +38,7 @@ export const upFromSeat = ({
 export const headOut = (
   guest: Guest,
   plan:
-    | (
-        | "bringKey"
-        | "goOut"
-        | "getCoffee"
-        | "goSit"
-        | "toPhone"
-        | "getOut"
-        | "toAsk"
-      )
+    | ("bringKey" | "goOut" | "getCoffee" | "goSit" | "toPhone" | "getOut")
     | ("goSteal" | "potter"),
 ): Guest => {
   if (isRising(guest.doing)) return guest

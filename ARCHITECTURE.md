@@ -685,14 +685,6 @@ gone for good. The guest keeps what became of it (`ring`), which moves their sta
 they check out (`amountFor`). Meanwhile they stay in their room, cry for help and mind nobody who comes in, and the
 card with a plunger hangs on their door.
 
-### Hot water for two
-
-On some evenings the hot water runs short for a while (`hotWater.ts`, by when `due` says that it began). One guest of each
-room comes to their door to ask for a shower, and players answer in a talk. Who is told to wait does so anew, and who hears
-nothing goes anyway. With more than `atOnce` in the shower all of them come out to the hallway in towels, a star the less.
-`shower` of a guest has on which day they asked, and since when they do what they are at. A card on their door shows who is
-in the shower.
-
 ### Foam out of the washer
 
 On some later days the washer has too much soap in it. Its foam comes over the closet, under its door and along the hallway.

@@ -556,27 +556,6 @@ export const TROUBLES = {
     /** After how many seconds a player says where it comes from. */
     said: 3,
   },
-  /** The evening on which the hot water runs short: see hotWater.ts. */
-  hotWater: {
-    /** For how many minutes it does. */
-    // Nearly 2 minutes
-    lasts: 180,
-    /** So many can shower at once without it turning cold, */
-    atOnce: 2,
-    /** each for so many minutes. */
-    // 28 seconds
-    showers: 45,
-    /** Who asks goes without an answer after so many, or after being told to wait, */
-    // 28 seconds
-    patience: 45,
-    /** and asks out loud after so many each time. */
-    asksEvery: 10,
-    /** Nobody comes out to ask any more so many minutes before it is over. */
-    lastCall: 60,
-    /** Whom it has turned cold on stand there complaining for so many. */
-    // 10 seconds
-    gripes: 16,
-  },
   /** How somebody gets about who walks in their sleep: see sleepwalking.ts. */
   sleepwalk: {
     /** How far they walk in a step, in place of `guestSpeed`. */

@@ -64,8 +64,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "surprise-party": ({ party }) => party !== null,
   wedding: ({ wedding }) => wedding !== null,
   ring: ({ ring }) => ring !== null,
-  "hot-water": ({ players }) =>
-    players.some(({ said }) => said?.choice === "hotWaterForTwo"),
   foam: ({ foam }) => foam !== null,
   "walking-washer": ({ walker }) => walker !== undefined,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,

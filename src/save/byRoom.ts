@@ -446,7 +446,7 @@ const CAN_BE_SO = [
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
   ...(["strangerCameIn", "wrongRoom", "madePeace"] as const),
   ...(["stillNotSpeaking", "goodParty", "partySpoiled"] as const),
-  ...(["coldShower", "inFoam", "washerBanged"] as const),
+  ...(["inFoam", "washerBanged"] as const),
   ...(["wetBed", "shelters", "coopedUp"] as const),
   ...(["sawGhost", "goodSeance", "snowed", "accused"] as const),
   ...(["foundInBed", "desperate"] as const),

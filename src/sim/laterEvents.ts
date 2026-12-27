@@ -19,7 +19,6 @@ import { startBrokenBed } from "./brokenBed"
 import { headDown } from "./cheese"
 import { startClocks } from "./clocksBack"
 import { startFoam } from "./foam"
-import { startHotWater } from "./hotWater"
 import { startLeaks } from "./leaks"
 import type { LaterEvent } from "./pickEvents"
 import { bringMouse } from "./pileUp"
@@ -442,14 +441,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: startRing,
   },
   {
-    id: "hot-water",
-    ...{ weight: 1, fromDay: 1 },
-    // Once work is over, and before players can go to bed
-    comes: { from: 18 * 60, to: 18 * 60 + 45 },
-    start: startHotWater,
-    tryOut: { prepare: stayTwoDays },
-  },
-  {
     id: "foam",
     ...{ weight: 1, fromDay: 1 },
     // While guests come and go, and for it to be gone by itself before bed
@@ -498,8 +489,8 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 18 * 60 + 30, to: 19 * 60 + 15 },
     // The power that fails in it is back after a while, as no rain is to end first.
     dry: true,
-    // Both of these have guests see to something upstairs at that hour, and there are few.
-    notWith: ["hot-water", "priscilla"],
+    // She has guests see to something upstairs at that hour too, and there are few.
+    notWith: ["priscilla"],
     start: startSeance,
     tryOut: { prepare: allStayThen },
   },

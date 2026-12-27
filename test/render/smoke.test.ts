@@ -75,7 +75,6 @@ describe("what those have on whom it drives out", () => {
     laptop: () => ({ open: part(), shut: part() }),
     notebook: part,
     cup: part,
-    towel: part,
     cigarette: () => createCigarette(part(), [part()]),
   })
   afterAll(pool.dispose)

@@ -520,11 +520,6 @@ const doneByGuest = (
     const pose = doing === "trembles" ? "shiver" : "panic"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
-  if (plan === "toGripe" || plan === "gripes") {
-    const isLoud = says && !isSaidBy(says, state.step, config)
-    const pose = isLoud ? "scold" : "shiver"
-    return { ...STANDING, pose, towards: nearestTo(place, players) }
-  }
   if (isSleepwalking(doing)) {
     if (doing.sleepwalks !== "wakes") return { ...STANDING, pose: "sleepwalk" }
     const isJumping = doing.steps < STARTLED_SECONDS * config.stepsPerSecond

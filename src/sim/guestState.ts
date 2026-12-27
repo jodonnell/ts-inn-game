@@ -212,9 +212,7 @@ export type Doings = Readonly<{
    * complain of it all together: see fedUp.ts. Or one of them to the
    * phone at the desk, and up again: see porter.ts. On the way to a seat
    * they may fetch a coffee from the machine: see coffee.ts. A thief goes for something
-   * of the inn, and up again with it: see thief.ts. While the hot water is
-   * short they go to their door to ask whether they may shower, do so, and may come out
-   * again to complain that it is cold: see hotWater.ts. On their last
+   * of the inn, and up again with it: see thief.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room. The smoke in the lobby has them get out to the street, stand outside, and go
@@ -244,12 +242,6 @@ export type Doings = Readonly<{
     | "goUp"
     | "toPhone"
     | "onPhone"
-    | "toAsk"
-    | "asks"
-    | "toShower"
-    | "showers"
-    | "toGripe"
-    | "gripes"
     | "getOut"
     | "outside"
     | "goIn"
@@ -379,13 +371,6 @@ export type Schedule = Readonly<{
    * until they have decided on it, and once they are back in their room after it.
    */
   shift?: Shift
-  /**
-   * The last day on which they have asked whether they may shower: see hotWater.ts. And
-   * since which step they wait for that, shower or complain, as they are doing now. It is
-   * missing until they have. It turned cold on who is `inTowel`, until they are back in
-   * their room.
-   */
-  shower?: Readonly<{ on: number; since: number; inTowel?: true }>
   /**
    * They have gone out while a player was in their room, which is left to be made
    * up only once nobody is there to see it. Or they are to go down to work, and
@@ -621,8 +606,6 @@ export type Memories = Readonly<{
    * They came for a coffee, and there was none. It is missing until then, and stays.
    */
   noCoffee?: true
-  /** The hot water ran out on them in the shower. It is missing until then, and stays. */
-  coldShower?: true
   /**
    * They have complained of a day indoors, and nobody listened. It is missing until then,
    * and stays.

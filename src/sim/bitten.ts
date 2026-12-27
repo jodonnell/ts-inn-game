@@ -6,7 +6,6 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { withoutLitterOf } from "./litter"
 import { isUpForMouse } from "./mice"
 import { floorOf, goAlong, reachedFrom, wayTo, type Floor } from "./scurrying"
-import { isAboutShower } from "./stays"
 import { seatWith } from "./seats"
 import { shared, withChanged } from "./shared"
 import type { GameState, Guest, Player } from "./state"
@@ -198,8 +197,7 @@ const goUp = (world: World, guest: Guest): Guest => {
     guest.plan === "atMachine" ||
     guest.plan === "toPhone" ||
     guest.plan === "onPhone" ||
-    guest.plan === "potter" ||
-    isAboutShower(guest)
+    guest.plan === "potter"
   // Who is in a doorway gets through it first.
   if (!isDown || guest.through) return guest
   const { seat, busyUntil: _, cup: __, onCall: ___, ...up } = guest

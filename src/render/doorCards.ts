@@ -14,7 +14,6 @@ import type { World } from "@/src/sim/world"
 /** The cards that can hang on the door of a guest room, but for those with a dish. */
 export const DOOR_CARDS = [
   "do not disturb",
-  "in the shower",
   "wants a towel",
   "toilet is blocked",
   "wants a coffee",
@@ -55,7 +54,7 @@ export const dishFor = (state: GameState, room: string, playerId: string) => {
 
 /**
  * The one card on the door of a guest room, if any: a breakfast that whoever looks has in
- * hand for them goes first, for them alone, and then what its guest wants, and then that one is in the shower, then their luggage, and then a shoe in there that somebody who left wants back. Once all who stay there have gone out, or nobody has it, it asks to make up
+ * hand for them goes first, for them alone, and then what its guest wants, then their luggage, and then a shoe in there that somebody who left wants back. Once all who stay there have gone out, or nobody has it, it asks to make up
  * the room, until it is fully clean. One that is kept for somebody on a later day says so
  * instead.
  */
@@ -72,7 +71,6 @@ export const doorCardOf = (
   const guests = state.guests.filter((guest) => guest.room === room)
   const [wish] = guests.flatMap(({ wants }) => wants ?? [])
   if (wish) return WANTED[wish.what]
-  if (guests.some(({ plan }) => plan === "showers")) return "in the shower"
   // It shows a plunger, which is what they need for a ring in a drain too.
   if (roomWithRing(state) === room) return WANTED.toilet
   const isForLuggage = guests.some(
