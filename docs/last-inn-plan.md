@@ -98,16 +98,16 @@ what changes much in `src/sim`, `src/render`, `src/ui`, `src/save` or `src/sessi
 
 _The largest change, and all else depends on it. So it comes first, in the game as it is._
 
-- [ ] 1.1 **The inn goes on while everybody is out.** Guests wait, ring, get cross and leave, and the generator burns. Today
+- [x] 1.1 **The inn goes on while everybody is out.** Guests wait, ring, get cross and leave, and the generator burns. Today
       `stepOutside` leaves the inn as it is. The players count as away there meanwhile. A number says how fast its clock runs.
       _The riskiest item:_ no rule of the inn may need a player who is there, and a step has to stay well under 50 ms.
-- [ ] 1.2 **The door is open all day.** One goes out whenever one likes, from getting up until 2:00. What was searched, and the pump,
+- [x] 1.2 **The door is open all day.** One goes out whenever one likes, from getting up until 2:00. What was searched, and the pump,
       stay empty until the next morning, or one door would be a well without a bottom.
-- [ ] 1.3 **The minute is for each trip,** and full again at home.
-- [ ] 1.4 **Coming home by day** leads into the lobby, with the clock going on, not into bed. Food, water and fuel go to their
+- [x] 1.3 **The minute is for each trip,** and full again at home.
+- [x] 1.4 **Coming home by day** leads into the lobby, with the clock going on, not into bed. Food, water and fuel go to their
       places at once. Only after midnight is it bed.
-- [ ] 1.5 **Falling by day.** One wakes up in bed three hours later, and the suitcase lies there on the next trip, not the next night.
-- [ ] 1.6 **What went on meanwhile** is said in one line at the door: who waits, who left, what went out.
+- [x] 1.5 **Falling by day.** One wakes up in bed three hours later, and the suitcase lies there on the next trip, not the next night.
+- [x] 1.6 **What went on meanwhile** is said in one line at the door: who waits, who left, what went out.
 - [ ] 1.7 **By day it looks like day,** but murky, so that the cone still matters. How far one sees stays as it is.
 
 _Play: is it exciting to leave the inn alone? Does a trip cost too much of the day?_
