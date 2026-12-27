@@ -33,7 +33,7 @@ import {
 } from "@/src/outside/town/sim/gives"
 import { LINES } from "@/src/outside/town/sim/lines"
 import { CHEST } from "@/src/outside/town/sim/numbers"
-import { isWellPacked } from "@/src/outside/town/sim/packing"
+import { hasSuch, isWellPacked } from "@/src/outside/town/sim/packing"
 import type { LootId } from "@/src/outside/town/sim/place"
 import type { Kept } from "@/src/outside/town/sim/state"
 import { worldOf } from "@/src/sim/wings"
@@ -113,8 +113,13 @@ const townIn = (world: World): Is<Town> => {
 
 /** Who is out in the town fights there, and nobody is out without that. */
 const isTownRight = ({ yard, town, players }: WholeState) =>
-  Object.values(town?.packs ?? {}).every((pack) =>
-    isWellPacked(pack, placesOfPack(town!.owns)),
+  Object.values(town?.packs ?? {}).every(
+    (pack) =>
+      isWellPacked(pack, placesOfPack(town!.owns)) &&
+      pack.every(({ what }, i) => !hasSuch(pack.toSpliced(i, 1), what)),
+  ) &&
+  Object.keys(town?.looks ?? {}).every((id) =>
+    players.some((each) => each.id === id),
   ) &&
   (yard?.arena === "street") === (town?.night !== undefined) &&
   (!town?.night || yard?.map === town.map) &&

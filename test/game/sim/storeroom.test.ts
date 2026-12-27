@@ -185,6 +185,13 @@ it("isn't taken from a friend's window if it is wrong", () => {
     { chest: [{ ...wood, x: CHEST.columns - 1 }] },
     { packs: { ann: [{ ...wood, y: 2 }] } },
     { chest: [{ ...wood, what: "gold" }] },
+    // Two of the same weapon, which nobody carries
+    {
+      packs: {
+        ann: [0, 1].map((y) => ({ what: "shotgun", x: 0, y })),
+      },
+    },
+    { looks: { nobody: { since: 0 } } },
   ])
     expect(isLetIn(withTown(state, wrong as unknown as Partial<Town>))).toBe(
       false,
