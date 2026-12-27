@@ -2,7 +2,7 @@ import { mixed } from "@/src/shared/render/shapes"
 import { mess, PAINT, pick, type Tools } from "./building"
 import { hull, type Section } from "./hull"
 import type { Mason, Vec } from "./mason"
-import { tyre } from "./stationRoof"
+import { tyre } from "./tyre"
 import type { Make } from "./streetThings"
 
 /*
