@@ -1,0 +1,108 @@
+diff --git a/src/game/render/home.ts b/src/game/render/home.ts
+index 148603a5..ff56dad2 100644
+--- a/src/game/render/home.ts
++++ b/src/game/render/home.ts
+@@ -1,9 +1,41 @@
++// @ts-nocheck
+ import type { HomeLook } from "@/src/outside/town/render/homeLook"
+ import { signOutFront } from "@/src/render/neonSign"
+ import { innWorld } from "@/src/sim/rooms"
++import { createInnScene } from "@/src/render/innScene"
++import { INN_AT } from "@/src/outside/town/sim/map/lakeside"
++import { PCFShadowMap } from "three"
++
++const T = 3200
++const world = { ...innWorld, rooms: Object.fromEntries(Object.entries(innWorld.rooms)) }
++const open = () => {
++  if (!window.location.search.includes("inn=open")) return undefined
++  const inns = [["lobby", 52.6, 22.4], ["hallway", 50, 19.4], ["passage", 60.6, 28.5]].map(([room, x, y]) => {
++    const inn = createInnScene(world)
++    return { inn, room, x, y }
++  })
++  return (draw, renderer, camera, state) => {
++    const doors = Object.fromEntries(Object.entries(world.rooms).flatMap(([name, { doors }]) => doors.map(({ id, to }) => [id, ![name, to.room].some((n) => n === "street" || n === "cellar")])))
++    const { yard, town, ...rest } = state
++    const by = camera.clone()
++    by.position.x -= INN_AT.x
++    by.position.z -= INN_AT.y
++    by.position.y -= 0.05
++    by.updateMatrixWorld()
++    renderer.autoClear = false
++    for (const { inn, x, y } of inns) {
++      const now = { ...rest, doors, players: [{ ...rest.players[0], place: { ...rest.players[0].place, x: x * T, y: y * T } }] }
++      inn.show({ previous: now, current: now, alpha: 0 }, now.players[0].id, true)
++      inn.scene.background = null
++      draw(inn.scene, by)
++    }
++    renderer.autoClear = true
++  }
++}
+ 
+ /** The inn looks from outside as it does inside. */
+ export const HOME_LOOK: HomeLook = {
++  open,
+   sign: () => signOutFront(innWorld),
+   isFull: ({ noVacancy }) => noVacancy === true,
+ }
+diff --git a/src/outside/town/render/home.ts b/src/outside/town/render/home.ts
+index 0ad19ab5..678fa6c5 100644
+--- a/src/outside/town/render/home.ts
++++ b/src/outside/town/render/home.ts
+@@ -341,7 +341,7 @@ const frontDoor = (tools: Tools) => {
+   const { m, shine } = tools
+   const { x, y, width } = FRONT_DOOR
+   m.at({ x: x + width / 2, z: y }, () => {
+-    doorTop(tools)
++    if (!window.location.search.includes("inn=open")) doorTop(tools)
+     // The carpet of the lobby goes on out to whoever comes.
+     m.lying([0, 0.022, -2], [1.5, 3.7], C.gold)
+     m.lying([0, 0.026, -2], [1.36, 3.56], 0x7c2430)
+@@ -443,6 +443,8 @@ const lampsOnEdge = ({ m }: Tools) => {
+ 
+ export const buildInn = (tools: Tools) => {
+   const { m, shine } = tools
++  const isOpen = window.location.search.includes("inn=open")
++  if (!isOpen)
+   for (const wing of WINGS) {
+     wallsOf(tools, wing)
+     roofOf(tools, wing)
+@@ -450,15 +452,17 @@ export const buildInn = (tools: Tools) => {
+   for (const [id, side, wide, ...all] of WINDOWS)
+     for (const at of all)
+       facing(tools, wingOf(id), side, at, () => {
+-        windowIn(tools, wide)
++        if (!isOpen) windowIn(tools, wide)
+         shine([0, 1.3, 0.35], WARM, 1.7, 6.5)
+       })
+   paving(tools)
++  if (!isOpen) {
+   letters(tools)
+   lampsOnEdge(tools)
++  }
+   frontDoor(tools)
+   // The stove in the lobby, and the ovens of the kitchen
+-  for (const [id, dx, dz, tall] of [
++  if (!isOpen) for (const [id, dx, dz, tall] of [
+     ["lobby", 9.5, 1.9, 3.7],
+     ["kitchen", 8.6, 2.2, 3.6],
+     ["rooms", 18, 5, 4.2],
+diff --git a/src/outside/town/render/yardView.ts b/src/outside/town/render/yardView.ts
+index 84183b7a..3175a992 100644
+--- a/src/outside/town/render/yardView.ts
++++ b/src/outside/town/render/yardView.ts
+@@ -259,6 +259,15 @@ export const createYardView = ({
+   if (sign) scene.add(sign.group)
+   raid?.cover(scene)
+   const camera = createYardCamera()
++  const open = (home as any)?.open?.()
++  if (open) {
++    const draw = renderer.render.bind(renderer)
++    renderer.render = (what: any, by: any) => {
++      draw(what, by)
++      if (what !== scene || by !== camera) return
++      open(draw, renderer, camera, getFrame().current)
++    }
++  }
+   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+   const quality = createQualityWatch()
+   const onlyStep = isWithoutCard(renderer) ? PLAINEST : undefined
