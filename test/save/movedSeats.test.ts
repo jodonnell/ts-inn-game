@@ -16,7 +16,6 @@ import {
 } from "@/src/sim/world"
 import { guestIn, morning } from "../sim/downstairs"
 import { aTowel } from "../sim/towelsOf"
-import { castIn, begun, playedUntil, settledIn } from "../sim/stories/playing"
 
 /*
  * The seats of the lobby may stand elsewhere by the time a save is read. Who sits in one
@@ -46,7 +45,6 @@ const read = (state: GameState, world: World = later) => {
   return saved.state
 }
 
-const { helen } = CONFIG.stories.affair
 const EACH = innWorld.seats.map((seat) => [seat.id, seat] as const)
 const nowOf = ({ id }: Seat) => later.seats.find((seat) => seat.id === id)!
 
@@ -75,28 +73,6 @@ describe("a game read into an inn whose seats have moved", () => {
     const state = sitting(seat, { plan: "goUp", doing })
     expect(read(state, innWorld)).toEqual(state)
     expect(guestIn(read(state)).place).toEqual(nowOf(seat).down)
-  })
-
-  it("has who sits there for a story sit there still", () => {
-    const state = playedUntil(
-      settledIn(
-        begun("affair-3", {
-          past: [
-            ["affair-1", "paid"],
-            ["affair-2", "told"],
-          ],
-        }),
-        ...(["jones", "room-5", helen.comes - 1] as const),
-      ),
-      (state) => castIn(state, "helen")?.does === "sits",
-      60,
-    )
-    const { seat } = castIn(state, "helen")!
-    const { down } = later.seats.find(({ id }) => id === seat)!
-    expect(castIn(read(state, innWorld), "helen")).toEqual(
-      castIn(state, "helen"),
-    )
-    expect(castIn(read(state), "helen")!.place).toEqual(down)
   })
 
   /** What stands there by now, each where there was still floor before. */

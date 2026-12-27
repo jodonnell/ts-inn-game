@@ -6,7 +6,6 @@ import type { ChatTap } from "./grumbling"
 import { isOut } from "./outings"
 import { isBothered } from "./mice"
 import { isInReach, isWithin, nearest } from "./reach"
-import { isStoryCaller } from "./stories/callers"
 import type { GameState, Player } from "./state"
 import { canTalk } from "./talking"
 import { roomAt, type Place, type World } from "./world"
@@ -40,7 +39,7 @@ export const greetTapOf = (
   const front = isBehindCounter(world, from) ? world.counter?.front : undefined
   const near = guests.flatMap((guest) => {
     const { id, place, doing } = guest
-    if (canTalk(guest) || isInTalk(players, id) || isStoryCaller(id)) return []
+    if (canTalk(guest) || isInTalk(players, id)) return []
     if (isOut(guest) || isAsleep(guest) || isBothered(doing)) return []
     if (roomAt(world, place) !== room) return []
     const body = bodyOf(guest, config)

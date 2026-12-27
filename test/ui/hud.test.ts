@@ -14,10 +14,7 @@ import { amountFor } from "@/src/sim/money"
 import { CALLER } from "@/src/sim/booked"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { DIALOGUE, MASTER_BEDROOM, type LineId } from "@/src/sim/dialogue"
-import { LYLE } from "@/src/sim/hiring"
-import { CARD } from "@/src/sim/stories/card"
-import { CASE } from "@/src/sim/stories/suitcase"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld as stormyInn } from "@/src/sim/rooms"
 import { endingStartOf, type EndingPart, VISITOR } from "@/src/sim/ending"
 import { NO_INPUT } from "@/src/shared/sim/input"
@@ -964,12 +961,6 @@ describe("a conversation", () => {
     expect(nightOf({ ...stays, booked: "fussy" })).toBe(
       (price * bookings.callers.fussy.pays) / 100,
     )
-    // Nothing for who has all of their nights for free
-    const free = { cameOn: 0, checksOut: 1, room: "room-3" }
-    const [named] = (
-      Object.keys(CONFIG.named) as (keyof typeof CONFIG.named)[]
-    ).filter((name) => CONFIG.named[name].nightsFree === 1)
-    expect(nightOf({ ...free, named })).toBe(0)
   })
 
   it("is seen by others in the room, and nobody else", () => {
@@ -2100,29 +2091,5 @@ describe("the news of people who complain of a day indoors", () => {
     expect(hud).toMatchObject({
       ...{ tap: { kind: "soothe" }, marks: [{ kind: "guest", id: guest.id }] },
     })
-  })
-})
-
-describe("what is to be answered in the stories", () => {
-  const start = gameWith({ ann: { place: IN_LOBBY } }, { guests: [], step: 5 })
-  const askedBy = (guest: string, line: LineId): GameState => ({
-    ...start,
-    maid: { ...start.maid, here: { place: IN_LOBBY } },
-    handyman: {
-      ...{ hired: [2], random: 1, day: 2, here: { place: IN_LOBBY } },
-    },
-    step: askedAt(line, 5),
-    players: [{ ...start.players[0], talk: { guest, line, since: 5 } }],
-  })
-
-  it.each([
-    [SALLY, "sallyAsksForJoan"],
-    [LYLE, "lyleAsksOfWeb"],
-    [CARD, "cardOfLyle"],
-    [CASE, "caseIsShut"],
-  ] as const)("has the answers to %s", (guest, line) => {
-    const { told } = hudFor(askedBy(guest, line))!
-    const { choices } = DIALOGUE[line]
-    expect(told).toMatchObject({ line, choices: choices.map(({ id }) => id) })
   })
 })

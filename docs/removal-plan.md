@@ -38,7 +38,7 @@ What hangs on something else goes before it. Events and stories use pieces of th
       `bob`, `two-singers`, `priscilla`, `ostranders`, `seance`, `reviewer`, `choir`, `tour-bus`, `nap-convention`,
       `surprise-party`, `wedding`, `valuer`, `inspector`, `fake-plumber`, `bees`, `hen`, `raccoon`, `skunk`,
       `bat`, `mouse-rubbish`, `goose-returns`.
-- [ ] 2 **Stories:** all of `src/sim/stories/`, their words, the board behind the desk, and calls that are only theirs.
+- [x] 2 **Stories:** all of `src/sim/stories/`, their words, the board behind the desk, and calls that are only theirs.
 - [ ] 3 **The first day:** the opening scene and texts, the wind, the set crowd, the goose, the pile-up, the ending with its
       visitor and children, the morning after, the frenzy of the music, and `secondDay.ts`. Before that, a plain inn to begin
       from, as `laterDay.ts` and the town's `begin.ts` both start from Friday morning and then undo it.
@@ -116,11 +116,11 @@ So it teaches the whole loop in some five minutes: go out, bring something home,
 
 Decided on 2026-12-27, in the place of the mortgage: the inn runs out of things, and they are only to be had outside.
 
-| What      | Without it                                                                      | How far it is                                                   |
-| --------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| **Gas**   | The generator stops: no lights, the sign is out, and nobody new comes           | The pump and the can are on `combat-feedback2`, the generator isn't built |
-| **Food**  | The kitchen has nothing to cook                                                 | Food is found on `combat-feedback2`, and is only a bonus so far |
-| **Water** | To be decided. Proposed: no showers, laundry or coffee                          | Not built                                                       |
+| What      | Without it                                                            | How far it is                                                             |
+| --------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| **Gas**   | The generator stops: no lights, the sign is out, and nobody new comes | The pump and the can are on `combat-feedback2`, the generator isn't built |
+| **Food**  | The kitchen has nothing to cook                                       | Food is found on `combat-feedback2`, and is only a bonus so far           |
+| **Water** | To be decided. Proposed: no showers, laundry or coffee                | Not built                                                                 |
 
 - A can of gas lasts some days. None of the three ever ends the game: it gets worse at the inn until somebody goes out.
 - They shouldn't all run out on the same day, and one sees ahead of time what is low.

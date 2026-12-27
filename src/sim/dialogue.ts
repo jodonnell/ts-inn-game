@@ -3,17 +3,10 @@
  * has those for each language.
  */
 
-import { NEEDS_ROOM, plain } from "./answered"
 import type { WareId } from "./shop"
-import {
-  STORY_LINES,
-  type StoryChoiceId,
-  type StoryLineId,
-} from "./stories/lines"
 
 /** Something a guest says. */
 export type LineId =
-  | StoryLineId
   | "needsRoom"
   /** Said by the first guest, once told that their room is to be cleaned. */
   | "coldAndTired"
@@ -420,7 +413,6 @@ export type LineId =
 
 /** Something a player can answer. */
 export type ChoiceId =
-  | StoryChoiceId
   /** All that there is to say to the first guest: see firstGuest.ts. */
   | "cleanFirst"
   /** To anybody else who asks for one, */
@@ -519,10 +511,6 @@ export type Condition =
   | "mayLeave"
   | "canKeep"
   | "hasBooked"
-  /** The earring that Helen Pell looks for is at the desk: see affair.ts. */
-  | "hasEarring"
-  /** There is enough money for what Gordon Pell wants back. */
-  | "canPayBack"
 
 export type Line = Readonly<{
   /**
@@ -573,7 +561,7 @@ export type Line = Readonly<{
 export const MASTER_BEDROOM = "room-1"
 
 /** A line but for its sentences. */
-export type Answered = Omit<Line, "sentences">
+type Answered = Omit<Line, "sentences">
 
 const ASKS_FOR_TOMORROW: Answered = {
   choices: [
@@ -596,9 +584,24 @@ const CHECKS_OUT: Answered = {
   answersItself: true,
 }
 
-/*
- * Lines with nothing to answer, by how long their sentences are.
+/** A line with nothing to answer, by how long its sentences are. */
+const plain = (...sentences: readonly number[]): Line => ({
+  sentences,
+  choices: [],
+})
+
+/**
+ * What can be said to who wants a room: yes or no. Which one they get is up to the key that
+ * they are handed.
  */
+const NEEDS_ROOM: Answered = {
+  choices: [
+    { id: "cleanFirst", next: "coldAndTired", when: "mustStay" },
+    { id: "giveBooked", next: "willWait", when: "hasBooked" },
+    { id: "weHaveRoom", next: "willWait", when: "hasRoom" },
+    { id: "noRoomTonight", next: "turnedAway", when: "mayLeave" },
+  ],
+}
 
 const shouted = (...sentences: readonly number[]): Line => ({
   ...plain(...sentences),
@@ -1022,5 +1025,4 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   foundItLikeThis: plain(21),
   isInsulted: { ...shouted(6, 28), outcome: "accuse" },
   isCaught: { ...plain(10, 30, 23), outcome: "accuse" },
-  ...STORY_LINES,
 }

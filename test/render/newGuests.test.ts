@@ -5,7 +5,6 @@ import { LODGERS } from "@/src/render/lodgers"
 import { createInnScene } from "@/src/render/innScene"
 import { makePeopleShapes } from "@/src/render/people"
 import { stepArrivals } from "@/src/sim/arrivals"
-import { STORY_LOOKS } from "@/src/sim/config/storyPeople"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -62,18 +61,14 @@ describe("new guests, as they are drawn", () => {
 
 it("has as many looks as the rules say, awake and in bed", () => {
   const { sleepers, dressed } = makePeopleShapes()
-  // Without that of the walk-in from the storm, and then those of guests with a name
-  const named = Object.values(CONFIG.named).flatMap(({ look }) => look ?? [])
-  // Who comes under several names has one look in all of them.
-  const ofStories = Object.values(STORY_LOOKS)
-  // Last come people from the town, who may stay as guests too.
+  // Without that of the walk-in from the storm. Last come people from the town, who may stay as guests too.
   const { looks: town, regulars } = CONFIG.bar.town
   const ofTown = [
     ...Array.from({ length: town.to - town.from }, (_, i) => town.from + i),
     ...Object.values(regulars).map(({ look }) => look),
   ]
   const own = [
-    ...new Set([...named, ...ofStories, ...ofTown]),
+    ...new Set(ofTown),
     // And the baker, who comes from the town around the inn
     LODGERS.indexOf(BAKER) + 1,
   ]

@@ -22,7 +22,6 @@ import {
   type PlaceTap,
   type TidiedInto,
 } from "./litter"
-import { storyThingOf } from "./keepsakes"
 import { isOrderOn, waitingIn } from "./serving"
 import type { Course, GameState, Player, Tray, Want } from "./state"
 import { hasCup } from "./cups"
@@ -203,9 +202,6 @@ const goalsFor = (
     roomsToGoTo(world, state).some((room) => wanted(room).length > 0)
       ? wanted
       : back
-  if (storyThingOf(id))
-    return (room) =>
-      storyThingOf(id) === "casserole" ? pieceIn(world, room, "linens") : []
   if (Object.hasOwn(state.linen, id)) {
     const { is } = state.linen[id]
     if (is !== "clean")
