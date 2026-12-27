@@ -139,8 +139,9 @@ describe("coming home", () => {
       ),
     }
     const back = until({ ...armed, yard: { ...armed.yard!, fighters } }, isHome)
-    // With those in the pistol
-    const all = { ...rounds, cartridges: rounds.cartridges + ann.rounds }
+    // With those that they went out with
+    const { cartridges } = roundsOf(ann)
+    const all = { ...rounds, cartridges: rounds.cartridges + cartridges }
     expect(back.town!.kept).toEqual({
       ann: { arms: ["shotgun"], rounds: all },
     })

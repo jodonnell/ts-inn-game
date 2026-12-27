@@ -28,15 +28,15 @@ export const NIGHT = {
   /** Those who hunt through the town: see hunters.ts. */
   hunters: {
     /** Never fewer than this are about, */
-    least: 5,
+    least: 2,
     /** but so many to begin with, alone and for two, */
-    first: [6, 8],
+    first: [3, 4],
     /** one more after each so many steps, and no more than this. */
     // 80 seconds
-    ...{ more: 1600, most: [10, 10] },
+    ...{ more: 1600, most: [5, 7] },
     /** Another one comes so long after there were too few. */
-    // 10 seconds
-    every: 200,
+    // 20 seconds
+    every: 400,
     /** No nearer to anybody, and no further from one of them. */
     ...{ near: 20 * TILE, far: 34 * TILE },
     /** The same as a night begins, */

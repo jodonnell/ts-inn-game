@@ -24,7 +24,7 @@ export const RAID = {
   /** How far something is heard with nothing in between. */
   noises: {
     ...{ walk: 1.8 * TILE, run: 8.5 * TILE, roll: 4 * TILE },
-    ...{ shot: 18 * TILE, shotgun: 27 * TILE, nailer: 3.5 * TILE },
+    ...{ shot: 12 * TILE, shotgun: 27 * TILE, nailer: 3.5 * TILE },
     knife: TILE,
     /** Somebody calls for the manager. */
     call: 14 * TILE,
@@ -38,7 +38,7 @@ export const RAID = {
    * How many rounds the pistol holds, and with how many anybody goes out at least. There are
    * only those and the ones that are found: see ROUNDS in town/sim/gives.ts.
    */
-  pistol: { holds: 5, starts: 5 },
+  pistol: { holds: 5, starts: 10 },
   /** What there is to fight with besides the pistol. Ranges and noises are far from those of the pistol. */
   arms: {
     /** Until another one is ready in one's hands. */
