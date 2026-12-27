@@ -2,6 +2,8 @@ import type { HouseId, ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { thicketOf } from "./trees"
 import { mixed } from "@/src/shared/render/shapes"
 import { COLORFUL, mess, PAINT, pick, WARM, type Tools } from "./building"
+import { car, van } from "./cars"
+import { suitcase, wheelAt } from "./luggage"
 import type { Vec } from "./mason"
 
 /*
@@ -19,38 +21,6 @@ export type Make = (
 ) => void
 
 const P = PAINT
-
-/** A suitcase that stands, or lies if it is `flat`. */
-export const suitcase = (
-  { m }: Tools,
-  [x, y, z]: Vec,
-  color: number,
-  { size = 1, turn = 0, isFlat = false } = {},
-) =>
-  m.at({ x, y, z, turn, size }, () => {
-    const [w, h, d] = isFlat ? [0.7, 0.24, 0.5] : [0.7, 0.5, 0.24]
-    m.with({ gloss: 0.4 }, () =>
-      m.box([0, 0, 0], [w, h, d], color, { soft: 0.06 }),
-    )
-    const dark = mixed(color, 0x1a1420, 0.45)
-    for (const side of [-0.2, 0.2])
-      m.box([side, -0.002, 0], [0.07, h + 0.012, d + 0.016], dark, {
-        soft: 0.02,
-      })
-    if (isFlat) m.box([0, h * 0.4, d / 2 + 0.02], [0.2, 0.05, 0.05], P.brass)
-    else
-      m.rod(
-        [
-          [-0.1, h, 0],
-          [-0.08, h + 0.09, 0],
-          [0.08, h + 0.09, 0],
-          [0.1, h, 0],
-        ],
-        0.02,
-        dark,
-        4,
-      )
-  })
 
 /** A heap of them, on so much ground. */
 const luggage = (
@@ -131,151 +101,6 @@ export const chair = (
           m.box([x, 0, z], [0.04, 0.4, 0.04], color, { soft: 0 })
     })
   })
-
-const wheelAt = ({ m }: Tools, [x, y, z]: Vec, r: number, wide = 0.2) =>
-  m.at({ x, y, z }, () => {
-    const at = (i: number, by: number): Vec => {
-      const a = (i / 10) * 2 * Math.PI
-      return [Math.sin(a) * by, r + Math.cos(a) * by, 0]
-    }
-    for (let i = 0; i < 10; i += 1) {
-      const [a, b, c, e] = [at(i, r), at(i + 1, r), at(i, 0), at(i + 1, 0)]
-      const out = (v: Vec, by: number): Vec => [v[0], v[1], by]
-      m.patch(
-        [
-          out(a, wide / 2),
-          out(c, wide / 2),
-          out(e, wide / 2),
-          out(b, wide / 2),
-        ],
-        i % 2 ? 0x8a8f9c : 0x7c818f,
-      )
-      m.patch(
-        [
-          out(a, -wide / 2),
-          out(a, wide / 2),
-          out(b, wide / 2),
-          out(b, -wide / 2),
-        ],
-        P.rubber,
-      )
-    }
-  })
-
-/** A round old car, along z, with its nose to the south. */
-export const car: Make = (tools, w, d, seed) => {
-  const { m } = tools
-  // Those that stand across have their sides changed.
-  const [wide, long] = [Math.min(w, d), Math.max(w, d)]
-  const color = pick(
-    [0xc85a48, 0x5a8fb0, 0xe0b450, 0x7da678, 0xe8dcc4, 0x8a5a78],
-    seed,
-  )
-  m.with({ gloss: 0.8 }, () => {
-    m.box([0, 0.24, 0], [wide, 0.46, long], color, { soft: 0.16 })
-    m.box([0, 0.66, -long * 0.07], [wide * 0.84, 0.44, long * 0.5], color, {
-      soft: 0.15,
-    })
-    m.box([0, 0.22, long / 2 - 0.02], [wide * 0.94, 0.12, 0.12], P.steel, {
-      soft: 0.04,
-    })
-    m.box([0, 0.22, -long / 2 + 0.02], [wide * 0.94, 0.12, 0.12], P.steel, {
-      soft: 0.04,
-    })
-  })
-  const glass = 0x26304c
-  m.with({ gloss: 1 }, () => {
-    m.box([0, 0.72, -long * 0.07], [wide * 0.86, 0.27, long * 0.4], glass, {
-      soft: 0.03,
-    })
-    m.box([0, 0.72, -long * 0.07], [wide * 0.66, 0.27, long * 0.515], glass, {
-      soft: 0.03,
-    })
-  })
-  for (const x of [-1, 1]) {
-    for (const z of [-0.31, 0.31])
-      m.at({ x: x * (wide / 2 - 0.08), z: z * long, turn: x }, () =>
-        wheelAt(tools, [0, 0, 0], 0.27, 0.2),
-      )
-    m.ball(
-      [x * wide * 0.34, 0.5, long / 2 - 0.03],
-      [0.12, 0.12, 0.07],
-      0xf6eecb,
-      8,
-      5,
-    )
-    m.with({ glow: seed % 5 < 1 ? 0.8 : 0 }, () =>
-      m.box([x * wide * 0.36, 0.42, -long / 2], [0.16, 0.1, 0.06], 0xc23a30),
-    )
-  }
-  // Somebody has packed it, and then gone on foot.
-  if (mess(seed + 4) > 0.4) {
-    m.rod(
-      [
-        [-wide * 0.3, 1.12, -long * 0.2],
-        [-wide * 0.3, 1.12, long * 0.06],
-      ],
-      0.02,
-      P.iron,
-      4,
-    )
-    suitcase(tools, [0, 1.11, -long * 0.12], pick(COLORFUL, seed + 8), {
-      isFlat: true,
-    })
-    if (mess(seed + 5) > 0.5)
-      suitcase(tools, [0.05, 1.35, -long * 0.1], pick(COLORFUL, seed + 2), {
-        isFlat: true,
-        turn: 0.2,
-      })
-  }
-}
-
-const van: Make = (tools, w, d, seed) => {
-  const { m } = tools
-  const [wide, long] = [Math.min(w, d), Math.max(w, d)]
-  const color = pick([0xe8e0cc, 0x6c93a8, 0xc9705a], seed)
-  m.with({ gloss: 0.7 }, () => {
-    m.box([0, 0.3, -long * 0.1], [wide, 1.5, long * 0.78], color, {
-      soft: 0.14,
-    })
-    m.box([0, 0.3, long * 0.36], [wide * 0.96, 0.7, long * 0.27], color, {
-      soft: 0.14,
-    })
-    m.box(
-      [0, 0.5, -long * 0.1],
-      [wide + 0.02, 0.18, long * 0.76],
-      mixed(color, P.red, 0.7),
-      { soft: 0 },
-    )
-  })
-  m.with({ gloss: 1 }, () => {
-    m.patch(
-      [
-        [-wide * 0.42, 1.02, long * 0.4],
-        [wide * 0.42, 1.02, long * 0.4],
-        [wide * 0.38, 1.6, long * 0.296],
-        [-wide * 0.38, 1.6, long * 0.296],
-      ],
-      0x26304c,
-    )
-    m.box([0, 1.1, long * 0.18], [wide + 0.02, 0.4, 0.6], 0x26304c, {
-      soft: 0.02,
-    })
-  })
-  for (const x of [-1, 1]) {
-    for (const z of [-0.3, 0.33])
-      m.at({ x: x * (wide / 2 - 0.08), z: z * long, turn: x }, () =>
-        wheelAt(tools, [0, 0, 0], 0.32, 0.22),
-      )
-    m.ball(
-      [x * wide * 0.36, 0.62, long / 2],
-      [0.13, 0.13, 0.06],
-      0xf6eecb,
-      8,
-      5,
-    )
-  }
-}
 
 /** Shapes that are longer the other way stand turned already. */
 const alongZ =
@@ -1472,4 +1297,4 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
       )
   },
 }
-export { table, bottle, wheelAt, car as carShape }
+export { table, bottle, wheelAt, suitcase, car as carShape }
