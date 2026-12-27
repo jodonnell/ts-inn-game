@@ -16,6 +16,7 @@ import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
 import { createRoadsideGlow } from "./roadsideLight"
 import { FROST, SICKLY } from "./roadsideThings"
+import { dressGarage } from "./stationGarage"
 import { layOnStationLot, STATION_LOT_AT } from "./stationLot"
 import { layOnStation } from "./stationRoof"
 import { dressShop } from "./stationShop"
@@ -174,6 +175,7 @@ const dressing: Scenery["dressing"] = [
       layOnStation(tools, STATION, partOf("gasStation"))
       dressStation(tools, STATION, partOf("gasStation"))
       dressShop(tools, STATION, farOf("gasStation"))
+      dressGarage(tools, STATION, farOf("gasStation"))
     },
   },
   { ...STATION_LOT_AT, make: layOnStationLot },

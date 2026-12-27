@@ -39,6 +39,7 @@ const within = near.filter(
 /** The wall between the shop and the garage */
 const between = station.walls![0].x
 const inShop = within.filter(({ x }) => x < between)
+const inGarage = within.filter(({ x }) => x >= between)
 const atWalls = near.filter(({ kind }) =>
   ["iceBox", "bin", "logPile"].includes(kind),
 )
@@ -51,6 +52,7 @@ describe("what stands at the station", () => {
     ["the road", atRoad],
     ["front", atWalls],
     ["the shop", inShop],
+    ["the garage", inGarage],
   ])("in %s stays on its place, and is made of more than boxes", (_, own) => {
     expect(own.length).toBeGreaterThan(0)
     for (const thing of own) {
@@ -86,7 +88,7 @@ describe("what stands at the station", () => {
 
 describe("the inside of the station", () => {
   it("has its shelves half empty, with many things of many colours on them", () => {
-    for (const kind of ["shelf", "fridge", "shopCounter"]) {
+    for (const kind of ["shelf", "fridge", "shopCounter", "workbench"]) {
       const { tint } = built(within.find((each) => each.kind === kind)!).shape
         .attributes
       const colors = new Set(

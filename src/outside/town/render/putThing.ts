@@ -13,6 +13,7 @@ import { ROADSIDE_THINGS } from "./roadsideThings"
 import { LAKESIDE_MAKES } from "./lakesideThings"
 import { IN_YARD } from "./scrapyard"
 import { BEFORE_WALLS } from "./stationFront"
+import { IN_GARAGE } from "./stationGarage"
 import { IN_SHOP } from "./stationShop"
 import { seedOf } from "./trees"
 import { STREET, type Make } from "./streetThings"
@@ -31,7 +32,7 @@ export const makerOf = (
 
 type Makes = Partial<Record<ThingKind, Make>>
 const [YARD, FRONT]: readonly Makes[] = [IN_YARD, BEFORE_WALLS]
-const STATION: Makes = IN_SHOP
+const STATION: Makes = { ...IN_SHOP, ...IN_GARAGE }
 
 /** At the station everything looks as it does nowhere else. */
 const atStation = (
