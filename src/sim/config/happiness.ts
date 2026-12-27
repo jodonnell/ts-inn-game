@@ -95,8 +95,6 @@ export const HAPPINESS = {
     slipped: -1,
     /** A bee has stung them. It counts once. */
     stung: -1,
-    /** The bell of the desk rang on and on: once for each time in `stuckBell`. */
-    heardBell: -1,
     /** A dog barked for long near them, and theirs was taken for a walk. Once each. */
     heardDog: -1,
     dogWalked: 1,

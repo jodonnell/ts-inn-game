@@ -4,7 +4,6 @@ import { createWindowTransport } from "@/src/shared/net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
 import { paintAhead } from "@/src/shared/render/patterns"
-import { stuckRingOf } from "@/src/sim/bell"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "@/src/shared/session/gate"
 import { createGamepad } from "@/src/shared/session/gamepad"
@@ -283,8 +282,7 @@ const showGame = ({
     ...{ container, doorCards, isShown, withOthers: withHousemates },
     more: [createTrophyView],
     onDraw: pictures.show,
-    isBellRung: (last, state) =>
-      isBellRung(last, state, CONFIG) || stuckRingOf(last, state, CONFIG) > 0,
+    isBellRung: (last, state) => isBellRung(last, state, CONFIG),
   })
   showForTest(game)
   /** Nobody else waits for a game alone, so it stands still for the menu. */

@@ -199,7 +199,7 @@ export const canCall = (
   (envies !== undefined || isFreeToCall(guest, now, config, apart))
 
 /** What a guest may ask for now: only what players have a way to do. */
-export const mayWantOf = (
+const mayWantOf = (
   world: World,
   state: Pick<
     GameState,

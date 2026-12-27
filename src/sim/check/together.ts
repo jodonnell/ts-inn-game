@@ -114,18 +114,8 @@ const isWindInTime: Rule = (_, { wind, step }, config) => {
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const gooseTimes = timesOf(state)
-  const {
-    step,
-    playFrom,
-    power,
-    pileUp,
-    visit,
-    stormHit,
-    bell,
-    nap,
-    geyser,
-    foam,
-  } = state
+  const { step, playFrom, power, pileUp, visit, stormHit, nap, geyser, foam } =
+    state
   const { party } = state
   const ofParty = [
     ...[party?.since, party?.told, party?.held?.since, party?.ends?.at],
@@ -147,7 +137,6 @@ const areEventsInTime: Rule = (_, state, config) => {
       )) &&
     (smoke === null || smoke.since <= step) &&
     (pileUp === undefined || pileUp <= step) &&
-    (bell === null || bell.since <= step) &&
     (foam === null || (foam.stopped ?? foam.since) <= step) &&
     (snowFight === undefined || snowFight.since <= step) &&
     (stormIn === null || stormIn.from <= now) &&

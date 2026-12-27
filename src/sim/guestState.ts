@@ -220,8 +220,7 @@ export type Doings = Readonly<{
    * a room. The smoke in the lobby has them get out to the street, stand outside, and go
    * back in to their room: see smokedOut.ts. Or they potter about the hallway for a moment,
    * to a place of their own: see priscilla.ts. Who comes in from the street to ask for one walks to the desk first: see
-   * arrivals.ts. While the bell of the desk is stuck they may go down to ask for
-   * something, and up again: see stuckBellAsks.ts. A plumber goes round the toilets to
+   * arrivals.ts. A plumber goes round the toilets to
    * plumb: see plumber.ts. Who is locked in their bathroom is stuck there: see lockedIn.ts.
    */
   plan:
@@ -256,8 +255,6 @@ export type Doings = Readonly<{
     | "goIn"
     | "return"
     | "complain"
-    | "goAsk"
-    | "ask"
     | "bringKey"
     | "checkOut"
     | "plumb"
@@ -475,11 +472,6 @@ export type Calls = Readonly<{
    */
   tells?: Readonly<{ by: string; also?: Want }>
   /**
-   * What they go down to the desk to ask for, from when they are about to until they have
-   * an answer or give up: see stuckBellAsks.ts. It is missing otherwise.
-   */
-  asks?: Want
-  /**
    * When they last got through on the phone, or gave up on it, in minutes since the
    * game's first midnight. They don't call again for a while. It is missing until then.
    */
@@ -579,11 +571,6 @@ export type Bothers = Readonly<{
   helpedAt?: number
   /** They have the hiccups. It is missing otherwise. */
   hiccups?: Hiccups
-  /**
-   * For how many steps they have heard the bell of the desk while it was stuck, or until
-   * it costs them no more: see stuckBellHeard.ts. It is missing if they haven't.
-   */
-  bellSteps?: number
   /**
    * For how many steps a bat has kept them out of their room, until it costs them no
    * more, and the step of the first state in which it was out again: see bat.ts. All is

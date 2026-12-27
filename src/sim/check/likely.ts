@@ -60,8 +60,6 @@ export const isLikely = (guest: Guest) => {
   if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (guest.breakfast && !canHaveOrder(guest)) return false
-  if ((plan === "goAsk" || plan === "ask") && (!guest.asks || guest.wants))
-    return false
   if (guest.wontLeave && (room === null || guest.checkOutAt === undefined))
     return false
   if (isHoldingOut(guest) && plan !== "stay") return false

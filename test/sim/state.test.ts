@@ -144,7 +144,6 @@ describe("createGame", () => {
       maid: { random: seedRandom(~7 - 1), day: -1 },
       troubles: { random: seedRandom(~7 - 2), day: -1, due: [], seen: [] },
       clocks: null,
-      bell: null,
       lockedIn: null,
       oldKeys: {},
       ...{ feud: null, feudWaits: null, bus: null, nap: null },

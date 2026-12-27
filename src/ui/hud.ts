@@ -1,7 +1,7 @@
 import { canGetUp } from "@/src/sim/bedtime"
 import { isOnFloor } from "@/src/sim/onTheFloor"
 import type { Frame } from "@/src/render/frame"
-import { isBellRung, stuckRingOf } from "@/src/sim/bell"
+import { isBellRung } from "@/src/sim/bell"
 import { hasHadStock, stockOf, type Stock } from "@/src/sim/junk"
 import { moneyOf } from "@/src/sim/money"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
@@ -406,12 +406,7 @@ export const createHud = (
   return () => {
     const frame = pictures.latest()?.frame
     if (frame?.current === seen) return hud
-    if (
-      seen &&
-      frame &&
-      (isBellRung(seen, frame.current, CONFIG) ||
-        stuckRingOf(seen, frame.current, CONFIG) > 0)
-    )
+    if (seen && frame && isBellRung(seen, frame.current, CONFIG))
       rungAt = frame.current.step
     seen = frame?.current
     const now = frame && hudOf(world, frame, playerId, CONFIG)

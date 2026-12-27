@@ -93,7 +93,7 @@ const isPlan = keyOf<Guest["plan"]>({
     complain: 0,
   },
   ...{ bringKey: 0, checkOut: 0, leave: 0, plumb: 0 },
-  ...{ goAsk: 0, ask: 0, takesBed: 0 },
+  ...{ takesBed: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0, stuck: 0 },
   ...{ getOut: 0, outside: 0, goIn: 0 },
   ...{ goSit: 0, sit: 0, stand: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
@@ -162,7 +162,6 @@ export const isReason = keyOf<Reason>({
     gooseBit: 0,
     slipped: 0,
     stung: 0,
-    heardBell: 0,
     heardDog: 0,
     dogWalked: 0,
     lostWay: 0,
@@ -384,7 +383,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
     ),
     walked: maybe(isTrue),
     shift: maybe(isShift),
-    asks: maybe(isWant),
     wants: maybe(
       where(
         recordOf<Wish>({
@@ -617,7 +615,6 @@ const fieldsOfGuest = (world: World, config: Config): Is<Guest> => {
         outAt: maybe(isStep),
       }),
     ),
-    bellSteps: maybe(whole(1, Math.max(...config.stuckBell.annoysAfter))),
     through: maybe(isThrough),
   })
 }

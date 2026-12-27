@@ -32,7 +32,7 @@ import { distanceSquared } from "./reach"
 import { isKept, isKeptFor } from "./reserved"
 import { withoutBooking } from "./setOff"
 import { shared, replaced, withChanged, withChanges } from "./shared"
-import type { GameState, Guest, KeyHolder, Player, Want } from "./state"
+import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
 import { visitorAt } from "./visitor"
 import { middleOf, roomAt, type Place, type Rect, type World } from "./world"
@@ -226,7 +226,7 @@ export const turnsAway = ({ line }: Talk) =>
 /** On which plans guests have something to talk about. */
 const TALKS: readonly Guest["plan"][] = [
   ...(["wait", "walk", "inspect", "stay"] as const),
-  ...(["return", "complain", "checkOut", "ask", "plumb", "asks"] as const),
+  ...(["return", "complain", "checkOut", "plumb", "asks"] as const),
 ]
 
 /** Whether a story has them say something, which waits until they have a room. */
@@ -290,16 +290,6 @@ const asSaidBy = (guest: Guest, line: LineId): LineId => {
   return TODAY[line] ?? line
 }
 
-/** What who comes down to ask for something says: see stuckBellAsks.ts. */
-const ASKS_AT_DESK = {
-  towel: "asksForTowelAtDesk",
-  toilet: "toiletBlockedAtDesk",
-  coffee: "asksForCoffeeAtDesk",
-  bin: "binIsFullAtDesk",
-  cobweb: "cobwebAtDesk",
-  sheets: "asksForSheetsAtDesk",
-} as const satisfies Record<Want, LineId>
-
 /** What a guest from the storm would say first: see `greetingOf`. */
 const firstOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer, wants, bids, reserves } = guest
@@ -312,7 +302,6 @@ const firstOf = (guest: Guest, config: Config): LineId => {
   if (canBeAsked(guest)) return "whatIsIt"
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
-  if (plan === "ask" && guest.asks) return ASKS_AT_DESK[guest.asks]
   if (isHoldingOut(guest))
     return wants?.what === "coffee" ? "holdsOutForCoffee" : "holdsOutForTowel"
   if (isWaitingSeated(guest)) return "waitsSeated"

@@ -739,8 +739,6 @@ const isWorkable = (place: Place, job: Job, config: Config): boolean =>
  *
  * A tray takes both hands, as the pan does, so that its bearer takes no key or call, and works on nothing.
  *
- * Nobody holds the bell still that sticks while they talk: see stuckBell.ts.
- *
  * A washer that foams is stopped ahead of mopping up around it: see foam.ts.
  *
  * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
@@ -770,10 +768,7 @@ export const interactionsOf = (
     : strippedIn(world, state, room).map(({ id }) => id)
   const jobs = jobsIn(world, state, room, config).filter(
     ({ id, type }) =>
-      !(isAtHook && type === "fire") &&
-      // Their guest wants all of their attention.
-      !(player.talk && type === "bell") &&
-      !lacksSheets.includes(id),
+      !(isAtHook && type === "fire") && !lacksSheets.includes(id),
   )
   const flood = jobs.find(({ floods }) => floods)
   const [chore, near] = [true, false].map((isOne) =>

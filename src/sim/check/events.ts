@@ -8,7 +8,6 @@ import type { TellId } from "../hiring"
 import { foamSpotsOf } from "../foam"
 import { LATER_EVENTS } from "../laterEvents"
 import { inRowBy } from "../envy"
-import { stepsToFree } from "../stuckBell"
 import { GOODS } from "../goods"
 import { roomOfShoe } from "../shoe"
 import { LINES_OF } from "../otherLobby"
@@ -30,7 +29,6 @@ import type {
   Foam,
   Goose,
   GooseReturns,
-  StuckBell,
   LockedIn,
   GooseState,
   Egg,
@@ -141,7 +139,6 @@ export const eventsIn = (
       | "chef"
       | ("troubles" | "bookings")
       | "clocks"
-      | "bell"
       | "choir"
       | ("valuer" | "valued")
       | "inspector"
@@ -1108,12 +1105,6 @@ export const eventsIn = (
     ),
     troubles: isTroubles,
     clocks: orNull(isClocks),
-    bell: orNull(
-      recordOf<StuckBell>({
-        since: isStep,
-        work: maybe(whole(1, stepsToFree(config) - 1)),
-      }),
-    ),
     choir: maybe(isChoir),
     valuer: maybe(isValuer),
     valued: maybe(isValued),

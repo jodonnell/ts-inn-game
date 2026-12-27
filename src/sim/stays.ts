@@ -11,7 +11,6 @@ const MEALS = [
   ...([["cold", "coldBreakfast"]] as const),
   ...([["none", "noBreakfast"]] as const),
 ] as const satisfies readonly (readonly [Meal, keyof Config["stars"]])[]
-import { bellCostsOf } from "./stuckBell"
 
 /**
  * What made a stay better or worse than one in a room that was simply ready. What
@@ -57,7 +56,6 @@ export type Reason =
   | "gooseBit"
   | "slipped"
   | "stung"
-  | "heardBell"
   | "heardDog"
   | "dogWalked"
   | "smelledSkunk"
@@ -178,7 +176,6 @@ const causesOf = (guest: Guest, config: Config) => {
   const { goodParty, partySpoiled } = guest
   const mouseCosts = MOUSE.costsOf(guest, config)
   const batCosts = BAT.costsOf(guest, config)
-  const bellCosts = bellCostsOf(guest, config)
   const isElsewhere =
     guest.reserves !== undefined && room !== null && room !== guest.reserves
   const { stuckLong, letOutSoon } = guest
@@ -231,7 +228,6 @@ const causesOf = (guest: Guest, config: Config) => {
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [guest.slipped !== undefined && "slipped", stars.slipped],
     [stung === true && "stung", stars.stung],
-    [bellCosts > 0 && "heardBell", bellCosts * stars.heardBell],
     [guest.heardDog === true && "heardDog", stars.heardDog],
     [guest.dogWalked === true && "dogWalked", stars.dogWalked],
     [guest.smelledSkunk === true && "smelledSkunk", stars.smelledSkunk],
@@ -398,8 +394,6 @@ export const isAboutShower = ({ plan }: Pick<Guest, "plan">): boolean =>
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" ||
-  guest.plan === "goAsk" ||
-  guest.plan === "ask" ||
   guest.plan === "stuck" ||
   guest.plan === "takesBed" ||
   isOnOuting(guest) ||

@@ -1333,12 +1333,6 @@ export type Clocks = Readonly<{
   hasLeft?: true
 }>
 
-/**
- * The bell of the desk while it is stuck: since which step's state, and how many steps it
- * has been held still, which is missing at none. See stuckBell.ts.
- */
-export type StuckBell = Readonly<{ since: number; work?: number }>
-
 /** A toilet of a guest room that erupts: since which step, and how many it has been plunged. */
 export type Eruption = Readonly<{ since: number; work: number }>
 
@@ -1769,8 +1763,6 @@ export type GameState = Readonly<{
   troubles: Troubles
   /** It is null unless Kevin Strand is there, or was until lately. */
   clocks: Clocks | null
-  /** It is null at most times. */
-  bell: StuckBell | null
   /** It is missing on all days but his. */
   valuer?: Valuer
   /**

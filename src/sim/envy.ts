@@ -65,9 +65,7 @@ const wouldEnvy = (guest: Guest): boolean =>
   guest.named !== "edgar" &&
   !isFetchingCoffee(guest) &&
   guest.cup === undefined &&
-  guest.wants?.what !== "coffee" &&
-  // Nor is about to at the desk: see stuckBellAsks.ts.
-  guest.asks !== "coffee"
+  guest.wants?.what !== "coffee"
 
 type Around = Pick<
   GameState,

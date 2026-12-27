@@ -35,7 +35,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   edgar: ({ guests }) => guests.some(({ onCall }) => onCall),
   hiccups: ({ guests }) => guests.some(({ hiccups }) => hiccups),
   alarms: ({ clocks }) => clocks?.all.some(isRinging) ?? false,
-  "stuck-bell": ({ bell }) => bell !== null,
   choir: ({ choir }) => choir !== undefined,
   "wont-leave": ({ guests }) =>
     guests.some(({ wontLeave }) => wontLeave === "holdsOut"),

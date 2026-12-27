@@ -7,7 +7,6 @@ import { CONFIG } from "@/src/sim/config"
 import { startHotWater } from "@/src/sim/hotWater"
 import { laterDay } from "@/src/sim/laterDay"
 import { LATER_EVENTS } from "@/src/sim/laterEvents"
-import { stickBell } from "@/src/sim/stuckBell"
 import { startPriscilla } from "@/src/sim/priscilla"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState, Player } from "@/src/sim/state"
@@ -137,18 +136,6 @@ describe("somebody who sits in the lobby without a room", () => {
     expect(states.at(-1)!.guests.find((guest) => guest.id === id)?.plan).toBe(
       "sit",
     )
-  })
-
-  it("asks for nothing while the bell is stuck", () => {
-    const { guests } = sheltered
-    const alone = guests.filter(({ shelters }) => shelters)
-    const keys = Object.fromEntries(
-      Object.keys(sheltered.keys).map((room) => [room, "rack" as const]),
-    )
-    const stuck = stickBell({ ...sheltered, guests: alone, keys })
-    const { first, every } = CONFIG.stuckBell.asks
-    const states = goOn(stuck, (first + 3 * every) / SECOND)
-    expect(states.flatMap((state) => strangerIn(state)?.asks ?? [])).toEqual([])
   })
 
   it("goes out once the goose has bitten them, if they came in for shelter", () => {

@@ -40,7 +40,6 @@ import type { createShine } from "./shine"
 import { createShowerViews } from "./showers"
 import { workedOut, type Stage } from "./stage"
 import { createStoryBoardView, createStoryCardView } from "./storyBoard"
-import { createStuckBellView } from "./stuckBell"
 import { createStuckDoorView } from "./stuckDoor"
 import { createUpgradeViews } from "./upgrades"
 import { createMachineViews } from "./washing"
@@ -116,7 +115,6 @@ export function* roomViewsOf(
   const showBell = createBellView(stage, map, whole.isBellRung)
   const showCoins = createCoinsView(stage, map)
   const showPhone = createPhoneView(stage, map, crowd.handsetOf)
-  const showStuckBell = createStuckBellView(stage, map)
   yield
   const machines = createMachineViews(stage, map)
   const kitchen = createKitchenView(stage, map)
@@ -203,7 +201,6 @@ export function* roomViewsOf(
       junk?.show(frame, shown, isCalm)
       stuckDoor.show(current)
       showPhone?.(frame, isCalm)
-      showStuckBell?.(frame, isCalm)
       showKey?.(frame, own)
       racks.showSigns(current)
       showCards(current, playerId)

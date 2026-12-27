@@ -124,9 +124,6 @@ import { stepValuer } from "./valuer"
 import { stepSnow } from "./snowballs"
 import { stepWishes } from "./wishes"
 import { stepSnacks } from "./snacks"
-import { stepStuckBell } from "./stuckBell"
-import { stepBellAsks } from "./stuckBellAsks"
-import { stepBellHeard } from "./stuckBellHeard"
 import { stepStormIn } from "./stormIn"
 import { stepStormDamage } from "./stormDamage"
 import { stepSitIn } from "./sitIn"
@@ -229,7 +226,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before guests use doors, which wakes nobody
   (world, state, config, { before }) =>
     stepSleepers(world, before, state, config),
-  stepBellAsks,
   (world, state, config) => ({ guests: stepEarly(world, state, config) }),
   // While the doors are as players have left them, too
   (world, state, config, { before }) =>
@@ -347,12 +343,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   stepTown,
   (_, state, config, { worked }) => ({
     kitchen: stepPressing(state, worked, config),
-  }),
-  (_, state, config, { worked }) => ({
-    bell: stepStuckBell(state, worked, config),
-  }),
-  (world, state, config, { before }) => ({
-    guests: stepBellHeard(world, before.bell, state, config),
   }),
   (_, state, config, { worked }) => ({
     players: stepReek(state, worked, config),

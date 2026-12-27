@@ -228,7 +228,7 @@ const allJobs = (state: GameState, config: Config) => {
 /** The jobs that only an event or a kitchen brings. */
 export const TROUBLES: readonly Job["type"][] = [
   ...(["washer", "plug", "cord", "douse", "flue", "looseFuses"] as const),
-  ...(["bell", "ring", "wash", "puddle", "foam", "dishes"] as const),
+  ...(["ring", "wash", "puddle", "foam", "dishes"] as const),
 ]
 
 const pieces = (kind: Furniture["kind"]) => piecesIn(inn, kind)

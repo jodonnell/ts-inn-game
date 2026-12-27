@@ -13,7 +13,6 @@ import { isRoofPuddle, isSpill } from "./mud"
 import { freshPot } from "./pot"
 import { basinWithRing, RING_JOB, ringIn } from "./ring"
 import { shared } from "./shared"
-import { bellAreaOf, STUCK_BELL, stepsToFree } from "./stuckBell"
 import { washesIn, workOnWash } from "./reek"
 import { workOnJunk } from "./junk"
 import { FLUE, flueJob, isFlueBlocked } from "./smoke"
@@ -44,7 +43,7 @@ export type Job = Rect &
           | "mud"
           | ("puddle" | "toilet" | "fire" | "douse" | "flue" | "fuses")
           | ("looseFuses" | "ring" | "web")
-          | ("board" | "dishes" | "wash" | "bell")
+          | ("board" | "dishes" | "wash")
           | "juice"
           | "foam"
           | "junk"
@@ -244,20 +243,6 @@ const pressesIn = (
   return [{ x, y, width, height, id: PRESSING, type: "juice", workSteps, work }]
 }
 
-/** The bell of the desk, if it is in this room and stuck. */
-const bellsIn = (
-  world: World,
-  { bell }: GameState,
-  room: string,
-  config: Config,
-): Job[] => {
-  const area = bell ? bellAreaOf(world, config) : undefined
-  if (!bell || !area || roomAt(world, world.desk) !== room) return []
-  const workSteps = stepsToFree(config)
-  const { work = 0 } = bell
-  return [{ ...area, id: STUCK_BELL, type: "bell", workSteps, work }]
-}
-
 /** The basin that a ring is down the drain of, if it is in this room. It isn't one while that is up. */
 const drainsIn = (
   world: World,
@@ -393,7 +378,6 @@ export const jobsIn = (
   ...fusesIn(world, state, room, config),
   ...dishesIn(world, state, room, config),
   ...pressesIn(world, state, room, config),
-  ...bellsIn(world, state, room, config),
   ...washesIn(world, state, room, config),
   ...drainsIn(world, state, room, config),
   ...foamJobsIn(world, state, room, config),
@@ -428,7 +412,6 @@ export const workOn = (
     boards,
     junk,
     kitchen,
-    bell,
     troubles: { clogged = {} },
     players,
     bus,
@@ -450,7 +433,7 @@ export const workOn = (
         | "boards"
         | "junk"
       )
-    | ("kitchen" | "bell" | "troubles" | "players" | "bus")
+    | ("kitchen" | "troubles" | "players" | "bus")
     | ("geyser" | "ring" | "foam" | "walker" | "smoke" | "seance")
     | "bar"
   >,
@@ -463,7 +446,6 @@ export const workOn = (
   if (id === FUSES) return workOnFuses({ power })
   if (id === DISHES) return kitchen?.work ?? 0
   if (id === PRESSING) return kitchen?.pressed ?? 0
-  if (id === STUCK_BELL) return bell?.work ?? 0
   const washed = workOnWash({ players }, id)
   if (washed !== undefined) return washed
   if (id === RING_JOB) return ringIn({ ring })?.work ?? 0

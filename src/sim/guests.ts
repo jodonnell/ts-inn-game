@@ -93,7 +93,6 @@ const isWalking = (guest: Guest, around: Around, config: Config) => {
     plan === "walk" ||
     plan === "return" ||
     plan === "bringKey" ||
-    plan === "goAsk" ||
     plan === "leave" ||
     plan === "plumb" ||
     plan === "goOut" ||
@@ -225,7 +224,7 @@ const goalOf = (
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (plan === "comeIn" || plan === "return")
     return spotAtDesk(world, state, config)
-  if (plan === "bringKey" || plan === "goAsk" || plan === "toProtest")
+  if (plan === "bringKey" || plan === "toProtest")
     return spotAtDesk(world, state, config)
   return room === null
     ? null
@@ -288,7 +287,6 @@ const ARRIVED = {
   walk: "inspect",
   return: "complain",
   bringKey: "checkOut",
-  goAsk: "ask",
   goOut: "out",
   comeBack: "stay",
   getCoffee: "atMachine",

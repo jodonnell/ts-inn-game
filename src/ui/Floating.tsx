@@ -127,7 +127,6 @@ export const MARK_HEIGHTS: Readonly<
     web: 1.5,
     board: 0.1,
     clock: 0.75,
-    bell: 1.3,
     wash: 0.75,
     foam: 0.5,
     junk: 0.9,

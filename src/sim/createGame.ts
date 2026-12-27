@@ -137,7 +137,6 @@ export const createGame = (
     // And another for what goes wrong
     troubles: { random: seedRandom(~seed - 2), day: -1, due: [], seen: [] },
     clocks: null,
-    bell: null,
     inspections: [],
     lockedIn: null,
     oldKeys: {},

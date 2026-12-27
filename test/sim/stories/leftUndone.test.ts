@@ -34,12 +34,11 @@ const served = (state: GameState): GameState => {
   return startTalk(beside, id, waiting.id, state.step, CONFIG)
 }
 
-const isAtEase = ({ plan, doing, room, wants, asks }: Guest) =>
+const isAtEase = ({ plan, doing, room, wants }: Guest) =>
   plan === "stay" &&
   (doing === undefined || doing === "reading") &&
   room !== null &&
-  !wants &&
-  !asks
+  !wants
 
 /** The same with a wish of everybody who is in their room and has none, as if they had called. */
 const wanting = (state: GameState): GameState => {

@@ -1215,7 +1215,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
   clocks: state.clocks
     ? { ...state.clocks, all: state.clocks.all.map(clockToSave) }
     : undefined,
-  bell: state.bell ?? undefined,
   foam: foamToSave(world, state.foam),
   smoke: state.smoke ?? undefined,
   stormIn: state.stormIn ?? undefined,
@@ -1777,7 +1776,6 @@ export const placedInInn =
         said === 1 ? "mended" : said,
       ),
       junk,
-      bell: state.bell ?? null,
       lockedIn: state.lockedIn ?? null,
       oldKeys: thingsInInn(
         ofList(OLD_KEYS, state.oldKeys, ofRow),

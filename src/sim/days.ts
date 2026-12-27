@@ -44,7 +44,6 @@ export const headOut = (
         | "getCoffee"
         | "goSit"
         | "toPhone"
-        | "goAsk"
         | "getOut"
         | "toAsk"
       )

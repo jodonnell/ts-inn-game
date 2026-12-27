@@ -29,7 +29,6 @@ import { settleEdgar } from "./porter"
 import { bringRaccoon } from "./raccoon"
 import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
-import { stickBell } from "./stuckBell"
 import { allStayIn } from "./tryOut"
 import { sendSkunk } from "./skunk"
 import { awaitTwoToGo, withEveryRoomTaken } from "./twoSingers"
@@ -193,15 +192,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: (_, state) => expectNamed(state, "kevin"),
     // Half an hour or so before the first clock, which is in the evening
     tryOut: { before: -7 * 60, prepare: settleKevin },
-  },
-  {
-    id: "stuck-bell",
-    ...{ weight: 1, fromDay: 1 },
-    // While guests are up and in, and new ones come to the desk
-    comes: { from: 10 * 60, to: 17 * 60 },
-    dry: true,
-    start: (_, state) => stickBell(state),
-    tryOut: { prepare: allStayIn },
   },
   {
     id: "choir",

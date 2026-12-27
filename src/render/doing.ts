@@ -208,7 +208,6 @@ const doneByPlayer = (
     "looseFuses",
     "washer",
     "dishes",
-    "bell",
   ]
   if (toRefill.includes(job.type)) {
     return { pose: "refill", towards: edge, job: middle }
