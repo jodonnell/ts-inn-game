@@ -305,7 +305,7 @@ const LAY = /* glsl */ `
       shade += at.r * weight;
       total += weight;
     }
-    return mix(1.0, shade / total, 0.85);
+    return mix(1.0, shade / total, 0.85 * uShade);
   }
 `
 
@@ -407,6 +407,8 @@ export type Finish = Readonly<{
   /** The size of the picture, in the pixels it is drawn with. */
   setSize: (width: number, height: number) => void
   setQuality: (quality: Quality) => void
+  /** How much there is of the shade where things meet, from 0 to 1: less in fog. */
+  setShade: (share: number) => void
   /** Draws the scene to the canvas, finished: with a new glow, or the last one. */
   render: (newGlow: boolean) => void
   dispose: () => void
@@ -434,6 +436,7 @@ export const createFinish = (
   uniforms.tGlow.value = glow.texture
   const quad = new FullScreenQuad(grade)
   let withShade = true
+  let shadeShare = 1
   let withGlow = true
   return {
     setSize(width, height) {
@@ -448,6 +451,9 @@ export const createFinish = (
       withShade = quality.shade
       withGlow = quality.glow
     },
+    setShade(share) {
+      shadeShare = share
+    },
     render(newGlow) {
       renderer.setRenderTarget(drawn)
       renderer.clear()
@@ -455,7 +461,7 @@ export const createFinish = (
       if (withShade) shade.draw(renderer, drawn)
       if (withGlow && newGlow) glow.render(renderer, drawn)
       uniforms.uRange.value = camera.far - camera.near
-      uniforms.uShade.value = withShade ? 1 : 0
+      uniforms.uShade.value = withShade ? shadeShare : 0
       uniforms.uGlow.value = withGlow ? 1 : 0
       renderer.setRenderTarget(null)
       quad.render(renderer)
