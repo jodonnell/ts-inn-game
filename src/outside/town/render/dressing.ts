@@ -1,6 +1,6 @@
 import { HOUSES, houseOf } from "@/src/outside/town/sim/map/houses"
 import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
-import { placeAt } from "@/src/outside/town/sim/map/places"
+import { placeAt, PLACES } from "@/src/outside/town/sim/map/places"
 import {
   AMBER,
   COLD,
@@ -25,7 +25,7 @@ const P = PAINT
 /** By lamps one finds home: those near the inn are amber, and burn. */
 export const lampPost = (tools: Tools, x: number, z: number, seed: number) => {
   const { m, shine } = tools
-  const danger = placeAt({ x, y: z })?.danger ?? 2
+  const danger = placeAt(PLACES, { x, y: z })?.danger ?? 2
   const isHome = danger <= 1
   const own = mess(seed)
   const color = isHome ? AMBER : COLD

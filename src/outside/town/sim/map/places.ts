@@ -61,6 +61,8 @@ export const isInPiece = (
   at: Readonly<{ x: number; y: number }>,
 ) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + depth
 
-/** Which place it is there, if any. In tiles. */
-export const placeAt = (at: Readonly<{ x: number; y: number }>) =>
-  PLACES.find(({ area }) => isInPiece(area, at))
+/** Which of these it is there, if any. In tiles. */
+export const placeAt = (
+  places: readonly Place[],
+  at: Readonly<{ x: number; y: number }>,
+) => places.find(({ area }) => isInPiece(area, at))

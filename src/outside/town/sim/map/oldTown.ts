@@ -1,0 +1,37 @@
+import { BARS } from "./bars"
+import { VAULTS } from "./finds"
+import { GROUND, SIZE } from "./ground"
+import { HOUSES } from "./houses"
+import { INSIDE } from "./inside"
+import { DOORSTEP, STARTS, WATER, WINGS } from "./lakeside"
+import { PLACES } from "./places"
+import type { Plan } from "./plan"
+import { POSTS } from "./posts"
+import { OUTSIDE } from "./things"
+
+/** The old town, from the lake to the Grand Hotel. */
+export const OLD_TOWN: Plan = {
+  size: SIZE,
+  ground: GROUND,
+  houses: HOUSES,
+  things: [...OUTSIDE, ...INSIDE],
+  places: PLACES,
+  posts: POSTS,
+  bars: BARS,
+  vaults: VAULTS,
+  always: {
+    // The chemist's stock, behind the shop
+    "shelf 66.4 67.4": "medicine",
+    // The bakehouse
+    "sack 64.4 55.8": "flour",
+    // Where the film is shown from
+    "shelf 76.6 42": "trophy",
+    // The Grand Hotel's larder
+    "cupboard 20 5.4": "painting",
+  },
+  baker: { x: 59, y: 56 },
+  solids: WINGS,
+  water: WATER,
+  door: DOORSTEP,
+  starts: STARTS,
+}
