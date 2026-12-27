@@ -6,6 +6,7 @@ import { DINER_AT } from "@/src/outside/town/sim/map/roadsideTown"
 import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { PAINT, TURNS, type Tools } from "./building"
+import { layOnCanopy } from "./canopyRoof"
 import { partsOf } from "./houses"
 import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
@@ -132,6 +133,7 @@ const dressHouses = (tools: Tools) => {
   shine([x + 9, 1.8, y + depth + 1.4], NEON.pink, 1.7, 6.5, { channel: "neon" })
   // The station: a cold band round its canopy, and the bay
   tubeAlong(tools, "canopy", 3.52, FROST, "steady")
+  layOnCanopy(tools, CANOPY, partOf("canopy"))
   on("canopy", "south", [7.5, 3.86], [5.6, 0.6], {
     ...{ text: both("LAST GAS", "ÚLTIMA GASOLINA"), ink: "#ffffff" },
     ...{ board: "#c43a34", font: "wide", glow: 1.4 },
