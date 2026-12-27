@@ -2,8 +2,7 @@ import { isAsleep, isInBed, isUpset } from "./beds"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import { isLooseGoose } from "./goose"
-import { FIRST_SCREAMS } from "./fears"
-import { isUpForMouse } from "./mice"
+import { isUpForMouse, MOUSE_SCREAMS } from "./mice"
 import { isOut } from "./outings"
 import { shared, replaced } from "./shared"
 import type { GameState, Guest } from "./state"
@@ -62,7 +61,7 @@ const surprisesIn = (world: World, state: Around): readonly Surprise[] => {
   const opened = openedAt(state)
   const inside = insideFrontDoor(world)
   const screams = guests.flatMap(({ id, place, says }): Surprise[] =>
-    says && FIRST_SCREAMS.includes(says.line)
+    says?.line === MOUSE_SCREAMS[0]
       ? [{ kind: "scream", since: says.since, at: place, by: id }]
       : [],
   )

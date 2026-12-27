@@ -70,8 +70,6 @@ export type TapHint =
         | "soothe"
         | "goToBed"
         | "shoo"
-        | "lightLamps"
-        | "putOutLamps"
         | "lightSign"
         | "putOutSign"
         | ThingTap["kind"]

@@ -1,6 +1,5 @@
 import { expect, it, vi } from "vitest"
 import { stepLuggage } from "@/src/sim/awaiting"
-import { letBatIn, stepBat } from "@/src/sim/bat"
 import { stepCheckOuts } from "@/src/sim/checkingOut"
 import { CONFIG } from "@/src/sim/config"
 import { stepDog } from "@/src/sim/dog"
@@ -60,9 +59,7 @@ const quiet = (): GameState => {
 it.each<[string, (state: GameState) => unknown]>([
   ["callOut", (state) => callOut(world, state, state.step, CONFIG)],
   ["keepPromises", (state) => keepPromises(world, state, state)],
-  ["letBatIn", (state) => letBatIn(world, state, CONFIG)],
   ["litterIn", (state) => litterIn(world, state, "lobby")],
-  ["stepBat", (state) => stepBat(world, state.players, state, CONFIG)],
   ["stepCheckOuts", (state) => stepCheckOuts(world, state, CONFIG)],
   ["stepDog", (state) => stepDog(world, state, state, CONFIG)],
   ["stepKaraoke", (state) => stepKaraoke(world, state, CONFIG)],

@@ -1,7 +1,6 @@
 import { keepRoom } from "./bookings"
 import { tapBar } from "./barWork"
 import { cartLeftBy, tapCart } from "./cart"
-import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import type { Config } from "./config"
@@ -92,7 +91,6 @@ type Shared = Pick<
   | "kitchen"
   | "extras"
   | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
-  | "bat"
   | "dog"
   | "noVacancy"
   | "junk"
@@ -119,7 +117,6 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
-  const { bat } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { power, dumpsters } = state
   const { buckets, leaks } = state
@@ -193,8 +190,6 @@ export const settle = (
           return letDogGo(current, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
-        case "lamp":
-          return { ...current, bat: seeToLamps(current.bat, did) }
         case "flipSign":
           return flipSign(current, did)
         case "pickUp":
@@ -331,7 +326,6 @@ export const settle = (
         cart,
         bookings,
         kitchen,
-        bat,
       },
       ...(handyman && { handyman }),
       ...(cleaners && { cleaners }),

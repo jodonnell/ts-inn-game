@@ -44,10 +44,7 @@ export type Help = Readonly<{
 }>
 
 /** The events for which these players do nothing that they wouldn't on any day. */
-export const LEFT_ALONE = [
-  "thief",
-  ...["bat: only its lamp is put out"],
-] as const
+export const LEFT_ALONE = ["thief"] as const
 
 const spotIn = (world: World, at: Rect): Spot[] => {
   const room = findRoom(world, middleOf(at))
@@ -80,19 +77,6 @@ export const HELPS: readonly Help[] = [
       guests
         .filter(({ doing }) => doing === "panics" || doing === "trembles")
         .flatMap(({ place }) => by(world, place, config)),
-  },
-  {
-    taps: ["lamp"],
-    spots: (world, { bat }) => {
-      const room = bat && findRoom(world, bat.flies.place)
-      return room &&
-        !bat.dark.includes(room) &&
-        !isInStreet(world, bat.flies.place)
-        ? world.rooms[room].lamps.map(({ x, y }) => ({
-            ...{ room, at: { x, y, width: 0, height: 0 } },
-          }))
-        : []
-    },
   },
   {
     // A walk is all he wants.

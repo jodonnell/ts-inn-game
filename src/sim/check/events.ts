@@ -6,7 +6,6 @@ import type { TellId } from "../hiring"
 import { LATER_EVENTS } from "../laterEvents"
 import type {
   Bookings,
-  Bat,
   Dog,
   Chef,
   Cleaner,
@@ -66,7 +65,6 @@ export const eventsIn = (
   | (
       | "mice"
       | ("goose" | "grudge" | "gooseReturns")
-      | "bat"
       | "dog"
       | "power"
       | "wind"
@@ -80,34 +78,23 @@ export const eventsIn = (
       | "cleaners"
       | "chef"
       | ("troubles" | "bookings")
-      | ("batComesBy" | "dogComesOn")
+      | "dogComesOn"
     )
   | "stormIn"
   | "thiefWaits"
 > => {
   const { isPlace, isWay, isThrough, isGuestRoom } = placesIn(world)
-  const isMouseOf = ({
-    sits,
-    breath,
-  }: Pick<Config["mouse"], "sits" | "breath">) =>
-    recordOf<Mouse>({
-      place: isPlace,
-      random: isRandom,
-      way: maybe(isWay),
-      flees: maybe(isTrue),
-      nested: maybe(isTrue),
-      sits: whole(0, Math.max(sits.to, breath.to)),
-    })
-  const isMouse = isMouseOf(config.mouse)
+  const { sits, breath } = config.mouse
+  const isMouse = recordOf<Mouse>({
+    place: isPlace,
+    random: isRandom,
+    way: maybe(isWay),
+    flees: maybe(isTrue),
+    nested: maybe(isTrue),
+    sits: whole(0, Math.max(sits.to, breath.to)),
+  })
   const isMouseState: Is<MouseState> = (data): data is MouseState =>
     data === "notYet" || data === "nesting" || data === "gone" || isMouse(data)
-
-  const isBat = recordOf<Bat>({
-    flies: isMouseOf(config.bat.wings),
-    until: isMinute,
-    dark: setOf(keyOf(world.rooms)),
-    seenBy: setOf(isId),
-  })
 
   const isGooseLoose = recordOf<Goose>({
     place: isPlace,
@@ -409,10 +396,8 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
-    batComesBy: maybe(isMinute),
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),
-    bat: orNull(isBat),
     stormIn: orNull(isStormIn),
     thiefWaits: maybe(isMinute),
     phone: isPhone,

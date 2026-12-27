@@ -1,6 +1,7 @@
 import { isRising, isUpset } from "./beds"
+import { stepsIn } from "./clock"
 import type { Config } from "./config"
-import { fearOf } from "./fears"
+import type { LineId } from "./dialogue"
 import { nearestInReach } from "./reach"
 import { shared, withChanged } from "./shared"
 import type {
@@ -18,6 +19,20 @@ import { bodyOf } from "./standing"
  * What a mouse in a guest's room means to that guest: panic.ts has what they do about
  * it, and scurrying.ts how the mouse gets about.
  */
+
+/** What a guest screams of one in their room, the first of it as they burst out of their door. */
+export const MOUSE_SCREAMS = [
+  "mouse",
+  "mouseIsHuge",
+  "mouseLookedAtMe",
+  "mouseOnMyFoot",
+] as const satisfies readonly LineId[]
+
+/** The same of one that came for the rubbish in their room: see rubbishMouse.ts. */
+export const RUBBISH_SCREAMS = [
+  ...([MOUSE_SCREAMS[0], "mouseHasNapkin", "mouseInMyBin"] as const),
+  "mouseLookedAtMe",
+] as const satisfies readonly LineId[]
 
 /** Whether a mouse is about in the inn now, wherever it is. */
 export const isLoose = (mouse: MouseState | undefined): mouse is Mouse =>
@@ -58,7 +73,31 @@ export const isKeptByMouse = (
   { room, doing }: Pick<Guest, "room" | "doing">,
 ): boolean => isUpForMouse(doing) || (room !== null && isToCome(mice[room]))
 
-/** What a tap beside a guest in a panic does: they plead for the mouse or the bat to be got rid of. */
+/** How many steps with it are counted for a guest: until it costs them no more. */
+export const mostMouseSteps = (config: Config): number =>
+  stepsIn(config.panic.costsMoreAfter, config)
+
+/** How many times over it has cost its guest something by now. */
+export const mouseCostsOf = (
+  { mouseSteps = 0 }: Pick<Guest, "mouseSteps">,
+  config: Config,
+): number => {
+  const { costsAfter, costsMoreAfter } = config.panic
+  return [costsAfter, costsMoreAfter].filter(
+    (minutes) => mouseSteps >= stepsIn(minutes, config),
+  ).length
+}
+
+/** Whether it was out of their room so soon that they are pleased. */
+export const isMouseOutAtOnce = (
+  { mouseSteps, helpedAt }: Pick<Guest, "mouseSteps" | "helpedAt">,
+  config: Config,
+): boolean =>
+  mouseSteps !== undefined &&
+  helpedAt !== undefined &&
+  mouseSteps <= stepsIn(config.panic.atOnceMinutes, config)
+
+/** What a tap beside a guest in a panic does: they plead for the mouse to be got rid of. */
 export type CalmTap = Readonly<{ kind: "calm"; guest: string }>
 
 /** The guest in the hallway for a mouse whom a player would talk to from here. */
@@ -87,6 +126,6 @@ export const plead = (
     guests,
     withChanged(guests, id, (guest) => ({
       ...guest,
-      says: { line: fearOf(guest).pleads, since },
+      says: { line: "getItOut", since },
     })),
   )

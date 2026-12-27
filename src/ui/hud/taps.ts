@@ -4,7 +4,6 @@ import { toolsIn } from "@/src/sim/stories/things"
 import { boardIn } from "@/src/sim/stories/board"
 import { barStationsIn, glassAt } from "@/src/sim/barStations"
 import { seatWith } from "@/src/sim/seats"
-import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
 import type { Config } from "@/src/sim/config"
@@ -53,7 +52,6 @@ export type Mark =
         | "rail"
         | "phone"
         | "cart"
-        | "lamp"
         | "switch"
         | "glass"
         | Shelf
@@ -251,11 +249,6 @@ export const tapMarkOf = (
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }
     }
-    case "lamp": {
-      const lamp = lampAt(world, tap.room, player.place)
-      const area = { ...lamp, width: 0, height: 0 }
-      return { kind: "lamp", id: tap.room, area }
-    }
     // Where it lies now
     case "pickUp": {
       const thing = lyingIn(world, state, room, tap.id)!
@@ -306,8 +299,6 @@ export const hintFor = (
       const { kind } = lyingIn(world, state, here, tap.id)!
       return { kind: "pickUp", thing: kind }
     }
-    case "lamp":
-      return { kind: tap.lights ? "lightLamps" : "putOutLamps" }
     case "flipSign":
       return { kind: tap.lights ? "lightSign" : "putOutSign" }
     case "putDown":

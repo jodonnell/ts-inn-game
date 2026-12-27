@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "./config"
-import { BAT, MOUSE } from "./fears"
+import { isMouseOutAtOnce, mouseCostsOf } from "./mice"
 import type { Guest, Meal, Wrong } from "./state"
 
 /** What each breakfast is told as, in the order that they are. */
@@ -36,8 +36,6 @@ export type Reason =
   | "mouse"
   | "mouseGoneAtOnce"
   | "sawMouse"
-  | "bat"
-  | "batOutAtOnce"
   | "wetBed"
   | "gooseBit"
   | "heardDog"
@@ -111,8 +109,7 @@ const causesOf = (guest: Guest, config: Config) => {
   const { wetBed, coopedUp } = guest
   const { foundAsleep = [], accused } = guest
   const { longWaitSteps, stars, innShop, bedtime } = config
-  const mouseCosts = MOUSE.costsOf(guest, config)
-  const batCosts = BAT.costsOf(guest, config)
+  const mouseCosts = mouseCostsOf(guest, config)
   const causes: readonly (readonly [
     Reason | false | null | undefined,
     number,
@@ -139,12 +136,10 @@ const causesOf = (guest: Guest, config: Config) => {
     ],
     [mouseCosts > 0 && "mouse", mouseCosts * stars.mouse],
     [
-      MOUSE.isOverAtOnce(guest, config) && "mouseGoneAtOnce",
+      isMouseOutAtOnce(guest, config) && "mouseGoneAtOnce",
       stars.mouseGoneAtOnce,
     ],
     [sawMouse === true && "sawMouse", stars.sawMouse],
-    [batCosts > 0 && "bat", batCosts * stars.bat],
-    [BAT.isOverAtOnce(guest, config) && "batOutAtOnce", stars.batOutAtOnce],
     [wetBed === true && "wetBed", stars.wetBed],
     [gooseBit === "first" && "gooseBit", stars.gooseBit],
     [guest.heardDog === true && "heardDog", stars.heardDog],

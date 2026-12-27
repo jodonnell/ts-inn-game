@@ -24,7 +24,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),
   cold: (state) => chillyFor(state, CONFIG) !== undefined,
-  bat: ({ bat }) => bat !== null,
   dog: ({ dog }) => dog !== undefined,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
   "storm-in": ({ stormIn }) => stormIn !== null,

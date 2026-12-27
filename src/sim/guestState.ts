@@ -418,12 +418,6 @@ export type Bothers = Readonly<{
    * mind nobody who comes in. It is missing until then.
    */
   helpedAt?: number
-  /**
-   * For how many steps a bat has kept them out of their room, until it costs them no
-   * more, and the step of the first state in which it was out again: see bat.ts. All is
-   * missing if there was none, and the last until then.
-   */
-  bat?: Readonly<{ steps: number; outAt?: number }>
 }>
 
 /** What they take of the inn. */

@@ -867,12 +867,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
       : state.goose,
   grudge: state.grudge ?? undefined,
   gooseReturns: state.gooseReturns ?? undefined,
-  bat: state.bat
-    ? {
-        ...state.bat,
-        flies: withPlaces(state.bat.flies, (place) => byRoom(world, place)),
-      }
-    : undefined,
   ...(state.dog && {
     dog: withPlaces(state.dog, (place) => byRoom(world, place)),
   }),
@@ -1045,14 +1039,6 @@ const miceInInn = (world: World, mice: unknown) =>
         : saved,
     ]),
   )
-
-/** The bat of a save, where it is in this inn, or null if there is none. */
-const batInInn = (world: World, bat: unknown) => {
-  if (typeof bat !== "object" || bat === null) return null
-  const flies = asRecord((bat as Readonly<{ flies?: unknown }>).flies)
-  const placed = withPlaces(flies as Placed, (place) => inInn(world, place))
-  return { ...bat, flies: placed }
-}
 
 /** How far apart the spots are that somebody stuck may be put on. */
 const STEP = CONFIG.unitsPerTile / 8
@@ -1268,7 +1254,6 @@ export const placedInInn =
           : (state.goose ?? "notYet"),
       grudge: state.grudge ?? null,
       gooseReturns: state.gooseReturns ?? null,
-      bat: batInInn(world, state.bat),
       ...(state.dog !== undefined && {
         dog: withPlaces(asRecord(state.dog) as Placed, (at) =>
           inInn(world, at),

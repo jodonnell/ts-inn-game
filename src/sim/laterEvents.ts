@@ -1,6 +1,5 @@
 import { CONFIG } from "./config"
 import { awaitGoose } from "./gooseReturns"
-import { awaitBat } from "./bat"
 import { chilled, COLD } from "./cold"
 import { awaitDog, readyForDog } from "./dog"
 import { startLeaks } from "./leaks"
@@ -64,18 +63,7 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     comes: { from: 15 * 60, to: 16 * 60 },
     // It snows all the while.
     dry: true,
-    // By a good fire nobody is in their room, to go out from or to flee.
-    notWith: ["bat"],
     start: chilled,
-  },
-  {
-    // It comes once somebody is in their room.
-    id: "bat",
-    ...{ weight: 1, fromDay: 1 },
-    // As it gets dark, with a while to go until players can go to bed at 8 PM
-    comes: { from: 18 * 60 + 30, to: 19 * 60 + 30 },
-    dry: true,
-    start: awaitBat,
   },
   {
     // He comes with the next new guest, for as many nights as they stay.

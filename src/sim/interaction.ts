@@ -1,6 +1,5 @@
 import { barUseOf } from "./barUse"
 import { glassesOf, type BarTap } from "./barWork"
-import { lampTapOf, type LampTap } from "./bats"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { bucketsIn } from "./buckets"
 import { bucketTapOf, type BucketTap } from "./bucketTaps"
@@ -158,7 +157,6 @@ export type TapTarget =
   | BasketFullTap
   | NeedsHandsTap
   | ShooTap
-  | LampTap
   | FlipSignTap
   | BucketTap
   | BarTap
@@ -384,7 +382,7 @@ const keptBackTapOf = (
  * Then come the rack, guests, and one who sings, doesn't know the time, or is to be asked about
  * what is missing, who has soon walked on, and so hides no door for long, and one to say sorry to. Then doors with the shelves of the closet, its machines, its big can and the coffee
  * machine, all of the kitchen, in the evening the bed that players sleep in, one with the cat on it, the switch of the sign out front, and with empty
- * hands Sally or the dog: the nearest of them. While a bat is about, a lamp that isn't as near comes next.
+ * hands Sally or the dog: the nearest of them.
  * Who leads the dog lets him go with empty hands and nothing else to tap. What is in hand is put down when there is nothing else to tap, all of it
  * at once, but not beside something that a full basket has no room for, nor beside a bag
  * that takes empty hands, if it is in a basket.
@@ -513,8 +511,6 @@ const tapTarget = (
   ]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
-  const lamp = player.talk ? null : lampTapOf(world, state, place, config)
-  if (lamp) return lamp
   const letGo = isEmpty && !player.talk ? letGoTapOf(state, player.id) : null
   if (letGo) return letGo
   // Beside the guest who talks to them, a press is to answer.

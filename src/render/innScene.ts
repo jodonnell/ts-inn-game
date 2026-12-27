@@ -10,7 +10,6 @@ import { CONFIG } from "@/src/sim/config"
 import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
-import { createBatView } from "./bat"
 import { createCartView } from "./cartView"
 import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
@@ -189,14 +188,9 @@ export const createInnScene = (
   const showDrips = createDripsView(stage, crowd.standingAt)
 
   const geese = createGeese(stage, config, personMaterial)
-  const bat = createBatView(stage, config, material)
   const dogs = createDogs(stage, config, personMaterial)
   const others = more.map((create) => create(stage))
-  inn.add(
-    ...[geese.group, bat.group],
-    dogs.group,
-    ...[...others.map(({ mesh }) => mesh)],
-  )
+  inn.add(...[geese.group, dogs.group], ...[...others.map(({ mesh }) => mesh)])
   stillHere()
 
   const cart = createCartView(stage, crowd.pusherOf)
@@ -358,7 +352,6 @@ export const createInnScene = (
       }
       for (const { views } of units.values()) views.show(moment)
       geese.show(frame, shown, seconds, reducedMotion)
-      bat.show(frame, shown, seconds, reducedMotion)
       dogs.show(frame, shown, seconds, reducedMotion)
       others.forEach((each) => each.show(current, shown))
       // Before what is on it

@@ -74,7 +74,6 @@ describe("createGame", () => {
       laundry: firstLaundry(CONFIG),
       fire: { fed: CONFIG.startMinute, work: 0 },
       power: null,
-      bat: null,
       stormIn: null,
       wind: null,
       visit: null,

@@ -1,4 +1,3 @@
-import { letBatIn, stepBat } from "./bat"
 import { stepBar } from "./barVisits"
 import { stepBarWork } from "./barWork"
 import { stepArrivals, stepBooked } from "./arrivals"
@@ -177,8 +176,6 @@ const BEFORE_WALKING: readonly Rule<Pick<Moment, "before" | "worked">>[] = [
   // Before they would do something else, or go down
   stepDays,
   stepMice,
-  (world, state, config, { before }) =>
-    stepBat(world, before.players, state, config),
   stepCheckOuts,
   (_, state, config) => stepOutings(state, config),
   stepTroubles,
@@ -364,9 +361,8 @@ const stepPlay = (
     ...{ before: state, pressed, atRest: about.guests },
     ...{ worked, minutes },
   })
-  const flown = letBatIn(world, after, config)
   // Not one of those, as it takes something out of the state once it is over
-  const waited = stepThiefWaits(flown, config)
+  const waited = stepThiefWaits(after, config)
   return stepStories(world, state, waited, config)
 }
 

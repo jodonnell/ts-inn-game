@@ -69,8 +69,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`troubles.ts`), out of the list in `laterEvents.ts`. `troubles` in the state has what that day brings and when it
   begins (`due`), and what has been `seen`. An event whose entry says `dry`, such as the mouse that comes in by the
   front door, never comes on a day with planned weather (`weather.ts`). That weather is no event of the list.
-  What waits for somebody once it has begun is kept apart, until it has come or it is too late for that:
-  `batComesBy` and `dogComesOn`.
+  What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `dogComesOn`.
   Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
@@ -411,17 +410,6 @@ room, until the morning. Then that guest bursts out by the same rules as a playe
 the rubbish is taken out before, it is gone as it came, and they never know. Nobody has it twice in a stay.
 The evening before, the guest to whom it would come says through their door that something rustles (`rustling.ts`).
 A mouse that comes by day (`bringMouse`) is there beside that one, by the name of another room if it has to.
-
-### The bat
-
-On some later evenings a bat comes to the bedroom of a guest who is in (`bat.ts`). What the guest does is what they do for a
-mouse, by `stepScene` in `panic.ts`: what is a mouse's or a bat's own, such as what they scream and what it costs, is in
-`fears.ts`. The bat flies about the lamps of its room (`flyToLight`). While those are out it goes to the nearest room that
-is lit (`isLampLit` in `bats.ts`), by the ways of the mouse, so through open doors only. The street is always lit, and there
-it is gone. Who runs near it, or another guest who shouts, drives it back, further from the street. While it is about, and
-only then, E by a lamp puts out all of its room, or lights them again: `GameState.bat` keeps which are out, so all are lit
-once it has gone. It goes by itself after a few hours, unseen if it can, or as everybody is in bed.
-Its event only has it wait for somebody to be in their room (`batComesBy`). Tests use `bringBat` to have one at once.
 
 ### The dog
 
