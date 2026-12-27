@@ -44,6 +44,9 @@ const SHADE = {
   scale: 1.3,
 }
 
+/** What is as bright as this, before its exposure, glows. Paint has to stay under it to be read. */
+export const GLOWS_FROM = BLOOM.threshold
+
 /** How bright the picture is. */
 export const EXPOSURE = 1.12
 
