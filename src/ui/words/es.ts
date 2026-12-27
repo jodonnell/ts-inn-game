@@ -1393,6 +1393,7 @@ export const es: Language = {
     andStayOut: "¡Y no vuelvas!",
     waitOneMore: "¡Espere! ¡Queda una más!",
     theLights: "¡La luz! …¡Los fusibles!",
+    theGenerator: "¡La luz! …¡El generador!",
     hotWaterForTwo: "¡Solo hay agua caliente para dos duchas!",
     mayShower: "¡Adelante, le toca a usted!",
     notYet: "Todavía no. Espere un poco, por favor.",

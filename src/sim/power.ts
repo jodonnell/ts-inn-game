@@ -1,4 +1,5 @@
 import type { GameState, Power } from "./state"
+import type { Rect, World } from "./world"
 
 /*
  * The electricity of the inn. Lightning can put it out, and it stays so until somebody has
@@ -61,3 +62,14 @@ export const runDry = <T extends Pick<GameState, "step" | "power">>(
           noFuel: true,
         },
       }
+
+/** Where the generator is that it comes from, if the inn has one. */
+export const generatorIn = ({
+  rooms,
+}: Pick<World, "rooms">): Readonly<{ room: string; area: Rect }> | null => {
+  for (const [room, { furniture }] of Object.entries(rooms)) {
+    const area = furniture.find(({ kind }) => kind === "generator")
+    if (area) return { room, area }
+  }
+  return null
+}

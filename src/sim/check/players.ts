@@ -83,7 +83,13 @@ const SNOW_WORDS: Readonly<Record<SnowWordId, 0>> = {
   ...{ brr: 0, takeThat: 0, takeItOutside: 0 },
 }
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
-  ...{ andStayOut: 0, theDoor: 0, andStayShut: 0, theLights: 0 },
+  ...{
+    andStayOut: 0,
+    theDoor: 0,
+    andStayShut: 0,
+    theLights: 0,
+    theGenerator: 0,
+  },
   ...{ theChimney: 0, theFuses: 0, neverAgain: 0, anEgg: 0, waitOneMore: 0 },
   ...{ hotWaterForTwo: 0, doorIsStuck: 0 },
 }

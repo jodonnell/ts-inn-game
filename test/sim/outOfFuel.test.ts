@@ -7,13 +7,17 @@ import { stepShouts } from "@/src/sim/outage"
 import {
   cutPower,
   cutSince,
+  generatorIn,
   isOutOfFuel,
   isPowerOut,
   runDry,
 } from "@/src/sim/power"
 import { jobsIn } from "@/src/sim/jobs"
 import { createGame, type GameState } from "@/src/sim/state"
-import { middleOf, roomAt } from "@/src/sim/world"
+import { BLACKOUT, stepBlackout } from "@/src/sim/blackout"
+import { cutStrikes, strikesWith } from "@/src/sim/lightning"
+import { whereItGoes } from "@/src/sim/whereTo"
+import { middleOf, placeOf, roomAt, type Place } from "@/src/sim/world"
 import { stepWeather } from "@/src/sim/weather"
 import { quietInn as world } from "../quietInn"
 import { gameWith, IN_LOBBY } from "../ui/inn"
@@ -66,6 +70,43 @@ describe("the power without fuel", () => {
     const due = at(early, early.arrivals.due[0] + 1)
     expect(stepArrivals(world, due, NONE).guests).toHaveLength(1)
     expect(stepArrivals(world, runDry(due), NONE).guests).toEqual([])
+  })
+
+  it("is no lightning, and the storm outside goes on as it would", () => {
+    const cut = cutPower({ ...lit, playFrom: 0 })
+    const later = <T extends GameState>(state: T) => ({
+      ...state,
+      step: state.step + 60 * CONFIG.stepsPerSecond,
+    })
+    expect(cutStrikes(later(cut), CONFIG).length).toBeGreaterThan(1)
+    const without = later(runDry({ ...lit, playFrom: 0 }))
+    expect(cutStrikes(without, CONFIG)).toEqual([])
+    const storm = [{ step: without.step - 1, thunderAfter: 20 }]
+    expect(strikesWith(storm, without, CONFIG)).toEqual(storm)
+  })
+
+  it("has players call out about the generator, and leads them to it", () => {
+    const { room } = generatorIn(world)!
+    const step = BLACKOUT.says * CONFIG.stepsPerSecond
+    const inn = gameWith({ ann: { place: IN_LOBBY } }, {})
+    const later = (state: GameState) => ({ ...state, step: inn.step + step })
+    const says = (state: GameState) =>
+      stepBlackout(world, later(state), CONFIG)[0].said?.choice
+    expect(says(cutPower(inn))).toBe("theLights")
+    expect(says(runDry(inn))).toBe("theGenerator")
+
+    const { doors } = world.rooms[room]
+    const [{ to, id }] = doors
+    const beside = placeOf(world.rooms, to)
+    const goesFrom = (place: Place) => {
+      const [ann] = inn.players
+      const state = { ...later(runDry(inn)), players: [{ ...ann, place }] }
+      return whereItGoes(world, state, state.players[0], CONFIG)
+    }
+    expect(goesFrom(beside)).toEqual({ goals: [], door: id })
+    expect(goesFrom(IN_LOBBY).door).not.toBeNull()
+    const inside = placeOf(world.rooms, { room, marker: "entrance" })
+    expect(goesFrom(inside)).toEqual({ goals: [], door: null })
   })
 
   it("has nobody shout about the fuse box, which has nothing to do with it", () => {

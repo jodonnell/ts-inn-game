@@ -407,6 +407,15 @@ describe("the inn with the power out", () => {
     expect(seenAt(scene, front)).toMatch(/^fuse/)
   })
 
+  it("has no red lamp at the fuse box without any fuel, as nothing is wrong there", () => {
+    const power: Power = { out: NOW - LONG, work: 0, noFuel: true }
+    for (let i = 0; i < 2 * SECOND; i += 1) {
+      const { shining } = show(game({ ann: byBox }, { step: NOW + i, power }))
+      expect(shining).toEqual([])
+      expect(strengthOf(lightOf(find("fuse lamp")))).toBe(0)
+    }
+  })
+
   it("has the washer stand still, with its lamps off", () => {
     const now = Math.floor(minutesAt(NOW, CONFIG))
     const closet = { ann: at("supply-closet", 3, 4) }
@@ -431,11 +440,12 @@ describe("the inn with the power out", () => {
   })
 })
 
-it("has no flash of lightning if somebody has pulled the fuses", () => {
+it("has no flash of lightning if somebody has pulled the fuses, or it is out of fuel", () => {
   const { stepsPerSecond } = CONFIG
   const steps = Array.from({ length: 2 * stepsPerSecond }, (_, i) => i)
   const brightest = (power: Power) =>
     Math.max(...steps.map((step) => lightsAt(power, step, false).flash))
   expect(brightest({ out: 0, work: 0 })).toBeGreaterThan(0)
   expect(brightest({ out: 0, work: 0, byHand: true })).toBe(0)
+  expect(brightest({ out: 0, work: 0, noFuel: true })).toBe(0)
 })

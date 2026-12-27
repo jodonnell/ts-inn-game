@@ -1342,6 +1342,7 @@ export const en: Language = {
     andStayOut: "And stay out!",
     waitOneMore: "Wait! There's one more!",
     theLights: "The lights! …The fuse box!",
+    theGenerator: "The lights! …The generator!",
     theChimney: "Smoke! …The chimney!",
     theFuses: "The fuses are loose!",
     neverAgain: "Never. Again.",
