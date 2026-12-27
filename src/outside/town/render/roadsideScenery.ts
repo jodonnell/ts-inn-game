@@ -9,6 +9,7 @@ import { PAINT, TURNS, type Tools } from "./building"
 import { layOnCanopy } from "./canopyRoof"
 import { lightDiner } from "./dinerNeon"
 import { layOnDiner } from "./dinerRoof"
+import { dressDiner } from "./dinerWalls"
 import { partsOf } from "./houses"
 import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
@@ -103,7 +104,6 @@ const dressHouses = (tools: Tools) => {
     )
   }
   lightDiner(tools, DINER, partOf("diner"))
-  layOnDiner(tools, DINER, partOf("diner"))
   // The station: a cold band round its canopy, and the bay
   tubeAlong(tools, "canopy", 3.52, FROST, "steady")
   layOnCanopy(tools, CANOPY, partOf("canopy"))
@@ -156,6 +156,11 @@ const wireOverRoad = ({ m }: Tools) => {
 }
 
 const dressing: Scenery["dressing"] = [
+  // Its roof and its walls are as dark out of sight as the house is.
+  ...[layOnDiner, dressDiner].map((dress) => ({
+    ...{ x: DINER.x + DINER.width / 2, z: DINER.y + DINER.depth / 2 },
+    make: (tools: Tools) => dress(tools, DINER, partOf("diner")),
+  })),
   ...fernsIn(ROADSIDE).map((spot) => ({
     ...{ x: spot.x, z: spot.z, make: (tools: Tools) => fern(tools, spot) },
   })),
