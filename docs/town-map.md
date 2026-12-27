@@ -152,7 +152,7 @@ nothing. Its key board has more keys than it has rooms.
 - `?event=stroll&hour=10` walks through it from ten in the morning, and `?event=night&hour=10` begins outside then, with
   all that a night has. While it dawns, from 3:50 to 4:00, that waits until 4:00.
   A stroll without an hour is at night, and dawns from the ninth minute to the fourteenth.
-- It rains the times 2, 5 and 7 of eight that one is out, whatever the hour.
+- It rains on the days 2, 5 and 7 of eight on which one goes out, by day and by night.
 
 **Numbers**, on a virtual machine without a graphics card, at 1280 x 800, with the best graphics:
 

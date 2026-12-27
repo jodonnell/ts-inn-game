@@ -4,8 +4,8 @@ import { DAY, MINUTES_PER_SECOND } from "@/src/outside/town/sim/hours"
 
 /*
  * The sky at each time of the day, by the clock of the inn. By day it is hazy, with light from
- * all over and hardly a shadow, and never sunny. It rains some of the times that one is
- * out, whatever the hour.
+ * all over and hardly a shadow, and never sunny. It rains on some of the days on
+ * which one goes out, whatever the hour.
  */
 
 const RAINS: ReadonlySet<number> = new Set([2, 5, 7])
