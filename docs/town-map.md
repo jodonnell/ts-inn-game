@@ -147,9 +147,10 @@ nothing. Its key board has more keys than it has rooms.
 - **It looks like the hour** that the inn's clock says (`HOURS` in `sky.ts`): dawn from 2:00 to 3:50, morning at 6:00, day from
   8:00 to 17:00, dusk at 18:50, and night from 20:00. By day it is murky: dim, hazy, with faint shadows, and never sunny.
 - By day the lamps are weaker (`lamps`) and neon, bulbs and lit windows paler (`glow`), but still there to be found: amber
-  leads home at noon too. The picture is exposed longer rather than lit more, or all white paint would glow.
+  leads home at noon too. Part of the day's brightness is a longer exposure, as with more light instead white paint would glow.
 - Only numbers and colours change with the hour, never which lights there are, so no shader is made for it.
-- `?event=stroll&hour=10` walks through it from ten in the morning, and `?event=night&hour=10` goes out then as in the game.
+- `?event=stroll&hour=10` walks through it from ten in the morning, and `?event=night&hour=10` begins outside then, with
+  all that a night has. While it dawns, from 3:50 to 4:00, that waits until 4:00.
   A stroll without an hour is at night, and dawns from the ninth minute to the fourteenth.
 - It rains the times 2, 5 and 7 of eight that one is out, whatever the hour.
 
