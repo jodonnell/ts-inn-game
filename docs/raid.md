@@ -102,18 +102,18 @@ the pistol only. The careful one walks and looks about, the hasty one runs and s
 
 | What they fetch            | Careful: home, hearts lost | Hasty: home, hearts lost |
 | -------------------------- | -------------------------- | ------------------------ |
-| Trout, near the inn        | 12 of 12, 0.2              | 12, 0.4                  |
-| Flour, at the bakery       | 12, 0.3                    | 11, 1.8                  |
-| Medicine, at the chemist's | 11, 0.8                    | 12, 0.9                  |
-| Painting, in the hotel     | 9, 3.9                     | 2, 5.7                   |
+| Trout, at the cinema       | 11 of 12, 1.3              | 11, 1.7                  |
+| Flour, at the bakery       | 11, 1.5                    | 11, 2.9                  |
+| Medicine, at the chemist's | 12, 0.6                    | 12, 0.4                  |
+| Painting, in the hotel     | 8, 3.3                     | 4, 5.3                   |
 
 These are nights on which the baker is home already: until then three to five more stand about the bakery, which aren't
 counted here.
 
-This was measured before the inn moved to the lake. The way to the hotel leads over the square since then, which has two posts
-less for it: of twelve nights the careful one still brings 9 home, and the hasty one 1. The others weren't measured again.
+Before the inn moved to the lake the careful one lost 0.2 hearts for the trout and 0.3 for the flour, and came home from the hotel
+on 9 nights, the hasty one on 2. All ways into the town are longer now, and lead over the square.
 
-So near the inn even running is no great danger, which is meant for the first nights. The danger of a part of the town and
+So by the square even running is no great danger, which is meant for the first nights. The danger of a part of the town and
 who is there are in `src/outside/town/sim/drawn.ts`: some 60 guests a night alone, more for two.
 
 ## What it costs
