@@ -40,8 +40,6 @@ describe("createGame", () => {
       },
       mice: { "room-3": "notYet" },
       goose: "notYet",
-      grudge: null,
-      gooseReturns: null,
       litter: Object.fromEntries(
         // Only room 1 is to be made up.
         Object.entries(innWorld.rooms).flatMap(([room, { litter }]) =>
@@ -74,7 +72,6 @@ describe("createGame", () => {
       laundry: firstLaundry(CONFIG),
       fire: { fed: CONFIG.startMinute, work: 0 },
       power: null,
-      bat: null,
       stormIn: null,
       wind: null,
       visit: null,

@@ -7,7 +7,6 @@ import { sweptUntil } from "./cobwebs"
 import { CONFIG, type Config } from "./config"
 import { createGame } from "./createGame"
 import { endingStartOf, VISITOR } from "./ending"
-import { MOUSE } from "./fears"
 import { tipFor } from "./money"
 import { reservedIn } from "./morningPlan"
 import { roomsToGiveIn } from "./openRooms"
@@ -98,7 +97,7 @@ const helped = (
   config: Config,
 ): Guest => {
   if (!Object.hasOwn(mice, room)) return guest
-  const { atOnceMinutes } = MOUSE.rulesOf(config)
+  const { atOnceMinutes } = config.panic
   const mouseSteps = stepsIn(atOnceMinutes, config) + 1
   return { ...guest, mouseSteps, helpedAt: mouseSteps }
 }

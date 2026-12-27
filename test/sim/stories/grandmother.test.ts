@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { deskOf } from "@/src/sim/eggs"
+import { deskOf } from "@/src/sim/standing"
 import { stepHandyman } from "@/src/sim/handyman"
 import { hirePayOn, hirePayUntil } from "@/src/sim/hiring"
 import { interactionsOf } from "@/src/sim/interaction"

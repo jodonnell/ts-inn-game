@@ -1,14 +1,12 @@
 import { keepRoom } from "./bookings"
 import { tapBar } from "./barWork"
 import { cartLeftBy, tapCart } from "./cart"
-import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
 import type { Config } from "./config"
 import { callDog, letDogGo } from "./dog"
 import { accuse } from "./confronting"
 import { pressDoor } from "./doors"
-import { tapEgg } from "./eggs"
 import { keptRoomsOf } from "./freeRooms"
 import { grumble } from "./grumbling"
 import { soothe } from "./fedUp"
@@ -80,8 +78,6 @@ type Shared = Pick<
   | "payments"
   | "takenBefore"
   | "earned"
-  | "hen"
-  | "eggMoney"
   | "rewards"
   | "spent"
   | "power"
@@ -95,7 +91,6 @@ type Shared = Pick<
   | "kitchen"
   | "extras"
   | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
-  | "bat"
   | "dog"
   | "noVacancy"
   | "junk"
@@ -122,7 +117,6 @@ export const settle = (
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
   const { extras, takenBefore, luggage, cart, earned, cat, bookings } = state
-  const { hen, eggMoney, bat } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { power, dumpsters } = state
   const { buckets, leaks } = state
@@ -196,8 +190,6 @@ export const settle = (
           return letDogGo(current, player.id)
         case "chat":
           return { ...current, maid: grumble(state, current.maid, config) }
-        case "lamp":
-          return { ...current, bat: seeToLamps(current.bat, did) }
         case "flipSign":
           return flipSign(current, did)
         case "pickUp":
@@ -273,9 +265,6 @@ export const settle = (
         case "basketFull":
         case "needsHands":
           return current
-        case "takeEgg":
-        case "leaveEggs":
-          return tapEgg(current, did, player.id, config)
         case "readCard":
           return readCard(current, player, step + 1)
         case "readBoard":
@@ -337,7 +326,6 @@ export const settle = (
         cart,
         bookings,
         kitchen,
-        bat,
       },
       ...(handyman && { handyman }),
       ...(cleaners && { cleaners }),
@@ -351,7 +339,6 @@ export const settle = (
       ...(earned && { earned }),
       ...{ power },
       ...(cat && { cat }),
-      ...{ ...(hen && { hen }), ...(eggMoney !== undefined && { eggMoney }) },
       ...(state.dog && { dog: state.dog }),
       ...{ buckets, leaks },
       ...(noVacancy && { noVacancy }),

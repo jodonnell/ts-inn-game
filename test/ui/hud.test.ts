@@ -133,10 +133,6 @@ it("has the word for a bite by whom the goose has just bitten, in view", () => {
     annHas,
     { kind: "guest", id: guest.id },
   ])
-  // An egg doesn't bite.
-  const by = { ...bitten, by: "egg" } as const
-  const slips = gameWith({ ann: { place: BY_GUEST, bitten: by } }, {})
-  expect(hudFor(slips)?.chomped).toEqual([])
   // It is there only for a moment, and not through walls.
   const later = gameWith(
     { ann: { place: BY_GUEST, bitten: { ...bitten, left: 1 } } },
@@ -2076,24 +2072,6 @@ it("has every player say they are done with it once the children have left", () 
     { by: annHas, choice: "neverAgain", since: says },
   ])
   expect(saidAt(says + 200)).toEqual([])
-})
-
-describe("the news of a skunk", () => {
-  const street = innWorld.rooms.street.markers["front-door"]
-  const newsWith = (ann: Place, place: Place) =>
-    hudFor({
-      ...gameWith({ ann: { place: ann } }),
-      skunk: { place, does: "sits", since: 0 },
-    })?.skunkIn
-  const upstairs = innWorld.rooms.hallway.markers["room-5-door"]
-
-  it("says where it is to who can't see it, and nothing without one", () => {
-    expect(newsWith(upstairs, street)).toBe("street")
-    expect(newsWith(upstairs, innWorld.desk)).toBe("inn")
-    expect(newsWith(street, street)).toBeNull()
-    const calm = gameWith({ ann: { place: upstairs } })
-    expect(hudFor(calm)?.skunkIn).toBeNull()
-  })
 })
 
 describe("the news of people who complain of a day indoors", () => {

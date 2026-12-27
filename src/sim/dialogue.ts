@@ -123,7 +123,6 @@ export type LineId =
   | "leafInMyMouth"
   | "doorAgain"
   | "isThatAGoose"
-  | "knowsMyWalk"
   | "didItBite"
   | "lightAgain"
   /** Shouted by one whose toilet runs over: see pileUp.ts. */
@@ -135,36 +134,15 @@ export type LineId =
   | "mouseIsHuge"
   | "mouseLookedAtMe"
   | "mouseOnMyFoot"
-  /** The same of one that came for the rubbish: see rubbishMouse.ts. */
-  | "mouseHasNapkin"
-  | "mouseInMyBin"
-  /** and said through their door the evening before. */
-  | "binRustles"
   /** The same to a player who presses at them, */
   | "getItOut"
   /** and as the mouse comes out to them. */
   | "mouseComes"
   | "sawMouse"
-  /** Of bees in their room, and of one that has stung them: see beeScare.ts. */
-  | "beesInMyRoom"
-  | "beesStungMe"
-  | "sawRaccoon"
-  /** The same for a bat in their room, and by who sees one: see bat.ts. */
-  | "bat"
-  | "batInMyHair"
-  | "batLovesMyLamp"
-  | "notSleepingInThere"
-  | "putOutTheLight"
-  | "batComes"
-  | "sawBat"
-  | "batOut"
-  | "batOutAtOnce"
   /** Shouted by one as the roof leaks on their bed: see leaks.ts. */
   | "rainsOnMyBed"
   /** Shouted by one whom the goose has bitten: see bitten.ts. */
   | "gooseBitMe"
-  /** By one who has slipped on an egg: see slipping.ts. */
-  | "slippedOnEgg"
   /**
    * Said of a dog: by who has brought him, as he is taken for a walk, and shouted by who
    * has to hear him bark. See dog.ts.
@@ -172,14 +150,6 @@ export type LineId =
   | "introducesDog"
   | "thanksForWalk"
   | "hearsDog"
-  /** Said by one who smells the skunk, on a player or in the lobby: see stench.ts. */
-  | "whatIsThatSmell"
-  | "iCanTasteIt"
-  | "burnMyCoat"
-  /** By one at the desk, to a player who reeks, */
-  | "notSoClose"
-  /** and by one who comes past it. */
-  | "isThatASkunk"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -522,35 +492,19 @@ export type SootheId = "willTellTheWeather"
 export type OwnWordId =
   | "waitOneMore"
   | ("andStayOut" | "theDoor" | "andStayShut" | "theLights" | "neverAgain")
-  // As they slip on one: see slipping.ts
-  | "anEgg"
   | ("theGenerator" | "doorIsStuck")
 
 /**
  * What a player says of the goose: as it bites them, once they can go on, and as it is
- * out in the street with the front door open: see goose.ts. On a later day, as it honks
- * out there, and as it comes back for them: see gooseReturns.ts.
+ * out in the street with the front door open: see goose.ts.
  */
-export type GooseWordId =
-  "ouch" | "itFollowsMe" | "shutTheDoor" | "wasThatAHonk" | "itsHerAgain"
-
-/** What a player says of bees, as they come in and as one stings them: see bees.ts. */
-export type BeeWordId = "beesLikeSugar" | "beeOuch"
-
-/** What a player says as a raccoon runs from them with the front door shut: see raccoon.ts. */
-export type RaccoonWordId = "openForRaccoon"
-
-/**
- * What a player says of the skunk: as it sits there, as it warns them, as it sprays them, and as it is led
- * off. See skunk.ts.
- */
-export type SkunkWordId = "itIsHungry" | "easyNow" | "needABath" | "goodSkunk"
+export type GooseWordId = "ouch" | "itFollowsMe" | "shutTheDoor"
 
 /** All that a player can have over their head. */
 export type SaidId =
   | (ChoiceId | KindWordId | HushId | OwnWordId)
-  | (GooseWordId | BeeWordId | RaccoonWordId)
-  | (DogWordId | SkunkWordId)
+  | GooseWordId
+  | DogWordId
   | BarWordId
   | SootheId
 
@@ -651,7 +605,7 @@ const shouted = (...sentences: readonly number[]): Line => ({
   isShouted: true,
 })
 
-/** Of a mouse or a bat, heard far through the hallway. */
+/** Of a mouse, heard far through the hallway. */
 const screamed = (...sentences: readonly number[]): Line => ({
   ...plain(...sentences),
   ...{ isShouted: "alarm", isPanicked: true },
@@ -733,7 +687,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   leafInMyMouth: shouted(27),
   doorAgain: shouted(45),
   isThatAGoose: shouted(20),
-  knowsMyWalk: shouted(28, 18),
   didItBite: shouted(39),
   lightAgain: shouted(26),
   toiletRunsOver: criedOut(30),
@@ -743,35 +696,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseIsHuge: screamed(14),
   mouseLookedAtMe: screamed(16),
   mouseOnMyFoot: screamed(21),
-  mouseHasNapkin: screamed(22, 26),
-  mouseInMyBin: screamed(22),
-  binRustles: shouted(35, 27),
   getItOut: screamed(23),
   mouseComes: screamed(24),
   sawMouse: { ...plain(17), isShouted: true, isPanicked: true },
-  beesInMyRoom: screamed(29),
-  beesStungMe: { ...plain(16, 39), isShouted: true, isPanicked: true },
-  sawRaccoon: { ...plain(19, 36), isShouted: true, isPanicked: true },
-  bat: screamed(17),
-  batInMyHair: screamed(17),
-  batLovesMyLamp: screamed(30),
-  notSleepingInThere: screamed(26),
-  putOutTheLight: screamed(39),
-  batComes: screamed(23),
-  sawBat: { ...plain(22), isShouted: true, isPanicked: true },
-  batOut: shouted(10, 22),
-  batOutAtOnce: shouted(15, 30),
   rainsOnMyBed: { ...plain(16, 12), isShouted: true },
   gooseBitMe: { ...plain(19, 35), isShouted: true, isPanicked: true },
-  slippedOnEgg: shouted(15, 35),
   introducesDog: plain(18, 32),
   thanksForWalk: plain(25, 9),
   hearsDog: shouted(25, 21),
-  whatIsThatSmell: shouted(20),
-  iCanTasteIt: shouted(20),
-  burnMyCoat: shouted(29),
-  notSoClose: plain(14, 23),
-  isThatASkunk: shouted(17, 25),
   mouseOut: shouted(11, 19),
   mouseOutAtOnce: shouted(23, 25),
   checksOut: { ...CHECKS_OUT, sentences: [28, 42] },

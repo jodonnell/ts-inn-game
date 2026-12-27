@@ -77,14 +77,7 @@ export type Player = Readonly<{
     left: number
     moveX: -1 | 0 | 1
     moveY: -1 | 0 | 1
-    /** Or it was no goose, and they have slipped on an egg: see slipping.ts. */
-    by?: "egg"
   }>
-  /**
-   * The skunk has sprayed them: for how many steps they still reek, and how many steps of
-   * work it has had to wash that off: see reek.ts. It is missing otherwise.
-   */
-  reeks?: Readonly<{ left: number; work: number }>
   /**
    * They are in bed with the report on their day open, and how many steps they can't
    * close it for yet. It is missing once they have closed it: see report.ts.
@@ -96,8 +89,6 @@ export type Player = Readonly<{
    * once all is closed.
    */
   page?: "mortgage" | "shop"
-  /** How many eggs they have in a pocket: see eggs.ts. It is missing if there is none. */
-  eggs?: number
   /** What they have bought, in that order: see shop.ts. It is missing until they have. */
   owns?: readonly ItemId[]
   /**
@@ -150,33 +141,8 @@ export type Mouse = Readonly<{
   way?: readonly Place[]
   /** It runs from a player, or has, and gets its breath back. It is missing otherwise. */
   flees?: true
-  /** It came for the rubbish in a guest's room. It is missing if it didn't. */
-  nested?: true
   /** For how many steps it still sits. It is 0 while it runs. */
   sits: number
-}>
-
-/** A raccoon that is about in the inn, and gets about as a mouse does: see raccoon.ts. */
-export type Raccoon = Omit<Mouse, "nested"> &
-  Readonly<{
-    /** How many pieces of rubbish it has with it, to drop as it goes. */
-    loot: number
-    /** What it is at while it sits: a bin, or a shut door. It is missing otherwise. */
-    does?: "digs" | "opens"
-    /** It has had enough, and is on its way out. It is missing until then. */
-    leaves?: true
-  }>
-
-/** The bat that is about on an evening: see bat.ts. */
-export type Bat = Readonly<{
-  /** Where it is, and flies to. It gets about as a mouse does, but in the air. */
-  flies: Mouse
-  /** When it finds its own way out, in minutes since the game's first midnight. */
-  until: number
-  /** The rooms whose lamps players have put out for it. They are lit once it is gone. */
-  dark: readonly string[]
-  /** The ids of the guests who have shrieked at it, but for those whose room it was in. */
-  seenBy: readonly string[]
 }>
 
 /** Somebody in the inn, by their id. */
@@ -214,14 +180,6 @@ export type Goose = Readonly<{
   /** The door that it bangs at. It is missing if it doesn't. */
   door?: string
 }>
-
-/**
- * The goose on a later day on which it is out there in the street: see gooseReturns.ts.
- * It waits, or has the step since which the front door has stood open then. Once it has
- * come in, there is the step in which it did instead.
- */
-export type GooseReturns =
-  "waits" | Readonly<{ openSince?: number; inSince?: number }>
 
 /** The enormous dog of a guest: see dog.ts. */
 export type Dog = Readonly<{
@@ -262,63 +220,8 @@ export type Dog = Readonly<{
 /** The goose, once it has come: before that, and once it is gone for good, only so much. */
 export type GooseState = "notYet" | Goose | "gone"
 
-/** The skunk that sits by the front door: see skunk.ts. */
-export type Skunk = Readonly<{
-  place: Place
-  /**
-   * It comes, and sits down. By an open front door it enters after a while. It follows something to eat, and goes back once there is
-   * none. From who runs near it, or shuts a door, it gets a fright: it warns them, and
-   * then it sprays. At last it leaves.
-   */
-  does: "comes" | "sits" | "enters" | "follows" | "warns" | "sprays" | "leaves"
-  /** The step of the first state in which it does. */
-  since: number
-  /** The corners of its way, the next one first. It is missing while it has none. */
-  way?: readonly Place[]
-  /** The step of the first state in which it last sprayed. It is missing until it has. */
-  sprayed?: number
-}>
-
-export type Fumes = Readonly<{ room: string; left: number }>
-
-/** An egg on the floor, where its middle is. */
-export type Egg = Readonly<{ id: string; place: Place }>
-
-/** The hen that walks in on some later days, and her eggs: see hen.ts. */
-export type Hen = Readonly<{
-  /** She gets about as a mouse does. It is missing once she is gone, while eggs are left. */
-  bird?: Omit<Mouse, "nested"> &
-    Readonly<{
-      /** From when on she lays the next, in minutes since the game's first midnight. */
-      lays: number
-      goesHome?: true
-    }>
-  /** How many eggs she has laid, for each to have an id of its own. */
-  laid: number
-  /** Those that lie on the floor, the oldest first. */
-  eggs: readonly Egg[]
-}>
-
-/** A swarm of bees that is about in the inn: see bees.ts. */
-export type Bees = Readonly<{
-  place: Place
-  /** Their own random number generator, so that their ways change nothing else drawn. */
-  random: number
-  /** For how many steps they stay where they are once they have got there. */
-  rests: number
-  /** The corners of their way, the next one first. It is missing while they have none. */
-  way?: readonly Place[]
-  /** They are after something sweet, or are at it. It is missing while they aren't. */
-  smells?: true
-  /** They are off for good, whichever doors are shut. It is missing until then. */
-  leaves?: true
-}>
-
-/**
- * The mouse of a guest room: still to come, somewhere in the inn, or gone for good. One
- * that came at night for the rubbish there is nesting in it: see rubbishMouse.ts.
- */
-export type MouseState = "notYet" | "nesting" | Mouse | "gone"
+/** The mouse of a guest room: still to come, somewhere in the inn, or gone for good. */
+export type MouseState = "notYet" | Mouse | "gone"
 
 /**
  * A cobweb that is being swept, with how many steps of work it has had, or one that is
@@ -974,34 +877,12 @@ export type GameState = Readonly<{
   fixtures: Readonly<Record<string, FixtureState>>
   /**
    * The mouse of every guest room that gets one, by the room's name, and of any other
-   * to which one came for the rubbish.
+   * by whose name one of a later day came: see `bringMouse`.
    */
   mice: Readonly<Record<string, MouseState>>
   goose: GooseState
-  /**
-   * Whom the goose bit last, on any day. They may have left since. It is null until it
-   * has bitten somebody.
-   */
-  grudge: Person | null
-  /** The goose that is back on a later day, or null while it is out of the way. */
-  gooseReturns: GooseReturns | null
-  /** It is missing while there is neither a hen nor an egg of hers on a floor. */
-  hen?: Hen
-  /** The bees that are about. It is missing while there are none: see bees.ts. */
-  bees?: Bees
-  /** The raccoon that is about. It is missing if none is. */
-  raccoon?: Raccoon
-  /** It is null while there is none. */
-  bat: Bat | null
   /** It is missing while no guest has one with them. */
   dog?: Dog
-  /** It is missing while there is none about: see skunk.ts. */
-  skunk?: Skunk
-  /**
-   * The room that it has sprayed in last, and for how many steps that still reeks. It is
-   * missing while none does: see stench.ts.
-   */
-  fumes?: Fumes
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -1089,11 +970,6 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   troubles: Troubles
-  /**
-   * Until when a bat may still come, in minutes since the game's first midnight, as soon as
-   * somebody is in their room. It is missing but for a while on some evenings: see bat.ts.
-   */
-  batComesBy?: number
   /**
    * The day on which the next new guest is to bring a dog, counted as a guest's days are.
    * It is missing on others, and once he is there: see dog.ts.
@@ -1192,8 +1068,6 @@ export type GameState = Readonly<{
    * on the last day on which there was any. It is missing until there was: see snacks.ts.
    */
   earned?: Readonly<{ inAll: number; day: number; onDay: number }>
-  /** What eggs have brought in, besides. It is missing until any have: see eggs.ts. */
-  eggMoney?: number
   /**
    * How much of the wood and metal from the cellar has been spent, and what the shop has paid
    * for some of it, in all. It is missing until any has been: see junk.ts.

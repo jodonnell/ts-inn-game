@@ -102,7 +102,6 @@ const stateIn = (world: World, config: Config): Is<GameState> => {
       }),
     ),
     takenBefore: whole(0, MOST_MONEY),
-    eggMoney: maybe(whole(1, MOST_MONEY)),
     junkSpent: maybe(
       recordOf({
         wood: whole(0, MOST_MONEY),

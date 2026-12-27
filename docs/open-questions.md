@@ -1335,25 +1335,6 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
   no other, so he may have to bark to get out of a room again. Default: so.
 - He doesn't go for a bed with the cat on it, and otherwise the two take no notice of each other. Default: so.
 
-## The skunk
-
-- The skunk's food is rubbish: a bag, or anything that goes in a bin, in hand or on a floor. The inn has no other food yet.
-  Should what a kitchen makes do as well, once there is one? Default: rubbish only.
-- It comes on some later days without planned weather, between 8 AM and 3 PM, and not on the one on which a guest brings the
-  dog. While he stays he takes no notice of it, nor it of him. Default: so.
-- One fright is forgiven: it warns for 6 seconds, and sprays at the next one, or if somebody runs on for a second.
-  Then it has nothing left for half a minute. Default: so.
-- It is led off once it is near the big bin. A bag thrown in there before that is nothing to follow any more, and it goes
-  back to the door. Default: so.
-- Guests frighten it with nothing, and aren't sprayed themselves. They only smell it. Default: so.
-- One washes in the bath of any guest room, also of one with a guest in, who minds that as ever. There is no bath of the
-  manager's own. Otherwise it wears off after about 3 hours of the clock. Default: so.
-- Who reeks can still take calls, but no guest talks to them in person, so nobody is given a key by them. Default: so.
-- A lobby that it has sprayed in reeks for 4 hours of the clock, or for one with the front door open. Who waits at the desk
-  stays there. Default: so.
-- Whoever smells it is a star less happy, once a stay. Default: so.
-- It hisses with the sound of the goose, and stamps with that of the mouse. Default: until it has sounds of its own.
-
 ## The roof that leaks
 
 - It comes on days with planned rain, so far Sunday, and with thunder, so far Tuesday, 45 to 90 minutes after that has begun,
@@ -2093,7 +2074,7 @@ they bring is in `docs/bar-plan.md`.
   which somebody did. It begins with 4 people on a weekday and 6 on a weekend. Default: so. A bar nobody tends is down to two or three.
 - The first come soon after 5 PM and the last at 9:20 PM. At 10:20 PM all get up. Default: so, as the way out takes up to 20 minutes.
 - Who finds no seat goes home with a line, and that doesn't count against the bar. Default: so.
-- Nobody comes during a power cut, a storm, a flood or a stench, and who is on the way turns round. In a power cut
+- Nobody comes during a power cut, a storm or a flood, and who is on the way turns round. In a power cut
   who sits there orders nothing more, and in a storm they stay where it is dry. Default: so.
 - Drunk ones sing on their way through the lobby, and can be hushed. They wake nobody, as they pass no rooms. Default: so.
 - Trouble is one who falls asleep in their seat, and has to be woken and sent home. Trying the stairs and a wrong door isn't built.
@@ -2103,77 +2084,6 @@ they bring is in `docs/bar-plan.md`.
 - Who becomes a guest keeps their coat and hat, in bed too. Default: so, as they are to be known again.
 - Three come again and again: Walt (whiskey), Dolores (cocktail) and Merle (beer). They always have the same. Default: so.
 - They give no stars and mind nothing. Default: so.
-
-## Animals of later days
-
-- (goose) It is back on some days from noon on Saturday on for which no rain is planned, also with another event, and comes in once a day
-  at most. The numbers are `troubles.goose` in `src/sim/config/troubles.ts`. Default: so.
-- (goose) Guests always shut doors that they have opened, so the front door would never stand open. On a day on which it is out
-  there they leave that one open, until it has come in or it is evening. Sally still shuts it. Default: so.
-- (goose) The hour counts from when it is out there, and starts anew each time the door is shut. It is 38 seconds. Default: so.
-- (goose) Nobody sees it in the street before it comes in: it is heard, and a player says so. Default: so.
-- (goose) It wants only whom it bit last until its first bite of that day, whoever that gets, and then goes for all, as ever. A
-  guest whom it bit last can be bitten once more, and minds it no more for that. Default: so.
-- (goose) The first guest whom it bites on a day gives a star less, as on the first day. None does if somebody whom it bit on
-  an earlier day is still there. Default: so.
-- (goose) On a later day it struts out by itself after three hours, about 2 minutes, or at 7:15 PM. Default: so.
-- (goose) SAVE_VERSION 90 to 92, no upgrade. Default: so.
-
-## Hen (event 28)
-
-- She comes on some days for which no rain is planned, from noon on Saturday on, between 9 AM and 1 PM, and goes home at
-  6:30 PM. She lays about every 48 minutes, and stops while six eggs lie about. Default: so, to be judged in play.
-- There is no kitchen yet, so eggs are only taken at the front desk, for $3 each. Should a kitchen take them for more?
-  Default: the desk alone.
-- Eggs go in a pocket and need no free hand, so that they can be picked up in passing. Nothing on the player shows how many
-  they have, but the desk is marked while they do. Default: so.
-- Only players who run slip, and it costs them no stars: they are down for 1.2 seconds, drop what they carry, and their
-  eggs are gone. Every guest who walks over one slips, and minds it once a stay. Sally steps over them. Default: so.
-- She pushes open shut doors as she goes home, the front door too, and leaves them open, as the goose does. Default: so.
-- What is left of her eggs on the floor is cleared away overnight. Eggs in a pocket keep. Default: so.
-- What eggs bring in counts as money at once, but isn't in the evening's report, which is about guests. Default: so.
-- SAVE_VERSION 90, no upgrade. Default: so.
-- (Bees) They come on some days, on none for which rain is planned, between 9 AM and 3 PM. Default: so.
-- (Bees) The sweet thing is a cup of coffee, which has far too much sugar in it, rather than something new to carry. A
-  player says so as they come in, and so does who is stung. Default: so.
-- (Bees) They don't fly out by themselves through an open front door before 6:30 PM: a guest who goes out would let them out by
-  chance. Default: so.
-- (Bees) Players are slowed to 55% among them and yelp, but drop nothing and lose nothing. A guest who is stung gives a star less,
-  once. Running from them costs nothing. Default: so.
-- (Bees) Who sleeps, has a hangover and drinks no coffee, waits for something they asked for, or checks out that day stays in
-  their room with them, and can be stung there if they are awake. So does who finds no free seat. Default: so.
-- (Bees) Sally and new guests at the desk take no notice, but for being stung. Sally isn't. Default: so.
-- (Bees) SAVE_VERSION 90, no upgrade. Default: so.
-
-## Raccoon
-
-- On some days for which no rain is planned a raccoon comes in between 9 AM and 3 PM, shut door or not, and
-  leaves by itself at 7 PM. Default: so.
-- It opens every door but the front door, those of rooms with guests in them too, and leaves them open. Nobody is blamed
-  for that. Should it stay out of rooms where somebody sleeps? Default: no.
-- Doors stay as they are left, so nobody has to hold the front door for it: one opens it, and drives it out alone or with
-  a second player. Default: so.
-- What it drops is rubbish of any open room of the inn, picked by chance. That room isn't ready until it is thrown away
-  again. Bags, the big can and rubbish on the floor don't interest it. Default: so.
-- What it carries isn't drawn, only what it has dropped. Default: so.
-- Measured with a bot that only drives it, with all doors open: out in 12 to 32 seconds. Default: to be seen in play.
-- SAVE_VERSION 90, no upgrade. Default: so.
-
-## The mouse that comes for rubbish
-
-- It comes in the night after some days, whatever else was on them, between 2 and 3:30 AM. Default: so.
-- With a cat in the inn it stays away, as every mouse of later days does, and nothing rustles. Default: so.
-- Each thing in a bin or on a floor of the room and its bathroom counts the same, and a bag as much as a full bin. Default: so.
-- It only comes to a guest, so rubbish in a room without one brings none, however much. Default: so.
-- One thing is enough if nobody has more. Should it take more than that? Default: no.
-- That guest says from 7 PM on that something rustles, every 45 minutes (28 seconds) while they are up in their room. It
-  is heard near their door only. Nothing else tells of it: not the report either. Default: so.
-- They burst out from 6:30 AM on as a player passes, and at 8:30 by themselves. Default: so.
-- Rubbish taken out in the morning, before they burst out, still sends it away. Default: so.
-- Nobody has one in their room twice in a stay. The next guest with the most rubbish has it then. Default: so.
-- It costs and pays what the first mouse did, and the report has the same words for it. Default: so.
-- A mouse that comes in by day is there beside it. Players can't tell them apart. Default: so.
-- SAVE_VERSION 90, no upgrade. Default: so.
 
 ## Save codes with animals in them
 
@@ -2190,22 +2100,6 @@ they bring is in `docs/bar-plan.md`.
   names of fields, words, starts of places, and all that guests say or mind and that is sold (`src/save/pieces.ts`). It starts
   with INN4. Codes with INN3 are still read, as what they are short for hasn't changed. The longest was 1936 characters in
   some fifty games of ten days, looked at every 30 seconds: that inn had bought all there is from the start. In others it was 1897. Default: so.
-
-## The bat
-
-- It comes on some later days without planned weather, but never with a freezing evening, on which guests are at the fire and
-  not in their rooms. Default: so.
-- It comes between 6:30 and 7:30 PM, not in the middle of the night: players can go to bed from 8 PM on, and would never meet
-  it. If no guest is in their room, it waits for one for an hour and a half, and else doesn't come. Default: so.
-- Lamps can be put out only while it is about, all of a room at once, with E within two tiles of one. As a rule for every day
-  it would be in the way of doors and beds. Default: so.
-- A room in which all sleep is dark to it, and so is every room in a power cut. The street never is. Default: so.
-- Its guest stays in the hallway until it is out of their room. They don't leave the inn or ask for another room. Default: so.
-- That costs a star after 81 seconds and another after 131. Out within 50 it pleases them. Default: so, to be seen in play.
-- Once it is out of the room, leading it out of the front door brings nothing but peace. Others who see it shriek, which costs
-  no star, and drives it back. A tip for it? Default: none.
-- By itself it is gone after four and a half hours, nearly three minutes of play. Default: so.
-- Its sounds are the squeak of the mouse and a rustle, and lamps click as doors do. Default: so, until it has its own.
 
 ## The garbage truck
 
@@ -2457,4 +2351,4 @@ Asked for on 2026-12-26, after a playtest: nobody shouts at who brings or does w
 - With the card on the door that asks to make up the room, it counts if a player is in there while the guest is out, or if
   it isn't done as they come back. Who comes in within the hour after that isn't shouted at either. Default: so.
 - Who has complained about their room, and is on their way to one again, minds nobody for that hour. Default: so.
-- What nobody of the room has asked for is as it was: a mouse and a bat. While those last, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.
+- What nobody of the room has asked for is as it was: a mouse. While it lasts, and a little after, who is awake minds nobody, but who is woken shouts. Default: so.
