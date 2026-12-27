@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { MOST_SECONDS } from "@/scripts/github/budget"
 
 let folder: string
 beforeEach(() => {
@@ -19,7 +20,7 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }))
 /** What the script makes of these reports, each from another machine. */
 const summaryOf = (...reports: object[]) => {
   reports.forEach((report, i) => {
-    mkdirSync(join(folder, `report-${i}`))
+    mkdirSync(join(folder, `report-${i}`), { recursive: true })
     writeFileSync(
       join(folder, `report-${i}`, "tests.json"),
       JSON.stringify(report),
@@ -124,6 +125,31 @@ describe("summary.ts", () => {
     )
     expect(page).toContain("- test/broken.test.ts: No such file")
     expect(page).toContain("- e2e: No server")
+  })
+
+  it("warns of a file that takes too long, at that file", () => {
+    const { page, log } = summaryOf(
+      unit(
+        unitFile("test/fine.test.ts", MOST_SECONDS.file),
+        unitFile("test/slow.test.ts", MOST_SECONDS.file + 1),
+      ),
+    )
+    expect(page).toContain("## Over the time budget")
+    expect(page).toMatch(/^- test\/slow\.test\.ts takes/m)
+    expect(page).not.toMatch(/^- test\/fine/m)
+    expect(log).toContain("::warning file=test/slow.test.ts,")
+  })
+
+  it("warns once all unit tests together take too long, over all machines", () => {
+    const each = MOST_SECONDS.file
+    const most = Math.floor(MOST_SECONDS.all / each)
+    const files = Array.from({ length: most + 1 }, (_, i) =>
+      unit(unitFile(`test/${i}.test.ts`, each)),
+    )
+    expect(summaryOf(...files.slice(1)).page).not.toContain("budget")
+    const { page, log } = summaryOf(...files)
+    expect(page).toMatch(/^- All unit tests together take/m)
+    expect(log).toContain("::warning title=")
   })
 
   it("says so if no machine got to a report", () => {

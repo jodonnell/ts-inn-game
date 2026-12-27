@@ -66,6 +66,8 @@ unless all that was chosen ran.
   `gh api repos/{owner}/{repo}/actions/jobs/<job>/logs`. What was on the page of a browser test is in
   `gh run download <run> -p 'failed-*'`. The page of the run lists the slowest test files.
 - **If GitHub can't be reached**, or doesn't run them: `npm run test` and `npm run test:e2e` here, which run all.
+- **A warning "Over the time budget"** (`scripts/github/budget.ts`) means that the unit tests grow too slow: a file, or all
+  together. Make the slowest of what you added faster. Raise the budget only if I agree, in a commit of its own.
 - **A failure there for time** is a race, or a test that is too slow. Neither goes away with a rerun.
 
 ## Working in the cloud
