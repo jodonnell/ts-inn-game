@@ -553,11 +553,13 @@ export const buildWorld = (
     ),
   ]
   const worn = mapValues(rooms, (room, name): RoomMap => {
+    const { ranDownAs } = plan.rooms[name]
+    const once = ranDownAs ? buildRoom(ranDownAs, config) : room
     const { webs = [], boards = [] } = before
       ? (before.rooms[name] ?? {})
       : {
-          webs: websIn(name, room, hooksIn(name), config),
-          boards: boardsIn(name, room, hooksIn(name), config),
+          webs: websIn(name, once, hooksIn(name), config),
+          boards: boardsIn(name, once, hooksIn(name), config),
         }
     return {
       ...room,

@@ -87,7 +87,7 @@ export const WINGS: readonly InnWing[] = [
   { ...ofInn(0.5, 6.5, 60, 14), id: "rooms" },
   { ...ofInn(51.5, 12.5, 15, 11), id: "lobby" },
   { ...ofInn(5.5, 20.5, 31, 9), id: "frontRooms" },
-  { ...ofInn(36.5, 20.5, 13, 5), id: "closet" },
+  { ...ofInn(36.5, 20.5, 13, 8), id: "closet" },
   { ...ofInn(59.5, 23.5, 6, 6), id: "passage", part: "passage" },
   { ...ofInn(65.5, 26.5, 12, 3), id: "wayToBar", part: "passage" },
   { ...ofInn(56.5, 29.5, 11, 7), id: "kitchen", part: "kitchen" },

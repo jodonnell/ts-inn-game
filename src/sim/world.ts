@@ -349,6 +349,8 @@ export type RoomPlan = Readonly<{
    * whose bathroom this is. It is listed among the furniture too.
    */
   rail?: Rect
+  /** The room as it was before it was rebuilt, if its cobwebs and broken boards are still those. */
+  ranDownAs?: RoomPlan
 }>
 
 /** Someone who already stays here as a game starts. */

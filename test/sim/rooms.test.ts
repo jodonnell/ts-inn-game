@@ -585,6 +585,16 @@ describe("the supply closet", () => {
   const toCloset = hallway.doors.find(({ to }) => to.room === "supply-closet")!
   const toLobby = hallway.doors.find(({ to }) => to.room === "lobby")!
 
+  it("goes as far to the front as the guest rooms beside it, for more shelves", () => {
+    const southOf = ({ floors }: RoomMap) =>
+      Math.max(...floors.map(({ y, height }) => y + height))
+    const deep = southOf(closet) - closet.floors[0].y
+    expect(deep).toBeGreaterThanOrEqual(7 * TILE)
+    expect(southOf(closet)).toBeLessThanOrEqual(
+      southOf(innWorld.rooms["room-2"]),
+    )
+  })
+
   it("is the first door on the left as one comes into the hallway from the lobby", () => {
     // In the hallway's front wall, with the closet beyond it
     expect(toCloset.facing).toBe("north")
@@ -605,11 +615,6 @@ describe("the supply closet", () => {
       const before = hallway.markers["supply-closet-door"]
       expect(isInReach(before, door, CONFIG), name).toBe(false)
     }
-  })
-
-  it("is smaller than the manager's room", () => {
-    const manager = innWorld.rooms["manager-room"]
-    expect(sizeOf(closet)).toBeLessThan(sizeOf(manager))
   })
 
   it("is no guest room, and has no work, key or can of rubbish", () => {
