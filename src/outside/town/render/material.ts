@@ -162,7 +162,12 @@ const GLEAM = /* glsl */ `
     vec3 shine = vec3( 0.0 );
     // Nothing is so smooth that its lamps have hard edges.
     float uneven = cloudAt( vTown.xz * 9.0 + vTown.y * 5.0 ) - 0.5;
-    vec3 along = normalize( way + 0.05 * uneven );
+    vec3 along = way + 0.05 * uneven;
+    // Water is never quite still.
+    if ( isWater ) along.xz += 0.1 * ( vec2(
+      cloudAt( vTown.xz * vec2( 5.0, 13.0 ) + uTime * 0.3 ),
+      cloudAt( vTown.zx * vec2( 5.0, 13.0 ) + 31.0 - uTime * 0.3 ) ) - 0.5 );
+    along = normalize( along );
     for ( int i = 1; i < 10; i ++ ) {
       vec3 at = vTown + along * ( float( i ) * ${APART} + uneven * 0.2 );
       vec4 lamp = texture2D( uSeen, at.xz / uTown );
@@ -174,7 +179,7 @@ const GLEAM = /* glsl */ `
     shine += uSky * 14.0 * pow( max( 0.0, dot( way, vec3( ${MOON.map((each) => (each / Math.hypot(...MOON)).toFixed(4)).join(", ")} ) ) ), 48.0 );
     // Chrome is a mirror in its own colour. Paint and glass are one the more, the flatter one looks.
     float slant = 1.0 - max( 0.0, dot( facing, TO_CAMERA ) );
-    vec3 share = isWater ? vec3( 0.55 ) : gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
+    vec3 share = isWater ? vec3( 0.36 ) : gloss > 0.97 ? own * 0.9 : vec3( 0.16 + 0.6 * slant * slant * slant ) * gloss;
     return shine * share;
   }
 `
