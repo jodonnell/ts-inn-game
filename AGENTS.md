@@ -47,6 +47,11 @@
   - Do not introduce new files or production code without a failing test unless I explicitly approve.
   - If you deviate from strict TDD (write production code before a failing test + test run), stop and ask for approval before continuing.
   - Exception: trivial config-only or script-only changes that do not alter runtime application behavior do not require a failing test first.
+  - Exception: pure looks (a colour, a shape, a decoration) get no unit test. Look at them in the game instead, and show me a
+    screenshot to judge. What can be right or wrong still gets its test first: rules, movement, what must fit or line up,
+    what is shown when, and speed, such as the most triangles a thing may have.
+  - When a change of looks breaks a test that only says how something looks, delete that test rather than update it, and say so
+    in the commit.
 
 ## Tests at GitHub
 
