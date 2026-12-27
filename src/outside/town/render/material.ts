@@ -416,6 +416,22 @@ export const createGroundMaterial = (
           // Those in a house have ${INDOORS} more.
           int kindAt( vec2 p ) { return int( texture2D( uAreas, p / uTown ).r * 255.0 + 0.5 ); }
           vec4 areaAt( vec2 p ) { return uColors[ kindAt( p ) % ${INDOORS} ]; }
+          // Lamps so high above there, going over from each spot of their map to the next
+          vec3 lampsOver( vec2 p, float up ) {
+            ivec2 last = textureSize( uSeen, 0 ) - 1;
+            vec2 at = p / uTown * vec2( last + 1 ) - 0.5;
+            vec2 part = fract( at );
+            vec3 all = vec3( 0.0 );
+            for ( int by = 0; by < 4; by ++ ) {
+              ivec2 to = ivec2( by & 1, by >> 1 );
+              vec2 corner = vec2( to );
+              vec4 lamp = texelFetch( uSeen, clamp( ivec2( floor( at ) ) + to, ivec2( 0 ), last ), 0 );
+              vec2 near = mix( 1.0 - part, part, corner );
+              float apart = up - lamp.a * ${HIGHEST}.0;
+              all += lamp.rgb * near.x * near.y * exp( - apart * apart * 1.1 );
+            }
+            return all;
+          }
           ${shader.fragmentShader}`,
           "#include <color_fragment>",
           /* glsl */ `$&
@@ -461,10 +477,7 @@ export const createGroundMaterial = (
         ripple = mix( ripple, vec2( along ) * 0.8 + ripple * 0.12, uCalm );
         for ( int i = 0; i < 7; i ++ ) {
           float up = 0.35 + float( i ) * 0.62;
-          vec2 from = here - 0.593 * up + ripple * ( 0.1 + up * 0.09 );
-          vec4 lamp = texture2D( uSeen, from / uTown );
-          float apart = up - lamp.a * ${HIGHEST}.0;
-          mirrored += lamp.rgb * exp( - apart * apart * 1.1 );
+          mirrored += lampsOver( here - 0.593 * up + ripple * ( 0.1 + up * 0.09 ), up );
         }
         mirrored = mix( mirrored, mirrored * 0.45 + lampsAt( here - 1.25 + ripple ) * 0.4, uCalm );
         outgoingLight += mirrored * wet * ( isDeep ? 1.1 : 0.5 );

@@ -1,5 +1,6 @@
 import {
   DataArrayTexture,
+  DataTexture,
   ShaderLib,
   type Material,
   type WebGLProgramParametersWithUniforms,
@@ -9,6 +10,7 @@ import { expect, it } from "vitest"
 import { createLampMap } from "@/src/outside/town/render/lampMap"
 import { LAYERS } from "@/src/outside/town/render/mason"
 import {
+  createGroundMaterial,
   createTownMaterial,
   createTownUniforms,
 } from "@/src/outside/town/render/material"
@@ -60,6 +62,16 @@ it("mirrors lamps smoothly in water: between the spots of their map, and with no
   expect(water).toContain("mix( 1.0 - part, part, corner )")
   // Its sky, for what is far from any lamp
   expect(water).toContain("uSky")
+})
+
+it("mirrors lamps smoothly on damp ground too, with no edges of the spots of their map", () => {
+  const { fragmentShader } = shaderOf(
+    createGroundMaterial(uniforms, new DataTexture(), []),
+  )
+  // Never one spot alone: the map can't go over from one to the next by itself, as heights have no mean.
+  expect(fragmentShader).not.toContain("texture2D( uSeen")
+  expect(fragmentShader.match(/texelFetch\( uSeen/g)).toHaveLength(1)
+  expect(fragmentShader).toContain("mix( 1.0 - part, part, corner )")
 })
 
 it("opens a tree by thinning its boughs to twigs, with none of it cut along a line", () => {
