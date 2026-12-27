@@ -17,16 +17,17 @@ export const createRoadsideGlow = () => {
 
   const diner = houseOf("diner")
   const front = diner.y + diner.depth
+  // Close to its walls, and in one pool before the door: what is between stays dark.
   sheet(
-    [diner.x + 0.5, front + 0.2, diner.width - 1, 0.8],
-    3.6,
-    0.11,
+    [diner.x + 0.5, front + 0.1, diner.width - 1, 0.3],
+    1.5,
+    0.08,
     NEON.pink,
   )
+  pool(diner.x + diner.width / 2, front + 1.2, 4.2, 0.16, NEON.pink)
   sheet(
-    [diner.x + diner.width + 0.2, diner.y + 1, 0.5, diner.depth - 2],
-    2.6,
-    ...([0.1, NEON.pink] as const),
+    [diner.x + diner.width + 0.1, diner.y + 1, 0.3, diner.depth - 2],
+    ...([1.5, 0.08, NEON.pink] as const),
   )
   // Out of the windows, wider the further it goes
   for (const { side, at, wide } of diner.openings) {

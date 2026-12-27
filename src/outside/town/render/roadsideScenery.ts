@@ -7,11 +7,12 @@ import type { HouseId, Side } from "@/src/outside/town/sim/map/kinds"
 import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { PAINT, TURNS, type Tools } from "./building"
 import { layOnCanopy } from "./canopyRoof"
+import { lightDiner } from "./dinerNeon"
 import { partsOf } from "./houses"
 import { createRoadsideLife, CROSSING, HANGS } from "./roadsideLife"
 import type { Layer, Mason } from "./mason"
 import { createRoadsideGlow } from "./roadsideLight"
-import { FROST, NEON } from "./roadsideThings"
+import { FROST } from "./roadsideThings"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
 import { fern, fernsIn, layOnRoad, leftOnRoad, skidMarks } from "./undergrowth"
@@ -100,37 +101,7 @@ const dressHouses = (tools: Tools) => {
       sign(what, [0, 0, 0.24], size, { house: partOf(id) }),
     )
   }
-  // The diner: two lines of neon round it, bands of chrome, and its name on the roof
-  tubeAlong(tools, "diner", 2.98, NEON.pink, "neon")
-  tubeAlong(tools, "diner", 2.72, NEON.blue, "steady")
-  const { x, y, width, depth } = DINER
-  m.with({ gloss: 1, house: partOf("diner") }, () => {
-    for (const high of [2.2, 2.38, 2.56]) {
-      m.box(
-        [x + width / 2, high, y + depth + 0.03],
-        [width, 0.08, 0.08],
-        0xc4ccd8,
-      )
-      m.box(
-        [x + width + 0.03, high, y + depth / 2],
-        [0.08, 0.08, depth],
-        0xc4ccd8,
-      )
-    }
-  })
-  m.with({ gloss: 1 }, () => {
-    m.box([x + 4, 0.18, y + depth + 0.03], [7.9, 0.1, 0.07], 0xc4ccd8)
-    m.box([x + 14, 0.18, y + depth + 0.03], [7.9, 0.1, 0.07], 0xc4ccd8)
-  })
-  on("diner", "south", [9, 3.75], [7, 1.5], {
-    ...{ text: both("Dot's Diner", "Diner Dot"), ink: "#ff7fb4", font: "neon" },
-    ...{ glow: 3, channel: "neon" },
-  })
-  on("diner", "east", [8.6, 3.5], [3.4, 0.9], {
-    ...{ text: both("Eat", "Comer"), ink: "#8fd8ff", font: "neon" },
-    ...{ glow: 2.8, channel: "dying" },
-  })
-  shine([x + 9, 1.8, y + depth + 1.4], NEON.pink, 1.7, 6.5, { channel: "neon" })
+  lightDiner(tools, DINER, partOf("diner"))
   // The station: a cold band round its canopy, and the bay
   tubeAlong(tools, "canopy", 3.52, FROST, "steady")
   layOnCanopy(tools, CANOPY, partOf("canopy"))
