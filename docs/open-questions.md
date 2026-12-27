@@ -1017,20 +1017,6 @@ The power goes out at 3:30 PM on the first day (`CONFIG.firstDay`), and somebody
 - SAVE_VERSION 68 and VERSION 87, no upgrade. Default: so.
 - Somebody at the fuses makes no sound yet. Default: later.
 
-## The wind of the first day
-
-- From 11:30 AM on, once a player is in the lobby and no guest is on their way through the front door, it throws that door
-  open, blows mud over the lobby, and puts the fire out. After 1 PM it no longer waits for guests in the doorway, but it
-  still never blows with no player there to see it. Whoever keeps out of the lobby until about 2:30 PM gets no wind. Default: so.
-- It comes in in gusts, every 8 seconds, until a player shuts the door. It throws it open once more after the first time,
-  without more mud. At 3 PM it dies down by itself. Guests never shut the door on it. Default: so.
-- The music calms down once the door is shut for good and that mud is mopped up. Default: so.
-- There are no leaves in it yet, only mud. Default: later.
-- With the wind's mud, the longest save code of a full inn that nobody cleans has close to 1900 characters, which is its
-  goal instead of 1800. Some chat apps take 2000 at most, so what comes next has to save something elsewhere, as the
-  mud of the wind does: a save says whose they are, and not where each patch lies.
-  Default: so. **Settled 2026-12-26: codes have no limit any more, see "A saved game as a file" below.**
-
 ## The mouse in Room 3
 
 Asked for on 2026-12-23, instead of the leak that was there on the first day: its guest bursts out screaming as somebody
@@ -1074,10 +1060,9 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 
 - No guest rings the phone on the first day (`CONFIG.phone.fromDay`), so nobody asks for a towel, a coffee or the toilet
   then either. The first call comes on Saturday. Default: so.
-- Each thing waits until nothing else is wrong, but not for ever: the wind until 1 PM (but a player has to be in the lobby), the three guests until 2:30 PM, and
+- Each thing waits until nothing else is wrong, but not for ever: the three guests until 2:30 PM, and
   the power cut until 4:15 PM. The guests stay out on the road until then. Default: so.
-- Something is dealt with once the mouse is out of the inn, the front door is shut on the wind for good (its mud may lie
-  there for longer), each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.
+- Something is dealt with once the mouse is out of the inn, each of the three guests has a key, has been promised a room or has left, and the power is back. Default: so.
 - At most two go on at once before 5 PM. With two still open past its time, the next waits for one of them to be dealt
   with, or until 5 PM, when everything may go wrong at once. The mouse is the one that keeps no time: it comes as players
   pass its room, also as a third. Default: so.
@@ -1092,19 +1077,14 @@ passes by, runs about in the hallway, and goes home and slams the door once the 
 
 - While the power is out, guests in the lobby and the hallway shout too, not only those in their rooms: at 3:30 PM most
   are down there, and only one was heard. What fits only a room, or only a crowd, is shouted only there. Default: so.
-- The leaves that the wind blows in are only seen: nobody has to sweep them up, and each is gone after about 15 seconds.
-  Default: so.
 
 ## Guests who are surprised
 
-Asked for on 2026-12-24, as guests in the lobby took no notice of the door that the wind threw open.
+Asked for on 2026-12-24, as guests took no notice of what happened around them.
 
-- Who is awake and in the same room jumps, turns to it and gapes with their hands in the air for 2.2 seconds: at the front
-  door as it flies open, and at who bursts out screaming at the
-  mouse. Who sits does so in their seat, and who walks through the lobby stops for 1.5 seconds. Default: so.
-- One of them shouts, the nearest first, and a second one as well the first time the door flies open. It costs no star.
-  Default: so.
-- As the power is back, all who are up breathe again, and one of them shouts. Default: so.
+- Who is awake and in the same room jumps, turns to it and gapes with their hands in the air for 2.2 seconds, at who bursts out
+  screaming at the mouse. Who sits does so in their seat. Default: so.
+- As the power is back, all who are up breathe again, and one of them shouts. It costs no star. Default: so.
 - Sally isn't surprised at anything. Default: so.
 
 ## The music of later days
@@ -1437,7 +1417,7 @@ The plan is `docs/outer-loop-plan.md`.
 - (3.6) Guests go out in the rain as on any other day, as they did on Friday. Players and Sally have no mud on their shoes,
   as before. Default: so.
 - (3.6) Measured in five games with a room for whoever asks, patches of mud a day without and with the doormat: Sunday 9 and 4
-  with three rooms, 11 and 6 with five; Tuesday 8 and 4, and 12 and 6. On Friday it is 11, besides what the wind blows in.
+  with three rooms, 11 and 6 with five; Tuesday 8 and 4, and 12 and 6. On Friday it is 11.
   Worth 40 for the doormat? Default: as asked, to be seen in play.
 - (3.6) The bill says "Rain tomorrow." or "A thunderstorm tomorrow.", not that the power may go out. Default: so.
 - (3.6) New guests said "The road's under water! I'm soaked to my underwear." on every later day, also dry ones. Who comes in
@@ -1516,8 +1496,7 @@ the Mac.
   could hardly be seen. It comes for Sally's beds as well, if one is there to see it. Default: so.
 - (6.2) With reduced motion the bell stays still, the coins only lie there for as long, and one star lights up and fades.
   Default: so.
-- (5.4) Curtains stir by 0.035 tiles on a fine day, 0.09 in the storm, and 0.2 in the lobby for some seconds after the
-  wind throws the front door open. All windows are shut, so it is a draught. Too much, or too little? The numbers are
+- (5.4) Curtains stir by 0.035 tiles on a fine day, and 0.09 in the storm. All windows are shut, so it is a draught. Too much, or too little? The numbers are
   `DRAUGHT` in `src/render/stirring.ts`. Default: so.
 - (5.4) There is one clock, in the lobby. It doesn't tick aloud, and its hands glide. Default: left as it is.
 - (5.4) Dust is seen only while the sun is strong, from about 7 AM to 6 PM, and never in rain or by the moon. So there is none

@@ -8,6 +8,7 @@ import {
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { isBroken } from "@/src/sim/disrepair"
+import { leakSpots, puddlesUnder } from "@/src/sim/leaks"
 import { todayOf } from "@/src/sim/clock"
 import { innPlan, innWorld } from "@/src/sim/rooms"
 import {
@@ -17,7 +18,6 @@ import {
   type Mud,
   type Payment,
 } from "@/src/sim/state"
-import { blownTo } from "@/src/sim/wind"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
 import { at, DAY, HOUR, minutesOf } from "../sim/saturday"
@@ -356,17 +356,19 @@ it("has a row for each patch of mud, with what is as for the one before left out
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
-it("says of what the wind has blown in only which patch of it", () => {
-  const mud = blownTo(innWorld, CONFIG).map((place, i): Mud => ({
-    ...{ ...CONFIG.mudPatch, ...place, id: `mud-${20 + i}-wind`, work: 0 },
+it("says of the water of a leak only which patch of it", () => {
+  const leak = leakSpots(innWorld, CONFIG).find(({ bed }) => !bed)!
+  const mud = puddlesUnder(leak, CONFIG).map((place, i): Mud => ({
+    ...{ ...CONFIG.mudPatch, ...place, work: 0 },
+    id: `mud-${20 + i}-${leak.id}`,
   }))
   const state = { ...game, mud }
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: { mud: unknown[] }
   }
   expect(saved.mud.slice(0, 2)).toEqual([
-    [20, "wind", 0],
-    [1, "wind", 1],
+    [20, leak.id, 0],
+    [1, leak.id, 1],
   ])
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
@@ -374,9 +376,9 @@ it("says of what the wind has blown in only which patch of it", () => {
     state: movedInto(innWorld, moved, state),
   })
   for (const row of [
-    [20, "wind", mud.length],
+    [20, leak.id, mud.length],
     [20, "room-1", 0],
-    [20, "wind", -1],
+    [20, leak.id, -1],
   ]) {
     const { state: all, ...rest } = JSON.parse(writeSave(state)) as {
       state: object

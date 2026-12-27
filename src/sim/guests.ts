@@ -20,7 +20,6 @@ import { paceOf } from "./hangovers"
 import { seatWith } from "./seats"
 import { shared, replaced, withChanges } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
-import { isStoppedShort } from "./surprise"
 import { isStuck } from "./walking"
 import { roomAt, type Place, type World } from "./world"
 import { walkToGoal } from "./strolling"
@@ -50,7 +49,6 @@ export type Around = Pick<
   | "cleaners"
   | "chef"
   | "mud"
-  | "wind"
   | "dog"
   | "power"
   | "closedRooms"
@@ -254,7 +252,6 @@ const stepGuest = (
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
   if (!isWalking(guest, state)) return state
-  if (isStoppedShort(world, state, guest, config)) return state
   // They have run already: see panic.ts.
   if (isInScene(guest.doing)) return state
 

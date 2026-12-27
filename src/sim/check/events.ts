@@ -57,7 +57,7 @@ export const eventsIn = (
   config: Config,
 ): Pick<
   Fields<GameState>,
-  | ("mice" | "dog" | "power" | "wind" | "arrivals" | "phone" | "maid")
+  | ("mice" | "dog" | "power" | "arrivals" | "phone" | "maid")
   | (
       | "handyman"
       | "cleaners"
@@ -122,11 +122,6 @@ export const eventsIn = (
   })
   const isPower: Is<Power> = (data): data is Power =>
     isPowerCut(data) || isPowerBack(data)
-  const isWind = recordOf<NonNullable<GameState["wind"]>>({
-    blows: whole(0, MOST_STEPS + config.firstDay.gustSteps),
-    again: maybe(whole(0, MOST_STEPS + config.firstDay.gustSteps)),
-    over: maybe(isStep),
-  })
   const isCall = where(
     recordOf<Call>({
       at: isMinute,
@@ -311,7 +306,6 @@ export const eventsIn = (
         ),
     ),
     power: orNull(isPower),
-    wind: orNull(isWind),
     arrivals: where(
       recordOf<Arrivals>({
         day: whole(0, MOST_DAYS),

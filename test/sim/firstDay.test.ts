@@ -24,12 +24,12 @@ it("puts the power out once, in the afternoon", () => {
 
 it("counts from when play began, not from the opening scene", () => {
   const late = { ...at(STRIKES), playFrom: 300 }
-  expect(isPowerOut(stepFirstDay(innWorld, late, CONFIG))).toBe(false)
+  expect(isPowerOut(stepFirstDay(late, CONFIG))).toBe(false)
   const then = { ...late, step: STRIKES + 300 }
-  expect(isPowerOut(stepFirstDay(innWorld, then, CONFIG))).toBe(true)
+  expect(isPowerOut(stepFirstDay(then, CONFIG))).toBe(true)
 })
 
 it("leaves the days after it alone", () => {
   const nextDay = at(STRIKES + stepsIn(MINUTES_PER_DAY, CONFIG))
-  expect(stepFirstDay(innWorld, nextDay, CONFIG)).toBe(nextDay)
+  expect(stepFirstDay(nextDay, CONFIG)).toBe(nextDay)
 })

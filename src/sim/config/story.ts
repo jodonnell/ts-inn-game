@@ -58,19 +58,6 @@ export const STORY = {
   },
   /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
   firstDay: {
-    /** The wind, from now on, as soon as a player is in the lobby, */
-    // It is over before the crowd comes: see arrivals.
-    wind: 11 * 60 + 30,
-    /** and by now also if guests are in the doorway, or something else is still wrong. */
-    windBy: 13 * 60,
-    /** How many steps it rises for before the door flies open. */
-    // 1.6 seconds
-    gustSteps: 32,
-    /** How many steps apart gusts are for as long as the door is open, */
-    // 8 seconds
-    gustEvery: 160,
-    /** and when it dies down by itself. */
-    windOver: 15 * 60,
     /** By now those who come in by day are there, whatever else is still wrong: see `arrivals`. */
     crowdBy: 14 * 60 + 30,
     /** The power goes out from now on, once all that was wrong before is dealt with, */

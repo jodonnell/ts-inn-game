@@ -1,5 +1,6 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
+import { cutSince } from "@/src/sim/power"
 import { roomsInView } from "@/src/sim/doors"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Point, type World } from "@/src/sim/world"
@@ -26,13 +27,7 @@ import {
   QUALITY_STEPS,
   pixelRatioFor,
 } from "@/src/shared/render/quality"
-import {
-  bangedAt,
-  createGlide,
-  createZoomEase,
-  shakeAt,
-  viewFrom,
-} from "./view"
+import { createGlide, createZoomEase, shakeAt, viewFrom } from "./view"
 
 /** A picture of the game that was drawn. */
 export type Picture = Readonly<{
@@ -104,8 +99,9 @@ const PREPARING_MS = 4
 
 const NO_SHAKE = { x: 0, y: 0 }
 const shakeIn = ({ current, alpha }: Frame) => {
-  const banged = bangedAt(current)
-  if (banged === null) return NO_SHAKE
+  // Lightning right outside, which puts the power out
+  const banged = cutSince(current.power)
+  if (banged === undefined) return NO_SHAKE
   return shakeAt((current.step - banged + alpha) / CONFIG.stepsPerSecond)
 }
 

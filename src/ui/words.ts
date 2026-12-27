@@ -302,7 +302,6 @@ export const createWords = (locale: Locale) => {
     /** A job with some work done that nobody is working on. */
     unfinished: () => i18n.t("unfinished"),
     talking: () => i18n.t("talking"),
-    bang: () => i18n.t("bang"),
     woof: () => i18n.t("woof"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),

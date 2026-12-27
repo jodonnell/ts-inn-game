@@ -494,7 +494,6 @@ export type Language = Readonly<{
   hold: string
   unfinished: string
   talking: string
-  bang: string
   /** As a very big dog barks */
   woof: string
   away: string

@@ -7,7 +7,6 @@ import {
   type Sound,
 } from "@/src/session/sounds"
 import { PATTER_EVERY } from "@/src/session/sounds/animals"
-import { GUST_SECONDS } from "@/src/session/sounds/cues"
 import { TRUCK_EMPTIES_AFTER } from "@/src/session/sounds/truck"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { strikesWith } from "@/src/sim/lightning"
@@ -1123,24 +1122,6 @@ describe("the moment the power goes out", () => {
     expect(during(0, black).some(isLoud)).toBe(true)
     expect(during(black, over).some(isLoud)).toBe(false)
     expect(during(over, Infinity).some(isLoud)).toBe(true)
-  })
-})
-
-describe("the wind of the first day", () => {
-  it("is heard to rise, once, for as long before its bang as the rules have it", () => {
-    const by = (step: number, wind: GameState["wind"]) =>
-      gameWith({ ann: { place: IN_ROOM_1 } }, { step, wind })
-    const wind = { blows: 100 + CONFIG.firstDay.gustSteps }
-    const heard = heardBy("ann", [by(99, null), by(100, wind), by(101, wind)])
-    expect(heard).toEqual([[], ["gust"], []])
-    // And again as somebody has shut the door, but no more once it is over
-    const again = { ...wind, again: 200 + CONFIG.firstDay.gustSteps }
-    const shut = heardBy("ann", [
-      ...[by(200, wind), by(201, again), by(202, { ...again, over: 202 })],
-      by(203, { ...again, over: 202 }),
-    ])
-    expect(shut).toEqual([[], ["gust"], [], []])
-    expect(CONFIG.firstDay.gustSteps).toBe(GUST_SECONDS * CONFIG.stepsPerSecond)
   })
 })
 

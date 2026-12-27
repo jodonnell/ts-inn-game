@@ -12,7 +12,7 @@ import { jobsIn, type Job } from "@/src/sim/jobs"
 import type { GameState, Player } from "@/src/sim/state"
 import { isStockNeeded } from "@/src/sim/repairs"
 import { inOneWorld } from "@/src/sim/wings"
-import { roomAt, type Place, type Rect, type World } from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { CheckedOut, LyleNews, TapHint } from "./words"
 import { areaOf, type Person } from "./hud/places"
@@ -33,7 +33,6 @@ import {
   type SaidHud,
 } from "./hud/saying"
 import {
-  bangedIn,
   woofIn,
   checkedOutFor,
   checkingOutFor,
@@ -136,8 +135,6 @@ export type Hud = Readonly<{
    * to anyone, themselves too, and what is shouted behind a shut one.
    */
   saying: readonly SaidHud[]
-  /** The front door, for the bang as the wind throws it open. */
-  banged: Rect | null
   /** Where the dog barks, for the word for it. */
   woofs: Place | null
   /** Everyone else in their room who is listening to a guest. */
@@ -271,7 +268,6 @@ export const hudOf = (
       ...grumbledBy(current, isSeen, config),
       ...repeatedBy(world, current, isSeen, config),
     ],
-    banged: bangedIn(world, current, isSeen),
     woofs: isInBed ? null : woofIn(current, isSeen, config),
     // Over the head of who gives an answer, it is said.
     talking: othersHere(({ talk, said }) => Boolean(talk && !said)),

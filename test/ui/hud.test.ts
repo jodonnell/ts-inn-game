@@ -17,7 +17,6 @@ import { SALLY } from "@/src/sim/housework"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Linen, Loose } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { frontDoorOf } from "@/src/sim/ways"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
@@ -70,19 +69,6 @@ const annHas = { kind: "player", id: "ann" } as const
 const ON_RACK = gameWith({}).keys
 const [guest] = gameWith({}).guests
 const [MANAGERS_FLOOR] = innWorld.rooms["manager-room"].floors
-
-it("has the bang at the front door as the wind throws it open, for who sees it", () => {
-  const state = gameWith({ ann: { place: BY_GUEST } }, { step: 1000 })
-  const blown = (blows: number, again?: number) =>
-    hudFor({ ...state, wind: { blows, ...(again && { again }) } })?.banged
-  const { x, y } = frontDoorOf(innWorld)!
-  expect(blown(1000)).toMatchObject({ x, y })
-  expect(blown(500, 995)).toMatchObject({ x, y })
-  expect(blown(1001)).toBeNull()
-  expect(blown(900)).toBeNull()
-  const away = gameWith({ ann: { place: IN_ROOM_1 } }, { step: 1000 })
-  expect(hudFor({ ...away, wind: { blows: 1000 } })?.banged).toBeNull()
-})
 
 it("has the word for a bark over the dog, for who sees him, as he does", () => {
   const { at, every } = CONFIG.dog.barks

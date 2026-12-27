@@ -11,7 +11,6 @@ import clang from "@/assets/sfx/clang.wav"
 import crash from "@/assets/sfx/crash.wav"
 import frying from "@/assets/sfx/frying.wav"
 import drip from "@/assets/sfx/drip.wav"
-import gust from "@/assets/sfx/gust.wav"
 import hum from "@/assets/sfx/hum.wav"
 import lastLamp from "@/assets/sfx/last-lamp.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -130,8 +129,6 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   // A payment in the report on a day, made by scripts/make-register.mjs
   register: { src: register, volume: 0.45, patience: 250 },
-  // The wind, which bangs the front door open: made by scripts/make-gust.mjs
-  gust: { src: gust, volume: 0.8, patience: 250 },
   // All that hums runs down, and starts again: made by scripts/make-power.mjs
   powerOut: { src: powerOut, volume: 0.8, patience: 250 },
   powerOn: { src: powerOn, volume: 0.8, patience: 250 },

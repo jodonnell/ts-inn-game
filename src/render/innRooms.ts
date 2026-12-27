@@ -6,7 +6,7 @@ import type {
   ShaderMaterial,
 } from "three"
 import type { Config } from "@/src/sim/config"
-import { roomAt, type RoomMap, type World } from "@/src/sim/world"
+import { type RoomMap, type World } from "@/src/sim/world"
 import type { conditionOf } from "./condition"
 import { shadeWindowLight, type createLights } from "./lights"
 import { screenShapes } from "./ornaments"
@@ -71,7 +71,7 @@ export const createRoomBuilder = (
     const material = makeMaterial()
     // What hangs on its walls is lit as the rest of it.
     const hung = makeMaterial()
-    stirring.stir(hung, map === roomAt(world, world.desk))
+    stirring.stir(hung)
 
     const { pane, shade } = shine
     const shared = sharedWalls(world, map, config)

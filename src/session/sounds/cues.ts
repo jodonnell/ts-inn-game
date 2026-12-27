@@ -8,8 +8,6 @@ import type { Sound } from "../sounds"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
-/** How long the wind rises in assets/sfx/gust.wav before the door bangs. */
-export const GUST_SECONDS = 1.6
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
 

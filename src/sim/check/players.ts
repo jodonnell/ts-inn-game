@@ -48,8 +48,6 @@ const HUSH: Readonly<Record<HushId | DogWordId | SootheId | BarWordId, 0>> = {
 const OWN_WORDS: Readonly<Record<OwnWordId, 0>> = {
   ...{
     andStayOut: 0,
-    theDoor: 0,
-    andStayShut: 0,
     theLights: 0,
     theGenerator: 0,
   },

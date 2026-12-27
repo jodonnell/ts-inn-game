@@ -3,24 +3,11 @@ import type { Config } from "./config"
 import { mayBegin } from "./disasters"
 import { cutPower } from "./power"
 import type { GameState } from "./state"
-import { stepWind } from "./wind"
-import type { World } from "./world"
 
 /*
  * What goes wrong on the first day, and when. It follows from the state alone, so it is
  * the same for every player.
  */
-
-/** The wind, once it may rise. */
-const windIfDue = (
-  world: World,
-  state: GameState,
-  config: Config,
-): GameState => {
-  const { wind: from, windBy: by } = config.firstDay
-  const isHeld = !state.wind && !mayBegin(state, { from, by }, config)
-  return isHeld ? state : stepWind(world, state, config)
-}
 
 /** Those who are to come in from the street stay away for as long as they aren't to begin. */
 const holdCrowd = (state: GameState, config: Config): GameState => {
@@ -47,13 +34,9 @@ const isPowerDue = (state: GameState, config: Config): boolean => {
 }
 
 /** The state after a step of play, with what goes wrong in it. */
-export const stepFirstDay = (
-  world: World,
-  before: GameState,
-  config: Config,
-): GameState => {
+export const stepFirstDay = (before: GameState, config: Config): GameState => {
   if (before.playFrom === null) return before
-  const state = holdCrowd(windIfDue(world, before, config), config)
+  const state = holdCrowd(before, config)
   if (isPowerDue(state, config)) return cutPower(state)
   return state
 }

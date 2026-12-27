@@ -1,25 +1,9 @@
-import { frontDoorOf } from "@/src/sim/ways"
-import { openedAt } from "@/src/sim/wind"
 import { MINUTES_PER_DAY, stepsIn, timeOf } from "@/src/sim/clock"
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
-import { type Place, type Rect, type World } from "@/src/sim/world"
+import { type Place, type World } from "@/src/sim/world"
 import type { CheckedOut, LyleNews } from "../words"
 import { numberOf, type IsSeen } from "./places"
-
-/** For how many steps the bang is there. */
-const BANG_STEPS = 24
-
-/** The front door, just as the wind throws it open. */
-export const bangedIn = (
-  world: World,
-  state: GameState,
-  isSeen: IsSeen,
-): Rect | null => {
-  const opened = openedAt(state)
-  const isNow = opened !== null && state.step - opened < BANG_STEPS
-  return (isNow && isSeen(world.desk) && frontDoorOf(world)) || null
-}
 
 /** Where the dog is as he barks. The word stays for both of two barks in a row. */
 export const woofIn = (

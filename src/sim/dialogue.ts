@@ -98,7 +98,6 @@ export type LineId =
   | "wasNotMyCoffee"
   | "whoIsBreathingOnMe"
   /** Shouted by one who is surprised: see surprise.ts. */
-  | "whatWasThat"
   /** Said by one whom a storm keeps indoors, and who has nearly had enough: see fedUp.ts. */
   | "readFireNotice"
   | "coffeeWouldHelp"
@@ -113,8 +112,6 @@ export type LineId =
   /** or as they give up on that. */
   | "wouldRatherBeWet"
   | "angryInRoom"
-  | "leafInMyMouth"
-  | "doorAgain"
   | "lightAgain"
   /** Screamed by one with a mouse in their room, in the hallway: see panic.ts. */
   | "mouse"
@@ -444,13 +441,13 @@ export type DogWordId = "comeHereDog"
 export type SootheId = "willTellTheWeather"
 
 /**
- * What a player calls after a mouse that is out of the inn, at the wind, and once the
- * power has gone out: see mouseOut.ts, wind.ts, and blackout.ts. The first is for the garbage
+ * What a player calls after a mouse that is out of the inn, and once the
+ * power has gone out: see mouseOut.ts, and blackout.ts. The first is for the garbage
  * truck, see garbage.ts, and one is for a door in the cellar: see stuckDoor.ts.
  */
 export type OwnWordId =
   | "waitOneMore"
-  | ("andStayOut" | "theDoor" | "andStayShut" | "theLights")
+  | ("andStayOut" | "theLights")
   | ("theGenerator" | "doorIsStuck")
 
 /** All that a player can have over their head. */
@@ -630,7 +627,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   whoseHandIsThis: shouted(25),
   wasNotMyCoffee: shouted(23),
   whoIsBreathingOnMe: shouted(31),
-  whatWasThat: shouted(28),
   readFireNotice: plain(31, 21),
   coffeeWouldHelp: plain(20, 10),
   countedTheBoards: shouted(36, 11),
@@ -641,8 +637,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   beFirmWithIt: plain(10, 12),
   wouldRatherBeWet: plain(17, 17),
   angryInRoom: plain(32),
-  leafInMyMouth: shouted(27),
-  doorAgain: shouted(45),
   lightAgain: shouted(26),
   mouse: screamed(14),
   mouseIsHuge: screamed(14),

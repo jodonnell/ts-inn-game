@@ -23,7 +23,7 @@ describe("what is said aside", () => {
   const inTalk: Player = { ...ann, talk, said: answered }
   const says: [string, (each: Player) => Player][] = [
     ["by who soothes somebody", (each) => saysSoothing(each, since)],
-    ["by anybody else", (each) => saidAside(each, "theDoor", since + 1)],
+    ["by anybody else", (each) => saidAside(each, "andStayOut", since + 1)],
   ]
 
   it.each(says)(

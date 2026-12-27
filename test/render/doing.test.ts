@@ -7,7 +7,6 @@ import { NO_INPUT } from "@/src/shared/sim/input"
 import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
 import { seatsIn } from "@/src/sim/seats"
-import { insideFrontDoor } from "@/src/sim/ways"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
@@ -183,45 +182,26 @@ describe("what someone is seen doing", () => {
     expect(poseAfter(2, { ...started, players })).toBe("stand")
   })
 
-  it("jumps as the wind throws the front door open, in the lobby alone", () => {
-    const poseIn = (room: string, after: number) => {
-      const place = at(room, 10, 8)
-      const { step } = started
-      const wind = { blows: step - after }
-      const players = [{ id: "ann", place }]
-      return deed({ ...started, players, wind }, "player", "ann").pose
-    }
-    expect(poseIn("lobby", 2)).toBe("jolt")
-    expect(poseIn("lobby", CONFIG.stepsPerSecond)).toBe("stand")
-    expect(poseIn("hallway", 2)).toBe("stand")
-  })
-
-  describe("a guest in the lobby as the wind throws the front door open", () => {
+  it("gapes at who screams of a mouse, once they have jumped, unless they sit", () => {
     const place = at("lobby", 10, 8)
     const poseOf = (change: Partial<Guest>, seconds: number) => {
       const guest: Guest = {
         ...{ ...started.guests[0], id: "gus", plan: "wait", place },
         ...{ room: null, unanswered: 1_000_000, ...change },
       }
-      const wind = { blows: started.step - seconds * CONFIG.stepsPerSecond }
-      const state = { ...started, players: [], guests: [guest], wind }
+      const since = started.step - seconds * CONFIG.stepsPerSecond
+      const says = { line: "mouse", since } as const
+      const screams = { ...guest, id: "sue", plan: "wait", says } as Guest
+      const state = { ...started, players: [], guests: [guest, screams] }
       return deed(state, "guest", "gus")
     }
-
-    it("jumps, gapes at it, and gets over it, also if they were cross", () => {
-      expect(poseOf({}, 0.3).pose).toBe("jolt")
-      const { pose, towards } = poseOf({}, 1.2)
-      expect(pose).toBe("aghast")
-      expect(towards).toEqual(insideFrontDoor(innWorld))
-      expect(poseOf({}, 10).pose).toBe("cross")
-    })
-
-    it("throws up their hands at once if they sit", () => {
-      const [{ id: seat }] = seatsIn(innWorld.rooms.lobby, CONFIG)
-      const sits = { plan: "sit", doing: "sitting", seat } as const
-      expect(poseOf(sits, 0.3).pose).toBe("aghast")
-      expect(poseOf(sits, 10).pose).toBe("stand")
-    })
+    expect(poseOf({}, 0.3).pose).toBe("jolt")
+    expect(poseOf({}, 1.2)).toMatchObject({ pose: "aghast", towards: place })
+    expect(poseOf({}, 10).pose).toBe("cross")
+    const [{ id: seat }] = seatsIn(innWorld.rooms.lobby, CONFIG)
+    const sits = { plan: "sit", doing: "sitting", seat } as const
+    expect(poseOf(sits, 0.3).pose).toBe("aghast")
+    expect(poseOf(sits, 10).pose).toBe("stand")
   })
 
   it("complains at the desk of a day indoors, out loud and in between", () => {

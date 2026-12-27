@@ -10,7 +10,6 @@ import { litterIn, luggageIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
-import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
 import { rainIn } from "@/src/sim/storm"
 import { worldOf } from "@/src/sim/wings"
@@ -58,7 +57,6 @@ export type Sound =
   | "hum"
   | "song"
   | "register"
-  | "gust"
   | "powerOut"
   | "lastLamp"
   | "powerOn"
@@ -326,8 +324,6 @@ const createEarsIn = ({
       const { syllable, pitch, loudness } = bird
       play("birds", { syllable, pitch, loudness: weather * loudness })
     }
-    const gust = gustSince(state, config)
-    if (gust !== null && gust !== gustSince(last, config)) play("gust")
     if (isPowerOut(last) !== isPowerOut(state)) {
       play(isPowerOut(state) ? "powerOut" : "powerOn")
     }

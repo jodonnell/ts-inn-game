@@ -6,7 +6,6 @@ import { openDisasters } from "@/src/sim/disasters"
 import { isPowerOut } from "@/src/sim/power"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { frontDoorOf } from "@/src/sim/ways"
 import { quietInn as innWorld } from "../quietInn"
 import { gameWith, IN_HALLWAY, IN_MANAGER_ROOM } from "../ui/inn"
 import { NOBODY_COMES } from "./saturday"
@@ -24,12 +23,6 @@ const stepAt = (minute: number) => stepsIn(minute - startMinute, CONFIG)
 const MOUSY: Partial<GameState> = {
   mice: { "room-3": { place: IN_HALLWAY, random: 1, sits: 100_000 } },
 }
-const OVER = { blows: 1, over: 2 }
-/** The wind blows in, and nobody has shut the door */
-const WINDY: Partial<GameState> = {
-  wind: { blows: 1 },
-  doors: { ...gameWith({}).doors, [frontDoorOf(innWorld)!.id]: true },
-}
 const DARK: Partial<GameState> = { power: { out: 1, work: 0 } }
 /** Ann on her own at a time of day, with only this going wrong. */
 const dayAt = (minute: number, wrong: Partial<GameState> = {}) =>
@@ -37,7 +30,7 @@ const dayAt = (minute: number, wrong: Partial<GameState> = {}) =>
     { ann: { place: IN_MANAGER_ROOM } },
     {
       ...{ step: stepAt(minute), guests: [], mice: { "room-3": "gone" } },
-      ...{ wind: OVER, ...wrong },
+      ...wrong,
     },
   )
 /** The same with the crowd held back until just after then, as it has been all day */
@@ -66,9 +59,9 @@ const haveAllCome = ({ arrivals: { due } }: GameState) => due.length === 0
 describe("what is going wrong", () => {
   it("is each thing until it has been seen to", () => {
     expect(openDisasters(dayAt(arrivals.comes.from))).toEqual([])
-    const all = { ...WINDY, ...DARK, ...MOUSY }
+    const all = { ...DARK, ...MOUSY }
     expect(openDisasters(dayAt(arrivals.comes.from, all))).toEqual(
-      expect.arrayContaining(["mouse", "wind", "powerCut"]),
+      expect.arrayContaining(["mouse", "powerCut"]),
     )
   })
 
@@ -91,11 +84,15 @@ describe("the crowd", () => {
   const { comes } = arrivals
   const before = comes.from - 1
 
-  it("waits outside until the door is shut on the wind, and then comes at once", () => {
-    const held = last(until(dayAt(before, WINDY), comes.to + 10))
+  it("waits outside until the power is back, and then comes at once", () => {
+    const held = last(until(dayAt(before, DARK), comes.to + 10))
     expect(hasCome(held)).toBe(false)
     expect(stateOf(held, innWorld)).toBe(held)
-    const shut = until({ ...held, wind: OVER }, comes.to + 20, haveAllCome)
+    const shut = until(
+      { ...held, power: { back: held.step } },
+      comes.to + 20,
+      haveAllCome,
+    )
     const comings = shut.filter(
       ({ arrivals: { came } }, i) => i > 0 && came > shut[i - 1].arrivals.came,
     )
@@ -104,7 +101,7 @@ describe("the crowd", () => {
   })
 
   it("doesn't wait for ever", () => {
-    const start = heldAt(firstDay.crowdBy - 5, WINDY)
+    const start = heldAt(firstDay.crowdBy - 5, DARK)
     expect(hasCome(last(until(start, firstDay.crowdBy - 1)))).toBe(false)
     expect(hasCome(last(until(start, firstDay.crowdBy + 2)))).toBe(true)
   })

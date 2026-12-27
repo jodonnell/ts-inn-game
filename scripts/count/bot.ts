@@ -1032,13 +1032,6 @@ export class Bot {
       yield* this.pushing(state)
       return
     }
-    // On the first day the wind blows it open.
-    if (state.doors[DOOR.id] && state.wind && !state.wind.over)
-      yield {
-        ...{ does: "doors", spots: [{ room: "lobby", at: DOOR }] },
-        can: ({ tap }) =>
-          tap?.kind === "door" && tap.door === DOOR.id && !tap.opens,
-      }
     const toilets = this.jobs(
       state,
       Object.keys(inn.rooms),

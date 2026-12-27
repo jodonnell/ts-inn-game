@@ -142,7 +142,6 @@ describe("which guests go out", () => {
 })
 
 describe("a guest who goes out", () => {
-  // Back before the wind blows the front door open
   const start = beforeOuting(HOUR)
   const guest = guestIn(start, ROOM)
   const { id } = guest

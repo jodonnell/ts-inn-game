@@ -29,7 +29,6 @@ import type {
 import { firstLaundry } from "@/src/sim/state"
 import { alikeIn } from "@/src/sim/stormIn"
 import { isStuckIn } from "@/src/sim/walking"
-import { blownTo, WIND } from "@/src/sim/wind"
 import {
   findRoom,
   middleOf,
@@ -440,11 +439,10 @@ const unusualOf = (patch: Omit<Mud, "id">) => {
 }
 
 /**
- * The places that the wind blows mud to, or that a leak leaves water in, given
+ * The places that a leak leaves water in, given
  * who a patch is by. There are none for what somebody has left.
  */
 const spotsBy = (world: World, by: string): readonly Place[] => {
-  if (by === WIND) return blownTo(world, CONFIG)
   const leak = leakSpots(world, CONFIG).find(({ id }) => id === by)
   return leak ? puddlesUnder(leak, CONFIG) : []
 }
@@ -457,7 +455,7 @@ const spotAt = (world: World, by: string, { x, y }: Place) =>
  * Each patch, the oldest first: how many steps after the one before it was left, or
  * its id if that says no step. Then where it is, and the room, who left it, and what is
  * unusual about it, but not if the first two are as before and there is nothing of that.
- * What the wind has blown in, or a leak left, has that and a number instead, which say
+ * What a leak left has that and a number instead, which say
  * where it is.
  */
 const mudToRows = (world: World, mud: GameState["mud"]) => {

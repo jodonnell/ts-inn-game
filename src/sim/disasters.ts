@@ -3,7 +3,6 @@ import type { Config } from "./config"
 import { isLoose } from "./mice"
 import { isPowerOut } from "./power"
 import type { GameState } from "./state"
-import { hasBlown } from "./wind"
 import { isNewWithoutRoom } from "./standing"
 
 /*
@@ -12,16 +11,11 @@ import { isNewWithoutRoom } from "./standing"
  * they come in firstDay.ts, and on later days in weather.ts.
  */
 
-type Around = Pick<
-  GameState,
-  "step" | "playFrom" | "mice" | "wind" | "guests" | "power"
->
+type Around = Pick<GameState, "step" | "playFrom" | "mice" | "guests" | "power">
 
 /** Whether each is going on now, and isn't dealt with yet. One more goes here too. */
 const IS_OPEN = {
   mouse: ({ mice }: Around) => Object.values(mice).some(isLoose),
-  // Its mud may lie about for longer.
-  wind: (state: Around) => hasBlown(state) && state.wind?.over === undefined,
   // Who has been promised a room waits for it as long as it takes.
   crowd: ({ guests }: Around) =>
     guests.some((guest) => isNewWithoutRoom(guest) && guest.answer !== "given"),

@@ -21,7 +21,6 @@ import type { GameState, Guest, Player } from "@/src/sim/state"
 import { nearnessOf } from "@/src/sim/storm"
 import { surpriseOf } from "@/src/sim/surprise"
 import { isAtCoffee } from "@/src/sim/pot"
-import { openedAt } from "@/src/sim/wind"
 import {
   middleOf,
   roomAt,
@@ -258,35 +257,19 @@ export type Outrage = Readonly<{
 }>
 
 /** How many seconds ago something made people there jump, if anything did. */
-const jumpedAt = (
-  world: World,
-  state: GameState,
-  place: Place,
-  config: Config,
-): number => {
-  const opened = openedAt(state)
-  const isByDoor = roomAt(world, place) === roomAt(world, world.desk)
-  const wind = opened !== null && isByDoor ? state.step - opened : Infinity
+const jumpedAt = (state: GameState, config: Config): number => {
   const last =
     state.power === null ? undefined : cutStrikes(state, config).at(-1)
   const isNear = last && nearnessOf(last, config) >= STARTLES
   const strike = isNear ? playStepAt(state) - last.step : Infinity
-  return Math.min(wind, strike) / config.stepsPerSecond
+  return strike / config.stepsPerSecond
 }
 
 /**
- * Who only stands about jumps as the wind throws the front door open beside them, and
- * at lightning right outside while the power is out.
+ * Who only stands about jumps at lightning right outside while the power is out.
  */
-const startled = (
-  world: World,
-  doing: Doing,
-  state: GameState,
-  place: Place,
-  config: Config,
-): Doing =>
-  doing.pose === "stand" &&
-  jumpedAt(world, state, place, config) < STARTLED_SECONDS
+const startled = (doing: Doing, state: GameState, config: Config): Doing =>
+  doing.pose === "stand" && jumpedAt(state, config) < STARTLED_SECONDS
     ? { ...doing, pose: "jolt", calm: "stand" }
     : doing
 
@@ -302,7 +285,7 @@ const surprised = (
   config: Config,
 ): Doing => {
   const surprise = surpriseOf(world, state, guest, config)
-  if (!surprise) return startled(world, doing, state, guest.place, config)
+  if (!surprise) return startled(doing, state, config)
   const { kind, since, at } = surprise
   if (kind === "light") return { ...STANDING, pose: "relief" }
   const gone = (state.step - since) / config.stepsPerSecond
@@ -602,13 +585,7 @@ export const deedOf = (
   }
   const player = state.players.find((each) => each.id === id)
   const doing = player
-    ? startled(
-        world,
-        doneByPlayer(world, state, player, config),
-        state,
-        player.place,
-        config,
-      )
+    ? startled(doneByPlayer(world, state, player, config), state, config)
     : STANDING
   return { ...doing, holdsKey, holds: heldBy(world, state, id) }
 }

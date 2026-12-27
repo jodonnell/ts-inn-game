@@ -72,13 +72,6 @@ const areAllDifferent = (ids: readonly string[]) =>
 /** The step since whose state it is out, or back. */
 const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
 
-const isWindInTime: Rule = (_, { wind, step }, config) => {
-  if (!wind) return true
-  const { blows, again = blows, over = step } = wind
-  const latest = step + config.firstDay.gustSteps
-  return blows <= latest && again <= latest && over <= step
-}
-
 /** Nothing has happened later than now. */
 const areEventsInTime: Rule = (_, state, config) => {
   const { step, playFrom, power, stormHit } = state
@@ -760,7 +753,7 @@ const areLeaksRight: Rule = (_, { troubles, leaks, buckets }) =>
   Object.keys(leaks).length + Object.keys(buckets).length === 0
 
 const RULES: readonly Rule[] = [
-  ...[areEventsInTime, isWindInTime, areIdsTheirOwn],
+  ...[areEventsInTime, areIdsTheirOwn],
   ...[areOnesWithMouseRight, areInLobbyRight, areGuestsInTime],
   ...[areDoorsLeftOpen, isPhoneRight, areBookingsRight],
   ...[isTalkRight, areInBedRight],

@@ -106,11 +106,6 @@ export const Overlays = ({ hud, words, pictures, children }: OverlaysProps) => (
       </Floating>
     ))}
     {children}
-    {hud.banged && (
-      <Bang by={underJob(hud.banged)} pictures={pictures}>
-        {words.bang()}
-      </Bang>
-    )}
     {hud.woofs && (
       <Bang by={overPlace(hud.woofs)} pictures={pictures}>
         {words.woof()}

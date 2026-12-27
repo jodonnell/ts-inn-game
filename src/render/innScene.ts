@@ -17,7 +17,6 @@ import { createDripsView } from "./dripping"
 import { secondsOf, type Frame } from "./frame"
 import { createGoalMarks } from "./goals"
 import { createInnLight } from "./innLight"
-import { createLeavesView } from "./leaves"
 import { createLeaksView } from "./leaksView"
 import { createLooseThings, spotOn } from "./looseThings"
 import { createMudView } from "./mudView"
@@ -198,7 +197,6 @@ export const createInnScene = (
   const glints = createGlintLook()
   const leaks = createLeaksView(stage)
   inn.add(leaks.group)
-  const leaves = createLeavesView(stage)
 
   // Those that nothing may be using yet.
   for (const shape of [
@@ -324,7 +322,6 @@ export const createInnScene = (
       crowd.spares.visible = false
       mud.show(current, shown)
       leaks.show(frame, shown, reducedMotion)
-      leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
       showDrips(frame, reducedMotion)
@@ -377,7 +374,7 @@ export const createInnScene = (
       shapes.forEach((shape) => shape.dispose())
       const all = [
         ...[surfaces, shine, lights, surroundings],
-        ...[crowd, dogs, goalMarks, leaves],
+        ...[crowd, dogs, goalMarks],
         ...[...units.values()].flatMap(({ room, views }) => [room, views]),
         ...[glints, steam],
       ]

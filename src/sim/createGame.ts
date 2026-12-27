@@ -100,7 +100,6 @@ export const createGame = (
     fire: { fed: CONFIG.startMinute, work: 0 },
     power: null,
     stormIn: null,
-    wind: null,
     webs: {},
     boards: {},
     junk: {},
