@@ -73,8 +73,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
   `batComesBy`, `dogComesOn`, `feudWaits` and `partyWaits`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
   Each event has a file of its own. Kevin Strand and the Ostranders are among those with a name whom an
-  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`). On some days guests envy each
-  other their coffee (`envy.ts`).
+  event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
@@ -767,12 +766,6 @@ Others call about something that is wrong with their room (`roomWishes.ts`), suc
 moment they say so, or the cobweb that hangs nearest to their bed (`webOverBed`). Whoever puts it right by the usual rules, that is what they wanted, and nothing more is kept of it.
 Clean sheets are brought to them like a towel, and swapped for the used ones (`swapSheets` in `linen.ts`).
 Each has a card of its own for the door. `doorCards.ts` in `src/render/` picks the one that hangs there.
-
-On some later days they envy each other their coffee (`envy.ts`). In the afternoon one rings for a coffee as soon as somebody
-next door is awake too. Once somebody has been brought one, whoever is awake
-next door rings for one too, whether they drink any or not, and so does who is next door to them, three times in a row at
-most and once a day for each room. Who is down in the lobby, or wants something else, rings once they can. `troubles.envy` in the state has whose coffee each room envied, which their call tells. Who envies one also rings
-if they are about to leave, or have only just called. It costs them happiness once if nobody ever takes the call (`leftOut`).
 
 ### The shoe
 

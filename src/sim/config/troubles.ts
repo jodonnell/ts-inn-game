@@ -82,22 +82,6 @@ export const TROUBLES = {
        */
       bursts: { from: 6 * 60 + 30, by: 8 * 60 + 30 },
     },
-    /** The coffee that guests envy each other: see envy.ts. */
-    envy: {
-      /**
-       * One rings for the first as soon as somebody next door is up to smell it, but not
-       * after this.
-       */
-      until: 19 * 60,
-      /** A coffee is smelled as far as this from door to door, in tiles, */
-      // As far as the second door on the same side of the hallway
-      smellTiles: 18,
-      /** and so many minutes later who smells it rings, */
-      // 3 to 28 seconds: time to put down what one had for the last one
-      rings: { from: 5, to: 45 },
-      /** until so many have in a row. */
-      inRow: 3,
-    },
     /** The guest who gets the hiccups in the evening: see hiccups.ts. */
     hiccups: {
       /** They wait for up to so many minutes until anybody is up to have them. */

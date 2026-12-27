@@ -28,7 +28,6 @@ import { stepDays } from "./days"
 import { stepClaimants } from "./doubleBooked"
 import { stepDoorClosers, withoutShut } from "./doorClosers"
 import { stepFeud } from "./feud"
-import { stepEnvy } from "./envy"
 import { stepGoods, withGoodsPutAway } from "./goods"
 import { stepEarly } from "./earlyGuest"
 import { stepDog } from "./dog"
@@ -287,8 +286,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
   (world, state, config, { before }) => ({
     guests: stepPassing(world, before, state, config),
   }),
-  (world, state, config, { before }) =>
-    stepEnvy(world, before.guests, state, config),
   // Before the phone, for it not to ring as somebody comes in
   (_, state, config, { before }) => noteGuests(before, state, config),
   (world, state, config, { before }) =>

@@ -3,7 +3,6 @@ import { expectNamed } from "./arrivals"
 import { releaseBees } from "./bees"
 import { sendChoir } from "./choir"
 import { CONFIG } from "./config"
-import { beginEnvy } from "./envy"
 import { awaitGoose } from "./gooseReturns"
 import { sendHen } from "./hen"
 import { awaitHiccups } from "./hiccups"
@@ -131,16 +130,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: nestInRubbish,
     // From before the evening, in which a guest hears something in their rubbish
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
-  },
-  {
-    id: "coffee-envy",
-    ...{ weight: 1, fromDay: 1 },
-    // Most are out before that.
-    comes: { from: 14 * 60, to: 17 * 60 },
-    // Without power there is no coffee.
-    dry: true,
-    start: beginEnvy,
-    tryOut: { prepare: allStayIn },
   },
   {
     id: "hiccups",

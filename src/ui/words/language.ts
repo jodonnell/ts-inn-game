@@ -189,8 +189,6 @@ export type AboutGuest = Readonly<{
   wrong: Wrong | null
   /** The number of theirs, or of the one they have come for, or nothing without any. */
   room: string
-  /** The number of the one whose coffee they envy, if they do. */
-  envied?: string
 }>
 
 /** A room that a player names to a guest, by its number. */

@@ -660,7 +660,15 @@ it("has a row for each call: when it comes, and who wants what once that is know
     ...[{ at: 420, by: two, what: "bin", missed: 1 }],
     { at: 430, by: three, what: "coffee", envies: "room-2" },
   ] as GameState["phone"]["calls"]
-  const state = { ...game, phone: { ...game.phone, calls } }
+  // Only Carla Ostrander envies anybody.
+  const carla = { named: "carla", look: CONFIG.named.carla.look! } as const
+  const guests = game.guests.map((guest) =>
+    guest.id === three ? { ...guest, ...carla } : guest,
+  )
+  const state = {
+    ...{ ...game, guests, phone: { ...game.phone, calls } },
+    arrivals: { ...game.arrivals, met: ["carla" as const] },
+  }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
   expect(saved.phone.calls).toEqual([
     ...[400, [410, one, "towel", 0], [420, two, "bin", 1]],

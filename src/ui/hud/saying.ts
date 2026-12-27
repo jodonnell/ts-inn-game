@@ -3,7 +3,6 @@ import { CALLER, priceFor } from "@/src/sim/booked"
 import type { Config } from "@/src/sim/config"
 import { DIALOGUE, type LineId, type SaidId } from "@/src/sim/dialogue"
 import { doorTowards, shutDoorBetween } from "@/src/sim/doors"
-import { envyOf } from "@/src/sim/envy"
 import { billOf, nightOf } from "@/src/sim/checkingOut"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { OFFERS, toldTo, type Told } from "@/src/sim/talking"
@@ -97,15 +96,11 @@ const aboutTalker = (
   state: GameState,
   guest: Guest,
   config: Config,
-): AboutGuest => {
-  const envied = envyOf(state, guest.room)
-  return {
-    ...aboutOf(world, guest, config),
-    ...(guest.toTell === "idaKnowsRoom" &&
-      state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
-    ...(envied && { envied: numberOf(world, envied) }),
-  }
-}
+): AboutGuest => ({
+  ...aboutOf(world, guest, config),
+  ...(guest.toTell === "idaKnowsRoom" &&
+    state.stories?.ida && { room: numberOf(world, state.stories.ida.room) }),
+})
 
 /** Who a player talks to who is no guest: they left a shoe in a room, or something else. */
 const aboutOutsider = (

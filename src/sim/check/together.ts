@@ -420,14 +420,13 @@ const isPhoneRight: Rule = (world, state, config) => {
     ...(rings ? [rings.by] : []),
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
   ]
-  // Carla Ostrander envies whatever Neil has got, and all others only a coffee.
-  const isEnvious = ({ by, what, envies }: Call) =>
+  // Only Carla Ostrander envies anybody.
+  const isRightToEnvy = ({ by, envies }: Call) =>
     envies === undefined ||
-    what === "coffee" ||
     guests.some(({ id, named }) => id === by && named === "carla")
   return (
     callers.every((id) => guestIds.has(id)) &&
-    calls.every(isEnvious) &&
+    calls.every(isRightToEnvy) &&
     areAllDifferent(callers) &&
     (rings === undefined ||
       ((callers.includes(rings.by) ||

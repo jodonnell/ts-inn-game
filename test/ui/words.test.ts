@@ -49,7 +49,7 @@ const ALL_LINEN_TAPS = [
 const FOR_GUESTS = ["giveSheets", "leaveSheets"] as const
 
 const ABOUT = {
-  ...({ bill: 50, night: 50, wrong: "bed", room: "3", envied: "2" } as const),
+  ...({ bill: 50, night: 50, wrong: "bed", room: "3" } as const),
 }
 const OTHER = { room: "3" }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
@@ -623,19 +623,6 @@ it("tells what E does with the eggs of the hen", () => {
   expect(said).toEqual([
     ["Pick up the egg", "Leave the eggs at the desk"],
     ["Recoger el huevo", "Dejar los huevos en el mostrador"],
-  ])
-})
-
-it("has a guest call because another room got a coffee", () => {
-  const about = { ...ABOUT, room: "4", envied: "2" }
-  const said = LOCALES.map((each) =>
-    createWords(each).line("enviesCoffee", about),
-  )
-  expect(said).toEqual([
-    "Hello, I'm in Room 4. Room 2 got a coffee. I'm not saying anything. " +
-      "I'm just calling.",
-    "Hola, llamo de la habitación 4. A la 2 le han subido un café. " +
-      "Yo no digo nada. Solo llamo.",
   ])
 })
 

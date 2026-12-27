@@ -53,7 +53,6 @@
   "test/sim/priscilla.test.ts": 9,
   "test/game/sim/bots.test.ts": 9,
   "test/sim/passingBy.test.ts": 8,
-  "test/sim/envyPlayed.test.ts": 8,
   "test/sim/mouse.test.ts": 8,
   "test/render/innLobby.test.ts": 8,
   "test/sim/beesAndGuests.test.ts": 8,

@@ -42,8 +42,6 @@ const ASKS = {
   ...{ coffee: "asksForCoffee", bin: "saysBinIsFull" },
   ...{ cobweb: "saysCobweb", sheets: "asksForSheets" },
 } as const satisfies Record<Want, LineId>
-/** And of a coffee, once the room next door has had one: see envy.ts. */
-const ENVIES = "enviesCoffee" satisfies LineId
 /** And of their luggage, to be brought down on their last day: see awaiting.ts. */
 const ASKS_DOWN = "phonesLuggageDown" satisfies LineId
 /** What they say in place of the first when they freeze, in turns: see cold.ts. */
@@ -61,22 +59,16 @@ const ASKS_TOO: Partial<Record<Want, LineId>> = {
 const askedForIn = (line: LineId): Want | undefined =>
   COLD_ASKS.some((each) => each === line)
     ? "towel"
-    : line === ENVIES
-      ? "coffee"
-      : WANTS.find((what) => ASKS[what] === line || ASKS_TOO[what] === line)
+    : WANTS.find((what) => ASKS[what] === line || ASKS_TOO[what] === line)
 
 /** What a guest who calls says first. */
 const asksOnPhone = (
   { envies }: Call,
   what: Want,
-  caller: Guest | undefined,
   { since }: NonNullable<Phone["rings"]>,
   isChilly: boolean,
 ): LineId => {
-  if (envies !== undefined) {
-    if (caller?.named === "carla") return ASKS_TOO[what] ?? ASKS[what]
-    return what === "coffee" ? ENVIES : ASKS[what]
-  }
+  if (envies !== undefined) return ASKS_TOO[what] ?? ASKS[what]
   if (isChilly && what === "towel") return COLD_ASKS[since % COLD_ASKS.length]
   return ASKS[what]
 }
@@ -123,7 +115,7 @@ export const takeCall = <
   const who = rings?.by === CALLER ? state.bookings.call?.who : undefined
   const caller = state.guests.find(({ id }) => id === rings?.by)
   const asked =
-    rings && call?.what && asksOnPhone(call, call.what, caller, rings, isChilly)
+    rings && call?.what && asksOnPhone(call, call.what, rings, isChilly)
   const booking = who && ASKS_TO_BOOK[who]
   const line: LineId | undefined =
     rings && isOutsider(rings.by)
@@ -165,9 +157,9 @@ const isFreeToCall = (
 
 /**
  * Whether a guest could ring the desk now: nothing else is on their mind. Who envies
- * somebody a coffee doesn't care what else they are about to do.
+ * somebody doesn't care what else they are about to do.
  */
-export const canCall = (
+const canCall = (
   guest: Guest,
   { envies }: Call,
   now: number,

@@ -580,7 +580,7 @@ export type Memories = Readonly<{
   /** It had broken down as they checked out: see stories/dot.ts. It is missing until then. */
   noTaxi?: true
   /**
-   * They envied somebody a coffee, and nobody ever took their call: see envy.ts. It is
+   * They envied somebody, and nobody ever took their call: see ostranders.ts. It is
    * missing until they have given up, and stays.
    */
   leftOut?: true
