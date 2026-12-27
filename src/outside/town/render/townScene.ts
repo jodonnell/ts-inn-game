@@ -25,6 +25,7 @@ import { createLampMap, type Lamp } from "./lampMap"
 import { buildInn } from "./home"
 import { dressLakeside } from "./lakeside"
 import { createPools, moonOnTrees } from "./lakesideLight"
+import { createSmoke } from "./homeSmoke"
 import { createLife, type Heard } from "./life"
 import { HOUSE_LOOKS } from "./looks"
 import { createMason, MOON, type Mason } from "./mason"
@@ -113,7 +114,8 @@ export const createTownScene = (
   const shapes: BufferGeometry[] = []
   const lamps: Lamp[] = []
   const pools = createPools(town.plan.lakeside)
-  group.add(ground.mesh, rain.mesh, pools.mesh)
+  const smoke = createSmoke(town.plan.lakeside)
+  group.add(ground.mesh, rain.mesh, pools.mesh, smoke.mesh)
 
   const toolsOf = (m: Mason): Tools => ({
     m,
@@ -335,6 +337,7 @@ export const createTownScene = (
       showHouses(moment)
       moveMoon(middle)
       rain.show(middle, now.rain)
+      smoke.show(time, wind)
       life?.show({
         time,
         passed,
@@ -360,6 +363,7 @@ export const createTownScene = (
         ground,
         rain,
         pools,
+        smoke,
         moon,
       ])
         each.dispose()
