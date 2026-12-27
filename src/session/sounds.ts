@@ -1,4 +1,3 @@
-import { ringingClocks } from "@/src/sim/alarmClocks"
 import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
@@ -15,13 +14,12 @@ import { litterIn, luggageIn, oldKeysIn } from "@/src/sim/litter"
 import { isFleeing } from "@/src/sim/mice"
 import { frontDoorOf } from "@/src/sim/visitor"
 import { hearsBell } from "@/src/sim/opening"
-import { heardFar } from "@/src/sim/hearing"
 import { ringHeardAt } from "@/src/sim/phone"
 import { gustSince } from "@/src/sim/wind"
 import type { GameState } from "@/src/sim/state"
 import { rainIn } from "@/src/sim/storm"
 import { worldOf } from "@/src/sim/wings"
-import { middleOf, roomAt, type Place, type World } from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 import { blackoutOf } from "@/src/sim/blackout"
 import { isPowerOut } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
@@ -105,8 +103,6 @@ export type Loop =
   | "rain"
   /** The phone at the front desk, while it rings. */
   | "ring"
-  /** The alarm clocks of a guest, while one rings. */
-  | "alarm"
   /** A mop, while somebody in the room mops. */
   | "mop"
   /** The fuse box, while somebody in the room is at it. */
@@ -311,20 +307,6 @@ const createEarsIn = ({
       : 0
   }
 
-  /** The loudest of the alarm clocks that ring. */
-  const alarmIn = (state: GameState) => {
-    const place = placeIn(state)
-    if (!place) return 0
-    const { heard } = config.troubles.alarms
-    const all = ringingClocks(world, state, config).map((spot) =>
-      heardFar(
-        ...([world, state.doors, place, middleOf(spot)] as const),
-        ...([heard, config.unitsPerTile] as const),
-      ),
-    )
-    return Math.max(0, ...all)
-  }
-
   const teethHeard = (state: GameState) => {
     const { teeth } = state.seance ?? {}
     if (!teeth || !placeIn(state)) return 0
@@ -385,8 +367,6 @@ const createEarsIn = ({
     loop("air", weather * outdoors.air)
     loop("crickets", weather * outdoors.crickets)
     loop("ring", isSilent ? 0 : ringIn(state))
-    // The night goes by too fast for it.
-    loop("alarm", isSilent || isNight(state) ? 0 : alarmIn(state))
     const worked = isSilent || !last ? [] : workedOn(last, state)
     const isWorking = (jobs: typeof MOPPED) =>
       worked.some(({ type }) => jobs.includes(type))

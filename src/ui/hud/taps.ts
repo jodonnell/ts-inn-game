@@ -4,7 +4,6 @@ import { toolsIn } from "@/src/sim/stories/things"
 import { boardIn } from "@/src/sim/stories/board"
 import { barStationsIn, glassAt } from "@/src/sim/barStations"
 import { seatWith } from "@/src/sim/seats"
-import { clockSpots } from "@/src/sim/alarmClocks"
 import { lampAt } from "@/src/sim/bats"
 import { freeBedIn } from "@/src/sim/bedtime"
 import { cartOnFloor } from "@/src/sim/cart"
@@ -75,7 +74,6 @@ export type Mark =
         | "rail"
         | "phone"
         | "cart"
-        | "clock"
         | "lamp"
         | "switch"
         | "glass"
@@ -123,14 +121,6 @@ export const tapMarkOf = (
     case "basketFull":
     case "needsHands":
       return tapMarkOf(world, state, player, tap.of, config)
-    case "silence": {
-      const spots = clockSpots(world, state.clocks!.room, config)
-      return {
-        kind: "clock",
-        id: `${tap.clock}`,
-        area: areaOf(spots[tap.clock]),
-      }
-    }
     case "flipSign":
       return {
         ...{ kind: "switch", id: "vacancy" },

@@ -1,5 +1,3 @@
-import { settleKevin } from "./alarms"
-import { expectNamed } from "./arrivals"
 import { releaseBees } from "./bees"
 import { sendChoir } from "./choir"
 import { CONFIG } from "./config"
@@ -128,17 +126,6 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: nestInRubbish,
     // From before the evening, in which a guest hears something in their rubbish
     tryOut: { before: 8 * 60 + 45, prepare: withRubbishAbout },
-  },
-  {
-    id: "alarms",
-    // He is awaited too early for Saturday.
-    ...{ weight: 1, fromDay: 2 },
-    // Before anybody comes in: the first who does is Kevin Strand.
-    comes: { from: 9 * 60, to: 10 * 60 },
-    dry: true,
-    start: (_, state) => expectNamed(state, "kevin"),
-    // Half an hour or so before the first clock, which is in the evening
-    tryOut: { before: -7 * 60, prepare: settleKevin },
   },
   {
     id: "choir",

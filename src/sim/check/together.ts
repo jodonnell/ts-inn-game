@@ -141,8 +141,6 @@ const areEventsInTime: Rule = (_, state, config) => {
     (state.handyman?.day ?? 0) <= today &&
     (gooseTimes.openSince ?? 0) <= step &&
     (gooseTimes.inSince ?? 0) <= step &&
-    (state.clocks?.day ?? 0) <= today &&
-    (state.clocks?.all ?? []).every(({ rings = 0 }) => rings <= step) &&
     (state.priscilla?.since ?? 0) <= now &&
     // They answer a little after a player has spoken, as Sally does.
     [state.shoe, state.mother, state.otherLobby].every(

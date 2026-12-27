@@ -1,4 +1,3 @@
-import { ringingClocks } from "@/src/sim/alarmClocks"
 import type { Config } from "@/src/sim/config"
 import { bucketsIn, bucketUnder } from "@/src/sim/buckets"
 import { BOX } from "@/src/sim/boxOnDesk"
@@ -104,12 +103,6 @@ export const HELPS: readonly Help[] = [
         typeof state.ring === "object" && state.ring?.up !== undefined
       return at && isUp ? [{ room: at.bathroom, at: at.basin }] : []
     },
-  },
-  {
-    taps: ["silence"],
-    isUrgent: true,
-    spots: (world, state, _, config) =>
-      ringingClocks(world, state, config).flatMap((at) => spotIn(world, at)),
   },
   {
     taps: ["showToSeat"],

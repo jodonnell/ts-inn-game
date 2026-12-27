@@ -1,6 +1,5 @@
 import { isAsleep } from "./beds"
 import { hallwayDoorOf } from "./children"
-import { isKevin } from "./alarmClocks"
 import { hearsAtNight } from "./earplugs"
 import { withEarned } from "./money"
 import { stepsIn, timeOf, todayOf } from "./clock"
@@ -317,7 +316,7 @@ const wokenByLine = (
   )
   let [random, woke] = [drawnBefore, before]
   const next = guests.map((guest) => {
-    if (guest.room === null || !isAsleep(guest) || isKevin(guest)) return guest
+    if (guest.room === null || !isAsleep(guest)) return guest
     const drawn = randomBelow(random, 100)
     random = drawn.random
     if (drawn.value >= percent) return guest

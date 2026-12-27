@@ -1,5 +1,4 @@
 import { perCourse } from "../recipes"
-import { clockSpots } from "../alarmClocks"
 import { leastApart } from "../arrivals"
 import { CHOIR_LINES, isSingerId } from "../choir"
 import { dayOf, MINUTES_PER_DAY } from "../clock"
@@ -56,8 +55,6 @@ import type {
   Shoe,
   Priscilla,
   Troubles,
-  AlarmClock,
-  Clocks,
   Valuer,
   Finding,
   Inspection,
@@ -128,7 +125,6 @@ export const eventsIn = (
       | "cleaners"
       | "chef"
       | ("troubles" | "bookings")
-      | "clocks"
       | "choir"
       | ("valuer" | "valued")
       | "inspector"
@@ -551,29 +547,6 @@ export const eventsIn = (
       }),
     ),
   })
-
-  const { hours } = config.troubles.alarms
-  const isClocks = where(
-    recordOf<Clocks>({
-      by: isId,
-      room: keyOf(world.guestRooms),
-      day: whole(0, MOST_DAYS),
-      all: listOf(
-        where(
-          recordOf<AlarmClock>({
-            at: isMinute,
-            rings: maybe(isStep),
-            off: maybe(isTrue),
-          }),
-          ({ rings, off }) => rings === undefined || off === undefined,
-        ),
-      ),
-      hasLeft: maybe(isTrue),
-    }),
-    ({ all, room }) =>
-      all.length === hours.length &&
-      all.length === clockSpots(world, room, config).length,
-  )
 
   const { fines, looksSteps, writesSteps, mostFine, stalls } = config.inspector
   const isInspector = recordOf<Inspector>({
@@ -1018,7 +991,6 @@ export const eventsIn = (
       isArrivals,
     ),
     troubles: isTroubles,
-    clocks: orNull(isClocks),
     choir: maybe(isChoir),
     valuer: maybe(isValuer),
     valued: maybe(isValued),

@@ -19,7 +19,6 @@ import { OLD_KEYS } from "@/src/sim/oldKeys"
 import { isWithin } from "@/src/sim/reach"
 import { seatWith } from "@/src/sim/seats"
 import type {
-  AlarmClock,
   Choir,
   Call,
   Fighter,
@@ -439,7 +438,7 @@ const CAN_BE_SO = [
     "dogWalked",
   ] as const),
   ...(["leftOut", "heardChoir"] as const),
-  ...(["heardAlarm", "reviews", "missedTaxi", "noTaxi"] as const),
+  ...(["reviews", "missedTaxi", "noTaxi"] as const),
   ...(["heardDog", "likedLobby", "smelledSkunk", "wasCold"] as const),
   ...(["heardQuarrel", "keptApart", "quarreled", "satIn"] as const),
   ...(["letOutSoon", "stuckLong", "lostWay", "strangerIn"] as const),
@@ -610,16 +609,6 @@ const choirOfRow = (saved: unknown) => {
     ...(ends !== 0 && { ends }),
     ...(line !== 0 && { says: { line, since: said } }),
   }
-}
-
-/** An alarm clock: when it goes off, alone, or in a list if it has, with since when it rings. */
-const clockToSave = ({ at, rings, off }: AlarmClock) =>
-  off ? [at] : rings === undefined ? at : [at, rings]
-
-const clockOfSave = (saved: unknown) => {
-  if (!Array.isArray(saved)) return { at: saved }
-  const [at, rings] = asList(saved, 1, 2)
-  return rings === undefined ? { at, off: true } : { at, rings }
 }
 
 /** What is said of who came by bus in a row, where they are aside: all else is at its end. */
@@ -1180,9 +1169,6 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
-  clocks: state.clocks
-    ? { ...state.clocks, all: state.clocks.all.map(clockToSave) }
-    : undefined,
   stormIn: state.stormIn ?? undefined,
   troubles: troublesByNumber(state.troubles),
   webs: websToSave(world, state.webs),
@@ -1721,13 +1707,6 @@ export const placedInInn =
         bar: barInInn(world, state.bar, withPlace),
       }),
       extras: state.extras ?? NO_EXTRAS,
-      clocks:
-        state.clocks === undefined
-          ? null
-          : {
-              ...asRecord(state.clocks),
-              all: asList(asRecord(state.clocks).all).map(clockOfSave),
-            },
       wrongHook: state.wrongHook ?? null,
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       stormIn: state.stormIn ?? null,

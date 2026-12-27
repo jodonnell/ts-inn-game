@@ -171,7 +171,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "eggMoney",
     "bees",
     "raccoon",
-    "clocks",
     "choir",
   ])
   /** Without what is as it mostly is, which it says nothing of either. */

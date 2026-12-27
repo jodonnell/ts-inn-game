@@ -13,7 +13,6 @@ import { MINDS } from "@/src/sim/minding"
 import { innItemsIn } from "@/src/sim/shop"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
-import { WOKEN_BY_CLOCK } from "@/src/sim/alarmClocks"
 import { SONG, WOKEN_BY_NOISE } from "@/src/sim/singing"
 import { clockAt } from "@/src/sim/clock"
 import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
@@ -153,8 +152,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     )
   })
 
-  it("have a guest who is walked in on, or woken by a noise or a clock, shout with three marks", () => {
-    for (const line of [...OUTBURSTS, ...WOKEN_BY_NOISE, ...WOKEN_BY_CLOCK])
+  it("have a guest who is walked in on, or woken by a noise, shout with three marks", () => {
+    for (const line of [...OUTBURSTS, ...WOKEN_BY_NOISE])
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )

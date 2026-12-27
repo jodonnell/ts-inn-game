@@ -2440,24 +2440,6 @@ they bring is in `docs/bar-plan.md`.
 
 ## Events of later days
 
-### Kevin Strand and his alarm clocks
-
-- (alarms) Kevin Strand can come again in a long game, once all else has been. Default: so.
-- (alarms) He is the first who comes in on that day, so on a day on which nobody comes there are no clocks, nor if he is
-  turned away. Default: so.
-- (alarms) Seven of the eleven clocks aren't in his room, as the draft has it, but in the hallway and one in the lobby:
-  so there is something to search, and players needn't go in and out of his room. Default: so.
-- (alarms) They go off from 5 PM to 11 PM and from 6 AM to 8 AM. Hours that are over as he settles in are left out. While
-  all players sleep none rings, so going to bed early spares one the evening's. Default: so, as nobody could do anything.
-- (alarms) An unanswered one costs each neighbor one star, once a stay. Default: so.
-- (alarms) The one that he leaves behind stands in the lobby and rings on the day after, between noon and 1 PM. Default: so.
-- (alarms) He looks like any guest, without the bright tie and the case. Default: left as it is.
-- (alarms) Nobody has heard the sound yet: `assets/sfx/alarm.wav`. Is it a nuisance, but not too shrill? Default: softer
-  than the phone.
-- (alarms) With earplugs from the shop only half of who sleeps near one wakes at night. Default: so.
-- (alarms) No other noise wakes him either, such as songs or karaoke. Default: so.
-- (alarms) `?event=alarms` begins about half an hour before the first clock, with him in a room already. Default: so.
-
 ### The choir
 
 - (Choir) It comes between 6:15 and 6:50 AM, and never on a day with planned rain or thunder. Default: so.
@@ -2468,7 +2450,7 @@ they bring is in `docs/bar-plan.md`.
   Default: so.
 - (Choir) Whom it wakes minds it as they do a guest who comes home singing, once a stay. The report says "A choir rehearsed
   in the lobby, and woke them up." Default: so.
-- (Choir) With earplugs from the shop it wakes half as many, and it never wakes Kevin Strand. Default: so.
+- (Choir) With earplugs from the shop it wakes half as many. Default: so.
 - (Choir) A pause is only short: 12 seconds for who is asked, so one can also keep hushing them all. Default: so.
 - (Choir) The singers look like guests who come in later, and sing the tune of who comes home drunk. In a full inn some look like
   a guest who stays there. Default: so.

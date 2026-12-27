@@ -624,8 +624,6 @@ export type Memories = Readonly<{
   heardWasher?: true
   /** And for the karaoke machine. */
   heardKaraoke?: true
-  /** The same for an alarm clock that nobody silenced: see alarms.ts. */
-  heardAlarm?: true
   /**
    * Who they were married to had the room next door, and they quarreled through the wall:
    * see ostranders.ts. It is missing until then, and stays.

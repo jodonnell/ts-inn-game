@@ -1,4 +1,3 @@
-import type { SilenceTap } from "./alarmClocks"
 import type { ShowRoundTap } from "./valuer"
 import type { LampTap } from "./bats"
 import type { FlipSignTap } from "./vacancy"
@@ -124,7 +123,6 @@ export type Did =
   | LockTap
   | PhoneTap
   | HushTap
-  | SilenceTap
   | CoaxTap
   | ApologyTap
   | SnowTap

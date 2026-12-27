@@ -135,7 +135,6 @@ export const createGame = (
     maid: { random: seedRandom(~seed - 1), day: -1 },
     // And another for what goes wrong
     troubles: { random: seedRandom(~seed - 2), day: -1, due: [], seen: [] },
-    clocks: null,
     inspections: [],
     lockedIn: null,
     oldKeys: {},

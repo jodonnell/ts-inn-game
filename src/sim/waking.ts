@@ -1,4 +1,3 @@
-import { isKevin, isShoutedAtClock } from "./alarmClocks"
 import { isAsleep, isInBed, isRising, isSleepwalking, isUpset } from "./beds"
 import { isUpForBreakfast } from "./breakfast"
 import { MINUTES_PER_DAY, dayOf, stepsIn, timeAfter, timeOf } from "./clock"
@@ -110,10 +109,10 @@ const calmDown = (
   const { upset, then } = doing
   if (isSomebodyThere) {
     const isDue = !says || now >= says.since + config.shoutEvery
-    // Who was woken by a song or a clock has told nobody to get out yet.
+    // Who was woken by a song has told nobody to get out yet.
     const line = then
       ? stillThereAfter(says?.line)
-      : says && (isShoutedAtNoise(says.line) || isShoutedAtClock(says.line))
+      : says && isShoutedAtNoise(says.line)
         ? toldToGetOut(guest)
         : "stillThere"
     if (isDue)
@@ -296,7 +295,7 @@ export const stepSleepers = (
     if (doing !== resting) return { ...guest, doing: resting }
     if (doing === "reading") return guest
     const noise = noiseIn(world, before, after, room, config)
-    if (noise === 0 || isKevin(guest)) return guest
+    if (noise === 0) return guest
     const percent = hearsAtNight(before, noise, minutes, config)
     const drawn = randomBelow(random, 100)
     random = drawn.random

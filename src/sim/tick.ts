@@ -1,7 +1,6 @@
 import { letBatIn, stepBat } from "./bat"
 import { stepBar } from "./barVisits"
 import { stepBarWork } from "./barWork"
-import { stepAlarms } from "./alarms"
 import { stepArrivals, stepBooked } from "./arrivals"
 import { stepLuggage } from "./awaiting"
 import { stepBookings } from "./bookings"
@@ -264,8 +263,6 @@ const AFTER_WALKING: readonly Rule<Moment>[] = [
     stepSinging(world, before.guests, state, config),
   stepRacket,
   stepKaraoke,
-  // Before their tiredness is turned, as whoever is woken isn't asleep any more
-  stepAlarms,
   // Before their meters turn, as it may wake some
   (world, state, config) => ({ guests: stepMouseSeen(world, state, config) }),
   (world, state, config) => ({ guests: stepStings(world, state, config) }),

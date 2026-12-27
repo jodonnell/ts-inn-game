@@ -80,7 +80,7 @@ in the trash. Who stands at the counter shoves her off it.
 - **What happens:** a guest rings about a beep in their room, and rings again. It's in their own luggage.
 - **Rules:** calls, luggage and sounds.
 - **To do:** stand still in there and listen for where it comes from. Then say so nicely.
-- **New:** a sound that has to be found by ear. It must differ enough from Kevin Strand's alarm clocks.
+- **New:** a sound that has to be found by ear.
 - "It's been two hours. It isn't me."
 - After: [What's that beeping noise!?!?](https://www.reddit.com/r/TalesFromTheFrontDesk/comments/1q21qj1/whats_that_beeping_noise/)
 

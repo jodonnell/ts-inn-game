@@ -72,7 +72,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the nap, the surprise party and the wedding below each fill the lobby, so no two of them are on the same day (`notWith`).
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `singersGo`,
   `batComesBy`, `dogComesOn`, `feudWaits` and `partyWaits`, and `bookedAt`, `hurry` and `stuckAt` in `troubles`.
-  Each event has a file of its own. Kevin Strand and the Ostranders are among those with a name whom an
+  Each event has a file of its own. The Ostranders are among those with a name whom an
   event has come in next (`named` in `troubles`, and `expectNamed` in `arrivals.ts`).
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
   could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
@@ -158,13 +158,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Guests with a name** (`named` in the state) are like all others but for what `config/named.ts` has for them, a look of
   their own, and a few lines in place of those of others (`named.ts`). One comes as the first new guest of the day on which
   their event begins, or the next if two have theirs that day (`named` in `troubles`), and not if nobody comes in on it.
-- **Kevin Strand** is a guest with a name (`named`), whose nature is in `config/named.ts` and isn't drawn. He sells alarm
-  clocks. Once he has settled in, eleven of them are in the state (`clocks`), each with the time at which it goes off, drawn
-  for hours at which players are up. Where they stand is worked out from the world (`clockSpots` in `alarmClocks.ts`): in
-  his room, along the hallway, and one in the lobby. One that goes off rings until a player presses beside it, or it has run
-  down (`alarms.ts`). After a while it wakes who sleeps near it, and as it runs down, who is up near it minds it too: once
-  a stay. While one rings in his room he minds nobody who comes in, and no noise wakes him. As he leaves only the one in
-  the lobby stays, which rings once more, and is gone by the next day.
 - **The choir** (`choir.ts`, numbers in `config/choir.ts`) comes in early in the morning to rehearse in the lobby, and each line
   it sings can wake any guest who sleeps: less likely the fewer sing, and with the door to the hallway shut. A tap beside a
   singer quiets them for a moment, and they come along with that player, one with each, until they are out in the street. After

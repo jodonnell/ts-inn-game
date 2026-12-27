@@ -153,7 +153,7 @@ describe("a choir that rehearses in the lobby", () => {
     expect(rules.wakes.shut).toBeLessThan(rules.wakes.open)
   })
 
-  it("wakes neither who has earplugs that let nothing in, nor Kevin Strand", () => {
+  it("wakes nobody who has earplugs that let nothing in", () => {
     const { innShop } = CONFIG
     const earplugs = { ...innShop.earplugs, percent: 0 }
     const loud = wakesBy(100)
@@ -162,11 +162,6 @@ describe("a choir that rehearses in the lobby", () => {
     const next = ({ choir }: GameState) => choir!.says!.since > first
     const plugged: GameState = { ...rehearsal, innOwns: ["earplugs"] }
     expect(playedUntil(plugged, next, deaf).at(-1)!.choir!.woke).toBe(0)
-    const all = rehearsal.guests.map((each) => ({
-      ...{ ...each, named: "kevin" as const },
-    }))
-    const his = { ...rehearsal, guests: all }
-    expect(playedUntil(his, next, loud).at(-1)!.choir!.woke).toBe(0)
   })
 
   it("goes by itself in the end, and nothing is left of it", () => {

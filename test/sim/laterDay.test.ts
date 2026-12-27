@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { isRinging } from "@/src/sim/alarmClocks"
 import { stateOf } from "@/src/sim/check"
 import { todayOf } from "@/src/sim/clock"
 import { chillyFor } from "@/src/sim/cold"
@@ -29,7 +28,6 @@ const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   // It rustles in the evening before the mouse comes.
   "mouse-rubbish": ({ guests }) =>
     guests.some(({ says }) => says?.line === "binRustles"),
-  alarms: ({ clocks }) => clocks?.all.some(isRinging) ?? false,
   choir: ({ choir }) => choir !== undefined,
   "wont-leave": ({ guests }) =>
     guests.some(({ wontLeave }) => wontLeave === "holdsOut"),

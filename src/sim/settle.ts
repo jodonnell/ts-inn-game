@@ -1,7 +1,6 @@
 import { keepRoom } from "./bookings"
 import { tapBar } from "./barWork"
 import { cartLeftBy, tapCart } from "./cart"
-import { silence } from "./alarmClocks"
 import { seeToLamps } from "./bats"
 import { payBill } from "./checkingOut"
 import { shooCat } from "./cat"
@@ -129,7 +128,6 @@ type Shared = Pick<
   | "kitchen"
   | "extras"
   | ("cat" | "bookings" | "handyman" | "cleaners" | "chef")
-  | "clocks"
   | "choir"
   | "valuer"
   | "valued"
@@ -167,17 +165,8 @@ export const settle = (
     state
   const kept = keptRoomsOf(world, state)
   const { laundry, visit, closedRooms, reopensOn, wings, innOwns } = state
-  const {
-    extras,
-    takenBefore,
-    luggage,
-    cart,
-    earned,
-    cat,
-    bookings,
-    clocks,
-    choir,
-  } = state
+  const { extras, takenBefore, luggage, cart, earned, cat, bookings, choir } =
+    state
   const { hen, eggMoney, inspector, inspections, bat, ring } = state
   const { handyman, cleaners, chef, kitchen } = state
   const { wrongHook, lockedIn, oldKeys, numbers, wrongNumbers } = state
@@ -269,8 +258,6 @@ export const settle = (
             guests: askToHush(current.guests, did, step + 1),
             bar: hushTown(current.bar, did, step + 1),
           }
-        case "silence":
-          return { ...current, clocks: silence(current.clocks, did) }
         case "coax":
           return { ...current, ...coax(current, did, player, step + 1, config) }
         case "search":
@@ -488,7 +475,6 @@ export const settle = (
         cart,
         bookings,
         kitchen,
-        clocks,
         inspector,
         inspections,
         bat,

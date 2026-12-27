@@ -1288,26 +1288,6 @@ export type Inspection = Readonly<{
   fine: number
 }>
 
-/**
- * One of the alarm clocks of Kevin Strand: when it goes off, in minutes since the game's
- * first midnight. `rings` is the step of the first state in which it did, while it does,
- * and it is `off` from then on.
- */
-export type AlarmClock = Readonly<{ at: number; rings?: number; off?: true }>
-
-/** All of them, once he has set them: see alarms.ts. */
-export type Clocks = Readonly<{
-  /** His id, and the room that he has. */
-  by: string
-  room: string
-  /** The day on which he set them, counted as a guest's days are. */
-  day: number
-  /** Each has its place by its number: see `clockSpots` in alarmClocks.ts. */
-  all: readonly AlarmClock[]
-  /** He has gone, and only the last is still there. It is missing until then. */
-  hasLeft?: true
-}>
-
 /** A guest's ring that is down the drain of their basin: see ring.ts. */
 export type Ring = Readonly<{
   /** The guest whose it is, and the step of the first state in which it is there. */
@@ -1652,8 +1632,6 @@ export type GameState = Readonly<{
   inspections: readonly Inspection[]
   arrivals: Arrivals
   troubles: Troubles
-  /** It is null unless Kevin Strand is there, or was until lately. */
-  clocks: Clocks | null
   /** It is missing on all days but his. */
   valuer?: Valuer
   /**

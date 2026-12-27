@@ -7,7 +7,7 @@ divorced Ostranders, Sally and Lyle, a lady who left something in 1987, somebody
 
 ## Why
 
-- The inn has characters already: Sally, Lyle, the bank, Kevin Strand, the Ostranders, Priscilla Oake. But
+- The inn has characters already: Sally, Lyle, the bank, the Ostranders, Priscilla Oake. But
   a guest who leaves takes their story with them. Of the past, the game keeps little: which events were seen, which guests come only once,
   whom the goose bit.
 - Days bring two events each, drawn by chance. Nothing yet makes Thursday the result of Sunday.

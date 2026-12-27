@@ -1,6 +1,5 @@
 import { barUseOf } from "./barUse"
 import { glassesOf, type BarTap } from "./barWork"
-import { silenceTapOf, type SilenceTap } from "./alarmClocks"
 import { lampTapOf, type LampTap } from "./bats"
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import { bucketsIn } from "./buckets"
@@ -174,7 +173,6 @@ export type TapTarget =
   | LockTap
   | PhoneTap
   | HushTap
-  | SilenceTap
   | CoaxTap
   | ApologyTap
   | SnowTap
@@ -418,7 +416,7 @@ const keptBackTapOf = (
  * The phone goes ahead of all else while it rings, as that is soon over, and
  * also behind the counter. There a tap is otherwise for guests, and for what lies on the
  * floor while none waits, or else by who stands right at it, so a press that comes too late
- * for a guest never does something else. An alarm clock that rings is as urgent, also with hands full.
+ * for a guest never does something else.
  *
  * An egg goes ahead too, whatever is in hand, as it goes in a pocket. Behind the counter
  * eggs can be left on it, which does no harm to who came too late for a guest.
@@ -460,8 +458,6 @@ const tapTarget = (
   const hasTray = areHandsFull(state, player.id)
   const phone = hasTray ? null : phoneTapOf(world, state, place, config)
   if (phone) return phone
-  const clock = silenceTapOf(world, state, place, config)
-  if (clock) return clock
   // They are soon seated, and the ring is soon back, so that hides nothing for long.
   const forWedding = weddingTapOf(world, state, player, config)
   if (forWedding) return forWedding

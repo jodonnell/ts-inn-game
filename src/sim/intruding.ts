@@ -1,5 +1,4 @@
 import { givenAway } from "./keepsakes"
-import { isRingingIn } from "./alarmClocks"
 import { isSleepwalking, isUpset } from "./beds"
 import { stepsIn, timeOf } from "./clock"
 import type { Config } from "./config"
@@ -138,7 +137,6 @@ export type Around = Pick<
       | "players"
       | "guests"
       | "mice"
-      | "clocks"
       | "bat"
       | "dog"
       | "ring"
@@ -189,8 +187,7 @@ const isToBeFetched = (
 
 /**
  * Whether a guest minds nobody who comes into their room now: a player talks to
- * them there, so they aren't alone, or they were helped, or are about to be, or an alarm
- * clock rings there, or have
+ * them there, so they aren't alone, or they were helped, or are about to be, or have
  * something that is wanted back. Or they have a
  * dog with them, and their door open for him.
  */
@@ -203,9 +200,7 @@ const isAtEase = (
   isTalkedTo(after.players, id) ||
   after.dog?.owner === id ||
   (room !== null &&
-    (isHelped(world, after, room, config) ||
-      isRingingIn(world, after, room, config) ||
-      isToBeFetched(world, after, room)))
+    (isHelped(world, after, room, config) || isToBeFetched(world, after, room)))
 
 /** Whether it is time for a guest to go out or down, so that they are off. */
 const isOff = (

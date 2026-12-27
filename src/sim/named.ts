@@ -13,11 +13,6 @@ type Own = Partial<Record<LineId, LineId>>
 
 /** Theirs for a line, by the one that anybody else would say. */
 const OWN_LINES: Readonly<Record<NamedId, Own>> = {
-  kevin: {
-    ...{ needsRoom: "needsRoomForClocks", settledIn: "settledInWithClocks" },
-    ...{ goodbye: "leavesOneClock", goodbyeHappy: "leavesOneClock" },
-    goodbyeUnhappy: "leavesOneClock",
-  },
   neil: {
     // Also if they are angry by then, as nobody has heard yet who they are.
     ...{ needsRoom: "neilArrives", needsRoomAngry: "neilArrives" },

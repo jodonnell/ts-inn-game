@@ -10,7 +10,6 @@ import { CONFIG } from "@/src/sim/config"
 import { staffIn } from "@/src/sim/staff"
 import type { GameState } from "@/src/sim/state"
 import { roomAt, type Place, type World } from "@/src/sim/world"
-import { createAlarmClockViews } from "./alarmClocks"
 import { createBatView } from "./bat"
 import { createCartView } from "./cartView"
 import { conditionOf } from "./condition"
@@ -226,7 +225,6 @@ export const createInnScene = (
   stillHere()
 
   const showTeeth = createTeethView(stage, crowd.keyOf)
-  const showAlarmClocks = createAlarmClockViews(stage)
   const cart = createCartView(stage, crowd.pusherOf)
   const looseThings = createLooseThings(stage, crowd, props, {
     ofRooms: () => ofRooms(({ loose }) => loose),
@@ -380,7 +378,6 @@ export const createInnScene = (
       snowballs.show(frame, shown)
       leaves.show(frame, shown, reducedMotion)
       stirring.follow(frame, reducedMotion)
-      showAlarmClocks(frame, shown, map, reducedMotion)
       const [drawnBefore, drawn] = [previous, current].map((state) =>
         withNappers(
           stage.world,
