@@ -19,17 +19,8 @@ const { fromDay } = CONFIG.troubles
 /** What each event is about, once it has begun. */
 const ABOUT: Readonly<Record<string, (state: GameState) => boolean>> = {
   mouse: ({ mice }) => Object.values(mice).some(isLoose),
-  "goose-returns": ({ gooseReturns }) => gooseReturns !== null,
-  hen: ({ hen }) => hen?.bird !== undefined,
-  bees: ({ bees }) => bees !== undefined,
-  raccoon: ({ raccoon }) => raccoon !== undefined,
-  // It rustles in the evening before the mouse comes.
-  "mouse-rubbish": ({ guests }) =>
-    guests.some(({ says }) => says?.line === "binRustles"),
   cold: (state) => chillyFor(state, CONFIG) !== undefined,
-  bat: ({ bat }) => bat !== null,
   dog: ({ dog }) => dog !== undefined,
-  skunk: ({ skunk }) => skunk !== undefined,
   "roof-leaks": ({ leaks }) => Object.keys(leaks).length > 0,
   "storm-in": ({ stormIn }) => stormIn !== null,
   thief: ({ guests }) => guests.some(({ thief }) => thief !== undefined),

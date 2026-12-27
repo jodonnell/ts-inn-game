@@ -61,7 +61,7 @@ export const pressingIn = (
   state: GameState,
   config: Config,
 ): number => {
-  const { phone, guests, players, mice, goose, raccoon } = state
+  const { phone, guests, players, mice, goose } = state
   const rooms = Object.keys(world.rooms)
   const jobs = rooms.flatMap((room) =>
     jobsIn(world, state, room, config)
@@ -82,7 +82,6 @@ export const pressingIn = (
   const loose = [
     isLooseGoose(goose) && goose.does !== "leaves",
     Object.values(mice).some(isLoose),
-    raccoon !== undefined,
   ].filter(Boolean)
   const helps = helpsNow(world, state, players[0], config)
   return (

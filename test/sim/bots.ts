@@ -96,7 +96,7 @@ export const stepTo = (
     : straight(place, FLOOR.cells[next].at, nearEnough)
 }
 /** The same to a place, through open doors only. */
-export const goTo = (state: GameState, to: Place): PlayerInput => {
+const goTo = (state: GameState, to: Place): PlayerInput => {
   const { place } = state.players[0]
   return stepTo(place, waysFrom(state.doors, place), FLOOR.cellAt(to))
 }

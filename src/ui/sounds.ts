@@ -1,7 +1,6 @@
 import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
 import bell from "@/assets/sfx/bell.mp3"
-import bees from "@/assets/sfx/bees.wav"
 import birds from "@/assets/sfx/birds.wav"
 import bus from "@/assets/sfx/bus.wav"
 import buzz from "@/assets/sfx/buzz.wav"
@@ -46,8 +45,6 @@ import toaster from "@/assets/sfx/toaster.wav"
 import truck from "@/assets/sfx/truck.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
-import cackle from "@/assets/sfx/cackle.wav"
-import cluck from "@/assets/sfx/cluck.wav"
 import splat from "@/assets/sfx/splat.wav"
 import yelp from "@/assets/sfx/yelp.wav"
 import clink from "@/assets/sfx/clink.wav"
@@ -124,9 +121,7 @@ const SOUNDS: Readonly<Record<Sound, OneShot>> = {
   },
   chomp: { src: chomp, volume: 0.9, patience: 150 },
   yelp: { src: yelp, volume: 0.6, patience: 200 },
-  // The hen, and an egg that is stepped on, made by scripts/make-hen.mjs
-  cluck: { src: cluck, volume: 0.3, patience: 150 },
-  cackle: { src: cackle, volume: 0.45, patience: 250 },
+  // What is tipped in the trash, made by scripts/make-splat.mjs
   splat: { src: splat, volume: 0.7, patience: 150 },
   // Toast that is done, made by scripts/make-kitchen.mjs: one waits for it
   toaster: { src: toaster, volume: 0.6, patience: 250 },
@@ -204,7 +199,6 @@ const VARIED: readonly Sound[] = [
   "latch",
   "squeak",
   "patter",
-  "cluck",
 ]
 
 /**
@@ -246,8 +240,6 @@ const LOOPS: Readonly<Record<Loop, LoopSound>> = {
   spark: { src: sparks, volume: 0.2, fadeMs: 60 },
   // A toilet that runs over, made by scripts/make-flood.mjs: it is heard as one comes near.
   flood: { src: flood, volume: 0.25, fadeMs: 250 },
-  // Bees, made by scripts/make-bees.mjs: soft, as they may be about for hours.
-  bees: { src: bees, volume: 0.22, fadeMs: 250 },
   // Eggs in the pan, raw and then ready, made by scripts/make-kitchen.mjs
   frying: { src: frying, volume: 0.3, fadeMs: 200 },
   sizzle: { src: sizzle, volume: 0.3, fadeMs: 200 },

@@ -24,7 +24,6 @@ import type { Carried, Forgotten, Rubbish, TidiedInto } from "@/src/sim/litter"
 import type { CartTap } from "@/src/sim/cart"
 import type { BucketTap } from "@/src/sim/bucketTaps"
 import type { CupTap } from "@/src/sim/cups"
-import type { EggTap } from "@/src/sim/eggs"
 import type { LaundryTap } from "@/src/sim/laundry"
 import type { NeedsTap, StripTap, SwapSheetsTap } from "@/src/sim/linen"
 import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
@@ -71,8 +70,6 @@ export type TapHint =
         | "soothe"
         | "goToBed"
         | "shoo"
-        | "lightLamps"
-        | "putOutLamps"
         | "lightSign"
         | "putOutSign"
         | ThingTap["kind"]
@@ -81,7 +78,6 @@ export type TapHint =
         | TowelTap["kind"]
         | CupTap["kind"]
         | CartTap["kind"]
-        | EggTap["kind"]
         | BucketTap["kind"]
         | StripTap["kind"]
         | SwapSheetsTap["kind"]
@@ -442,8 +438,6 @@ export type Language = Readonly<{
   checkingOut: string
   /** For who asks for that on their last day, by the number of their room. */
   luggageDown: string
-  /** Where a skunk is that one can't see. */
-  skunkIn: Texts<"street" | "inn">
   newAtDesk: string
   fedUpAtDesk: string
   /** What was paid for something other than a stay, in the report on the day. */

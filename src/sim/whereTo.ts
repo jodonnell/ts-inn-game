@@ -48,7 +48,7 @@ import { roomAt, type World } from "./world"
  */
 export type Goal = Readonly<{
   kind:
-    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "fuses" | "desk")
+    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "fuses")
     | Machine
     | Shelf
     | KitchenPiece
@@ -280,16 +280,6 @@ const toGenerator = (world: World, here: string): WhereTo => {
   return { goals: [], door: doorTowards(world, here, [room]) }
 }
 
-/** Where the front desk is, for who has eggs to leave at it. */
-const toDesk = (world: World, state: GameState, here: string): WhereTo => {
-  const room = roomAt(world, world.desk)
-  const isInView = roomsInView(world, state.doors, here).includes(room)
-  return {
-    goals: isInView ? [{ kind: "desk", id: room }] : [],
-    door: here === room ? null : doorTowards(world, here, [room]),
-  }
-}
-
 /** Where what this player has in hand goes, or what they are to see to without. */
 export const whereItGoes = (
   world: World,
@@ -311,7 +301,6 @@ export const whereItGoes = (
       return isOutOfFuel(state)
         ? toGenerator(world, here)
         : toFuseBox(world, state, here)
-    if (player.eggs) return toDesk(world, state, here)
     return NOWHERE
   }
   const [bucket] = heldOf(state.buckets, player.id) ?? []

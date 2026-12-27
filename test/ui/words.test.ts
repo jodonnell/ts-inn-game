@@ -371,30 +371,6 @@ it("has a player know what they think of children", () => {
   ).toEqual(["Never. Again.", "Nunca. Más."])
 })
 
-it("has a player know the goose again, and what keeps it out", () => {
-  const said = LOCALES.map((each) =>
-    (["wasThatAHonk", "itsHerAgain"] as const).map((id) =>
-      createWords(each).choice(id, null),
-    ),
-  )
-  expect(said).toEqual([
-    ["Was that a HONK? Shut the front door!", "It's her! She remembers me!"],
-    [
-      "¿Eso ha sido un GRAZNIDO? ¡A cerrar la puerta!",
-      "¡Es ella! ¡Se acuerda de mí!",
-    ],
-  ])
-})
-
-it("has a player know how to be rid of a raccoon", () => {
-  expect(
-    LOCALES.map((each) => createWords(each).choice("openForRaccoon", null)),
-  ).toEqual([
-    "The front door has to be open!",
-    "¡Hay que abrir la puerta de la calle!",
-  ])
-})
-
 it("has a player whom the goose is after say what it does, and what to do", () => {
   const said = LOCALES.map((each) =>
     (["ouch", "itFollowsMe", "shutTheDoor"] as const).map((id) =>
@@ -598,19 +574,6 @@ it("has a guest call for clean sheets, and thank who brings them", () => {
       ...["Cambiar las sábanas por las usadas"],
       ...["Dejar las sábanas y llevarte las usadas"],
     ],
-  ])
-})
-
-it("tells what E does with the eggs of the hen", () => {
-  const said = LOCALES.map((each) => {
-    const words = createWords(each)
-    return (["takeEgg", "leaveEggs"] as const).map((kind) =>
-      words.tap({ kind }),
-    )
-  })
-  expect(said).toEqual([
-    ["Pick up the egg", "Leave the eggs at the desk"],
-    ["Recoger el huevo", "Dejar los huevos en el mostrador"],
   ])
 })
 

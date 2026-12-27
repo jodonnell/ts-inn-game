@@ -227,7 +227,7 @@ const allJobs = (state: GameState, config: Config) => {
 }
 /** The jobs that only an event or a kitchen brings. */
 export const TROUBLES: readonly Job["type"][] = [
-  ...(["wash", "puddle", "dishes"] as const),
+  ...(["puddle", "dishes"] as const),
 ]
 
 const pieces = (kind: Furniture["kind"]) => piecesIn(inn, kind)
@@ -713,15 +713,15 @@ export class Bot {
 
   /** What goes wrong on the first day is seen to by the bots of its tests, as is what is like it. */
   private trouble(state: GameState, seed: number): PlayerInput | null {
-    const { goose, mice, raccoon } = state
+    const { goose, mice } = state
     const { team, id } = this
     const isGoose = isLooseGoose(goose) && goose.does !== "leaves"
-    const runner = [...Object.values(mice).filter(isLoose), raccoon].find(
-      (each) =>
-        each &&
-        findRoom(innWorld, each.place) !== undefined &&
-        !isInStreet(inn, each.place),
-    )
+    const runner = Object.values(mice)
+      .filter(isLoose)
+      .find(
+        ({ place }) =>
+          findRoom(innWorld, place) !== undefined && !isInStreet(inn, place),
+      )
     const isRunner = this.hasNoticedNow(state, "mouse", runner !== undefined)
     if (!isGoose && !isRunner) {
       if (team.chaser === id) team.chaser = undefined

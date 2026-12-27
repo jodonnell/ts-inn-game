@@ -123,17 +123,17 @@ const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "mice" | "bat" | "dog"
+  "step" | "playFrom" | "players" | "guests" | "mice" | "dog"
 > &
   Partial<Pick<GameState, "stories">>
 
 /**
- * Whether a room has a mouse or a bat in it, or its guest is out of there for that, or somebody
+ * Whether a room has a mouse in it, or its guest is out of there for that, or somebody
  * chased it out a little while ago.
  */
 const isHelped = (
   world: World,
-  { step, guests, mice, bat }: Around,
+  { step, guests, mice }: Around,
   room: string,
   config: Config,
 ) => {
@@ -141,14 +141,11 @@ const isHelped = (
   const mouse = mice[room]
   return (
     (isLoose(mouse) && isInSuite(world, room, mouse.place)) ||
-    (bat !== null && isInSuite(world, room, bat.flies.place)) ||
     guests.some(
-      ({ room: theirs, doing, helpedAt, bat }) =>
+      ({ room: theirs, doing, helpedAt }) =>
         theirs === room &&
         (isInScene(doing) ||
-          [helpedAt, bat?.outAt].some(
-            (at) => at !== undefined && step < at + lasts,
-          )),
+          (helpedAt !== undefined && step < helpedAt + lasts)),
     )
   )
 }

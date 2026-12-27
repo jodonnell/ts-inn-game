@@ -6,16 +6,18 @@ import type { LineId } from "./dialogue"
 import { doorOf } from "./doors"
 import { isLeftUndone } from "./faults"
 import { isInSuite } from "./intruding"
-import { MOUSE, RUBBISH_SCREAMS, type BAT } from "./fears"
-import { isFleeing, isInScene, isLoose, isToCome, isUpForMouse } from "./mice"
+import {
+  isFleeing,
+  isInScene,
+  isLoose,
+  isMouseOutAtOnce,
+  isToCome,
+  isUpForMouse,
+  mostMouseSteps,
+  MOUSE_SCREAMS,
+} from "./mice"
 import { isClosed } from "./openRooms"
 import { randomBelow } from "@/src/shared/sim/random"
-import {
-  isLateForRubbish,
-  isUpForRubbish,
-  nestIn,
-  rubbishIn,
-} from "./rubbishMouse"
 import { stepMouse } from "./scurrying"
 import { shared } from "./shared"
 import type { GameState, Guest, Mouse, MouseState } from "./state"
@@ -33,10 +35,6 @@ import { isSaidBy } from "./speech"
  * until everybody goes to bed.
  *
  * The mouse is gone for good once it is out in the street, or as the night ends.
- *
- * On later days one may have come at night for the rubbish in any guest's room: see
- * rubbishMouse.ts. In the morning it goes the same way, but in the end they burst out
- * even if nobody passes, and not at all if the rubbish is gone by then.
  */
 
 type Around = Pick<
@@ -65,11 +63,8 @@ type Around = Pick<
 >
 type Changed = Pick<GameState, "guests" | "doors" | "mice">
 
-/** What a guest is afraid of: see fears.ts. */
-type Fear = typeof MOUSE | typeof BAT
-
 /** A guest who gets up to go to their door, from whatever they do. */
-export const called = ({ says: _, busyUntil: __, ...guest }: Guest): Guest => {
+const called = ({ says: _, busyUntil: __, ...guest }: Guest): Guest => {
   void [_, __]
   const doing = beforeUpset(guest.doing)
   if (isRising(doing)) return { ...guest, doing: { ...doing, then: "toDoor" } }
@@ -241,28 +236,17 @@ const runThrough = (
 }
 
 /** What they scream next, by what they did last. */
-const nextScream = (
-  screams: readonly LineId[],
-  last: LineId | undefined,
-  step: number,
-): LineId => {
-  const [first, ...others] = screams
+const nextScream = (last: LineId | undefined, step: number): LineId => {
+  const [first, ...others] = MOUSE_SCREAMS
   return last === first ? others[step % others.length] : first
 }
 
 /** They scream, once the last scream is over and they have caught their breath. */
-const scream = (
-  fear: Fear,
-  guest: Guest,
-  mouse: Pick<Mouse, "nested"> | null,
-  step: number,
-  config: Config,
-): Guest => {
+const scream = (guest: Guest, step: number, config: Config): Guest => {
   const { says } = guest
   const { breathSteps } = config.panic
   if (says && !isSaidBy(says, step - breathSteps, config)) return guest
-  const screams = mouse?.nested ? RUBBISH_SCREAMS : fear.screams
-  const line = nextScream(screams, says?.line, step)
+  const line = nextScream(says?.line, step)
   return { ...guest, says: { line, since: step } }
 }
 
@@ -297,7 +281,7 @@ const stepHome = (
   around: Around,
   guest: Guest,
   room: string,
-  mouse: Pick<Mouse, "place" | "nested"> | null,
+  mouse: Pick<Mouse, "place"> | null,
   config: Config,
 ): Moved => {
   const { doing, place, through } = guest
@@ -341,17 +325,13 @@ const isLate = (
   return now >= evening + config.traits[trait].evening
 }
 
-/**
- * One whose room has the mouse in it, or had it a moment ago, after another step. The
- * same goes for a bat: see bat.ts.
- */
-export const stepScene = (
-  fear: Fear,
+/** One whose room has the mouse in it, or had it a moment ago, after another step. */
+const stepScene = (
   world: World,
   around: Around,
   room: string,
   guest: Guest,
-  mouse: Pick<Mouse, "place" | "nested"> | null,
+  mouse: Pick<Mouse, "place"> | null,
   usual: Config,
 ): Moved => {
   const config = { ...usual, guestSpeed: usual.panic.speed }
@@ -364,29 +344,23 @@ export const stepScene = (
     void _
     return { guest: { ...calm, doing: "toBed" }, doors: around.doors }
   }
-  const isBedtime =
-    isNight(around) || (fear.bedtimeEndsIt && isLate(guest, around, config))
+  const isBedtime = isNight(around) || isLate(guest, around, config)
   if (mouse && isInSuite(world, room, mouse.place) && !isBedtime) {
-    const { steps: before = 0 } = fear.keptOf(guest)
-    const steps = Math.min(before + 1, fear.mostSteps(config))
-    const isSpent = steps >= stepsIn(fear.rulesOf(config).lasts, config)
+    const { mouseSteps: before = 0, helpedAt: _, ...others } = guest
+    void _
+    const mouseSteps = Math.min(before + 1, mostMouseSteps(config))
+    const isSpent = mouseSteps >= stepsIn(config.panic.lasts, config)
     const out: Guest = {
-      ...fear.keep(guest, { steps }),
+      ...{ ...others, mouseSteps },
       doing: isSpent ? "trembles" : "panics",
     }
     return stepOut(
-      ...([
-        world,
-        around,
-        scream(fear, out, mouse, now, config),
-        room,
-        config,
-      ] as const),
+      ...([world, around, scream(out, now, config), room, config] as const),
     )
   }
   const isFirst = typeof doing !== "object"
-  const { steps = 0, outAt = now } = fear.keptOf(guest)
-  const helped = isBedtime ? guest : fear.keep(guest, { steps, outAt })
+  const { mouseSteps = 0, helpedAt = now } = guest
+  const helped = isBedtime ? guest : { ...guest, mouseSteps, helpedAt }
   const { guest: moved, doors } = stepHome(
     ...([world, around, helped, room, mouse, config] as const),
   )
@@ -401,7 +375,7 @@ export const stepScene = (
       void __
       return { guest: { ...tired, doing: "toBed" }, doors }
     }
-    const line = fear.isOverAtOnce(moved, config) ? fear.overAtOnce : fear.over
+    const line = isMouseOutAtOnce(moved, config) ? "mouseOutAtOnce" : "mouseOut"
     return {
       guest: { ...there, doing: "calmsDown", says: { line, since: now } },
       doors,
@@ -409,8 +383,8 @@ export const stepScene = (
   }
   const isMet = mouse !== null && isFirst && !isBedtime
   return isMet
-    ? { guest: { ...moved, says: { line: fear.comes, since: now } }, doors }
-    : { guest: scream(fear, moved, mouse, now, config), doors }
+    ? { guest: { ...moved, says: { line: "mouseComes", since: now } }, doors }
+    : { guest: scream(moved, now, config), doors }
 }
 
 /** Worked out once for each world, as it never changes, by the room. */
@@ -470,11 +444,6 @@ const isToBeUp = (
   now: number,
   config: Config,
 ): boolean => {
-  if (around.mice[room] === "nesting")
-    return (
-      isLateForRubbish(now, config) ||
-      (isUpForRubbish(now, config) && isUpstairs(world, around, room))
-    )
   const before = world.guestRooms[room].mouse?.before
   return (
     before !== undefined &&
@@ -495,12 +464,8 @@ const beforeMouse = (
 ): Begun => {
   const { step, playFrom, doors } = around
   const now = timeAfter({ step, playFrom }, usual)
-  const isNesting = around.mice[room] === "nesting"
-  // With nothing left for it there, it has gone as it came.
-  const isGone = isNesting && rubbishIn(world, around, room, usual) === 0
-  const isDue = !isGone && isToBeUp(world, around, room, now, usual)
-  const mouseBefore = isGone ? "gone" : around.mice[room]
-  const same = { guest, doors, mouse: mouseBefore }
+  const isDue = isToBeUp(world, around, room, now, usual)
+  const same = { guest, doors, mouse: around.mice[room] }
   if (!isUpForMouse(guest.doing))
     return isDue ? { ...same, guest: called(guest) } : same
   if (!isDue) return { ...same, guest: sentBack(guest) }
@@ -510,17 +475,14 @@ const beforeMouse = (
   const { x, y } = guest.place
   if (x !== spot.x || y !== spot.y)
     return { ...same, ...runTo(world, around, guest, spot, config) }
-  const isAlone = isNesting && isLateForRubbish(now, usual)
-  if (!isAlone && !isPassed(world, around, room, config)) return same
+  if (!isPassed(world, around, room, config)) return same
   const mouse: Mouse = {
-    ...(isNesting
-      ? { place: nestIn(world, room, config), nested: true }
-      : { place: world.guestRooms[room].guestDestination }),
+    place: world.guestRooms[room].guestDestination,
     // As good as by chance, as nobody passes at a set step
     random: randomBelow(step, 2 ** 31).random,
     sits: 1,
   }
-  const says = { line: MOUSE.screams[0], since: step + 1 }
+  const says = { line: MOUSE_SCREAMS[0], since: step + 1 }
   const door = doorOf(world, room)
   const open = door ? { ...doors, [door.id]: true } : doors
   const bursts: Guest = { ...guest, doing: "panics", says, mouseSteps: 0 }
@@ -563,8 +525,6 @@ export const stepMice = (
         now.guests.map((each) => (each === guest ? changed : each)),
       )
     const state = now.mice[room]
-    if (state === "nesting" && !guest)
-      return { ...now, mice: { ...now.mice, [room]: "gone" as const } }
     if (isToCome(state)) {
       if (!guest) return now
       const begun = beforeMouse(world, now, room, guest, config)
@@ -580,11 +540,10 @@ export const stepMice = (
       (mouse ?? "gone") === state
         ? now.mice
         : { ...now.mice, [room]: mouse ?? ("gone" as const) }
-    // One with a bat in their room is seen to by bat.ts.
-    if (!guest || guest.bat || !isInScene(guest.doing))
+    if (!guest || !isInScene(guest.doing))
       return mice === now.mice ? now : { ...now, mice }
     const { guest: changed, doors } = stepScene(
-      ...([MOUSE, world, now, room, guest, mouse, config] as const),
+      ...([world, now, room, guest, mouse, config] as const),
     )
     return { ...now, mice, doors, guests: withGuest(changed) }
   }, around)
