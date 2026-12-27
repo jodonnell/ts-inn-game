@@ -6,7 +6,7 @@ import { BufferAttribute, BufferGeometry } from "three"
  * costs a third of what it would. Sizes are in tiles, and colours are 0xrrggbb.
  *
  * Each corner has its place and its normal, `tint` (its colour, and how much it glows,
- * or for needles how near its edge is), and
+ * or for needles and stains how near its edge is), and
  * `kind`: which pattern covers it, its gloss, which part of which house it is, for that to go
  * away, and which lamp it is, or how it sways.
  */
@@ -15,7 +15,7 @@ import { BufferAttribute, BufferGeometry } from "three"
 export const LAYERS = [
   ...(["plain", "cobbles", "slabs", "asphalt", "brick", "plaster"] as const),
   ...(["roof", "planks", "grass", "tiles", "gravel", "carpet"] as const),
-  ...(["needles", "bark"] as const),
+  ...(["needles", "bark", "worn"] as const),
 ] as const
 export type Layer = (typeof LAYERS)[number]
 
@@ -145,7 +145,7 @@ export const createMason = ({ isWhole = false } = {}) => {
   }
 
   /** A flat or bent patch: its corners against the clock as seen from its front.
-   * Needles fray where `frays` is 1, and don't where it is 0. */
+   * Needles and stains fray where `frays` is 1, and don't where it is 0. */
   const patch = (
     at: readonly [Vec, Vec, Vec, Vec],
     color: Colors,

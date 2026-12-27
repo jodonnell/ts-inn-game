@@ -7,6 +7,7 @@ import {
 } from "three"
 import { expect, it } from "vitest"
 import { createLampMap } from "@/src/outside/town/render/lampMap"
+import { LAYERS } from "@/src/outside/town/render/mason"
 import {
   createTownMaterial,
   createTownUniforms,
@@ -40,4 +41,12 @@ it("opens before who is hidden along one torn edge, and leaves no dots there", (
   // Only a house whose roof or walls go away as a whole does so in dots.
   for (const line of dotted) expect(line).not.toMatch(/uHero|uShown|open/)
   expect(fragmentShader).toMatch(/if \( open > .*torn.*discard/)
+})
+
+it("wears stains away towards their edges, and has none of them glow", () => {
+  const { fragmentShader } = shaderOf(createTownMaterial(uniforms))
+  const [, block] = fragmentShader.split(
+    `vKind.x == ${LAYERS.indexOf("worn")}.0`,
+  )
+  expect(block).toMatch(/^[^}]*discard;[^}]*glow = 0\.0;/)
 })

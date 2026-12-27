@@ -269,6 +269,10 @@ export const createTownMaterial = (uniforms: TownUniforms, sign?: Texture) => {
             // The edges of boughs fray, and nothing of them glows.
             if ( glow / ${MOST_GLOW}.0 > 0.62 + pattern.b * 0.55 ) discard;
             glow = 0.0;
+          } else if ( vKind.x == ${LAYERS.indexOf("worn")}.0 ) {
+            // Stains wear away towards theirs, first where they lie low.
+            if ( glow / ${MOST_GLOW}.0 > 0.03 + pattern.b * 0.95 ) discard;
+            glow = 0.0;
           }
           diffuseColor.rgb = vTint.rgb;
           ${

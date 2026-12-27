@@ -190,6 +190,12 @@ const PAINTERS: Readonly<Record<Layer, (u: number, v: number) => Texel>> = {
     const split = step(0.22, 0.5, plate)
     return [0.42 + split * 0.5 + noise(u, v, 100, 3) * 0.2, plate, 0, 0]
   },
+  worn(u, v) {
+    // Where it is low it goes first: in patches, and grain by grain
+    const low = noise(u, v, 24, 7) * 0.45 + noise(u, v, 110, 8) * 0.55
+    const light = 0.86 + noise(u, v, 60, 9) * 0.22
+    return [light, noise(u, v, 9, 10) * 0.6, step(0.15, 0.85, low), 1]
+  },
 }
 
 /** Paints them bit by bit: each call goes on for a while, and says whether all is done. */
