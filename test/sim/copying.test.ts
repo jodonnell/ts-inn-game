@@ -18,7 +18,6 @@ import { airOut } from "@/src/sim/stench"
 import { callOut, keepPromises } from "@/src/sim/talking"
 import { stepThiefWaits } from "@/src/sim/thief"
 import { tick } from "@/src/sim/tick"
-import { stepTwoSingers } from "@/src/sim/twoSingers"
 
 /*
  * There are over a hundred rules, and nearly none has anything to do in most steps. One that
@@ -77,7 +76,6 @@ it.each<[string, (state: GameState) => unknown]>([
   ["stepSeance", (state) => stepSeance(world, state, [], CONFIG)],
   ["stepSitting", (state) => stepSitting(world, state, CONFIG)],
   ["stepThiefWaits", (state) => stepThiefWaits(state, CONFIG)],
-  ["stepTwoSingers", (state) => stepTwoSingers(state, CONFIG)],
   ["withGoodsPutAway", (state) => withGoodsPutAway(state, CONFIG)],
 ])("doesn't copy all of a state in which nothing is up: %s", (_, rule) => {
   let copies = 0

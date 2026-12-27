@@ -115,7 +115,7 @@ export const eventsIn = (
       | ("valuer" | "valued")
       | "inspector"
       | "inspections"
-      | ("singersGo" | "batComesBy" | "dogComesOn")
+      | ("batComesBy" | "dogComesOn")
       | "bus"
       | "nap"
       | "party"
@@ -765,7 +765,6 @@ export const eventsIn = (
     choir: maybe(isChoir),
     valuer: maybe(isValuer),
     valued: maybe(isValued),
-    singersGo: maybe(isMinute),
     batComesBy: maybe(isMinute),
     dogComesOn: maybe(whole(0, MOST_DAYS)),
     dog: maybe(isDog),

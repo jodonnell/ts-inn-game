@@ -311,8 +311,6 @@ export type LineId =
   | "choirSulks"
   /** Said by them as a player asks that. */
   | "saysSorry"
-  /** The same by one of two, while the other sings on: see duet.ts. */
-  | "isTheOther"
   /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
   | "ohMyBack"
   | "goesAsFastAsSheCan"
@@ -1065,7 +1063,6 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   choirThanks: { ...plain(31, 27), sung: { phrase: 3 } },
   choirSulks: plain(30, 27),
   saysSorry: plain(14),
-  isTheOther: plain(18),
   ohMyBack: plain(15),
   goesAsFastAsSheCan: plain(36),
   youShouldSeeWhatTheyLeave: plain(38),

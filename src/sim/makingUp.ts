@@ -6,7 +6,6 @@ import { isFullyClean, wrongIn } from "./faults"
 import { isInSuite } from "./intruding"
 import { canBeGiven, type Givable } from "./openRooms"
 import { offWork } from "./outings"
-import { isOutAllNight } from "./duet"
 import { isHereToParty } from "./purposes"
 import { numberIn } from "@/src/shared/sim/random"
 import { replaced } from "./shared"
@@ -181,8 +180,6 @@ export const stepRooms = <T extends Rooms>(
     const was = before.find(({ id }) => id === guest.id)
     const { room } = guest
     if (!was || room === null || isHereToParty(guest)) return state
-    // Nor is it for who is out all night with another.
-    if (isOutAllNight(guest, now, config)) return state
     const said = withoutSaid(guest, ALL_FOUND, after.step, config)
     const { leavesMess } = said
     const others = () => withoutMess(said)

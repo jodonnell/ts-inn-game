@@ -105,7 +105,6 @@ import { stepPressing } from "./pressing"
 import { stepSleepers } from "./waking"
 import { stepWashingUp } from "./washingUp"
 import { stepWeather } from "./weather"
-import { stepTwoSingers } from "./twoSingers"
 import { stepWedding } from "./wedding"
 import { grow } from "./wings"
 import type { World } from "./world"
@@ -416,7 +415,7 @@ const stepPlay = (
   const laid = stepHen(world, slipped, config)
   const sprayed = stepSkunk(world, state, pressed, laid, config)
   const aired = airOut(world, sprayed, config)
-  const flown = letBatIn(world, stepTwoSingers(aired, config), config)
+  const flown = letBatIn(world, aired, config)
   // None of those, as they take something out of the state once they are over
   const held = stepSeance(world, flown, worked, config)
   const waited = stepThiefWaits(held, config)

@@ -327,7 +327,6 @@ export const en: Language = {
       "We'll rehearse at the bank.",
     ],
     saysSorry: ["Shhh… sorry!"],
-    isTheOther: ["I'm the other one."],
     ohMyBack: ["Oh, my back."],
     goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
     youShouldSeeWhatTheyLeave: ["You should see what they leave behind."],

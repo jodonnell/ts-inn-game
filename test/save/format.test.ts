@@ -127,7 +127,6 @@ it("says which version of saves it is, and where everybody is by their room", ()
     "lightsBackAt",
     "thiefWaits",
     "keepsakes",
-    "singersGo",
     "batComesBy",
     "bat",
     "dogComesOn",

@@ -1353,21 +1353,11 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - An inn that passes gets a certificate in the lobby, and no money. It hangs until an inspection is failed. Should a
   passed one bring more guests, or better ones? Default: later.
 - The inspector has nothing against guests, and guests take no notice of them. Default: so.
-- On some dry days two guests go out together between 7 and 8 PM and come home the next
-  morning at 6:10 to 6:25 AM, singing in turns. Late at night, when others do, players are mostly in bed and could do nothing
-  about it. Default: so.
-- If only one of the two is hushed, they begin again after 4 seconds, unless a player is within 2 tiles. Hushed within that
-  time, both are quiet for good. There is no reward for it besides guests who sleep on. Default: so.
-- They wake each guest whose door they pass on 60 of a hundred times each, and not 35 as one alone. It still costs each
-  guest at most one star, once a stay. Default: so.
-- Any two of the guests can go, whatever they are here for, if a third stays. If there are none within an hour, nothing
-  happens on that day. Both have a hangover afterwards. Default: so.
-- `?event=two-singers` has somebody in every room, and begins before they go out, so to hear them one goes to bed, or waits, until the next morning. Default: so.
 
 ## A freezing evening
 
 - On some later days without planned rain or thunder it freezes from between 3 and 4 PM for five hours, so until about
-  when players may go to bed. It never does on a day on which two go out to sing, as nobody leaves a good fire. Default: so.
+  when players may go to bed. Default: so.
 - The fire is low 20 minutes after that begins at the latest, and wood lasts for 75 minutes, 47 seconds of play, in place of 270. So it takes four goes or so to keep it up. Default: so.
 - By a good fire nobody rings the desk, for whatever reason. Calls that were due come later that day, or not at all. Default: so.
 - Who is up in their room comes down to the free seat nearest to the stove, while there are any. The others stay up
@@ -2465,8 +2455,8 @@ Built on 2026-12-25 from draft 13 of the writers' room, which has it come once a
   closet, the kitchen or the street. Default: so.
 - They keep what is in their hands, and only let go of the luggage cart. Default: so.
 - Somebody whose link is lost falls asleep once they are back, not while they are gone. Default: so.
-- Nobody is up any more after midnight to hush guests who come home singing between 1 and 3 AM, or the two who
-  sing. Should those come home earlier? Default: left as it is.
+- Nobody is up any more after midnight to hush guests who come home singing between 1 and 3 AM.
+  Should those come home earlier? Default: left as it is.
 - Guests put their luggage away one piece after another, but never while a player sees into the room, so nothing jumps
   before their eyes. It is shut again on their last day, or once they ask for it to be brought down. Default: so.
 

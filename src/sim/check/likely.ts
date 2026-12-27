@@ -67,8 +67,7 @@ export const isLikely = (guest: Guest) => {
   }
   if (luggageDown && asksDown === undefined) return false
   if (!isDoorLikely(guest)) return false
-  const hasBeenOut =
-    isHereToParty(guest) || guest.duet !== undefined || guest.drank
+  const hasBeenOut = isHereToParty(guest) || guest.drank
   if ((guest.hungover || guest.wantedQuiet) && !hasBeenOut) return false
   const { disturbed, woken } = guest
   const { heardSinging, heardWasher, heardKaraoke } = guest

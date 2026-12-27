@@ -320,7 +320,6 @@ export const es: Language = {
     ],
     choirSulks: ["¿Despiertos? ¡Conmovidos!", "Ensayaremos en el banco."],
     saysSorry: ["Shhh… ¡perdón!"],
-    isTheOther: ["Yo soy el otro."],
     ohMyBack: ["Ay, mi espalda."],
     goesAsFastAsSheCan: ["Voy todo lo rápido que puedo, cielo."],
     youShouldSeeWhatTheyLeave: ["Si vieras cómo lo dejan todo."],

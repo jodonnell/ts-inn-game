@@ -1344,11 +1344,6 @@ export type GameState = Readonly<{
    */
   valued?: Readonly<Record<string, readonly string[]>>
   /**
-   * Until when two of the guests may still go out together, in minutes since the game's
-   * first midnight. It is missing but for a while on some evenings: see twoSingers.ts.
-   */
-  singersGo?: number
-  /**
    * Until when a bat may still come, in minutes since the game's first midnight, as soon as
    * somebody is in their room. It is missing but for a while on some evenings: see bat.ts.
    */

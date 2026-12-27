@@ -15,7 +15,6 @@ import { bringRaccoon } from "./raccoon"
 import { sendReviewer } from "./reviewer"
 import { nestInRubbish, RUBBISH_MOUSE, withRubbishAbout } from "./rubbishMouse"
 import { sendSkunk } from "./skunk"
-import { awaitTwoToGo, withEveryRoomTaken } from "./twoSingers"
 import { readyForOstranders } from "./ostranderDay"
 import { expectOstranders } from "./ostranders"
 import { startSeance } from "./seance"
@@ -156,23 +155,13 @@ export const LATER_EVENTS: readonly LaterEvent[] = [
     start: sendInspector,
   },
   {
-    // They come home, and sing, only on the morning after.
-    id: "two-singers",
-    ...{ weight: 1, fromDay: 1 },
-    // Before anybody goes to bed
-    comes: { from: 19 * 60, to: 20 * 60 },
-    dry: true,
-    start: awaitTwoToGo,
-    tryOut: { prepare: withEveryRoomTaken },
-  },
-  {
     id: COLD,
     ...{ weight: 1, fromDay: 1 },
     comes: { from: 15 * 60, to: 16 * 60 },
     // It snows all the while.
     dry: true,
     // By a good fire nobody is in their room, to go out from or to flee.
-    notWith: ["two-singers", "bat"],
+    notWith: ["bat"],
     start: chilled,
   },
   {

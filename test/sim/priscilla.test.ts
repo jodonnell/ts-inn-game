@@ -303,13 +303,12 @@ describe("the morning after", () => {
   })
 
   it("has her want it back with a hangover too, if she was out to sing that night", () => {
-    const duet = { with: "somebody", back: tomorrow + 60 }
     const guests = asks.guests.map((guest) => {
       if (guest.id !== owner.id) return guest
       // Coffee isn't what she comes out for.
       const { craving: _, ...her } = guest
       void _
-      return { ...her, duet, hungover: true as const }
+      return { ...her, drank: true as const, hungover: true as const }
     })
     const ownerIn = (state: GameState) =>
       state.guests.find(({ id }) => id === owner.id)!
