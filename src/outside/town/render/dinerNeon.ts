@@ -126,7 +126,7 @@ export const lightDiner = (tools: Tools, diner: Piece, part: number) => {
   m.at({ x: right + 0.12, y: 3.85, z: z + 8.6, turn: 1 }, () => {
     sign(EAT, [0, 0, 0], [3.2, 1.05], { house: part })
     m.with({ house: part }, () => {
-      for (const at of [-1.1, 1.1])
+      for (const at of [-0.62, 0.62])
         m.post([at, -0.8, -0.18], 0.03, 1.3, PAINT.iron, { sides: 5 })
     })
   })
