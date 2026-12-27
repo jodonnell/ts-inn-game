@@ -45,8 +45,7 @@ import type { World } from "./world"
  * fail. It isn't checked whether a game could have led to it.
  *
  * Each type of the state has its fields listed here once. One that is missing
- * fails the type check, and a field that isn't listed is refused, so every test
- * of a whole story fails until it is.
+ * fails the type check, and a field that isn't listed is refused.
  *
  * What it is checked with is in check/: what goes together, in together.ts.
  */

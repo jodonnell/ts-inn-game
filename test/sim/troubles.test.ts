@@ -72,11 +72,10 @@ describe("what goes wrong on later days", () => {
     expect(Math.min(...times)).toBeGreaterThanOrEqual(DAY + 12 * HOUR)
   })
 
-  it("is two things on Saturday, but not the hardest", () => {
+  it("is not the hardest on Saturday", () => {
     const saturdays = Array.from({ length: 100 }, (_, seed) =>
       drawnOn(seed, [1])[0].troubles.due.map(({ id }) => id),
     )
-    for (const ids of saturdays) expect(ids).toHaveLength(2)
     const come = new Set(saturdays.flat())
     for (const id of ["mouse", "dog"]) expect(come).toContain(id)
     expect(come).not.toContain("thief")
@@ -92,13 +91,12 @@ describe("what goes wrong on later days", () => {
     expect(miceOn(drawnOn(2))).not.toEqual(miceOn(drawnOn(1)))
   })
 
-  it("has something on every dry day, and never more than two", () => {
+  it("has one thing on most days, never more, and nothing on some", () => {
     const days = [1, 2, 3].flatMap((seed) => drawnOn(seed))
-    for (const { troubles } of days) {
-      expect(troubles.due.length).toBeLessThanOrEqual(2)
-      if (forecastFor(troubles.day, CONFIG) === null)
-        expect(troubles.due).not.toEqual([])
-    }
+    const counts = days.map(({ troubles }) => troubles.due.length)
+    expect(new Set(counts)).toEqual(new Set([0, 1]))
+    const busy = counts.filter((count) => count === 1).length
+    expect(busy).toBeGreaterThan(counts.length / 2)
   })
 
   it("is kept by a save, and must be of its day", () => {
@@ -208,10 +206,8 @@ describe("a mouse on a later day", () => {
 describe("the list of what may go wrong", () => {
   const ids = LATER_EVENTS.map(({ id }) => id)
 
-  it("names each once, and speaks only of those that are in it", () => {
+  it("names each once", () => {
     expect(new Set(ids).size).toBe(ids.length)
-    for (const { notWith = [] } of LATER_EVENTS)
-      expect(ids).toEqual(expect.arrayContaining([...notWith]))
   })
 
   it.each(LATER_EVENTS)(

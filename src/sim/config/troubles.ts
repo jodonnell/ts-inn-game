@@ -33,9 +33,7 @@ export const TROUBLES = {
     // On Saturday morning the children leave, two rooms close and everybody checks out.
     fromTime: 12 * 60,
     /** On so many days of a hundred something goes wrong. */
-    some: 100,
-    /** And on so many of those days a second thing does, if there is one that fits. */
-    two: 100,
+    some: 70,
     /** The evening on which it freezes: see cold.ts. */
     cold: {
       /** It does for so many minutes. */

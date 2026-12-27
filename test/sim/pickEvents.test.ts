@@ -71,52 +71,26 @@ describe("picking what a later day brings", () => {
       )
   })
 
-  it("brings two every day, from the first on, and never more", () => {
-    for (const due of daysOf(named(..."abcdefghijklmnopqrstuvwxyz"), 13)) {
-      expect(due.length).toBe(2)
-      expect(new Set(idsOn(due)).size).toBe(2)
+  it("brings one on most days, never more, and nothing on some", () => {
+    const counts = daysOf(named("a", "b", "c"), 400).map(({ length }) => length)
+    expect(new Set(counts)).toEqual(new Set([0, 1]))
+    const busy = counts.filter((count) => count === 1).length
+    expect(busy).toBeGreaterThan(counts.length / 2)
+  })
+
+  it("goes by the numbers of the inn in how many days have one", () => {
+    const events = named("a", "b", "c")
+    const busyOf = (some: number) => {
+      const config = { ...CONFIG, troubles: { ...CONFIG.troubles, some } }
+      const drawn = { seen: [], due: [] }
+      return Array.from({ length: 400 }, (_, seed) =>
+        pickEvents(events, fromDay, { random: seed * 1000, ...drawn }, config),
+      ).filter(({ due }) => due.length > 0).length
     }
-  })
-
-  it("brings one if no other fits", () => {
-    const events = [anEvent("dog", { notWith: ["hen"] }), anEvent("hen")]
-    for (const due of daysOf(events, 20)) expect(due.length).toBe(1)
-  })
-
-  it("can bring less, by the numbers of the inn", () => {
-    const events = named(..."abcdefghijklmnopqrstuvwxyz")
-    const counts = (troubles: Partial<typeof CONFIG.troubles>) => {
-      const config = {
-        ...CONFIG,
-        troubles: { ...CONFIG.troubles, ...troubles },
-      }
-      const days = Array.from({ length: 400 }, (_, seed) =>
-        pickEvents(
-          events,
-          fromDay,
-          { random: seed * 1000, seen: [], due: [] },
-          config,
-        ),
-      )
-      return [0, 1, 2].map(
-        (count) => days.filter(({ due }) => due.length === count).length,
-      )
-    }
-    expect(counts({ some: 0 })).toEqual([400, 0, 0])
-    expect(counts({ two: 0 })).toEqual([0, 400, 0])
-    for (const count of counts({ some: 60, two: 50 }))
-      expect(count).toBeGreaterThan(50)
-  })
-
-  it("never has two on a day of which either can't go with the other", () => {
-    const events = [
-      anEvent("dog", { notWith: ["hen", "goose"] }),
-      ...named("hen", "goose"),
-    ]
-    const pairs = daysOf(events, 400)
-      .filter(({ length }) => length === 2)
-      .map((due) => idsOn(due).toSorted().join())
-    expect([...new Set(pairs)]).toEqual(["goose,hen"])
+    expect(busyOf(0)).toBe(0)
+    expect(busyOf(100)).toBe(400)
+    expect(busyOf(60)).toBeGreaterThan(50)
+    expect(busyOf(60)).toBeLessThan(350)
   })
 })
 

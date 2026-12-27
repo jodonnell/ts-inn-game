@@ -1281,14 +1281,14 @@ later days is planned (3.6): only the mouse is left. The commits 3c336ac1 and 92
 - None comes on a day with planned rain or thunder. Other events may, unless their entry says `dry`. Default: so.
 - Nobody has that mouse in their room, so there is no scene in the hallway. Other guests shriek and mind it, once a stay
   each. Should it come to a room some time, with all that goes with it? Default: later.
-- Two things go wrong on every day, if two fit, and one otherwise. The user decided it, to be tried in play: `some` and
-  `two` in `config/troubles.ts` make it less. Never more than two, besides the planned weather.
+- One thing goes wrong on a day at most, besides the planned weather, and nothing on about three days of ten. The user
+  decided on one, down from two, as trouble is to come from outside now. How many days have none is `some` in
+  `config/troubles.ts`. Default: 70 of a hundred have one.
 - Nothing comes again before all else that could come was seen, nor twice in a row. If all that is left needs a dry day,
   a day with planned weather brings nothing. Default: so.
-- What only comes in the course of something else holds up nobody's turn. Default: so.
-- An event's weight, first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
+- An event's first day and times are in its entry in `laterEvents.ts` and not in `config/`, so that one entry is
   all it takes. Its other numbers are in `config/`. Default: so.
-- Saturday has two of these. The user wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
+- Saturday has one of these too. The user wants it "not hell but not easy". There are two or three guests then, too few for a thief to hide among. He comes
   from Sunday on. Default: so.
 - An event may be tried out on any day from Saturday on, also before the first day that it says. Default: so.
 - `?event=mouse` in the address of a development build begins a game shortly before that event, for one player or two

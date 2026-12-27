@@ -198,7 +198,7 @@ export type WithOthers = (world: World, state: GameState) => GameState
 
 /**
  * A state as it is seen and heard: with everybody in an uproar while the children run,
- * with those of a story, or who else comes by, and as it is at any other time.
+ * with who else comes by, and as it is at any other time.
  */
 export const asSeen = (
   world: World,

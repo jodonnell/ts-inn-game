@@ -8,8 +8,8 @@ import type { World } from "./world"
 
 /*
  * How a later day picks what it brings, out of a list of any length: laterEvents.ts has
- * that of the game. Nothing comes again before the rest was seen, and a day has two of
- * them if two fit.
+ * that of the game. A day has one of them at most, and some have none. Nothing comes again
+ * before the rest was seen.
  */
 
 /** Something that a later day may bring: all that there is to say of when it does. */
@@ -24,8 +24,6 @@ export type LaterEvent = Readonly<{
    * thunder is planned, so many minutes after that has begun.
    */
   comes: TimeRange | Readonly<{ inRain: TimeRange }>
-  /** Those that are never on the same day. Either of two may say so. */
-  notWith?: readonly string[]
   /** It never comes on a day for which rain or thunder is planned: see weather.ts. */
   dry?: true
   /** The state as it begins, at the end of a step. It sees to its own end. */
@@ -44,11 +42,6 @@ export type LaterEvent = Readonly<{
 
 /** What is drawn for a day, and what the next one goes by. */
 export type Drawn = Pick<Troubles, "random" | "seen" | "due">
-
-const canGoTogether = (one: LaterEvent, other: LaterEvent): boolean =>
-  one.id !== other.id &&
-  !one.notWith?.includes(other.id) &&
-  !other.notWith?.includes(one.id)
 
 /** When it may begin on a day, if at all: the first of them has none before its hour. */
 const timesOn = (
@@ -151,10 +144,9 @@ export const pickEvents = (
   { random, seen }: Drawn,
   config: Config,
 ): Drawn => {
-  const { some, two } = config.troubles
   const chance = randomBelow(random, 100)
   const quiet = { random: chance.random, seen, due: [] }
-  if (chance.value >= some) return quiet
+  if (chance.value >= config.troubles.some) return quiet
 
   const known = events.filter((event) => day >= event.fromDay)
   const may = known.filter((event) => suits(event, day, config))
@@ -173,23 +165,12 @@ export const pickEvents = (
   const from = left.length > 0 ? left : isAnew ? others : may
   const first = drawOne(from, chance.random)
   if (!first.event) return quiet
-  const { event } = first
-  const one = withEvent(
+  return withEvent(
     { random: first.random, seen: isAnew ? [last!] : seen, due: [] },
-    event,
+    first.event,
     day,
     config,
   )
-  const also = randomBelow(one.random, 100)
-  const single = { ...one, random: also.random }
-  if (also.value >= two) return single
-  const fitting = may.filter(
-    (each) => !one.seen.includes(each.id) && canGoTogether(each, event),
-  )
-  const second = drawOne(fitting, also.random)
-  return second.event
-    ? withEvent({ ...one, random: second.random }, second.event, day, config)
-    : single
 }
 
 /**

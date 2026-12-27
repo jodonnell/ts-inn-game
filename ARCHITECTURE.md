@@ -72,7 +72,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   What waits for somebody once it has begun is kept apart, until it has come or it is too late for that: `dogComesOn`.
   Each event has a file of its own.
 - **How a day picks** is in `pickEvents.ts`, which knows no event by name. Nothing comes again before all others that
-  could come were seen, and a day has two of them if two fit: how often is in `config/troubles.ts`.
+  could come were seen. A day has one of them at most, and some have none: how many do is in `config/troubles.ts`.
 - **To add an event** for later days, add one entry at the end of `LATER_EVENTS` in `laterEvents.ts`, as saves know each by its
   place in there:
 
@@ -82,7 +82,6 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     fromDay: 3, // the first day on which it may come; Friday is 0
     comes: { from: 9 * 60, to: 18 * 60 }, // when it may begin, in minutes after midnight
     dry: true, // may be left out; it then comes on days with planned weather too
-    notWith: ["mouse"], // may be left out; either of two may say it
     start: awaitDog, // (world, state, config) => state
     // Only for games begun to try it out, and may be left out, as each of these may
     tryOut: {
