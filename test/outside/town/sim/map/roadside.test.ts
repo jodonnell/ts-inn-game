@@ -5,6 +5,8 @@ import { ROADSIDE } from "@/src/outside/town/sim/map/roadside"
 import { OLD_TOWN } from "@/src/outside/town/sim/map/oldTown"
 import { isInPiece, placeAt } from "@/src/outside/town/sim/map/places"
 import { mapOf, playedTownOf, TOWN } from "@/src/outside/town/sim/theMap"
+import { hummingIn } from "@/src/outside/town/ui/humming"
+import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { arenasOf } from "@/src/outside/town/sim/arenas"
 import { spotBeside } from "@/src/outside/town/sim/searching"
 import { along, meets } from "@/src/outside/combat/sim/yard/geometry"
@@ -208,5 +210,36 @@ describe("the roadside town", () => {
         placeAt(ROADSIDE.places, { x: x / TILE, y: y / TILE }),
         `${x / TILE} ${y / TILE}`,
       ).toBeDefined()
+  })
+})
+
+describe("what is heard of the places", () => {
+  it("comes from where they are, and from the pump only while it runs", () => {
+    const { night } = street(["ann"], TOWN)
+    const whats = (all: ReturnType<typeof hummingIn>) =>
+      all.map(({ what }) => what)
+    const still = hummingIn(undefined, night)
+    expect(whats(still)).toEqual(
+      expect.arrayContaining(["neon", "jukebox", "tubes"]),
+    )
+    for (const { x, z } of still) {
+      const near = ["diner", "canopy"].map(houseOf).some((house) =>
+        isInPiece(
+          {
+            ...{ x: house.x - 1, y: house.y - 1 },
+            ...{ width: house.width + 2, depth: house.depth + 2 },
+          },
+          { x, y: z },
+        ),
+      )
+      expect(near).toBe(true)
+    }
+    const pump = { at: TOWN.pumps![0].id, ran: 1 }
+    expect(whats(hummingIn(undefined, { ...night, pump }))).toContain("pump")
+    const full = { ...pump, ran: NIGHT.pump.takes }
+    expect(whats(hummingIn(undefined, { ...night, pump: full }))).toEqual(
+      whats(still),
+    )
+    expect(hummingIn("old", night)).toEqual([])
   })
 })

@@ -17,6 +17,7 @@ import {
   type RaidAudio,
 } from "@/src/outside/combat/ui/raid/raidAudio"
 import type { Locale } from "@/src/shared/ui/locale"
+import { hummingIn } from "./humming"
 import { createPlaceAudio } from "./placeAudio"
 import { createTownAudio, type TownAudio } from "./townAudio"
 import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
@@ -83,6 +84,8 @@ export const showYard = ({
       const ear = picture.yard.fighters[playerId]
       if (ear) raidAudio?.hear(picture.yard, Math.floor(picture.now), ear)
       townAudio?.follow(picture?.town?.night)
+      if (ear && placeAudio)
+        placeAudio.stay(hummingIn(picture.yard.map, picture.town?.night), ear)
     },
     onHappening(what) {
       const own = game.getFrame().current.yard?.fighters[playerId]
