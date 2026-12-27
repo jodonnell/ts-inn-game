@@ -14,13 +14,15 @@ In the user's words:
 
 ## What feeds what
 
-| From outside                 | At the inn                                                     | Which sends one out again             |
-| ---------------------------- | -------------------------------------------------------------- | ------------------------------------- |
-| The baker, freed             | Stays, bakes, sits in the lobby. Bread is ordered and paid for | Tells of a house further on           |
-| Medicine                     | A hurt guest gets better day by day, then pays and thanks      | Tells of the same house, if not known |
-| Flour                        | More loaves the next morning                                   |                                       |
-| A trophy                     | Stands in the lobby, and is remarked on                        |                                       |
-| Money, a bottle, wood, metal | Money at once, or for what is bought next                      |                                       |
+| From outside                    | At the inn                                                     | Which sends one out again             |
+| ------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
+| The baker, freed                | Stays, bakes, sits in the lobby. Bread is ordered and paid for | Tells of a house further on           |
+| Medicine                        | A hurt guest gets better day by day, then pays and thanks      | Tells of the same house, if not known |
+| Flour                           | More loaves the next morning                                   |                                       |
+| A box of food, and of water     | A day of it for everybody. Without, guests mind by noon        | The slip says so as soon as one is up |
+| A trophy                        | Stands in the lobby, and is remarked on                        |                                       |
+| Money, wood, metal              | Money at once. Wood and metal are kept for what is made        |                                       |
+| Comb, soap, book, blanket, wine | Kept in the chest, for guests to ask for one day               |                                       |
 
 | From the inn      | Outside                                      |
 | ----------------- | -------------------------------------------- |
@@ -45,6 +47,23 @@ usual game has nothing of it.
 - Soup and pancakes are eaten from the tray in hand with E, for the next trip. A larger magazine and a larger backpack
   hang beside the front door, inside. Each costs money and something that was brought home. A filter for the mask is
   a step further in, and takes only scrap metal (`WARES.filter`).
+
+### The chest
+
+- It stands in the supply closet beside the larder, has 40 cells (8 by 5, `CHEST` in `numbers.ts`) and is packed by the rules
+  of the backpack. All players share it. The rules are in `src/outside/town/sim/chest.ts`, and those of the inn around it in
+  `src/game/sim/storeroom.ts`.
+- What comes home goes into it by itself, but for what has a place of its own (food, water, cans of fuel, medicine, the trophy), what
+  is sold at once, and weapons, which stay in the backpack. What finds no room stays in the backpack too, and goes out again.
+  Nothing in a backpack is the inn's: neither the baker nor what is made for the night takes from there.
+- E opens it, with the backpack beside it. The keys, the mouse and the gamepad are those of a search outside, but things in
+  the chest can be moved, turned and shoved as well, and F puts all away but weapons. It closes with Q, or by walking off.
+- Two can have it open at once. What one does goes by the cell that a thing lies in, and one after the other. Whoever is
+  too late for something gets nothing.
+- A weapon in the chest is anybody's. Whoever takes it out has it on them the next time they go out. Rounds stay with their player.
+- The baker takes flour and coffee out of it, also what comes in later on a day that began without, and what is made for the
+  night its wood and metal. `innHas` says how many the
+  inn has of something, wherever that is, and `takenOut` takes one of them.
 
 ### Out, and home again
 
@@ -93,6 +112,10 @@ anywhere. Nothing can be left on the ground there. The other side of the window 
 | Turn              | R                       | X             |
 | Shove to the next | Shift and arrows        | LB with D-pad |
 | Open, close       | B                       | View          |
+
+Most things can lie anywhere, by how good a spot is. A comb, soap, a book, a blanket and wine lie mostly where one would look
+for them (`LOOKED_FOR` in `gives.ts`): soap and combs in the shop, wine in the diner, books in luggage and cabs, blankets in
+cars. A few lie elsewhere, so that nobody can count on it.
 
 A backpack has 8 places, or 12. Things take 1, 2 or 4 of them. "All" takes what is worth most for its place first.
 

@@ -29,7 +29,7 @@ import type { Town } from "./state"
 const BEGINS = 15 * 60 + 30
 
 /** What lasts for some days, for nobody to have to go out for it on the first. */
-const BEGINS_WITH = { water: 3 } as const
+const BEGINS_WITH = { food: 3, water: 3 } as const
 
 /** Somebody who lies in their bed, awake, and stays. */
 const laidUp = (world: World, guest: Guest, now: number): Guest => {
@@ -99,6 +99,7 @@ export const afternoonInTown = (
       ...(Object.fromEntries(LOOT.map((each) => [each, 0])) as Town["stock"]),
       ...BEGINS_WITH,
     },
+    ...{ chest: [], packs: {} },
     tank: tankAtFirst(state),
     ...{ had: [], bags: [], kept: {}, heard: [], owns: [], meals: {} },
     ...{ patient: { id: hurt.id }, teller: awake.id },

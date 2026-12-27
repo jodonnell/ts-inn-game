@@ -7,6 +7,9 @@ import type { LootId } from "./place"
 
 const TILE = 3200
 
+/** The cells of the chest at the inn: see chest.ts. */
+export const CHEST = { columns: 8, rows: 5 } as const
+
 export const NIGHT = {
   /** How near something is to be searched, */
   reach: 0.95 * TILE,

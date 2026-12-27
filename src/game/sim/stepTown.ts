@@ -25,6 +25,7 @@ import { stepLeaving } from "@/src/outside/town/sim/leaving"
 import { NIGHT } from "@/src/outside/town/sim/numbers"
 import { stepGenerator } from "./generator"
 import type { Town } from "./state"
+import { stepChest } from "./storeroom"
 import { stepSupplies } from "./supplies"
 import { stepStreet } from "@/src/outside/town/sim/stepStreet"
 import { watched, withMeanwhile } from "./meanwhile"
@@ -151,7 +152,8 @@ const stepInside = (
   inn: Inn,
   config: Config,
 ): WholeState => {
-  const acted = stepActs(world, was, inputs, config)
+  const at = stepChest(world, was, inputs, config)
+  const acted = stepActs(world, at.state, at.inputs, config)
   const before = acted.state
   const wasNight = isNight(before)
   const town = before.town!

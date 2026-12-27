@@ -42,6 +42,7 @@ export type TownWords = Readonly<{
   does: Readonly<{
     talk: string
     refuel: string
+    openChest: string
     goOn: string
     end: string
     buy: (ware: string) => string
@@ -65,13 +66,12 @@ export type TownWords = Readonly<{
     pickUp: string
     dropIsTooBig: string
   }>
-  /** What the inn has today of what was brought home. */
-  today: Readonly<Record<"food", string>>
   /** Why no fuel can be poured into the generator, and how long it lasts. */
   cannotRefuel: Readonly<Record<"fuel" | "room", string>>
   noFuel: string
   fuelFor: (days: number) => string
   isDry: string
+  hasNoFood: string
   opensAt: string
   isOpen: string
   waitsForFriend: (seconds: number) => string
@@ -81,6 +81,9 @@ export type TownWords = Readonly<{
   carriesBread: string
   wantsBread: string
   found: string
+  /** The chest at the inn, and what F does there */
+  chest: string
+  putAway: string
   pack: string
   empty: string
   unknown: string
@@ -209,7 +212,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       wood: "Wood",
       metal: "Scrap metal",
       money: "Money",
-      bottle: "Good bottle",
+      ...{ comb: "Comb", soap: "Soap", book: "Book" },
+      ...{ blanket: "Blanket", wine: "Bottle of wine" },
       tins: "Tinned peaches",
       bandage: "Bandage",
       cartridges: "Cartridges",
@@ -223,14 +227,18 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "for whoever is hurt",
       flour: "a day of bread",
-      food: "fills the soup pot for a day, and nobody has to cook",
+      food: "a day of it for the guests",
       water: "a day of it for the guests",
       fuel: "keeps the generator running for days, and the lights on",
       littleFuel: "keeps the generator running for a day",
       wood: "for a larger backpack",
       metal: "for a magazine or a mask filter",
       money: "",
-      bottle: "for the bar",
+      comb: "all its teeth. Guests like that in a comb",
+      soap: "still in its paper",
+      book: "somebody stopped at page 94",
+      blanket: "warm, and hardly smells of dog",
+      wine: "a good year. Nobody remembers which",
       tins: "for the kitchen",
       bandage: "good for a scratch. Nothing out here leaves one",
       cartridges: "for the pistol",
@@ -308,6 +316,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       talk: "Talk",
       refuel: "Pour in a can of fuel",
+      openChest: "Open the chest",
       goOn: "Go on",
       end: "Right",
       buy: (ware) => `Buy: ${ware}`,
@@ -333,9 +342,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pickUp: "Pick it up",
       dropIsTooBig: "It doesn't fit into your backpack. Tab opens it",
     },
-    today: {
-      food: "There is soup from the diner in the pot. Nobody had to cook.",
-    },
     cannotRefuel: {
       fuel: "The generator takes a can of fuel. The gas station has some, and a few cars a little",
       room: "There is no room in the tank for a whole can yet",
@@ -347,6 +353,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         ? "The generator won't last another day."
         : `The generator has fuel for ${days} ${days === 1 ? "day" : "days"}.`,
     isDry: "There is no water. By noon the guests will mind.",
+    hasNoFood: "There is no food. By noon the guests will mind.",
     opensAt: "Out by the front door from 6:00",
     isOpen: "Out by the front door, whenever you like.",
     waitsForFriend: (seconds) =>
@@ -358,6 +365,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     carriesBread: "A loaf in hand, for whoever asks for it",
     wantsBread: "Is that bread I smell?",
     found: "Found",
+    chest: "Chest",
+    putAway: "put all away",
     pack: "Backpack",
     empty: "Nothing left",
     unknown: "Not searched yet",
@@ -499,7 +508,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       wood: "Madera",
       metal: "Chatarra",
       money: "Dinero",
-      bottle: "Buena botella",
+      ...{ comb: "Peine", soap: "Jabón", book: "Libro" },
+      ...{ blanket: "Manta", wine: "Botella de vino" },
       tins: "Melocotón en lata",
       bandage: "Venda",
       cartridges: "Cartuchos",
@@ -513,14 +523,18 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     uses: {
       medicine: "para quien está herido",
       flour: "pan para un día",
-      food: "llena la olla para un día, y nadie tiene que cocinar",
+      food: "para que coman los huéspedes un día",
       water: "para que beban los huéspedes un día",
       fuel: "el generador anda varios días, y hay luz",
       littleFuel: "el generador anda un día",
       wood: "para una mochila más grande",
       metal: "para un cargador o un filtro de máscara",
       money: "",
-      bottle: "para el bar",
+      comb: "no le falta un diente. Eso gusta en un peine",
+      soap: "aún en su papel",
+      book: "alguien lo dejó en la página 94",
+      blanket: "abriga, y apenas huele a perro",
+      wine: "de un buen año. Nadie recuerda cuál",
       tins: "para la cocina",
       bandage: "para un rasguño. Aquí fuera nada deja solo eso",
       cartridges: "para la pistola",
@@ -599,6 +613,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     does: {
       talk: "Hablar",
       refuel: "Echar un bidón",
+      openChest: "Abrir el baúl",
       goOn: "Seguir",
       end: "Bien",
       buy: (ware) => `Comprar: ${ware}`,
@@ -624,9 +639,6 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
       pickUp: "Recogerlo",
       dropIsTooBig: "No cabe en tu mochila. Tab la abre",
     },
-    today: {
-      food: "En la olla hay sopa del diner. Nadie ha tenido que cocinar.",
-    },
     cannotRefuel: {
       fuel: "El generador necesita un bidón. En la gasolinera hay, y en algún coche un poco",
       room: "En el depósito aún no cabe un bidón entero",
@@ -638,6 +650,7 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
         ? "Al generador no le queda ni un día."
         : `El generador tiene para ${days} ${days === 1 ? "día" : "días"}.`,
     isDry: "No hay agua. A mediodía los huéspedes se quejarán.",
+    hasNoFood: "No hay comida. A mediodía los huéspedes se quejarán.",
     opensAt: "Desde las 6:00 se sale por la puerta principal",
     isOpen: "Sal por la puerta principal cuando quieras.",
     waitsForFriend: (seconds) =>
@@ -649,6 +662,8 @@ export const TOWN_WORDS: Readonly<Record<Locale, TownWords>> = {
     carriesBread: "Un pan en la mano, para quien lo pida",
     wantsBread: "¿Huele a pan?",
     found: "Encontrado",
+    chest: "Baúl",
+    putAway: "guardar todo",
     pack: "Mochila",
     empty: "No queda nada",
     unknown: "Sin registrar",

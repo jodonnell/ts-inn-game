@@ -19,14 +19,17 @@ export type Way = "up" | "down" | "left" | "right"
 export type Shape = Readonly<{ width: number; height: number }>
 export type Place = Readonly<{ x: number; y: number }> & Shape
 
+/** How much room there is: the places of a backpack, or the cells of anything else. */
+export type Room = number | Readonly<{ columns: number; rows: number }>
+
 /**
  * The cells of a backpack, as many as it has places. In two rows all can be fitted in that it
  * has places for, which it can't in three: large things take two.
  */
-export const cellsIn = (places: number) => ({
-  columns: Math.ceil(places / 2),
-  rows: 2,
-})
+export const cellsIn = (places: Room) =>
+  typeof places === "number"
+    ? { columns: Math.ceil(places / 2), rows: 2 }
+    : places
 
 /** What goes into one's pockets takes no cells at all. */
 export const shapeOf = (what: LootId, isTurned?: boolean): Shape => {
@@ -52,7 +55,7 @@ export const whatIn = (pack: Pack): readonly LootId[] =>
   pack.map(({ what }) => what)
 
 /** Whether something can lie there, beside all of these. */
-export const fitsAt = (pack: Pack, places: number, one: Packed): boolean => {
+export const fitsAt = (pack: Pack, places: Room, one: Packed): boolean => {
   const { columns, rows } = cellsIn(places)
   const place = placeOf(one)
   return (
@@ -72,7 +75,7 @@ const lying = (
 ): Packed => ({ ...{ what, x, y }, ...(isTurned && { isTurned: true }) })
 
 /** Each cell, row by row. */
-const allCells = (places: number) => {
+const allCells = (places: Room) => {
   const { columns, rows } = cellsIn(places)
   return Array.from({ length: columns * rows }, (_, i) => ({
     x: i % columns,
@@ -87,10 +90,11 @@ export const hasSuch = (pack: Pack, what: LootId): boolean =>
 /** Where something fits in as the rest lies now: turned only if it has to be. */
 export const gapFor = (
   pack: Pack,
-  places: number,
+  places: Room,
   what: LootId,
 ): Packed | null => {
-  if (hasSuch(pack, what)) return null
+  // Nobody carries two, but they can lie side by side at home.
+  if (typeof places === "number" && hasSuch(pack, what)) return null
   for (const isTurned of [false, true])
     for (const { x, y } of allCells(places)) {
       const one = lying(what, x, y, isTurned)
@@ -102,7 +106,7 @@ export const gapFor = (
 /** With all of these besides, the largest first, or null if not all of them fit. */
 const withAll = (
   pack: Pack,
-  places: number,
+  places: Room,
   more: readonly LootId[],
 ): Pack | null => {
   let all = pack
@@ -119,7 +123,7 @@ const withAll = (
 /** With as many of these as fit, whatever comes first before the others, and which those are. */
 export const putAll = (
   pack: Pack,
-  places: number,
+  places: Room,
   more: readonly LootId[],
 ): Readonly<{ pack: Pack; put: readonly number[] }> => {
   let best = pack
@@ -139,13 +143,13 @@ export const putAll = (
 /** A backpack with just these in it, well packed. */
 export const packOf = (
   all: readonly LootId[],
-  places: number = placesIn([]),
+  places: Room = placesIn([]),
 ): Pack => putAll([], places, all).pack
 
 /** With one of them lying there instead, if it can. Else it is the very same as before. */
 export const movedTo = (
   pack: Pack,
-  places: number,
+  places: Room,
   i: number,
   to: Omit<Packed, "what">,
 ): Pack => {
@@ -157,7 +161,7 @@ export const movedTo = (
 }
 
 /** With one of them turned, where it lies or as near to that as it fits. */
-export const turned = (pack: Pack, places: number, i: number): Pack => {
+export const turned = (pack: Pack, places: Room, i: number): Pack => {
   const own = pack[i]
   if (!own) return pack
   const { width, height } = shapeOf(own.what)
@@ -182,12 +186,7 @@ const STEPS: Readonly<Record<Way, readonly [number, number]>> = {
 }
 
 /** With one of them at the next place on that side where it fits. */
-export const shoved = (
-  pack: Pack,
-  places: number,
-  i: number,
-  way: Way,
-): Pack => {
+export const shoved = (pack: Pack, places: Room, i: number, way: Way): Pack => {
   const own = pack[i]
   if (!own) return pack
   const [dx, dy] = STEPS[way]
@@ -201,5 +200,5 @@ export const shoved = (
 }
 
 /** Whether all of it can lie like that. */
-export const isWellPacked = (pack: Pack, places: number): boolean =>
+export const isWellPacked = (pack: Pack, places: Room): boolean =>
   pack.every((each, i) => fitsAt(pack.slice(0, i), places, each))

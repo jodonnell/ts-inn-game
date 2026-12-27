@@ -1,0 +1,174 @@
+import { isArm } from "./arming"
+import { byWorth } from "./gives"
+import { CHEST } from "./numbers"
+import {
+  fitsAt,
+  gapFor,
+  hasSuch,
+  movedTo,
+  putAll,
+  shoved,
+  turned,
+  type Pack,
+  type Packed,
+  type Way,
+} from "./packing"
+import type { LootId } from "./place"
+
+/*
+ * A chest at the inn for what was found outside. It is one for all, and things are packed into
+ * it by the rules of a backpack. What lies in it goes by its cell, and not by its place in a
+ * list: so who reaches for something that somebody else has just taken gets nothing, rather
+ * than what is next to it.
+ */
+
+/** The chest, and what each has in their backpack, which has so many places. */
+export type Store = Readonly<{
+  chest: Pack
+  packs: Readonly<Record<string, Pack>>
+  places: number
+}>
+
+const cellOf = ({ x, y }: Readonly<{ x: number; y: number }>) =>
+  y * CHEST.columns + x
+
+/** What begins at each of its cells, row by row. */
+export const inCells = (chest: Pack): readonly (LootId | null)[] => {
+  const cells: (LootId | null)[] = Array.from(
+    { length: CHEST.columns * CHEST.rows },
+    () => null,
+  )
+  for (const each of chest) cells[cellOf(each)] = each.what
+  return cells
+}
+
+/** What begins at a cell, by its place in the list, or -1. */
+export const atCell = (chest: Pack, cell: number): number =>
+  chest.findIndex((each) => cellOf(each) === cell)
+
+/** Whether there is room for something, wherever that is. */
+export const fitsInto = (
+  { packs, places }: Store,
+  id: string,
+  what: LootId,
+): boolean => gapFor(packs[id] ?? [], places, what) !== null
+
+/** "take 13" from that cell, or "drop 0" from the backpack: to where it fits, or to this cell. */
+const PUT = /^(take|drop) (\d{1,2})(?: (\d{1,2}) (\d{1,2})( turned)?)?$/
+/** "move 0 2 1 turned", "turn 0" and "shove 0 left" in the backpack, or in the chest. */
+const MOVE = /^move (\d{1,2}) (\d{1,2}) (\d{1,2})( turned)?( there)?$/
+const TURN = /^turn (\d{1,2})( there)?$/
+const SHOVE = /^shove (\d{1,2}) (up|down|left|right)( there)?$/
+
+/** Whether a choice is one that is made at the chest. "all" puts all away. */
+export const isChestChoice = (choice: string): boolean =>
+  ["all", "leave"].includes(choice) ||
+  [PUT, MOVE, TURN, SHOVE].some((each) => each.test(choice))
+
+type To = Omit<Packed, "what">
+const toOf = (x: string, y: string, isTurned: string | undefined): To => ({
+  ...{ x: Number(x), y: Number(y) },
+  ...(isTurned && { isTurned: true }),
+})
+
+/** With what is allowed of a backpack in the chest, as far as there is room. The rest lies as it did. */
+export const putAway = (
+  chest: Pack,
+  pack: Pack,
+  isAllowed: (what: LootId) => boolean,
+): Readonly<{ chest: Pack; pack: Pack }> => {
+  const going = pack
+    .filter(({ what }) => isAllowed(what))
+    .toSorted((one, other) => byWorth(one.what, other.what))
+  const { pack: next, put } = putAll(
+    chest,
+    CHEST,
+    going.map(({ what }) => what),
+  )
+  if (put.length === 0) return { chest, pack }
+  const gone = put.map((i) => going[i])
+  return { chest: next, pack: pack.filter((each) => !gone.includes(each)) }
+}
+
+const taking = (store: Store, id: string, cell: number, to?: To): Store => {
+  const { chest, packs, places } = store
+  const pack = packs[id] ?? []
+  const i = atCell(chest, cell)
+  if (i < 0) return store
+  const { what } = chest[i]
+  const put = to ? { what, ...to } : gapFor(pack, places, what)
+  if (!put || hasSuch(pack, what) || !fitsAt(pack, places, put)) return store
+  return {
+    ...store,
+    chest: chest.toSpliced(i, 1),
+    packs: { ...packs, [id]: [...pack, put] },
+  }
+}
+
+const dropping = (store: Store, id: string, i: number, to?: To): Store => {
+  const { chest, packs } = store
+  const own = packs[id]?.[i]
+  if (!own) return store
+  const { what } = own
+  const put = to ? { what, ...to } : gapFor(chest, CHEST, what)
+  if (!put || !fitsAt(chest, CHEST, put)) return store
+  return {
+    ...store,
+    chest: [...chest, put],
+    packs: { ...packs, [id]: packs[id].toSpliced(i, 1) },
+  }
+}
+
+/** With another order in the chest, or in somebody's backpack. */
+const sorted = (
+  store: Store,
+  id: string,
+  at: number,
+  isThere: boolean,
+  how: (pack: Pack, room: number | typeof CHEST, i: number) => Pack,
+): Store => {
+  const { chest, packs, places } = store
+  if (isThere) {
+    const next = how(chest, CHEST, atCell(chest, at))
+    return next === chest ? store : { ...store, chest: next }
+  }
+  const pack = packs[id] ?? []
+  const next = how(pack, places, at)
+  return next === pack ? store : { ...store, packs: { ...packs, [id]: next } }
+}
+
+/** What somebody says to do at the chest. Anything else leaves it the very same. */
+export const chestDoes = (store: Store, id: string, choice: string): Store => {
+  if (choice === "all") {
+    const { chest, pack } = putAway(
+      store.chest,
+      store.packs[id] ?? [],
+      (what) => !isArm(what),
+    )
+    return chest === store.chest
+      ? store
+      : { ...store, chest, packs: { ...store.packs, [id]: pack } }
+  }
+  const put = PUT.exec(choice)
+  if (put) {
+    const [, does, at, x, y, isTurned] = put
+    const to = x === undefined ? undefined : toOf(x, y, isTurned)
+    const doing = does === "take" ? taking : dropping
+    return doing(store, id, Number(at), to)
+  }
+  const move = MOVE.exec(choice)
+  if (move) {
+    const [, at, x, y, isTurned, there] = move
+    return sorted(store, id, Number(at), Boolean(there), (pack, room, i) =>
+      movedTo(pack, room, i, toOf(x, y, isTurned)),
+    )
+  }
+  const turn = TURN.exec(choice)
+  if (turn) return sorted(store, id, Number(turn[1]), Boolean(turn[2]), turned)
+  const shove = SHOVE.exec(choice)
+  if (!shove) return store
+  const [, at, way, there] = shove
+  return sorted(store, id, Number(at), Boolean(there), (pack, room, i) =>
+    shoved(pack, room, i, way as Way),
+  )
+}

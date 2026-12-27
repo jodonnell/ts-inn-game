@@ -19,7 +19,14 @@ import {
 import type { Player } from "@/src/sim/state"
 import { isArm } from "@/src/outside/town/sim/arming"
 import { leftBehind } from "@/src/outside/town/sim/bags"
-import { FOUND, LOOT, placesIn, USED_UP } from "@/src/outside/town/sim/gives"
+import { putAway } from "@/src/outside/town/sim/chest"
+import {
+  FOUND,
+  LOOT,
+  OWN_PLACES,
+  placesIn,
+  USED_UP,
+} from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { comesIn } from "@/src/outside/town/sim/leaving"
 import type { LootId } from "@/src/outside/town/sim/place"
@@ -33,6 +40,7 @@ import { leftOf } from "@/src/outside/town/sim/trips"
 import { mapOf } from "@/src/outside/town/sim/theMap"
 import type { World } from "@/src/sim/world"
 import { chance } from "@/src/outside/combat/sim/yard/chance"
+import { packAtHome } from "./storeroom"
 import type { NightNews, Town, WholeState } from "./state"
 
 /* From the inn into the street, and back home. */
@@ -68,6 +76,7 @@ export const goOut = (
     players: state.players.map(({ id }) => ({
       ...{ id, meals: town.meals[id] ?? [] },
       ...(town.kept[id] && { kept: town.kept[id] }),
+      pack: packAtHome(town, id),
     })),
     ...{ isFirst, owns: town.owns, places: placesIn(town.owns) },
     ...{ isBakerHome: town.baker !== undefined, bags: town.bags },
@@ -80,8 +89,9 @@ export const goOut = (
           town.patient.since !== undefined),
     ),
   })
-  const { waits: _, news: __, errands: ___, bread, ...rest } = town
-  void [_, __, ___]
+  const { waits: _, news: __, errands: ___, looks: ____, ...kept } = town
+  void [_, __, ___, ____]
+  const { bread, ...rest } = kept
   const isCalled = state.players.some(({ talk }) => talk?.guest === CALLER)
   const loaves = (bread?.loaves ?? 0) + town.carries.length
   return {
@@ -106,7 +116,7 @@ export const goOut = (
 const counted = (all: readonly LootId[], what: LootId) =>
   all.filter((each) => each === what).length
 
-/** The inn's money and its shelves with all of this. */
+/** The inn's money and its shelves with all of this that isn't for the chest. */
 const withBrought = (
   state: WholeState,
   town: Town,
@@ -121,7 +131,8 @@ const withBrought = (
   const stock = Object.fromEntries(
     LOOT.map((each) => [
       each,
-      town.stock[each] + (FOUND[each].sold ? 0 : counted(brought, each)),
+      town.stock[each] +
+        (OWN_PLACES.includes(each) ? counted(brought, each) : 0),
     ]),
   ) as Town["stock"]
   return {
@@ -134,6 +145,35 @@ const withBrought = (
       ),
     },
   }
+}
+
+/** All else in the chest, as far as there is room, and the rest still in the backpacks. */
+const withStored = (
+  town: Town,
+  packs: Night["packs"],
+  isIn: (id: string) => boolean,
+): Town => {
+  let { chest } = town
+  const left = Object.entries(packs).map(([id, all]) => {
+    if (!isIn(id)) return [id, []] as const
+    const pack = all.filter(
+      ({ what }) => !FOUND[what].sold && !OWN_PLACES.includes(what),
+    )
+    const stored = putAway(chest, pack, (what) => !isArm(what))
+    chest = stored.chest
+    return [id, stored.pack] as const
+  })
+  return { ...town, chest, packs: Object.fromEntries(left) }
+}
+
+/** What of all this somebody didn't have before. */
+const newIn = (all: readonly LootId[], before: readonly LootId[]) => {
+  const had = [...before]
+  return all.filter((each) => {
+    const at = had.indexOf(each)
+    if (at >= 0) had.splice(at, 1)
+    return at < 0
+  })
 }
 
 /** In bed, for the night to go by. */
@@ -184,11 +224,8 @@ export const comeHome = (
     isIn(id) ? whatIn(pack).filter((each) => !isArm(each)) : [],
   )
   // What they had before is no news.
-  const had = (id: string) => rest.kept[id]?.arms ?? []
   const news = Object.entries(night.packs).flatMap(([id, pack]) =>
-    isIn(id)
-      ? whatIn(pack).filter((each) => !isArm(each) || !had(id).includes(each))
-      : [],
+    isIn(id) ? newIn(whatIn(pack), whatIn(packAtHome(rest, id))) : [],
   )
   const kept = Object.entries(night.packs).flatMap(([id, pack]) => {
     const arms = whatIn(pack).filter(isArm)
@@ -205,7 +242,10 @@ export const comeHome = (
   const morning = MINUTES_PER_DAY + config.bedtime.wakeAt
   const slept = (awake < DAY.midnight ? awake : morning) - minute
   const sleepsUntil = state.step + Math.ceil(stepsIn(slept, config))
-  const { state: paid, town } = withBrought(state, rest, brought, config)
+  const { state: paid, town: supplied } = withBrought(
+    ...([state, rest, brought, config] as const),
+  )
+  const town = withStored(supplied, night.packs, isIn)
   const lying = paid.players.filter(({ id }) => !isUp(id))
   const isBakerNew = how === "home" && comesIn(mapOf(rest.map), night.baker)
   const players = paid.players.map((each, i) =>

@@ -89,6 +89,8 @@ export type Furniture = Rect &
       | "towels"
       // Lower ones there for food and water, see src/game/render/larder.ts
       | "larder"
+      // and a chest beside it, for all else that was brought home
+      | "chest"
       // Beside them, for used linen
       | "washer"
       | "dryer"

@@ -6,6 +6,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { stateOf } from "../sim/check"
 import type { WholeState } from "../sim/state"
 import { foresee, tick } from "../sim/tick"
+import { isChestChoice } from "@/src/outside/town/sim/chest"
 import { isSearchChoice } from "@/src/outside/town/sim/searching"
 import { FIGHTING } from "@/src/outside/combat/sim/yard/input"
 
@@ -15,7 +16,10 @@ export const gameRules: Rules<WholeState> = {
   tick: (state, inputs) => tick(innWorld, state, inputs),
   stateOf: (data) => stateOf(data, innWorld),
   input: FIGHTING,
-  isChoice: (choice) => innRules.isChoice(choice) || isSearchChoice(choice),
+  isChoice: (choice) =>
+    innRules.isChoice(choice) ||
+    isSearchChoice(choice) ||
+    isChestChoice(choice),
   /** A whole fight is foreseen, and in the inn only where the player is. */
   foresee(first, playerId) {
     const inn = foreseeInn(innWorld, first, playerId, {

@@ -911,6 +911,8 @@ const closetWith = (more: number): RoomPlan => ({
     ...(more > 0
       ? [
           { ...box(7, 5, 3, 0.5), kind: "larder" as const },
+          // Beside it, where one gets to it from the hallway's door
+          { ...box(5.6, 4.4, 1.35, 0.6), kind: "chest" as const },
           // Against the left wall, on the way to the lean-to
           { ...box(1, 5.1, 0.7, 1.7), kind: "fuel" as const },
         ]

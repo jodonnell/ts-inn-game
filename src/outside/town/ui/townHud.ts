@@ -1,3 +1,9 @@
+import {
+  atCell,
+  fitsInto,
+  inCells,
+  type Store,
+} from "@/src/outside/town/sim/chest"
 import { whatIn, type Pack } from "@/src/outside/town/sim/packing"
 import { bagBeside } from "@/src/outside/town/sim/bags"
 import { loudnessOf, type Loudness } from "@/src/outside/town/sim/carrying"
@@ -44,7 +50,7 @@ export const placeNameOf = (
 
 /** What there is in one of the places of a cupboard, as far as it is known. */
 export type There =
-  | Readonly<{ what: LootId; fits: boolean }>
+  | Readonly<{ what: LootId; fits: boolean; isTurned?: true }>
   | Readonly<{ what: null }>
   | Readonly<{ isCovered: true }>
 
@@ -52,6 +58,8 @@ export type Open = Readonly<{
   spot: string
   /** Only their own backpack is open, and nothing besides. */
   isOwn: boolean
+  /** It is the chest at the inn, and how all of that lies. */
+  chest?: Pack
   there: readonly There[]
   /** How far the next is uncovered, from 0 to 1. */
   share: number
@@ -140,6 +148,25 @@ export type StreetHud = Readonly<{
 
 export const worthOf = (all: readonly LootId[]) =>
   all.reduce((sum, each) => sum + FOUND[each].worth, 0)
+
+/** The chest at the inn, as somebody who has it open sees it. */
+export const openChestOf = (store: Store, id: string): Open => {
+  const { chest, packs, places } = store
+  const pack = packs[id] ?? []
+  return {
+    ...{ spot: "chest", isOwn: false, chest, share: 0 },
+    there: inCells(chest).map((what, cell) =>
+      what === null
+        ? { what }
+        : {
+            ...{ what, fits: fitsInto(store, id, what) },
+            ...(chest[atCell(chest, cell)].isTurned && { isTurned: true }),
+          },
+    ),
+    ...{ pack, used: takenUp(whatIn(pack)), most: places },
+    loud: loudnessOf(pack, places),
+  }
+}
 
 const openOf = (night: Night, id: string): Open | null => {
   const search = night.searches[id]

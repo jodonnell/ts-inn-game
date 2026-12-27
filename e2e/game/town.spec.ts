@@ -7,6 +7,8 @@ import { afternoonInTown } from "@/src/game/sim/begin"
 import { FOUND } from "@/src/outside/town/sim/gives"
 import { DAY } from "@/src/outside/town/sim/hours"
 import { goOut } from "@/src/game/sim/leaving"
+import { chestIn } from "@/src/game/sim/storeroom"
+import { CHEST } from "@/src/outside/town/sim/numbers"
 import { TILE } from "@/src/outside/town/sim/place"
 import { TOWN } from "@/src/outside/town/sim/theMap"
 import { unhunted } from "../../test/outside/town/sim/field"
@@ -76,6 +78,47 @@ test("one searches a cupboard, and takes what is in it by the keys", async ({
     .toEqual(["medicine", "tins"])
   await page.keyboard.press("q")
   await expect(search).toBeHidden()
+})
+
+/** In the afternoon, before the chest in the supply closet, with these in it and in a backpack. */
+const byChest = (): WholeState => {
+  const state = afternoonInTown(innWorld, { seed: 5, players: ["p1"] })
+  const { x, y, width } = chestIn(innWorld)!
+  const place = { x: x + width / 2, y: y - CONFIG.playerHalfSize - 1 }
+  const lies = {
+    chest: packOf(["blanket", "soap"], CHEST),
+    packs: { p1: packOf(["wine", "book"]) },
+  }
+  return {
+    ...{ ...state, town: { ...state.town!, ...lies } },
+    players: state.players.map((each) => ({ ...each, place })),
+  }
+}
+
+test("one puts all into the chest at home, and drags a thing to where one wants it", async ({
+  page,
+}) => {
+  await open(page, byChest())
+  await expect(page.getByText("Open the chest")).toBeVisible()
+  await page.keyboard.press("e")
+  const chest = page.getByRole("dialog", { name: "Chest" })
+  await expect(chest.getByRole("button", { name: /Soap/ })).toBeVisible()
+  await page.keyboard.press("f")
+  const lies = async () => (await stateOf(page)).town!
+  await expect.poll(async () => (await lies()).packs.p1).toEqual([])
+  const cells = (await chest.locator('[data-side="there"]').boundingBox())!
+  const size = cells.width / CHEST.columns
+  const wine = chest.getByRole("button", { name: /wine/ })
+  await wine.hover()
+  await page.mouse.down()
+  // The last cell of all
+  const [x, y] = [cells.x + cells.width, cells.y + cells.height]
+  await page.mouse.move(x - size / 2, y - size / 2, { steps: 4 })
+  await page.mouse.up()
+  const last = { what: "wine", x: CHEST.columns - 1, y: CHEST.rows - 1 }
+  await expect.poll(async () => (await lies()).chest).toContainEqual(last)
+  await page.keyboard.press("q")
+  await expect(chest).toBeHidden()
 })
 
 test("one comes home with the baker, and sees what was brought", async ({

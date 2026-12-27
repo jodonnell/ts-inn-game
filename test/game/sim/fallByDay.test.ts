@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { innHas } from "@/src/game/sim/storeroom"
 import { stateOf } from "@/src/game/sim/check"
 import { TOWN_CONFIG } from "@/src/game/sim/config"
 import { goOut } from "@/src/game/sim/leaving"
@@ -119,7 +120,7 @@ describe("one of two who is left down out there", () => {
     expect(ann.inBed).toBeUndefined()
     expect(bob.inBed).toBeDefined()
     // Only what she carried came in.
-    expect(home.town!.stock.wood).toBe(1)
+    expect(innHas(home.town!, "wood")).toBe(1)
   })
 
   it("wakes up three hours later, at the usual pace of the day, and not by a key", () => {

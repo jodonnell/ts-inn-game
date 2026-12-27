@@ -11,6 +11,7 @@ import { chance } from "@/src/outside/combat/sim/yard/chance"
 import { BAKER } from "./acts"
 import { BREAD, RECOVERY } from "@/src/outside/town/sim/gives"
 import { bakesAt, lobbySeats } from "./places"
+import { innHas, takenOut } from "./storeroom"
 import type { Housemate, Town } from "./state"
 
 /*
@@ -275,20 +276,23 @@ export const stepBread = (
   if (!town.baker) return town
   const now = timeOf(state, config)
   const [day, minute] = [dayOf(now, config), minutesIntoDay(now, config)]
-  const { bread, stock, baker } = town
-  if (bread?.day !== day) {
+  const { bread, baker } = town
+  // Flour may come in later on a day that began without any.
+  const isIdle =
+    bread?.day === day &&
+    bread.loaves + town.carries.length + bread.had.length === 0 &&
+    minute < LATEST &&
+    innHas(town, "flour") > 0
+  if (bread?.day !== day || isIdle) {
     if (day < baker.since || minute < BAKED || minute >= LATEST) return town
     // They have brought what they had with them.
     const isFirst = bread === undefined
-    const canBake = isFirst || stock.flour > 0
-    const hasCoffee = canBake && stock.coffee > 0
+    const canBake = isFirst || innHas(town, "flour") > 0
+    const hasCoffee = canBake && innHas(town, "coffee") > 0
+    const floured = (canBake && !isFirst && takenOut(town, "flour")) || town
+    const used = (hasCoffee && takenOut(floured, "coffee")) || floured
     return {
-      ...town,
-      stock: {
-        ...stock,
-        flour: stock.flour - Number(canBake && !isFirst),
-        coffee: stock.coffee - Number(hasCoffee),
-      },
+      ...used,
       bread: {
         ...{ day, loaves: canBake ? BREAD.loaves : 0, wanted: [], had: [] },
         ...(hasCoffee && { coffee: true as const }),
@@ -296,6 +300,10 @@ export const stepBread = (
     }
   }
   const left = bread.loaves + town.carries.length
+  // As coffee may, which goes with what is left of the bread.
+  const brewed =
+    left > 0 && !bread.coffee && minute < LATEST && takenOut(town, "coffee")
+  if (brewed) return { ...brewed, bread: { ...bread, coffee: true } }
   const isThere = (id: string) => {
     const guest = state.guests.find((each) => each.id === id)
     return guest !== undefined && canHave(guest)
