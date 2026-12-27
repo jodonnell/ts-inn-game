@@ -2,7 +2,7 @@ import type { ThingKind } from "@/src/outside/town/sim/map/kinds"
 import { mixed } from "@/src/shared/render/shapes"
 import { AMBER, COLD, mess, PAINT, pick, type Tools } from "./building"
 import type { Vec } from "./mason"
-import { car } from "./cars"
+import { car, truck } from "./cars"
 import { wheelAt } from "./luggage"
 import type { Make } from "./streetThings"
 
@@ -732,34 +732,9 @@ const trailer: Make = along((tools, w, d) => {
       )
 })
 
-const truckCab: Make = along((tools, w, d) => {
-  const { m, shine } = tools
-  const red = 0xb0382e
-  m.with({ gloss: 0.9 }, () => {
-    m.box([-w * 0.16, 0.5, 0], [w * 0.5, 1.9, d * 0.92], red, { soft: 0.16 })
-    m.box([w * 0.26, 0.5, 0], [w * 0.42, 0.9, d * 0.74], red, { soft: 0.16 })
-    m.box([w * 0.48, 0.3, 0], [0.16, 0.4, d * 0.94], CHROME, { soft: 0.04 })
-    m.box([w * 0.47, 0.66, 0], [0.08, 0.6, d * 0.44], CHROME, { soft: 0.02 })
-    for (const z of [-1, 1])
-      m.post([-w * 0.4, 0.5, z * d * 0.42], 0.08, 2.5, CHROME)
-  })
-  m.with({ gloss: 1 }, () => {
-    m.box([w * 0.09, 1.5, 0], [0.08, 0.6, d * 0.74], 0x26304c, { soft: 0.02 })
-    m.box([-w * 0.06, 1.5, 0], [w * 0.2, 0.5, d * 0.94], 0x26304c, {
-      soft: 0.02,
-    })
-  })
-  for (const x of [-0.32, 0.3])
-    for (const z of [-1, 1])
-      m.at({ x: x * w, z: z * (d / 2 - 0.12), turn: z > 0 ? 0 : 2 }, () =>
-        wheelAt(tools, [0, 0, 0], 0.4, 0.3),
-      )
-  // One of its lights is still on, for the whole road to see.
-  m.with({ glow: 3, channel: "dying" }, () =>
-    m.ball([w * 0.49, 0.86, d * 0.34], [0.07, 0.13, 0.13], 0xfff0c8, 8, 5),
-  )
-  shine([w * 0.62, 0.9, d * 0.34], 0xffeccc, 1.7, 6.5, { channel: "dying" })
-})
+const truckCab: Make = along((tools, w, d) =>
+  tools.m.at({ turn: 1 }, () => truck(tools, d, w, 0)),
+)
 
 const patrolCar: Make = along((tools, w, d) => {
   const { m, shine } = tools

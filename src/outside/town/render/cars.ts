@@ -246,3 +246,142 @@ export const van: Car = (tools, w, d, seed) => {
   wheels(tools, wide, [-end * 0.6, end * 0.64], 0.33)
   packed(tools, 1.82, -end * 0.3, seed)
 }
+
+/** What pulls logs out of the hills: a long nose, a cab to sleep in, and two chimneys. */
+export const truck: Car = (tools, w, d) => {
+  const { m, shine } = tools
+  const [wide, long] = [Math.min(w, d), Math.max(w, d)]
+  const [half, end] = [wide / 2, long / 2]
+  const [red, cream] = [0xa8362c, 0xe6d6b4]
+  const nose: readonly Section[] = [
+    [0, half * 0.7, 1.45],
+    [end * 0.3, half * 0.68, 1.42],
+    [end * 0.8, half * 0.6, 1.3],
+    [end * 0.96, half * 0.54, 1.18],
+  ]
+  const cab: readonly Section[] = [
+    [-end * 0.8, half * 0.8, 2.2],
+    [-end * 0.76, half * 0.86, 2.36],
+    [-end * 0.2, half * 0.86, 2.4],
+    [-end * 0.02, half * 0.84, 2.3],
+    [end * 0.1, half * 0.78, 1.45],
+  ]
+  // The frame that all of it is on, and its step
+  m.box([0, 0.36, -end * 0.05], [wide * 0.5, 0.24, long * 0.9], P.iron)
+  m.with({ gloss: 1 }, () => {
+    for (const x of [-1, 1]) {
+      m.rod(
+        [
+          [x * half * 0.82, 0.52, -end * 0.46],
+          [x * half * 0.82, 0.52, end * 0.2],
+        ],
+        0.15,
+        CHROME,
+        9,
+      )
+      // Its chimneys, with lids
+      m.post([x * half * 0.9, 0.7, -end * 0.7], 0.075, 2.25, CHROME)
+      m.post([x * half * 0.9, 1.2, -end * 0.7], 0.11, 0.8, 0x9aa2b0)
+      m.ball([x * half * 0.9, 2.96, -end * 0.7], [0.1, 0.03, 0.1], CHROME, 8, 4)
+    }
+  })
+  m.with({ gloss: 0.9 }, () => {
+    hull(m, nose, 0.55, (across) =>
+      across === 1 || across === 8 ? cream : red,
+    )
+    hull(m, cab, 0.55, (across, along) => {
+      const isTop = across > 1 && across < ACROSS - 2
+      if (along === 3 && isTop) return across === 4 ? GLEAM : GLASS
+      return isTop ? cream : red
+    })
+    // Rounded wings over its front wheels
+    for (const x of [-1, 1])
+      m.at({ x: x * half * 0.78 }, () =>
+        hull(
+          m,
+          [
+            [end * 0.22, half * 0.2, 0.5],
+            [end * 0.36, half * 0.22, 0.86],
+            [end * 0.6, half * 0.22, 0.98],
+            [end * 0.82, half * 0.22, 0.86],
+            [end * 0.92, half * 0.2, 0.6],
+          ],
+          0.42,
+          () => red,
+        ),
+      )
+  })
+  m.with({ gloss: 1 }, () => {
+    // Side windows, a visor over the big one, and horns on the roof
+    for (const x of [-1, 1])
+      m.box(
+        [x * half * 0.84, 1.6, -end * 0.22],
+        [0.07, 0.5, long * 0.17],
+        GLASS,
+        {
+          soft: 0.02,
+        },
+      )
+    m.box([0, 2.2, end * 0.03], [wide * 0.74, 0.06, 0.24], red, { soft: 0.02 })
+    for (const x of [-0.16, 0.16])
+      m.rod(
+        [
+          [x, 2.48, -end * 0.36],
+          [x, 2.5, -end * 0.1],
+        ],
+        0.05,
+        P.brass,
+        7,
+      )
+    // Its big grille
+    m.box([0, 0.52, end * 0.95], [wide * 0.5, 0.72, 0.1], CHROME, {
+      soft: 0.04,
+    })
+    for (let i = 0; i < 6; i += 1)
+      m.box(
+        [(i / 5 - 0.5) * wide * 0.38, 0.58, end * 0.95 + 0.05],
+        [0.05, 0.58, 0.02],
+        P.dark,
+        {
+          soft: 0,
+        },
+      )
+    m.box([0, 0.26, end * 0.96], [wide * 0.96, 0.26, 0.13], CHROME, {
+      soft: 0.05,
+    })
+  })
+  // Amber lamps in a row on the roof, which it still blinks with
+  for (const x of [-0.5, -0.25, 0, 0.25, 0.5])
+    m.with({ glow: 2.6, channel: "dying" }, () =>
+      m.ball(
+        [x * wide * 0.6, 2.42, -end * 0.06],
+        [0.06, 0.05, 0.06],
+        0xffa030,
+        7,
+        5,
+      ),
+    )
+  for (const x of [-1, 1]) {
+    m.with({ gloss: 1 }, () =>
+      m.ball(
+        [x * half * 0.78, 0.8, end * 0.9],
+        [0.17, 0.17, 0.11],
+        CHROME,
+        10,
+        6,
+      ),
+    )
+    // One of its lights is still on, for the whole road to see.
+    m.with(x > 0 ? { glow: 3, channel: "dying" } : { gloss: 1 }, () =>
+      m.ball(
+        [x * half * 0.78, 0.8, end * 0.94],
+        [0.13, 0.13, 0.09],
+        0xfff0c8,
+        9,
+        6,
+      ),
+    )
+  }
+  shine([half * 0.78, 0.9, end + 0.7], 0xffeccc, 1.7, 6.5, { channel: "dying" })
+  wheels(tools, wide, [end * 0.58, -end * 0.36, -end * 0.8], 0.4)
+}
