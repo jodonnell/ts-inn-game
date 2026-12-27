@@ -1,5 +1,6 @@
 import { Group, Mesh, type BufferGeometry, type Material } from "three"
 import {
+  EXTENT,
   PART_IDS,
   WINGS,
   type PartId,
@@ -19,11 +20,12 @@ import { growWood, MOONLIT } from "./trees"
 
 export type IsBuilt = (part: PartId) => boolean
 
-/** The firs in the place of a part. */
+/** The firs in the place of a part: none is upstairs, or past the edge of the map. */
 const firsOf = (part: PartId): readonly TownThing[] =>
-  WINGS.filter((wing) => wing.part === part).map(
+  WINGS.filter((wing) => wing.part === part && !wing.isUpstairs).map(
     ({ x, y, width, depth }): TownThing => ({
-      ...{ kind: "woods", faces: "south", x, y, width, depth },
+      ...{ kind: "woods", faces: "south", x, y, depth },
+      width: Math.min(width, EXTENT.width - x),
     }),
   )
 

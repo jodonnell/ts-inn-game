@@ -26,7 +26,11 @@ const shownOf = ({ group }: ReturnType<typeof made>, name: string) =>
 describe("a part of the inn that can be bought", () => {
   const parts = made()
 
-  it.each(PART_IDS)("is all firs until then, as with the %s", (part) => {
+  /** Those that stand on the ground: what is on top of another has no firs under it. */
+  const onGround = PART_IDS.filter((part) =>
+    wingsOf(part).some(({ isUpstairs }) => !isUpstairs),
+  )
+  it.each(onGround)("is all firs until then, as with the %s", (part) => {
     parts.stand((each) => each !== part)
     expect(shownOf(parts, `inn: ${part}`)).toEqual([])
     const firs = shownOf(parts, `firs: ${part}`)
@@ -47,6 +51,19 @@ describe("a part of the inn that can be bought", () => {
     const to = corner.x + Math.max(...wings.map(({ x, width }) => x + width))
     expect(Math.abs(box.min.x - from)).toBeLessThan(1)
     expect(Math.abs(box.max.x - to)).toBeLessThan(1)
+  })
+
+  it("has its floor above stand on the wing, higher than all of that", () => {
+    parts.stand(() => true)
+    const [wing, floor] = (["eastWing", "secondFloor"] as const).map((part) =>
+      new Box3().setFromObject(shownOf(parts, `inn: ${part}`)[0]),
+    )
+    expect(floor.max.y).toBeGreaterThan(wing.max.y + 1)
+    // Its windows are up there too.
+    const lit = parts.lamps().filter(({ y }) => y > 2.5)
+    expect(lit.length).toBeGreaterThan(4)
+    parts.stand((part) => part !== "secondFloor")
+    expect(parts.lamps().filter(({ y }) => y > 2.5)).toEqual([])
   })
 
   it("has lamps in its windows only once it is there", () => {

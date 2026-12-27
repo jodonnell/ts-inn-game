@@ -89,4 +89,5 @@ export type StreetState = AnyState &
     /** From which day on it has these: nobody out there sees them before. */
     kitchen?: Readonly<{ opensOn: number }> | null
     bar?: Readonly<{ opensOn: number }>
+    wings?: Readonly<Record<string, Readonly<{ isOpen?: true }>>>
   }>

@@ -23,8 +23,8 @@ const piece = (x: number, y: number, width: number, depth: number): Piece => ({
   ...{ x, y, width, depth },
 })
 
-/** Somebody can be between these, from the west to the east: past them the woods go on. */
-const EDGE = { west: 12, east: 124 }
+/** Nobody gets further west than this, where the woods go on. */
+const WEST = 12
 
 /** Two lanes, from one edge of the world to the other. */
 export const HIGHWAY = piece(0, 1.4, EXTENT.width, 8)
@@ -44,20 +44,43 @@ export type WingId =
   | "wayToBar"
   | "kitchen"
   | "bar"
+  | "eastRooms"
+  | "eastHallway"
+  | "eastFrontRooms"
+  | "eastStairs"
+  | "secondRooms"
+  | "secondHallway"
+  | "secondFrontRooms"
+  | "secondStairs"
 /** What the inn has only once it is bought. Until then there are firs in its place. */
-export const PART_IDS = ["passage", "kitchen", "bar"] as const
+export const PART_IDS = [
+  ...(["passage", "kitchen", "bar"] as const),
+  ...(["eastWing", "secondFloor"] as const),
+] as const
 export type PartId = (typeof PART_IDS)[number]
 export type InnWing = Piece &
   Readonly<{
     id: WingId
     /** It stands there from when on this has been bought, or from the first. */
     part?: PartId
+    /** It is on top of another, and not on the ground. */
+    isUpstairs?: true
   }>
+
+const EAST_WING = {
+  // Rooms 6, 8 and 10, and the hallway along them, which begins at the lobby
+  rooms: ofInn(72.5, 6.5, 51, 9),
+  hallway: ofInn(66.5, 15.5, 57, 5),
+  // Rooms 7 and 9
+  frontRooms: ofInn(77.5, 20.5, 31.5, 9),
+  stairs: ofInn(67.5, 20.5, 10, 6),
+}
 
 /**
  * The inn as it stands there: the rooms that it has in the game, with their walls. A test of
  * the game on top holds it to those. Nobody gets to where a part of it is that isn't there
- * yet, so that the map is always the same, and only what is drawn differs.
+ * yet, so that the map is always the same, and only what is drawn differs. The wing goes on
+ * past the edge of the map in the east, where nobody gets either.
  */
 export const WINGS: readonly InnWing[] = [
   // Rooms 5, 3 and 1 with the hallway, and the manager's room
@@ -69,6 +92,21 @@ export const WINGS: readonly InnWing[] = [
   { ...ofInn(65.5, 26.5, 12, 3), id: "wayToBar", part: "passage" },
   { ...ofInn(56.5, 29.5, 11, 7), id: "kitchen", part: "kitchen" },
   { ...ofInn(72.5, 29.5, 13, 8), id: "bar", part: "bar" },
+  { ...EAST_WING.rooms, id: "eastRooms", part: "eastWing" },
+  { ...EAST_WING.hallway, id: "eastHallway", part: "eastWing" },
+  { ...EAST_WING.frontRooms, id: "eastFrontRooms", part: "eastWing" },
+  // There are stairs only once they lead somewhere.
+  { ...EAST_WING.stairs, id: "eastStairs", part: "secondFloor" },
+  ...(
+    [
+      ["secondRooms", EAST_WING.rooms],
+      ["secondHallway", EAST_WING.hallway],
+      ["secondFrontRooms", EAST_WING.frontRooms],
+      ["secondStairs", EAST_WING.stairs],
+    ] as const
+  ).map(([id, at]): InnWing => ({
+    ...{ ...at, id, part: "secondFloor", isUpstairs: true },
+  })),
 ]
 
 /** In the lobby's north wall. One goes in northwards of it. */
@@ -127,7 +165,7 @@ export const shoreAt = (x: number) => {
   return ay + ((x - ax) / (bx - ax)) * (by - ay)
 }
 /** A way of boards out onto the lake, with a boat at its end. */
-const JETTY = { x: 116, width: 1.8, to: 52 }
+const JETTY = { x: 15.1, width: 1.8, to: 36.6 }
 export const JETTY_AT = piece(
   ...([JETTY.x, shoreAt(JETTY.x) - 0.6] as const),
   ...([JETTY.width, JETTY.to - shoreAt(JETTY.x) + 0.6] as const),
@@ -135,8 +173,8 @@ export const JETTY_AT = piece(
 
 /** The lake, a tile of it from west to east at a time. One sees and shoots over it. */
 const WATER: readonly Piece[] = Array.from(
-  { length: EXTENT.width - EDGE.west - (EXTENT.width - EDGE.east) },
-  (_, i) => i + EDGE.west,
+  { length: EXTENT.width - WEST },
+  (_, i) => i + WEST,
 ).flatMap((x) => {
   const from = Math.max(shoreAt(x), shoreAt(x + 1))
   const all = (left: number, width: number, top: number) =>
@@ -165,17 +203,15 @@ const LAKESIDE_GROUND: readonly LakesideGround[] = [
   { is: "asphalt", ...HIGHWAY },
   // The lot, up to the front door
   on("asphalt", 27, 10.6, 73, 5.4),
-  on("asphalt", 86.5, 16, 13.5, 7.5),
+  on("asphalt", 86.5, 16, 12, 7.5),
   on("slabs", 26.5, 16, 60, 1.5),
   on("slabs", 86.5, 22.1, 7, 1.4),
   // Ways through the woods
   on("earth", 13, 17.4, 14, 2),
   on("earth", 15, 17.4, 2, 13),
-  on("earth", 99, 16.4, 16, 1.8),
-  on("earth", 113.6, 17, 2, 27),
-  on("earth", 106, 27, 9, 2),
-  // What is beside the lobby, before the bar
-  on("gravel", 92.5, 23.5, 7.4, 17),
+  on("earth", 99, 14.9, 23, 1.8),
+  // What is beside the lobby, before the wing
+  on("gravel", 92.5, 23.5, 6, 3.1),
   ...Array.from({ length: EXTENT.width * 2 }, (_, i): LakesideGround => {
     const wobbles = 0.35 * Math.sin(i * 0.9) + 0.25 * Math.sin(i * 0.37 + 2)
     const from = shoreAt(i / 2 + 0.25) + 0.3 + Math.max(-0.2, wobbles)
@@ -213,15 +249,13 @@ const CLEAR: readonly Readonly<{
   width: number
   depth: number
 }>[] = [
-  // To the west: the way in, a tent, and down to the shore
+  // To the west: the way in, a tent, and down to the jetty
   { x: 12, y: 16.6, width: 15, depth: 3.4 },
   { x: 14.4, y: 16.6, width: 3.4, depth: 16 },
   { x: 16, y: 21, width: 6.6, depth: 6 },
-  // To the east: the way in, a picnic, and down to the jetty
-  { x: 99, y: 15.6, width: 17.4, depth: 3.2 },
-  { x: 113, y: 16, width: 3.4, depth: 31 },
-  { x: 105, y: 23.6, width: 9, depth: 6.4 },
-  { x: 92, y: 21, width: 8, depth: 21 },
+  // To the east: the way in along the wing, and a picnic
+  { x: 99, y: 14.4, width: 24, depth: 3.1 },
+  { x: 113, y: 10.8, width: 4.4, depth: 4 },
   // A car that went off the road
   { x: 106, y: 10, width: 6.4, depth: 6 },
 ]
@@ -273,7 +307,8 @@ const parked = (bay: number, faces: Side = "south"): Row => [
 const ROWS: readonly Row[] = [
   // The woods go on where nobody gets
   ["woods", 0, 10.4, 12, 21],
-  ["woods", 124, 10.4, 4, 36],
+  ["woods", 124, 10.4, 4, 7],
+  ["woods", 112, 40.7, 16, 2.2],
   // One that never got away, across all of the highway, and what the police shut it with
   ["trailer", 12, 0.2, 2.8, 6, "east"],
   ["truckCab", 12.2, 6.2, 4.6, 2.6],
@@ -285,11 +320,9 @@ const ROWS: readonly Row[] = [
   // Thickets, which leave few ways to the lot
   ["woods", 22.6, 10.8, 3, 5.6],
   ["woods", 22.6, 20.4, 3, 9.8],
-  ["woods", 100.6, 10.8, 3, 4.6],
-  ["woods", 100.6, 19, 3, 7.4],
-  ["woods", 100.6, 29.6, 3, 7.8],
+  ["woods", 100.6, 10.8, 3, 3.4],
   ...pinesIn([12.4, 11, 10, 19], 2.3),
-  ...pinesIn([103.8, 11, 20, 35], 2.4),
+  ...pinesIn([103.8, 11, 20, 5], 2.4),
   // Firs right up to the highway, along both its sides, but where ways come down to it
   ...[
     17.6, 20.4, 26, 33.8, 38.4, 41.6, 52.6, 58, 68.4, 73, 75.4, 86, 95, 103,
@@ -301,12 +334,9 @@ const ROWS: readonly Row[] = [
   // What was felled for the inn, long ago
   ["stump", 19.4, 19.6, 0.9, 0.8],
   ["stump", 21.6, 23.4, 0.8, 0.8],
-  ["stump", 106.2, 19.4, 0.9, 0.9],
-  ["stump", 111.4, 27.4, 0.8, 0.8],
-  ["stump", 98.8, 27.6, 0.8, 0.8],
+  ["stump", 104.8, 13.6, 0.9, 0.9],
   ["log", 14.8, 24.6, 0.7, 2.4, "east"],
-  ["log", 111, 24.6, 0.7, 2.4, "east"],
-  ["log", 116.2, 36.4, 0.7, 3, "east"],
+  ["log", 118.4, 11.4, 0.7, 2.6, "east"],
   // The lot
   ...[1, 2, 6, 9, 13, 17].map((bay) =>
     parked(bay, bay % 4 === 1 ? "north" : "south"),
@@ -327,14 +357,11 @@ const ROWS: readonly Row[] = [
   pole(64),
   pole(86),
   pole(108),
-  // Before the bar: tables to sit outside at, some day
-  ["table", 95.4, 30, 1.6, 1],
-  ["table", 95.4, 35, 1.6, 1],
   // The clearings
   ["campTent", 18, 21.8, 2.2, 2.6],
   ["suitcases", 21, 25.2, 1, 1],
-  ["picnic", 108, 25, 2, 1.6],
-  ["bench", 107.6, 28, 2, 0.7],
+  ["picnic", 113.8, 11.6, 2, 1.6],
+  ["bench", 113.8, 13.8, 2, 0.7],
   ["car", 107, 11.6, 3.9, 1.9, "east"],
 ]
 
@@ -352,12 +379,12 @@ const LAKESIDE_PLACES: readonly Place[] = [
     at: { x: 70, y: 5 },
   },
   {
-    ...{ id: "westWoods", danger: 2, area: piece(12, 10.8, 14, 21) },
+    ...{ id: "westWoods", danger: 2, area: piece(12, 10.8, 14, 27) },
     at: { x: 16, y: 18.4 },
   },
   {
     ...{ id: "eastWoods", danger: 2, area: piece(100.4, 10.8, 23.6, 53) },
-    at: { x: 114.5, y: 21 },
+    at: { x: 114.5, y: 15.8 },
   },
 ]
 
@@ -367,8 +394,8 @@ const LAKESIDE_POSTS = (
     ["highway", "runner", 40, 5],
     ["westWoods", "runner", 16, 24.6],
     ["westWoods", "spitter", 14.6, 18],
-    ["eastWoods", "runner", 114.4, 27],
-    ["eastWoods", "spitter", 116.8, 50],
+    ["eastWoods", "runner", 112, 15.8],
+    ["eastWoods", "spitter", 121, 15.4],
   ] as const
 ).map(([place, kind, x, y], i) => ({ id: `${place}-${i}`, kind, x, y }))
 
@@ -382,7 +409,10 @@ export const lakesideAt = (corner: Spot) => {
     lakeside: corner,
     ground: LAKESIDE_GROUND.map(put),
     things: LAKESIDE_THINGS.map(put),
-    solids: WINGS.map(put),
+    // Upstairs is where the ground floor is, and past the edge there is no map.
+    solids: WINGS.filter(({ isUpstairs }) => !isUpstairs).map((wing) =>
+      put({ ...wing, width: Math.min(wing.width, EXTENT.width - wing.x) }),
+    ),
     water: WATER.map(put),
     places: LAKESIDE_PLACES.map((place) => ({
       ...place,

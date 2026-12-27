@@ -40,6 +40,10 @@ export type Block = Piece &
     /** Pipes and what cools the rooms, so far along it. */
     vents?: readonly number[]
     coolers?: readonly number[]
+    part?: PartId
+    /** It stands on another one, and begins so high up. */
+    isUpstairs?: true
+    from?: number
   }>
 
 const ofInn = (
@@ -60,9 +64,55 @@ export const ENTRY: Piece = ofInn([61.2, 12.5, 3.6, BACK], {
 export const LEDGE: Block = ofInn([64.8, 12.5, 1.7, BACK], {
   ...{ walls: 0.8, rises: 0, ridge: "east" },
 })
+/** How high the floor above the wing is: over the walls of what it stands on. */
+export const UPSTAIRS = 2.05
 const EAST = { ridge: "east" } as const
 const SOUTH = { ridge: "south" } as const
-export const BLOCKS: readonly Block[] = [
+/** The wing, whose floor above has the same rooms again. */
+const EAST_WING: readonly Block[] = [
+  // Rooms 6, 8 and 10
+  ofInn([72.5, 6.5, 17, 9], {
+    ...{ walls: 2.05, rises: 1.05, ...EAST, vents: [5, 11.5] },
+    skylights: [
+      [4, -1],
+      [11, 1],
+    ],
+  }),
+  ofInn([89.5, 6.5, 17, 9], {
+    ...{ walls: 2.05, rises: 1.15, ...EAST, vents: [12] },
+    skylights: [
+      [10.4, -1],
+      [5, 1],
+    ],
+  }),
+  ofInn([106.5, 6.5, 17, 9], {
+    ...{ walls: 2.05, rises: 1.05, ...EAST, vents: [4.6] },
+    skylights: [[8, 1]],
+  }),
+  ofInn([66.5, 15.5, 28, 5], {
+    ...{ walls: 1.75, rises: 0.35, ...EAST, coolers: [16] },
+    vents: [24],
+  }),
+  ofInn([94.5, 15.5, 29, 5], {
+    ...{ walls: 1.75, rises: 0.35, ...EAST, coolers: [5, 20] },
+    vents: [13],
+  }),
+  // Rooms 7 and 9
+  ofInn([77.5, 20.5, 17, 9], {
+    ...{ walls: 2, rises: 1, ...EAST, vents: [4] },
+    skylights: [[11, 1]],
+  }),
+  ofInn([94.5, 20.5, 14.5, 9], {
+    ...{ walls: 2.05, rises: 1.1, ...EAST, vents: [10] },
+    skylights: [[5, 1]],
+  }),
+]
+/** Up to the next floor, as wide as that has it */
+const STAIRS = ofInn([67.5, 20.5, 10, 6], {
+  ...{ walls: 2, rises: 0.8, ...EAST },
+})
+
+const PLACED: readonly Block[] = [
   // Rooms 5, 3 and 1, one after the other
   ofInn([0.5, 6.5, 17, 9.5], {
     ...{ walls: 2.05, rises: 1.05, ...EAST, vents: [5, 11.5] },
@@ -129,17 +179,26 @@ export const BLOCKS: readonly Block[] = [
       [7, 1],
     ],
   }),
+  ...EAST_WING,
+  STAIRS,
 ]
 
 /** The part of the inn that something at this place is of, if that has to be bought. */
 export const partAt = (at: Readonly<{ x: number; y: number }>) =>
-  WINGS.find((wing) => isInPiece(wing, at))?.part
+  WINGS.find((wing) => !wing.isUpstairs && isInPiece(wing, at))?.part
+export const BLOCKS: readonly Block[] = [
+  ...PLACED.map((block) => {
+    const { x, y, width, depth } = block
+    const part = partAt({ x: x + width / 2, y: y + depth / 2 })
+    return part ? { ...block, part } : block
+  }),
+  ...[...EAST_WING, STAIRS].map((block): Block => ({
+    ...{ ...block, part: "secondFloor", isUpstairs: true, from: UPSTAIRS },
+  })),
+]
 /** The blocks of a part, or without one those that are there from the first. */
 export const blocksOf = (part?: PartId): readonly Block[] =>
-  BLOCKS.filter(
-    ({ x, y, width, depth }) =>
-      partAt({ x: x + width / 2, y: y + depth / 2 }) === part,
-  )
+  BLOCKS.filter((block) => block.part === part)
 
 /** Of the stove in the lobby, of the ovens and of a room */
 export const CHIMNEYS: readonly Readonly<{
@@ -396,8 +455,10 @@ const roofOf = (tools: Tools, block: Block, number: number) => {
 /** Those of a part of the inn, or without one of what is there from the first. */
 export const buildBlocks = (tools: Tools, part?: PartId) => {
   for (const block of blocksOf(part)) {
-    wallsOf(tools, block)
-    roofOf(tools, block, BLOCKS.indexOf(block))
+    tools.m.at({ y: block.from }, () => {
+      wallsOf(tools, block)
+      roofOf(tools, block, BLOCKS.indexOf(block))
+    })
   }
   const { m } = tools
   for (const { x, z, top } of CHIMNEYS.filter((each) => each.part === part))
@@ -418,6 +479,10 @@ export const buildBlocks = (tools: Tools, part?: PartId) => {
 }
 
 /** The front edge of a block's roof: how high that is. */
-export const edgeOf = ({ walls, rises, ridge, width, depth }: Block) =>
-  walls - (rises * OVER) / ((ridge === "east" ? depth : width) / 2)
+export const edgeOf = (block: Block) => {
+  const { walls, rises, ridge, width, depth, from = 0 } = block
+  return (
+    from + walls - (rises * OVER) / ((ridge === "east" ? depth : width) / 2)
+  )
+}
 export const EDGE = OVER

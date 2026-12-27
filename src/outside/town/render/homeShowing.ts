@@ -2,7 +2,7 @@ import type { Vector4 } from "three"
 import type { TownThing } from "@/src/outside/town/sim/map/kinds"
 import { coversOf } from "./covering"
 import type { PartId } from "@/src/outside/town/sim/map/lakeside"
-import { BLOCKS, partAt } from "./homeBlocks"
+import { BLOCKS } from "./homeBlocks"
 import { MOST_SHOWN } from "./material"
 import type { TownMoment } from "./townScene"
 
@@ -34,22 +34,27 @@ export const createShowing = (
     ...BLOCKS.map((block) => ({
       ...{ x: block.x + corner.x, y: block.y + corner.y },
       ...{ width: block.width, depth: block.depth },
-      heights: { ground: block.walls, top: block.walls + block.rises / 2 },
-      part: partAt({
-        ...{ x: block.x + block.width / 2, y: block.y + block.depth / 2 },
-      }),
+      heights: {
+        ground: (block.from ?? 0) + block.walls,
+        top: (block.from ?? 0) + block.walls + block.rises / 2,
+      },
+      part: block.part,
+      isUpstairs: block.isUpstairs,
     })),
     // Their lower branches are wide, and it is these that hide somebody.
     ...firs.map(({ x, y, width, depth }) => ({
       ...{ x: x - 0.5, y: y - 0.5, width: width + 1, depth: depth + 1 },
       heights: FIRS,
-      part: undefined,
+      ...{ part: undefined, isUpstairs: undefined },
     })),
   ]
   for (const spot of spots) spot.set(0, 0, 0, 0)
   const isCovered = (at: At) =>
     blocks.some((block) => {
-      const heights = block.part && !isBuilt(block.part) ? FIRS : block.heights
+      const isThere = !block.part || isBuilt(block.part)
+      // Firs stand on the ground only.
+      if (!isThere && block.isUpstairs) return false
+      const heights = isThere ? block.heights : FIRS
       return coversOf(block, heights, { own: null, foes: [at] }).near
     })
   return {

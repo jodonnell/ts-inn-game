@@ -34,10 +34,10 @@ North is up. `n` is where one gets in.
               :        | drive           :           |  d  = pumps  =
    52         :        |                 :           |     |        |
    53  ======X truck ============ HIGHWAY =======(o)==================| shut
-   63   ^ firs ^ |  the inn's lot : cars : lamps  door [sign] | ^ firs ^
-        ^ tent ^ [  rooms                     ]=|  |[ bar ]     ^ picnic
-   75   ^ ^ ^ ^  [   T H E   I N N                   ]         ^ ^ ^ ^
-  100  ~~~~~~~~~~~~~~~~~~~~~~ THE LAKE ~~~~~~~~~~~~~~~~~ [jetty] ~~~~~~
+   63   ^ firs ^ |  the inn's lot : cars : lamps  door [sign] | picnic ^
+        ^ tent ^ [  rooms                     ]=[ east wing, and on > >
+   75   [jetty]  [   T H E   I N N            ]=[ bar ]     ^ ^ ^ ^ ^
+  100  ~~~~~~~~~~~~~~~~~~~~~~ THE LAKE ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ```
 
 `(o)` is a traffic light over the empty crossing. Only its amber lamp still goes.

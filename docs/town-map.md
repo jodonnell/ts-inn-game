@@ -48,11 +48,11 @@ Three rules hold it together:
    90     ( CEMETERY  ) ( bandstand  ) (  drained (1)  )  allotments  (shut)
           (    (2)    ) (    (1)     ) (               )
   100  ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ HIGHWAY ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^ ^
-  110  ^ firs ^ |  the lot  : cars  :  lamps  :  door [sign]  | ^ firs ^
-       ^ tent ^ [  the rooms                      ]=|  |[ bar ] tables ^
-  120  ^  (2) ^ [     T H E   I N N   (0)              ]    ^   (2)   ^
-  130  ^ ^ ^ ^  [  its wings, as inside                ]    ^ ^ ^ ^ ^ ^
-  145  ~~~~~~~~~~~~~~~~~~~~~~~~ THE LAKE ~~~~~~~~~~~~~~~~~~~~ [jetty] ~~~
+  110  ^ firs ^ |  the lot  : cars  :  lamps  :  door [sign]  | picnic (2)
+       ^ tent ^ [  the rooms                      ]=[ east wing, and on > >
+  120  ^  (2) ^ [     T H E   I N N   (0)         ] [ a floor above it  > >
+  130  [jetty]  [  its wings, as inside           ]=[ bar ]  ^ ^ ^ ^ ^ ^
+  145  ~~~~~~~~~~~~~~~~~~~~~~~~ THE LAKE ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ```
 
 One is out of any place by two ways at least. The places to be trapped in are the school, the station's platform and the Grand
@@ -68,9 +68,10 @@ any map. `oldLakeside.ts` says where it lies in this one, and `roadside.ts` in t
 
 - **It is the inn one knows from inside:** its wings lie as the rooms of the game's inn do. When those move, `WINGS` has to
   follow by hand, and `innOutside.test.ts` says so.
-- **It grows as the inn does:** the passage, the kitchen and the bar stand there from the day on that they are open inside.
+- **It grows as the inn does:** the passage, the kitchen, the bar, the east wing and the floor above that stand there from the day on that they are open inside.
   Until then there are firs in their place (`homeParts.ts`). Nobody gets there either way, so the map stays the same, and only
-  what is drawn differs. The east wing and the floor above it aren't there yet: the land by the lake is too narrow for them.
+  what is drawn differs. The east wing goes on past the edge of the map, where nobody gets. Between it and the highway a strip of the
+  east woods is left. The jetty is in the west woods.
 - **It is closed, with its roofs on.** They get thin only about who is behind them, be it oneself, a friend or somebody
   dangerous, and so do the firs (`homeShowing.ts`, by the rules of `covering.ts`).
 - **The front door is found at once:** the entry has no roof, the door stands open, and light falls out onto the carpet.
