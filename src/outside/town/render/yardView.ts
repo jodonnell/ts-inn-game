@@ -12,6 +12,7 @@ import { STEPS_PER_SECOND } from "@/src/shared/sim/pace"
 import type { FightingInput } from "@/src/outside/combat/sim/yard/input"
 import { RAID_YARD } from "@/src/outside/combat/sim/raid/step"
 import type { Point } from "@/src/shared/sim/places"
+import { HOME } from "@/src/outside/town/sim/map/lakeside"
 import { playedTown } from "@/src/outside/town/sim/map/played"
 import { townOn } from "@/src/outside/town/sim/map/town"
 import type { StreetState } from "@/src/outside/town/sim/state"
@@ -47,6 +48,9 @@ import { lightInTown } from "./material"
 import { dawnAfter, dawnAt } from "./sky"
 import { createTownScene, type TownScene } from "./townScene"
 import { createArenaScene } from "@/src/outside/combat/render/yard/arenaScene"
+import type { HomeLook } from "./homeLook"
+import { createHomeSign } from "./homeSign"
+import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createLeftThings } from "./leftThings"
 import {
   aimYardCamera,
@@ -89,7 +93,7 @@ const MUZZLE = { bright: 15, fades: 0.06 }
 
 const STEPS = STEPS_PER_SECOND
 /** The inn's door in the town. */
-const HOME = { x: 92, y: 1, z: 78 }
+const DOOR = { x: HOME.x, y: 1, z: HOME.y }
 /** So long a town may be built in each picture, in ms. */
 const BUILDS = 12
 /** and so long while something else is seen: people are still at the inn. */
@@ -107,6 +111,8 @@ export type MinuteOf = (state: StreetState) => number
 
 type Options = Readonly<{
   looks: Looks
+  /** What there is of the inn in the town. Without it, its sign is missing. */
+  home?: HomeLook
   playerId: string
   getFrame: () => Readonly<{
     previous: StreetState
@@ -169,6 +175,7 @@ const buildTown = function* (town: TownScene) {
 /** Draws a fight over the whole window, or is null where the browser can't. */
 export const createYardView = ({
   looks,
+  home,
   playerId,
   getFrame,
   minuteOf = () => 0,
@@ -244,6 +251,12 @@ export const createYardView = ({
     ...muzzles.values(),
     ...(left ? [left.group] : []),
   )
+  /** Of the inn's own things out there: see fog.ts. */
+  const homeMaterial =
+    town && lightInTown(plainSurfaces.roomMaterial(), town.uniforms)
+  if (homeMaterial) homeMaterial.userData = { ...STAYS_LIT }
+  const sign = home && homeMaterial && createHomeSign(home, homeMaterial)
+  if (sign) scene.add(sign.group)
   raid?.cover(scene)
   const camera = createYardCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -514,7 +527,8 @@ export const createYardView = ({
           return isAwake ? seen(id) : []
         }),
       })
-      curtain?.showHome(yardToScreen(view, HOME), size)
+      sign?.show(home!.isFull(current), town.uniforms.uFlick.value.x)
+      curtain?.showHome(yardToScreen(view, DOOR), size)
     }
     // Both go across the screen, so that it shakes the same each way.
     aimYardCamera(camera, {
@@ -636,6 +650,8 @@ export const createYardView = ({
       for (const each of [ground, cast, effects, flying, marks, surfaces])
         each.dispose()
       left?.dispose()
+      sign?.dispose()
+      homeMaterial?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       canvas.remove()

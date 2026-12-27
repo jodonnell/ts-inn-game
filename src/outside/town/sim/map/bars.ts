@@ -26,5 +26,5 @@ export const BARS: readonly Bar[] = [
   bar("ways", "long street", "barricade", [49, 37.8, 6.4, 0.9]),
   bar("ways", "fair lane", "barricade", [104, 43, 7, 0.9]),
   bar("petrol", "petrol side", "boards", [113, 68, 0.16, 2], "east"),
-  bar("petrol", "towpath", "barricade", [70, 99, 0.9, 5], "east"),
+  bar("petrol", "highway", "barricade", [70, 99, 0.9, 10.6], "east"),
 ]

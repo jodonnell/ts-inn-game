@@ -5,6 +5,7 @@ import { BIG_THINGS } from "./bigThings"
 import { TURNS, type Tools } from "./building"
 import { lampPost } from "./dressing"
 import { HOUSE_THINGS } from "./houseThings"
+import { LAKESIDE_MAKES } from "./lakesideThings"
 import { STREET, type Make } from "./streetThings"
 
 /** Some look otherwise in a house: a counter there isn't a stall. */
@@ -14,6 +15,7 @@ export const makerOf = (
 ): Make | undefined =>
   (isInHouse ? HOUSE_THINGS[kind] : undefined) ??
   STREET[kind] ??
+  LAKESIDE_MAKES[kind] ??
   BIG_THINGS[kind] ??
   HOUSE_THINGS[kind]
 

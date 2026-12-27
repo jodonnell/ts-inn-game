@@ -8,6 +8,7 @@ import {
   type BufferGeometry,
 } from "three"
 import { SIZE } from "@/src/outside/town/sim/map/ground"
+import { WINGS } from "@/src/outside/town/sim/map/lakeside"
 import { HOUSES } from "@/src/outside/town/sim/map/houses"
 import type {
   Piece,
@@ -16,11 +17,14 @@ import type {
 } from "@/src/outside/town/sim/map/kinds"
 import { isInPiece } from "@/src/outside/town/sim/map/places"
 import { wallsOf, type Town } from "@/src/outside/town/sim/map/town"
+import { STAYS_LIT } from "@/src/outside/combat/render/raid/fog"
 import { createShine, mess, type Tools } from "./building"
 import { DRESSING, dressHouses } from "./dressing"
 import { createGround, paintStreets } from "./ground"
 import { buildHouse, partsOf } from "./houses"
 import { createLampMap, type Lamp } from "./lampMap"
+import { buildInn } from "./home"
+import { dressLakeside } from "./lakeside"
 import { createLife, type Heard } from "./life"
 import { HOUSE_LOOKS } from "./looks"
 import { createMason, MOON, type Mason } from "./mason"
@@ -94,10 +98,14 @@ export const createTownScene = (
     ...HOUSES.flatMap((house): readonly Piece[] =>
       house.isShut ? [house] : wallsOf(house).filter(({ glass }) => !glass),
     ),
+    ...WINGS,
     ...town.things.filter(({ kind }) => OPAQUE.has(kind)),
   ])
   const uniforms = createTownUniforms(map, patterns.texture)
   const material = createTownMaterial(uniforms)
+  /** Home is to be seen from wherever one looks: see fog.ts. */
+  const homeMaterial = createTownMaterial(uniforms)
+  homeMaterial.userData = { ...STAYS_LIT }
   const signs = createSigns(locale)
   const signMaterial = createTownMaterial(uniforms, signs.texture)
   const ground = createGround(uniforms)
@@ -140,11 +148,11 @@ export const createTownScene = (
       })
     },
   })
-  const take = (m: Mason, name: string) => {
+  const take = (m: Mason, name: string, own = material) => {
     const shape = m.finish()
     if (!shape) return
     shapes.push(shape)
-    const mesh = new Mesh(shape, material)
+    const mesh = new Mesh(shape, own)
     mesh.name = name
     mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
@@ -194,7 +202,12 @@ export const createTownScene = (
     paintStreets(m)
     yield
     dressHouses(toolsOf(m))
+    dressLakeside(toolsOf(m))
     take(m, "streets")
+    yield
+    const inn = createMason()
+    buildInn(toolsOf(inn))
+    take(inn, "inn", homeMaterial)
     yield
     life = createLife(material, toolsOf, hears)
     group.add(life.group)
@@ -332,6 +345,7 @@ export const createTownScene = (
         patterns.texture,
         map,
         material,
+        homeMaterial,
         signMaterial,
         signs,
         ground,

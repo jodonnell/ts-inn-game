@@ -4,6 +4,7 @@ import {
   type StreetPicture,
   type YardScreen,
 } from "@/src/outside/town/render/yardView"
+import type { HomeLook } from "@/src/outside/town/render/homeLook"
 import type { Looks } from "@/src/outside/combat/render/yard/looks"
 import { rainOn } from "@/src/outside/town/render/sky"
 import type { MenuControls } from "@/src/shared/session/devices"
@@ -24,6 +25,8 @@ import { createYardAudio } from "@/src/outside/combat/ui/yard/yardAudio"
 type YardOptions = Readonly<{
   /** What all who are out there look like. */
   looks: Looks
+  /** What the inn looks like from outside. */
+  home?: HomeLook
   game: Game<StreetState>
   /** What time it is in the town: see yardView.ts. */
   minuteOf?: MinuteOf
@@ -48,6 +51,7 @@ const BY_STICK = "by-stick"
 /** Draws a fight, or is null where the browser can't. */
 export const showYard = ({
   looks,
+  home,
   game,
   playerId,
   fight,
@@ -65,7 +69,7 @@ export const showYard = ({
   let placeAudio: ReturnType<typeof createPlaceAudio> | null = null
   let townAudio: TownAudio | null = null
   const view: YardScreen | null = createYardView({
-    looks,
+    ...{ looks, home },
     ...{ playerId, container, locale, getFrame: game.getFrame },
     ...{
       minuteOf,

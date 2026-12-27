@@ -1,3 +1,4 @@
+import { LAKESIDE_PLACES } from "@/src/outside/town/sim/map/lakeside"
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/game/sim/check"
 import { innWorld } from "@/src/sim/rooms"
@@ -87,8 +88,8 @@ describe("a stroll in the town", () => {
   it("heals who is back at the inn, and nobody elsewhere", () => {
     const hurt = withAnn(begin({ isQuiet: true }), { hearts: 2 })
     expect(after(hurt, 130).yard!.fighters.ann.hearts).toBeGreaterThan(2)
-    const { x, y } = hurt.yard!.fighters.ann
-    const away = withAnn(hurt, { x: x - 30 * TILE, y: y + 3 * TILE })
+    const { at } = LAKESIDE_PLACES.find(({ id }) => id === "highway")!
+    const away = withAnn(hurt, { x: at.x * TILE, y: at.y * TILE })
     expect(after(away, 130).yard!.fighters.ann.hearts).toBe(2)
   })
 

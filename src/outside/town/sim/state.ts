@@ -77,4 +77,6 @@ export type StreetState = AnyState &
   Readonly<{
     yard?: Yard
     town?: Readonly<{ nights: number; night?: Night }>
+    /** What the sign of the inn says, which is seen out there. */
+    noVacancy?: true
   }>

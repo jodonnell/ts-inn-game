@@ -28,6 +28,9 @@ export type GroundKind =
 export type PlaceId =
   | "inn"
   | "innStreet"
+  | "highway"
+  | "westWoods"
+  | "eastWoods"
   | "square"
   | "bakery"
   | "chemist"
@@ -50,7 +53,6 @@ export type PlaceId =
   | "fairLane"
   | "churchLane"
   | "avenue"
-  | "towpath"
 
 /** From nothing to fear, at the inn's door, to the Grand Hotel. */
 export type Danger = 0 | 1 | 2 | 3 | 4
@@ -82,7 +84,7 @@ export type InnerWall = Readonly<{
 }>
 
 export type HouseId =
-  | "inn"
+  | "boardingHouse"
   | "bakery"
   | "chemist"
   | "wash"
@@ -115,7 +117,7 @@ export type House = Piece &
 export const LOW = [
   ...(["bench", "bin", "hedge", "fence", "railing", "lowWall"] as const),
   ...(["fountain", "longTable", "suitcases", "gravestone", "tomb"] as const),
-  ...(["lounger", "pool", "canal", "flowerbed", "pew", "seats"] as const),
+  ...(["lounger", "pool", "neonSign", "flowerbed", "pew", "seats"] as const),
   ...(["table", "bed", "sofa", "sack", "barrow", "hole", "rails"] as const),
   ...(["seesaw", "sandpit", "roundabout", "tyres", "cot"] as const),
   ...([
@@ -131,7 +133,17 @@ export const LOW = [
 export const TALL = [
   ...(["lamp", "tree", "postbox", "booth", "kiosk", "car", "van"] as const),
   ...(["bus", "train", "crates", "barrels", "stall", "statue"] as const),
-  ...(["woods", "shed", "mausoleum", "post", "pillar", "slide"] as const),
+  ...([
+    "woods",
+    "pine",
+    "pole",
+    "lotLamp",
+    "shed",
+    "mausoleum",
+    "post",
+    "pillar",
+    "slide",
+  ] as const),
   ...(["wheel", "carousel", "tent", "caravan", "swingboat"] as const),
   ...(["counter", "shelf", "oven", "washer", "dryer", "desk"] as const),
   ...(["altar", "organ", "font", "bookcase", "piano", "wardrobe"] as const),

@@ -3,6 +3,8 @@ import type { Tools } from "@/src/outside/town/render/building"
 import { DRESSING, dressHouses } from "@/src/outside/town/render/dressing"
 import { buildHouse } from "@/src/outside/town/render/houses"
 import type { Lamp } from "@/src/outside/town/render/lampMap"
+import { buildInn } from "@/src/outside/town/render/home"
+import { dressLakeside } from "@/src/outside/town/render/lakeside"
 import { createMason } from "@/src/outside/town/render/mason"
 import { makerOf, putThing } from "@/src/outside/town/render/putThing"
 import type { Sign } from "@/src/outside/town/render/signs"
@@ -58,6 +60,8 @@ describe("what is written and lit in the town", () => {
   HOUSES.forEach((house, i) => buildHouse(tools, house, i))
   for (const { make } of DRESSING) make(tools)
   dressHouses(tools)
+  dressLakeside(tools)
+  buildInn(tools)
 
   it("is in both languages, in as many lines", () => {
     expect(signs.length).toBeGreaterThan(20)

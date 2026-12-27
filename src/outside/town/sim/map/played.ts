@@ -2,6 +2,7 @@ import type { Danger, LootId, TownMap, TownThing } from "../place"
 import type { Point } from "@/src/shared/sim/places"
 import { HOUSES } from "./houses"
 import type { Piece } from "./kinds"
+import { DOORSTEP, WATER, WINGS } from "./lakeside"
 import { PLACES, placeAt } from "./places"
 import { isLow, openTown, rectOf, wallsOf } from "./town"
 
@@ -58,7 +59,14 @@ export const PLAYED: TownMap = {
   size: playedTown.arena.size,
   // Its own scene draws it, by the map that this is made of.
   grounds: [],
-  things: [...walls, ...things],
+  things: [
+    ...walls,
+    ...WINGS.map((wing) => ({ ...rectOf(wing), kind: "wall" })),
+    ...WATER.map((water) => ({
+      ...{ ...rectOf(water), kind: "water", low: true as const },
+    })),
+    ...things,
+  ],
   buildings: HOUSES.filter(({ isShut }) => !isShut).map((house) => ({
     ...{ id: house.id, area: rectOf(house) },
     doorways: house.openings
@@ -87,11 +95,11 @@ export const PLAYED: TownMap = {
   })),
   people: { baker: at(59, 56) },
   home: {
-    door: area(91, 78, 2, 0.8),
+    door: rectOf(DOORSTEP),
     starts: playedTown.arena.starts,
   },
   lamps: playedTown.things
-    .filter(({ kind }) => kind === "lamp")
+    .filter(({ kind }) => kind === "lamp" || kind === "lotLamp")
     .map(({ x, y, width, depth }) => ({
       ...at(x + width / 2, y + depth / 2),
       up: 2.6,

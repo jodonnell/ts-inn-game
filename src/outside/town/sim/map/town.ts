@@ -7,6 +7,7 @@ import { findsAmong, type Find } from "./finds"
 import { SIZE } from "./ground"
 import { HOUSES } from "./houses"
 import { INSIDE } from "./inside"
+import { STARTS, WATER, WINGS } from "./lakeside"
 import {
   LOW,
   type Bar,
@@ -138,11 +139,6 @@ const shutOn = (night: number): readonly Bar[] =>
   })
 const at = (which: number) => [which, which + 1] as const
 
-const STARTS = [
-  { x: 91.5 * TILE, y: 79.5 * TILE },
-  { x: 92.5 * TILE, y: 79.5 * TILE },
-]
-
 const makeTown = (night: number, shut: readonly Bar[]): Town => {
   const things = [...OUTSIDE, ...INSIDE, ...shut.map(({ thing }) => thing)]
   const walls = HOUSES.flatMap((house) =>
@@ -150,6 +146,7 @@ const makeTown = (night: number, shut: readonly Bar[]): Town => {
   )
   const stops = [
     ...walls,
+    ...WINGS.map(rectOf),
     ...things.filter((thing) => !isLow(thing)).map(rectOf),
   ]
   const glass = HOUSES.flatMap((house) =>
@@ -170,9 +167,15 @@ const makeTown = (night: number, shut: readonly Bar[]): Town => {
   const arena: Arena = {
     sight: stops.filter((each) => !isGlass(each)),
     size: { width: SIZE.width * TILE, height: SIZE.depth * TILE },
-    things: [...stops, ...things.filter(isLow).map(rectOf)],
+    things: [
+      ...stops,
+      ...things.filter(isLow).map(rectOf),
+      ...WATER.map(rectOf),
+    ],
     stops,
-    starts: STARTS,
+    starts: STARTS.map(({ x, y }) => ({
+      ...{ x: Math.round(x * TILE), y: Math.round(y * TILE) },
+    })),
     // Nobody comes in waves: see stroll.ts.
     waves: [{ foes: {}, atOnce: 0, every: 1 }],
   }

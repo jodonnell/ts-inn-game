@@ -1102,31 +1102,6 @@ export const STREET: Readonly<Partial<Record<ThingKind, Make>>> = {
         )
     }
   },
-  canal({ m }, w, d) {
-    m.with({ layer: "slabs", gloss: 0.4 }, () =>
-      m.box([0, 0, -d / 2 + 0.15], [w, 0.16, 0.3], 0x9a929c),
-    )
-    // Rings to tie boats to, one with a rope that has nothing at its end
-    for (let x = -w / 2 + 6; x < w / 2; x += 9)
-      m.post([x, 0.14, -d / 2 + 0.16], 0.09, 0.34, P.iron)
-    m.rod(
-      [
-        [-3, 0.4, -d / 2 + 0.2],
-        [-2.4, 0.08, -d / 2 + 0.8],
-        [-1.6, 0.05, -d / 2 + 1.5],
-      ],
-      0.03,
-      0xc9b489,
-      5,
-    )
-    m.at({ x: 8, z: 0.4, turn: 0.1 }, () => {
-      m.with({ layer: "planks" }, () => {
-        m.ball([0, 0.1, 0], [1.7, 0.34, 0.62], 0x9a4a3a, 12, 6)
-        m.lying([0, 0.36, 0], [2.2, 0.7], 0x6a4a34)
-        m.box([0.2, 0.34, 0], [0.24, 0.06, 0.9], 0xc4955a)
-      })
-    })
-  },
   rails({ m }, w) {
     m.with({ layer: "gravel" }, () =>
       m.box([0, 0, 0.2], [w, 0.1, 1.9], 0x7a6f68, { soft: 0.05 }),

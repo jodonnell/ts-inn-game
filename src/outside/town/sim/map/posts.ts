@@ -1,4 +1,5 @@
 import type { FoeKind } from "@/src/outside/combat/sim/yard/state"
+import { LAKESIDE_POSTS } from "./lakeside"
 
 /*
  * Where guests who never checked out stand about, in tiles. There are more the further
@@ -98,9 +99,13 @@ const SPOTS: Readonly<Record<string, readonly Spot[]>> = {
   ],
 }
 
-export const POSTS: readonly Post[] = Object.entries(SPOTS).flatMap(
-  ([place, spots]) =>
+export const POSTS: readonly Post[] = [
+  ...Object.entries(SPOTS).flatMap(([place, spots]) =>
     spots.map(([kind, x, y], i) => ({
       ...{ id: `${place}-${i}`, kind: KINDS[kind], x, y },
     })),
-)
+  ),
+  ...LAKESIDE_POSTS.map(({ place, kind, x, y }, i) => ({
+    ...{ id: `${place}-${i}`, kind: KINDS[kind], x, y },
+  })),
+]

@@ -47,10 +47,10 @@ const lampsAt = (
 ) => all.map((at) => ({ at, color, power }))
 
 export const HOUSE_LOOKS: Readonly<Record<HouseId, HouseLook>> = {
-  inn: {
-    ...{ wall: 0xd9a27c, layer: "plaster", trim: 0xf3e8d0, base: 0x7a6f80 },
-    ...{ floors: [2.6, 1.93], roof: "hip", roofColor: 0xb0523c, rises: 1.87 },
-    ...{ door: 0x9c3330, shutters: 0x4d7d68, lit: 0.8, glass: WARM },
+  boardingHouse: {
+    ...{ wall: 0xb0a498, layer: "plaster", trim: 0xd8d0c4, base: 0x6a6472 },
+    ...{ floors: [2.6, 1.93], roof: "hip", roofColor: 0x5a5866, rises: 1.87 },
+    ...{ door: 0x4a5a6c, shutters: 0x5a6a70, lit: 0.1 },
   },
   bakery: {
     ...{ wall: 0xe8b978, layer: "plaster", trim: 0xfff2d8, base: 0x8c6b52 },

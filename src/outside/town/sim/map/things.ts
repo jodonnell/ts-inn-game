@@ -1,4 +1,5 @@
 import type { Side, ThingKind, TownThing } from "./kinds"
+import { LAKESIDE_THINGS } from "./lakeside"
 
 /* What stands about outside, place by place. */
 
@@ -31,12 +32,11 @@ const lamp = (x: number, y: number): Row => ["lamp", x, y, 0.4, 0.4]
 const tree = (x: number, y: number): Row => ["tree", x, y, 0.9, 0.9]
 
 const EDGES: readonly Row[] = [
-  ["woods", 0, 0, 12, 108],
-  ["woods", 124, 0, 4, 108],
+  ["woods", 0, 0, 12, 99],
+  ["woods", 124, 0, 4, 99],
   ["woods", 12, 0, 32, 5],
   ["rails", 44, 0, 42, 2],
   ["woods", 86, 0, 38, 3],
-  ["canal", 12, 104, 112, 4],
 ]
 
 const SQUARE: readonly Row[] = [
@@ -387,23 +387,10 @@ const FAIR: readonly Row[] = [
   lamp(118.6, 14.4),
 ]
 
-const TOWPATH: readonly Row[] = [
-  ["pram", 53, 101.8, 1, 0.7],
-  ["bench", 34, 102.8, 2, 0.7, "n"],
-  ["bench", 78, 102.8, 2, 0.7, "n"],
-  lamp(24, 103),
-  lamp(46, 103),
-  lamp(66, 103),
-  lamp(88, 103),
-  lamp(112, 103),
-  ["crates", 104.4, 99.6, 1.8, 1.6],
-  tree(16, 102.4),
-]
-
 export const OUTSIDE: readonly TownThing[] = standing(
   [
     ...[EDGES, SQUARE, INN_STREET, LANE, PARK, LIDO, PETROL, LONG_STREET],
     ...[ROW, FAIR_LANE, CHURCH, CEMETERY, SCHOOL, CHURCH_LANE, AVENUE],
-    ...[STATION, HOTEL, FAIR, TOWPATH],
+    ...[STATION, HOTEL, FAIR],
   ].flat(),
-)
+).concat(LAKESIDE_THINGS)
