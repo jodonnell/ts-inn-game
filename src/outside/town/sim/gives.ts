@@ -163,7 +163,13 @@ export const LOOKED_FOR: Partial<Record<LootId, LookedFor>> = {
     often: 20,
   },
   blanket: { in: ["car", "van", "truckCab", "caravan", "bed"], often: 6 },
-  wine: { at: ["diner", "dinerKitchen", "hotel", "church"], often: 10 },
+  wine: {
+    in: [
+      ...["lunchCounter", "counter", "table", "altar"],
+      ...["shelf", "cupboard", "fridge", "crates"],
+    ],
+    ...{ at: ["diner", "dinerKitchen", "hotel", "church"], often: 16 },
+  },
 }
 /** Of a hundred things where nobody would look for them, so many are one of these all the same. */
 export const LIES_ANYWHERE = 3

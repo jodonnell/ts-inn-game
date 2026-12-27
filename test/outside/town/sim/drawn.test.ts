@@ -54,6 +54,7 @@ it("has soap and combs in the shop, and wine in the diner", () => {
   expect(isLookedForIn(TOWN, spot("shopCounter"), "soap")).toBe(true)
   expect(isLookedForIn(TOWN, spot("shopCounter"), "comb")).toBe(true)
   expect(isLookedForIn(TOWN, spot("lunchCounter"), "wine")).toBe(true)
-  expect(isLookedForIn(TOWN, spot("dumpster"), "wine")).toBe(false)
+  for (const each of ["dumpster", "jukebox", "oven"])
+    expect(isLookedForIn(TOWN, spot(each), "wine")).toBe(false)
   expect(isLookedForIn(TOWN, spot("lunchCounter"), "comb")).toBe(false)
 })
