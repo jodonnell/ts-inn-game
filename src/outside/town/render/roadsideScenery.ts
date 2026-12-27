@@ -13,6 +13,7 @@ import type { Layer, Mason, Vec } from "./mason"
 import { FROST, NEON } from "./roadsideThings"
 import type { Scenery } from "./scenery"
 import type { Sign } from "./signs"
+import { fern, fernsIn, layOnRoad, leftOnRoad, skidMarks } from "./undergrowth"
 
 /*
  * What the town along the highway looks like besides its houses and what stands there: the
@@ -53,6 +54,8 @@ const paint = (m: Mason) => {
   for (const by of [-0.16, 0.06]) flat([0, middle + by, long, 0.1], YELLOW)
   for (const z of [ROAD.y + 0.3, ROAD.y + ROAD.depth - 0.4])
     flat([0, z, long, 0.1], WHITE)
+  // The truck came from the east, and hasn't got round the bend.
+  skidMarks({ m }, { x: 62, z: CROSSING.z + 2 }, { x: 38.5, z: ROAD.y + 6.6 })
   // Where one stopped, coming down out of the hills
   flat([MILL_ROAD.x, ROAD.y - 0.9, MILL_ROAD.width / 2, 0.35], WHITE, "gravel")
   // Before the inn
@@ -223,6 +226,12 @@ const trafficLight = ({ m, shine }: Tools) => {
 }
 
 const dressing: Scenery["dressing"] = [
+  ...fernsIn(ROADSIDE).map((spot) => ({
+    ...{ x: spot.x, z: spot.z, make: (tools: Tools) => fern(tools, spot) },
+  })),
+  ...leftOnRoad(ROADSIDE).map((left) => ({
+    ...{ x: left.x, z: left.z, make: (tools: Tools) => layOnRoad(tools, left) },
+  })),
   { ...CROSSING, make: (t) => t.m.at(CROSSING, () => trafficLight(t)) },
   ...STOOLS.map((each) => moved(each, DINER_AT)).map(({ x, y }) => ({
     ...{ x, z: y },

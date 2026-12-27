@@ -299,3 +299,16 @@ describe("what is heard of the places", () => {
     expect(hummingIn("old", night)).toEqual([])
   })
 })
+
+it("has no fir before a sign that is to be read", () => {
+  const signs = ROADSIDE.things.filter(({ kind }) =>
+    ["carvedSign", "arrowSign"].includes(kind),
+  )
+  expect(signs.length).toBe(2)
+  for (const sign of signs)
+    for (const { kind, x, y } of ROADSIDE.things)
+      if (kind === "pine")
+        expect(
+          y > sign.y && y < sign.y + 4 && x > sign.x && x < sign.x + 6,
+        ).toBe(false)
+})
