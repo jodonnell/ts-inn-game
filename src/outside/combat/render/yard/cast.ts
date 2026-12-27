@@ -12,7 +12,6 @@ import {
 } from "three"
 import { inHand, reloadOf } from "@/src/outside/combat/sim/raid/arms"
 import type { FoundId } from "@/src/outside/combat/sim/raid/kit"
-import { isHunter } from "@/src/outside/combat/sim/raid/moods"
 import type { Mind } from "@/src/outside/combat/sim/raid/state"
 import type {
   Fighter,
@@ -22,6 +21,8 @@ import type {
 import { YARD } from "@/src/outside/combat/sim/yard/numbers"
 import { TURN } from "@/src/outside/combat/sim/yard/geometry"
 import { armShape } from "../raid/armShapes"
+import { createClay } from "../raid/clay"
+import { glazedShape, heldByGlazed } from "../raid/glazed"
 import { withHead } from "@/src/shared/render/bodies"
 import { dressingGown } from "@/src/shared/render/clothes"
 import { createFigure, type Figure } from "@/src/shared/render/figures"
@@ -330,7 +331,10 @@ export const createCast = (
 ) => {
   const group = new Group()
   const managers = looks.managers()
-  const shapes: Readonly<Record<GuestKind, readonly BufferGeometry[]>> = {
+  const shapes: Readonly<
+    Record<GuestKind | "glazed", readonly BufferGeometry[]>
+  > = {
+    glazed: isOut ? [0, 1, 2].map(glazedShape) : [],
     runner: GOWNS.runner.map((_, i) => guestShape(looks.guests, "runner", i)),
     spitter: GOWNS.spitter.map((_, i) =>
       guestShape(looks.guests, "spitter", i),
@@ -405,6 +409,9 @@ export const createCast = (
   const foes = Array.from({ length: MOST_FOES }, () =>
     makeActor(shapes.runner[0], isOut),
   )
+
+  const clay = isOut ? createClay(makeMaterial) : null
+  if (clay) group.add(clay.group)
 
   const goTo = (actor: Actor, { x, z }: Seen, passed: number, back = false) => {
     const far = Math.hypot(x - actor.x, z - actor.z)
@@ -654,8 +661,7 @@ export const createCast = (
     if (known) return known
     const free = foes.find((each) => each.id === null)
     if (!free) return null
-    // Who hunts has no look yet.
-    const looks = shapes[isHunter(kind) ? "runner" : kind]
+    const looks = shapes[kind === "clay" ? "runner" : kind]
     free.id = id
     free.figure.mesh.geometry = looks[lookOf(id, looks.length)]
     Object.assign(free, { x: at.x, z: at.z, strides: lookOf(id, 10) / 10 })
@@ -676,6 +682,8 @@ export const createCast = (
     /** How much of them is to be seen, from 0 to 1. */
     shown = 1,
   ) => {
+    if (foe.kind === "clay" && clay)
+      return clay.show(id, foe, at, turnOf(foe.way), now, passed, shown)
     const actor = actorOf(id, foe, at)
     if (!actor) return
     actor.fade?.(shown)
@@ -705,7 +713,9 @@ export const createCast = (
     let suitcaseAt: Matrix4 | null = null
     const drags = () =>
       bagAt({ x, y, z }, actor.turned, [-0.3, 0, -0.42], 0.35, scale)
-    if (foe.does === "comes") {
+    if (foe.kind === "glazed")
+      Object.assign(stance, heldByGlazed(foe, stance, now, foe.x % 7))
+    else if (foe.does === "comes") {
       // Over the fence, with a leap
       const share = clamp(took / YARD.foes.comes)
       const out = (1 - share) * 1.5
@@ -870,6 +880,7 @@ export const createCast = (
     showFoe,
     /** They are there, but nobody sees them. */
     hide(id: string) {
+      clay?.hide(id)
       const actor = lent.get(id)
       if (actor) giveBack(id, actor)
     },
@@ -877,6 +888,7 @@ export const createCast = (
     /** Call it before all of them are shown, and `end` after that. */
     begin(ids: Readonly<Record<string, unknown>>) {
       counts.suitcase = counts.holdall = 0
+      clay?.keep(ids)
       for (const [id, actor] of lent) {
         if (!(id in ids)) giveBack(id, actor)
       }
@@ -901,6 +913,7 @@ export const createCast = (
     },
     /** For the graphics card to take in all of it before it is needed. */
     showEverything() {
+      clay?.showEverything()
       for (const { tumble } of [
         ...foes,
         ...[...own.values()].map((each) => each.actor),
@@ -923,6 +936,7 @@ export const createCast = (
       ])
         figure.dispose()
       freed?.figure.mesh.geometry.dispose()
+      clay?.dispose()
       for (const mesh of Object.values(bags)) mesh.dispose()
       const all = [managers, ...Object.values(shapes)]
       for (const shape of [...all.flat(), pistol, suitcase, holdall])
